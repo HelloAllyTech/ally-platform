@@ -1,7 +1,7 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Reads return what the test sets; writes are recorded.
@@ -34,6 +34,10 @@ const api = vi.hoisted(() => {
     needsYou: { current: undefined as unknown },
     needsYouFailed: { current: false },
     refetchNeedsYou: vi.fn(),
+    // The panel badge's count: Home's waiting line reads the same (board F §1).
+    needsYouCount: { current: 0 },
+    // Board G: a held question answered from Home's cards.
+    heldAnswer: mutation(),
   };
 });
 
@@ -104,8 +108,10 @@ vi.mock("@api/productHubInterview", () => ({
   useSkipHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useTakeBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
 }));
-// Home's side column reads chunk 07's updates and what waits on me.
+// Home reads what waits on me (the waiting line, board F §1).
 vi.mock("@api/productHubNeedsYou", () => ({
+  useGetHubNeedsYouCountQuery: () => ({ data: { count: api.needsYouCount.current } }),
+  useReadHubUpdatesMutation: () => [vi.fn(), { isLoading: false }],
   useGetHubNeedsYouQuery: () => ({
     data: api.needsYou.current,
     isLoading: false,
@@ -123,7 +129,7 @@ vi.mock("@api/productHubNeedsYou", () => ({
   }),
   usePassHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useSendBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
-  useAnswerHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useAnswerHeldQuestionMutation: api.heldAnswer.hook,
   useNotSureHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
 }));
 // Chunk 05: My ideas reads "n of m locked" per idea with pieces.
@@ -152,7 +158,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const { HubHome } = await import("../home/HubHome");
-const { sinceCopy } = await import("../copy");
+const { homeCopy, interviewCopy, shellCopy } = await import("../copy");
 
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 const rejected = (error: unknown) => ({ unwrap: () => Promise.reject(error) });
@@ -194,6 +200,8 @@ const box = () => screen.getByLabelText("Your idea, question or request") as HTM
 beforeEach(() => {
   vi.clearAllMocks();
   api.needsYouFailed.current = false;
+  api.needsYouCount.current = 0;
+  window.localStorage.clear();
   window.sessionStorage.clear();
   api.ideas = [];
   api.listCalls = [];
@@ -206,6 +214,7 @@ beforeEach(() => {
   api.keep.fn.mockReturnValue(resolved({ ok: true }));
   api.action.fn.mockReturnValue(resolved(idea({ state: "in_interview" })));
   api.answer.fn.mockReturnValue(resolved({}));
+  api.heldAnswer.fn.mockReturnValue(resolved({}));
 });
 
 const interviewView = (over: Record<string, unknown> = {}) => ({
@@ -350,15 +359,19 @@ describe("Hub Home", () => {
     for (const action of ["Pass to…", "Not sure", "Skip"])
       expect(within(question).getByRole("button", { name: action })).toBeTruthy();
 
+    // Board A: the quick picks are option rows; pick one, then Confirm.
     fireEvent.click(
-      within(question).getByRole("button", { name: /Screenshotted the results page/ }),
+      within(question).getByRole("radio", { name: /Screenshotted the results page/ }),
     );
+    fireEvent.click(within(question).getByRole("button", { name: /^Confirm/ }));
     await waitFor(() =>
-      expect(api.answer.fn).toHaveBeenCalledWith({
-        ideaId: "i-1",
-        questionId: "q1",
-        answer: "Screenshotted the results page",
-      }),
+      expect(api.answer.fn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ideaId: "i-1",
+          questionId: "q1",
+          answer: "Screenshotted the results page",
+        }),
+      ),
     );
   });
 
@@ -370,127 +383,40 @@ describe("Hub Home", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await screen.findByTestId("understood-card");
     // The chat under the reply says the Hub is working, and the composer waits for its question.
-    expect(screen.getByRole("status").textContent).toMatch(/Looking into what's already known/);
+    expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
     expect(
       (screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement).disabled,
     ).toBe(true);
     expect(screen.getByText(/You can reply once it asks the next question/)).toBeTruthy();
   });
 
-  it("shows what moved without me, and what only I can answer", () => {
-    api.needsYou.current = {
-      items: [{ id: "q9", ideaTitle: "Kriti's idea on inactive learners" }],
-      secondsPerCard: 30,
-      unread: 2,
-      updates: [
-        {
-          id: "u1",
-          kind: "answered",
-          ideaId: "i-1",
-          questionId: "q2",
-          actorName: "Shubham",
-          text: "Shubham answered your question",
-          unread: true,
-          createdAt: new Date(Date.now() - 3600_000).toISOString(),
-        },
-        {
-          id: "u2",
-          kind: "passed_to_you",
-          ideaId: "i-9",
-          questionId: "q9",
-          actorName: "Kriti",
-          text: "Kriti passed you a question",
-          unread: true,
-          createdAt: new Date().toISOString(),
-        },
-      ],
-    };
+  // Board F §1: no right column. What waits on me is one line above the composer, only when
+  // something waits, with the panel badge's count; what moved goes to the bell and toast.
+  it("has no right column: no Without you feed and no 'things only you can answer' card", () => {
+    api.needsYouCount.current = 3;
     renderHome();
-    const side = screen.getByTestId("since-away");
-    expect(within(side).getByRole("group", { name: /^Since / })).toBeTruthy();
-    expect(
-      within(side)
-        .getByRole("link", { name: /Shubham answered your question/ })
-        .getAttribute("href"),
-    ).toBe("/product-hub/ideas/i-1");
-    expect(within(side).queryByText("Kriti passed you a question")).toBeNull();
-    expect(
-      within(side)
-        .getByRole("link", { name: /1 thing only you can answer/ })
-        .getAttribute("href"),
-    ).toBe("/product-hub/needs-you");
-    // No page lists all activity yet, so nothing links to one.
-    expect(within(side).queryByText(/All activity/)).toBeNull();
+    expect(screen.queryByTestId("since-away")).toBeNull();
+    expect(screen.queryByTestId("checks-rail")).toBeNull();
+    expect(screen.queryByText(/Without you/)).toBeNull();
+    expect(screen.queryByText(/only you can answer/)).toBeNull();
   });
 
-  it("groups what moved by when, with read updates under older groups", () => {
-    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
-    const u = (id: string, kind: string, days: number, unread: boolean, over = {}) => ({
-      id,
-      kind,
-      ideaId: "i-1",
-      questionId: null,
-      actorName: null,
-      text: `update ${id}`,
-      unread,
-      createdAt: ago(days),
-      ...over,
-    });
-    api.needsYou.current = {
-      items: [],
-      secondsPerCard: 30,
-      unread: 1,
-      updates: [
-        u("new", "answered", 0.5, true),
-        u("week", "opportunity", 3, false, { opportunityCode: "OPP-0137" }),
-        u("last", "leading", 10, false),
-        u("old", "withdrawn", 30, false),
-        u("todo", "choose_leader", 1, true),
-      ],
-    };
+  it("shows 'N waiting on you · Answer now' above the composer, opening Needs you", () => {
+    api.needsYouCount.current = 6;
     renderHome();
-    const side = screen.getByTestId("since-away");
-    const groups = within(side)
-      .getAllByRole("group")
-      .map(g => [
-        g.getAttribute("aria-label"),
-        within(g)
-          .getAllByRole("link")
-          .map(a => a.textContent),
-      ]);
-    expect(groups).toEqual([
-      [expect.stringMatching(/^Since /), ["update new"]],
-      [sinceCopy.thisWeek, ["update week"]],
-      [sinceCopy.lastWeek, ["update last"]],
-      [sinceCopy.older, ["update old"]],
-    ]);
-    expect(within(side).getByRole("link", { name: "update week" }).getAttribute("href")).toBe(
-      "/product-hub/roadmap/OPP-0137",
-    );
-    expect(within(side).getByText(sinceCopy.fresh(1))).toBeTruthy();
+    const line = screen.getByTestId("hub-waiting-line");
+    expect(line.getAttribute("href")).toBe("/product-hub/needs-you");
+    expect(line.textContent).toBe("66 waiting on youAnswer now ›");
+    // Above the composer.
+    const box = screen.getByRole("textbox", { name: homeCopy.inputLabel });
+    expect(line.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("keeps the side column, with a quiet line each, when nothing moved and nothing waits", () => {
-    api.needsYou.current = { items: [], secondsPerCard: 30, unread: 0, updates: [] };
+  it("shows no waiting line when nothing waits", () => {
+    api.needsYouCount.current = 0;
     renderHome();
-    const side = screen.getByTestId("since-away");
-    expect(within(side).getByText(sinceCopy.quiet)).toBeTruthy();
-    expect(within(side).getByText(sinceCopy.needsYouNone)).toBeTruthy();
-    // Nothing waits, so nothing links to Needs you.
-    expect(within(side).queryByRole("link")).toBeNull();
-  });
-
-  // Audit 12-10 #4: a failed read is never "Nothing only you can answer".
-  it("says the side column couldn't load, with Retry, instead of nothing waiting", () => {
-    api.needsYou.current = undefined;
-    api.needsYouFailed.current = true;
-    renderHome();
-    const side = screen.getByTestId("since-away");
-    expect(within(side).queryByText(sinceCopy.needsYouNone)).toBeNull();
-    expect(within(side).queryByText(sinceCopy.quiet)).toBeNull();
-    expect(within(side).getByRole("alert").textContent).toMatch(/Couldn't load what needs you/);
-    fireEvent.click(within(side).getByRole("button", { name: "Retry" }));
-    expect(api.refetchNeedsYou).toHaveBeenCalled();
+    expect(screen.queryByTestId("hub-waiting-line")).toBeNull();
+    expect(screen.queryByText(/waiting on you/)).toBeNull();
   });
 
   it("dismisses a similar idea as not related without storing anything", async () => {
@@ -754,6 +680,23 @@ describe("Hub Home", () => {
       await waitFor(() => expect(reply().value).toBe(""));
     });
 
+    // Board F §5: the hint under the reply box shows the first two times, then the placeholder
+    // carries it. "Start a new idea instead" changes what Send does, so it is not a hint: it stays.
+    it("shows the reply hint the first two times only, then says it in the placeholder", async () => {
+      window.localStorage.setItem("product-hub-hint-home-reply:anon", "1");
+      renderHome();
+      await captureOne();
+      expect(screen.getByText(homeCopy.replyHint)).toBeTruthy();
+      expect(reply().placeholder).toBe(homeCopy.replyPlaceholder);
+      fireEvent.change(reply(), { target: { value: "Counsellors in Hindi and Tamil" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() => expect(screen.queryByText(homeCopy.replyHint)).toBeNull());
+      expect(window.localStorage.getItem("product-hub-hint-home-reply:anon")).toBe("2");
+      expect(reply().placeholder).toBe(shellCopy.hints.replyPlaceholder);
+      expect(screen.getByRole("button", { name: "Start a new idea instead" })).toBeTruthy();
+      expect(screen.queryByText(interviewCopy.agentHint)).toBeNull();
+    });
+
     it("Start a new idea instead sends what's typed as something new", async () => {
       renderHome();
       await captureOne();
@@ -860,7 +803,7 @@ describe("Hub Home", () => {
       expect(api.action.fn).not.toHaveBeenCalled();
     });
 
-    it("It's an idea, not a bug: keeps the words as a note, starts no interview, and says the report stays", async () => {
+    it("It's an idea, not a bug: keeps the words as an idea, starts no interview, and says the report stays", async () => {
       api.reply.current = bugReply;
       api.switchReading.fn.mockReturnValue(
         resolved({
@@ -880,7 +823,7 @@ describe("Hub Home", () => {
         ),
       );
       const note = await screen.findByTestId("hub-bug-note");
-      expect(note.textContent).toContain("Saved as a note in your ideas: Export with filters.");
+      expect(note.textContent).toContain("Saved as an idea: Export with filters.");
       expect(note.textContent).toContain("The bug report OPP-0311 stays with Bug Hunter");
       // The note is Not started: nobody is interviewed about it.
       expect(api.action.fn).not.toHaveBeenCalled();
@@ -897,6 +840,213 @@ describe("Hub Home", () => {
       await waitFor(() => expect(box().value).toBe("the export button does nothing"));
       expect(screen.queryByTestId("hub-bug-reply")).toBeNull();
       expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("stays with Bug Hunter"));
+    });
+  });
+
+  // Board G (10 Dec): a fresh Home opens on what waits on you, as the shared cards.
+  describe("what waits on you, in the conversation", () => {
+    const held = (n: number, over: Record<string, unknown> = {}) => ({
+      id: `q${n}`,
+      ideaId: `i${n}`,
+      ideaTitle: `Idea ${n}`,
+      owner: { userId: 1, name: "Asha Rao" },
+      question: {
+        text: `Question ${n}?`,
+        why: "The case doesn't say yet.",
+        researchNote: null,
+        format: "choice",
+        options: [{ label: `Yes ${n}` }, { label: `No ${n}` }],
+      },
+      checks: [],
+      from: { userId: 1, name: "Asha Rao", note: null },
+      sentBack: false,
+      chain: ["Asha Rao"],
+      passes: 1,
+      canPassOn: false,
+      sendBackTo: null,
+      whyYou: "You know this",
+      counts: "all",
+      credit: "Answered by you",
+      // q1 is the oldest.
+      heldSince: `2026-12-0${n}T09:00:00Z`,
+      piece: null,
+      otherPieces: [],
+      related: [],
+      ...over,
+    });
+    const waiting = (n: number) => {
+      // Listed newest first, as ally-be might; Home orders them oldest first.
+      api.needsYou.current = {
+        items: Array.from({ length: n }, (_, i) => held(n - i)),
+        secondsPerCard: 30,
+        updates: [
+          {
+            id: "u-1",
+            kind: "locked",
+            ideaId: "i1",
+            questionId: null,
+            actorName: null,
+            opportunityId: null,
+            opportunityCode: null,
+            text: "An update, never a card",
+            unread: true,
+            createdAt: "2026-12-09T09:00:00Z",
+          },
+        ],
+        unread: 1,
+      };
+      api.needsYouCount.current = n;
+    };
+    const cardQuestions = () =>
+      within(screen.getByTestId("home-waiting"))
+        .queryAllByTestId("product-hub-held-question")
+        .filter(c => !c.closest("[hidden]"))
+        .map(c => c.textContent?.match(/Question \d\?/)?.[0]);
+
+    it("shows the 3 oldest under the greeting, then 'N more waiting · Needs you ›'", () => {
+      waiting(5);
+      renderHome();
+      const home = screen.getByTestId("product-hub-home");
+      expect(home.textContent).toContain(homeCopy.waitingCards.prompt);
+      expect(cardQuestions()).toEqual(["Question 1?", "Question 2?", "Question 3?"]);
+      const more = screen.getByTestId("home-waiting-more");
+      expect(more.textContent).toBe("2 more waitingNeeds you ›");
+      expect(within(more).getByRole("link").getAttribute("href")).toBe("/product-hub/needs-you");
+      // Updates are not cards here, and the slim line isn't repeated while the cards show.
+      expect(home.textContent).not.toContain("An update, never a card");
+      expect(screen.queryByTestId("hub-waiting-line")).toBeNull();
+      // The cards sit between the greeting and the composer.
+      const cards = screen.getByTestId("home-waiting");
+      expect(
+        screen.getByRole("heading", { level: 1 }).compareDocumentPosition(cards) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(cards.compareDocumentPosition(box()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("shows no 'more' line with 3 or fewer", () => {
+      waiting(2);
+      renderHome();
+      expect(cardQuestions()).toEqual(["Question 1?", "Question 2?"]);
+      expect(screen.queryByTestId("home-waiting-more")).toBeNull();
+    });
+
+    it("answering folds the card to '✓ Answered: … · Undo' and the next one moves up", async () => {
+      vi.useFakeTimers();
+      try {
+        waiting(4);
+        renderHome();
+        const first = screen.getAllByTestId("product-hub-held-question")[0];
+        fireEvent.click(within(first).getByRole("radio", { name: /No 1/ }));
+        fireEvent.click(within(first).getByRole("button", { name: "Confirm" }));
+        const line = screen.getByTestId("decision-answered");
+        expect(line.textContent).toMatch(/Answered:No 1/);
+        expect(cardQuestions()).toEqual(["Question 2?", "Question 3?", "Question 4?"]);
+        expect(screen.queryByTestId("home-waiting-more")).toBeNull();
+        expect(within(line).getByRole("button", { name: "Undo" })).toBeTruthy();
+        expect(api.heldAnswer.fn).not.toHaveBeenCalled();
+        // After 8 s it is sent; the line stays, without Undo.
+        await act(async () => {
+          vi.advanceTimersByTime(8000);
+        });
+        expect(api.heldAnswer.fn).toHaveBeenCalledWith({ questionId: "q1", answer: "No 1" });
+        const after = screen.getByTestId("decision-answered");
+        expect(after.textContent).toMatch(/Answered:No 1/);
+        expect(within(after).queryByRole("button", { name: "Undo" })).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("Undo brings the card back in its place and sends nothing", () => {
+      waiting(4);
+      const { unmount } = renderHome();
+      const first = screen.getAllByTestId("product-hub-held-question")[0];
+      fireEvent.click(within(first).getByRole("radio", { name: /Yes 1/ }));
+      fireEvent.click(within(first).getByRole("button", { name: "Confirm" }));
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      expect(screen.queryByTestId("decision-answered")).toBeNull();
+      expect(cardQuestions()).toEqual(["Question 1?", "Question 2?", "Question 3?"]);
+      unmount();
+      expect(api.heldAnswer.fn).not.toHaveBeenCalled();
+    });
+
+    it("pressing Enter starts the conversation: the cards leave, the slim line shows", async () => {
+      waiting(5);
+      api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+      renderHome();
+      fireEvent.change(box(), { target: { value: "Trainers want quiz scores" } });
+      fireEvent.keyDown(box(), { key: "Enter" });
+      await waitFor(() => expect(screen.queryByTestId("home-waiting")).toBeNull());
+      expect(screen.getByTestId("hub-waiting-line").textContent).toBe(
+        "55 waiting on youAnswer now ›",
+      );
+      expect(screen.getByTestId("product-hub-home").textContent).not.toContain(
+        homeCopy.waitingCards.prompt,
+      );
+      await screen.findByTestId("understood-card");
+    });
+
+    it("nothing waiting: the plain greeting, nothing under it", () => {
+      api.needsYou.current = { items: [], secondsPerCard: 30, updates: [], unread: 0 };
+      renderHome();
+      expect(screen.queryByTestId("home-waiting")).toBeNull();
+      expect(screen.queryByTestId("hub-waiting-line")).toBeNull();
+      expect(screen.queryByTestId("product-hub-all-clear")).toBeNull();
+      expect(screen.getByTestId("product-hub-home").textContent).toContain(homeCopy.prompt);
+    });
+
+    it("a restored conversation stays a conversation, with the slim line", () => {
+      waiting(2);
+      window.sessionStorage.setItem(
+        "product-hub-home-thread",
+        JSON.stringify({
+          userId: null,
+          turns: [
+            {
+              words: "Earlier",
+              source: "typed",
+              result: { decisionId: "d-0", reading: "question", answer: null },
+            },
+          ],
+        }),
+      );
+      renderHome();
+      expect(screen.queryByTestId("home-waiting")).toBeNull();
+      expect(screen.getByTestId("hub-waiting-line")).toBeTruthy();
+    });
+
+    it("New idea brings the cards back on a fresh Home", async () => {
+      waiting(5);
+      api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+      const NewIdea: React.FC = () => {
+        const navigate = useNavigate();
+        return (
+          <button
+            type="button"
+            onClick={() => navigate("/product-hub", { state: { freshHome: Date.now() } })}
+          >
+            New idea
+          </button>
+        );
+      };
+      render(
+        <MemoryRouter initialEntries={["/product-hub"]}>
+          <NewIdea />
+          <Routes>
+            <Route path="/product-hub" element={<HubHome />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      fireEvent.change(box(), { target: { value: "Trainers want quiz scores" } });
+      fireEvent.keyDown(box(), { key: "Enter" });
+      await screen.findByTestId("understood-card");
+      expect(screen.queryByTestId("home-waiting")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "New idea" }));
+      await waitFor(() => expect(screen.getByTestId("home-waiting")).toBeTruthy());
+      expect(cardQuestions()).toEqual(["Question 1?", "Question 2?", "Question 3?"]);
+      expect(screen.queryByTestId("hub-waiting-line")).toBeNull();
+      expect(screen.queryByTestId("understood-card")).toBeNull();
     });
   });
 });

@@ -69,6 +69,8 @@ interface IdeaFacts {
   ideaId: string;
   title: string;
   ownerUserId: number;
+  /** Hub-fixes 12-10: the owner's name, for "<Name>'s words" chips. */
+  ownerName: string | null;
   pieces: DocPiece[];
   criteria: DocCriterion[];
   evidence: DocEvidence[];
@@ -237,6 +239,7 @@ export class PrdDocumentService implements PrdDocumentHook {
       answers,
       statements,
       write,
+      owner: { userId: facts.ownerUserId, name: facts.ownerName },
     });
     const usage = {
       model: null as string | null,
@@ -547,6 +550,7 @@ export class PrdDocumentService implements PrdDocumentHook {
         written.find((p) => p.version === versionAsked)) ||
       latest;
     const writing = this.writingNow(passes);
+    const owner = { userId: facts.ownerUserId, name: facts.ownerName };
     const lastFailed =
       !writing &&
       passes[0]?.status === 'failed' &&
@@ -567,7 +571,7 @@ export class PrdDocumentService implements PrdDocumentHook {
       ? Object.fromEntries(
           Object.entries(body.sources).map(([k, s]) => [
             k,
-            { label: labelFor(s, userId), href: s.href, kind: s.kind },
+            { label: labelFor(s, userId, owner), href: s.href, kind: s.kind },
           ]),
         )
       : {};
@@ -626,7 +630,7 @@ export class PrdDocumentService implements PrdDocumentHook {
             sectionMarkdown: Object.fromEntries(
               PRD_DOC_SECTIONS.map((k) => [
                 k,
-                sectionMarkdown(body!, k, userId),
+                sectionMarkdown(body!, k, userId, owner),
               ]),
             ) as Record<PrdDocSectionKey, string>,
             /** Sections a person edited: their Markdown is the section; who and when. */
@@ -670,6 +674,7 @@ export class PrdDocumentService implements PrdDocumentHook {
               writtenAt: shown.writtenAt ?? shown.createdAt,
               body,
               viewerId: userId,
+              owner,
             })
           : null,
     };
@@ -698,10 +703,15 @@ export class PrdDocumentService implements PrdDocumentHook {
         ...new Set(pieces.map((p) => p.criteriaSetId)),
       ]);
       const evidence = await tx.evidence();
+      const ownerUserId = Number(idea.ownerUserId);
       return {
         ideaId,
         title: title ?? (await tx.opportunity().ideaTitle()),
-        ownerUserId: Number(idea.ownerUserId),
+        ownerUserId,
+        ownerName: await this.opportunities
+          .names([ownerUserId])
+          .then((n) => n.get(ownerUserId) ?? null)
+          .catch(() => null),
         pieces: pieces as DocPiece[],
         criteria: criteria as DocCriterion[],
         evidence: evidence as DocEvidence[],

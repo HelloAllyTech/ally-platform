@@ -7,7 +7,7 @@ import {
   type DeleteBlocker,
   type TypeOption,
 } from './capture.rules';
-import { recordHubEvent } from '../front-door/hub-events';
+import { recordHubEvent, returnedRows } from '../front-door/hub-events';
 
 export interface IdeaRow {
   id: string;
@@ -95,7 +95,20 @@ export interface CaptureStorePort {
    * re-checking `deleteBlocker` on the locked row. Never touches an old Roadmap table.
    */
   deleteIdea(ideaId: string, userId: number): Promise<DeleteOutcome>;
+  /**
+   * Hub-fixes 12-10: closes the owner's Not started or In interview idea that has no Opportunity,
+   * in one transaction: its waiting cards (asked or passed) and open bet decisions are withdrawn
+   * with it. Re-checks the state and the Opportunity on the locked row.
+   */
+  closeIdea(ideaId: string, userId: number): Promise<CloseOutcome>;
 }
+
+export type CloseOutcome =
+  | { closed: true; withdrawnCards: number; withdrawnDecisions: number }
+  | {
+      closed: false;
+      reason: 'not_found' | 'not_owner' | 'state' | 'opportunity';
+    };
 
 export interface DeleteFacts {
   opportunity: boolean;
@@ -320,6 +333,73 @@ export class CaptureStore implements CaptureStorePort {
         ideaId,
       ]);
       return { deleted: true, title: idea.title as string } as const;
+    });
+  }
+
+  async closeIdea(ideaId: string, userId: number): Promise<CloseOutcome> {
+    return this.dataSource.transaction(async (m) => {
+      const [idea] = await m.query(
+        `SELECT "id", "state", "ownerUserId" FROM "product_hub_ideas"
+          WHERE "id" = $1 AND "archivedAt" IS NULL FOR UPDATE`,
+        [ideaId],
+      );
+      if (!idea) return { closed: false, reason: 'not_found' } as const;
+      if (Number(idea.ownerUserId) !== userId)
+        return { closed: false, reason: 'not_owner' } as const;
+      if (idea.state !== 'not_started' && idea.state !== 'in_interview')
+        return { closed: false, reason: 'state' } as const;
+      if ((await factsOf(m, ideaId)).opportunity)
+        return { closed: false, reason: 'opportunity' } as const;
+      const cards: {
+        id: string;
+        status: string;
+        holderUserId: number | null;
+      }[] = await m.query(
+        `SELECT "id", "status", "holderUserId" FROM "product_hub_interview_questions"
+          WHERE "ideaId" = $1 AND "status" IN ('asked', 'passed') FOR UPDATE`,
+        [ideaId],
+      );
+      if (cards.length) {
+        await m.query(
+          `UPDATE "product_hub_interview_questions"
+              SET "status" = 'withdrawn', "holderUserId" = NULL
+            WHERE "id" = ANY($1::uuid[])`,
+          [cards.map((c) => c.id)],
+        );
+      }
+      for (const c of cards) {
+        if (c.status !== 'passed' || c.holderUserId == null) continue;
+        await m.query(
+          `INSERT INTO "product_hub_question_moves" ("questionId", "ideaId", "kind", "fromUserId", "toUserId", "note")
+           VALUES ($1, $2, 'withdrawn', $3, NULL, $4)`,
+          [c.id, ideaId, c.holderUserId, 'Its idea was closed.'],
+        );
+      }
+      const decisions = returnedRows(
+        await m.query(
+          `UPDATE "product_hub_bet_decisions"
+              SET "status" = 'withdrawn', "decidedAt" = now(), "updatedAt" = now()
+            WHERE "ideaId" = $1 AND "status" = 'open'
+            RETURNING "id"`,
+          [ideaId],
+        ),
+      );
+      await m.query(
+        `UPDATE "product_hub_ideas" SET "state" = 'closed', "updatedAt" = now() WHERE "id" = $1`,
+        [ideaId],
+      );
+      await recordHubEvent(m, {
+        kind: 'idea_state_changed',
+        ideaId,
+        actorKind: 'person',
+        actorUserId: userId,
+        payload: { from: idea.state, to: 'closed' },
+      });
+      return {
+        closed: true,
+        withdrawnCards: cards.length,
+        withdrawnDecisions: decisions.length,
+      } as const;
     });
   }
 }

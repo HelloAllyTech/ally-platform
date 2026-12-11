@@ -9,14 +9,16 @@ import {
   useDeleteHubIdeaMutation,
   useGetHubIdeaQuery,
   useGetHubIdeasQuery,
+  useHubIdeaActionMutation,
 } from "@api/productHubIdeas";
 
 import { IdeaActivity } from "../ActivityLog";
-import { homeCopy, ideaCopy as c, shortDate } from "../copy";
+import { homeCopy, ideaCopy as c, liveCopy, shortDate } from "../copy";
 import { isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
-import { InterviewMeasure, ChecksRail } from "./AnswerFirst";
+import { InterviewMeasure } from "./AnswerFirst";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
+import { ChecksChip } from "./ChecksChip";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
@@ -31,7 +33,7 @@ import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
  * conversation is the page. Chunk 10f: the conversation is one chat until the idea is an
  * Opportunity, with a composer fixed at the bottom that answers its waiting question.
  * Only its owner can open it; anyone else gets "We couldn't find that idea."
- * Chunk 10i: a ⋯ beside Details offers "Delete note" when ally-be says it can go (never an
+ * Chunk 10i: a ⋯ beside Details offers "Delete idea" when ally-be says it can go (never an
  * Opportunity or an old Roadmap import); it asks first, then goes back to Hub Home.
  */
 export const IdeaPage: React.FC = () => {
@@ -44,6 +46,7 @@ export const IdeaPage: React.FC = () => {
   const [details, setDetails] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteIdea, { isLoading: deleting }] = useDeleteHubIdeaMutation();
+  const [ideaAction, { isLoading: acting }] = useHubIdeaActionMutation();
   const navigate = useNavigate();
 
   // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
@@ -101,8 +104,30 @@ export const IdeaPage: React.FC = () => {
       toast.error(hubErrorMessage(e, c.remove.failed));
     }
   };
+  const act = async (action: "close" | "reopen") => {
+    const words = action === "close" ? c.close : c.reopen;
+    try {
+      await ideaAction({ id: idea.id, action }).unwrap();
+      toast.success(words.done);
+    } catch (e) {
+      toast.error(hubErrorMessage(e, words.failed));
+    }
+  };
+  const menu = [
+    ...(data.canClose ? [{ label: c.close.menu, onSelect: () => void act("close") }] : []),
+    ...(data.canReopen ? [{ label: c.reopen.menu, onSelect: () => void act("reopen") }] : []),
+    ...(data.canDelete
+      ? [{ label: c.remove.menu, onSelect: () => setConfirmDelete(true), danger: true }]
+      : []),
+  ];
   const code = data.opportunity?.code ?? null;
-  // "Note · Feature · roleplays": every chat is a note until it is an Opportunity (chunk 10f).
+  // Board F §3: while the interview runs, its checks are a chip by the title, and the chat gets
+  // the width; otherwise the case so far sits beside it as before.
+  const checks =
+    interview.data?.checks?.total && interview.data.ideaState !== "opportunity"
+      ? interview.data.checks
+      : null;
+  // "Idea · Feature · roleplays": every chat is an idea until it is an Opportunity (chunk 10f, HP10).
   const meta = [
     c.note,
     idea.type?.name,
@@ -112,7 +137,14 @@ export const IdeaPage: React.FC = () => {
         ? c.metaBecame(code)
         : idea.fromOldRoadmap && idea.state === "not_started"
           ? c.metaOldRoadmap
-          : idea.area,
+          : idea.state === "in_interview"
+            ? c.metaInInterview
+            : idea.state === "not_started"
+              ? c.metaNotStarted
+              : null,
+    code || idea.state === "closed" || (idea.fromOldRoadmap && idea.state === "not_started")
+      ? null
+      : idea.area,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -124,12 +156,15 @@ export const IdeaPage: React.FC = () => {
         className="flex items-start gap-4 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6 md:pb-3 md:pt-4"
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1
-            className="m-0 min-w-0 break-words text-[18px] font-semibold leading-snug text-typography-900 md:text-2xl"
-            data-testid="idea-title"
-          >
-            {idea.title}
-          </h1>
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <h1
+              className="m-0 min-w-0 break-words text-[18px] font-semibold leading-snug text-typography-900 md:text-2xl"
+              data-testid="idea-title"
+            >
+              {idea.title}
+            </h1>
+            {checks && <ChecksChip rail={checks} />}
+          </div>
           <span data-testid="idea-meta" className="text-xs text-typography-700 md:text-sm">
             {code ? (
               <Link
@@ -165,14 +200,10 @@ export const IdeaPage: React.FC = () => {
             </>
           )}
         </button>
-        {data.canDelete && (
+        {menu.length > 0 && (
           <div className="shrink-0" data-testid="idea-menu">
-            {/* The Opportunity page's ⋯ menu, reused: one item here. */}
-            <OpportunityMenu
-              items={[
-                { label: c.remove.menu, onSelect: () => setConfirmDelete(true), danger: true },
-              ]}
-            />
+            {/* The Opportunity page's ⋯ menu, reused: Close or Reopen, and Delete. */}
+            <OpportunityMenu items={menu} busy={acting ? liveCopy.saving : null} />
           </div>
         )}
       </section>
@@ -264,11 +295,8 @@ export const IdeaPage: React.FC = () => {
           <div className="min-w-0 flex-[999_1_520px]">
             <IdeaInterview ideaId={idea.id} idea={idea} opportunityCode={code} similar={similar} />
           </div>
-          <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
-            {/* Chunk 10q: the checks, each once, while the interview runs (board: Remaining). */}
-            {interview.data?.checks?.total && interview.data.ideaState !== "opportunity" ? (
-              <ChecksRail rail={interview.data.checks} />
-            ) : (
+          {!checks && (
+            <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
               <CaseSoFar
                 ideaId={idea.id}
                 data={interview.data}
@@ -279,8 +307,8 @@ export const IdeaPage: React.FC = () => {
                     : undefined
                 }
               />
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </>,

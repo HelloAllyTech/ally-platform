@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -12,21 +12,32 @@ import {
   useSwitchHubReadingMutation,
   useUndoHubBugMutation,
 } from "@api/productHubFrontDoor";
-import { type HubCaptureSource, type HubIdea, useGetHubIdeaQuery } from "@api/productHubIdeas";
+import {
+  type HubCaptureSource,
+  type HubIdea,
+  useGetHubIdeaQuery,
+  useGetHubIdeasQuery,
+} from "@api/productHubIdeas";
+import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeBugCopy } from "../bugs/copy";
-import { homeCopy as c, interviewCopy } from "../copy";
+import { homeCopy as c, historyCopy, interviewCopy, shellCopy } from "../copy";
+import { hubWatch, isNotFound } from "../hubLive";
+import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
-import { ChecksRail } from "./AnswerFirst";
 import { BugKeptAsNote, BugReply } from "./BugReply";
+import { ChecksChip } from "./ChecksChip";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
+import { HomeWaiting, waitingCount } from "./HomeWaiting";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
-import { SinceAway } from "./SinceAway";
+import { roundsOf } from "./InterviewHistory";
+import { WaitingLine } from "./SinceAway";
+import { useHintOnce } from "./useHintOnce";
 
 interface Turn {
   words: string;
@@ -71,6 +82,69 @@ const saveTurns = (userId: number | null, turns: Turn[]) => {
   }
 };
 
+/** Turns without the captured idea `id` (it was deleted: hub-fixes 12-10). */
+export const dropIdeaTurns = <T extends { result: { capture?: { idea: { id: string } } | null } }>(
+  turns: T[],
+  id: string,
+): T[] => turns.filter(t => t.result.capture?.idea.id !== id);
+
+/**
+ * An earlier capture's one-line card. Hub-fixes 12-10: the thread is kept in sessionStorage, so a
+ * card can outlive its idea (deleted on its page). When my ideas no longer list it, the card asks
+ * for it once, and a 404 drops it from the thread.
+ */
+const EarlierIdea: React.FC<{
+  idea: HubIdea;
+  suspect: boolean;
+  onGone: (id: string) => void;
+}> = ({ idea, suspect, onGone }) => {
+  const check = useGetHubIdeaQuery(idea.id, { skip: !suspect });
+  const gone = suspect && check.isError && isNotFound(check.error);
+  useEffect(() => {
+    if (gone) onGone(idea.id);
+  }, [gone, idea.id, onGone]);
+  if (gone) return null;
+  return (
+    <IdeaLink
+      idea={idea}
+      className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
+    >
+      <span className="whitespace-nowrap text-xs text-typography-700">{c.earlierToday}</span>
+      <strong className="line-clamp-3 min-w-0 flex-1 break-words font-semibold" title={idea.title}>
+        {idea.title}
+      </strong>
+      <span className="text-primary-500">{c.open}</span>
+    </IdeaLink>
+  );
+};
+
+/**
+ * Board J §5 (Home): a question answered here while the thread's idea has a round waiting on you:
+ * "Continue on <idea> ›" opens the idea at its round.
+ */
+const ContinueOnIdea: React.FC<{ idea: HubIdea }> = ({ idea }) => {
+  const read = useInterviewReply(idea.id);
+  if (read.status?.kind !== "question" || !read.data) return null;
+  const batch = read.data.batch?.length
+    ? read.data.batch
+    : read.data.current
+      ? [read.data.current]
+      : [];
+  const n = roundsOf(read.data.history, read.data.passed ?? [], batch).asking?.n ?? null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Link
+        to={`${hubPath.idea(idea.id)}#round`}
+        data-testid="continue-on-idea"
+        className="max-w-full self-start truncate bg-primary-500 px-4 py-[9px] text-sm text-white no-underline hover:bg-primary-600 md:max-w-[560px]"
+      >
+        {historyCopy.continueOn(idea.title)}
+      </Link>
+      <div className="text-xs text-typography-700">{historyCopy.roundWaits(n, batch.length)}</div>
+    </div>
+  );
+};
+
 /** While the latest idea's interview is live, the composer replies to it. */
 const LIVE = ["question", "working", "waiting", "passed"];
 
@@ -81,10 +155,14 @@ const LIVE = ["question", "working", "waiting", "passed"];
  * the foot of the column; only the thread scrolls. Type or speak; the Hub reads each message as an
  * idea (saved, its interview starts: chunk 06), a question (the Hub agent answers with sources) or
  * a request (done as you, with Undo), chunk 10c; every reading is one click to correct. Every
- * capture is in My ideas beside it. The right column runs the full height: what only you can
- * answer, then what moved without you. On a phone the column folds above the conversation and the
- * composer stays at the bottom. Blank input is ignored [FP-3138], and a failed send keeps the
+ * capture is in My ideas beside it. Blank input is ignored [FP-3138], and a failed send keeps the
  * words in the box.
+ *
+ * Board F (10 Dec): Home has no right column; the conversation gets the width. What waits on you
+ * is one line above the composer, only when something does; what moved without you comes as a
+ * toast and under the bell (`HubUpdatesBell.tsx`). While an idea's interview is on screen its
+ * checks are a chip by the greeting. The hint under the reply box shows the first two times, then
+ * the box's placeholder carries it (`useHintOnce`).
  */
 export const HubHome: React.FC = () => {
   const { name, userId } = useHubSignedIn();
@@ -106,16 +184,65 @@ export const HubHome: React.FC = () => {
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
 
+  /**
+   * Board G (10 Dec): a fresh Home (no turns) opens on what waits on you, as the shared cards. Any
+   * send starts the conversation and the cards leave the middle; the slim waiting line above the
+   * composer takes over. They come back on the next fresh Home (New idea, or opening the Hub with
+   * an empty thread); nothing about them is kept in sessionStorage.
+   */
+  const [chatting, setChatting] = useState(false);
+  // Once shown, the cards (and their answered lines) stay while you stay, even when the last one
+  // is answered and nothing waits any more.
+  const [cardsShown, setCardsShown] = useState(false);
+  // "New idea" in the panel starts a clean Home (owner, 12-10): the earlier conversation is
+  // cleared here; its ideas stay in the Roadmap list and on their own pages.
+  const freshHome = (location.state as { freshHome?: number } | null)?.freshHome;
+  useEffect(() => {
+    if (freshHome) {
+      setTurns([]);
+      setFresh(false);
+      setText("");
+      setChatting(false);
+      setCardsShown(false);
+    }
+  }, [freshHome]);
+
+  const needs = useGetHubNeedsYouQuery(undefined, hubWatch(false));
+  const freshThread = !chatting && turns.length === 0;
+  const waitingN = waitingCount(needs.data);
+  const showCards = freshThread && !!needs.data && (waitingN > 0 || cardsShown);
+  useEffect(() => {
+    if (showCards && !cardsShown) setCardsShown(true);
+  }, [showCards, cardsShown]);
+  // The slim line only while the cards aren't showing (and not while a fresh Home still reads).
+  const showLine = !showCards && !(freshThread && needs.isLoading);
+
   useEffect(() => saveTurns(userId, turns), [userId, turns]);
 
   const latest = turns[turns.length - 1];
   const earlier = turns.slice(0, -1);
   const latestIdea = latest?.result.capture?.idea;
+  // The thread's idea, when the latest turn is a question answered here (Board J §5, Home).
+  const threadIdea = latest?.result.answer
+    ? [...earlier].reverse().find(t => t.result.capture && !t.result.fromBug)?.result.capture?.idea
+    : undefined;
   // The idea's Opportunity, once it is one: the chat here ends with it too (audit 12-10 #6).
   const latestRead = useGetHubIdeaQuery(latestIdea?.id ?? "", { skip: !latestIdea });
+  // Hub-fixes 12-10: a card whose idea was deleted leaves the thread (kept in sessionStorage).
+  const mine = useGetHubIdeasQuery(null);
+  const listed = mine.data ? new Set(mine.data.map(i => i.id)) : null;
+  const dropIdea = React.useCallback((id: string) => setTurns(prev => dropIdeaTurns(prev, id)), []);
+  const latestGone = !!latestIdea && latestRead.isError && isNotFound(latestRead.error);
+  useEffect(() => {
+    if (latestGone && latestIdea) dropIdea(latestIdea.id);
+  }, [latestGone, latestIdea, dropIdea]);
   const opportunityCode = latestRead.data ? (latestRead.data.opportunity?.code ?? null) : undefined;
   const reply = useInterviewReply(latestIdea?.id ?? "", opportunityCode, !latestIdea);
   const replying = !fresh && !!reply.status && LIVE.includes(reply.status.kind);
+  // Board F §5: the hints that only explain the Hub show the first two times (per person).
+  const replyHint = useHintOnce("home-reply");
+  const agentHint = useHintOnce("home-agent");
+  const hint = !fresh && replying ? (agentOn && !reply.card ? agentHint : replyHint) : null;
   const answered = reply.data?.history.length ?? 0;
 
   // A new exchange, or a new message in the interview, lands at the bottom: keep it in view.
@@ -211,7 +338,13 @@ export const HubHome: React.FC = () => {
       void keepReading(previous.result.decisionId)
         .unwrap()
         .catch(() => undefined);
-    setTurns(prev => [...prev, { words, source: from, result, context }]);
+    // A new idea starts its own conversation (owner, 12-10): earlier ideas are not kept on Home
+    // as "Earlier today · Open" rows; they are in the Roadmap list.
+    setTurns(prev =>
+      result.capture
+        ? [{ words, source: from, result, context }]
+        : [...prev, { words, source: from, result, context }],
+    );
     setText("");
     setSource("typed");
     setFresh(false);
@@ -222,6 +355,7 @@ export const HubHome: React.FC = () => {
   const sendNew = async () => {
     const words = text.trim();
     if (!words || isLoading) return;
+    setChatting(true);
     try {
       const context = collectBugReportContext(location);
       await addTurn(
@@ -245,6 +379,9 @@ export const HubHome: React.FC = () => {
     const card = replying ? reply.card : null;
     // With the agent on, anything can be said in the chat (a correction, a question back).
     if (replying && !card && !agentOn) return;
+    setChatting(true);
+    // The hint was on screen for this send: it counts as one of its first uses.
+    if (hint?.show && !reply.reason) hint.used();
     const out = await sendFromComposer({
       ideaId: replying ? latestIdea?.id : undefined,
       questionId: card?.id,
@@ -281,7 +418,13 @@ export const HubHome: React.FC = () => {
         }}
         onSpoken={onSpoken}
         onSend={() => void send()}
-        placeholder={replying ? c.replyPlaceholder : c.examples[example]}
+        placeholder={
+          replying
+            ? hint && !hint.show && !reply.reason
+              ? shellCopy.hints.replyPlaceholder
+              : c.replyPlaceholder
+            : c.examples[example]
+        }
         disabled={replying && !reply.card && !agentOn}
         busy={isLoading}
         sendLabel={c.send}
@@ -289,12 +432,16 @@ export const HubHome: React.FC = () => {
       />
       {(replying || (fresh && reply.card)) && (
         <div className="-mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-typography-700">
+          {/* "Start a new idea" mode and why the box is off are state, not hints: they stay. */}
           <span className="min-w-0 flex-1">
             {fresh
               ? c.newIdeaHint
-              : agentOn && !reply.card
-                ? interviewCopy.agentHint
-                : (reply.reason ?? c.replyHint)}
+              : (reply.reason ??
+                (hint?.show
+                  ? agentOn && !reply.card
+                    ? interviewCopy.agentHint
+                    : c.replyHint
+                  : null))}
           </span>
           {fresh ? (
             <button
@@ -322,15 +469,25 @@ export const HubHome: React.FC = () => {
   return (
     <main
       data-testid="product-hub-home"
-      className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4 px-4 py-4 md:px-6 md:py-5 lg:flex-row lg:gap-6"
+      className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4 px-4 py-4 md:px-6 md:py-5"
     >
       <section
         aria-label={c.hub}
         className="flex min-h-[60vh] min-w-0 flex-1 flex-col gap-3.5 lg:min-h-0"
       >
         <div className="shrink-0">
-          <h1 className="m-0 text-2xl font-light text-typography-900">{c.greeting(name)}</h1>
-          <p className="m-0 mt-0.5 text-sm text-typography-700">{c.prompt}</p>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            {/* Board K: the greeting is a title, so Serif (body text stays Plex Sans). */}
+            <h1 className="m-0 font-serif text-[20px] font-normal text-typography-900 md:text-2xl">
+              {c.greeting(name)}
+            </h1>
+            {latestIdea && reply.data?.checks?.total ? (
+              <ChecksChip rail={reply.data.checks} />
+            ) : null}
+          </div>
+          <p className="m-0 mt-0.5 text-sm text-typography-700">
+            {showCards ? c.waitingCards.prompt : c.prompt}
+          </p>
         </div>
 
         <div
@@ -338,6 +495,8 @@ export const HubHome: React.FC = () => {
           data-testid="hub-thread"
           className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
+          {/* Board G: a fresh Home's middle is what waits on you, from the top; it scrolls. */}
+          {showCards && needs.data && <HomeWaiting key={freshHome ?? 0} data={needs.data} />}
           {/* `mt-auto` anchors the thread to the bottom, next to the composer. */}
           <div className="mt-auto flex flex-col gap-3.5">
             {earlier.length > 0 && (
@@ -345,21 +504,11 @@ export const HubHome: React.FC = () => {
                 {earlier.map(turn => (
                   <li key={turn.result.decisionId}>
                     {turn.result.capture ? (
-                      <IdeaLink
+                      <EarlierIdea
                         idea={turn.result.capture.idea}
-                        className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
-                      >
-                        <span className="whitespace-nowrap text-xs text-typography-700">
-                          {c.earlierToday}
-                        </span>
-                        <strong
-                          className="line-clamp-3 min-w-0 flex-1 break-words font-semibold"
-                          title={turn.result.capture.idea.title}
-                        >
-                          {turn.result.capture.idea.title}
-                        </strong>
-                        <span className="text-primary-500">{c.open}</span>
-                      </IdeaLink>
+                        suspect={!!listed && !listed.has(turn.result.capture.idea.id)}
+                        onGone={dropIdea}
+                      />
                     ) : (
                       <div className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900">
                         <span className="whitespace-nowrap text-xs text-typography-700">
@@ -421,36 +570,33 @@ export const HubHome: React.FC = () => {
                         ideaId={latest.result.capture.idea.id}
                         opportunityCode={opportunityCode}
                         underFirstReply
+                        ideaTitle={latest.result.capture.idea.title}
                       />
                     </FirstReply>
                   </>
                 ) : latest.result.request ? (
                   <AgentReply key={latest.result.decisionId} reply={latest.result.request} />
                 ) : latest.result.answer ? (
-                  <AgentReply
-                    key={latest.result.decisionId}
-                    reply={latest.result.answer}
-                    saving={isLoading}
-                    onSaveAsIdea={() => void switchTo(latest, "idea")}
-                  />
+                  <>
+                    <AgentReply
+                      key={latest.result.decisionId}
+                      reply={latest.result.answer}
+                      saving={isLoading}
+                      onSaveAsIdea={() => void switchTo(latest, "idea")}
+                    />
+                    {threadIdea && <ContinueOnIdea idea={threadIdea} />}
+                  </>
                 ) : null}
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col gap-3">{composer}</div>
+        <div className="flex shrink-0 flex-col gap-2">
+          {showLine && <WaitingLine />}
+          <div className="flex flex-col gap-3">{composer}</div>
+        </div>
       </section>
-
-      {/* Chunk 10q: while an idea's interview is on screen, its checks; otherwise Since you were away. */}
-      {latestIdea && reply.data?.checks?.total ? (
-        <ChecksRail
-          rail={reply.data.checks}
-          className="order-first hidden shrink-0 md:block lg:order-none lg:w-[320px] 2xl:w-[360px]"
-        />
-      ) : (
-        <SinceAway className="order-first shrink-0 lg:order-none lg:w-[320px] 2xl:w-[360px]" />
-      )}
     </main>
   );
 };

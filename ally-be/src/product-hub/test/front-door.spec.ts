@@ -11,7 +11,11 @@ import {
   rankSearch,
   readClassifier,
 } from '../front-door/front-door.rules';
-import { activityLine } from '../front-door/activity.rules';
+import {
+  LIFECYCLE_ACTIVITY_KINDS,
+  activityLine,
+  lifecycleLine,
+} from '../front-door/activity.rules';
 import { LlmHubClassifier } from '../front-door/hub-classifier';
 import { FRONT_DOOR_LIMITS } from '../front-door/front-door.constants';
 import { readFileSync } from 'fs';
@@ -20,6 +24,7 @@ import { HUB_EVENT_KINDS, cleanPayload } from '../front-door/hub-events';
 import { FrontDoorService } from '../front-door/front-door.service';
 import { HubAgentTools } from '../front-door/hub-agent-tools.service';
 import type {
+  ActivityRow,
   AgentActionRow,
   AgentRunRow,
   FrontDoorStorePort,
@@ -194,6 +199,23 @@ describe('front door rules', () => {
   it('every inbox kind has a readable line, and payloads keep short labels only', () => {
     for (const k of HUB_EVENT_KINDS)
       expect(activityLine(k, {})).not.toBe('Something happened');
+    for (const k of [...LIFECYCLE_ACTIVITY_KINDS, 'prd_version' as const])
+      expect(lifecycleLine(k, {})).not.toBe('Something happened');
+    expect(lifecycleLine('details_edited', { fields: ['title'] })).toBe(
+      'Title changed',
+    );
+    expect(
+      lifecycleLine('details_edited', { fields: ['plannedMonth', 'size'] }),
+    ).toBe('Details edited: month and size');
+    expect(lifecycleLine('stage_set', { to: 'building' })).toBe(
+      'Stage set to Building',
+    );
+    expect(lifecycleLine('prd_version', { version: 2, author: 'person' })).toBe(
+      'PRD version 2 saved after an edit',
+    );
+    expect(
+      lifecycleLine('not_pursuing', { reason: 'secret words' }),
+    ).not.toContain('secret');
     expect(cleanPayload({ a: 'x'.repeat(500), b: undefined, c: 3 })).toEqual({
       a: 'x'.repeat(80),
       c: 3,
@@ -296,11 +318,23 @@ class World implements FrontDoorStorePort {
       bugReportId: this.bugReports.get(i.id) ?? null,
     }));
   }
+  inboxRows: ActivityRow[] = [];
+  lifecycleRows: ActivityRow[] = [];
   async activity() {
-    return [];
+    return this.inboxRows;
   }
-  async waitingOn() {
-    return [];
+  async lifecycleActivity() {
+    return this.lifecycleRows;
+  }
+  ownQuestions: {
+    id: string;
+    ideaId: string;
+    ideaTitle: string;
+    text: string;
+    since: Date;
+  }[] = [];
+  async ownIdeaQuestions() {
+    return this.ownQuestions;
   }
   async classifyCallsSince() {
     return 0;
@@ -387,6 +421,8 @@ function setup(
     toggle?: (u: number) => boolean;
     /** Chunk 10l: the Hub setting `composerReportsBugs` (off unless set). */
     bugsOn?: boolean;
+    /** hub-qa 12-11: the Manual/Analytics tools each asker may use (unset: no access service). */
+    sources?: (u: number) => string[];
   } = {},
 ) {
   const world = new World();
@@ -420,8 +456,8 @@ function setup(
     close: jest.fn(async (u: number, id: string) => {
       const i = world.ideas.find((x) => x.id === id);
       if (!i || i.ownerUserId !== u) throw new NotFoundException();
-      if (i.state !== 'not_started')
-        throw new BadRequestException('Only Not started');
+      if (i.state !== 'not_started' && i.state !== 'in_interview')
+        throw new BadRequestException('Only an idea without an Opportunity');
       i.state = 'closed';
     }),
     reopen: jest.fn(async (u: number, id: string) => {
@@ -441,11 +477,33 @@ function setup(
     }),
   };
   const needsYou = {
+    list: jest.fn(async () => ({
+      items: [] as unknown[],
+      betDecisions: [] as unknown[],
+      leaderDecisions: [] as unknown[],
+      updates: [] as unknown[],
+      unread: 0,
+    })),
     people: jest.fn(async () => ({ people: [] })),
     pass: jest.fn(async (u: number) => {
       if (u !== OWNER)
         throw new ForbiddenException('Only the owner or holder can pass this');
     }),
+  };
+  const sourceAccess = opts.sources
+    ? {
+        allowed: jest.fn(async (u: number) => opts.sources!(u)),
+        may: jest.fn(async (u: number, t: string) =>
+          opts.sources!(u).includes(t),
+        ),
+      }
+    : undefined;
+  const research = {
+    run: jest.fn(async (name: string) => ({
+      ok: true,
+      class: name.startsWith('manual') ? 'manual' : 'analytics',
+      items: [{ title: 'Ideas and Opportunities', text: 'How an idea locks.' }],
+    })),
   };
   // eslint-disable-next-line prefer-const -- assigned below, after the service it needs
   let tools!: HubAgentTools;
@@ -483,12 +541,13 @@ function setup(
     ai,
     captures as never,
     toggles as never,
-    { gatewayUrl: () => 'http://gw', sign: () => 'tok' } as never,
+    { gatewayUrl: () => 'http://gw', sign: jest.fn(() => 'tok') } as never,
     { getPromptByCode: async () => 'You are the Hub agent.' } as never,
     {
       resolve: async () => ({ model: 'gpt-4o-mini', tierModel: 'gpt-4o-mini' }),
     } as never,
     bugs,
+    sourceAccess as never,
   );
   tools = new HubAgentTools(
     { register: jest.fn() } as never,
@@ -520,9 +579,13 @@ function setup(
       })),
     } as never,
     toggles as never,
+    sourceAccess as never,
+    research as never,
   );
   return {
     world,
+    research,
+    sourceAccess,
     bugs,
     service,
     tools,
@@ -793,6 +856,56 @@ describe('planted private ideas never leak', () => {
     expect(out.answer.citations.map((c) => c.id)).toEqual(['OPP-0142']);
   });
 
+  it("an Opportunity's activity merges its lifecycle events and PRD versions, newest first", async () => {
+    const t = setup();
+    const row = (
+      id: string,
+      kind: ActivityRow['kind'],
+      at: string,
+      payload: Record<string, unknown> = {},
+      actorKind: ActivityRow['actorKind'] = 'person',
+    ): ActivityRow => ({
+      id,
+      kind,
+      actorKind,
+      actorUserId: actorKind === 'person' ? OWNER : null,
+      actorName: actorKind === 'person' ? 'Owner' : null,
+      ideaId: IDEA_OPP,
+      opportunityId: `opp-${IDEA_OPP}`,
+      payload,
+      createdAt: new Date(at),
+    });
+    t.world.inboxRows = [
+      row('a', 'leader_chosen', '2026-12-10T10:00:00Z'),
+      row('b', 'opportunity_generated', '2026-12-09T10:00:00Z', {
+        code: 'OPP-0142',
+      }),
+    ];
+    t.world.lifecycleRows = [
+      row('c', 'stage_set', '2026-12-10T12:00:00Z', { to: 'building' }),
+      row('d', 'details_edited', '2026-12-10T11:00:00Z', {
+        fields: ['goal'],
+      }),
+      row(
+        'e',
+        'prd_version',
+        '2026-12-09T12:00:00Z',
+        { version: 1, author: 'hub', label: 'all sections locked' },
+        'agent',
+      ),
+      row('f', 'leader_removed', '2026-12-10T13:00:00Z'),
+    ];
+    const out = await t.service.opportunityActivity(PO, 'OPP-0142');
+    expect(out.items.map((i) => i.text)).toEqual([
+      'Leader removed',
+      'Stage set to Building',
+      'Details edited: goal',
+      'Leader chosen',
+      'PRD version 1 written (all sections locked)',
+      'Became an Opportunity: OPP-0142',
+    ]);
+  });
+
   it('activity on a private idea is not found for anyone else', async () => {
     const t = setup();
     await expect(
@@ -821,7 +934,7 @@ describe('requests are refused when the asker lacks the permission', () => {
       { tool: 'hub_close_idea', input: { ideaId: IDEA_OPP } },
     ],
     [
-      'close an idea that is in interview',
+      'close an idea in interview they only hold a card on',
       HOLDER,
       { tool: 'hub_close_idea', input: { ideaId: IDEA_HELD } },
     ],
@@ -1026,5 +1139,177 @@ describe('the composer: a bug from Home (chunk 10l)', () => {
         'broken',
       ]).label,
     ).toBe('broken');
+  });
+});
+
+// ── hub-qa 12-11: the Manual, Analytics, and "what's waiting on me" ─────────────
+
+describe('the Hub agent reads the Manual and Analytics only as the asker may', () => {
+  const tokenTools = (t: ReturnType<typeof setup>) =>
+    (
+      t.ai.run.mock.calls[0][0] as unknown as { tools: { name: string }[] }
+    ).tools.map((x) => x.name);
+
+  it('without the access service (an older wiring) no source tool reaches the token', async () => {
+    const t = setup({ label: 'question' });
+    await t.service.composer(OWNER, { words: 'How does an idea lock?' });
+    expect(tokenTools(t)).not.toContain('manual_search');
+    expect(tokenTools(t)).not.toContain('analytics_usage');
+  });
+
+  it('a Manual reader gets the Manual tools, with their shared definitions; analytics stays out', async () => {
+    const t = setup({
+      label: 'question',
+      sources: (u) => (u === OWNER ? ['manual_search', 'manual_read'] : []),
+    });
+    t.script([{ tool: 'manual_search', input: { query: 'Opportunity' } }]);
+    await t.service.composer(OWNER, {
+      words:
+        'How does the Product Hub decide an idea is ready to become an Opportunity?',
+    });
+    expect(tokenTools(t)).toEqual(
+      expect.arrayContaining(['manual_search', 'manual_read']),
+    );
+    expect(tokenTools(t)).not.toContain('analytics_ai_spend');
+    expect(t.research.run).toHaveBeenCalledWith(
+      'manual_search',
+      { query: 'Opportunity' },
+      expect.any(String),
+    );
+    expect(t.outcomes[0]).toMatchObject({ ok: true, class: 'manual' });
+  });
+
+  it('a call outside the asker’s access is refused even if the model names it', async () => {
+    const t = setup({ label: 'question', sources: () => ['manual_search'] });
+    t.script([{ tool: 'analytics_ai_spend', input: {} }]);
+    await t.service.composer(OTHER, { words: 'What did AI cost last month?' });
+    expect(t.outcomes[0]).toEqual({ refused: 'not_allowed' });
+    expect(t.research.run).not.toHaveBeenCalled();
+  });
+
+  it('an analytics reader gets the three aggregate tools', async () => {
+    const t = setup({
+      label: 'question',
+      sources: () => [
+        'analytics_usage',
+        'analytics_language_quality',
+        'analytics_ai_spend',
+      ],
+    });
+    await t.service.composer(PO, { words: 'How many roleplays last month?' });
+    expect(tokenTools(t)).toEqual(
+      expect.arrayContaining([
+        'analytics_usage',
+        'analytics_language_quality',
+        'analytics_ai_spend',
+      ]),
+    );
+  });
+
+  it('without PRODUCT_HUB nothing runs at all', async () => {
+    const t = setup({
+      label: 'question',
+      toggle: () => false,
+      sources: () => ['manual_search'],
+    });
+    await expect(
+      t.service.composer(OWNER, { words: 'How does an idea lock?' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.ai.run).not.toHaveBeenCalled();
+    expect(t.research.run).not.toHaveBeenCalled();
+  });
+});
+
+describe('hub_waiting_on_me agrees with the Needs you page', () => {
+  it('reports what Needs you counts, its unread updates, and own-idea questions apart', async () => {
+    const t = setup({ label: 'question' });
+    // The prod case: Needs you is empty with 3 unread updates; two of the owner's own ideas ask.
+    t.needsYou.list.mockResolvedValueOnce({
+      items: [],
+      betDecisions: [],
+      leaderDecisions: [],
+      updates: [{}, {}, {}],
+      unread: 3,
+    });
+    t.world.ownQuestions = [
+      {
+        id: 'q1',
+        ideaId: IDEA_PRIVATE,
+        ideaTitle: 'Private idea',
+        text: 'Who is this for?',
+        since: new Date('2026-12-10'),
+      },
+      {
+        id: 'q2',
+        ideaId: IDEA_OTHER_OWN,
+        ideaTitle: 'Another',
+        text: 'What changes?',
+        since: new Date('2026-12-11'),
+      },
+    ];
+    t.script([{ tool: 'hub_waiting_on_me', input: {} }]);
+    await t.service.composer(OWNER, { words: "What's waiting on me?" });
+    expect(t.needsYou.list).toHaveBeenCalledWith(OWNER);
+    const out = t.outcomes[0] as {
+      needsYou: { waitingCount: number; unreadUpdates: number };
+      onYourOwnIdeas: { count: number };
+      plainSummary: string;
+    };
+    expect(out.needsYou).toMatchObject({ waitingCount: 0, unreadUpdates: 3 });
+    expect(out.onYourOwnIdeas.count).toBe(2);
+    expect(out.plainSummary).toBe(
+      "Needs you: nothing is waiting on you. 3 unread updates on the Needs you page. Separately, the Hub is asking 2 questions on your own ideas; you answer them on the idea's page, and Needs you doesn't count them.",
+    );
+  });
+
+  it('counts held cards, decisions and leader choices exactly as the page does', async () => {
+    const t = setup({ label: 'question' });
+    t.needsYou.list.mockResolvedValueOnce({
+      items: [
+        {
+          id: 'card-1',
+          ideaId: IDEA_HELD,
+          ideaTitle: 'Held idea',
+          question: { text: 'How many?' },
+          from: { name: 'Owner' },
+          heldSince: new Date(),
+        },
+      ],
+      betDecisions: [
+        {
+          id: 'bet-1',
+          ideaId: IDEA_OPP,
+          ideaTitle: 'Opp idea',
+          owner: { name: 'Owner' },
+          createdAt: new Date(),
+        },
+      ],
+      leaderDecisions: [
+        {
+          code: 'OPP-0142',
+          ideaId: IDEA_OPP,
+          title: 'Funder reports export',
+          text: 'OPP-0142 "Funder reports export" needs a leader. You choose it.',
+          since: new Date(),
+        },
+      ],
+      updates: [],
+      unread: 0,
+    });
+    t.script([{ tool: 'hub_waiting_on_me', input: {} }]);
+    await t.service.composer(HOLDER, { words: "What's waiting on me?" });
+    const out = t.outcomes[0] as {
+      needsYou: { waitingCount: number; items: { kind: string }[] };
+      plainSummary: string;
+    };
+    expect(out.needsYou.waitingCount).toBe(3);
+    expect(out.needsYou.items.map((i) => i.kind)).toEqual([
+      'question_passed_to_you',
+      'decision',
+      'choose_leader',
+    ]);
+    expect(out.plainSummary).toBe(
+      'Needs you: 3 things are waiting on you. No unread updates.',
+    );
   });
 });

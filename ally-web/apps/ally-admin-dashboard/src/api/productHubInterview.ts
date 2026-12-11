@@ -54,6 +54,8 @@ export interface HubQuestionCard {
   answeredBy?: { userId: number; name: string | null } | null;
   /** Chunk 09: the piece the card serves (older ally-be: absent). */
   piece?: string | null;
+  /** Board J: the pass that asked it, so a sent round can be grouped (older ally-be: absent). */
+  runId?: string | null;
 }
 
 export interface HubCardOption {
@@ -168,6 +170,25 @@ export interface HubStrategyConflict {
   answeredAt: string | null;
 }
 
+/** Board I: one research step, as a plain line ("Searched the Roadmap" · "1 similar idea (OPP-0038)"). */
+export interface HubResearchLine {
+  id: string;
+  status: "running" | "done" | "failed";
+  label: string;
+  detail: string | null;
+  /** False for "Noted what it found": not counted as a source looked at. */
+  source: boolean;
+}
+
+/** Board I: what research looked at, live while the run works, else the latest run's trail. */
+export interface HubResearchSteps {
+  runId: string;
+  running: boolean;
+  /** Seconds since the run started, as of the answer (the page counts on from there). */
+  elapsedSec: number;
+  lines: HubResearchLine[];
+}
+
 export interface HubInterview {
   ideaId: string;
   ideaState: string;
@@ -186,6 +207,8 @@ export interface HubInterview {
   betDecisions?: HubBetDecision[];
   waitingFor: "start" | "type" | null;
   working: boolean;
+  /** Board I (older ally-be, or no run with steps: absent or null). */
+  researchSteps?: HubResearchSteps | null;
   lastRun: {
     pass: "fast" | "deep";
     status: "running" | "finished" | "budget_spent" | "failed";

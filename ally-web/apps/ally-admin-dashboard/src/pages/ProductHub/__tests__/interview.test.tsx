@@ -12,6 +12,7 @@ const api = vi.hoisted(() => {
   return {
     view: { current: undefined as unknown },
     polling: { current: 0 as number | undefined },
+    skipUnfocused: { current: undefined as boolean | undefined },
     start: mutation(),
     answer: mutation(),
     notSure: mutation(),
@@ -28,6 +29,16 @@ const api = vi.hoisted(() => {
 });
 vi.mock("@api/productHubRoadmap", () => ({
   useGetHubOpportunityQuery: () => ({ data: api.opportunity.current }),
+  useGetHubLeaderOptionsQuery: () => ({
+    data: {
+      people: [
+        { userId: 5, name: "Shubham", suggested: true, why: "wrote the doc", current: false },
+        { userId: 6, name: "Priya", suggested: false, why: null, current: false },
+      ],
+    },
+    isLoading: false,
+  }),
+  useChooseHubLeaderMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
 vi.mock("@api/productHub", () => ({
@@ -35,8 +46,12 @@ vi.mock("@api/productHub", () => ({
     e?.data?.message ?? fallback,
 }));
 vi.mock("@api/productHubInterview", () => ({
-  useGetHubInterviewQuery: (_id: string, opts: { pollingInterval?: number }) => {
+  useGetHubInterviewQuery: (
+    _id: string,
+    opts: { pollingInterval?: number; skipPollingIfUnfocused?: boolean },
+  ) => {
     api.polling.current = opts?.pollingInterval;
+    api.skipUnfocused.current = opts?.skipPollingIfUnfocused;
     return { data: api.view.current, isLoading: false };
   },
   useStartHubInterviewMutation: api.start.hook,
@@ -225,12 +240,13 @@ describe("IdeaInterview", () => {
     expect(within(question).getByText(/When did a counsellor/)).toBeTruthy();
     expect(within(question).getByText(/doesn't yet say who/)).toBeTruthy();
     expect(within(question).getByText("who it affects")).toBeTruthy();
-    // Chunk 10f: no separate answer box in the message; the owner's words go in the composer.
-    expect(within(question).queryByRole("textbox")).toBeNull();
+    // Board A: the shared card has its own "Something else" box; the composer still answers too.
+    expect(within(question).getByLabelText("In your own words")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Something else…" })).toBeNull();
     const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
     expect(box.placeholder).toBe("Reply in your own words…");
-    const send = screen.getByRole("button", { name: "Send" }) as HTMLButtonElement;
+    // The card's own Send and the composer's: the composer's is the last.
+    const send = screen.getAllByRole("button", { name: "Send" }).at(-1) as HTMLButtonElement;
     expect(send.disabled).toBe(true);
     fireEvent.change(box, { target: { value: " Last week " } });
     fireEvent.click(send);
@@ -420,12 +436,15 @@ describe("IdeaInterview", () => {
     render(<IdeaInterview ideaId="i1" />);
     const question = screen.getByTestId("product-hub-question");
     expect(within(question).getByText("Then it's a habit")).toBeTruthy();
-    fireEvent.click(within(question).getByRole("button", { name: /Daily/ }));
+    // Board A: the quick pick is an option row; the only one is picked as the best guess.
+    fireEvent.click(within(question).getByRole("radio", { name: /Daily/ }));
+    fireEvent.click(within(question).getByRole("button", { name: "Confirm 1 answer" }));
     await waitFor(() =>
       expect(api.answer.fn).toHaveBeenCalledWith({
         ideaId: "i1",
         questionId: "q1",
         answer: "Daily",
+        via: "option",
       }),
     );
   });
@@ -436,19 +455,20 @@ describe("IdeaInterview", () => {
     expect(screen.getByText("Only counsellors use notes.")).toBeTruthy();
   });
 
-  it("Not sure takes an optional note; Skip sends nothing else", async () => {
+  it("Not sure sends what's in the box as its note; Skip sends nothing else", async () => {
     api.view.current = view();
     render(<IdeaInterview ideaId="i1" />);
+    fireEvent.change(screen.getByLabelText("In your own words"), {
+      target: { value: "Ask the clinic" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Not sure" }));
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() =>
       expect(api.notSure.fn).toHaveBeenCalledWith({
         ideaId: "i1",
         questionId: "q1",
-        note: undefined,
+        note: "Ask the clinic",
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
     await waitFor(() =>
       expect(api.skip.fn).toHaveBeenCalledWith({ ideaId: "i1", questionId: "q1" }),
@@ -458,8 +478,10 @@ describe("IdeaInterview", () => {
   it("says it is working and polls while a pass runs", () => {
     api.view.current = view({ working: true, current: null });
     render(<IdeaInterview ideaId="i1" />);
-    expect(screen.getByRole("status").textContent).toMatch(/Looking into/);
+    expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
     expect(api.polling.current).toBe(4000);
+    // Prod E2E 12-11: a tab loaded in the background never polled again; the fast poll keeps going.
+    expect(api.skipUnfocused.current).toBe(false);
   });
 
   // Audit 12-10 #1: a pass finishing may start the next piece's a moment later. The page keeps
@@ -475,7 +497,7 @@ describe("IdeaInterview", () => {
         lastRun: { pass: "deep", status: "finished", error: null, outcome: null, finishedAt: null },
       });
       rerender(<IdeaInterview ideaId="i1" />);
-      expect(screen.getByRole("status").textContent).toMatch(/Looking into/);
+      expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
       expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
       expect(api.polling.current).toBe(4000);
       act(() => {
@@ -503,6 +525,8 @@ describe("IdeaInterview", () => {
     });
     render(<IdeaInterview ideaId="i1" />);
     expect(api.polling.current).toBe(45_000);
+    // The slow watch still pauses in a hidden tab (it reads again on focus).
+    expect(api.skipUnfocused.current).toBe(true);
   });
 
   it("offers Start again after a failed pass", async () => {
@@ -566,8 +590,12 @@ describe("IdeaInterview", () => {
       render(<IdeaInterview ideaId="i1" />);
       expect(screen.getByText(/asked before/)).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
-      fireEvent.click(screen.getByRole("radio", { name: /Priya/ }));
-      fireEvent.click(screen.getByRole("button", { name: "Pass it" }));
+      const pass = screen.getByTestId("product-hub-pass");
+      // The suggested person is Recommended and already picked.
+      expect(within(pass).getByRole("radio", { name: /Priya/ }).getAttribute("aria-checked")).toBe(
+        "true",
+      );
+      fireEvent.click(within(pass).getByRole("button", { name: /^Pass to Priya/ }));
       await waitFor(() =>
         expect(api.pass.fn).toHaveBeenCalledWith(
           expect.objectContaining({ questionId: "q1", toUserId: 7 }),
@@ -631,7 +659,7 @@ describe("IdeaInterview", () => {
       expect(screen.getByText("Weekly")).toBeTruthy();
     });
 
-    describe("Answer it myself (chunk 10m)", () => {
+    describe("Ask me again (chunk 10m; was Answer it myself)", () => {
       const stuckView = () =>
         view({
           current: null,
@@ -649,9 +677,9 @@ describe("IdeaInterview", () => {
         api.view.current = stuckView();
         render(<IdeaInterview ideaId="i1" />);
         const stuck = screen.getByTestId("product-hub-stuck");
-        expect(stuck.textContent).toMatch(/or answer it yourself/);
+        expect(stuck.textContent).toMatch(/Have it ask you again/);
         expect(within(stuck).getByRole("button", { name: "Pass to…" })).toBeTruthy();
-        fireEvent.click(within(stuck).getByRole("button", { name: "Answer it myself" }));
+        fireEvent.click(within(stuck).getByRole("button", { name: "Ask me again" }));
         await waitFor(() =>
           expect(api.takeBack.fn).toHaveBeenCalledWith({
             ideaId: "i1",
@@ -673,7 +701,7 @@ describe("IdeaInterview", () => {
         fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
         const panel = screen.getByTestId("product-hub-pass");
         expect(panel.textContent).toMatch(/Nobody else can see the Product Hub yet/);
-        fireEvent.click(within(panel).getByRole("button", { name: "Answer it myself" }));
+        fireEvent.click(within(panel).getByRole("button", { name: "Ask me again" }));
         await waitFor(() =>
           expect(api.takeBack.fn).toHaveBeenCalledWith({
             ideaId: "i1",
@@ -683,25 +711,7 @@ describe("IdeaInterview", () => {
         );
       });
 
-      it("stacks the check, its question and the actions on narrow screens (a row from sm up)", () => {
-        api.view.current = stuckView();
-        render(<IdeaInterview ideaId="i1" />);
-        const row = screen.getByTestId("product-hub-stuck-row");
-        // jsdom has no layout: check the classes. A column by default, a row only from `sm`.
-        expect(row.className).toMatch(/(^| )flex-col( |$)/);
-        expect(row.className).toMatch(/sm:flex-row/);
-        expect(row.className).not.toMatch(/(^| )flex-wrap( |$)/);
-        const [what, actions] = [...row.children];
-        // The check's name, then its question, one above the other.
-        expect([...what.children].map(el => el.textContent)).toEqual([
-          "Backed by evidence, or a plan to gather it",
-          "Where else have you seen this?",
-        ]);
-        expect(what.className).toMatch(/(^| )flex-col( |$)/);
-        expect(actions.textContent).toBe("Answer it myselfPass to…");
-      });
-
-      it("is a plain card: a title, and one row per stuck check with Carbon buttons", () => {
+      it("each stuck check is the shared card: what it settles, its question, Ask me again · Pass to…", () => {
         api.view.current = view({
           current: null,
           stuck: [
@@ -716,20 +726,19 @@ describe("IdeaInterview", () => {
         });
         render(<IdeaInterview ideaId="i1" />);
         const stuck = screen.getByTestId("product-hub-stuck");
+        // Owner, 12-11: it waits on the owner, not on "someone who knows".
         expect(
-          within(stuck).getByRole("heading", { name: "Waiting on someone who knows" }),
+          within(stuck).getByRole("heading", { name: "Still open after two tries" }),
         ).toBeTruthy();
-        expect(stuck.textContent).not.toMatch(/Asked twice, still open/);
-        expect(screen.getByRole("region", { name: "Waiting on someone who knows" })).toBe(stuck);
+        expect(stuck.textContent).not.toMatch(/Waiting on someone who knows/);
         const rows = within(stuck).getAllByTestId("product-hub-stuck-row");
         expect(rows).toHaveLength(2);
-        expect(rows[0].textContent).toMatch(/^CostWhat would it cost\?/);
+        expect(rows[0].textContent).toMatch(/Asked twice · settles Cost/);
+        expect(rows[0].textContent).toMatch(/What would it cost\?/);
         rows.forEach(row => {
-          const mine = within(row).getByRole("button", { name: "Answer it myself" });
-          const pass = within(row).getByRole("button", { name: "Pass to…" });
-          // Carbon's buttons: primary to answer it, secondary to pass it.
-          expect(mine.className).toMatch(/cds--btn--primary/);
-          expect(pass.className).toMatch(/cds--btn--secondary/);
+          expect(within(row).getByTestId("decision-kind").textContent).toBe("Question");
+          expect(within(row).getByRole("button", { name: "Ask me again" })).toBeTruthy();
+          expect(within(row).getByRole("button", { name: "Pass to…" })).toBeTruthy();
         });
       });
 
@@ -739,7 +748,7 @@ describe("IdeaInterview", () => {
         fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
         const panel = screen.getByTestId("product-hub-pass");
         expect(within(panel).getByText("Priya")).toBeTruthy();
-        expect(within(panel).queryByRole("button", { name: "Answer it myself" })).toBeNull();
+        expect(within(panel).queryByRole("button", { name: "Ask me again" })).toBeNull();
       });
 
       it("says why when the check can't be taken back", async () => {
@@ -753,7 +762,7 @@ describe("IdeaInterview", () => {
         });
         api.view.current = stuckView();
         render(<IdeaInterview ideaId="i1" />);
-        fireEvent.click(screen.getByRole("button", { name: "Answer it myself" }));
+        fireEvent.click(screen.getByRole("button", { name: "Ask me again" }));
         await waitFor(() =>
           expect(toast.error).toHaveBeenCalledWith(
             "That check isn't waiting on anyone now. Refresh to see the latest.",
@@ -1142,13 +1151,21 @@ describe("the end of the thread", () => {
     api.opportunity.current = leader();
     show();
     const card = screen.getByTestId("idea-opportunity-closing");
-    expect(within(card).getByText("OPP-0995")).toBeTruthy();
+    expect(within(card).getAllByText("OPP-0995")[0]).toBeTruthy();
     expect(within(card).getByText("Next: you choose its leader.")).toBeTruthy();
     expect(within(card).getByRole("link", { name: "Open OPP-0995" }).getAttribute("href")).toBe(
       "/product-hub/roadmap/OPP-0995",
     );
     // The plain green line is gone.
     expect(screen.queryByText(/is complete/)).toBeNull();
+    // Audit row 9: the chooser picks the leader right here, the suggested one Recommended.
+    const pick = within(card).getByTestId("closing-leader-card");
+    expect(
+      within(pick)
+        .getByRole("radio", { name: /Shubham/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(within(pick).getByRole("button", { name: "Make Shubham the leader" })).toBeTruthy();
   });
 
   it("names who chooses when it isn't me, and who leads once chosen", () => {

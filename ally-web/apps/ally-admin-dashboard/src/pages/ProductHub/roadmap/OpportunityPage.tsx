@@ -13,7 +13,13 @@ import type { RoadmapItemDetail } from "@types";
 
 import { useGetRoadmapItemQuery, usePatchRoadmapItemMutation } from "../../../api/roadmapV2";
 import { OpportunityActivity } from "../ActivityLog";
-import { homeCopy, listCopy, parityCopy as p, roadmapCopy as c, shortDate } from "../copy";
+import {
+  decisionCardCopy as dc,
+  homeCopy,
+  parityCopy as p,
+  roadmapCopy as c,
+  shortDate,
+} from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import {
@@ -35,7 +41,7 @@ import {
   ImportedStageCard,
   useRefreshHubOnChange,
 } from "./OpportunityImported";
-import { linkButton, metaLine } from "./OpportunityParts";
+import { FoldedCard, linkButton, metaLine } from "./OpportunityParts";
 import { StageStrip, StageTag, card, cardHead, hubStageOfIdea } from "./OpportunityStage";
 import { PrdRow } from "./Prd";
 import { PrdDocument, PrdSectionsCard } from "./PrdDocument";
@@ -49,13 +55,31 @@ export const OpportunityPage: React.FC = () => {
   return <OpportunityView code={code} />;
 };
 
-const DecisionLog: React.FC<{ o: HubOpportunity }> = ({ o }) => {
+/**
+ * "How it was decided ›" (board F §4): the decision log folds behind one line in the right column,
+ * with the interview, check by check, one click on. What happened to it is in Activity: one
+ * history, not two (audit #26).
+ */
+const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = ({ o, href }) => {
   const [all, setAll] = useState(false);
   const shown = all ? o.decisions : o.decisions.slice(0, 3);
-  const row = "border-0 border-t border-solid border-border-light px-5 py-3";
+  const row = "border-0 border-t border-solid border-border-light py-2.5";
   return (
-    <section className={card} data-testid="opportunity-decisions">
-      <h2 className={`${cardHead} px-5 pb-2 pt-4`}>{c.decisions.log}</h2>
+    <FoldedCard
+      title={dc.opportunity.howDecided.replace(/ ›$/, "")}
+      summary={dc.opportunity.howDecidedWhat}
+      testId="opportunity-decisions"
+    >
+      {href && (
+        <Link
+          to={href}
+          className="pb-2 text-[13px] text-primary-500 no-underline hover:underline"
+          data-testid="opportunity-how-decided"
+        >
+          {dc.opportunity.openInterview}
+        </Link>
+      )}
+      <h3 className="m-0 pb-1 text-xs font-semibold text-typography-700">{c.decisions.log}</h3>
       {shown.length === 0 && (
         <p className={`m-0 ${row} text-[14px] text-typography-700`}>{c.decisions.none}</p>
       )}
@@ -79,8 +103,7 @@ const DecisionLog: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           {all ? c.decisions.fewer : c.decisions.all(o.answersCount)}
         </button>
       )}
-      {/* What happened to it is in Activity below: one history, not two (audit #26). */}
-    </section>
+    </FoldedCard>
   );
 };
 
@@ -119,7 +142,7 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
       data-testid="opportunity-page"
     >
       {!o && !isError && isFetching && (
-        <p className="m-0 text-[14px] text-typography-700">{c.loading}</p>
+        <p className="m-0 text-[14px] text-typography-700">{c.loadingOpportunity}</p>
       )}
       {isError && (
         <div className="flex items-center gap-3 text-[14px]" role="alert">
@@ -181,15 +204,6 @@ const OpportunityBody: React.FC<{
         <span className="text-[13px] text-typography-700">{metaLine(o)}</span>
         <StageTag stage={stage} />
         <span className="ml-auto flex items-center gap-3">
-          {decidedHref && (
-            <Link
-              to={decidedHref}
-              className="text-[13px] text-primary-500 no-underline"
-              data-testid="opportunity-how-decided"
-            >
-              {listCopy.howDecided}
-            </Link>
-          )}
           {item ? (
             <ImportedMenu item={item} />
           ) : imported ? (
@@ -233,7 +247,6 @@ const OpportunityBody: React.FC<{
               <PrdRow opportunity={o} ideaId={o.ideaId} interviewHref={interviewHref} defaultOpen />
             </>
           )}
-          <DecisionLog o={o} />
           {asDocument ? (
             <>
               {item ? <ImportedComments item={item} /> : !imported && <HubBornComments o={o} />}
@@ -254,6 +267,7 @@ const OpportunityBody: React.FC<{
               <ImportedStageCard item={item} />
               <ImportedDetailsCard item={item} o={o} currentUserId={userId} />
               {asDocument && <PrdSectionsCard o={o} />}
+              <HowDecided o={o} href={decidedHref} />
               <ImportedBuildCard item={item} />
             </>
           ) : oldLoading ? (
@@ -261,21 +275,25 @@ const OpportunityBody: React.FC<{
               className="m-0 text-[14px] text-typography-700"
               data-testid="opportunity-old-loading"
             >
-              {c.loading}
+              {c.loadingOpportunity}
             </p>
           ) : imported ? (
-            <section className={`${card} flex flex-col gap-3 px-5 py-4`}>
-              <h2 className={cardHead}>{p.stage.title}</h2>
-              <StageStrip stage={stage} />
-              <p className="m-0 text-[14px] text-typography-900" data-testid="opportunity-leader">
-                {o.leader.current ? p.details.ledBy(o.leader.current.name) : p.details.notNeeded}
-              </p>
-            </section>
+            <>
+              <section className={`${card} flex flex-col gap-3 px-5 py-4`}>
+                <h2 className={cardHead}>{p.stage.title}</h2>
+                <StageStrip stage={stage} />
+                <p className="m-0 text-[14px] text-typography-900" data-testid="opportunity-leader">
+                  {o.leader.current ? p.details.ledBy(o.leader.current.name) : p.details.notNeeded}
+                </p>
+              </section>
+              <HowDecided o={o} href={decidedHref} />
+            </>
           ) : (
             <>
               <HubBornStageCard o={o} />
               <HubBornDetailsCard o={o} />
               {asDocument && <PrdSectionsCard o={o} />}
+              <HowDecided o={o} href={decidedHref} />
               <HubBornBuildCard o={o} />
             </>
           )}

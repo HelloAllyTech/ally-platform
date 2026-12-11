@@ -1,20 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 
-import { toast } from "sonner";
+import type { HubOpportunity, HubOpportunityStatus } from "@api/productHubRoadmap";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
-import { hubErrorMessage } from "@api/productHub";
-import {
-  type HubLeaderOption,
-  type HubOpportunity,
-  type HubOpportunityStatus,
-  useChooseHubLeaderMutation,
-  useGetHubLeaderOptionsQuery,
-} from "@api/productHubRoadmap";
-
-import { liveCopy, roadmapCopy as c, shortDate } from "../copy";
-import { HubLoadFailed } from "../hubLive";
-import { pickerLabeller } from "../pickerLabels";
+import { LeaderDecisionCard } from "../components/DecisionCardLeader";
+import { roadmapCopy as c, shortDate } from "../copy";
 
 export const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
@@ -43,151 +32,55 @@ export const StatusChip: React.FC<{ status: HubOpportunityStatus }> = ({ status 
 export const metaLine = (o: Pick<HubOpportunity, "code" | "type" | "area">) =>
   [o.code, o.type, o.area].filter(Boolean).join(" · ");
 
-/** The people the decider may pick, in a small popup: suggested first, then everyone else. */
-const LeaderPopup: React.FC<{
-  opportunity: HubOpportunity;
-  people: HubLeaderOption[];
-  loading: boolean;
-  /** The people couldn't be read: Retry, never "nobody can lead it". */
-  onRetry?: () => unknown;
-  open: boolean;
-  saving: boolean;
-  onClose: () => void;
-  onMake: (userId: number, name: string | null) => void;
-  /** The suggestion "Make leader" already offers: "someone else" starts on the next person. */
-  suggestedId?: number | null;
-}> = ({ opportunity: o, people, loading, onRetry, open, saving, onClose, onMake, suggestedId }) => {
-  const l = o.leader;
-  const others = people.filter(p => !p.current);
-  const [picked, setPicked] = useState<number | null>(null);
-  const pickedId =
-    picked ?? (others.find(p => p.userId !== suggestedId) ?? others[0])?.userId ?? null;
-  const pickedPerson = others.find(p => p.userId === pickedId) ?? null;
-  const labelOf = pickerLabeller(others, p => p.name ?? "Someone");
-  const row =
-    "flex cursor-pointer items-center gap-2.5 border border-solid px-3 py-2.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-500";
-  return (
-    <Modal
-      open={open}
-      modalHeading={l.current ? c.leader.change : c.leader.chooseOtherTitle}
-      primaryButtonText={c.leader.make(pickedPerson?.name ?? "them")}
-      secondaryButtonText={c.leader.cancel}
-      primaryButtonDisabled={!pickedPerson || saving}
-      onRequestSubmit={() => pickedPerson && onMake(pickedPerson.userId, pickedPerson.name)}
-      onRequestClose={onClose}
-      size="sm"
-    >
-      <div className="flex flex-col gap-3" data-testid="leader-popup">
-        <p className="m-0 text-[14px] leading-normal text-typography-700">{c.leader.intro}</p>
-        {loading ? (
-          <p className="m-0 text-[13px] text-typography-700">{c.leader.loading}</p>
-        ) : onRetry ? (
-          <HubLoadFailed label={liveCopy.peopleFailed} onRetry={onRetry} />
-        ) : others.length === 0 ? (
-          <p className="m-0 text-[13px] text-typography-700">{c.leader.nobody}</p>
-        ) : (
-          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-1 p-0 text-[13px] text-typography-700">
-              {others.some(p => p.suggested) ? c.leader.suggestedFrom : c.leader.others}
-            </legend>
-            {others.map(p => {
-              const on = pickedId === p.userId;
-              return (
-                <label
-                  key={p.userId}
-                  className={`${row} ${on ? "border-primary-500 bg-[#edf5ff]" : "border-[#c6c6c6] bg-white"}`}
-                >
-                  <input
-                    type="radio"
-                    name={`leader-${o.code}`}
-                    checked={on}
-                    onChange={() => setPicked(p.userId)}
-                  />
-                  <span className="flex-1 text-[14px] text-typography-900">{labelOf(p)}</span>
-                  {p.why && <span className="text-xs text-typography-700">{p.why}</span>}
-                </label>
-              );
-            })}
-          </fieldset>
-        )}
-        {pickedPerson && (
-          <p className="m-0 bg-[#f4f4f4] px-3 py-2.5 text-[13px] text-typography-700">
-            {c.leader.nextNamed(pickedPerson.name ?? "They")}
-          </p>
-        )}
-        <p className="m-0 text-xs text-typography-700">
-          {l.asBackup ? c.leader.asBackup : (c.leader.why[l.decider.reason] ?? "")}
-        </p>
-      </div>
-    </Modal>
-  );
-};
-
 /**
- * Who leads it, as one line at the top of the right column. When I may choose and nobody leads it:
- * "Needs a leader · Suggested: <name>", with Make leader (one click) and Choose someone else (a
- * small popup with everyone I may pick and why). Once chosen: "Led by X · Change". Otherwise: who
- * leads it, or who we're waiting on. Who may decide is unchanged (ally-be decides).
+ * Who leads it, at the top of the right column (board D). When I may choose and nobody leads it:
+ * the shared decision card in place, the people as options, the suggested one Recommended,
+ * "Someone else: type a name" to search everyone, and "Make X the leader". Once chosen: "Led by X
+ * · Change", and Change opens the same card in place (no dialog). Otherwise: who leads it, or who
+ * we're waiting on. Who may decide is unchanged (ally-be decides).
  */
 export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: o }) => {
   const l = o.leader;
-  const [popup, setPopup] = useState(false);
-  const wantsOptions = l.canChoose && (!l.current || popup);
-  const { data, isLoading, isError, refetch } = useGetHubLeaderOptionsQuery(o.code, {
-    skip: !wantsOptions,
-  });
-  const [choose, saving] = useChooseHubLeaderMutation();
-  const people = useMemo(() => data?.people ?? [], [data]);
-  const suggested = people.find(p => p.suggested && !p.current) ?? null;
-
-  const make = async (userId: number, name: string | null) => {
-    try {
-      await choose({ code: o.code, leaderUserId: userId }).unwrap();
-      toast.success(c.leader.done(name ?? "They"));
-      setPopup(false);
-    } catch (e) {
-      toast.error(hubErrorMessage(e, c.leader.failed));
-    }
-  };
-
+  const [changing, setChanging] = useState(false);
+  const why = l.asBackup ? c.leader.asBackup : (c.leader.why[l.decider.reason] ?? null);
   const line = "flex flex-wrap items-center gap-x-3 gap-y-1.5 border border-solid px-4 py-3";
-  const popupEl = l.canChoose && (
-    <LeaderPopup
-      key={popup ? "open" : "closed"}
-      opportunity={o}
-      people={people}
-      loading={isLoading}
-      onRetry={isError && !data ? refetch : undefined}
-      open={popup}
-      saving={saving.isLoading}
-      onClose={() => setPopup(false)}
-      onMake={(id, name) => void make(id, name)}
-      suggestedId={l.current ? null : (suggested?.userId ?? null)}
-    />
-  );
 
   if (l.current) {
     return (
-      <section className={`${line} border-border-light bg-white`} data-testid="opportunity-leader">
-        <span className="text-sm font-semibold text-typography-900">
-          {c.leader.led(l.current.name ?? "Someone")}
-        </span>
-        {l.canChoose && (
-          <button
-            type="button"
-            className={`${linkButton} cursor-pointer`}
-            onClick={() => setPopup(true)}
-          >
-            {c.leader.changeShort}
-          </button>
-        )}
-        {l.chosenBy && (
-          <span className="basis-full text-xs text-typography-700">
-            {c.leader.chosenBy(l.chosenBy.name ?? "Someone", shortDate(l.chosenAt))}
+      <div className="flex flex-col gap-2">
+        <section
+          className={`${line} border-border-light bg-white`}
+          data-testid="opportunity-leader"
+        >
+          <span className="text-sm font-semibold text-typography-900">
+            {c.leader.led(l.current.name ?? "Someone")}
           </span>
+          {l.canChoose && !changing && (
+            <button
+              type="button"
+              className={`${linkButton} cursor-pointer`}
+              onClick={() => setChanging(true)}
+            >
+              {c.leader.changeShort}
+            </button>
+          )}
+          {l.chosenBy && (
+            <span className="basis-full text-xs text-typography-700">
+              {c.leader.chosenBy(l.chosenBy.name ?? "Someone", shortDate(l.chosenAt))}
+            </span>
+          )}
+        </section>
+        {l.canChoose && changing && (
+          <LeaderDecisionCard
+            code={o.code}
+            title={o.title}
+            changing
+            why={why}
+            onCancel={() => setChanging(false)}
+            testId="leader-change"
+          />
         )}
-        {popupEl}
-      </section>
+      </div>
     );
   }
   if (!l.canChoose) {
@@ -199,34 +92,52 @@ export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opport
     );
   }
   return (
+    <section aria-label={c.leader.choose} data-testid="opportunity-leader">
+      <LeaderDecisionCard code={o.code} title={o.title} why={why} />
+    </section>
+  );
+};
+
+/**
+ * A right-column card folded to one line until opened (board F §4, show when needed): "Details ·
+ * No goal · not planned · not sized ▾", "How it was decided ›". The summary says what's inside, so
+ * the reader knows whether to open it.
+ */
+export const FoldedCard: React.FC<{
+  title: string;
+  summary?: React.ReactNode;
+  testId: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}> = ({ title, summary, testId, defaultOpen = false, children }) => {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
     <section
-      aria-label={c.leader.choose}
-      className={`${line} border-[#ffd7d9] bg-[#fff1f1]`}
-      data-testid="opportunity-leader"
+      className="flex flex-col border border-solid border-[#e0e0e0] bg-white"
+      data-testid={testId}
     >
-      <span className="text-sm font-semibold text-[#a2191f]">
-        {suggested ? c.leader.needsSuggested(suggested.name ?? "Someone") : c.leader.needs}
-      </span>
-      <span className="flex flex-wrap items-center gap-3">
-        {suggested && (
-          <button
-            type="button"
-            className={`${primaryButton} min-h-8 cursor-pointer px-3`}
-            disabled={saving.isLoading}
-            onClick={() => void make(suggested.userId, suggested.name)}
-          >
-            {c.leader.makeLeader}
-          </button>
-        )}
-        <button
-          type="button"
-          className={`${linkButton} cursor-pointer`}
-          onClick={() => setPopup(true)}
-        >
-          {c.leader.chooseOther}
-        </button>
-      </span>
-      {popupEl}
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(v => !v)}
+        className="flex w-full cursor-pointer items-start gap-2 border-0 bg-transparent px-5 py-3 text-left hover:bg-[#f4f4f4]"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-semibold text-typography-900">{title}</span>
+          {summary ? (
+            <span
+              className="block text-[13px] text-typography-700"
+              data-testid={`${testId}-summary`}
+            >
+              {summary}
+            </span>
+          ) : null}
+        </span>
+        <span aria-hidden className="text-[13px] text-typography-700">
+          {open ? "▴" : "▾"}
+        </span>
+      </button>
+      {open && <div className="flex flex-col px-5 pb-4">{children}</div>}
     </section>
   );
 };

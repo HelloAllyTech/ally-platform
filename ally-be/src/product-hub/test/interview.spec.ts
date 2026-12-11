@@ -29,6 +29,7 @@ import {
   cleanFindings,
   researchedKeys,
   setAside,
+  reopensAsTakeBacks,
   stuckChecks,
   takenBackSince,
   type ResearchFinding,
@@ -58,6 +59,8 @@ import {
   OTHER,
   World,
 } from './piece-world';
+
+import type { ResearchStep } from '../interview/research-steps';
 
 const WORDS =
   'Counsellors in Pune lose ten minutes a session retyping notes. We could cut that.';
@@ -97,6 +100,24 @@ class MemoryInterviewStore implements InterviewStorePort {
   }
   async run(id: string) {
     return this.runRows.find((r) => r.id === id) ?? null;
+  }
+  // Board I: research steps on the run.
+  async startStep(id: string, step: ResearchStep) {
+    const r = this.runRows.find((x) => x.id === id && x.status === 'running');
+    if (r) r.researchSteps = [...(r.researchSteps ?? []), step];
+  }
+  async endStep(id: string, stepId: string, patch: Partial<ResearchStep>) {
+    const s = this.runRows
+      .find((x) => x.id === id)
+      ?.researchSteps?.find((x) => x.id === stepId);
+    if (s) Object.assign(s, patch);
+  }
+  async latestTrail(id: string) {
+    return (
+      this.runRows
+        .filter((r) => r.ideaId === id && (r.researchSteps ?? []).length)
+        .pop() ?? null
+    );
   }
   async insertRun(row: NewRun) {
     if (
@@ -506,6 +527,57 @@ describe('Opportunity case interview (chunk 06)', () => {
       link,
     );
     tools.onModuleInit();
+  });
+
+  describe('research you can watch (board I)', () => {
+    it("the view shows the running run's steps live, then the trail once it is done", async () => {
+      const runId = (await store.insertRun({
+        ideaId: IDEA,
+        ideaPieceId: casePiece().id,
+        pass: 'deep',
+        trigger: 'start',
+        startedByUserId: ME,
+        capUsd: 1,
+      }))!;
+      let view = await make().view(ME, IDEA);
+      expect(view.working).toBe(true);
+      // No step yet: the page shows "Getting started…".
+      expect(view.researchSteps).toMatchObject({
+        runId,
+        running: true,
+        lines: [],
+      });
+
+      await call('search_code', { query: 'session notes' }, runId);
+      await call('hub_interview_context', {}, runId);
+      view = await make().view(ME, IDEA);
+      expect(view.researchSteps?.lines).toEqual([
+        expect.objectContaining({
+          status: 'done',
+          label: 'Searched the code',
+          detail: 'nothing found',
+          source: true,
+        }),
+        expect.objectContaining({
+          status: 'done',
+          label: 'Read your idea and what is settled so far',
+        }),
+      ]);
+      // Never the idea's words in a line.
+      expect(JSON.stringify(view.researchSteps)).not.toContain('Pune');
+
+      await store.finishRun(runId, {
+        status: 'finished',
+        costUsd: 0,
+        steps: [],
+        outcome: null,
+        error: null,
+      });
+      view = await make().view(ME, IDEA);
+      expect(view.working).toBe(false);
+      expect(view.researchSteps).toMatchObject({ runId, running: false });
+      expect(view.researchSteps?.lines).toHaveLength(2);
+    });
   });
 
   describe('gateway tools: the allowlist and the fence (rule 2)', () => {
@@ -1326,6 +1398,9 @@ describe('Opportunity case interview (chunk 06)', () => {
         status: 'answered',
         answer: 'The Pune helpline team.',
       });
+      // Board J: each card names the pass that asked it, so a sent round can be grouped.
+      expect(view.current?.runId).toEqual(expect.any(String));
+      expect(answered.history[0].runId).toBe(view.current?.runId);
       expect(ai.requests[1]).toMatchObject({ pass: 'fast' });
       expect(lastRun().trigger).toBe('answer');
       // The answer is now a source the critic may quote.
@@ -2574,6 +2649,53 @@ describe('interview rules', () => {
           since,
         ).ok,
       ).toBe(true);
+    });
+
+    it('a check on a card being asked is never also stuck (prod 12-11)', () => {
+      const gaps = ['a'];
+      // Answered once, then "Not quite" re-asked it: the live card is the second ask.
+      const reasked = [
+        two[0],
+        q({
+          id: 'q2',
+          ideaPieceId: 'p1',
+          status: 'asked',
+          createdAt: at('2026-12-02'),
+        }),
+      ];
+      expect(askedEnough(reasked, gaps, {})).toEqual(['a']);
+      expect(
+        stuckChecks({ cards: reasked, gaps, since: {}, held: [] }),
+      ).toEqual([]);
+      // Once answered, it's stuck again by the old rule...
+      expect(stuckChecks({ cards: two, gaps, since: {}, held: [] })).toEqual([
+        'a',
+      ]);
+      // ...unless the "Not quite" restarted its asks, like a take-back.
+      const reopen = reopensAsTakeBacks([
+        {
+          ideaPieceId: 'p1',
+          criterionKey: 'a',
+          createdAt: at('2026-12-01T12:00:00Z'),
+        },
+      ]);
+      expect(reopen).toEqual([
+        {
+          ideaPieceId: 'p1',
+          criterionKey: 'a',
+          at: at('2026-12-01T12:00:00Z'),
+        },
+      ]);
+      const since = askAgainSince([], reopen, 'p1');
+      expect(stuckChecks({ cards: two, gaps, since, held: [] })).toEqual([]);
+      // Asked twice more after the "Not quite", and it waits for someone who knows again.
+      const more = [
+        ...two,
+        q({ id: 'q3', ideaPieceId: 'p1', createdAt: at('2026-12-03') }),
+      ];
+      expect(stuckChecks({ cards: more, gaps, since, held: [] })).toEqual([
+        'a',
+      ]);
     });
   });
 });

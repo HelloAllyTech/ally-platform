@@ -887,7 +887,11 @@ IMPORTANT:
         );
       const source = tagNames(entry.text);
       const output = tagNames(translated);
-      if (source.join('|') !== output.join('|')) {
+      const sourceSet = new Set(source);
+      if (
+        source.join('|') !==
+        output.filter((tag) => sourceSet.has(tag)).join('|')
+      ) {
         return `HTML tag sequence changed (${source.length} tags in, ${output.length} out)`;
       }
     }

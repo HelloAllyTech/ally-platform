@@ -1290,7 +1290,7 @@ export const PRODUCT_HUB_AGENT_ANSWER = definePrompt(
   {
     name: 'Product Hub: the Hub agent answers',
     description:
-      'The Hub agent (ally-ai, LangGraph) answers a question from Hub Home with read tools only, filtered by what the asker can see, citing what it used. Code keeps only citations a tool returned.',
+      "The Hub agent (ally-ai, LangGraph) answers a question from Hub Home with read tools only, filtered by what the asker can see, citing what it used: the Hub's ideas and Opportunities, what waits on the asker (Needs you's own count), and, for people who may open those screens, the Product Manual and the admin Analytics aggregates. Replies are plain language with no tool or internal names. Code keeps only citations a tool returned.",
     category: 'Product Hub',
     runtimes: ['ally-ai'],
     output: 'structured',
@@ -1304,7 +1304,7 @@ export const PRODUCT_HUB_AGENT_REQUEST = definePrompt(
   {
     name: 'Product Hub: the Hub agent carries out a request',
     description:
-      'The Hub agent carries out one allowlisted Hub action for the asker, as the asker (start an interview, pass a question, close an idea, link two ideas). ally-be checks every rule through the same service methods the screens use.',
+      'The Hub agent carries out one allowlisted Hub action for the asker, as the asker (start an interview, pass a question, close an idea, link two ideas), replying in plain language with no tool or internal names. ally-be checks every rule through the same service methods the screens use.',
     category: 'Product Hub',
     runtimes: ['ally-ai'],
     output: 'structured',

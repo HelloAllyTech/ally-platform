@@ -1,11 +1,10 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubAnswerVia,
-  type HubCardOption,
   type HubCheckRow,
   type HubChecksRail,
   type HubInterview,
@@ -18,15 +17,26 @@ import {
   useSkipHubQuestionMutation,
 } from "@api/productHubInterview";
 
-import { answerFirstCopy as a, needsYouCopy } from "../copy";
+import {
+  Chips,
+  DecisionCard,
+  type DecisionDraft,
+  type DecisionOption,
+  firstDraft as firstPicks,
+} from "../components/DecisionCard";
+import { answerFirstCopy as a, decisionCardCopy as dc } from "../copy";
+import { ResearchLines, sourcesLookedAt } from "./ResearchLive";
 import { PassPanel } from "../needs-you/PassPanels";
+
+export { SourceChip } from "../components/DecisionCard";
 
 /**
  * Chunk 10q, answer first: the interview proposes, the owner taps (boards: Answer first · Home,
- * Options, Confirm, Remaining, Phone). Every card carries answers to pick with the best guess
- * already picked and marked Recommended, its reason and sources beside it; a likely finding comes
- * as a confirm card; free text only when nothing can be proposed. Research it worked out is shown
- * first, each line with its sources and "Not quite" [BL-0052: look it up instead of asking].
+ * Options, Confirm, Remaining, Phone). Every card is the shared decision card (board A): answers
+ * to pick with the best guess already picked and marked Recommended, its reason and sources beside
+ * it; a likely finding is the same card with the finding picked and the alternatives listed; free
+ * text only when nothing can be proposed. Research it worked out is shown first, each line with
+ * its sources and "Not quite" [BL-0052: look it up instead of asking].
  */
 
 const linkButton =
@@ -37,21 +47,6 @@ const primaryButton =
   "border-0 bg-primary-500 px-4 py-[9px] text-sm text-white hover:bg-primary-600 disabled:opacity-50";
 const secondaryButton =
   "border border-solid border-[#c6c6c6] bg-white px-3.5 py-2 text-sm text-typography-900 hover:bg-[#f4f4f4] disabled:opacity-50";
-
-export const SourceChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span className="inline-flex items-center whitespace-nowrap border border-solid border-[#e0e0e0] bg-[#f4f4f4] px-1.5 text-xs leading-[18px] text-[#393939]">
-    {children}
-  </span>
-);
-
-const Chips: React.FC<{ chips?: string[] }> = ({ chips }) =>
-  chips?.length ? (
-    <span className="inline-flex flex-wrap gap-1 align-[1px]">
-      {chips.map(x => (
-        <SourceChip key={x}>{x}</SourceChip>
-      ))}
-    </span>
-  ) : null;
 
 /** "8 of 12 settled · 1 to confirm · 3 need you". */
 export const CountLine: React.FC<{ rail: HubChecksRail; className?: string }> = ({
@@ -74,79 +69,176 @@ export const CountLine: React.FC<{ rail: HubChecksRail; className?: string }> = 
 // What was looked up, and what it worked out
 // ---------------------------------------------------------------------------------------------
 
-/** "Researched before asking anything": the sources the first pass read, then its steps. */
-export const ResearchStrip: React.FC<{ data: HubInterview }> = ({ data }) => {
+/**
+ * What the first pass read, as one line (board F §3, Proposed): "Looked at N sources · See".
+ * See opens the sources (the owner's words first) and the steps it took.
+ */
+export const ResearchStrip: React.FC<{
+  data: HubInterview;
+  /** Only a run's steps (the idea page, where findings already show as their own lines). */
+  stepsOnly?: boolean;
+}> = ({ data, stepsOnly = false }) => {
   const [open, setOpen] = useState(false);
   const labels = useMemo(
-    () => [...new Set(data.research.map(r => r.sourceLabel).filter(Boolean))].slice(0, 5),
+    () => [...new Set(data.research.map(r => r.sourceLabel).filter(Boolean))],
     [data.research],
   );
-  if (!data.research.length) return null;
+  // Board I: a finished run's steps are the trail: the live box folds into this line.
+  const steps = data.researchSteps;
+  const trail = !data.working && steps && !steps.running && steps.lines.length ? steps.lines : null;
+  if (data.working && steps) return null;
+  if (!trail && (stepsOnly || !data.research.length)) return null;
+  const sources = [a.readWords, ...labels];
+  const count = trail ? sourcesLookedAt(trail) : sources.length;
   return (
     <div
       data-testid="research-strip"
-      className="flex flex-col gap-2 border-0 border-t border-solid border-[#e0e0e0] bg-[#fafafa] px-4 py-2.5"
+      className="flex flex-col gap-2 border-0 border-t border-solid border-[#e0e0e0] bg-[#fafafa] px-4 py-2"
     >
-      <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1 text-[13px] text-[#393939]">
-        <span className="text-xs font-semibold text-typography-700">{a.researched}</span>
-        {[a.readWords, ...labels].map(l => (
-          <span key={l} className="whitespace-nowrap">
-            <span aria-hidden="true" className="text-[#24a148]">
-              ✓
-            </span>{" "}
-            {l}
-          </span>
-        ))}
+      <div className="flex items-baseline gap-2 text-[13px] text-[#393939]">
+        <span aria-hidden="true" className="text-[#24a148]">
+          ✓
+        </span>
+        <span data-testid="research-count">{dc.research.lookedAt(count)}</span>
+        <span aria-hidden="true">·</span>
         <button
           type="button"
-          className={`${linkButton} ml-auto text-xs`}
+          className={`${linkButton} text-[13px]`}
           aria-expanded={open}
           onClick={() => setOpen(v => !v)}
         >
-          {open ? a.hideSteps : a.showSteps}
+          {open ? dc.research.hide : dc.research.see}
         </button>
       </div>
-      {open && (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-typography-900">
-          {data.research.map((r, i) => (
-            <li key={i}>
-              {r.text} <span className="text-xs text-typography-700">· {r.sourceLabel}</span>
-            </li>
-          ))}
-        </ul>
+      {open && trail && <ResearchLines lines={trail} />}
+      {open && !trail && (
+        <>
+          <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-[#393939]">
+            {sources.map(l => (
+              <span key={l} className="whitespace-nowrap">
+                <span aria-hidden="true" className="text-[#24a148]">
+                  ✓
+                </span>{" "}
+                {l}
+              </span>
+            ))}
+          </div>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-typography-900">
+            {data.research.map((r, i) => (
+              <li key={i}>
+                {r.text} <span className="text-xs text-typography-700">· {r.sourceLabel}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );
 };
 
+const KEEP = "keep";
+const AGAIN = "again";
+
+/**
+ * "Not quite" on a worked-out line opens the shared card in confirm form (board A): the settled
+ * sentence picked, "ask me again" beside it, and a box to say what's wrong. Sending it back
+ * reopens the check; words in the box answer the question that check comes back as.
+ */
+const NotQuiteCard: React.FC<{ ideaId: string; row: HubCheckRow; onClose: () => void }> = ({
+  ideaId,
+  row,
+  onClose,
+}) => {
+  const [notQuite, sending] = useNotQuiteHubCheckMutation();
+  const [answer, answering] = useAnswerHubQuestionMutation();
+  // "Not quite" was the click, so asking again is what's picked; the box says what's wrong.
+  const [draft, setDraft] = useState<DecisionDraft>({ picked: [AGAIN], own: "" });
+  const options: DecisionOption[] = [
+    {
+      key: KEEP,
+      label: row.quote ? `${sentence(row.label)} ${row.quote}` : sentence(row.label),
+      description: dc.notQuite.keepWhat,
+      sources: row.chips,
+    },
+    { key: AGAIN, label: dc.notQuite.askAgain, description: dc.notQuite.askAgainWhat },
+  ];
+  const send = async (d: DecisionDraft) => {
+    const words = d.own.trim();
+    if (d.picked[0] === KEEP && !words) {
+      onClose();
+      return;
+    }
+    try {
+      const view = await notQuite({ ideaId, ideaPieceId: row.pieceId, criterionKey: row.key })
+        .unwrap()
+        .catch(e => {
+          toast.error(hubErrorMessage(e, a.notQuiteFailed));
+          return null;
+        });
+      if (!view) return;
+      // What's wrong, in the owner's words, answers the check's new question when one is asked.
+      const next = words
+        ? [...(view.batch ?? []), ...(view.current ? [view.current] : [])].find(q =>
+            q.checks.some(k => k.key === row.key),
+          )
+        : undefined;
+      if (next) await answer({ ideaId, questionId: next.id, answer: words, via: "own_words" });
+      toast.success(a.sentBack);
+      onClose();
+    } catch (e) {
+      toast.error(hubErrorMessage(e, a.failed));
+    }
+  };
+  return (
+    <DecisionCard
+      kind="confirm"
+      compact
+      testId="not-quite-card"
+      className="mb-2 mt-1"
+      context={dc.notQuite.context(row.piece)}
+      question={dc.notQuite.question}
+      hint={dc.notQuite.hint}
+      options={options}
+      draft={draft}
+      onDraft={setDraft}
+      box={dc.notQuite.box}
+      busy={sending.isLoading || answering.isLoading}
+      primary={{
+        label: dc.confirm,
+        ready: d => d.picked.length > 0 || !!d.own.trim(),
+        onConfirm: d => void send(d),
+      }}
+      moves={[{ label: dc.skip, onSelect: onClose }]}
+    />
+  );
+};
+
 /** One worked-out check: ✓ label, the words it rests on, its sources, Not quite. */
 const WorkedRow: React.FC<{ ideaId: string; row: HubCheckRow }> = ({ ideaId, row }) => {
-  const [notQuite, sending] = useNotQuiteHubCheckMutation();
+  const [open, setOpen] = useState(false);
   return (
-    <li className="flex items-start gap-2.5 border-0 border-t border-solid border-[#f0f0f0] py-[7px]">
-      <span aria-hidden="true" className="w-3.5 shrink-0 font-semibold text-[#24a148]">
-        ✓
-      </span>
-      <span className="min-w-0 flex-1 text-sm leading-[1.45] text-typography-900">
-        <strong className="font-semibold">{sentence(row.label)}</strong>
-        {row.also ? <span className="text-typography-700"> ({row.also})</span> : null}
-        {row.quote ? ` ${row.quote}` : ""} <Chips chips={row.chips} />
-      </span>
-      {row.canReopen && (
-        <button
-          type="button"
-          className={`${quietLink} shrink-0 whitespace-nowrap text-xs`}
-          disabled={sending.isLoading}
-          onClick={() =>
-            notQuite({ ideaId, ideaPieceId: row.pieceId, criterionKey: row.key })
-              .unwrap()
-              .then(() => toast.success(a.sentBack))
-              .catch(e => toast.error(hubErrorMessage(e, a.notQuiteFailed)))
-          }
-        >
-          {a.notQuite}
-        </button>
-      )}
+    <li className="flex flex-col border-0 border-t border-solid border-[#f0f0f0]">
+      <div className="flex items-start gap-2.5 py-[7px]">
+        <span aria-hidden="true" className="w-3.5 shrink-0 font-semibold text-[#24a148]">
+          ✓
+        </span>
+        <span className="min-w-0 flex-1 text-sm leading-[1.45] text-typography-900">
+          <strong className="font-semibold">{sentence(row.label)}</strong>
+          {row.also ? <span className="text-typography-700"> ({row.also})</span> : null}
+          {row.quote ? ` ${row.quote}` : ""} <Chips chips={row.chips} />
+        </span>
+        {row.canReopen && (
+          <button
+            type="button"
+            className={`${quietLink} shrink-0 whitespace-nowrap text-xs`}
+            aria-expanded={open}
+            onClick={() => setOpen(v => !v)}
+          >
+            {a.notQuite}
+          </button>
+        )}
+      </div>
+      {open && <NotQuiteCard ideaId={ideaId} row={row} onClose={() => setOpen(false)} />}
     </li>
   );
 };
@@ -261,301 +353,163 @@ export const ChecksRail: React.FC<{ rail: HubChecksRail; className?: string }> =
 // ---------------------------------------------------------------------------------------------
 
 /** The owner's answer to one card, as it stands on screen. */
-export interface CardDraft {
-  picked: string[];
-  own: string;
-  /** Confirm cards: the corrected sentence, when "Correct it" was used. */
-  correcting: boolean;
-}
+export type CardDraft = DecisionDraft;
 
 export const isConfirm = (card: HubQuestionCard) => card.format === "confirm";
-const hasOptions = (card: HubQuestionCard) => !isConfirm(card) && card.options.length > 0;
+
+/** The confirm card's finding, as its picked option. */
+const FOUND = "\u0000found";
+
+/**
+ * A card's answers as the shared card's options. A confirm is the same card (board A): the
+ * finding picked and Recommended with its sources, then up to three alternatives.
+ */
+export const cardOptions = (card: HubQuestionCard): DecisionOption[] => {
+  const alt = (card.options ?? []).map(o => ({
+    key: o.label,
+    label: o.label,
+    description: o.description ?? o.consequence ?? null,
+    recommended: isConfirm(card) ? false : !!o.recommended,
+    reason: o.reason ?? null,
+    sources: o.sources,
+  }));
+  if (!isConfirm(card)) return alt;
+  // A confirm always starts on its answer (prod 12-11): with no finding of its own (a check asked
+  // again), the recommended alternative, else the first, is the answer picked.
+  if (!card.researchNote) {
+    const rec = Math.max(
+      0,
+      (card.options ?? []).findIndex(o => o.recommended),
+    );
+    return alt.map((o, i) => ({ ...o, recommended: i === rec }));
+  }
+  return [
+    {
+      key: FOUND,
+      label: card.researchNote,
+      recommended: true,
+      sources: card.sources,
+    },
+    ...alt.filter(o => o.label !== card.researchNote).slice(0, 3),
+  ];
+};
 
 /** The best guess, already picked [chunk 10q: one recommended option per card]. */
-export const firstDraft = (card: HubQuestionCard): CardDraft => ({
-  picked: card.options.filter(o => o.recommended).map(o => o.label),
-  own: "",
-  correcting: false,
-});
+export const firstDraft = (card: HubQuestionCard): CardDraft =>
+  firstPicks(cardOptions(card), !!card.multi && !isConfirm(card));
 
 /**
  * What one card sends, and how it was given: a confirm as proposed, the picked options (one tap),
- * own words, or both (mixed). Null: nothing to send yet.
+ * own words, or both (mixed). On a confirm the box is the correction, so it replaces the pick.
+ * Null: nothing to send yet.
  */
 export const answerOf = (
   card: HubQuestionCard,
-  d: CardDraft,
+  d: Pick<CardDraft, "picked" | "own">,
 ): { answer: string; via: HubAnswerVia } | null => {
   const own = d.own.trim();
   if (isConfirm(card)) {
-    if (d.correcting) return own ? { answer: own, via: "own_words" } : null;
-    return card.researchNote ? { answer: card.researchNote, via: "confirm" } : null;
+    if (own) return { answer: own, via: "own_words" };
+    if (d.picked[0] === FOUND && card.researchNote)
+      return { answer: card.researchNote, via: "confirm" };
+    return d.picked[0] ? { answer: d.picked[0], via: "option" } : null;
   }
-  if (d.picked.length && own) return { answer: [...d.picked, own].join("; "), via: "mixed" };
-  if (d.picked.length) return { answer: d.picked.join("; "), via: "option" };
+  const picked = d.picked.filter(k => k !== FOUND);
+  if (picked.length && own) return { answer: [...picked, own].join("; "), via: "mixed" };
+  if (picked.length) return { answer: picked.join("; "), via: "option" };
   return own ? { answer: own, via: "own_words" } : null;
-};
-
-const OptionRow: React.FC<{
-  option: HubCardOption;
-  multi: boolean;
-  checked: boolean;
-  disabled?: boolean;
-  onToggle: () => void;
-}> = ({ option: o, multi, checked, disabled, onToggle }) => (
-  <button
-    type="button"
-    role={multi ? "checkbox" : "radio"}
-    aria-checked={checked}
-    disabled={disabled}
-    onClick={onToggle}
-    className={`flex w-full cursor-pointer items-start gap-2.5 border border-solid px-3 py-[9px] text-left text-typography-900 disabled:cursor-default ${
-      checked ? "border-primary-500 bg-[#edf5ff]" : "border-[#c6c6c6] bg-white hover:bg-[#f4f4f4]"
-    }`}
-  >
-    {multi ? (
-      <span
-        aria-hidden="true"
-        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center ${
-          checked ? "bg-primary-500" : "border border-solid border-[#8d8d8d] bg-white"
-        }`}
-      >
-        {checked && (
-          <svg width="12" height="12" viewBox="0 0 12 12">
-            <path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" strokeWidth="1.8" />
-          </svg>
-        )}
-      </span>
-    ) : (
-      <span
-        aria-hidden="true"
-        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-solid ${
-          checked ? "border-primary-500" : "border-[#8d8d8d]"
-        } bg-white`}
-      >
-        {checked && <span className="h-2 w-2 rounded-full bg-primary-500" />}
-      </span>
-    )}
-    <span className="min-w-0 flex-1">
-      <span className="block text-sm">{o.label}</span>
-      {(o.description || o.consequence) && (
-        <span className="block text-xs leading-[1.4] text-typography-700">
-          {o.description ?? o.consequence}
-        </span>
-      )}
-      {o.recommended && (
-        <span className="mt-1.5 block text-xs leading-[1.45] text-[#393939]">
-          <span className="whitespace-nowrap bg-primary-500 px-1.5 text-xs leading-[18px] text-white">
-            {a.recommended}
-          </span>
-          {o.reason ? <span> {o.reason}</span> : null} <Chips chips={o.sources} />
-        </span>
-      )}
-    </span>
-  </button>
-);
-
-/** Pass to… · Not sure · Skip, for one card (kept from chunks 06–07). */
-const CardMoves: React.FC<{
-  ideaId: string;
-  card: HubQuestionCard;
-  busy?: boolean;
-  onPass: () => void;
-}> = ({ ideaId, card, busy, onPass }) => {
-  const [notSure, ns] = useNotSureHubQuestionMutation();
-  const [skip, sk] = useSkipHubQuestionMutation();
-  const fail = (e: unknown) => toast.error(hubErrorMessage(e, a.failed));
-  const off = busy || ns.isLoading || sk.isLoading;
-  return (
-    <>
-      <button type="button" className={linkButton} disabled={off} onClick={onPass}>
-        {needsYouCopy.idea.passTo}
-      </button>
-      <button
-        type="button"
-        className={quietLink}
-        disabled={off}
-        onClick={() => notSure({ ideaId, questionId: card.id }).unwrap().catch(fail)}
-      >
-        {a.notSure}
-      </button>
-      <button
-        type="button"
-        className={quietLink}
-        disabled={off}
-        onClick={() => skip({ ideaId, questionId: card.id }).unwrap().catch(fail)}
-      >
-        {a.skip}
-      </button>
-    </>
-  );
 };
 
 const settlesLine = (card: HubQuestionCard) =>
   card.checks.map(k => sentence(k.label).replace(/\.$/, "")).join(", ");
 
-/**
- * One card's body: a confirm card states what was found with its sources ("Yes, that's right" /
- * "Correct it"); an option card lists its answers with the best guess picked and a box for own
- * words; the fallback asks for own words and says why nothing could be proposed.
- */
-export const CardBody: React.FC<{
+/** The hint under the question: how to pick, what a confirm means, or why it can't propose. */
+const cardHint = (card: HubQuestionCard): React.ReactNode => {
+  if (isConfirm(card)) return dc.confirmHint;
+  if (!card.options.length)
+    return card.noOptionsReason ? (
+      <span data-testid="no-options-reason">
+        {dc.freeText} · {card.noOptionsReason}
+      </span>
+    ) : null;
+  return card.multi ? a.pickAll : a.pickOne;
+};
+
+/** The primary button's words: Confirm on a confirm, Send for own words, else the count. */
+const primaryLabel = (card: HubQuestionCard) => (d: CardDraft) => {
+  if (isConfirm(card)) return dc.confirm;
+  if (!card.options.length) return dc.confirm;
+  return dc.confirmN(Math.max(d.picked.length + (d.own.trim() ? 1 : 0), 1));
+};
+
+/** Pass to… · Not sure · Skip, for one card (kept from chunks 06–07). Not sure sends the box. */
+const useCardMoves = (ideaId: string, card: HubQuestionCard, onPass: () => void) => {
+  const [notSure, ns] = useNotSureHubQuestionMutation();
+  const [skip, sk] = useSkipHubQuestionMutation();
+  const fail = (e: unknown) => toast.error(hubErrorMessage(e, a.failed));
+  const off = ns.isLoading || sk.isLoading;
+  return (own: string) => [
+    { label: dc.passTo, tone: "link" as const, onSelect: onPass, disabled: off },
+    {
+      label: dc.notSure,
+      disabled: off,
+      onSelect: () =>
+        void notSure({ ideaId, questionId: card.id, note: own.trim() || undefined })
+          .unwrap()
+          .catch(fail),
+    },
+    {
+      label: dc.skip,
+      disabled: off,
+      onSelect: () => void skip({ ideaId, questionId: card.id }).unwrap().catch(fail),
+    },
+  ];
+};
+
+/** One card of a round as the shared card (board A). */
+const RoundCard: React.FC<{
+  ideaId: string;
   card: HubQuestionCard;
+  context: string;
   draft: CardDraft;
   onDraft: (d: CardDraft) => void;
   busy?: boolean;
-  /** One at a time: "Yes, that's right" sends at once. */
-  onConfirm?: () => void;
-}> = ({ card, draft, onDraft, busy, onConfirm }) => {
-  const id = useId();
-  if (isConfirm(card))
-    return (
-      <div className="flex flex-col gap-2.5" data-testid="confirm-card">
-        <div className="text-sm text-[#393939]">{a.iThink}</div>
-        {draft.correcting ? (
-          <>
-            <label htmlFor={`${id}-fix`} className="text-xs text-typography-700">
-              {a.correctHint}
-            </label>
-            <textarea
-              id={`${id}-fix`}
-              rows={3}
-              maxLength={4000}
-              value={draft.own}
-              onChange={e => onDraft({ ...draft, own: e.target.value })}
-              className="w-full border border-solid border-primary-500 bg-white p-2 font-[inherit] text-[15px] leading-normal"
-            />
-            {/* Board: Confirm card, after Correct it. Other answers from the same option set. */}
-            {(card.options?.length ?? 0) > 0 && (
-              <div
-                className="flex flex-wrap items-center gap-1.5 text-xs text-typography-700"
-                data-testid="quick-fixes"
-              >
-                <span>{a.quickFixes}</span>
-                {card.options.map(o => (
-                  <button
-                    key={o.label}
-                    type="button"
-                    className="cursor-pointer border border-solid border-[#c6c6c6] bg-[#f4f4f4] px-2 py-0.5 text-xs text-typography-900 hover:border-primary-500"
-                    aria-pressed={draft.own === o.label}
-                    title={o.description}
-                    onClick={() => onDraft({ ...draft, own: o.label })}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="border-0 border-l-4 border-solid border-primary-500 bg-white px-3.5 py-2.5 text-[15px] leading-normal text-typography-900">
-            {card.researchNote}
-          </div>
-        )}
-        {!draft.correcting && (card.sources?.length ?? 0) > 0 && (
-          <div className="text-xs text-typography-700">
-            {a.source} <Chips chips={card.sources} />
-          </div>
-        )}
-        {!draft.correcting && !onConfirm && (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={primaryButton}
-              disabled={busy}
-              aria-pressed={!onConfirm}
-              onClick={() => (onConfirm ? onConfirm() : onDraft({ ...draft, correcting: false }))}
-            >
-              {a.yesRight}
-            </button>
-            <button
-              type="button"
-              className={secondaryButton}
-              disabled={busy}
-              onClick={() =>
-                onDraft({ ...draft, correcting: true, own: draft.own || card.researchNote || "" })
-              }
-            >
-              {a.correctIt}
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  const multi = !!card.multi;
+  onSend?: (d: CardDraft) => void;
+  trailing?: React.ReactNode;
+}> = ({ ideaId, card, context, draft, onDraft, busy, onSend, trailing }) => {
+  const [passing, setPassing] = useState(false);
+  useEffect(() => setPassing(false), [card.id]);
+  const moves = useCardMoves(ideaId, card, () => setPassing(true));
+  const confirm = isConfirm(card);
+  const options = cardOptions(card);
   return (
-    <div className="flex flex-col gap-2.5">
-      {hasOptions(card) ? (
-        <>
-          <div className="text-xs text-typography-700">{multi ? a.pickAll : a.pickOne}</div>
-          <div
-            role={multi ? "group" : "radiogroup"}
-            aria-label={card.text}
-            className="flex flex-col gap-1.5"
-          >
-            {card.options.map(o => {
-              const checked = draft.picked.includes(o.label);
-              return (
-                <OptionRow
-                  key={o.label}
-                  option={o}
-                  multi={multi}
-                  checked={checked}
-                  disabled={busy}
-                  onToggle={() =>
-                    onDraft({
-                      ...draft,
-                      picked: multi
-                        ? checked
-                          ? draft.picked.filter(x => x !== o.label)
-                          : [...draft.picked, o.label]
-                        : checked
-                          ? []
-                          : [o.label],
-                    })
-                  }
-                />
-              );
-            })}
-          </div>
-          <div className="flex items-center gap-1.5 border border-dashed border-[#8d8d8d] bg-white py-0.5 pl-2.5 pr-0.5">
-            <label htmlFor={`${id}-own`} className="sr-only">
-              {a.ownAnswer}
-            </label>
-            <input
-              id={`${id}-own`}
-              value={draft.own}
-              maxLength={4000}
-              disabled={busy}
-              placeholder={a.ownPlaceholder}
-              onChange={e => onDraft({ ...draft, own: e.target.value })}
-              className="min-w-0 flex-1 border-0 bg-transparent py-2 font-[inherit] text-sm outline-none"
-            />
-          </div>
-        </>
-      ) : (
-        <>
-          {card.noOptionsReason && (
-            <div className="text-xs text-typography-700" data-testid="no-options-reason">
-              {a.freeText} · {card.noOptionsReason}
-            </div>
-          )}
-          <label htmlFor={`${id}-free`} className="sr-only">
-            {a.ownAnswer}
-          </label>
-          <textarea
-            id={`${id}-free`}
-            rows={3}
-            maxLength={4000}
-            value={draft.own}
-            disabled={busy}
-            placeholder={a.freePlaceholder}
-            onChange={e => onDraft({ ...draft, own: e.target.value })}
-            className="w-full border border-solid border-[#c6c6c6] bg-white p-2 font-[inherit] text-[15px] leading-normal"
-          />
-        </>
-      )}
-    </div>
+    <DecisionCard
+      key={card.id}
+      kind={confirm ? "confirm" : "question"}
+      testId={confirm ? "confirm-card" : "question-card"}
+      context={context}
+      question={card.text}
+      hint={cardHint(card)}
+      options={options}
+      multi={!!card.multi && !confirm}
+      draft={draft}
+      onDraft={onDraft}
+      box={options.length ? (confirm ? dc.correctIt : dc.somethingElse) : dc.freePlaceholder}
+      boxMultiline={!options.length}
+      busy={busy}
+      after={passing && <PassPanel questionId={card.id} onCancel={() => setPassing(false)} />}
+      primary={
+        onSend
+          ? {
+              label: primaryLabel(card),
+              ready: d => !!answerOf(card, d),
+              onConfirm: onSend,
+            }
+          : undefined
+      }
+      moves={moves(draft.own)}
+      trailing={trailing}
+    />
   );
 };
 
@@ -583,12 +537,10 @@ export const RoundOneByOne: React.FC<{ ideaId: string; batch: HubQuestionCard[] 
   const card = batch[0];
   const { total, left } = useRoundSize(batch);
   const [draft, setDraft] = useState<CardDraft>(() => firstDraft(card));
-  const [passing, setPassing] = useState(false);
   const shownAt = useRef(Date.now());
   const [answer, answering] = useAnswerHubQuestionMutation();
   useEffect(() => {
     setDraft(firstDraft(card));
-    setPassing(false);
     shownAt.current = Date.now();
   }, [card.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -602,83 +554,30 @@ export const RoundOneByOne: React.FC<{ ideaId: string; batch: HubQuestionCard[] 
   const rest = batch.slice(1);
   const more = rest.filter(x => !isConfirm(x)).length;
   const confirms = rest.filter(isConfirm).length;
-  const count = draft.picked.length + (draft.own.trim() ? 1 : 0);
   const confirm = isConfirm(card);
 
   return (
     <div
       data-testid="product-hub-question"
-      className="flex flex-col gap-2.5 border-0 border-t border-solid border-[#e0e0e0] bg-[#f6f9ff] px-4 py-3.5"
+      data-round-card=""
+      data-ready={answerOf(card, draft) ? "true" : "false"}
+      tabIndex={-1}
+      className="flex flex-col gap-2.5 border-0 border-t border-solid border-[#e0e0e0] bg-[#f6f9ff] px-4 py-3.5 outline-none"
     >
-      <div className="text-xs font-semibold text-[#0043ce]">
-        {confirm ? a.toConfirmHead : a.questionOf(total - left + 1, total)} ·{" "}
-        {a.settles(settlesLine(card))}
-      </div>
-      {!confirm && (
-        <div className="text-base font-medium leading-[1.4] text-typography-900">{card.text}</div>
-      )}
-      <CardBody
+      <RoundCard
+        ideaId={ideaId}
         card={card}
+        context={
+          confirm
+            ? a.settles(settlesLine(card))
+            : `${a.questionOf(total - left + 1, total)} · ${a.settles(settlesLine(card))}`
+        }
         draft={draft}
         onDraft={setDraft}
         busy={answering.isLoading}
-        onConfirm={() => send({ ...draft, correcting: false })}
+        onSend={send}
+        trailing={more > 0 || confirms > 0 ? a.thenMore(more, confirms) : null}
       />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
-        {/* A confirm card's two answers sit on the row with Pass to… (board: Confirm card). */}
-        {confirm && !draft.correcting && (
-          <>
-            <button
-              type="button"
-              className={primaryButton}
-              disabled={answering.isLoading}
-              onClick={() => send({ ...draft, correcting: false })}
-            >
-              {a.yesRight}
-            </button>
-            <button
-              type="button"
-              className={secondaryButton}
-              disabled={answering.isLoading}
-              onClick={() =>
-                setDraft({ ...draft, correcting: true, own: draft.own || card.researchNote || "" })
-              }
-            >
-              {a.correctIt}
-            </button>
-          </>
-        )}
-        {(!confirm || draft.correcting) && (
-          <button
-            type="button"
-            className={primaryButton}
-            disabled={answering.isLoading || !answerOf(card, draft)}
-            onClick={() => send(draft)}
-          >
-            {confirm ? a.saveCorrection : a.confirmN(Math.max(count, 1))}
-          </button>
-        )}
-        {confirm && draft.correcting && (
-          <button
-            type="button"
-            className={quietLink}
-            onClick={() => setDraft({ ...draft, correcting: false })}
-          >
-            {a.cancel}
-          </button>
-        )}
-        <CardMoves
-          ideaId={ideaId}
-          card={card}
-          busy={answering.isLoading}
-          onPass={() => setPassing(true)}
-        />
-        <span className="flex-1" />
-        {(more > 0 || confirms > 0) && (
-          <span className="text-typography-700">{a.thenMore(more, confirms)}</span>
-        )}
-      </div>
-      {passing && <PassPanel questionId={card.id} onCancel={() => setPassing(false)} />}
     </div>
   );
 };
@@ -695,7 +594,6 @@ export const RoundAllAtOnce: React.FC<{
   onOneByOne: () => void;
 }> = ({ ideaId, batch, rail, onOneByOne }) => {
   const [drafts, setDrafts] = useState<Record<string, CardDraft>>({});
-  const [passing, setPassing] = useState<string | null>(null);
   const shownAt = useRef(Date.now());
   const [sendRound, sending] = useAnswerHubRoundMutation();
   const draftOf = (c: HubQuestionCard) => drafts[c.id] ?? firstDraft(c);
@@ -718,49 +616,35 @@ export const RoundAllAtOnce: React.FC<{
   };
   return (
     <section
-      aria-label={a.roundTitle(questions)}
+      aria-label={a.roundTitle(questions, batch.length - questions)}
       data-testid="round-all"
       className="flex flex-col gap-3"
     >
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 text-lg font-semibold text-typography-900">{a.roundTitle(questions)}</h2>
+        <h2 className="m-0 text-lg font-semibold text-typography-900">
+          {a.roundTitle(questions, batch.length - questions)}
+        </h2>
         {rail && <CountLine rail={rail} />}
-        <p className="m-0 text-[13px] text-typography-700">{a.roundHint(questions)}</p>
+        <p className="m-0 text-[13px] text-typography-700">{a.roundHint(batch.length)}</p>
       </div>
       {batch.map((card, i) => (
-        <article
+        // Board J: "Continue the interview" focuses the first card not ready, else Send.
+        <div
           key={card.id}
-          aria-label={card.text}
-          className="flex flex-col gap-2.5 border border-solid border-[#e0e0e0] bg-white px-4 py-3.5"
+          data-round-card=""
+          data-ready={answerOf(card, draftOf(card)) ? "true" : "false"}
+          tabIndex={-1}
+          className="outline-none"
         >
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px]">
-            <span className="text-xs font-semibold text-[#0043ce]">
-              {isConfirm(card) ? a.toConfirmHead : a.nOf(i + 1, questions)}
-            </span>
-            <span className="text-xs text-typography-700">{a.settles(settlesLine(card))}</span>
-            <span className="flex-1" />
-            <CardMoves
-              ideaId={ideaId}
-              card={card}
-              busy={sending.isLoading}
-              onPass={() => setPassing(card.id)}
-            />
-          </div>
-          {!isConfirm(card) && (
-            <div className="text-base font-medium leading-[1.4] text-typography-900">
-              {card.text}
-            </div>
-          )}
-          <CardBody
+          <RoundCard
+            ideaId={ideaId}
             card={card}
+            context={`${isConfirm(card) ? a.toConfirmHead : a.nOf(i + 1, questions)} · ${a.settles(settlesLine(card))}`}
             draft={draftOf(card)}
             onDraft={d => setDrafts(m => ({ ...m, [card.id]: d }))}
             busy={sending.isLoading}
           />
-          {passing === card.id && (
-            <PassPanel questionId={card.id} onCancel={() => setPassing(null)} />
-          )}
-        </article>
+        </div>
       ))}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border border-solid border-[#e0e0e0] bg-white px-4 py-3 text-[13px]">
         <span className="text-typography-900">
@@ -774,6 +658,7 @@ export const RoundAllAtOnce: React.FC<{
           <button
             type="button"
             className={`${primaryButton} whitespace-nowrap`}
+            data-round-send=""
             disabled={!ready.length || sending.isLoading}
             onClick={send}
           >

@@ -85,7 +85,6 @@ export const TEMPLATE_COPY = {
           safeguarding: "A worry about a child",
         } as Record<string, string>,
         riskSteps: {
-          answer_warmly: "answer warmly",
           ask_first: "ask first",
           answer_with_line: "answer with the child-protection line",
           show_resources: "show crisis resources",

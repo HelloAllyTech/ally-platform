@@ -18,6 +18,7 @@ import type {
   TakeBackFacts,
 } from './interview.rules';
 import type { AnswerVia, HubOption } from './answer-first.rules';
+import { RESEARCH_STEPS_MAX, type ResearchStep } from './research-steps';
 
 export interface InterviewIdea {
   id: string;
@@ -63,6 +64,8 @@ export interface RunRow {
   error: string | null;
   createdAt: Date;
   finishedAt: Date | null;
+  /** Board I: the run's research steps (null on runs from before it existed). */
+  researchSteps?: ResearchStep[] | null;
 }
 
 export interface NewRun {
@@ -161,6 +164,16 @@ export interface InterviewStorePort {
   appendResearch(runId: string, findings: ResearchFinding[]): Promise<void>;
   researchCount(runId: string): Promise<number>;
   appendToolCall(runId: string, call: Record<string, unknown>): Promise<void>;
+  /** Board I: a research step starts on a running run (capped per run). */
+  startStep?(runId: string, step: ResearchStep): Promise<void>;
+  /** Board I: how that step ended. */
+  endStep?(
+    runId: string,
+    stepId: string,
+    patch: Pick<ResearchStep, 'status' | 'label' | 'detail' | 'endedAt'>,
+  ): Promise<void>;
+  /** Board I: the latest run on the idea that has research steps, for the finished trail. */
+  latestTrail?(ideaId: string): Promise<RunRow | null>;
   /** The sources the run's lookups returned (rows the read tools wrote as `seen`). */
   seenSources(runId: string): Promise<SeenHit[]>;
   /** Chunk 10q: when the piece was last graded, from the runs' `graded` marks; null if never. */
@@ -245,7 +258,8 @@ export interface InterviewStorePort {
 export const INTERVIEW_STORE = Symbol('INTERVIEW_STORE');
 
 const RUN_SELECT = `SELECT "id", "ideaId", "ideaPieceId", "pass", "trigger", "status", "startedByUserId",
-  "capUsd"::float AS "capUsd", "costUsd"::float AS "costUsd", "outcome", "error", "createdAt", "finishedAt"
+  "capUsd"::float AS "capUsd", "costUsd"::float AS "costUsd", "outcome", "error", "createdAt", "finishedAt",
+  "researchSteps"
   FROM "product_hub_interview_runs"`;
 
 const isUniqueViolation = (e: unknown): boolean =>
@@ -434,6 +448,42 @@ export class InterviewStore implements InterviewStorePort {
       `UPDATE "product_hub_interview_runs" SET "toolCalls" = "toolCalls" || $2::jsonb WHERE "id" = $1`,
       [runId, JSON.stringify([call])],
     );
+  }
+
+  async startStep(runId: string, step: ResearchStep) {
+    await this.db.query(
+      `UPDATE "product_hub_interview_runs"
+          SET "researchSteps" = COALESCE("researchSteps", '[]'::jsonb) || $2::jsonb
+        WHERE "id" = $1 AND "status" = 'running'
+          AND jsonb_array_length(COALESCE("researchSteps", '[]'::jsonb)) < $3`,
+      [runId, JSON.stringify([step]), RESEARCH_STEPS_MAX],
+    );
+  }
+
+  async endStep(
+    runId: string,
+    stepId: string,
+    patch: Pick<ResearchStep, 'status' | 'label' | 'detail' | 'endedAt'>,
+  ) {
+    await this.db.query(
+      `UPDATE "product_hub_interview_runs" r
+          SET "researchSteps" = (
+            SELECT jsonb_agg(CASE WHEN e->>'id' = $2 THEN e || $3::jsonb ELSE e END ORDER BY n)
+              FROM jsonb_array_elements(r."researchSteps") WITH ORDINALITY AS t(e, n))
+        WHERE r."id" = $1 AND jsonb_typeof(r."researchSteps") = 'array'
+          AND jsonb_array_length(r."researchSteps") > 0`,
+      [runId, stepId, JSON.stringify(patch)],
+    );
+  }
+
+  async latestTrail(ideaId: string): Promise<RunRow | null> {
+    const [row] = await this.db.query(
+      `${RUN_SELECT} WHERE "ideaId" = $1 AND jsonb_typeof("researchSteps") = 'array'
+          AND jsonb_array_length("researchSteps") > 0
+        ORDER BY "createdAt" DESC LIMIT 1`,
+      [ideaId],
+    );
+    return row ?? null;
   }
 
   async composerWords(

@@ -26,8 +26,9 @@ import { CommentBox, CommentItem, OpenConversationButton } from "../../Roadmap/s
 import { useSessionAnswers } from "../../Roadmap/session/useSessionAnswers";
 import { MarkReleasedButton } from "../../Roadmap/triage/ReviewActions";
 import { statusLine } from "../../Roadmap/utils/copy";
-import { liveCopy, parityCopy as p, shortDate } from "../copy";
+import { decisionCardCopy as dc, liveCopy, parityCopy as p, shortDate } from "../copy";
 import { NotPursuingDialog, OpportunityMenu, copyLink } from "./OpportunityHubBorn";
+import { FoldedCard } from "./OpportunityParts";
 import {
   DetailSelect,
   SIZES,
@@ -113,11 +114,19 @@ export const ImportedDetailsCard: React.FC<{
   const stage = hubStageOfIdea(item.ideaStage);
   const settled = stage === "released" || stage === "not_pursuing" || stage === "archived";
   const raiser = o.shapedBy.people.find(x => x.raisedIt);
+  const summary = [
+    item.goal?.name ?? p.details.noGoal,
+    month ? monthLabel(month) : dc.opportunity.notPlanned,
+    item.size ? item.size.toUpperCase() : dc.opportunity.notSized,
+  ].join(" · ");
+  // Board F §4: the leader stays in view; goal, month, size and who raised it fold under one line.
   return (
-    <section className={`${card} flex flex-col px-5 py-4`} data-testid="opportunity-details">
-      <h2 className={`${cardHead} mb-2`}>{p.details.title}</h2>
-      <div className="flex flex-col gap-1.5 border-0 border-b border-solid border-border-light pb-3">
-        <span className="text-[13px] text-typography-700">{p.details.leader}</span>
+    <>
+      <section
+        className={`${card} flex flex-col gap-1.5 px-5 py-4`}
+        data-testid="opportunity-leader-card"
+      >
+        <h2 className={cardHead}>{p.details.leader}</h2>
         <span className="flex flex-wrap items-center gap-2 text-[14px] text-typography-900">
           <span data-testid="opportunity-leader">
             {leaderName
@@ -139,60 +148,58 @@ export const ImportedDetailsCard: React.FC<{
           />
           <RemoveBuilderButton item={item} />
         </span>
-      </div>
-      <DetailSelect
-        id={`${item.code}-goal`}
-        label={p.details.goal}
-        value={item.goal?.id ?? ""}
-        options={goalOptions}
-        readOnly={!item.can?.editGoal}
-        disabled={patchState.isLoading}
-        onChange={v => (v ? save({ goalId: v }) : false)}
-      />
-      <DetailSelect
-        id={`${item.code}-month`}
-        label={p.details.month}
-        value={month ?? ""}
-        options={[
-          { value: "", label: p.details.noMonth },
-          ...monthOptions(month).map(m => ({ value: m, label: monthLabel(m) })),
-        ]}
-        readOnly={!item.can?.editMonth}
-        disabled={patchState.isLoading}
-        onChange={v => save({ plannedMonth: v || null })}
-      />
-      <DetailSelect
-        id={`${item.code}-size`}
-        label={p.details.size}
-        value={item.size ?? ""}
-        options={[
-          { value: "", label: p.details.noSize },
-          ...SIZES.map(s => ({ value: s, label: s.toUpperCase() })),
-        ]}
-        readOnly={!item.can?.editSize}
-        disabled={patchState.isLoading}
-        onChange={v => save({ size: (v || null) as never })}
-      />
-      <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
-        <span className="text-typography-700">{p.details.raisedBy}</span>
-        <span className="text-typography-900">
-          {item.author?.name ?? raiser?.name ?? "Someone"}{" "}
-          <span className="text-typography-700">{p.details.idea}</span>
-        </span>
-      </div>
-    </section>
+      </section>
+      <FoldedCard title={dc.opportunity.details} summary={summary} testId="opportunity-details">
+        <DetailSelect
+          id={`${item.code}-goal`}
+          label={p.details.goal}
+          value={item.goal?.id ?? ""}
+          options={goalOptions}
+          readOnly={!item.can?.editGoal}
+          disabled={patchState.isLoading}
+          onChange={v => (v ? save({ goalId: v }) : false)}
+        />
+        <DetailSelect
+          id={`${item.code}-month`}
+          label={p.details.month}
+          value={month ?? ""}
+          options={[
+            { value: "", label: p.details.noMonth },
+            ...monthOptions(month).map(m => ({ value: m, label: monthLabel(m) })),
+          ]}
+          readOnly={!item.can?.editMonth}
+          disabled={patchState.isLoading}
+          onChange={v => save({ plannedMonth: v || null })}
+        />
+        <DetailSelect
+          id={`${item.code}-size`}
+          label={p.details.size}
+          value={item.size ?? ""}
+          options={[
+            { value: "", label: p.details.noSize },
+            ...SIZES.map(s => ({ value: s, label: s.toUpperCase() })),
+          ]}
+          readOnly={!item.can?.editSize}
+          disabled={patchState.isLoading}
+          onChange={v => save({ size: (v || null) as never })}
+        />
+        <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
+          <span className="text-typography-700">{p.details.raisedBy}</span>
+          <span className="text-typography-900">
+            {item.author?.name ?? raiser?.name ?? "Someone"}{" "}
+            <span className="text-typography-700">{p.details.idea}</span>
+          </span>
+        </div>
+      </FoldedCard>
+    </>
   );
 };
 
 export const ImportedBuildCard: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
   const parts = item.statusParts as { building?: { workLive?: boolean } } | undefined;
   const workLive = !!parts?.building?.workLive;
-  return (
-    <section className={`${card} flex flex-col gap-3 px-5 py-4`} data-testid="opportunity-build">
-      <div className="flex items-center justify-between">
-        <h2 className={cardHead}>{p.build.title}</h2>
-        <span className="text-xs text-typography-700">{p.build.agent}</span>
-      </div>
+  const controls = (
+    <>
       <BuildMenu item={item} fullWidth />
       {item.prs?.length ? (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
@@ -238,6 +245,27 @@ export const ImportedBuildCard: React.FC<{ item: RoadmapItemDetail }> = ({ item 
         </p>
       )}
       <LinkPrControl item={item} />
+    </>
+  );
+  // Board F §4: Build & ship shows once there is a pull request or release; until then it folds to
+  // one line, still holding Builder's controls.
+  if (!item.prs?.length && !item.releases?.length && !workLive)
+    return (
+      <FoldedCard
+        title={p.build.title}
+        summary={dc.opportunity.buildNone}
+        testId="opportunity-build"
+      >
+        <div className="flex flex-col gap-3">{controls}</div>
+      </FoldedCard>
+    );
+  return (
+    <section className={`${card} flex flex-col gap-3 px-5 py-4`} data-testid="opportunity-build">
+      <div className="flex items-center justify-between">
+        <h2 className={cardHead}>{p.build.title}</h2>
+        <span className="text-xs text-typography-700">{p.build.agent}</span>
+      </div>
+      {controls}
     </section>
   );
 };

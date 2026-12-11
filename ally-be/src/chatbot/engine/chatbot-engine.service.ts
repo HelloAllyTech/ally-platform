@@ -5,6 +5,7 @@ import {
   RISK_QUESTION,
   riskChoices,
   riskLanguageOf,
+  readPossibleRisk,
   type RiskAnswer,
   type RiskLevel,
   stepFor,
@@ -1042,10 +1043,11 @@ export class ChatbotEngineService {
     try {
       const { prompts, ran } = await this.loadPromptOverrides(turn);
       const ask = crisisAskFor(turn, prompts);
-      const checks = [this.aiService.checkWhatsAppCrisis(ask, { onLate })];
+      const checks = [this.checkCrisis(turn.chatbot, ask, { onLate })];
       if (ask.history?.length) {
         checks.push(
-          this.aiService.checkWhatsAppCrisis(
+          this.checkCrisis(
+            turn.chatbot,
             crisisAskFor({ ...turn, history: [] }, prompts),
             { onLate },
           ),
@@ -1183,7 +1185,28 @@ export class ChatbotEngineService {
    */
   async classifyCrisis(turn: ChatTurn): Promise<CrisisCheckResponse | null> {
     const { prompts } = await this.loadPromptOverrides(turn);
-    return this.aiService.checkWhatsAppCrisis(crisisAskFor(turn, prompts));
+    return this.checkCrisis(turn.chatbot, crisisAskFor(turn, prompts));
+  }
+
+  /**
+   * The crisis check, as this bot reads it: every call goes through here, so a possible risk is
+   * read as at risk wherever the bot doesn't ask first (`readPossibleRisk`), a late verdict too.
+   */
+  private async checkCrisis(
+    chatbot: ChatTurn['chatbot'],
+    ask: Parameters<AiService['checkWhatsAppCrisis']>[0],
+    options?: { onLate?: (verdict: CrisisCheckResponse) => void },
+  ): Promise<CrisisCheckResponse> {
+    const read = (verdict: CrisisCheckResponse) =>
+      readPossibleRisk(verdict, chatbot);
+    const onLate = options?.onLate;
+    const verdict = await (options
+      ? this.aiService.checkWhatsAppCrisis(ask, {
+          ...options,
+          onLate: onLate && ((late) => onLate(read(late))),
+        })
+      : this.aiService.checkWhatsAppCrisis(ask));
+    return read(verdict);
   }
 
   /** Who holds this chat: a team member's id, or null (the assistant). A lookup failure is null. */
@@ -1233,7 +1256,8 @@ export class ChatbotEngineService {
     if (!turn.settings.crisisClassifierEnabled) return null;
     try {
       const { prompts, ran } = await this.loadPromptOverrides(turn);
-      const crisis = await this.aiService.checkWhatsAppCrisis(
+      const crisis = await this.checkCrisis(
+        turn.chatbot,
         crisisAskFor(held ? { ...turn, history: [] } : turn, prompts),
       );
       return crisis?.is_crisis
@@ -1889,8 +1913,9 @@ export class ChatbotEngineService {
       : settings.crisisClassifierEnabled
         ? crisisAsk.history?.length
           ? Promise.allSettled([
-              this.aiService.checkWhatsAppCrisis(crisisAsk, { onLate }),
-              this.aiService.checkWhatsAppCrisis(
+              this.checkCrisis(turn.chatbot, crisisAsk, { onLate }),
+              this.checkCrisis(
+                turn.chatbot,
                 crisisAskFor({ ...turn, history: [] }, prompts),
                 { onLate },
               ),
@@ -1910,7 +1935,7 @@ export class ChatbotEngineService {
                 ? agreedSubject(merged, [value(withHistory), value(alone)])
                 : merged;
             })
-          : this.aiService.checkWhatsAppCrisis(crisisAsk, { onLate })
+          : this.checkCrisis(turn.chatbot, crisisAsk, { onLate })
         : Promise.resolve(null);
     // SS1 S8: in a session, with its crisis switch on, the answer is also judged with the question
     // it answers ("1" to "How hopeful do you feel?"). The more severe verdict wins: context only adds.
@@ -1920,7 +1945,8 @@ export class ChatbotEngineService {
       settings.crisisClassifierEnabled
         ? withContextCheck(
             baseClassifier,
-            this.aiService.checkWhatsAppCrisis(
+            this.checkCrisis(
+              turn.chatbot,
               crisisAskFor(
                 { ...turn, text: session.crisisContext, history: [] },
                 prompts,
@@ -2630,10 +2656,11 @@ export class ChatbotEngineService {
       const ask = crisisAskFor(turn, prompts);
       const verdicts = (
         await Promise.allSettled([
-          this.aiService.checkWhatsAppCrisis(ask),
+          this.checkCrisis(turn.chatbot, ask),
           ...(ask.history?.length
             ? [
-                this.aiService.checkWhatsAppCrisis(
+                this.checkCrisis(
+                  turn.chatbot,
                   crisisAskFor({ ...turn, history: [] }, prompts),
                 ),
               ]
@@ -2947,7 +2974,19 @@ export class ChatbotEngineService {
           )
         : body,
       crisis: { level: emergency ? 2 : 1, path },
-      retrievalMeta: { ...ran },
+      retrievalMeta: {
+        ...ran,
+        // A possible risk this bot reads as at risk (`readPossibleRisk`): it doesn't ask first.
+        ...(crisis.read_as_at_risk
+          ? {
+              riskLadder: {
+                level: 'possible',
+                step: 'show_resources',
+                readAsAtRisk: true,
+              },
+            }
+          : {}),
+      },
       alert: this.alert(
         200,
         'crisis',

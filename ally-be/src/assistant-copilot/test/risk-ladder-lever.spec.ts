@@ -41,7 +41,7 @@ describe('Risk ladder lever', () => {
     ]);
     expect(ladder.form?.[0].choices?.map((c) => c.value)).toEqual([
       null,
-      'answer_warmly',
+      'show_resources',
       'ask_first',
     ]);
   });

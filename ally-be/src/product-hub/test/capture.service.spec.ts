@@ -138,6 +138,23 @@ class MemoryStore implements CaptureStorePort {
   async deleteIdea(): Promise<never> {
     throw new Error('capture-delete.spec.ts covers deletes');
   }
+  /** Hub-fixes 12-10: ideas with an Opportunity, and the cards closing withdrew. */
+  opportunityIdeas = new Set<string>();
+  waitingCards = new Map<string, number>();
+  async closeIdea(ideaId: string, userId: number) {
+    const row = this.rows.find((r) => r.id === ideaId);
+    if (!row) return { closed: false as const, reason: 'not_found' as const };
+    if (row.ownerUserId !== userId)
+      return { closed: false as const, reason: 'not_owner' as const };
+    if (row.state !== 'not_started' && row.state !== 'in_interview')
+      return { closed: false as const, reason: 'state' as const };
+    if (this.opportunityIdeas.has(ideaId))
+      return { closed: false as const, reason: 'opportunity' as const };
+    row.state = 'closed';
+    const n = this.waitingCards.get(ideaId) ?? 0;
+    this.waitingCards.set(ideaId, 0);
+    return { closed: true as const, withdrawnCards: n, withdrawnDecisions: 0 };
+  }
 }
 
 const answer = (body: Record<string, unknown>) =>
@@ -245,7 +262,7 @@ describe('CaptureService', () => {
     expect(store.rows).toHaveLength(1);
     expect(result.idea).toMatchObject({
       title:
-        'Trainers keep asking how to get quiz scores out for their funder…',
+        'Trainers keep asking how to get quiz scores out for their funder reports',
       type: null,
       area: null,
       source: 'typed',
@@ -440,6 +457,29 @@ describe('CaptureService', () => {
       state: 'closed',
     });
     expect(await service.list(ME, { state: 'closed' })).toHaveLength(1);
+  });
+
+  it('closes an idea in interview with no Opportunity, withdrawing its waiting cards (hub-fixes 12-10)', async () => {
+    const { service, store } = setup();
+    const { idea } = await service.capture(ME, { words: WORDS });
+    await store.update(idea.id, { state: 'in_interview' });
+    store.waitingCards.set(idea.id, 2);
+    expect(await service.close(ME, idea.id)).toMatchObject({ state: 'closed' });
+    expect(store.waitingCards.get(idea.id)).toBe(0);
+    // Closing again is a no-op.
+    expect(await service.close(ME, idea.id)).toMatchObject({ state: 'closed' });
+  });
+
+  it('refuses to close an Opportunity, or someone else’s idea', async () => {
+    const { service, store } = setup();
+    const { idea } = await service.capture(ME, { words: WORDS });
+    await store.update(idea.id, { state: 'in_interview' });
+    store.opportunityIdeas.add(idea.id);
+    await expect(service.close(ME, idea.id)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(service.close(ME + 1, idea.id)).rejects.toBeDefined();
+    expect((await store.find(idea.id))?.state).toBe('in_interview');
   });
 
   it('edits the title, type and area, and refuses a type not in Settings', async () => {

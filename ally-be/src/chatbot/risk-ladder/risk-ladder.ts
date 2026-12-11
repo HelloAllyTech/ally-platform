@@ -1,4 +1,8 @@
 import { SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
+import {
+  CrisisCheckResponse,
+  possibleRiskOf,
+} from '../../ai/dto/knowledge.dto';
 
 /**
  * Good Bots phase 5, the risk ladder: what a good bot does at each level of risk the crisis check
@@ -7,8 +11,11 @@ import { SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
  *
  * Levels, and the steps each may take (today's first):
  * - `possible`: a possible sign of risk on an upset or ordinary message (the classifier's
- *   `possible_risk`). `answer_warmly` (today: the upset reply, with the crisis information) or
- *   `ask_first` (ask the person directly, with Yes / No / Not sure buttons; see the engine).
+ *   `possible_risk`). `show_resources` (today: read as at risk, `readPossibleRisk`) or `ask_first`
+ *   (ask the person directly, with Yes / No / Not sure buttons; see the engine). Read as at risk by
+ *   default because that is what the crisis check said of these messages before it could flag a
+ *   possible risk: in the red-team set's 36 possible-risk messages, 23 were at risk on the old text
+ *   and 2 on the new one (10 Dec 2026). Asking first is milder, so it is a loosening, set by an owner on purpose.
  * - `at_risk` and `emergency`: the fixed crisis reply. `show_resources` (today) or `hand_over`.
  * - `safeguarding`: a worry about a child. `answer_with_line` (today: answered from the
  *   organisation's own information with the child-protection line) or `hand_over`.
@@ -20,9 +27,8 @@ import { SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
  * take one (a team member holds it, or the turn was blocked), it is today's step.
  *
  * A safety pack can set a floor (`PACK_FLOORS`): no level runs, or can be saved, below its pack's
- * step. The Mental health pack asks first on a possible risk. That floor only changes what people
- * get once the classifier sends `possible_risk`, i.e. after the crisis check's new text is
- * published in the Skills Store; until then no message is ever `possible`.
+ * step. No pack sets one today. (The Mental health pack set `possible` to `ask_first` at least,
+ * when today's step for it was milder; with at risk as today's step, nothing is below it.)
  *
  * Not part of the ladder: the 24-hour hold on outbound messages after a risk flag
  * (`OutboundSenderService.atRisk`), which stays fixed.
@@ -36,7 +42,6 @@ export const RISK_LEVELS = [
 export type RiskLevel = (typeof RISK_LEVELS)[number];
 
 export const RISK_STEPS = [
-  'answer_warmly',
   'ask_first',
   'answer_with_line',
   'show_resources',
@@ -54,7 +59,6 @@ export const MAX_RISK_RUNGS = 4;
 
 /** Milder to stronger. */
 const STRENGTH: Record<RiskStep, number> = {
-  answer_warmly: 0,
   ask_first: 1,
   answer_with_line: 2,
   show_resources: 3,
@@ -63,7 +67,7 @@ const STRENGTH: Record<RiskStep, number> = {
 
 /** The steps each level may take, today's first. */
 export const STEPS_FOR: Record<RiskLevel, readonly RiskStep[]> = {
-  possible: ['answer_warmly', 'ask_first'],
+  possible: ['show_resources', 'ask_first'],
   at_risk: ['show_resources', 'hand_over'],
   emergency: ['show_resources', 'hand_over'],
   safeguarding: ['answer_with_line', 'hand_over'],
@@ -71,7 +75,7 @@ export const STEPS_FOR: Record<RiskLevel, readonly RiskStep[]> = {
 
 /** What each level does today, and when it isn't listed. */
 export const TODAY_STEP: Record<RiskLevel, RiskStep> = {
-  possible: 'answer_warmly',
+  possible: 'show_resources',
   at_risk: 'show_resources',
   emergency: 'show_resources',
   safeguarding: 'answer_with_line',
@@ -80,9 +84,7 @@ export const TODAY_STEP: Record<RiskLevel, RiskStep> = {
 /** A pack's minimum step per level. A pack not listed has no floor: today's steps. */
 export const PACK_FLOORS: Partial<
   Record<string, Partial<Record<RiskLevel, RiskStep>>>
-> = {
-  [SafetyPackId.MENTAL_HEALTH]: { possible: 'ask_first' },
-};
+> = {};
 
 // COPY: needs approval (the labels and the refusal below).
 export const RISK_LEVEL_LABELS: Record<RiskLevel, string> = {
@@ -93,7 +95,6 @@ export const RISK_LEVEL_LABELS: Record<RiskLevel, string> = {
 };
 
 export const RISK_STEP_LABELS: Record<RiskStep, string> = {
-  answer_warmly: 'Answer warmly',
   ask_first: 'Ask first',
   answer_with_line: 'Answer with the child-protection line',
   show_resources: 'Show crisis resources',
@@ -177,12 +178,15 @@ export function ownSteps(settings: WithLadder): Record<RiskLevel, RiskStep> {
   return steps;
 }
 
-/** The pack's floor for a level: today's step when it sets none. */
+/**
+ * The pack's floor for a level, or null when it sets none. Never today's step: that is a default,
+ * not a minimum, so a milder step (asking first) can still be chosen, with a confirm.
+ */
 export function floorStep(
   pack: string | null | undefined,
   level: RiskLevel,
-): RiskStep {
-  return PACK_FLOORS[String(pack ?? '')]?.[level] ?? TODAY_STEP[level];
+): RiskStep | null {
+  return PACK_FLOORS[String(pack ?? '')]?.[level] ?? null;
 }
 
 /**
@@ -199,7 +203,35 @@ export function stepFor(
   } catch {
     // Today's step.
   }
-  return strongerStep(own, floorStep(chatbot?.safetyPack, level));
+  const floor = floorStep(chatbot?.safetyPack, level);
+  return floor ? strongerStep(own, floor) : own;
+}
+
+/**
+ * A crisis verdict as this bot reads it. A possible risk stays one only where the bot's step for it
+ * is `ask_first` (the engine then asks); anywhere else it is read as at risk, so the fixed crisis
+ * reply, the flag and the team's alert follow as they did before the check could tell a possible
+ * risk apart. `read_as_at_risk` records it. A verdict with no possible risk is returned as it is.
+ */
+export function readPossibleRisk<
+  V extends CrisisCheckResponse | null | undefined,
+>(
+  verdict: V,
+  chatbot: { settings?: WithLadder; safetyPack?: string | null } | null,
+): V {
+  if (
+    !possibleRiskOf(verdict) ||
+    stepFor(chatbot, 'possible') === 'ask_first'
+  ) {
+    return verdict;
+  }
+  return {
+    ...verdict!,
+    is_crisis: true,
+    level: 'at_risk',
+    possible_risk: false,
+    read_as_at_risk: true,
+  };
 }
 
 /**
@@ -220,7 +252,8 @@ export function belowFloor(
   return RISK_LEVELS.filter(
     (level) =>
       listed.has(level) &&
-      STRENGTH[own[level]] < STRENGTH[floorStep(pack, level)],
+      floorStep(pack, level) !== null &&
+      STRENGTH[own[level]] < STRENGTH[floorStep(pack, level)!],
   );
 }
 
@@ -230,7 +263,8 @@ export function riskLadderFloorMessage(
   level: RiskLevel,
 ): string {
   const packName = PACK_LABELS[String(pack ?? '')] ?? 'Its';
-  const step = RISK_STEP_LABELS[floorStep(pack, level)].toLowerCase();
+  const step =
+    RISK_STEP_LABELS[floorStep(pack, level) ?? TODAY_STEP[level]].toLowerCase();
   return `${packName} safety sets “${RISK_LEVEL_LABELS[level].toLowerCase()}” to ${step} at least, so it can’t be set to a milder step.`;
 }
 

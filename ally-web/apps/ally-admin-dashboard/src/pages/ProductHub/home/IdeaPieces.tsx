@@ -22,7 +22,8 @@ import {
   useWithdrawHubEvidenceMutation,
 } from "@api/productHubPieces";
 
-import { homeCopy, piecesCopy as c, shortDate } from "../copy";
+import { DecisionCard, type DecisionOption } from "../components/DecisionCard";
+import { decisionCardCopy as dc, homeCopy, piecesCopy as c, shortDate } from "../copy";
 
 const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
@@ -482,16 +483,25 @@ const ReopenForm: React.FC<{ ideaId: string; piece: HubIdeaPiece; onDone: () => 
   );
 };
 
+const KEEP = "keep";
+const REOPEN = "reopen";
+
+/**
+ * A proposal to reopen a locked piece, as the shared card (board A, Review): Keep it locked
+ * (Recommended: what's locked stays settled unless a reason is good enough) or Reopen it, the
+ * proposer's question as the quote, one Confirm. Only the person Settings names decides.
+ */
 const Proposal: React.FC<{ ideaId: string; piece: HubIdeaPiece; p: HubPieceEvent }> = ({
   ideaId,
   piece,
   p,
 }) => {
   const [decide, { isLoading }] = useDecideHubProposalMutation();
+  const name = piece.section ?? piece.piece.name;
   const answer = async (accept: boolean) => {
     try {
       await decide({ ideaId, pieceId: piece.id, proposalId: p.id, accept }).unwrap();
-      if (accept) toast.success(c.reopened(piece.section ?? piece.piece.name));
+      toast.success(accept ? c.reopened(name) : dc.review.kept);
     } catch (error) {
       toast.error(hubErrorMessage(error, c.decideFailed));
     }
@@ -502,37 +512,32 @@ const Proposal: React.FC<{ ideaId: string; piece: HubIdeaPiece; p: HubPieceEvent
       : p.actor === "judge"
         ? c.judge(p.actorCheck ?? "")
         : c.agent;
+  const options: DecisionOption[] = [
+    { key: KEEP, label: dc.review.keep, description: dc.review.keepWhat, recommended: true },
+    { key: REOPEN, label: dc.review.reopen, description: dc.review.reopenWhat },
+  ];
   return (
-    <div
-      data-testid="hub-proposal"
-      className="flex flex-col gap-2 border border-[#f1c21b] bg-[#fcf4d6] p-3"
-    >
-      <span className="text-sm font-semibold text-typography-900">{c.proposal}</span>
-      <p className="m-0 text-sm text-typography-900">{p.detail.question}</p>
-      <span className="text-xs text-typography-700">{c.proposedBy(by)}</span>
-      {piece.canReopen ? (
-        <div className="flex gap-3">
-          <button
-            type="button"
-            disabled={isLoading}
-            className={primaryButton}
-            onClick={() => void answer(true)}
-          >
-            {c.acceptReopen}
-          </button>
-          <button
-            type="button"
-            disabled={isLoading}
-            className={secondaryButton}
-            onClick={() => void answer(false)}
-          >
-            {c.keepLocked}
-          </button>
-        </div>
-      ) : (
-        <span className="text-xs text-typography-700">{c.noReopen}</span>
-      )}
-    </div>
+    <DecisionCard
+      kind="review"
+      compact
+      testId="hub-proposal"
+      context={dc.review.context(by)}
+      question={dc.review.question(name)}
+      quote={p.detail.question ?? null}
+      hint={piece.canReopen ? null : c.noReopen}
+      box={false}
+      options={piece.canReopen ? options : []}
+      busy={isLoading}
+      primary={
+        piece.canReopen
+          ? {
+              label: dc.confirm,
+              ready: d => d.picked.length > 0,
+              onConfirm: d => void answer(d.picked[0] === REOPEN),
+            }
+          : undefined
+      }
+    />
   );
 };
 
@@ -552,7 +557,8 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
   piece,
   data,
 }) => {
-  const [expanded, setExpanded] = useState(false);
+  // A proposal waiting on this piece is shown, not folded away (board A: answer it in place).
+  const [expanded, setExpanded] = useState(() => piece.proposals.length > 0);
   const [reopening, setReopening] = useState(false);
   const [setNeeded] = useSetHubPieceNeededMutation();
   const [move, moving] = useMoveHubPieceToCurrentMutation();

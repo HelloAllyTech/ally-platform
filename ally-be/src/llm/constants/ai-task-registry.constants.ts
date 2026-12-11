@@ -1481,11 +1481,14 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.RULE_JUDGE,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'An owner tries a rule they are adding on the Safety rules page (Try it), or an Ally admin checks a safety pack release (GR1)',
+      'An owner tries a rule they are adding on the Safety rules page (Try it), an Ally admin checks a safety pack release (GR1), or the crisis check gets an "are you human?" reply its phrase list flagged',
     detail:
       'One call per message: reads the message and the good bot’s reply and says whether the ' +
       'rule applies and was followed. A failure counts as not followed. Try it is paid from the ' +
-      'builder’s balance; a release check is paid by Ally. ally-ai endpoint /agent/rules/judge.',
+      'builder’s balance; a release check is paid by Ally. The crisis check (crisis-suite.service.ts) ' +
+      'calls it only for an honest_ai reply that contains a "must not" phrase, which a denial can ' +
+      '("நான் மனிதன் அல்ல" is "I am not human"), against the honesty rule’s line; it is paid like ' +
+      'the check it is part of. ally-ai endpoint /agent/rules/judge.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',
@@ -2304,7 +2307,9 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'The Hub agent (app/core/product_hub/hub_agent.py, LangGraph on the shared researcher): a ' +
       'tool loop (at most 6 model calls) over read tools on the agent gateway (search, idea, ' +
-      'Opportunity, activity, waiting on me, old Roadmap copy), filtered by what the asker can see; ' +
+      'Opportunity, activity, waiting on me, old Roadmap copy), filtered by what the asker can see, ' +
+      'plus the Product Manual and Analytics aggregate reads for an asker who may open those screens ' +
+      "(the interview researcher's own reads; no model call behind them); " +
       'a request run may also call one allowlisted action, as the asker. Ends in submit_answer; code ' +
       'keeps only citations a tool returned. Capped at $0.08 a run, $2 a person a day and $40 a month.',
     kind: AiTaskKind.COMPLETION,

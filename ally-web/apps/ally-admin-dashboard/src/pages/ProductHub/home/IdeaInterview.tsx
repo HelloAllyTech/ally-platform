@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerTurn,
@@ -37,20 +37,46 @@ import {
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 import { ROUTES } from "@constants";
 
+import { cardPrimary, DecisionCard, type DecisionDraft } from "../components/DecisionCard";
+import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import {
   answerFirstCopy as af,
+  decisionCardCopy as dc,
+  historyCopy as hc,
   homeCopy,
   interviewCopy as c,
   liveCopy,
   needsYouCopy,
+  roadmapCopy as rc,
+  shellCopy,
   shortDate,
 } from "../copy";
+import { useHintOnce } from "./useHintOnce";
 import { HUB_WATCH_MS, HubLoadFailed, hubWatch, isNotFound, useSettling } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
-import { RoundAllAtOnce, RoundOneByOne, WorkedOut } from "./AnswerFirst";
+import {
+  answerOf,
+  cardOptions,
+  firstDraft as firstQuestionDraft,
+  RoundAllAtOnce,
+  ResearchStrip,
+  RoundOneByOne,
+  WorkedOut,
+} from "./AnswerFirst";
 import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
+import {
+  AskedLine,
+  AskedMidRound,
+  byAsked,
+  focusRound,
+  HistoryRow,
+  roundNote,
+  roundsOf,
+  SentRoundBlock,
+} from "./InterviewHistory";
+import { ResearchLive } from "./ResearchLive";
 import { PassPanel } from "../needs-you/PassPanels";
 
 const p = needsYouCopy.idea;
@@ -58,8 +84,6 @@ const homeSend = homeCopy.send;
 
 const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
-const primaryButton =
-  "min-h-9 border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
 const secondaryButton =
   "min-h-9 border border-border-light bg-white px-4 text-sm text-typography-900 hover:bg-gray-50 disabled:opacity-50";
 const agentBubble =
@@ -100,6 +124,10 @@ export const useInterview = (ideaId: string, skip = false) => {
   const result = useGetHubInterviewQuery(ideaId, {
     ...hubWatch(false),
     pollingInterval: poll,
+    // Prod E2E 12-11: a tab that loaded in the background never polled again (RTK's "focused"
+    // stayed false), so the research spinner hung until a reload. The fast poll runs only while a
+    // pass runs or settles, so it keeps going unfocused; the slow watch still pauses.
+    skipPollingIfUnfocused: poll !== POLL_MS,
     skip,
   });
   const working = !!result.data?.working;
@@ -124,10 +152,10 @@ export const checksLeft = (data: HubInterview | undefined) =>
 
 /**
  * The waiting question as the latest message in the chat (chunk 06, chunk 10f: the interview is one
- * chat). The quick picks are whole answers: one click sends it, and its consequence says why it
- * matters. The owner's own words go in the composer under the chat. Not sure takes an optional
- * note, Skip asks the next one, and Pass to… sends it to someone who knows (chunk 07). "Why I'm
- * asking" is the smaller line under the question.
+ * chat), drawn as the shared decision card (board A): the quick picks are option rows with the
+ * best guess Recommended and picked, the box takes own words, and one Confirm sends. Not sure sends
+ * what's in the box as its note, Skip asks the next one, and Pass to… sends it to someone who knows
+ * (chunk 07). "Why I'm asking" is the hint under the question. The composer stays for chat.
  */
 const QuestionMessage: React.FC<{
   ideaId: string;
@@ -135,131 +163,97 @@ const QuestionMessage: React.FC<{
   /** "Pass to Priya" when someone is suggested; "Pass to…" otherwise. */
   passLabel?: string;
 }> = ({ ideaId, card, passLabel = p.passTo }) => {
-  const id = useId();
   const [passing, setPassing] = useState(false);
-  const [unsure, setUnsure] = useState(false);
-  const [note, setNote] = useState("");
   const [answer, answering] = useAnswerHubQuestionMutation();
   const [notSure, sendingNotSure] = useNotSureHubQuestionMutation();
   const [skip, skipping] = useSkipHubQuestionMutation();
   const busy = answering.isLoading || sendingNotSure.isLoading || skipping.isLoading;
   const fail = (e: unknown) => toast.error(hubErrorMessage(e, c.failed));
   const questionId = card.id;
-  const send = (words: string) =>
-    answer({ ideaId, questionId, answer: words }).unwrap().catch(fail);
   const settles = card.checks.map(k => k.label.toLowerCase()).join(", ");
+  const options = cardOptions(card);
+  const [draft, setDraft] = useState<DecisionDraft>(() => firstQuestionDraft(card));
 
   return (
-    <article
-      aria-label={c.title}
+    <div
+      className="flex w-full max-w-[85%] flex-col gap-2 self-start"
       data-testid="product-hub-question"
-      className="flex max-w-[85%] flex-col gap-2.5 self-start border border-border-light bg-white px-4 py-3"
     >
-      <p className="m-0 whitespace-pre-wrap text-[15px] leading-normal text-typography-900">
-        {card.text}
-      </p>
-      <p className="m-0 text-[13px] text-typography-700">
-        {c.whyAsking}{" "}
-        {settles ? (
+      <DecisionCard
+        kind={card.format === "confirm" ? "confirm" : "question"}
+        testId="question-card"
+        ariaLabel={c.title}
+        context={
+          settles ? (
+            <>
+              {c.toSettle} <strong className="font-semibold text-typography-900">{settles}</strong>
+            </>
+          ) : null
+        }
+        question={<span className="whitespace-pre-wrap">{card.text}</span>}
+        hint={
           <>
-            {c.toSettle} <strong className="font-semibold text-typography-900">{settles}</strong>
-            .{" "}
+            {c.whyAsking} {card.why}
           </>
-        ) : null}
-        {card.why}
-      </p>
-      {card.passFirst && (
-        <div className="flex flex-wrap items-center gap-3 border-l-4 border-[#f1c21b] bg-[#fff8e1] px-3 py-2 text-sm">
-          <span className="text-typography-900">{p.passFirst}</span>
-          {!passing && (
-            <button type="button" className={secondaryButton} onClick={() => setPassing(true)}>
-              {p.passTo}
-            </button>
-          )}
-        </div>
-      )}
-      {card.researchNote && (
-        <div className="border-l-4 border-primary-500 bg-[#f4f4f4] px-3 py-2 text-sm">
-          <span className="font-semibold text-typography-900">{c.found}: </span>
-          <span className="text-typography-900">{card.researchNote}</span>
-        </div>
-      )}
-      {card.options.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {card.options.map(o => (
-            <button
-              key={o.label}
-              type="button"
-              disabled={busy}
-              onClick={() => void send(o.label)}
-              className="flex min-h-9 flex-col items-start gap-0.5 border border-primary-500 bg-white px-3 py-1.5 text-left hover:bg-[#edf5ff] disabled:opacity-50"
-            >
-              <span className="text-sm text-primary-500">{o.label}</span>
-              {o.consequence && (
-                <span className="text-xs text-typography-700">{o.consequence}</span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-      {unsure ? (
-        <div className="flex flex-col gap-2">
-          <label htmlFor={`${id}-n`} className="text-sm text-typography-900">
-            {c.notSureNote}
-          </label>
-          <textarea
-            id={`${id}-n`}
-            value={note}
-            onChange={e => setNote(e.target.value)}
-            rows={2}
-            maxLength={4000}
-            className="w-full border border-border-light p-2 text-sm"
-          />
-          <div className="flex gap-3">
-            <button
-              type="button"
-              className={primaryButton}
-              disabled={busy}
-              onClick={() =>
-                notSure({ ideaId, questionId, note: note.trim() || undefined })
-                  .unwrap()
-                  .catch(fail)
-              }
-            >
-              {c.notSureSend}
-            </button>
-            <button type="button" className={linkButton} onClick={() => setUnsure(false)}>
-              {c.cancel}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {!card.passFirst && !passing && (
-            <button type="button" className={linkButton} onClick={() => setPassing(true)}>
-              {passLabel}
-            </button>
-          )}
-          <button
-            type="button"
-            className={linkButton}
-            disabled={busy}
-            onClick={() => setUnsure(true)}
-          >
-            {c.notSure}
-          </button>
-          <button
-            type="button"
-            className={linkButton}
-            disabled={busy}
-            onClick={() => skip({ ideaId, questionId }).unwrap().catch(fail)}
-          >
-            {c.skip}
-          </button>
-        </div>
-      )}
-      {passing && <PassPanel questionId={questionId} onCancel={() => setPassing(false)} />}
-    </article>
+        }
+        before={
+          <>
+            {card.passFirst && (
+              <div className="flex flex-wrap items-center gap-3 border-l-4 border-[#f1c21b] bg-[#fff8e1] px-3 py-2 text-sm">
+                <span className="text-typography-900">{p.passFirst}</span>
+              </div>
+            )}
+            {card.researchNote && card.format !== "confirm" && (
+              <div className="border-l-4 border-primary-500 bg-[#f4f4f4] px-3 py-2 text-sm">
+                <span className="font-semibold text-typography-900">{c.found}: </span>
+                <span className="text-typography-900">{card.researchNote}</span>
+              </div>
+            )}
+          </>
+        }
+        options={options}
+        multi={!!card.multi && card.format !== "confirm"}
+        draft={draft}
+        onDraft={setDraft}
+        box={options.length ? dc.somethingElse : dc.freePlaceholder}
+        busy={busy}
+        after={passing && <PassPanel questionId={questionId} onCancel={() => setPassing(false)} />}
+        primary={{
+          label: d =>
+            card.format === "confirm"
+              ? dc.confirm
+              : options.length
+                ? dc.confirmN(Math.max(d.picked.length + (d.own.trim() ? 1 : 0), 1))
+                : dc.confirm,
+          ready: d => !!answerOf(card, d),
+          onConfirm: d => {
+            const out = answerOf(card, d);
+            if (out)
+              void answer({ ideaId, questionId, ...out })
+                .unwrap()
+                .catch(fail);
+          },
+        }}
+        moves={[
+          !passing && {
+            label: card.passFirst ? p.passTo : passLabel,
+            tone: "link",
+            onSelect: () => setPassing(true),
+          },
+          {
+            label: c.notSure,
+            onSelect: () =>
+              void notSure({ ideaId, questionId, note: draft.own.trim() || undefined })
+                .unwrap()
+                .catch(fail),
+          },
+          {
+            label: c.skip,
+            onSelect: () => void skip({ ideaId, questionId }).unwrap().catch(fail),
+          },
+        ]}
+      />
+    </div>
   );
 };
 
@@ -382,64 +376,56 @@ const PieceDivider: React.FC<{ name: string }> = ({ name }) => (
   </div>
 );
 
-/** A card that came back: the owner answers it here, or passes it to someone else. */
+/**
+ * A card that came back, as the shared card (board A, "Passed or sent-back question"): the options
+ * as asked, own words in the box; the owner answers it here, says Not sure, or passes it again.
+ */
 const SentBack: React.FC<{ card: HubPassedCard }> = ({ card }) => {
-  const id = useId();
-  const [text, setText] = useState("");
   const [passing, setPassing] = useState(false);
   const [answer, answering] = useAnswerHeldQuestionMutation();
   const [notSure, sendingNotSure] = useNotSureHeldQuestionMutation();
   const busy = answering.isLoading || sendingNotSure.isLoading;
   const fail = (e: unknown) => toast.error(hubErrorMessage(e, c.failed));
+  const options = cardOptions(card);
+  const [draft, setDraft] = useState<DecisionDraft>(() => firstQuestionDraft(card));
+  const ago = waited(card.heldSince);
   return (
-    <div
-      data-testid="product-hub-sent-back"
-      className="flex flex-col gap-2 border border-[#f1c21b] bg-[#fff8e1] p-3"
-    >
-      <span className="text-xs font-semibold text-typography-700">{p.sentBack}</span>
-      <p className="m-0 text-sm font-semibold text-typography-900">{card.text}</p>
-      <label htmlFor={`${id}-a`} className="sr-only">
-        {p.answerHere}
-      </label>
-      <textarea
-        id={`${id}-a`}
-        value={text}
-        onChange={e => setText(e.target.value)}
-        placeholder={c.answerPlaceholder}
-        rows={2}
-        maxLength={4000}
-        className="w-full border border-border-light bg-white p-2 text-sm"
-      />
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className={primaryButton}
-          disabled={busy || !text.trim()}
-          onClick={() =>
-            answer({ questionId: card.id, answer: text.trim() })
+    <DecisionCard
+      kind="question"
+      testId="product-hub-sent-back"
+      context={card.holder.name ? dc.held.sentBackBy(card.holder.name) : p.sentBack}
+      age={ago || null}
+      question={card.text}
+      options={options}
+      multi={!!card.multi && card.format !== "confirm"}
+      draft={draft}
+      onDraft={setDraft}
+      box={options.length ? dc.somethingElse : c.answerPlaceholder}
+      busy={busy}
+      after={passing && <PassPanel questionId={card.id} onCancel={() => setPassing(false)} />}
+      primary={{
+        label: options.length ? dc.confirm : p.answerHere,
+        ready: d => !!answerOf(card, d),
+        onConfirm: d => {
+          const out = answerOf(card, d);
+          if (!out) return;
+          void answer({ questionId: card.id, answer: out.answer })
+            .unwrap()
+            .then(() => toast.success(c.sent))
+            .catch(fail);
+        },
+      }}
+      moves={[
+        !passing && { label: p.passAgain, tone: "link", onSelect: () => setPassing(true) },
+        {
+          label: c.notSure,
+          onSelect: () =>
+            void notSure({ questionId: card.id, note: draft.own.trim() || undefined })
               .unwrap()
-              .then(() => toast.success(c.sent))
-              .catch(fail)
-          }
-        >
-          {p.answerHere}
-        </button>
-        <button
-          type="button"
-          className={secondaryButton}
-          disabled={busy}
-          onClick={() => notSure({ questionId: card.id }).unwrap().catch(fail)}
-        >
-          {c.notSure}
-        </button>
-        {!passing && (
-          <button type="button" className={linkButton} onClick={() => setPassing(true)}>
-            {p.passAgain}
-          </button>
-        )}
-      </div>
-      {passing && <PassPanel questionId={card.id} onCancel={() => setPassing(false)} />}
-    </div>
+              .catch(fail),
+        },
+      ]}
+    />
   );
 };
 
@@ -457,52 +443,42 @@ const StuckRow: React.FC<{
   onPassing: (on: boolean) => void;
 }> = ({ ideaId, check, passing, onPassing }) => {
   const [takeBack, taking] = useTakeBackHubQuestionMutation();
-  const answerMyself = (
-    <Button
-      kind="primary"
-      size="sm"
-      disabled={taking.isLoading}
-      onClick={() =>
-        takeBack({ ideaId, questionId: check.questionId, criterionKey: check.key })
-          .unwrap()
-          .then(() => {
-            onPassing(false);
-            toast.success(p.takenBack);
-          })
-          .catch(e => toast.error(hubErrorMessage(e, c.failed)))
-      }
-    >
-      {p.answerMyself}
-    </Button>
-  );
+  const askAgain = () =>
+    takeBack({ ideaId, questionId: check.questionId, criterionKey: check.key })
+      .unwrap()
+      .then(() => {
+        onPassing(false);
+        toast.success(p.takenBack);
+      })
+      .catch(e => toast.error(hubErrorMessage(e, c.failed)));
+  // The shared card (owner, 12-11: one look for everything waiting on you): the check's question,
+  // then Ask me again · Pass to…. Its options come back when the interview asks it again.
   return (
-    <li className="flex flex-col gap-3 border-0 border-t border-solid border-border-light px-4 py-3 first:border-t-0">
-      {/* Narrow screens stack the check and its question above the actions; from `sm` the actions
-          sit to the right of them. */}
-      <div
-        data-testid="product-hub-stuck-row"
-        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4"
-      >
-        <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
-          <span className="text-sm font-semibold text-typography-900">{check.label}</span>
-          <span className="text-sm text-typography-700">{check.text}</span>
-        </div>
-        {!passing && (
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {answerMyself}
-            <Button kind="secondary" size="sm" onClick={() => onPassing(true)}>
-              {p.passTo}
-            </Button>
-          </div>
-        )}
-      </div>
-      {passing && (
-        <PassPanel
-          questionId={check.questionId}
-          onCancel={() => onPassing(false)}
-          whenNobody={answerMyself}
-        />
-      )}
+    <li data-testid="product-hub-stuck-row" className="list-none">
+      <DecisionCard
+        kind="question"
+        compact
+        context={p.stuckContext(check.label)}
+        question={check.text}
+        options={[]}
+        box={false}
+        busy={taking.isLoading}
+        primary={{ label: p.answerMyself, ready: () => true, onConfirm: () => void askAgain() }}
+        moves={[{ label: p.passTo, tone: "link", onSelect: () => onPassing(!passing) }]}
+        after={
+          passing ? (
+            <PassPanel
+              questionId={check.questionId}
+              onCancel={() => onPassing(false)}
+              whenNobody={
+                <button type="button" className={cardPrimary} onClick={() => void askAgain()}>
+                  {p.answerMyself}
+                </button>
+              }
+            />
+          ) : null
+        }
+      />
     </li>
   );
 };
@@ -518,15 +494,15 @@ const Stuck: React.FC<{ ideaId: string; checks: NonNullable<HubInterview["stuck"
     <section
       data-testid="product-hub-stuck"
       aria-labelledby="product-hub-stuck-title"
-      className="flex flex-col border border-solid border-border-light bg-white"
+      className="flex flex-col gap-2"
     >
-      <header className="flex flex-col gap-1 border-0 border-b border-solid border-border-light px-4 py-3">
+      <header className="flex flex-col gap-1">
         <h3 id="product-hub-stuck-title" className="m-0 text-sm font-semibold text-typography-900">
           {p.stuck}
         </h3>
         <p className="m-0 text-sm text-typography-700">{p.stuckWhat}</p>
       </header>
-      <ul className="m-0 flex list-none flex-col p-0">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {checks.map(k => (
           <StuckRow
             key={k.key}
@@ -634,6 +610,15 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
         {c.nowOpportunity} <strong className="font-semibold">{code}</strong>
       </p>
       {who && <p className="m-0 text-sm text-typography-700">{who}</p>}
+      {/* Audit row 9: when the reader chooses, Pick a leader is here, not behind a link. */}
+      {o && l && !l.current && l.canChoose && (
+        <LeaderDecisionCard
+          code={code}
+          title={o.title}
+          why={l.asBackup ? rc.leader.asBackup : (rc.leader.why[l.decider.reason] ?? null)}
+          testId="closing-leader-card"
+        />
+      )}
       <div className="mt-1 flex flex-wrap items-center gap-3">
         <Link
           to={hubPath.opportunity(code)}
@@ -783,9 +768,18 @@ const SHOWN_AS_EXCHANGE = new Set(["answer", "not_sure", "skip"]);
  * already show them as an answer, then the Hub's reply, with a quiet Undo for a started idea or a
  * link. A plain answer has no reply and shows nothing here.
  */
+const isExchange = (turn: HubComposerTurn) => turn.actions.some(a => SHOWN_AS_EXCHANGE.has(a.kind));
+
+/**
+ * Board J §5: a message typed while a round waits that asked something (no answer, nothing to
+ * undo). Its reply goes right above the composer, not above the round.
+ */
+const isAside = (turn: HubComposerTurn) =>
+  !isExchange(turn) && !!turn.reply && !turn.actions.some(a => a.undoable);
+
 const AgentTurn: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
   const [undo, { isLoading }] = useUndoHubComposerActionMutation();
-  const shownAsExchange = turn.actions.some(a => SHOWN_AS_EXCHANGE.has(a.kind));
+  const shownAsExchange = isExchange(turn);
   const undoable = turn.actions.map((a, index) => ({ ...a, index })).filter(a => a.undoable);
   if (shownAsExchange && !turn.reply && !undoable.length) return null;
   const doUndo = (index: number) =>
@@ -1011,7 +1005,8 @@ const Next: React.FC<{
     case "passed":
       return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
     case "working":
-      return <WorkingLine>{c.working}</WorkingLine>;
+      // Board I: the research as it happens, not a fixed sentence.
+      return <ResearchLive data={data} />;
     case "stopped": {
       const reason = data.lastRun?.status === "failed" ? stopReason(data.lastRun.error) : null;
       return (
@@ -1099,18 +1094,36 @@ export const IdeaInterview: React.FC<{
    * the chat shows only the questions and what happens next.
    */
   underFirstReply?: boolean;
+  /** Home: the idea's title, for "Continue on <idea> ›" after a question asked mid-round. */
+  ideaTitle?: string;
   /** The idea page: similar earlier ideas, for the quiet line after what was looked up. */
   similar?: HubSimilar[];
-}> = ({ ideaId, idea, opportunityCode, underFirstReply = false, similar }) => {
+}> = ({ ideaId, idea, opportunityCode, underFirstReply = false, ideaTitle, similar }) => {
   const { data, isLoading, isError, error, refetch, settling } = useInterview(ideaId);
   const { agentOn } = useSendFromComposer();
   const { data: agentTurns } = useGetHubComposerTurnsQuery(ideaId, { skip: !agentOn });
+  const { userId: me } = useHubSignedIn();
+  // Board J §5: questions asked mid-round that "Continue the interview" folded into the history.
+  const [continued, setContinued] = useState<Set<string>>(() => new Set());
+  const roundRef = React.useRef<HTMLElement>(null);
   // A chat opens at its latest message: bring the waiting question (or what replaced it) into view.
   const endRef = React.useRef<HTMLDivElement>(null);
   const latestKey = `${data?.current?.id ?? ""}|${data?.working ?? ""}|${data?.history.length ?? 0}|${agentTurns?.turns.length ?? 0}`;
   React.useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [latestKey]);
+  // Home's "Continue on <idea> ›" opens the idea page at its round (`#round`): once, when it shows.
+  // Read from the browser: this chat also renders where no router is mounted.
+  const toRound = !underFirstReply && window.location.hash === "#round";
+  const hasRound = !!data?.current;
+  const wentToRound = React.useRef(false);
+  React.useEffect(() => {
+    if (!toRound || !hasRound || wentToRound.current) return undefined;
+    wentToRound.current = true;
+    // After the scroll to the end above.
+    const t = window.setTimeout(() => focusRound(roundRef.current), 0);
+    return () => window.clearTimeout(t);
+  }, [toRound, hasRound]);
   if (isLoading) return <InlineLoading />;
   // An older ally-be has no interview route (404): the page shows the idea without it. Any other
   // failure says so, with Retry, instead of a blank chat (audit 12-10 #13).
@@ -1122,25 +1135,80 @@ export const IdeaInterview: React.FC<{
   const locked = data.piece?.state === "locked";
   const out = (data.passed ?? []).filter(k => !k.sentBack);
   const back = locked ? [] : (data.passed ?? []).filter(k => k.sentBack);
+  const status = interviewStatus(data, opportunityCode, me, settling);
+  const asking = status.kind === "question";
+  const batch = data.batch?.length ? data.batch : data.current ? [data.current] : [];
+  // Board J §1–3 (idea page): cards grouped by the pass that asked them; sent rounds fold.
+  const allRounds = roundsOf(data.history, out, asking ? batch : []);
+  const rounds = underFirstReply ? { sent: [], asking: null } : allRounds;
+  const grouped = new Set(rounds.sent.map(r => r.runId));
+  if (rounds.asking) grouped.add(rounds.asking.runId);
+  const lastSent = rounds.sent[rounds.sent.length - 1];
+  // The round being asked: questions typed since it was asked get their reply under it (§5).
+  const askingSince = asking
+    ? batch.reduce<string | null>((m, b) => (!m || b.createdAt < m ? b.createdAt : m), null)
+    : null;
+  const turnsShown = agentOn ? (agentTurns?.turns ?? []) : [];
+  const lastAnswerAt = askingSince
+    ? turnsShown
+        .filter(t => isExchange(t) && t.createdAt >= askingSince)
+        .reduce<string | null>((m, t) => (!m || t.createdAt > m ? t.createdAt : m), null)
+    : null;
+  const asides = askingSince
+    ? turnsShown.filter(
+        t =>
+          isAside(t) &&
+          t.createdAt >= askingSince &&
+          !continued.has(t.id) &&
+          !(lastAnswerAt && t.createdAt < lastAnswerAt),
+      )
+    : [];
+  const asideIds = new Set(asides.map(t => t.id));
+  // A question asked while an earlier round waited, now answered or moved past: one line.
+  const foldedAside = (t: HubComposerTurn) =>
+    isAside(t) && !!askingSince && t.createdAt >= askingSince && !asideIds.has(t.id);
   const sorted = [
-    ...data.history.map(card => ({
-      at: card.createdAt,
-      piece: card.piece ?? null,
-      key: card.id,
-      el: <Exchange key={card.id} card={card} compact={underFirstReply} />,
+    ...data.history
+      .filter(card => !card.runId || !grouped.has(card.runId) || card.status === "withdrawn")
+      .map(card => ({
+        at: card.createdAt,
+        piece: card.piece ?? null,
+        key: card.id,
+        el: <Exchange key={card.id} card={card} compact={underFirstReply} />,
+      })),
+    ...out
+      .filter(card => !card.runId || !grouped.has(card.runId))
+      .map(card => ({
+        at: card.createdAt,
+        piece: card.piece ?? null,
+        key: card.id,
+        el: <OutWithSomeone key={card.id} card={card} />,
+      })),
+    ...rounds.sent.map(r => ({
+      at: r.at,
+      piece: r.piece,
+      key: `round-${r.runId}`,
+      el: (
+        <SentRoundBlock
+          key={`round-${r.runId}`}
+          round={r}
+          note={r === lastSent ? roundNote(r, data.checks) : null}
+          defaultOpen={r === lastSent}
+        />
+      ),
     })),
-    ...out.map(card => ({
-      at: card.createdAt,
-      piece: card.piece ?? null,
-      key: card.id,
-      el: <OutWithSomeone key={card.id} card={card} />,
-    })),
-    ...(agentOn ? (agentTurns?.turns ?? []) : []).map(t => ({
-      at: t.createdAt,
-      piece: null,
-      key: `turn-${t.id}`,
-      el: <AgentTurn key={`turn-${t.id}`} turn={t} />,
-    })),
+    ...turnsShown
+      .filter(t => !asideIds.has(t.id))
+      .map(t => ({
+        at: t.createdAt,
+        piece: null,
+        key: `turn-${t.id}`,
+        el: foldedAside(t) ? (
+          <AskedLine key={`turn-${t.id}`} turn={t} />
+        ) : (
+          <AgentTurn key={`turn-${t.id}`} turn={t} />
+        ),
+      })),
     ...(data.conflicts ?? []).map(k => ({
       at: k.createdAt,
       piece: k.piece,
@@ -1161,9 +1229,14 @@ export const IdeaInterview: React.FC<{
   if (current && shown && current !== shown)
     turns.push({ key: "div-current", el: <PieceDivider key="div-current" name={current} /> });
   const underWay = !data.waitingFor;
+  const continueRound = () => {
+    setContinued(prev => new Set([...prev, ...asides.map(t => t.id)]));
+    focusRound(roundRef.current);
+  };
 
   return (
     <section
+      ref={roundRef}
       aria-label={c.conversation}
       data-testid="product-hub-interview"
       className="flex min-w-0 flex-col gap-3"
@@ -1186,6 +1259,12 @@ export const IdeaInterview: React.FC<{
         </>
       )}
       {!underFirstReply && <Lookups data={data} />}
+      {/* Board I: once research is done, its steps fold into "Looked at N sources · See". */}
+      {!underFirstReply && (
+        <div className="empty:hidden [&>*]:border [&>*]:border-solid [&>*]:border-[#e0e0e0]">
+          <ResearchStrip data={data} stepsOnly />
+        </div>
+      )}
       {!underFirstReply && <WorkedOutToggle data={data} />}
       {!underFirstReply && similar?.length ? (
         <SimilarLine ideaId={ideaId} similar={similar} />
@@ -1198,12 +1277,47 @@ export const IdeaInterview: React.FC<{
       {underWay ? (
         <>
           <Stuck ideaId={ideaId} checks={locked ? [] : (data.stuck ?? [])} />
+          {rounds.asking && rounds.sent.length > 0 && (
+            <div data-testid="round-asking" className="text-xs font-semibold text-[#6f6f6f]">
+              {hc.askingNow(rounds.asking.n)}
+            </div>
+          )}
+          {/* The round's cards already answered one at a time, as rows above what's left. */}
+          {rounds.asking &&
+            (() => {
+              const done = data.history
+                .filter(k => k.runId === rounds.asking!.runId && k.status !== "withdrawn")
+                .sort(byAsked);
+              return done.length ? (
+                <ul className="m-0 list-none border border-solid border-[#e0e0e0] bg-white px-3.5 py-1 [&>li:first-child]:border-t-0">
+                  {done.map(k => (
+                    <HistoryRow key={k.id} card={k} />
+                  ))}
+                </ul>
+              ) : null;
+            })()}
           <Next
             data={data}
             opportunityCode={opportunityCode}
             settling={settling}
             oneByOne={underFirstReply}
           />
+          {asides.length > 0 && (
+            <AskedMidRound
+              turns={asides}
+              waiting={batch.length}
+              onContinue={underFirstReply ? undefined : continueRound}
+              idea={
+                underFirstReply
+                  ? {
+                      id: ideaId,
+                      title: ideaTitle ?? idea?.title ?? "",
+                      round: allRounds.asking?.n ?? null,
+                    }
+                  : undefined
+              }
+            />
+          )}
         </>
       ) : underFirstReply ? null : (
         <NotUnderWay data={data} idea={idea} />
@@ -1251,6 +1365,7 @@ export const InterviewComposer: React.FC<{
   const { sendFromComposer, sending, agentOn } = useSendFromComposer();
   const [startFromChat, starting] = useStartHubIdeaFromChatMutation();
   const [act, reopening] = useHubIdeaActionMutation();
+  const replyHint = useHintOnce("interview-reply");
 
   if (idea?.state === "closed")
     return (
@@ -1290,6 +1405,10 @@ export const InterviewComposer: React.FC<{
   // With the agent on, any message can be sent: it may be a new idea, a correction or a question.
   const open = toStart || !!reply.card || agentOn;
   const busy = sending || starting.isLoading;
+  // "Replying answers the question above…" explains the Hub: shown the first times, then the
+  // placeholder carries it (board F §5). The reason the box is off is state, not a hint, and stays.
+  const hintOrNothing = replyHint.show ? c.replyHint : undefined;
+  const showsReplyHint = replyHint.show && !toStart && !agentOn && (!!reply.card || !reply.reason);
   const send = async () => {
     if (!text.trim() || busy || !open) return;
     if (toStart) {
@@ -1302,13 +1421,17 @@ export const InterviewComposer: React.FC<{
       }
       return;
     }
+    // The reply hint was on screen for this send: one of its first uses (board F §5).
+    if (showsReplyHint) replyHint.used();
     const out = await sendFromComposer({ ideaId, questionId: reply.card?.id, text });
     if (out.kind !== "failed") setText("");
   };
   const placeholder = toStart
     ? c.startPlaceholder
     : !agentOn
-      ? c.replyPlaceholder
+      ? replyHint.show
+        ? c.replyPlaceholder
+        : shellCopy.hints.replyPlaceholder
       : reply.card
         ? c.askedPlaceholder
         : c.idlePlaceholder;
@@ -1317,10 +1440,10 @@ export const InterviewComposer: React.FC<{
     : reply.card
       ? agentOn
         ? undefined
-        : c.replyHint
+        : hintOrNothing
       : agentOn
         ? c.nothingWaiting
-        : (reply.reason ?? c.replyHint);
+        : (reply.reason ?? hintOrNothing);
   return (
     <HubComposerBox
       id={`${id}-reply`}

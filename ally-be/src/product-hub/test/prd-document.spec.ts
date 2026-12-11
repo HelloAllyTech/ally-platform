@@ -1,4 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import {
   quotesAnswer,
   type StrategyStatement,
@@ -163,6 +165,46 @@ describe('PRD document (chunk 10p)', () => {
       expect(s.label).toBe("Gopikrishnan's answer, 9 Dec");
       expect(labelFor(s, OWNER)).toBe('Your answer, 9 Dec');
       expect(labelFor(s, PO)).toBe("Gopikrishnan's answer, 9 Dec");
+    });
+
+    it('the owner\'s own captured words (no person recorded) read "Your words" for them, "<Name>\'s words" for others (hub-fixes 12-10)', () => {
+      const owner = { userId: OWNER, name: 'Gopikrishnan Sasikumar' };
+      const s = sourceOf(
+        ev({
+          recordedBy: 'judge',
+          recordedByUserId: null,
+          recordedByName: null,
+          sourceLabel: 'Your words, 9 Dec',
+        }),
+        owner,
+      );
+      expect(s.words).toBe(true);
+      expect(s.userId).toBe(OWNER);
+      expect(labelFor(s, OWNER, owner)).toBe('Your words, 9 Dec');
+      expect(labelFor(s, PO, owner)).toBe("Gopikrishnan's words, 9 Dec");
+      // A version written before the fix stored it with nobody on it ("Someone's answer").
+      const old = sourceOf(
+        ev({
+          recordedBy: 'judge',
+          recordedByUserId: null,
+          recordedByName: null,
+        }),
+      );
+      expect(old.label).toBe("Someone's answer, 9 Dec");
+      expect(labelFor(old, OWNER, owner)).toBe('Your words, 9 Dec');
+      expect(labelFor(old, PO, owner)).toBe("Gopikrishnan's words, 9 Dec");
+      // A colleague's answer named in its label stays theirs.
+      const theirs = sourceOf(
+        ev({
+          recordedBy: 'judge',
+          recordedByUserId: null,
+          recordedByName: null,
+          sourceLabel: 'Asha\'s answer to "Who is affected?"',
+        }),
+        owner,
+      );
+      expect(theirs.words).toBeUndefined();
+      expect(labelFor(theirs, OWNER, owner)).toBe("Asha's answer, 9 Dec");
     });
 
     it('a strategy element reads as its section; a bet decision as whose decision and when', () => {
@@ -479,6 +521,41 @@ describe('PRD document (chunk 10p)', () => {
         'summary: an id or a reference was written into the text',
         'summary: "for better quality in Hindi." is not a whole sentence',
       ]);
+    });
+
+    it('never lists a superseded claim as an open question (hub-fixes 12-10)', () => {
+      const out = readWriterOutput(
+        JSON.stringify({
+          openQuestions: [
+            {
+              text: 'The superseded claim that Tamil is supported has no evidence yet.',
+              facts: [],
+            },
+            {
+              text: 'There is no language judge data for Marathi roleplays yet.',
+              facts: [],
+            },
+          ],
+        }),
+        { ...input, write: ['openQuestions'] },
+      );
+      expect(out.content.openQuestions?.map((q) => q.text)).toEqual([
+        'There is no language judge data for Marathi roleplays yet.',
+      ]);
+      expect(out.problems).toContain(
+        'openQuestions: a superseded claim was listed',
+      );
+    });
+
+    it('the writer prompt drops superseded claims and never lists them (hub-fixes 12-10)', () => {
+      const text = readFileSync(
+        join(__dirname, '../../prompts/product_hub/prd_writer.txt'),
+        'utf8',
+      );
+      expect(text).toMatch(/A superseded claim is dropped/);
+      expect(text).toMatch(/openQuestions included/);
+      expect(text).not.toMatch(/put it in openQuestions/);
+      expect(text).not.toMatch(/, a superseded claim\)/);
     });
 
     it('treats an answer that is not JSON as nothing written', () => {

@@ -15,10 +15,23 @@ import {
   usePostHubCommentMutation,
 } from "@api/productHubRoadmap";
 
-import { liveCopy, parityCopy as p, personName, shortDate, stageLabel } from "../copy";
+import {
+  decisionCardCopy as dc,
+  liveCopy,
+  parityCopy as p,
+  personName,
+  shortDate,
+  stageLabel,
+} from "../copy";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { pickerLabeller } from "../pickerLabels";
-import { LeaderChoice, linkButton, primaryButton, secondaryButton } from "./OpportunityParts";
+import {
+  FoldedCard,
+  LeaderChoice,
+  linkButton,
+  primaryButton,
+  secondaryButton,
+} from "./OpportunityParts";
 import {
   DetailSelect,
   SIZES,
@@ -230,11 +243,19 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   }, [goalsData, d?.goal]);
 
   const leader = o.leader.current;
+  const summary = [
+    d?.goal?.name ?? p.details.noGoal,
+    d?.plannedMonth ? monthLabel(d.plannedMonth) : dc.opportunity.notPlanned,
+    d?.size ? d.size.toUpperCase() : dc.opportunity.notSized,
+  ].join(" · ");
+  // Board F §4: the leader stays in view; goal, month, size and who raised it fold under one line.
   return (
-    <section className={`${card} flex flex-col px-5 py-4`} data-testid="opportunity-details">
-      <h2 className={`${cardHead} mb-2`}>{p.details.title}</h2>
-      <div className="flex flex-col gap-1.5 border-0 border-b border-solid border-border-light pb-3">
-        <span className="text-[13px] text-typography-700">{p.details.leader}</span>
+    <>
+      <section
+        className={`${card} flex flex-col gap-1.5 px-5 py-4`}
+        data-testid="opportunity-leader-card"
+      >
+        <h2 className={cardHead}>{p.details.leader}</h2>
         {settled(stage) && !leader ? (
           <span className="text-[14px] text-typography-900">{p.details.notNeeded}</span>
         ) : (
@@ -259,59 +280,65 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
             </button>
           </span>
         )}
-      </div>
-      <DetailSelect
-        id={`${o.code}-goal`}
-        label={p.details.goal}
-        value={d?.goal?.id ?? ""}
-        options={goals}
-        readOnly={!canEdit}
-        disabled={patchState.isLoading}
-        onChange={v => save({ goalId: v || null })}
-      />
-      <DetailSelect
-        id={`${o.code}-month`}
-        label={p.details.month}
-        value={d?.plannedMonth ?? ""}
-        options={[
-          { value: "", label: p.details.noMonth },
-          ...monthOptions(d?.plannedMonth ?? null).map(m => ({ value: m, label: monthLabel(m) })),
-        ]}
-        readOnly={!canEdit}
-        disabled={patchState.isLoading}
-        onChange={v => save({ plannedMonth: v || null })}
-      />
-      <DetailSelect
-        id={`${o.code}-size`}
-        label={p.details.size}
-        value={d?.size ?? ""}
-        options={[
-          { value: "", label: p.details.noSize },
-          ...SIZES.map(s => ({ value: s, label: s.toUpperCase() })),
-        ]}
-        readOnly={!canEdit}
-        disabled={patchState.isLoading}
-        onChange={v => save({ size: v || null })}
-      />
-      <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
-        <span className="text-typography-700">{p.details.raisedBy}</span>
-        <span className="text-typography-900">
-          {personName(raiser ?? null)} <span className="text-typography-700">{p.details.idea}</span>
-        </span>
-      </div>
-      <HandOverDialog o={o} open={handOver} onClose={() => setHandOver(false)} />
-    </section>
+        <HandOverDialog o={o} open={handOver} onClose={() => setHandOver(false)} />
+      </section>
+      <FoldedCard title={dc.opportunity.details} summary={summary} testId="opportunity-details">
+        <DetailSelect
+          id={`${o.code}-goal`}
+          label={p.details.goal}
+          value={d?.goal?.id ?? ""}
+          options={goals}
+          readOnly={!canEdit}
+          disabled={patchState.isLoading}
+          onChange={v => save({ goalId: v || null })}
+        />
+        <DetailSelect
+          id={`${o.code}-month`}
+          label={p.details.month}
+          value={d?.plannedMonth ?? ""}
+          options={[
+            { value: "", label: p.details.noMonth },
+            ...monthOptions(d?.plannedMonth ?? null).map(m => ({ value: m, label: monthLabel(m) })),
+          ]}
+          readOnly={!canEdit}
+          disabled={patchState.isLoading}
+          onChange={v => save({ plannedMonth: v || null })}
+        />
+        <DetailSelect
+          id={`${o.code}-size`}
+          label={p.details.size}
+          value={d?.size ?? ""}
+          options={[
+            { value: "", label: p.details.noSize },
+            ...SIZES.map(s => ({ value: s, label: s.toUpperCase() })),
+          ]}
+          readOnly={!canEdit}
+          disabled={patchState.isLoading}
+          onChange={v => save({ size: v || null })}
+        />
+        <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
+          <span className="text-typography-700">{p.details.raisedBy}</span>
+          <span className="text-typography-900">
+            {personName(raiser ?? null)}{" "}
+            <span className="text-typography-700">{p.details.idea}</span>
+          </span>
+        </div>
+      </FoldedCard>
+    </>
   );
 };
 
+/**
+ * Build & ship for a Hub-born Opportunity (board F §4): hidden until it has a pull request or a
+ * release, which a Hub-born one can't have yet, so one quiet line says when it comes back.
+ */
 export const HubBornBuildCard: React.FC<{ o: HubOpportunity }> = () => (
-  <section className={`${card} flex flex-col gap-2 px-5 py-4`} data-testid="opportunity-build">
-    <div className="flex items-center justify-between">
-      <h2 className={cardHead}>{p.build.title}</h2>
-      <span className="text-xs text-typography-700">{p.build.agent}</span>
-    </div>
-    <p className="m-0 text-[13px] leading-normal text-typography-700">{p.build.hubBornNote}</p>
-  </section>
+  <p
+    className="m-0 px-1 text-[13px] leading-normal text-typography-700"
+    data-testid="opportunity-build-later"
+  >
+    {dc.opportunity.buildLater}
+  </p>
 );
 
 export const NotPursuingDialog: React.FC<{
@@ -414,7 +441,7 @@ export const OpportunityMenu: React.FC<{
       {open && (
         <ul
           role="menu"
-          className="absolute right-0 z-20 m-0 mt-1 min-w-[200px] list-none border border-solid border-border-light bg-white p-1 shadow-lg"
+          className="absolute right-0 top-full z-30 m-0 mt-1 min-w-[200px] list-none border border-solid border-border-light bg-white p-1 shadow-lg"
         >
           {items.map((it, i) =>
             it === "divider" ? (

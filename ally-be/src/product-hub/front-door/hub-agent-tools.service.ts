@@ -3,6 +3,7 @@ import {
   Inject,
   Injectable,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { AgentGatewayRegistry } from 'src/agent-gateway/agent-gateway.service';
 import {
@@ -19,17 +20,21 @@ import {
   InterviewService,
   type PieceView,
 } from '../interview/interview.service';
+import { HubResearchSources } from '../interview/research-sources.service';
 import { NeedsYouService } from '../needs-you/needs-you.service';
 import { OpportunitiesService } from '../opportunities/opportunities.service';
 import { PieceStateService } from '../pieces/piece-state.service';
 import {
   HUB_AGENT_GATEWAY,
+  HUB_AGENT_SOURCE_TOOLS,
   UNDOABLE_ACTIONS,
   type HubAgentAction,
+  type HubAgentSourceTool,
 } from './front-door.constants';
 import { hubPaths, refOf, type Asker, type Citation } from './front-door.rules';
 import { FrontDoorService } from './front-door.service';
 import { FRONT_DOOR_STORE, type FrontDoorStorePort } from './front-door.store';
+import { HubAgentSourceAccess } from './hub-agent-sources';
 
 const text = (v: unknown, max = 200): string =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
@@ -51,8 +56,10 @@ type Source = Citation & { ref: string };
  * exist. Actions call the same service methods the screens call, as the asker, so every rule holds;
  * a refusal comes back to the model as a refusal.
  *
- * No tool reads a tenant, learner or end-person data, helpline or chat content, or anything
- * outside the Hub's own tables (rule 2).
+ * No tool reads a tenant, learner or end-person data, helpline or chat content (rule 2). Beyond
+ * the Hub's own tables, hub-qa 12-11 adds the interview researcher's Product Manual and Analytics
+ * reads (`HubResearchSources`: aggregates only, test organisations excluded), each only for an
+ * asker who may open the screen that shows it (`HubAgentSourceAccess`, checked again per call).
  */
 @Injectable()
 export class HubAgentTools implements OnModuleInit {
@@ -66,6 +73,10 @@ export class HubAgentTools implements OnModuleInit {
     private readonly needsYou: NeedsYouService,
     private readonly opportunities: OpportunitiesService,
     private readonly toggles: FeatureToggleService,
+    /** hub-qa 12-11: who may read the Manual and Analytics (absent in older specs: nobody). */
+    @Optional() private readonly sourceAccess?: HubAgentSourceAccess,
+    /** hub-qa 12-11: the interview researcher's own reads of them (absent in older specs). */
+    @Optional() private readonly research?: HubResearchSources,
   ) {}
 
   onModuleInit(): void {
@@ -114,6 +125,9 @@ export class HubAgentTools implements OnModuleInit {
       read('hub_waiting_on_me', (_i, a, c) => this.waiting(a, c)),
       read('hub_read_old_roadmap', (i, a, c) => this.readOldRoadmap(i, a, c)),
       read('hub_pass_options', (i, a) => this.passOptions(i, a)),
+      ...HUB_AGENT_SOURCE_TOOLS.map((name) =>
+        read(name, (i, a, c) => this.source(name, i, a, c)),
+      ),
       act('hub_start_interview', (i, a) => this.startInterview(i, a)),
       act('hub_pass_question', (i, a) => this.passQuestion(i, a)),
       act('hub_close_idea', (i, a) => this.closeIdea(i, a)),
@@ -349,7 +363,7 @@ export class HubAgentTools implements OnModuleInit {
       const idea = opp ? await this.frontDoor.visibleIdea(a, opp.ideaId) : null;
       if (!opp || !idea) throw new AgentGatewayRefusal('not_found');
       await this.seen(c, [this.ideaSource(idea)]);
-      const rows = await this.store.activity(
+      const rows = await this.frontDoor.opportunityRows(
         { ideaId: opp.ideaId, opportunityId: opp.id },
         30,
       );
@@ -372,40 +386,105 @@ export class HubAgentTools implements OnModuleInit {
     };
   }
 
+  /**
+   * What waits on the asker, by the Needs you page's own definition (hub-qa 12-11): the same
+   * `NeedsYouService.list` the page reads, so the count here is the page's count
+   * (`NeedsYouService.count`: cards passed to me on other people's ideas, on a piece not yet
+   * locked; "outside the bets" decisions I hold; Opportunities whose leader I choose), plus the
+   * page's unread updates as a number. The questions the Hub's interview is asking on the asker's
+   * OWN ideas are listed apart, because Needs you does not count them: they wait on each idea's
+   * page. The model is told which is which in plain words.
+   */
   private async waiting(a: Asker, c: AgentGatewayCallContext) {
-    const rows = await this.frontDoor.waiting(a);
-    const sources: Source[] = rows.map((r) =>
-      r.kind === 'held_card' || r.kind === 'bet_decision'
-        ? {
-            ref: refOf('needs_you', r.id),
-            kind: 'needs_you',
-            id: r.id,
-            label: `Needs you: ${r.ideaTitle}`.slice(0, 120),
-            path: hubPaths.needsYou(),
-          }
-        : {
-            ref: refOf('idea', r.ideaId),
-            kind: 'idea',
-            id: r.ideaId,
-            label: r.ideaTitle.slice(0, 120),
-            path: hubPaths.idea(r.ideaId),
-          },
-    );
-    await this.seen(c, sources);
-    return {
-      items: rows.map((r, n) => ({
-        ref: sources[n].ref,
-        kind: r.kind,
-        questionId: r.kind === 'bet_decision' ? null : r.id,
-        idea: r.ideaTitle,
-        ideaId: r.ideaId,
-        what:
-          r.kind === 'bet_decision'
-            ? 'A decision: go ahead outside the strategy bets?'
-            : r.text,
-        since: r.since,
-      })),
+    const [page, own] = await Promise.all([
+      this.asAsker(() => this.needsYou.list(a.userId)),
+      this.frontDoor.ownIdeaQuestions(a),
+    ]);
+    const needsYouSource: Source = {
+      ref: refOf('needs_you', 'page'),
+      kind: 'needs_you',
+      id: 'page',
+      label: 'Needs you',
+      path: hubPaths.needsYou(),
     };
+    const items = [
+      ...page.items.map((i) => ({
+        kind: 'question_passed_to_you',
+        questionId: i.id,
+        idea: i.ideaTitle,
+        ideaId: i.ideaId,
+        what: i.question.text,
+        from: i.from.name,
+        since: i.heldSince,
+      })),
+      ...page.betDecisions.map((d) => ({
+        kind: 'decision',
+        questionId: null,
+        idea: d.ideaTitle,
+        ideaId: d.ideaId,
+        what: 'A decision: go ahead outside the strategy bets?',
+        from: d.owner.name,
+        since: d.createdAt,
+      })),
+      ...page.leaderDecisions.map((l) => ({
+        kind: 'choose_leader',
+        questionId: null,
+        idea: l.title,
+        ideaId: l.ideaId,
+        what: l.text,
+        from: null,
+        since: l.since,
+      })),
+    ];
+    const ownSources: Source[] = own.map((q) => ({
+      ref: refOf('idea', q.ideaId),
+      kind: 'idea',
+      id: q.ideaId,
+      label: q.ideaTitle.slice(0, 120),
+      path: hubPaths.idea(q.ideaId),
+    }));
+    await this.seen(c, [needsYouSource, ...ownSources]);
+    const waitingCount = items.length;
+    const unread = Number(page.unread) || 0;
+    return {
+      needsYou: {
+        ref: needsYouSource.ref,
+        waitingCount,
+        items: items.map((i) => ({ ref: needsYouSource.ref, ...i })),
+        unreadUpdates: unread,
+      },
+      onYourOwnIdeas: {
+        count: own.length,
+        items: own.map((q, n) => ({
+          ref: ownSources[n].ref,
+          questionId: q.id,
+          idea: q.ideaTitle,
+          ideaId: q.ideaId,
+          what: q.text,
+          since: q.since,
+        })),
+      },
+      plainSummary: waitingSummary(waitingCount, unread, own.length),
+    };
+  }
+
+  /**
+   * One Manual or Analytics read, through the interview researcher's own service (hub-qa 12-11).
+   * Re-checks the asker's access on every call: the token's allowlist is not the only gate.
+   */
+  private async source(
+    name: HubAgentSourceTool,
+    i: Record<string, unknown>,
+    a: Asker,
+    c: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    if (!this.sourceAccess || !this.research) {
+      throw new AgentGatewayRefusal('source_unavailable');
+    }
+    if (!(await this.sourceAccess.may(a.userId, name))) {
+      throw new AgentGatewayRefusal('not_allowed');
+    }
+    return this.research.run(name, i, c.runId);
   }
 
   private async readOldRoadmap(
@@ -555,4 +634,31 @@ export class HubAgentTools implements OnModuleInit {
       sources: [this.ideaSource(idea), this.ideaSource(linked)],
     };
   }
+}
+
+/**
+ * The tool's own plain line, so the agent's answer and the Needs you page say the same thing:
+ * what Needs you counts, its unread updates, and apart from both, the questions on the asker's
+ * own ideas.
+ */
+export function waitingSummary(
+  waiting: number,
+  unread: number,
+  ownQuestions: number,
+): string {
+  const plural = (n: number, one: string, many: string) =>
+    `${n} ${n === 1 ? one : many}`;
+  const needs =
+    waiting === 0
+      ? 'Needs you: nothing is waiting on you.'
+      : `Needs you: ${plural(waiting, 'thing is', 'things are')} waiting on you.`;
+  const updates =
+    unread === 0
+      ? 'No unread updates.'
+      : `${plural(unread, 'unread update', 'unread updates')} on the Needs you page.`;
+  const own =
+    ownQuestions === 0
+      ? ''
+      : ` Separately, the Hub is asking ${plural(ownQuestions, 'question', 'questions')} on your own ideas; you answer ${ownQuestions === 1 ? 'it' : 'them'} on the idea's page, and Needs you doesn't count ${ownQuestions === 1 ? 'it' : 'them'}.`;
+  return `${needs} ${updates}${own}`;
 }

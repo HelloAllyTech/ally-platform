@@ -15,19 +15,6 @@ import type {
 export const hubCopy = {
   search: "Search ideas, Opportunities, people",
   searchLabel: "Search the Hub",
-  /** The phone bar names the page instead of the Hub (canvas: HomeMobile, NeedsYouMobile). */
-  // Audit #17: the phone bar uses the panel's own names ("New idea" for Home, not "Ideas").
-  phoneTitle: {
-    home: "New idea",
-    idea: "Idea",
-    needsYou: "Needs you",
-    interviews: "Interviews",
-    bugs: "Bugs",
-    manual: "Manual",
-    updates: "Updates",
-    roadmap: "Roadmap",
-    settings: "Settings",
-  },
   title: "Product Hub",
   /** The left panel on every Hub page (canvas: IdeasPane). */
   panel: {
@@ -58,7 +45,10 @@ export const hubCopy = {
     roadmapSearch: "Search the Roadmap",
   },
   header: {
-    nav: "Product Hub",
+    /** Phone: the title row's button that opens the Hub's panel as a drawer (board K §4). */
+    menu: "Menu",
+    /** The trail's last step on an idea, until its title has loaded. */
+    idea: "Idea",
     // Audit #25: every Tools link leaves the Hub; the menu says so before you pick.
     toolsLeave: "These open outside the Hub. Product Hub in the side menu brings you back.",
     home: "Ideas",
@@ -316,12 +306,30 @@ export const roleLabel: Record<HubDecisionRole, string> = {
 export const personName = (p: { userId: number; name: string | null } | null | undefined) =>
   p ? p.name?.trim() || `Admin #${p.userId}` : "";
 
-/** "4 Dec" style, the canvas's date. */
-export const shortDate = (iso: string | null | undefined): string | null => {
+/**
+ * "4 Dec" style, the canvas's date. Every Hub date chip goes through here, so they all read the
+ * same day: the viewer's own time zone, never UTC (12-11: an idea read "10 Dec" and its
+ * Opportunity "11 Dec" for one moment just after midnight in India).
+ */
+export const shortDate = (iso: string | Date | null | undefined): string | null => {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+
+/** "14:05", the viewer's own time zone, beside a `shortDate`. */
+export const shortTime = (iso: string | Date | null | undefined): string | null => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+};
+
+/** "4 Dec 14:05": a date chip with its time. */
+export const shortDateTime = (iso: string | Date | null | undefined): string | null => {
+  const day = shortDate(iso);
+  return day ? `${day} ${shortTime(iso)}` : null;
 };
 
 /**
@@ -332,7 +340,7 @@ export const eventWhen = (iso: string | null | undefined, now = new Date()): str
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const time = shortTime(d);
   if (d.toDateString() === now.toDateString()) return `Today ${time}`;
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
@@ -690,41 +698,39 @@ export const homeCopy = {
   search: "Search my ideas",
   searchPlaceholder: "Search my ideas",
   noMatch: (q: string) => `No ideas match "${q}".`,
-};
-
-/** Home's side column: what moved while you were away, and what waits on you. */
-export const sinceCopy = {
-  label: "What moved without you",
-  title: "Without you",
-  fresh: (n: number) => `${n} new`,
-  since: (day: string) => `Since ${day}`,
-  thisWeek: "Earlier this week",
-  lastWeek: "Last week",
-  older: "Older",
-  quiet: "Nothing has moved on your ideas yet.",
-  needsYou: (n: number) =>
-    n === 1 ? "1 thing only you can answer" : `${n} things only you can answer`,
-  needsYouNone: "Nothing only you can answer",
-  needsYouNoneHint: "Questions passed to you land in Needs you.",
-  open: "Open",
-};
-
-/** "Tuesday" within the last week, otherwise "2 Dec". */
-export const dayName = (iso: string, now = new Date()): string => {
-  const d = new Date(iso);
-  const days = (now.getTime() - d.getTime()) / 86400000;
-  if (d.toDateString() === now.toDateString())
-    return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  if (days < 6.5) return d.toLocaleDateString("en-GB", { weekday: "long" });
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  /**
+   * Board G (10 Dec): a fresh Home opens on what waits on you, as the shared cards, at most three,
+   * oldest first; the rest are one link away.
+   */
+  waitingCards: {
+    prompt: "Here's what waits on you. Answer here, or tell the Hub something new below.",
+    label: "Waiting on you",
+    more: (n: number) => `${n} more waiting`,
+    toNeedsYou: "Needs you ›",
+  },
 };
 
 /** An idea's own page (chunk 04). */
 export const ideaCopy = {
   openOpportunity: (code: string) => `Open ${code} on the Roadmap`,
-  /** Chunk 10f: the header's one line under the title, e.g. "Note · Feature · roleplays". */
-  note: "Note",
+  /** Chunk 10f: the header's one line under the title, e.g. "Idea · Feature · roleplays". Ideas only
+   * since plan HP10; the key stays `note`. */
+  note: "Idea",
   metaClosed: "closed",
+  /** Hub-fixes 12-10: the header says where it really is, not only "Idea". */
+  metaNotStarted: "not started",
+  metaInInterview: "in interview",
+  /** Hub-fixes 12-10: the owner closes or reopens it from the ⋯ beside Details. */
+  close: {
+    menu: "Close idea",
+    done: "Idea closed. Anything waiting on it was withdrawn.",
+    failed: "Couldn't close this idea.",
+  },
+  reopen: {
+    menu: "Reopen idea",
+    done: "Idea reopened.",
+    failed: "Couldn't reopen this idea.",
+  },
   metaBecame: (code: string) => `became ${code}`,
   metaOldRoadmap: "from the old Roadmap",
   back: "All ideas",
@@ -738,15 +744,15 @@ export const ideaCopy = {
   noSimilar: "No earlier ideas look similar.",
   notFound: "We couldn't find that idea.",
   loadFailed: "Couldn't load this idea.",
-  /** Chunk 10i: the owner deletes a note for good, from the ⋯ beside Details. */
+  /** Chunk 10i: the owner deletes an idea for good, from the ⋯ beside Details. */
   remove: {
-    menu: "Delete note",
-    title: "Delete this note?",
+    menu: "Delete idea",
+    title: "Delete this idea?",
     body: "Its chat, answers and pieces are removed for good. This can't be undone.",
     cancel: "Cancel",
     confirm: "Delete",
-    done: "Note deleted",
-    failed: "Couldn't delete this note.",
+    done: "Idea deleted",
+    failed: "Couldn't delete this idea.",
   },
   /** The idea page as one conversation (canvas: Ideas · interview open). */
   cardSoFar: "The card so far",
@@ -924,12 +930,15 @@ export const answerFirstCopy = {
     [q ? `Then ${q} more` : "Then", c ? `${q ? "and " : ""}${c} to confirm` : ""]
       .filter(Boolean)
       .join(" "),
-  roundTitle: (n: number) =>
+  // The confirm cards on screen are counted too, so the title matches what's below (12-10 check).
+  roundTitle: (n: number, confirms = 0) =>
     n === 0
       ? "Check what I worked out"
-      : n === 1
-        ? "1 question left"
-        : `${n} questions left \u00b7 answer them in one go`,
+      : `${n === 1 ? "1 question" : `${n} questions`}${
+          confirms ? ` and ${confirms} to confirm` : ""
+        } left${n + confirms > 1 ? " \u00b7 answer them in one go" : ""}`,
+  // `n` counts every card of the round (questions and confirms), as "Send N answers" does: prod
+  // 12-11 said "send all 2" over a "Send 5 answers" button.
   roundHint: (n: number) =>
     n <= 1
       ? "My best guess is already picked. Change it only if it's wrong."
@@ -954,6 +963,56 @@ export const answerFirstCopy = {
   quickFixes: "Quick fixes",
   seeChecks: "See \u203a",
   seeLess: "Hide checks",
+};
+
+/**
+ * Board J (12-11): the interview's history you can follow. Each answered card is one row: the
+ * check it settles, what the Hub proposed and what the person did with it; sent rounds fold to one
+ * line, and one Hub line says what changed. A question asked while a round waits gets its reply
+ * right above the composer, with a way back to the round.
+ */
+export const historyCopy = {
+  round: (n: number) => `Round ${n}`,
+  answered: (n: number) => `${n} answered`,
+  see: "See",
+  hide: "Hide",
+  askingNow: (n: number) => `Round ${n} \u00b7 asking now`,
+  youAgreed: "\u2713 You agreed",
+  proposed: "proposed",
+  youChose: "you chose",
+  inYourWords: "in your words:",
+  passedWith: (name: string, ago: string) => `\u2192 With ${name}${ago ? ` \u00b7 ${ago}` : ""}`,
+  answerWillShow: "\u00b7 their answer will show here",
+  notSure: "Not sure \u00b7 asked again later",
+  skipped: "Skipped",
+  answeredBy: (name: string) => `\u00b7 answered by ${name}`,
+  hub: "Hub",
+  /** "Noted. Goal updated; 2 checks settled, 3 to go." Built from counts, never by a model. */
+  noted: (updated: string[], settled: number, toGo: number) => {
+    const names =
+      updated.length <= 1
+        ? updated.join("")
+        : `${updated.slice(0, -1).join(", ")} and ${updated[updated.length - 1]}`;
+    const counts = [
+      settled > 0 ? `${settled === 1 ? "1 check" : `${settled} checks`} settled` : "",
+      toGo > 0 ? `${toGo} to go` : "none to go",
+    ]
+      .filter(Boolean)
+      .join(", ");
+    return `Noted. ${names ? `${names} updated; ` : ""}${counts}.`;
+  },
+  you: "You",
+  youAsked: "You asked:",
+  seeReply: "See reply",
+  hideReply: "Hide reply",
+  continueInterview: (n: number) =>
+    `Continue the interview \u00b7 ${n === 1 ? "1 answer" : `${n} answers`} waiting`,
+  continueShort: (n: number) => `Continue \u00b7 ${n === 1 ? "1 answer" : `${n} answers`} waiting`,
+  continueOn: (title: string) => `Continue on ${title} \u203a`,
+  roundWaits: (round: number | null, n: number) =>
+    `${round ? `Round ${round} of this idea` : "This idea's round"} waits on you \u00b7 ${
+      n === 1 ? "1 answer" : `${n} answers`
+    }`,
 };
 
 export const interviewCopy = {
@@ -1052,11 +1111,8 @@ export const interviewCopy = {
   },
   sentIdea: (iso: string, now = new Date()) => {
     const d = new Date(iso);
-    const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-    const day =
-      d.toDateString() === now.toDateString()
-        ? "Today"
-        : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    const time = shortTime(d);
+    const day = d.toDateString() === now.toDateString() ? "Today" : shortDate(d);
     return `${day}, ${time} · you sent this idea`;
   },
   lookedUp: "Looked it up:",
@@ -1074,7 +1130,10 @@ export const interviewCopy = {
   /** Chunk 10f: every note opens as its chat, in every state. */
   lookedUpFirst: "Looked it up first",
   fromOldRoadmapLine: (code: string, when: string, who: string | null) =>
-    `From the old Roadmap · ${code} · raised ${when}${who ? ` by ${who}` : ""}`,
+    // Hub-fixes 12-10: "raised" only with a name; without one, just the date.
+    who
+      ? `From the old Roadmap · ${code} · raised ${when} by ${who}`
+      : `From the old Roadmap · ${code} · ${when}`,
   nobodyYet: (old: boolean) =>
     old
       ? "This came over from the old Roadmap and nobody has looked into it yet."
@@ -1273,11 +1332,14 @@ export const needsYouCopy = {
     sentBack: "Sent back to you",
     passAgain: "Pass to someone else",
     answerHere: "Answer it",
-    stuck: "Waiting on someone who knows",
+    // Owner, 12-11: "Waiting on someone who knows" read as if it was with someone else. It waits
+    // on the owner: say what happened and what they can do.
+    stuck: "Still open after two tries",
     stuckWhat:
-      "Each of these was asked twice and is still open. Pass it to someone who knows, or answer it yourself.",
+      "The Hub asked these twice and still has no answer it can use. Have it ask you again, or pass it to someone who knows.",
+    stuckContext: (label: string) => `Asked twice · settles ${label}`,
     /** Chunk 10m: the owner takes a stuck check back; the interview asks it again. */
-    answerMyself: "Answer it myself",
+    answerMyself: "Ask me again",
     takenBack: "It's back with you. Its next question will come up in the chat.",
     answeredBy: (name: string) => `Answered by ${name}`,
   },
@@ -1287,6 +1349,8 @@ export const needsYouCopy = {
 export const roadmapCopy = {
   title: "Roadmap",
   loading: "Loading the Roadmap…",
+  /** The Opportunity page while it loads (hub-fixes 12-10: it used to say "the Roadmap"). */
+  loadingOpportunity: "Loading the Opportunity…",
   failed: "The Roadmap didn't load.",
   retry: "Try again",
   oldRoadmap: "Open the old Roadmap",
@@ -1637,11 +1701,12 @@ export const listCopy = {
   field: "Roadmap list and search",
   placeholder: "Type to search",
   hint: "Typing searches titles in the list you pick.",
-  /** Chunk 10d: two kinds. Every chat is a note until it becomes an Opportunity. */
-  kinds: { notes: "Notes", opps: "Opportunities" } as Record<string, string>,
+  /** Chunk 10d: two kinds. Every chat is an idea until it becomes an Opportunity (plan HP10: ideas
+   * only). The `notes` key stays so saved list choices keep working. */
+  kinds: { notes: "Ideas", opps: "Opportunities" } as Record<string, string>,
   waitingDot: "Waiting on you",
-  note: "Note",
-  noteClosed: "Note · Closed",
+  note: "Idea",
+  noteClosed: "Idea · Closed",
   someone: "Someone",
   needsLeader: (code: string) => `${code} · Needs a leader`,
   ledByYou: (code: string) => `${code} · Led by you`,
@@ -1651,14 +1716,14 @@ export const listCopy = {
   raisedBy: (name: string | null) => `raised by ${name ?? "someone"}`,
   noKindMatch: "No list matches. Press Enter to search the current list.",
   empty: {
-    notes: "No notes yet. Every chat on Home starts as one.",
+    notes: "No ideas yet. Every chat on Home starts as one.",
     opps: "No Opportunities yet.",
   } as Record<string, string>,
   emptyFiltered: "Nothing matches these filters.",
   clearFilters: "Clear filters",
   filters: {
     button: "Filters",
-    title: { notes: "Filter notes", opps: "Filter opportunities" } as Record<string, string>,
+    title: { notes: "Filter ideas", opps: "Filter opportunities" } as Record<string, string>,
     also: "Also",
     on: (n: number) => `Filters, ${n} on`,
     clear: "Clear",
@@ -1831,4 +1896,218 @@ export const prdDocCopy = {
     back: "‹ Back to the PRD",
     sameAs: (label: string) => `Same answer as under “${label}”.`,
   },
+};
+
+// ---------------------------------------------------------------------------------------------
+// One shared decision card (10 Dec boards A–D, F §4): every "something waits on you" moment.
+// ---------------------------------------------------------------------------------------------
+
+/** The shared decision card and the places that use it (boards A, B, C, D, F §4). */
+export const decisionCardCopy = {
+  kind: {
+    question: "Question",
+    confirm: "Confirm",
+    decision: "Decision",
+    review: "Review",
+    pass: "Pass to",
+  },
+  recommended: "Recommended",
+  somethingElse: "Something else, or correct it",
+  correctIt: "Correct it in your own words",
+  confirm: "Confirm",
+  confirmN: (n: number) => (n === 1 ? "Confirm 1 answer" : `Confirm ${n} answers`),
+  send: "Send",
+  passTo: "Pass to…",
+  passOn: "Pass on…",
+  passToNamed: (name: string) => `Pass to ${name}`,
+  sendBack: (name: string) => `Send back to ${name}`,
+  notSure: "Not sure",
+  skip: "Skip",
+  cancel: "Cancel",
+  answered: "Answered:",
+  undo: "Undo",
+  context: "Context ›",
+  hideContext: "Context ‹",
+  /** A confirm reads like every other card: one option picked, the rest listed. */
+  confirmHint: "I think this is it. One tap settles the check; pick another or correct it below.",
+  pickAll: "Pick all that fit",
+  pickOne: "Pick one",
+  freeText: "Nothing to propose",
+  freePlaceholder: "In your own words",
+  quoteFrom: (name: string, words: string) => `${name}: “${words}”`,
+  firstName: (name: string | null | undefined) => (name ?? "Someone").split(/\s+/)[0],
+  /** "Not quite" on a worked-out line (board A, table row 4). */
+  notQuite: {
+    context: (piece: string) => `Worked out · ${piece}`,
+    question: "Is this right?",
+    hint: "Keep it, or say what's wrong. Sending it back asks this check again.",
+    keep: "Yes, keep it",
+    keepWhat: "It stays settled",
+    askAgain: "No, ask me again",
+    askAgainWhat: "The check opens and the interview asks it again",
+    box: "Say what's wrong, or correct it",
+  },
+  /** People as options: Pass to… itself (board A, last table row). */
+  pass: {
+    // An action on the card above, not a question to answer (owner, 12-11: it read like one).
+    context: "They'll find it in Needs you and answer it there.",
+    question: "Pick who gets it",
+    reason: (tags: string[], counts: string) =>
+      [tags.length ? `Tagged ${tags.join(", ")}` : null, counts].filter(Boolean).join(" · "),
+    suggestedReason: "Suggested by what they know.",
+    box: "Why them, or what to look at (optional)",
+  },
+  /** Pick a leader (boards A, B, D). */
+  leader: {
+    contextCode: "Every piece of",
+    contextRest: (title: string) => `is locked · ${title}`,
+    question: (code: string) => `Who leads ${code}?`,
+    hint: "They choose how it's built and own the result. You can change the leader later.",
+    changeHint: "The new leader chooses how it's built from here. They'll be told.",
+    suggestedReason: "Suggested from who raised it and who answered.",
+    someoneElse: "Someone else: type a name",
+    noMatch: (q: string) => `Nobody with the Product Hub matches “${q}”.`,
+    pickSomeone: "Pick someone",
+    answered: (name: string, code: string) => `${name} leads ${code}`,
+    summary: "Summary",
+  },
+  /** Outside the strategy bets (boards A, B). */
+  bet: {
+    context: (owner: string) => `Outside the strategy bets · ${owner}'s idea`,
+    hint: "Your call as product owner, so nothing is recommended.",
+    acceptWhat: "The interview carries on",
+    declineWhat: "The owner is asked to name one",
+    box: "Why (optional): which bet it might serve, or what's missing",
+  },
+  /** A passed or sent-back question in Needs you (board B). */
+  held: {
+    passedBy: (name: string) => `${name} passed you a question`,
+    sentBackBy: (name: string) => `${name} sent back the question you passed them`,
+    chain: (names: string) => `${names} → you`,
+    willSee: (owner: string, credit: string) => `${owner} will see: “${credit}”`,
+    whyYou: (why: string) => `Why you: ${why}`,
+    found: (note: string) => `Looked it up first: ${note}`,
+    sentBackNamed: (name: string) => `Sent back to ${name}`,
+  },
+  /** A Pieces review: reopen a locked piece (board A). */
+  review: {
+    context: (by: string) => `${by} proposes reopening a locked piece`,
+    question: (piece: string) => `Reopen “${piece}”?`,
+    keep: "Keep it locked",
+    keepWhat: "The PRD stays as written",
+    reopen: "Reopen it",
+    reopenWhat: "Its checks are asked again; the PRD section waits",
+    kept: "Kept locked.",
+  },
+  /** The PRD's "the Hub has new material", inline (board D). */
+  prd: {
+    context: (who: string, date: string | null) =>
+      `${who}${date ? `, ${date}` : ""} · a later pass wrote new text from the interview`,
+    edit: (name: string | null) => `${name ?? "Someone"}'s edit`,
+    question: "Keep your text, or use the Hub's?",
+    keepWhat: "Your edit stays; the Hub's text is dropped",
+    keepReason: "People's words win unless you choose the Hub's.",
+    hubWhat: "The section takes the Hub's text and its sources",
+    showHub: "Show the Hub's text ›",
+    hideHub: "Hide the Hub's text",
+    version: (n: number) => `Version ${n}`,
+  },
+  /** Needs you with inline cards (boards B, C). */
+  needs: {
+    sub: (n: number) =>
+      n === 0 ? "Nothing is waiting on you" : `${n} waiting on you · answer here, nothing to open`,
+    updatesTitle: (n: number) => `Updates · ${n}`,
+    markAllRead: "Mark all read",
+    markRead: "Mark as read",
+    heading: (n: number) => (n === 0 ? "Needs you" : `Needs you · ${n} only you can answer`),
+    kinds: {
+      // Counts updates too, so it isn't "waiting" (the heading counts only what waits on you).
+      all: "Everything",
+      questions: "Questions",
+      decisions: "Decisions",
+      updates: "Updates",
+    },
+    field: "Show what's waiting",
+    placeholder: "Type to search, or pick a list",
+    hint: "A review counts as a decision. Typing searches what's waiting.",
+    noMatch: (q: string) => `Nothing waiting matches “${q}”.`,
+    betTitle: "Accept outside the bets?",
+  },
+  /** The Opportunity's right column (board F §4). */
+  /** "Researched before asking anything", as one line (board F §3, Proposed). */
+  research: {
+    lookedAt: (n: number) => (n === 1 ? "Looked at 1 source" : `Looked at ${n} sources`),
+    see: "See",
+    hide: "Hide",
+  },
+  opportunity: {
+    details: "Details",
+    notPlanned: "not planned",
+    notSized: "not sized",
+    howDecided: "How it was decided ›",
+    howDecidedOpen: "How it was decided ‹",
+    howDecidedWhat: "The interview, check by check, and the decision log",
+    openInterview: "The interview, check by check ›",
+    buildLater: "Build & ship shows here once it has a pull request or a release.",
+    buildShow: "Build & ship ›",
+    buildHide: "Build & ship ‹",
+    buildNone: "No pull request or release yet",
+  },
+};
+
+/**
+ * The Hub's shell, decluttered (boards E and F, 10 Dec): the collapsible panel and its rail, the
+ * updates bell and toast, Home's waiting line, the idea page's checks chip, the Old Roadmap tools
+ * group, and hints shown only the first times.
+ */
+export const shellCopy = {
+  rail: {
+    openMenu: "Open the menu",
+    collapse: "Collapse the menu",
+    roadmap: "Roadmap",
+    roadmapTip: "Roadmap · opens the list",
+  },
+  /** The open panel's right edge (board H §2). */
+  resize: {
+    label: "Resize the panel",
+    tip: "Drag to resize · double-click to reset",
+  },
+  bell: {
+    label: (n: number) => (n > 0 ? `Updates you missed: ${n}` : "Updates about your ideas"),
+    tip: "Updates you missed",
+    title: (n: number) => (n > 0 ? `Updates · ${n} you missed` : "Updates"),
+    markAll: "Mark all read",
+    markOne: "Mark as read",
+    none: "Nothing new on your ideas.",
+    older: "Older updates stay in Needs you.",
+    markFailed: "Couldn't mark those read. Try again.",
+  },
+  toast: {
+    view: "View",
+    dismiss: "Dismiss",
+    justNow: "just now",
+    more: (n: number) => (n === 1 ? "and 1 more" : `and ${n} more`),
+  },
+  waiting: {
+    line: (n: number) => (n === 1 ? "1 waiting on you" : `${n} waiting on you`),
+    answer: "Answer now ›",
+  },
+  checks: {
+    chipLabel: (settled: number, total: number) =>
+      `Checks: ${settled} of ${total} settled. Show the list`,
+  },
+  hints: {
+    /** What the reply box says once its hint has been shown twice (board F §5). */
+    replyPlaceholder: "Reply, or tell the Hub something new",
+  },
+};
+
+/** Board I, research you can watch: the live box while a run works (home/ResearchLive.tsx). */
+export const researchLiveCopy = {
+  title: "Researching your idea",
+  starting: "Getting started",
+  then: "Then: drafting the questions only you can answer",
+  drafting: "Drafting the questions only you can answer",
+  longRun:
+    "Still working — you can leave; it carries on and Home will show the questions when you're back.",
 };

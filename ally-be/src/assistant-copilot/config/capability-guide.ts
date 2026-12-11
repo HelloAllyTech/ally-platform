@@ -1,7 +1,13 @@
 import { PurposeId } from '../../bot-draft/enum/bot-draft.enum';
-import { SWITCHES, switchFromEnv } from '../../chatbot/safety/switches';
+import {
+  practiceStepEnabled,
+  SWITCHES,
+  switchFromEnv,
+} from '../../chatbot/safety/switches';
+import { MAX_PRACTICE_ATTEMPTS } from '../../chatbot/sessions/session-practice';
 import {
   PLAN_FIELDS,
+  PRACTICE_DIFFICULTIES,
   SESSION_LIMITS,
   SESSION_STEP_KINDS,
 } from '../../chatbot/sessions/session-script';
@@ -23,6 +29,11 @@ export interface BuilderFeatures {
   sessionCrisis: boolean;
   sessionResults: boolean;
   sessionCheckIn: boolean;
+  /**
+   * Good Bots phase 5: a practice step may be saved and run (its own switch and the output
+   * screen's, `practiceStepEnabled`).
+   */
+  practiceStep: boolean;
 }
 
 export function builderFeatures(
@@ -33,6 +44,7 @@ export function builderFeatures(
     sessionCrisis: switchFromEnv(SWITCHES.sessionCrisis, env),
     sessionResults: switchFromEnv(SWITCHES.sessionResults, env),
     sessionCheckIn: switchFromEnv(SWITCHES.sessionCheckIn, env),
+    practiceStep: practiceStepEnabled(env),
   };
 }
 
@@ -220,9 +232,9 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   riskLadder: {
     about:
-      'Risk ladder: what it does at each level of risk the crisis check finds. A possible sign of risk (hopelessness, feeling a burden, giving things away): answer_warmly, as now, or ask_first, which asks the person directly whether they are having thoughts of hurting themselves, with Yes / No / Not sure buttons (Yes or Not sure gets the crisis reply; No, the warm answer). At risk and an emergency: show_resources, the crisis reply as now, or hand_over, which adds the hand-over to the team (only where the good bot hands over; otherwise as now). A worry about a child: answer_with_line, as now, or hand_over. A level left out keeps its default; a safety pack can set a floor (Mental health asks first) and nothing goes below it. A stronger step applies at once, even on a live good bot; a milder one needs the person’s confirm.',
-    when: 'Offer ask_first for support and wellbeing good bots, and hand_over where a team answers the Inbox and the author wants a person to follow up every at-risk chat. Never suggest a milder step than the one it has.',
-    example: '{ "possible": "ask_first", "at_risk": "hand_over" }',
+      'Risk ladder: what it does at each level of risk the crisis check finds. A possible sign of risk (hopelessness, feeling a burden, giving things away): show_resources, which treats it as at risk (the crisis reply, the flag and the team’s alert, as now), or ask_first, which asks the person directly whether they are having thoughts of hurting themselves, with Yes / No / Not sure buttons (Yes or Not sure gets the crisis reply; No, the warm answer). ask_first is milder: the team is alerted only after a Yes or Not sure. At risk and an emergency: show_resources, the crisis reply as now, or hand_over, which adds the hand-over to the team (only where the good bot hands over; otherwise as now). A worry about a child: answer_with_line, as now, or hand_over. A level left out keeps its default; a safety pack can set a floor and nothing goes below it. A stronger step applies at once, even on a live good bot; a milder one needs the person’s confirm.',
+    when: 'Offer hand_over where a team answers the Inbox and the author wants a person to follow up every at-risk chat. Offer ask_first only when the author asks for people to be asked before the crisis reply, on a support or wellbeing good bot, and say it is milder. Never suggest a milder step than the one it has otherwise.',
+    example: '{ "at_risk": "hand_over" }',
   },
   audienceAge: {
     about:
@@ -357,9 +369,9 @@ export interface TopicGuide {
 }
 
 /**
- * The step kinds the copilot offers. Not practice: that lever is planned (it waits for the output
- * screen to be switched on), and a practice step is refused on save unless both
- * `GOOD_BOTS_PRACTICE_STEP_ENABLED` and `GOOD_BOTS_OUTPUT_SCREEN_ENABLED` are on.
+ * The step kinds every session guide names. Not practice: a practice step is refused on save unless
+ * both `GOOD_BOTS_PRACTICE_STEP_ENABLED` and `GOOD_BOTS_OUTPUT_SCREEN_ENABLED` are on, so it has a
+ * topic of its own (`practice`) that the copilot sees only while they are.
  */
 const OFFERED_STEP_KINDS = SESSION_STEP_KINDS.filter(
   (kind) => kind !== 'practice',
@@ -424,6 +436,18 @@ export const TOPIC_GUIDE: Record<string, TopicGuide> = {
       'An owner reviews the script and signs it off in Settings (Guided session); you can never sign it off, and any change to its steps or texts clears the sign-off. Going live without one warns but is allowed (a warning in read_go_live_checklist), so suggest the owner reviews it after big changes.',
       'A session whose audience may include people under 18 never takes contact details, and has one more go-live step: an owner confirms the consent arrangements are in place (session_consent). Only an owner can confirm it; you can open that step for them with open_go_live_step, never confirm it.',
       'A good bot set up from a single-session template before sessions existed can be upgraded to its guided-session version: check_upgrade shows what would change; the owner applies it from Upgrade on the Overview, choosing for each part they edited. Every part can be undone in History.',
+    ].join('\n'),
+  },
+  practice: {
+    title: 'Practice steps',
+    needs: 'practiceStep',
+    text: [
+      'A practice step (kind "practice") is a short labelled role-play inside a guided session: the good bot plays another person so someone can rehearse a conversation, then gives feedback in a fixed shape (what worked, one thing to try, a better way to say one line) and offers Try again with a new twist, up to ' +
+        `${MAX_PRACTICE_ATTEMPTS} tries.`,
+      `Its parts: text (a one-line setup); character with name (up to ${SESSION_LIMITS.characterNameChars} characters, e.g. "Ravi, your manager"), brief (who they are and how they behave, up to ${SESSION_LIMITS.briefChars}) and optional snags (a new twist for each retry, up to ${SESSION_LIMITS.snags} of ${SESSION_LIMITS.snagChars}); difficulty (${PRACTICE_DIFFICULTIES.join(', ')}); turns (${SESSION_LIMITS.practiceMinTurns} to ${SESSION_LIMITS.practiceMaxTurns}).`,
+      'Offer it only when the author wants people to rehearse or role-play a conversation. Before drafting, agree with them what the person is practising and what is out of scope; the brief is checked like any owner text, so keep the character believable, never cruel, and never a real named person.',
+      'Every line the character says is screened before it is sent, and a crisis check runs first on every message, so a crisis ends the scene. A practice turn is never answered from documents. Each turn and the feedback are model calls.',
+      'To add one: draft the step with the author, check the script with check_session, save it in the session with change_setting field "session" (or the session in the library), and add a checkup thread that walks the scene to see the character stays in role.',
     ].join('\n'),
   },
   results: {
@@ -541,7 +565,7 @@ export function builderIndex(features: BuilderFeatures): string {
     `- Purposes:\n- ${purposes}`,
     `- Topics you can explain in full with explain_builder: ${topics}.`,
     '- read_config gives each setting with a one-line guide; explain_builder field="<name>" gives when to use it and an example.',
-    `- Switched on here: guided sessions ${on(features.sessions)}; session crisis follow-up ${on(features.sessionCrisis)}; session results ${on(features.sessionResults)}; session check-in ${on(features.sessionCheckIn)}. Never offer a feature that is off; say it isn’t available yet.`,
+    `- Switched on here: guided sessions ${on(features.sessions)}; session crisis follow-up ${on(features.sessionCrisis)}; session results ${on(features.sessionResults)}; session check-in ${on(features.sessionCheckIn)}; practice steps ${on(features.practiceStep)}. Never offer a feature that is off; say it isn’t available yet.`,
   ].join('\n');
 }
 

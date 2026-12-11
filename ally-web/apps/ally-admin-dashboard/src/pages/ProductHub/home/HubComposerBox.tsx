@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useRef } from "react";
 
 import { useHubDictateMutation } from "@api/productHubIdeas";
 import { DictationButton } from "@pages/Roadmap/components/DictationButton";
@@ -44,6 +44,25 @@ export const HubComposerBox: React.FC<{
   const [hubDictate] = useHubDictateMutation();
   const transport = useCallback((form: FormData) => hubDictate(form).unwrap(), [hubDictate]);
   const off = disabled || busy;
+  // Live speech: the words so far show in the box after what was typed; the transcript that
+  // arrives on stop replaces them (so nothing is added twice).
+  const liveBase = useRef<string | null>(null);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const onLive = (words: string | null) => {
+    if (words === null) {
+      liveBase.current = valueRef.current;
+      return;
+    }
+    if (liveBase.current === null || !words) return;
+    onChange(appendSpoken(liveBase.current, words));
+  };
+  const onFinal = (words: string) => {
+    const base = liveBase.current;
+    liveBase.current = null;
+    if (base === null) onSpoken(words);
+    else onChange(appendSpoken(base, words));
+  };
   return (
     <div className="flex flex-col gap-1.5">
       <form
@@ -75,7 +94,9 @@ export const HubComposerBox: React.FC<{
           className="min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent p-2 text-[15px] text-typography-900 outline-none disabled:cursor-not-allowed"
         />
         <DictationButton
-          onText={onSpoken}
+          onText={onFinal}
+          onLive={onLive}
+          size="composer"
           transport={transport}
           disabled={off}
           large={false}

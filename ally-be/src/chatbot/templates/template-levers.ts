@@ -53,7 +53,8 @@ export const TEMPLATE_LEVERS: readonly LeverKey[] = [
   'suggested_questions',
   // conversations
   'session_library',
-  'practice_step',
+  // Not practice_step: a practice step is a step in the session script, which is a template
+  // field of its own, so a template carries it there.
   'opening_questions',
   'follow_ups',
   'reminders',

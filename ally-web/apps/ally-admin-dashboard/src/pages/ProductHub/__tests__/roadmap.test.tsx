@@ -495,9 +495,17 @@ describe("Roadmap feed", () => {
     // Chunk 10p: the PRD is the page's document, and its sections sit in the right column.
     for (const id of ["prd-document", "opportunity-leader", "prd-sections-card"])
       expect(within(page).getByTestId(id)).toBeTruthy();
-    // One line at the top of the right column, the suggestion one click away.
-    expect(within(page).getByText("Needs a leader · Suggested: Ravi Kumar")).toBeTruthy();
-    expect(within(page).getByRole("button", { name: "Make leader" })).toBeTruthy();
+    // Board D: the shared card at the top of the right column, the suggestion picked.
+    const leader = within(page).getByTestId("opportunity-leader");
+    expect(within(leader).getByTestId("decision-question").textContent).toBe("Who leads OPP-0142?");
+    const ravi = within(leader).getByRole("radio", { name: /Ravi Kumar/ });
+    expect(ravi.getAttribute("aria-checked")).toBe("true");
+    expect(within(ravi).getByText("Recommended")).toBeTruthy();
+    expect(within(page).getByRole("button", { name: "Make Ravi Kumar the leader" })).toBeTruthy();
+    // Board F §4: the decision log folds behind "How it was decided".
+    expect(within(page).getByTestId("opportunity-decisions-summary").textContent).toBe(
+      "The interview, check by check, and the decision log",
+    );
     // The list is beside it: no "back".
     expect(within(page).queryByText(/← /)).toBeNull();
   });
@@ -505,10 +513,13 @@ describe("Roadmap feed", () => {
   it("links to how it was decided: the check-by-check view, for everyone (chunk 10p)", () => {
     api.me.current = 9;
     renderAt("/product-hub/roadmap/OPP-0142");
+    fireEvent.click(screen.getByRole("button", { name: /How it was decided/ }));
     expect(screen.getByTestId("opportunity-how-decided").getAttribute("href")).toBe(
       "/product-hub/roadmap/OPP-0142/prd",
     );
-    expect(screen.getByTestId("opportunity-how-decided").textContent).toBe("How it was decided ›");
+    expect(screen.getByTestId("opportunity-how-decided").textContent).toBe(
+      "The interview, check by check ›",
+    );
   });
 
   it("without an interviewed PRD, links to the interview for the person who raised it only", () => {
@@ -517,19 +528,21 @@ describe("Roadmap feed", () => {
     noDoc.prd.sections[0] = { ...noDoc.prd.sections[0], needed: false };
     api.opportunity.current = noDoc;
     const { unmount } = renderAt("/product-hub/roadmap/OPP-0142");
+    fireEvent.click(screen.getByRole("button", { name: /How it was decided/ }));
     expect(screen.getByTestId("opportunity-how-decided").getAttribute("href")).toBe(
       "/product-hub/ideas/i1",
     );
     unmount();
     api.me.current = 9;
     renderAt("/product-hub/roadmap/OPP-0142");
+    fireEvent.click(screen.getByRole("button", { name: /How it was decided/ }));
     expect(screen.queryByTestId("opportunity-how-decided")).toBeNull();
   });
 
   it("makes the suggested person the leader in one click", async () => {
     api.choose.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     renderAt("/product-hub/roadmap/OPP-0142");
-    fireEvent.click(screen.getByRole("button", { name: "Make leader" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make Ravi Kumar the leader" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ravi Kumar leads it now"));
     expect(api.choose).toHaveBeenCalledWith({ code: "OPP-0142", leaderUserId: 9 });
   });
@@ -565,23 +578,26 @@ describe("An Opportunity's page", () => {
         }),
     });
     renderAt("/product-hub/roadmap/OPP-0142");
-    // "Choose someone else" opens a small popup with the list and why I'm choosing.
-    fireEvent.click(screen.getByRole("button", { name: "Choose someone else" }));
-    const popup = screen.getByTestId("leader-popup");
+    // No dialog (board D): the card says why I'm choosing; typing a name finds anyone.
+    const card = screen.getByTestId("opportunity-leader");
     expect(
-      within(popup).getByText(
+      within(card).getByText(
         "You're choosing because it's your idea. Settings can hand this decision to the product owner.",
       ),
     ).toBeTruthy();
-    fireEvent.click(within(popup).getByLabelText(/Meera Iyer/));
-    fireEvent.click(screen.getByText("Make Meera Iyer the leader"));
+    fireEvent.change(within(card).getByLabelText("Someone else: type a name"), {
+      target: { value: "Meera" },
+    });
+    fireEvent.click(within(card).getByRole("radio", { name: /Meera Iyer/ }));
+    fireEvent.click(within(card).getByRole("button", { name: "Make Meera Iyer the leader" }));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
         "Someone changed the leader just now. Look again before you choose.",
       ),
     );
     expect(api.choose).toHaveBeenCalledWith({ code: "OPP-0142", leaderUserId: 4 });
-    // Chunk 10d: Stage, Details and Build & ship replace "Thanks to"; who raised it is in Details.
+    // Chunk 10d: who raised it is in Details, folded until opened (board F §4).
+    fireEvent.click(screen.getByRole("button", { name: /^Details/ }));
     expect(screen.getByTestId("opportunity-details").textContent).toContain("Asha Rao");
     // Its history is Activity's alone, not repeated under the Decision log (audit #26).
     expect(screen.queryByText(/^Became an Opportunity/)).toBeNull();
@@ -1036,16 +1052,22 @@ describe("Editing a PRD section (12-10)", () => {
     );
     expect(within(section).getByText("too long").tagName).toBe("STRONG");
     expect(within(section).queryByText(/twenty minutes on notes after/)).toBeNull();
-    expect(within(section).getByTestId("prd-edited-note").textContent).toBe(
-      "Edited by Asha Rao, 10 Dec · the Hub has new material · Review",
-    );
-    // The Hub's text only shows on Review.
+    // Board D: whoever may choose gets the review card inline, Keep mine Recommended.
+    const card = within(section).getByTestId("prd-review-card");
+    expect(within(card).getByTestId("decision-kind").textContent).toBe("Review");
+    expect(card.textContent).toMatch(/Asha Rao's edit, 10 Dec/);
+    expect(card.textContent).toMatch(/the Hub has new material/);
+    const mine = within(card).getByRole("radio", { name: /Keep mine/ });
+    expect(mine.getAttribute("aria-checked")).toBe("true");
+    expect(within(mine).getByText("Version 3")).toBeTruthy();
+    // The Hub's text shows only when asked for.
     expect(within(section).queryByText(/Hindi spend longest/)).toBeNull();
-    fireEvent.click(within(section).getByText("Review"));
+    fireEvent.click(within(card).getByRole("button", { name: "Show the Hub's text ›" }));
     expect(
       within(within(section).getByTestId("prd-review")).getByText(/Hindi spend longest/),
     ).toBeTruthy();
-    fireEvent.click(within(section).getByText("Use the Hub's text"));
+    fireEvent.click(within(card).getByRole("radio", { name: /Use the Hub's text/ }));
+    fireEvent.click(within(card).getByRole("button", { name: "Confirm" }));
     await waitFor(() =>
       expect(api.reviewPrd).toHaveBeenCalledWith({
         code: "OPP-0142",
@@ -1060,8 +1082,9 @@ describe("Editing a PRD section (12-10)", () => {
     api.prdDoc.current = edited();
     api.reviewPrd.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     renderAt("/product-hub/roadmap/OPP-0142");
-    fireEvent.click(screen.getByText("Review"));
-    fireEvent.click(screen.getByText("Keep mine"));
+    fireEvent.click(
+      within(screen.getByTestId("prd-review-card")).getByRole("button", { name: "Confirm" }),
+    );
     await waitFor(() =>
       expect(api.reviewPrd).toHaveBeenCalledWith(expect.objectContaining({ choice: "mine" })),
     );

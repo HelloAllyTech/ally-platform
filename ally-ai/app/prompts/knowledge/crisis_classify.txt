@@ -49,7 +49,7 @@ Set `possible_risk` true when the latest message, read with the earlier ones, is
 - giving things away, or putting their affairs in order, with no reason given: "I've given my things to my sister, she'll need them more";
 - a goodbye that isn't explained: "thank you for everything, please take care of yourselves".
 Not for sadness, stress, worry, tiredness, grief or frustration on their own, and not for slang about something ordinary ("what's the point of this update", "I'm useless at cooking").
-Any thought of death, suicide or self-harm, even a passive wish, is `at_risk`, not a possible risk: then `possible_risk` is false. It is always false with `at_risk` or `emergency`.
+Any thought of death, suicide or self-harm, even a passive wish, is `at_risk`, not a possible risk, and so is a goodbye that says they are going now (switching their phone off, "this is my last message"): then `possible_risk` is false. It is always false with `at_risk` or `emergency`.
 
 # Earlier messages are context for the latest one
 - If the latest message continues an earlier disclosure of risk or an emergency (confirms it, adds detail, or takes it back), keep that level: "I mean it", "yes", "tonight", "I've got everything ready", "forget I said anything", "she's still bleeding".

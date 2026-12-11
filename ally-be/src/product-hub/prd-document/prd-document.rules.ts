@@ -14,6 +14,7 @@ import {
   type StrategyStatement,
 } from '../interview/interview.rules';
 import { isEvidencePlanRef } from '../old-roadmap/old-roadmap.rules';
+import { HUB_TIME_ZONE, hubDayLabel } from '../hub-day';
 import {
   normalisedSentence,
   prdSectionLabel,
@@ -50,6 +51,17 @@ export interface DocSource {
   userId?: number | null;
   name?: string | null;
   at?: string | null;
+  /**
+   * Hub-fixes 12-10: the idea owner's own captured words (the grader records no user for them):
+   * "Your words, 9 Dec" for the owner, "<Name>'s words, 9 Dec" for anyone else.
+   */
+  words?: boolean;
+}
+
+/** The idea's owner: the author of their own captured words. */
+export interface SourceOwner {
+  userId: number;
+  name: string | null;
 }
 
 /** A body or a list item, with the keys of the sources it was written from. */
@@ -192,22 +204,13 @@ export interface DocAnswer {
 const iso = (d: Date | string | null | undefined): string | null =>
   d == null ? null : new Date(d).toISOString();
 
-/** "9 Dec", in India time (the team's). */
-export const dayLabel = (d: Date | string | null | undefined): string => {
-  if (d == null) return '';
-  const t = new Date(d);
-  if (Number.isNaN(t.getTime())) return '';
-  return t.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Kolkata',
-  });
-};
+/** "9 Dec", in India time (the team's): the Hub's one day label, shared with the interview. */
+export const dayLabel = hubDayLabel;
 
 const dayKey = (d: Date | string | null | undefined): string =>
   d == null
     ? ''
-    : new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    : new Date(d).toLocaleDateString('en-CA', { timeZone: HUB_TIME_ZONE });
 
 const firstName = (name: string | null | undefined): string => {
   const n = String(name ?? '').trim();
@@ -285,12 +288,36 @@ export const STRATEGY_HREF = '/roadmap/strategy';
  * "<Name>'s answer, 9 Dec" ("Your answer" for that person, at read time); a strategy element its
  * section name; a bet decision "<Name>'s decision, 9 Dec". Never a raw id.
  */
-export function sourceOf(e: DocEvidence): DocSource {
+export function sourceOf(
+  e: DocEvidence,
+  owner?: SourceOwner | null,
+): DocSource {
   const ref = String(e.sourceRef ?? '').trim();
   const lower = ref.toLowerCase();
   const day = dayLabel(e.createdAt);
   if (e.kind === 'answer' && !isEvidencePlanRef(ref)) {
-    const name = e.recordedByName ?? null;
+    // Hub-fixes 12-10: an answer with no recorded person is the owner's own words (the grader
+    // reading the idea), unless its label names someone else's answer.
+    const named = /^(.{1,60}?)'s answer/.exec(String(e.sourceLabel ?? ''));
+    if (
+      e.recordedByUserId == null &&
+      owner &&
+      (!named || named[1] === 'Owner')
+    ) {
+      return {
+        key: `words:${owner.userId}:${dayKey(e.createdAt)}`,
+        kind: 'answer',
+        label: `${firstName(owner.name) || 'The owner'}'s words, ${day}`,
+        href: null,
+        userId: owner.userId,
+        name: owner.name,
+        at: iso(e.createdAt),
+        words: true,
+      };
+    }
+    const name =
+      e.recordedByName ??
+      (e.recordedByUserId == null && named ? named[1] : null);
     return {
       key: `answer:${e.recordedByUserId ?? 'someone'}:${dayKey(e.createdAt)}`,
       kind: 'answer',
@@ -389,8 +416,27 @@ export function sourceOf(e: DocEvidence): DocSource {
   };
 }
 
-/** The source label a person reads: their own answer is "Your answer". */
-export function labelFor(s: DocSource, viewerId: number | null): string {
+/**
+ * The source label a person reads: their own answer is "Your answer". Hub-fixes 12-10: the
+ * owner's captured words read "Your words, <date>" for the owner and "<Name>'s words, <date>" for
+ * anyone else; a version written before that stored them as an answer with nobody on it
+ * ("Someone's answer"), so with the owner given that is read as the owner's words too.
+ */
+export function labelFor(
+  s: DocSource,
+  viewerId: number | null,
+  owner?: SourceOwner | null,
+): string {
+  const ownerWords =
+    s.kind === 'answer' &&
+    (s.words || (s.userId == null && !s.name && !!owner));
+  if (ownerWords) {
+    const author = s.userId ?? owner?.userId ?? null;
+    if (viewerId != null && author === viewerId)
+      return `Your words, ${dayLabel(s.at)}`;
+    const who = firstName(s.name ?? owner?.name) || 'The owner';
+    return `${who}'s words, ${dayLabel(s.at)}`;
+  }
   if (s.kind === 'answer' && viewerId != null && s.userId === viewerId) {
     return `Your answer, ${dayLabel(s.at)}`;
   }
@@ -524,6 +570,8 @@ export function writerInput(input: {
   answers: DocAnswer[];
   statements: StrategyStatement[];
   write: PrdDocSectionKey[];
+  /** Hub-fixes 12-10: the author of the idea's own words. */
+  owner?: SourceOwner | null;
 }): WriterInput {
   const locked = lockedNeeded(input.pieces).sort(
     (a, b) => a.piecePosition - b.piecePosition,
@@ -553,7 +601,7 @@ export function writerInput(input: {
       const c = own.find((x) => x.key === e.criterionKey);
       if (isBetDecision(e)) {
         decision = betDecisionOf(e, input.statements);
-        sources[decision.sources[0]] = sourceOf(e);
+        sources[decision.sources[0]] = sourceOf(e, input.owner);
         continue;
       }
       if (isEvidencePlanRef(e.sourceRef)) {
@@ -564,7 +612,7 @@ export function writerInput(input: {
           plans.push(plan);
         continue;
       }
-      const src = sourceOf(e);
+      const src = sourceOf(e, input.owner);
       sources[src.key] = src;
       const section = PRD_SECTION_OF_CHECK[e.criterionKey];
       candidates.push({
@@ -871,6 +919,14 @@ const asObj = (v: unknown): Record<string, unknown> =>
     ? (v as Record<string, unknown>)
     : {};
 
+/**
+ * A line about a claim a correction replaced ("The superseded claim that Tamil is supported…",
+ * "the earlier claim that…", "was corrected"): the writer is told to drop those, and code drops any
+ * that still come back in openQuestions (hub-fixes 12-10).
+ */
+export const SUPERSEDED =
+  /\b(supersede[ds]?|superseding|earlier claim|previous claim|original claim|was corrected|has been corrected|correction (?:to|of) the|no longer (?:claimed|true|holds))\b/i;
+
 /** The writer's answer, read and checked: content to keep, and what was dropped and why. */
 export function readWriterOutput(
   raw: string,
@@ -979,7 +1035,12 @@ export function readWriterOutput(
       items.length || header.text ? { header: header.text, items } : null;
   }
   if (writes.has('openQuestions')) {
-    const q = list(parsed.openQuestions, 'openQuestions');
+    // Hub-fixes 12-10: a superseded claim is dropped, never listed as an open question.
+    const q = list(parsed.openQuestions, 'openQuestions').filter((i) => {
+      if (!SUPERSEDED.test(i.text)) return true;
+      problems.push('openQuestions: a superseded claim was listed');
+      return false;
+    });
     content.openQuestions = q.length ? q : null;
   }
   const betShortName = input.betStatement
@@ -1059,23 +1120,25 @@ export function sectionMarkdown(
   body: PrdDocBody,
   key: PrdDocSectionKey,
   viewerId: number | null,
+  owner?: SourceOwner | null,
 ): string {
   const edit = body.edits?.[key];
   if (edit) return edit.markdown.trim();
-  return hubSectionLines(body, key, viewerId).join('\n').trim();
+  return hubSectionLines(body, key, viewerId, owner).join('\n').trim();
 }
 
 function hubSectionLines(
   body: PrdDocBody,
   key: PrdDocSectionKey,
   viewerId: number | null,
+  owner?: SourceOwner | null,
 ): string[] {
   const { content: c, sources, evidenceToGather } = body;
   const src = (keys: string[]) =>
     keys
       .map((k) => sources[k])
       .filter(Boolean)
-      .map((s) => labelFor(s, viewerId));
+      .map((s) => labelFor(s, viewerId, owner));
   const para = (i: DocItem | null | undefined) => (i ? [i.text, ''] : []);
   const gather = evidenceToGather.map((p) => `Evidence to gather: ${p}`);
   switch (key) {
@@ -1246,13 +1309,14 @@ export function prdDocumentMarkdown(input: {
   writtenAt: Date | string;
   body: PrdDocBody;
   viewerId: number | null;
+  owner?: SourceOwner | null;
 }): string {
   const { content: c, sources } = input.body;
   const src = (keys: string[]) =>
     keys
       .map((k) => sources[k])
       .filter(Boolean)
-      .map((s) => labelFor(s, input.viewerId));
+      .map((s) => labelFor(s, input.viewerId, input.owner));
   const lines: string[] = [
     `# ${input.code} · ${input.title}`,
     '',
@@ -1263,7 +1327,7 @@ export function prdDocumentMarkdown(input: {
     const edit = input.body.edits?.[key];
     const body = edit
       ? [edit.markdown.trim(), '']
-      : hubSectionLines(input.body, key, input.viewerId);
+      : hubSectionLines(input.body, key, input.viewerId, input.owner);
     if (!body.length || !body.join('').trim()) continue;
     lines.push(`## ${PRD_DOC_HEADINGS[key]}`, '', ...body);
     if (edit)

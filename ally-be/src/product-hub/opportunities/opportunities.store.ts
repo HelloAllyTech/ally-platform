@@ -180,6 +180,11 @@ export interface OpportunityStorePort {
   events(opportunityId: string): Promise<OpportunityEventRow[]>;
   linkedIdeaOwners(ideaId: string): Promise<number[]>;
   /**
+   * Hub-fixes 12-10: the latest written PRD version's Summary (a person's edit wins), or null.
+   * The PRD is written again when an answer is corrected, so it is the summary that is current.
+   */
+  prdSummary(ideaId: string): Promise<string | null>;
+  /**
    * Chunk 10d: one change to a Hub-born Opportunity's lifecycle, details, leader or title, with
    * its event, in one transaction. `expectedLeader` (when given) guards a leader change.
    */
@@ -490,6 +495,20 @@ export class OpportunityStore implements OpportunityStorePort {
         ORDER BY e."createdAt" DESC`,
       [opportunityId],
     );
+  }
+
+  async prdSummary(ideaId: string): Promise<string | null> {
+    const [row] = (await this.db.query(
+      `SELECT COALESCE(v."body"->'edits'->'summary'->>'markdown',
+                       v."body"->'content'->'summary'->>'text') AS "text"
+         FROM "product_hub_prd_versions" v
+        WHERE v."ideaId" = $1 AND v."status" = 'written' AND v."version" IS NOT NULL
+        ORDER BY v."version" DESC
+        LIMIT 1`,
+      [ideaId],
+    )) as { text: string | null }[];
+    const text = row?.text?.trim();
+    return text ? text : null;
   }
 
   async linkedIdeaOwners(ideaId: string): Promise<number[]> {

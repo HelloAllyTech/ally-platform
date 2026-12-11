@@ -161,10 +161,11 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
     const messages = within(chat).getByTestId("product-hub-question");
     expect(chat.lastElementChild?.previousElementSibling).toBe(messages);
     expect(
-      within(messages).getByRole("button", { name: "Trainers building roleplays" }),
+      within(messages).getByRole("radio", { name: /Trainers building roleplays/ }),
     ).toBeTruthy();
-    // No answer box inside the question: the composer is outside the chat, at the bottom.
-    expect(within(chat).queryByRole("textbox")).toBeNull();
+    // Board A: the card's only text box is its own "Something else"; the composer is outside
+    // the chat, at the bottom.
+    expect(within(chat).getAllByRole("textbox")).toHaveLength(1);
     const composer = screen.getByTestId("idea-composer");
     expect(screen.getByText("Problem & evidence so far")).toBeTruthy();
     // The conversation scrolls inside itself (a positioned box, so nothing in it escapes to the
@@ -190,7 +191,7 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
   it("with no question waiting, says why in the chat and turns the composer off", () => {
     api.view.current = view({ current: null, working: true });
     renderPage();
-    expect(screen.getByRole("status").textContent).toMatch(/Looking into what's already known/);
+    expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
     const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
     expect(box.disabled).toBe(true);
     expect(screen.getByText(/You can reply once it asks the next question/)).toBeTruthy();
@@ -201,7 +202,8 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
     api.view.current = view();
     renderPage();
     expect(screen.getByTestId("idea-title").className).not.toMatch(/truncate/);
-    expect(screen.getByTestId("idea-meta").textContent).toBe("Note · Improvement");
+    // Hub-fixes 12-10: the header says where the note really is.
+    expect(screen.getByTestId("idea-meta").textContent).toBe("Idea · Improvement · in interview");
     expect(screen.getByRole("button", { name: /Details/ }).getAttribute("aria-expanded")).toBe(
       "false",
     );
@@ -224,7 +226,7 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
   });
 });
 
-describe("every note opens as its chat, in every state (chunk 10f)", () => {
+describe("every idea opens as its chat, in every state (chunk 10f)", () => {
   it("not started (an old Roadmap import): the words, one Hub message, and a reply starts it", async () => {
     api.idea.current = {
       state: "not_started",
@@ -250,7 +252,7 @@ describe("every note opens as its chat, in every state (chunk 10f)", () => {
     expect(screen.queryByRole("button", { name: /Look into it/ })).toBeNull();
     expect(screen.queryByText(/Pick a type/)).toBeNull();
     expect(screen.getByTestId("idea-meta").textContent).toBe(
-      "Note · Feature · from the old Roadmap",
+      "Idea · Feature · from the old Roadmap",
     );
     const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
     expect(box.placeholder).toBe("Reply to start…");
@@ -329,7 +331,7 @@ describe("every note opens as its chat, in every state (chunk 10f)", () => {
     expect(screen.queryByLabelText("Your reply to the Hub's question")).toBeNull();
     const bar = screen.getByTestId("idea-closed-bar");
     expect(bar.textContent).toMatch(/Closed on 9 Dec\. The chat is read-only\./);
-    expect(screen.getByTestId("idea-meta").textContent).toBe("Note · Improvement · closed");
+    expect(screen.getByTestId("idea-meta").textContent).toBe("Idea · Improvement · closed");
     fireEvent.click(within(bar).getByRole("button", { name: "Reopen" }));
     await waitFor(() => expect(api.action).toHaveBeenCalledWith({ id: "i1", action: "reopen" }));
   });
@@ -354,7 +356,7 @@ describe("every note opens as its chat, in every state (chunk 10f)", () => {
     renderPage();
     expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
     expect(screen.getByTestId("idea-meta").textContent).toBe(
-      "Note · Improvement · became OPP-0996",
+      "Idea · Improvement · became OPP-0996",
     );
     expect(screen.queryByLabelText("Your reply to the Hub's question")).toBeNull();
     expect(screen.getByTestId("idea-opportunity-bar").textContent).toBe(
@@ -399,7 +401,7 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
   it("keeps the status line while the pass is still running, even once the piece shows locked", () => {
     api.view.current = lockedView({ working: true });
     renderPage();
-    expect(screen.getByRole("status").textContent).toMatch(/Looking into what's already known/);
+    expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
     expect(screen.queryByText(/is complete/)).toBeNull();
   });
 
@@ -431,7 +433,7 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
         "/product-hub/roadmap/OPP-0999",
       );
       expect(screen.getByTestId("idea-meta").textContent).toBe(
-        "Note · Improvement · became OPP-0999",
+        "Idea · Improvement · became OPP-0999",
       );
       expect(screen.getByTestId("idea-opportunity-bar").textContent).toMatch(
         /This is now OPP-0999/,

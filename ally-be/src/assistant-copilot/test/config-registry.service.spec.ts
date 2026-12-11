@@ -2242,18 +2242,38 @@ describe('Risk ladder, through the registry (Good Bots phase 5)', () => {
   it('a milder step asks for a confirm, and is an owner’s', async () => {
     const t = setup({ live: true });
     t.chatbot.settings = {
-      riskLadder: [{ level: 'possible', step: 'ask_first' }],
+      riskLadder: [{ level: 'at_risk', step: 'hand_over' }],
     };
     await expect(
-      t.service.write('bot', 'riskLadder', { possible: null }, person),
+      t.service.write('bot', 'riskLadder', { at_risk: null }, person),
     ).rejects.toBeInstanceOf(ConfirmRequired);
     await t.service.write(
       'bot',
       'riskLadder',
-      { possible: null },
+      { at_risk: null },
       formConfirmed,
     );
     expect(t.chatbot.settings.riskLadder).toBeNull();
+
+    // Asking first on a possible risk is milder than reading it as at risk (the default).
+    const asks = setup({ live: true });
+    await expect(
+      asks.service.write(
+        'bot',
+        'riskLadder',
+        { possible: 'ask_first' },
+        person,
+      ),
+    ).rejects.toBeInstanceOf(ConfirmRequired);
+    await asks.service.write(
+      'bot',
+      'riskLadder',
+      { possible: 'ask_first' },
+      formConfirmed,
+    );
+    expect(asks.chatbot.settings.riskLadder).toEqual([
+      { level: 'possible', step: 'ask_first' },
+    ]);
 
     const editor = setup({ live: true, roles: [ChatbotMemberRole.EDITOR] });
     editor.chatbot.settings = {
@@ -2269,7 +2289,7 @@ describe('Risk ladder, through the registry (Good Bots phase 5)', () => {
     ).rejects.toMatchObject(refusedFor('author_only_loosen'));
   });
 
-  it('never goes below its safety pack’s floor, confirmed or not', async () => {
+  it('on the Mental health pack, asking first can be chosen; answering warmly is not a step', async () => {
     const t = setup({ live: true });
     t.chatbot.safetyPack = 'mental_health';
     await expect(
@@ -2279,20 +2299,15 @@ describe('Risk ladder, through the registry (Good Bots phase 5)', () => {
         { possible: 'answer_warmly' },
         formConfirmed,
       ),
-    ).rejects.toMatchObject({
-      response: {
-        errorCode: 'risk_ladder_floor',
-        message: expect.stringMatching(/can’t be set to a milder step/),
-      },
-    });
-    // Leaving a level to its default takes the floor, and other levels are free.
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
     await t.service.write(
       'bot',
       'riskLadder',
-      { at_risk: 'hand_over' },
-      person,
+      { possible: 'ask_first', at_risk: 'hand_over' },
+      formConfirmed,
     );
     expect(t.chatbot.settings.riskLadder).toEqual([
+      { level: 'possible', step: 'ask_first' },
       { level: 'at_risk', step: 'hand_over' },
     ]);
   });

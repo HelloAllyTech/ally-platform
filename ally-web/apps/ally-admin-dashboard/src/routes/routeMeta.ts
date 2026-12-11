@@ -260,8 +260,9 @@ const buildTable = (): RouteMetaEntry[] => {
     { path: ROUTES.MOBILE_RELEASES, title: i.mobileReleases, section: "product" },
     { path: ROUTES.CONTEXT_LIBRARY, title: i.contextLibrary, section: "product" },
     { path: ROUTES.HANDBOOK, title: i.handbook, section: "product" },
-    // The Product Hub draws its own header, so its pages are edge to edge. Its own routes are in
-    // pages/ProductHub/hubRoutes.ts; these patterns cover every one of them.
+    // The Product Hub's pages are edge to edge so its panel runs to the edges; it draws the admin's
+    // own page top itself (PageBreadcrumbs and the Serif title, board K), with its trail. Its own
+    // routes are in pages/ProductHub/hubRoutes.ts; these patterns cover every one of them.
     { path: ROUTES.PRODUCT_HUB, title: i.productHub, section: "product", fullBleed: true },
     {
       path: `${ROUTES.PRODUCT_HUB}/:page`,
@@ -271,6 +272,14 @@ const buildTable = (): RouteMetaEntry[] => {
     },
     {
       path: `${ROUTES.PRODUCT_HUB}/:page/:section`,
+      title: i.productHub,
+      section: "product",
+      fullBleed: true,
+    },
+    // Deeper Hub pages (an Opportunity's PRD and "How it was decided"): known and edge to edge,
+    // or the shell pads them and titles the tab "Ally Admin" (hub-fixes 12-10).
+    {
+      path: `${ROUTES.PRODUCT_HUB}/:page/:section/*`,
       title: i.productHub,
       section: "product",
       fullBleed: true,

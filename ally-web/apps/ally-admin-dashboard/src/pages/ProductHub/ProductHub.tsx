@@ -1,6 +1,6 @@
-import React, { Suspense, lazy, useCallback, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubNeedsYouCountQuery } from "@api/productHubNeedsYou";
@@ -11,7 +11,10 @@ import { IdeaPage } from "./home/IdeaPage";
 import { HubHeader } from "./HubHeader";
 import { useHubListeners, hubWatch } from "./hubLive";
 import { HubDrawer, HubPanel } from "./HubPanel";
+import { HubPanelEdge } from "./HubPanelEdge";
+import { HubRail } from "./HubRail";
 import { HUB_SEGMENTS, hubPath } from "./hubRoutes";
+import { HubUpdateToast } from "./HubUpdatesBell";
 import {
   EditInterviewNotePage,
   InterviewNotePage,
@@ -23,7 +26,9 @@ import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
 import { RoadmapPage } from "./roadmap/RoadmapPage";
 import { HubSettings } from "./settings/HubSettings";
+import { usePanelOpen, usePanelWidth } from "./shellPrefs";
 import { UpdatePage, UpdatesHome } from "./updates/UpdatesPages";
+import { useHubSignedIn } from "./useHubSignedIn";
 
 // The Product Manual (chunk 10j): markdown, the chat and the map come with it, so it loads on demand
 // (the old route is lazy for the same reason).
@@ -47,9 +52,16 @@ const manualPage = (
  * The Product Hub (`/product-hub/*`), behind the per-user `product_hub` toggle: RouteLayout's
  * PrivateLayout checks it before this renders, and ally-be refuses every Hub call without it.
  *
- * The top bar and the left panel stay put (canvas: HubNav, IdeasPane); the page beside the panel
- * comes from these routes and scrolls on its own. On a phone the panel is a drawer behind the top
- * bar's menu button. A new Hub page is one `<Route>` here plus its segment in `hubRoutes.ts`.
+ * The page top and the left panel stay put (canvas: IdeasPane); the page beside the panel comes
+ * from these routes and scrolls on its own. Board K (11 Dec): the page top is the admin's own
+ * (breadcrumb, Serif title, search and Tools on the title row), not a bar of the Hub's, and the
+ * middle is white like other admin pages. On a phone the panel is a drawer behind the title row's
+ * Menu button. A new Hub page is one `<Route>` here plus its segment in `hubRoutes.ts`.
+ *
+ * Board E (10 Dec): on desktop "‹" collapses the panel to a 56px rail of icons and ☰ opens it
+ * again, pushing the page aside (nothing is covered); the choice is kept per person, and the panel
+ * starts open for someone who never chose (board K). The rail's Roadmap icon opens the panel straight to the Roadmap list. Board F §2: a
+ * toast when something moves on your ideas while you're here.
  */
 export const ProductHub: React.FC = () => {
   // Needs you's count: cards waiting on me, never my own ideas' (chunk 07).
@@ -59,19 +71,48 @@ export const ProductHub: React.FC = () => {
   const count = needsYou?.count ?? 0;
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
+  const { userId } = useHubSignedIn();
+  const [open, setOpen] = usePanelOpen(userId);
+  // Board H §2: the open panel's width is the person's own (260–480px); the rail stays 56px.
+  const [width, setWidth] = usePanelWidth(userId);
+  // Opened from the rail's Roadmap icon: the list, until the page changes or the panel closes.
+  const [roadmapFocus, setRoadmapFocus] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setRoadmapFocus(false), [pathname]);
   return (
-    // `hub-sans`: the Hub's boards are set in IBM Plex Sans; the rest of the admin stays serif.
+    // `hub-sans`: the Hub's body text is IBM Plex Sans; its titles are Serif like the rest of the
+    // admin (board K, "Serif titles only": `font-serif` on the page title and the greeting).
     <div
-      className="hub-sans relative flex h-full flex-col overflow-hidden bg-[#f4f4f4]"
+      className="hub-sans relative flex h-full flex-col overflow-hidden bg-white"
       data-testid="product-hub"
     >
       <HubHeader needsYouCount={count} onMenu={() => setMenu(true)} />
       <div className="flex min-h-0 flex-1">
         <div
-          className="relative hidden min-h-0 w-[300px] shrink-0 md:flex"
+          className={`relative z-20 hidden min-h-0 shrink-0 md:flex ${open ? "" : "w-14"}`}
+          style={open ? { width } : undefined}
           data-testid="hub-panel-column"
         >
-          <HubPanel needsYouCount={count} />
+          {open ? (
+            <HubPanel
+              needsYouCount={count}
+              roadmapFocus={roadmapFocus}
+              onCollapse={() => {
+                setOpen(false);
+                setRoadmapFocus(false);
+              }}
+            />
+          ) : (
+            <HubRail
+              needsYouCount={count}
+              onOpen={() => setOpen(true)}
+              onRoadmap={() => {
+                setRoadmapFocus(true);
+                setOpen(true);
+              }}
+            />
+          )}
+          {open && <HubPanelEdge width={width} onWidth={setWidth} />}
         </div>
         <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto" data-testid="hub-page">
           <Routes>
@@ -105,6 +146,7 @@ export const ProductHub: React.FC = () => {
         </div>
       </div>
       {menu && <HubDrawer needsYouCount={count} onClose={closeMenu} />}
+      <HubUpdateToast />
     </div>
   );
 };

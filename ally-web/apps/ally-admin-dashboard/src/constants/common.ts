@@ -1659,7 +1659,13 @@ export const ApiEndpoints = {
     IDEA: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}`,
     IDEA_ACTION: (
       id: string,
-      action: "keep-as-note" | "make-idea" | "start-interview" | "reopen" | "start-from-chat",
+      action:
+        | "keep-as-note"
+        | "make-idea"
+        | "start-interview"
+        | "reopen"
+        | "close"
+        | "start-from-chat",
     ) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/${action}`,
     IDEA_LINKS: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/links`,
     IDEA_LINK: (id: string, linkedId: string) =>

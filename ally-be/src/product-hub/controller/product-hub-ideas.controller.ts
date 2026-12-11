@@ -196,7 +196,8 @@ export class ProductHubIdeasController {
   @Post(':id/close')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Close one of my Not started ideas (kept for reference)',
+    summary:
+      'Close one of my ideas that is Not started or In interview, with no Opportunity (kept for reference; its waiting cards are withdrawn)',
   })
   close(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
     return this.captures.close(req.user.id, id);

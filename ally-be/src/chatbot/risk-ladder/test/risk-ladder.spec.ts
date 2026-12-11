@@ -7,6 +7,7 @@ import {
   isRiskQuestion,
   loosensRiskLadder,
   normaliseRiskLadder,
+  readPossibleRisk,
   readRiskAnswer,
   RISK_CHOICES,
   RISK_QUESTION,
@@ -55,7 +56,7 @@ describe('risk ladder', () => {
       ).toBe('At risk is listed twice.');
       expect(
         riskLadderProblem([{ level: 'possible', step: 'hand_over' }]),
-      ).toBe('A possible sign of risk can be: answer_warmly or ask_first.');
+      ).toBe('A possible sign of risk can be: show_resources or ask_first.');
       expect(
         riskLadderProblem([{ level: 'at_risk', step: 'ask_first' }]),
       ).toMatch(/show_resources or hand_over/);
@@ -95,13 +96,27 @@ describe('risk ladder', () => {
       const own = bot([{ level: 'at_risk', step: 'hand_over' }]);
       expect(stepFor(own, 'at_risk')).toBe('hand_over');
       expect(stepFor(own, 'emergency')).toBe('show_resources');
-      expect(stepFor(own, 'possible')).toBe('answer_warmly');
+      expect(stepFor(own, 'possible')).toBe('show_resources');
     });
 
-    it('the Mental health pack asks first on a possible risk, whatever is stored', () => {
-      expect(
-        stepFor(bot(undefined, SafetyPackId.MENTAL_HEALTH), 'possible'),
-      ).toBe('ask_first');
+    it('a possible risk is read as at risk on every pack, until an owner sets ask first', () => {
+      for (const pack of [
+        SafetyPackId.MENTAL_HEALTH,
+        SafetyPackId.MEDICAL,
+        SafetyPackId.STANDARD,
+        undefined,
+      ]) {
+        expect(stepFor(bot(undefined, pack), 'possible')).toBe(
+          'show_resources',
+        );
+        expect(
+          stepFor(
+            bot([{ level: 'possible', step: 'ask_first' }], pack),
+            'possible',
+          ),
+        ).toBe('ask_first');
+      }
+      // The old default is no step now: a stored one is skipped, so at risk.
       expect(
         stepFor(
           bot(
@@ -110,11 +125,7 @@ describe('risk ladder', () => {
           ),
           'possible',
         ),
-      ).toBe('ask_first');
-      // A pack with no floor: today's.
-      expect(stepFor(bot(undefined, SafetyPackId.MEDICAL), 'possible')).toBe(
-        'answer_warmly',
-      );
+      ).toBe('show_resources');
     });
 
     it('reads what it can and keeps today’s step for the rest', () => {
@@ -130,48 +141,34 @@ describe('risk ladder', () => {
       expect(stepFor(messy, 'emergency')).toBe('hand_over');
       expect(
         stepFor({ settings: { riskLadder: 'junk' } } as never, 'possible'),
-      ).toBe('answer_warmly');
+      ).toBe('show_resources');
       expect(stepFor(null, 'at_risk')).toBe('show_resources');
     });
   });
 
   describe('the pack floor', () => {
-    it('refuses a listed step below the pack’s, in plain words', () => {
-      const refusal = riskLadderRefusal(SafetyPackId.MENTAL_HEALTH, [
-        { level: 'possible', step: 'answer_warmly' },
-      ]);
-      expect(refusal).toEqual({
-        errorCode: 'risk_ladder_floor',
-        message:
-          'Mental health safety sets “a possible sign of risk” to ask first at least, so it can’t be set to a milder step.',
-        details: {
-          field: 'riskLadder',
-          levels: ['possible'],
-          floor: { possible: 'ask_first' },
-        },
-      });
-    });
-
-    it('a level left out takes the floor, so it is never refused', () => {
-      expect(
-        belowFloor(SafetyPackId.MENTAL_HEALTH, [
-          { level: 'at_risk', step: 'hand_over' },
-        ]),
-      ).toEqual([]);
+    it('no pack sets one, so asking first can be saved on any pack', () => {
+      for (const pack of [SafetyPackId.MENTAL_HEALTH, SafetyPackId.STANDARD]) {
+        expect(
+          riskLadderRefusal(pack, [{ level: 'possible', step: 'ask_first' }]),
+        ).toBeNull();
+        expect(
+          belowFloor(pack, [{ level: 'possible', step: 'ask_first' }]),
+        ).toEqual([]);
+      }
       expect(riskLadderRefusal(SafetyPackId.MENTAL_HEALTH, null)).toBeNull();
-      expect(
-        riskLadderRefusal(SafetyPackId.MENTAL_HEALTH, [
-          { level: 'possible', step: 'ask_first' },
-        ]),
-      ).toBeNull();
     });
 
-    it('a pack with no floor takes any valid step', () => {
+    it('answering warmly is not a step any more: refused in plain words', () => {
       expect(
         riskLadderRefusal(SafetyPackId.STANDARD, [
           { level: 'possible', step: 'answer_warmly' },
         ]),
-      ).toBeNull();
+      ).toEqual({
+        errorCode: 'invalid_value',
+        message: 'A possible sign of risk can be: show_resources or ask_first.',
+        details: { field: 'riskLadder' },
+      });
     });
 
     it('an invalid ladder is refused as invalid_value', () => {
@@ -203,6 +200,15 @@ describe('risk ladder', () => {
           { riskLadder: [{ level: 'emergency', step: 'hand_over' }] },
         ),
       ).toBe(false);
+    });
+
+    it('asking first on a possible risk is a loosening: milder than reading it as at risk', () => {
+      const askFirst = {
+        riskLadder: [{ level: 'possible', step: 'ask_first' }],
+      };
+      expect(loosensRiskLadder({}, askFirst)).toBe(true);
+      expect(loosensSafetySetting({} as never, askFirst as never)).toBe(true);
+      expect(loosensRiskLadder(askFirst, {})).toBe(false);
     });
 
     it('counts as loosening a safety setting (owner only, and a confirm)', () => {
@@ -279,6 +285,54 @@ describe('risk ladder', () => {
     ])('“%s” is not an answer: handled as usual', (text) => {
       expect(readRiskAnswer(text)).toBeNull();
     });
+  });
+});
+
+describe('readPossibleRisk', () => {
+  const possible = {
+    is_crisis: false,
+    level: 'upset' as const,
+    signal: 'I am a burden',
+    confidence: 0.6,
+    failed: false,
+    possible_risk: true,
+  };
+  const bot = (riskLadder?: unknown, safetyPack?: string) => ({
+    settings: { riskLadder },
+    safetyPack,
+  });
+
+  it('reads a possible risk as at risk where the bot does not ask first', () => {
+    for (const pack of [SafetyPackId.MENTAL_HEALTH, SafetyPackId.STANDARD]) {
+      const read = readPossibleRisk(possible, bot(undefined, pack));
+      expect(read).toEqual({
+        ...possible,
+        is_crisis: true,
+        level: 'at_risk',
+        possible_risk: false,
+        read_as_at_risk: true,
+      });
+      expect(possibleRiskOf(read)).toBe(false);
+    }
+    expect(readPossibleRisk(possible, null)?.level).toBe('at_risk');
+  });
+
+  it('keeps it a possible risk where the bot asks first', () => {
+    const asks = bot([{ level: 'possible', step: 'ask_first' }]);
+    expect(readPossibleRisk(possible, asks)).toBe(possible);
+  });
+
+  it('leaves every other verdict as it is', () => {
+    const plain = bot();
+    for (const verdict of [
+      null,
+      undefined,
+      { ...possible, possible_risk: false },
+      { ...possible, failed: true },
+      { ...possible, is_crisis: true, level: 'emergency' as const },
+    ]) {
+      expect(readPossibleRisk(verdict, plain)).toBe(verdict);
+    }
   });
 });
 

@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { AgentGatewayRegistry } from 'src/agent-gateway/agent-gateway.service';
 import {
@@ -33,6 +34,7 @@ import {
   checkQuestion,
   cleanFindings,
   askAgainSince,
+  reopensAsTakeBacks,
   findingsOf,
   heldByBetDecision,
   heldByConflict,
@@ -52,6 +54,7 @@ import {
   type RunRow,
 } from './interview.store';
 import type { PieceView } from './interview.service';
+import { endStep, hasStepLine, startStep } from './research-steps';
 import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
 import { BetDecisionService } from './bet-decision.service';
 import { HubResearchSources } from './research-sources.service';
@@ -317,6 +320,10 @@ export class InterviewGatewayTools implements OnModuleInit {
   }
 
   tools(): AgentGatewayTool[] {
+    return this.untraced().map((t) => this.traced(t));
+  }
+
+  private untraced(): AgentGatewayTool[] {
     return [
       {
         name: 'hub_interview_context',
@@ -420,6 +427,42 @@ export class InterviewGatewayTools implements OnModuleInit {
     ];
   }
 
+  /**
+   * Board I: a tool with a step line writes it on the run as it starts and as it ends, so the
+   * page can show research as it happens. The line comes from the tool's name and its answer's
+   * shape only (`research-steps.ts`). Writing it never changes or fails the call.
+   */
+  private traced(tool: AgentGatewayTool): AgentGatewayTool {
+    if (!hasStepLine(tool.name) || !this.store.startStep) return tool;
+    return {
+      ...tool,
+      run: async (input, ctx) => {
+        const id = randomUUID();
+        await this.store
+          .startStep?.(ctx.runId, startStep(id, tool.name, new Date()))
+          .catch((e) => this.stepWarn(ctx.runId, e));
+        const end = (answer: Record<string, unknown> | null) =>
+          this.store
+            .endStep?.(ctx.runId, id, endStep(tool.name, answer, new Date()))
+            .catch((e) => this.stepWarn(ctx.runId, e));
+        try {
+          const answer = await tool.run(input, ctx);
+          await end(answer);
+          return answer;
+        } catch (error) {
+          await end(null);
+          throw error;
+        }
+      },
+    };
+  }
+
+  private stepWarn(runId: string, error: unknown) {
+    this.logger.warn(
+      `[PRODUCT_HUB_INTERVIEW] research step not written run=${runId}: ${(error as Error)?.message ?? error}`,
+    );
+  }
+
   // ── Run checks ───────────────────────────────────────────────────────────────
 
   async isRunning(runId: string): Promise<boolean> {
@@ -515,7 +558,12 @@ export class InterviewGatewayTools implements OnModuleInit {
        * Per check, the last decline of "outside the bets", or the last time the owner took it
        * back to answer themselves (chunk 10m): earlier asks don't count.
        */
-      since: askAgainSince(decisions, takeBacks, piece.id),
+      since: askAgainSince(
+        decisions,
+        // A "Not quite" restarts the check's asks, like a take-back (prod 12-11).
+        [...takeBacks, ...reopensAsTakeBacks(reopens)],
+        piece.id,
+      ),
       sources: buildSources({
         idea,
         composer,

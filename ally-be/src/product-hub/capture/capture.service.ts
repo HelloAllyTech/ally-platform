@@ -256,6 +256,12 @@ export class CaptureService {
       opportunity: code ? { code } : null,
       /** Chunk 10i: the owner may delete it for good (never an Opportunity, never imported). */
       canDelete: deleteBlocker(idea, facts, userId) === null,
+      /** Hub-fixes 12-10: the owner may close it (Not started or In interview, no Opportunity). */
+      canClose:
+        (idea.state === 'not_started' || idea.state === 'in_interview') &&
+        !facts.opportunity,
+      /** A closed idea the owner may reopen (never one closed on the old Roadmap). */
+      canReopen: idea.state === 'closed' && !idea.oldRoadmapCode,
       links: links.map((l) => ({
         id: l.linkedId,
         state: l.linkedState,
@@ -324,18 +330,28 @@ export class CaptureService {
 
   /**
    * Close an idea (chunk 10c; also the Hub agent's allowlisted "close my idea"): the owner's own
-   * Not started idea becomes Closed, kept for reference. An idea in interview or an Opportunity
-   * isn't closed here: its interview or Opportunity would be left behind.
+   * idea becomes Closed, kept for reference. Hub-fixes 12-10: an idea in interview closes too,
+   * while it has no Opportunity (a fresh capture starts its interview at once, so "Not started
+   * only" left nothing closable); its waiting cards and open decisions are withdrawn with it. An
+   * Opportunity isn't closed here: it has Not pursuing.
    */
   async close(userId: number, id: string): Promise<IdeaView> {
     const row = await this.mustOwn(userId, id);
     if (row.state === 'closed') return this.reread(userId, id);
-    if (row.state !== 'not_started') {
+    const out = await this.store.closeIdea(id, userId);
+    if (!out.closed) {
+      if (out.reason === 'not_found') throw new NotFoundException(NOT_FOUND);
+      if (out.reason === 'not_owner')
+        throw new ForbiddenException(
+          'Only the person who wrote this idea can close it.',
+        );
       throw new BadRequestException(
-        'Only an idea that is Not started can be closed here.',
+        'This idea is an Opportunity now. Mark it Not pursuing on the Opportunity instead.',
       );
     }
-    await this.store.update(id, { state: 'closed' }, userId);
+    this.logger.info(
+      `[PRODUCT_HUB_IDEA] closed idea=${id} by=${userId} withdrew cards=${out.withdrawnCards} decisions=${out.withdrawnDecisions}`,
+    );
     return this.reread(userId, id);
   }
 
