@@ -171,3 +171,48 @@ export function replyLanguageOf(
   if (locale?.trim().toLowerCase().startsWith('hi')) return 'hi';
   return 'en';
 }
+
+/**
+ * RX1 B7: Marathi words that Hindi doesn't use. One is enough: Marathi shares Devanagari with
+ * Hindi, and the fixed texts have no Marathi yet.
+ */
+const MARATHI_WORDS = new Set([
+  'आहे',
+  'आहेत',
+  'काय',
+  'किती',
+  'आणि',
+  'नाही',
+  'मला',
+  'तुम्ही',
+  'आम्ही',
+  'कुठे',
+  'केव्हा',
+  'पाहिजे',
+  'आणायचे',
+  'करायचे',
+  'भेटीला',
+  'पहिल्या',
+]);
+
+/**
+ * RX1 B7: the language of the buttons and cards under a reply (Confirm, Change, Cancel…), not of
+ * crisis or other fixed replies, which keep `replyLanguageOf`.
+ *
+ * - A message typed in Latin letters never gets Devanagari buttons: with no signal words ("Sneha,
+ *   3-5 pm") the model's `hi` tag stands for Hinglish as often as Hindi, so it gets the Hinglish
+ *   copy.
+ * - A Marathi message gets English (decision 6: English until a reader's translation), never the
+ *   Hindi texts.
+ */
+export function buttonLanguageOf(
+  text: string,
+  locale?: string | null,
+): ReplyLanguage {
+  if (DEVANAGARI.test(text)) {
+    const words = text.match(/[ऀ-ॿ]+/g) ?? [];
+    return words.some((word) => MARATHI_WORDS.has(word)) ? 'en' : 'hi';
+  }
+  const language = replyLanguageOf(text, locale);
+  return language === 'hi' && /[a-z]/i.test(text) ? 'hi-latn' : language;
+}

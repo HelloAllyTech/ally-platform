@@ -22,6 +22,7 @@ import type {
 
 import { HOME, fill } from "./copy";
 import { PROOF_COPY } from "./copy/proof";
+import { citationsOf, isInternalSource } from "./tryItSources";
 import { pickCopy } from "../../botPage/copy";
 import { useLiveSteps } from "../../botPage/liveSteps";
 import { Chat, ChatItem, PendingReply } from "../../botPage/screens/Chat";
@@ -109,7 +110,10 @@ const usePreviewPage = (bot: Chatbot, view: BotPageView | null): PublicBotPage |
  */
 export const proofLine = (result: TestChatbotResponse): string | null => {
   if (String(result.handledBy) !== "rag") return null;
-  const first = result.citations.find(c => c.document_title?.trim());
+  // RX1 B8: never "It answered from Typed by hand" or the setup's own notes.
+  const first = result.citations.find(
+    c => c.document_title?.trim() && !isInternalSource(c.document_title),
+  );
   if (!first) return null;
   const title = first.document_title.trim();
   return first.page_from > 0
@@ -146,9 +150,6 @@ export const sessionDraftOf = (
   if (!wc?.draftId || wc.live) return null;
   return wc.fields?.purpose?.value === "session" ? wc.draftId : null;
 };
-
-const citationsOf = (result: TestChatbotResponse) =>
-  result.citations.map(c => ({ title: c.document_title, url: null }));
 
 /** What "Why this answer?" shows for one reply (chunk 20d-2), from what the run already returns. */
 interface Why {

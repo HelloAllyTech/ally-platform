@@ -25,7 +25,7 @@ import {
   type WhatsAppPreview,
 } from '../actions/whatsapp-parts';
 import { LedgerService } from 'src/billing/service/ledger.service';
-import { replyLanguageOf } from '../engine/reply-language';
+import { buttonLanguageOf, replyLanguageOf } from '../engine/reply-language';
 import {
   BadRequestException,
   ForbiddenException,
@@ -1297,7 +1297,8 @@ export class ChatbotService {
     const remember = wouldRemember(decision);
     if (remember.length) result.wouldRemember = remember;
     // BT1: the same chips and cards as the bot page, built from this run's tool results.
-    const language = replyLanguageOf(said ?? '', decision.language);
+    // RX1 B7: never Devanagari buttons for a message typed in Latin letters.
+    const language = buttonLanguageOf(said ?? '', decision.language);
     const parts = await this.parts?.partsFor({
       chatbotId: id,
       conversationId,
