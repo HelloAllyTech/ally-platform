@@ -156,7 +156,7 @@ const ENGLISH_WORDS = new Set([
  * The language of a fixed reply, from the current message first (FX1 N5): Devanagari is Hindi; two
  * or more Hinglish words are Hinglish (before the English check, so "mujhe jeena nahi hai" stays
  * Hinglish); a clearly English message is English, whatever language the person used before;
- * only a message with no signal ("ok") takes the stored locale.
+ * only a message with no signal ("ok") takes the stored locale (`hi-Latn` stays Hinglish).
  */
 export function replyLanguageOf(
   text: string,
@@ -168,6 +168,9 @@ export function replyLanguageOf(
   if (hindiWords >= 2) return 'hi-latn';
   const englishWords = words.filter((word) => ENGLISH_WORDS.has(word)).length;
   if (englishWords >= 1 && englishWords > hindiWords) return 'en';
-  if (locale?.trim().toLowerCase().startsWith('hi')) return 'hi';
+  const stored = locale?.trim().toLowerCase() ?? '';
+  // RX1 K5: Hindi in Roman letters stays Hinglish; only Hindi itself is Devanagari.
+  if (stored === 'hi-latn') return 'hi-latn';
+  if (stored.startsWith('hi')) return 'hi';
   return 'en';
 }

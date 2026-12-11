@@ -204,15 +204,18 @@ export const BuilderHome: React.FC = () => {
                   items={VIEWS.map(id => ({
                     id,
                     label: c.views[id],
+                    // RX1 K18: no count until the bots are in; "All 0 · Live 0" read as none.
                     count:
                       id === "archived"
                         ? archived.data
                           ? archivedBots.length
                           : undefined
-                        : id === "all"
-                          ? found.length + (archived.data ? archivedBots.length : 0)
-                          : found.filter(bot => (bot.status === "draft") === (id === "drafts"))
-                              .length,
+                        : isLoading || !data
+                          ? undefined
+                          : id === "all"
+                            ? found.length + (archived.data ? archivedBots.length : 0)
+                            : found.filter(bot => (bot.status === "draft") === (id === "drafts"))
+                                .length,
                   }))}
                   value={view}
                   onChange={setView}

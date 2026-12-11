@@ -255,6 +255,8 @@ describePg('Assistants stage 5: customer data (Postgres)', () => {
         [plain.contactId],
       );
       expect(name.display_name).toBe('Asha');
+      // RX1 K24: so the person is never told their name was erased.
+      expect(result.erased).toEqual(['conversations', 'memory']);
       const tools = await ds.query(`SELECT conversation_id FROM tool_runs`);
       expect(tools).toEqual([{ conversation_id: flagged.conversationId }]);
     });

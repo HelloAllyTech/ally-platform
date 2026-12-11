@@ -254,6 +254,46 @@ describePg('Scorecard rollup (Postgres)', () => {
     ]);
   });
 
+  it('"It shouldn’t answer this" takes a question off the list, and only this bot’s (RX1 K9)', async () => {
+    await dataSource.query(`TRUNCATE wa_unanswered_questions`);
+    const [contact] = await dataSource.query(
+      `INSERT INTO chatbot_contacts (chatbot_id) VALUES ($1) RETURNING id`,
+      [bot],
+    );
+    const [{ id: conv }] = await dataSource.query(
+      `INSERT INTO chatbot_conversations (chatbot_id, contact_id, channel, started_at, last_message_at)
+       VALUES ($1, $2, 'web', now(), now()) RETURNING id`,
+      [bot, contact.id],
+    );
+    const ask = async (text: string) => {
+      const [{ id: msg }] = await dataSource.query(
+        `INSERT INTO chatbot_messages (conversation_id, channel, direction, role, text)
+         VALUES ($1, 'web', 'inbound', 'user', $2) RETURNING id`,
+        [conv, text],
+      );
+      const [{ id }] = await dataSource.query(
+        `INSERT INTO wa_unanswered_questions (message_id, conversation_id, question_text, reason)
+         VALUES ($1, $2, $3, 'model_declined') RETURNING id`,
+        [msg, conv, text],
+      );
+      return id as string;
+    };
+    const hello = await ask('hello');
+    await ask('Do you take insurance?');
+    const other = await seedChatbot(dataSource, 'Other');
+    await expect(service.dismissUnanswered(other, hello)).rejects.toThrow();
+    await service.dismissUnanswered(bot, hello);
+    const view = await service.view(bot);
+    expect(view.unanswered.map((q) => q.question)).toEqual([
+      'Do you take insurance?',
+    ]);
+    const [row] = await dataSource.query(
+      `SELECT status, resolved_by FROM wa_unanswered_questions WHERE id = $1`,
+      [hello],
+    );
+    expect(row).toEqual({ status: 'dismissed', resolved_by: 7 });
+  });
+
   describe('Overview (stage 7)', () => {
     /** An inbound question from `contact` (new when omitted) at `at` UTC; returns ids. */
     async function ask(

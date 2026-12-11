@@ -1496,6 +1496,17 @@ button.ally-home__part:focus-visible {
   height: auto;
   padding: 0;
 }
+/* RX1 K10: "Publish 2 changes? Introduction, Tone · Publish · Cancel", in the header line. */
+.ally-home__publish-confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-left: 8px;
+}
+.ally-home__publish-what {
+  color: var(--ally-muted);
+}
 /* UX3 (U14): the checklist's problem, on the Home card too. */
 .ally-home__problem {
   color: var(--ally-warn);
@@ -1822,4 +1833,12 @@ button.ally-home__part:focus-visible {
 .ally-home:has(.ally-home__body--split) {
   padding-bottom: 0;
   overflow-x: hidden;
+}
+
+/* RX1 K9: Answer it, then "It shouldn't answer this", side by side. */
+.ally-score__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }

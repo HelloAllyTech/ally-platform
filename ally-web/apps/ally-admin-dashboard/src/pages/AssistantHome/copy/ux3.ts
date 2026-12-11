@@ -17,6 +17,23 @@ export const UX3_COPY = {
     publishing: "Publishing…",
     done: "Published. People see your changes now.",
     failed: "Not published. Open Edit to see why.",
+    // COPY: needs approval (RX1 K10) — Publish changes asks first, naming what goes live.
+    confirmOne: "Publish 1 change?",
+    confirmMany: "Publish {n} changes?",
+    confirm: "Publish",
+    cancel: "Cancel",
+    /** The pending fields the change panel's table doesn't name (RX1 K10). */
+    fields: {
+      languages: "Languages",
+      extraNever: "Things it must never say",
+      ownerNotes: "Your notes",
+      exactAnswers: "Exact answers",
+      packRules: "Safety rules",
+      pageLook: "How your chat page looks",
+      sources: "What it knows",
+      media: "What it can send",
+    } as Record<string, string>,
+    otherField: "Another setting",
   },
 
   /** U11: labels that say honestly where a text shows. */

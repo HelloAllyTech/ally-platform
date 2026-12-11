@@ -75,7 +75,8 @@ export function wordCard(card: StartCard, copy: BotPageCopy): Worded {
     // A list's own name keeps the owner's capitals.
     title:
       card.kind === "request" || card.kind === "browse" ? card.list : fill(words.title, values),
-    sub: words.sub,
+    // RX1 K30: a browse card says what its list is for, when Ally knows the list.
+    sub: (card.kind === "browse" && card.key && start.browseSubs[card.key]) || words.sub,
     send: fill(words.send, values),
   };
 }

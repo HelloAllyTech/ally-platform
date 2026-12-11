@@ -685,6 +685,28 @@ export class ScorecardService implements OnModuleInit {
     return { ok: true as const };
   }
 
+  /**
+   * RX1 K9 (10 Dec #7): "It shouldn't answer this" on a question it didn't know (a greeting, a
+   * message that was never a question). It leaves the list, dismissed; nothing is learned from it.
+   */
+  async dismissUnanswered(chatbotId: string, id: string) {
+    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
+    const rows = (await this.dataSource.query(
+      `UPDATE wa_unanswered_questions q
+          SET status = $3, resolution_note = 'It shouldn’t answer this (the Overview)',
+              resolved_by = $4, resolved_at = now(), "updatedAt" = now()
+         FROM chatbot_conversations c
+        WHERE q.id = $1 AND c.id = q.conversation_id AND c.chatbot_id = $2
+        RETURNING q.id`,
+      [id, chatbotId, WaUnansweredStatus.DISMISSED, this.userId()],
+    )) as unknown[];
+    const changed = Array.isArray(rows[0]) ? (rows[0] as unknown[]) : rows;
+    if (!changed.length) {
+      throw new NotFoundException('That question isn’t one it was asked.');
+    }
+    return { ok: true as const };
+  }
+
   /** "Correct this" on a thumbs-down: the right answer to what they asked. */
   async correctFeedback(
     chatbotId: string,

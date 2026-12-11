@@ -89,6 +89,18 @@ export const en = {
       },
       request: { title: "{list}", sub: "Ask for it here", send: "I'd like help with {list}." },
       browse: { title: "{list}", sub: "See what we offer", send: "Tell me about your {list}." },
+      // COPY: needs approval (RX1 K30) — a browse card's line by the list it reads, so two cards
+      // never say the same thing; any other list keeps "See what we offer".
+      browseSubs: {
+        service_locations: "Find a place near you",
+        support_groups: "Find a group to join",
+        support_contacts: "Find who to talk to",
+        mh_resources: "Things to read and watch",
+        ways_to_give: "See how you can help",
+        volunteer_shifts: "See open shifts",
+        opportunities: "See what's open now",
+        updates: "See what's new",
+      } as Record<string, string>,
       image: { title: "See photos", sub: "We'll show you", send: "Can you show me some photos?" },
       video: {
         title: "Watch a video",

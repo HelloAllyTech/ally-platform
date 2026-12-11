@@ -5,6 +5,7 @@ import {
   type WeekStats,
   useAnswerUnansweredMutation,
   useCorrectFeedbackMutation,
+  useDismissUnansweredMutation,
   useGetScorecardQuery,
   useMarkFeedbackFineMutation,
 } from "@api";
@@ -106,6 +107,7 @@ export const UnansweredList: React.FC<{ botId: string; canEdit: boolean; testId?
 }) => {
   const { data } = useGetScorecardQuery(botId);
   const [answer, answering] = useAnswerUnansweredMutation();
+  const [dismiss, dismissing] = useDismissUnansweredMutation();
   const [open, setOpen] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -121,9 +123,28 @@ export const UnansweredList: React.FC<{ botId: string; canEdit: boolean; testId?
               <div className="ally-home__row">
                 <p className="ally-body">“{q.question}”</p>
                 {canEdit && open !== q.id && (
-                  <Button variant="secondary" type="button" onClick={() => setOpen(q.id)}>
-                    {t.answerIt}
-                  </Button>
+                  <span className="ally-score__actions">
+                    <Button variant="secondary" type="button" onClick={() => setOpen(q.id)}>
+                      {t.answerIt}
+                    </Button>
+                    {/* RX1 K9: a greeting or a message that was never a question leaves the list. */}
+                    <Button
+                      variant="bare"
+                      type="button"
+                      className="ally-link"
+                      disabled={dismissing.isLoading}
+                      onClick={async () => {
+                        setError(null);
+                        try {
+                          await dismiss({ id: botId, questionId: q.id }).unwrap();
+                        } catch {
+                          setError(COPY.problems.generic);
+                        }
+                      }}
+                    >
+                      {t.dismissIt}
+                    </Button>
+                  </span>
                 )}
               </div>
               {open === q.id && (

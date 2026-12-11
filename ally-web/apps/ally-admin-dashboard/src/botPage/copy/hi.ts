@@ -98,6 +98,17 @@ export const hi: BotPageCopy = {
         sub: "देखें हम क्या देते हैं",
         send: "मुझे अपने {list} के बारे में बताएँ।",
       },
+      // COPY: needs approval and a reader's check (RX1 K30, Ally-drafted Hindi)
+      browseSubs: {
+        service_locations: "अपने पास की जगह खोजें",
+        support_groups: "जुड़ने के लिए समूह खोजें",
+        support_contacts: "किससे बात करें, यह जानें",
+        mh_resources: "पढ़ने और देखने की चीज़ें",
+        ways_to_give: "देखें आप कैसे मदद कर सकते हैं",
+        volunteer_shifts: "खाली शिफ़्ट देखें",
+        opportunities: "देखें अभी क्या खुला है",
+        updates: "देखें क्या नया है",
+      } as Record<string, string>,
       image: {
         title: "फ़ोटो देखें",
         sub: "हम आपको दिखाएँगे",

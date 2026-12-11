@@ -1,5 +1,5 @@
 import { eraseConfirmStep, isEraseRequest } from '../erase-intent';
-import { eraseResultMessage } from '../erase-copy';
+import { eraseResultMessage, type ErasedPart } from '../erase-copy';
 import { consentAnswerOf, consentWording } from '../memory-consent-copy';
 import { scanForPii } from '../../../knowledge-base/privacy/pii-scan';
 import { heuristicConflict } from '../../knowledge/answer-conflict.service';
@@ -86,6 +86,20 @@ describe('Assistants stage 5 (pure parts)', () => {
       expect(
         eraseResultMessage('hi', { erased: ['conversations'], kept: [] }),
       ).toContain('आपकी बातचीत');
+    });
+
+    it('says a kept flagged conversation keeps the name with it (RX1 K24)', () => {
+      const result = {
+        erased: ['conversations', 'memory'] as ErasedPart[],
+        kept: [{ what: 'flagged_conversations' as const }],
+      };
+      const en = eraseResultMessage('en', result);
+      expect(en.split('\n')[0]).not.toContain('your name');
+      expect(en).toContain('kept, with your name,');
+      expect(eraseResultMessage('hi', result)).toContain('आपके नाम के साथ');
+      expect(eraseResultMessage('hi-latn', result)).toContain(
+        'aapke naam ke saath',
+      );
     });
   });
 

@@ -1343,3 +1343,32 @@ Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Good bot** e
   - That would turn off a safety rule, so I can't change it.
 - "What did you learn?": I learned {n} facts from {n} web pages and {n} documents. A few of them: … You can check and correct every one in What it learned. / I haven't learned anything yet. Add your website or a document and I'll read it.
 - A fact typed in: Shall I add this to What it knows, so it can answer with it? · Add to What it knows · No thanks · Added: {fact} · Left out.
+
+## RX1 EK: workspace, going live, small things (needs approval)
+
+Each line is marked `COPY: needs approval (RX1 <id>)` in the code. The Hindi lines are Ally drafts and need a reader's check (decision 7).
+
+**Going live (E3, `Onboarding/create/copy.ts`):**
+- On an item left in another section of the go-live list: Go to {section} (e.g. "Go to Actions")
+
+**Publishing (K10, `AssistantHome/copy/ux3.ts`):**
+- Publish 1 change? / Publish {n} changes?
+- Buttons: Publish · Cancel
+- Field names it lists: Languages · Things it must never say · Your notes · Exact answers · Safety rules · How your chat page looks · What it knows · What it can send · Another setting
+
+**Questions it didn't know (K9, `AssistantHome/copy/index.ts`):**
+- It shouldn't answer this
+
+**Who can use it (K29, `Credits/copy.ts`):**
+- Added {who}. {n} people can use it now. (1 person, when it's one)
+
+**Chat page browse cards (K30, `botPage/copy/en.ts`, `hi.ts`):**
+- Find a place near you · Find a group to join · Find who to talk to · Things to read and watch · See how you can help · See open shifts · See what's open now · See what's new
+- Hindi: अपने पास की जगह खोजें · जुड़ने के लिए समूह खोजें · किससे बात करें, यह जानें · पढ़ने और देखने की चीज़ें · देखें आप कैसे मदद कर सकते हैं · … (needs a reader's check)
+
+**Language chips (K4, `chatbot/actions/action-copy.ts`):**
+- मराठी · தமிழ் · ಕನ್ನಡ; each sends "Please reply in Marathi / Tamil / Kannada." in English (decision 6)
+
+**Forget me (K24, `chatbot/privacy/erase-copy.ts`):**
+- A conversation where you may have needed urgent help is kept, with your name, for up to 12 months for your safety, then erased.
+- Hindi: … वह आपके नाम के साथ आपकी सुरक्षा के लिए 12 महीने तक रखी जाती है … · Hinglish: … woh aapke naam ke saath … (both need a reader's check)
