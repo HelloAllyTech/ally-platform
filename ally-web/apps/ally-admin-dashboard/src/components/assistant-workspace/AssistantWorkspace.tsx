@@ -1047,7 +1047,7 @@ export const AssistantWorkspace: React.FC<{
                     aria-label={WS.shell.sections}
                     aria-expanded={tocOpen}
                     data-testid="form-sections"
-                    onClick={() => setTocOpen(open => !open)}
+                    onClick={() => tocHold(true)}
                   >
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                       <path
