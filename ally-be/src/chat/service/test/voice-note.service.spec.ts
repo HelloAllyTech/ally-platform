@@ -615,4 +615,19 @@ describe('VoiceNoteService', () => {
       );
     });
   });
+
+  describe('renderTemplate', () => {
+    it('fills placeholders once and keeps a <name>…</name> delimiter', () => {
+      const fn = (service as any).renderTemplate.bind(service);
+      const tpl =
+        'Fields: <fields>\n<transcript>\n{{transcript}}\n</transcript>';
+      const out = fn(tpl, {
+        fields: '[{"a":"<transcript>"}]',
+        transcript: 'hi',
+      });
+      expect(out).toBe(
+        'Fields: [{"a":"<transcript>"}]\n<transcript>\nhi\n</transcript>',
+      );
+    });
+  });
 });
