@@ -17048,6 +17048,14 @@ export const en = {
       planReady: (title: string) => `The plan is ready: ${title}.`,
       planApproved: "Plan approved: building the roleplay.",
       reviewPlan: "Review in Brief",
+      stages: "Stages",
+    },
+    stagesTab: {
+      intro:
+        "Every stage of this roleplay chat: what happens there, what code checked, and why it passed or is waiting. Visible to platform admins only.",
+      notStaged:
+        "The interview stages are switched off, so the agent follows the prompt alone; the checks below are what the stages would have required.",
+      noSession: "The stages appear once the chat has started.",
     },
     subtitle:
       "Describe the roleplay you want. I'll ask a few short questions, fill in the brief and propose a plan; approve it and I'll build the roleplay for you to review.",

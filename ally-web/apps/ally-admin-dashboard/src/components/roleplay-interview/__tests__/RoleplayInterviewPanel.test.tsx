@@ -17,6 +17,11 @@ const mocks = vi.hoisted(() => ({
   play: vi.fn(),
   messages: [] as any[],
   send: vi.fn(),
+  platformAdmin: false,
+}));
+
+vi.mock("../../../hooks/useIsPlatformAdmin", () => ({
+  useIsPlatformAdmin: () => mocks.platformAdmin,
 }));
 
 vi.mock("@store", () => ({
@@ -32,6 +37,30 @@ vi.mock("@api", () => ({
   useApproveRoleplayInterviewMutation: () => [mocks.approve, { isLoading: false }],
   useLinkRoleplayInterviewMutation: () => [vi.fn()],
   useAbandonRoleplayInterviewMutation: () => [vi.fn()],
+  useGetRoleplayInterviewStagesQuery: () => ({
+    data: {
+      staged: true,
+      sessionStatus: "PLAN_READY",
+      stages: [
+        {
+          id: "interview.skill",
+          title: "Competency",
+          group: "interview",
+          status: "passed",
+          why: "Competencies picked on the card: Active listening.",
+          what: "The competencies it practises.",
+          enteredAt: null,
+          leftAt: null,
+          checks: [],
+          agents: [],
+          events: [],
+        },
+      ],
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
   useGetCharactersQuery: () => ({
     data: {
       characters: [
@@ -159,6 +188,24 @@ describe("RoleplayInterviewPanel tabs", () => {
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(tabs.brief) }));
     expect(screen.getByTestId("roleplay-brief")).toBeTruthy();
     expect(screen.getByText(tabs.noPlanYet)).toBeTruthy();
+  });
+
+  it("shows the Stages tab only to platform admins", async () => {
+    mocks.platformAdmin = false;
+    await renderPanel();
+    expect(screen.queryByRole("tab", { name: tabs.stages })).toBeNull();
+  });
+
+  it("shows a platform admin each stage and why it passed", async () => {
+    mocks.platformAdmin = true;
+    try {
+      await renderPanel();
+      fireEvent.click(screen.getByRole("tab", { name: tabs.stages }));
+      expect(screen.getByTestId("roleplay-interview-stages")).toBeTruthy();
+      expect(screen.getByText("Competencies picked on the card: Active listening.")).toBeTruthy();
+    } finally {
+      mocks.platformAdmin = false;
+    }
   });
 
   it("moves between tabs with the arrow keys", async () => {

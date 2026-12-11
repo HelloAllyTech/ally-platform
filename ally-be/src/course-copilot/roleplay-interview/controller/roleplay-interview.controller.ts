@@ -38,6 +38,8 @@ import {
 } from '../constants/roleplay-interview.constants';
 import { RoleplayInterviewSessionService } from '../service/roleplay-interview-session.service';
 import { RoleplayInterviewOrchestratorService } from '../service/roleplay-interview-orchestrator.service';
+import { RoleplayStagesReportService } from '../service/roleplay-stages-report.service';
+import { PlatformAdminOnly } from 'src/auth/decorators/platform-admin-only.decorator';
 
 const STREAM_FAILED_MESSAGE =
   'That turn could not be started. Your answers are all still here — send your message ' +
@@ -62,7 +64,22 @@ export class RoleplayInterviewController {
     private readonly sessionService: RoleplayInterviewSessionService,
     private readonly orchestrator: RoleplayInterviewOrchestratorService,
     private readonly redisService: RedisService,
+    private readonly stagesReport: RoleplayStagesReportService,
   ) {}
+
+  @ApiOperation({
+    summary:
+      'Platform admins: every Roleplay Agent stage of this chat with what it checked and why it passed or is waiting',
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_SCENARIO])
+  @PlatformAdminOnly()
+  @Get('sessions/:id/stages')
+  getStages(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.stagesReport.report(id, user.id);
+  }
 
   @ApiOperation({
     summary:

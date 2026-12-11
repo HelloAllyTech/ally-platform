@@ -290,7 +290,20 @@ export const StagesPanel: React.FC<StagesPanelProps> = ({ sessionId, busy = fals
     );
   }
 
-  const report = data as CoursePilotStagesReport;
+  return <StagesReportView report={data as CoursePilotStagesReport} />;
+};
+
+/**
+ * The stages report itself, for any agent that builds one in this shape (Course Copilot, and
+ * the Roleplay Agent for one roleplay). `intro` and `notStaged` replace Course Copilot's wording.
+ */
+export const StagesReportView: React.FC<{
+  report: CoursePilotStagesReport;
+  intro?: string;
+  notStaged?: string;
+  testId?: string;
+}> = ({ report, intro, notStaged, testId = "course-copilot-stages" }) => {
+  const strings = en.courseCopilotPane.stages;
   const stages = asArray<CoursePilotStageRow>(report.stages);
   const groups = (["interview", "plan", "build", "course", "publish", "improve"] as const).map(
     group => ({
@@ -304,9 +317,9 @@ export const StagesPanel: React.FC<StagesPanelProps> = ({ sessionId, busy = fals
     stages.find(stage => stage.status === "current");
 
   return (
-    <div className="space-y-4 p-4" data-testid="course-copilot-stages">
-      <p className="text-sm text-typography-700">{strings.intro}</p>
-      {!report.staged && <p className="text-sm text-amber-800">{strings.notStaged}</p>}
+    <div className="space-y-4 p-4" data-testid={testId}>
+      <p className="text-sm text-typography-700">{intro ?? strings.intro}</p>
+      {!report.staged && <p className="text-sm text-amber-800">{notStaged ?? strings.notStaged}</p>}
       {Array.isArray(report.models) && (
         <ModelsUsed models={asArray<CoursePilotModelUse>(report.models)} />
       )}

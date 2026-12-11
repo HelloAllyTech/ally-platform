@@ -77,6 +77,7 @@ import {
   RoleplayInterviewSessionRepository,
 } from './roleplay-interview/repository/roleplay-interview.repository';
 import { RoleplayInterviewSessionService } from './roleplay-interview/service/roleplay-interview-session.service';
+import { RoleplayStagesReportService } from './roleplay-interview/service/roleplay-stages-report.service';
 import { RoleplayInterviewCharacterService } from './roleplay-interview/service/roleplay-interview-character.service';
 import { RoleplayInterviewToolsService } from './roleplay-interview/service/roleplay-interview-tools.service';
 import { RoleplayInterviewOrchestratorService } from './roleplay-interview/service/roleplay-interview-orchestrator.service';
@@ -177,6 +178,7 @@ import { CourseCopilotMetricsService } from './service/course-copilot-metrics.se
     RoleplayInterviewSessionRepository,
     RoleplayInterviewMessageRepository,
     RoleplayInterviewSessionService,
+    RoleplayStagesReportService,
     RoleplayInterviewCharacterService,
     RoleplayInterviewToolsService,
     RoleplayInterviewOrchestratorService,
