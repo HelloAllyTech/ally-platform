@@ -231,4 +231,6 @@ export interface ChatbotSettingsView {
   defaults: WhatsAppBotSettings;
   overrides: ChatbotSettingsOverride;
   effective: WhatsAppBotSettings;
+  /** Ally's switches that decide which settings the screen shows (RX1 condition 6). */
+  features?: { riskPolicyV2: boolean };
 }

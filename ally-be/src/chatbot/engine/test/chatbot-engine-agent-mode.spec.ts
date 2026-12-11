@@ -27,6 +27,20 @@ import {
   retrievalFixture,
 } from './engine.fixtures';
 
+// RX1: these tests pin v1, with the risk policy off, even where the environment turns it on. The
+// policy's own behaviour is pinned in `safety/risk/test/risk-engine.spec.ts`.
+const RISK_POLICY_SWITCH = process.env.ASSISTANT_RISK_POLICY_V2_ENABLED;
+beforeEach(() => {
+  delete process.env.ASSISTANT_RISK_POLICY_V2_ENABLED;
+});
+afterAll(() => {
+  if (RISK_POLICY_SWITCH === undefined) {
+    delete process.env.ASSISTANT_RISK_POLICY_V2_ENABLED;
+  } else {
+    process.env.ASSISTANT_RISK_POLICY_V2_ENABLED = RISK_POLICY_SWITCH;
+  }
+});
+
 const row = (over: Partial<WaKeywordTemplate>): WaKeywordTemplate =>
   ({
     id: 'id',

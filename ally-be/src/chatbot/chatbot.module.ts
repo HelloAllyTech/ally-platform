@@ -52,6 +52,7 @@ import { ConversationService } from './service/conversation.service';
 import { AlertOutboxService } from './safety/alert-outbox.service';
 import { AssistantsMonitoringService } from './safety/assistants-monitoring.service';
 import { CrisisAlertService } from './safety/crisis-alert.service';
+import { RiskCaseReportService } from './safety/risk/risk-case-report.service';
 import { LateCrisisService } from './safety/late-crisis.service';
 import { GoLiveController } from './safety/go-live.controller';
 import { CrisisNumbersController } from './crisis-numbers/crisis-numbers.controller';
@@ -266,6 +267,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     AlertOutboxService,
     AssistantsMonitoringService,
     CrisisAlertService,
+    // RX1 A5: "this safety reply was wrong", from the Inbox.
+    RiskCaseReportService,
     CrisisBackfillService,
     // WA-A §0a: a crisis verdict that arrives after the reply still flags and alerts.
     LateCrisisService,

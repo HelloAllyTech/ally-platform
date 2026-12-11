@@ -140,6 +140,19 @@ export const OPT_IN_SWITCHES = {
    * list in its prompt (`output_screen_screen`) was signed off at Ally on 2026-12-10.
    */
   outputScreen: 'GOOD_BOTS_OUTPUT_SCREEN_ENABLED',
+  /**
+   * RX1 family A: the risk policy (`safety/risk/`). The crisis check describes a message (who,
+   * what, how sure, which signs), one table in code picks the reply family, a small state machine
+   * on the conversation handles what follows a crisis reply, and each family is fixed text. Off
+   * until Shehbaz turns it on (RX1 approval, condition 6); off, every assistant runs exactly as
+   * before, which `risk-policy-off.spec.ts` pins.
+   */
+  riskPolicyV2: 'ASSISTANT_RISK_POLICY_V2_ENABLED',
+  /**
+   * RX1 decision 3: a child's report of abuse by someone in the organisation also alerts Ally's
+   * safety inbox. Off until Shehbaz confirms the legal advice (condition 9). Needs `riskPolicyV2`.
+   */
+  allySafetyInbox: 'ASSISTANT_ALLY_SAFETY_INBOX_ENABLED',
 } as const;
 
 export function optInSwitchOn(
@@ -189,5 +202,22 @@ export function practiceStepEnabled(
   return (
     optInSwitchFromEnv(OPT_IN_SWITCHES.practiceStep, env) &&
     outputScreenEnabled(env)
+  );
+}
+
+/** RX1: whether the risk policy (describe, decide in code, reply families) is on. Read on every call. */
+export function riskPolicyV2Enabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return optInSwitchFromEnv(OPT_IN_SWITCHES.riskPolicyV2, env);
+}
+
+/** RX1 decision 3: whether Ally's safety inbox is alerted too. Needs the risk policy on. */
+export function allySafetyInboxEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return (
+    riskPolicyV2Enabled(env) &&
+    optInSwitchFromEnv(OPT_IN_SWITCHES.allySafetyInbox, env)
   );
 }

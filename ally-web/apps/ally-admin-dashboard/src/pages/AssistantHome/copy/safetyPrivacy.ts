@@ -51,6 +51,15 @@ export const SAFETY_PRIVACY_COPY = {
     recipientsHint: "Leave empty to alert the authors and responders.",
     save: "Save alerts",
   },
+  // RX1 decision 3.
+  safeguarding: {
+    label: "Safeguarding contact",
+    hint: "Emailed when a child may be reporting harm by someone in your organisation. Your team isn't told in that case. If the message names this person, they aren't emailed either.",
+    name: "Name",
+    email: "Email",
+    save: "Save safeguarding contact",
+    clear: "Remove",
+  },
   wait: {
     label: "Wait before saying no one is available (minutes)",
     hint: "From 2 to 120 minutes.",

@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   reply: vi.fn(),
   attach: vi.fn(),
   addCase: vi.fn(),
+  report: vi.fn(),
   counts: {
     current: { unread: 3, needsPerson: 2, safety: 0 } as Record<string, unknown>,
   },
@@ -43,6 +44,7 @@ vi.mock("@api", async importOriginal => ({
   useReplyInInboxMutation: () => [unwrapped(h.reply), { isLoading: false }],
   useAttachInInboxMutation: () => [unwrapped(h.attach), { isLoading: false }],
   useAddCheckupCaseMutation: () => [unwrapped(h.addCase), { isLoading: false }],
+  useReportSafetyReplyMutation: () => [unwrapped(h.report), { isLoading: false }],
 }));
 vi.mock("@hooks", () => ({ useUser: () => ({ user: { id: 7 } }) }));
 vi.mock("../useInboxStream", () => ({ useInboxStream: () => undefined }));
@@ -372,6 +374,44 @@ describe("Inbox", () => {
         }),
       }),
     );
+  });
+
+  it("a safety reply can be reported as wrong, with a reason (RX1 A5)", async () => {
+    h.thread.current = thread({
+      messages: [
+        { ...thread().messages[0], text: "my delivery guy is late, kill me lol" },
+        {
+          ...thread().messages[1],
+          id: "m2",
+          text: "If you are in danger, call 112.",
+          handledBy: "crisis",
+          riskFamily: "crisis",
+          rating: null,
+        },
+      ],
+    });
+    h.report.mockReturnValue({ id: "r1", created: true });
+    render(
+      <MemoryRouter initialEntries={["/inbox?conversation=c1&bot=b1"]}>
+        <Inbox />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole("button", { name: INBOX.safetyReport.open })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: INBOX.safetyReport.open }));
+    const send = screen.getByRole("button", { name: INBOX.safetyReport.send });
+    expect(send).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: INBOX.safetyReport.not_needed }));
+    fireEvent.click(send);
+    await waitFor(() =>
+      expect(h.report).toHaveBeenCalledWith({
+        chatbotId: "b1",
+        id: "c1",
+        messageId: "m2",
+        reason: "not_needed",
+        note: "",
+      }),
+    );
+    expect(await screen.findByText(INBOX.safetyReport.sent)).toBeTruthy();
   });
 
   it("an empty inbox says so", () => {

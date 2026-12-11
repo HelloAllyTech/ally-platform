@@ -269,6 +269,7 @@ export class InboxService {
     if (!conversation) return null;
     const messages = (await this.dataSource.query(
       `SELECT m.id, m.role, m.text, m.citations, m.handled_by, m."createdAt" AS at,
+              m.retrieval_meta->'risk'->>'family' AS risk_family,
               m.sent_by_user_id, su.name AS sent_by_name, f.rating, f.reason,
               m.attachments, m.status, ds.status AS delivery, ds.error_code
          FROM chatbot_messages m
@@ -336,6 +337,8 @@ export class InboxService {
           text: m.text,
           citations: m.citations ?? [],
           handledBy: m.handled_by,
+          // RX1: the safety reply family the risk policy chose, for "this safety reply was wrong".
+          riskFamily: m.risk_family ?? null,
           at: m.at,
           sentBy:
             m.sent_by_user_id === null

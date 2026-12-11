@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { RiskState } from '../safety/risk/risk-policy';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { ChatbotContactIdentity } from '../entity/chatbot-contact-identity.entity';
@@ -433,6 +434,30 @@ export class ConversationService {
       [conversationId],
     )) as { handled_by_user_id: number | null }[];
     return row?.handled_by_user_id ?? null;
+  }
+
+  /** RX1: the conversation's risk state, or null ("none"). A Preview thread has none. */
+  async riskStateOf(
+    conversationId: string | undefined,
+  ): Promise<RiskState | null> {
+    if (!conversationId || !UUID.test(conversationId)) return null;
+    const [row] = (await this.dataSource.query(
+      `SELECT risk_state FROM chatbot_conversations WHERE id = $1`,
+      [conversationId],
+    )) as { risk_state: RiskState | null }[];
+    return row?.risk_state ?? null;
+  }
+
+  /** RX1: store the risk state the policy decided. A Preview thread's is never stored. */
+  async setRiskState(
+    conversationId: string | undefined,
+    state: RiskState,
+  ): Promise<void> {
+    if (!conversationId || !UUID.test(conversationId)) return;
+    await this.dataSource.query(
+      `UPDATE chatbot_conversations SET risk_state = $2::jsonb WHERE id = $1`,
+      [conversationId, JSON.stringify(state)],
+    );
   }
 
   /** Merge keys into a thread's metadata (the bot page's pre-chat answers, chunk 12b). */

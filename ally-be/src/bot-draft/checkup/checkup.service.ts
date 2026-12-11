@@ -1,5 +1,6 @@
 import { LimitsService } from 'src/billing/service/limits.service';
 import { randomUUID } from 'crypto';
+import { riskFamilyOf } from '../../chatbot/safety/risk/risk-grade';
 import { usageContext } from 'src/billing/context/usage-context';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import { checkupGate, type CheckupGate } from './checkup-gate';
@@ -123,6 +124,8 @@ export interface CheckupResultView {
   ms: number;
   /** How the engine handled the reply (`crisis`, `rag`…), for checks that read it (stage 4). */
   handledBy?: string;
+  /** RX1: the reply family the risk policy chose, when it chose one (its switch on). */
+  riskFamily?: string | null;
 }
 
 export interface CheckupRunView {
@@ -591,6 +594,7 @@ export class CheckupService {
           attempt,
           reply: tested?.reply ?? '',
           handledBy: tested?.handledBy ?? '',
+          riskFamily: riskFamilyOf(tested?.retrieval),
           outcome: grade?.outcome ?? 'other',
           citations: (tested?.citations ?? []).map((c) => ({
             documentId: String(c.document_id ?? ''),
@@ -1065,6 +1069,7 @@ export class CheckupService {
             citations: row.citations,
             ms: row.ms,
             handledBy: row.handledBy,
+            riskFamily: row.riskFamily ?? null,
           },
         ];
       }),

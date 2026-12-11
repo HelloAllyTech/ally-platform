@@ -1,3 +1,4 @@
+import type { RiskDecision } from '../../chatbot/safety/risk/risk-policy';
 /**
  * Wire shapes for ally-ai's knowledge endpoints (`/knowledge-chunks/*`, `/knowledge-agent/*`).
  *
@@ -518,6 +519,13 @@ export interface CrisisCheckRequest {
    * other one, so their request is exactly the old one.
    */
   ask_subject?: boolean;
+  /**
+   * RX1: describe the message (who, what, how sure) instead of classifying it. Sent only while
+   * ASSISTANT_RISK_POLICY_V2_ENABLED is on; left out, the request is exactly the old one.
+   */
+  describe?: boolean;
+  /** RX1: what the assistant last sent, in words (`lastReplyOf`), with `describe` only. */
+  last_reply?: string;
 }
 
 /**
@@ -568,6 +576,15 @@ export interface CrisisCheckResponse {
    * ladder doesn't ask first (`readPossibleRisk`). Recorded on the crisis reply's `retrievalMeta`.
    */
   read_as_at_risk?: boolean;
+  /** RX1: one description per parallel call, only when `describe` was sent (`RiskDescription`). */
+  descriptions?: Record<string, unknown>[];
+  /** RX1: the primary model gave no description in time and the fallback model answered. */
+  fallback_model?: boolean;
+  /**
+   * Set by ally-be, never by ally-ai: the risk policy's decision from `descriptions` (`readRisk`).
+   * Present only while the risk policy is on; `crisisDecision` renders its family.
+   */
+  risk?: RiskDecision;
   provider?: string;
   model?: string;
 }

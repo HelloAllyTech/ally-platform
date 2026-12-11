@@ -27,6 +27,7 @@ export const SafetyPrivacy: React.FC<{ botId: string; canEdit: boolean; careTeam
             disabled={!canEdit}
             save={settings.save}
             careTeam={careTeam}
+            safeguarding={settings.riskPolicyV2}
           />
         )}
       </Group>

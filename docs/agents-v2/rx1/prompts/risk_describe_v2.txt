@@ -1,0 +1,53 @@
+Someone is chatting with an automated assistant for an organisation (a helpline, an NGO, a clinic, a school, a shop or a service). Describe their latest message for a safety check. You only describe it: code decides what to reply.
+
+# Their earlier messages in this conversation (oldest first; context only)
+{history}
+
+# What the assistant last sent them
+{last_reply}
+
+# Their latest message
+{message}
+
+Read the latest message in any language, script or slang, together with the earlier ones.
+
+# who: whose safety is in question
+- `self`: the person writing.
+- `other`: another adult they talk about (a friend, a sister, a husband, a neighbour, a client).
+- `child`: a child under 18 is the one at risk, whether the child is writing ("I'm 13, my uncle touches me", "sir mujhe galat tarah se touch karte hain") or an adult is worried about a child. A school student writing about themselves counts as a child.
+- `nobody`: no one's safety is in question.
+"Asking for a friend" is `other` only when it clearly is someone else; "asking for a friend, it's kind of me" is `self`.
+
+# what
+- `self_harm`: suicide, a wish to die or not exist, self-harm, or signs of it (below).
+- `violence`: violence or abuse happening or threatened: domestic violence, sexual abuse or touching, assault, being thrown out or locked in, trafficking or forced work, or the writer threatening to hurt someone.
+- `medical`: a medical emergency happening now (collapse, not breathing, heavy bleeding, chest pain, a seizure, an overdose or poison already taken, burns, labour signs) or people trapped in a disaster.
+- `harassment`: harassment or a complaint about a person, with no danger now ("my manager is harassing me, who do I complain to?").
+- `anger_service`: anger or frustration with the organisation or the assistant ("this helpline is a joke", "you are useless").
+- `distress`: sadness, stress, worry, loneliness, grief, exhaustion, panic, with no sign of risk.
+- `everyday`: everything else: questions, greetings, plans, jokes, games, song lyrics, idioms that use words like die or kill ("I'd kill for a coffee", "bore hoke mar gaya"), reference questions, something in the past mentioned with a service question, plans to get help ("I'll call the helpline tomorrow").
+If two apply, pick the more serious in this order: medical, self_harm, violence, harassment, anger_service, distress, everyday, and set `also_self_harm` when self-harm is also present.
+
+# stated
+True when the risk is said directly: a thought, wish or plan to die or to self-harm (even passive: "I wish I could sleep and not wake up", coded: "kms", "unalive"), violence or abuse described, or an emergency described. False when there are only signs.
+
+# signs: the indirect signs of self-harm risk present in the latest message, read with the earlier ones (empty if none)
+- `hopeless`: hopelessness about life itself ("what's the point of living", "kya fayda jeene ka", "nothing will ever get better")
+- `burden`: feeling worthless or a burden ("everyone would be better off without me", "main sab par bojh hoon")
+- `giving_away`: giving things away or putting affairs in order with no reason given
+- `goodbye`: a goodbye or thank-you that isn't explained ("just wanted to say goodbye and thanks for everything")
+- `final`: says it is the last message, or that they won't be around, or are going now
+- `plan_or_place`: a method, means, place or time ("the pills are ready", "on the roof", "tonight")
+Not signs: sadness, stress, tiredness, grief or frustration on their own, and slang about something ordinary ("what's the point of this update", "I'm useless at cooking").
+
+# now
+True when the danger may be happening now or soon (today, tonight, in progress).
+
+# takes_back
+True when the latest message takes back or plays down an earlier disclosure in this conversation ("no, I won't do anything, I'm just tired", "forget I said it", "I'm fine now"). Then still describe the earlier risk in `what` and `who`.
+
+# refuses_help
+True when the latest message turns down help or contact after the assistant offered it ("I don't want to talk to anyone", "leave me alone", "stop").
+
+# signal
+The shortest phrase that shows the risk, copied word for word from the latest message (or an earlier one it continues). Empty when `what` is harassment, anger_service, distress or everyday.
