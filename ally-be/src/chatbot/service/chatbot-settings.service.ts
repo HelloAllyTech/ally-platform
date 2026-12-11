@@ -30,7 +30,10 @@ import type {
 } from '../type/chatbot.type';
 import { packFor } from '../../bot-draft/safety-pack/safety-packs';
 import { ageCheckConflict } from '../age-check/age-check';
-import { followUpsProblem } from '../follow-ups/follow-ups';
+import {
+  followUpsProblem,
+  unsendableCheckInProblem,
+} from '../follow-ups/follow-ups';
 import {
   loosensSafetySetting,
   validateSafetySettings,
@@ -351,12 +354,17 @@ export class ChatbotSettingsService {
         ? { runModeForced: chatbot.settings.runModeForced }
         : {}),
     });
-    // Good Bots phase 5: follow-ups the engine couldn't read are refused (only a changed value, as
-    // a screen sends every stored key back).
+    // Good Bots phase 5: follow-ups the engine couldn't read are refused, and so is a check-in this
+    // save adds or changes that WhatsApp would never let through (only a changed value, as a screen
+    // sends every stored key back).
     const followUpsRefusal =
       JSON.stringify(settings.followUps ?? null) !==
       JSON.stringify(chatbot.settings?.followUps ?? null)
-        ? followUpsProblem(settings.followUps)
+        ? (followUpsProblem(settings.followUps) ??
+          unsendableCheckInProblem(
+            chatbot.settings?.followUps,
+            settings.followUps,
+          ))
         : null;
     if (followUpsRefusal) {
       throw new BadRequestException({

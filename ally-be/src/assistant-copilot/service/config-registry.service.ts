@@ -15,7 +15,10 @@ import {
   storedAgeCheck,
 } from '../../chatbot/age-check/age-check';
 import { feedbackProblem } from '../../chatbot/feedback/feedback-asks';
-import { followUpsProblem } from '../../chatbot/follow-ups/follow-ups';
+import {
+  followUpsProblem,
+  unsendableCheckInProblem,
+} from '../../chatbot/follow-ups/follow-ups';
 import { FACT_CORRECTION_KIND } from './change-event.service';
 import {
   ExactAnswersInvalid,
@@ -854,6 +857,8 @@ export class ConfigRegistryService {
     assertNotBelowForcedMode(field, ctx.chatbot as Chatbot, parsed);
     // Good Bots phase 5: no risk ladder step below its safety pack's.
     assertRiskLadderFloor(field, ctx.chatbot as Chatbot, parsed);
+    // Good Bots phase 5: no follow-up check-in WhatsApp would never let through.
+    assertFollowUpsSendable(field, before, parsed, options);
     // Good Bots phase 5: who it serves can't contradict its age check.
     await this.assertAgeCheckFits(
       chatbotId,
@@ -1150,6 +1155,7 @@ export class ConfigRegistryService {
       }
       assertNotBelowForcedMode(field, ctx.chatbot as Chatbot, parsed);
       assertRiskLadderFloor(field, ctx.chatbot as Chatbot, parsed);
+      assertFollowUpsSendable(field, partBefore, parsed, options);
       const settings = ((ctx.chatbot as Chatbot).settings ?? {}) as Record<
         string,
         unknown
@@ -2775,6 +2781,28 @@ function assertRiskLadderFloor(
   if (field.name !== 'riskLadder') return;
   const refusal = riskLadderRefusal(chatbot.safetyPack, next);
   if (refusal) throw new BadRequestException(refusal);
+}
+
+/**
+ * Good Bots phase 5: a save that adds or changes a follow-up check-in WhatsApp would never let
+ * through (24 hours or more after the session, with no template) is refused, from the form and the
+ * copilot alike. Undo and Restore put back what it had.
+ */
+function assertFollowUpsSendable(
+  field: ConfigFieldDef,
+  before: unknown,
+  next: unknown,
+  options: RegistryWriteOptions,
+): void {
+  if (field.name !== 'followUps' || options.history) return;
+  const problem = unsendableCheckInProblem(before, next);
+  if (problem) {
+    throw new BadRequestException({
+      errorCode: 'invalid_value',
+      message: problem,
+      details: { field: field.name },
+    });
+  }
 }
 
 /** Good Bots phase 5: a run mode Ally forced can't be made less safe through the registry. */

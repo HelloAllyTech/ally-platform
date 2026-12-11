@@ -78,7 +78,7 @@ describe('Follow-ups: queued when a session ends (FollowUpsService)', () => {
       purpose: 'bot_check_in',
       text: DEFAULT_CHECK_IN.text.hi,
       idempotencyKey: 'bot_check_in:wa-msg-1:next_day',
-      notBefore: new Date(AFTERNOON.getTime() + 24 * HOUR),
+      notBefore: new Date(AFTERNOON.getTime() + 12 * HOUR),
     });
     // No Hindi text: English. A template goes along for outside the window.
     expect(t.sender.send.mock.calls[1][0]).toMatchObject({

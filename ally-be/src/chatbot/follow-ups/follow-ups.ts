@@ -1,5 +1,6 @@
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import type { ReplyLanguage } from '../engine/reply-language';
+import { WHATSAPP_WINDOW_MS } from '../handover/handover';
 
 /**
  * Good Bots phase 5, the Follow-ups lever (`follow_ups`): a WhatsApp check-in after a session,
@@ -16,6 +17,8 @@ import type { ReplyLanguage } from '../engine/reply-language';
  *   inside the 24-hour window; sends the template outside it only to someone opted in, else skips
  *   it; and moves it past quiet hours and night mode (`followUpQuietHours`), checking again then.
  * - Try it sends nothing: its reply lists what would be scheduled (`followUpsPreview`).
+ * - A save that adds or changes a check-in WhatsApp would never let through (24 hours or more after
+ *   the session, with no template) is refused (`unsendableCheckInProblem`).
  *
  * Pure: no I/O.
  */
@@ -81,11 +84,20 @@ export const DEFAULT_CHECK_IN_TEXT: Record<ReplyLanguage, string> = {
     'Namaste, pichhle session ke baad aapka haal jaanna chahte the. Aap kaise hain, aur aapka plan kaisa raha? Jab chahein reply karein. Ye messages band karne ke liye STOP likhein.',
 };
 
-/** The check-in a builder gets when they turn follow-ups on: the next day, in the three languages. */
+/** WhatsApp's customer-service window, in hours: free text only this soon after their last message. */
+export const WHATSAPP_WINDOW_HOURS = WHATSAPP_WINDOW_MS / (60 * 60 * 1000);
+
+/**
+ * The check-in a builder gets when they turn follow-ups on, in the three languages. 12 hours, so it
+ * always goes as text: even when the default quiet hours (11 hours, 9 pm to 8 am) move it, it lands
+ * inside WhatsApp's 24-hour window. In practice most people get it the next morning. (24 hours, the
+ * first default, was always outside the window, so without a template it was never sent.) The id
+ * stays `next_day`: it is part of each send's key.
+ */
 export const DEFAULT_CHECK_IN: FollowUpCheckIn = {
   id: 'next_day',
   after: 'session',
-  delayHours: 24,
+  delayHours: 12,
   text: { ...DEFAULT_CHECK_IN_TEXT },
 };
 
@@ -224,6 +236,44 @@ export function followUpsProblem(value: unknown): string | null {
     return 'Night mode is on (true) or off (false).';
   }
   return null;
+}
+
+/**
+ * Whether WhatsApp would never let this check-in through. It goes only to someone who hasn't
+ * written since the session (else it is skipped), so 24 hours or more later the window is always
+ * closed, and without a template there is nothing it can send.
+ */
+export const checkInNeverSends = (
+  checkIn: Pick<FollowUpCheckIn, 'delayHours' | 'templateName'>,
+): boolean =>
+  checkIn.delayHours >= WHATSAPP_WINDOW_HOURS && !checkIn.templateName;
+
+/**
+ * Why a save can't keep these follow-ups: a check-in it adds or changes that would never be sent
+ * (`checkInNeverSends`); null when there is none. A check-in left as it was stored passes, so a bot
+ * saved before this rule can still change its other parts. Reads only values `followUpsProblem`
+ * accepts; anything else is that check's to refuse.
+ */
+export function unsendableCheckInProblem(
+  before: unknown,
+  after: unknown,
+): string | null {
+  const next = followUpsOf({ followUps: after });
+  if (!next) return null;
+  const stored = followUpsOf({ followUps: before })?.checkIns ?? [];
+  const asStored = (c: FollowUpCheckIn) =>
+    stored.some(
+      (s) =>
+        s.id === c.id &&
+        s.delayHours === c.delayHours &&
+        (s.templateName ?? null) === (c.templateName ?? null),
+    );
+  const n = next.checkIns.findIndex(
+    (c) => checkInNeverSends(c) && !asStored(c),
+  );
+  if (n < 0) return null;
+  // COPY: needs approval
+  return `Check-in ${n + 1} goes ${next.checkIns[n].delayHours} hours after the session. That's past WhatsApp's ${WHATSAPP_WINDOW_HOURS}-hour window, where only an approved template can be sent, so it would never go out. Add the template's name, or make it under ${WHATSAPP_WINDOW_HOURS} hours.`;
 }
 
 /** The bot's follow-ups, from its own stored settings; null when off or unreadable. */

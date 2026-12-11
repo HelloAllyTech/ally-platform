@@ -222,9 +222,10 @@ describe('Follow-ups, through the registry (Good Bots phase 5)', () => {
   });
 
   it('takes a template’s preset in the shape its catalogue entry declares', async () => {
+    // The library's presets are 20 hours: inside WhatsApp's 24-hour window, so no template needed.
     const preset = {
       on: true,
-      delayHours: 24,
+      delayHours: 20,
       text: 'How did yesterday go, {name}?',
       quietStart: '21:00',
       quietEnd: '08:00',
@@ -249,7 +250,7 @@ describe('Follow-ups, through the registry (Good Bots phase 5)', () => {
       checkIns: [
         {
           ...DEFAULT_CHECK_IN,
-          delayHours: 24,
+          delayHours: 20,
           text: {
             ...DEFAULT_CHECK_IN_TEXT,
             en: 'How did yesterday go, Coach?',
@@ -258,6 +259,82 @@ describe('Follow-ups, through the registry (Good Bots phase 5)', () => {
       ],
       quietHours: { start: '21:00', end: '08:00' },
       nightMode: true,
+    });
+  });
+
+  it('refuses a check-in that could never be sent, from the form and the copilot', async () => {
+    const t = registry();
+    const never =
+      /^Check-in 1 goes 24 hours after the session\. .* Add the template's name, or make it under 24 hours\.$/;
+    await expect(
+      t.service.write(
+        'bot',
+        'followUps',
+        { on: true, delayHours: 24 },
+        formConfirmed,
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        errorCode: 'invalid_value',
+        message: expect.stringMatching(never),
+      },
+    });
+    // Refused before the copilot's card, so no card is shown that can't be confirmed.
+    await expect(
+      t.service.write(
+        'bot',
+        'followUps',
+        { on: true, delayHours: 36 },
+        copilotProposal,
+      ),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+    expect(t.chatbot.settings.followUps).toBeUndefined();
+
+    // Turned on as it comes: 12 hours, inside the window.
+    await t.service.write('bot', 'followUps', { on: true }, formConfirmed);
+    expect(t.chatbot.settings.followUps.checkIns[0].delayHours).toBe(12);
+    // With an approved template it can go later.
+    await t.service.write(
+      'bot',
+      'followUps',
+      { delayHours: 24, templateName: 'check_in_tomorrow' },
+      formConfirmed,
+    );
+    expect(t.chatbot.settings.followUps.checkIns[0]).toMatchObject({
+      delayHours: 24,
+      templateName: 'check_in_tomorrow',
+    });
+    // Taking the template away again would leave it unsendable.
+    await expect(
+      t.service.write(
+        'bot',
+        'followUps',
+        { templateName: null },
+        formConfirmed,
+      ),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+  });
+
+  it('keeps a check-in saved before the rule while its other parts change', async () => {
+    const t = registry();
+    const stored = {
+      checkIns: [{ ...DEFAULT_CHECK_IN, delayHours: 24 }],
+      nightMode: true,
+    };
+    t.chatbot.settings = { followUps: stored };
+    await t.service.write(
+      'bot',
+      'followUps',
+      { quietStart: '22:00', text: 'How did it go?' },
+      formConfirmed,
+    );
+    expect(t.chatbot.settings.followUps.checkIns[0]).toMatchObject({
+      delayHours: 24,
+      text: { en: 'How did it go?' },
+    });
+    expect(t.chatbot.settings.followUps.quietHours).toEqual({
+      start: '22:00',
+      end: '08:00',
     });
   });
 
@@ -313,10 +390,10 @@ describe('Follow-ups, through the registry (Good Bots phase 5)', () => {
       state: ChangeState.LIVE,
     };
     expect(composeSummary({ ...facts, before: null, after: on })).toBe(
-      'Follow-ups: turned on (a check-in 24 hours after a session). Live now.',
+      'Follow-ups: turned on (a check-in 12 hours after a session). Live now.',
     );
     expect(composeSummary({ ...facts, before: on, after: two })).toBe(
-      'Follow-ups: a check-in 24 hours after a session → 2 check-ins, 24 and 72 hours after a session. Live now.',
+      'Follow-ups: a check-in 12 hours after a session → 2 check-ins, 12 and 72 hours after a session. Live now.',
     );
     expect(composeSummary({ ...facts, before: on, after: null })).toBe(
       'Follow-ups: turned off. Live now.',
@@ -366,6 +443,26 @@ describe('Follow-ups on the settings route (Good Bots phase 5)', () => {
         settings: expect.objectContaining({ followUps: stored }),
       }),
     );
+  });
+
+  it('refuses a check-in that could never be sent, unless it was stored that way', async () => {
+    const never = { checkIns: [{ ...DEFAULT_CHECK_IN, delayHours: 24 }] };
+    const fresh = make();
+    await expect(
+      fresh.service.updateChatbotSettings(fresh.chatbot, {
+        followUps: never,
+      } as never),
+    ).rejects.toThrow(/past WhatsApp's 24-hour window/);
+    expect(fresh.chatbotRepository.update).not.toHaveBeenCalled();
+
+    // Saved before the rule: night mode can still change around it.
+    const old = make({ followUps: never });
+    await old.service.updateChatbotSettings(
+      old.chatbot,
+      { followUps: { ...never, nightMode: false } } as never,
+      { byOwner: true },
+    );
+    expect(old.chatbotRepository.update).toHaveBeenCalled();
   });
 
   it('refuses a value the engine couldn’t read', async () => {
