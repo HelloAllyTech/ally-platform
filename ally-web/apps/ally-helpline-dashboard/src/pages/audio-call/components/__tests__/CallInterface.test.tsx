@@ -206,10 +206,9 @@ describe("CallInterface Component", () => {
 
       const tooltipContent = screen.getByTestId("tooltip-content");
       expect(tooltipContent).toBeInTheDocument();
-      expect(tooltipContent).toHaveTextContent("audioCall.privacy.noRecording");
       expect(tooltipContent).toHaveTextContent("audioCall.privacy.encrypted");
       expect(tooltipContent.textContent).toContain(
-        "audioCall.privacy.noRecordingaudioCall.privacy.encryptedaudioCall.privacy.noTrainingDataaudioCall.privacy.personalInfoRemoved",
+        "audioCall.privacy.encryptedaudioCall.privacy.noTrainingDataaudioCall.privacy.personalInfoRemoved",
       );
       expect(tooltipContent).toHaveTextContent("audioCall.privacy.personalInfoRemoved");
     });

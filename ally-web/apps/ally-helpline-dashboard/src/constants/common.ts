@@ -1,4 +1,4 @@
-import { Carousel1, Carousel4, Carousel3, Carousel2 } from "@assets";
+import { Carousel4, Carousel3, Carousel2 } from "@assets";
 import { CarouselSlideType } from "@components";
 
 export const ALLY_URL = "https://www.helloally.ai";
@@ -73,10 +73,6 @@ export const AUTH_RETRY_CONFIG = {
 } as const;
 
 export const CAROUSEL_SLIDES: CarouselSlideType[] = [
-  {
-    imageSrc: Carousel1,
-    text: "We do not save audio recordings",
-  },
   {
     imageSrc: Carousel2,
     text: "We do not use your client’s data to train our models",

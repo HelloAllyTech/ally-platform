@@ -123,7 +123,6 @@
       "dataSafe": "Your data is safe"
     },
     "privacy": {
-      "noRecording": "We do not save audio recordings",
       "encrypted": "Data is encrypted",
       "noTrainingData": "We do not use your client's data to train our models",
       "personalInfoRemoved": "Personal information of clients is automatically removed"
@@ -451,7 +450,6 @@
   },
   "carousel": {
     "slides": {
-      "noRecording": "We do not save audio recordings",
       "noTrainingData": "We do not use your client’s data to train our models",
       "personalInfoRemoved": "Personal information of clients is automatically removed",
       "encrypted": "Data is encrypted"
@@ -2090,7 +2088,6 @@
     "microphoneModeNote": "Note: Leaving this screen or closing the app will end the call.",
     "dataSafe": "Your data is safe",
     "dataSafeTooltip": {
-      "noAudioRecordings": "We do not save audio recordings",
       "dataEncrypted": "Data is encrypted",
       "noTrainingData": "We do not use your client's data to train our models",
       "personalInfoRemoved": "Personal information of clients is automatically removed"

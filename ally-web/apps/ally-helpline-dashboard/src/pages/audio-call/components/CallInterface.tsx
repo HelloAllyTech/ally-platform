@@ -17,7 +17,6 @@ const PrivacyTooltip = () => {
   const { t } = useTranslation();
   return (
     <ul className="list-disc list-inside">
-      <li>{t("audioCall.privacy.noRecording")}</li>
       <li>{t("audioCall.privacy.encrypted")}</li>
       <li>{t("audioCall.privacy.noTrainingData")}</li>
       <li>{t("audioCall.privacy.personalInfoRemoved")}</li>

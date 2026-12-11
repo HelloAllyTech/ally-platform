@@ -93,7 +93,6 @@ class _TakingNotesRowState extends ConsumerState<TakingNotesRow> {
   void _openTooltip() {
     // `useListeningScreen.tooltipContentList`.
     final items = [
-      ref.t('audioCall.privacy.noRecording'),
       ref.t('audioCall.privacy.encrypted'),
       ref.t('audioCall.privacy.noTrainingData'),
       ref.t('audioCall.privacy.personalInfoRemoved'),
