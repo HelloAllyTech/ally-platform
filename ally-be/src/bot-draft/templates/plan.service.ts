@@ -108,7 +108,7 @@ export class PlanService {
       `SELECT key, name, settings FROM collections
         WHERE chatbot_id = $1 AND deleted_at IS NULL AND kind = 'list'
           AND settings->'from'->>'template' IS NOT NULL
-        ORDER BY created_at`,
+        ORDER BY "createdAt"`,
       [chatbotId],
     )) as { key: string; name: string; settings: Record<string, unknown> }[];
     const answered = template

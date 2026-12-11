@@ -206,6 +206,14 @@ describe("What it can send (MM1)", () => {
       expect(screen.getByRole("button", { name: "Choose another file" })).toBeInTheDocument();
     });
 
+    it("shows the server's line even when no heading came with it (RX1 F3)", async () => {
+      h.results.upload = () =>
+        Promise.reject({ data: { message: "This one is 3 minutes 20 seconds." } });
+      await upload(new File(["x"], "talk.mp4", { type: "video/mp4" }));
+      const refused = await screen.findByTestId("media-refused");
+      expect(refused).toHaveTextContent("This one is 3 minutes 20 seconds.");
+    });
+
     it("opens the new file's details, asking for the required lines", async () => {
       h.results.upload = () => {
         h.library.current = library([

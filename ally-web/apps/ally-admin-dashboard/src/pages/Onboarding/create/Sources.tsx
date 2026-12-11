@@ -7,6 +7,7 @@ import { Button, Input } from "@components/v2";
 import { BUILD_COPY, PAUSED_REASON_COPY, PausedKind, pausedKindOf } from "./copy";
 import { crawlFailureText, isCreditsRequired, codeOf, messageOf, isInternalSource } from "./logic";
 import { SOURCE_ACCEPT, filesOk } from "./useSources";
+import { isUploadFailure, uploadErrorText } from "../../../components/knowledge-book/upload";
 import { TF1_COPY } from "../../AssistantHome/copy/tf1";
 import { Review as KnowledgeReview } from "../../AssistantHome/sections/KnowledgeTools";
 import { fill } from "../copy";
@@ -91,7 +92,9 @@ export const SourcesSection: React.FC<{
       setProblem(
         isCreditsRequired(error)
           ? BUILD_COPY.credits.field
-          : crawlFailureText(codeOf(error), messageOf(error)),
+          : isUploadFailure(error)
+            ? uploadErrorText(error, "")
+            : crawlFailureText(codeOf(error), messageOf(error)),
       );
       return false;
     } finally {

@@ -882,7 +882,7 @@ describePg('Lists, the owner’s section (Postgres)', () => {
       ).toBe(0);
     });
 
-    it('finds people by name or number, showing only the inbox label', async () => {
+    it('finds people by name or number, showing the inbox label', async () => {
       const [wa] = await ds.query(
         `INSERT INTO chatbot_contacts (chatbot_id) VALUES ($1) RETURNING id`,
         [bot],
@@ -893,10 +893,10 @@ describePg('Lists, the owner’s section (Postgres)', () => {
         [wa.id, bot],
       );
       const byNumber = await owner.contacts(bot, '98765');
+      // TF1 round 2 (Saathi B-4): the owner reads the same label as the inbox, the number itself.
       expect(byNumber.contacts).toEqual([
-        { id: wa.id, name: 'Visitor · 4821', hint: 'WhatsApp' },
+        { id: wa.id, name: '+919876504821', hint: 'WhatsApp' },
       ]);
-      expect(JSON.stringify(byNumber)).not.toContain('919876504821');
       const byName = await owner.contacts(bot, 'test PER');
       expect(byName.contacts).toEqual([
         { id: person, name: 'Test person', hint: 'Bot page' },

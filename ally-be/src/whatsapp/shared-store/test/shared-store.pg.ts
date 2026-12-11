@@ -15,6 +15,9 @@ const URL = process.env.CHATBOT_STORE_TEST_DB;
 export const describePg = URL ? describe : describe.skip;
 
 const SUITE_LOCK = 1_201_212;
+/** RX1 F1: how long a suite waits for the one before it. A suite that fails before closing leaves
+ * its lock held on a live connection, and without a cap every later suite hung to jest's timeout. */
+const LOCK_WAIT_MS = Number(process.env.PG_SPECS_LOCK_WAIT_MS ?? 120_000);
 const locks = new Map<DataSource, QueryRunner>();
 
 export async function openTestDataSource(
@@ -41,7 +44,19 @@ export async function openTestDataSource(
   // parallel workers. The lock is held by its own connection until closeTestDataSource.
   const lock = dataSource.createQueryRunner();
   await lock.connect();
-  await lock.query(`SELECT pg_advisory_lock($1)`, [SUITE_LOCK]);
+  await lock.query(
+    `SET lock_timeout = ${Math.max(1, Math.floor(LOCK_WAIT_MS))}`,
+  );
+  try {
+    await lock.query(`SELECT pg_advisory_lock($1)`, [SUITE_LOCK]);
+  } catch (error) {
+    await lock.release();
+    await dataSource.destroy();
+    throw new Error(
+      `Another pg suite still holds the shared lock after ${LOCK_WAIT_MS} ms; it probably ` +
+        `failed before closeTestDataSource. (${(error as Error).message})`,
+    );
+  }
   locks.set(dataSource, lock);
   return dataSource;
 }

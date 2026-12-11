@@ -9,6 +9,7 @@ import {
 } from "@api";
 
 import { COPY } from "./copy";
+import { uploadKnowledgeFile, uploadStep } from "../../components/knowledge-book/upload";
 
 /** Copy §13: up to 10 files at a time, 50 MB each (UX3: the limit ally-be enforces). */
 const MAX_FILES = 10;
@@ -60,22 +61,27 @@ export const useDraftUpload = () => {
             text: await file.text(),
           } as never).unwrap();
         } else {
-          const { presignedUrl, fileUrl } = await createUploadUrl({
-            id: botId,
-            fileName: file.name,
-            fileSize: file.size,
-            contentType: format.mime,
-          }).unwrap();
-          await axios.put(presignedUrl, file, { headers: { "Content-Type": format.mime } });
-          rows = await createDocument({
-            id: botId,
-            title,
-            sourceType: format.sourceType,
-            fileUrl,
-            fileName: file.name,
-            contentType: format.mime,
-            sizeBytes: file.size,
-          } as never).unwrap();
+          const fileUrl = await uploadKnowledgeFile(file, format.mime, {
+            createUrl: () =>
+              createUploadUrl({
+                id: botId,
+                fileName: file.name,
+                fileSize: file.size,
+                contentType: format.mime,
+              }).unwrap(),
+            put: (url, body, type) => axios.put(url, body, { headers: { "Content-Type": type } }),
+          });
+          rows = await uploadStep("save", () =>
+            createDocument({
+              id: botId,
+              title,
+              sourceType: format.sourceType,
+              fileUrl,
+              fileName: file.name,
+              contentType: format.mime,
+              sizeBytes: file.size,
+            } as never).unwrap(),
+          );
         }
         const added = (rows as { id: string; title: string }[]).find(r => r.title === title);
         if (added) await addDocument({ id: draft.id, documentId: added.id }).unwrap();
