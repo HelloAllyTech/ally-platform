@@ -158,7 +158,7 @@ def test_every_cap_is_a_stop_reason(config: BugHunterConfig) -> None:
 
 def test_ally_web_gets_a_longer_wall_clock(config: BugHunterConfig) -> None:
     limits = config.limits.run
-    assert limits.wall_clock_s("ally-web") == 4500
+    assert limits.wall_clock_s("ally-web") == 7200
     assert limits.wall_clock_s("ally-be") == limits.max_wall_clock_s == 2700
     assert limits.wall_clock_s(None) == 2700
     fifty_minutes_ago = (datetime.now(timezone.utc) - timedelta(minutes=50)).isoformat(
@@ -169,7 +169,11 @@ def test_ally_web_gets_a_longer_wall_clock(config: BugHunterConfig) -> None:
     eighty_minutes_ago = (datetime.now(timezone.utc) - timedelta(minutes=80)).isoformat(
         timespec="seconds"
     )
-    assert "4500s" in exceeded(config, Budget(), eighty_minutes_ago, "ally-web")
+    assert exceeded(config, Budget(), eighty_minutes_ago, "ally-web") is None
+    two_hours_ago = (datetime.now(timezone.utc) - timedelta(minutes=125)).isoformat(
+        timespec="seconds"
+    )
+    assert "7200s" in exceeded(config, Budget(), two_hours_ago, "ally-web")
 
 
 @pytest.mark.parametrize(

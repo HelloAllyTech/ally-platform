@@ -60,7 +60,8 @@ def details_from_state(state: Any, artefacts: Path) -> dict[str, Any]:
             "failure_excerpt": repro.failing_output_excerpt,
             "source": _repro_source(source),
         }
-    for name in ("suggested-fix.patch", "fix.patch"):
+    # verified-fix.patch: a fix that passed verify before the run stopped on a cap
+    for name in ("suggested-fix.patch", "fix.patch", "verified-fix.patch"):
         p = Path(artefacts) / name
         if p.is_file():
             out["patch_diff"] = p.read_text(encoding="utf-8")

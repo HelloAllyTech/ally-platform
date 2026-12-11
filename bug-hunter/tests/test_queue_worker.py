@@ -245,6 +245,34 @@ def test_no_bug_is_done(config) -> None:
     assert (queue.rows[0].status, queue.rows[0].reason) == ("done", "no bug")
 
 
+def test_a_staff_report_no_bug_waits_for_a_person(config) -> None:
+    queue, reports = InMemoryQueue(), InMemoryReports()
+    queue.add(bug("reported:7", source="reported", status="queued"))
+    work(
+        config,
+        InMemorySettings(Settings("manual")),
+        queue,
+        Runs("closed_not_bug"),
+        reports=reports,
+    )
+    row = queue.rows[0]
+    assert row.status == "needs_you"
+    assert "staff report waits for a person" in row.reason
+
+
+def test_staff_report_no_bug_waits_leaves_other_outcomes_alone() -> None:
+    from bug_hunter.queue.worker import staff_report_no_bug_waits
+
+    staff_bug = bug("reported:7", source="reported")
+    fixed = RunOutcome("r", "suggested_fix", 0.5, "# r\n")
+    assert staff_report_no_bug_waits(staff_bug, fixed) is fixed
+    no_bug = RunOutcome("r", "closed_not_bug", 0.5, "# r\n")
+    assert staff_report_no_bug_waits(bug("e"), no_bug) is no_bug
+    waiting = staff_report_no_bug_waits(staff_bug, no_bug)
+    assert waiting.status == "escalated"
+    assert "ally-be" in waiting.details["stop_reason"]
+
+
 def test_a_reported_bug_without_an_app_goes_back_to_backlog_unrun(config) -> None:
     queue, runs = InMemoryQueue(), Runs()
     queue.add(bug("a", app=None, source="reported", status="queued"))
