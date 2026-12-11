@@ -126,6 +126,15 @@ export interface FeedRow extends LifecycleColumns {
   locked: number;
 }
 
+/** An idea in interview on the Roadmap board (revamp R4b). */
+export interface BoardIdeaRow {
+  id: string;
+  title: string;
+  ownerUserId: number;
+  ownerName: string | null;
+  since: Date;
+}
+
 export interface OpportunityFacts extends OpportunityRow, LifecycleColumns {
   title: string;
   /** Landed by the old Roadmap import (it kept its old code): its old row is the source of truth. */
@@ -179,6 +188,10 @@ export interface LeaderSettings {
 /** Reads for the Roadmap feed and an Opportunity, and the leader's write. */
 export interface OpportunityStorePort {
   feed(limit: number): Promise<FeedRow[]>;
+  /** Revamp R4b: the board's idea columns. Optional so older fakes read as no ideas. */
+  boardIdeas?(
+    limit: number,
+  ): Promise<{ inInterview: BoardIdeaRow[]; notStarted: number }>;
   byCode(code: string): Promise<OpportunityFacts | null>;
   answers(ideaId: string): Promise<AnswerRow[]>;
   events(opportunityId: string): Promise<OpportunityEventRow[]>;
@@ -459,6 +472,33 @@ export class OpportunityStore implements OpportunityStorePort {
       [limit, [...INTERVIEW_AGENTS]],
     );
     return rows;
+  }
+
+  /**
+   * The board's idea columns (revamp R4b), team-wide: every idea in interview with who raised it
+   * and since when, and how many have not started. Archived ideas are left out.
+   */
+  async boardIdeas(limit: number): Promise<{
+    inInterview: BoardIdeaRow[];
+    notStarted: number;
+  }> {
+    const [inInterview, [counts]] = await Promise.all([
+      this.db.query(
+        `SELECT i."id", i."title", i."ownerUserId", u."name" AS "ownerName",
+                COALESCE(i."readyForInterviewAt", i."createdAt") AS "since"
+           FROM "product_hub_ideas" i
+           LEFT JOIN "users" u ON u."id" = i."ownerUserId"
+          WHERE i."state" = 'in_interview' AND i."archivedAt" IS NULL
+          ORDER BY COALESCE(i."readyForInterviewAt", i."createdAt") ASC
+          LIMIT $1`,
+        [limit],
+      ),
+      this.db.query(
+        `SELECT COUNT(*)::int AS "notStarted" FROM "product_hub_ideas"
+          WHERE "state" = 'not_started' AND "archivedAt" IS NULL`,
+      ),
+    ]);
+    return { inInterview, notStarted: Number(counts?.notStarted ?? 0) };
   }
 
   async byCode(code: string): Promise<OpportunityFacts | null> {

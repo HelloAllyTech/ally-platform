@@ -252,7 +252,7 @@ describe("The Roadmap list", () => {
       pickKind(/Opportunities/);
       // By default Released, Not pursuing and Archived are hidden.
       expect(titles()).not.toContain("Shipped import");
-      expect(badge()).toBe("2");
+      expect(badge()).toBe("3");
       const panel = openFilters();
       for (const g of ["Stage", "Leader", "Type", "Area", "Planned month", "Size"])
         expect(within(panel).getByRole("group", { name: g })).toBeTruthy();
@@ -265,7 +265,7 @@ describe("The Roadmap list", () => {
 
       fireEvent.click(within(panel).getByRole("checkbox", { name: "Needs a leader" }));
       expect(titles()).toEqual(["Quiz export"]);
-      expect(badge()).toBe("3");
+      expect(badge()).toBe("4");
 
       fireEvent.click(within(panel).getByRole("button", { name: "Clear" }));
       expect(badge()).toBeNull();

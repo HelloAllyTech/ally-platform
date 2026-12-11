@@ -34,6 +34,7 @@ import type {
 } from '../opportunities/old-roadmap-link';
 import {
   bornStage,
+  stageSince,
   hubStageOf,
   needsLeader,
 } from '../opportunities/opportunity-stage.rules';
@@ -336,6 +337,19 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         'not_pursuing',
       );
       expect(bornStage({ notPursuingAt: at, archivedAt: at })).toBe('archived');
+      const became = new Date('2026-12-01T00:00:00Z');
+      expect(stageSince({ becameAt: became })).toBe(became);
+      expect(
+        stageSince({
+          becameAt: became,
+          stageOverride: 'accepted',
+          stageOverrideAt: at,
+        }),
+      ).toBe(at);
+      expect(stageSince({ becameAt: became, releasedAt: at })).toBe(at);
+      // Revamp R4b: Accepted for building is a hand-set step before Building.
+      expect(bornStage({ stageOverride: 'accepted' })).toBe('accepted');
+      expect(needsLeader('accepted', false)).toBe(true);
       expect(needsLeader('to_build', false)).toBe(true);
       expect(needsLeader('building', false)).toBe(true);
       expect(needsLeader('building', true)).toBe(false);
@@ -1063,11 +1077,14 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           needsLeader: 1,
           revisiting: 0,
           to_build: 1,
+          accepted: 0,
           building: 0,
           released: 0,
           not_pursuing: 0,
           archived: 0,
         });
+        // Revamp R4b: the board's idea columns; this fake store has none.
+        expect(feed.ideas).toEqual({ inInterview: [], notStarted: 0 });
       });
 
       it('says whose idea it was and whether choosing its leader waits on me', async () => {
@@ -1382,6 +1399,22 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           expect(kinds()).toEqual(
             expect.arrayContaining(['stage_set', 'released']),
           );
+        });
+
+        it('revamp R4b: is accepted for building, and the feed says since when and its goal', async () => {
+          const d = await life.setStage(ME, 'OPP-0142', 'accepted');
+          expect(d.stage).toBe('accepted');
+          const feed = await service.feed(ME);
+          const item = feed.items.find((i) => i.code === 'OPP-0142')!;
+          expect(item.stage).toBe('accepted');
+          expect(item.stageSince).toEqual(d.details.stageSetBy?.at);
+          expect(item).toEqual(
+            expect.objectContaining({ releasedAt: null, goalId: null }),
+          );
+          expect(feed.counts).toEqual(expect.objectContaining({ accepted: 1 }));
+          await expect(
+            life.setStage(ME, 'OPP-0142', 'released'),
+          ).rejects.toBeInstanceOf(BadRequestException);
         });
 
         it('puts it aside as Not pursuing only with a reason, and reopens it', async () => {
