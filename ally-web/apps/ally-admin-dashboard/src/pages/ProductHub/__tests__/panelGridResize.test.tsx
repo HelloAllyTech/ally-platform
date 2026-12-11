@@ -44,6 +44,9 @@ vi.mock("../manual/access", () => ({
     fallback?: React.ReactNode;
   }) => <>{s.roadmapRole ? children : fallback}</>,
 }));
+vi.mock("../home/SinceAway", () => ({
+  useMissedUpdates: () => ({ missed: [] }),
+}));
 vi.mock("../HubUpdatesBell", () => ({
   HubUpdatesBell: ({ place }: { place: string }) => (
     <button type="button" data-testid={`bell-${place}`}>
@@ -129,7 +132,7 @@ describe("the panel's nav grid (board H §1)", () => {
     expect(needs.getAttribute("aria-current")).toBe("page");
     expect(within(needs).getByLabelText("4 waiting on you").textContent).toBe("4");
     expect(within(grid()).getByTestId("hub-nav-bugs").textContent).toBe("Bugs3");
-    expect(within(grid()).getByTestId("bell-grid")).toBeTruthy();
+    expect(within(grid()).queryByTestId("bell-grid")).toBeNull();
   });
 
   it("truncates a long label and keeps its full name in title", () => {

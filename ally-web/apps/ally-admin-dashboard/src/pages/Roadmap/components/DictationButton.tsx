@@ -25,7 +25,27 @@ interface DictationButtonProps {
   boxLabel?: string;
   /** Where the clip goes; the Roadmap's route when omitted (the Product Hub passes its own). */
   transport?: DictationTransport;
+  /** Product Hub: a 44 px button, the same size as the composer's send button. */
+  size?: "default" | "composer";
+  /**
+   * Live words while recording (the browser's own speech recognition, where it has one): called
+   * with the full phrase so far, `null` when recording starts, and `""` if it ends without words.
+   * The server's transcript still lands through `onText` when you stop and replaces them.
+   */
+  onLive?: (words: string | null) => void;
 }
+
+type RecognitionLike = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
 
 const messageFor = (state: DictationState): string => {
   const copy = en.roadmapV2.dictation;
@@ -58,6 +78,8 @@ export const DictationButton: React.FC<DictationButtonProps> = ({
   disabled = false,
   boxLabel,
   transport,
+  size: sizeVariant = "default",
+  onLive,
 }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2.dictation;
@@ -65,7 +87,57 @@ export const DictationButton: React.FC<DictationButtonProps> = ({
   const recording = state === "recording";
   const busy = state === "transcribing" || state === "starting";
   const message = messageFor(state);
-  const size = large ? "h-14 min-w-14" : "h-8 min-w-8";
+  const composer = sizeVariant === "composer";
+  const size = large ? "h-14 min-w-14" : composer ? "h-11 min-w-11" : "h-8 min-w-8";
+
+  // Live words: the browser's speech recognition runs beside the recording, only to show words
+  // as you speak. It is optional; without it the words arrive when you stop, as before.
+  const onLiveRef = React.useRef(onLive);
+  onLiveRef.current = onLive;
+  React.useEffect(() => {
+    if (!recording || !onLiveRef.current) return undefined;
+    const w = window as unknown as {
+      SpeechRecognition?: new () => RecognitionLike;
+      webkitSpeechRecognition?: new () => RecognitionLike;
+    };
+    const Recognition = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (!Recognition) return undefined;
+    let recognition: RecognitionLike | null = null;
+    let active = true;
+    try {
+      recognition = new Recognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = navigator.language || "en-US";
+      recognition.onresult = event => {
+        let words = "";
+        for (let i = 0; i < event.results.length; i += 1) words += event.results[i][0].transcript;
+        onLiveRef.current?.(words.trim());
+      };
+      recognition.onerror = () => undefined;
+      // Chrome ends a session after a pause; keep listening while still recording.
+      recognition.onend = () => {
+        if (!active) return;
+        try {
+          recognition?.start();
+        } catch {
+          // already running
+        }
+      };
+      onLiveRef.current?.(null);
+      recognition.start();
+    } catch {
+      recognition = null;
+    }
+    return () => {
+      active = false;
+      try {
+        recognition?.abort();
+      } catch {
+        // gone
+      }
+    };
+  }, [recording]);
   const label = recording ? copy.stop : boxLabel ? `${copy.start}: ${boxLabel}` : copy.start;
 
   return (
@@ -83,7 +155,9 @@ export const DictationButton: React.FC<DictationButtonProps> = ({
               ? "bg-red-600 px-3 text-white"
               : large
                 ? "bg-primary-600 text-white shadow"
-                : "text-typography-secondary hover:bg-neutral-100"
+                : composer
+                  ? "bg-neutral-100 text-typography-900 hover:bg-neutral-200"
+                  : "text-typography-secondary hover:bg-neutral-100"
           }`}
           transition={motionTransition("fast", "productive", reduced)}
           data-testid="roadmap-dictation"
@@ -113,7 +187,7 @@ export const DictationButton: React.FC<DictationButtonProps> = ({
               )}
             </>
           ) : (
-            <Mic size={large ? 24 : 16} aria-hidden />
+            <Mic size={large ? 24 : composer ? 22 : 16} aria-hidden />
           )}
         </motion.button>
         {recording && (

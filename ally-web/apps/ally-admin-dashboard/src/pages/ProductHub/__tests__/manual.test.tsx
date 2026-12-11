@@ -139,6 +139,10 @@ vi.mock("@pages/Roadmap/manual/components/AdminDrawer", () => ({
 vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
 // The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
 vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
+vi.mock("../home/SinceAway", async importOriginal => ({
+  ...(await importOriginal<typeof import("../home/SinceAway")>()),
+  useMissedUpdates: () => ({ missed: [] }),
+}));
 vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
 // Bugs in the panel (chunk 10l) has its own suite (bugs.test.tsx).
 vi.mock("../bugs/useHubBugs", () => ({

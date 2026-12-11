@@ -81,6 +81,10 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
 // The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
 vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
+vi.mock("../home/SinceAway", async importOriginal => ({
+  ...(await importOriginal<typeof import("../home/SinceAway")>()),
+  useMissedUpdates: () => ({ missed: [] }),
+}));
 vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
 vi.mock("../interviews/InterviewsList", () => ({
   InterviewsList: () => <div data-testid="mid-interviews" />,
