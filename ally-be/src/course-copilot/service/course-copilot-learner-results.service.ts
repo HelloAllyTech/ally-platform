@@ -73,8 +73,9 @@ const clip = (value: unknown, max = 120): string => {
  *
  * Read-only aggregates. Learners in test organisations are excluded; with a tenant, only that
  * organisation's learners count (track tables carry no tenant column, so both predicates walk
- * the learner, as TrackDropoffAnalyticsRepository does). Review enrolments are excluded. No user
- * ids, names or journal text ever leave this service, and an item reached by fewer than
+ * the learner, as TrackDropoffAnalyticsRepository does). track_enrollments has no review flag, so
+ * every enrolment counts (the same as the metrics service since cc783b6d6). No user ids, names
+ * or journal text ever leave this service, and an item reached by fewer than
  * LEARNER_RESULTS_MIN_LEARNERS learners has its numbers withheld.
  */
 @Injectable()
@@ -276,7 +277,6 @@ export class CourseCopilotLearnerResultsService {
          FROM track_enrollments e
         WHERE e."trackId" = $1
           AND e."deletedAt" IS NULL
-          AND COALESCE(e."isReview", false) = false
           AND ${predicate}`,
       params,
     );
@@ -312,8 +312,6 @@ export class CourseCopilotLearnerResultsService {
          LEFT JOIN track_item_progress p
            ON p."trackItemId" = i.id
           AND p."deletedAt" IS NULL
-          AND NOT EXISTS (SELECT 1 FROM track_enrollments re
-                           WHERE re.id = p."trackEnrollmentId" AND re."isReview" = true)
           AND ${predicate}
         WHERE i."trackId" = $1 AND i."deletedAt" IS NULL
         GROUP BY i.id, sec."order"
