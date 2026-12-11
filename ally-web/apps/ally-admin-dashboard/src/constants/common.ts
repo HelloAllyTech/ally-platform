@@ -153,6 +153,8 @@ export const ApiEndpoints = {
     GET_REPORT_BY_ID: (reportId: string) => `/v1/learn/scenarios/reports/${reportId}`,
     GET_REPORTS: (scenarioId: string) => `/v1/learn/scenarios/${scenarioId}/reports`,
     GENERATE_REPORT: (scenarioId: string) => `/v1/learn/scenarios/${scenarioId}/reports`,
+    ROLEPLAY_TEST: (scenarioId: string | number) =>
+      `/v1/learn/scenarios/${scenarioId}/roleplay-test`,
     SCENARIO_VERSIONS: (scenarioId: string | number) =>
       `/v1/learn/scenarios/${scenarioId}/versions`,
     SCENARIO_VERSION_BY_ID: (scenarioId: string | number, versionId: string) =>

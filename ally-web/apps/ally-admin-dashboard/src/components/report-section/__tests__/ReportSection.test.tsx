@@ -132,6 +132,9 @@ vi.mock("@api", () => ({
     util: { resetApiState: vi.fn() },
     injectEndpoints: vi.fn(() => ({})),
   },
+  // "Test this roleplay" card at the top of the Report tab (tested in its own file).
+  useGetRoleplayTestQuery: () => ({ data: { test: null }, refetch: vi.fn() }),
+  useStartRoleplayTestMutation: () => [vi.fn(), { isLoading: false }],
   useGenerateReportMutation: () => [
     (params: any) => ({
       unwrap: async () => mockGenerateReportMutation(params),
