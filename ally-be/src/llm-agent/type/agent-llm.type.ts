@@ -13,7 +13,18 @@
 
 export type AgentContentBlock =
   | { type: 'text'; text: string }
-  | { type: 'tool_use'; id: string; name: string; input: Record<string, any> }
+  | {
+      type: 'tool_use';
+      id: string;
+      name: string;
+      input: Record<string, any>;
+      /**
+       * Gemini's thought signature for this call, kept so the call can be sent back to Gemini
+       * as it was returned (Gemini 2.5+ with thinking refuses a replayed functionCall without
+       * one: "Function call is missing a thought_signature"). Opaque; other adapters drop it.
+       */
+      thoughtSignature?: string;
+    }
   | {
       type: 'tool_result';
       tool_use_id: string;
