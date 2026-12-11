@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { FIXED, FIXED_FONT, FONTS, PRESETS, isFont, isPreset } from "./presets";
+import { FIXED, FIXED_FONT, FONTS, PRESETS, isPreset } from "./presets";
 import { contrastRatio, isHexColour } from "../../utils/brandColour";
 
 import type { BotPageBranding } from "../types";
@@ -23,6 +23,27 @@ export function textOnColour(hex: string): string | null {
   return null;
 }
 
+/** The Good Bots look every bot page uses: the warm preset, in its serif. */
+export const GOOD_BOTS_PRESET: PresetId = "warm";
+export const GOOD_BOTS_FONT: FontId = "classic";
+
+/**
+ * The Good Bots design system as a visitor sees it (tokens.css `.ally-gb`): ivory ground, slate ink,
+ * one clay accent, Newsreader throughout, square corners. Builders change the accent, logo and cover.
+ */
+export const GOOD_BOTS_ACCENT = "#A5522F";
+const GOOD_BOTS_SERIF = `'Newsreader', 'Noto Serif Devanagari', Georgia, serif`;
+const GOOD_BOTS_LIGHT = {
+  bg: "#FAF9F5",
+  surface: "#FFFFFF",
+  ink: "#141413",
+  muted: "#5F5E57",
+  line: "#E3DACC",
+  lineStrong: "#C9C5B8",
+  tint: "#F0EEE6",
+  tintInk: "#141413",
+};
+
 export interface ResolvedLook {
   preset: PresetId;
   font: FontId;
@@ -38,9 +59,16 @@ export interface ResolvedLook {
  */
 export function resolveLook(branding: BotPageBranding, deviceDark = false): ResolvedLook {
   const look = branding.look;
-  const preset: PresetId = isPreset(look?.preset) ? look!.preset! : "minimal";
+  // One design system for every web bot: the Good Bots look. Builders choose their colour, logo,
+  // cover and words, not the preset or the font; whatever an older page stored for those is ignored.
+  const preset: PresetId = GOOD_BOTS_PRESET;
   const accentRaw = look?.accent ?? branding.accentColour;
-  const accent = isHexColour(accentRaw) ? accentRaw : PRESETS[preset].accent;
+  // A colour that is just some old preset's default was never the builder's choice: it gets the
+  // Good Bots colour. Any other colour is theirs.
+  const isOldDefault =
+    isHexColour(accentRaw) &&
+    Object.values(PRESETS).some(p => p.accent.toUpperCase() === accentRaw.toUpperCase());
+  const accent = isHexColour(accentRaw) && !isOldDefault ? accentRaw : GOOD_BOTS_ACCENT;
   // A page with no preset was saved before CP1: light, whatever stale theme it still sends
   // (ally-be reads it the same way).
   const theme: ThemeChoice =
@@ -50,7 +78,7 @@ export function resolveLook(branding: BotPageBranding, deviceDark = false): Reso
   const mode: Mode = theme === "auto" ? (deviceDark ? "dark" : "light") : theme;
   return {
     preset,
-    font: isFont(look?.font) ? look!.font! : PRESETS[preset].font,
+    font: GOOD_BOTS_FONT,
     theme,
     mode,
     accent,
@@ -75,8 +103,9 @@ export function lookProps(
 } {
   const r = resolveLook(branding, deviceDark);
   const p = PRESETS[r.preset];
-  const c = p[r.mode];
-  const f = FONTS[r.font];
+  // Light is the Good Bots palette; dark keeps the preset's dark palette until the system has one.
+  const c = r.mode === "light" ? GOOD_BOTS_LIGHT : p.dark;
+  const f = { head: GOOD_BOTS_SERIF, body: GOOD_BOTS_SERIF };
   const fx = FIXED[r.mode];
   const vars: Record<string, string> = {
     "--brand-bg": c.bg,
@@ -94,10 +123,10 @@ export function lookProps(
     "--bp-accent": r.accent,
     "--bp-on-accent": r.onAccent,
     "--brand-heading": f.head,
-    "--brand-heading-weight": String(p.headWeight),
+    "--brand-heading-weight": "500",
     "--ally-font-ui": f.body,
     "--ally-font-display": f.head,
-    "--bp-radius": `${p.radius}px`,
+    "--bp-radius": "0px",
     "--bp-focus": r.mode === "dark" ? "#9DB4FF" : "#2A2AA8",
     "--bp-crisis-bg": fx.cBg,
     "--bp-crisis-border": fx.cBorder,
@@ -112,6 +141,6 @@ export function lookProps(
     style: { ...(vars as CSSProperties), colorScheme: r.mode },
     "data-theme": r.mode,
     "data-preset": r.preset,
-    "data-head": p.head,
+    "data-head": "line",
   };
 }

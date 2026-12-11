@@ -6,21 +6,14 @@ import {
   useGetMediaLibraryQuery,
   useUploadBotImageMutation,
 } from "@api";
-import {
-  Button,
-  ChoiceRows,
-  ImageSlot,
-  PresetPicker,
-  Segmented,
-  SwatchPicker,
-} from "@components/v2";
+import { Button, ChoiceRows, ImageSlot, Segmented, SwatchPicker } from "@components/v2";
 
 import { LookPreview, type PreviewDevice, type PreviewScreen } from "./LookPreview";
 import { StartCardsEditor, previewStartCards } from "./StartCardsEditor";
 import { useLookEditor } from "./useLookEditor";
 import { useWelcomeMediaItems } from "./useWelcomeMediaItems";
 import { loadFont } from "../../../botPage/look/fonts";
-import { FONTS, FONT_IDS, PRESETS, PRESET_IDS } from "../../../botPage/look/presets";
+import { FONT_IDS, PRESETS } from "../../../botPage/look/presets";
 import { textOnColour } from "../../../botPage/look/style";
 import { COPY } from "../../Onboarding/copy";
 import { HOME, fill } from "../copy";
@@ -31,19 +24,10 @@ import { useHomeField, type HomeField } from "../useHomeField";
 
 import "./look.css";
 
-import type { BotImageKind, PageFont, PagePreset, PageLook } from "../../../types/botPage";
+import type { BotImageKind, PageLook } from "../../../types/botPage";
 import type { SectionProps } from "../sections/props";
 
 const C = CP1_COPY;
-
-/** Each preset's "Suggested for" templates (decided 7 Dec; template names, as the gallery shows them). */
-const SUGGESTED_FOR: Record<PagePreset, string> = {
-  calm: "Helpline front door, Wellbeing pulse",
-  warm: "Community information",
-  clinic: "Clinic front desk",
-  bold: "Coworking, coaching, events",
-  minimal: "A blank good bot",
-};
 
 /** The other swatches beside the preset's own colour. */
 const SWATCHES = ["#B4441F", "#1F5FAF", "#5B2BD1", "#7A2E5B", "#17171C"];
@@ -251,28 +235,6 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
           </p>
         )}
 
-        <Group title={C.presets.title} hint={C.presets.hint} testId="look-presets">
-          <PresetPicker
-            value={look.preset}
-            pickedLabel={C.presets.picked}
-            disabled={disabled}
-            onChange={p => set({ preset: p as PagePreset })}
-            presets={PRESET_IDS.map(p => ({
-              id: p,
-              name: C.presets.names[p].name,
-              desc: C.presets.names[p].desc,
-              suggestedFor: fill(C.presets.defaultFor, { template: SUGGESTED_FOR[p] }),
-              headFont: FONTS[PRESETS[p].font].head,
-              headWeight: PRESETS[p].headWeight,
-              lightBg: PRESETS[p].light.bg,
-              darkBg: PRESETS[p].dark.bg,
-              accent: PRESETS[p].accent,
-              lightInk: PRESETS[p].light.ink,
-              darkInk: PRESETS[p].dark.ink,
-            }))}
-          />
-        </Group>
-
         <Group title={C.logo.title} hint={C.logo.hint} testId="look-logo">
           <div className="cp1-row">
             <div style={{ width: 96, flex: "none" }}>{slot("logo", C.logo, 96)}</div>
@@ -427,23 +389,6 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             files={files}
             disabled={disabled}
             onChange={startCards => set({ startCards })}
-          />
-        </Group>
-
-        <Group title={C.font.title} hint={C.font.hint} testId="look-font">
-          <ChoiceRows
-            label={C.font.title}
-            radio
-            value={look.font ?? preset.font}
-            disabled={disabled}
-            onChange={f => set({ font: f === preset.font ? null : (f as PageFont) })}
-            rows={FONT_IDS.map(f => ({
-              id: f,
-              name: C.fonts[f],
-              sample: C.font.sample,
-              sampleFont: FONTS[f].head,
-              note: f === preset.font ? fill(C.font.presetFont, { preset: presetName }) : undefined,
-            }))}
           />
         </Group>
 

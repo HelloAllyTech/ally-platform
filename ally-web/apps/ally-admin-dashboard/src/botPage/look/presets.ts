@@ -225,7 +225,7 @@ export const FIXED: Record<
     nLine: "#3A3A42",
   },
 };
-export const FIXED_FONT = "'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif";
+export const FIXED_FONT = "'Newsreader', 'Noto Serif Devanagari', 'Noto Sans Devanagari', Georgia, serif";
 
 export const isPreset = (v: unknown): v is PresetId =>
   (PRESET_IDS as readonly unknown[]).includes(v);
