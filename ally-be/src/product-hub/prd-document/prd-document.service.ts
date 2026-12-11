@@ -57,6 +57,7 @@ import {
   type DocEvidence,
   type DocPiece,
   type PrdDocBody,
+  type PrdHubProposal,
 } from './prd-document.rules';
 import type { PrdDocumentHook } from './prd-document.hook';
 import {
@@ -463,16 +464,84 @@ export class PrdDocumentService implements PrdDocumentHook {
         'There is nothing new from the Hub for that section. Refresh to see the latest.',
       );
     const heading = PRD_DOC_HEADINGS[section];
+    const fromChat = latest.body!.proposals?.[section]?.from === 'chat';
     await this.addPerson(opp.ideaId, latest, body, userId, {
       trigger: 'reviewed',
-      label:
-        choice === 'hub'
+      label: fromChat
+        ? choice === 'hub'
+          ? `${heading} edited from the chat`
+          : `${heading}: suggested edit not taken`
+        : choice === 'hub'
           ? `${heading}: the Hub's new text taken`
           : `${heading}: edit kept`,
       section,
       summary: null,
     });
     return this.read(userId, code);
+  }
+
+  /**
+   * Revamp R9: what the Opportunity chat needs: may this person change the PRD, its latest
+   * version, and each section's heading and Markdown (what Edit would open).
+   */
+  async forChat(userId: number, code: string) {
+    await this.assertHub(userId);
+    const opp = await this.byCode(code);
+    const mayEdit = await this.mayEdit(userId, opp);
+    const view = await this.read(userId, code).catch(() => null);
+    const latest = view?.version ?? null;
+    return {
+      ideaId: opp.ideaId,
+      code: opp.code,
+      title: opp.title,
+      mayEdit,
+      version: latest?.version ?? null,
+      content: (latest?.content ?? null) as Record<string, unknown> | null,
+      proposals: (latest?.proposals ?? {}) as Record<
+        string,
+        { turnId?: string | null }
+      >,
+      edits: (latest?.edits ?? {}) as Record<string, { markdown: string }>,
+      sections: latest
+        ? (view!.sections ?? [])
+            .map((s: { key: string; heading: string }) => ({
+              key: s.key,
+              heading: s.heading,
+              markdown:
+                (latest.sectionMarkdown as Record<string, string>)[s.key] ?? '',
+            }))
+            .filter((s: { markdown: string }) => s.markdown.trim())
+        : [],
+    };
+  }
+
+  /**
+   * Revamp R9: the Hub's edit suggested in the chat, set aside on the latest version as the
+   * section's proposal (nothing in the PRD changes until someone who may edit takes it). False when
+   * the PRD moved on meanwhile.
+   */
+  async suggestFromChat(input: {
+    ideaId: string;
+    version: number;
+    key: PrdDocSectionKey;
+    markdown: string;
+    note: string | null;
+    by: { userId: number; name: string | null };
+    turnId: string;
+    currentContent: unknown;
+  }): Promise<boolean> {
+    if (!this.store.propose) return false;
+    const proposal: PrdHubProposal = {
+      content: input.currentContent,
+      sources: [],
+      at: new Date().toISOString(),
+      markdown: input.markdown.slice(0, PRD_EDIT_LIMITS.MAX_MARKDOWN),
+      from: 'chat',
+      by: input.by,
+      turnId: input.turnId,
+      note: input.note,
+    };
+    return this.store.propose(input.ideaId, input.version, input.key, proposal);
   }
 
   /** The Markdown Copy for Claude Code and Download use, for one version. */
@@ -664,7 +733,24 @@ export class PrdDocumentService implements PrdDocumentHook {
             proposals: Object.fromEntries(
               Object.entries(body!.proposals ?? {}).map(([k, pr]) => [
                 k,
-                { content: pr!.content, sources: pr!.sources, at: pr!.at },
+                {
+                  content: pr!.content,
+                  sources: pr!.sources,
+                  at: pr!.at,
+                  // Revamp R9: a suggestion from the chat, its Markdown and who told the Hub.
+                  ...(pr!.markdown
+                    ? {
+                        markdown: pr!.markdown,
+                        from: pr!.from ?? 'chat',
+                        by:
+                          pr!.by?.userId === userId
+                            ? 'You'
+                            : (pr!.by?.name ?? null),
+                        note: pr!.note ?? null,
+                        turnId: pr!.turnId ?? null,
+                      }
+                    : {}),
+                },
               ]),
             ),
           }

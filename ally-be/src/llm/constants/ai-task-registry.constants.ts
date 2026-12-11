@@ -2266,6 +2266,25 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_prd_writer',
   },
   {
+    id: 'product-hub-opportunity-chat',
+    task: LlmTask.PRODUCT_HUB_OPPORTUNITY_CHAT,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "Someone who may edit an Opportunity's PRD (its idea's owner, its leader, the product owner) writes in the Opportunity's chat",
+    detail:
+      "Revamp R9. One JSON call reads the message against the PRD's sections and decides whether it changes one. If it does, " +
+      "the whole new section (Markdown) is set aside on the latest version as the section's proposal, credited to who wrote " +
+      'the message; nothing in the PRD changes until someone who may edit takes it (the chat, the PRD or Needs you › Edits to ' +
+      "review). If it doesn't, the Hub's usual answer (product-hub-agent) replies. Gemini only; only for people who " +
+      'hold PRODUCT_HUB.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'OPPORTUNITY_CHAT_MODEL (compiled in, src/product-hub/opportunity-chat/opportunity-chat.rules.ts); the prompt row wins when it names a Gemini model',
+    promptOverride: 'product_hub_opportunity_chat',
+  },
+  {
     id: 'product-hub-composer-intent',
     task: LlmTask.PRODUCT_HUB_COMPOSER_INTENT,
     runtime: LlmRuntime.ALLY_BE,

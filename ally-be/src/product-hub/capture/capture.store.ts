@@ -423,6 +423,8 @@ export const DELETE_CASCADE_TABLES = [
   'product_hub_check_reopens',
   // Revamp R6: notes in the draft PRD's margin.
   'product_hub_draft_notes',
+  // Revamp R9: an Opportunity's chat.
+  'product_hub_opportunity_chat',
 ] as const;
 
 async function factsOf(

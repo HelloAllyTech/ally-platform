@@ -18,6 +18,16 @@ import {
 } from './capture/capture.understander';
 import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
 import { ProductHubDraftNotesController } from './controller/product-hub-draft-notes.controller';
+import { ProductHubOpportunityChatController } from './controller/product-hub-opportunity-chat.controller';
+import { OpportunityChatService } from './opportunity-chat/opportunity-chat.service';
+import {
+  OPPORTUNITY_CHAT_STORE,
+  OpportunityChatStore,
+} from './opportunity-chat/opportunity-chat.store';
+import {
+  CHAT_SUGGESTER,
+  GeminiChatSuggester,
+} from './opportunity-chat/opportunity-chat.writer';
 import { DraftNotesService } from './draft-notes/draft-notes.service';
 import { ReviewWork } from './needs-you/review-work';
 import {
@@ -171,6 +181,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubPiecesController,
     ProductHubInterviewController,
     ProductHubDraftNotesController,
+    ProductHubOpportunityChatController,
     ProductHubNeedsYouController,
     ProductHubRoadmapController,
     ProductHubFrontDoorController,
@@ -238,6 +249,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     FrontDoorService,
     { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },
     DraftNotesService,
+    { provide: OPPORTUNITY_CHAT_STORE, useClass: OpportunityChatStore },
+    { provide: CHAT_SUGGESTER, useClass: GeminiChatSuggester },
+    OpportunityChatService,
     ReviewWork,
     { provide: COMPOSER_AGENT_STORE, useClass: ComposerAgentStore },
     ComposerAgentService,

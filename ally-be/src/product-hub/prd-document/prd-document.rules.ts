@@ -205,6 +205,18 @@ export interface PrdHubProposal {
   content: unknown;
   sources: string[];
   at: string;
+  /**
+   * Revamp R9: an edit the Hub suggested in an Opportunity's chat, as the section's Markdown (like
+   * a person's edit). Taking it makes it the section's edit, credited to who told the Hub; `content`
+   * is then the section as it stood, so keeping the current text changes nothing.
+   */
+  markdown?: string;
+  from?: 'chat';
+  /** Who told the Hub what changed, and the chat turn it came from. */
+  by?: { userId: number; name: string | null } | null;
+  turnId?: string;
+  /** "Also affects Scope: …", the Hub's one line on another section it touches (not applied). */
+  note?: string | null;
 }
 
 // The inputs, in the shape the stores return them.
@@ -1795,6 +1807,21 @@ export function withReview(
   const proposals = { ...(body.proposals ?? {}) };
   delete proposals[key];
   if (choice === 'mine') return { ...body, proposals };
+  // Revamp R9: a suggestion from the chat becomes the section's edit, as a person's would.
+  if (proposal.markdown)
+    return {
+      ...body,
+      edits: {
+        ...(body.edits ?? {}),
+        [key]: {
+          markdown: proposal.markdown,
+          userId: proposal.by?.userId ?? 0,
+          name: proposal.by?.name ?? null,
+          at: new Date().toISOString(),
+        },
+      },
+      proposals,
+    };
   const edits = { ...(body.edits ?? {}) };
   delete edits[key];
   const content = {

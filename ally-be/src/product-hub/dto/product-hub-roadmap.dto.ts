@@ -148,6 +148,13 @@ export class ProductHubDraftNoteDto {
   pieceId?: string;
 }
 
+export class ProductHubOpportunityChatDto {
+  @ApiProperty({ description: 'What the person writes in the chat' })
+  @IsString()
+  @MaxLength(4000)
+  body!: string;
+}
+
 export class ProductHubDraftReplyDto {
   @ApiProperty({ description: 'The reply' })
   @IsString()

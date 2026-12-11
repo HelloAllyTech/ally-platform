@@ -55,7 +55,10 @@ export class ReviewWork {
       ideaId: string;
       version: number;
       body: {
-        proposals?: Record<string, { at?: string }>;
+        proposals?: Record<
+          string,
+          { at?: string; by?: { name?: string | null } | null }
+        >;
         edits?: Record<string, { name?: string | null }>;
       };
     }[] = await this.ds.query(
@@ -82,7 +85,8 @@ export class ReviewWork {
         section,
         heading: PRD_DOC_HEADINGS[section as PrdDocSectionKey] ?? section,
         baseVersion: Number(r.version),
-        editedBy: r.body?.edits?.[section]?.name ?? null,
+        // Revamp R9: an edit suggested in the chat is credited to who told the Hub.
+        editedBy: r.body?.edits?.[section]?.name ?? p?.by?.name ?? null,
         proposedAt: p?.at ?? null,
       })),
     );
