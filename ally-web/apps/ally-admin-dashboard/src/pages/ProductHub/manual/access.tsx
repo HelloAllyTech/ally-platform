@@ -19,11 +19,15 @@ export const canManageManual = (permissions: string[], features: string[]): bool
   canSeeManual(permissions, features) &&
   hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP_MANAGE);
 
-export const useManualAccess = (): { see: boolean; manage: boolean } => {
+export const useManualAccess = (): { see: boolean; manage: boolean; known: boolean } => {
   const { permissions, features } = useRoadmapAccess();
   return {
     see: canSeeManual(permissions, features),
     manage: canManageManual(permissions, features),
+    // The store is filled one render after the page first draws (PrivateLayout copies its reads
+    // in an effect), so for that render everything reads "no". Inside the Hub the list always holds
+    // `product_hub` once it has arrived: an empty list means "not read yet", not "no access".
+    known: features.length > 0,
   };
 };
 
