@@ -65,7 +65,17 @@ vi.mock("@api/productHubNeedsYou", () => ({
   useAnswerHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useNotSureHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
 }));
-vi.mock("@api/productHubRoadmap", () => ({ useGetHubOpportunityQuery: () => ({}) }));
+vi.mock("@api/productHubRoadmap", () => ({
+  useGetHubOpportunityQuery: () => ({}),
+  useGetHubPrdDocumentQuery: () => ({}),
+  useReviewHubPrdSectionMutation: () => [vi.fn(), { isLoading: false }],
+}));
+// Revamp R9: an Opportunity's chat, reopened (empty here: how it was decided stays shown).
+vi.mock("@api/productHubOpportunityChat", () => ({
+  useGetHubOpportunityChatQuery: () => ({ data: { code: "OPP", canEdit: true, turns: [] } }),
+  hubChatAnswered: () => ({ type: "noop" }),
+  useSayHubOpportunityChatMutation: () => [vi.fn(), { isLoading: false }],
+}));
 // Chunk 10f: sendFromComposer also reaches the front door when no question waits.
 vi.mock("@api/productHubFrontDoor", () => ({
   // Chunk 10f: the composer agent (the Hub setting), off unless a test turns it on.
@@ -369,9 +379,10 @@ describe("every idea opens as its chat, in every state (chunk 10f)", () => {
       "Idea · Improvement · became OPP-0996",
     );
     expect(screen.queryByLabelText("Your reply to the Hub's question")).toBeNull();
-    expect(screen.getByTestId("idea-opportunity-bar").textContent).toBe(
-      "This is now OPP-0996. Work goes on there; this chat stays as how it was decided.",
-    );
+    // Revamp R9: the chat is open again, to ask about it or tell the Hub what changed.
+    expect(
+      screen.getByPlaceholderText("Ask about this Opportunity, or tell the Hub what changed"),
+    ).toBeTruthy();
   });
 });
 
@@ -445,9 +456,9 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
       expect(screen.getByTestId("idea-meta").textContent).toBe(
         "Idea · Improvement · became OPP-0999",
       );
-      expect(screen.getByTestId("idea-opportunity-bar").textContent).toMatch(
-        /This is now OPP-0999/,
-      );
+      expect(
+        screen.getByPlaceholderText("Ask about this Opportunity, or tell the Hub what changed"),
+      ).toBeTruthy();
     });
   });
 

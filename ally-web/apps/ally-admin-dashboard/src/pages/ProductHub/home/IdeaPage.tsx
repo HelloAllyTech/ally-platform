@@ -13,7 +13,7 @@ import {
 } from "@api/productHubIdeas";
 
 import { IdeaActivity } from "../ActivityLog";
-import { draftCopy, homeCopy, ideaCopy as c, liveCopy, shortDate } from "../copy";
+import { draftCopy, homeCopy, ideaCopy as c, liveCopy, oppChatCopy, shortDate } from "../copy";
 import { isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { InterviewMeasure } from "./AnswerFirst";
@@ -23,6 +23,7 @@ import { IdeaDraft, hasDraft } from "./IdeaDraft";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
+import { OpportunityChat, OpportunityChatAside } from "./OpportunityChat";
 import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
 
 /**
@@ -211,14 +212,24 @@ export const IdeaPage: React.FC = () => {
           </span>
           <CaseProgress data={interview.data} />
         </div>
-        {draft && (
+        {code ? (
           <Link
-            to={hubPath.idea(idea.id)}
-            data-testid="idea-open-draft"
+            to={hubPath.opportunity(code)}
+            data-testid="idea-open-prd"
             className="flex min-h-9 shrink-0 items-center border border-solid border-border-light bg-white px-3.5 text-sm text-typography-900 no-underline hover:bg-background-secondary"
           >
-            {draftCopy.openDraft}
+            {oppChatCopy.openPrd}
           </Link>
+        ) : (
+          draft && (
+            <Link
+              to={hubPath.idea(idea.id)}
+              data-testid="idea-open-draft"
+              className="flex min-h-9 shrink-0 items-center border border-solid border-border-light bg-white px-3.5 text-sm text-typography-900 no-underline hover:bg-background-secondary"
+            >
+              {draftCopy.openDraft}
+            </Link>
+          )
         )}
         <button
           type="button"
@@ -332,21 +343,48 @@ export const IdeaPage: React.FC = () => {
         {/* The conversation, and the case so far beside it, wrapping under it when narrow. */}
         <div className="flex flex-wrap items-start gap-6">
           <div className="min-w-0 flex-[999_1_520px]">
-            <IdeaInterview ideaId={idea.id} idea={idea} opportunityCode={code} similar={similar} />
-          </div>
-          {!checks && (
-            <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
-              <CaseSoFar
-                ideaId={idea.id}
-                data={interview.data}
-                loading={interview.isLoading}
-                onRetry={
-                  interview.isError && !interview.data && !isNotFound(interview.error)
-                    ? interview.refetch
-                    : undefined
+            {/* Revamp R9: an Opportunity's chat reopens; how it was decided folds above it. */}
+            {code ? (
+              <OpportunityChat
+                code={code}
+                interview={interview.data}
+                earlier={
+                  <IdeaInterview
+                    ideaId={idea.id}
+                    idea={idea}
+                    opportunityCode={code}
+                    similar={similar}
+                  />
                 }
               />
+            ) : (
+              <IdeaInterview
+                ideaId={idea.id}
+                idea={idea}
+                opportunityCode={code}
+                similar={similar}
+              />
+            )}
+          </div>
+          {code ? (
+            <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
+              <OpportunityChatAside code={code} />
             </div>
+          ) : (
+            !checks && (
+              <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
+                <CaseSoFar
+                  ideaId={idea.id}
+                  data={interview.data}
+                  loading={interview.isLoading}
+                  onRetry={
+                    interview.isError && !interview.data && !isNotFound(interview.error)
+                      ? interview.refetch
+                      : undefined
+                  }
+                />
+              </div>
+            )
           )}
         </div>
       </div>

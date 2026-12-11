@@ -2398,6 +2398,53 @@ export const shellCopy = {
 };
 
 /** Board I, research you can watch: the live box while a run works (home/ResearchLive.tsx). */
+/** Revamp R9: an Opportunity's chat, reopened (canvas "Revamp · act first", ChatReopened). */
+export const oppChatCopy = {
+  chip: (code: string) => `${code} · Opportunity`,
+  openPrd: "Open the PRD",
+  summary: (when: string, researched: boolean, answered: number, code: string) =>
+    [
+      when,
+      [
+        researched ? "researched" : null,
+        answered > 0 ? `${answered} question${answered === 1 ? "" : "s"} answered` : null,
+        `made ${code}`,
+      ]
+        .filter(Boolean)
+        .join(", "),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  showEarlier: "Show earlier messages",
+  hideEarlier: "Hide earlier messages",
+  label: "Message the Hub about this Opportunity",
+  placeholder: "Ask about this Opportunity, or tell the Hub what changed",
+  sending: "Sending…",
+  sendFailed: "Couldn't send it. Your words are still in the box.",
+  working: "Looking into it…",
+  failed: "The Hub couldn't answer that. Ask again in a moment.",
+  you: "You",
+  suggested: (heading: string) => `Suggested edit · ${heading}`,
+  fromChat: (by: string | null) =>
+    by
+      ? `Suggested edit · from ${by === "You" ? "your" : `${by}'s`} message in the chat`
+      : "Suggested edit · from the chat",
+  accept: "Accept edit",
+  reject: "Reject",
+  review: "Review in the PRD",
+  accepted: "Accepted. The PRD has this edit now.",
+  rejected: "Rejected. The PRD stays as it was.",
+  closed: "No longer waiting: it was decided in the PRD, or the PRD changed since.",
+  acceptFailed: "Couldn't take the edit. Refresh and try again.",
+  rejectFailed: "Couldn't reject the edit. Refresh and try again.",
+  waitingForEditor: "Waiting for the idea's owner or the Opportunity's leader.",
+  marginTitle: "Same edit in the PRD margin",
+  marginAbout:
+    "Accepting here or there does the same thing. It also shows in Needs you › Edits to review.",
+  historyTitle: "PRD history",
+  historyLine: (when: string, label: string) => (when ? `${when} · ${label}` : label),
+};
+
 export const researchLiveCopy = {
   title: "Researching your idea",
   /** Revamp R9 (Chat board): right after the words were read as an idea. */

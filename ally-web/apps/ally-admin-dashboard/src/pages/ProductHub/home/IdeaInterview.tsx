@@ -79,6 +79,7 @@ import {
   roundsOf,
   SentRoundBlock,
 } from "./InterviewHistory";
+import { OpportunityChatComposer } from "./OpportunityChat";
 import { ResearchLive } from "./ResearchLive";
 
 const p = needsYouCopy.idea;
@@ -1512,12 +1513,9 @@ export const InterviewComposer: React.FC<{
       </div>
     );
   if (!reply.data) return null;
+  // Revamp R9: an Opportunity's chat is open again: ask about it, or tell the Hub what changed.
   if (reply.status?.kind === "opportunity")
-    return (
-      <p data-testid="idea-opportunity-bar" className="m-0 text-sm text-typography-700">
-        {c.opportunityBar(reply.status.code)}
-      </p>
-    );
+    return <OpportunityChatComposer code={reply.status.code} />;
 
   // Not started, or no type yet: the first reply starts it.
   const toStart = reply.data.ideaState === "not_started" || reply.data.waitingFor === "type";
