@@ -42,7 +42,7 @@ export const HubSettings: React.FC = () => {
   const readOnly = !data?.canEdit;
   const { pathname } = useLocation();
   // The Manual's settings, for whoever could open the old Manual's settings drawer (chunk 10j).
-  const manual = useManualAccess().manage;
+  const { manage: manual, known: accessKnown } = useManualAccess();
   const sections: readonly { key: string; label: string }[] = manual
     ? [...HUB_SETTINGS_SECTIONS, { key: "manual", label: s.sections.manual }]
     : HUB_SETTINGS_SECTIONS;
@@ -50,10 +50,13 @@ export const HubSettings: React.FC = () => {
   let body: React.ReactNode;
   if (pathname.startsWith(hubPath.settings("manual"))) {
     // Not the Hub's own Settings: its own reads and its own gate, whatever Hub Settings say.
+    // Wait for the access read before sending anyone away: a direct link used to land on People.
     body = manual ? (
       <Suspense fallback={<InlineLoading description={s.loading} />}>
         <ManualSettings />
       </Suspense>
+    ) : !accessKnown ? (
+      <InlineLoading description={s.loading} />
     ) : (
       <Navigate to={hubPath.settings("people")} replace />
     );

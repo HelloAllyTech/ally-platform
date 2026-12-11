@@ -35,7 +35,7 @@ vi.mock("../updates/useHubUpdates", () => ({
 }));
 vi.mock("../updates/UpdatesList", () => ({ UpdatesList: () => <div data-testid="mid-updates" /> }));
 vi.mock("../manual/access", () => ({
-  useManualAccess: () => ({ see: s.manual, manage: false }),
+  useManualAccess: () => ({ see: s.manual, manage: false, known: true }),
   WithRoadmapRole: ({
     children,
     fallback = null,

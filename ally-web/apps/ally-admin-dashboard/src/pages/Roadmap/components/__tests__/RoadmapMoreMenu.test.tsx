@@ -5,7 +5,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ROUTES, en } from "@constants";
 
@@ -28,6 +28,16 @@ vi.mock("@api", async importOriginal => ({
 }));
 
 import { MoreSheetContent, RoadmapMoreMenu } from "../RoadmapAreaNav";
+
+import { oldRoadmapTakeover } from "@utils";
+
+// These cover the cut-over, when the old Roadmap hands these pages to the Hub (hubTakeover.ts).
+beforeAll(() => {
+  oldRoadmapTakeover.on = true;
+});
+afterAll(() => {
+  oldRoadmapTakeover.on = false;
+});
 
 const Where: React.FC = () => <span data-testid="where">{useLocation().pathname}</span>;
 

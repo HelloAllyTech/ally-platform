@@ -5,8 +5,8 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
 import { IdeaCaptureLauncher } from "@components/idea-capture/IdeaCapture";
-import { FeatureToggleKey, ROUTES, en } from "@constants";
-import { hasFeature } from "@utils";
+import { ROUTES, en } from "@constants";
+import { hubTakesOverOldRoadmap } from "@utils";
 
 import { BottomSheet } from "./BottomSheet";
 import { MoreSheetContent } from "./RoadmapAreaNav";
@@ -43,7 +43,7 @@ export const RoadmapBottomBar: React.FC<RoadmapBottomBarProps> = ({
   const count = forYouCount ?? needsYou.count;
   const [moreOpen, setMoreOpen] = useState(false);
   // Bugs moved into the Product Hub for its holders (chunk 10l); everyone else keeps the link.
-  const bugsInHub = hasFeature(useRoadmapAccess().features, FeatureToggleKey.PRODUCT_HUB);
+  const bugsInHub = hubTakesOverOldRoadmap(useRoadmapAccess().features);
   const item = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs";
   return (
     <motion.nav

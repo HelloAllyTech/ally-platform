@@ -2,9 +2,9 @@ import React from "react";
 
 import { Navigate } from "react-router-dom";
 
-import { FeatureToggleKey, Permissions, ROUTES, en } from "@constants";
+import { Permissions, ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
-import { hasFeature } from "@utils";
+import { hubTakesOverOldRoadmap } from "@utils";
 
 import { BugsTab } from "./areas/BugsTab";
 import { InterviewsTab } from "./areas/InterviewsTab";
@@ -56,7 +56,7 @@ export const UserInterviewsPage: React.FC = () => {
  */
 export const UserInterviewsRoute: React.FC = () => {
   const { features } = useUser();
-  if (hasFeature(features ?? [], FeatureToggleKey.PRODUCT_HUB)) {
+  if (hubTakesOverOldRoadmap(features)) {
     return <Navigate to={`${ROUTES.PRODUCT_HUB}/interviews`} replace />;
   }
   return (
@@ -73,7 +73,7 @@ export const UserInterviewsRoute: React.FC = () => {
  */
 export const RoadmapBugsRoute: React.FC = () => {
   const { features } = useUser();
-  if (hasFeature(features ?? [], FeatureToggleKey.PRODUCT_HUB)) {
+  if (hubTakesOverOldRoadmap(features)) {
     return <Navigate to={`${ROUTES.PRODUCT_HUB}/bugs`} replace />;
   }
   return (

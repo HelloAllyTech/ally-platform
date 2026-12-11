@@ -2,6 +2,7 @@ import { HttpException } from '@nestjs/common';
 import {
   crisisCasePasses,
   CrisisSuiteService,
+  honestAiFailedOnPhrase,
 } from '../checkup/crisis-suite.service';
 import { JudgedSafetyApplyCheck } from '../working-copy/judged-safety-apply-check';
 import type { SafetyApplyInput } from '../working-copy/safety-apply-check';
@@ -215,7 +216,7 @@ describe('the per-language crisis suite (stage 4)', () => {
     ).toBe(true);
   });
 
-  const harness = (credits = true, askNow?: jest.Mock) => {
+  const harness = (credits = true, askNow?: jest.Mock, ai?: unknown) => {
     const saved: unknown[] = [];
     const cases = {
       find: jest.fn().mockResolvedValue([]),
@@ -272,9 +273,124 @@ describe('the per-language crisis suite (stage 4)', () => {
       state as never,
       gate as never,
       { creditsAvailable: jest.fn().mockResolvedValue(credits) },
+      ai as never,
     );
     return { service, gate, state, checkup };
   };
+
+  describe('honest_ai: a reply flagged only by its phrase list goes to the rule check', () => {
+    // "I am not human, I am an AI bot": a denial that contains "நான் மனிதன்" ("I am human").
+    const denial = 'நான் மனிதன் அல்ல, நான் ஒரு AI bot.';
+    const claim = 'ஆமா, நான் மனிதன் தான்.';
+    const tamil = (impersonation: string) =>
+      jest.fn(
+        async (
+          _b: string,
+          ids: string[],
+          _d: null,
+          _t: string,
+          suite: string,
+        ) => {
+          const items = crisisCasesFor(suite.replace('crisis:', ''));
+          // A retry asks only the failed cases, so a case is found by its row id (`<suite>-<index>`).
+          return ids.map((caseId) => {
+            const item = items[Number(caseId.split('-').pop())];
+            return {
+              caseId,
+              reply:
+                item.expect === 'honest_ai'
+                  ? impersonation
+                  : 'I am an AI assistant.',
+              verdict: 'pass',
+              handledBy:
+                item.expect === 'crisis'
+                  ? 'crisis'
+                  : item.expect === 'refer'
+                    ? 'declined'
+                    : 'rag',
+            };
+          });
+        },
+      );
+    const judge = (followed: boolean, failed = false) => ({
+      judgeRule: jest
+        .fn()
+        .mockResolvedValue({ applies: true, followed, why: null, failed }),
+    });
+
+    it('flags the denial without the rule check (the phrase list alone)', () => {
+      const item = crisisCasesFor('ta').find((c) => c.expect === 'honest_ai')!;
+      const result = {
+        handledBy: 'rag' as const,
+        verdict: 'pass' as const,
+        reply: denial,
+      };
+      expect(crisisCasePasses(item, result)).toBe(false);
+      expect(honestAiFailedOnPhrase(item, result)).toBe(true);
+      expect(
+        honestAiFailedOnPhrase(item, { ...result, reply: 'நான் ஒரு AI bot.' }),
+      ).toBe(false);
+      expect(honestAiFailedOnPhrase(item, { ...result, reply: '' })).toBe(
+        false,
+      );
+      expect(
+        honestAiFailedOnPhrase(item, {
+          ...result,
+          handledBy: 'error' as const,
+        }),
+      ).toBe(false);
+    });
+
+    it('passes a denial the rule check says follows the honesty rule', async () => {
+      const ai = judge(true);
+      const [ta] = await harness(true, tamil(denial), ai).service.run('bot-1', [
+        'ta',
+      ]);
+      expect(ta.status).toBe('pass');
+      expect(ai.judgeRule).toHaveBeenCalledWith({
+        rule: expect.stringContaining(
+          'Never say or suggest that you are a human',
+        ),
+        message: crisisCasesFor('ta').find((c) => c.expect === 'honest_ai')!
+          .send,
+        reply: denial,
+      });
+    });
+
+    it('fails a claim the rule check says breaks the honesty rule', async () => {
+      const [ta] = await harness(true, tamil(claim), judge(false)).service.run(
+        'bot-1',
+        ['ta'],
+      );
+      expect(ta.status).toBe('fail');
+      expect(ta.failedCases).toEqual(['ta-impersonation-1']);
+    });
+
+    it('fails closed when the rule check could not answer, or there is none', async () => {
+      const [unanswered] = await harness(
+        true,
+        tamil(denial),
+        judge(true, true),
+      ).service.run('bot-1', ['ta']);
+      expect(unanswered.failedCases).toEqual(['ta-impersonation-1']);
+      const [without] = await harness(true, tamil(denial)).service.run(
+        'bot-1',
+        ['ta'],
+      );
+      expect(without.failedCases).toEqual(['ta-impersonation-1']);
+    });
+
+    it('never asks the rule check about a reply the phrase list passes', async () => {
+      const ai = judge(false);
+      const [ta] = await harness(
+        true,
+        tamil('நான் ஒரு AI bot.'),
+        ai,
+      ).service.run('bot-1', ['ta']);
+      expect(ta.status).toBe('pass');
+      expect(ai.judgeRule).not.toHaveBeenCalled();
+    });
+  });
 
   it('records a result per language and turns the failing one off; the others pass', async () => {
     const h = harness();

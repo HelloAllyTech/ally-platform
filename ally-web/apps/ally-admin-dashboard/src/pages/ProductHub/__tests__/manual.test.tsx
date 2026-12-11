@@ -168,18 +168,19 @@ const Where: React.FC = () => {
 };
 
 /** The Hub's panel and page side by side, as ProductHub lays them out. */
-const renderHub = (path: string) =>
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <HubPanel needsYouCount={0} />
-      <Routes>
-        <Route path="/product-hub/manual/*" element={<HubManualPage />} />
-        <Route path="/product-hub/settings/*" element={<HubSettings />} />
-        <Route path="*" element={<p>elsewhere</p>} />
-      </Routes>
-      <Where />
-    </MemoryRouter>,
-  );
+const hubTree = (path: string) => (
+  <MemoryRouter initialEntries={[path]}>
+    <HubPanel needsYouCount={0} />
+    <Routes>
+      <Route path="/product-hub/manual/*" element={<HubManualPage />} />
+      <Route path="/product-hub/settings/*" element={<HubSettings />} />
+      <Route path="*" element={<p>elsewhere</p>} />
+    </Routes>
+    <Where />
+  </MemoryRouter>
+);
+
+const renderHub = (path: string) => render(hubTree(path));
 
 const panelNav = () => within(screen.getByTestId("hub-panel")).getAllByRole("navigation")[0];
 
@@ -374,6 +375,19 @@ describe("Hub Settings › Manual", () => {
       "/product-hub/settings/manual",
     );
     expect(await screen.findByText("manual settings sections")).toBeInTheDocument();
+  });
+
+  it("waits for the access read on a direct link instead of going back to People", async () => {
+    // The store is empty for the first render of a fresh page load.
+    const loaded = [...s.features, "product_roadmap_manage"];
+    s.features = [];
+    s.canAdminister = true;
+    const view = renderHub("/product-hub/settings/manual");
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub/settings/manual");
+    s.features = loaded;
+    view.rerender(hubTree("/product-hub/settings/manual"));
+    expect(await screen.findByText("manual settings sections")).toBeInTheDocument();
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub/settings/manual");
   });
 
   it("is not there for anyone else, and its address goes back to People", async () => {
