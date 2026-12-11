@@ -10,7 +10,12 @@ from langgraph.checkpoint.memory import MemorySaver
 
 from app.core.debrief_graph.circuit import reset_model_circuits
 from app.core.product_hub.fake_gateway import FakeHubGateway
-from app.core.product_hub.interview import build_interview_graph, drafter_message
+from app.core.product_hub.interview import (
+    DRAFTER_THINKING_LEVEL,
+    build_interview_graph,
+    drafter_message,
+    drafter_role,
+)
 from app.core.product_hub.runner import run_interview
 from app.core.product_hub.schemas import InterviewRunRequest
 from app.core.strategy_agent.schemas import ModelPrice, RoleSpec, ToolDef
@@ -118,9 +123,10 @@ async def run(gw, gpt, gem, pass_="deep", run_id="run-1"):
         build_interview_graph(MemorySaver()),
         request(pass_, run_id),
         gateway=gw,
-        models_factory=lambda n, t: {"gpt-4.1-mini": gpt, "gemini-2.5-flash": gem}.get(
-            n
-        ),
+        models_factory=lambda n, t, **_: {
+            "gpt-4.1-mini": gpt,
+            "gemini-2.5-flash": gem,
+        }.get(n),
     )
 
 
@@ -351,9 +357,10 @@ async def test_budget_stops_before_any_call():
         build_interview_graph(MemorySaver()),
         req,
         gateway=gw,
-        models_factory=lambda n, t: {"gpt-4.1-mini": gpt, "gemini-2.5-flash": gem}.get(
-            n
-        ),
+        models_factory=lambda n, t, **_: {
+            "gpt-4.1-mini": gpt,
+            "gemini-2.5-flash": gem,
+        }.get(n),
     )
     assert out["status"] == "budget_spent"
     assert not gw.questions and not gem.seen
@@ -561,9 +568,10 @@ async def run_req(gw, gpt, gem, req):
         build_interview_graph(MemorySaver()),
         req,
         gateway=gw,
-        models_factory=lambda n, t: {"gpt-4.1-mini": gpt, "gemini-2.5-flash": gem}.get(
-            n
-        ),
+        models_factory=lambda n, t, **_: {
+            "gpt-4.1-mini": gpt,
+            "gemini-2.5-flash": gem,
+        }.get(n),
     )
 
 
@@ -814,6 +822,14 @@ def test_two_sources_mirrors_ally_be():
         _met("research:r1", "source", "web:https://x"),
     ]
     assert gw.verdict(key) == "partly_met"
+    # Chunk 10r: Context Library items alone, or with an answer, never meet it.
+    gw.evidence[key] = [_met("research:r1", "source", "context:FP-0142")]
+    assert gw.verdict(key) == "partly_met"
+    gw.evidence[key] = [
+        _met("answer:q1", "answer"),
+        _met("research:r1", "source", "context:FP-0142"),
+    ]
+    assert gw.verdict(key) == "partly_met"
 
 
 def test_no_source_found_asks_for_the_evidence_plan_and_its_answer_settles_it():
@@ -908,3 +924,32 @@ def test_the_judge_reads_two_sources_and_the_evidence_plan_in_words():
     assert "at least one checkable source" in rubric
     assert "web source alone" in rubric
     assert "Evidence plan" in rubric and "change their mind" in rubric
+
+
+def test_drafter_thinks_low_on_gemini_3_and_keeps_a_named_level():
+    """12-11 prod: at Gemini 3's default thinking the drafter spent its whole 8,000
+    output tokens thinking and was cut off before writing a card."""
+    role = RoleSpec(
+        task_id="t",
+        prompt_code="p",
+        system="s",
+        schema_name="propose",
+        answer_schema={"type": "object", "properties": {}},
+        model="gemini-3-flash-preview",
+    )
+    assert drafter_role(role, ["non_goals"]).thinking_level == DRAFTER_THINKING_LEVEL
+    named = role.model_copy(update={"thinking_level": "medium"})
+    assert drafter_role(named, ["non_goals"]).thinking_level == "medium"
+
+
+def test_factory_sends_thinking_level_to_gemini_3_only(monkeypatch):
+    from app.core.config import settings
+    from app.core.strategy_agent.guard import default_models_factory
+
+    monkeypatch.setattr(settings.GEMINI, "API_KEY", "test-key", raising=False)
+    g3 = default_models_factory("gemini-3-flash-preview", 8000, "low")
+    assert g3 is not None and g3.thinking_level == "low"
+    g25 = default_models_factory("gemini-2.5-flash", 8000, "low")
+    assert g25 is not None and g25.thinking_level is None
+    plain = default_models_factory("gemini-3-flash-preview", 8000)
+    assert plain is not None and plain.thinking_level is None

@@ -80,13 +80,17 @@ def actual_call_usd(
     )
 
 
-def default_models_factory(model: str, max_tokens: int) -> Optional[BaseChatModel]:
-    """A LangChain chat model for `model`, or None when this environment has no key."""
+def default_models_factory(
+    model: str, max_tokens: int, thinking_level: Optional[str] = None
+) -> Optional[BaseChatModel]:
+    """A LangChain chat model for `model`, or None when this environment has no key.
+    `thinking_level` reaches Gemini 3+ only; other models ignore it."""
     from app.core.config import settings
     from app.core.llm.dispatch import (
         PROVIDER_ANTHROPIC,
         PROVIDER_GEMINI,
         PROVIDER_OPENAI,
+        is_gemini_3_or_later,
     )
 
     provider = infer_provider_from_model(model)
@@ -104,12 +108,18 @@ def default_models_factory(model: str, max_tokens: int) -> Optional[BaseChatMode
     if provider == PROVIDER_GEMINI and settings.GEMINI.API_KEY:
         from langchain_google_genai import ChatGoogleGenerativeAI
 
+        thinking = (
+            {"thinking_level": thinking_level}
+            if thinking_level and is_gemini_3_or_later(model)
+            else {}
+        )
         return ChatGoogleGenerativeAI(
             model=model,
             google_api_key=settings.GEMINI.API_KEY,
             max_output_tokens=max_tokens,
             timeout=180,
             max_retries=0,
+            **thinking,
         )
     if provider == PROVIDER_ANTHROPIC and settings.ANTHROPIC.API_KEY:
         from langchain_anthropic import ChatAnthropic
@@ -193,7 +203,9 @@ class RunGuard:
         for name in models_to_try(role.model, role.backup_model):
             if name and name not in order and name in self.prices:
                 order.append(name)
-        built = [(n, self.models_factory(n, role.max_tokens)) for n in order]
+        # Only when set: a caller's own factory may take just (model, max_tokens).
+        extra = {"thinking_level": role.thinking_level} if role.thinking_level else {}
+        built = [(n, self.models_factory(n, role.max_tokens, **extra)) for n in order]
         return [(n, m) for n, m in built if m is not None]
 
     def can_start(self, names: List[str], input_chars: int, max_tokens: int) -> bool:

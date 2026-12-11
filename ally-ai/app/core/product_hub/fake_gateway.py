@@ -41,8 +41,19 @@ FINDING_GROUNDED = 0.5
 ASKS_PER_CHECK = 2
 CONFLICTS_PER_RUN = 2
 PIECE_NAMES = {"idea": "Opportunity case", "strategy": "Strategy fit", "prd": "PRD"}
-CLASS_PREFIXES = ("analytics", "web", "interviews", "bugs", "manual", "roadmap")
-WEAK_CLASSES = ("web",)
+# ally-be's SOURCE_CLASS_PREFIXES and WEAK_SOURCE_CLASSES (old-roadmap.rules.ts).
+# Chunk 10r: Context Library items (`context:<CODE>`) are general guidance, weak
+# like the web.
+CLASS_PREFIXES = (
+    "analytics",
+    "web",
+    "interviews",
+    "bugs",
+    "manual",
+    "roadmap",
+    "context",
+)
+WEAK_CLASSES = ("web", "context")
 EVIDENCE_PLAN_FORMAT = "evidence_plan"
 EVIDENCE_PLAN_QUESTION = (
     "There's no evidence for this yet. What experiment would show it?"
