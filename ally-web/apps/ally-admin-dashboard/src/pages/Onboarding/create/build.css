@@ -877,6 +877,10 @@
     grid-template-columns: 200px minmax(0, 1fr);
   }
 }
+/* Copilot-first split: the menu moves into the workspace's form column, so the body is one column. */
+.ally-build-shell[data-split] .ally-build-shell__body {
+  grid-template-columns: minmax(0, 1fr);
+}
 /* A phone: one Section picker over the section, which flows with the page; the panel is a sheet. */
 .ally-build--shell:has(.ally-build-shell--phone) {
   height: auto;

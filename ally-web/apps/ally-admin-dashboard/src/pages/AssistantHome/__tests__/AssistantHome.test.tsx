@@ -100,7 +100,7 @@ describe("AssistantHome sections", () => {
       "Share",
       "What it knows",
       "History",
-      "Settings",
+      "Other settings",
     ]);
   });
 
@@ -144,7 +144,7 @@ describe("AssistantHome sections", () => {
 
   it("moves between sections and keeps the part in the address", () => {
     show();
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Other settings" }));
     expect(screen.getByText("stub:settings")).toBeTruthy();
   });
 

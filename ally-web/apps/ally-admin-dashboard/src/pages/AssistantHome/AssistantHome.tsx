@@ -16,6 +16,7 @@ import {
   SHELL_WIDE_QUERY,
   WORKSPACE_COPY,
   WorkspaceShellContext,
+  WorkspaceSlotsContext,
   screenIdOf,
 } from "@components/assistant-workspace";
 import type { ShellPanel, WorkspaceShell } from "@components/assistant-workspace";
@@ -83,6 +84,8 @@ const PHONE = "(max-width: 959px)";
  */
 const SHELL_WIDE = SHELL_WIDE_QUERY;
 const SHELL_PHONE = SHELL_PHONE_QUERY;
+/** Room for the Copilot and the preview side by side: one screen, the same as Create's. */
+const SPLIT_QUERY = "(min-width: 900px)";
 
 const useMedia = (query: string): boolean => {
   const [matches, setMatches] = useState(() => Boolean(window.matchMedia?.(query).matches));
@@ -137,12 +140,22 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   );
 
   const fromUrl = sectionFromUrl(params);
+  const splitRoom = useMedia(SPLIT_QUERY);
+  const phoneRoom = useMedia(SHELL_PHONE_QUERY);
   // A Responder-only member sees Conversations and nothing else: any other link lands there.
   const access = chatbotAccess(bot);
   // Staff looking in (readOnly) see Conversations too, but only as a read-only inbox, and only
   // while an owner's grant is live (`ConversationsSection` → `StaffConversations`).
   const shown = visibleSections(access.responderOnly);
-  const section: SectionId = shown.includes(fromUrl.section) ? fromUrl.section : shown[0];
+  // One screen for every bot, draft or live: with the copilot on and room for it, the Copilot and
+  // the preview are always there and the page opens on them. The form, and every other page, sits
+  // between them on request.
+  const wantSplit = copilotOn && !readOnly && !access.responderOnly && splitRoom && !phoneRoom;
+  const landing: SectionId =
+    wantSplit && !params.get("section") && !params.get("tab") && shown.includes("build")
+      ? "build"
+      : fromUrl.section;
+  const section: SectionId = shown.includes(landing) ? landing : shown[0];
   const part: PartId | null =
     section === "knowledge"
       ? ((fromUrl.part === "lists" || fromUrl.part === "media" ? fromUrl.part : "knows") as PartId)
@@ -154,6 +167,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
             : "reach") as PartId)
         : null;
   const [panel, setPanel] = useState<Panel>(fromUrl.tryIt && !readOnly ? "try" : null);
+  // Split: whether the form (the menu and the page it has open) is shown between the two.
+  const [form, setForm] = useState(false);
+  const [copilotShown, setCopilotShown] = useState(true);
   const [tryQuestion, setTryQuestion] = useState<string | undefined>();
   const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
 
@@ -173,7 +189,10 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const [pendingBlock, setPendingBlock] = useState<string | null>(null);
   const go = useCallback(
     (id: SectionId, next?: PartId, block?: string) => {
-      setParams(id === "overview" ? {} : next ? { section: id, part: next } : { section: id });
+      setParams(
+        id === "overview" && !wantSplit ? {} : next ? { section: id, part: next } : { section: id },
+      );
+      setForm(true);
       setPendingBlock(block ?? null);
       // Focus moves to the new section's heading, for keyboard and screen reader users.
       if (!block) {
@@ -182,7 +201,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         );
       }
     },
-    [setParams],
+    [setParams, wantSplit],
   );
   useEffect(() => {
     if (!pendingBlock) return undefined;
@@ -235,6 +254,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const openScreen = useCallback(
     (id: string, target?: string | null) => {
       setParams({ section: "build", screen: screenIdOf(id) ?? "about" });
+      setForm(true);
       setShellTarget(target ?? null);
       requestAnimationFrame(() => mainRef.current?.scrollTo?.({ top: 0 }));
     },
@@ -253,8 +273,25 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       phone: shellPhone,
       openHistory: () => go("history"),
       attach,
+      split: wantSplit,
+      form,
+      setForm,
+      copilot: copilotShown,
+      setCopilot: setCopilotShown,
     }),
-    [screen, shellTarget, openScreen, shellPanel, shellWide, shellPhone, go, attach],
+    [
+      screen,
+      shellTarget,
+      openScreen,
+      shellPanel,
+      shellWide,
+      shellPhone,
+      go,
+      attach,
+      wantSplit,
+      form,
+      copilotShown,
+    ],
   );
 
   if (isLoading || home.isLoading) {
@@ -296,6 +333,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // TE1 UI: with the copilot on, an editor's page is one shell: one header with Try it, Copilot and
   // ···, one menu on the left, one section and one side panel. Everyone else keeps the tabs.
   const shellOn = copilotOn && canEdit && !access.responderOnly;
+  const split = shellOn && wantSplit;
   // The workspace carries the panel on Edit; elsewhere (and before it is drawn) the page does.
   const panelInWorkspace = shellOn && section === "build" && workspaceDrawn > 0;
   // The inbox is two columns of its own: the panel never docks beside it. Without the shell, Build
@@ -359,7 +397,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const changeTitle = copilotOn ? WORKSPACE_COPY.panes.copilot : COPY.change.title;
   const panelLabel = panel === "try" ? HOME.tryPanel.title : changeTitle;
   // The page's own panel; on Edit the workspace carries it instead.
-  const pagePanel = panel && !panelInWorkspace ? panel : null;
+  const pagePanel = panel && !panelInWorkspace && !split ? panel : null;
   const toggle = (next: "try" | "change") => {
     if (next === "try") setTryQuestion(undefined);
     setPanel(current => (current === next ? null : next));
@@ -370,40 +408,71 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // TE1 UI (11 Dec): Edit, before Try it, opens the first setup section (About the bot). The tabs
   // already hold Edit when the shell is off.
   const actions = canEdit ? (
-    <>
-      {shellOn && (
+    split ? (
+      <>
         <Button
           variant="secondary"
           type="button"
-          onClick={() => openScreen("about")}
-          data-testid="header-edit"
+          aria-expanded={copilotShown}
+          onClick={() => setCopilotShown(open => !open)}
+          data-testid="header-copilot"
         >
-          {WORKSPACE_COPY.shell.edit}
+          {copilotShown
+            ? WORKSPACE_COPY.shell.toggle.hideCopilot
+            : WORKSPACE_COPY.shell.toggle.showCopilot}
         </Button>
-      )}
-      <Button
-        variant={panel === "try" ? "primary" : "secondary"}
-        type="button"
-        aria-pressed={panel === "try"}
-        onClick={() => toggle("try")}
-        data-testid="header-try"
-      >
-        {WORKSPACE_COPY.shell.tryIt}
-      </Button>
-      <Button
-        variant={panel === "change" ? "primary" : "secondary"}
-        type="button"
-        aria-pressed={panel === "change"}
-        onClick={() => toggle("change")}
-        data-testid="header-copilot"
-      >
-        {WORKSPACE_COPY.panes.copilot}
-      </Button>
-      <MoreMenu
-        label={fill(HOME.overview.moreFor, { name: bot.name })}
-        items={[{ label: STRUCTURE.sections.history, onSelect: () => go("history") }]}
-      />
-    </>
+        <Button
+          variant="secondary"
+          type="button"
+          aria-expanded={form}
+          onClick={() => setForm(open => !open)}
+          data-testid="header-form"
+        >
+          {form
+            ? WORKSPACE_COPY.shell.toggle.hideSettings
+            : WORKSPACE_COPY.shell.toggle.showSettings}
+        </Button>
+        <MoreMenu
+          label={fill(HOME.overview.moreFor, { name: bot.name })}
+          items={[{ label: STRUCTURE.sections.history, onSelect: () => go("history") }]}
+        />
+      </>
+    ) : (
+      <>
+        {shellOn && (
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => openScreen("about")}
+            data-testid="header-edit"
+          >
+            {WORKSPACE_COPY.shell.edit}
+          </Button>
+        )}
+        <Button
+          variant={panel === "try" ? "primary" : "secondary"}
+          type="button"
+          aria-pressed={panel === "try"}
+          onClick={() => toggle("try")}
+          data-testid="header-try"
+        >
+          {WORKSPACE_COPY.shell.tryIt}
+        </Button>
+        <Button
+          variant={panel === "change" ? "primary" : "secondary"}
+          type="button"
+          aria-pressed={panel === "change"}
+          onClick={() => toggle("change")}
+          data-testid="header-copilot"
+        >
+          {WORKSPACE_COPY.panes.copilot}
+        </Button>
+        <MoreMenu
+          label={fill(HOME.overview.moreFor, { name: bot.name })}
+          items={[{ label: STRUCTURE.sections.history, onSelect: () => go("history") }]}
+        />
+      </>
+    )
   ) : undefined;
   // The page's other sections, under More in the menu (Edit is the setup group above them).
   const pages = shown.filter(id => id !== "build");
@@ -508,6 +577,48 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     }
   };
 
+  const menuNode = shellOn ? (
+    <HomeMenu
+      chatbotId={bot.id}
+      name={bot.name}
+      canEdit={canEdit}
+      live={bot.status === ChatbotStatus.LIVE}
+      goLiveShown={bot.status !== ChatbotStatus.LIVE}
+      section={section}
+      part={part}
+      screen={screen}
+      pages={pages}
+      counts={{
+        unanswered: bot.stats.openUnanswered,
+        waiting: bot.waitingForPerson ?? 0,
+        unread: inboxCounts?.unread ?? 0,
+        live: inboxCounts?.people?.live ?? 0,
+      }}
+      phone={shellPhone}
+      onScreen={openScreen}
+      onPage={(id, next) => go(id, next)}
+    />
+  ) : null;
+
+  const overviewCard =
+    section === "overview" && checklist && canEdit ? (
+      <NextStepCard
+        checklist={checklist}
+        onOpen={openItem}
+        turnOn={
+          <TurnOnNow
+            botId={bot.id}
+            onFix={() => {
+              const t = CHECKLIST_TARGET.turn_on;
+              if (t !== "try") go(t.section, t.part, t.block);
+            }}
+            onAddPeople={() => openItem("who")}
+          />
+        }
+        resume={<ResumeNow botId={bot.id} label={CHECKLIST_COPY.nextCard.action.turn_on} />}
+      />
+    ) : null;
+
   return (
     <ReadOnlyContext.Provider value={readOnly}>
       <HomeSavesContext.Provider value={saves}>
@@ -600,52 +711,32 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
 
               <div
                 className={`ally-home__body${shellOn ? " ally-home__body--shell" : " ally-home__body--no-left"}${
-                  pagePanel && docked ? " ally-home__body--panel" : ""
-                }`}
+                  split ? " ally-home__body--split" : ""
+                }${pagePanel && docked ? " ally-home__body--panel" : ""}`}
               >
-                {shellOn && (
-                  <HomeMenu
-                    chatbotId={bot.id}
-                    name={bot.name}
-                    canEdit={canEdit}
-                    live={bot.status === ChatbotStatus.LIVE}
-                    goLiveShown={bot.status !== ChatbotStatus.LIVE}
-                    section={section}
-                    part={part}
-                    screen={screen}
-                    pages={pages}
-                    counts={{
-                      unanswered: bot.stats.openUnanswered,
-                      waiting: bot.waitingForPerson ?? 0,
-                      unread: inboxCounts?.unread ?? 0,
-                      live: inboxCounts?.people?.live ?? 0,
-                    }}
-                    phone={shellPhone}
-                    onScreen={openScreen}
-                    onPage={(id, next) => go(id, next)}
-                  />
-                )}
+                {shellOn && !split && menuNode}
                 <main className="ally-home__main" ref={mainRef} data-testid={`section-${section}`}>
-                  {section === "overview" && checklist && canEdit && (
-                    <NextStepCard
-                      checklist={checklist}
-                      onOpen={openItem}
-                      turnOn={
-                        <TurnOnNow
-                          botId={bot.id}
-                          onFix={() => {
-                            const t = CHECKLIST_TARGET.turn_on;
-                            if (t !== "try") go(t.section, t.part, t.block);
-                          }}
-                          onAddPeople={() => openItem("who")}
-                        />
-                      }
-                      resume={
-                        <ResumeNow botId={bot.id} label={CHECKLIST_COPY.nextCard.action.turn_on} />
-                      }
-                    />
-                  )}
-                  {shellOn && section === "build" ? (
+                  {!split && overviewCard}
+                  {split ? (
+                    // One screen: the workspace (Copilot, preview, form) stays up for every page;
+                    // another page opens in the form's place.
+                    <WorkspaceSlotsContext.Provider
+                      value={{
+                        menu: menuNode,
+                        formOverride:
+                          section === "build" ? undefined : (
+                            <>
+                              {overviewCard}
+                              {render(section)}
+                            </>
+                          ),
+                      }}
+                    >
+                      <WorkspaceShellContext.Provider value={shell}>
+                        {render("build")}
+                      </WorkspaceShellContext.Provider>
+                    </WorkspaceSlotsContext.Provider>
+                  ) : shellOn && section === "build" ? (
                     <WorkspaceShellContext.Provider value={shell}>
                       {render(section)}
                     </WorkspaceShellContext.Provider>

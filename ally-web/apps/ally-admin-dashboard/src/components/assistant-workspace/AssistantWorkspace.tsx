@@ -32,9 +32,9 @@ import { groupInfoOf, toLeverGroup } from "./formGroups";
 import { Essential, WorkingIndicator } from "./FormStrip";
 import { ProgressStrip, STRIP_STEPS, type StripStepId } from "./ProgressStrip";
 import { RegistryForm } from "./RegistryForm";
-import { SECTION_SCREENS, screenIdOf, workspaceSection } from "./sections";
+import { SECTION_SCREENS, WORKSPACE_SECTIONS, screenIdOf, workspaceSection } from "./sections";
 import { SetupNavigator, firstNeedingYou, useWorkspaceLayout } from "./SetupNavigator";
-import { useWorkspaceShell } from "./shell";
+import { useWorkspaceShell, useWorkspaceSlots } from "./shell";
 import { useChangeFeed } from "./useChangeFeed";
 import { useHiddenSections } from "./useHiddenSections";
 import { WorkspacePanes } from "./WorkspacePanes";
@@ -101,6 +101,36 @@ const writeNavCollapsed = (key: string, collapsed: boolean) => {
 export const essentialsFrom = (state: InterviewState | null | undefined): Essential[] =>
   (state?.essentials ?? []).map(e => ({ id: e.id, label: e.label, done: e.done }));
 
+/** Split mode: the preview's share of the width, kept on this device. */
+const PREVIEW_KEY = "ally.goodBots.previewWidth";
+const PREVIEW_DEFAULT = 26;
+const PREVIEW_MIN = 18;
+const PREVIEW_MAX = 60;
+const clampPreview = (pct: number): number =>
+  Math.min(PREVIEW_MAX, Math.max(PREVIEW_MIN, Number.isFinite(pct) ? pct : PREVIEW_DEFAULT));
+const FORM_KEY = "ally.goodBots.formWidth";
+const FORM_DEFAULT = 36;
+const FORM_MIN = 20;
+const FORM_MAX = 70;
+const clampForm = (pct: number): number =>
+  Math.min(FORM_MAX, Math.max(FORM_MIN, Number.isFinite(pct) ? pct : FORM_DEFAULT));
+const readFormPct = (): number => {
+  try {
+    const raw = window.localStorage.getItem(FORM_KEY);
+    return raw === null ? FORM_DEFAULT : clampForm(Number(raw));
+  } catch {
+    return FORM_DEFAULT;
+  }
+};
+const readPreviewPct = (): number => {
+  try {
+    const raw = window.localStorage.getItem(PREVIEW_KEY);
+    return raw === null ? PREVIEW_DEFAULT : clampPreview(Number(raw));
+  } catch {
+    return PREVIEW_DEFAULT;
+  }
+};
+
 /**
  * B7: whether "Resume interview" shows: the interview has started, has a next question (or is
  * finished but not closed), and this person may edit. Shared with the Create screen's header.
@@ -162,6 +192,9 @@ export const useFillViewport = (ref: React.RefObject<HTMLElement>): number | nul
     const observer =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => measure());
     if (observer && scroller) observer.observe(scroller);
+    // The page around it settling (a banner, the header loading) can move the top with no resize.
+    if (observer && el.parentElement) observer.observe(el.parentElement);
+    if (observer) observer.observe(document.documentElement);
     return () => {
       window.removeEventListener("resize", measure);
       observer?.disconnect();
@@ -313,6 +346,8 @@ export const AssistantWorkspace: React.FC<{
   onConfigChanged: () => void;
   /** Book plan P5: a first message for the copilot pane (a template's "make it yours"). */
   initialRequest?: AssistantCopilotRequest | null;
+  /** The Copilot's first words, drawn at the top of its conversation (a template's welcome). */
+  copilotWelcome?: React.ReactNode;
   /** Set up with forms: open with the form pane shown (the setup tab on a phone). */
   startOnForm?: boolean;
   /**
@@ -330,6 +365,7 @@ export const AssistantWorkspace: React.FC<{
   askTest,
   onConfigChanged,
   initialRequest = null,
+  copilotWelcome,
   startOnForm = false,
   changeCentre = true,
 }) => {
@@ -359,6 +395,34 @@ export const AssistantWorkspace: React.FC<{
   }, [mode, setPane]);
   // TE1 UI: on a good bot's page the page's menu chooses the section and the header the panel.
   const shell = useWorkspaceShell();
+  const slots = useWorkspaceSlots();
+  // Split mode: how much of the width the preview takes, set by dragging the line beside it.
+  const [previewPct, setPreviewPct] = useState<number>(readPreviewPct);
+  const [formPct, setFormPct] = useState<number>(readFormPct);
+  const saveForm = (pct: number) => {
+    try {
+      window.localStorage.setItem(FORM_KEY, String(pct));
+    } catch {
+      // Private mode: it holds for this visit only.
+    }
+  };
+  const splitBody = useRef<HTMLDivElement>(null);
+  // Split mode: the form's sections list is an overlay that comes and goes, not a fixed column.
+  const [tocOpen, setTocOpen] = useState(false);
+  // Leaving closes it after a beat, so a cursor crossing the edge does not lose the list.
+  const tocTimer = useRef<ReturnType<typeof setTimeout>>();
+  const tocHold = (open: boolean) => {
+    clearTimeout(tocTimer.current);
+    if (open) setTocOpen(true);
+    else tocTimer.current = setTimeout(() => setTocOpen(false), 350);
+  };
+  const savePreview = (pct: number) => {
+    try {
+      window.localStorage.setItem(PREVIEW_KEY, String(pct));
+    } catch {
+      // Private mode: it holds for this visit only.
+    }
+  };
   const [ownSection, setSection] = useState<WorkspaceScreenId>("about");
   const section: WorkspaceScreenId = shell ? shell.screen : ownSection;
   const [collapsed, setCollapsed] = useState(() => readNavCollapsed(foldKey));
@@ -472,6 +536,17 @@ export const AssistantWorkspace: React.FC<{
     };
   }, [shellScreen]);
 
+  // Split screen: every section is on the page, so choosing one scrolls to it.
+  const splitShell = Boolean(shell?.split);
+  const splitJump = shell?.target ?? null;
+  useEffect(() => {
+    if (!splitShell || !shellScreen || splitJump) return undefined;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(`ws-sec-${shellScreen}`)?.scrollIntoView?.({ block: "start" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [splitShell, shellScreen, splitJump]);
+
   // In the page shell: a target that came with the section (the menu's Go live, a field the
   // copilot named) is scrolled to, or focused, once the section is drawn.
   const shellTarget = shell?.target ?? null;
@@ -551,6 +626,7 @@ export const AssistantWorkspace: React.FC<{
     <AssistantCopilotPanel
       chatbotId={chatbotId}
       context={{ screen: "workspace" }}
+      welcome={copilotWelcome}
       request={copilotRequest}
       onTryIt={question => {
         if (askTest(question) && layout === "phone") setPhoneTab("test");
@@ -568,49 +644,71 @@ export const AssistantWorkspace: React.FC<{
     />
   );
 
-  const Screen = SECTION_SCREENS[section];
-  const spec = workspaceSection(section);
   // Good Bots phase 2: a group's name and its question, as the settings carry them.
   const groupInfo = groupInfoOf(config.data);
-  const group = groupInfo.find(g => g.id === section);
-  const title = group?.label ?? WS.nav.sections[section];
-  const lead = group?.question ?? WS.nav.leads[section];
   // A section with nothing to show in this good bot is left out of the navigator.
   const hiddenSections = useHiddenSections(chatbotId, { canEdit, goLiveShown: Boolean(goLive) });
-  const handView = (
-    <div className="ally-ws__hand" data-testid="edit-by-hand" data-section={section}>
-      {/* A section's own screen carries its own heading, Add button and lead line. */}
-      {!Screen && (
-        <div className="ally-ws__hand-head">
-          <h2 className="ally-ws__hand-title">{title}</h2>
-          {lead && <p className="ally-ws__hand-lead">{lead}</p>}
-        </div>
-      )}
-      {Screen ? (
-        <Screen
-          lead={lead}
-          chatbotId={chatbotId}
-          canEdit={canEdit}
-          live={live}
-          askTest={askTest}
-          onAskCopilot={canEdit ? askCopilotText : undefined}
-          openScreen={id => openSection(id)}
-        />
-      ) : spec ? (
-        <RegistryForm
-          chatbotId={chatbotId}
-          canEdit={canEdit}
-          groups={spec.groups}
-          fields={spec.fields}
-          omit={spec.omit}
-          knowledge={section === "knowledge" ? knowledgeSlot : undefined}
-          goLive={section === "safety_privacy" ? goLive : undefined}
-          focus={focus}
-          openGroup={id => openSection(id)}
-        />
-      ) : (
-        <p className="ally-ws__hint">{WS.nav.empty}</p>
-      )}
+  // One section's screen. The page shows one at a time; the split screen stacks them all.
+  const sectionView = (sid: WorkspaceScreenId, stacked = false) => {
+    const Screen = SECTION_SCREENS[sid];
+    const spec = workspaceSection(sid);
+    const group = groupInfo.find(g => g.id === sid);
+    const title = group?.label ?? WS.nav.sections[sid];
+    const lead = group?.question ?? WS.nav.leads[sid];
+    return (
+      <div
+        className="ally-ws__hand"
+        data-testid={stacked ? undefined : "edit-by-hand"}
+        data-section={sid}
+      >
+        {/* A section's own screen carries its own heading, Add button and lead line. */}
+        {!Screen && (
+          <div className="ally-ws__hand-head">
+            <h2 className="ally-ws__hand-title">{title}</h2>
+            {lead && <p className="ally-ws__hand-lead">{lead}</p>}
+          </div>
+        )}
+        {Screen ? (
+          <Screen
+            lead={lead}
+            chatbotId={chatbotId}
+            canEdit={canEdit}
+            live={live}
+            askTest={askTest}
+            onAskCopilot={canEdit ? askCopilotText : undefined}
+            openScreen={id => openSection(id)}
+          />
+        ) : spec ? (
+          <RegistryForm
+            chatbotId={chatbotId}
+            canEdit={canEdit}
+            groups={spec.groups}
+            fields={spec.fields}
+            omit={spec.omit}
+            knowledge={sid === "knowledge" ? knowledgeSlot : undefined}
+            goLive={sid === "safety_privacy" ? goLive : undefined}
+            focus={focus}
+            openGroup={id => openSection(id)}
+          />
+        ) : (
+          <p className="ally-ws__hint">{WS.nav.empty}</p>
+        )}
+      </div>
+    );
+  };
+  const handView = sectionView(section);
+  // The split screen: every section in one long scroll, in the menu's order. The menu only jumps.
+  const longIds: WorkspaceScreenId[] = [
+    ...WORKSPACE_SECTIONS.map(x => x.id).filter(id => !hiddenSections.includes(id)),
+    ...(section === "gaps" ? (["gaps"] as WorkspaceScreenId[]) : []),
+  ];
+  const longView = (
+    <div className="ally-ws__long" data-testid="edit-by-hand">
+      {longIds.map(sid => (
+        <section key={sid} id={`ws-sec-${sid}`} className="ally-ws__long-part" data-section={sid}>
+          {sectionView(sid, true)}
+        </section>
+      ))}
     </div>
   );
 
@@ -635,7 +733,8 @@ export const AssistantWorkspace: React.FC<{
 
   const testColumn = (
     <div className="ally-ws__test">
-      {previewNote && (
+      {/* Split screen: what changed is told in the Copilot chat, not above the preview. */}
+      {previewNote && !shell?.split && (
         <p className="ally-ws__note" role="status" data-testid="preview-note">
           <span className="ally-badge ally-badge--accent">
             {WS.preview.changed(previewNote.summary)}
@@ -828,6 +927,208 @@ export const AssistantWorkspace: React.FC<{
     const panel = shell.panel;
     const place = shell.phone ? "sheet" : shell.docked ? "docked" : "over";
     const panelTitle = panel === "try" ? WS.shell.tryIt : WS.panes.copilot;
+    // What is being read and the way back to the interview sit over the section.
+    const sectionContent = (
+      <>
+        {/* What is being read and the way back to the interview sit over the section. */}
+        <div className="ally-ws__shell-status">
+          {book.enabled ? (
+            <BookWorking
+              chatbotId={chatbotId}
+              onOpenSources={() => openSection("knowledge", "knowledge")}
+            />
+          ) : (
+            <WorkingIndicator chatbotId={chatbotId} />
+          )}
+          {canResume && !shell.resumeInHeader && !shell.split && (
+            <V2Button variant="secondary" onClick={resumeInterview} data-testid="resume-interview">
+              {INTERVIEW_COPY.resume}
+            </V2Button>
+          )}
+        </div>
+        {emergency}
+        {shell.split ? longView : handView}
+      </>
+    );
+    if (shell.split) {
+      // The preview (Try it) on the left, the Copilot on the right, and the form (the page's menu
+      // and the section) between them only when asked for. The line beside the preview drags to
+      // change how the width is shared. Both panels stay mounted, so neither conversation is lost.
+      return (
+        <div
+          ref={root}
+          className="ally-v2 ally-gb ally-ws ally-ws--builder ally-ws--shell ally-ws--split"
+          data-testid="assistant-workspace"
+          data-layout="shell"
+          data-split={shell.form ? (shell.copilot === false ? "form-only" : "form") : "chat"}
+          aria-label={WS.region}
+          role="region"
+          style={height ? { height } : undefined}
+        >
+          <div
+            ref={splitBody}
+            className="ally-ws__body ally-ws__body--shell ally-ws__body--split"
+            style={
+              {
+                "--ws-preview": `${previewPct}%`,
+                "--ws-form": `${formPct}%`,
+              } as React.CSSProperties
+            }
+          >
+            <aside
+              className="ally-ws__col-split ally-ws__col-split--preview"
+              aria-label={WS.shell.preview}
+              data-testid="workspace-preview"
+            >
+              <div className="ally-ws__side-head">
+                <h2 className="ally-ws__side-title">{WS.shell.preview}</h2>
+                <span className="ally-ws__side-hint">{WS.shell.hints.preview}</span>
+              </div>
+              <div className="ally-ws__side-body">{testColumn}</div>
+            </aside>
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={WS.shell.resize}
+              aria-valuemin={PREVIEW_MIN}
+              aria-valuemax={PREVIEW_MAX}
+              aria-valuenow={Math.round(previewPct)}
+              tabIndex={0}
+              className="ally-ws__split-handle"
+              data-testid="split-handle"
+              onPointerDown={event => event.currentTarget.setPointerCapture?.(event.pointerId)}
+              onPointerMove={event => {
+                if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return;
+                const box = splitBody.current?.getBoundingClientRect();
+                if (!box?.width) return;
+                setPreviewPct(clampPreview(((event.clientX - box.left) / box.width) * 100));
+              }}
+              onPointerUp={event => {
+                event.currentTarget.releasePointerCapture?.(event.pointerId);
+                savePreview(previewPct);
+              }}
+              onDoubleClick={() => {
+                setPreviewPct(PREVIEW_DEFAULT);
+                savePreview(PREVIEW_DEFAULT);
+              }}
+              onKeyDown={event => {
+                const step = event.shiftKey ? 5 : 2;
+                const next =
+                  event.key === "ArrowLeft"
+                    ? previewPct - step
+                    : event.key === "ArrowRight"
+                      ? previewPct + step
+                      : event.key === "Home"
+                        ? PREVIEW_MIN
+                        : event.key === "End"
+                          ? PREVIEW_MAX
+                          : null;
+                if (next === null) return;
+                event.preventDefault();
+                setPreviewPct(clampPreview(next));
+                savePreview(clampPreview(next));
+              }}
+            />
+            <div className="ally-ws__split-form" hidden={!shell.form} data-testid="workspace-form">
+              <div className="ally-ws__side-head">
+                <h2 className="ally-ws__side-title">{WS.shell.form}</h2>
+                <span className="ally-ws__side-hint">{WS.shell.hints.form}</span>
+                <div
+                  className="ally-ws__toc"
+                  onMouseEnter={() => tocHold(true)}
+                  onMouseLeave={() => tocHold(false)}
+                  onKeyDown={event => {
+                    if (event.key === "Escape") setTocOpen(false);
+                  }}
+                >
+                  <V2Button
+                    variant="bare"
+                    className="ally-ws__toc-btn"
+                    aria-label={WS.shell.sections}
+                    aria-expanded={tocOpen}
+                    data-testid="form-sections"
+                    onClick={() => tocHold(true)}
+                  >
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                      <path
+                        d="M4 6h16M4 12h10M4 18h16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </V2Button>
+                  {tocOpen && (
+                    <div className="ally-ws__toc-pop" onClick={() => setTocOpen(false)}>
+                      {shell.menu ?? slots?.menu}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div ref={shellMain} className="ally-ws__shell-main" data-testid="workspace-section">
+                {slots?.formOverride ?? sectionContent}
+              </div>
+            </div>
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={WS.shell.resizeForm}
+              aria-valuemin={FORM_MIN}
+              aria-valuemax={FORM_MAX}
+              aria-valuenow={Math.round(formPct)}
+              tabIndex={0}
+              hidden={!shell.form || shell.copilot === false}
+              className="ally-ws__split-handle"
+              data-testid="split-handle-form"
+              onPointerDown={event => event.currentTarget.setPointerCapture?.(event.pointerId)}
+              onPointerMove={event => {
+                if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return;
+                const box = splitBody.current?.getBoundingClientRect();
+                if (!box?.width) return;
+                setFormPct(clampForm(((event.clientX - box.left) / box.width) * 100 - previewPct));
+              }}
+              onPointerUp={event => {
+                event.currentTarget.releasePointerCapture?.(event.pointerId);
+                saveForm(formPct);
+              }}
+              onDoubleClick={() => {
+                setFormPct(FORM_DEFAULT);
+                saveForm(FORM_DEFAULT);
+              }}
+              onKeyDown={event => {
+                const step = event.shiftKey ? 5 : 2;
+                const next =
+                  event.key === "ArrowLeft"
+                    ? formPct - step
+                    : event.key === "ArrowRight"
+                      ? formPct + step
+                      : null;
+                if (next === null) return;
+                event.preventDefault();
+                setFormPct(clampForm(next));
+                saveForm(clampForm(next));
+              }}
+            />
+            <aside
+              className="ally-ws__col-split ally-ws__col-split--chat"
+              hidden={shell.copilot === false}
+              aria-label={WS.panes.copilot}
+              data-testid="workspace-copilot"
+            >
+              <div className="ally-ws__side-head">
+                {/* History is in the page header; one button for it, not two. */}
+                <h2 className="ally-ws__side-title">{WS.panes.copilot}</h2>
+                <span className="ally-ws__side-hint">{WS.shell.hints.copilot}</span>
+              </div>
+              <div className="ally-ws__side-body ally-ws__col--copilot">{copilot}</div>
+            </aside>
+            {changeCentre && shell.changes && changeDrawer(shell.changes.open, shell.changes.set)}
+          </div>
+          {toast}
+        </div>
+      );
+    }
     return (
       <div
         ref={root}
@@ -843,28 +1144,7 @@ export const AssistantWorkspace: React.FC<{
       >
         <div className="ally-ws__body ally-ws__body--shell">
           <div ref={shellMain} className="ally-ws__shell-main" data-testid="workspace-section">
-            {/* What is being read and the way back to the interview sit over the section. */}
-            <div className="ally-ws__shell-status">
-              {book.enabled ? (
-                <BookWorking
-                  chatbotId={chatbotId}
-                  onOpenSources={() => openSection("knowledge", "knowledge")}
-                />
-              ) : (
-                <WorkingIndicator chatbotId={chatbotId} />
-              )}
-              {canResume && !shell.resumeInHeader && (
-                <V2Button
-                  variant="secondary"
-                  onClick={resumeInterview}
-                  data-testid="resume-interview"
-                >
-                  {INTERVIEW_COPY.resume}
-                </V2Button>
-              )}
-            </div>
-            {emergency}
-            {handView}
+            {sectionContent}
           </div>
           {panel && place === "over" && (
             <div

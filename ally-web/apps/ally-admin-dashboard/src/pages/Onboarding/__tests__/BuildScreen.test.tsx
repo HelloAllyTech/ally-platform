@@ -894,7 +894,7 @@ describe("Create and Build: a template picked on the Create tab lands already ch
     expect(await screen.findByTestId("workspace-stub")).toBeInTheDocument();
   });
 
-  it("draws the Create screen as one shell: the Copilot panel first, no Resume before the interview", async () => {
+  it("draws the Create screen as one shell: the Copilot panel first", async () => {
     h.shell = vi.fn();
     renderLanded();
     await screen.findByTestId("workspace-stub");
@@ -904,30 +904,11 @@ describe("Create and Build: a template picked on the Create tab lands already ch
     const props = h.shell.mock.calls.at(-1)?.[0] as {
       chatbotId: string;
       initialPanel: string;
-      onResume: unknown;
       name: string;
     };
     expect(props.chatbotId).toBe("b1");
     expect(props.initialPanel).toBe("copilot");
-    expect(props.onResume).toBeNull();
-    h.shell = null as unknown as Fn;
-  });
-
-  it("offers Resume interview in the shell's header once the interview can carry on", async () => {
-    h.shell = vi.fn();
-    h.interview = { enabled: true, state: { started: true, next: { id: "q" } } };
-    h.wc = landed({ template: { id: "helpline", name: "Helpline and crisis support" } });
-    renderLanded();
-    await screen.findByTestId("workspace-stub");
-    const props = h.shell.mock.calls.at(-1)?.[0] as { onResume: (() => void) | null };
-    expect(props.onResume).toBeTypeOf("function");
-    act(() => props.onResume?.());
-    await waitFor(() => {
-      const last = h.workspace.mock.calls.at(-1)?.[0] as {
-        initialRequest?: { interview?: { resume?: boolean } };
-      };
-      expect(last.initialRequest?.interview?.resume).toBe(true);
-    });
+    expect(props).not.toHaveProperty("onResume");
     h.shell = null as unknown as Fn;
   });
 
@@ -953,12 +934,10 @@ describe("Create and Build: a template picked on the Create tab lands already ch
     expect(h.useCase).toHaveBeenCalledTimes(1);
     expect(h.useCase).toHaveBeenCalledWith({ draftId: "d1", template: "helpline", answers: {} });
     expect(h.startInterview).toHaveBeenCalledWith({ chatbotId: "b1", mode: "template" });
-    await waitFor(() => {
-      const last = h.workspace.mock.calls.at(-1)?.[0] as {
-        initialRequest?: { interview?: { resume?: boolean } };
-      };
-      expect(last.initialRequest?.interview?.resume).toBe(true);
-    });
+    // The Copilot opens with the template welcome; nothing is sent for the author. "Customise it"
+    // starts the questions.
+    const last = h.workspace.mock.calls.at(-1)?.[0] as { initialRequest?: unknown };
+    expect(last.initialRequest ?? null).toBeNull();
   });
 
   it("does not apply again on a reload that finds the template on the draft", async () => {

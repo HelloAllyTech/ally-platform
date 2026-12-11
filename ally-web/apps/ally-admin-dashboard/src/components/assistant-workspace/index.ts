@@ -24,3 +24,6 @@ export type { ShellChanges, ShellPanel, WorkspaceShell } from "./shell";
 export { useHiddenSections } from "./useHiddenSections";
 export { WS as WORKSPACE_COPY } from "./copy";
 export { groupInfoOf } from "./formGroups";
+
+export { WorkspaceSlotsContext, useWorkspaceSlots } from "./shell";
+export type { WorkspaceSlots } from "./shell";

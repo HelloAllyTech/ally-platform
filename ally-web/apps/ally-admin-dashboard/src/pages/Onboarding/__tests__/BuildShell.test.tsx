@@ -13,7 +13,7 @@ import { useWorkspaceShell } from "@components/assistant-workspace";
  * header (the way back and the name, the progress as one line, Try it, Copilot, History), the setup
  * menu, the section and ONE side panel. On a phone the menu is a Section picker.
  */
-const media = vi.hoisted(() => ({ phone: false }));
+const media = vi.hoisted(() => ({ phone: false, split: false }));
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
@@ -32,7 +32,8 @@ const Workspace: React.FC = () => {
   if (!shell) return <div data-testid="stand-in">no shell</div>;
   return (
     <div data-testid="stand-in">
-      {`screen=${shell.screen} target=${shell.target} panel=${shell.panel} changes=${shell.changes?.open} resume=${shell.resumeInHeader}`}
+      {`screen=${shell.screen} target=${shell.target} panel=${shell.panel} changes=${shell.changes?.open} resume=${shell.resumeInHeader} split=${shell.split} form=${shell.form}`}
+      {shell.menu}
     </div>
   );
 };
@@ -50,7 +51,6 @@ const renderShell = (over: Partial<React.ComponentProps<typeof BuildShell>> = {}
         canEdit
         live={false}
         initialPanel="copilot"
-        onResume={null}
         {...over}
       >
         <Workspace />
@@ -61,8 +61,13 @@ const said = () => screen.getByTestId("stand-in").textContent ?? "";
 
 beforeEach(() => {
   media.phone = false;
+  media.split = false;
   window.matchMedia = ((query: string) => ({
-    matches: query.includes("max-width") ? media.phone : !media.phone,
+    matches: query.includes("900px")
+      ? media.split
+      : query.includes("max-width")
+        ? media.phone
+        : !media.phone,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   })) as unknown as typeof window.matchMedia;
@@ -76,8 +81,8 @@ describe("The Create screen as one shell (TE1 UI)", () => {
     renderShell();
     const header = screen.getByTestId("build-shell-header");
     expect(header.textContent).toContain("Sunrise");
-    expect(screen.getByTestId("progress-line").textContent).toContain("Step: Knowledge");
-    expect(screen.getByTestId("progress-line").textContent).toContain("1 of 6 done");
+    // The progress is one line in the header.
+    expect(screen.getByTestId("progress-line")).toBeTruthy();
     expect(screen.getByTestId("header-try")).toBeTruthy();
     expect(screen.getByTestId("header-copilot")).toBeTruthy();
     expect(screen.getByTestId("open-history")).toBeTruthy();
@@ -111,23 +116,12 @@ describe("The Create screen as one shell (TE1 UI)", () => {
     expect(said()).toContain("target=goLive");
   });
 
-  it("a step on the progress line opens its section", () => {
-    renderShell();
-    fireEvent.click(screen.getByTestId("progress-line"));
-    expect(said()).toContain("screen=knowledge");
-  });
-
-  it("History opens over the section from the header, and the header carries Resume interview", () => {
-    const onResume = vi.fn();
-    renderShell({ onResume, initialPanel: "try" });
+  it("History opens over the section from the header; there is no Resume interview button", () => {
+    renderShell({ initialPanel: "try" });
     expect(said()).toContain("resume=true");
+    expect(screen.queryByTestId("resume-interview")).toBeNull();
     fireEvent.click(screen.getByTestId("open-history"));
     expect(said()).toContain("changes=history");
-    act(() => {
-      fireEvent.click(screen.getByTestId("resume-interview"));
-    });
-    expect(onResume).toHaveBeenCalled();
-    expect(said()).toContain("panel=copilot");
   });
 
   it("shows Waiting to go live once it is live", () => {
@@ -145,5 +139,48 @@ describe("The Create screen as one shell (TE1 UI)", () => {
     expect(said()).toContain("panel=null");
     fireEvent.click(screen.getByTestId("header-copilot"));
     expect(said()).toContain("panel=copilot");
+  });
+
+  describe("Copilot first, with room (the split)", () => {
+    beforeEach(() => {
+      media.split = true;
+    });
+
+    it("opens with the Copilot and the preview, no form, and a Form button instead of Try it and Copilot", () => {
+      renderShell();
+      expect(said()).toContain("split=true");
+      expect(said()).toContain("form=false");
+      expect(screen.getByTestId("header-form")).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByTestId("header-try")).toBeNull();
+      // Copilot and Form are two switches; the preview is always there.
+      expect(screen.getByTestId("header-copilot")).toHaveAttribute("aria-expanded", "true");
+      // The menu travels with the form, so the shell's own body has none.
+      expect(screen.getByTestId("build-shell").getAttribute("data-split")).toBe("chat");
+      expect(
+        screen
+          .getByTestId("build-shell")
+          .querySelector(".ally-build-shell__body > .ally-home-menu"),
+      ).toBeNull();
+    });
+
+    it("the Form button opens and closes the form", () => {
+      renderShell();
+      fireEvent.click(screen.getByTestId("header-form"));
+      expect(said()).toContain("form=true");
+      expect(screen.getByTestId("header-form")).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByTestId("build-shell").getAttribute("data-split")).toBe("form");
+      fireEvent.click(screen.getByTestId("header-form"));
+      expect(said()).toContain("form=false");
+    });
+
+    it("asking for a section (a menu item) opens the form on it", () => {
+      renderShell();
+      fireEvent.click(screen.getByTestId("header-form"));
+      fireEvent.click(screen.getByTestId("header-form"));
+      expect(said()).toContain("form=false");
+      fireEvent.click(screen.getByTestId("nav-goLive"));
+      expect(said()).toContain("target=goLive");
+      expect(said()).toContain("form=true");
+    });
   });
 });

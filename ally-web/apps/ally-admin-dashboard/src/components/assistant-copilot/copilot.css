@@ -54,7 +54,9 @@
   align-items: center;
   gap: 8px;
   padding-top: 12px;
+  /* A straight hairline: the shared wrapper's rounded corners curled it into a stray arc. */
   border-top: 1px solid var(--ally-line);
+  border-radius: 0;
   background: var(--ally-surface);
 }
 .ally-copilot .ally-chat__attach > .ally-chat__composer {
@@ -64,15 +66,88 @@
   grid-area: field;
   width: 100%;
 }
+/*
+ * Send is a minimal arrow inside the message box, bottom right (a square while it is stopping a
+ * reply). The words stay on the button for screen readers; only the icon shows.
+ */
 .ally-copilot .ally-chat__attach .ally-btn.ally-chat__send {
-  grid-area: send;
-  min-height: 36px;
+  position: relative;
+  grid-area: field;
+  align-self: end;
+  justify-self: end;
+  z-index: 1;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  margin: 0 8px 8px 0;
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+  font-size: 0;
 }
+.ally-copilot .ally-chat__attach .ally-btn.ally-chat__send::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  background-color: var(--ally-surface);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 19V5M5 12l7-7 7 7'/></svg>")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 19V5M5 12l7-7 7 7'/></svg>")
+    center / contain no-repeat;
+}
+.ally-copilot .ally-chat__attach .ally-btn.ally-chat__send.ally-btn--danger::before {
+  inset: 9px;
+  -webkit-mask: none;
+  mask: none;
+}
+/* Room under the typing for the icons, and on the right for the arrow. */
+.ally-copilot .ally-chat__attach .ally-input.ally-chat__field {
+  padding-right: 48px;
+}
+/*
+ * Add a document is a minimal paperclip inside the message box, bottom left, not a row under it.
+ * The button keeps its words for screen readers; only the icon shows. A found link's button sits
+ * beside it.
+ */
 .ally-copilot .ally-chat__attach > .ally-chat__attach-row {
-  grid-area: tools;
+  grid-area: field;
+  align-self: end;
+  justify-self: start;
+  z-index: 1;
   min-width: 0;
+  margin: 0 0 8px 8px;
   padding: 0;
   background: transparent;
+}
+.ally-copilot .ally-chat__attach-row .ally-btn.ally-chat__btn:first-child {
+  position: relative;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+  font-size: 0;
+  border-radius: var(--ally-radius-sm);
+}
+.ally-copilot .ally-chat__attach-row .ally-btn.ally-chat__btn:first-child::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background-color: var(--ally-muted);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2'/></svg>")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2'/></svg>")
+    center / contain no-repeat;
+}
+.ally-copilot .ally-chat__attach-row .ally-btn.ally-chat__btn:first-child:hover::before {
+  background-color: var(--ally-ink);
+}
+/* Room under the typing for the icon. */
+.ally-copilot .ally-chat__attach .ally-input.ally-chat__field {
+  padding-bottom: 40px;
 }
 .ally-copilot__log {
   display: flex;

@@ -422,22 +422,15 @@ describe("DraftTestPane in a good bot's side panel (TE1 UI)", () => {
     phone: false,
   };
 
-  it("tucks How it looks, Try as and Skip ahead behind one Options row", () => {
+  it("shows one standard preview in the panel: no Options row, no test tools", () => {
     render(
       <WorkspaceShellContext.Provider value={shell}>
         <DraftTestPane draftId="d1" view={view()} />
       </WorkspaceShellContext.Provider>,
     );
-    // Common questions stay one action away; the rest wait behind Options.
-    expect(screen.getByRole("button", { name: SPLIT_COPY.likely.button })).toBeInTheDocument();
+    expect(screen.queryByTestId("draft-test-options")).toBeNull();
+    expect(screen.queryByRole("button", { name: SPLIT_COPY.likely.button })).toBeNull();
     expect(screen.queryByRole("button", { name: SPLIT_COPY.tryAs.button })).toBeNull();
-    const options = screen.getByTestId("draft-test-options");
-    expect(options).toHaveAttribute("aria-expanded", "false");
-    expect(options).toHaveTextContent(SPLIT_COPY.channel.page);
-    fireEvent.click(options);
-    expect(screen.getByRole("button", { name: SPLIT_COPY.tryAs.button })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: SPLIT_COPY.skipAhead.button })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: SPLIT_COPY.likely.button })).toHaveLength(1);
   });
 
   it("keeps its own tools in view outside the panel (the Create screen)", () => {

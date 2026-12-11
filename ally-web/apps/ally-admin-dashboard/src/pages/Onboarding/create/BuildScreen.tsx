@@ -8,20 +8,17 @@ import {
   useGetAssistantCopilotThreadQuery,
   useGetAssistantInterviewQuery,
   useGetBotDraftQuery,
-  useGetChatbotDocumentsQuery,
   useGetTemplateCatalogueQuery,
+  useGetChatbotDocumentsQuery,
   usePatchBotDraftMutation,
   useSetBuildModeMutation,
   useStartAssistantInterviewMutation,
 } from "@api";
 import type { BotTemplateCard, BuildMode, StartPath } from "@api";
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
+import { TemplateWelcome } from "@components/assistant-copilot";
 import { BookStart, INTERVIEW_COPY, InterviewScreen } from "@components/assistant-interview";
-import {
-  AssistantWorkspace,
-  canResumeInterview,
-  resumeInterviewRequest,
-} from "@components/assistant-workspace";
+import { AssistantWorkspace } from "@components/assistant-workspace";
 import { useKnowledgeBookEnabled } from "@components/knowledge-book";
 import { Button, Orb, SplitBuild } from "@components/v2";
 import { ROUTES } from "@constants";
@@ -104,6 +101,11 @@ export const BuildScreen: React.FC<{
   const copy = useWorkingCopy(draftId);
   const wc = copy.wc;
   const draft = useGetBotDraftQuery(draftId);
+  const catalogue = useGetTemplateCatalogueQuery();
+  const [welcomeAnswered, setWelcomeAnswered] = useState(false);
+  const startedFrom = wc?.template
+    ? catalogue.data?.groups?.flatMap(g => g.templates).find(t => t.id === wc.template?.id)
+    : undefined;
   const navigate = useNavigate();
   const [narration, setNarration] = useState<Narration[]>([]);
   // TF1 round 2 (Saathi B-7): after Go live the section stays, with "It's live", the link and the
@@ -318,12 +320,7 @@ export const BuildScreen: React.FC<{
     if (!copilotOn || !wc?.chatbotId) return;
     try {
       await startInterview({ chatbotId: wc.chatbotId, mode: "template" }).unwrap();
-      setMakeItYours({
-        id: `make-it-yours-${Date.now()}`,
-        message: INTERVIEW_COPY.makeItYours,
-        context: { screen: "workspace" },
-        interview: { resume: true },
-      });
+      // The Copilot opens with the template welcome; "Customise it" starts the questions.
     } catch {
       // the template stands; the author can still talk to the copilot
     }
@@ -798,6 +795,27 @@ export const BuildScreen: React.FC<{
         askTest={question => bridge.ask(question)}
         onConfigChanged={refreshAll}
         initialRequest={makeItYours}
+        copilotWelcome={
+          startedFrom ? (
+            <TemplateWelcome
+              card={startedFrom}
+              onCustomise={
+                welcomeAnswered || !copilotOn
+                  ? undefined
+                  : () => {
+                      setWelcomeAnswered(true);
+                      setMakeItYours({
+                        id: `make-it-yours-${Date.now()}`,
+                        message: INTERVIEW_COPY.makeItYours,
+                        context: { screen: "workspace" },
+                        interview: { resume: true },
+                      });
+                    }
+              }
+              onTryFirst={() => setWelcomeAnswered(true)}
+            />
+          ) : undefined
+        }
         startOnForm={startOnForm}
       />
     );
@@ -817,11 +835,6 @@ export const BuildScreen: React.FC<{
             canEdit={canEdit && !archived}
             live={copy.live}
             initialPanel={startOnForm ? "try" : "copilot"}
-            onResume={
-              canResumeInterview(interviewQuery.data?.state, canEdit && !archived)
-                ? () => setMakeItYours(resumeInterviewRequest())
-                : null
-            }
             notices={notices}
           >
             {workspace}

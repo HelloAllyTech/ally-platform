@@ -333,6 +333,32 @@ export const WS = {
     // TE1 UI: the bot page header's Edit, before Try it; it opens About the bot.
     // COPY: approved (TE1 UI, 11 Dec)
     edit: "Edit",
+    // Copilot-first split: shows or hides the form between the Copilot and the preview.
+    // COPY: proposed (copilot-first builder, 11 Dec)
+    form: "Settings",
+    preview: "Preview",
+    // The drag line between the preview and the rest.
+    // COPY: proposed (copilot-first builder, 11 Dec)
+    resize: "Resize the preview",
+    // One line beside each pane's heading: the Copilot edits the form, the form edits the bot,
+    // the preview shows the bot. COPY: proposed (copilot-first builder, 11 Dec)
+    hints: {
+      preview: "the bot, as people meet it",
+      form: "edits the bot",
+      copilot: "edits the settings for you",
+    },
+    // COPY: proposed (copilot-first builder, 11 Dec)
+    resizeForm: "Resize the settings",
+    // The two header switches say what a click does. COPY: proposed (copilot-first builder, 11 Dec)
+    toggle: {
+      showCopilot: "Show Copilot",
+      hideCopilot: "Hide Copilot",
+      showSettings: "Show settings",
+      hideSettings: "Hide settings",
+    },
+    // The icon that opens the form's sections list.
+    // COPY: proposed (copilot-first builder, 11 Dec)
+    sections: "Jump to a section",
   },
   /** OX1 §1: the setup navigator and the centre switch (TEXTS-OX1 N7, N9, N11–N13, C1, H1–H7). */
   nav: {
