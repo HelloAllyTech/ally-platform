@@ -40,7 +40,9 @@ import {
   type InterviewRunResult,
 } from './interview-ai.client';
 import {
+  DEMOTED_CONFIRM_REASON,
   HUB_GATEWAY_AGENT,
+  HUB_OPEN_FORMAT,
   HUB_TOOLS,
   INTERVIEW_AGENT_SPECS,
   INTERVIEW_LIMITS,
@@ -85,6 +87,9 @@ import {
   askedEnough,
   compactStepLog,
   cardsOf,
+  checkQuestion,
+  silentAsks,
+  silentQuestion,
   heldByBetDecision,
   heldByConflict,
   isReady,
@@ -1040,7 +1045,10 @@ export class InterviewService {
     // In the background: the person sees "researching" and the card appears when it is ready.
     void this.ai
       .run(body)
-      .then((res) => this.finish(runId, res, null))
+      .then(async (res) => {
+        await this.finish(runId, res, null);
+        await this.askWhenSilent(userId, idea.id, piece.id, runId, res);
+      })
       .catch((e) => this.finish(runId, null, (e as Error)?.message ?? 'failed'))
       .then(() => this.carryOn(userId, idea.id, piece.id));
     this.logger.info(
@@ -1073,6 +1081,71 @@ export class InterviewService {
     } catch (e) {
       this.logger.error(
         `[PRODUCT_HUB_INTERVIEW] could not finish run=${runId}: ${(e as Error)?.message}`,
+      );
+    }
+  }
+
+  /**
+   * 12-11 prod: a run whose plan meant to ask an open check but asked nothing (the question
+   * drafter failed, or every draft was refused) leaves the owner a plain card in code's words, so
+   * an open check is never stranded with nothing to answer. It passes the same checks as any card
+   * (checkQuestion: never past ASKS_PER_CHECK, never a near-repeat). Says nothing when it can't.
+   */
+  private async askWhenSilent(
+    userId: number,
+    ideaId: string,
+    pieceId: string,
+    runId: string,
+    res: InterviewRunResult | null,
+  ): Promise<void> {
+    try {
+      const keys = silentAsks(res);
+      if (!keys.length) return;
+      const questions = await this.store.questions(ideaId);
+      if (questions.some((q) => q.status === 'asked')) return;
+      const piece = (await this.interviewPieces(userId, ideaId)).find(
+        (p) => p.id === pieceId,
+      );
+      if (!piece || piece.state !== 'open') return;
+      for (const key of keys) {
+        const c = piece.criteria.find(
+          (x) => x.key === key && x.required && x.verdict !== 'met',
+        );
+        if (!c) continue;
+        const checked = checkQuestion(
+          {
+            criterionKeys: [key],
+            text: silentQuestion(c.label),
+            why: `${c.check} ${DEMOTED_CONFIRM_REASON}`.trim(),
+            format: HUB_OPEN_FORMAT,
+          },
+          [key],
+          cardsOf(questions, pieceId),
+        );
+        if (!checked.ok) continue;
+        const id = await this.store.insertQuestion({
+          ideaId,
+          ideaPieceId: pieceId,
+          runId,
+          criterionKeys: checked.question.criterionKeys,
+          text: checked.question.text,
+          why: checked.question.why,
+          researchNote: null,
+          format: HUB_OPEN_FORMAT,
+          options: [],
+          multi: false,
+          sources: [],
+          noOptionsReason: DEMOTED_CONFIRM_REASON,
+        });
+        if (!id) return;
+        this.logger.info(
+          `[PRODUCT_HUB_INTERVIEW] asked by code run=${runId} idea=${ideaId} checks=${key} (the run asked nothing)`,
+        );
+        return;
+      }
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_INTERVIEW] no fallback card idea=${ideaId}: ${(e as Error)?.message}`,
       );
     }
   }

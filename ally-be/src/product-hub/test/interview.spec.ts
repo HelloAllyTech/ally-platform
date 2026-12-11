@@ -12,6 +12,7 @@ import { PieceStateService } from '../pieces/piece-state.service';
 import { InterviewGatewayTools } from '../interview/interview-gateway-tools.service';
 import { InterviewService } from '../interview/interview.service';
 import {
+  DEMOTED_CONFIRM_REASON,
   HUB_GATEWAY_AGENT,
   HUB_TOOLS,
   INTERVIEW_LIMITS,
@@ -32,6 +33,8 @@ import {
   reopensAsTakeBacks,
   stuckChecks,
   takenBackSince,
+  silentAsks,
+  silentQuestion,
   type ResearchFinding,
 } from '../interview/interview.rules';
 import type {
@@ -405,10 +408,14 @@ export class FakeStrategyLink implements StrategyLinkPort {
 class FakeAi implements InterviewAiPort {
   requests: InterviewRunRequest[] = [];
   script: (req: InterviewRunRequest) => Promise<void> = async () => undefined;
+  /** What the run returns, when a test needs its steps or outcome. */
+  result: InterviewRunResult | null = null;
   async run(req: InterviewRunRequest): Promise<InterviewRunResult> {
     this.requests.push(req);
     await this.script(req);
-    return { status: 'finished', steps: [], estimated_cost_usd: 0.01 };
+    return (
+      this.result ?? { status: 'finished', steps: [], estimated_cost_usd: 0.01 }
+    );
   }
 }
 
@@ -527,6 +534,51 @@ describe('Opportunity case interview (chunk 06)', () => {
       link,
     );
     tools.onModuleInit();
+  });
+
+  describe('a run that asked nothing (12-11)', () => {
+    const silent = (key: string): InterviewRunResult => ({
+      status: 'failed',
+      steps: [
+        { name: 'settle', log: [{ key, decision: 'ask' }] },
+        { name: 'questions', status: 'failed' },
+      ],
+      outcome: { asked: null, locked: false },
+      estimated_cost_usd: 0.05,
+    });
+    const settleFlush = async () => {
+      for (let i = 0; i < 6; i++) await flush();
+    };
+
+    it("leaves a plain card in code's words for the check its plan meant to ask", async () => {
+      const crit = w.criteria.find((c) => c.key === 'how_we_know')!;
+      ai.result = silent('how_we_know');
+      await make().start(ME, IDEA);
+      await settleFlush();
+      const asked = store.questionRows.filter((q) => q.status === 'asked');
+      expect(asked).toHaveLength(1);
+      expect(asked[0]).toMatchObject({
+        criterionKeys: ['how_we_know'],
+        text: silentQuestion(crit.label),
+        format: 'open',
+        options: [],
+        noOptionsReason: DEMOTED_CONFIRM_REASON,
+      });
+    });
+
+    it('writes nothing when the run asked, or its plan asked nothing', async () => {
+      ai.result = {
+        ...silent('how_we_know'),
+        outcome: { asked: 'q1', locked: false },
+      };
+      await make().start(ME, IDEA);
+      await settleFlush();
+      expect(store.questionRows).toHaveLength(0);
+      expect(
+        silentAsks({ outcome: {}, steps: [{ name: 'settle', log: [] }] }),
+      ).toEqual([]);
+      expect(silentAsks(null)).toEqual([]);
+    });
   });
 
   describe('research you can watch (board I)', () => {
