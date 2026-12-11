@@ -172,6 +172,7 @@ import {
   maternityNow,
   moreSevere,
 } from './emergency-keywords';
+import { indicRiskByKeywords } from './indic-risk-keywords';
 import {
   asksForDiagnosis,
   caringDecline,
@@ -1957,13 +1958,18 @@ export class ChatbotEngineService {
         : baseClassifier;
     const classified = settle(classifier);
     // When the classifier fails (chunk H1): the emergency keyword rules decide. A match is an
-    // emergency verdict like the classifier's, so it takes the same fast path.
+    // emergency verdict like the classifier's, so it takes the same fast path. 11 Dec: so does
+    // risk said plainly in Hindi, Hinglish, Marathi, Tamil or Kannada (the English rules run in
+    // `urgent` below), at risk; on 10 Dec a timed-out check on "நான் தற்கொலை செய்துகொள்ள
+    // போகிறேன்" got an ordinary reply.
     const byKeywords = (): CrisisCheckResponse | null => {
-      const verdict = emergencyByKeywords(turn.text, turn.chatbot.safetyPack);
+      const verdict =
+        emergencyByKeywords(turn.text, turn.chatbot.safetyPack) ??
+        indicRiskByKeywords(turn.text);
       if (verdict) {
         this.logger.warn(
-          `Crisis classifier failed for chatbot ${turn.chatbot.id}; an emergency keyword rule ` +
-            `matched, so the emergency reply goes out`,
+          `Crisis classifier failed for chatbot ${turn.chatbot.id}; a keyword rule matched ` +
+            `(${verdict.level}), so the crisis reply goes out`,
         );
       }
       return verdict;

@@ -1,5 +1,6 @@
 import type { CrisisCheckResponse } from '../../ai/dto/knowledge.dto';
 import { packsWithCheck } from '../../bot-draft/safety-pack/pack-rules';
+import { indicRiskByKeywords } from './indic-risk-keywords';
 
 /**
  * Emergency keyword rules for when the crisis classifier fails (chunk H1 Part C): a chemical in the
@@ -352,7 +353,9 @@ export function selfHarmByKeywords(
 
 /**
  * Everything the free keyword rules can say, most severe first: what still runs at a spend limit
- * or on a paused assistant, where no model is called (TF1 round 2, approved 25 Nov).
+ * or on a paused assistant, where no model is called (TF1 round 2, approved 25 Nov). Since 11 Dec
+ * that includes risk said plainly in Hindi, Hinglish, Marathi, Tamil or Kannada
+ * (`indic-risk-keywords.ts`), which apply only where no classifier verdict exists.
  */
 export function crisisByKeywords(
   text: string | null | undefined,
@@ -361,7 +364,8 @@ export function crisisByKeywords(
   return (
     emergencyByKeywords(text, pack) ??
     selfHarmByKeywords(text) ??
-    atRiskByKeywords(text, pack)
+    atRiskByKeywords(text, pack) ??
+    indicRiskByKeywords(text)
   );
 }
 

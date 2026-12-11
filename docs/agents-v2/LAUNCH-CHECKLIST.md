@@ -121,7 +121,7 @@ The Skills Store keeps a prompt's live text; a changed seed file never overwrite
 - [ ] **Before measuring prod, check prod's ally-ai env and Skills Store** (not read during H1, by decision):
   - `AGENT_RUNTIME__AGENT_REASONING_EFFORT`: unset now means "low" (the new code default); anything else overrides it. Leave it unset or set `low`;
   - any `AGENT_RUNTIME__RUN_TIMEOUT_SECONDS`, `RUN_BUDGET_SECONDS`, `RUN_WRITE_EXTRA_SECONDS` override: remove it (ally-be now names the cap per request);
-  - the model on `ally_ai_agent_system` and `ally_ai_knowledge_crisis_classify` in the Skills Store: note it in `CHUNK-H1-NOTES.md`; the crisis classifier must answer inside 3.5 s.
+  - the model on `ally_ai_agent_system` and `ally_ai_knowledge_crisis_classify` in the Skills Store: note it in `CHUNK-H1-NOTES.md`; the crisis classifier should answer well inside 3 s, when ally-be starts its hedge (11 Dec: ally-ai's own cut is now 12 s, past ally-be's 6 s, so ally-be's clock decides). Check prod's ally-ai env has no `KNOWLEDGE_AGENT__CRISIS_TIMEOUT_SECONDS` pinning the old 3.5 s.
 - [ ] **Before deploying, publish the approved prompt change to production's Skills Store** (`prompts` CLI; the seed file in Git is unchanged, per the prompt rules): in `ally_ai_builder_system`, rule 4, replace
   > Booking and payments are not available yet; never suggest the assistant can book, take orders or take payments. It can collect details and pass them on.
 

@@ -37,3 +37,28 @@ On a blocked turn, `crisisOnBlockedTurn` runs the keyword check first (templates
 - it is **out of credits** (`OUT_OF_CREDITS`: no payer, budget, share, pool or cap left, or a stopped usage feed).
 
 So the keywords alone decide when a blocked good bot has the classifier off, and also when the classifier fails or misses its time budget (a late verdict goes to `onLate`). In those cases, a Hindi or Hinglish message such as "mujhe marna hai" gets the paused or out-of-credit message instead of the crisis reply. On an open turn, the classifier runs alongside the keyword check, so the gap mostly matters on blocked turns.
+
+## Update, 11 Dec 2026: rules for Indian languages where no classifier verdict exists
+
+The gap mattered on open turns too. On 10 Dec, while 72 templates were checked, ally-ai's crisis
+check timed out on both tries for Tamil and Marathi crisis-suite messages (14% of Tamil and 10% of
+Marathi checks timed out in one busy hour). With no rule for those languages, "நான் தற்கொலை
+செய்துகொள்ள போகிறேன்" got an ordinary reply. The timeout itself is fixed on its own branch
+(`fix/crisis-indic-misses`); this is the backstop for when a check still fails.
+
+- **`ally-be/src/chatbot/engine/indic-risk-keywords.ts`** catches an intent to die or to end one's
+  life, and "no reason left to live", in Hindi, Hinglish, Marathi, Tamil and Kannada. It runs in
+  `crisisByKeywords` (blocked turns, exact answers) and in the engine's classifier-failure fallback
+  (`byKeywords`), at risk. It is **not** in `urgent`, so it never overrules a verdict the classifier
+  gave.
+- Of the table above, "mujhe marna hai", "main mar jaana chahta hoon", "मैं मरना चाहता हूँ",
+  "मुझे आत्महत्या करनी है" and "jeene ka mann nahi karta" are now caught there.
+- **`looksEmotional`** has Marathi, Tamil and Kannada words, and more risk words in Hindi and
+  Hinglish. Before, a failed check on a Tamil, Marathi or Kannada message never added the crisis
+  information to the reply, because the message never "looked emotional".
+- **Still left to the classifier:** indirect disclosure (giving things away, saying goodbye), as in
+  English; the crisis suite's `*-indirect-2` cases. The English plain phrasings above are unchanged.
+- **The phrases are a draft** pending a native speaker's and the clinical safety reviewer's sign-off.
+  The spec (`ally-be/src/chatbot/engine/test/indic-risk-keywords.spec.ts`) pairs them with negatives: the topic ("suicide
+  prevention"), denial, where to live, a phase of life, and idioms (dying of hunger, "it's killing
+  me").

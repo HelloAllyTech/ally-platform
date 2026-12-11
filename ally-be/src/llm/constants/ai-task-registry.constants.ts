@@ -1385,7 +1385,9 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     trigger: '...and the same message is screened for crisis',
     detail:
       'Runs concurrently with the answer call on every question, so its latency is hidden ' +
-      'but its cost is not. Biased towards false positives on purpose.',
+      'but its cost is not. Biased towards false positives on purpose. Up to two requests a ' +
+      'check, inside 6 s: a fast failure is asked again, and a check with no verdict after 3 s ' +
+      'gets a second request beside the first (a hedge, the slowest few percent).',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-6-luna',
