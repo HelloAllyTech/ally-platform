@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useEnterDemoMutation, useGetDemosQuery, useMakeDemoMutation } from "@api";
 import type { DemoRow } from "@api";
 import { Input } from "@components/v2";
-import { ROUTES } from "@constants";
 
 import { ChoiceDropdown } from "../Contacts/ChoiceDropdown";
 
@@ -269,5 +268,3 @@ export const Demos: React.FC = () => {
     </main>
   );
 };
-
-export const DEMOS_PATH = ROUTES.GOOD_BOTS_DEMOS;
