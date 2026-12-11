@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "//": [
+    "What `nest build` and `nest start --watch` compile (the Nest CLI picks this file up by name).",
+    "It is tsconfig.json minus the specs: about a quarter of src/'s files and a third of its lines,",
+    "which the app never imports. Compiling them made the local Docker watch run out of heap.",
+    "",
+    "Specs are still type-checked: `npm run typecheck` (CI's Typecheck job) and ts-jest use",
+    "tsconfig.json. Keep `include` limited to src/ (see the note in tsconfig.json)."
+  ],
+  "exclude": ["node_modules", "dist", "**/*.spec.ts", "**/*.e2e-spec.ts"]
+}

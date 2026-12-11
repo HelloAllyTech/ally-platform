@@ -11,6 +11,11 @@ services:
     environment:
       # First-time dev: set AUTO_SEED=true in .env to run npm run seed after migrations, then set false.
       AUTO_SEED: '${AUTO_SEED:-false}'
+      # Heap for `nest start --watch`. Set here, not only in Dockerfile.dev's ENV, because
+      # that ENV reaches a container only after `docker compose build`, and a local image
+      # can be months old. Without it Node caps the heap at about 4 GB and the cold watch
+      # compile ran out of memory (be-v1.353.1). Overrides any NODE_OPTIONS in .env.
+      NODE_OPTIONS: '--max-old-space-size=8192'
       # Docker networking note:
       # Containers talk to each other via Docker DNS using service names, not localhost.
       # These values deliberately override any .env values to ensure the app connects
@@ -74,6 +79,10 @@ services:
         condition: service_healthy
     networks:
       - app-network
+    # No core dumps. The VM writes them to the working directory, which is the bind
+    # mount, so each crash left a multi-GB `core` file in ally-be/ on the host.
+    ulimits:
+      core: 0
     volumes:
       # 1) Mount source for live reload
       - .:/app
