@@ -192,6 +192,13 @@ export interface HubResearchSteps {
 export interface HubInterview {
   ideaId: string;
   ideaState: string;
+  /**
+   * Chunk 10s: every needed piece is locked and the idea waits for its owner to make it an
+   * Opportunity. Absent from an older ally-be (which made it one by itself).
+   */
+  opportunityReady?: boolean;
+  /** Chunk 10s: the reader is the idea's owner, who may accept. */
+  canAcceptOpportunity?: boolean;
   piece: {
     id: string;
     key?: string;
@@ -239,6 +246,15 @@ export interface HubInterview {
     /** Chunk 10q: 0–1. */
     confidence?: number;
   }[];
+}
+
+/** Chunk 10s: what accepting answers with. */
+export interface HubAcceptedOpportunity {
+  code: string;
+  /** False: it already was one. */
+  created: boolean;
+  /** No leader yet, and the owner chooses it. */
+  ownerChoosesLeader: boolean;
 }
 
 const tag = TAG_TYPES.PRODUCT_HUB_IDEAS;
@@ -363,6 +379,17 @@ export const productHubInterviewApi = baseAPI.injectEndpoints({
       invalidatesTags: onSuccess,
     }),
     /**
+     * Chunk 10s: the idea's owner accepts in the chat; the idea becomes an Opportunity (409 when a
+     * piece changed meanwhile; already one: its code).
+     */
+    acceptHubOpportunity: builder.mutation<HubAcceptedOpportunity, string>({
+      query: id => ({
+        url: `${ApiEndpoints.PRODUCT_HUB.IDEA(id)}/opportunity`,
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: onSuccess,
+    }),
+    /**
      * Chunk 10m, "Answer it myself": take back a check asked twice that still waits, so the
      * interview asks it again and the owner answers it in the chat.
      */
@@ -389,6 +416,7 @@ export const {
   useTakeBackHubQuestionMutation,
   useAnswerHubRoundMutation,
   useNotQuiteHubCheckMutation,
+  useAcceptHubOpportunityMutation,
 } = productHubInterviewApi;
 
 /**

@@ -1043,6 +1043,28 @@ export const interviewCopy = {
   /** The last needed piece locked; the page is fetching the Opportunity it made. */
   becoming: "Making it an Opportunity…",
   becomingFailed: "Couldn't open the Opportunity yet. Reload in a moment.",
+  /**
+   * Chunk 10s: every needed part is agreed, and the idea waits for its owner to say "make it an
+   * Opportunity" in the chat.
+   */
+  ready: {
+    ask: "Everything this idea needs is agreed. Make it an Opportunity?",
+    accept: "Accept",
+    accepting: "Making it an Opportunity…",
+    /** Feedforward under the button: what accepting does [FP-2214]. */
+    whatHappens:
+      "It goes on the Roadmap with an OPP code, and a leader is chosen for it. You can keep talking here instead.",
+    /** Anyone but the owner. */
+    waitingOnOwner:
+      "Everything this idea needs is agreed. Waiting for its owner to make it an Opportunity.",
+    /** A 409: something changed after the page read it. */
+    changed:
+      "Something this idea needs changed since you looked, so it isn't ready yet. The chat is up to date now.",
+    failed: "That didn't go through. Try again.",
+    /** What a message typed instead of accepting became (the Hub setting that reads it is off). */
+    savedAsNew: "Saved as a new idea:",
+    reported: "Reported as a bug. Bug Hunter picks it up.",
+  },
   /** The closing card once the idea is an Opportunity. */
   allLocked: "Every needed part is locked",
   nowOpportunity: "Your idea is now an Opportunity:",
@@ -1107,6 +1129,8 @@ export const interviewCopy = {
     locked: "Nothing to answer: this part is complete.",
     opportunity: "Nothing to answer: this idea is now an Opportunity.",
     becoming: "Nothing to answer: this idea is becoming an Opportunity.",
+    ready: "Nothing to answer. Accept above, or keep talking here.",
+    readyNotMine: "Nothing to answer: waiting for the idea's owner.",
     stopped: "Nothing to answer right now. Start again above to look for what's still missing.",
     notUnderWay: "Nothing to answer: this idea isn't being looked into yet.",
   },

@@ -14,10 +14,13 @@ const api = vi.hoisted(() => ({
   action: vi.fn(),
   agentOn: { current: false },
   refresh: vi.fn(),
+  accept: vi.fn(),
+  sendComposer: vi.fn(),
 }));
 
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, fallback: string) => fallback,
+  isHubConflict: (e: unknown) => (e as { status?: number } | undefined)?.status === 409,
 }));
 vi.mock("@api/productHubIdeas", () => ({
   // Audit #24: the idea page links only ideas in my own list.
@@ -56,6 +59,7 @@ vi.mock("@api/productHubInterview", () => ({
   useSkipHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useTakeBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useRefreshHubIdea: () => api.refresh,
+  useAcceptHubOpportunityMutation: () => [api.accept, { isLoading: false }],
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
   useAnswerHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
@@ -69,7 +73,11 @@ vi.mock("@api/productHubFrontDoor", () => ({
   useSendHubComposerTurnMutation: () => [vi.fn(), { isLoading: false }],
   useGetHubComposerTurnsQuery: () => ({ data: undefined }),
   useUndoHubComposerActionMutation: () => [vi.fn(), { isLoading: false }],
-  useSendHubComposerMutation: () => [vi.fn(), { isLoading: false }],
+  useSendHubComposerMutation: () => [api.sendComposer, { isLoading: false }],
+  useUndoHubActionMutation: () => [vi.fn(), { isLoading: false }],
+}));
+vi.mock("@pages/Roadmap/components/bugReportContext", () => ({
+  collectBugReportContext: () => ({}),
 }));
 vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));
 vi.mock("../ActivityLog", () => ({ IdeaActivity: () => null }));
@@ -89,6 +97,7 @@ vi.mock("../home/IdeaParts", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { IdeaPage } = await import("../home/IdeaPage");
+const { forgetAcceptedOpportunities } = await import("../home/IdeaInterview");
 
 const question = {
   id: "q1",
@@ -140,6 +149,7 @@ const renderPage = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  forgetAcceptedOpportunities();
   api.idea.current = {};
   api.opportunity.current = null;
   api.agentOn.current = false;
@@ -459,5 +469,127 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// Chunk 10s: every needed piece is agreed; the idea's owner makes it an Opportunity in the chat.
+describe("the owner accepts making it an Opportunity (chunk 10s)", () => {
+  const readyView = (over: Record<string, unknown> = {}) =>
+    view({
+      current: null,
+      piece: { id: "p1", name: "Problem & evidence", state: "locked", checks: 4, met: 4 },
+      pieces: [
+        {
+          id: "p1",
+          key: "a",
+          name: "Problem & evidence",
+          state: "locked",
+          checks: 4,
+          met: 4,
+          needed: true,
+          status: "locked",
+        },
+      ],
+      opportunityReady: true,
+      canAcceptOpportunity: true,
+      ...over,
+    });
+  const rerenderPage = (rerender: (ui: React.ReactElement) => void) =>
+    rerender(
+      <MemoryRouter initialEntries={["/product-hub/ideas/i1"]}>
+        <Routes>
+          <Route path="/product-hub/ideas/:id" element={<IdeaPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  it("ends the chat with the question, one Accept and what happens; never the old wait", () => {
+    api.view.current = readyView();
+    renderPage();
+    const ready = screen.getByTestId("idea-ready");
+    expect(
+      within(ready).getByText("Everything this idea needs is agreed. Make it an Opportunity?"),
+    ).toBeTruthy();
+    expect(within(ready).getByRole("button", { name: "Accept" })).toBeTruthy();
+    expect(within(ready).getByText(/goes on the Roadmap with an OPP code/)).toBeTruthy();
+    expect(screen.queryByTestId("idea-becoming")).toBeNull();
+    expect(api.refresh).not.toHaveBeenCalled();
+  });
+
+  it("accepting makes it an Opportunity and ends with the Opportunity card", async () => {
+    api.view.current = readyView();
+    api.accept.mockReturnValue({
+      unwrap: () => Promise.resolve({ code: "OPP-0777", created: true, ownerChoosesLeader: true }),
+    });
+    const { rerender } = renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    expect(api.accept).toHaveBeenCalledWith("i1");
+    const card = await screen.findByTestId("idea-opportunity-closing");
+    expect(within(card).getByText("OPP-0777")).toBeTruthy();
+    // The re-read shows it as an Opportunity before the idea's own read has its code: still the card.
+    api.view.current = readyView({ ideaState: "opportunity", opportunityReady: false });
+    rerenderPage(rerender);
+    expect(screen.getByTestId("idea-opportunity-closing")).toBeTruthy();
+    expect(screen.queryByTestId("idea-becoming")).toBeNull();
+  });
+
+  it("someone else reads that it waits for the owner, with no Accept", () => {
+    api.view.current = readyView({ canAcceptOpportunity: false });
+    renderPage();
+    expect(screen.getByTestId("idea-ready-waiting").textContent).toBe(
+      "Everything this idea needs is agreed. Waiting for its owner to make it an Opportunity.",
+    );
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+  });
+
+  it("a piece changed meanwhile (409): re-reads and says so", async () => {
+    const { toast } = await import("sonner");
+    api.view.current = readyView();
+    api.accept.mockReturnValue({ unwrap: () => Promise.reject({ status: 409 }) });
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(api.refresh).toHaveBeenCalled());
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/changed since you looked/));
+    expect(screen.queryByTestId("idea-opportunity-closing")).toBeNull();
+  });
+
+  it("any other failure says it plainly and keeps Accept", async () => {
+    const { toast } = await import("sonner");
+    api.view.current = readyView();
+    api.accept.mockReturnValue({ unwrap: () => Promise.reject({ status: 500 }) });
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("That didn't go through. Try again."),
+    );
+    expect(api.refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Accept" })).toBeTruthy();
+  });
+
+  it("the owner can keep talking instead: the composer stays open and says what the message became", async () => {
+    api.view.current = readyView();
+    api.sendComposer.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          decisionId: "d1",
+          reading: "idea",
+          capture: { idea: { id: "i2", title: "Export to CSV" }, understood: {}, similar: [] },
+        }),
+    });
+    renderPage();
+    const composer = screen.getByTestId("idea-composer");
+    expect(
+      within(composer).getByText("Nothing to answer. Accept above, or keep talking here."),
+    ).toBeTruthy();
+    const box = within(composer).getByRole("textbox");
+    expect((box as HTMLTextAreaElement).disabled).toBe(false);
+    fireEvent.change(box, { target: { value: "Also, an export to CSV" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(api.sendComposer).toHaveBeenCalled());
+    const said = await screen.findByTestId("front-door-outcome");
+    expect(said.textContent).toBe("Saved as a new idea: Export to CSV");
+    expect(within(said).getByRole("link").getAttribute("href")).toBe("/product-hub/ideas/i2");
+    // Nothing accepted.
+    expect(api.accept).not.toHaveBeenCalled();
   });
 });

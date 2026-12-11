@@ -38,6 +38,8 @@ const api = vi.hoisted(() => {
     needsYouCount: { current: 0 },
     // Board G: a held question answered from Home's cards.
     heldAnswer: mutation(),
+    // Chunk 10s: the owner accepts making it an Opportunity.
+    accept: mutation(),
   };
 });
 
@@ -107,7 +109,10 @@ vi.mock("@api/productHubInterview", () => ({
   useNotSureHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useSkipHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useTakeBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useAcceptHubOpportunityMutation: api.accept.hook,
+  useRefreshHubIdea: () => vi.fn(),
 }));
+vi.mock("@api/productHubRoadmap", () => ({ useGetHubOpportunityQuery: () => ({}) }));
 // Home reads what waits on me (the waiting line, board F §1).
 vi.mock("@api/productHubNeedsYou", () => ({
   useGetHubNeedsYouCountQuery: () => ({ data: { count: api.needsYouCount.current } }),
@@ -373,6 +378,31 @@ describe("Hub Home", () => {
         }),
       ),
     );
+  });
+
+  it("chunk 10s: when everything is agreed, the thread asks the owner to make it an Opportunity, and the composer stays a normal one", async () => {
+    api.interview.current = interviewView({
+      piece: { id: "p1", name: "Opportunity case", state: "locked", checks: 7, met: 7 },
+      opportunityReady: true,
+      canAcceptOpportunity: true,
+    });
+    api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+    api.accept.fn.mockReturnValue(
+      resolved({ code: "OPP-0321", created: true, ownerChoosesLeader: true }),
+    );
+    renderHome();
+    fireEvent.change(box(), { target: { value: "quiz scores" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    const ready = await screen.findByTestId("idea-ready");
+    expect(
+      within(ready).getByText("Everything this idea needs is agreed. Make it an Opportunity?"),
+    ).toBeTruthy();
+    // Not replying to anything: Home's composer takes new ideas, questions and requests.
+    expect(box().disabled).toBe(false);
+    fireEvent.click(within(ready).getByRole("button", { name: "Accept" }));
+    expect(api.accept.fn).toHaveBeenCalledWith("i-1");
+    const card = await screen.findByTestId("idea-opportunity-closing");
+    expect(within(card).getByText("OPP-0321")).toBeTruthy();
   });
 
   it("says it is looking things up while the first pass runs", async () => {
