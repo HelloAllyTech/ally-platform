@@ -23,6 +23,13 @@ export class ScheduledTaskRunnerService {
     await this.runTasksForInterval('1min');
   }
 
+  // TE1 (addendum A.5): the engine clock, at half past each minute with its own lock, so a slow
+  // engine tick never delays the '1min' tasks (the crisis alert outbox among them).
+  @Cron(`30 * * * * *`)
+  async runEngineMinuteTasks(): Promise<void> {
+    await this.runTasksForInterval('engine-1min');
+  }
+
   @Cron(`0 */5 * * * *`)
   async runFiveMinuteTasks(): Promise<void> {
     await this.runTasksForInterval('5min');
@@ -115,7 +122,7 @@ export class ScheduledTaskRunnerService {
   }
 
   /** Stable djb2 hash of the interval name into a positive int4 lock key. */
-  private static hashInterval(interval: string): number {
+  static hashInterval(interval: string): number {
     let hash = 5381;
     for (let i = 0; i < interval.length; i += 1) {
       hash = ((hash << 5) + hash + interval.charCodeAt(i)) | 0;

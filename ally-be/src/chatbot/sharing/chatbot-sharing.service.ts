@@ -337,7 +337,7 @@ export class ChatbotSharingService {
     targetId: string,
   ): Promise<number> {
     const collections = (await m.query(
-      `SELECT id FROM collections WHERE chatbot_id = $1 AND deleted_at IS NULL`,
+      `SELECT id FROM collections WHERE chatbot_id = $1 AND deleted_at IS NULL AND kind = 'list'`,
       [sourceId],
     )) as { id: string }[];
     for (const c of collections) {

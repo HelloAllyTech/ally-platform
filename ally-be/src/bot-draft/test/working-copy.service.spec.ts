@@ -191,6 +191,19 @@ describe('mergeWithLive (the per-field three-way merge)', () => {
     return b;
   };
 
+  it('never reads a look that was never set as a change (TE1 findings #10)', () => {
+    const look = { preset: 'calm', theme: 'light' };
+    // The phantom: the base agreed with an earlier look, the working copy has none.
+    const r = mergeWithLive(
+      vals({ pageLook: null }),
+      vals({ pageLook: look }),
+      { ...base(vals()), pageLook: fieldVersion({ preset: 'older' }) },
+    );
+    expect(r.pending).toEqual([]);
+    expect(r.adopt).toEqual({});
+    expect(r.base.pageLook).toBe(fieldVersion(look));
+  });
+
   it('adopts the live value when there is no base yet (a chatbot made by hand)', () => {
     const r = mergeWithLive(vals({ name: 'Old' }), vals({ name: 'Live' }), {});
     expect(r.adopt).toEqual({ name: 'Live' });

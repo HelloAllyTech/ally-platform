@@ -37,6 +37,13 @@ export const STRUCTURE = {
     media: "What it can send",
   },
   partsLabel: "Parts of this section",
+  /** TE1 UI: the page's one menu on the left (a picker on a phone). */
+  shell: {
+    // COPY: needs approval (TE1 UI). The heading over the pages that aren't setup.
+    more: "More",
+    // COPY: needs approval (TE1 UI). The phone's one picker: "Section: About the bot ▾".
+    picker: "Section",
+  },
   /** UX2 (§6): what the Inbox tab shows besides its name. */
   inboxTab: {
     unread: "{n} unread",

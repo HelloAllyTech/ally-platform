@@ -4,6 +4,7 @@ import { ChatBot } from "@carbon/icons-react";
 
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
+import { useWorkspaceShell } from "@components/assistant-workspace/shell";
 import { Button, Chip, HelpTip, Input, Orb, Segmented } from "@components/v2";
 import { ApiEndpoints } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
@@ -310,6 +311,10 @@ export const DraftTestPane: React.FC<{
   const [listOpen, setListOpen] = useState(false);
   const [channel, setChannel] = useState<Channel>("page");
   const [menuOpen, setMenuOpen] = useState(false);
+  // TE1 UI: in a good bot's side panel, How it looks, Try as and Skip ahead sit behind one small
+  // Options row, and the panel's own head already says "Try it".
+  const inShell = Boolean(useWorkspaceShell());
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
   const persona = useRef(0);
   const [likelyRun, setLikelyRun] = useState(0);
@@ -624,7 +629,7 @@ export const DraftTestPane: React.FC<{
         {announce.text}
       </span>
       <div className="ally-dt__head">
-        <h2 className="ally-dt__title">{T.title}</h2>
+        <h2 className={inShell ? "ally-sr-only" : "ally-dt__title"}>{T.title}</h2>
         <div className="ally-dt__actions">
           {unanswered.length > 0 && (
             <Button
@@ -643,6 +648,9 @@ export const DraftTestPane: React.FC<{
           )}
         </div>
       </div>
+      {/* TE1 UI audit (W5): what was read is a quiet note with the pane's head, not a line
+          between the suggested questions and the message box. */}
+      {!finished && <CrawlProgress view={view} />}
       {versions && (
         <div className="ally-dt__versions" data-testid="draft-test-versions">
           <Segmented<TestVersion>
@@ -657,7 +665,37 @@ export const DraftTestPane: React.FC<{
           <HelpTip label={T_VERSION.help} side="bottom" />
         </div>
       )}
-      <div className="ally-dt__tools">
+      {inShell && (
+        <div className="ally-dt__options-row">
+          <Button
+            variant="ghost"
+            aria-expanded={optionsOpen}
+            aria-controls="ally-dt-options"
+            onClick={() => setOptionsOpen(o => !o)}
+            data-testid="draft-test-options"
+          >
+            <span>{T.options}</span>
+            <span className="ally-dt__options-now">
+              {CHANNELS.find(c => c.id === channel)?.label}
+            </span>
+            <span aria-hidden="true">{optionsOpen ? "▴" : "▾"}</span>
+          </Button>
+          {!finished && (
+            <Button
+              variant="secondary"
+              disabled={likelyBusy || Boolean(pending) || Boolean(playing) || Boolean(aiOff)}
+              onClick={checkLikely}
+            >
+              {T_LIKELY.button}
+            </Button>
+          )}
+        </div>
+      )}
+      <div
+        className={`ally-dt__tools${inShell ? " ally-dt__tools--options" : ""}`}
+        id="ally-dt-options"
+        hidden={inShell && !optionsOpen}
+      >
         <Segmented<Channel>
           label={T_CHANNEL.label}
           value={channel}
@@ -706,13 +744,15 @@ export const DraftTestPane: React.FC<{
                 setItems(list => [...list, { kind: "skip", id: nextId("s"), ...line }])
               }
             />
-            <Button
-              variant="ghost"
-              disabled={likelyBusy || Boolean(pending) || Boolean(playing) || Boolean(aiOff)}
-              onClick={checkLikely}
-            >
-              {T_LIKELY.button}
-            </Button>
+            {!inShell && (
+              <Button
+                variant="ghost"
+                disabled={likelyBusy || Boolean(pending) || Boolean(playing) || Boolean(aiOff)}
+                onClick={checkLikely}
+              >
+                {T_LIKELY.button}
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -1046,11 +1086,6 @@ export const DraftTestPane: React.FC<{
           )}
           {finished && <p className="ally-small">{T.finished}</p>}
         </div>
-        {!finished && (
-          <div className="ally-v2 ally-gb ally-dt__builder">
-            <CrawlProgress view={view} />
-          </div>
-        )}
         {!finished && aiOff && (
           <p
             className="ally-small ally-dt__builder-note"

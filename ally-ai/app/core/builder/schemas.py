@@ -118,6 +118,19 @@ class PurposesOut(BaseModel):
     cards: List[PurposeCardOut] = Field(default_factory=list)
 
 
+def _text(value: Any) -> Any:
+    """A text field the model sometimes answers as a list of lines (the care-team
+    draft's instructions, 10 Dec 2026): joined, so the owner's setup doesn't end in
+    "Something went wrong"."""
+    if isinstance(value, list):
+        return "\n".join(str(v).strip() for v in value if str(v).strip())
+    return value
+
+
+#: A string that also takes a list of lines.
+Text = Annotated[str, BeforeValidator(_text)]
+
+
 # --- draft -------------------------------------------------------------------
 
 
@@ -130,13 +143,13 @@ class PrechatOut(BaseModel):
 
 class DraftOut(BaseModel):
     assistant_name: str = ""
-    introduction: str = ""
-    instructions: str = ""
+    introduction: Text = ""
+    instructions: Text = ""
     tone: lenient(Tone, Tone.WARM) = Tone.WARM
     topics: List[str] = Field(default_factory=list)
     suggested_questions: List[str] = Field(default_factory=list)
     prechat: List[PrechatOut] = Field(default_factory=list)
-    decline_text: str = ""
+    decline_text: Text = ""
 
 
 # --- the conversation step ---------------------------------------------------

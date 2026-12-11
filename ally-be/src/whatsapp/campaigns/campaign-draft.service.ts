@@ -235,7 +235,7 @@ export class CampaignDraftService {
                   WHERE r.collection_id = l.id AND r.deleted_at IS NULL
                     AND r.data->>'status' IS NOT NULL) AS statuses
            FROM collections l
-          WHERE l.chatbot_id = $1 AND l.deleted_at IS NULL
+          WHERE l.chatbot_id = $1 AND l.deleted_at IS NULL AND l.kind = 'list'
           ORDER BY l.name LIMIT 30`,
         [chatbotId],
       );

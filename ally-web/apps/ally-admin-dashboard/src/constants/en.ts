@@ -6431,6 +6431,18 @@ export const en = {
     placeholder: "Ask the copilot, or tell it what to change…",
     empty:
       "Ask about any setting, or say what you want changed. The copilot keeps this conversation for your whole team.",
+    // TE1 UI (11 Dec): example asks under the empty line; each sends its own words.
+    examples: {
+      // COPY: approved (TE1 UI, 11 Dec)
+      label: "Example asks",
+      // COPY: approved (TE1 UI, 11 Dec)
+      items: [
+        "What should I do next?",
+        "Change the greeting",
+        "Add our opening hours",
+        "Why did it answer that?",
+      ],
+    },
     readOnly: "You are reading this thread for a support case. You can't send messages.",
     loading: "Loading the conversation…",
     loadFailed: "The conversation didn't load. Try again.",
@@ -6447,6 +6459,8 @@ export const en = {
       undoFailed: "That couldn't be undone. It may have changed since.",
       from: "Was",
       to: "Now",
+      // COPY: needs approval (TE1 UI: a name card part, "Sunrise Tutoring (in chat: Asha)")
+      inChat: "in chat",
       // Book plan P8 (K10). Stories G4: knowledge changes show "Live now".
       knowledgeLive: "Live now",
       // COPY: needs approval
@@ -6604,6 +6618,12 @@ export const en = {
       drop: "Drop a document to add it to the knowledge",
       added: (title: string) =>
         `I added “${title}” to the knowledge. Tell me what it covers once it’s read, and what to do with it.`,
+    },
+    // TE1 UI: a turn refused at $0, in one short line with the way to more credits.
+    // COPY: needs approval (TE1 UI)
+    creditsOut: {
+      line: "You're out of credits.",
+      action: "Add credits",
     },
     // Good Bots phase 3: a common mistake, as a Heads-up card [FP-1301].
     // COPY: needs approval

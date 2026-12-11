@@ -15,9 +15,13 @@ import type { ChatbotDecision, ChatTurn } from '../engine/chatbot-engine.types';
 import { replyLanguageOf, ReplyLanguage } from '../engine/reply-language';
 import { practiceStepEnabled, SWITCHES, switchOn } from '../safety/switches';
 import { feedbackOf } from '../feedback/feedback-asks';
+import { helplineLines } from '../engine/phone-text';
 import {
   advanceSession,
   asksToRestart,
+  asksToRestartMidway,
+  asksToResume,
+  asksToStop,
   composeSessionBody,
   isEnded,
   moveFromMessage,
@@ -94,7 +98,10 @@ import {
   practiceRetryLine,
   practiceScreenedLine,
   resultsDisclosureLine,
+  sessionCarryOnLine,
   sessionFinishedLine,
+  sessionHelplinesLine,
+  sessionNotRunningStopLine,
   startAgainLabel,
 } from './session-texts';
 
@@ -160,7 +167,8 @@ export type PreparedSession =
   | {
       /**
        * Good Bots phase 5, Session library: the menu (MENU, a More row, See sessions), answered in
-       * code with no run once the crisis verdict is in, like a tap. MENU part-way through a
+       * code with no run once the crisis verdict is in, like a tap. TE1 findings: also "stop"
+       * before any session started, which needs no session state. MENU part-way through a
        * session has already ended it, with its takeaway and safety step.
        */
       mode: 'menu';
@@ -383,9 +391,63 @@ export class SessionService {
       state = null;
     }
 
+    // TE1 findings: "start again" part-way through restarts at the welcome and the first step (it
+    // was read as an answer to the waiting step). The run it leaves is counted as stopped.
+    if (state && asksToRestartMidway(turn.text)) {
+      const now = new Date();
+      const left = advanceSession(script, state, 'stop', {}, now);
+      await this.results?.record(turn.chatbot.id, script.key, left.events, now);
+      state = null;
+    }
+
+    // TE1 findings (5a): "stop" before any session started (off WhatsApp, where it no longer gets
+    // the opt-out line) stops nothing and starts nothing: one short line, in code.
+    if (!state && asksToStop(turn.text)) {
+      return {
+        mode: 'menu',
+        conversationId,
+        language,
+        decision: {
+          handledBy: WaHandledBy.TEMPLATE,
+          body: sessionNotRunningStopLine(language),
+        },
+      };
+    }
+
     const step = state ? waitingStep(script, state) : null;
     if (state && step?.kind === 'practice') {
       return { ...base, mode: 'practice', state, step };
+    }
+    // TE1 findings: "continue" or "what next in the session?" part-way through gets the waiting
+    // step again, as written and with its buttons, from code (the run, asked, said it didn't have
+    // the next step). A crisis verdict on the message still wins (`tap`).
+    if (
+      state &&
+      step &&
+      asksToResume(turn.text) &&
+      // A step whose own button says "Continue" is answered by it, as always.
+      !choicesOf(step).some((c) => c.trim().toLowerCase() === said)
+    ) {
+      const choices = choicesOf(step);
+      return {
+        ...base,
+        mode: 'tap',
+        state,
+        crisisInformation: false,
+        decision: {
+          handledBy: WaHandledBy.TEMPLATE,
+          body: composeSessionBody(null, [
+            sessionCarryOnLine(language),
+            step.text,
+          ]),
+          ...(choices.length
+            ? { sessionChoices: { label: script.title, options: choices } }
+            : {}),
+          retrievalMeta: {
+            session: { key: script.key, step: step.id, move: 'stay' },
+          },
+        },
+      };
     }
     const fromCode = state && step ? moveFromMessage(step, turn.text) : null;
     return {
@@ -734,6 +796,13 @@ export class SessionService {
     if (!state && this.results?.enabled()) {
       lines.push(resultsDisclosureLine(language));
     }
+    // TE1 findings: a person who picks a helpline is given the ones the owner entered, before the
+    // steps go on. Not a crisis reply: the "who could you talk to" choice of any session.
+    const helplines =
+      step && move === 'answered' && picksHelpline(step, turn.text)
+        ? helplineLines(turn.settings?.helplineNumbers)
+        : '';
+    if (helplines) lines.push(sessionHelplinesLine(language, helplines));
     const tail = this.tail(
       turn,
       script,
@@ -1233,6 +1302,20 @@ function checkInAnswer(
   }
   if (said === no || /^(no|nahi|nahin|नहीं)\b/i.test(said)) return 'no';
   return null;
+}
+
+const HELPLINE = /helpline|हेल्पलाइन/i;
+
+/**
+ * TE1 findings: the person picked a helpline at a step that offers one as a choice (tapped, or
+ * typed with the word in it). Read from the step's own choices, so it holds for any session.
+ */
+export function picksHelpline(
+  step: SessionStep,
+  said: string | null | undefined,
+): boolean {
+  if (!choicesOf(step).some((c) => HELPLINE.test(c))) return false;
+  return HELPLINE.test(said ?? '');
 }
 
 /** A reply the session adds to: an answer, a decline or a question back. */

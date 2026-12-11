@@ -1412,7 +1412,10 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: null,
     runtime: LlmRuntime.ALLY_AI,
     trigger: "...and the question isn't in English",
-    detail: 'Restates it in English so it embeds against the English corpus.',
+    detail:
+      'Restates it in English so it embeds against the English corpus. In Agent mode, only ' +
+      'when the agent’s own search query is not in English (Hinglish, another script): the ' +
+      'English rendering is searched beside it.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',
@@ -1428,7 +1431,8 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       'documents (writing its own query) or replies. Small talk takes one call, a question ' +
       'usually two; at most 2 searches (none after one that found nothing new) and one rewrite ' +
       'of a reply the check refused, within a 15-second run budget. Replaces ' +
-      'the translate and answer calls for these bots, so the bot’s own model (chatbots.model) ' +
+      'the answer call for these bots (the translate call runs only for a query the agent ' +
+      'wrote in another language), so the bot’s own model (chatbots.model) ' +
       'applies here, never to the crisis check.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',

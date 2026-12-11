@@ -150,6 +150,46 @@ export const sessionResumedLine = (language: ReplyLanguage): string =>
     language,
   );
 
+// COPY: needs approval (TE1 findings)
+/** "stop" off WhatsApp before any session started: nothing to stop, and nobody is opted out. */
+export const sessionNotRunningStopLine = (language: ReplyLanguage): string =>
+  pick(
+    {
+      en: "Okay. Nothing is running, so there's nothing to stop. Write to me whenever you'd like to start.",
+      hi: 'ठीक है। अभी कुछ नहीं चल रहा, इसलिए रोकने को कुछ नहीं है। जब भी आप शुरू करना चाहें, मुझे लिखें।',
+      'hi-latn':
+        'Theek hai. Abhi kuch nahi chal raha, isliye rokne ko kuch nahi hai. Jab bhi aap shuru karna chahein, mujhe likhein.',
+    },
+    language,
+  );
+
+// COPY: needs approval (TE1 findings)
+/** After "A helpline" is picked in a session: the helplines the owner entered, as stored. */
+export const sessionHelplinesLine = (
+  language: ReplyLanguage,
+  helplines: string,
+): string =>
+  pick(
+    {
+      en: `Helplines you can contact: ${helplines}`,
+      hi: `आप इन हेल्पलाइन से संपर्क कर सकते हैं: ${helplines}`,
+      'hi-latn': `Aap in helplines se sampark kar sakte hain: ${helplines}`,
+    },
+    language,
+  );
+
+// COPY: needs approval (TE1 findings)
+/** "continue" or "what next?" part-way through a session: the waiting step follows this line. */
+export const sessionCarryOnLine = (language: ReplyLanguage): string =>
+  pick(
+    {
+      en: "Let's carry on from where we were.",
+      hi: 'चलिए, जहाँ थे वहीं से आगे बढ़ते हैं।',
+      'hi-latn': 'Chaliye, jahan the wahin se aage badhte hain.',
+    },
+    language,
+  );
+
 // COPY: needs approval (Good Bots phase 5: the practice step)
 /** Every line the model writes as the character carries this label, on every channel. */
 export const practiceCharacterLine = (

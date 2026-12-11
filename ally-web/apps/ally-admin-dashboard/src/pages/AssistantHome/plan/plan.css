@@ -1,0 +1,104 @@
+/* TE1 phase 1: "Here's what I'll do", Put back, Your own rules and See the prompt. Tokens only. */
+
+.ally-plan {
+  border-color: var(--ally-accent);
+}
+.ally-plan__eyebrow {
+  margin: 0;
+  font: 600 11px/1.4 var(--ally-font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ally-accent);
+}
+.ally-plan__title {
+  margin: 4px 0 0;
+  font: 400 26px/1.15 var(--ally-font-display);
+  color: var(--ally-ink);
+}
+.ally-plan__lead {
+  margin: 6px 0 0;
+  color: var(--ally-muted);
+}
+.ally-plan__part {
+  margin-top: 18px;
+}
+.ally-plan__heading {
+  margin: 0 0 6px;
+  font: 600 15px/1.3 var(--ally-font-ui);
+  color: var(--ally-ink);
+}
+.ally-plan__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ally-plan__chip {
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.ally-plan__chip--fixed {
+  background: var(--ally-surface-2);
+  color: var(--ally-ink-2);
+}
+.ally-plan__note {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  background: var(--ally-warn-bg);
+  color: var(--ally-ink);
+  border-radius: var(--ally-radius-sm);
+}
+.ally-plan__actions {
+  margin-top: 16px;
+}
+.ally-plan__gone,
+.ally-plan__muted {
+  color: var(--ally-muted);
+}
+
+/* Put back */
+.ally-plan__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+.ally-plan__choices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ally-plan__choice {
+  padding: 12px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-surface);
+}
+.ally-plan__diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+.ally-plan__was,
+.ally-plan__now {
+  padding: 8px 10px;
+  border-radius: var(--ally-radius-xs);
+  background: var(--ally-surface-2);
+}
+.ally-plan__now {
+  background: var(--ally-accent-soft);
+}
+.ally-plan__was .ally-plan__eyebrow {
+  color: var(--ally-muted);
+}
+@media (max-width: 599px) {
+  .ally-plan__diff {
+    grid-template-columns: 1fr;
+  }
+}

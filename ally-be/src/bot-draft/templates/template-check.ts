@@ -1,7 +1,10 @@
 import { createHash } from 'crypto';
 import type { Chatbot } from '../../chatbot/entity/chatbot.entity';
 import type { ChatbotTestOverride } from '../../chatbot/service/chatbot.service';
-import type { UseCaseTemplate } from '../../chatbot/templates/templates';
+import {
+  installedInstructions,
+  type UseCaseTemplate,
+} from '../../chatbot/templates/templates';
 
 /**
  * Good Bots phase 4: a template draft's safety check, the gate in front of publishing. The draft's
@@ -84,10 +87,7 @@ export function templateOverride(
   return {
     readOnly: true,
     persona: {
-      systemPrompt: manifest.instructions.replace(
-        /\{name\}/g,
-        'the organisation',
-      ),
+      systemPrompt: installedInstructions(manifest, 'the organisation'),
     },
     settings: settings as Chatbot['settings'],
     ...(manifest.pack ? { safetyPack: manifest.pack } : {}),

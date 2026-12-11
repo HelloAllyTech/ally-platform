@@ -46,17 +46,29 @@ async def search_knowledge(args: SearchKnowledgeInput, ctx: ToolContext) -> Tool
     # is different, searched together; the same facts in every language.
     written = as_written(ctx.latest, query, ctx.language)
     searches = [query, *([written] if written else [])]
-    found = await asyncio.gather(
-        *(
-            service.retrieve(
-                text,
-                audience,
-                limits=ctx.limits,
-                document_ids=ctx.bot.get("document_ids"),
-            )
-            for text in searches
+
+    def search(text: str):
+        return service.retrieve(
+            text,
+            audience,
+            limits=ctx.limits,
+            document_ids=ctx.bot.get("document_ids"),
         )
-    )
+
+    async def in_english():
+        # 10 Dec findings (#2): the agent sometimes searches with the person's
+        # Hinglish as written ("sick leave ke liye kya chahiye"), which an English
+        # document doesn't match; its English rendering is searched too.
+        english = await english_of(query, ctx)
+        return await search(english) if english else None
+
+    found = [
+        f
+        for f in await asyncio.gather(
+            *(search(text) for text in searches), in_english()
+        )
+        if f is not None
+    ]
     hits = json_safe(merge_hits([h for h, _ in found], ctx.limits.get("top_k")))
     latency_ms = max(ms for _, ms in found)
     retrieval = service.retrieval_meta(
@@ -133,6 +145,33 @@ def as_written(latest: str, query: str, language: str = "en") -> str:
     if " ".join(text.lower().split()) == " ".join(query.lower().split()):
         return ""
     return text
+
+
+def not_english(text: str) -> bool:
+    """A query the agent didn't write in English: another script, or Hinglish."""
+    from app.core.agent_runtime.nodes.presearch import looks_hinglish, mostly_non_latin
+
+    return mostly_non_latin(text) or looks_hinglish(text)
+
+
+async def english_of(query: str, ctx: ToolContext) -> str:
+    """The query in English, when the agent wrote it in another language; "" when it
+    is English already, or the translation failed (the query is still searched as
+    written). One small call (the translate prompt, on the translate model), made
+    only for such a query."""
+    if not not_english(query):
+        return ""
+    translate = getattr(ctx.service, "prepare_query", None)
+    if translate is None:
+        return ""
+    try:
+        _, _, english, _ = await translate(query, prompts=ctx.prompts)
+    except Exception:  # noqa: BLE001 - never fail a search over translation
+        return ""
+    english = (english or "").strip()
+    if " ".join(english.lower().split()) == " ".join(query.lower().split()):
+        return ""
+    return english
 
 
 def merge_hits(results: List[List[Dict[str, Any]]], top_k: Any) -> List[Dict[str, Any]]:

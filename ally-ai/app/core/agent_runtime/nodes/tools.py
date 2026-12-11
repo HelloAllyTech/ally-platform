@@ -150,6 +150,7 @@ def make_tools_node(service: KnowledgeAgentService) -> Node:
                     log_retrieval=state["bot"].get("log_retrieval", True),
                     # Q4 C14: searched as written beside the English query.
                     latest=state.get("question") or "",
+                    prompts=state.get("prompts"),
                 ),
             )
             records.append(json_safe(result.record))

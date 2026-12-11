@@ -12,7 +12,7 @@ import {
 import { LoggerService } from '../../logger/logger.service';
 import { DraftCheckupService } from '../checkup/draft-checkup.service';
 import { CheckupService } from '../checkup/checkup.service';
-import type { PlannedCase } from '../checkup/checkup-generation';
+import { askableFacts, type PlannedCase } from '../checkup/checkup-generation';
 import type { ChatbotCheckupCase } from '../entity/chatbot-checkup.entity';
 import { BotDraftPreviewService } from './bot-draft-preview.service';
 
@@ -188,6 +188,11 @@ export class BotDraftLikelyService {
   ): Promise<{
     questions: { question: string; says: string | null; facts: string[] }[];
   }> {
+    // 10 Dec findings (#6): nothing read yet (a template set up without a document) means nothing
+    // to write from. Say so at once, rather than staging the draft and waiting for its index first.
+    const peek = await this.preview.findReadable(draftId);
+    if (!askableFacts(peek.learned?.facts ?? []).length)
+      return { questions: [] };
     const { draft, chatbotId } = await this.preview.prepare(draftId);
     await this.limits?.assertOwnerRun(
       draft.ownerUserId,

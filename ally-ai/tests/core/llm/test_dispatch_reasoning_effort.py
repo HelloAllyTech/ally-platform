@@ -47,3 +47,33 @@ async def test_ignored_by_other_providers():
             schema=Answer, prompt="q", provider="gemini", reasoning_effort="low"
         )
     assert parsed.answer == "a"
+
+
+# MANUAL-TEST-10DEC #1: gpt-5.4-mini refused "minimal" with a 400, so every greeting and
+# every upset turn got "Sorry, I couldn't answer that just now".
+import pytest  # noqa: E402
+
+from app.core.llm.dispatch import effort_for_model  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "model, effort, sent",
+    [
+        ("gpt-5.4-mini", "minimal", "none"),
+        ("gpt-5.1", "minimal", "none"),
+        ("gpt-5-mini", "minimal", "minimal"),
+        ("gpt-5", "none", "minimal"),
+        ("o4-mini", "none", "low"),
+        ("gpt-5.4-mini", "low", "low"),
+        ("gpt-5.4-mini", "none", "none"),
+    ],
+)
+def test_effort_is_spelled_as_the_model_accepts_it(model, effort, sent):
+    assert effort_for_model(model, effort) == sent
+
+
+@pytest.mark.parametrize("effort", ["minimal", "low", "medium", "high", None])
+def test_every_effort_the_agent_can_ask_for_is_accepted_by_gpt_5_4(effort):
+    accepted = {"none", "low", "medium", "high", "xhigh"}
+    if effort:
+        assert effort_for_model("gpt-5.4-mini", effort) in accepted

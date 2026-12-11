@@ -66,8 +66,8 @@ test("the Overview shows how it's doing, and All numbers stays with Ally staff",
   await expect(page.getByRole("button", { name: "See all numbers" })).toHaveCount(0);
 });
 
-// The header no longer has a Try it button: the panel opens from the next-step card and the
-// checklist, and from an old `?section=test` link, which this uses.
+// TE1 UI: the header's Try it opens the panel (a full-screen sheet on a phone); so do the
+// next-step card, the checklist and an old `?section=test` link, which this uses.
 test("Try it draws the bot page chat in the page's brand", async ({ page }) => {
   await mockAssistantHome(page);
   await page.goto(`/dev/assistant-home/${BOT_ID}?section=test`);

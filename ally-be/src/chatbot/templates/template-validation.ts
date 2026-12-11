@@ -40,7 +40,8 @@ export const TEMPLATE_LIMITS = {
   line: [21, 300],
   /** Zero is fine: the staff-handbook template answers from documents alone. */
   lists: [0, 12],
-  setup: [2, 4],
+  // TE1: 5, for Helpline's "Do you also book sessions?" (Stop 4/5 answer 1).
+  setup: [2, 5],
   checkups: [5, 8],
   /** SS1 S3: a session template's checkups walk the whole session, one thread. */
   sessionCheckups: [5, 16],

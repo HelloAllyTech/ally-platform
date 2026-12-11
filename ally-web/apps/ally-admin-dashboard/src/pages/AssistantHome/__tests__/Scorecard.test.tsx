@@ -193,6 +193,12 @@ describe("Scorecard", () => {
     expect(screen.getByText(UX3_COPY.notOnYet.empty)).toBeTruthy();
     expect(screen.queryByText(/Share your link/)).toBeNull();
   });
+
+  it("doesn't repeat the empty line when How it's doing already says it (TE1 UI audit W4)", () => {
+    h.data.current = { ...VIEW, thisWeek: week({ conversations: 0 }) };
+    render(<Scorecard botId="b1" canEdit go={vi.fn()} notOn emptySaidAbove />);
+    expect(screen.queryByText(UX3_COPY.notOnYet.empty)).toBeNull();
+  });
 });
 
 /** Good Bots phase 2: the Scorecard leads with the success measure. */

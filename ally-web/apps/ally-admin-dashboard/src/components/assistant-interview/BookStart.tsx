@@ -34,44 +34,40 @@ export const BookStart: React.FC<{
       <h2 id="book-start-h" className="ally-heading">
         {IV.start.heading}
       </h2>
-      <div className="ally-card ally-iv__choices">
-        <div className="ally-card ally-iv__choice">
-          <h3 className="ally-iv__choice-title">{IV.start.templateTitle}</h3>
-          <p className="ally-small">{IV.start.templateBody}</p>
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => setView("template")}
-            data-testid="book-start-template"
-          >
-            {IV.start.templateTitle}
-          </Button>
-        </div>
-        <div className="ally-card ally-iv__choice">
-          <h3 className="ally-iv__choice-title">{IV.start.scratchTitle}</h3>
-          <p className="ally-small">{IV.start.scratchBody}</p>
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={onScratch}
-            data-testid="book-start-scratch"
-          >
+      <div className="ally-iv__choices">
+        <Button
+          variant="secondary"
+          className="ally-iv__choice"
+          disabled={busy}
+          onClick={() => setView("template")}
+          data-testid="book-start-template"
+        >
+          <span className="ally-iv__choice-title">{IV.start.templateTitle}</span>
+          <span className="ally-small">{IV.start.templateBody}</span>
+        </Button>
+        <Button
+          variant="secondary"
+          className="ally-iv__choice"
+          disabled={busy}
+          onClick={onScratch}
+          data-testid="book-start-scratch"
+        >
+          <span className="ally-iv__choice-title">
             {busy ? IV.start.starting : IV.start.scratchTitle}
-          </Button>
-        </div>
+          </span>
+          <span className="ally-small">{IV.start.scratchBody}</span>
+        </Button>
         {onForms && (
-          <div className="ally-iv__choice">
-            <h3 className="ally-iv__choice-title">{IV.start.formsTitle}</h3>
-            <p className="ally-small">{IV.start.formsBody}</p>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={onForms}
-              data-testid="book-start-forms"
-            >
-              {IV.start.formsTitle}
-            </Button>
-          </div>
+          <Button
+            variant="secondary"
+            className="ally-iv__choice"
+            disabled={busy}
+            onClick={onForms}
+            data-testid="book-start-forms"
+          >
+            <span className="ally-iv__choice-title">{IV.start.formsTitle}</span>
+            <span className="ally-small">{IV.start.formsBody}</span>
+          </Button>
         )}
       </div>
       {problem && (

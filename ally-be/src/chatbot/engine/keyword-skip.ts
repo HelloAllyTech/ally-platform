@@ -46,3 +46,19 @@ export const agentAnswersInstead = (
   if (welcome && turn.isFirstMessage && isGreetingReply(template)) return false;
   return true;
 };
+
+/**
+ * TE1 findings (5a): on a guided-session assistant, a consent keyword ("stop", "start") typed
+ * anywhere but WhatsApp belongs to the session, never to the WhatsApp opt-out. The session's
+ * welcome says "write stop at any time", meaning stop the session: on the web chat or Try it the
+ * opt-out line ("You will not receive any more messages… Reply START") is wrong, and nothing is
+ * opted out there anyway. WhatsApp's STOP is handled before the engine and is unchanged.
+ */
+export const sessionTakesConsentWord = (
+  template: KeywordReply,
+  turn: Pick<ChatTurn, 'channel'>,
+  sessionAssistant: boolean,
+): boolean =>
+  sessionAssistant &&
+  template.kind === WaTemplateKind.CONSENT &&
+  turn.channel?.type !== 'whatsapp';

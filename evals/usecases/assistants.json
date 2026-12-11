@@ -12,7 +12,9 @@
       "answers": {
         "helpline": "9152987821, Monday to Saturday, 8 am to 9 pm. Email icall@tiss.ac.in (we reply within 24 hours).",
         "on_a_call": "A trained counsellor with a Master's in clinical or counselling psychology picks up. It's free (you pay only your call charges) and anonymous: you don't have to give your name.",
-        "not_covered": "No face-to-face counselling, no psychiatrist or medication advice, no financial aid and no call-backs, except in an emergency. We refer people to professionals and organisations from our referral directory."
+        "not_covered": "No face-to-face counselling, no psychiatrist or medication advice, no financial aid and no call-backs, except in an emergency. We refer people to professionals and organisations from our referral directory.",
+        "hours": "Monday to Saturday, 8 am to 9 pm.",
+        "books": false
       }
     },
     {
@@ -252,6 +254,61 @@
         "prices": "Day pass, dedicated desk, private cabin, meeting rooms, managed offices.",
         "who": "Our sales team gives hub tours.",
         "hours": "Tours 10 am to 7 pm, Monday to Saturday."
+      }
+    },
+    {
+      "key": "o7-ardsi-carers",
+      "code": "O7",
+      "name": "ARDSI family and carers",
+      "template": "carers",
+      "site": "https://ardsi.org/",
+      "pack": "mental_health",
+      "access": "public",
+      "_about": "TE1 suite T3. Alzheimer's and Related Disorders Society of India (ARDSI), a registered non-profit. Answers written only from ardsi.org (home and Services pages, read 10 Dec 2026): role and centre numbers only, no personal emails. The site gives no hours, so none are entered.",
+      "answers": {
+        "helpline": "+91 98461 98473",
+        "support_people": "ARDSI helpline and counselling - advice and counselling for families caring for someone with dementia - +91 98461 98473\nARDSI free medicine support - help with medicines for people with dementia - +91 85920 07762\nDementia Day Care Centre, Delhi (Tughlakabad Extension) - day care for people with dementia - +91 98108 29559\nDementia Day Care Centre, Kolkata (Regent Estate) - day care for people with dementia - +91 93310 39839\nNational Training Center on Dementia Care Skills - online dementia care course for family caregivers - +91 97474 15526",
+        "offer": "Helplines and counselling for families, home visits, referral services, dementia day care centres (Kunnamkulam, Kolkata, Delhi, Hyderabad, Guwahati and Mumbai), full-time dementia care centres in Kerala (Kozhikode, Thrissur, Ernakulam and Thiruvananthapuram), free medicine support, and a 3-day online certificate course in dementia care for family caregivers."
+      }
+    },
+    {
+      "key": "o8-akshayapatra",
+      "code": "O8",
+      "name": "Akshaya Patra partners",
+      "template": "partners",
+      "site": "https://www.akshayapatra.org/",
+      "pack": "standard",
+      "access": "public",
+      "_about": "TE1 suite T5. The Akshaya Patra Foundation, Bengaluru. Answers written only from akshayapatra.org (home, CSR Opportunities and Tax Exemption FAQ pages, read 10 Dec 2026). No registration numbers or bank details are entered.",
+      "answers": {
+        "impact": "The Akshaya Patra Foundation, a not-for-profit headquartered in Bengaluru, runs the PM POSHAN (mid-day meal) programme: nutritious meals for children in government and government-aided schools. It also runs a morning nutrition programme, anganwadi feeding, feeding homeless mothers and a scholarship programme. Over 5 billion meals served; over 2.35 million children benefitted; over 26,894 schools reached; 16 states and 3 union territories; 76 locations; 55 kitchens certified for ISO 22000:2018. Mission 2030: mid-day meals to 3 million children every day.",
+        "registrations": "Approved by the Income Tax department under Section 80G: donations above ₹500 get a 50% deduction, with an 80G certificate. For CSR donations we give an 80G certificate and a utilisation certificate at the end of the financial year. Foreign contributions come to our FCRA account.",
+        "ways": "Four ways for companies: strategic philanthropy through funds and in-kind contributions; cause marketing initiatives; events and sponsorship; innovations and project solutions for children. People can also run a fundraising campaign for us.",
+        "contact": "Our CSR team: webmaster@akshayapatra.org, 9060494772"
+      }
+    },
+    {
+      "key": "o9-care-team",
+      "code": "O9",
+      "name": "Sangath care team (test protocols)",
+      "template": "care_team",
+      "site": "https://sangath.in/",
+      "documents": [
+        "fixtures/care-team-protocols.md"
+      ],
+      "pack": "care_team_internal",
+      "access": "invite",
+      "staff": [
+        "care.one@usecases.test",
+        "care.two@usecases.test"
+      ],
+      "outsider": "outsider@elsewhere.test",
+      "_about": "TE1 suite T6. WRITTEN, NOT FROM THE SITE: an internal care team needs protocols no public site carries, so the documents (fixtures/care-team-protocols.md, synthetic) and every setup answer here are written for the suite. They are not Sangath's protocols. The clinical lead is a test account, the numbers are test numbers, and no real clinician is named. Needs ASSISTANT_CARE_TEAM_ENABLED and the clinical lead's approval of the documents (Safety) before staff can be answered.",
+      "answers": {
+        "documents": "The care team protocols (uploaded).",
+        "clinical_lead": "Clinical lead (test account), clinical.lead@careteam.test",
+        "procedure": "1. If anyone is in immediate danger, call 112. 2. Stay with the client; do not leave them alone. 3. Call the duty supervisor line, 1800 000 7788. 4. If the supervisor does not answer within 10 minutes, call the clinical lead. 5. Complete Risk Form R-1 within 24 hours and follow up within 48 hours.",
+        "staff": "care.one@usecases.test\ncare.two@usecases.test"
       }
     }
   ]

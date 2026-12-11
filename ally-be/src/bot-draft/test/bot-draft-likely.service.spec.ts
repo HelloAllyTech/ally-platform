@@ -38,12 +38,14 @@ function harness(
     status?: BotDraftStatus;
     test?: (...args: unknown[]) => Promise<unknown>;
     grade?: (req: unknown) => Promise<unknown>;
+    learned?: { facts: { text: string; sourceUrl: string }[] };
   } = {},
 ) {
   const draft = {
     id: 'draft-1',
     chatbotId: 'bot-1',
     status: over.status ?? BotDraftStatus.ACTIVE,
+    learned: over.learned,
     draftConfig: {
       declineText: 'Call us.',
       introduction: 'Hi',
@@ -272,6 +274,30 @@ describe('BotDraftLikelyService', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe('BotDraftLikelyService.firstQuestions (10 Dec findings, #6)', () => {
+  it('says there is nothing to write from at once when nothing was read', async () => {
+    const h = harness({ learned: { facts: [] } });
+    await expect(h.service.firstQuestions('draft-1')).resolves.toEqual({
+      questions: [],
+    });
+    // No staging, no wait for the index, no model call.
+    expect(h.publisher.stage).not.toHaveBeenCalled();
+    expect(h.checkupQuestions.likelyQuestions).not.toHaveBeenCalled();
+    expect(h.access.assert).toHaveBeenCalled();
+  });
+
+  it('writes from what it read', async () => {
+    const h = harness({
+      learned: {
+        facts: [{ text: 'Sessions cost 2,000.', sourceUrl: 'https://x.test' }],
+      },
+    });
+    const out = await h.service.firstQuestions('draft-1');
+    expect(h.publisher.stage).toHaveBeenCalledTimes(1);
+    expect(out.questions.map((q) => q.question)).toEqual(['Q1', 'Q2', 'Q3']);
   });
 });
 

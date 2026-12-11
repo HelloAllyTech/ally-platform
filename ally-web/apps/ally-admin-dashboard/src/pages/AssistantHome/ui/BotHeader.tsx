@@ -41,6 +41,11 @@ export const BotHeader: React.FC<{
   current: SectionId;
   onGo: (id: SectionId) => void;
   counts: TabCounts;
+  /**
+   * TE1 UI: the header's actions on the right, Try it, Copilot and the ··· menu. With them the
+   * save state is a quiet line under the name.
+   */
+  actions?: React.ReactNode;
 }> = ({
   name,
   backTo,
@@ -54,19 +59,38 @@ export const BotHeader: React.FC<{
   current,
   onGo,
   counts,
+  actions,
 }) => (
-  <header className="ally-bot-header" data-testid="bot-header">
+  <header
+    className={`ally-bot-header${actions ? " ally-bot-header--actions" : ""}`}
+    data-testid="bot-header"
+  >
     <div className="ally-bot-header__bar">
       <nav className="ally-bot-header__crumb" aria-label="Breadcrumb">
         <Link to={backTo} className="ally-link ally-bot-header__back">
           {backLabel}
         </Link>
       </nav>
-      <AssistantAvatar name={name} colour={colour} size={28} />
-      <h1 className="ally-bot-header__title">{name}</h1>
-      <AssistantGreeting text={greeting} />
+      {/* TE1 UI audit (W2): with the actions, the face wears the page's own accent, not the org's. */}
+      <AssistantAvatar
+        name={name}
+        colour={colour}
+        tone={actions ? "accent" : undefined}
+        size={28}
+      />
+      {actions ? (
+        <div className="ally-bot-header__name">
+          <h1 className="ally-bot-header__title">{name}</h1>
+          <div className="ally-bot-header__saving ally-bot-header__saving--under">{saving}</div>
+        </div>
+      ) : (
+        <h1 className="ally-bot-header__title">{name}</h1>
+      )}
+      {/* The greeting has no room beside the name and the actions: it stays in About the bot. */}
+      {!actions && <AssistantGreeting text={greeting} />}
       <div className="ally-bot-header__status">{status}</div>
-      <div className="ally-bot-header__saving">{saving}</div>
+      {!actions && <div className="ally-bot-header__saving">{saving}</div>}
+      {actions && <div className="ally-bot-header__actions">{actions}</div>}
     </div>
     {banner}
     <nav
@@ -86,36 +110,43 @@ export const BotHeader: React.FC<{
               onClick={() => onGo(id)}
             >
               {STRUCTURE.sections[id]}
-              {id === "knowledge" && counts.unanswered > 0 && (
-                <span className="ally-home__count">{counts.unanswered}</span>
-              )}
-              {id === "conversations" && counts.waiting > 0 && (
-                <span className="ally-home__count" data-testid="waiting-count">
-                  {counts.waiting}
-                </span>
-              )}
-              {id === "conversations" && !counts.waiting && counts.unread > 0 && (
-                <span
-                  className="ally-home__count ally-home__count--quiet"
-                  data-testid="unread-count"
-                  aria-label={fill(STRUCTURE.inboxTab.unread, { n: counts.unread })}
-                >
-                  {counts.unread}
-                </span>
-              )}
-              {id === "conversations" && counts.live > 0 && (
-                <span
-                  className="ally-home__live"
-                  data-testid="live-dot"
-                  role="img"
-                  aria-label={fill(STRUCTURE.inboxTab.live, { n: counts.live })}
-                  title={fill(STRUCTURE.inboxTab.live, { n: counts.live })}
-                />
-              )}
+              <SectionCounts id={id} counts={counts} />
             </Button>
           </li>
         ))}
       </ul>
     </nav>
   </header>
+);
+
+/** The numbers a section carries beside its name: open questions, people waiting, unread, live. */
+export const SectionCounts: React.FC<{ id: SectionId; counts: TabCounts }> = ({ id, counts }) => (
+  <>
+    {id === "knowledge" && counts.unanswered > 0 && (
+      <span className="ally-home__count">{counts.unanswered}</span>
+    )}
+    {id === "conversations" && counts.waiting > 0 && (
+      <span className="ally-home__count" data-testid="waiting-count">
+        {counts.waiting}
+      </span>
+    )}
+    {id === "conversations" && !counts.waiting && counts.unread > 0 && (
+      <span
+        className="ally-home__count ally-home__count--quiet"
+        data-testid="unread-count"
+        aria-label={fill(STRUCTURE.inboxTab.unread, { n: counts.unread })}
+      >
+        {counts.unread}
+      </span>
+    )}
+    {id === "conversations" && counts.live > 0 && (
+      <span
+        className="ally-home__live"
+        data-testid="live-dot"
+        role="img"
+        aria-label={fill(STRUCTURE.inboxTab.live, { n: counts.live })}
+        title={fill(STRUCTURE.inboxTab.live, { n: counts.live })}
+      />
+    )}
+  </>
 );

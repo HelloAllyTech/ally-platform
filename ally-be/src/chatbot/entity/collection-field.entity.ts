@@ -1,3 +1,4 @@
+import type { Formula, Summary } from '../tables/formula';
 import { Column, Entity, PrimaryGeneratedColumn, Unique } from 'typeorm';
 import { BaseWithoutTenantEntity } from '../../common/entity/base-without-tenant.entity';
 import { ListFieldType } from '../enum/list.enum';
@@ -53,6 +54,18 @@ export class CollectionField extends BaseWithoutTenantEntity {
 
   @Column({ type: 'int', default: 0 })
   position!: number;
+
+  /** TE1: a worked-out column (a tree of registry functions); its value is written by code only. */
+  @Column({ type: 'jsonb', nullable: true })
+  formula?: Formula | null;
+
+  /** TE1: a counted column across linked rows; its value is written by code only. */
+  @Column({ type: 'jsonb', nullable: true })
+  summary?: Summary | null;
+
+  /** TE1: a scale (1–N with labels at each end), on a number field. */
+  @Column({ type: 'jsonb', nullable: true })
+  scale?: { min: number; max: number; low?: string; high?: string } | null;
 
   @Column({ name: 'archived_at', type: 'timestamp', nullable: true })
   archivedAt?: Date | null;

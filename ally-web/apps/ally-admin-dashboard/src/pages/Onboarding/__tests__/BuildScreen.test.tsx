@@ -27,6 +27,7 @@ const h = vi.hoisted(() => ({
   interview: undefined as unknown,
   startInterview: null as unknown as Fn,
   workspace: null as unknown as Fn,
+  shell: null as unknown as Fn,
 }));
 
 const { USE_CASES } = vi.hoisted(() => ({
@@ -126,6 +127,26 @@ vi.mock("@components/assistant-workspace", () => ({
   AssistantWorkspace: (props: Record<string, unknown>) => {
     h.workspace?.(props);
     return <div data-testid="workspace-stub" />;
+  },
+  canResumeInterview: (state: { started?: boolean; next?: unknown } | null, canEdit: boolean) =>
+    Boolean(canEdit && state?.started && state.next),
+  resumeInterviewRequest: () => ({
+    id: "resume",
+    message: "Let's carry on.",
+    interview: { resume: true },
+  }),
+}));
+// TE1 UI: the Create screen's shell (header, menu, one panel) has its own suite; here it only
+// wraps the workspace and reports what it was handed.
+vi.mock("../create/BuildShell", () => ({
+  BuildShell: (props: { children: React.ReactNode; notices?: React.ReactNode }) => {
+    h.shell?.(props);
+    return (
+      <div data-testid="build-shell-stub">
+        {props.notices}
+        {props.children}
+      </div>
+    );
   },
 }));
 vi.mock("../DraftTestPane", () => ({
@@ -871,6 +892,43 @@ describe("Create and Build: a template picked on the Create tab lands already ch
     expect(screen.queryByTestId("book-start")).toBeNull();
     expect(screen.queryByTestId("start-use-cases")).toBeNull();
     expect(await screen.findByTestId("workspace-stub")).toBeInTheDocument();
+  });
+
+  it("draws the Create screen as one shell: the Copilot panel first, no Resume before the interview", async () => {
+    h.shell = vi.fn();
+    renderLanded();
+    await screen.findByTestId("workspace-stub");
+    expect(screen.getByTestId("build-shell-stub")).toBeInTheDocument();
+    // The breadcrumb row is the shell's header now, not a row of its own.
+    expect(screen.queryByTestId("build-breadcrumb")).toBeNull();
+    const props = h.shell.mock.calls.at(-1)?.[0] as {
+      chatbotId: string;
+      initialPanel: string;
+      onResume: unknown;
+      name: string;
+    };
+    expect(props.chatbotId).toBe("b1");
+    expect(props.initialPanel).toBe("copilot");
+    expect(props.onResume).toBeNull();
+    h.shell = null as unknown as Fn;
+  });
+
+  it("offers Resume interview in the shell's header once the interview can carry on", async () => {
+    h.shell = vi.fn();
+    h.interview = { enabled: true, state: { started: true, next: { id: "q" } } };
+    h.wc = landed({ template: { id: "helpline", name: "Helpline and crisis support" } });
+    renderLanded();
+    await screen.findByTestId("workspace-stub");
+    const props = h.shell.mock.calls.at(-1)?.[0] as { onResume: (() => void) | null };
+    expect(props.onResume).toBeTypeOf("function");
+    act(() => props.onResume?.());
+    await waitFor(() => {
+      const last = h.workspace.mock.calls.at(-1)?.[0] as {
+        initialRequest?: { interview?: { resume?: boolean } };
+      };
+      expect(last.initialRequest?.interview?.resume).toBe(true);
+    });
+    h.shell = null as unknown as Fn;
   });
 
   it("keeps History and Waiting in the workspace's header on Create, and not on a home's Edit", async () => {

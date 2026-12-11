@@ -82,6 +82,17 @@ import { MemoryService } from './memory/memory.service';
 import { SummaryService } from './memory/summary.service';
 import { Collection } from './entity/collection.entity';
 import { CollectionConstraint } from './entity/collection-constraint.entity';
+import { CollectionView } from './entity/collection-view.entity';
+import { PeopleService } from './tables/people.service';
+import {
+  AssistantSentence,
+  SentenceFiring,
+} from './entity/assistant-sentence.entity';
+import { SentencesService } from './sentences/sentences.service';
+import { EngineClockService } from './sentences/engine-clock';
+import { RulesController } from './sentences/rules.controller';
+import { RulesOwnerService } from './sentences/rules-owner.service';
+import { SteeringService } from './sentences/steering.service';
 import { CollectionField } from './entity/collection-field.entity';
 import { CollectionRecord } from './entity/collection-record.entity';
 import { RecordEvent } from './entity/record-event.entity';
@@ -162,6 +173,10 @@ import { RedTeamService } from './safety/red-team/red-team.service';
       CollectionRecord,
       RecordLink,
       RecordEvent,
+      // TE1: views over a list, and the owner's rules.
+      CollectionView,
+      AssistantSentence,
+      SentenceFiring,
       WaKeywordTemplate,
       GlobalSettings,
       // Team invites and the responder agreement (Stage 1b).
@@ -186,6 +201,7 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     AwsModule,
   ],
   controllers: [
+    RulesController,
     ChatbotController,
     // The media library, "What it can send" (MM1).
     MediaLibraryController,
@@ -287,6 +303,11 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     // Lists (chunk 5a): the engine 6's tools and 5b's screens use.
     ListRecordsService,
     ListDefinitionsService,
+    PeopleService,
+    SentencesService,
+    SteeringService,
+    EngineClockService,
+    RulesOwnerService,
     ListCsvService,
     // The owner's Lists section (chunk 5b): ready-made lists, Repeat weekly, switches.
     ListOwnerService,
@@ -346,6 +367,9 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     // Lists (chunk 5a).
     ListRecordsService,
     ListDefinitionsService,
+    PeopleService,
+    SentencesService,
+    SteeringService,
     // Use-case templates install lists through it (T1).
     ListOwnerService,
     // The bot page's confirmation card reads the record a reply booked (chunk 6b).

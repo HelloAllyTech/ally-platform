@@ -84,7 +84,7 @@ export const hi: BotPageCopy = {
     talkToPerson: "किसी व्यक्ति से बात करें",
     /** COPY: needs approval (and a native speaker's check). */
     start: {
-      heading: "मैं इनमें मदद कर सकता हूँ",
+      heading: "हम इनमें मदद कर सकते हैं",
       orAsk: "या पूछें",
       book: { title: "{item} बुक करें", sub: "दिन और समय चुनें", send: "मुझे {item} बुक करना है।" },
       callback: {

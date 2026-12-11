@@ -679,6 +679,34 @@ export async function mockAssistantHome(
     // Chunk Q2a: the live scorecard on the Overview.
     if (path === `${base}/scorecard`) return json(route, SCORECARD);
     if (path === `${base}/checklist`) return json(route, CHECKLIST);
+    // TE1: "Here's what I'll do" on the Overview, as ally-be's PlanService answers for a good bot
+    // made without a template (the catch-all `[]` is no outline, and the card can't read it).
+    if (path === `${base}/outline`) {
+      return json(route, {
+        template: null,
+        gone: false,
+        added: {
+          lists: [],
+          answers: { n: 0, names: [] },
+          checkups: { n: 0, at_risk: false },
+          pack: "Mental health",
+        },
+        behaves: [
+          {
+            text: "When someone is at risk, it gives the crisis reply and stops everything else.",
+            chip: "fixed",
+          },
+          {
+            text: "It says it's automated, and that it isn't a person or a therapist.",
+            chip: "fixed",
+          },
+        ],
+        aims: [],
+        later:
+          "Nothing is sent on its own yet. Reminders and follow-ups come with a later update, and you'll choose them.",
+        not_on: true,
+      });
+    }
     // Stage 7: How it's doing on the Overview (counts only; groups under 5 held back).
     if (path === `${base}/home/overview`) {
       const range = Number(url.searchParams.get("range") ?? 30);

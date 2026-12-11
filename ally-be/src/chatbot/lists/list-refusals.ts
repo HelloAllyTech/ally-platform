@@ -137,6 +137,20 @@ export const refuse = {
       code: 'in_use',
       message: LIST_COPY.list_in_use(lists),
     }),
+  /** TE1 (TEXTS-TE1 §7 `lists.key_reserved`): `_` starts the keys Ally keeps (People). */
+  reservedKey: () =>
+    new ListRefusalException({
+      code: 'invalid_value',
+      field: 'key',
+      message: 'Names starting with "_" are kept for Ally. Choose another.',
+    }),
+  /** TE1: worked-out and counted columns are written by Ally only. */
+  derivedField: (key: string, label: string) =>
+    new ListRefusalException({
+      code: 'not_writable',
+      field: key,
+      message: `${label} is worked out by Ally, so it can't be typed in.`,
+    }),
   inUse: (n: number, lists: string, records: { id: string; title: string }[]) =>
     new ListRefusalException({
       code: 'in_use',

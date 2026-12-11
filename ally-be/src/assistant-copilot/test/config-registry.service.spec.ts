@@ -242,6 +242,25 @@ describe('ConfigRegistryService', () => {
     expect(t.events).toEqual([]);
   });
 
+  it("the interview writes down the author's own answer at once: no change card", async () => {
+    const t = setup();
+    await t.service.write('bot', 'tone', 'formal', {
+      ...proposal,
+      authorAnswered: true,
+    });
+    expect(t.workingCopy.editField).toHaveBeenCalled();
+  });
+
+  it('the interview still asks first for a field that needs a confirm', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'accessMode', 'listed', {
+        ...proposal,
+        authorAnswered: true,
+      }),
+    ).rejects.toMatchObject({ kind: 'confirm' });
+  });
+
   it('OX1: a change that needs a stronger confirm keeps its confirm card', async () => {
     const t = setup();
     await expect(

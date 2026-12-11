@@ -119,6 +119,11 @@ export interface ChatTurn {
    */
   contactId?: string | null;
   /**
+   * TE1: the owner's rules for this reply, as an instruction block (`SteeringService.before`).
+   * Only set with ASSISTANT_SENTENCES_ENABLED on and a rule in force.
+   */
+  steeringBlock?: string | null;
+  /**
    * The person's first message to this bot (WhatsApp: the contact's first message; Preview: an
    * empty chat). `history` can't say: on WhatsApp it already holds the message being answered.
    */

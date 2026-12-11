@@ -470,6 +470,19 @@ def _count(value: Any) -> Optional[int]:
     return None
 
 
+def effort_for_model(model: str, effort: str) -> str:
+    """The lowest effort, spelled as the model accepts it. gpt-5.1 and later take "none"
+    and refuse "minimal" with a 400 (MANUAL-TEST-10DEC #1: every greeting and upset turn
+    on gpt-5.4-mini failed); gpt-5 and the o-series take "minimal" and refuse "none"."""
+    name = model.strip().lower()
+    newer = bool(re.match(r"^gpt-5\.\d", name))
+    if effort == "minimal" and newer:
+        return "none"
+    if effort == "none" and not newer:
+        return "minimal" if name.startswith("gpt-5") else "low"
+    return effort
+
+
 async def _generate_anthropic(
     *,
     schema: Type[TSchema],
@@ -865,7 +878,7 @@ async def _generate_openai(
         kwargs["temperature"] = temperature
     # Only the reasoning family takes it; anything else would reject the field.
     if reasoning_effort and reasoning:
-        kwargs["reasoning_effort"] = reasoning_effort
+        kwargs["reasoning_effort"] = effort_for_model(model, reasoning_effort)
     if timeout:
         kwargs["timeout"] = timeout
 

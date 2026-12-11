@@ -1,5 +1,7 @@
 import type { AssistantConfigField } from "@types";
 
+import { TE1_COPY } from "./te1/copy";
+
 /** How the form edits a setting, from its value and the registry's hint. */
 export type FieldKind = "text" | "long" | "lines" | "choice" | "toggle" | "json";
 
@@ -87,3 +89,42 @@ export const showValue = (value: unknown, empty = "—"): string => {
   }
   return JSON.stringify(value);
 };
+
+/**
+ * TE1 Stop 1 fix (TEXTS-TE1 §4): a choice's words, not its stored value (`documents_only` is
+ * "Only its knowledge"). A choice with no words here is shown as it is stored.
+ */
+const CHOICE_WORDS: Readonly<Record<string, Record<string, string>>> = {
+  answerMode: TE1_COPY.answers.modes,
+};
+
+export const choiceLabel = (field: string, choice: string): string =>
+  CHOICE_WORDS[field]?.[choice] ?? choice;
+
+/** One line under a choice, for the choices that have one ("Safest."). */
+export const choiceHelp = (field: string, choice: string): string | null =>
+  field === "answerMode" ? (TE1_COPY.answers.modeHelp[choice] ?? null) : null;
+
+/**
+ * Languages as words (English, Hindi, Hinglish), not codes (`en`, `hi`, `hi-Latn`). The form shows
+ * the words; typed words go back as codes, and anything else is kept as typed.
+ */
+const LANGUAGE_WORDS = TE1_COPY.languages;
+
+export const isLanguageField = (name: string) => name === "languages";
+
+export const toLanguageWords = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(v => (typeof v === "string" ? (LANGUAGE_WORDS[v] ?? v) : v))
+    : value;
+
+export const toLanguageCodes = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(v => {
+        if (typeof v !== "string") return v;
+        const code = Object.keys(LANGUAGE_WORDS).find(
+          k => LANGUAGE_WORDS[k].toLowerCase() === v.trim().toLowerCase(),
+        );
+        return code ?? v;
+      })
+    : value;

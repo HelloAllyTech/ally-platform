@@ -238,6 +238,27 @@ describe('historyBefore (Q4 H6: the live page and Try it send the same history)'
     const repeated = [{ role: 'user' as const, content: said }, ...before];
     expect(historyBefore({ text: said, history: repeated })).toEqual(repeated);
   });
+
+  it('reads a reply without the "Sources:" footer it was sent with (10 Dec findings)', () => {
+    expect(
+      historyBefore({
+        text: 'and casual leave?',
+        history: [
+          { role: 'user', content: 'How much sick leave do I get?' },
+          {
+            role: 'assistant',
+            content:
+              'You get 10 days of sick leave a year.\n\nSources:\n— Staff handbook, p. 1',
+          },
+          { role: 'user', content: 'Sources: my manager said so' },
+        ],
+      }),
+    ).toEqual([
+      { role: 'user', content: 'How much sick leave do I get?' },
+      { role: 'assistant', content: 'You get 10 days of sick leave a year.' },
+      { role: 'user', content: 'Sources: my manager said so' },
+    ]);
+  });
 });
 
 describe('declineSimilarityFor (assistant book, P7)', () => {

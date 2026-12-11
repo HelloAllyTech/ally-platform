@@ -4,7 +4,18 @@ import { Button, HelpTip, Input, Select, Switch, Textarea } from "@components/v2
 import type { AssistantConfigField } from "@types";
 
 import { WS } from "./copy";
-import { InvalidFieldText, choicesOf, fromText, kindOf, toText } from "./fieldValue";
+import {
+  InvalidFieldText,
+  choiceHelp,
+  choiceLabel,
+  choicesOf,
+  fromText as fromTextOf,
+  isLanguageField,
+  kindOf,
+  toLanguageCodes,
+  toLanguageWords,
+  toText as toTextOf,
+} from "./fieldValue";
 
 const F = WS.form;
 const H = WS.held;
@@ -37,6 +48,12 @@ export const RegistryField: React.FC<{
 }> = ({ field, disabledReason, save, focusRequest }) => {
   const id = useId();
   const kind = kindOf(field);
+  // TE1 Stop 1 fix: languages read as words (English, Hindi), saved as codes.
+  const languages = isLanguageField(field.name);
+  const toText = (k: typeof kind, value: unknown) =>
+    toTextOf(k, languages ? toLanguageWords(value) : value);
+  const fromText = (k: typeof kind, value: string) =>
+    languages ? toLanguageCodes(fromTextOf(k, value)) : fromTextOf(k, value);
   const [text, setText] = useState(() => toText(kind, field.value));
   const [base, setBase] = useState(field.version);
   const [dirty, setDirty] = useState(false);
@@ -140,7 +157,10 @@ export const RegistryField: React.FC<{
     // The app's own listbox select, never a native `<select>`. A saved value outside the list
     // (an older free-text one) stays shown, so nothing looks blank, until the person picks one.
     const choices = choicesOf(field);
-    const options = choices.map(choice => ({ value: choice, label: choice }));
+    const options = choices.map(choice => ({
+      value: choice,
+      label: choiceLabel(field.name, choice),
+    }));
     if (!choices.includes(text)) options.unshift({ value: text, label: text || F.empty });
     control = (
       <Select
@@ -235,6 +255,9 @@ export const RegistryField: React.FC<{
         {kind === "json" && <Help text={F.advancedHint} />}
       </div>
       {control}
+      {kind === "choice" && choiceHelp(field.name, text) && (
+        <p className="ally-small ally-ws__hint">{choiceHelp(field.name, text)}</p>
+      )}
       {kind === "lines" && !disabled && <p className="ally-small ally-ws__hint">{F.lines}</p>}
       {disabledReason && <p className="ally-small ally-ws__hint">{disabledReason}</p>}
       <p id={`${id}-status`} className="ally-small ally-ws__status" aria-live="polite">

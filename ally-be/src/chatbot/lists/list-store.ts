@@ -1,3 +1,4 @@
+import { isReservedListKey } from '../tables/lists-only';
 import type { EntityManager } from 'typeorm';
 import { IsNull } from 'typeorm';
 import { Collection } from '../entity/collection.entity';
@@ -61,7 +62,10 @@ export async function loadList(
   chatbotId: string,
   key: string,
   lock?: 'share' | 'update',
+  opts: { internal?: boolean } = {},
 ): Promise<LoadedList | null> {
+  // TE1: Ally's own tables (`_people`) are never reached by key from owners or the agent.
+  if (isReservedListKey(key) && !opts.internal) return null;
   return load(
     manager,
     await manager.findOne(Collection, {

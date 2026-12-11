@@ -1,82 +1,181 @@
 /*
- * The first-time interview (book plan P5). A builder surface: Carbon white-theme tokens through
- * `.ally-v2` (square corners, #f4f4f4 layer, #e0e0e0 borders) and IBM Plex Serif. One question at
- * a time, mobile first: a single column that gains the first-win side panel from 1056px.
+ * The first-time interview (book plan P5), in the Good Bots look (`.ally-v2.ally-gb` tokens). One
+ * calm, centred column (720px at most) at every width: where it stands, then the one question in
+ * the one card. No box inside a box.
  */
 .ally-iv {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 1120px;
+  gap: 24px;
+  width: 100%;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
-  background: var(--ally-bg);
+  padding: 32px 20px 64px;
+  box-sizing: border-box;
   color: var(--ally-ink);
-  min-height: 100%;
+  overflow-wrap: anywhere;
+}
+/* The start (two choices side by side) keeps its wider page. */
+.ally-iv--start {
+  max-width: 1120px;
+}
+@media (max-width: 671px) {
+  .ally-iv {
+    gap: 20px;
+    padding: 20px 16px 48px;
+  }
 }
 
+/* Where it stands: one line, a thin bar, the steps, and what comes after. */
 .ally-iv__head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
 }
 .ally-iv__stage {
-  font: 600 14px/1.3 var(--ally-font-ui);
-  letter-spacing: 0.02em;
-  color: var(--ally-ink-2);
+  margin: 0;
+  font: 600 15px/1.4 var(--ally-font-ui);
+  color: var(--ally-ink);
 }
 .ally-iv__locked {
-  color: var(--ally-ink-2);
+  margin: 0;
+}
+.ally-iv__head > .ally-small {
+  margin: 0;
 }
 
-.ally-iv__strip {
-  border: 1px solid var(--ally-line);
-  background: var(--ally-surface);
-  padding: 8px 12px;
+.ally-iv__steps-list {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-}
-.ally-iv__strip-label {
-  font-weight: 600;
-}
-.ally-iv__strip-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.ally-iv__change {
-  margin-left: 6px;
+.ally-iv__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-pill);
+  background: transparent;
+  color: var(--ally-muted);
+  font: 400 13px/1.2 var(--ally-font-ui);
+  white-space: normal;
 }
-
-.ally-iv__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+.ally-iv__step--done {
+  color: var(--ally-ink);
+  border-color: var(--ally-line-strong);
 }
-@media (min-width: 1056px) {
-  .ally-iv__body {
-    grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
-  }
+button.ally-iv__step--done:hover:not(:disabled) {
+  background: var(--ally-sunken);
+}
+.ally-iv__step--current {
+  color: var(--ally-ink);
+  border-color: var(--ally-ink);
+  font-weight: 600;
 }
 
 .ally-iv__main {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
 }
-/* Large type for the question itself (story B1). */
-.ally-iv__card .cds--tile > p:first-child {
-  font: 500 20px/1.35 var(--ally-font-display, var(--ally-font-ui));
-}
 .ally-iv__reply {
-  font: 400 16px/1.5 var(--ally-font-ui);
+  margin: 0;
+  font: 400 16px/1.55 var(--ally-font-ui);
+  color: var(--ally-ink-2);
   white-space: pre-wrap;
+}
+.ally-iv__problem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-iv__problem .ally-error {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* The one card: the question, its box, and one row of actions. */
+.ally-iv__card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px;
+}
+@media (max-width: 671px) {
+  .ally-iv__card {
+    padding: 20px 16px;
+  }
+}
+.ally-iv__answer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ally-iv__answer-box > p {
+  margin: 0;
+}
+/* Large type for the question itself (story B1). */
+.ally-iv__question {
+  margin: 0 0 4px;
+  font: 500 26px/1.3 var(--ally-font-display);
+  color: var(--ally-ink);
+}
+.ally-iv__question:focus {
+  outline: none;
+}
+.ally-iv__question:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 4px;
+}
+@media (max-width: 671px) {
+  .ally-iv__question {
+    font-size: 22px;
+  }
+}
+.ally-iv__chips .ally-chip {
+  min-height: 40px;
+  height: auto;
+  padding: 8px 16px;
+  line-height: 1.3;
+  white-space: normal;
+  text-align: left;
+}
+.ally-iv__box {
+  min-height: 88px;
+  max-height: 320px;
+  resize: none;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+.ally-iv__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ally-faint);
+}
+@media (pointer: coarse) {
+  .ally-iv__hint {
+    display: none;
+  }
+}
+/* The shared card for the multi-pick kinds, drawn flat inside this card. */
+.ally-iv__shared .ally-chat__card-row,
+.ally-iv__shared .ally-chat__card {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  max-width: none;
+}
+.ally-iv__shared .ally-chat__prompt {
+  font: 500 26px/1.3 var(--ally-font-display);
 }
 
 .ally-iv__row {
@@ -89,6 +188,32 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* The copilot's own box, only on request. */
+.ally-iv__copilot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ally-iv__copilot > :not(.ally-iv__copilot-toggle) {
+  align-self: stretch;
+}
+.ally-iv__copilot-toggle {
+  min-height: 32px;
+  font-size: 14px;
+  color: var(--ally-muted);
+}
+
+/* The knowledge essential's three ways in: part of the question's card, under a rule. */
+.ally-iv__knowledge {
+  border-top: 1px solid var(--ally-line);
+  padding-top: 16px;
+}
+.ally-iv__card > .ally-iv__knowledge:first-child {
+  border-top: 0;
+  padding-top: 0;
 }
 
 .ally-iv__ready,
@@ -197,10 +322,6 @@
   }
 }
 
-.ally-iv__composer {
-  margin-top: 8px;
-}
-
 /* Starting: two choices, equal in weight (story A1), side by side from tablet width. */
 .ally-iv__choices {
   display: grid;
@@ -212,15 +333,39 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.ally-iv__choice {
+/* Each choice is one big button: its title and one line, nothing repeated (TE1 UI audit C1). */
+.ally-iv__choices .ally-iv__choice {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   align-items: flex-start;
-  padding: 16px;
+  justify-content: flex-start;
+  height: auto;
+  min-height: 112px;
+  padding: 20px;
+  text-align: left;
+  white-space: normal;
   border: 1px solid var(--ally-line);
   background: var(--ally-surface);
 }
+.ally-iv__choices .ally-iv__choice:hover:not(:disabled) {
+  border-color: var(--ally-accent);
+}
 .ally-iv__choice-title {
+  display: block;
   font: 600 18px/1.3 var(--ally-font-ui);
+}
+
+/* The first draft card (and any other open change card), above the question. */
+.ally-iv__draft {
+  margin-bottom: 16px;
+}
+/* The create page's own list rule (`.ally-build li`) would lay the card's parts out in a row. */
+.ally-build .ally-iv__draft li {
+  display: list-item;
+  gap: 0;
+  font-size: inherit;
+  color: inherit;
+  list-style: none;
+  margin-bottom: 8px;
 }

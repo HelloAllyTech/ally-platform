@@ -15,6 +15,15 @@ vi.mock("@api", () => ({
   useGetAssistantConfigQuery: () => ({ data: snap.data, isLoading: false, refetch: vi.fn() }),
   useSaveAssistantConfigFieldMutation: () => [vi.fn()],
   useSetAssistantCostLockMutation: () => [vi.fn(), { isLoading: false }],
+  // TE1: Ally's switch is off (the rules, prompt and check routes are 404).
+  useGetAssistantRulesQuery: () => ({ data: undefined, isError: true, error: { status: 404 } }),
+  useGetAssistantPromptQuery: () => ({ data: undefined, isError: true, error: { status: 404 } }),
+  useGetAssistantPlanQuery: () => ({ data: undefined }),
+  useCheckAssistantInstructionMutation: () => [
+    () => ({ unwrap: () => Promise.reject({ status: 404 }) }),
+  ],
+  useSetAssistantRuleOnMutation: () => [vi.fn(), { isLoading: false }],
+  useGetUserListsQuery: () => ({ data: [] }),
 }));
 
 const field = (

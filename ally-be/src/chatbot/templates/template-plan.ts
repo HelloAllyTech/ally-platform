@@ -502,7 +502,11 @@ export function planInstall(
       if (!definition) {
         throw new Error(`Template ${template.id}: no list called ${use.key}`);
       }
-      return { use, definition };
+      // TE1: a template may install a list under its own name ("Free times").
+      return {
+        use,
+        definition: use.name ? { ...definition, name: use.name } : definition,
+      };
     });
   const installed = new Map(lists.map((l) => [l.use.key, l.definition]));
 

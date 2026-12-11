@@ -16,6 +16,13 @@ import {
   relationTarget,
   RESERVED_FIELD_KEYS,
 } from './list-fields';
+import {
+  type Formula,
+  type Summary,
+  formulaProblem,
+  summaryProblem,
+} from '../tables/formula';
+import { isReservedListKey } from '../tables/lists-only';
 import { LIMIT_WORDS, LIST_LIMITS } from './list-limits';
 import { ListRefusalException, LIST_COPY, refuse } from './list-refusals';
 import { findViolations, normaliseRuleConfig, ruleFields } from './list-rules';
@@ -37,6 +44,13 @@ export interface ListFieldInput {
   agent_read?: boolean;
   agent_write?: boolean;
   position?: number;
+  /**
+   * TE1: a worked-out or counted column, or a scale. Only Ally's own code sets these in phase 1
+   * (template installs); the owner API's DTO doesn't accept them, so owners see them read-only.
+   */
+  formula?: Formula;
+  summary?: Summary;
+  scale?: { min: number; max: number; low?: string; high?: string };
 }
 
 export type ListFieldPatch = Partial<Omit<ListFieldInput, 'key'>>;
@@ -122,8 +136,8 @@ export class ListDefinitionsService {
     const m = this.dataSource.manager;
     const collections = await m.find(Collection, {
       where: includeDeleted
-        ? { chatbotId }
-        : { chatbotId, deletedAt: IsNull() },
+        ? { chatbotId, kind: 'list' }
+        : { chatbotId, deletedAt: IsNull(), kind: 'list' },
       order: { createdAt: 'ASC' },
     });
     const out: ListDefinitionView[] = [];
@@ -158,9 +172,10 @@ export class ListDefinitionsService {
         `lists-bot:${chatbotId}`,
       ]);
       this.checkKey(input.key, 'The list key');
+      if (isReservedListKey(input.key)) throw refuse.reservedKey();
       const name = this.checkName(input.name, 'The name');
       const [{ n }] = await m.query(
-        `SELECT count(*)::int AS n FROM collections WHERE chatbot_id = $1 AND deleted_at IS NULL`,
+        `SELECT count(*)::int AS n FROM collections WHERE chatbot_id = $1 AND deleted_at IS NULL AND kind = 'list'`,
         [chatbotId],
       );
       if (n >= LIST_LIMITS.listsPerBot)
@@ -279,7 +294,7 @@ export class ListDefinitionsService {
       const rows = (await m.query(
         `SELECT DISTINCT c.id, c.key, c.name FROM collections c
            JOIN collection_fields f ON f.collection_id = c.id
-          WHERE c.chatbot_id = $1 AND c.deleted_at IS NULL
+          WHERE c.chatbot_id = $1 AND c.deleted_at IS NULL AND c.kind = 'list'
             AND f.archived_at IS NULL AND f.type = 'relation' AND f.options->>'to' = $2
           ORDER BY c.name`,
         [chatbotId, target],
@@ -322,7 +337,7 @@ export class ListDefinitionsService {
         );
       }
       const [{ n }] = await m.query(
-        `SELECT count(*)::int AS n FROM collections WHERE chatbot_id = $1 AND deleted_at IS NULL`,
+        `SELECT count(*)::int AS n FROM collections WHERE chatbot_id = $1 AND deleted_at IS NULL AND kind = 'list'`,
         [chatbotId],
       );
       if (n >= LIST_LIMITS.listsPerBot)
@@ -345,9 +360,10 @@ export class ListDefinitionsService {
     chatbotId: string,
     key: string,
     input: ListFieldInput,
+    opts: { internal?: boolean } = {},
   ): Promise<ListDefinitionView> {
     return this.dataSource.transaction(async (m) => {
-      const list = await this.mustLoad(m, chatbotId, key, true);
+      const list = await this.mustLoad(m, chatbotId, key, true, opts.internal);
       await this.insertField(m, chatbotId, list.collection.id, {
         ...input,
         position:
@@ -372,6 +388,15 @@ export class ListDefinitionsService {
       const field = list.field(fieldKey);
       if (!field) throw refuse.notFound();
 
+      // TE1: a worked-out or counted column keeps its type, is never required, and only Ally writes it.
+      if (
+        (field.formula || field.summary) &&
+        (patch.type !== undefined ||
+          patch.required ||
+          patch.agent_write ||
+          patch.default !== undefined)
+      )
+        throw refuse.derivedField(field.key, field.label);
       const type = patch.type ?? field.type;
       if (!Object.values(ListFieldType).includes(type)) {
         throw refuse.invalidValue(
@@ -595,17 +620,111 @@ export class ListDefinitionsService {
 
   // ---- checks ---------------------------------------------------------------------------------
 
+  /**
+   * TE1: a worked-out or counted column must name registry functions, columns and links that
+   * exist, return a number, yes/no or date, and is never required or written by the agent.
+   */
+  private async checkDerived(
+    m: EntityManager,
+    chatbotId: string,
+    collectionId: string,
+    label: string,
+    input: ListFieldInput,
+  ): Promise<Pick<CollectionField, 'formula' | 'summary' | 'scale'>> {
+    if (input.scale) {
+      const { min, max } = input.scale;
+      if (
+        input.type !== ListFieldType.NUMBER ||
+        !Number.isInteger(min) ||
+        !Number.isInteger(max) ||
+        min >= max ||
+        max - min > 10
+      )
+        throw refuse.invalidValue(
+          'scale',
+          label,
+          'a scale is a number field from a whole number to a larger one, at most 11 steps',
+        );
+    }
+    if (!input.formula && !input.summary) {
+      return input.scale ? { scale: input.scale } : {};
+    }
+    if (input.formula && input.summary)
+      throw refuse.invalidValue(
+        input.key,
+        label,
+        'it is either worked out or counted, not both',
+      );
+    if (
+      ![
+        ListFieldType.NUMBER,
+        ListFieldType.BOOLEAN,
+        ListFieldType.DATE,
+      ].includes(input.type) ||
+      input.required ||
+      input.agent_write
+    )
+      throw refuse.invalidValue(
+        input.key,
+        label,
+        'a worked-out column is a number, yes/no or date, never required, and only Ally writes it',
+      );
+    const rows: {
+      list: string;
+      key: string;
+      type: string;
+      to: string | null;
+    }[] = await m.query(
+      `SELECT c.key AS list, f.key, f.type, f.options->>'to' AS to
+           FROM collections c JOIN collection_fields f ON f.collection_id = c.id
+          WHERE c.chatbot_id = $1 AND c.deleted_at IS NULL AND f.archived_at IS NULL`,
+      [chatbotId],
+    );
+    const [{ key: here }] = await m.query(
+      `SELECT key FROM collections WHERE id = $1`,
+      [collectionId],
+    );
+    const lists = new Map<
+      string,
+      { columns: Set<string>; pointsHere: Set<string> }
+    >();
+    const columns = new Set<string>();
+    for (const r of rows) {
+      if (r.list === here) {
+        columns.add(r.key);
+        continue;
+      }
+      const entry = lists.get(r.list) ?? {
+        columns: new Set(),
+        pointsHere: new Set(),
+      };
+      entry.columns.add(r.key);
+      if (r.type === ListFieldType.RELATION && r.to === here)
+        entry.pointsHere.add(r.key);
+      lists.set(r.list, entry);
+    }
+    const problem = input.formula
+      ? formulaProblem(input.formula, { columns, lists })
+      : summaryProblem(input.summary, { columns, lists });
+    if (problem) throw refuse.invalidValue(input.key, label, problem);
+    return input.formula
+      ? { formula: input.formula }
+      : { summary: input.summary };
+  }
+
   private async mustLoad(
     m: EntityManager,
     chatbotId: string,
     key: string,
     forUpdate = false,
+    internal = false,
   ): Promise<LoadedList> {
     const list = await loadList(
       m,
       chatbotId,
       key,
       forUpdate ? 'update' : undefined,
+      { internal },
     );
     if (!list) throw refuse.notFound();
     return list;
@@ -737,8 +856,16 @@ export class ListDefinitionsService {
     if (input.type === ListFieldType.RELATION) {
       await this.checkRelationTarget(m, chatbotId, input.key, label, options);
     }
+    const derived = await this.checkDerived(
+      m,
+      chatbotId,
+      collectionId,
+      label,
+      input,
+    );
     const draft = { key: input.key, label, type: input.type, options };
     await m.save(CollectionField, {
+      ...derived,
       collectionId,
       key: input.key,
       label,

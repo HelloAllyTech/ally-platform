@@ -344,11 +344,13 @@ export class BotPageIntakeDto {
 
 export class BotPageMessageDto {
   @ApiProperty({
-    description: 'What the person typed, or the label of what they tapped.',
+    description:
+      "What the person typed, or the label of what they tapped. At most the page's `maxMessageChars` (from GET :slug, never above 2000); a longer one is refused with `BOT_PAGE_MESSAGE_TOO_LONG` and `details.max`.",
   })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(BOT_PAGE_BOUNDS.maxMessageChars)
+  // TE1 findings (#17): one limit, the page's own, which the chat page's box shows and holds. The
+  // service checks it (`admit`); a second, higher cap here refused the same message differently.
   message!: string;
 
   @ApiPropertyOptional({

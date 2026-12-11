@@ -5,6 +5,7 @@ import { ListDefinitionsService } from '../lists/list-definitions.service';
 import type { ListDefinitionView } from '../lists/list-definitions.service';
 import { ListFieldType } from '../enum/list.enum';
 import { relationTarget } from '../lists/list-fields';
+import { cardTitle } from './card-title';
 import { ListRecordsService } from '../lists/list-records.service';
 import { LIST_COPY, ListRefusalException } from '../lists/list-refusals';
 import type { ListActor, ListRecordView } from '../lists/list-types';
@@ -311,6 +312,29 @@ export class ListToolsService {
               list.key,
               actor,
               toListQuery(list, latinOnly),
+              scope,
+            ),
+            held,
+          );
+          if (wider.total > 0) {
+            found = wider;
+            otherLanguage = true;
+          }
+        }
+        // 10 Dec findings (#2): a lookup by words alone ("lost my father") against entries the
+        // owner wrote in theirs ("Grief circle"), or "someone to talk to" for "Kavita, HR",
+        // finds nothing. Without its words, the list's entries, for the agent to read and choose
+        // from. Only when the words were all it asked: a time or a number still narrows.
+        const unworded = withoutWords(input);
+        if (found.total === 0 && !found.aggregate && unworded) {
+          const wider = await this.freeOnly(
+            ctx.chatbotId,
+            list,
+            await this.records.query(
+              ctx.chatbotId,
+              list.key,
+              actor,
+              toListQuery(list, unworded),
               scope,
             ),
             held,
@@ -1064,6 +1088,28 @@ export function withoutOtherScriptText(
   return rest;
 }
 
+/** Find inputs that only shape the answer, never narrow which entries match. */
+const NOT_FILTERS = new Set(['limit', 'sort']);
+
+/**
+ * 10 Dec findings (#2): the find input without its text filters, when text filters are all it
+ * narrows by; null otherwise (no text filter, or a time, number or choice beside them).
+ */
+export function withoutWords(
+  input: Record<string, string | number>,
+): Record<string, string | number> | null {
+  const keys = Object.keys(input).filter(
+    (key) => input[key] !== '' && input[key] !== undefined,
+  );
+  const words = keys.filter((key) => key.endsWith('_contains'));
+  if (!words.length) return null;
+  if (keys.some((key) => !key.endsWith('_contains') && !NOT_FILTERS.has(key)))
+    return null;
+  const rest = { ...input };
+  for (const key of words) delete rest[key];
+  return rest;
+}
+
 /**
  * What the agent is told about a refusal (Q4 B8): plain words, and what to offer instead. Fixed
  * text, in `Q4-PROMPTS.md` for review; the owner-facing wording stays the list's own.
@@ -1193,7 +1239,8 @@ export function cardOf(
     );
   return {
     list: list.name,
-    title: record.title,
+    // TE1 findings (#20): a name, else "Callback request", never the person's email.
+    title: cardTitle(list, record.title),
     headline: headlineFor(list, action, booking),
     details,
   };

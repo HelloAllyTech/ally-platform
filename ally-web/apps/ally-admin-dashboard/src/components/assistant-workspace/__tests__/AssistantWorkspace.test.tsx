@@ -1,10 +1,13 @@
 import React from "react";
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AssistantWorkspace, essentialsFrom } from "../AssistantWorkspace";
+import { AssistantWorkspace, canResumeInterview, essentialsFrom } from "../AssistantWorkspace";
 import { SECTION_SCREENS } from "../sections";
+import { WorkspaceShellContext } from "../shell";
+
+import type { WorkspaceShell } from "../shell";
 
 const state = vi.hoisted(() => ({
   history: [] as Record<string, unknown>[],
@@ -133,6 +136,15 @@ vi.mock("@api", () => {
     }),
     useSaveAssistantConfigFieldMutation: () => [vi.fn()],
     useSetAssistantCostLockMutation: () => [vi.fn(), { isLoading: false }],
+    // TE1: Ally's switch is off (the rules, prompt and check routes are 404).
+    useGetAssistantRulesQuery: () => ({ data: undefined, isError: true, error: { status: 404 } }),
+    useGetAssistantPromptQuery: () => ({ data: undefined, isError: true, error: { status: 404 } }),
+    useGetAssistantPlanQuery: () => ({ data: undefined }),
+    useCheckAssistantInstructionMutation: () => [
+      () => ({ unwrap: () => Promise.reject({ status: 404 }) }),
+    ],
+    useSetAssistantRuleOnMutation: () => [vi.fn(), { isLoading: false }],
+    useGetUserListsQuery: () => ({ data: [] }),
     useGetAssistantWaitingChangesQuery: () => ({ data: [], refetch: () => undefined }),
     useGetGoLiveChecklistQuery: () => ({
       data: { items: [{ item: "safety_terms", done: false, message: "Accept" }] },
@@ -556,5 +568,144 @@ describe("essentialsFrom", () => {
         ],
       } as never),
     ).toEqual([{ id: "name", label: "Name", done: true }]);
+  });
+});
+
+describe("AssistantWorkspace in a good bot's page shell (TE1 UI)", () => {
+  const shellOf = (over: Partial<WorkspaceShell> = {}): WorkspaceShell => ({
+    screen: "about",
+    target: null,
+    openScreen: vi.fn(),
+    panel: null,
+    setPanel: vi.fn(),
+    docked: true,
+    phone: false,
+    openHistory: vi.fn(),
+    attach: vi.fn(() => () => undefined),
+    ...over,
+  });
+  const inShell = (shell: WorkspaceShell) =>
+    render(
+      <WorkspaceShellContext.Provider value={shell}>
+        <AssistantWorkspace
+          chatbotId="bot"
+          canEdit
+          live={false}
+          testPane={<p>test pane</p>}
+          knowledge={<p>sources</p>}
+          goLive={<p>before you go live</p>}
+          todoCount={3}
+          hasSources
+          askTest={() => true}
+          onConfigChanged={() => undefined}
+          changeCentre={false}
+        />
+      </WorkspaceShellContext.Provider>,
+    );
+
+  it("shows only the section the page's menu chose: no panes, step bar, navigator or tabs", () => {
+    const shell = shellOf({ screen: "about" });
+    inShell(shell);
+    expect(screen.getByTestId("assistant-workspace").dataset.layout).toBe("shell");
+    expect(screen.getByTestId("edit-by-hand").dataset.section).toBe("about");
+    for (const id of ["progress-strip", "setup-navigator", "pane-copilot", "tab-setup"]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(screen.queryByRole("radio", { name: "Edit by hand" })).toBeNull();
+    expect(shell.attach).toHaveBeenCalled();
+  });
+
+  it("keeps the side panel closed until the header opens it, with both kept mounted", () => {
+    inShell(shellOf());
+    expect(screen.getByTestId("workspace-side")).toHaveAttribute("hidden");
+    expect(screen.getByLabelText("copilot message")).toBeTruthy();
+    expect(screen.getByText("test pane")).toBeTruthy();
+  });
+
+  it("shows Try it or the Copilot, never both, with a close and History in the Copilot", () => {
+    const shell = shellOf({ panel: "copilot" });
+    const { rerender } = inShell(shell);
+    const side = screen.getByTestId("workspace-side");
+    expect(side).not.toHaveAttribute("hidden");
+    expect(side).toHaveAttribute("aria-label", "Copilot");
+    expect(screen.getByLabelText("copilot message").closest("[hidden]")).toBeNull();
+    expect(screen.getByText("test pane").closest("[hidden]")).not.toBeNull();
+    fireEvent.click(screen.getByTestId("side-history"));
+    expect(shell.openHistory).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(shell.setPanel).toHaveBeenCalledWith(null);
+
+    rerender(
+      <WorkspaceShellContext.Provider value={{ ...shell, panel: "try" }}>
+        <AssistantWorkspace
+          chatbotId="bot"
+          canEdit
+          live={false}
+          testPane={<p>test pane</p>}
+          todoCount={3}
+          hasSources
+          askTest={() => true}
+          onConfigChanged={() => undefined}
+          changeCentre={false}
+        />
+      </WorkspaceShellContext.Provider>,
+    );
+    expect(screen.getByTestId("workspace-side")).toHaveAttribute("aria-label", "Try it");
+    expect(screen.getByText("test pane").closest("[hidden]")).toBeNull();
+    expect(screen.queryByTestId("side-history")).toBeNull();
+  });
+
+  it("lays the panel over the page below the wide layout, and as a sheet on a phone", () => {
+    const { unmount } = inShell(shellOf({ panel: "try", docked: false }));
+    expect(screen.getByTestId("workspace-side").className).toContain("ally-ws__side--over");
+    unmount();
+    inShell(shellOf({ panel: "try", docked: false, phone: true }));
+    expect(screen.getByTestId("workspace-side").className).toContain("ally-ws__side--sheet");
+  });
+
+  it("on the Create screen, draws History and Waiting over the section when the header opens them", () => {
+    const set = vi.fn();
+    render(
+      <WorkspaceShellContext.Provider value={shellOf({ changes: { open: "history", set } })}>
+        <AssistantWorkspace
+          chatbotId="bot"
+          canEdit
+          live
+          testPane={<p>test pane</p>}
+          todoCount={0}
+          hasSources
+          askTest={() => true}
+          onConfigChanged={() => undefined}
+        />
+      </WorkspaceShellContext.Provider>,
+    );
+    const drawer = screen.getByTestId("workspace-drawer");
+    expect(drawer.querySelector("h2")?.textContent).toBe("History");
+    fireEvent.click(screen.getByRole("radio", { name: "Waiting to go live" }));
+    expect(set).toHaveBeenCalledWith("waiting");
+    fireEvent.click(within(drawer).getByRole("button", { name: "Close" }));
+    expect(set).toHaveBeenCalledWith(null);
+  });
+
+  it("draws no History over the section where the page has a History of its own", () => {
+    inShell(shellOf({ changes: { open: "history", set: vi.fn() } }));
+    expect(screen.queryByTestId("workspace-drawer")).toBeNull();
+  });
+
+  it("offers Resume interview while the interview can carry on, for an editor", () => {
+    const next = { id: "q" } as never;
+    expect(canResumeInterview({ started: true, next } as never, true)).toBe(true);
+    expect(canResumeInterview({ started: true, next } as never, false)).toBe(false);
+    expect(canResumeInterview({ started: false } as never, true)).toBe(false);
+    expect(
+      canResumeInterview({ started: true, finished: true, stage: "done" } as never, true),
+    ).toBe(false);
+  });
+
+  it("hands section changes to the page, which records them in the address", () => {
+    const shell = shellOf();
+    inShell(shell);
+    copilotProps.onOpenStep?.("safety_terms");
+    expect(shell.openScreen).toHaveBeenCalledWith("safety_privacy", "goLive");
   });
 });
