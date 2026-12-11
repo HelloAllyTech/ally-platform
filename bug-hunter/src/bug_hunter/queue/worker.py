@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from datetime import time as dtime
 from datetime import timezone
@@ -31,6 +31,8 @@ from bug_hunter import spend
 from bug_hunter.config import BugHunterConfig
 from bug_hunter.queue.store import (
     ABANDON_MARGIN_S,
+    REPORTED,
+    Bug,
     BugQueue,
     SettingsStore,
     board_status,
@@ -125,6 +127,7 @@ def work_once(
         spend.record(
             outcome.cost_usd, "worker", f"{bug.source} {bug.signal_key}", path=ledger
         )
+    outcome = staff_report_no_bug_waits(bug, outcome)
     report = Report(
         day=day,
         source=bug.source,
@@ -166,6 +169,8 @@ def work_once(
             "pr_number": pr_number(pr_url),
             "pr_opened_by": "agent",
         }
+    elif status == "needs_you" and outcome.details.get("staff_no_bug"):
+        reason = outcome.details.get("stop_reason")
     elif status == "needs_you" and outcome.details.get("pr_gate_blockers"):
         reason = "asks you before a PR: " + "; ".join(
             outcome.details["pr_gate_blockers"]
@@ -179,6 +184,27 @@ def work_once(
         **pr_fields,
     )
     return WorkResult("ran", bug.id, status, reason, outcome.cost_usd)
+
+
+def staff_report_no_bug_waits(bug: Bug, outcome: RunOutcome) -> RunOutcome:
+    """A staff report Bug Hunter found "no bug" for waits for a person instead of
+    closing itself (user, 2026-12-11).
+
+    "No bug" stays a correct answer (CONTEXT.md rule 5), and it is kept word for word in
+    the report. But a staff report is a person saying something broke, and a run only
+    reads one app: twice on 2026-12-08..11 it searched the wrong one (a roleplay-start
+    crash in the web app, a Scribe field gap in ally-be) and closed real bugs as "no
+    bug". So the run ends as an escalation in Needs you, where a person confirms "not a
+    bug" (which then teaches Bug Hunter) or sends it on. Other sources keep closing.
+    """
+    if bug.source != REPORTED or outcome.status != "closed_not_bug":
+        return outcome
+    details = dict(outcome.details)
+    details["stop_reason"] = (
+        f"no bug found in {bug.app}: a staff report waits for a person to confirm"
+    )
+    details["staff_no_bug"] = True
+    return replace(outcome, status="escalated", details=details)
 
 
 def real_pr_url(url: Any) -> str | None:

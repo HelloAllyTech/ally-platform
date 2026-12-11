@@ -167,13 +167,18 @@ def row(**over):
     }
 
 
-def test_an_applied_judgement_writes_an_ai_verdict_and_closes_the_bug() -> None:
+def test_an_applied_judgement_writes_an_ai_verdict_but_leaves_the_bug_open() -> None:
+    # a confirmed bug with no merged fix is not done (user, 2026-12-11)
     conn = Conn([row()])
     out = run_pass(conn, lambda r, b: j(), model="gemini-2.5-pro")
     assert [o.status for o in out] == ["applied"]
     ((ins, params),) = conn.statements("INSERT INTO bughunter.verdicts")
     assert "'ai'" in ins and params[5] == "ai:" and params[2:4] == ("correct", "none")
-    assert conn.statements("UPDATE bughunter.bugs SET status = 'done'")
+    assert not [
+        s for s, _ in conn.statements("UPDATE bughunter.bugs") if "SET status" in s
+    ]
+    ((_, up),) = conn.statements("UPDATE bughunter.bugs SET reason")
+    assert up[0] == "AI reviewer confirmed the diagnosis: fix still needed"
     ((draft, dp),) = conn.statements("INSERT INTO bughunter.verdict_drafts")
     assert dp[-2:] == ("applied", 99)
 

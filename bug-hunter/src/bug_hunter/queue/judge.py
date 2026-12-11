@@ -9,7 +9,10 @@ What happens to a judgement is decided here, in code, never by the model:
 - **applied** as an AI verdict (``verdicts.source = 'ai'``) only when the diagnosis is
   ``correct``, confidence is ``high``, the report has no patch, and nothing about it is
   safety-related, auth, tenant or data exposure. A wrong ``correct`` costs little: the
-  bug is closed as confirmed and the diagnosis is reused later.
+  diagnosis is recorded as confirmed and reused later. The bug itself stays in Needs
+  you, marked "diagnosis confirmed, fix still needed" (user, 2026-12-11): a confirmed
+  bug with no merged fix is not done. Closing it here once sent real bugs (3, 7, 9, 62,
+  72) to Done with the code unfixed, and bug 62's tested fix was never applied.
 - everything else is kept as a **draft**: the dashboard pre-fills the verdict form with
   it, and it teaches Bug Hunter only when a person saves. A wrong ``not_a_bug`` would
   make Bug Hunter close the same signal by itself from then on, so it always waits.
@@ -258,9 +261,13 @@ def _stop_reason(body_md: str) -> str | None:
     return None
 
 
+CONFIRMED_REASON = "AI reviewer confirmed the diagnosis: fix still needed"
+
+
 def save(conn, report: dict[str, Any], d: Decision) -> int | None:
-    """Store the judgement; when it is applied, also write the AI verdict and close
-    the bug the way a person's verdict does. Returns the verdict id, if any."""
+    """Store the judgement; when it is applied, also write the AI verdict and mark the
+    bug "diagnosis confirmed, fix still needed" (it stays in Needs you: only a merged
+    fix or a person's verdict closes it). Returns the verdict id, if any."""
     j = d.judgement
     with conn.transaction():
         verdict_id = None
@@ -288,10 +295,9 @@ def save(conn, report: dict[str, Any], d: Decision) -> int | None:
                     ),
                 ).fetchone()["id"]
                 conn.execute(
-                    "UPDATE bughunter.bugs SET status = 'done', reason = %s,"
-                    " finished_at = now(), updated_at = now()"
+                    "UPDATE bughunter.bugs SET reason = %s, updated_at = now()"
                     " WHERE report_id = %s AND status = 'needs_you'",
-                    (f"AI verdict: {j.diagnosis} / {j.fix}", report["id"]),
+                    (CONFIRMED_REASON, report["id"]),
                 )
         conn.execute(
             "INSERT INTO bughunter.verdict_drafts (report_id, run_id, app, diagnosis,"

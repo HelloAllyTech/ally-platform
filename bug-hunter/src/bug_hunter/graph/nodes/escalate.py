@@ -69,6 +69,24 @@ def make_escalate_node(deps: GraphDeps):
         )
         artefacts = dict(state.artefacts)
         artefacts["escalation"] = str(path)
+        # A fix that already passed verify (the failing test passes, no new failures,
+        # lint and typecheck clean) is kept on the report even when the run stops on a
+        # cap before review (user, 2026-12-11): bug 62's tested one-line fix was lost
+        # when ally-web's wall clock ran out between verify and review.
+        if state.patch is not None and state.verification is not None:
+            if state.verification.passed:
+                try:
+                    diff = open(state.patch.diff_path, encoding="utf-8").read()
+                except OSError:
+                    diff = ""
+                if diff.strip():
+                    artefacts["verified_patch"] = str(
+                        deps.write_artefact("verified-fix.patch", diff)
+                    )
+                    deps.scratchpad.append_note(
+                        "escalate: kept the verified fix (verified-fix.patch), "
+                        "not reviewed"
+                    )
         update: dict[str, Any] = {
             "status": "escalated",
             "artefacts": artefacts,
