@@ -3,6 +3,7 @@ import {
   parseReviewProblems,
   parseTriggerWarningIds,
   reviewRepairNote,
+  reviewBlockingLines,
   reviewedRoleplayFromScenario,
   roleplayForReview,
 } from '../agent-builder-review.util';
@@ -155,5 +156,63 @@ describe('the roleplay the reviewers read', () => {
       triggerWarningIds: ['tw-1', 'tw-2'],
       guardrailsOn: false,
     });
+  });
+
+  // 2026-12-11: a reviewer read only each row's first behaviour and blocked a roleplay for "no
+  // suicide question" its rubric had.
+  it('shows the reviewers every behaviour of a scoring row', () => {
+    const roleplay = reviewedRoleplayFromScenario(
+      {
+        behaviorInstructions: [
+          {
+            category: 'SHOULD_DO',
+            score: 12,
+            behaviors: [
+              { id: 'b1', name: 'Identifies risk and protective factors' },
+              'b2',
+              { id: 'b3' },
+            ],
+          },
+        ],
+      },
+      new Map([['b2', 'Asks directly about harm to self/others']]),
+    );
+    expect(roleplay.scoring).toEqual([
+      {
+        name: 'Identifies risk and protective factors',
+        category: 'SHOULD_DO',
+        score: 12,
+      },
+      {
+        name: 'Asks directly about harm to self/others',
+        category: 'SHOULD_DO',
+        score: 12,
+      },
+    ]);
+  });
+
+  it('holds Publish on the blocking problems code does not fix', () => {
+    expect(
+      reviewBlockingLines([
+        {
+          reviewer: 'safety',
+          severity: 'blocking',
+          field: 'role_instruction',
+          problem: 'Gives a dose',
+        },
+        {
+          reviewer: 'safety',
+          severity: 'blocking',
+          field: 'trigger_warnings',
+          problem: 'Missing Suicidal ideation',
+        },
+        {
+          reviewer: 'safety',
+          severity: 'warning',
+          field: 'reminders',
+          problem: 'Vague',
+        },
+      ]),
+    ).toEqual(['Safety — role instruction: Gives a dose']);
   });
 });

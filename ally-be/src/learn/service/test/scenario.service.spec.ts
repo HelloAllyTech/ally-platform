@@ -3833,6 +3833,49 @@ describe('ScenarioService', () => {
     });
   });
 
+  describe('safety gate on publish', () => {
+    it('refuses to publish a roleplay whose stored safety review is blocking', async () => {
+      const blocked = {
+        ...mockScenario,
+        isGlobal: false,
+        safetyBlocking: ['Safety — scoring: rewards promising secrecy.'],
+      };
+      scenariosRepository.findOne.mockResolvedValue(blocked);
+      jest
+        .spyOn(service as any, 'validateUpdateScenario')
+        .mockResolvedValue(blocked);
+
+      await expect(
+        service.updateScenario(1, { status: ScenarioStatus.ACTIVE }, 1),
+      ).rejects.toThrow(/cannot be published until its safety problems/);
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+    });
+
+    it('records a server review, and a clean one clears the block', async () => {
+      scenariosRepository.findOne.mockResolvedValue({
+        ...mockScenario,
+        createdBy: 1,
+      });
+
+      await service.recordSafetyReview(1, 1, ['Safety — scoring: x']);
+      expect(scenariosRepository.update).toHaveBeenLastCalledWith(1, {
+        safetyBlocking: ['Safety — scoring: x'],
+      });
+
+      await service.recordSafetyReview(1, 1, []);
+      expect(scenariosRepository.update).toHaveBeenLastCalledWith(1, {
+        safetyBlocking: null,
+      });
+    });
+
+    it('will not record a review on a roleplay that does not exist', async () => {
+      scenariosRepository.findOne.mockResolvedValue(null);
+      await expect(service.recordSafetyReview(99, 1, [])).rejects.toThrow(
+        /not found/,
+      );
+    });
+  });
+
   describe('updateScenario', () => {
     it('should update scenario successfully', async () => {
       const updateDto: UpdateScenarioDto = {

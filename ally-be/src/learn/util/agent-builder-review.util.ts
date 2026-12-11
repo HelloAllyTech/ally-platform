@@ -327,18 +327,21 @@ export function reviewedRoleplayFromScenario(
       title: k?.title ?? '',
       content: k?.content ?? k?.text ?? '',
     })),
-    scoring: list(source.behaviorInstructions).map((b) => {
-      const first = list(b?.behaviors)[0];
-      const id = typeof first === 'string' ? first : first?.id;
-      return {
-        name:
-          (typeof first === 'object' && first?.name) ||
-          (id ? behaviourNames.get(id) : undefined) ||
-          '',
-        category: b?.category,
-        score: b?.score,
-      };
-    }),
+    // Every behaviour of a row, not its first: a row's later behaviours were invisible to the
+    // reviewers, who then flagged a rubric as missing what it had.
+    scoring: list(source.behaviorInstructions).flatMap((b) =>
+      list(b?.behaviors)
+        .map((behaviour) => {
+          const id = typeof behaviour === 'string' ? behaviour : behaviour?.id;
+          return (
+            (typeof behaviour === 'object' && behaviour?.name) ||
+            (id ? behaviourNames.get(id) : undefined) ||
+            ''
+          );
+        })
+        .filter((name) => name)
+        .map((name) => ({ name, category: b?.category, score: b?.score })),
+    ),
     triggerWarningIds: [...new Set(triggerWarningIds)],
     guardrailsOn: source.optGuardrails !== false,
   };
@@ -347,3 +350,22 @@ export function reviewedRoleplayFromScenario(
 /** A review problem as one line of a check list or a blocking box. */
 export const reviewProblemText = (p: ReviewProblem): string =>
   `${p.reviewer === 'safety' ? 'Safety' : 'Consistency'} — ${p.field.replace(/_/g, ' ')}: ${p.problem}`;
+
+/**
+ * Fields the editor fixes in code after every review (trigger warnings, guardrails): never left
+ * blocking, so never recorded as holding Publish.
+ */
+export const REVIEW_CODE_FIXED_FIELDS: ReadonlySet<string> = new Set([
+  'trigger_warnings',
+  'guardrails',
+]);
+
+/** The blocking problems a review leaves on a roleplay, as the lines the publish gate holds. */
+export function reviewBlockingLines(problems: ReviewProblem[]): string[] {
+  return problems
+    .filter(
+      (p) =>
+        p.severity === 'blocking' && !REVIEW_CODE_FIXED_FIELDS.has(p.field),
+    )
+    .map(reviewProblemText);
+}

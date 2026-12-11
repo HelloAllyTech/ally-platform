@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsObject, IsOptional } from 'class-validator';
+import { IsBoolean, IsInt, IsObject, IsOptional } from 'class-validator';
 
 /**
  * Roleplay Pilot phase 3: a built roleplay, for its Consistency and Safety reviewers. The fields
@@ -33,6 +33,15 @@ export class ReviewAgentBuilderBuildDto {
   @IsBoolean()
   @IsOptional()
   consistency?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'The saved roleplay this review is of. Given, the review is recorded on it: its blocking ' +
+      'safety problems hold Publish on the server, and a review with none releases it.',
+  })
+  @IsInt()
+  @IsOptional()
+  scenarioId?: number;
 }
 
 export class AgentBuilderReviewProblemDto {

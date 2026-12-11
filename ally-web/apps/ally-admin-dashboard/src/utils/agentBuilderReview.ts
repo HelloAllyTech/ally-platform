@@ -87,14 +87,21 @@ export const reviewedRoleplay = (values: Record<string, any>): AgentBuilderRevie
     ? values[FORM_FIELD_IDS.KNOWLEDGE_SOURCE]
     : []
   ).map((k: any) => ({ title: str(k?.title), content: str(k?.content) })),
+  // Every behaviour of a row, not its first: the reviewers flagged a rubric as missing what a
+  // row's later behaviours held.
   scoring: (Array.isArray(values[FORM_FIELD_IDS.BEHAVIOR_INSTRUCTIONS])
     ? values[FORM_FIELD_IDS.BEHAVIOR_INSTRUCTIONS]
     : []
-  ).map((row: any) => ({
-    name: str(row?.behaviors?.[0]?.name),
-    category: str(row?.category),
-    score: Number(row?.score),
-  })),
+  ).flatMap((row: any) =>
+    (Array.isArray(row?.behaviors) ? row.behaviors : [])
+      .map((behaviour: any) => str(behaviour?.name))
+      .filter(Boolean)
+      .map((name: string) => ({
+        name,
+        category: str(row?.category),
+        score: Number(row?.score),
+      })),
+  ),
   triggerWarningIds: triggerWarningIdsOf(values),
   guardrailsOn: values[FORM_FIELD_IDS.OPT_GUARDRAILS] !== false,
 });

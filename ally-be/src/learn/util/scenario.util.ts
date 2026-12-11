@@ -8,7 +8,11 @@ import { CreateScenarioDto } from '../dto/create-scenario.dto';
 import { CreateScenariosDto } from '../dto/create-scenarios.dto';
 import { UpdateScenarioDto } from '../dto/update-scenario.dto';
 import { Scenarios } from '../entity/scenarios.entity';
-import { ExperienceMode, ChecklistType } from '../type/scenario.type';
+import {
+  ExperienceMode,
+  ChecklistType,
+  ScenarioStatus,
+} from '../type/scenario.type';
 import { GetAdminScenarioDto } from '../dto/get-scenario.dto';
 
 /**
@@ -193,6 +197,9 @@ export const mapCreateScenarioRequestToEntity = (
     coverImageUrl: scenario.coverImageUrl,
     coverVideoUrl: scenario.coverVideoUrl,
     status: scenario.status,
+    ...(scenario.safetyBlocking?.length
+      ? { safetyBlocking: scenario.safetyBlocking }
+      : {}),
     isPublic: scenario.isPublic,
     prompt: scenario.prompt,
     isGlobal: scenario.isGlobal,
@@ -684,3 +691,23 @@ export const applyScenarioTranslations = (
   delete scenario.translations;
   return scenario;
 };
+
+/**
+ * Why a roleplay cannot be published, or null (Roleplay Pilot publish gate). Publishing is asking
+ * for ACTIVE; the problems are the ones this save brings, else the ones recorded. A draft save is
+ * never refused: the trainer keeps their work while they fix the problems.
+ */
+export function safetyPublishRefusal(
+  requestedStatus: ScenarioStatus | undefined,
+  sent: string[] | undefined,
+  recorded: string[] | null | undefined,
+): string | null {
+  if (requestedStatus !== ScenarioStatus.ACTIVE) return null;
+  const problems = sent?.length ? sent : (recorded ?? []);
+  if (!problems.length) return null;
+  return (
+    'This roleplay cannot be published until its safety problems are fixed: ' +
+    problems.join(' ') +
+    ' Fix them, then press Check again on the Agent Builder Copilot tab.'
+  );
+}

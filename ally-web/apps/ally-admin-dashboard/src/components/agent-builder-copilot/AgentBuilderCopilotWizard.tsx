@@ -419,7 +419,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     blocking = [],
     reviewing = false,
     recheck,
-  } = useAgentBuilderGeneration(formMethods);
+  } = useAgentBuilderGeneration(formMethods, scenarioId);
   // A review here wins; before one (a fresh mount), the editor's held problems show.
   const blockingLines = review ? blocking.map(reviewProblemLine) : safetyBlocking;
   // The editor gates Publish on these: report what each review leaves (none = released).
