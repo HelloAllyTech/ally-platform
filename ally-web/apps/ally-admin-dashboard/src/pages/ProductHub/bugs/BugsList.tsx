@@ -458,9 +458,11 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
         </div>
       </div>
       <div className="relative min-h-0 flex-1 overflow-y-auto">{body}</div>
-      {v.windowed && (
+      {/* Only under a list that has rows: over an empty section it read as "there are bugs you can't
+          see". No total: the list's count adds two stores (Bug Hunter v2 and the old findings). */}
+      {v.windowed && v.rows.length > 0 && (
         <p className="m-0 shrink-0 px-[18px] pb-1 pt-2 text-xs text-typography-700">
-          {c.windowed(v.findings.length, v.total)}
+          {c.windowed(v.findings.length)}
         </p>
       )}
       <p className="m-0 shrink-0 border-0 border-t border-solid border-border-light px-[18px] py-3 text-[13px] text-typography-700">

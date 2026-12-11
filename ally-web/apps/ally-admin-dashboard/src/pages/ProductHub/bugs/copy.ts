@@ -37,8 +37,8 @@ export const bugsCopy = {
   duplicatesLabel: (n: number) => `${n} look the same`,
   waitingOnYou: "Waiting on you",
   footer: "Anyone reports a bug from the admin sidebar or the app. They all land here.",
-  windowed: (shown: number, total: number) =>
-    `Showing the newest ${shown} of ${total}. Older bugs are on Bug Hunter's page.`,
+  windowed: (shown: number) =>
+    `Showing the newest ${shown === 1 ? "bug" : `${shown.toLocaleString()} bugs`}. Older ones are on Bug Hunter's page.`,
   empty: "No bugs here.",
   emptyFiltered: "No bugs match. Clear the filters to see them all.",
   failed: "Couldn't load the bugs.",
