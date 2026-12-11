@@ -2400,9 +2400,17 @@ export const shellCopy = {
 /** Board I, research you can watch: the live box while a run works (home/ResearchLive.tsx). */
 export const researchLiveCopy = {
   title: "Researching your idea",
+  /** Revamp R9 (Chat board): right after the words were read as an idea. */
+  freshTitle: "This sounds like an idea. Researching it first.",
+  freshAbout:
+    "I'll write a draft PRD from what I find and only ask what I can't look up. Keep chatting, or leave: it carries on.",
+  aboutAMinute: "about a minute",
+  notAnIdea: "Not an idea, just chat",
   starting: "Getting started",
   then: "Then: drafting the questions only you can answer",
   drafting: "Drafting the questions only you can answer",
+  /** Revamp R9: the last step, now that research ends in a draft PRD. */
+  writing: "Writing the draft PRD",
   longRun:
     "Still working — you can leave; it carries on and Home will show the questions when you're back.",
 };

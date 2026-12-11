@@ -442,7 +442,12 @@ describe("Hub Home", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await screen.findByTestId("understood-card");
     // The chat under the reply says the Hub is working, and the composer waits for its question.
-    expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
+    // Revamp R9 (Chat board): the box says the words read as an idea, ends with the draft PRD,
+    // and offers to take them back to chat.
+    const live = screen.getByTestId("research-live");
+    expect(live.textContent).toMatch(/This sounds like an idea\. Researching it first\./);
+    expect(screen.getByTestId("research-then").textContent).toBe("Writing the draft PRD");
+    expect(screen.getByRole("button", { name: "Not an idea, just chat" })).toBeTruthy();
     expect(
       (screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement).disabled,
     ).toBe(true);
@@ -648,6 +653,23 @@ describe("Hub Home", () => {
       // Chunk 10q: in the reply's Change menu only.
       fireEvent.click(await screen.findByRole("button", { name: "Change" }));
       fireEvent.click(await screen.findByRole("menuitem", { name: "This was a question" }));
+      await waitFor(() =>
+        expect(api.switchReading.fn).toHaveBeenCalledWith(
+          expect.objectContaining({ decisionId: "d-1", to: "question", ideaId: "i-1" }),
+        ),
+      );
+      expect(await screen.findByTestId("hub-agent-reply")).toBeTruthy();
+    });
+
+    it("takes the words back to chat from the research card (revamp R9)", async () => {
+      api.interview.current = interviewView({ working: true });
+      api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+      api.switchReading.fn.mockReturnValue(
+        resolved({ decisionId: "d-1", reading: "question", answer: reply() }),
+      );
+      renderHome();
+      await send("Trainers keep asking how to get quiz scores out");
+      fireEvent.click(await screen.findByRole("button", { name: "Not an idea, just chat" }));
       await waitFor(() =>
         expect(api.switchReading.fn).toHaveBeenCalledWith(
           expect.objectContaining({ decisionId: "d-1", to: "question", ideaId: "i-1" }),

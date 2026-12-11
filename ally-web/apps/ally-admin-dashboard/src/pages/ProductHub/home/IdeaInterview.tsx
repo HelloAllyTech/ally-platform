@@ -135,10 +135,9 @@ export const useInterview = (ideaId: string, skip = false) => {
   const working = !!result.data?.working;
   const settling = useSettling(working);
   const watching = !!result.data && waitsOnOthers(result.data);
-  React.useEffect(
-    () => setPoll(working || settling ? POLL_MS : watching ? HUB_WATCH_MS : 0),
-    [working, settling, watching],
-  );
+  // The next read's pace, set while rendering (not in an effect) from what this read says.
+  const pace = working || settling ? POLL_MS : watching ? HUB_WATCH_MS : 0;
+  if (pace !== poll) setPoll(pace);
   return { ...result, settling };
 };
 
@@ -1055,7 +1054,9 @@ const Next: React.FC<{
   settling?: boolean;
   /** Home: the round goes one card at a time, inside the first reply. */
   oneByOne?: boolean;
-}> = ({ data, opportunityCode, settling = false, oneByOne = false }) => {
+  /** Revamp R9 (Chat board): "Not an idea, just chat" on the research card, while it may. */
+  onNotAnIdea?: () => void;
+}> = ({ data, opportunityCode, settling = false, oneByOne = false, onNotAnIdea }) => {
   const [start, starting] = useStartHubInterviewMutation();
   const { userId: me } = useHubSignedIn();
   const status = interviewStatus(data, opportunityCode, me, settling);
@@ -1123,7 +1124,7 @@ const Next: React.FC<{
       return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
     case "working":
       // Board I: the research as it happens, not a fixed sentence.
-      return <ResearchLive data={data} />;
+      return <ResearchLive data={data} fresh={oneByOne} onNotAnIdea={onNotAnIdea} />;
     case "stopped": {
       const reason = data.lastRun?.status === "failed" ? stopReason(data.lastRun.error) : null;
       return (
@@ -1204,7 +1205,17 @@ export const IdeaInterview: React.FC<{
   ideaTitle?: string;
   /** The idea page: similar earlier ideas, for the quiet line after what was looked up. */
   similar?: HubSimilar[];
-}> = ({ ideaId, idea, opportunityCode, underFirstReply = false, ideaTitle, similar }) => {
+  /** Home, revamp R9: turn the words back into chat while the research runs. */
+  onNotAnIdea?: () => void;
+}> = ({
+  ideaId,
+  idea,
+  opportunityCode,
+  underFirstReply = false,
+  ideaTitle,
+  similar,
+  onNotAnIdea,
+}) => {
   const { data, isLoading, isError, error, refetch, settling } = useInterview(ideaId);
   const { agentOn } = useSendFromComposer();
   const { data: agentTurns } = useGetHubComposerTurnsQuery(ideaId, { skip: !agentOn });
@@ -1407,6 +1418,7 @@ export const IdeaInterview: React.FC<{
             opportunityCode={opportunityCode}
             settling={settling}
             oneByOne={underFirstReply}
+            onNotAnIdea={onNotAnIdea}
           />
           {asides.length > 0 && (
             <AskedMidRound

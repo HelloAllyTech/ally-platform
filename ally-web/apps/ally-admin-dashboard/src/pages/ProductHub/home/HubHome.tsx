@@ -196,14 +196,17 @@ export const HubHome: React.FC = () => {
   // "New idea" in the panel starts a clean Home (owner, 12-10): the earlier conversation is
   // cleared here; its ideas stay in the Roadmap list and on their own pages.
   const freshHome = (location.state as { freshHome?: number } | null)?.freshHome;
-  useEffect(() => {
+  // Cleared while rendering when a new `freshHome` arrives (not in an effect).
+  const [seenFresh, setSeenFresh] = useState(freshHome);
+  if (freshHome !== seenFresh) {
+    setSeenFresh(freshHome);
     if (freshHome) {
       setTurns([]);
       setFresh(false);
       setText("");
       setChatting(false);
     }
-  }, [freshHome]);
+  }
 
   const needs = useGetHubNeedsYouQuery(undefined, hubWatch(false));
   const freshThread = !chatting && turns.length === 0;
@@ -228,9 +231,7 @@ export const HubHome: React.FC = () => {
   const listed = mine.data ? new Set(mine.data.map(i => i.id)) : null;
   const dropIdea = React.useCallback((id: string) => setTurns(prev => dropIdeaTurns(prev, id)), []);
   const latestGone = !!latestIdea && latestRead.isError && isNotFound(latestRead.error);
-  useEffect(() => {
-    if (latestGone && latestIdea) dropIdea(latestIdea.id);
-  }, [latestGone, latestIdea, dropIdea]);
+  if (latestGone && latestIdea) dropIdea(latestIdea.id);
   const opportunityCode = latestRead.data ? (latestRead.data.opportunity?.code ?? null) : undefined;
   const reply = useInterviewReply(latestIdea?.id ?? "", opportunityCode, !latestIdea);
   const replying = !fresh && !!reply.status && LIVE.includes(reply.status.kind);
@@ -584,6 +585,11 @@ export const HubHome: React.FC = () => {
                         opportunityCode={opportunityCode}
                         underFirstReply
                         ideaTitle={latest.result.capture.idea.title}
+                        onNotAnIdea={
+                          answered === 0 && !isLoading
+                            ? () => void switchTo(latest, "question")
+                            : undefined
+                        }
                       />
                     </FirstReply>
                   </>
