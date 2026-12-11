@@ -17,6 +17,7 @@ export const hubStageOfIdea = (stage: string | undefined | null): HubStage => {
 
 const tagTone: Record<HubStage, string> = {
   to_build: "bg-background-secondary text-gray-700",
+  accepted: "bg-purple-50 text-purple-700",
   building: "bg-primary-50 text-primary-600",
   // Grey, as in the list: a released Opportunity needs nothing more (chunk 10d).
   released: "bg-background-tertiary text-gray-700",
@@ -34,7 +35,7 @@ export const StageTag: React.FC<{ stage: HubStage }> = ({ stage }) => (
   </span>
 );
 
-const STEPS: HubStage[] = ["to_build", "building", "released"];
+const STEPS: HubStage[] = ["to_build", "accepted", "building", "released"];
 
 /**
  * To build → Building → Released, the current step filled. Not pursuing and Archived sit off the

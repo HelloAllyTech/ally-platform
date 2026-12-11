@@ -236,7 +236,7 @@ export const NO_FILTERS: ListFilters = {
 /** Notes start on Mine; Opportunities start without Released, Not pursuing and Archived. */
 export const DEFAULT_FILTERS: Record<ListKind, ListFilters> = {
   notes: { ...NO_FILTERS, mine: true },
-  opps: { ...NO_FILTERS, stages: ["to_build", "building"] },
+  opps: { ...NO_FILTERS, stages: ["to_build", "accepted", "building"] },
 };
 
 const any = <T>(picked: T[], value: T | null) =>

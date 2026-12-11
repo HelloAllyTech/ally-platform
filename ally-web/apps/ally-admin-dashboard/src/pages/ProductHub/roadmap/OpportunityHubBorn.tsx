@@ -116,7 +116,7 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
       </p>
       {picking && (
         <div className="flex flex-wrap gap-2" role="group" aria-label={p.stage.pick}>
-          {(["to_build", "building"] as const).map(s => (
+          {(["to_build", "accepted", "building"] as const).map(s => (
             <button
               key={s}
               type="button"

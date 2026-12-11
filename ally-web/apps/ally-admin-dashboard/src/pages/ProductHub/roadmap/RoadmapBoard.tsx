@@ -1,54 +1,112 @@
 import React, { useMemo, useState } from "react";
 
 import { Link, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
+import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunityRow,
+  type HubRoadmap,
   type HubStage,
+  useGetHubGoalsQuery,
   useGetHubOpportunityQuery,
   useGetHubRoadmapQuery,
+  useHubOpportunityActionMutation,
 } from "@api/productHubRoadmap";
 
-import { boardCopy as c, roadmapCopy } from "../copy";
+import { boardCopy as c, roadmapCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
 import { stageOf } from "./listModel";
 import { linkButton } from "./OpportunityParts";
 
 /**
- * The Roadmap (revamp R4a, canvas "Roadmap", "Roadmap · list", "Roadmap · card"): every
- * Opportunity as a board, a column per stage, or as a list; a card opens a panel on the right
- * (`?open=OPP-…`) with its leader, the case, who shaped it, and the way to its PRD and chat.
+ * The Roadmap (revamp R4a/R4b, canvas "Roadmap", "Roadmap · list", "Roadmap · card"): every idea
+ * in interview and every Opportunity as a board, a column per stage, or as a list. An
+ * Opportunity's card opens a panel on the right (`?open=OPP-…`) with its leader, the case and who
+ * shaped it, the way to its PRD and chat, and "Accept for building" for whoever may move it on;
+ * an idea's card opens its chat.
  *
- * Built on what ally-be serves today. The board's idea columns (Not started, In interview), the
- * "Accepted for building" step, days in a stage and the goal filter need board data (R4b) and stay
- * hidden until then.
+ * Not started is one collapsed strip with its count. A card is amber after 7 days in its column.
+ * Released shows the last 30 days; older releases sit with Closed, behind "Show closed".
  */
-type Column = "to_build" | "building" | "released" | "closed";
-const COLUMNS: Column[] = ["to_build", "building", "released"];
+export type Column = "in_interview" | "to_build" | "accepted" | "building" | "released" | "closed";
+const OPEN_COLUMNS: Column[] = ["to_build", "accepted", "building", "released"];
 const CLOSED: HubStage[] = ["not_pursuing", "archived"];
 const SHOWN = 3;
+const DAY = 86_400_000;
+const STALE_DAYS = 7;
+const RELEASED_DAYS = 30;
 
-const columnOf = (o: HubOpportunityRow): Column => {
+/** One card or row: an idea in interview or an Opportunity. */
+export interface BoardItem {
+  key: string;
+  kind: "idea" | "opp";
+  code: string | null;
+  title: string;
+  col: Column;
+  person: { userId: number; name: string | null } | null;
+  since: string | null;
+  goalId: string | null;
+}
+
+const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
+
+/** Whole days in its column, or null when ally-be doesn't say since when. */
+export const daysIn = (since: string | null, now = Date.now()) =>
+  since ? Math.max(0, Math.floor((now - ms(since)) / DAY)) : null;
+
+const columnOf = (o: HubOpportunityRow, now: number): Column => {
   const s = stageOf(o);
-  return CLOSED.includes(s) ? "closed" : (s as Column);
+  if (CLOSED.includes(s)) return "closed";
+  if (s === "released") {
+    const at = ms(o.releasedAt ?? o.stageSince);
+    return at && now - at <= RELEASED_DAYS * DAY ? "released" : "closed";
+  }
+  return s as Column;
 };
 
-const latest = (o: HubOpportunityRow) => Date.parse(o.activityAt ?? o.updatedAt ?? o.becameAt) || 0;
+/** The board's cards, from the Roadmap feed (Opportunities) and its ideas in interview. */
+export const boardItems = (data: HubRoadmap | undefined, now = Date.now()): BoardItem[] => [
+  ...(data?.ideas?.inInterview ?? []).map(i => ({
+    key: `idea-${i.id}`,
+    kind: "idea" as const,
+    code: null,
+    title: i.title,
+    col: "in_interview" as const,
+    person: i.owner,
+    since: i.since,
+    goalId: null,
+  })),
+  ...(data?.items ?? []).map(o => ({
+    key: o.code,
+    kind: "opp" as const,
+    code: o.code,
+    title: o.title,
+    col: columnOf(o, now),
+    person: o.leader,
+    since: o.stageSince ?? null,
+    goalId: o.goalId ?? null,
+  })),
+];
 
 export const VIEW_PARAM = "view";
 export const OPEN_PARAM = "open";
 export const LEADER_PARAM = "leader";
+export const GOAL_PARAM = "goal";
 export const CLOSED_PARAM = "closed";
 
 export const RoadmapBoard: React.FC = () => {
   const { data, isLoading, isError, refetch } = useGetHubRoadmapQuery();
+  const { data: goals } = useGetHubGoalsQuery();
   const [params, setParams] = useSearchParams();
   const { userId: me } = useHubSignedIn();
   const view = params.get(VIEW_PARAM) === "list" ? "list" : "board";
   const leader = params.get(LEADER_PARAM) ?? "anyone";
+  const goal = params.get(GOAL_PARAM) ?? "all";
   const showClosed = params.get(CLOSED_PARAM) === "1";
   const open = params.get(OPEN_PARAM);
+  const hasIdeas = !!data?.ideas;
 
   const set = (key: string, value: string | null) =>
     setParams(
@@ -61,24 +119,33 @@ export const RoadmapBoard: React.FC = () => {
       { replace: key !== OPEN_PARAM },
     );
 
-  const all = useMemo(() => [...(data?.items ?? [])].sort((a, b) => latest(b) - latest(a)), [data]);
-  const leaders = useMemo(() => {
+  // Newest in its column first; with no date (an older ally-be), the feed's order.
+  const all = useMemo(
+    () =>
+      boardItems(data)
+        .map((item, i) => ({ item, i }))
+        .sort((a, b) => ms(b.item.since) - ms(a.item.since) || a.i - b.i)
+        .map(x => x.item),
+    [data],
+  );
+  const people = useMemo(() => {
     const seen = new Map<number, string>();
-    for (const o of all)
-      if (o.leader && o.leader.userId !== me) seen.set(o.leader.userId, o.leader.name ?? c.someone);
+    for (const i of all)
+      if (i.person && i.person.userId !== me) seen.set(i.person.userId, i.person.name ?? c.someone);
     return [...seen].sort((a, b) => a[1].localeCompare(b[1]));
   }, [all, me]);
 
-  const rows = all.filter(o => {
-    if (!showClosed && columnOf(o) === "closed") return false;
+  const rows = all.filter(i => {
+    if (!showClosed && i.col === "closed") return false;
+    if (goal !== "all" && i.goalId !== goal) return false;
     if (leader === "anyone") return true;
-    if (leader === "none") return !o.leader;
-    if (leader === "me") return o.leader?.userId === me;
-    return o.leader?.userId === Number(leader);
+    if (leader === "none") return i.kind === "opp" && !i.person;
+    if (leader === "me") return i.person?.userId === me;
+    return i.person?.userId === Number(leader);
   });
 
-  const leaderName = (o: HubOpportunityRow) =>
-    !o.leader ? null : o.leader.userId === me ? c.you : (o.leader.name ?? c.someone);
+  const personName = (i: BoardItem) =>
+    !i.person ? null : i.person.userId === me ? c.you : (i.person.name ?? c.someone);
 
   if (isLoading)
     return <p className="m-0 p-6 text-sm text-typography-700">{roadmapCopy.loading}</p>;
@@ -92,7 +159,13 @@ export const RoadmapBoard: React.FC = () => {
       </div>
     );
 
-  const columns: Column[] = showClosed ? [...COLUMNS, "closed"] : COLUMNS;
+  const columns: Column[] = [
+    ...(hasIdeas ? (["in_interview"] as const) : []),
+    ...OPEN_COLUMNS,
+    ...(showClosed ? (["closed"] as const) : []),
+  ];
+  const listed = view === "list" ? rows : [];
+  const notStarted = data?.ideas?.notStarted ?? 0;
   return (
     <div data-testid="hub-roadmap-board" className="relative flex min-h-full flex-col bg-gray-200">
       <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm md:px-6">
@@ -125,13 +198,30 @@ export const RoadmapBoard: React.FC = () => {
             <option value="anyone">{c.anyone}</option>
             {me !== null && <option value="me">{c.you}</option>}
             <option value="none">{c.noLeader}</option>
-            {leaders.map(([id, name]) => (
+            {people.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
               </option>
             ))}
           </select>
         </label>
+        {!!goals?.goals.length && (
+          <label className="flex items-center gap-1.5 text-typography-700">
+            {c.goal}
+            <select
+              value={goal}
+              onChange={e => set(GOAL_PARAM, e.target.value === "all" ? null : e.target.value)}
+              className="max-w-[180px] border border-solid border-border-medium bg-white px-1.5 py-1 text-sm text-typography-900"
+            >
+              <option value="all">{c.allGoals}</option>
+              {goals.goals.map(g => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="flex items-center gap-1.5 text-typography-700">
           <input
             type="checkbox"
@@ -140,9 +230,11 @@ export const RoadmapBoard: React.FC = () => {
           />
           {c.showClosed}
         </label>
+        <span className="flex-1" />
+        <span className="hidden text-xs text-typography-700 lg:inline">{c.amber}</span>
       </div>
 
-      {all.length === 0 ? (
+      {all.length === 0 && !notStarted ? (
         <p
           data-testid="hub-roadmap-empty"
           className="m-0 px-4 py-6 text-sm text-typography-700 md:px-6"
@@ -151,13 +243,23 @@ export const RoadmapBoard: React.FC = () => {
         </p>
       ) : view === "board" ? (
         <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-4 pb-6 md:px-6">
+          {hasIdeas && (
+            <div
+              data-testid="hub-board-not-started"
+              className="flex w-9 shrink-0 items-start justify-center bg-gray-100 py-3"
+            >
+              <span className="whitespace-nowrap text-sm font-semibold text-typography-900 [writing-mode:vertical-rl]">
+                {c.notStarted(notStarted)}
+              </span>
+            </div>
+          )}
           {columns.map(col => (
             <BoardColumn
               key={col}
               col={col}
-              items={rows.filter(o => columnOf(o) === col)}
+              items={rows.filter(i => i.col === col)}
               open={open}
-              leaderName={leaderName}
+              personName={personName}
               onOpen={code => set(OPEN_PARAM, code)}
             />
           ))}
@@ -170,7 +272,7 @@ export const RoadmapBoard: React.FC = () => {
           >
             <thead>
               <tr className="text-left text-xs text-typography-700">
-                {[c.cols.title, c.cols.code, c.cols.stage, c.cols.leader].map(h => (
+                {[c.cols.title, c.cols.code, c.cols.stage, c.cols.days, c.cols.leader].map(h => (
                   <th
                     key={h}
                     className="border-0 border-b border-solid border-border-light px-3 py-2 font-semibold"
@@ -181,30 +283,42 @@ export const RoadmapBoard: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {rows.map(o => (
-                <tr
-                  key={o.code}
-                  data-testid="hub-roadmap-row"
-                  className={`border-0 border-b border-solid border-border-light last:border-b-0 ${
-                    open === o.code ? "bg-primary-50" : ""
-                  }`}
-                >
-                  <td className="px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => set(OPEN_PARAM, o.code)}
-                      className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm text-typography-900 hover:underline"
+              {[...listed]
+                .sort((a, b) => (daysIn(b.since) ?? -1) - (daysIn(a.since) ?? -1))
+                .map(i => {
+                  const days = daysIn(i.since);
+                  return (
+                    <tr
+                      key={i.key}
+                      data-testid="hub-roadmap-row"
+                      className={`border-0 border-b border-solid border-border-light last:border-b-0 ${
+                        open && open === i.code ? "bg-primary-50" : ""
+                      }`}
                     >
-                      {o.title}
-                    </button>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-typography-700">{o.code}</td>
-                  <td className="px-3 py-2">
-                    <StageTag col={columnOf(o)} />
-                  </td>
-                  <td className="px-3 py-2 text-typography-900">{leaderName(o) ?? c.noLeader}</td>
-                </tr>
-              ))}
+                      <td className="px-3 py-2">
+                        <ItemLink item={i} onOpen={code => set(OPEN_PARAM, code)}>
+                          {i.title}
+                        </ItemLink>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-typography-700">
+                        {i.code ?? c.idea}
+                      </td>
+                      <td className="px-3 py-2">
+                        <StageTag col={i.col} />
+                      </td>
+                      <td
+                        className={`px-3 py-2 ${
+                          stale(i, days) ? "font-semibold text-warning-600" : "text-typography-900"
+                        }`}
+                      >
+                        {days ?? ""}
+                      </td>
+                      <td className="px-3 py-2 text-typography-900">
+                        {personName(i) ?? c.noLeader}
+                      </td>
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
           <p className="m-0 mt-2 text-xs text-typography-700">
@@ -216,7 +330,7 @@ export const RoadmapBoard: React.FC = () => {
       {open && (
         <CardPanel
           code={open}
-          row={all.find(o => o.code === open) ?? null}
+          row={data?.items.find(o => o.code === open) ?? null}
           me={me}
           onClose={() => set(OPEN_PARAM, null)}
         />
@@ -225,8 +339,41 @@ export const RoadmapBoard: React.FC = () => {
   );
 };
 
+/** Amber after 7 days in a column that should move on (not Released or Closed). */
+const stale = (i: BoardItem, days: number | null) =>
+  days !== null && days > STALE_DAYS && i.col !== "released" && i.col !== "closed";
+
+/** An Opportunity opens the panel; an idea opens its chat. */
+const ItemLink: React.FC<{
+  item: BoardItem;
+  onOpen: (code: string) => void;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ item, onOpen, className, children }) =>
+  item.code ? (
+    <button
+      type="button"
+      onClick={() => onOpen(item.code as string)}
+      className={
+        className ??
+        "cursor-pointer border-0 bg-transparent p-0 text-left text-sm text-typography-900 hover:underline"
+      }
+    >
+      {children}
+    </button>
+  ) : (
+    <Link
+      to={hubPath.idea(item.key.replace(/^idea-/, ""))}
+      className={className ?? "text-sm text-typography-900 no-underline hover:underline"}
+    >
+      {children}
+    </Link>
+  );
+
 const tagTone: Record<Column, string> = {
+  in_interview: "bg-warning-50 text-warning-700",
   to_build: "bg-primary-50 text-primary-600",
+  accepted: "bg-purple-50 text-purple-700",
   building: "bg-purple-50 text-purple-700",
   released: "bg-success-50 text-success-700",
   closed: "bg-gray-100 text-typography-700",
@@ -249,11 +396,11 @@ const Avatar: React.FC<{ name: string }> = ({ name }) => (
 
 const BoardColumn: React.FC<{
   col: Column;
-  items: HubOpportunityRow[];
+  items: BoardItem[];
   open: string | null;
-  leaderName: (o: HubOpportunityRow) => string | null;
+  personName: (i: BoardItem) => string | null;
   onOpen: (code: string) => void;
-}> = ({ col, items, open, leaderName, onOpen }) => {
+}> = ({ col, items, open, personName, onOpen }) => {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, SHOWN);
   return (
@@ -271,34 +418,53 @@ const BoardColumn: React.FC<{
         </div>
         <p className="m-0 text-xs text-typography-700">{c.column[col].about}</p>
       </header>
-      {shown.map(o => {
-        const who = leaderName(o);
+      {shown.map(i => {
+        const who = personName(i);
+        const days = daysIn(i.since);
+        const lit = !!i.code && open === i.code;
+        const amber = stale(i, days);
         return (
-          <button
-            key={o.code}
-            type="button"
-            data-testid="hub-board-card"
-            aria-current={open === o.code ? "true" : undefined}
-            onClick={() => onOpen(o.code)}
-            className={`flex cursor-pointer flex-col gap-1 border border-solid bg-white p-2.5 text-left ${
-              open === o.code
-                ? "border-primary-500"
-                : "border-border-light hover:border-border-medium"
+          <ItemLink
+            key={i.key}
+            item={i}
+            onOpen={onOpen}
+            className={`flex cursor-pointer flex-col gap-1 border border-solid p-2.5 text-left no-underline ${
+              lit
+                ? "border-primary-500 bg-white"
+                : amber
+                  ? "border-warning-300 bg-warning-50"
+                  : "border-border-light bg-white hover:border-border-medium"
             }`}
           >
-            <span className="text-sm font-medium text-typography-900">{o.title}</span>
-            <span className="text-xs text-typography-700">{o.code}</span>
-            <span className="mt-1 flex items-center gap-1.5 text-xs">
-              {who ? (
-                <>
-                  <Avatar name={o.leader?.name ?? who} />
-                  <span className="truncate text-typography-900">{who}</span>
-                </>
-              ) : (
-                <span className="text-destructive-600">{c.noLeader}</span>
-              )}
+            <span data-testid="hub-board-card" className="contents">
+              <span className="text-sm font-medium text-typography-900">{i.title}</span>
+              <span className="text-xs text-typography-700">{i.code ?? c.idea}</span>
+              <span className="mt-1 flex items-center gap-1.5 text-xs">
+                {who ? (
+                  <>
+                    <Avatar name={i.person?.name ?? who} />
+                    <span className="min-w-0 flex-1 truncate text-typography-900">{who}</span>
+                  </>
+                ) : (
+                  <span className="flex-1 text-destructive-600">{c.noLeader}</span>
+                )}
+                {days !== null && (
+                  <span
+                    data-testid="hub-board-days"
+                    className={`shrink-0 px-1.5 py-0.5 ${
+                      amber
+                        ? "bg-warning-100 font-semibold text-warning-700"
+                        : "bg-gray-100 text-typography-700"
+                    }`}
+                  >
+                    {col === "released" || col === "closed"
+                      ? (shortDate(i.since) ?? "")
+                      : c.days(days)}
+                  </span>
+                )}
+              </span>
             </span>
-          </button>
+          </ItemLink>
         );
       })}
       {items.length > SHOWN && (
@@ -314,7 +480,7 @@ const BoardColumn: React.FC<{
   );
 };
 
-const STEPS: Column[] = ["to_build", "building", "released"];
+const STEPS: HubStage[] = ["to_build", "accepted", "building", "released"];
 
 /** One Opportunity in the panel on the right (canvas "Roadmap · card"). */
 const CardPanel: React.FC<{
@@ -324,15 +490,16 @@ const CardPanel: React.FC<{
   onClose: () => void;
 }> = ({ code, row, me, onClose }) => {
   const { data: o, isLoading, isError } = useGetHubOpportunityQuery(code);
-  const stage: Column = o
-    ? CLOSED.includes(stageOf(o))
-      ? "closed"
-      : (stageOf(o) as Column)
-    : "to_build";
+  const [act, acting] = useHubOpportunityActionMutation();
+  const stage: HubStage = o ? stageOf(o) : "to_build";
   const at = STEPS.indexOf(stage);
   const person = (p: { userId: number | null; name: string | null } | null | undefined) =>
     !p ? null : p.userId === me ? c.you : (p.name ?? c.someone);
   const raisedBy = o?.shapedBy.people.find(p => p.raisedIt) ?? row?.owner ?? null;
+  const leader = o?.leader.current ?? null;
+  // Accept for building: the leader (or whoever may move it on) once it has one; imported ones
+  // move on the old Roadmap.
+  const canAccept = !!o && stage === "to_build" && !!leader && !!o.can?.edit && !o.old;
   const shaped = o
     ? [
         o.shapedBy.people
@@ -344,6 +511,17 @@ const CardPanel: React.FC<{
         .filter(Boolean)
         .join(" · ")
     : "";
+  const days = daysIn(row?.stageSince ?? null);
+  let next: string | null = null;
+  if (o && !leader && o.leader.decider.name)
+    next = c.panel.choosesLeader(person(o.leader.decider) ?? o.leader.decider.name);
+  else if (o && stage === "to_build" && leader) next = c.panel.accepts(person(leader) as string);
+
+  const accept = () =>
+    act({ code, action: "stage", body: { stage: "accepted" } })
+      .unwrap()
+      .then(() => toast.success(c.panel.accepted))
+      .catch(e => toast.error(hubErrorMessage(e, c.panel.acceptFailed)));
 
   return (
     <>
@@ -379,8 +557,11 @@ const CardPanel: React.FC<{
             ×
           </button>
         </div>
-        {stage !== "closed" ? (
-          <ol aria-label={c.stageLabel} className="m-0 mt-3 flex list-none gap-1 px-5 p-0">
+        {at >= 0 ? (
+          <ol aria-label={c.stageLabel} className="m-0 mt-3 flex list-none gap-1 p-0 px-5">
+            <li className="flex-1 border-0 border-t-[3px] border-solid border-primary-300 pt-1 text-xs text-typography-700">
+              {c.interview}
+            </li>
             {STEPS.map((s, i) => (
               <li
                 key={s}
@@ -393,7 +574,10 @@ const CardPanel: React.FC<{
                       : "border-gray-200 text-typography-700"
                 }`}
               >
-                {c.column[s].name}
+                {c.step[s as keyof typeof c.step]}
+                {i === at && days !== null && (
+                  <span className="block font-normal">{c.days(days)}</span>
+                )}
               </li>
             ))}
           </ol>
@@ -414,9 +598,7 @@ const CardPanel: React.FC<{
               <dl className="m-0 grid grid-cols-[110px_1fr] gap-x-3 gap-y-2">
                 <dt className="text-typography-700">{c.panel.leader}</dt>
                 <dd className="m-0 text-typography-900">
-                  {person(o.leader.current) ?? (
-                    <span className="text-destructive-600">{c.noLeader}</span>
-                  )}
+                  {person(leader) ?? <span className="text-destructive-600">{c.noLeader}</span>}
                 </dd>
                 {raisedBy && (
                   <>
@@ -430,12 +612,10 @@ const CardPanel: React.FC<{
                     <dd className="m-0 text-typography-900">{o.details.goal.name}</dd>
                   </>
                 )}
-                {!o.leader.current && o.leader.decider.name && (
+                {next && (
                   <>
                     <dt className="text-typography-700">{c.panel.next}</dt>
-                    <dd className="m-0 text-typography-900">
-                      {c.panel.choosesLeader(person(o.leader.decider) ?? o.leader.decider.name)}
-                    </dd>
+                    <dd className="m-0 text-typography-900">{next}</dd>
                   </>
                 )}
               </dl>
@@ -475,12 +655,23 @@ const CardPanel: React.FC<{
               {c.panel.openChat}
             </Link>
           )}
-          <Link
-            to={hubPath.opportunity(code)}
-            className="flex-1 bg-primary-500 px-3 py-3.5 text-center text-sm text-white no-underline hover:bg-primary-600"
-          >
-            {c.panel.openPage}
-          </Link>
+          {canAccept ? (
+            <button
+              type="button"
+              disabled={acting.isLoading}
+              onClick={accept}
+              className="flex-1 cursor-pointer border-0 bg-primary-500 px-3 py-3.5 text-center text-sm text-white hover:bg-primary-600 disabled:opacity-60"
+            >
+              {c.panel.accept}
+            </button>
+          ) : (
+            <Link
+              to={hubPath.opportunity(code)}
+              className="flex-1 bg-primary-500 px-3 py-3.5 text-center text-sm text-white no-underline hover:bg-primary-600"
+            >
+              {c.panel.openPage}
+            </Link>
+          )}
         </div>
       </aside>
     </>

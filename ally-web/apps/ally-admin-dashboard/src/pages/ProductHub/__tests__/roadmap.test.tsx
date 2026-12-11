@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   add: vi.fn(),
   options: { current: undefined as unknown },
   optionsSkipped: { current: [] as boolean[] },
+  act: vi.fn(),
   choose: vi.fn(),
   me: { current: null as number | null },
   interview: { current: undefined as unknown },
@@ -110,7 +111,7 @@ vi.mock("@api/productHubRoadmap", () => ({
   // Chunk 10d's lifecycle hooks; covered in parity.test.tsx.
   useGetHubGoalsQuery: () => ({ data: { goals: [] } }),
   usePatchHubOpportunityMutation: () => [vi.fn(), { isLoading: false }],
-  useHubOpportunityActionMutation: () => [vi.fn(), { isLoading: false }],
+  useHubOpportunityActionMutation: () => [api.act, { isLoading: false }],
   useGetHubPeopleQuery: () => ({ data: { people: [] } }),
   useGetHubCommentsQuery: () => ({ data: { comments: [] } }),
   usePostHubCommentMutation: () => [vi.fn(), { isLoading: false }],
@@ -463,10 +464,12 @@ beforeEach(() => {
 });
 
 describe("Roadmap feed", () => {
-  it("says there are no Opportunities yet", () => {
+  it("says there are no ideas or Opportunities yet", () => {
     api.roadmap.current = { items: [], counts: { all: 0, needsLeader: 0, revisiting: 0 } };
     renderAt("/product-hub/roadmap");
-    expect(screen.getByTestId("hub-roadmap-empty").textContent).toMatch(/No Opportunities yet/);
+    expect(screen.getByTestId("hub-roadmap-empty").textContent).toMatch(
+      /No ideas or Opportunities yet/,
+    );
   });
 
   const board = () => {
@@ -524,6 +527,66 @@ describe("Roadmap feed", () => {
     );
     fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
     expect(screen.queryByTestId("hub-roadmap-panel")).toBeNull();
+  });
+
+  it("revamp R4b: ideas in interview, Not started, Accepted for building and days in a column", () => {
+    api.me.current = 9;
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    api.roadmap.current = {
+      items: [
+        row({ stage: "accepted", stageSince: daysAgo(8), leader: { userId: 9, name: "Ravi" } }),
+        row({ code: "OPP-0141", title: "Export reports", stageSince: daysAgo(2) }),
+        row({
+          code: "OPP-0130",
+          title: "Shipped long ago",
+          stage: "released",
+          releasedAt: daysAgo(60),
+        }),
+      ],
+      ideas: {
+        inInterview: [
+          {
+            id: "i1",
+            title: "Notes vanish",
+            owner: { userId: 4, name: "Asha Rao" },
+            since: daysAgo(4),
+          },
+        ],
+        notStarted: 12,
+      },
+      counts: { all: 3, needsLeader: 1, revisiting: 0 },
+    };
+    renderAt("/product-hub/roadmap");
+    expect(screen.getByTestId("hub-board-not-started").textContent).toBe("Not started · 12");
+    const interview = screen.getByTestId("hub-board-in_interview");
+    expect(interview.textContent).toMatch(/Notes vanish.*Idea.*Asha Rao.*4d/);
+    expect(within(interview).getByRole("link").getAttribute("href")).toBe("/product-hub/ideas/i1");
+    const accepted = screen.getByTestId("hub-board-accepted");
+    expect(accepted.textContent).toMatch(/Faster session notes.*You.*8d/);
+    // Over 7 days in its column: amber.
+    expect(within(accepted).getByTestId("hub-board-days").className).toContain("warning");
+    expect(screen.getByTestId("hub-board-to_build").textContent).toMatch(/Export reports.*2d/);
+    // Released over 30 days ago sits with Closed.
+    expect(screen.getByTestId("hub-board-released").textContent).not.toMatch(/Shipped long ago/);
+  });
+
+  it("revamp R4b: the leader accepts it for building from the panel", async () => {
+    board();
+    api.act.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    api.opportunity.current = opportunity({
+      can: { edit: true },
+      leader: { ...opportunity().leader, current: { userId: 9, name: "Ravi Kumar" } },
+    });
+    renderAt("/product-hub/roadmap?open=OPP-0142");
+    const panel = screen.getByTestId("hub-roadmap-panel");
+    expect(panel.textContent).toMatch(/You accept it for building/);
+    fireEvent.click(within(panel).getByRole("button", { name: "Accept for building" }));
+    expect(api.act).toHaveBeenCalledWith({
+      code: "OPP-0142",
+      action: "stage",
+      body: { stage: "accepted" },
+    });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Accepted for building."));
   });
 
   it("says so when the Roadmap fails to load", () => {

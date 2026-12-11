@@ -15,7 +15,14 @@ import { baseAPI } from "./baseApi";
 export type HubOpportunityStatus = "needs_leader" | "led" | "revisiting" | "settled";
 
 /** The stages the Hub shows (chunk 10d): To build → Building → Released, Not pursuing, Archived. */
-export type HubStage = "to_build" | "building" | "released" | "not_pursuing" | "archived";
+export type HubStage =
+  | "to_build"
+  /** Revamp R4b: the leader's "Accept for building". */
+  | "accepted"
+  | "building"
+  | "released"
+  | "not_pursuing"
+  | "archived";
 
 export interface HubPerson {
   userId: number;
@@ -44,10 +51,24 @@ export interface HubOpportunityRow {
   updatedAt: string;
   /** Latest activity: became one, a stage or leader change, a question asked or answered (chunk 10d). */
   activityAt?: string;
+  /** Revamp R4b: since when it is in its stage (null for an imported one), released when, its goal. */
+  stageSince?: string | null;
+  releasedAt?: string | null;
+  goalId?: string | null;
+}
+
+/** An idea in interview on the Roadmap board (revamp R4b), team-wide. */
+export interface HubBoardIdea {
+  id: string;
+  title: string;
+  owner: HubPerson;
+  since: string;
 }
 
 export interface HubRoadmap {
   items: HubOpportunityRow[];
+  /** Revamp R4b: the board's idea columns. Older ally-be: absent. */
+  ideas?: { inInterview: HubBoardIdea[]; notStarted: number };
   counts: { all: number; needsLeader: number; revisiting: number } & Partial<
     Record<HubStage, number>
   >;

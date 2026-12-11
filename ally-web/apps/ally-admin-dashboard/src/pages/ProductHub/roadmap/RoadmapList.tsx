@@ -185,7 +185,14 @@ const Fold: React.FC<{ title: string; on: number; children: React.ReactNode }> =
 const toggle = <T,>(list: T[], value: T, on: boolean) =>
   on ? [...list.filter(v => v !== value), value] : list.filter(v => v !== value);
 
-const OPP_STAGES = ["to_build", "building", "released", "not_pursuing", "archived"] as const;
+const OPP_STAGES = [
+  "to_build",
+  "accepted",
+  "building",
+  "released",
+  "not_pursuing",
+  "archived",
+] as const;
 
 /**
  * The filters that fit the kind picked. For both: Mine, Waiting on me, Type and Area; notes add
