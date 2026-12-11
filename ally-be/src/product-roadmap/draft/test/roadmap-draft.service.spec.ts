@@ -802,6 +802,17 @@ describe('RoadmapDraftService', () => {
       expect(author.agent?.message).toContain('ask an Owner');
       expect(author.submitWithoutAgentCheck).toEqual({ allowed: false });
     });
+
+    it('with no goal picked yet the Owner is told to pick one, not promised a button that is not there', async () => {
+      const { service, deps } = build({
+        role: 'owner',
+        row: draftRow({ idea: { turnFailures: 2 } }),
+      });
+      filing(deps);
+      const owner = await service.detail(ME, 'OPP-0900');
+      expect(owner.submitWithoutAgentCheck).toEqual({ allowed: false });
+      expect(owner.agent?.message).toContain('Pick a product goal');
+    });
   });
 
   describe('What will be submitted (audit rec. 6) and the filing record (rec. 5)', () => {
