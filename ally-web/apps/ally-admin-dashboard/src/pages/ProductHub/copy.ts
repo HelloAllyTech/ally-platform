@@ -1094,6 +1094,9 @@ export const interviewCopy = {
   productOwner: "the product owner",
   waitingOnStrategy: (owner: string) =>
     `Waiting for ${owner}. Nothing is needed from you until they answer.`,
+  /** It waits on another piece's decision while this one still has checks open (12-11). */
+  waitingElsewhere: (owner: string, piece: string) =>
+    `${piece} is waiting for ${owner}. Start again to work on what's still open here meanwhile.`,
   /** The decision it waits on is the reader's own: where to make it. */
   waitingOnYouDecision: "This waits on your decision in",
   waitingOnYouStrategy: "This waits on your answer in",

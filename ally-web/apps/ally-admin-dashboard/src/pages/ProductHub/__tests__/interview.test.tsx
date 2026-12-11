@@ -1002,9 +1002,14 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
         betDecisions: [decision()],
       });
       showBoth();
-      expect(screen.getByText(/Waiting for Gopi\. Nothing is needed from you/)).toBeTruthy();
+      expect(
+        screen.getByText(
+          "Strategy fit is waiting for Gopi. Start again to work on what's still open here meanwhile.",
+        ),
+      ).toBeTruthy();
       expect(screen.queryByText(/No question right now/)).toBeNull();
-      expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
+      // The PRD's own open checks can still be worked on while Strategy fit waits.
+      expect(screen.getByRole("button", { name: "Start again" })).toBeTruthy();
     });
 
     it("sends the reader to Strategy for their own conflict", () => {
