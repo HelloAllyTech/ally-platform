@@ -202,6 +202,35 @@ describe('RoleplayInterviewOrchestratorService', () => {
     expect(question.kind).toBe('singleSelect');
     expect(frames.filter((f) => f.event === 'error')).toEqual([]);
   });
+
+  // Ankita, 2026-12-11: the agent asked about the mode while the interview still needed the
+  // client. ask_trainer refused it, but its message went out anyway, with no card to answer.
+  it('never shows a refused question as bare text', async () => {
+    const askMode = (id: string) => [
+      {
+        type: 'tool_use',
+        id,
+        name: 'ask_trainer',
+        input: {
+          message: 'Next choose the mode.',
+          prompt: 'Which mode should this roleplay use?',
+          kind: 'singleSelect',
+          field: 'mode',
+          options: [
+            { id: 'learning', label: 'Learning', value: 'learning' },
+            { id: 'practice', label: 'Practice', value: 'practice' },
+          ],
+        },
+      },
+    ];
+    const { service } = build([askMode('m1'), askMode('m2'), askMode('m3')]);
+    (service as any).configService.courseCopilot.roleplayStages = true;
+    const frames = await collect(service, { text: 'Start' });
+    expect(frames.filter((f) => f.event === 'question')).toEqual([]);
+    expect(frames.find((f) => f.event === 'token')?.data.delta).not.toBe(
+      'Next choose the mode.',
+    );
+  });
 });
 
 describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {

@@ -9,8 +9,12 @@ import {
   stillNeeded,
   validatePlan,
 } from '../../util/roleplay-interview-brief.util';
-import { roleplayInterviewQuestionProblems } from '../../util/roleplay-interview-turn.util';
+import {
+  roleplayInterviewProseQuestionProblems,
+  roleplayInterviewQuestionProblems,
+} from '../../util/roleplay-interview-turn.util';
 import { COMPLETE_BRIEF, PLAN_INPUT } from './roleplay-interview-fixtures';
+import { refusedQuestionReply } from '../roleplay-interview-orchestrator.service';
 
 describe('roleplay interview brief', () => {
   describe('stillNeeded', () => {
@@ -257,6 +261,11 @@ describe('roleplay interview brief', () => {
         '11111111-1111-4111-8111-111111111111',
       );
       expect(generation.competencyName).toBe('Risk assessment');
+      expect(generation.competencyNames).toEqual(
+        COMPLETE_BRIEF.competencyIds!.map(
+          (_, i) => COMPLETE_BRIEF.competencyNames?.[i] ?? '',
+        ),
+      );
       expect(generation.mode).toBe('practice');
       expect(generation.minScore).toBeUndefined();
       // The plan's own ladder, Rupture to Ready to end, with its ranges.
@@ -548,5 +557,80 @@ describe('round 2 of the plan (IDEA-0964, Ankita 2026-12-01)', () => {
     expect(
       composeGeneration(COMPLETE_BRIEF, result.plan).actorDescription,
     ).toContain('Scenario: A late-night call to a student helpline.');
+  });
+});
+
+describe('a question asked without a card (Ankita, 2026-12-11)', () => {
+  const keys = (message: string, hasPlan = false, name = 'finish_turn') =>
+    roleplayInterviewProseQuestionProblems({ name, message }, hasPlan).map(
+      (p) => p.key,
+    );
+
+  it('sends back a reply that tells the trainer to choose, before there is a plan', () => {
+    expect(
+      keys(
+        'Choose the mode now: learning is easiest with more support, practice is lighter support, and performance is no-support.',
+      ),
+    ).toEqual(['question_in_prose']);
+    expect(keys("I've set the aim. Next, pick the competency.")).toEqual([
+      'question_in_prose',
+    ]);
+    expect(keys('Which learners is this for?')).toEqual(['question_in_prose']);
+  });
+
+  it('sends back an update that asks nothing before there is a plan', () => {
+    expect(
+      keys(
+        "I've got the learning mode, easy difficulty, short length, and the default language set.",
+      ),
+    ).toEqual(['no_next_step']);
+  });
+
+  it('lets through an answer to the trainer, and anything once a plan exists or on a card', () => {
+    expect(
+      roleplayInterviewProseQuestionProblems(
+        {
+          name: 'finish_turn',
+          message: 'Practice mode gives lighter support than learning mode.',
+        },
+        false,
+        'What is the difference between learning and practice?',
+      ),
+    ).toEqual([]);
+    expect(keys('Does the plan look right?', true)).toEqual([]);
+    expect(keys('Choose the mode now.', false, 'ask_trainer')).toEqual([]);
+  });
+
+  // 2026-12-11: out of questions, ask_trainer said "reply without asking" and this check said
+  // "ask the next thing": the turn could do neither and ended on a misleading fallback.
+  it('lets an update through once the stage has no questions left', () => {
+    const outOfQuestions = (message: string) =>
+      roleplayInterviewProseQuestionProblems(
+        { name: 'finish_turn', message },
+        false,
+        null,
+        false,
+      ).map((p) => p.key);
+    expect(
+      outOfQuestions(
+        "I'm using a worried parent and set the length to 10 minutes.",
+      ),
+    ).toEqual([]);
+    expect(outOfQuestions('Which voice should the parent have?')).toEqual([
+      'question_in_prose',
+    ]);
+  });
+
+  it('replaces a still-refused question with a next step that fits why it was refused', () => {
+    expect(refusedQuestionReply(['unread:x'])).toBeNull();
+    expect(
+      refusedQuestionReply(['unread:x', 'ask_refused:question_limit']),
+    ).toContain('propose the plan');
+    expect(refusedQuestionReply(['ask_refused:unknown_competency'])).toContain(
+      'competency',
+    );
+    expect(
+      refusedQuestionReply(['ask_refused:question_out_of_stage']),
+    ).toContain('Brief tab');
   });
 });

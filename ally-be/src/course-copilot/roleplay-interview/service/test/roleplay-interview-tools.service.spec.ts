@@ -445,7 +445,66 @@ describe('RoleplayInterviewToolsService', () => {
         b,
         'browse',
         'create',
+      ]); // Trainers tick more than one competency (Ankita, 2026-12-11), whatever kind the agent sent.
+      expect(question.kind).toBe('multiSelect');
+      expect(question.minSelections).toBe(1);
+      expect(question.maxSelections).toBe(5);
+    });
+
+    // Ankita, 2026-12-11: the card offered made-up names, the trainer ticked three, and none
+    // could be recorded.
+    it('offers only library competencies: names matched to their ids, unknown ones sent back', async () => {
+      const a = '11111111-1111-4111-8111-111111111111';
+      const b = '22222222-2222-4222-8222-222222222222';
+      library.usableCompetencyNames = jest.fn().mockResolvedValue(new Map());
+      library.listCompetencies = jest.fn().mockResolvedValue([
+        { id: a, name: 'Empathy, Warmth & Genuineness' },
+        { id: b, name: 'Psychoeducation with Local Terminology' },
       ]);
+      const ask = (labels: string[]) =>
+        service.execute(
+          'ask_trainer',
+          {
+            prompt: 'Which competencies?',
+            kind: 'multiSelect',
+            field: 'competencyIds',
+            options: labels.map((label, i) => ({
+              id: `o${i}`,
+              label,
+              recommended: i === 0,
+            })),
+          },
+          context({ brief: COMPLETE_BRIEF }),
+        );
+      const matched = await ask([
+        'empathy, warmth and genuineness',
+        'Psychoeducation with local terminology',
+      ]);
+      expect(matched.modelResult).toMatchObject({ ok: true });
+      const question = matched.events?.[0]?.data as any;
+      expect(question.options.map((o: any) => o.value)).toEqual([
+        a,
+        b,
+        'browse',
+        'create',
+      ]);
+      expect(question.options[0].label).toBe('Empathy, Warmth & Genuineness');
+
+      const refused = await ask([
+        'Empathy, Warmth & Genuineness',
+        'Managing resistance and ambivalence',
+      ]);
+      expect(refused.events).toBeUndefined();
+      expect(refused.modelResult).toMatchObject({
+        ok: false,
+        error: 'unknown_competency',
+      });
+      expect(refused.modelResult.message).toContain(
+        '"Managing resistance and ambivalence"',
+      );
+      expect(refused.modelResult.message).toContain(
+        `Psychoeducation with Local Terminology (${b})`,
+      );
     });
 
     it('leaves a question of other choices alone', async () => {

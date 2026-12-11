@@ -121,10 +121,16 @@ const filled = (text: unknown) =>
   typeof text === 'string' && text.trim().length > 0;
 
 /** What each gated stage still needs; empty = its exit check passes. */
+/** What the skill stage asks for until the trainer has seen the competency card. */
+export const COMPETENCY_CARD_NEEDED =
+  "the trainer's own pick: ask the competency card (ask_trainer with field competencyIds, the " +
+  'closest library competencies as options, the best one recommended; they can tick several)';
+
 function missingFor(
   id: RoleplayPilotStageId,
   brief: RoleplayInterviewBrief,
   clientChosen: boolean,
+  competencyCardDue = false,
 ): string[] {
   const missing: string[] = [];
   switch (id) {
@@ -138,6 +144,8 @@ function missingFor(
       const names = brief.competencyNames ?? [];
       if (!ids.length || names.length !== ids.length) {
         missing.push('a competency from the library');
+      } else if (competencyCardDue) {
+        missing.push(COMPETENCY_CARD_NEEDED);
       }
       break;
     }
@@ -233,14 +241,30 @@ export function resolveRoleplayPilotStage(
     clientChosen: boolean;
     hasPlan: boolean;
     asked: Partial<Record<RoleplayPilotStageId, number>>;
+    /**
+     * Whether the trainer has been shown the competency card. False holds the skill stage open
+     * until they have, so the trainer always picks the competencies (and can pick several) rather
+     * than the agent settling on one for them (Ankita, 2026-12-11). Undefined: not enforced.
+     */
+    competencyCardShown?: boolean;
   },
 ): RoleplayPilotPosition {
   const b = brief ?? {};
+  const totalSoFar = Object.values(opts.asked).reduce(
+    (sum, n) => sum + (n ?? 0),
+    0,
+  );
+  // Never past the question limits: a stage that cannot ask would otherwise never close.
+  const competencyCardDue =
+    opts.competencyCardShown === false &&
+    !opts.hasPlan &&
+    (opts.asked.skill ?? 0) < (roleplayPilotStage('skill').questions ?? 0) &&
+    totalSoFar < ROLEPLAY_PILOT_MAX_QUESTIONS;
   let stage = roleplayPilotStage(opts.hasPlan ? 'plan' : 'practice');
   let missing: string[] = [];
   let earlierOpen = false;
   for (const id of ['learners', 'skill', 'client'] as const) {
-    const gaps = missingFor(id, b, opts.clientChosen);
+    const gaps = missingFor(id, b, opts.clientChosen, competencyCardDue);
     if (gaps.length) {
       stage = roleplayPilotStage(id);
       missing = gaps;
@@ -278,6 +302,17 @@ export function resolveRoleplayPilotStage(
 }
 
 /** Questions per stage, from the transcript's question cards (each tagged with its stage). */
+/** Whether any earlier turn showed the trainer the competency card. */
+export function competencyCardShown(
+  messages: { metadata?: Record<string, any> | null }[],
+): boolean {
+  return messages.some((message) =>
+    (message.metadata?.questions ?? []).some(
+      (question: any) => question?.field === 'competencyIds',
+    ),
+  );
+}
+
 export function countStageQuestions(
   messages: { metadata?: Record<string, any> | null }[],
 ): Partial<Record<RoleplayPilotStageId, number>> {
@@ -300,12 +335,15 @@ export function roleplayQuestionRefusal(
     position.totalAsked >= ROLEPLAY_PILOT_MAX_QUESTIONS
       ? `the interview's ${ROLEPLAY_PILOT_MAX_QUESTIONS}-question limit`
       : `the ${position.stage.questions}-question limit for "${position.stage.title}"`;
+  const next = position.stage.canPlan
+    ? ' Then propose the plan with propose_plan: the trainer can change anything there.'
+    : '';
   return (
     `No more questions: you have reached ${where}. Fill what is still missing ` +
     `(${position.missing.join('; ') || 'nothing required'}) with sensible defaults from what ` +
     'the trainer already said, using update_brief, and say in your reply which defaults you ' +
-    'chose so the trainer can change them. Your reply must not ask the trainer anything: a ' +
-    'question without a card cannot be answered.'
+    `chose so the trainer can change them.${next} Your reply must not ask the trainer ` +
+    'anything: a question without a card cannot be answered.'
   );
 }
 
@@ -320,6 +358,9 @@ export function renderRoleplayPilotStage(
     `Stage: ${stage.title}. ${stage.goal}`,
     missing.length
       ? `Still needed before ${stage.id === 'practice' ? 'the plan' : 'the next stage'}: ${missing.join('; ')}.`
+      : '',
+    questionsLeft === 0
+      ? `No questions left: fill any gap with a sensible default (update_brief) and name it in your reply${stage.canPlan ? ', then propose the plan' : ''}.`
       : '',
     stage.canPlan
       ? ''
