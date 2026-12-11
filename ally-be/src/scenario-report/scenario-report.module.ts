@@ -14,6 +14,7 @@ import { AiModule } from '../ai/ai.module';
 import { LanguageModule } from '../language/language.module';
 import { ScenarioReportWebhookController } from './controller/scenario-report-webhook.controller';
 import { LearnModule } from 'src/learn/learn.module';
+import { RoleplayTestService } from './service/roleplay-test.service';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { LearnModule } from 'src/learn/learn.module';
     ScenarioReportNotificationService,
     ScenarioReportTimerService,
     ScenarioReportSchedulerRegistrationService,
+    RoleplayTestService,
   ],
   exports: [ScenarioReportService],
 })
