@@ -11,7 +11,7 @@ import { strategyHubCopy as c } from "./copy";
 /**
  * Strategy's views in the Hub panel (board HubStrategy): the Hub has no underline tabs, so a page
  * with views lists them here, the way the Manual lists its pages. Questions carries the owner's
- * count of questions waiting. On a phone the same list sits at the top of the page.
+ * count of questions waiting (the page itself says a reader can't edit). On a phone the same list sits at the top of the page.
  */
 export const StrategyPane: React.FC<{ onNavigate?: () => void; phone?: boolean }> = ({
   onNavigate,
@@ -66,11 +66,6 @@ export const StrategyPane: React.FC<{ onNavigate?: () => void; phone?: boolean }
           );
         })}
       </ul>
-      {!isOwner && (
-        <p className="m-0 px-[18px] pb-3 pt-1 text-xs leading-normal text-typography-700">
-          {c.readOnly}
-        </p>
-      )}
     </div>
   );
 };

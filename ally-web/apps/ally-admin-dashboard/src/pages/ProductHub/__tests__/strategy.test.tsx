@@ -134,7 +134,8 @@ describe("Strategy's views in the panel", () => {
         .getAllByRole("link")
         .map(a => a.textContent),
     ).toEqual(["The strategy"]);
-    expect(pane.textContent).toContain("Only its owner answers the agent's questions");
+    // The page itself says it is read-only (StrategyView); the panel doesn't repeat it.
+    expect(pane.textContent).not.toContain("Only its owner");
   });
 });
 
