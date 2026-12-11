@@ -19,6 +19,7 @@ import {
 import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
 import { ProductHubDraftNotesController } from './controller/product-hub-draft-notes.controller';
 import { DraftNotesService } from './draft-notes/draft-notes.service';
+import { ReviewWork } from './needs-you/review-work';
 import {
   DRAFT_NOTES_STORE,
   DraftNotesStore,
@@ -237,6 +238,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     FrontDoorService,
     { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },
     DraftNotesService,
+    ReviewWork,
     { provide: COMPOSER_AGENT_STORE, useClass: ComposerAgentStore },
     ComposerAgentService,
     HubAgentTools,

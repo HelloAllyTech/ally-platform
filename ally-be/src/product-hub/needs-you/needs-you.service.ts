@@ -20,6 +20,7 @@ import {
   INTERVIEW_STORE,
   type InterviewStorePort,
 } from '../interview/interview.store';
+import { ReviewWork } from './review-work';
 import { OpportunitiesService } from '../opportunities/opportunities.service';
 import { PieceStateService } from '../pieces/piece-state.service';
 import { ProductHubSettingsService } from '../service/product-hub-settings.service';
@@ -131,6 +132,8 @@ export class NeedsYouService {
     @Optional() private readonly bets?: BetDecisionService,
     /** The Roadmap feed: the leader choices that wait on me (absent in older specs). */
     @Optional() private readonly opportunities?: OpportunitiesService,
+    /** Revamp R7: edits to review and replies waiting (absent in older specs). */
+    @Optional() private readonly review?: ReviewWork,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -161,6 +164,10 @@ export class NeedsYouService {
        * `opportunity` update, never a `choose_leader` one, and an update can scroll away.
        */
       leaderDecisions: await this.leaderDecisions(userId),
+      /** Revamp R7: PRD sections where the Hub's newer text waits on someone's edit. */
+      edits: await this.edits(userId),
+      /** Revamp R7: draft margin threads whose latest word is someone else's. */
+      replies: this.review ? await this.review.replies(userId) : [],
       secondsPerCard: PASS_LIMITS.SECONDS_PER_CARD,
       updates: updates.map((u) => ({
         id: u.id,
@@ -183,9 +190,21 @@ export class NeedsYouService {
     await this.assertHub(userId);
     const decisions = this.bets ? await this.bets.countHeldBy(userId) : 0;
     const leaders = (await this.leaderDecisions(userId)).length;
+    const edits = (await this.edits(userId)).length;
+    const replies = this.review
+      ? (await this.review.replies(userId)).length
+      : 0;
+    const questions =
+      (await this.store.heldCount(userId)) + decisions + leaders;
     return {
-      count: (await this.store.heldCount(userId)) + decisions + leaders,
+      count: questions + edits + replies,
+      // Revamp R7: the panel's rows (only where this ally-be reads them).
+      ...(this.review ? { questions, edits, replies } : {}),
     };
+  }
+
+  private async edits(userId: number) {
+    return this.review ? this.review.edits(userId) : [];
   }
 
   /** Each Opportunity whose leader I choose now: the feed's `youChoose`, oldest first. */
