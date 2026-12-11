@@ -54,7 +54,7 @@ Each step is a commit (`[TE1]`). Tests and lint run before each. The switches ar
 
 ## 3. Migrations
 
-### 3.1 `1995600000000-AddBlueprintBlocks` (written; dry run in §4.2)
+### 3.1 `1995610000000-AddBlueprintBlocks` (written; dry run in §4.2)
 
 | Change | Existing rows |
 |---|---|

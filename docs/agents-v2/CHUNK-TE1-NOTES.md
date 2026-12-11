@@ -105,7 +105,7 @@ Next: phase 1, Stop 3 (the plan and the blueprint dry run), then the mock and `T
 - Written and run:
   - `chatbot/blueprint/` (`fromV1`/`toV1`, goals, the dry-run lib, 54 tests);
   - `npm run te1:blueprint-dry-run`: 42 templates and 85 install plans unchanged; output in `te1/blueprint-dry-run.txt`;
-  - migration `1995600000000-AddBlueprintBlocks`: up, up again and down on a copy of `ally_te1`, with schema and data identical after down.
+  - migration `1995610000000-AddBlueprintBlocks`: up, up again and down on a copy of `ally_te1`, with schema and data identical after down.
 - **Changed from the spec:** People tables are created lazily, not by the migration (plan §3.3).
 - **Pre-existing on this branch's base:** `migration-timestamps.spec.ts` fails its watermark check. Master fixed it in `b74a8a78a`; master is merged in at the start of the build.
 
@@ -136,7 +136,7 @@ Next: phase 1, Stop 3 (the plan and the blueprint dry run), then the mock and `T
   
   The blueprint now carries `recipes`, `meta.about` and `knowledge.starter_documents` (round-trip proved). The plan for fitting the two together is in `PLAN-TE1-PHASE1.md` §8.
 - Words: "assistant" is retired in anything a person reads ("good bot", "bot"). Design: Good Bots' locked design system (serif, ivory and clay, square corners). The mock and `TEXTS-TE1.md` follow both.
-- The migration is renumbered `1995600000000-AddBlueprintBlocks`, above master's newest (`1995550000000`). The timestamp guard passes.
+- The migration is renumbered `1995610000000-AddBlueprintBlocks`, above master's newest (`1995600000000`, Product Hub's research steps; renumbered again on 11 Dec after master took 1995600000000). The timestamp guard passes.
 
 ### Template dry run on `ally_local` (read-only, 10 Dec)
 
