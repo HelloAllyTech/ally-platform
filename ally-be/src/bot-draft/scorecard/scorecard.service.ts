@@ -38,7 +38,7 @@ import {
   type UnansweredInput,
 } from './overview-suppression';
 import { SuccessMeasureService } from './success-measure.service';
-import { maskedOrNull, maskForStaff } from '../../chatbot/privacy/staff-quotes';
+import { maskForStaff } from '../../chatbot/privacy/staff-quotes';
 
 export const OVERVIEW_RANGES = [7, 30, 90] as const;
 export type OverviewRange = (typeof OVERVIEW_RANGES)[number];
@@ -461,19 +461,34 @@ export class ScorecardService implements OnModuleInit {
     const quote = await this.access.mayReadCustomerText(chatbotId);
     // TE1 findings (#5): every quote is shown with ID numbers, phone numbers, emails and dates of
     // birth masked (`maskForStaff`, the care-team pack's masking).
-    const unanswered = quote
-      ? unansweredAll.map((q) => ({ ...q, question: maskForStaff(q.question) }))
-      : [];
-    const bookingProblems = quote
-      ? bookingAll.map((q) => ({ ...q, question: maskForStaff(q.question) }))
-      : [];
+    // RX1 G1: and the visitor's own name, from their contact (`[name]`).
+    const namesOf = (row: { contact_name?: string | null }) =>
+      row.contact_name ? [row.contact_name] : [];
+    const asQuote = <T extends { question: string; contact_name?: unknown }>({
+      contact_name: _name,
+      ...q
+    }: T) => ({
+      ...q,
+      question: maskForStaff(
+        q.question,
+        now,
+        namesOf({ contact_name: _name as string }),
+      ),
+    });
+    const unanswered = quote ? unansweredAll.map(asQuote) : [];
+    const bookingProblems = quote ? bookingAll.map(asQuote) : [];
     const unhappy = quote
-      ? unhappyAll.map((f) => ({
-          ...f,
-          question: maskedOrNull(f.question),
-          reply: maskForStaff(f.reply),
-          note: maskedOrNull(f.note),
-        }))
+      ? unhappyAll.map(({ contact_name, ...f }) => {
+          const names = namesOf({ contact_name });
+          const mask = (t: string | null) =>
+            t == null ? null : maskForStaff(t, now, names);
+          return {
+            ...f,
+            question: mask(f.question),
+            reply: maskForStaff(f.reply, now, names),
+            note: mask(f.note),
+          };
+        })
       : [];
     return {
       ...(quote
@@ -623,7 +638,9 @@ export class ScorecardService implements OnModuleInit {
    */
   private async openUnanswered(chatbotId: string, booking = false) {
     return (await this.dataSource.query(
-      `SELECT q.id, q.question_text AS question, q."createdAt" AS at
+      `SELECT q.id, q.question_text AS question, q."createdAt" AS at,
+              (SELECT co.display_name FROM chatbot_contacts co
+                WHERE co.id = c.contact_id) AS contact_name
          FROM wa_unanswered_questions q
          JOIN chatbot_conversations c ON c.id = q.conversation_id
         WHERE c.chatbot_id = $1 AND q.status = $2
@@ -631,14 +648,23 @@ export class ScorecardService implements OnModuleInit {
           AND ($4 = false OR q."createdAt" >= now() - interval '7 days')
         ORDER BY q."createdAt" DESC LIMIT $3`,
       [chatbotId, WaUnansweredStatus.OPEN, LIST_LIMIT, booking],
-    )) as { id: string; question: string; at: Date }[];
+    )) as {
+      id: string;
+      question: string;
+      at: Date;
+      /** RX1 G1: read only to mask it in the quote; never sent to the screen. */
+      contact_name?: string | null;
+    }[];
   }
 
   /** Open thumbs-downs, newest first: what they asked, the reply, and why. */
   private async openThumbsDown(chatbotId: string) {
     return (await this.dataSource.query(
       `SELECT f.id, f.reason, f.note, f."createdAt" AS at,
-              a.text AS reply, q.text AS question
+              a.text AS reply, q.text AS question,
+              (SELECT co.display_name FROM chatbot_conversations c
+                 JOIN chatbot_contacts co ON co.id = c.contact_id
+                WHERE c.id = a.conversation_id) AS contact_name
          FROM chatbot_message_feedback f
          JOIN chatbot_messages a ON a.id = f.message_id
          LEFT JOIN chatbot_messages q ON q.id = a.in_reply_to_id
@@ -652,6 +678,8 @@ export class ScorecardService implements OnModuleInit {
       at: Date;
       reply: string;
       question: string | null;
+      /** RX1 G1: read only to mask it in the quote; never sent to the screen. */
+      contact_name?: string | null;
     }[];
   }
 
