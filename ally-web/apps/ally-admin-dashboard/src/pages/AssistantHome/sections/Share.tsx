@@ -14,6 +14,7 @@ import { useHomeField } from "../useHomeField";
 import { WhatsAppAudience } from "./AccessLists";
 import { HandoverSettingsGroup } from "./HandoverSettings";
 import { WhatsAppNumbers } from "./PeopleLists";
+import { SignOutOnCloseGroup } from "./SignOutOnClose";
 import { TeamList } from "./Team";
 import { WebsiteGroup } from "./Website";
 
@@ -63,6 +64,7 @@ export const ShareGroups: React.FC<SectionProps> = ({ bot, home, canEdit, canMan
           disabled={!canEdit}
         />
       )}
+      {page?.saved && <SignOutOnCloseGroup botId={bot.id} home={home} disabled={!canEdit} />}
 
       <Group title={t.onWhatsApp} hint={t.onWhatsAppHint} testId="share-whatsapp">
         {connected ? (

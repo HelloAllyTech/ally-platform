@@ -28,6 +28,8 @@ export interface HomeFieldValues {
   handover: HandoverSettings;
   /** The website widget (chunk 13). */
   widget: WidgetSettings;
+  /** RX1 G2: sign people out when they close the chat page. */
+  signOutOnClose: boolean;
   /** Who can message it on WhatsApp (chunk 20d-2). */
   whatsappAccess: ChatbotAccessMode;
   /** Remember people between chats (chunk 8a), and what it never remembers. */

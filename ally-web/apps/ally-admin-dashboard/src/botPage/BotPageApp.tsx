@@ -521,6 +521,29 @@ export function BotPageApp({
       setPending(null);
     });
 
+  // RX1 G2: sign out. The screen, this tab's unsent messages and the open stream all go, even if
+  // the server can't be reached, so a shared phone shows nothing of the chat afterwards.
+  const signOut = () =>
+    void (async () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      live.stop();
+      try {
+        await api.signOut(slug);
+      } catch {
+        // Still clear this screen; the cookie ends with the week, or the browser, either way.
+      }
+      clearUnsent(slug);
+      setMessages([]);
+      setPending(null);
+      setReturnedDraft(null);
+      setSignedInAs(null);
+      setShare(null);
+      setKnownName(null);
+      setError(null);
+      setStage({ kind: "cover" });
+    })();
+
   const askForPerson = () =>
     void (async () => {
       setError(null);
@@ -858,6 +881,7 @@ export function BotPageApp({
           busy={busy}
           error={error}
           signedInAs={signedInAs}
+          onSignOut={signOut}
           share={share}
           knownName={knownName}
           onForgetName={() =>

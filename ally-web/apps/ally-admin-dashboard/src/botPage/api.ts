@@ -194,6 +194,13 @@ export const botPageApi = {
     });
   },
 
+  /**
+   * RX1 G2: sign out of this page. The server clears the httpOnly cookie and revokes its token;
+   * the conversation stays with the team.
+   */
+  signOut: (slug: string) =>
+    call<{ ok: true }>(url(slug, "/sign-out"), { method: "POST", body: "{}" }),
+
   newConversation: (slug: string) =>
     call<{ ok: true }>(url(slug, "/conversation/new"), { method: "POST", body: "{}" }),
 

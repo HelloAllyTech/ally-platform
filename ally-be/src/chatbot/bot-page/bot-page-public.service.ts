@@ -659,7 +659,7 @@ export class BotPagePublicService {
         }
         visitor = { ...this.visitors.newVisitor(chatbot.id), embed };
       }
-      const issued = await this.visitors.issue(res, visitor);
+      const issued = await this.issueVisitor(available, res, visitor);
       return withToken(
         req,
         issued,
@@ -681,7 +681,7 @@ export class BotPagePublicService {
     if (visitor?.verifiedAt) {
       const ready = await this.recheck(available, visitor);
       if (ready) {
-        const issued = await this.visitors.issue(res, visitor);
+        const issued = await this.issueVisitor(available, res, visitor);
         return withToken(req, issued, await this.sessionFor(available, ready));
       }
     }
@@ -694,7 +694,7 @@ export class BotPagePublicService {
 
     if (!visitor) visitor = { ...this.visitors.newVisitor(chatbot.id), embed };
     // A new code for an address the visitor typed: whatever they had proved before no longer counts.
-    const issued = await this.visitors.issue(res, {
+    const issued = await this.issueVisitor(available, res, {
       ...visitor,
       verifiedAt: null,
     });
@@ -776,7 +776,7 @@ export class BotPagePublicService {
       { channel: ConversationChannel.WEB, externalId: visitor.id },
       now,
     );
-    const verified = await this.visitors.issue(res, {
+    const verified = await this.issueVisitor(available, res, {
       ...visitor,
       verifiedAt: now,
     });
@@ -825,7 +825,7 @@ export class BotPagePublicService {
       { channel: ConversationChannel.WEB, externalId: visitor.id },
       now,
     );
-    await this.visitors.issue(res, { ...visitor, verifiedAt: now });
+    await this.issueVisitor(available, res, { ...visitor, verifiedAt: now });
     return { entered: true };
   }
 
@@ -963,6 +963,45 @@ export class BotPagePublicService {
       await this.memory.forgetName(available.chatbot.id, contact.id);
     }
     return { ok: true };
+  }
+
+  /**
+   * RX1 G2: "Sign out" on the chat page. Clears the visitor's cookie and revokes its token; the
+   * conversation stays on the server for the team, and the next visit starts as a stranger.
+   * Answers the same with or without a visitor, so it can't be used to probe one.
+   */
+  async signOut(
+    slug: string,
+    req: Request,
+    res: Response,
+  ): Promise<{ ok: true }> {
+    const available = await this.page(slug);
+    const visitor = await this.visitors.read(req, available.chatbot.id);
+    await this.visitors.signOut(res, available.chatbot.id, visitor);
+    return { ok: true };
+  }
+
+  /**
+   * RX1 G2 (decision 8): sign people out when they close the page. The owner's choice, and on by
+   * default for a Mental health pack assistant, where a shared phone is the common risk.
+   */
+  static signsOutOnClose(available: AvailableBotPage): boolean {
+    return (
+      available.settings.signOutOnClose ??
+      isHelplinePack(available.chatbot.safetyPack)
+    );
+  }
+
+  /** Sign the visitor, as a session cookie when the page signs people out on close. */
+  private issueVisitor(
+    available: AvailableBotPage,
+    res: Response,
+    visitor: BotPageVisitor,
+  ): Promise<IssuedVisitor> {
+    return this.visitors.issue(res, {
+      ...visitor,
+      sessionOnly: BotPagePublicService.signsOutOnClose(available),
+    });
   }
 
   async newConversation(slug: string, req: Request): Promise<{ ok: true }> {
@@ -1997,7 +2036,7 @@ export class BotPagePublicService {
     }
     let visitor = await this.visitors.read(req, available.chatbot.id);
     if (!visitor) visitor = this.visitors.newVisitor(available.chatbot.id);
-    const issued = await this.visitors.issue(res, {
+    const issued = await this.issueVisitor(available, res, {
       ...visitor,
       verifiedAt: null,
     });
@@ -2038,7 +2077,7 @@ export class BotPagePublicService {
       return null;
     const done = await this.waSignIn.collect(visitor.id, available.chatbot.id);
     if (!done) return null;
-    const issued = await this.visitors.issue(res, {
+    const issued = await this.issueVisitor(available, res, {
       ...visitor,
       verifiedAt: new Date(),
     });

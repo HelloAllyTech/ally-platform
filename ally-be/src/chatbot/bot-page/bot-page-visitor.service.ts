@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, createHmac, randomUUID } from 'crypto';
 import type { Request, Response } from 'express';
 import { AppConfigService } from '../../config/config.service';
+import { RedisService } from '../../redis/service/redis.service';
 
 /** A bot page visitor, as their cookie proves them. */
 export interface BotPageVisitor {
@@ -20,6 +21,14 @@ export interface BotPageVisitor {
   embed?: { host: string; page: string | null } | null;
   /** How the request carried it: the cookie, or the widget's in-memory token (cookie blocked). */
   via?: 'cookie' | 'header';
+  /**
+   * RX1 G2: signed out when the browser closes. The cookie is a session cookie, with no maxAge,
+   * and the claim keeps it so when the token is re-signed.
+   */
+  sessionOnly?: boolean;
+  /** The token's id and expiry, so signing out can revoke it (RX1 G2). */
+  tokenId?: string | null;
+  expiresAt?: Date | null;
 }
 
 /** A signed visitor, and the token, for the widget when its browser drops the cookie. */
@@ -34,6 +43,10 @@ interface VisitorClaims {
   /** The widget's host origin and page (chunk 13). */
   emb?: string;
   emp?: string;
+  /** RX1 G2: a session cookie. */
+  ses?: number;
+  jti?: string;
+  exp?: number;
 }
 
 const AUDIENCE = 'bot-page';
@@ -51,6 +64,8 @@ const EMBED_HEADER = 'x-ally-embed';
 const VISITOR_TOKEN_HEADER = 'x-ally-visitor';
 /** A throwaway cookie the widget sets and reads back to learn whether cookies reach the API. */
 export const EMBED_PROBE_COOKIE = 'ally_bpe_probe';
+/** RX1 G2: a signed-out token's id, kept until the token would have expired. */
+const REVOKED_PREFIX = 'bp:revoked:';
 
 /**
  * Visitor tokens for the bot page (chunk 12b).
@@ -75,6 +90,7 @@ export class BotPageVisitorService {
   constructor(
     private readonly jwtService: JwtService,
     private readonly config: AppConfigService,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   static cookieName(chatbotId: string, embed = false): string {
@@ -115,6 +131,7 @@ export class BotPageVisitorService {
       ) {
         return null;
       }
+      if (claims.jti && (await this.revoked(claims.jti))) return null;
       const verifiedAt = claims.vat ? new Date(claims.vat * 1000) : null;
       return {
         id: claims.sub,
@@ -129,6 +146,9 @@ export class BotPageVisitorService {
           ? { host: claims.emb, page: claims.emp ?? null }
           : null,
         via: cookie ? 'cookie' : 'header',
+        sessionOnly: claims.ses === 1,
+        tokenId: claims.jti ?? null,
+        expiresAt: claims.exp ? new Date(claims.exp * 1000) : null,
       };
     } catch {
       return null;
@@ -158,6 +178,7 @@ export class BotPageVisitorService {
         ...(embed
           ? { emb: embed.host, ...(embed.page ? { emp: embed.page } : {}) }
           : {}),
+        ...(visitor.sessionOnly ? { ses: 1 } : {}),
       },
       {
         secret: this.secret(),
@@ -168,12 +189,52 @@ export class BotPageVisitorService {
         jwtid: randomUUID(),
       },
     );
+    const options = embed
+      ? EMBED_COOKIE
+      : { ...PAGE_COOKIE, secure: this.secureCookies() };
     res.cookie(
       BotPageVisitorService.cookieName(visitor.chatbotId, Boolean(embed)),
       token,
-      embed ? EMBED_COOKIE : { ...PAGE_COOKIE, secure: this.secureCookies() },
+      visitor.sessionOnly ? withoutMaxAge(options) : options,
     );
     return { ...visitor, issuedAt: new Date(), token };
+  }
+
+  /**
+   * RX1 G2: sign the visitor out of this bot's page. Both cookies (page and widget) are cleared
+   * with the attributes they were set with, so the browser drops them, and the token is revoked
+   * until it would have expired, so a copy of it is no longer anyone. The conversation is kept on
+   * the server: the team can still read it, and signing out is not deleting.
+   */
+  async signOut(
+    res: Response,
+    chatbotId: string,
+    visitor: BotPageVisitor | null,
+  ): Promise<void> {
+    res.clearCookie(
+      BotPageVisitorService.cookieName(chatbotId),
+      withoutMaxAge({ ...PAGE_COOKIE, secure: this.secureCookies() }),
+    );
+    res.clearCookie(
+      BotPageVisitorService.cookieName(chatbotId, true),
+      withoutMaxAge(EMBED_COOKIE),
+    );
+    if (!visitor?.tokenId || !this.redis) return;
+    const left = visitor.expiresAt
+      ? Math.ceil((visitor.expiresAt.getTime() - Date.now()) / 1000)
+      : TOKEN_TTL_SECONDS;
+    if (left <= 0) return;
+    await this.redis.set(`${REVOKED_PREFIX}${visitor.tokenId}`, '1', left);
+  }
+
+  /** Whether a token was signed out. Fails open, like the page's rate limits: Redis down keeps the page up. */
+  private async revoked(tokenId: string): Promise<boolean> {
+    if (!this.redis) return false;
+    try {
+      return (await this.redis.get(`${REVOKED_PREFIX}${tokenId}`)) !== null;
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -230,6 +291,15 @@ const EMBED_COOKIE = {
   path: BOT_PAGE_COOKIE_PATH,
   maxAge: TOKEN_TTL_SECONDS * 1000,
 };
+
+/** The cookie's options with no maxAge: a session cookie, or the options `clearCookie` wants. */
+function withoutMaxAge<T extends { maxAge?: number }>(
+  options: T,
+): Omit<T, 'maxAge'> {
+  const rest = { ...options };
+  delete rest.maxAge;
+  return rest;
+}
 
 /** One cookie's value from a `Cookie` header. No cookie-parser in this app, and one is enough. */
 export function readCookie(

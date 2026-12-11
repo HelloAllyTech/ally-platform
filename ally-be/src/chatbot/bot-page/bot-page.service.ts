@@ -321,6 +321,11 @@ export class BotPageService {
           .trim()
           .slice(0, BOT_PAGE_BOUNDS.maxWelcomeChars),
       },
+      // RX1 G2: kept when a save leaves it out, like the widget.
+      signOutOnClose:
+        dto.settings.signOutOnClose ??
+        existing?.settings?.signOutOnClose ??
+        null,
       suggestedQuestions: dto.settings.suggestedQuestions.map((q) => q.trim()),
       limits: {
         ...DEFAULT_BOT_PAGE_LIMITS,
