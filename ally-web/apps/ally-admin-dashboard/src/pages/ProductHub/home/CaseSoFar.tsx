@@ -5,6 +5,7 @@ import { type HubCriterionState, useGetHubIdeaPiecesQuery } from "@api/productHu
 
 import { interviewCopy as c, liveCopy } from "../copy";
 import { HubLoadFailed } from "../hubLive";
+import { sourceDisplay } from "../sourceRefs";
 import { CONFLICT_WAITING, checksLeft } from "./IdeaInterview";
 
 /** The Opportunity case reads "The case"; every other piece by its name (chunk 09). */
@@ -104,7 +105,7 @@ const restsOn = (k: HubCriterionState): string | null => {
   const quote = e.quote;
   const who =
     e.kind === "source"
-      ? (e.sourceLabel ?? e.sourceRef ?? "")
+      ? (sourceDisplay(e.sourceRef, e.sourceLabel)?.label ?? "")
       : e.recordedBy === "person"
         ? (e.recordedByName ?? c.byYou)
         : (e.sourceLabel ?? c.byYou);

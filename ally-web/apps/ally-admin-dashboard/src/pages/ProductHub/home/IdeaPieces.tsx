@@ -24,6 +24,7 @@ import {
 
 import { DecisionCard, type DecisionOption } from "../components/DecisionCard";
 import { decisionCardCopy as dc, homeCopy, piecesCopy as c, shortDate } from "../copy";
+import { sourceDisplay } from "../sourceRefs";
 
 const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
@@ -89,7 +90,10 @@ const EvidenceItem: React.FC<{
       toast.error(hubErrorMessage(error, c.withdrawFailed));
     }
   };
-  const source = e.linkedNote?.title ?? e.sourceLabel ?? e.sourceRef;
+  const shown = e.linkedNote?.title
+    ? { label: e.linkedNote.title, href: null }
+    : sourceDisplay(e.sourceRef, e.sourceLabel);
+  const source = shown?.label;
   return (
     <li
       data-testid="hub-evidence"
@@ -108,9 +112,9 @@ const EvidenceItem: React.FC<{
         <q className={`whitespace-pre-wrap ${e.withdrawn ? "line-through" : ""}`}>{e.quote}</q>
       )}
       {source &&
-        (e.sourceRef && /^https?:\/\//.test(e.sourceRef) ? (
+        (shown?.href ? (
           <a
-            href={e.sourceRef}
+            href={shown.href}
             target="_blank"
             rel="noreferrer"
             className="truncate text-xs text-primary-500"
