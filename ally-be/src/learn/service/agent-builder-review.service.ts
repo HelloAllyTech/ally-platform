@@ -4,6 +4,8 @@ import { LlmTask } from '../enum/llm-task.enum';
 import { TriggerWarningsRepository } from '../repository/trigger-warnings.repository';
 import {
   codeReviewProblems,
+  MAX_CONSISTENCY_PROBLEMS,
+  planForReview,
   MAX_REVIEW_PROBLEMS,
   parseReviewProblems,
   parseTriggerWarningIds,
@@ -76,7 +78,7 @@ export class AgentBuilderReviewService {
   }): Promise<AgentBuilderReview> {
     const { roleplay } = input;
     const plan = input.plan
-      ? JSON.stringify(input.plan).slice(0, MAX_PLAN_CHARS)
+      ? JSON.stringify(planForReview(input.plan)).slice(0, MAX_PLAN_CHARS)
       : '';
     const library = await this.triggerWarningLibrary();
     const roleplayJson = roleplayForReview(roleplay);
@@ -97,7 +99,7 @@ export class AgentBuilderReviewService {
               {
                 plan,
                 roleplay: roleplayJson,
-                maxProblems: String(MAX_REVIEW_PROBLEMS),
+                maxProblems: String(MAX_CONSISTENCY_PROBLEMS),
               },
               true,
               undefined,

@@ -106,6 +106,7 @@ import {
   VideoActorFaceEntry,
   VideoActorProviderEntry,
   TtsCatalogParams,
+  RoleplayTestView,
 } from "@types";
 
 import { baseAPI } from "./baseApi";
@@ -1445,6 +1446,23 @@ export const simulationStudioAPI = baseAPI.injectEndpoints({
       }),
     }),
 
+    /** The latest "Test this roleplay" result (null when never tested). */
+    getRoleplayTest: builder.query<{ test: RoleplayTestView | null }, { scenarioId: string }>({
+      query: ({ scenarioId }) => ({
+        url: ApiEndpoints.SIMULATION_STUDIO.ROLEPLAY_TEST(scenarioId),
+        method: HttpMethod.GET,
+      }),
+    }),
+
+    /** Start "Test this roleplay": an AI good helper and an AI poor helper run it. */
+    startRoleplayTest: builder.mutation<RoleplayTestView, { scenarioId: string }>({
+      query: ({ scenarioId }) => ({
+        url: ApiEndpoints.SIMULATION_STUDIO.ROLEPLAY_TEST(scenarioId),
+        method: HttpMethod.POST,
+        body: {},
+      }),
+    }),
+
     /**
      * List saved versions of a scenario (newest first). The server lazily
      * seeds a v1 from the live scenario if none exist yet.
@@ -1747,6 +1765,8 @@ export const simulationStudioAPI = baseAPI.injectEndpoints({
 });
 
 export const {
+  useGetRoleplayTestQuery,
+  useStartRoleplayTestMutation,
   useGetSimulationsQuery,
   useLazyGetSimulationsQuery,
   useMapScenarioMemoriesMutation,

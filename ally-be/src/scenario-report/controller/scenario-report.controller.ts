@@ -16,6 +16,10 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ScenarioReportService } from '../service/scenario-report.service';
+import {
+  RoleplayTestService,
+  RoleplayTestView,
+} from '../service/roleplay-test.service';
 import { ScenarioReport } from '../entity/scenario-report.entity';
 import {
   CreateScenarioReportDto,
@@ -38,7 +42,37 @@ import { SortOrder, SuccessResponse } from 'src/common/type/common.type';
   version: '1',
 })
 export class ScenarioReportController {
-  constructor(private readonly scenarioReportService: ScenarioReportService) {}
+  constructor(
+    private readonly scenarioReportService: ScenarioReportService,
+    private readonly roleplayTestService: RoleplayTestService,
+  ) {}
+
+  @Post('/:scenarioId/roleplay-test')
+  @ApiOperation({
+    summary:
+      'Test this roleplay: run an AI good helper and an AI poor helper against it',
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_SCENARIO_REPORTS])
+  async startRoleplayTest(
+    @CurrentUser() tokenUser: TokenUser,
+    @Param('scenarioId', ParseIntPipe) scenarioId: number,
+    @Body() body: { languageId?: number },
+  ): Promise<RoleplayTestView> {
+    const languageId = Number(body?.languageId);
+    return this.roleplayTestService.start(scenarioId, tokenUser.id, {
+      languageId:
+        Number.isFinite(languageId) && languageId > 0 ? languageId : undefined,
+    });
+  }
+
+  @Get('/:scenarioId/roleplay-test')
+  @ApiOperation({ summary: 'The latest "Test this roleplay" result' })
+  @AuthPermissions([PERMISSIONS.VIEW_SCENARIO_REPORTS])
+  async latestRoleplayTest(
+    @Param('scenarioId', ParseIntPipe) scenarioId: number,
+  ): Promise<{ test: RoleplayTestView | null }> {
+    return { test: await this.roleplayTestService.latest(scenarioId) };
+  }
 
   @Post('/:scenarioId/reports')
   @ApiOperation({ summary: 'Create a report for a scenario' })

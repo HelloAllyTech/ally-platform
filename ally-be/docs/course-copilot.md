@@ -235,12 +235,21 @@ check and the roleplay and character interviews' stages are on unless set to `fa
   dropped while at least half the quiz remains (otherwise the item summary says to check it). Other
   question types and scenario quizzes are not checked. A failed check never blocks the quiz.
 - **Roleplay interview stages** (`ROLEPLAY_PILOT_STAGES`, `src/course-copilot/roleplay-interview/util/roleplay-pilot-stages.util.ts`).
-  The roleplay chat's stages in code: learners and goal → competency and mode → client → practice
-  details → plan, derived from the brief like the course stages. Question limits 2/2/2/3 (8 in
-  all); a card for a later stage's field waits for that stage; propose_plan opens at practice
-  details and is refused until difficulty, language and pass mark are in the brief (defaults are
-  fine). No stored state: each question card is tagged with its stage and counted from the
-  transcript.
+  The roleplay chat's stages in code: learners and goal → competency → client → mode, difficulty,
+  duration and languages → plan, derived from the brief like the course stages. Question limits
+  2/2/2/4 (8 in all); the competency stage stays open until the trainer has seen the competency
+  card; a card for a later stage's field waits for that stage; propose_plan opens at the practice
+  stage and is refused until mode, difficulty, duration and language are in the brief (defaults
+  are fine). There is no pass mark. No stored state: each question card is tagged with its stage
+  and counted from the transcript.
+- **Roleplay Stages tab** (platform admins only; `GET /v1/learn/roleplay-interview/sessions/:id/stages`,
+  `src/course-copilot/roleplay-interview/util/roleplay-pilot-stages-report.util.ts`). The roleplay
+  chat's version of the Stages tab below, beside Build and Brief: the four interview stages, the
+  plan (with the plan critic), the build and review-and-publish, each with why it passed or is
+  waiting, its checks (from the brief, the plan and the saved roleplay, including
+  `scenarios.safetyBlocking`) and a timeline of questions, refused tool calls, replies sent back
+  and critic reviews read from the transcript's tool results. Same row shape as the course report,
+  so the web draws both with `StagesReportView`.
 - **Character interview stages** (`CHARACTER_PILOT_STAGES`, `src/scenario-character/util/character-pilot-stages.util.ts`).
   The character interview records what is settled as it goes (`record_character` →
   `character_interview_sessions.metadata.characterBrief`), and its stage is derived from that

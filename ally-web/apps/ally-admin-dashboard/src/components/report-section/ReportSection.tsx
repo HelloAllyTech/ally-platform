@@ -44,6 +44,8 @@ import {
 } from "@reducer/reportUploadReducer";
 import { ReportData, ReportConfig, TranscriptMessage, formatVersionLabel } from "@types";
 
+import { RoleplayTestCard } from "./RoleplayTestCard";
+
 export type ReportPrimaryTab = "report" | "history";
 
 export interface ReportSectionProps {
@@ -700,6 +702,14 @@ export const ReportSection = forwardRef<ReportSectionHandle, ReportSectionProps>
       </div>
     );
 
+    const roleplayTestCard = scenarioId ? (
+      <RoleplayTestCard
+        scenarioId={scenarioId}
+        disabledReason={getButtonTooltipText()}
+        onRunsChanged={refetchReportsHistoryAndResetPagination}
+      />
+    ) : null;
+
     const renderContent = () => {
       if (reportsHistory?.data?.length > 0) {
         const latestReport = reportsHistory?.data[0];
@@ -707,6 +717,7 @@ export const ReportSection = forwardRef<ReportSectionHandle, ReportSectionProps>
         return (
           <div className="flex flex-col gap-6 w-full max-w-[800px]">
             <style>{DETAILS_STYLES}</style>
+            {roleplayTestCard}
 
             <details className="border border-gray-200 rounded-lg" open>
               <summary className="px-4 py-3 cursor-pointer font-medium text-base text-typography-900 hover:bg-gray-50 flex items-center justify-between list-none">
@@ -789,6 +800,7 @@ export const ReportSection = forwardRef<ReportSectionHandle, ReportSectionProps>
 
       return (
         <div className="flex flex-col gap-6 w-full max-w-[800px]">
+          {roleplayTestCard}
           <PromptConfiguration
             prompt={helperAgentPrompt}
             turns={Number(selectedTurns.value)}

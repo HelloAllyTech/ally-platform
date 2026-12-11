@@ -127,7 +127,7 @@ export class AnthropicAgentProvider implements IAgentLlmProvider {
         // Identity: the neutral vocabulary is Anthropic's, including thinking
         // blocks (replayed verbatim) and mid-conversation `system` messages,
         // which the SDK's MessageParam does not type yet.
-        messages: request.messages as any,
+        messages: withoutGeminiSignatures(request.messages) as any,
         ...(request.tools?.length &&
         request.toolChoice &&
         request.toolChoice !== 'required' &&
@@ -280,3 +280,24 @@ const jsonBlocksAsText = (
   }
   return [{ type: 'text', text: JSON.stringify(emitted.input ?? {}) }];
 };
+
+/**
+ * Gemini's `thoughtSignature` on a tool call is not an Anthropic field; the API rejects unknown
+ * keys, so a history that passed through Gemini is sent without it. Everything else unchanged.
+ */
+export function withoutGeminiSignatures(
+  messages: AgentStreamRequest['messages'],
+): AgentStreamRequest['messages'] {
+  const signed = (b: AgentContentBlock) =>
+    b.type === 'tool_use' && 'thoughtSignature' in b;
+  return messages.map((m) => {
+    if (typeof m.content === 'string' || !m.content.some(signed)) return m;
+    const content = m.content.map((b): AgentContentBlock => {
+      if (b.type !== 'tool_use' || !('thoughtSignature' in b)) return b;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { thoughtSignature, ...rest } = b;
+      return rest;
+    });
+    return { ...m, content } as (typeof messages)[number];
+  });
+}

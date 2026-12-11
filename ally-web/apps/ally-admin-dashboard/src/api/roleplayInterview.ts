@@ -1,5 +1,6 @@
 import { ApiEndpoints, HttpMethod } from "@constants";
 import {
+  CoursePilotStagesReport,
   RoleplayInterviewGeneration,
   RoleplayInterviewServerMessage,
   RoleplayInterviewSession,
@@ -67,6 +68,13 @@ export const roleplayInterviewAPI = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
       }),
     }),
+    /** Platform admins: every stage of this chat and why it passed (the Stages tab). */
+    getRoleplayInterviewStages: builder.query<CoursePilotStagesReport, string>({
+      query: id => ({
+        url: ApiEndpoints.SIMULATION_STUDIO.ROLEPLAY_INTERVIEW_STAGES(id),
+        method: HttpMethod.GET,
+      }),
+    }),
   }),
 });
 
@@ -77,4 +85,5 @@ export const {
   useLinkRoleplayInterviewMutation,
   useSaveRoleplayInterviewCharacterMutation,
   useAbandonRoleplayInterviewMutation,
+  useGetRoleplayInterviewStagesQuery,
 } = roleplayInterviewAPI;

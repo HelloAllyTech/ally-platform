@@ -153,6 +153,8 @@ export const ApiEndpoints = {
     GET_REPORT_BY_ID: (reportId: string) => `/v1/learn/scenarios/reports/${reportId}`,
     GET_REPORTS: (scenarioId: string) => `/v1/learn/scenarios/${scenarioId}/reports`,
     GENERATE_REPORT: (scenarioId: string) => `/v1/learn/scenarios/${scenarioId}/reports`,
+    ROLEPLAY_TEST: (scenarioId: string | number) =>
+      `/v1/learn/scenarios/${scenarioId}/roleplay-test`,
     SCENARIO_VERSIONS: (scenarioId: string | number) =>
       `/v1/learn/scenarios/${scenarioId}/versions`,
     SCENARIO_VERSION_BY_ID: (scenarioId: string | number, versionId: string) =>
@@ -190,6 +192,7 @@ export const ApiEndpoints = {
       `/v1/learn/roleplay-interview/sessions/${id}/approve`,
     ROLEPLAY_INTERVIEW_ABANDON: (id: string) =>
       `/v1/learn/roleplay-interview/sessions/${id}/abandon`,
+    ROLEPLAY_INTERVIEW_STAGES: (id: string) => `/v1/learn/roleplay-interview/sessions/${id}/stages`,
     ROLEPLAY_INTERVIEW_CHARACTER: (id: string) =>
       `/v1/learn/roleplay-interview/sessions/${id}/character`,
     COMPETENCIES: "/v1/learn/competencies",

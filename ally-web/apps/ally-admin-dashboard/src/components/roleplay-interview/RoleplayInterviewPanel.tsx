@@ -17,6 +17,7 @@ import {
   RoleplayInterviewSession,
 } from "@types";
 
+import { useIsPlatformAdmin } from "../../hooks/useIsPlatformAdmin";
 import { useRoleplayInterviewStream } from "../../hooks/useRoleplayInterviewStream";
 import { absoluteAppUrl } from "../../utils/absoluteAppUrl";
 import { AgentAnswerPayload, AgentReceipt, ChatComposer, ChatMessage } from "../agent-chat";
@@ -30,9 +31,11 @@ import { LanguageVoiceChoice, LanguageVoicePicker } from "./LanguageVoicePicker"
 import { LanguageVoiceQuestion } from "./LanguageVoiceQuestion";
 import { RoleplayBriefPanel } from "./RoleplayBriefPanel";
 import { RoleplayPlanCard } from "./RoleplayPlanCard";
+import { RoleplayStagesPanel } from "./RoleplayStagesPanel";
 
-const PANEL_TABS = ["build", "brief"] as const;
-type PanelTab = (typeof PANEL_TABS)[number];
+// Stages is last and only for platform admins: a look behind the scenes, as in Course Copilot.
+const ALL_PANEL_TABS = ["build", "brief", "stages"] as const;
+type PanelTab = (typeof ALL_PANEL_TABS)[number];
 
 interface RoleplayInterviewPanelProps {
   /** The roleplay being edited, once it has been saved: the interview is kept with it. */
@@ -73,6 +76,10 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
   const [abandon] = useAbandonRoleplayInterviewMutation();
   const feedEndRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<PanelTab>("build");
+  const isPlatformAdmin = useIsPlatformAdmin();
+  const PANEL_TABS: readonly PanelTab[] = isPlatformAdmin
+    ? ALL_PANEL_TABS
+    : ALL_PANEL_TABS.filter(name => name !== "stages");
   // Languages and voices: start from what the agent recorded, until the trainer changes them.
   const [languageVoices, setLanguageVoices] = useState<LanguageVoiceChoice>({});
   const [languagesTouched, setLanguagesTouched] = useState(false);
@@ -448,10 +455,16 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
         role="tabpanel"
         id={tabIds(tab).panel}
         aria-labelledby={tabIds(tab).tab}
-        className={`flex min-h-0 flex-1 flex-col pt-3 ${tab === "brief" ? "overflow-y-auto custom-scrollbar" : ""}`}
+        className={`flex min-h-0 flex-1 flex-col pt-3 ${tab !== "build" ? "overflow-y-auto custom-scrollbar" : ""}`}
       >
         {tab === "build" ? (
           chat
+        ) : tab === "stages" && isPlatformAdmin ? (
+          session ? (
+            <RoleplayStagesPanel sessionId={session.id} busy={isStreaming} />
+          ) : (
+            <p className="text-sm text-typography-600">{strings.stagesTab.noSession}</p>
+          )
         ) : (
           <div className="flex flex-col gap-4 pb-4">
             <RoleplayBriefPanel brief={brief} stillNeeded={stillNeeded} />
