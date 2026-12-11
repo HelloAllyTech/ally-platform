@@ -70,6 +70,12 @@ export interface ReviewTriggerWarning {
 }
 
 export const MAX_REVIEW_PROBLEMS = 8;
+/**
+ * The consistency reviewer's own limit. Asked for 8, it filled the list every time (55 findings
+ * over 10 reviews of 5 local roleplays, 2026-12-11), half of them nitpicks that went straight into
+ * the trainer's amber box; asked for 3, it keeps the ones that matter. It never blocks publishing.
+ */
+export const MAX_CONSISTENCY_PROBLEMS = 3;
 const MAX_TEXT = 4000;
 
 const text = (v: unknown): string =>
@@ -117,6 +123,19 @@ const asField = (v: unknown): ReviewField | null => {
     : null;
 };
 
+/** The approved plan as reviewers read it: its states without score ranges or starting flags. */
+export function planForReview(plan: Record<string, any>): Record<string, any> {
+  if (!Array.isArray(plan?.states)) return plan;
+  return {
+    ...plan,
+    states: plan.states.map((state: any) =>
+      state && typeof state === 'object'
+        ? { name: state.name, guidelines: state.guidelines }
+        : state,
+    ),
+  };
+}
+
 /** The roleplay as compact JSON for a reviewer's prompt: plain text, each part capped. */
 export function roleplayForReview(roleplay: ReviewedRoleplay): string {
   const cap = (v: unknown) => text(v).slice(0, MAX_TEXT);
@@ -128,16 +147,13 @@ export function roleplayForReview(roleplay: ReviewedRoleplay): string {
     backstory: cap(roleplay.backstory),
     opening_statements: cap(roleplay.openingStatements),
     reminders: cap(roleplay.reminders),
-    // The starting state is not flagged on a roleplay: it is the one whose range holds 0.
+    // Names and guidelines only, in ladder order. Score ranges and the starting flag are left
+    // out: code already checks the ladder (planLadderProblems), and reviewers shown them misread
+    // it — "Hinting is marked starting but Rupture is below it" was the most common false finding
+    // (2026-12-11).
     states: (roleplay.states ?? []).map((s) => ({
       name: cap(s.name),
       guidelines: cap(s.guidelines),
-      ...(typeof s.scoreLower === 'number' && typeof s.scoreUpper === 'number'
-        ? {
-            scoreRange: [s.scoreLower, s.scoreUpper],
-            starting: s.scoreLower <= 0 && 0 < s.scoreUpper,
-          }
-        : {}),
     })),
     knowledge_sources: (roleplay.knowledgeSources ?? []).map((k) => ({
       title: cap(k.title),
@@ -150,6 +166,28 @@ export function roleplayForReview(roleplay: ReviewedRoleplay): string {
     })),
     guardrails_on: roleplay.guardrailsOn !== false,
   });
+}
+
+const NOT_A_PROBLEM =
+  /\b(no (problem|issue|contradiction|mismatch)s?( (here|found|with (it|this)))?|(is|are|looks?) (fine|correct|consistent|accurate)|(matches|is consistent with|aligns with) the (approved )?plan|nothing (is )?wrong)\b/i;
+const NO_CHANGE =
+  /^\s*(no (change|action|fix|edit)s?( is| are)? (needed|required|necessary)|none( needed)?|n\/a|leave (it|this|the \w+) as (it )?is|keep (it|this) as (it )?is)\b/i;
+
+/**
+ * A finding that says nothing is wrong: its fix is "no change needed", or its problem says the
+ * field matches the plan or has no problem. Only whole-sentence non-findings: a real problem that
+ * mentions "consistent" in passing ("not consistent with…") is kept by the negation guard.
+ */
+export function isNonProblem(problem: string, fix: string): boolean {
+  if (NO_CHANGE.test(fix)) return true;
+  if (
+    /\b(not|n't|never|in)consistent\b|\bnot (fine|correct|accurate)\b/i.test(
+      problem,
+    )
+  ) {
+    return false;
+  }
+  return NOT_A_PROBLEM.test(problem) && !/\bbut\b|\bhowever\b/i.test(problem);
 }
 
 /** The model's problems, held to the rules: known fields, words a trainer reads, capped. */
@@ -170,6 +208,8 @@ export function parseReviewProblems(
     const field = asField(entry.field);
     const problem = atSentence(text(entry.problem), 400);
     if (!field || !problem) continue;
+    // A reviewer sometimes lists a field only to say it is fine; that is not a problem.
+    if (isNonProblem(problem, text(entry.fix))) continue;
     const key = `${field}|${problem.toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -191,7 +231,12 @@ export function parseReviewProblems(
     .sort((a, b) =>
       a.severity === b.severity ? 0 : a.severity === 'blocking' ? -1 : 1,
     )
-    .slice(0, MAX_REVIEW_PROBLEMS);
+    .slice(
+      0,
+      reviewer === 'consistency'
+        ? MAX_CONSISTENCY_PROBLEMS
+        : MAX_REVIEW_PROBLEMS,
+    );
 }
 
 /** The trigger warnings the Safety reviewer says apply: only ones in the library, deduped. */
