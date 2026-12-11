@@ -309,6 +309,8 @@ export class SkillExperimentEngineService {
     });
 
     if (!early && comparison.verdict === 'challenger_wins') {
+      // Judging took a while: if the weekly feedback job swapped in a new
+      // challenger meanwhile, this verdict is about one that has already left.
       const promoted = await this.state.guardedUpdate(
         experiment,
         [SkillExperimentStatus.TESTING],
@@ -317,6 +319,7 @@ export class SkillExperimentEngineService {
           challengerVariantId: null,
           consecutiveLosses: 0,
         },
+        challenger.id,
       );
       if (!promoted) return;
       await this.state.retireVariant(
@@ -388,6 +391,7 @@ export class SkillExperimentEngineService {
       experiment,
       [SkillExperimentStatus.TESTING],
       { challengerVariantId: null, consecutiveLosses: losses },
+      challenger.id,
     );
     if (!retired) return;
     await this.state.retireVariant(challenger.id, lossReason);
@@ -558,6 +562,9 @@ export class SkillExperimentEngineService {
         launchedAt: new Date(),
       }),
     );
+    // Only into an empty slot: the weekly feedback job may have launched its
+    // own challenger since the read above, and overwriting the pointer would
+    // leave that one marked live with nothing serving it.
     const launched = await this.state.guardedUpdate(
       current,
       [SkillExperimentStatus.TESTING],
@@ -566,15 +573,35 @@ export class SkillExperimentEngineService {
         variantsDrafted: current.variantsDrafted + 1,
         designFailures: 0,
       },
+      null,
     );
     if (!launched) {
+      const now = await this.state.experiments.findOneBy({
+        id: experiment.id,
+      });
+      const slotTaken =
+        !!now?.challengerVariantId &&
+        now.run === current.run &&
+        now.status === SkillExperimentStatus.TESTING;
       await this.state.variants.update(variant.id, {
         status: SkillVariantStatus.RETIRED,
-        statusReason:
-          'The experiment changed state before this draft could launch.',
+        statusReason: slotTaken
+          ? 'Another challenger launched before this draft could.'
+          : 'The experiment changed state before this draft could launch.',
         retiredAt: new Date(),
         launchedAt: null,
       });
+      if (slotTaken) {
+        await this.state.logEvent(
+          experiment.id,
+          SkillExperimentEventType.VARIANT_REJECTED,
+          `${label} was discarded and never served: another challenger launched while it was being drafted.`,
+          {
+            variantId: variant.id,
+            metadata: { reason: 'challenger_slot_taken' },
+          },
+        );
+      }
       return;
     }
     await this.state.logEvent(
