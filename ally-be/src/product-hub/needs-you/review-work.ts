@@ -37,6 +37,13 @@ export interface ReplyWaiting {
   at: Date;
 }
 
+/** Revamp R8: an idea of mine In interview (whether it is ready is decided after). */
+export interface InterviewIdea {
+  ideaId: string;
+  title: string;
+  updatedAt: Date;
+}
+
 @Injectable()
 export class ReviewWork {
   constructor(private readonly ds: DataSource) {}
@@ -78,6 +85,18 @@ export class ReviewWork {
         editedBy: r.body?.edits?.[section]?.name ?? null,
         proposedAt: p?.at ?? null,
       })),
+    );
+  }
+
+  /** My ideas In interview (one moved back from an Opportunity too): the candidates for "Ready". */
+  async interviewing(userId: number): Promise<InterviewIdea[]> {
+    return this.ds.query(
+      `SELECT i."id" AS "ideaId", i."title", i."updatedAt"
+         FROM "product_hub_ideas" i
+        WHERE i."ownerUserId" = $1 AND i."state" = 'in_interview' AND i."archivedAt" IS NULL
+        ORDER BY i."updatedAt" ASC
+        LIMIT 50`,
+      [userId],
     );
   }
 

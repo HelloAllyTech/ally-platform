@@ -54,6 +54,11 @@ export const PASS_LIMITS = {
   TEXT_MAX: 300,
   /** Seconds the design tells a person a card takes. */
   SECONDS_PER_CARD: 30,
+  /**
+   * Revamp R8: days a Hub-born Opportunity may sit in To build before Needs you asks its leader
+   * (its owner while it has none) "Still the plan?". Two weeks: a sprint's worth of waiting.
+   */
+  STUCK_DAYS: 14,
 } as const;
 
 /** The scheduled tick that sends reminders and the daily email (the shared scheduler's 15 min). */

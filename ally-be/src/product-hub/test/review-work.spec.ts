@@ -34,16 +34,53 @@ describe('Needs you: edits to review and replies (revamp R7)', () => {
     const review = {
       edits: jest.fn(async () => [edit]),
       replies: jest.fn(async () => [reply]),
+      interviewing: jest.fn(async () => [
+        { ideaId: 'ready', title: 'Ready idea', updatedAt: new Date() },
+        { ideaId: 'busy', title: 'Still asking', updatedAt: new Date() },
+      ]),
     } as unknown as ReviewWork;
+    const pieces = {
+      opportunityPending: jest.fn(async (id: string) => id === 'ready'),
+    };
+    const day = 86_400_000;
+    const opp = (over: Record<string, unknown>) => ({
+      code: 'OPP-1',
+      ideaId: 'i',
+      title: 'T',
+      imported: false,
+      stage: 'to_build',
+      stageSince: new Date(Date.now() - 20 * day),
+      leader: null,
+      owner: { userId: ME, name: 'Me' },
+      youChoose: false,
+      becameAt: new Date(),
+      ...over,
+    });
+    const opportunities = {
+      feed: jest.fn(async () => ({
+        items: [
+          opp({ code: 'OPP-OLD' }),
+          opp({ code: 'OPP-NEW', stageSince: new Date(Date.now() - 3 * day) }),
+          opp({ code: 'OPP-THEIRS', leader: { userId: 9, name: 'Ravi' } }),
+          opp({
+            code: 'OPP-LED',
+            leader: { userId: ME, name: 'Me' },
+            owner: { userId: 9 },
+          }),
+          opp({ code: 'OPP-BUILD', stage: 'accepted' }),
+          opp({ code: 'OPP-IMPORTED', imported: true }),
+        ],
+      })),
+    };
     const s = new NeedsYouService(
       store as never,
       {} as never,
       {} as never,
-      {} as never,
+      pieces as never,
       { hasToggle: jest.fn(async () => true) } as never,
       {} as never,
       undefined,
-      undefined,
+      opportunities as never,
       review,
     );
     return { s, review };
@@ -60,10 +97,20 @@ describe('Needs you: edits to review and replies (revamp R7)', () => {
   it('counts each kind for the panel, and all of them in the total', async () => {
     const { s } = service();
     expect(await s.count(ME)).toEqual({
-      count: 4,
+      count: 7,
       questions: 2,
       edits: 1,
       replies: 1,
+      ready: 1,
+      stuck: 2,
     });
+  });
+
+  it('lists my ready ideas, and my To build Opportunities past the stuck limit (revamp R8)', async () => {
+    const { s } = service();
+    const out = await s.list(ME);
+    expect(out.ready.map((r) => r.ideaId)).toEqual(['ready']);
+    expect(out.stuck.map((o) => o.code)).toEqual(['OPP-OLD', 'OPP-LED']);
+    expect(out.stuck[0].days).toBe(20);
   });
 });
