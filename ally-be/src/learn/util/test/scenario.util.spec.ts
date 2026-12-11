@@ -10,6 +10,7 @@ import {
   resolveCompetencySelection,
   withoutFhsBenchmarkFlag,
   SCENARIO_METADATA_FIELDS,
+  safetyPublishRefusal,
 } from '../scenario.util';
 import { GetAdminScenarioDto } from '../../dto/get-scenario.dto';
 import { CreateScenarioDto } from '../../dto/create-scenario.dto';
@@ -1332,5 +1333,23 @@ describe('resolveCompetencySelection', () => {
   it('touches neither column when the caller sends no competency key', () => {
     // A partial update that never mentions competencies must not clear them.
     expect(resolveCompetencySelection({})).toEqual({});
+  });
+});
+
+// Roleplay Pilot publish gate, held on the server (2026-12-11): it lived only in the editor's
+// memory, so a reload or another screen published a roleplay the safety reviewer blocked.
+describe('safetyPublishRefusal', () => {
+  it('refuses to publish while safety problems remain, and never refuses a draft', () => {
+    expect(
+      safetyPublishRefusal(ScenarioStatus.ACTIVE, undefined, ['Gives a dose']),
+    ).toMatch(/cannot be published.*Gives a dose.*Check again/);
+    expect(
+      safetyPublishRefusal(ScenarioStatus.ACTIVE, ['New problem'], null),
+    ).toMatch(/New problem/);
+    expect(
+      safetyPublishRefusal(ScenarioStatus.DRAFT, ['x'], ['Gives a dose']),
+    ).toBeNull();
+    expect(safetyPublishRefusal(undefined, undefined, ['x'])).toBeNull();
+    expect(safetyPublishRefusal(ScenarioStatus.ACTIVE, [], null)).toBeNull();
   });
 });

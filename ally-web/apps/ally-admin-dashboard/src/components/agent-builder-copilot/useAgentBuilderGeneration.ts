@@ -314,7 +314,13 @@ export const checkAgainstMode = (formMethods: UseFormReturn<any>): string[] => {
   return changed;
 };
 
-export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
+export const useAgentBuilderGeneration = (
+  formMethods: UseFormReturn<any>,
+  /** The saved roleplay, once it has an id: each review is recorded on it (the publish gate). */
+  scenarioId?: number | null,
+) => {
+  const scenarioIdRef = useRef(scenarioId);
+  scenarioIdRef.current = scenarioId;
   const [trigger] = useGenerateAgentBuilderFieldMutation();
   const [startCoverJob] = useStartCoverImageJobMutation();
   const [pollCoverJob] = useLazyGetCoverImageJobQuery();
@@ -989,6 +995,7 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         setReviewing(true);
         const runReview = async () => {
           const handle = reviewBuild({
+            ...(scenarioIdRef.current ? { scenarioId: scenarioIdRef.current } : {}),
             ...(inputs.reviewPlan ? { plan: inputs.reviewPlan } : {}),
             roleplay: reviewedRoleplay(formMethods.getValues()),
             consistency: Boolean(inputs.reviewPlan),
@@ -1127,6 +1134,7 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
     try {
       const plan = reviewPlanRef.current;
       const result = await reviewBuild({
+        ...(scenarioIdRef.current ? { scenarioId: scenarioIdRef.current } : {}),
         ...(plan ? { plan } : {}),
         roleplay: reviewedRoleplay(formMethods.getValues()),
         consistency: Boolean(plan),

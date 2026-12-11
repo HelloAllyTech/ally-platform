@@ -547,6 +547,13 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
 
   // Roleplay Pilot phase 3: the Agent Builder's safety review left problems that block publishing.
   const [safetyBlocking, setSafetyBlocking] = useState<string[]>([]);
+  // The server holds them too: a reload of a blocked roleplay keeps it blocked until a review
+  // (Check again) finds nothing, and the server refuses to publish it meanwhile.
+  const storedSafetyBlocking = (adminSimulationByIdData as { safetyBlocking?: string[] | null })
+    ?.safetyBlocking;
+  useEffect(() => {
+    if (storedSafetyBlocking?.length) setSafetyBlocking(storedSafetyBlocking);
+  }, [storedSafetyBlocking]);
 
   // "What is blocking publish": the same check as the disabled Publish button, in words.
   const publishBlockers = useMemo(
@@ -802,6 +809,8 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
       customFields: customFieldGroupList,
       triggerWarningIds: triggerWarning,
       status,
+      // Recorded with the roleplay so the publish gate outlives a reload; never cleared by a save.
+      ...(safetyBlocking.length ? { safetyBlocking } : {}),
       behaviorInstructions: behaviourInstructionsArray,
       // The full selection. A cluster picked in the builder arrives here
       // already expanded to its member competencies — the cluster itself is

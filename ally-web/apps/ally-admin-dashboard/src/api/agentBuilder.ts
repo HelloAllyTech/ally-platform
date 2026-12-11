@@ -330,7 +330,13 @@ const agentBuilderAPI = baseAPI.injectEndpoints({
     /** Roleplay Pilot phase 3: the Consistency and Safety reviewers of a built roleplay. */
     reviewAgentBuilderBuild: builder.mutation<
       AgentBuilderReview,
-      { plan?: object; roleplay: AgentBuilderReviewedRoleplay; consistency?: boolean }
+      {
+        plan?: object;
+        roleplay: AgentBuilderReviewedRoleplay;
+        consistency?: boolean;
+        /** The saved roleplay: the server records the review on it (the publish gate). */
+        scenarioId?: number;
+      }
     >({
       query: body => ({
         url: ApiEndpoints.SIMULATION_STUDIO.AGENT_BUILDER_REVIEW,

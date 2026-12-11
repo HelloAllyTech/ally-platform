@@ -55,6 +55,14 @@ export class Scenarios extends BaseWithoutTenantEntity {
   @Column({ type: 'jsonb', nullable: true })
   metadata?: Record<string, any>;
 
+  /**
+   * The safety reviewer's blocking problems, in words (Roleplay Pilot publish gate). While any
+   * remain the roleplay cannot be published; a save can add them, only a review of this roleplay
+   * on the server clears them. Null: never flagged, or cleared.
+   */
+  @Column({ type: 'jsonb', nullable: true })
+  safetyBlocking?: string[] | null;
+
   @Column({ nullable: true })
   createdBy?: number;
 

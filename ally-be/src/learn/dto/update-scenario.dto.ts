@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { RISK_CUE_CHOICE_KEYS } from '../constants/scenario-risk-cue-choice.constants';
 import {
   IsIn,
@@ -512,6 +512,19 @@ export class UpdateScenarioDto {
   @IsString({ each: true })
   @IsOptional()
   triggerWarningIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "The safety reviewer's blocking problems the editor still shows (Roleplay Pilot publish " +
+      'gate). Recorded so the block outlives a reload; a save can add them but never clears ' +
+      'them, and while any remain the roleplay cannot be published.',
+    type: [String],
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(20)
+  @IsOptional()
+  safetyBlocking?: string[];
 
   @ApiProperty({
     description: 'Custom fields',

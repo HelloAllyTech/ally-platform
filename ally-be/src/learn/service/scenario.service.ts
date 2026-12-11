@@ -134,6 +134,7 @@ import {
   getActiveScenarioMandatoryFields,
   mapCreateScenarioRequestToEntity,
   mapUpdateScenarioRequestToEntity,
+  safetyPublishRefusal,
   formatAutoTerminationEventsList,
   applyScenarioTranslations,
   withoutFhsBenchmarkFlag,
@@ -912,6 +913,12 @@ export class ScenarioService {
         // strict-bounds validator with their legacy null bounds.
         await this.pruneStatesIfPromptNotStateful(scenario);
         await this.validateCreateScenario(scenario);
+        const unsafe = safetyPublishRefusal(
+          scenario.status,
+          scenario.safetyBlocking,
+          null,
+        );
+        if (unsafe) throw new BadRequestException(unsafe);
         await this.fillBehaviorInstructionsFromCompetencies(scenario);
         return mapCreateScenarioRequestToEntity(scenario, userId);
       },
@@ -1763,6 +1770,34 @@ export class ScenarioService {
     }
   }
 
+  /**
+   * Records what the safety reviewer still blocks on for a roleplay this person may edit (Roleplay
+   * Pilot publish gate): the problems, or null when the review found none, which releases Publish.
+   */
+  async recordSafetyReview(
+    id: number,
+    userId: number,
+    blocking: string[],
+  ): Promise<void> {
+    const scenario = await this.scenariosRepository.findOne({ where: { id } });
+    if (!scenario) throw new NotFoundException(`Roleplay ${id} not found`);
+    // The same edit rights as updateScenario.
+    if (
+      (await this.permissionsService.isMultiTenantAdmin(userId)) &&
+      scenario.createdBy !== userId
+    ) {
+      throw new ForbiddenException('You can only edit your own roleplays');
+    }
+    await this.contentAccessService.assertCanModify(
+      AuthoredContentType.ROLEPLAY,
+      scenario.createdBy,
+      userId,
+    );
+    await this.scenariosRepository.update(id, {
+      safetyBlocking: blocking.length ? blocking : null,
+    });
+  }
+
   async updateScenario(
     id: number,
     updateScenarioDto: UpdateScenarioDto,
@@ -1816,6 +1851,15 @@ export class ScenarioService {
       userId,
     );
 
+    // Roleplay Pilot publish gate: a roleplay with safety problems the reviewer still blocks on
+    // is not published, whichever screen asks; saving it as a draft still works.
+    const unsafe = safetyPublishRefusal(
+      updateScenarioDto.status,
+      updateScenarioDto.safetyBlocking,
+      scenario.safetyBlocking,
+    );
+    if (unsafe) throw new BadRequestException(unsafe);
+
     await this.checkForInProgressScenarioReports(scenario.id);
 
     try {
@@ -1827,6 +1871,11 @@ export class ScenarioService {
           scenario,
           userId,
         );
+        // A save can add the reviewer's blocking problems, never clear them: only a review of
+        // this roleplay on the server does (recordSafetyReview).
+        if (updateScenarioDto.safetyBlocking?.length) {
+          updateData.safetyBlocking = updateScenarioDto.safetyBlocking;
+        }
 
         const scenarioRepository = entityManager.getRepository(Scenarios);
         const updated = await scenarioRepository.update(id, updateData);

@@ -130,6 +130,7 @@ import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorat
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { AgentBuilderField } from '../enum/agent-builder-field.enum';
+import { reviewBlockingLines } from '../util/agent-builder-review.util';
 
 @ApiTags('Learn')
 @ApiBearerAuth()
@@ -552,13 +553,24 @@ export class LearnController {
   @AuthPermissions([PERMISSIONS.EDIT_SCENARIO])
   @Post('agent-builder/review')
   async reviewAgentBuilderBuild(
+    @CurrentUser() tokenUser: TokenUser,
     @Body() dto: ReviewAgentBuilderBuildDto,
   ): Promise<AgentBuilderReviewResponseDto> {
-    return this.agentBuilderReviewService.review({
+    const review = await this.agentBuilderReviewService.review({
       plan: dto.plan,
       roleplay: dto.roleplay,
       consistency: dto.consistency,
     });
+    // Recorded on the saved roleplay, so the publish gate outlives a reload and holds on the
+    // server. An incomplete review changes nothing: silence is not a pass.
+    if (dto.scenarioId && !review.incomplete) {
+      await this.scenarioService.recordSafetyReview(
+        dto.scenarioId,
+        tokenUser.id,
+        reviewBlockingLines(review.problems),
+      );
+    }
+    return review;
   }
 
   @ApiOperation({ summary: 'Create multiple scenarios' })
