@@ -9,6 +9,7 @@ import type { HubNeedsYou } from "@api/productHubNeedsYou";
 /** Home's act-first list (revamp R2, canvas board 1): what needs me, quickest first. */
 const s = vi.hoisted(() => ({
   answer: vi.fn(),
+  choose: vi.fn(),
   bugs: { allowed: false, waiting: 0 },
 }));
 
@@ -18,6 +19,19 @@ vi.mock("@api/productHubNeedsYou", () => ({
   ],
 }));
 vi.mock("@api/productHub", () => ({ hubErrorMessage: (_e: unknown, f: string) => f }));
+vi.mock("@api/productHubRoadmap", () => ({
+  useGetHubLeaderOptionsQuery: () => ({
+    data: {
+      people: [
+        { userId: 7, name: "Asha Rao", suggested: true, why: null, current: false },
+        { userId: 8, name: "Ravi", suggested: false, why: null, current: false },
+      ],
+    },
+  }),
+  useChooseHubLeaderMutation: () => [
+    (args: unknown) => ({ unwrap: () => Promise.resolve(s.choose(args)) }),
+  ],
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../bugs/useHubBugs", () => ({
   useHubBugs: () => ({ allowed: s.bugs.allowed }),
@@ -56,12 +70,13 @@ const needs = (over: Partial<HubNeedsYou> = {}): HubNeedsYou =>
 
 beforeEach(() => {
   s.answer.mockReset();
+  s.choose.mockReset();
   s.bugs = { allowed: false, waiting: 0 };
 });
 afterEach(() => vi.useRealTimers());
 
 describe("homeNeeds", () => {
-  it("puts one-click rows first, then oldest first, and bugs last", () => {
+  it("puts one-click rows (recommended answers, leader choices) first, oldest first, bugs last", () => {
     const rows = homeNeeds(
       needs({
         items: [
@@ -82,14 +97,18 @@ describe("homeNeeds", () => {
       2,
     );
     expect(rows.map(r => r.id)).toEqual([
+      "leader-OPP-0001",
       "old-quick",
       "new-quick",
-      "leader-OPP-0001",
       "old-open",
       "bugs",
     ]);
-    expect(rows[0].quick).toBe("Yes");
-    expect(rows[2]).toMatchObject({
+    expect(rows[1].quick).toBe("Yes");
+    // Open goes straight to the item on its own.
+    expect(rows[1].to).toBe("/product-hub/needs-you?q=old-quick");
+    expect(rows[0].to).toBe("/product-hub/needs-you?d=leader-OPP-0001");
+    expect(rows[0]).toMatchObject({
+      leader: "OPP-0001",
       kind: "decision",
       quick: null,
       title: "Who leads OPP-0001?",
@@ -146,6 +165,25 @@ describe("HomeNeeds", () => {
     });
     expect(s.answer).toHaveBeenCalledTimes(1);
     expect(s.answer).toHaveBeenCalledWith({ questionId: "a", answer: "Yes" });
+  });
+
+  it("makes the suggested person the leader in one click, after the undo window", async () => {
+    vi.useFakeTimers();
+    draw(
+      needs({
+        leaderDecisions: [
+          { code: "OPP-0002", ideaId: "i", title: "T", text: 'Who leads "T"?', since: null },
+        ] as never,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Make Asha Rao the leader" }));
+    expect(screen.getByTestId("decision-answered").textContent).toContain(
+      "Make Asha Rao the leader",
+    );
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_MS + 10);
+    });
+    expect(s.choose).toHaveBeenCalledWith({ code: "OPP-0002", leaderUserId: 7 });
   });
 
   it("adds the bugs waiting on a decision for someone who may decide", () => {

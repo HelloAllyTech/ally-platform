@@ -64,7 +64,7 @@ export const useHubPageHead = (): HubPageHead => {
     case "ideas":
       return page(idea?.idea.title ?? c.idea, [{ label: pg.ideas, to: hubPath.home() }]);
     case "needs-you":
-      return page(pg.questions, [needs]);
+      return page(pg.questions, [needs], pg.questionsAbout);
     case "bugs":
       return page(pg.bugs, [needs]);
     case "interviews":

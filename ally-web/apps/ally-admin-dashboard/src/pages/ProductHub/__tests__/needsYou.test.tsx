@@ -162,14 +162,37 @@ beforeEach(() => {
 });
 
 describe("NeedsYouPage", () => {
-  it("shows every question in place, with why you and what the owner will see", () => {
+  it("lists what waits as rows, oldest first, each opening on its own (revamp R3)", () => {
     api.data.current = page([
       item(),
       item({ id: "q2", question: { ...item().question, text: "Second one?" } }),
     ]);
     renderPage();
-    const cards = screen.getAllByTestId("product-hub-held-question");
-    expect(cards).toHaveLength(2);
+    const rows = screen.getAllByTestId("needs-row");
+    expect(rows).toHaveLength(2);
+    expect(rows[1].textContent).toContain("Second one?");
+    expect(rows[0].textContent).toMatch(/Passed to you by Asha Rao/);
+    expect(within(rows[0]).getByRole("link", { name: "Answer →" }).getAttribute("href")).toBe(
+      "/product-hub/needs-you?q=q1",
+    );
+    expect(screen.getByText("Open · 2")).toBeTruthy();
+    expect(screen.getByTestId("needs-start").getAttribute("href")).toBe(
+      "/product-hub/needs-you?q=q1",
+    );
+    // No cards in the list: each opens on its own.
+    expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
+  });
+
+  it("shows a question on its own, with why you and what the owner will see", () => {
+    api.data.current = page([
+      item(),
+      item({ id: "q2", question: { ...item().question, text: "Second one?" } }),
+    ]);
+    renderPage("/product-hub/needs-you?q=q1");
+    const cards = screen
+      .getAllByTestId("product-hub-held-question")
+      .filter(c => !c.closest("[hidden]"));
+    expect(cards).toHaveLength(1);
     const card = cards[0];
     expect(within(card).getByTestId("decision-kind").textContent).toBe("Question");
     expect(card.textContent).toMatch(/Asha Rao passed you a question/);
@@ -178,31 +201,54 @@ describe("NeedsYouPage", () => {
     expect(card.textContent).toMatch(/Asha Rao will see:/);
     expect(card.textContent).toMatch(/Answered by Priya, Clinical/);
     expect(card.textContent).toMatch(/Asha: “You ran the time study.”/);
-    expect(screen.getByText("2 waiting on you · answer here, nothing to open")).toBeTruthy();
+    // The bar says where you are; the next one waits on the right.
+    expect(screen.getByTestId("needs-bar").textContent).toContain("Question 1 of 2");
+    expect(screen.getByTestId("needs-up-next").textContent).toContain("2 · Second one?");
   });
 
-  it("a ?q= link scrolls to its card and lights it", () => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
+  it("a ?q= link opens its card on its own, lit, with Back and Skip", () => {
     api.data.current = page([
       item(),
       item({ id: "q2", question: { ...item().question, text: "Second one?" } }),
+      item({ id: "q3", question: { ...item().question, text: "Third one?" } }),
     ]);
     renderPage("/product-hub/needs-you?q=q2");
     const lit = document.getElementById("needs-q2")!;
     expect(lit.textContent).toMatch(/Second one\?/);
     expect(lit.className).toContain("border-l-primary-500");
-    expect(document.getElementById("needs-q1")!.className).not.toContain("border-l-primary-500");
-    expect(scroll).toHaveBeenCalled();
+    expect(lit.closest("[hidden]")).toBeNull();
+    expect(document.getElementById("needs-q1")!.closest("[hidden]")).not.toBeNull();
+    const bar = screen.getByTestId("needs-bar");
+    expect(bar.textContent).toContain("Question 2 of 3");
+    expect(within(bar).getByRole("link", { name: "Back to the list" }).getAttribute("href")).toBe(
+      "/product-hub/needs-you",
+    );
+    expect(within(bar).getByRole("link", { name: "Skip to next →" }).getAttribute("href")).toBe(
+      "/product-hub/needs-you?q=q3",
+    );
+  });
+
+  it("answering one moves you to the next", () => {
+    api.data.current = page([
+      item(),
+      item({ id: "q2", question: { ...item().question, text: "Second one?" } }),
+    ]);
+    renderPage("/product-hub/needs-you?q=q1");
+    fireEvent.click(screen.getAllByRole("radio", { name: /Over 20 minutes/ })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Confirm" })[0]);
+    expect(screen.getByTestId("decision-answered").textContent).toMatch(/Over 20 minutes/);
+    expect(screen.getByTestId("needs-bar").textContent).toContain("Question 1 of 1");
+    expect(document.getElementById("needs-q2")!.closest("[hidden]")).toBeNull();
   });
 
   it("answers with an option; the card folds to Answered with Undo, then sends", async () => {
     api.data.current = page([item()]);
-    const { unmount } = renderPage();
+    const { unmount } = renderPage("/product-hub/needs-you?q=q1");
     fireEvent.click(screen.getByRole("radio", { name: /Over 20 minutes/ }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(screen.getByTestId("decision-answered").textContent).toMatch(/Over 20 minutes/);
-    expect(screen.getByText("Nothing is waiting on you")).toBeTruthy();
+    // The last one: back to the list, which has nothing left in it.
+    expect(screen.queryByTestId("needs-row")).toBeNull();
     expect(api.answer.fn).not.toHaveBeenCalled();
     unmount();
     await waitFor(() =>
@@ -212,19 +258,20 @@ describe("NeedsYouPage", () => {
 
   it("Undo brings the question back and sends nothing", () => {
     api.data.current = page([item()]);
-    const { unmount } = renderPage();
+    const { unmount } = renderPage("/product-hub/needs-you?q=q1");
     fireEvent.click(screen.getByRole("radio", { name: /Under 10 minutes/ }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.queryByTestId("decision-answered")).toBeNull();
-    expect(screen.getByTestId("product-hub-held-question")).toBeTruthy();
+    // Back in the list, where it waits again.
+    expect(screen.getByTestId("needs-row").textContent).toMatch(/How long do notes take/);
     unmount();
     expect(api.answer.fn).not.toHaveBeenCalled();
   });
 
   it("own words in the box answer it too", async () => {
     api.data.current = page([item()]);
-    const { unmount } = renderPage();
+    const { unmount } = renderPage("/product-hub/needs-you?q=q1");
     fireEvent.change(screen.getByLabelText("Something else, or correct it"), {
       target: { value: "About 15 minutes" },
     });
@@ -237,7 +284,7 @@ describe("NeedsYouPage", () => {
 
   it("Not sure sends the box as its note", async () => {
     api.data.current = page([item()]);
-    renderPage();
+    renderPage("/product-hub/needs-you?q=q1");
     fireEvent.change(screen.getByLabelText("Something else, or correct it"), {
       target: { value: "Ask the clinic leads" },
     });
@@ -255,7 +302,7 @@ describe("NeedsYouPage", () => {
 
   it("passes it on, or sends it back to whoever passed it", async () => {
     api.data.current = page([item()]);
-    renderPage();
+    renderPage("/product-hub/needs-you?q=q1");
     fireEvent.click(screen.getByRole("button", { name: "Pass on…" }));
     const pass = screen.getByTestId("product-hub-pass");
     // The suggested person is Recommended and already picked.
@@ -281,7 +328,7 @@ describe("NeedsYouPage", () => {
 
   it("hides Pass on at the end of the chain", () => {
     api.data.current = page([item({ canPassOn: false })]);
-    renderPage();
+    renderPage("/product-hub/needs-you?q=q1");
     expect(screen.getByTestId("product-hub-held-question")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pass on…" })).toBeNull();
   });
@@ -318,8 +365,8 @@ describe("NeedsYouPage", () => {
     };
     renderPage();
     expect(screen.queryByTestId("product-hub-all-clear")).toBeNull();
-    expect(screen.getByTestId("needs-overview").textContent).toMatch(/1 waiting on you/);
-    expect(screen.getByText("Who leads OPP-9995?")).toBeTruthy();
+    expect(screen.getByText("Open · 1")).toBeTruthy();
+    expect(screen.getByTestId("needs-row").textContent).toContain("Who leads OPP-9995?");
   });
 
   it("shows a made choice's old update as news, not as a decision", () => {
@@ -343,7 +390,7 @@ describe("NeedsYouPage", () => {
     };
     renderPage();
     expect(screen.queryByText("Who leads OPP-0150?")).toBeNull();
-    expect(screen.getByTestId("needs-overview").textContent).toMatch(/Nothing is waiting on you/);
+    expect(screen.queryByTestId("needs-list")).toBeNull();
   });
 
   const decision = (over: Record<string, unknown> = {}) => ({
@@ -360,7 +407,7 @@ describe("NeedsYouPage", () => {
     ...over,
   });
 
-  it("lists every waiting card newest first, then the updates", () => {
+  it("lists every waiting item oldest first, then the updates", () => {
     api.data.current = {
       ...page([
         item({ heldSince: "2026-12-08T01:00:00Z" }),
@@ -375,14 +422,12 @@ describe("NeedsYouPage", () => {
     };
     renderPage();
     const all = screen.getByTestId("needs-overview");
-    expect(all.textContent).toMatch(/3 waiting on you · answer here, nothing to open/);
-    const kinds = within(all)
-      .getAllByTestId("decision-question")
-      .map(q => q.textContent);
-    expect(kinds).toEqual([
+    expect(screen.getByText("Open · 3")).toBeTruthy();
+    const titles = screen.getAllByTestId("needs-row").map(r => r.querySelector("a")?.textContent);
+    expect(titles).toEqual([
+      "How long do notes take after a session today?",
+      "How long do notes take after a session today?",
       "Who leads OPP-0150?",
-      "How long do notes take after a session today?",
-      "How long do notes take after a session today?",
     ]);
     expect(all.textContent).toMatch(/Shubham sent back the question you passed them/);
     expect(screen.getByText("Updates · 0")).toBeTruthy();
@@ -403,7 +448,7 @@ describe("NeedsYouPage", () => {
       ],
     };
     renderPage();
-    expect(screen.getAllByTestId("needs-decision")).toHaveLength(1);
+    expect(screen.getAllByTestId("needs-row")).toHaveLength(1);
     const updates = screen.getAllByTestId("needs-overview-update").map(u => u.textContent);
     expect(updates).toEqual(["You lead OPP-0001 now."]);
   });

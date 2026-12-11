@@ -117,7 +117,12 @@ vi.mock("@api/productHubInterview", () => ({
   useAcceptHubOpportunityMutation: api.accept.hook,
   useRefreshHubIdea: () => vi.fn(),
 }));
-vi.mock("@api/productHubRoadmap", () => ({ useGetHubOpportunityQuery: () => ({}) }));
+vi.mock("@api/productHubRoadmap", () => ({
+  useGetHubOpportunityQuery: () => ({}),
+  // Home's leader rows (revamp R3): no suggestion here, so no one-click leader button.
+  useGetHubLeaderOptionsQuery: () => ({ data: { people: [] } }),
+  useChooseHubLeaderMutation: () => [vi.fn()],
+}));
 // Home reads what waits on me (the waiting line, board F §1).
 vi.mock("@api/productHubNeedsYou", () => ({
   useGetHubNeedsYouCountQuery: () => ({ data: { count: api.needsYouCount.current } }),

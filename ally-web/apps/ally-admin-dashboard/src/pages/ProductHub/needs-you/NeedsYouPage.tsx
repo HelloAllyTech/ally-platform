@@ -12,10 +12,10 @@ import { NEEDS_DECISION_PARAM, splitNeeds } from "./NeedsQueue";
 import { linkButton } from "./PassPanels";
 
 /**
- * Needs you (chunk 07; 10 Dec board B, "Needs you with inline cards"). Every waiting item is the
- * shared decision card, answerable in place: questions passed or sent back to me, leader choices,
- * "outside the bets" decisions, then the updates. `?q=` and `?d=` links (the panel's rows and old
- * links) scroll to their card and light it. Only cards only you can answer are here; a question
+ * Needs you (chunk 07; revamp R3, canvas board 3): what only you can answer as a list, each one
+ * opening on its own under a "1 of N" bar (`NeedsOverview`): questions passed or sent back to me,
+ * leader choices, "outside the bets" decisions, then the updates. `?q=` and `?d=` links open
+ * their item. Only cards only you can answer are here; a question
  * about your own idea stays in that idea's conversation.
  */
 export const NeedsYouPage: React.FC = () => {
@@ -50,8 +50,8 @@ export const NeedsYouPage: React.FC = () => {
     data.items.length || decisions.length || data.updates.length || data.betDecisions?.length;
 
   return (
-    <div data-testid="product-hub-needs-you" className="flex min-h-full">
-      <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5">
+    <div data-testid="product-hub-needs-you" className="flex min-h-full bg-background-secondary">
+      <main className="flex min-w-0 flex-1 flex-col">
         {any ? (
           <NeedsOverview
             data={data}
@@ -68,7 +68,7 @@ export const NeedsYouPage: React.FC = () => {
             }
           />
         ) : (
-          <>
+          <div className="flex flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5">
             {staleDecision && (
               <p
                 role="status"
@@ -79,7 +79,7 @@ export const NeedsYouPage: React.FC = () => {
               </p>
             )}
             <AllClear />
-          </>
+          </div>
         )}
       </main>
     </div>

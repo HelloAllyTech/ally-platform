@@ -5,11 +5,17 @@ import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import { type HubNeedsYou, useAnswerHeldQuestionMutation } from "@api/productHubNeedsYou";
+import {
+  type HubLeaderOption,
+  useChooseHubLeaderMutation,
+  useGetHubLeaderOptionsQuery,
+} from "@api/productHubRoadmap";
 
 import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
 import { AnsweredLine, useUndoableSend } from "../components/DecisionCard";
-import { decisionCardCopy, homeCopy, needsYouCopy } from "../copy";
+import { decisionCardCopy, homeCopy, needsYouCopy, roadmapCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { queueHref } from "../needs-you/NeedsOverview";
 import { decisionTitle, splitNeeds } from "../needs-you/NeedsQueue";
 
 const c = homeCopy.act;
@@ -32,6 +38,8 @@ export interface HomeNeed {
   at: string | null;
   /** The answer one click gives (a question's recommended option); none means Open only. */
   quick: string | null;
+  /** A leader choice's OPP code: one click makes its suggested person the leader. */
+  leader: string | null;
   to: string;
 }
 
@@ -56,7 +64,8 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
         meta: i.ideaTitle,
         at: i.heldSince,
         quick: i.question.options.find(o => o.recommended)?.label ?? null,
-        to: hubPath.needsYou(),
+        leader: null,
+        to: queueHref({ id: i.id, type: "question" }),
       }),
     ),
     ...(data.betDecisions ?? []).map(
@@ -67,7 +76,8 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
         meta: b.ownerName ?? "",
         at: b.createdAt,
         quick: null,
-        to: hubPath.needsYou(),
+        leader: null,
+        to: queueHref({ id: b.id, type: "decision" }),
       }),
     ),
     ...splitNeeds(data).decisions.map(
@@ -79,12 +89,15 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
         meta: decisionTitle(u) ?? "",
         at: u.createdAt,
         quick: null,
-        to: hubPath.needsYou(),
+        leader: u.opportunityCode,
+        to: queueHref({ id: u.id, type: "decision" }),
       }),
     ),
   ];
   const sorted = rows.sort(
-    (x, y) => Number(!x.quick) - Number(!y.quick) || (x.at ?? "￿").localeCompare(y.at ?? "￿"),
+    (x, y) =>
+      Number(!(x.quick || x.leader)) - Number(!(y.quick || y.leader)) ||
+      (x.at ?? "￿").localeCompare(y.at ?? "￿"),
   );
   if (bugsWaiting > 0)
     sorted.push({
@@ -94,9 +107,36 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
       meta: "",
       at: null,
       quick: null,
+      leader: null,
       to: hubPath.bugs(),
     });
   return sorted;
+};
+
+const quickButton =
+  "max-w-[260px] shrink-0 cursor-pointer truncate border border-solid border-border-medium bg-white px-3 py-1.5 text-sm text-typography-900 hover:bg-background-secondary";
+
+/**
+ * A leader choice's one click: "Make <suggested> the leader", once the people are read (the same
+ * read the full card makes, so it is shared). No suggestion, no button: Open is enough.
+ */
+const LeaderQuick: React.FC<{ code: string; onPick: (p: HubLeaderOption) => void }> = ({
+  code,
+  onPick,
+}) => {
+  const { data } = useGetHubLeaderOptionsQuery(code);
+  const suggested = data?.people.find(p => p.suggested && !p.current);
+  if (!suggested?.name) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(suggested)}
+      title={c.leaderHint}
+      className={quickButton}
+    >
+      {roadmapCopy.leader.make(suggested.name)}
+    </button>
+  );
 };
 
 /**
@@ -117,6 +157,21 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
       delete next[id];
       return next;
     });
+
+  const [choose] = useChooseHubLeaderMutation();
+  const quickLeader = (row: HomeNeed, code: string, person: HubLeaderOption) => {
+    const name = person.name ?? roadmapCopy.leader.someoneElse;
+    setAnswered(m => ({ ...m, [row.id]: roadmapCopy.leader.make(name) }));
+    schedule(row.id, () =>
+      choose({ code, leaderUserId: person.userId })
+        .unwrap()
+        .then(() => toast.success(roadmapCopy.leader.done(name)))
+        .catch(e => {
+          toast.error(hubErrorMessage(e, roadmapCopy.leader.failed));
+          drop(row.id);
+        }),
+    );
+  };
 
   const quickAnswer = (row: HomeNeed, label: string) => {
     setAnswered(m => ({ ...m, [row.id]: label }));
@@ -192,10 +247,13 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
                   type="button"
                   onClick={() => quickAnswer(row, row.quick!)}
                   title={c.quickHint(row.quick)}
-                  className="max-w-[220px] shrink-0 cursor-pointer truncate border border-solid border-border-medium bg-white px-3 py-1.5 text-sm text-typography-900 hover:bg-background-secondary"
+                  className={quickButton}
                 >
                   {c.quick(row.quick)}
                 </button>
+              )}
+              {row.leader && (
+                <LeaderQuick code={row.leader} onPick={p => quickLeader(row, row.leader!, p)} />
               )}
               <Link to={row.to} className="shrink-0 text-sm text-primary-500">
                 {c.open}

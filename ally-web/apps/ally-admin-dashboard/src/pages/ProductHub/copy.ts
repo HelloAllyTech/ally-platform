@@ -94,6 +94,7 @@ export const hubCopy = {
     home: "Home",
     roadmap: "Roadmap",
     roadmapAbout: "Where every idea and Opportunity is now.",
+    questionsAbout: "Questions the Hub couldn't settle by research, oldest first.",
     ideas: "Ideas",
     needsYou: "Needs you",
     questions: "Questions",
@@ -758,6 +759,7 @@ export const homeCopy = {
     kind: { question: "Question", decision: "Decision", bug: "Bugs" },
     quick: (label: string) => `${label} · Recommended`,
     quickHint: (label: string) => `Answer “${label}”. You can undo it for a few seconds.`,
+    leaderHint: "They choose how it's built and own the result. You can undo it for a few seconds.",
     bugs: (n: number) =>
       n === 1 ? "1 bug waits on your decision" : `${n} bugs wait on your decision`,
     placeholder: "Share an idea, report a bug, or ask the Hub",
@@ -1329,6 +1331,25 @@ export const needsYouCopy = {
   opensHere: " opens here.",
   evidence: "Evidence",
   answersSoFar: "Answers so far",
+  /** Revamp R3 (canvas board 3): the list and the one-at-a-time view. */
+  line: {
+    open: (n: number) => `Open · ${n}`,
+    start: "Start with the first →",
+    answer: "Answer →",
+    passedBy: (name: string, note: string | null) =>
+      note ? `Passed to you by ${name}: ${note}` : `Passed to you by ${name}`,
+    forPiece: (piece: string) => `for ${piece}`,
+    leaderWhy: "They choose how it's built and own the result.",
+    note: "Each one opens on its own, with the next one a click away.",
+    bar: "Needs you",
+    step: (kind: "question" | "decision", i: number, n: number) =>
+      `${kind === "question" ? "Question" : "Decision"} ${i} of ${n}`,
+    back: "← Back to the list",
+    backLabel: "Back to the list",
+    skip: "Skip to next →",
+    upNext: "Up next in Needs you",
+    allDone: "That was the last one. Nothing else needs you.",
+  },
   overview: {
     waiting: (n: number) => `${n} waiting on you · newest first`,
     passedToYou: "Questions passed to you",
