@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -36,6 +36,7 @@ vi.mock("@api", async importOriginal => ({
 }));
 
 /* eslint-disable import/first */
+import { WorkspaceShellContext, type WorkspaceShell } from "@components/assistant-workspace";
 import { BUILD_COPY, GO_LIVE_ACCESS_COPY } from "../create/copy";
 import { GoLiveSection } from "../create/GoLive";
 import { TF1_COPY } from "../../AssistantHome/copy/tf1";
@@ -104,6 +105,40 @@ describe("GoLiveSection", () => {
   });
 
   // UX2 (§9): the safety terms promise someone reads alerts, so the Safety step says who.
+  it("links each item left in another section to that section (RX1 E3)", () => {
+    h.checklist = {
+      ...green,
+      ok: false,
+      items: [
+        { item: "human_contact", done: false, message: "Add a way to reach a person" },
+        { item: "purpose", done: true, message: "Say what it's for" },
+        { item: "safety_terms", done: false, message: "Accept the terms" },
+      ],
+    };
+    const openScreen = vi.fn();
+    render(
+      <WorkspaceShellContext.Provider
+        value={
+          { screen: "safety_privacy", target: "goLive", openScreen } as unknown as WorkspaceShell
+        }
+      >
+        <GoLiveSection
+          draftId="draft-1"
+          chatbotId="bot-1"
+          live={false}
+          onLive={vi.fn()}
+          onCreditsOut={vi.fn()}
+        />
+      </WorkspaceShellContext.Provider>,
+    );
+    const row = screen.getByTestId("golive-item-human_contact");
+    fireEvent.click(within(row).getByTestId("golive-open-actions"));
+    expect(openScreen).toHaveBeenCalledWith("actions");
+    // Done items and items on this screen have no link.
+    expect(within(screen.getByTestId("golive-item-purpose")).queryByRole("button")).toBeNull();
+    expect(within(screen.getByTestId("golive-item-safety_terms")).queryByRole("button")).toBeNull();
+  });
+
   it("asks who gets alerts before turning it on", () => {
     renderSection();
     const alerts = screen.getByTestId("safety-alerts");

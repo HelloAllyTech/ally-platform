@@ -31,6 +31,13 @@ const mockBot: Partial<Chatbot> = {
   },
 };
 const copilot = vi.hoisted(() => ({ enabled: true }));
+const goLiveItems = vi.hoisted(() => ({
+  items: [{ item: "safety_terms", done: false, message: "Accept" }] as {
+    item: string;
+    done: boolean;
+    message: string;
+  }[],
+}));
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
@@ -55,7 +62,7 @@ vi.mock("@api", async importOriginal => ({
   useGetAssistantConfigQuery: () => ({ data: undefined }),
   useGetAssistantRulesQuery: () => ({ data: undefined }),
   useGetGoLiveChecklistQuery: () => ({
-    data: { ok: false, items: [{ item: "safety_terms", done: false, message: "Accept" }] },
+    data: { ok: false, items: goLiveItems.items },
   }),
 }));
 
@@ -163,11 +170,27 @@ describe("AssistantHome as one shell (TE1 UI)", () => {
     expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("screen=answers");
   });
 
-  it("Go live opens Before you go live in the first section that needs you", () => {
+  it("Go live opens Before you go live, in Safety and privacy", () => {
     show("?section=overview");
     fireEvent.click(screen.getByTestId("nav-goLive"));
     expect(screen.getByTestId("where")).toHaveTextContent("screen=safety_privacy");
     expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("target=goLive");
+  });
+
+  it("Go live opens Before you go live even when another section needs you first (RX1 E3)", () => {
+    goLiveItems.items = [
+      { item: "human_contact", done: false, message: "Add a way to reach a person" },
+      { item: "safety_terms", done: false, message: "Accept" },
+    ];
+    try {
+      show("?section=overview");
+      fireEvent.click(screen.getByTestId("nav-goLive"));
+      // Never a silent jump to Actions: the list that says what is left, and where, opens.
+      expect(screen.getByTestId("where")).toHaveTextContent("screen=safety_privacy");
+      expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("target=goLive");
+    } finally {
+      goLiveItems.items = [{ item: "safety_terms", done: false, message: "Accept" }];
+    }
   });
 
   it("More's pages open the page's own sections", () => {

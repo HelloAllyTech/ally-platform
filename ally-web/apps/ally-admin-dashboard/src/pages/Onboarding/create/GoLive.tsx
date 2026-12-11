@@ -11,6 +11,12 @@ import {
   useRunCrisisCheckMutation,
 } from "@api";
 import type { CrisisRunResult, GoLiveChecklist, GoLiveItem } from "@api";
+import {
+  GO_LIVE_SCREEN,
+  WORKSPACE_COPY as WS,
+  sectionOfItem,
+  useWorkspaceShell,
+} from "@components/assistant-workspace";
 import { Button } from "@components/v2";
 
 import { BUILD_COPY, GO_LIVE_ACCESS_COPY } from "./copy";
@@ -129,6 +135,30 @@ export const SessionConsentConfirm: React.FC<{
   );
 };
 
+/**
+ * RX1 E3: an item left in another section links there ("Go to Actions"), so Go live opens this
+ * list and never jumps to a section without a word. Only inside the page shell, which can open it.
+ */
+const OpenSection: React.FC<{ item: { item: GoLiveItem; done: boolean } }> = ({ item }) => {
+  const shell = useWorkspaceShell();
+  const section = shell && !item.done ? sectionOfItem(item.item) : null;
+  if (!shell || !section || section === GO_LIVE_SCREEN) return null;
+  const label = WS.form.groups[section as keyof typeof WS.form.groups]?.label ?? section;
+  return (
+    <>
+      {" "}
+      <Button
+        variant="bare"
+        className="ally-link"
+        onClick={() => shell.openScreen(section)}
+        data-testid={`golive-open-${section}`}
+      >
+        {G.openSection(label)}
+      </Button>
+    </>
+  );
+};
+
 /** The checklist from `GET /v1/chatbots/:id/go-live`: items, each language's crisis check, terms. */
 const Checklist: React.FC<{
   chatbotId: string;
@@ -172,6 +202,7 @@ const Checklist: React.FC<{
               <span aria-hidden="true">{item.done ? "✓ " : "○ "}</span>
               {item.message}
             </span>
+            <OpenSection item={item} />
           </li>
         ))}
       </ul>
