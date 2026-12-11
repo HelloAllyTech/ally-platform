@@ -7,7 +7,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { classifyMicrophoneError, logger } from "@ally-ui-mono/ui-shared";
 import type { MicrophoneError } from "@ally-ui-mono/ui-shared";
 import { AutoTermination } from "@ally-ui-mono/ui-shared/assets";
-import { LIVEKIT_CONFIG, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
+import { LIVEKIT_CONFIG, ROUTES } from "@constants";
 import {
   AGENT_STATE_EVENT_TYPE,
   AGENT_STATE_THINKING,
@@ -22,6 +22,7 @@ import { RoomStatus } from "@types";
 import { captureEvent, createAgentAudioTimer, decodeUint8ToJson } from "@utils";
 
 import { AgentTurnStatus, LiveKitEvent, SupervisorNote, UseLiveKitRoomReturn } from "./types";
+import { clearRoomData, readRoomDataString } from "../utils/roomDataStore";
 
 // Tiny delay before connect to avoid React 18 StrictMode mount/unmount/mount races
 // against the shared Room instance. Was 5000ms when it was also acting as a
@@ -142,7 +143,7 @@ export const useLiveKitRoom = (
 
   const { id } = useParams();
 
-  const roomDataString = localStorage.getItem(LOCAL_STORAGE_KEYS.ROOM_DATA);
+  const roomDataString = readRoomDataString();
   let roomData = null;
   try {
     roomData = roomDataString ? JSON.parse(roomDataString) : null;
@@ -694,7 +695,7 @@ export const useLiveKitRoom = (
 
   useEffect(() => {
     return () => {
-      localStorage.removeItem(LOCAL_STORAGE_KEYS.ROOM_DATA);
+      clearRoomData();
       cleanupRoom();
     };
   }, []);

@@ -133,6 +133,69 @@ describe("useStartSimulation", () => {
     expect(localStorage.getItem(LOCAL_STORAGE_KEYS.ROOM_DATA)).toBeTruthy();
   });
 
+  describe("after the server has started the session (bug v2-72)", () => {
+    const started = {
+      scenarioSession: { id: "session-big", startedAt: "2024-01-01T00:00:00Z" },
+      scenario: { id: 494, title: "Big roleplay", description: "x".repeat(1000) },
+      accessToken: { token: "token-big", serverUrl: "https://server.example.com" },
+    };
+    const start = async (options?: Parameters<typeof useStartSimulation>[0]) => {
+      mockStartSimulationMutation.mockResolvedValue({ data: started, error: null });
+      const { result } = renderHook(() => useStartSimulation(options), { wrapper });
+      await act(async () => {
+        await result.current.startSimulation({ params: { scenarioId: 494 } });
+      });
+    };
+
+    it("still opens the roleplay when browser storage is full", async () => {
+      const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      });
+      try {
+        await start();
+      } finally {
+        setItem.mockRestore();
+      }
+      expect(mockNavigate).toHaveBeenCalledWith("/simulation/session-big/Big roleplay", {
+        replace: false,
+      });
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(mockEndSimulation).not.toHaveBeenCalled();
+      const { readRoomDataString } = await import("../../utils/roomDataStore");
+      expect(JSON.parse(readRoomDataString() as string)).toMatchObject({
+        accessToken: "token-big",
+        roomId: 494,
+      });
+    });
+
+    it("ends the session it just started if opening the roleplay fails, and logs why", async () => {
+      mockEndSimulation.mockResolvedValue({ data: {} });
+      mockNavigate.mockImplementationOnce(() => {
+        throw new TypeError("boom");
+      });
+      await start({ onError: mockOnError });
+      expect(mockEndSimulation).toHaveBeenCalledWith({ sessionId: "session-big" });
+      expect(toast.error).toHaveBeenCalledWith("An unexpected error occurred");
+      expect(logger.error).toHaveBeenCalledWith(expect.stringContaining("TypeError: boom"));
+      expect(mockOnError).toHaveBeenCalled();
+    });
+
+    it("treats a start answer without an access token as a failed start", async () => {
+      mockEndSimulation.mockResolvedValue({ data: {} });
+      mockStartSimulationMutation.mockResolvedValue({
+        data: { ...started, accessToken: null },
+        error: null,
+      });
+      const { result } = renderHook(() => useStartSimulation(), { wrapper });
+      await act(async () => {
+        await result.current.startSimulation({ params: { scenarioId: 494 } });
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockEndSimulation).toHaveBeenCalledWith({ sessionId: "session-big" });
+      expect(toast.error).toHaveBeenCalledWith("An unexpected error occurred");
+    });
+  });
+
   describe("a stale course context", () => {
     const start = async (params: Record<string, unknown>) => {
       mockStartSimulationMutation.mockResolvedValue({

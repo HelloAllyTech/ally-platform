@@ -6,9 +6,10 @@ import { toast } from "sonner";
 import { logger } from "@ally-ui-mono/ui-shared";
 import type { InteractionMode } from "@ally-ui-mono/ui-shared";
 import { useEndSimulationMutation, useStartSimulationMutation } from "@api";
-import { LOCAL_STORAGE_KEYS } from "@constants";
 import { useUser } from "@hooks";
 import { ACTIVE_TRACK_CONTEXT_KEY } from "@types";
+
+import { saveRoomData } from "../utils/roomDataStore";
 
 interface StartSimulationParams {
   scenarioId: number;
@@ -72,6 +73,11 @@ export const useStartSimulation = (
   }) => {
     if (isStarting) return;
     setIsStarting(true);
+    // Set once the server has started a session; cleared once the learner is on
+    // their way to it. If anything in between throws, the catch below ends this
+    // session, so a failed start never leaves an empty one behind for the next
+    // click to end silently (bug v2-72).
+    let startedSessionId: string | null = null;
     try {
       const {
         scenarioId,
@@ -152,57 +158,59 @@ export const useStartSimulation = (
       // Handle success
       if (data) {
         const { scenarioSession, scenario, accessToken } = data;
+        startedSessionId = scenarioSession?.id ?? null;
+        if (!scenarioSession?.id || !accessToken?.token) {
+          throw new Error("Start response is missing the session or its access token");
+        }
 
-        // Store room data in localStorage
-        localStorage.setItem(
-          LOCAL_STORAGE_KEYS.ROOM_DATA,
-          JSON.stringify({
-            roomId: scenario?.id,
-            title: metadata?.title || scenario?.title,
-            // Challenge description + reminders stay viewable during the
-            // roleplay (SessionSidebar on the simulation screen). Reminders
-            // are also gated server-side, but check remindersEnabled here
-            // too so the client never displays them when the switch is off.
-            description: scenario?.description,
-            reminders: scenario?.remindersEnabled ? scenario?.reminders || [] : [],
-            triggerWarnings: scenario?.triggerWarnings || [],
-            localParticipant: {
-              name: user?.name,
-              coverImageUrl: user?.profileImageUrl,
-            },
-            remoteParticipant: {
-              name: scenario?.metadata?.name || metadata?.title,
-              coverImageUrl: scenario?.coverImageUrl || metadata?.coverImageUrl,
-            },
-            accessToken: accessToken.token,
-            createdAt: scenarioSession.startedAt,
-            serverUrl: accessToken.serverUrl,
-            checklistEvents: scenario?.checklistEvents || [],
-            experienceMode: scenario?.experienceMode,
-            checklistType: scenario?.checklistType,
-            maxTimeValue: scenario?.maxTimeValue,
-            timerMode: scenario?.timerMode,
-            showScoreMeter: scenario?.showScoreMeter,
-            pauseEnabled: scenario?.pauseEnabled,
-            // Opt-in per roleplay — drives the Supervisor tab in the session
-            // sidebar. The agent gates note generation independently, so this
-            // only controls whether the learner has somewhere to read them.
-            supervisorNotesEnabled: scenario?.supervisorNotesEnabled === true,
-            // Opt-in per roleplay, same shape. The agent decides separately
-            // whether to publish video (its own global kill-switch), and the
-            // interface only swaps in a video surface once a track actually
-            // arrives — so this being true never degrades the audio-only view.
-            videoActorEnabled: scenario?.videoActorEnabled === true,
-            // Opt-out per roleplay, unlike supervisorNotesEnabled above: only an
-            // explicit false hides the learner-facing Live tab.
-            liveTabEnabled: scenario?.liveTabEnabled !== false,
-            stateNames: scenario?.stateNames || [],
-            difficultyLevel: scenario?.difficultyLevel,
-            // Which session screen to open. The server's answer, not the
-            // request: it is what the agent was actually dispatched as.
-            interactionMode: scenario?.interactionMode ?? "VOICE",
-          }),
-        );
+        // Hand the roleplay to the simulation screen (memory first; browser
+        // storage is a best-effort copy, see utils/roomDataStore)
+        saveRoomData({
+          roomId: scenario?.id,
+          title: metadata?.title || scenario?.title,
+          // Challenge description + reminders stay viewable during the
+          // roleplay (SessionSidebar on the simulation screen). Reminders
+          // are also gated server-side, but check remindersEnabled here
+          // too so the client never displays them when the switch is off.
+          description: scenario?.description,
+          reminders: scenario?.remindersEnabled ? scenario?.reminders || [] : [],
+          triggerWarnings: scenario?.triggerWarnings || [],
+          localParticipant: {
+            name: user?.name,
+            coverImageUrl: user?.profileImageUrl,
+          },
+          remoteParticipant: {
+            name: scenario?.metadata?.name || metadata?.title,
+            coverImageUrl: scenario?.coverImageUrl || metadata?.coverImageUrl,
+          },
+          accessToken: accessToken.token,
+          createdAt: scenarioSession.startedAt,
+          serverUrl: accessToken.serverUrl,
+          checklistEvents: scenario?.checklistEvents || [],
+          experienceMode: scenario?.experienceMode,
+          checklistType: scenario?.checklistType,
+          maxTimeValue: scenario?.maxTimeValue,
+          timerMode: scenario?.timerMode,
+          showScoreMeter: scenario?.showScoreMeter,
+          pauseEnabled: scenario?.pauseEnabled,
+          // Opt-in per roleplay — drives the Supervisor tab in the session
+          // sidebar. The agent gates note generation independently, so this
+          // only controls whether the learner has somewhere to read them.
+          supervisorNotesEnabled: scenario?.supervisorNotesEnabled === true,
+          // Opt-in per roleplay, same shape. The agent decides separately
+          // whether to publish video (its own global kill-switch), and the
+          // interface only swaps in a video surface once a track actually
+          // arrives — so this being true never degrades the audio-only view.
+          videoActorEnabled: scenario?.videoActorEnabled === true,
+          // Opt-out per roleplay, unlike supervisorNotesEnabled above: only an
+          // explicit false hides the learner-facing Live tab.
+          liveTabEnabled: scenario?.liveTabEnabled !== false,
+          stateNames: scenario?.stateNames || [],
+          difficultyLevel: scenario?.difficultyLevel,
+          // Which session screen to open. The server's answer, not the
+          // request: it is what the agent was actually dispatched as.
+          interactionMode: scenario?.interactionMode ?? "VOICE",
+        });
 
         // Call success callback if provided
         onSuccess?.();
@@ -212,6 +220,7 @@ export const useStartSimulation = (
         navigate(`/simulation/${scenarioSession.id}/${scenarioTitle}`, {
           replace: isReplaceScreen,
         });
+        startedSessionId = null;
 
         setIsStarting(false);
         return;
@@ -260,7 +269,20 @@ export const useStartSimulation = (
         return;
       }
     } catch (error) {
-      logger.error("Failed to start simulation");
+      logger.error(
+        `Failed to start simulation: ${(error as Error)?.name ?? "Error"}: ${
+          (error as Error)?.message ?? String(error)
+        }`,
+      );
+      if (startedSessionId) {
+        // The server started it but the learner never got there: end it now
+        // rather than leave it running until the next Start ends it.
+        try {
+          await endSimulation({ sessionId: startedSessionId });
+        } catch {
+          // best effort: the server's stale-session handling still covers it
+        }
+      }
       toast.error("An unexpected error occurred");
       onError?.(error);
       setIsStarting(false);
