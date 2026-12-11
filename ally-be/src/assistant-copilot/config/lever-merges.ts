@@ -56,6 +56,7 @@ import {
   DEFAULT_FOLLOW_UP_QUIET_HOURS,
   FOLLOW_UPS_COST_NOTE,
   FOLLOW_UPS_LIMITS,
+  WHATSAPP_WINDOW_HOURS,
   addsATemplate,
   followUpsOf,
   followUpsProblem,
@@ -1237,7 +1238,7 @@ const written = (value: unknown): unknown =>
 const FOLLOW_UPS: LeverMerge = {
   main: 'followUps',
   fields: ['followUps'],
-  hint: `{ on, delayHours, text, textHi, textHiLatn, templateName, quietStart, quietEnd, nightMode, checkIns }: WhatsApp check-ins after a guided session. on: true starts with one check-in the next day in English, Hindi and Hinglish. delayHours (${FOLLOW_UPS_LIMITS.delayHours.min}–${FOLLOW_UPS_LIMITS.delayHours.max}), the texts (each at most ${FOLLOW_UPS_LIMITS.textChars} characters, Hindi in Devanagari, Hinglish in Latin script) and templateName (a Meta-approved template with no variables, sent outside the 24-hour window; without one the check-in is skipped there) change the first check-in. checkIns: up to ${FOLLOW_UPS_LIMITS.checkIns.max} as [{ id, after: "session", delayHours, text: { en, hi, hi-latn }, templateName?, templateLanguage? }]. Quiet hours are HH:MM in the bot's time zone (unset: the bot's other WhatsApp messages', 21:00 to 08:00); nightMode (on unless false) never sends from 22:00 to 07:00. null turns follow-ups off. A part left out stays as it is`,
+  hint: `{ on, delayHours, text, textHi, textHiLatn, templateName, quietStart, quietEnd, nightMode, checkIns }: WhatsApp check-ins after a guided session. on: true starts with one check-in ${DEFAULT_CHECK_IN.delayHours} hours after the session (most people get it the next morning) in English, Hindi and Hinglish. delayHours (${FOLLOW_UPS_LIMITS.delayHours.min}–${FOLLOW_UPS_LIMITS.delayHours.max}), the texts (each at most ${FOLLOW_UPS_LIMITS.textChars} characters, Hindi in Devanagari, Hinglish in Latin script) and templateName (a Meta-approved template with no variables, sent outside the ${WHATSAPP_WINDOW_HOURS}-hour window; without one the check-in is skipped there) change the first check-in. A check-in ${WHATSAPP_WINDOW_HOURS} or more hours after the session is always outside the window, so without templateName the save is refused. checkIns: up to ${FOLLOW_UPS_LIMITS.checkIns.max} as [{ id, after: "session", delayHours, text: { en, hi, hi-latn }, templateName?, templateLanguage? }]. Quiet hours are HH:MM in the bot's time zone (unset: the bot's other WhatsApp messages', 21:00 to 08:00); nightMode (on unless false) never sends from 22:00 to 07:00. null turns follow-ups off. A part left out stays as it is`,
   // COPY: needs approval (every label)
   form: [
     { key: 'on', label: 'Check in after a session', kind: 'toggle' },
@@ -1266,7 +1267,7 @@ const FOLLOW_UPS: LeverMerge = {
   ],
   compose: (v): FollowUpsLever => followUpsLever(v.followUps),
   // One stored setting. A part left out keeps its value; the first check-in's parts change the first
-  // check-in (made from the next-day one when there is none); null, or on: false, turns it off.
+  // check-in (made from the default one when there is none); null, or on: false, turns it off.
   split: (value, v) => {
     const stored = v.followUps ?? null;
     if (value === null) return stored === null ? {} : { followUps: null };

@@ -14,7 +14,11 @@ import {
   followUpStillSet,
   followUpText,
   NIGHT_HOURS,
+  checkInNeverSends,
+  unsendableCheckInProblem,
+  WHATSAPP_WINDOW_HOURS,
 } from '../follow-ups';
+import { quietUntil } from '../../../whatsapp/outbound/send/send-rules';
 
 const valid = (over: Record<string, unknown> = {}) => ({
   checkIns: [{ ...DEFAULT_CHECK_IN }],
@@ -25,7 +29,7 @@ const withCheckIn = (over: Record<string, unknown>) =>
   valid({ checkIns: [{ ...DEFAULT_CHECK_IN, ...over }] });
 
 describe('Follow-ups: what can be stored (Good Bots phase 5)', () => {
-  it('takes the next-day default, quiet hours and up to three check-ins', () => {
+  it('takes the default check-in, quiet hours and up to three check-ins', () => {
     expect(followUpsProblem(valid())).toBeNull();
     expect(followUpsProblem(null)).toBeNull();
     expect(
@@ -211,7 +215,7 @@ describe('Follow-ups: when and what', () => {
     expect(followUpsPreview(settings, ended('answered'), 'hi')).toEqual([
       {
         id: 'next_day',
-        afterHours: 24,
+        afterHours: 12,
         text: DEFAULT_CHECK_IN_TEXT.hi,
         templateName: 'check_in_tomorrow',
       },
@@ -228,5 +232,106 @@ describe('Follow-ups: when and what', () => {
     expect(addsATemplate(templated, templated)).toBe(false);
     expect(addsATemplate(templated, plain)).toBe(false);
     expect(addsATemplate(null, plain)).toBe(false);
+  });
+});
+
+describe('Follow-ups: never set past the 24-hour window without a template (Good Bots phase 5)', () => {
+  const HOUR = 60 * 60 * 1000;
+
+  it('sends the default as text after a session ending at any time of day', () => {
+    // As the sender does: due delayHours after the session ends, moved to the end of each quiet
+    // window it falls in, and checked again there. The window opened with the person's last message.
+    const zone = 'Asia/Kolkata';
+    const windows = followUpQuietHours({ followUps: valid() });
+    const start = new Date('2026-12-11T00:00:00+05:30').getTime();
+    for (let minutes = 0; minutes < 24 * 60; minutes += 15) {
+      const ended = new Date(start + minutes * 60 * 1000);
+      let due = new Date(ended.getTime() + DEFAULT_CHECK_IN.delayHours * HOUR);
+      for (let moved = true; moved; ) {
+        moved = false;
+        for (const hours of windows) {
+          const until = quietUntil(due, zone, hours);
+          if (until) {
+            due = until;
+            moved = true;
+          }
+        }
+      }
+      expect((due.getTime() - ended.getTime()) / HOUR).toBeLessThan(
+        WHATSAPP_WINDOW_HOURS,
+      );
+    }
+    expect(checkInNeverSends(DEFAULT_CHECK_IN)).toBe(false);
+  });
+
+  it('knows a check-in 24 hours or more on, with no template, can never be sent', () => {
+    expect(checkInNeverSends({ delayHours: 24 })).toBe(true);
+    expect(checkInNeverSends({ delayHours: 72 })).toBe(true);
+    expect(checkInNeverSends({ delayHours: 23 })).toBe(false);
+    expect(
+      checkInNeverSends({ delayHours: 24, templateName: 'check_in_later' }),
+    ).toBe(false);
+  });
+
+  it('refuses a check-in a save adds or changes that could never be sent, and says what to do', () => {
+    expect(
+      unsendableCheckInProblem(null, withCheckIn({ delayHours: 24 })),
+    ).toBe(
+      "Check-in 1 goes 24 hours after the session. That's past WhatsApp's 24-hour window, where only an approved template can be sent, so it would never go out. Add the template's name, or make it under 24 hours.",
+    );
+    const later = {
+      id: 'later',
+      after: 'session',
+      delayHours: 48,
+      text: { en: 'Hi' },
+    };
+    expect(
+      unsendableCheckInProblem(
+        valid(),
+        valid({ checkIns: [{ ...DEFAULT_CHECK_IN }, later] }),
+      ),
+    ).toMatch(/^Check-in 2 goes 48 hours after the session\./);
+    // With a template, or inside the window, it can go.
+    expect(
+      unsendableCheckInProblem(
+        null,
+        withCheckIn({ delayHours: 24, templateName: 'check_in_later' }),
+      ),
+    ).toBeNull();
+    expect(
+      unsendableCheckInProblem(null, withCheckIn({ delayHours: 23 })),
+    ).toBeNull();
+    expect(unsendableCheckInProblem(null, valid())).toBeNull();
+    // Off, or a value the shape check refuses, is not this check's to refuse.
+    expect(unsendableCheckInProblem(valid(), null)).toBeNull();
+    expect(unsendableCheckInProblem(null, { checkIns: [] })).toBeNull();
+  });
+
+  it('lets a check-in saved before the rule stay as it was, but not be changed into one', () => {
+    const stored = withCheckIn({ delayHours: 24 });
+    // Its words, quiet hours or night mode change: the check-in itself is as it was stored.
+    expect(
+      unsendableCheckInProblem(
+        stored,
+        withCheckIn({ delayHours: 24, text: { en: 'How are you?' } }),
+      ),
+    ).toBeNull();
+    expect(
+      unsendableCheckInProblem(stored, {
+        ...stored,
+        quietHours: { start: '22:00', end: '08:00' },
+        nightMode: false,
+      }),
+    ).toBeNull();
+    // A new delay, or a template taken away, is a change.
+    expect(
+      unsendableCheckInProblem(stored, withCheckIn({ delayHours: 30 })),
+    ).toMatch(/^Check-in 1 goes 30 hours/);
+    expect(
+      unsendableCheckInProblem(
+        withCheckIn({ delayHours: 48, templateName: 'check_in_later' }),
+        withCheckIn({ delayHours: 48 }),
+      ),
+    ).toMatch(/^Check-in 1 goes 48 hours/);
   });
 });
