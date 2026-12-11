@@ -60,7 +60,10 @@ export const PlanCard: React.FC<{
 }> = ({ botId, draft, createdAt, canEdit, live, onChange }) => {
   const { data: plan } = useGetAssistantPlanQuery(botId, { skip: !botId });
   const [putBack, setPutBack] = useState(false);
-  if (!plan) return null;
+  // An answer that isn't a plan (an old server, a proxy's error page) draws nothing rather than
+  // taking the whole Overview down with it.
+  if (!plan || !plan.added || !Array.isArray(plan.behaves) || !Array.isArray(plan.aims))
+    return null;
 
   const fresh =
     draft && Boolean(createdAt) && Date.now() - new Date(createdAt as string).getTime() < DAY_MS;

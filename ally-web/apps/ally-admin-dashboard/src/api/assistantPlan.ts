@@ -94,7 +94,7 @@ const promptTag = (id: string) => ({ type: TAG_TYPES.ASSISTANT_CONFIG, id: `${id
 export const assistantPlanAPI = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getAssistantPlan: builder.query<AssistantPlan, string>({
-      query: id => ({ url: `${BASE(id)}/plan`, method: HttpMethod.GET }),
+      query: id => ({ url: `${BASE(id)}/outline`, method: HttpMethod.GET }),
       // A saved setting (instructions, a rule) changes what it says.
       providesTags: (_r, _e, id) => [planTag(id), { type: TAG_TYPES.ASSISTANT_CONFIG, id }],
     }),

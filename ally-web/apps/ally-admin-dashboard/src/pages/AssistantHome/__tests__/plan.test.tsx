@@ -103,6 +103,12 @@ describe("Here's what I'll do (TE1 §3)", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("draws nothing for an answer that isn't a plan", () => {
+    h.plan.current = [] as never;
+    const { container } = card();
+    expect(container.innerHTML).toBe("");
+  });
+
   it("says what the template added, how it behaves, what it aims for and what comes later", () => {
     card();
     expect(screen.getByText(P.title)).toBeTruthy();

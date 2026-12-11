@@ -92,7 +92,7 @@ export class TemplateController {
     private readonly plans: PlanService,
   ) {}
 
-  @Get('chatbots/:id/plan')
+  @Get('chatbots/:id/outline')
   @ChatbotRole(ChatbotMemberRole.VIEWER)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
   @ApiOperation({
