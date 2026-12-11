@@ -1,6 +1,6 @@
 # PR RX1 family G: privacy (ID masking, sign-out, no ID requests)
 
-Part 2, family G of RX1 (`docs/agents-v2/rx1/family-D-F-G-K.md` on the family A branch). Each fix started with a test that failed on master.
+Part 2, family G of RX1 (the family D-F-G-K findings file, on the family A branch, PR #614). Each fix started with a test that failed on master.
 
 ## What changes
 
