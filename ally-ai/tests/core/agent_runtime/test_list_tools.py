@@ -274,7 +274,11 @@ class TestFind:
     @pytest.mark.asyncio
     async def test_finds_are_not_searches(self, run_lists):
         gateway = FakeGateway({"ok": True, "result": {"passages": [], "total": 0}})
-        llm = FakeLLM(find(), reply("decline", "Nothing is free then."))
+        # RX1 I3: a look at a time; an empty look by words alone now searches first.
+        llm = FakeLLM(
+            find(starts_at_from="2026-11-19T17:00:00+05:30"),
+            reply("decline", "Nothing is free then."),
+        )
         with patch(f"{CONVERSATION}.generate_structured", llm):
             state = await run_lists(gateway=gateway)
         assert "search_knowledge" in offered(llm.calls[1])

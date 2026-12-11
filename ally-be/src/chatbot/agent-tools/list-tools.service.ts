@@ -210,12 +210,12 @@ export class ListToolsService {
     if (!def) return undefined;
     // TF1 B4: with Change at Never, a request list's change tool is the withdraw-only one: its
     // schema takes only the entry and "withdrawn", so nothing else can be changed through it.
-    if (
-      def.kind === 'update' &&
-      withdrawable(list) &&
-      abilityFor(await this.storedSettings(chatbotId), name) !== 'do_it'
-    ) {
-      def = withdrawOnlyDefinition(list);
+    // RX1 I2: a booking list's is the cancel-only one ("cancelled"), while the bot books into it.
+    if (def.kind === 'update') {
+      const stored = await this.storedSettings(chatbotId);
+      if (withdrawable(list, stored) && abilityFor(stored, name) !== 'do_it') {
+        def = withdrawOnlyDefinition(list);
+      }
     }
     return {
       name,
@@ -225,8 +225,8 @@ export class ListToolsService {
   }
 
   /**
-   * TF1 B4: whether this tool is a request list's withdraw-only change, allowed while its Change
-   * is Never. The gateway lets exactly this through; the tool's schema allows nothing else.
+   * TF1 B4: whether this tool is a request list's withdraw-only change (RX1 I2: or a booking
+   * list's cancel-only one), allowed while its Change is Never. The gateway lets exactly this through; the tool's schema allows nothing else.
    */
   async withdrawOnly(chatbotId: string, name: string): Promise<boolean> {
     const parsed = parseListToolName(name);
@@ -234,7 +234,9 @@ export class ListToolsService {
     const list = (await this.definitions.listLists(chatbotId)).find(
       (l) => l.key === parsed.key,
     );
-    return Boolean(list && withdrawable(list));
+    return Boolean(
+      list && withdrawable(list, await this.storedSettings(chatbotId)),
+    );
   }
 
   private async storedSettings(
@@ -386,6 +388,16 @@ export class ListToolsService {
               : {}),
             ...(found.aggregate ? { aggregate: found.aggregate } : {}),
             ...(otherLanguage ? { searched_without_text: true } : {}),
+            // RX1 I3: what an empty look means, for ally-ai's check. The person's own entries
+            // ("you have no bookings") are an answer; a list with nothing on it never is, so
+            // the agent searches the information before saying it doesn't have it.
+            ...(found.total === 0 && !found.aggregate && !nearest.length
+              ? personList
+                ? { own: true }
+                : list.record_count === 0
+                  ? { list_empty: true }
+                  : {}
+              : {}),
           },
         };
       }

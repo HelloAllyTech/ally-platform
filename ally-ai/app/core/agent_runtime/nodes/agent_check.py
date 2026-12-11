@@ -32,6 +32,7 @@ from app.core.agent_runtime.state import AgentState, json_safe
 from app.core.agent_runtime.tools import gateway_tools
 from app.core.agent_runtime.tools.lists import (
     books_into,
+    empty_finds,
     looks_up_records,
     may_book,
     offers_change,
@@ -124,6 +125,11 @@ def make_agent_check_node(service: KnowledgeAgentService) -> Node:
             and call.get("error") in RULE_REFUSALS
             and call.get("message")
         )
+        # RX1 I1, I3: an empty find is the answer only at a time, or for the person's
+        # own entries, and not while the list they book from went unread.
+        found_nothing, missed_source, only_empty = empty_finds(
+            state.get("tool_calls") or [], state["bot"].get("gateway_definitions")
+        )
         result, rejection = check_reply(
             state.get("agent_step") or {},
             state.get("agent_meta") or {},
@@ -162,10 +168,9 @@ def make_agent_check_node(service: KnowledgeAgentService) -> Node:
             looks_up=looks_up_records(state["bot"].get("gateway_definitions")),
             # MM1: a file goes with it only if ally-be accepted a send this run.
             sent_file=sent_media(state.get("tool_calls") or []),
-            found_nothing=any(
-                call.get("nearest") or not (call.get("added") or call.get("aggregate"))
-                for call in finds
-            ),
+            found_nothing=found_nothing,
+            missed_source=missed_source,
+            only_empty_finds=only_empty,
             can_search_again=len(searches(state)) == 1
             and search_budget(state) > 0
             and (state.get("revisions") or 0) < MAX_REVISIONS

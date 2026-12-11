@@ -729,6 +729,8 @@ describe('playbooks (Q3-fast Part 2b): what a list’s tools add', () => {
       find_slots: 'reference',
       find_appointments: 'booking',
       create_appointments: 'booking',
+      // RX1 I2: Change is Never, but a booking can still be cancelled by its person.
+      update_appointments: 'booking',
     });
   });
 
@@ -892,5 +894,121 @@ describe('withdrawing one’s own request (TF1 B4)', () => {
   it('only a person’s list with a "withdrawn" status is withdrawable', () => {
     expect(withdrawable(callbacks)).toBe(true);
     expect(withdrawable({ ...callbacks, settings: {} })).toBe(false);
+  });
+});
+
+describe('cancelling one’s own booking (RX1 I2)', () => {
+  // The helpline's Booked sessions: books, but Change is Never; its status says "cancelled".
+  const booked = { ...appointments, name: 'Booked sessions' };
+  const books = {
+    abilities: {
+      create_appointments: 'do_it',
+      update_appointments: 'never',
+    },
+  } as never;
+
+  it('offers a change tool that can only cancel, while Change is Never', () => {
+    const offered = offeredListTools([slots, booked], books, {
+      knowsPerson: true,
+    });
+    const update = offered.definitions.find(
+      (d) => d.name === 'update_appointments',
+    )!;
+    expect(update).toBeDefined();
+    expect(Object.keys(update.input_schema.properties).sort()).toEqual([
+      'id',
+      'status',
+    ]);
+    expect(update.input_schema.properties.status.enum).toEqual([
+      '',
+      'cancelled',
+    ]);
+    expect(update.description).toMatch(/^Cancel an entry in Booked sessions/);
+    expect(update.description).toMatch(/can't change anything else/);
+    // Still a booking list: the cancel tool doesn't change its playbook.
+    expect(update.playbook).toBe('booking');
+  });
+
+  it('the cancel-only tool refuses moving the booking or any other change', () => {
+    const def = withdrawOnlyDefinition(booked);
+    expect(parseListToolInput(def, { id: 'r-1', status: 'cancelled' })).toEqual(
+      { id: 'r-1', status: 'cancelled' },
+    );
+    expect(() =>
+      parseListToolInput(def, { id: 'r-1', status: 'confirmed' }),
+    ).toThrow();
+    expect(() =>
+      parseListToolInput(def, { id: 'r-1', slot: 'another-slot' }),
+    ).toThrow();
+  });
+
+  it('only while the bot books into the list: with Add off too, nothing changes', () => {
+    expect(withdrawable(booked, books)).toBe(true);
+    expect(withdrawable(booked, null)).toBe(false);
+    expect(
+      offeredListTools([slots, booked], null, {
+        knowsPerson: true,
+      }).definitions.map((d) => d.name),
+    ).toEqual(['find_slots', 'find_appointments']);
+  });
+
+  it('not when the list’s moves never reach "cancelled", or it isn’t a person’s list', () => {
+    const noCancel = {
+      ...booked,
+      rules: booked.rules.map((r) =>
+        r.kind === ListConstraintKind.TRANSITIONS
+          ? {
+              ...r,
+              config: { ...r.config, allowed: { booked: ['confirmed'] } },
+            }
+          : r,
+      ),
+    };
+    expect(withdrawable(noCancel, books)).toBe(false);
+    expect(withdrawable({ ...booked, settings: {} }, books)).toBe(false);
+  });
+
+  it('a list with "withdrawn" still withdraws, as before', () => {
+    const both = {
+      ...booked,
+      fields: booked.fields.map((f) =>
+        f.key === 'status'
+          ? { ...f, options: { values: ['booked', 'cancelled', 'withdrawn'] } }
+          : f,
+      ),
+    };
+    expect(
+      withdrawOnlyDefinition(both).input_schema.properties.status.enum,
+    ).toEqual(['', 'withdrawn']);
+  });
+});
+
+describe('looking up what’s free in the list people book from (RX1 I1)', () => {
+  // The helpline's lists as installed: Free times (read only) and Booked sessions.
+  const free = { ...slots, name: 'Free times' };
+  const booked = { ...appointments, name: 'Booked sessions' };
+  const books = {
+    abilities: { create_appointments: 'do_it' },
+  } as never;
+  const describe_ = (name: string) =>
+    offeredListTools([free, booked], books, {
+      knowsPerson: true,
+    }).definitions.find((d) => d.name === name)!.description;
+
+  it('the bookings’ find says it isn’t what’s free, and names the find that is', () => {
+    expect(describe_('find_appointments')).toContain(
+      'These are bookings already made, never what’s free: to see what’s free to book, use find_slots (Free times).',
+    );
+  });
+
+  it('the free times’ find says it is what’s free to book into the bookings list', () => {
+    expect(describe_('find_slots')).toContain(
+      'This is what’s free to book into Booked sessions: use it whenever they ask what’s free or want to book.',
+    );
+  });
+
+  it('a list nobody books from says neither', () => {
+    const offered = offeredListTools([listings], null, { knowsPerson: true });
+    expect(offered.definitions[0].description).not.toMatch(/free to book/);
   });
 });
