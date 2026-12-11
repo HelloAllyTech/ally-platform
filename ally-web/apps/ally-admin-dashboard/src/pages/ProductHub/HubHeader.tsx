@@ -68,6 +68,8 @@ export const useHubPageHead = (): HubPageHead => {
       const show = new URLSearchParams(search).get("show");
       if (show === "edits") return page(workCopy.editsTitle, [needs], workCopy.editsAbout);
       if (show === "replies") return page(workCopy.repliesTitle, [needs], workCopy.repliesAbout);
+      if (show === "ready") return page(workCopy.readyTitle, [needs], workCopy.readyAbout);
+      if (show === "stuck") return page(workCopy.stuckTitle, [needs], workCopy.stuckAbout);
       return page(pg.questions, [needs], pg.questionsAbout);
     }
     case "bugs":

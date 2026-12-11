@@ -25,6 +25,8 @@ export const hubCopy = {
     /** Revamp R7: Needs you's other rows. */
     edits: "Edits to review",
     replies: "Replies & mentions",
+    ready: "Ready for next step",
+    stuck: "Stuck",
     recentChats: "Recent chats",
     /** A chat's stage tag in Recent chats. */
     chatStage: {
@@ -759,7 +761,16 @@ export const homeCopy = {
     quickestFirst: "Quickest first",
     seeAll: (n: number) => `See all ${n}`,
     open: "Open",
-    kind: { question: "Question", decision: "Decision", bug: "Bugs", edit: "Edit", reply: "Reply" },
+    kind: {
+      question: "Question",
+      decision: "Decision",
+      bug: "Bugs",
+      edit: "Edit",
+      reply: "Reply",
+      ready: "Ready",
+      stuck: "Stuck",
+    },
+    stuckDays: (n: number) => `Stuck · ${n} days`,
     quick: (label: string) => `${label} · Recommended`,
     quickHint: (label: string) => `Answer “${label}”. You can undo it for a few seconds.`,
     leaderHint: "They choose how it's built and own the result. You can undo it for a few seconds.",
@@ -1303,6 +1314,21 @@ export const workCopy = {
   open: "Open",
   on: (quote: string) => `on “${quote.length > 60 ? `${quote.slice(0, 60)}…` : quote}”`,
   mention: "Mentioned you",
+  readyTitle: "Ready for next step",
+  readyAbout: "Your ideas with no questions left. Make each an Opportunity when you're ready.",
+  noReady: "None of your ideas is ready yet.",
+  readyLine: "No questions left. Make it an Opportunity?",
+  make: "Make it an Opportunity",
+  made: (code: string) => `It's an Opportunity now: ${code}.`,
+  makeFailed: "Couldn't make it an Opportunity. Try again.",
+  stuckTitle: "Stuck",
+  stuckAbout:
+    "Opportunities you lead, or own with no leader yet, that have waited in To build for two weeks or more.",
+  noStuck: "Nothing you lead is stuck.",
+  stuckLine: (days: number) => `In Opportunity for ${days} days. Still the plan?`,
+  acceptForBuilding: "Accept for building",
+  acceptedForBuilding: "Accepted for building.",
+  acceptFailed: "Couldn't accept it for building. Try again.",
   someone: "Someone",
   failed: "That didn't go through. Try again.",
 };

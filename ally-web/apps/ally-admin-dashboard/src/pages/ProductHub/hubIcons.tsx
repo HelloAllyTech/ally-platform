@@ -21,6 +21,8 @@ const Line: React.FC<{ size?: number; width?: number; children: React.ReactNode 
 
 export type HubIconKey =
   | "edits"
+  | "ready"
+  | "stuck"
   | "replies"
   | "home"
   | "newIdea"
@@ -57,6 +59,20 @@ export const hubIcon: Record<HubIconKey, React.ReactNode> = {
   edits: (
     <Line>
       <path d="M4 20h16M6 16.5 15.5 7l2.5 2.5L8.5 19H6z" />
+    </Line>
+  ),
+  // A circle with a tick: ready for its next step (revamp R8).
+  ready: (
+    <Line>
+      <circle cx="12" cy="12" r="8" />
+      <path d="m8.5 12.2 2.4 2.4 4.6-4.8" />
+    </Line>
+  ),
+  // A clock: waiting too long in one stage (revamp R8).
+  stuck: (
+    <Line>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 7.5V12l3 2" />
     </Line>
   ),
   // A speech bubble with a reply arrow: replies and mentions (revamp R7).

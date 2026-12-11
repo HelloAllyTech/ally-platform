@@ -9,6 +9,9 @@ import type { HubNeedsYou } from "@api/productHubNeedsYou";
 const api = vi.hoisted(() => ({
   review: vi.fn(),
   reply: vi.fn(),
+  make: vi.fn(),
+  act: vi.fn(),
+  navigate: vi.fn(),
 }));
 const ok = () => ({ unwrap: () => Promise.resolve({}) });
 
@@ -18,6 +21,14 @@ vi.mock("@api/productHub", () => ({
 }));
 vi.mock("@api/productHubRoadmap", () => ({
   useReviewHubPrdSectionMutation: () => [api.review, { isLoading: false }],
+  useHubOpportunityActionMutation: () => [api.act, { isLoading: false }],
+}));
+vi.mock("@api/productHubInterview", () => ({
+  useAcceptHubOpportunityMutation: () => [api.make, { isLoading: false }],
+}));
+vi.mock("react-router-dom", async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useNavigate: () => api.navigate,
 }));
 vi.mock("@api/productHubDraftNotes", () => ({
   useReplyHubDraftNoteMutation: () => [api.reply, { isLoading: false }],
@@ -57,7 +68,7 @@ const data = (over: Partial<HubNeedsYou> = {}): HubNeedsYou => ({
   ...over,
 });
 
-const show = (d: HubNeedsYou, which: "edits" | "replies") =>
+const show = (d: HubNeedsYou, which: "edits" | "replies" | "ready" | "stuck") =>
   render(
     <MemoryRouter>
       <NeedsWork data={d} show={which} />
@@ -68,6 +79,11 @@ describe("Needs you: Edits to review and Replies & mentions (revamp R7)", () => 
   beforeEach(() => {
     api.review.mockReset().mockImplementation(ok);
     api.reply.mockReset().mockImplementation(ok);
+    api.make.mockReset().mockImplementation(() => ({
+      unwrap: () => Promise.resolve({ code: "OPP-0042", created: true }),
+    }));
+    api.act.mockReset().mockImplementation(ok);
+    api.navigate.mockReset();
   });
 
   it("accepts the Hub's text, or keeps the edit, on the version it was shown", async () => {
@@ -119,6 +135,50 @@ describe("Needs you: Edits to review and Replies & mentions (revamp R7)", () => 
     fireEvent.click(screen.getByRole("button", { name: "Reply" }));
     await waitFor(() =>
       expect(api.reply).toHaveBeenCalledWith({ ideaId: "i2", noteId: "n1", body: "Looking now." }),
+    );
+  });
+
+  it("makes a ready idea an Opportunity and opens it (revamp R8)", async () => {
+    show(
+      data({
+        ready: [
+          { ideaId: "i9", title: "Trainers see who hasn't started", since: "2026-12-01T00:00:00Z" },
+        ],
+      }),
+      "ready",
+    );
+    expect(screen.getByText("No questions left. Make it an Opportunity?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Make it an Opportunity" }));
+    await waitFor(() => expect(api.make).toHaveBeenCalledWith("i9"));
+    await waitFor(() =>
+      expect(api.navigate).toHaveBeenCalledWith(expect.stringContaining("OPP-0042")),
+    );
+  });
+
+  it("asks whether a stuck Opportunity is still the plan, and accepts it for building", async () => {
+    show(
+      data({
+        stuck: [
+          {
+            code: "OPP-0994",
+            ideaId: "i3",
+            title: "Quiz-score digest",
+            since: "2026-11-20T00:00:00Z",
+            days: 21,
+          },
+        ],
+      }),
+      "stuck",
+    );
+    expect(screen.getByText("In Opportunity for 21 days. Still the plan?")).toBeTruthy();
+    expect(screen.getByText("OPP-0994 · Quiz-score digest")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Accept for building" }));
+    await waitFor(() =>
+      expect(api.act).toHaveBeenCalledWith({
+        code: "OPP-0994",
+        action: "stage",
+        body: { stage: "accepted" },
+      }),
     );
   });
 

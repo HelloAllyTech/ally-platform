@@ -122,6 +122,7 @@ vi.mock("@api/productHubRoadmap", () => ({
   // Home's leader rows (revamp R3): no suggestion here, so no one-click leader button.
   useGetHubLeaderOptionsQuery: () => ({ data: { people: [] } }),
   useChooseHubLeaderMutation: () => [vi.fn()],
+  useHubOpportunityActionMutation: () => [vi.fn()],
   useReviewHubPrdSectionMutation: () => [vi.fn()],
 }));
 // Home reads what waits on me (the waiting line, board F §1).

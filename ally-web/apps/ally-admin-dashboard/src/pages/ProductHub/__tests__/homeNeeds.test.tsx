@@ -32,9 +32,13 @@ vi.mock("@api/productHubRoadmap", () => ({
   useChooseHubLeaderMutation: () => [
     (args: unknown) => ({ unwrap: () => Promise.resolve(s.choose(args)) }),
   ],
+  useHubOpportunityActionMutation: () => [vi.fn()],
   useReviewHubPrdSectionMutation: () => [
     (args: unknown) => ({ unwrap: () => Promise.resolve(s.review(args)) }),
   ],
+}));
+vi.mock("@api/productHubInterview", () => ({
+  useAcceptHubOpportunityMutation: () => [vi.fn()],
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../bugs/useHubBugs", () => ({

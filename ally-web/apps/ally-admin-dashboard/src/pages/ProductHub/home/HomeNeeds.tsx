@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
+import { useAcceptHubOpportunityMutation } from "@api/productHubInterview";
 import {
   type HubEditToReview,
   type HubNeedsYou,
@@ -14,6 +15,7 @@ import {
   type HubPrdSectionKey,
   useChooseHubLeaderMutation,
   useGetHubLeaderOptionsQuery,
+  useHubOpportunityActionMutation,
   useReviewHubPrdSectionMutation,
 } from "@api/productHubRoadmap";
 
@@ -34,11 +36,13 @@ export const waitingCount = (data: HubNeedsYou | undefined): number =>
       (data.betDecisions?.length ?? 0) +
       splitNeeds(data).decisions.length +
       (data.edits?.length ?? 0) +
-      (data.replies?.length ?? 0)
+      (data.replies?.length ?? 0) +
+      (data.ready?.length ?? 0) +
+      (data.stuck?.length ?? 0)
     : 0;
 
 /** A row's kind, as its tag says it (canvas board 1). */
-export type HomeNeedKind = "question" | "decision" | "bug" | "edit" | "reply";
+export type HomeNeedKind = "question" | "decision" | "bug" | "edit" | "reply" | "ready" | "stuck";
 
 /** One thing that needs me, as a row of Home's list. */
 export interface HomeNeed {
@@ -53,6 +57,10 @@ export interface HomeNeed {
   leader: string | null;
   /** Revamp R7: an edit to review, which one click accepts. */
   edit?: HubEditToReview;
+  /** Revamp R8: an idea one click makes an Opportunity. */
+  readyIdea?: string;
+  /** Revamp R8: a stuck Opportunity one click accepts for building, and its tag's days. */
+  stuck?: { code: string; days: number };
   to: string;
 }
 
@@ -62,6 +70,8 @@ const TAG_TONE: Record<HomeNeedKind, string> = {
   decision: "bg-primary-50 text-primary-600",
   bug: "bg-destructive-50 text-destructive-600",
   edit: "bg-success-50 text-success-600",
+  ready: "bg-success-50 text-success-600",
+  stuck: "bg-destructive-50 text-destructive-600",
   reply: "bg-gray-100 text-typography-900",
 };
 
@@ -69,6 +79,8 @@ const TAG_TONE: Record<HomeNeedKind, string> = {
  * What needs me, quickest first: rows I can settle in one click (a recommended answer) before rows
  * that need opening; oldest first within each. No date goes last.
  */
+const oneClick = (r: HomeNeed) => !!(r.quick || r.leader || r.edit || r.readyIdea || r.stuck);
+
 export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] => {
   const rows: HomeNeed[] = [
     ...data.items.map(
@@ -108,6 +120,33 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
         to: queueHref({ id: u.id, type: "decision" }),
       }),
     ),
+    // Revamp R8 (canvas board 1): my ideas ready for their next step, and stuck Opportunities.
+    ...(data.ready ?? []).map(
+      (r): HomeNeed => ({
+        id: `ready:${r.ideaId}`,
+        kind: "ready",
+        title: workCopy.readyLine,
+        meta: r.title,
+        at: r.since,
+        quick: null,
+        leader: null,
+        readyIdea: r.ideaId,
+        to: hubPath.idea(r.ideaId),
+      }),
+    ),
+    ...(data.stuck ?? []).map(
+      (o): HomeNeed => ({
+        id: `stuck:${o.code}`,
+        kind: "stuck",
+        title: workCopy.stuckLine(o.days),
+        meta: `${o.code} · ${o.title}`,
+        at: o.since,
+        quick: null,
+        leader: null,
+        stuck: { code: o.code, days: o.days },
+        to: hubPath.opportunity(o.code),
+      }),
+    ),
     // Revamp R7 (canvas board 1): edits to review and replies waiting on me.
     ...(data.edits ?? []).map(
       (e): HomeNeed => ({
@@ -137,8 +176,7 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
   ];
   const sorted = rows.sort(
     (x, y) =>
-      Number(!(x.quick || x.leader || x.edit)) - Number(!(y.quick || y.leader || y.edit)) ||
-      (x.at ?? "￿").localeCompare(y.at ?? "￿"),
+      Number(!oneClick(x)) - Number(!oneClick(y)) || (x.at ?? "￿").localeCompare(y.at ?? "￿"),
   );
   if (bugsWaiting > 0)
     sorted.push({
@@ -233,6 +271,34 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
     );
   };
 
+  const [make] = useAcceptHubOpportunityMutation();
+  const quickReady = (row: HomeNeed, ideaId: string) => {
+    setAnswered(m => ({ ...m, [row.id]: workCopy.make }));
+    schedule(row.id, () =>
+      make(ideaId)
+        .unwrap()
+        .then(o => toast.success(workCopy.made(o.code)))
+        .catch(err => {
+          toast.error(hubErrorMessage(err, workCopy.makeFailed));
+          drop(row.id);
+        }),
+    );
+  };
+
+  const [act] = useHubOpportunityActionMutation();
+  const quickStuck = (row: HomeNeed, code: string) => {
+    setAnswered(m => ({ ...m, [row.id]: workCopy.acceptForBuilding }));
+    schedule(row.id, () =>
+      act({ code, action: "stage", body: { stage: "accepted" } })
+        .unwrap()
+        .then(() => toast.success(workCopy.acceptedForBuilding))
+        .catch(err => {
+          toast.error(hubErrorMessage(err, workCopy.acceptFailed));
+          drop(row.id);
+        }),
+    );
+  };
+
   const quickAnswer = (row: HomeNeed, label: string) => {
     setAnswered(m => ({ ...m, [row.id]: label }));
     schedule(row.id, () =>
@@ -289,7 +355,7 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
             >
               <span className="w-[104px] shrink-0">
                 <span className={`whitespace-nowrap px-2 py-0.5 text-xs ${TAG_TONE[row.kind]}`}>
-                  {c.kind[row.kind]}
+                  {row.stuck ? c.stuckDays(row.stuck.days) : c.kind[row.kind]}
                 </span>
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -322,6 +388,24 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
                   className={quickButton}
                 >
                   {workCopy.accept}
+                </button>
+              )}
+              {row.readyIdea && (
+                <button
+                  type="button"
+                  onClick={() => quickReady(row, row.readyIdea!)}
+                  className={quickButton}
+                >
+                  {workCopy.make}
+                </button>
+              )}
+              {row.stuck && (
+                <button
+                  type="button"
+                  onClick={() => quickStuck(row, row.stuck!.code)}
+                  className={quickButton}
+                >
+                  {workCopy.acceptForBuilding}
                 </button>
               )}
               <Link to={row.to} className="shrink-0 text-sm text-primary-500">

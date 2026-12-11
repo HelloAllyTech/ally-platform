@@ -9,7 +9,7 @@ import { needsYouCopy as c } from "../copy";
 import { hubWatch } from "../hubLive";
 import { NeedsOverview } from "./NeedsOverview";
 import { NEEDS_DECISION_PARAM, splitNeeds } from "./NeedsQueue";
-import { NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
+import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
 import { linkButton } from "./PassPanels";
 
 /**
@@ -42,7 +42,7 @@ export const NeedsYouPage: React.FC = () => {
 
   // Revamp R7: the panel's Edits to review and Replies & mentions rows open their own list.
   const show = params.get(NEEDS_SHOW_PARAM);
-  if (show === "edits" || show === "replies")
+  if (isNeedsShow(show))
     return (
       <div data-testid="product-hub-needs-you" className="flex min-h-full bg-background-secondary">
         <main className="flex min-w-0 flex-1 flex-col">

@@ -10,7 +10,13 @@ import { type HubIconKey, hubIcon } from "./hubIcons";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
 import { useToolLinks, withToolGate } from "./HubTools";
 import { HubUpdatesBell } from "./HubUpdatesBell";
-import { NEEDS_SHOW_PARAM, type NeedsShow } from "./needs-you/NeedsWork";
+import {
+  isNeedsShow,
+  NEEDS_SHOW_PARAM,
+  NEEDS_SHOWS,
+  type NeedsShow,
+  needsShowHref,
+} from "./needs-you/NeedsWork";
 import { RecentChats } from "./RecentChats";
 
 const p = hubCopy.panel;
@@ -70,9 +76,7 @@ export const HubPanel: React.FC<{
   // Revamp R7: Questions, Edits to review and Replies & mentions are Needs you's rows; `?show=`
   // picks the list, so only one of them is lit.
   const on = (key: HubTab, sub?: NeedsShow) =>
-    lit === key &&
-    (key !== "needsYou" ||
-      (sub ?? null) === (show === "edits" || show === "replies" ? show : null));
+    lit === key && (key !== "needsYou" || (sub ?? null) === (isNeedsShow(show) ? show : null));
   const split = needs?.edits !== undefined;
 
   const nav = (
@@ -155,24 +159,13 @@ export const HubPanel: React.FC<{
             label={hubCopy.header.needsYouCount(split ? (needs?.questions ?? 0) : needsYouCount)}
           />,
         )}
-        {split &&
-          nav(
-            "needsYou",
-            p.edits,
-            `${hubPath.needsYou()}?${NEEDS_SHOW_PARAM}=edits`,
-            "edits",
-            <Count n={needs?.edits ?? 0} label={p.edits} />,
-            "edits",
-          )}
-        {split &&
-          nav(
-            "needsYou",
-            p.replies,
-            `${hubPath.needsYou()}?${NEEDS_SHOW_PARAM}=replies`,
-            "replies",
-            <Count n={needs?.replies ?? 0} label={p.replies} />,
-            "replies",
-          )}
+        {/* Revamp R7/R8: each further row only where this ally-be counts it. */}
+        {NEEDS_SHOWS.map(key => {
+          const n = needs?.[key];
+          return n === undefined
+            ? null
+            : nav("needsYou", p[key], needsShowHref(key), key, <Count n={n} label={p[key]} />, key);
+        })}
         {bugs &&
           nav(
             "bugs",

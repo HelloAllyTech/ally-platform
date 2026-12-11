@@ -1,19 +1,36 @@
 import React, { useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import { useReplyHubDraftNoteMutation } from "@api/productHubDraftNotes";
-import type { HubEditToReview, HubNeedsYou, HubReplyWaiting } from "@api/productHubNeedsYou";
-import { type HubPrdSectionKey, useReviewHubPrdSectionMutation } from "@api/productHubRoadmap";
+import { useAcceptHubOpportunityMutation } from "@api/productHubInterview";
+import type {
+  HubEditToReview,
+  HubNeedsYou,
+  HubReadyIdea,
+  HubReplyWaiting,
+  HubStuckOpportunity,
+} from "@api/productHubNeedsYou";
+import {
+  type HubPrdSectionKey,
+  useHubOpportunityActionMutation,
+  useReviewHubPrdSectionMutation,
+} from "@api/productHubRoadmap";
 
 import { shortDate, workCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
 
-/** Which list Needs you shows: `?show=edits` or `?show=replies` (revamp R7). */
+/** Which list Needs you shows: `?show=edits`, `replies` (revamp R7), `ready` or `stuck` (R8). */
 export const NEEDS_SHOW_PARAM = "show";
-export type NeedsShow = "edits" | "replies";
+export const NEEDS_SHOWS = ["edits", "replies", "ready", "stuck"] as const;
+export type NeedsShow = (typeof NEEDS_SHOWS)[number];
+export const isNeedsShow = (v: string | null): v is NeedsShow =>
+  !!v && (NEEDS_SHOWS as readonly string[]).includes(v);
+/** The link that opens one of these lists. */
+export const needsShowHref = (show: NeedsShow) =>
+  `${hubPath.needsYou()}?${NEEDS_SHOW_PARAM}=${show}`;
 
 /** Updates that are @mentions, still unread: they sit with the replies. */
 export const unreadMentions = (data: HubNeedsYou) =>
@@ -36,7 +53,17 @@ export const NeedsWork: React.FC<{ data: HubNeedsYou; show: NeedsShow }> = ({ da
   const edits = data.edits ?? [];
   const replies = data.replies ?? [];
   const mentions = unreadMentions(data);
-  const n = show === "edits" ? edits.length : replies.length + mentions.length;
+  const ready = data.ready ?? [];
+  const stuck = data.stuck ?? [];
+  const n = {
+    edits: edits.length,
+    replies: replies.length + mentions.length,
+    ready: ready.length,
+    stuck: stuck.length,
+  }[show];
+  const empty = { edits: c.noEdits, replies: c.noReplies, ready: c.noReady, stuck: c.noStuck }[
+    show
+  ];
   return (
     <div
       data-testid={`needs-${show}`}
@@ -47,32 +74,85 @@ export const NeedsWork: React.FC<{ data: HubNeedsYou; show: NeedsShow }> = ({ da
           data-testid="needs-work-empty"
           className="m-0 border border-solid border-border-light bg-white px-4 py-3 text-sm text-typography-700"
         >
-          {show === "edits" ? c.noEdits : c.noReplies}
+          {empty}
         </p>
       ) : (
         <div className="flex flex-col border border-solid border-border-light">
-          {show === "edits"
-            ? edits.map(e => <EditRow key={`${e.code}:${e.section}`} edit={e} />)
-            : [
-                ...replies.map(r => <ReplyRow key={r.noteId} reply={r} />),
-                ...mentions.map(m => (
-                  <div key={m.id} data-testid="needs-mention" className={row}>
-                    <span className="text-sm text-typography-900">{m.text}</span>
-                    <span className="text-xs text-typography-700">
-                      {[c.mention, shortDate(m.createdAt)].filter(Boolean).join(" · ")}
-                    </span>
-                    {m.opportunityCode && (
-                      <div className="flex gap-2">
-                        <Link to={hubPath.opportunity(m.opportunityCode)} className={ghost}>
-                          {c.open}
-                        </Link>
-                      </div>
-                    )}
+          {show === "ready" && ready.map(r => <ReadyRow key={r.ideaId} idea={r} />)}
+          {show === "stuck" && stuck.map(o => <StuckRow key={o.code} opp={o} />)}
+          {show === "edits" && edits.map(e => <EditRow key={`${e.code}:${e.section}`} edit={e} />)}
+          {show === "replies" && [
+            ...replies.map(r => <ReplyRow key={r.noteId} reply={r} />),
+            ...mentions.map(m => (
+              <div key={m.id} data-testid="needs-mention" className={row}>
+                <span className="text-sm text-typography-900">{m.text}</span>
+                <span className="text-xs text-typography-700">
+                  {[c.mention, shortDate(m.createdAt)].filter(Boolean).join(" · ")}
+                </span>
+                {m.opportunityCode && (
+                  <div className="flex gap-2">
+                    <Link to={hubPath.opportunity(m.opportunityCode)} className={ghost}>
+                      {c.open}
+                    </Link>
                   </div>
-                )),
-              ]}
+                )}
+              </div>
+            )),
+          ]}
         </div>
       )}
+    </div>
+  );
+};
+
+/** Revamp R8: an idea with nothing left to ask; one click makes it an Opportunity and opens it. */
+const ReadyRow: React.FC<{ idea: HubReadyIdea }> = ({ idea: r }) => {
+  const [make, making] = useAcceptHubOpportunityMutation();
+  const navigate = useNavigate();
+  const go = () =>
+    void make(r.ideaId)
+      .unwrap()
+      .then(o => {
+        toast.success(c.made(o.code));
+        navigate(hubPath.opportunity(o.code));
+      })
+      .catch(err => toast.error(hubErrorMessage(err, c.makeFailed)));
+  return (
+    <div data-testid="needs-ready" className={row}>
+      <span className="text-sm font-semibold text-typography-900">{r.title}</span>
+      <span className="text-xs text-typography-700">{c.readyLine}</span>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={primary} disabled={making.isLoading} onClick={go}>
+          {c.make}
+        </button>
+        <Link to={hubPath.idea(r.ideaId)} className={ghost}>
+          {c.open}
+        </Link>
+      </div>
+    </div>
+  );
+};
+
+/** Revamp R8: an Opportunity waiting in To build too long: "Still the plan?" */
+const StuckRow: React.FC<{ opp: HubStuckOpportunity }> = ({ opp: o }) => {
+  const [act, acting] = useHubOpportunityActionMutation();
+  const accept = () =>
+    void act({ code: o.code, action: "stage", body: { stage: "accepted" } })
+      .unwrap()
+      .then(() => toast.success(c.acceptedForBuilding))
+      .catch(err => toast.error(hubErrorMessage(err, c.acceptFailed)));
+  return (
+    <div data-testid="needs-stuck" className={row}>
+      <span className="text-sm font-semibold text-typography-900">{c.stuckLine(o.days)}</span>
+      <span className="text-xs text-typography-700">{`${o.code} · ${o.title}`}</span>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={primary} disabled={acting.isLoading} onClick={accept}>
+          {c.acceptForBuilding}
+        </button>
+        <Link to={hubPath.opportunity(o.code)} className={ghost}>
+          {c.open}
+        </Link>
+      </div>
     </div>
   );
 };

@@ -123,12 +123,30 @@ export interface HubReplyWaiting {
   at: string;
 }
 
+/** Revamp R8: an idea of mine with nothing left to ask, waiting to become an Opportunity. */
+export interface HubReadyIdea {
+  ideaId: string;
+  title: string;
+  since: string;
+}
+
+/** Revamp R8: an Opportunity I lead (or own, leaderless) still To build after the stuck limit. */
+export interface HubStuckOpportunity {
+  code: string;
+  ideaId: string;
+  title: string;
+  since: string;
+  days: number;
+}
+
 /** The header count; older ally-be sends `count` only. */
 export interface HubNeedsYouCount {
   count: number;
   questions?: number;
   edits?: number;
   replies?: number;
+  ready?: number;
+  stuck?: number;
 }
 
 export interface HubNeedsYou {
@@ -140,6 +158,9 @@ export interface HubNeedsYou {
   /** Revamp R7 (older ally-be: absent). */
   edits?: HubEditToReview[];
   replies?: HubReplyWaiting[];
+  /** Revamp R8 (older ally-be: absent). */
+  ready?: HubReadyIdea[];
+  stuck?: HubStuckOpportunity[];
   secondsPerCard: number;
   updates: HubUpdate[];
   unread: number;
