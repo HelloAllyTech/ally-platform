@@ -33,13 +33,15 @@ export interface Asker {
 export function canSeeIdea(asker: Asker, idea: IdeaFactsForSight): boolean {
   if (idea.ownerUserId === asker.userId) return true;
   if (asker.isProductOwner) return true;
-  if (idea.state === 'opportunity') return true;
+  // Revamp R6 (owner, 12-11): an idea In interview is team-wide, like its draft PRD.
+  if (idea.state === 'opportunity' || idea.state === 'in_interview')
+    return true;
   return idea.askerOnCard;
 }
 
 /** The same rule as SQL over `product_hub_ideas i` ($asker = user id, $po = is product owner). */
 export function visibleIdeaSql(asker: string, po: string): string {
-  return `(i."ownerUserId" = ${asker} OR ${po} OR i."state" = 'opportunity'
+  return `(i."ownerUserId" = ${asker} OR ${po} OR i."state" IN ('opportunity', 'in_interview')
     OR EXISTS (SELECT 1 FROM "product_hub_interview_questions" vq
                 WHERE vq."ideaId" = i."id"
                   AND (vq."holderUserId" = ${asker} OR vq."answeredByUserId" = ${asker})))`;

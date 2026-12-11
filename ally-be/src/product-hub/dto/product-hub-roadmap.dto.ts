@@ -121,3 +121,36 @@ export class ProductHubPrdSectionReviewDto {
   @Min(1)
   baseVersion!: number;
 }
+
+/** Revamp R6: a note in a draft PRD's margin. */
+export class ProductHubDraftNoteDto {
+  @ApiProperty({
+    description: "'hub' asks the Hub; 'comment' is for people",
+    enum: ['hub', 'comment'],
+  })
+  @IsIn(['hub', 'comment'])
+  kind!: 'hub' | 'comment';
+
+  @ApiProperty({ description: 'The question or comment' })
+  @IsString()
+  @MaxLength(4000)
+  body!: string;
+
+  @ApiPropertyOptional({ description: 'The selected text it is about' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  quote?: string;
+
+  @ApiPropertyOptional({ description: 'The section (piece) the text sits in' })
+  @IsOptional()
+  @IsUUID()
+  pieceId?: string;
+}
+
+export class ProductHubDraftReplyDto {
+  @ApiProperty({ description: 'The reply' })
+  @IsString()
+  @MaxLength(4000)
+  body!: string;
+}
