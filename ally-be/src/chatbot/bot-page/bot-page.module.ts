@@ -90,7 +90,12 @@ import { StartCardsService } from './start-cards.service';
   ],
   // The access service too: onboarding's publish (chunk 20a) writes the page's list through it.
   // The image service: onboarding stores the logo it found through it (chunk 20d).
-  exports: [BotPageService, BotPageAccessService, BotImageService],
+  exports: [
+    BotPageService,
+    BotPageAccessService,
+    BotImageService,
+    BotPagePublicService,
+  ],
 })
 export class BotPageModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

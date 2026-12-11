@@ -98,6 +98,7 @@ import { AssistantHome } from "../pages/AssistantHome";
 import { AssistantInvite } from "../pages/AssistantInvite";
 import { CreateGate } from "../pages/BuilderHome/CreateGate";
 import { CHATBOT_SUPPORT_ROUTE, ChatbotSupport } from "../pages/ChatbotSupport/ChatbotSupport";
+import { Demos } from "../pages/Demos";
 import { OrLearning } from "../pages/Learning/OrLearning";
 import { NewAssistantSession, OnboardingStart } from "../pages/Onboarding";
 import { ManualHubRedirect } from "../pages/Roadmap/manual/ManualHubRedirect";
@@ -1282,6 +1283,15 @@ export const RouteLayout: React.FC = () => {
               // Open to anyone signed in (chunk 6b): it lists only the assistants they're on.
               <PrivateLayout fullBleed>
                 <BuilderHome />
+              </PrivateLayout>
+            }
+          />
+          {/* Good Bots → Demos: the server answers 404 to everyone but one account. Static, before `:botId`. */}
+          <Route
+            path={ROUTES.GOOD_BOTS_DEMOS}
+            element={
+              <PrivateLayout fullBleed>
+                <Demos />
               </PrivateLayout>
             }
           />

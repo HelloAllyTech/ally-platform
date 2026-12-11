@@ -794,6 +794,41 @@ export class BotPagePublicService {
     );
   }
 
+  /**
+   * Signs a visitor in without an emailed code, for someone the caller has already identified (a
+   * signed-in dashboard user who is the invitee). The same result as a good code: the address must
+   * still be eligible for the page, and the visitor cookie is issued as verified. Public pages need
+   * nothing and are left alone.
+   */
+  async enterAs(
+    slug: string,
+    emailAddress: string,
+    req: Request,
+    res: Response,
+  ): Promise<{ entered: boolean }> {
+    const available = await this.page(slug);
+    if (available.page.access === BotPageAccess.PUBLIC)
+      return { entered: true };
+    const email = BotPageAccessService.tryNormaliseEmail(emailAddress);
+    if (!email) return { entered: false };
+    const eligibility = await this.pageAccess.eligibility(
+      available.page,
+      email,
+    );
+    if (!eligibility.eligible) return { entered: false };
+    const read = await this.visitors.read(req, available.chatbot.id);
+    const visitor = read ?? this.visitors.newVisitor(available.chatbot.id);
+    const now = new Date();
+    await this.conversations.resolveVerifiedContact(
+      { chatbotId: available.chatbot.id },
+      { channel: ConversationChannel.EMAIL, externalId: email },
+      { channel: ConversationChannel.WEB, externalId: visitor.id },
+      now,
+    );
+    await this.visitors.issue(res, { ...visitor, verifiedAt: now });
+    return { entered: true };
+  }
+
   // ── pre-chat, resume, new chat ────────────────────────────────────────
 
   async intake(

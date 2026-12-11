@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useId, useRef, useState } from "react
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { useGetFeatureTogglesQuery, useGetMyCreditsQuery } from "@api";
+import { useGetDemosAccessQuery, useGetFeatureTogglesQuery, useGetMyCreditsQuery } from "@api";
 import { Close } from "@assets";
 import { GoodBotsWordmark } from "@components/brand";
 import { LegalContent } from "@components/legal-page";
@@ -232,6 +232,8 @@ const CornerMenu: React.FC = () => {
  */
 export const AssistantOnlyHeader: React.FC = () => {
   const { pathname } = useLocation();
+  // Demos is for one account: the server says who, and the button is simply absent for everyone else.
+  const { data: demosAccess } = useGetDemosAccessQuery();
   const onPlan = pathname === ROUTES.MY_CREDITS;
   return (
     <header data-testid="assistant-only-header" className="ally-v2 ally-gb ally-topbar">
@@ -251,6 +253,30 @@ export const AssistantOnlyHeader: React.FC = () => {
       {/* A page's own title and main action (the chatbots list), drawn here by that page. */}
       <div id={ASSISTANT_HEADER_SLOT_ID} className="ally-topbar__slot" />
       <div className="ally-topbar__end">
+        {demosAccess?.allowed && (
+          <Link
+            to={ROUTES.GOOD_BOTS_DEMOS}
+            className="ally-topbar__link ally-topbar__icon"
+            aria-label="Demos"
+            title="Demos"
+            aria-current={pathname === ROUTES.GOOD_BOTS_DEMOS ? "page" : undefined}
+            data-testid="assistant-only-demos"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="ally-topbar__glyph"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M10 8.5v7l5.5-3.5z" />
+            </svg>
+          </Link>
+        )}
         <CornerMenu />
       </div>
     </header>
