@@ -374,6 +374,19 @@ describe("Who may chat", () => {
     expect(await screen.findByTestId("access-message")).toHaveTextContent("Added 2, 1 already");
   });
 
+  it("names a second invite and says how many can use it now, never just 'Added 1' (RX1 K29)", async () => {
+    h.entries = [{ id: "e1", kind: "email", value: "asha@example.com" }];
+    h.add.mockReturnValue(ok({ added: 1, skipped: 0 }));
+    render(<WhoMayChat {...props()} />);
+    fireEvent.change(screen.getByLabelText("Add their email or phone"), {
+      target: { value: "ravi@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByTestId("access-message")).toHaveTextContent(
+      "Added ravi@example.com. 2 people can use it now.",
+    );
+  });
+
   it("takes phones again, with a name, signed in by WhatsApp on the chat page (WA-C §4)", async () => {
     h.add.mockReturnValue(ok({ added: 3, skipped: 0 }));
     render(<WhoMayChat {...props()} />);

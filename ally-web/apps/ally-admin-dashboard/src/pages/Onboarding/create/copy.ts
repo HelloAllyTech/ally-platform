@@ -253,6 +253,8 @@ export const BUILD_COPY = {
     placeholder: "Checks before turning it on arrive in a later release.",
     marker: "Coming soon",
     checklist: "Before you turn it on",
+    // COPY: needs approval (RX1 E3) — a link on an item left in another section, e.g. "Go to Actions".
+    openSection: (section: string) => `Go to ${section}`,
     publish: "Turn it on",
     publishing: "Turning it on…",
     anyway: "Turn it on anyway",

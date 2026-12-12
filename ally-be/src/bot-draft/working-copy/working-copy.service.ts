@@ -106,6 +106,7 @@ import {
   type StagedField,
 } from './staged-fields';
 import { packRulesOf } from '../safety-pack/owner-rules';
+import { enabledLanguagesOf } from '../../chatbot/languages/reply-language-for';
 import { ChatbotExactAnswersService } from '../../chatbot/exact-answers/chatbot-exact-answers.service';
 import {
   type ExactAnswer,
@@ -291,9 +292,10 @@ export class WorkingCopyService {
       introduction: (persona.greeting ?? '').trim(),
       tone: (persona.tone ?? '').trim(),
       instructions: (persona.systemPrompt ?? '').trim(),
-      languages: persona.languages?.length
-        ? [...persona.languages]
-        : [persona.defaultLanguage || 'en'],
+      // RX1 E4: what the live bot replies in. A bot published before publish wrote
+      // `persona.languages` holds them only in `settings.enabledLanguages`; reading just the
+      // default language made every multi-language bot show "1 change not published yet".
+      languages: [...enabledLanguagesOf(chatbot as never)],
       suggestedQuestions: [...(view.settings.suggestedQuestions ?? [])],
       declineText: String(chatbot.settings?.declineText ?? '').trim(),
       extraNever: [...(chatbot.rules?.never ?? [])],

@@ -201,6 +201,8 @@ export const HOME = {
     trend: "Answered with a source, last 7 days",
     unansweredTitle: "Questions it didn't know",
     answerIt: "Answer it",
+    // COPY: needs approval (RX1 K9) — a greeting or a non-question leaves the list.
+    dismissIt: "It shouldn't answer this",
     noUnanswered: "Nothing it didn't know this week.",
     bookingTitle: "Couldn't complete a booking",
     bookingHint: "From the last 7 days. These were part of a booking, not questions to answer.",

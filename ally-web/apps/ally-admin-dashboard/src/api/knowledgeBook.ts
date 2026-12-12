@@ -393,10 +393,15 @@ export const knowledgeBookApi = baseAPI.injectEndpoints({
 /**
  * Make every knowledge-book read of one assistant fetch again (book plan P8): the workspace calls
  * it when knowledge changed somewhere its own mutations don't see (the copilot, an Undo from the
- * History, an upload finishing, a teammate).
+ * History, an upload finishing, a teammate). RX1 E2: the bot's documents list (the step line's
+ * Knowledge step counts it) and the go-live checklist read again too; they kept the old answer.
  */
 export const invalidateKnowledgeBook = (id: string) =>
-  knowledgeBookApi.util.invalidateTags([book(id)]);
+  knowledgeBookApi.util.invalidateTags([
+    book(id),
+    { type: TAG_TYPES.CHATBOT_DETAIL, id },
+    TAG_TYPES.CHECKLIST,
+  ]);
 
 export const {
   useGetBookChaptersQuery,

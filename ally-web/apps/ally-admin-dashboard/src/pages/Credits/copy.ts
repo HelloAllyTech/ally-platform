@@ -326,6 +326,10 @@ export const ACCESS_COPY = {
     phone: "For now, add their email. Inviting by phone number is coming soon.",
     added: (n: number, skipped: number) =>
       `Added ${n}${skipped > 0 ? `, ${skipped} already on the list` : ""}. Send them the link.`,
+    // COPY: needs approval (RX1 K29) — one person added: who, and how many can use it now, so a
+    // second invite never reads as "Added 1" (a total).
+    addedOne: (who: string, total: number) =>
+      `Added ${who}. ${total} ${total === 1 ? "person" : "people"} can use it now.`,
     failed: "Couldn't add them. Try again.",
   },
   share: {

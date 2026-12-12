@@ -288,6 +288,22 @@ describe('BotDraftPublishService', () => {
     );
   });
 
+  it('publishes every language into the persona, as Apply does (RX1 E4)', async () => {
+    const h = harness();
+    const row = h.store.row();
+    row.draftConfig.languages = ['en', 'hi-Latn'];
+    await h.service.stage(row);
+    expect(h.fakes.chatbots.update).toHaveBeenLastCalledWith(
+      { id: 'bot-1' },
+      expect.objectContaining({
+        persona: expect.objectContaining({
+          defaultLanguage: 'en',
+          languages: ['en', 'hi-Latn'],
+        }),
+      }),
+    );
+  });
+
   it('never resets how it answers: staging and going live keep the bot’s own choice', async () => {
     const h = harness();
     await h.service.stage(h.store.row());

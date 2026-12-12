@@ -504,6 +504,8 @@ export class BotDraftPublishService {
         tone: config.tone,
         greeting: config.introduction,
         defaultLanguage: config.languages[0] ?? 'en',
+        // RX1 E4: every language, as Apply writes them, so the live bot reads back what was published.
+        languages: [...config.languages],
         // Book plan D1: who it serves, an interview essential; read into every reply's prompt.
         audience: config.audience?.trim() || undefined,
       },

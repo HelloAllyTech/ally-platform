@@ -1282,6 +1282,8 @@ export const ApiEndpoints = {
       `/v1/chatbots/${id}/knowledge/sources/${documentId}/read-again`,
     SCORECARD_ANSWER: (id: string, questionId: string) =>
       `/v1/chatbots/${id}/scorecard/unanswered/${questionId}/answer`,
+    SCORECARD_DISMISS: (id: string, questionId: string) =>
+      `/v1/chatbots/${id}/scorecard/unanswered/${questionId}/dismiss`,
     SCORECARD_CORRECT: (id: string, feedbackId: string) =>
       `/v1/chatbots/${id}/scorecard/feedback/${feedbackId}/correct`,
     SCORECARD_FINE: (id: string, feedbackId: string) =>

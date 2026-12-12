@@ -136,6 +136,11 @@ type Speech =
       parts: Readonly<Record<string, { label: string; speech?: Speech }>>;
       /** Stored keys nobody edits any more. */
       ignore?: readonly string[];
+      /**
+       * RX1 E5: each part's label is a name, not the start of a phrase ("A possible sign of risk"),
+       * so it is said as "Label: change", never run into the change.
+       */
+      named?: boolean;
     }
   | { kind: 'secret' }
   | { kind: 'opaque' }
@@ -369,7 +374,11 @@ function partsPiece(
     const piece = pieceFor(label, partSpeech, x[key], y[key]);
     if (!piece) continue;
     said.push(piece);
-    clauses.push(`${lowerFirst(label)} ${piece.change}`);
+    clauses.push(
+      speech.named
+        ? `${label}: ${piece.change}`
+        : `${lowerFirst(label)} ${piece.change}`,
+    );
   }
   if (!said.length) return null;
   return {
@@ -381,6 +390,7 @@ function partsPiece(
 // COPY: needs approval (the default's name, as the form shows it).
 const RISK_LADDER_SPEECH: Extract<Speech, { kind: 'parts' }> = {
   kind: 'parts',
+  named: true,
   parts: Object.fromEntries(
     RISK_LEVELS.map((level) => [
       level,

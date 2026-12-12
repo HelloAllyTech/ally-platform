@@ -123,6 +123,20 @@ export class ScorecardController {
     );
   }
 
+  @Post(':id/scorecard/unanswered/:questionId/dismiss')
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      "It shouldn't answer this: the question leaves the list, dismissed (RX1 K9)",
+  })
+  dismiss(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('questionId', ParseUUIDPipe) questionId: string,
+  ) {
+    return this.scorecard.dismissUnanswered(id, questionId);
+  }
+
   @Post(':id/scorecard/feedback/:feedbackId/correct')
   @ChatbotRole(ChatbotMemberRole.EDITOR)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)

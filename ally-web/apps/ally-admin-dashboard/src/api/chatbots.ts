@@ -320,7 +320,7 @@ export const chatbotsApi = baseAPI.injectEndpoints({
           // The caller shows the refusal.
         }
       },
-      invalidatesTags: (r, _e, { id }) =>
+      invalidatesTags: (r, _e, { id, field }) =>
         r
           ? [
               ...botTags(id),
@@ -328,6 +328,8 @@ export const chatbotsApi = baseAPI.injectEndpoints({
               // The History and How it works show the change (chunk 20d-2).
               { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:history` },
               { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:how` },
+              // RX1 K3: the Inbox's memory panel says whether memory is on; it reads again.
+              ...(field === "memory" ? [TAG_TYPES.INBOX] : []),
             ]
           : [],
     }),

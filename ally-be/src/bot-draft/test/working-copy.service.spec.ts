@@ -52,9 +52,14 @@ function harness(
     /** Good Bots phase 2: the knowledge book, for passages waiting for Apply. */
     book?: Record<string, jest.Mock>;
     emitter?: { emit: jest.Mock };
+    /** RX1 E4: the live chatbot row, over the default. */
+    bot?: Record<string, unknown>;
   } = {},
 ) {
-  let chatbot = liveBot({ status: opts.status ?? ChatbotStatus.LIVE }) as {
+  let chatbot = liveBot({
+    status: opts.status ?? ChatbotStatus.LIVE,
+    ...(opts.bot ?? {}),
+  }) as {
     [k: string]: unknown;
   };
   const writes: string[] = [];
@@ -406,6 +411,45 @@ describe('WorkingCopyService', () => {
           safetyRelevant: true,
         }),
       ]);
+    });
+  });
+
+  describe('straight after going live (RX1 E4)', () => {
+    /** markLive as the store runs it: the merge base becomes the live values. */
+    async function goLive(h: ReturnType<typeof harness>) {
+      jest
+        .spyOn(h.store.service, 'markLive')
+        .mockImplementation(async (_id, base) => {
+          const row = (await h.store.service.findById('draft-1'))!;
+          await h.store.service.update(row, { liveBase: base });
+        });
+      await h.service.markLive('draft-1');
+    }
+
+    it('reads every language of a bot published before persona.languages was written', async () => {
+      const h = harness({
+        bot: { settings: { enabledLanguages: ['en', 'hi-Latn'] } },
+        working: { languages: ['en', 'hi-Latn'] },
+      });
+      const live = await h.service.liveValues(h.chatbot() as never, null);
+      expect(live.languages).toEqual(['en', 'hi-Latn']);
+    });
+
+    it('has nothing pending for a multi-language bot', async () => {
+      const h = harness({
+        bot: { settings: { enabledLanguages: ['en', 'hi', 'hi-Latn'] } },
+        working: { languages: ['en', 'hi', 'hi-Latn'] },
+      });
+      await goLive(h);
+      const pending = await h.service.pending(await h.ctx());
+      expect(pending.changes.map((c) => c.field)).toEqual([]);
+    });
+
+    it('has nothing pending for a single-language bot', async () => {
+      const h = harness();
+      await goLive(h);
+      const pending = await h.service.pending(await h.ctx());
+      expect(pending.changes.map((c) => c.field)).toEqual([]);
     });
   });
 

@@ -114,8 +114,9 @@ describe('Risk ladder lever', () => {
         { level: 'possible', step: 'ask_first' },
       ],
     });
+    // RX1 E5: each level is named apart from its step, never run into it.
     expect(text).toBe(
-      'Risk ladder: a possible sign of risk Default for its safety pack → Ask first; at risk Show crisis resources → Also hand over to a person',
+      'Risk ladder: A possible sign of risk: Default for its safety pack → Ask first; At risk: Show crisis resources → Also hand over to a person',
     );
     expect(text).not.toMatch(/[{}[\]]|riskLadder|hand_over/);
   });

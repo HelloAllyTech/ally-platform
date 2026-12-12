@@ -153,6 +153,14 @@ export const scorecardApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: [TAG_TYPES.SCORECARD],
     }),
+    /** RX1 K9: "It shouldn't answer this": the question leaves the list, dismissed. */
+    dismissUnanswered: builder.mutation<{ ok: true }, { id: string; questionId: string }>({
+      query: ({ id, questionId }) => ({
+        url: ApiEndpoints.CHATBOTS.SCORECARD_DISMISS(id, questionId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: [TAG_TYPES.SCORECARD],
+    }),
     correctFeedback: builder.mutation<
       { ok: true },
       { id: string; feedbackId: string; text: string; addToCheckup?: boolean }
@@ -179,6 +187,7 @@ export const {
   useGetSessionResultsQuery,
   useGetHomeOverviewQuery,
   useAnswerUnansweredMutation,
+  useDismissUnansweredMutation,
   useCorrectFeedbackMutation,
   useMarkFeedbackFineMutation,
 } = scorecardApi;

@@ -315,6 +315,8 @@ describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
     });
     expect(screen.getByTestId("change-toast").textContent).toContain("Greeting updated");
     expect(screen.getByTestId("preview-note").textContent).toContain("Greeting updated");
+    // RX1 E5: a sentence, not a label: never in an all-capitals badge.
+    expect(screen.getByTestId("preview-note").querySelector(".ally-badge")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(undoSpy.calls).toEqual([{ chatbotId: "bot", eventId: "e9" }]);
   });

@@ -100,3 +100,19 @@ describe('the name, saved before the reply', () => {
     expect(query.mock.calls[0][0]).toContain('name_forgotten_at = now()');
   });
 });
+
+describe('namesSomeoneElse (RX1 K1)', () => {
+  const { namesSomeoneElse } = require('../memory.service');
+  it.each([
+    [{ child_name: 'Meera' }, 'Meera', true],
+    [{ for_person: 'kamla ' }, 'Kamla', true],
+    [{ patient_name: 'Ravi' }, 'Ravi', true],
+    [{ son: 'Aarav' }, 'Aarav', true],
+    // The person's own details, or a different name: theirs.
+    [{ contact_person: 'Asha' }, 'Asha', false],
+    [{ full_name: 'Asha' }, 'Asha', false],
+    [{ child_name: 'Meera' }, 'Asha', false],
+  ])('%j with %s → %s', (input, name, expected) => {
+    expect(namesSomeoneElse(input, name)).toBe(expected);
+  });
+});
