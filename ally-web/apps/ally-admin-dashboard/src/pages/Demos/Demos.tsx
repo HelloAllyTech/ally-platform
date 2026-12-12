@@ -68,11 +68,15 @@ export const Demos: React.FC = () => {
   const working = useRef(false);
   // Three in a row failing means something shared is wrong (credits, a check): stop, don't churn.
   const streak = useRef(0);
-  const nextTodo = demos.find(d => !d.demo && !failed[d.id]);
+  // Ids already tried this visit, so a demo that still is not live afterwards is not retried forever.
+  const [tried, setTried] = useState<Record<string, true>>({});
+  // A demo made earlier that never went live is carried on too: the server resumes its own draft.
+  const nextTodo = demos.find(d => !d.demo?.live && !failed[d.id] && !tried[d.id]);
   useEffect(() => {
     if (paused || working.current || !nextTodo) return;
     working.current = true;
     setBusy(nextTodo.id);
+    setTried(t => ({ ...t, [nextTodo.id]: true }));
     make(nextTodo.id)
       .unwrap()
       .then(() => {
@@ -157,7 +161,7 @@ export const Demos: React.FC = () => {
             {paused
               ? "Making demos is paused."
               : busy
-                ? `Making “${demos.find(d => d.id === busy)?.name ?? "a demo"}”… ${demos.filter(d => !d.demo).length} to go.`
+                ? `Making “${demos.find(d => d.id === busy)?.name ?? "a demo"}”… ${demos.filter(d => !d.demo?.live && (!tried[d.id] || d.id === busy)).length} to go.`
                 : "Getting ready…"}
           </span>
           <button type="button" className="demos__btn" onClick={() => setPaused(p => !p)}>
