@@ -107,7 +107,9 @@ describe('AssistantCopilotInterviewService', () => {
     expect(state.todo.map((t) => t.id)).toEqual(['knowledge', 'tone']);
   });
 
-  it('counts answers given word for word as something it knows, with no source', async () => {
+  // RX1 C8b reverses this: a phone saved as an exact answer ticked "Something it knows", and the
+  // knowledge question was skipped. Only a real source or "add later" settles it now.
+  it('does not count answers given word for word as something it knows', async () => {
     const none = harness({}, 0);
     await none.service.start('bot', 7, 'scratch');
     const before = await none.service.state('bot', 7);
@@ -129,7 +131,9 @@ describe('AssistantCopilotInterviewService', () => {
     );
     await some.service.start('bot', 7, 'scratch');
     const after = await some.service.state('bot', 7);
-    expect(after.essentials.find((e) => e.id === 'knowledge')?.done).toBe(true);
+    expect(after.essentials.find((e) => e.id === 'knowledge')?.done).toBe(
+      false,
+    );
   });
 
   it('refuses a question about an answered essential, and counts one it allows', async () => {

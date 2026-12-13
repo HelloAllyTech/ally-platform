@@ -35,7 +35,8 @@ export function templateDescription(
   name?: string,
 ): string {
   const lines = [
-    `${name?.trim() || 'We'}: ${template.name}. ${template.one_liner}`,
+    // RX1 H2: no name, no name line ("We:" was read as the bot's name).
+    `${name?.trim() ? `${name.trim()}: ` : ''}${template.name}. ${template.one_liner}`,
     ...template.setup
       .filter((q) => q.kind !== 'yes_no')
       .map((q) => {

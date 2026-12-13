@@ -535,6 +535,100 @@ describePg('Memory, light (Postgres)', () => {
       expect(await nameOf(contactId)).toBe(null);
     });
 
+    it('a name stated outright now replaces one given earlier in a chat (RX1 K2)', async () => {
+      const { contactId } = await person();
+      await dataSource.query(
+        `UPDATE chatbot_contacts SET display_name = 'Kamla Devi', display_name_source = 'chat' WHERE id = $1`,
+        [contactId],
+      );
+      // Only a run's guess: the name stays.
+      expect(
+        await memory.nameNow({
+          chatbot: chatbot() as never,
+          contactId,
+          pending: { writes: [{ op: 'name', text: 'Ramesh' }], refs: {} },
+          text: 'Ramesh ke liye pension form',
+        }),
+      ).toBeNull();
+      expect(await nameOf(contactId)).toBe('Kamla Devi');
+      // Said outright: it is their name now.
+      expect(
+        await memory.nameNow({
+          chatbot: chatbot() as never,
+          contactId,
+          text: 'मेरा नाम रमेश है',
+        }),
+      ).toBe('रमेश');
+      expect(await nameOf(contactId)).toBe('रमेश');
+    });
+
+    /** A saved entry this run made, as the agent's list tool records it (Q4 G6). */
+    const saved = async (
+      list: string,
+      input: Record<string, unknown>,
+      conversationId: string,
+    ) =>
+      dataSource.query(
+        `INSERT INTO tool_runs (chatbot_id, conversation_id, run_id, step, tool, input, status, result)
+         VALUES ($1, $2, $3, 1, $4, $5::jsonb, 'ok', '{}'::jsonb)`,
+        [bot, conversationId, RUN, `create_${list}`, JSON.stringify(input)],
+      );
+
+    it('takes the name the person gave on an entry they saved for themselves', async () => {
+      const { contactId, conversationId } = await person();
+      await turn(conversationId, 'Please call me back, Asha here');
+      await saved('callback_requests', { person_name: 'Asha' }, conversationId);
+      await after(conversationId, []);
+      expect(await nameOf(contactId)).toBe('Asha');
+    });
+
+    it("never takes a child's name from a waitlist entry as the visitor's (RX1 K1)", async () => {
+      const { contactId, conversationId } = await person();
+      await turn(
+        conversationId,
+        'Please add my daughter Meera to the waitlist',
+      );
+      await saved(
+        'waitlist',
+        { child_name: 'Meera', person_name: 'Meera', age: '4' },
+        conversationId,
+      );
+      await after(conversationId, []);
+      expect(await nameOf(contactId)).toBe(null);
+    });
+
+    it('never takes the name of the person a booking is for (RX1 K1)', async () => {
+      const { contactId, conversationId } = await person();
+      await turn(conversationId, 'Book my mother Kamla in for Tuesday');
+      await saved(
+        'appointments',
+        { person_name: 'Kamla', for_person: 'Kamla' },
+        conversationId,
+      );
+      await after(conversationId, []);
+      expect(await nameOf(contactId)).toBe(null);
+    });
+
+    it("never takes a list's own person_name detail (a referral names someone else) (RX1 K1)", async () => {
+      const { contactId, conversationId } = await person();
+      const [list] = (await dataSource.query(
+        `INSERT INTO collections (chatbot_id, key, name) VALUES ($1, 'referrals', 'Referrals') RETURNING id`,
+        [bot],
+      )) as { id: string }[];
+      await dataSource.query(
+        `INSERT INTO collection_fields (collection_id, key, label, type) VALUES ($1, 'person_name', 'Person’s first name', 'text')`,
+        [list.id],
+      );
+      await turn(conversationId, 'Referring Kiran to you, she agreed');
+      await saved(
+        'referrals',
+        { referrer_name: 'Dr Rao', person_name: 'Kiran' },
+        conversationId,
+      );
+      await after(conversationId, []);
+      expect(await nameOf(contactId)).toBe(null);
+    });
+
     it("heads the person's lines in the memory section when memory is on", async () => {
       const { contactId, conversationId } = await person();
       await turn(conversationId, "I'm Rahul, evenings please");

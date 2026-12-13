@@ -104,6 +104,9 @@ export class SetupAnswersService {
         const kind = kinds.get(item.key);
         const sources = sourcesOf(item.fact_ids, byId);
         if (!kind || !sources.length) continue;
+        // RX1 H8: "The handbook doesn't say…" is not an answer: the question is asked instead.
+        if (typeof item.answer === 'string' && statesAbsence(item.answer))
+          continue;
         const value =
           kind === 'yes_no'
             ? String(item.answer).toLowerCase() === 'yes'
@@ -122,6 +125,17 @@ export class SetupAnswersService {
       return { answers: [], read: facts.length };
     }
   }
+}
+
+/**
+ * RX1 H8: a model answer that only says the sources don't have it ("The handbook doesn't say who
+ * to ask", "Not mentioned", "Unknown"). Offered as found, the owner typed into it (TE1 #18).
+ */
+const ABSENCE =
+  /\b(?:do(?:es)?n[’']?t|do(?:es)? not|did not|didn[’']?t)\s+(?:say|mention|specify|state|give|list|include|cover)\b|\bnot\s+(?:mentioned|stated|specified|found)\b|\bno\s+(?:information|details?|mention|answer)\b|^\s*(?:unknown|n\/?a|none|not sure)\s*\.?\s*$/i;
+
+export function statesAbsence(answer: string): boolean {
+  return ABSENCE.test(answer.trim());
 }
 
 /** The facts worth answering from: read from a source (or typed), with text. */

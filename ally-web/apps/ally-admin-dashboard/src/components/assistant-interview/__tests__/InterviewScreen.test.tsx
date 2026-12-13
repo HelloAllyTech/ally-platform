@@ -381,6 +381,85 @@ describe("InterviewScreen", () => {
   });
 });
 
+// RX1 C8d: a turn that only said a document is still being read used to stall the interview.
+describe("InterviewScreen carries on after a turn that asked nothing", () => {
+  const unlockedAtTone = (over: Partial<InterviewState> = {}) =>
+    state({
+      unlocked: true,
+      unlockReason: "essentials",
+      canFinish: true,
+      essentialsDone: 5,
+      stage: "deeper",
+      next: {
+        id: "tone",
+        label: "Tone",
+        stage: "deeper",
+        ask: "how it should sound",
+        answerStyle: "options",
+        dontKnow: "todo",
+        position: 1,
+        total: 5,
+        revisit: false,
+        current: "warm",
+        hasDefault: true,
+      },
+      ...over,
+    });
+  const stalled = () => ({
+    messages: [row({ id: "r2", content: "Your document is still being read." })],
+  });
+  const mount = (s: InterviewState) => {
+    const store = configureStore({ reducer: { assistantCopilot: slice.reducer } });
+    const view = (next: InterviewState) => (
+      <Provider store={store}>
+        <InterviewScreen
+          chatbotId="b1"
+          draftId="d1"
+          state={next}
+          bookEnabled
+          addFiles={vi.fn()}
+          addAddress={vi.fn()}
+          refresh={vi.fn()}
+          onLeave={vi.fn()}
+        />
+      </Provider>
+    );
+    const r = render(view(s));
+    return { rerender: (next: InterviewState) => r.rerender(view(next)) };
+  };
+  const carryOns = () =>
+    (h.sent as { text: string; opts: { interview?: { resume?: boolean } } }[]).filter(
+      x => x.text === IV.carryOn && x.opts.interview?.resume,
+    );
+
+  it("asks for the next question once the form is unlocked, too", async () => {
+    h.thread = stalled();
+    mount(unlockedAtTone({ sourcesReading: 1 }));
+    await waitFor(() => expect(carryOns()).toHaveLength(1));
+  });
+
+  it("asks once, and once more when the documents are ready, never in a loop", async () => {
+    h.thread = stalled();
+    const { rerender } = mount(unlockedAtTone({ sourcesReading: 1 }));
+    await waitFor(() => expect(carryOns()).toHaveLength(1));
+    // The copilot again asked nothing: no second carry-on in a row.
+    h.thread = { messages: [row({ id: "r3", content: "Still being read." })] };
+    rerender(unlockedAtTone({ sourcesReading: 1, asked: { essentials: 5, deeper: 0 } }));
+    await new Promise(r => setTimeout(r, 20));
+    expect(carryOns()).toHaveLength(1);
+    // The documents are ready: it asks again.
+    rerender(unlockedAtTone({ sourcesReading: 0 }));
+    await waitFor(() => expect(carryOns()).toHaveLength(2));
+  });
+
+  it("does not ask when nothing is left", async () => {
+    h.thread = stalled();
+    mount(unlockedAtTone({ next: null, stage: "done" }));
+    await new Promise(r => setTimeout(r, 20));
+    expect(carryOns()).toHaveLength(0);
+  });
+});
+
 describe("pendingQuestion", () => {
   it("is the newest unanswered card, and none once the author has replied", () => {
     const card = { id: "a", role: "assistant" as const, content: "", question: question as never };

@@ -20,6 +20,7 @@ from app.core.agent_runtime.check.rejections import Rejection
 from app.core.agent_runtime.check.safety import (
     enforce_avoid_topics,
     enforce_care_team,
+    enforce_no_id_requests,
     enforce_safety_pack,
 )
 from app.core.agent_runtime.check.text import (
@@ -140,6 +141,7 @@ def check_reply(
     enforce_safety_pack(verdict, ctx)
     enforce_care_team(verdict, ctx)
     enforce_avoid_topics(verdict, ctx)
+    enforce_no_id_requests(verdict, ctx)
     # Fixes that keep the rest of the reply: sent back once, and if the rewrite
     # still needs them, applied to the text (sentences removed) rather than
     # refusing the reply.
@@ -531,6 +533,12 @@ def _build_result(
             **retrieval,
             "passages_used": len(ctx.passages),
             "unsupported": verdict.unsupported,
+            # RX1 J1: ally-be files only an `unknown` decline as "didn't know".
+            **(
+                {"decline_kind": "refused" if verdict.refused else "unknown"}
+                if verdict.intent == AgentIntent.DECLINE
+                else {}
+            ),
         },
         meta=meta,
     )

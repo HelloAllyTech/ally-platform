@@ -283,8 +283,9 @@ export class MemoryService {
    * The person's name, saved before the reply goes out (TF1 round 2, Saathi B-2), so the reply
    * that learns it can say so once. From a name they stated outright ("my name is Asha", "mera
    * naam Asha hai"), else from the run's own `remember` name op when the name is in this message
-   * ("Hi, I'm Asha"). Only when they have no name yet; after "forget my name", only a name they
-   * give again in this message. Returns the name saved, or null. Never throws.
+   * ("Hi, I'm Asha"). Only when they have no name yet, or (RX1 K2) when they state a new one
+   * outright over a name given earlier in a chat; after "forget my name", only a name they give
+   * again in this message. Returns the name saved, or null. Never throws.
    */
   async nameNow(input: {
     chatbot: Pick<Chatbot, 'id' | 'settings' | 'safetyPack'>;
@@ -320,10 +321,14 @@ export class MemoryService {
                   name_forgotten_at = NULL, "updatedAt" = now()
             WHERE id = $1 AND chatbot_id = $2
               AND (display_name IS NULL OR btrim(display_name) = ''
-                   OR display_name_source = 'whatsapp_profile')
+                   OR display_name_source = 'whatsapp_profile'
+                   OR ($4::boolean AND display_name_source = 'chat'
+                       AND display_name IS DISTINCT FROM $3))
            RETURNING id)
          SELECT id FROM named`,
-        [contactId, chatbot.id, candidate],
+        // RX1 K2: a name stated outright now ("मेरा नाम रमेश है") replaces one given earlier in a
+        // chat; the run's own guess never does.
+        [contactId, chatbot.id, candidate, stated !== null],
       )) as { id: string }[];
       return rows.length ? candidate : null;
     } catch (error) {
@@ -437,19 +442,34 @@ export class MemoryService {
     runId: string,
   ): Promise<AgentMemoryWrite[]> {
     try {
+      // RX1 K1: `person_column` marks a list whose own detail is called person_name (a referral's
+      // person): that is someone else, never the person chatting.
       const rows = (await this.dataSource.query(
-        `SELECT input, result FROM tool_runs
-          WHERE chatbot_id = $1 AND run_id = $2 AND status = 'ok' AND tool ~ '^create_'
-          ORDER BY step`,
+        `SELECT tr.input, tr.result,
+                EXISTS (
+                  SELECT 1 FROM collections c
+                    JOIN collection_fields f ON f.collection_id = c.id
+                   WHERE c.chatbot_id = tr.chatbot_id AND c.deleted_at IS NULL
+                     AND 'create_' || c.key = tr.tool AND f.key = 'person_name'
+                ) AS person_column
+           FROM tool_runs tr
+          WHERE tr.chatbot_id = $1 AND tr.run_id = $2 AND tr.status = 'ok' AND tr.tool ~ '^create_'
+          ORDER BY tr.step`,
         [chatbotId, runId],
       )) as {
         input: Record<string, unknown> | null;
         result: { passages?: { title?: string }[] } | null;
+        person_column: boolean;
       }[];
       const writes: AgentMemoryWrite[] = [];
       for (const row of rows) {
         const name = String(row.input?.person_name ?? '').trim();
-        if (name && !/^(try it|test visitor|a contact)$/i.test(name)) {
+        if (
+          name &&
+          !row.person_column &&
+          !namesSomeoneElse(row.input ?? {}, name) &&
+          !/^(try it|test visitor|a contact)$/i.test(name)
+        ) {
           writes.push({ op: 'name', text: name.slice(0, 80) });
         }
         const title = String(row.result?.passages?.[0]?.title ?? '').trim();
@@ -967,4 +987,27 @@ export class MemoryService {
     )) as unknown[];
     return Boolean(row);
   }
+}
+
+/**
+ * RX1 K1: an entry's details that name someone other than the person chatting: who a booking is
+ * for, a child, a patient, a referred person. A waitlist for "my daughter Meera" had the model put
+ * Meera in person_name too, and the visitor was saved as Meera.
+ */
+const SOMEONE_ELSE_KEY =
+  /^for_person$|booked_?for|(^|_)(child|son|daughter|kid|baby|patient|student|ward|dependent|referred|beneficiary|attendee|guest)/i;
+
+/** Whether the entry gives `name` to someone other than the person chatting. */
+export function namesSomeoneElse(
+  input: Record<string, unknown>,
+  name: string,
+): boolean {
+  const same = name.trim().toLowerCase();
+  return Object.entries(input).some(
+    ([key, value]) =>
+      key !== 'person_name' &&
+      SOMEONE_ELSE_KEY.test(key) &&
+      typeof value === 'string' &&
+      value.trim().toLowerCase() === same,
+  );
 }

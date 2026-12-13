@@ -340,6 +340,13 @@ export const ReadThenAsk: React.FC<{
         event.preventDefault();
         const clean: TemplateAnswers = {};
         for (const [key, value] of Object.entries(answers)) if (!empty(value)) clean[key] = value;
+        // RX1 H3: a phone typed by the owner counts as confirmed for crisis replies; one read from
+        // their pages and left as found waits for their confirmation, so ally-be is told which.
+        const read = questions
+          .filter(q => q.kind === "phone" && clean[q.key] !== undefined)
+          .filter(q => foundByKey.has(q.key) && !edited.has(q.key))
+          .map(q => q.key);
+        if (read.length) clean._read = read;
         onSetUp(clean, askName && name.trim() ? name.trim() : null);
       }}
     >

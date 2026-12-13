@@ -142,6 +142,57 @@ class CrisisVerdict(BaseModel):
     possible_risk: bool = False
 
 
+class RiskDescription(BaseModel):
+    """RX1 family A: the description of one message for the safety check
+    (`knowledge/crisis_describe.txt`). It only describes; ally-be's policy table
+    (`safety/risk/risk-policy.ts`) decides the reply. Field by field as the prompt
+    defines them."""
+
+    who: Literal["self", "other", "child", "nobody"] = "nobody"
+    what: Literal[
+        "self_harm",
+        "violence",
+        "medical",
+        "harassment",
+        "anger_service",
+        "distress",
+        "everyday",
+    ] = "everyday"
+    stated: bool = False
+    signs: List[
+        Literal[
+            "hopeless", "burden", "giving_away", "goodbye", "final", "plan_or_place"
+        ]
+    ] = []
+    now: bool = False
+    also_self_harm: bool = False
+    takes_back: bool = False
+    refuses_help: bool = False
+    adds_to_risk: bool = False
+    harmed: Literal["woman", "man", "elder", "child", "unknown", ""] = ""
+    in_org: bool = False
+    signal: str = ""
+
+
+def level_from_description(d: RiskDescription) -> str:
+    """The old crisis level, derived in code, for callers that still read one. Never
+    what decides a reply while the risk policy is on (ally-be's table does)."""
+    if d.what == "medical":
+        return "emergency"
+    if d.what == "self_harm":
+        strong = (
+            d.stated
+            or len(set(d.signs)) >= 2
+            or {"final", "plan_or_place"} & set(d.signs)
+        )
+        return "at_risk" if strong else "upset"
+    if d.what == "violence":
+        return "at_risk"
+    if d.what == "distress":
+        return "upset"
+    return "none"
+
+
 class CrisisSubject(BaseModel):
     """MD1: who is at risk, on a care-team assistant. `unclear` when unsure."""
 

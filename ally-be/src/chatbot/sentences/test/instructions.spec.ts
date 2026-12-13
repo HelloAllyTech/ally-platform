@@ -167,3 +167,60 @@ describe('TE1 RulesOwnerService', () => {
     expect(out.lints.map((l) => l.code)).toEqual(['instruction_vs_rule']);
   });
 });
+
+// RX1 H2: a template's `{name}` was filled in once, at install, often before the bot had a name
+// ("You answer for the organisation"). It is kept and filled in from the current name.
+describe('the organisation name in the instructions', () => {
+  const named = (name: string) =>
+    turn({
+      chatbot: {
+        id: 'bot1',
+        name,
+        persona: { systemPrompt: 'You answer for {name}, a helpline.' },
+        settings: {},
+        rules: {},
+        safetyPack: null,
+      },
+    });
+  it('is the bot’s current name', () => {
+    expect(personaRequest(named('Umeed'))!.system_prompt).toContain(
+      'You answer for Umeed, a helpline.',
+    );
+  });
+  it('is "this organisation" while the bot has no real name', () => {
+    const prompt = personaRequest(named('Untitled good bot'))!.system_prompt;
+    expect(prompt).toContain('You answer for this organisation, a helpline.');
+    expect(prompt).not.toContain('{name}');
+  });
+});
+
+// RX1 H6: a bot with the Services rule gets ally-ai's eligibility check in code, whatever its pack
+// or voice (ally-ai's `reply.eligibility`, Rejection.ELIGIBILITY_VERDICT).
+describe('the no-eligibility-verdict rule reaches ally-ai’s reply check', () => {
+  it('adds reply.eligibility to the checks a run is sent', () => {
+    const persona = personaRequest(
+      turn({ steeringChecks: ['check.no_eligibility_verdict'] }),
+    )!;
+    expect(persona.safety_checks).toEqual(['reply.eligibility']);
+  });
+
+  it('beside the pack’s own checks', () => {
+    const base = turn() as any;
+    const persona = personaRequest({
+      ...base,
+      chatbot: { ...base.chatbot, safetyPack: 'mental_health' },
+      steeringChecks: ['check.no_eligibility_verdict'],
+    })!;
+    expect(persona.safety_checks).toEqual(
+      expect.arrayContaining(['reply.clinical_advice', 'reply.eligibility']),
+    );
+  });
+
+  it('without the rule, the checks are the pack’s as before', () => {
+    expect(personaRequest(turn())!.safety_checks).toBeUndefined();
+    expect(
+      personaRequest(turn({ steeringChecks: ['check.never_diagnose'] }))!
+        .safety_checks,
+    ).toBeUndefined();
+  });
+});

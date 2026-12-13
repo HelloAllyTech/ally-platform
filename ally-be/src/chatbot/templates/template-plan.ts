@@ -3,7 +3,10 @@ import { ListFieldType } from '../enum/list.enum';
 import type { ReadyMadeList } from '../lists/ready-made-lists';
 import { listDefinition } from './template-lists';
 import { helplineLines, phonesIn } from '../engine/phone-text';
+import type { OpeningHours } from '../handover/handover';
+import { parseOpeningHours } from './hours-answer';
 import type {
+  SetupFill,
   SetupQuestion,
   StarterCase,
   TemplateListUse,
@@ -52,6 +55,10 @@ export interface InstallPlan {
   /** Lines for the owner's notes: "Question — answer". */
   facts: string[];
   helpline: string | null;
+  /** RX1 H9: exact answers from the owner's words, given word for word. */
+  exactAnswers: { question: string; wordings: string[]; answer: string }[];
+  /** RX1 H4: the hand-over's opening hours, when the hours answer reads one way. */
+  hours: OpeningHours | null;
   /** MD1: the care-team assistant's own settings from its setup answers. */
   careTeam: {
     clinicalLead: { name: string; email: string | null } | null;
@@ -100,10 +107,13 @@ export function itemsOf(
     .map((l) => l.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '').trim())
     .filter(Boolean);
   if (commas && lines.length === 1 && lines[0].includes(',')) {
-    return lines[0]
-      .split(',')
-      .map((p) => p.trim())
-      .filter(Boolean);
+    return (
+      lines[0]
+        .split(',')
+        // RX1 H8: "…, Ayushman, and Ration card" is "Ration card".
+        .map((p) => p.trim().replace(/^(?:and|or|&)\s+/i, ''))
+        .filter(Boolean)
+    );
   }
   return lines;
 }
@@ -213,10 +223,27 @@ function valueFor(
 
 /** Entries from a line-per-entry answer; a required text detail left out repeats the first part. */
 /** A line that says what isn't done ("We never accept cash", "No walk-ins"): a rule. */
+// RX1 HX: a phone types "don’t", with a curly apostrophe, as often as "don't".
 const NEGATIVE =
-  /^\s*(?:we\s+|they\s+|it\s+)?(?:never|don'?t|do not|does not|doesn'?t|cannot|can'?t|won'?t|will not|are not|aren'?t|is not|isn'?t|not)\b|^\s*no\s+\w|\b(?:never|not)\s+(?:accept|take|allow|offer|do|give|provide)\b|\bnahi\b|\bnahin\b|नहीं/iu;
+  /^\s*(?:we\s+|they\s+|it\s+)?(?:never|don['’]?t|do not|does not|doesn['’]?t|cannot|can['’]?t|won['’]?t|will not|are not|aren['’]?t|is not|isn['’]?t|not)\b|^\s*no\s+\w|\b(?:never|not)\s+(?:accept|take|allow|offer|do|give|provide)\b|\bnahi\b|\bnahin\b|नहीं/iu;
 
 export const isNegative = (line: string): boolean => NEGATIVE.test(line);
+
+/**
+ * RX1 HX (H8): a line written as a sentence, not as a list line. It has no " - ", "|" or ": " to
+ * split it into details, and it opens like a sentence ("We…", "Ask…", "हम…"), holds two sentences,
+ * or runs to twelve words or more. Such a line makes no list row and no choice: the answer is kept
+ * whole as a fact (H7), so nothing is lost, and the list is left for the owner.
+ */
+const SENTENCE_OPENER =
+  /^(?:we|we['’]re|our|us|i|i['’]m|my|you|your|they|their|it|it['’]s|there|this|these|ask|call|contact|please|just|anyone|everyone|hum|hamare|hamari|हम|हमारे|हमारी|आप)(?=\s|$)/iu;
+
+export function isProse(line: string): boolean {
+  const text = line.trim();
+  if (!text || partsOf(text).length > 1) return false;
+  const words = text.split(/\s+/).length;
+  return SENTENCE_OPENER.test(text) || /[.!?।]\s+\S/u.test(text) || words >= 12;
+}
 
 /** Days or times ("Mon–Sat 9:30–5:30", "Tue to Sat 10 am to 4 pm", "daily", "24x7"). */
 /** A bare range ("5 to 12") is an age as often as a time: a time needs a colon or am/pm. */
@@ -515,6 +542,8 @@ export function planInstall(
   const sameOnEvery: Record<string, Record<string, unknown>> = {};
   const facts: string[] = [];
   let helpline: string | null = null;
+  let hours: OpeningHours | null = null;
+  const exactAnswers: InstallPlan['exactAnswers'] = [];
   let careTeam: InstallPlan['careTeam'] = null;
   const packs = new Set<SafetyPackId>(template.pack ? [template.pack] : []);
   let languages: string[] | null = null;
@@ -560,8 +589,16 @@ export function planInstall(
           // never an entry.
           const lines = itemsOf(text, { commas: false });
           const rules = lines.filter(isNegative);
-          for (const rule of rules) facts.push(`${q.ask} ${rule}`);
-          const kept = lines.filter((line) => !isNegative(line)).join('\n');
+          // RX1 H7: the whole answer is also a fact, so the bot knows it even when its lines
+          // don't split into rows (Kavita in HR, the grief circle). It holds the rules too.
+          const fact = `${q.ask} ${text}`;
+          if (!q.fills.some((f) => f.to === 'fact') && !facts.includes(fact))
+            facts.push(fact);
+          else for (const rule of rules) facts.push(`${q.ask} ${rule}`);
+          // RX1 HX (H8): a sentence is kept in the fact above, never made a row.
+          const kept = lines
+            .filter((line) => !isNegative(line) && !isProse(line))
+            .join('\n');
           if (!kept.trim()) break;
           fromAnswers[to.list] = [
             ...(fromAnswers[to.list] ?? []),
@@ -588,9 +625,13 @@ export function planInstall(
         }
         case 'options': {
           if (!installed.has(to.list)) break;
+          // RX1 HX (H8): a sentence is no choice; split at its commas it would make several.
+          const lines = itemsOf(text, { commas: false }).filter(
+            (line) => !isProse(line),
+          );
           const values = [
             ...new Set(
-              itemsOf(text)
+              itemsOf(lines.join('\n'))
                 .map((item) => partsOf(item)[0]?.slice(0, 100))
                 .filter(Boolean),
             ),
@@ -621,6 +662,42 @@ export function planInstall(
           break;
         case 'list':
           break;
+        case 'hours':
+          hours = parseOpeningHours(text, zone);
+          break;
+        case 'exact_answer': {
+          if (to.lines !== 'never') {
+            exactAnswers.push({
+              question: to.question,
+              wordings: to.wordings ?? [],
+              answer: text,
+            });
+            break;
+          }
+          // RX1 HX (H9, decision 2): the answer's "never" lines, in the owner's words, to the
+          // template's fixed question. A fill with `match` takes the lines it matches; one without
+          // takes those no other fill of this question matched.
+          const never = itemsOf(text, { commas: false }).filter(isNegative);
+          const matchOf = (f: SetupFill) =>
+            f.to === 'exact_answer' && f.lines === 'never' && f.match
+              ? new RegExp(f.match, 'iu')
+              : null;
+          const own = matchOf(to);
+          const others = q.fills
+            .filter((f) => f !== to)
+            .map(matchOf)
+            .filter((m): m is RegExp => m !== null);
+          const taken = never.filter((line) =>
+            own ? own.test(line) : !others.some((m) => m.test(line)),
+          );
+          if (!taken.length) break;
+          exactAnswers.push({
+            question: to.question,
+            wordings: to.wordings ?? [],
+            answer: taken.join('\n').slice(0, 2000),
+          });
+          break;
+        }
       }
     }
   }
@@ -743,6 +820,8 @@ export function planInstall(
     entries,
     facts,
     helpline,
+    hours,
+    exactAnswers,
     careTeam,
     pack,
     languages,

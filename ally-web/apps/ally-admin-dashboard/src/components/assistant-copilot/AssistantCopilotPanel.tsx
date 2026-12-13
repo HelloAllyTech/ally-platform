@@ -42,6 +42,7 @@ import {
 import { activityLabel, suggestedReplies } from "./activity";
 import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCopilotCheckCard";
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
+import { CopilotNotices } from "./CopilotNotices";
 import { firstLink, linkHost, useAddKnowledge } from "./useAddKnowledge";
 import { WhyLink } from "./WhyLink";
 import { SAFETY_PRIVACY_COPY } from "../../pages/AssistantHome/copy/safetyPrivacy";
@@ -79,6 +80,13 @@ export interface AssistantCopilotPanelProps {
   onTryIt?: (question: string) => void;
   /** Opens a go-live step's screen. */
   onOpenStep?: (item: string) => void;
+  /**
+   * RX1 C6: opens one of the copilot's guide screens ("safety", "knowledge"): the button under a
+   * refusal or an opened screen's line. Called once by itself when the copilot opens a screen.
+   */
+  onOpenScreen?: (screen: string) => void;
+  /** Whether this screen can open a guide screen; the button shows only then. Default: yes. */
+  canOpenScreen?: (screen: string) => boolean;
   /** After a change lands or is undone: the form and preview reload their values. */
   onConfigChanged?: () => void;
   /** Shown instead of the panel when the copilot is switched off (the browser-only Copilot). */
@@ -97,12 +105,17 @@ export interface AssistantCopilotPanelProps {
   welcome?: React.ReactNode;
 }
 
+/**
+ * A value as a card shows it when the server sent no plain words for it (an older card). RX1 C1:
+ * never raw JSON. Strings and string lists as they are; anything else "Details in History".
+ */
 const show = (value: unknown): string => {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
   // A delete card lists the passages it would remove, one per line (K10).
   if (Array.isArray(value) && value.every(v => typeof v === "string")) return value.join("\n");
-  return JSON.stringify(value);
+  return S.change.details;
 };
 
 /**
@@ -124,6 +137,19 @@ export const showPart = (field: string, value: unknown): string => {
   return show(value);
 };
 
+/** RX1 C1: a card's From or To: the server's plain words, else the value in words, never JSON. */
+const sideOf = (
+  card: {
+    field: string;
+    before: unknown;
+    after: unknown;
+    beforeText?: string;
+    afterText?: string;
+  },
+  side: "before" | "after",
+): string =>
+  (side === "before" ? card.beforeText : card.afterText) ?? showPart(card.field, card[side]);
+
 /** Good Bots phase 2: a batch card's settings as a short list, each with what it becomes. */
 const BatchParts: React.FC<{ parts: AssistantCopilotBatchPart[] }> = ({ parts }) => (
   <ul className="ally-copilot__tight" data-testid="copilot-batch-parts">
@@ -132,11 +158,11 @@ const BatchParts: React.FC<{ parts: AssistantCopilotBatchPart[] }> = ({ parts })
         <span className="ally-copilot__strong">{part.label}</span>
         <span className="ally-copilot__muted">
           {" "}
-          · {S.change.from}: {showPart(part.field, part.before)}
+          · {S.change.from}: {sideOf(part, "before")}
         </span>
         <br />
         <span className="ally-copilot__muted">{S.change.to}: </span>
-        {showPart(part.field, part.after)}
+        {sideOf(part, "after")}
       </li>
     ))}
   </ul>
@@ -170,13 +196,13 @@ const ChangeCard: React.FC<{
     {!change.parts && (change.before !== null || change.area !== "knowledge") && (
       <p className="ally-copilot__text">
         <span className="ally-copilot__muted">{S.change.from}: </span>
-        {show(change.before)}
+        {sideOf(change, "before")}
       </p>
     )}
     {!change.parts && (change.after !== null || change.area !== "knowledge") && (
       <p className="ally-copilot__text">
         <span className="ally-copilot__muted">{S.change.to}: </span>
-        {show(change.after)}
+        {sideOf(change, "after")}
       </p>
     )}
     {change.costNote && <p>{change.costNote}</p>}
@@ -305,13 +331,13 @@ export const ConfirmCard: React.FC<{
             {card.field === "knowledge" && card.after === null ? S.change.removes : S.change.from}
             :{" "}
           </span>
-          {show(card.before)}
+          {sideOf(card, "before")}
         </p>
       )}
       {!card.parts && !(card.field === "knowledge" && card.after === null) && (
         <p className="ally-copilot__text">
           <span className="ally-copilot__muted">{S.change.to}: </span>
-          {show(card.after)}
+          {sideOf(card, "after")}
         </p>
       )}
       {card.reason && <p className="ally-copilot__muted">{card.reason}</p>}
@@ -388,6 +414,8 @@ const AssistantCopilotThreadView: React.FC<
   context,
   onTryIt,
   onOpenStep,
+  onOpenScreen,
+  canOpenScreen,
   onConfigChanged,
   request,
   thread,
@@ -424,6 +452,20 @@ const AssistantCopilotThreadView: React.FC<
     creditsSeen.current = last.id;
     onCreditsOut?.();
   }, [messages, onCreditsOut]);
+
+  // RX1 C6: "I've opened Safety for you": a screen the copilot opens in this turn opens once.
+  const opened = useRef(new Set<string>());
+  useEffect(() => {
+    for (const message of messages) {
+      if (!message.isStreaming) continue;
+      (message.openScreens ?? []).forEach((screen, index) => {
+        const key = `${message.id}:${index}`;
+        if (opened.current.has(key)) return;
+        opened.current.add(key);
+        if (screen.screen) onOpenScreen?.(screen.screen);
+      });
+    }
+  }, [messages, onOpenScreen]);
 
   // A first visit offers the catch-up card at once (C1, C12).
   const offered = useRef(false);
@@ -673,6 +715,12 @@ const AssistantCopilotThreadView: React.FC<
           {S.openStep}: {step.message}
         </Button>
       ))}
+      <CopilotNotices
+        refusals={message.refusals}
+        openScreens={message.openScreens}
+        onOpenScreen={onOpenScreen}
+        canOpenScreen={canOpenScreen}
+      />
       {message.role === "assistant" && !message.isStreaming && Boolean(message.receipt) && (
         <AgentReceipt receipt={message.receipt} />
       )}

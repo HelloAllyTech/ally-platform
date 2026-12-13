@@ -1,5 +1,6 @@
 import { enabledLanguagesOf } from '../languages/reply-language-for';
 import { safetySettingsOf } from './safety-settings';
+import { crisisHelplines } from '../engine/crisis-helplines';
 import { SAFETY_TERMS_VERSION, humanContactOf } from './safety-terms';
 import type {
   ChatbotSafetyState,
@@ -250,7 +251,10 @@ export function evaluateGoLive(input: {
   );
   const done: Record<GoLiveItem, boolean> = {
     audience_age: safety.audienceAge !== 'unstated',
-    human_contact: Boolean(humanContactOf(chatbot.settings)),
+    // RX1 H3 / E1: a helpline number crisis replies can give is a way to reach a person too.
+    human_contact:
+      Boolean(humanContactOf(chatbot.settings)) ||
+      Boolean(crisisHelplines(chatbot.settings as never)),
     purpose: Boolean(chatbot.purpose?.trim()),
     safety_terms:
       state.termsVersion === SAFETY_TERMS_VERSION &&

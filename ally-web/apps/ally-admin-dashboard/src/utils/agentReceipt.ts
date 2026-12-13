@@ -17,12 +17,14 @@ export const normalizeAgentReceipt = (value: unknown): AgentTurnReceipt | null =
   const record = value as Record<string, unknown>;
   if (!LIST_KEYS.some(key => Array.isArray(record[key]))) return null;
   const because = asAgentText(record.unchangedBecause).trim();
+  const noted = asAgentTextList(record.noted);
   return {
     read: asAgentTextList(record.read),
     searched: asAgentTextList(record.searched),
     changed: asAgentTextList(record.changed),
     failed: asAgentTextList(record.failed),
     warnings: asAgentTextList(record.warnings),
+    ...(noted.length ? { noted } : {}),
     ...(because ? { unchangedBecause: because } : {}),
   };
 };

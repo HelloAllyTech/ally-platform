@@ -1282,6 +1282,8 @@ export const ApiEndpoints = {
       `/v1/chatbots/${id}/knowledge/sources/${documentId}/read-again`,
     SCORECARD_ANSWER: (id: string, questionId: string) =>
       `/v1/chatbots/${id}/scorecard/unanswered/${questionId}/answer`,
+    SCORECARD_DISMISS: (id: string, questionId: string) =>
+      `/v1/chatbots/${id}/scorecard/unanswered/${questionId}/dismiss`,
     SCORECARD_CORRECT: (id: string, feedbackId: string) =>
       `/v1/chatbots/${id}/scorecard/feedback/${feedbackId}/correct`,
     SCORECARD_FINE: (id: string, feedbackId: string) =>
@@ -1367,6 +1369,9 @@ export const ApiEndpoints = {
       `/v1/inbox/chatbots/${chatbotId}/conversations/${id}/hand-back`,
     REPLY: (chatbotId: string, id: string) =>
       `/v1/inbox/chatbots/${chatbotId}/conversations/${id}/messages`,
+    /** RX1 A5: "this safety reply was wrong". */
+    SAFETY_REPORT: (chatbotId: string, id: string, messageId: string) =>
+      `/v1/inbox/chatbots/${chatbotId}/conversations/${id}/messages/${messageId}/safety-report`,
     /** WA-A §3: a file on the chat's WhatsApp. */
     ATTACH: (chatbotId: string, id: string) =>
       `/v1/inbox/chatbots/${chatbotId}/conversations/${id}/attachments`,

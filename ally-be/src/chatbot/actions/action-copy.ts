@@ -357,6 +357,25 @@ export const LANGUAGE_CHOICE: { label: string; text: string }[] = [
   { label: 'Hinglish', text: 'Please Hinglish mein jawab dein.' },
 ];
 
+/**
+ * RX1 K4: each language's chip, by its tag in lower case. The page offers one per language the bot
+ * has (`languageChoiceOf`), never a fixed three.
+ */
+export const LANGUAGE_CHIPS: Readonly<
+  Record<string, { label: string; text: string }>
+> = {
+  en: LANGUAGE_CHOICE[0],
+  hi: LANGUAGE_CHOICE[1],
+  'hi-latn': LANGUAGE_CHOICE[2],
+  // COPY: needs approval (RX1 K4) — the label is the language in itself; the request stays in
+  // English (decision 6: English text, marked for review, until a reader checks a translation).
+  mr: { label: 'मराठी', text: 'Please reply in Marathi.' },
+  // COPY: needs approval (RX1 K4)
+  ta: { label: 'தமிழ்', text: 'Please reply in Tamil.' },
+  // COPY: needs approval (RX1 K4)
+  kn: { label: 'ಕನ್ನಡ', text: 'Please reply in Kannada.' },
+};
+
 export const fillCopy = (
   text: string,
   values: Record<string, string>,

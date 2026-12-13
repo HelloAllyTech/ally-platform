@@ -313,6 +313,7 @@ export class BotDraftPreviewService {
       retrieval: null,
       language: null,
       wouldFileUnanswered: null,
+      declineKind: null,
       wouldAlert: null,
       latencyMs: 0,
       usedDraft: false,
@@ -353,13 +354,15 @@ export class BotDraftPreviewService {
     }
   }
 
-  /** True when the notes and facts documents are searchable (or there are none, or no way to tell). */
+  /** True when the notes, facts and answers documents are searchable (or there are none, or no way to tell). */
   private async waitForEdits(draftId: string): Promise<boolean> {
     try {
       const fresh = await this.drafts.get(draftId);
       const ids = [
         fresh.source?.ownerNotesDocumentId,
         fresh.source?.learnedFactsDocumentId,
+        // RX1 B3: the exact answers' searchable document.
+        fresh.source?.answersDocumentId,
       ].filter((id): id is string => Boolean(id));
       if (!ids.length) return true;
       const deadline = Date.now() + PREVIEW_INDEX_WAIT.maxMs;

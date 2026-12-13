@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools.service';
 import { ConfirmRequired } from '../service/config-registry.service';
 import { configField } from '../config/config-fields';
+import { visibleLeak } from '../util/owner-leak';
 
 function setup(
   write: (...args: any[]) => Promise<any>,
@@ -298,6 +299,67 @@ describe('set_exact_answer (OX1 §3)', () => {
     );
     expect(out.modelResult).toMatchObject({ ok: false, error: 'by_hand' });
     expect(t.registry.write).not.toHaveBeenCalled();
+  });
+
+  it('RX1 C1: the card says the answer that changed in words, never the list as JSON', async () => {
+    const parking = {
+      id: 'ea_cf706d1e',
+      question: 'Is there parking?',
+      wordings: [],
+      answers: { en: 'Free two-wheeler parking.' },
+      on: true,
+    };
+    const t = setup(
+      async () => {
+        throw new ConfirmRequired(
+          configField('exactAnswers')!,
+          saturday,
+          [...saturday, parking],
+          true,
+          'change',
+        );
+      },
+      async () => ({ value: saturday }),
+    );
+    const out = await t.service.execute(
+      'set_exact_answer',
+      {
+        action: 'add',
+        question: 'Is there parking?',
+        answer: 'Free two-wheeler parking.',
+      },
+      ctx(),
+    );
+    const card = out.events?.[0].data as any;
+    expect(card.beforeText).toBe('—');
+    expect(card.afterText).toBe(
+      'Added: “Is there parking?”: Free two-wheeler parking.',
+    );
+    expect(visibleLeak(`${card.beforeText} ${card.afterText}`)).toBeNull();
+    // The card kept on the session carries the same words.
+    expect(t.patched[0].confirmations[card.id].afterText).toBe(card.afterText);
+  });
+
+  it('RX1 C1: a change card for the name says the name, not the pair', async () => {
+    const t = setup(async () => ({
+      event: { id: 'e1', summary: 'Name: “Untitled good bot” → “Umeed”' },
+      field: 'name',
+      label: 'Name',
+      before: { name: 'Untitled good bot', nameInChat: null },
+      after: { name: 'Umeed', nameInChat: null },
+      version: 'v',
+      staged: false,
+      costNote: null,
+      tryIt: null,
+    }));
+    const out = await t.service.execute(
+      'change_setting',
+      { field: 'name', value: { name: 'Umeed' } },
+      ctx(),
+    );
+    const change = out.events?.[0].data as any;
+    expect(change.beforeText).toBe('Untitled good bot');
+    expect(change.afterText).toBe('Umeed');
   });
 
   it('change_setting refuses the whole list', async () => {

@@ -56,7 +56,7 @@ It also fixes the one template hint still pointing at "Tools" (Workshops and eve
 | `plan.added.list` | **{list}**, a list. {list line, as the owner reads it} |
 | `plan.added.answers` | **{n} setup answers** it now answers from: {short names}. |
 | `plan.added.checkups` | **{n} check-up questions** to test it{, including someone at risk}. |
-| `plan.added.pack` | **{pack} safety**, the strictest level for your audience. |
+| `plan.added.pack` | **{pack}**, the strictest level for your audience. ({pack} is the pack's full name, e.g. "Mental health safety"; RX1 H5.) |
 | `plan.behaves` | How it behaves |
 | `plan.rule.chip` | Your rule |
 | `plan.fixed.chip` | Always on |

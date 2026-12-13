@@ -69,14 +69,125 @@ async def test_a_question_after_a_greeting_is_searched(
     chunk_service.search.assert_called()
 
 
+def queries(chunk_service):
+    return [c.kwargs["query"] for c in chunk_service.search.call_args_list]
+
+
+@pytest.fixture
+def translations(service, monkeypatch):
+    """The translate step: each call recorded, its answer set per test."""
+    calls = []
+    answer = {"english": "How many days does delivery take?", "error": None}
+
+    async def prepare_query(question, *, prompts=None):
+        calls.append(question)
+        if answer["error"] is not None:
+            raise answer["error"]
+        english = answer["english"]
+        return english or question, "hi", english, english is None
+
+    monkeypatch.setattr(service, "prepare_query", prepare_query)
+    return calls, answer
+
+
 @pytest.mark.asyncio
-async def test_a_message_in_another_script_is_searched_by_the_agent_in_english(
-    presearch_on, agent_run, chunk_service
+async def test_a_message_in_another_script_is_searched_first_in_english(
+    presearch_on, agent_run, chunk_service, translations
 ):
-    # Q4: searched as written, a Hindi question found nothing in English pages.
+    # RX1 B4 (reverses Q4's skip, approved): searched as written, a Hindi question
+    # found nothing in English pages, so presearch skipped it and the agent had to
+    # write an English query itself. Now the message is translated once and
+    # searched in English (and as written) before the first call.
+    calls, _ = translations
     chunk_service.search.return_value = [passage(CHUNK_A, 0.7)]
+    llm = FakeLLM(reply(citations=[1]))
+    state = await agent_run("डिलीवरी में कितने दिन लगते हैं?", llm)
+
+    assert calls == ["डिलीवरी में कितने दिन लगते हैं?"]
+    assert sorted(queries(chunk_service)) == sorted(
+        ["How many days does delivery take?", "डिलीवरी में कितने दिन लगते हैं?"]
+    )
+    assert len(llm.calls) == 1
+    assert nodes(state) == ["tool", "agent", "check"]
+
+
+@pytest.mark.asyncio
+async def test_a_hinglish_message_is_searched_first_in_english(
+    presearch_on, agent_run, chunk_service, translations
+):
+    calls, answer = translations
+    answer["english"] = "Is there parking near the clinic?"
+    chunk_service.search.return_value = [passage(CHUNK_A, 0.7)]
+    llm = FakeLLM(reply(citations=[1]))
+    await agent_run("parking hai kya clinic ke paas?", llm)
+
+    assert calls == ["parking hai kya clinic ke paas?"]
+    assert "Is there parking near the clinic?" in queries(chunk_service)
+    assert len(llm.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_an_english_message_costs_no_translation(
+    presearch_on, agent_run, chunk_service, translations
+):
+    calls, _ = translations
+    chunk_service.search.return_value = [passage(CHUNK_A, 0.7)]
+    await agent_run("What is Ally?", FakeLLM(reply(citations=[1])))
+    assert calls == []
+    assert queries(chunk_service) == ["What is Ally?"]
+
+
+@pytest.mark.asyncio
+async def test_a_failed_translation_skips_presearch_as_before(
+    presearch_on, agent_run, chunk_service, translations
+):
+    calls, answer = translations
+    answer["error"] = RuntimeError("down")
     llm = FakeLLM(chat(turn_type="smalltalk"))
     await agent_run("डिलीवरी में कितने दिन लगते हैं?", llm)
+    assert len(calls) == 1
+    chunk_service.search.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_translation_with_no_english_skips_presearch(
+    presearch_on, agent_run, chunk_service, translations
+):
+    _, answer = translations
+    answer["english"] = None
+    smalltalk = FakeLLM(chat(turn_type="smalltalk"))
+    await agent_run("डिलीवरी में कितने दिन लगते हैं?", smalltalk)
+    chunk_service.search.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_an_introduction_in_hindi_is_not_searched(
+    presearch_on, agent_run, chunk_service, translations
+):
+    """The greeting rule (TF1 round 2, Saathi B-1) holds for a translated message."""
+    _, answer = translations
+    answer["english"] = "Hi, I'm Asha"
+    await agent_run("हाय, मैं आशा हूँ", FakeLLM(chat(turn_type="smalltalk")))
+    chunk_service.search.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_slow_translation_skips_presearch(
+    presearch_on, agent_run, chunk_service, service, monkeypatch
+):
+    import asyncio
+
+    from app.core.agent_runtime.nodes import presearch
+
+    monkeypatch.setattr(presearch, "TRANSLATE_TIMEOUT_S", 0.01)
+
+    async def prepare_query(question, *, prompts=None):
+        await asyncio.sleep(1)
+        return "late", "hi", "late", False
+
+    monkeypatch.setattr(service, "prepare_query", prepare_query)
+    smalltalk = FakeLLM(chat(turn_type="smalltalk"))
+    await agent_run("डिलीवरी में कितने दिन लगते हैं?", smalltalk)
     chunk_service.search.assert_not_called()
 
 
@@ -135,7 +246,7 @@ def test_streamed_tokens_drop_citation_markers(monkeypatch):
     assert flag["any"] is True
 
 
-def test_hinglish_is_left_to_the_agents_english_query():
+def test_hinglish_is_told_from_english():
     from app.core.agent_runtime.nodes.presearch import looks_hinglish
 
     assert looks_hinglish("Delhi wale centre ka time kya hai? Visit karna hai")

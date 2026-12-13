@@ -1,3 +1,4 @@
+import type { RiskTurn } from '../safety/risk/risk-turn';
 import type { ExactAnswer } from '../exact-answers/exact-answer';
 import type { CardHeadline } from '../agent-tools/entry-words';
 import type {
@@ -21,6 +22,7 @@ import type { Chatbot } from '../entity/chatbot.entity';
 import type { AgentRuntimeUsed } from '../enum/chatbot.enum';
 import type { BlockedState } from './blocked-notice';
 import type { ConflictResult } from '../knowledge/answer-conflict.service';
+import type { DeclineKind } from './file-as';
 
 /**
  * Who sent a message, as far as the channel can tell. Every field but `externalId` is optional:
@@ -85,6 +87,16 @@ export interface LiveReply {
 /** One message to answer. */
 export interface ChatTurn {
   /**
+   * RX1: the risk policy's view of this turn (state, then decision), shared by every copy of the
+   * turn. Set only while ASSISTANT_RISK_POLICY_V2_ENABLED is on.
+   */
+  risk?: RiskTurn;
+  /**
+   * RX1: a crisis keyword matched and was left to the policy table (`policyDecides`). If the check
+   * then can't be read by the table, the keyword decides, as it does with the switch off.
+   */
+  riskKeywordDeferred?: boolean;
+  /**
    * FX2 M2: the channel already knows this sender is not (or no longer) on the list (the chat page,
    * for a signed-in person who was taken off it). The engine's access gate refuses them as it
    * refuses anyone not allowed: the crisis check first, then the invitation line.
@@ -126,6 +138,8 @@ export interface ChatTurn {
    * Only set with ASSISTANT_SENTENCES_ENABLED on and a rule in force.
    */
   steeringBlock?: string | null;
+  /** RX1 H6: the reply checks the owner's rules put in force this turn (`check.*`). */
+  steeringChecks?: string[] | null;
   /**
    * The person's first message to this bot (WhatsApp: the contact's first message; Preview: an
    * empty chat). `history` can't say: on WhatsApp it already holds the message being answered.
@@ -251,6 +265,11 @@ export interface ChatbotDecision {
     hitCount: number;
   };
   /**
+   * RX1 J1: what a declined turn was (`file-as.ts`). Only `unknown` keeps `unanswered`; Try it
+   * shows "Add a fact" only for it.
+   */
+  declineKind?: DeclineKind;
+  /**
    * Stage 4: set on every crisis decision by the engine (`handledBy` CRISIS): 1 at risk, 2 a
    * medical emergency, and which layer decided (keyword templates, the classifier, or a hand-over).
    * The crisis flag service reads it as is (`chatbot/safety/crisis-flag.ts`).
@@ -267,6 +286,13 @@ export interface ChatbotDecision {
    * crisis reply, but the chat is flagged and the team alerted as for one at risk.
    */
   safeguarding?: boolean;
+  /**
+   * RX1 decision 3: a child reported harm by someone in the organisation (the in-organisation child
+   * reply). The team handling the chat is not flagged or alerted and no hand-over is offered; the
+   * channel alerts the safeguarding contact instead (`CrisisAlertService.alertInOrgSafeguarding`),
+   * unless the message names them. `text` is read for that, never stored or sent.
+   */
+  safeguardingInOrg?: { text: string };
   /**
    * TF1 round 2 (Sahyog N-6): the person was upset (the crisis check's "upset"). The reply
    * carries the crisis numbers; channels add no memory or name notice to it.

@@ -321,6 +321,11 @@
   background: transparent;
   border-bottom: 1px solid var(--brand-line);
 }
+/* RX1 G2: links in the thin lines under the header ("Sign out", "Remove") take the page's ink on
+   dark, for the same reason: the clay accent fails contrast there (axe, warm dark). */
+.bp-root[data-theme="dark"] .bp-signed-in .bp-link {
+  color: var(--brand-ink);
+}
 /* The clay accent is for light grounds; on dark the initials take the page's ink, which reads. */
 .bp-root[data-theme="dark"] .bp-initials {
   color: var(--brand-ink);

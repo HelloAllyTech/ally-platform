@@ -33,13 +33,25 @@ function balanced(number: string): string {
   return out;
 }
 
+/**
+ * RX1 J5 (TE1 #17): an identifier, not a phone. A number glued to letters ("CSR00048812",
+ * "AAATA1234F") or right after a registration label ("Reg. No. 00048812", "FCRA: 125690012").
+ */
+const ID_LABEL =
+  /\b(?:reg(?:istration|istered|d|n)?|csr|pan|fcra|80g|12a|cin|gstin?|darpan|licen[cs]e|certificate)\b\.?\s*(?:no\.?|number|num|#)?\s*[:.#-]?\s*$/i;
+
 /** Every real phone number in a text, as written. Years, prices and times have too few digits. */
 export function phonesIn(text: string): string[] {
   const found: string[] = [];
-  for (const match of text.match(PHONE) ?? []) {
-    const number = balanced(match.trim());
+  for (const match of text.matchAll(PHONE)) {
+    const number = balanced(match[0].trim());
     const count = digits(number).length;
     if (count < 8 || count > 13 || YEAR_RANGE.test(number)) continue;
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    if (/\p{L}/u.test(text[start - 1] ?? '')) continue;
+    if (/^\p{L}/u.test(text.slice(end))) continue;
+    if (ID_LABEL.test(text.slice(Math.max(0, start - 32), start))) continue;
     found.push(number);
   }
   return found;

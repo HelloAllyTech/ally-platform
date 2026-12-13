@@ -114,13 +114,21 @@ interface Pending {
   text: string;
 }
 
+/**
+ * RX1 J1/J6: a question it didn't know, which a fact could answer. Never a feeling, a possible risk
+ * or a safety refusal, whatever the reply's kind.
+ */
+const didntKnow = (result: DraftTestResponse): boolean =>
+  String(result.handledBy) === "declined" &&
+  (result.declineKind == null || result.declineKind === "unknown");
+
 const whyOf = (result: DraftTestResponse): Why => ({
   passages: result.citations.map(c => ({
     title: c.document_title,
     section: c.section_path || null,
   })),
   ms: typeof result.latencyMs === "number" ? result.latencyMs : null,
-  declined: String(result.handledBy) === "declined",
+  declined: didntKnow(result),
 });
 
 /** The messages before the last question, newest 20: what a repeated question is sent after. */
@@ -448,8 +456,7 @@ export const DraftTestPane: React.FC<{
             editsSearchable: result.preview?.editsSearchable ?? true,
             faded: false,
             question,
-            unanswered:
-              String(result.handledBy) === "declined" && result.wouldFileUnanswered != null,
+            unanswered: didntKnow(result) && result.wouldFileUnanswered != null,
             afterFix,
             ...(result.parts ? { parts: result.parts } : {}),
             ...(result.whatsapp ? { whatsapp: result.whatsapp } : {}),

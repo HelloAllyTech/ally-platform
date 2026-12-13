@@ -9,6 +9,7 @@ import {
 import { Button, Segmented } from "@components/v2";
 import type { WaAnalyticsBucket } from "@types";
 
+import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { fill, HOME } from "../copy";
 import { day } from "../dates";
 
@@ -229,7 +230,7 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
                 <tbody>
                   {(languages.data ?? []).map(row => (
                     <tr key={row.language}>
-                      <td>{row.language}</td>
+                      <td>{BUILD_COPY.form.languageNames[row.language] ?? row.language}</td>
                       <td>{count(row.total)}</td>
                       <td>{percent(row.declineRate) ?? t.tooFew}</td>
                     </tr>

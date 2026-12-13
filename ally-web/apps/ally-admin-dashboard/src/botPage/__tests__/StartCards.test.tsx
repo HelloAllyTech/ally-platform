@@ -207,3 +207,24 @@ describe("the owner's own start cards", () => {
     expect(onSend).toHaveBeenLastCalledWith("What offers do you have?");
   });
 });
+
+/** RX1 K30: Sahara's two browse cards both said "See what we offer". */
+describe("a browse card's line", () => {
+  it("says what that list is for, so two cards never read the same", () => {
+    const places = wordCard({ kind: "browse", list: "Our centres", key: "service_locations" }, en);
+    const groups = wordCard({ kind: "browse", list: "Groups", key: "support_groups" }, en);
+    expect(places.sub).toBe("Find a place near you");
+    expect(groups.sub).not.toBe(places.sub);
+    expect(wordCard({ kind: "browse", list: "Services", key: "services" }, en).sub).toBe(
+      "See what we offer",
+    );
+    // A list Ally doesn't know, or an older server with no key: the general line.
+    expect(wordCard({ kind: "browse", list: "Menu", key: "menu" }, en).sub).toBe(
+      "See what we offer",
+    );
+    expect(wordCard({ kind: "browse", list: "Menu" }, hi).sub).toBe("देखें हम क्या देते हैं");
+    expect(wordCard({ kind: "browse", list: "केंद्र", key: "service_locations" }, hi).sub).not.toBe(
+      "देखें हम क्या देते हैं",
+    );
+  });
+});

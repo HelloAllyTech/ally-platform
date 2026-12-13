@@ -127,6 +127,7 @@ function harness(
       return { ...v, token: 'signed-token' };
     }),
     rotateIfDue: jest.fn(),
+    signOut: jest.fn(),
   };
   const pageAccess = {
     eligibility: jest.fn().mockResolvedValue({ eligible: false }),
@@ -355,6 +356,52 @@ describe('BotPagePublicService', () => {
     it('a pack without a disclaimer adds none', () => {
       const { service, available } = packed('standard', 'Old disclaimer');
       expect(service.view(available as never).disclaimer).toBeNull();
+    });
+  });
+
+  describe('sign-out and sign out on close (RX1 G2)', () => {
+    function withPack(safetyPack: string | null, signOutOnClose?: boolean) {
+      const h = harness(BotPageAccess.PUBLIC);
+      Object.assign(h.available, { chatbot: { ...chatbot, safetyPack } });
+      if (signOutOnClose !== undefined) {
+        Object.assign(h.available.settings, { signOutOnClose });
+      }
+      return h;
+    }
+
+    it('a Mental health pack page signs people out when they close it, by default', async () => {
+      const h = withPack('mental_health');
+      await h.service.session('sunrise', {}, h.req, h.res);
+      expect(h.issued[0].sessionOnly).toBe(true);
+    });
+
+    it('other pages keep the week-long cookie', async () => {
+      const h = withPack(null);
+      await h.service.session('sunrise', {}, h.req, h.res);
+      expect(h.issued[0].sessionOnly).toBe(false);
+    });
+
+    it("the owner's setting wins over the pack's default, either way", async () => {
+      const off = withPack('mental_health', false);
+      await off.service.session('sunrise', {}, off.req, off.res);
+      expect(off.issued[0].sessionOnly).toBe(false);
+      const on = withPack(null, true);
+      await on.service.session('sunrise', {}, on.req, on.res);
+      expect(on.issued[0].sessionOnly).toBe(true);
+    });
+
+    it('signing out clears the cookie and keeps the conversation', async () => {
+      const h = harness();
+      h.setVisitor({ verifiedAt: new Date(), tokenId: 'jti-1' });
+      expect(await h.service.signOut('sunrise', h.req, h.res)).toEqual({
+        ok: true,
+      });
+      expect(h.visitors.signOut).toHaveBeenCalledWith(
+        h.res,
+        BOT_ID,
+        expect.objectContaining({ tokenId: 'jti-1' }),
+      );
+      expect(h.conversations.closeConversation).not.toHaveBeenCalled();
     });
   });
 

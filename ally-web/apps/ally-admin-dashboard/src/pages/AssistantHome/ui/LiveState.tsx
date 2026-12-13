@@ -8,9 +8,14 @@ import {
 import { WORKSPACE_COPY } from "@components/assistant-workspace";
 import { Button } from "@components/v2";
 
+import { CHANGE_CONTROLS } from "../copy/change";
 import { UX3_COPY } from "../copy/ux3";
 
 const H = UX3_COPY.header;
+
+/** RX1 K10: a pending field in plain words. */
+const fieldLabel = (field: string): string =>
+  (CHANGE_CONTROLS.fields as Record<string, string>)[field] ?? H.fields[field] ?? H.otherField;
 
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
@@ -29,6 +34,8 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
   const [said, setSaid] = useState<"done" | "failed" | null>(null);
   // RX1 F3: why it wasn't published, each change's own reason or the server's words.
   const [reasons, setReasons] = useState<string[]>([]);
+  // RX1 K10: Publish changes asks first ("Publish 2 changes?", naming them); never on one click.
+  const [confirming, setConfirming] = useState(false);
   if (!draftId || !pending) return null;
   // MM1: the media library is one pending field, but each file's change counts as one.
   const n = pending.changes.reduce(
@@ -41,6 +48,7 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
   );
 
   const publish = async () => {
+    setConfirming(false);
     setSaid(null);
     setReasons([]);
     try {
@@ -80,15 +88,39 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
           ))}
         </span>
       )}
-      {canEdit && (
+      {canEdit && !confirming && (
         <Button
           variant="bare"
           type="button"
           className="ally-link ally-home__publish"
-          onClick={() => void publish()}
+          onClick={() => setConfirming(true)}
         >
           {H.publish}
         </Button>
+      )}
+      {canEdit && confirming && (
+        <span className="ally-home__publish-confirm" data-testid="publish-confirm">
+          <span>{n === 1 ? H.confirmOne : fill(H.confirmMany, { n })}</span>
+          <span className="ally-home__publish-what">
+            {[...new Set(pending.changes.map(c => fieldLabel(c.field)))].join(", ")}
+          </span>
+          <Button
+            variant="bare"
+            type="button"
+            className="ally-link ally-home__publish"
+            onClick={() => void publish()}
+          >
+            {H.confirm}
+          </Button>
+          <Button
+            variant="bare"
+            type="button"
+            className="ally-link"
+            onClick={() => setConfirming(false)}
+          >
+            {H.cancel}
+          </Button>
+        </span>
       )}
     </span>
   );

@@ -50,6 +50,8 @@ export class BotDraftEntity extends BaseWithoutTenantEntity {
     ownerNotesDocumentId?: string | null;
     /** The "What we learned" document: the learned facts, one passage each (Q3-fast Part 2). */
     learnedFactsDocumentId?: string | null;
+    /** RX1 B3: the "Your answers" document: the exact answers, one passage each. */
+    answersDocumentId?: string | null;
     /** Uploads still being read for "What we learned"; the draft shows "reading" until none. */
     readingDocuments?: string[];
     /** The placeholder name the draft started with, until the site or the owner names it. */

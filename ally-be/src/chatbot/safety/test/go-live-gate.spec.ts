@@ -92,6 +92,28 @@ describe('the go-live gate (stage 4)', () => {
     expect(check.missing[0].message).toBeTruthy();
   });
 
+  // RX1 H3 / E1: the helpline number and the contact phone are one number to the owner.
+  it('a confirmed helpline number counts as how people reach a person', () => {
+    const settings = {
+      audienceAge: 'adults',
+      enabledLanguages: ['en'],
+      helplineNumbers: '0731-4091122',
+      helplineSource: 'owner',
+    };
+    expect(evaluate({ ...ready, settings } as never).ok).toBe(true);
+    // One a template read and nobody confirmed doesn't.
+    const unconfirmed = {
+      ...settings,
+      helplineSource: 'template',
+      helplineConfirmedAt: null,
+    };
+    expect(
+      evaluate({ ...ready, settings: unconfirmed } as never).missing.map(
+        (m) => m.item,
+      ),
+    ).toEqual(['human_contact']);
+  });
+
   it('a failing language is off while the others go live', () => {
     const chatbot = {
       ...ready,

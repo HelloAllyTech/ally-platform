@@ -86,5 +86,8 @@ export function planText(def: SentenceDef, labels: Labels = {}): string {
     return 'It answers from your guides only.';
   if (def.check?.id === 'check.figures_from_sources')
     return "It only uses figures you've entered.";
+  // COPY: needs approval (RX1 H6)
+  if (def.check?.id === 'check.no_eligibility_verdict')
+    return 'It never says whether someone qualifies.';
   return ruleText(def, labels);
 }

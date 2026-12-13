@@ -18,6 +18,14 @@ export interface CrisisNumberEntry {
   lastChecked: string;
   /** Where Ally's crisis replies give it. */
   region: 'india';
+  /**
+   * RX1: which replies give it. `crisis_lines` numbers are in every fixed crisis line
+   * (`INDIA_CRISIS_LINES`, pinned by the parity spec). The others are given only by the reply
+   * family named (`safety/risk/risk-replies.ts`, behind `ASSISTANT_RISK_POLICY_V2_ENABLED`).
+   */
+  use?: 'crisis_lines' | 'child' | 'violence_woman' | 'violence_elder';
+  /** When it is answered, if not 24×7. A reply that gives it says so. */
+  hours?: string;
 }
 
 /** After this many days, Ally admins see "Check again". The number keeps working. */
@@ -40,7 +48,44 @@ export const CRISIS_NUMBERS: readonly CrisisNumberEntry[] = [
     lastChecked: '2026-12-09',
     region: 'india',
   },
+  {
+    name: 'Childline (Child Helpline)',
+    number: '1098',
+    source:
+      'Child Helpline, Ministry of Women and Child Development (integrated with ERSS-112)',
+    sourceUrl: 'https://wcd.gov.in/child/child-helpline',
+    lastChecked: '2026-12-11',
+    region: 'india',
+    use: 'child',
+  },
+  {
+    name: 'Women Helpline',
+    number: '181',
+    source:
+      'Women Helpline (Mission Shakti), Ministry of Women and Child Development',
+    sourceUrl: 'https://www.myscheme.gov.in/schemes/whl-181',
+    lastChecked: '2026-12-11',
+    region: 'india',
+    use: 'violence_woman',
+  },
+  {
+    name: 'Elderline',
+    number: '14567',
+    source:
+      'National Helpline for Senior Citizens, Ministry of Social Justice and Empowerment',
+    sourceUrl: 'https://www.dosje.gov.in/schemes-and-services/elderline/',
+    lastChecked: '2026-12-11',
+    region: 'india',
+    use: 'violence_elder',
+    hours: '8 AM to 8 PM',
+  },
 ];
+
+/** The numbers every fixed crisis line gives (the parity spec's set). */
+export const CRISIS_LINE_NUMBERS: readonly CrisisNumberEntry[] =
+  CRISIS_NUMBERS.filter(
+    (entry) => (entry.use ?? 'crisis_lines') === 'crisis_lines',
+  );
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

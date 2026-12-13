@@ -93,8 +93,8 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   languages: {
     about:
       'The languages it answers in, the main one first: the main one is its chat page’s language and is used when a person’s language can’t be told.',
-    when: 'Add every language its people write in (it replies in the person’s language); put the one most of its people use first.',
-    example: '["en","hi"]',
+    when: 'Add every language its people write in (it replies in the person’s language); put the one most of its people use first. Hinglish (Hindi in Roman letters) is hi-Latn.',
+    example: '["en","hi","hi-Latn"]',
   },
   suggestedQuestions: {
     about: 'Up to a few starter questions shown as taps on the chat page.',
@@ -485,6 +485,8 @@ export const TOOL_GUIDE: Record<string, string> = {
   delete_passages: 'Propose deleting passages (the author confirms).',
   archive_source: 'Propose archiving a source (the author confirms).',
   mark_answered: 'Interview only: mark a topic answered.',
+  answer_template_question:
+    'Interview only: save an answer to a template question where the template says.',
   ask_author: 'Ask the author one question and wait.',
   finish_turn: 'End the turn with the reply.',
   explain_builder: 'Explain any part of the builder or any setting in full.',

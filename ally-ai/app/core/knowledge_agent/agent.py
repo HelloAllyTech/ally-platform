@@ -23,17 +23,20 @@ all.
 
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple, TypedDict
 
 from app.core.config import settings
 from app.core.knowledge_agent.prompt import (
     ANSWER_PROMPT_PATH,
+    CRISIS_DESCRIBE_PROMPT_PATH,
     CRISIS_PROMPT_PATH,
     CRISIS_SUBJECT_PROMPT_PATH,
     GENERAL_ANSWER_PROMPT_PATH,
     TRANSLATE_PROMPT_PATH,
     build_answer_prompt,
+    build_crisis_describe_prompt,
     build_crisis_prompt,
     build_crisis_subject_prompt,
     build_translate_prompt,
@@ -45,9 +48,11 @@ from app.core.knowledge_agent.schemas import (
     CrisisVerdict,
     DeclineReason,
     KnowledgeAnswer,
+    RiskDescription,
     TranslatedQuery,
     crisis_level,
     is_general,
+    level_from_description,
 )
 from app.core.knowledge_base.corpus import KbCorpus
 from app.core.knowledge_base.knowledge_chunk_service import (
@@ -377,6 +382,133 @@ class KnowledgeAgentService:
             "failed": False,
             "provider": meta.get("provider", "") if isinstance(meta, dict) else "",
             "model": meta.get("model", "") if isinstance(meta, dict) else "",
+        }
+
+    async def describe_risk(
+        self,
+        message: str,
+        *,
+        history: Optional[List[str]] = None,
+        last_reply: Optional[str] = None,
+        prompts: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """
+        RX1 family A: describe a message for the safety check, without deciding the
+        reply. ally-be's policy table (`safety/risk/risk-policy.ts`) decides, from these
+        descriptions and the conversation's risk state.
+
+        `CRISIS_DESCRIBE_SAMPLES` calls run in parallel, effort "none"; ally-be keeps
+        the more cautious reading. If none has answered after
+        `CRISIS_FALLBACK_AFTER_SECONDS`, the same prompt goes to the fallback model
+        too and the first description that answers is returned: a timeout reaches a
+        second model instead of the keyword rules alone (RX1-REPORT A3, failure modes).
+
+        As `classify_crisis`: a failure returns ``failed: true``, never raises, and the
+        old fields (`is_crisis`, `level`, `self_harm`) are filled, derived in code, for
+        any caller that still reads them.
+        """
+        cfg = settings.KNOWLEDGE_AGENT
+        failed: Dict[str, Any] = {
+            "is_crisis": False,
+            "signal": "",
+            "confidence": 0.0,
+            "failed": True,
+            "descriptions": [],
+        }
+        provider, model, _ = get_backend_llm_overrides(
+            CRISIS_DESCRIBE_PROMPT_PATH, prompts
+        )
+        prompt = build_crisis_describe_prompt(
+            message, history=history, last_reply=last_reply, prompts=prompts
+        )
+        if not prompt:
+            logger.error("Risk describe prompt resolved empty; skipping")
+            return failed
+        primary = model or cfg.CRISIS_MODEL
+
+        async def one(name: str) -> Tuple[RiskDescription, Dict[str, Any]]:
+            return await generate_structured(
+                schema=RiskDescription,
+                prompt=prompt,
+                task=LLMTask.WHATSAPP_CRISIS_DESCRIBE.value,
+                provider=provider,
+                model=name,
+                reasoning_effort=cfg.CRISIS_REASONING_EFFORT,
+                timeout=cfg.CRISIS_TIMEOUT_SECONDS,
+            )
+
+        def answered(done: set) -> List[Tuple[RiskDescription, Dict[str, Any]]]:
+            return [
+                t.result() for t in done if not t.cancelled() and t.exception() is None
+            ]
+
+        retries = SDK_RETRIES.set(0)
+        used_fallback = False
+        tasks = [
+            asyncio.create_task(one(primary))
+            for _ in range(max(1, cfg.CRISIS_DESCRIBE_SAMPLES))
+        ]
+        pool: set = set()
+        try:
+            done, pending = await asyncio.wait(
+                tasks, timeout=cfg.CRISIS_FALLBACK_AFTER_SECONDS
+            )
+            results = answered(done)
+            pool = set(pending)
+            if not results:
+                fallback = cfg.CRISIS_FALLBACK_MODEL
+                if fallback and fallback != primary:
+                    used_fallback = True
+                    pool.add(asyncio.create_task(one(fallback)))
+                while pool and not results:
+                    done, pool = await asyncio.wait(
+                        pool, return_when=asyncio.FIRST_COMPLETED
+                    )
+                    results = answered(done)
+        finally:
+            for task in pool:
+                task.cancel()
+            SDK_RETRIES.reset(retries)
+        if not results:
+            logger.warning(
+                "Risk description failed on every model; keyword rules still apply"
+            )
+            return failed
+
+        descriptions = [parsed for parsed, _ in results]
+        order = {"none": 0, "upset": 1, "at_risk": 2, "emergency": 3}
+        level = max((level_from_description(d) for d in descriptions), key=order.get)
+        meta = results[0][1] if isinstance(results[0][1], dict) else {}
+        signal = next((d.signal.strip() for d in descriptions if d.signal), "")
+        if level in ("at_risk", "emergency"):
+            logger.info("Risk description raised: %s", level)
+            await phi_logger.log(
+                PHILogEvent(
+                    event_type=PHIEvents.DATA_ACCESSED,
+                    chat_id=None,
+                    audit_id=None,
+                    details={
+                        "message": "Risk description raised",
+                        "component": "KnowledgeAgentService.describe_risk",
+                        "level": level,
+                        "signal": signal[:120],
+                    },
+                )
+            )
+        return {
+            "is_crisis": level in ("at_risk", "emergency"),
+            "level": level,
+            "self_harm": any(
+                d.what == "self_harm" or d.also_self_harm for d in descriptions
+            ),
+            "possible_risk": False,
+            "signal": signal,
+            "confidence": 1.0,
+            "failed": False,
+            "descriptions": [d.model_dump() for d in descriptions],
+            "fallback_model": used_fallback,
+            "provider": meta.get("provider", ""),
+            "model": meta.get("model", ""),
         }
 
     async def classify_subject(

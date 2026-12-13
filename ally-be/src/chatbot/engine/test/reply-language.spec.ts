@@ -18,6 +18,10 @@ describe('replyLanguageOf (FX1 N5)', () => {
     ['ok', 'hi', 'hi'],
     ['ok', 'en', 'en'],
     ['ok', null, 'en'],
+    // RX1 K5: a Hinglish locale stays Hinglish, never Devanagari (a name and a number have no cue).
+    ['Sneha 98200 12345', 'hi-Latn', 'hi-latn'],
+    ['ok', 'hi-latn', 'hi-latn'],
+    ['Sneha 98200 12345', 'hi-IN', 'hi'],
   ])('%s (locale %s) → %s', (text, locale, expected) => {
     expect(replyLanguageOf(text, locale)).toBe(expected);
   });

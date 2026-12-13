@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en } from "@constants";
 import slice from "@reducer/assistantCopilotReducer";
+import { visibleLeak } from "@utils/ownerLeak";
 
 const h = vi.hoisted(() => ({
   thread: null as unknown,
@@ -184,6 +185,167 @@ describe("AssistantCopilotPanel", () => {
     await waitFor(() => expect(h.undo).toHaveBeenCalledWith({ chatbotId: "b1", eventId: "e1" }));
     await waitFor(() => expect(screen.getByText(/Undone/)).toBeInTheDocument());
     expect(onConfigChanged).toHaveBeenCalled();
+  });
+
+  it("RX1 C1: cards, the receipt and the owner's own bubble never show machine text", () => {
+    const camp = {
+      id: "ea_cf706d1e",
+      on: true,
+      origin: "copilot",
+      question: "When is the next camp?",
+      wordings: ["next camp"],
+      answers: { en: "On 5 January." },
+    };
+    h.thread = thread({
+      messages: [
+        message({
+          id: "a0",
+          content: "Which languages?",
+          questions: [
+            {
+              id: "q1",
+              prompt: "Languages?",
+              kind: "multiSelect",
+              options: [{ id: "en_hinglish", label: "English and Hinglish" }],
+            },
+          ],
+        }),
+        message({
+          id: "u1",
+          seq: 2,
+          role: "user",
+          content: "[answers question q1] [selected ids: en_hinglish]",
+        }),
+        message({
+          id: "a1",
+          seq: 3,
+          // An older card, stored before the server sent plain words.
+          changes: [
+            {
+              eventId: "e1",
+              field: "name",
+              label: "Name",
+              before: { name: "Untitled good bot", nameInChat: null },
+              after: { name: "Umeed", nameInChat: null },
+              staged: false,
+              costNote: null,
+              tryIt: false,
+              summary: "Name changed",
+            },
+          ],
+          confirmations: [
+            {
+              id: "k1",
+              field: "exactAnswers",
+              label: "Exact answers",
+              before: [],
+              after: [camp],
+              reason: null,
+              live: true,
+            },
+            {
+              id: "k2",
+              field: "exactAnswers",
+              label: "Exact answers",
+              before: [],
+              after: [camp],
+              beforeText: "—",
+              afterText: "Added: “When is the next camp?”: On 5 January.",
+              reason: null,
+              live: true,
+            },
+          ],
+          receipt: {
+            read: [],
+            searched: [],
+            changed: [],
+            failed: ["Change languages — It couldn’t use that value."],
+            warnings: [],
+          },
+        }),
+      ],
+    });
+    const { container } = renderPanel();
+    expect(screen.getByText("Added: “When is the next camp?”: On 5 January.")).toBeInTheDocument();
+    expect(screen.getAllByText("English and Hinglish").length).toBeGreaterThan(0);
+    expect(screen.getByText("Umeed")).toBeInTheDocument();
+    expect(visibleLeak(container.textContent)).toBeNull();
+  });
+
+  it("RX1 C6: a refusal shows its fixed line and the button to its screen", () => {
+    const onOpenScreen = vi.fn();
+    h.thread = thread({
+      messages: [
+        message({
+          id: "a1",
+          content: "That one is yours to change.",
+          refusals: [
+            {
+              reason: "crisis_text",
+              line: "I don't write the reply to someone who may be at risk. You can change it yourself in Safety.",
+              screen: "safety",
+              button: "Open Safety",
+            },
+          ],
+        }),
+      ],
+    });
+    renderPanel({ onOpenScreen });
+    expect(screen.getByTestId("copilot-notice")).toHaveTextContent(
+      "I don't write the reply to someone who may be at risk.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open Safety" }));
+    expect(onOpenScreen).toHaveBeenCalledWith("safety");
+  });
+
+  it("RX1 C6: no button where the screen can't open it", () => {
+    h.thread = thread({
+      messages: [
+        message({
+          id: "a1",
+          openScreens: [
+            {
+              screen: "contacts",
+              name: "Contacts",
+              line: "I can't do that from here, but I've opened Contacts for you.",
+              button: "Open Contacts",
+            },
+          ],
+        }),
+      ],
+    });
+    renderPanel({ onOpenScreen: vi.fn(), canOpenScreen: () => false });
+    expect(screen.getByTestId("copilot-notice")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Contacts" })).toBeNull();
+  });
+
+  it("RX1 C4: a finished reply is on screen once; the second copy is the screen reader's, clipped", () => {
+    const long = `${"Your good bot now answers in English and Hindi. ".repeat(8)}Want to try it?`;
+    h.thread = thread({ messages: [message({ id: "a0", content: "Hello." })] });
+    const { container, rerender } = renderPanel();
+    h.thread = thread({
+      messages: [
+        message({ id: "a0", content: "Hello." }),
+        message({ id: "a1", seq: 2, content: long }),
+      ],
+    });
+    const store = configureStore({ reducer: { assistantCopilot: slice.reducer } });
+    rerender(
+      <Provider store={store}>
+        <AssistantCopilotPanel chatbotId="b1" />
+      </Provider>,
+    );
+    const head = "Your good bot now answers in English and Hindi.";
+    const all = container.textContent ?? "";
+    // Page text (what the manual tests read) holds it twice: the log, and the live region.
+    expect(all.split(head).length - 1).toBeGreaterThanOrEqual(2);
+    const announcer = screen.getByTestId("agent-announcer");
+    expect(announcer).toHaveClass("ally-sr-only");
+    expect(announcer.textContent?.endsWith("…")).toBe(true);
+    // What a sighted owner sees: everything but the screen-reader-only text, the reply once.
+    const visible = container.cloneNode(true) as HTMLElement;
+    visible.querySelectorAll(".ally-sr-only").forEach(node => node.remove());
+    expect((visible.textContent ?? "").split(long).length - 1).toBe(1);
   });
 
   it("applies a confirm card only on the person's click", async () => {

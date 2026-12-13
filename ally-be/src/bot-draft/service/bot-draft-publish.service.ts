@@ -11,6 +11,7 @@ import { ListOwnerService } from '../../chatbot/lists/list-owner.service';
 import { realName } from '../name-placeholders';
 import {
   BadRequestException,
+  NotFoundException,
   ConflictException,
   Inject,
   Injectable,
@@ -75,6 +76,11 @@ import {
   learnedFactsText,
   type LearnedFactsChanged,
 } from './learned-facts-document';
+import {
+  OWNER_ANSWERS_TAG,
+  OWNER_ANSWERS_TITLE,
+  ownerAnswersText,
+} from './owner-answers-document';
 import { packRulesOf } from '../safety-pack/owner-rules';
 import { ChatbotExactAnswersService } from '../../chatbot/exact-answers/chatbot-exact-answers.service';
 import { exactAnswersOf, isLiveDraft } from '../working-copy/staged-fields';
@@ -282,6 +288,7 @@ export class BotDraftPublishService {
     await this.callbackListFor(updated, config);
     const ownerNotesDocumentId = await this.ownerNotes(draft, config);
     await this.exactAnswersOf(chatbot.id, config);
+    const answersDocumentId = await this.ownerAnswers(draft, config);
     const learnedFactsDocumentId = await this.learnedFacts(draft);
 
     const existing = await this.botPages.findForChatbot(chatbot.id);
@@ -352,6 +359,7 @@ export class BotDraftPublishService {
           ...fresh.source,
           ownerNotesDocumentId,
           learnedFactsDocumentId,
+          answersDocumentId,
         },
         draftConfig: {
           ...fresh.draftConfig,
@@ -442,10 +450,13 @@ export class BotDraftPublishService {
     );
     const ownerNotesDocumentId = await this.ownerNotes(draft, config);
     await this.exactAnswersOf(chatbot.id, config);
+    const answersDocumentId = await this.ownerAnswers(draft, config);
     const learnedFactsDocumentId = await this.learnedFacts(draft);
     if (
       ownerNotesDocumentId !== (draft.source?.ownerNotesDocumentId ?? null) ||
-      learnedFactsDocumentId !== (draft.source?.learnedFactsDocumentId ?? null)
+      learnedFactsDocumentId !==
+        (draft.source?.learnedFactsDocumentId ?? null) ||
+      answersDocumentId !== (draft.source?.answersDocumentId ?? null)
     ) {
       const fresh = (await this.drafts.findById(draft.id)) ?? draft;
       await this.drafts.update(fresh, {
@@ -453,6 +464,7 @@ export class BotDraftPublishService {
           ...fresh.source,
           ownerNotesDocumentId,
           learnedFactsDocumentId,
+          answersDocumentId,
         },
       });
     }
@@ -504,6 +516,8 @@ export class BotDraftPublishService {
         tone: config.tone,
         greeting: config.introduction,
         defaultLanguage: config.languages[0] ?? 'en',
+        // RX1 E4: every language, as Apply writes them, so the live bot reads back what was published.
+        languages: [...config.languages],
         // Book plan D1: who it serves, an interview essential; read into every reply's prompt.
         audience: config.audience?.trim() || undefined,
       },
@@ -570,6 +584,57 @@ export class BotDraftPublishService {
       exactAnswersOf(config.exactAnswers),
       Number(ExecutionManager.getUserId() ?? 0) || null,
     );
+  }
+
+  /**
+   * RX1 B3: the exact answers as the "Your answers" document the assistant searches, written
+   * wherever they reach the chatbot (publish, the checkup's stage, Publish changes). Returns the
+   * document's id, or null once no answer is on (the document is removed). A draft that never had
+   * exact answers leaves it alone. Never Owner notes: their text is the merge's live value.
+   */
+  async ownerAnswers(
+    draft: BotDraftEntity,
+    config: Pick<BotDraft, 'exactAnswers'>,
+  ): Promise<string | null> {
+    const existingId = draft.source?.answersDocumentId ?? null;
+    if (config.exactAnswers === undefined || !draft.chatbotId) {
+      return existingId;
+    }
+    const chatbotId = draft.chatbotId;
+    const text = ownerAnswersText(exactAnswersOf(config.exactAnswers));
+    if (!text) {
+      if (existingId) {
+        await this.knowledge
+          .archiveForChatbot(chatbotId, existingId)
+          .catch((error: unknown) => {
+            if (!(error instanceof NotFoundException)) throw error;
+          });
+      }
+      return null;
+    }
+    if (existingId) {
+      try {
+        await this.knowledge.updateForChatbot(chatbotId, existingId, { text });
+        return existingId;
+      } catch (error) {
+        // Removed meanwhile (by hand, or no answers at a past write): written again below.
+        if (
+          !(error instanceof NotFoundException) &&
+          !(error instanceof BadRequestException)
+        ) {
+          throw error;
+        }
+      }
+    }
+    const document = await this.knowledge.createForChatbot(chatbotId, {
+      sourceType: KbDocumentSourceType.PASTE,
+      title: OWNER_ANSWERS_TITLE,
+      text,
+      tags: ['onboarding', OWNER_ANSWERS_TAG],
+    } as never);
+    await this.drafts.addKnowledgeDocument(draft.id, document.id);
+    await this.drafts.attachDocument(draft, document.id);
+    return document.id;
   }
 
   async ownerNotes(

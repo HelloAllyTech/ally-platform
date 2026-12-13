@@ -52,6 +52,7 @@ export const HOME = {
   canEdit: true,
   fields: {
     name: { value: "Sunrise Mind", version: v(1) },
+    signOutOnClose: { value: true, version: v(5021) },
     assistantName: { value: "Asha", version: v(2) },
     introduction: { value: "Hi, I'm Asha from Sunrise Mind.", version: v(3) },
     tone: { value: "warm", version: v(4) },

@@ -206,6 +206,8 @@ export interface ChatbotTestResult {
   retrieval: Record<string, any> | null;
   language: string | null;
   wouldFileUnanswered: ChatbotDecision['unanswered'] | null;
+  /** RX1 J1: what a declined turn was; Try it offers "Add a fact" only for `unknown`. */
+  declineKind?: ChatbotDecision['declineKind'] | null;
   /** The alert a real message would raise (its type), or null. */
   wouldAlert: string | null;
   latencyMs: number;
@@ -1431,6 +1433,7 @@ export class ChatbotService {
       retrieval: decision.retrievalMeta ?? null,
       language: decision.language ?? null,
       wouldFileUnanswered: decision.unanswered ?? null,
+      declineKind: decision.declineKind ?? null,
       // Shown rather than sent: the console must never page anyone.
       wouldAlert: decision.alert
         ? decision.alert.type

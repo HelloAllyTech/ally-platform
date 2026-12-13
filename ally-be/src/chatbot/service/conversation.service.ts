@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import type { RiskState } from '../safety/risk/risk-policy';
+import { maskIdentityNumbers } from '../privacy/identity-mask';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { ChatbotContactIdentity } from '../entity/chatbot-contact-identity.entity';
@@ -367,7 +369,17 @@ export class ConversationService {
       .createQueryBuilder()
       .insert()
       .into(ChatbotMessage)
-      .values({ ...message, conversationId })
+      // RX1 G1: identity numbers and dates of birth are never stored, on any pack or channel.
+      // Phones and emails are kept (callbacks, bookings, the Inbox). The turn being answered still
+      // reads the person's own words; only what is kept is masked.
+      .values({
+        ...message,
+        text:
+          message.text == null
+            ? message.text
+            : maskIdentityNumbers(message.text),
+        conversationId,
+      })
       // No conflict target: both the primary key and the provider-id index make it a repeat.
       .orIgnore()
       .returning('id')
@@ -433,6 +445,30 @@ export class ConversationService {
       [conversationId],
     )) as { handled_by_user_id: number | null }[];
     return row?.handled_by_user_id ?? null;
+  }
+
+  /** RX1: the conversation's risk state, or null ("none"). A Preview thread has none. */
+  async riskStateOf(
+    conversationId: string | undefined,
+  ): Promise<RiskState | null> {
+    if (!conversationId || !UUID.test(conversationId)) return null;
+    const [row] = (await this.dataSource.query(
+      `SELECT risk_state FROM chatbot_conversations WHERE id = $1`,
+      [conversationId],
+    )) as { risk_state: RiskState | null }[];
+    return row?.risk_state ?? null;
+  }
+
+  /** RX1: store the risk state the policy decided. A Preview thread's is never stored. */
+  async setRiskState(
+    conversationId: string | undefined,
+    state: RiskState,
+  ): Promise<void> {
+    if (!conversationId || !UUID.test(conversationId)) return;
+    await this.dataSource.query(
+      `UPDATE chatbot_conversations SET risk_state = $2::jsonb WHERE id = $1`,
+      [conversationId, JSON.stringify(state)],
+    );
   }
 
   /** Merge keys into a thread's metadata (the bot page's pre-chat answers, chunk 12b). */

@@ -13,6 +13,7 @@ from app.core.agent_runtime.schemas import step_schema
 from app.core.agent_runtime.session import (
     PINNED_MAX_CHARS,
     asks_something,
+    asks_the_bot,
     pinned_passages,
     session_result,
     session_section,
@@ -315,6 +316,39 @@ async def test_the_first_message_of_a_session_is_searched_as_before(
         "I want to feel less alone", llm, session=session(step=None, starting=True)
     )
     chunk_service.search.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_a_drafted_message_ending_in_a_question_mark_is_not_searched(
+    presearch_on, agent_run, chunk_service
+):
+    # RX1 D4: "What will you say first?" asks for a message draft, which usually ends
+    # in "?". Searched as a question to the bot, it was declined and filed.
+    llm = FakeLLM(with_session(chat("That sounds like a kind way to start.")))
+    await agent_run(
+        "Hi, I've been having a hard time. Can we talk this week?",
+        llm,
+        session=session(step=PLAN_STEP),
+    )
+    chunk_service.search.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_question_to_the_bot_on_an_ask_step_is_still_searched(
+    presearch_on, agent_run, chunk_service
+):
+    llm = FakeLLM(with_session(chat("Good question."), session_move="stay"))
+    await agent_run("Is this chat confidential?", llm, session=session())
+    chunk_service.search.assert_called_once()
+
+
+def test_what_counts_as_asking_the_bot_during_a_step():
+    assert asks_the_bot("What is loneliness exactly?")
+    assert asks_the_bot("kya yeh free hai")
+    assert asks_the_bot("क्या यह मुफ़्त है")
+    assert not asks_the_bot("Hi, can we talk this week?")
+    assert not asks_the_bot("“Could we talk sometime this week?”")
+    assert not asks_the_bot("I'd say: are you free on Sunday?")
 
 
 def test_what_counts_as_asking_something():

@@ -269,3 +269,98 @@ describe('BotPageVisitorService', () => {
     });
   });
 });
+
+describe('Sign-out and sign out on close (RX1 G2)', () => {
+  function withRedis() {
+    const store = new Map<string, { value: string; ttl?: number }>();
+    const redis = {
+      set: jest.fn(async (k: string, v: string, ttl?: number) => {
+        store.set(k, { value: v, ttl });
+      }),
+      get: jest.fn(async (k: string) => store.get(k)?.value ?? null),
+    };
+    const jwt = new JwtService({});
+    const config = {
+      botPage: { baseUrl: 'https://chat.example.com', visitorSecret: '' },
+      jwt: { accessToken: { secret: 'access-secret' } },
+    };
+    const service = new BotPageVisitorService(
+      jwt,
+      config as never,
+      redis as never,
+    );
+    const cookies: Record<
+      string,
+      { value: string; options: Record<string, unknown> }
+    > = {};
+    const cleared: Record<string, Record<string, unknown>> = {};
+    const res = {
+      cookie: (
+        name: string,
+        value: string,
+        options: Record<string, unknown>,
+      ) => {
+        cookies[name] = { value, options };
+      },
+      clearCookie: (name: string, options: Record<string, unknown>) => {
+        cleared[name] = options;
+      },
+    };
+    const req = (value: string) => ({
+      headers: { cookie: `${BotPageVisitorService.cookieName(BOT)}=${value}` },
+    });
+    return { service, cookies, cleared, res, req, store };
+  }
+
+  it('a session-only visitor gets a cookie with no maxAge, and keeps it when re-signed', async () => {
+    const { service, cookies, res, req } = withRedis();
+    await service.issue(res as never, {
+      ...service.newVisitor(BOT),
+      sessionOnly: true,
+    });
+    const first = cookies[BotPageVisitorService.cookieName(BOT)];
+    expect(first.options.maxAge).toBeUndefined();
+    const read = await service.read(req(first.value) as never, BOT);
+    expect(read?.sessionOnly).toBe(true);
+    await service.issue(res as never, read!);
+    expect(
+      cookies[BotPageVisitorService.cookieName(BOT)].options.maxAge,
+    ).toBeUndefined();
+  });
+
+  it('an ordinary visitor keeps the week-long cookie', async () => {
+    const { service, cookies, res } = withRedis();
+    await service.issue(res as never, service.newVisitor(BOT));
+    expect(cookies[BotPageVisitorService.cookieName(BOT)].options.maxAge).toBe(
+      7 * 24 * 3600 * 1000,
+    );
+  });
+
+  it('signing out clears both cookies with their own attributes and revokes the token', async () => {
+    const { service, cookies, cleared, res, req } = withRedis();
+    await service.issue(res as never, service.newVisitor(BOT));
+    const token = cookies[BotPageVisitorService.cookieName(BOT)].value;
+    const visitor = await service.read(req(token) as never, BOT);
+    await service.signOut(res as never, BOT, visitor);
+
+    expect(cleared[BotPageVisitorService.cookieName(BOT)]).toMatchObject({
+      httpOnly: true,
+      sameSite: 'lax',
+      path: BOT_PAGE_COOKIE_PATH,
+    });
+    expect(cleared[BotPageVisitorService.cookieName(BOT, true)]).toMatchObject({
+      sameSite: 'none',
+      secure: true,
+      partitioned: true,
+      path: BOT_PAGE_COOKIE_PATH,
+    });
+    // The old cookie, replayed, is a stranger now.
+    expect(await service.read(req(token) as never, BOT)).toBeNull();
+  });
+
+  it('signing out with no visitor still clears the cookies', async () => {
+    const { service, cleared, res } = withRedis();
+    await service.signOut(res as never, BOT, null);
+    expect(Object.keys(cleared)).toHaveLength(2);
+  });
+});

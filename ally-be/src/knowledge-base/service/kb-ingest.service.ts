@@ -10,6 +10,7 @@ import {
 import { TEMPLATE_KNOWLEDGE_TAG } from '../constants/template-knowledge';
 import { KnowledgeReviewService } from '../privacy/knowledge-review.service';
 import { MIGRATION_COPY_TAG } from '../constants/migration-copy';
+import { OWNER_ANSWERS_TAG } from '../constants/owner-answers';
 import { Injectable, Optional } from '@nestjs/common';
 import { AiService } from 'src/ai/service/ai.service';
 import { KnowledgeChunkItemRequest } from 'src/ai/dto/knowledge.dto';
@@ -56,6 +57,13 @@ export const OWNER_NOTES_TAG = 'owner-notes';
 /** The owner's notes (setup answers, "Notes it knows"): each line its own passage. */
 export function isOwnerNotes(document: Pick<KbDocument, 'tags'>): boolean {
   return (document.tags ?? []).includes(OWNER_NOTES_TAG);
+}
+
+/** A document whose every line is one passage: Owner notes and (RX1 B3) Your answers. */
+export function linePerFact(document: Pick<KbDocument, 'tags'>): boolean {
+  return (
+    isOwnerNotes(document) || (document.tags ?? []).includes(OWNER_ANSWERS_TAG)
+  );
 }
 
 /**
@@ -451,7 +459,7 @@ export class KbIngestService {
       KB_CHUNK_PROFILES[document.corpus],
       {
         headingsWithPassage: await this.isBookDocument(document),
-        linePerFact: isOwnerNotes(document),
+        linePerFact: linePerFact(document),
       },
     );
 
@@ -791,7 +799,7 @@ export class KbIngestService {
           const chunks = chunkDocument(
             extracted,
             KB_CHUNK_PROFILES[document.corpus],
-            { headingsWithPassage: true, linePerFact: isOwnerNotes(document) },
+            { headingsWithPassage: true, linePerFact: linePerFact(document) },
           );
           if (!chunks.length) {
             throw new Error('The stored text produced no passages.');

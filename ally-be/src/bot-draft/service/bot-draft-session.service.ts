@@ -49,6 +49,7 @@ import type {
 } from '../type/bot-draft.type';
 import { BotDraftEventsService } from './bot-draft-events.service';
 import { starterOps } from './starter-bot';
+import { isNotAName } from '../name-placeholders';
 import {
   BotDraftService,
   DraftPatchRefused,
@@ -681,7 +682,8 @@ export class BotDraftSessionService implements CrawlLearner {
     await this.withRetry(draftId, async (draft) => {
       const auto = draft.source?.autoName;
       const config = draft.draftConfig;
-      if (!clean || !auto || config.name !== auto) return;
+      // RX1 H2: a pronoun or a default ("We", "Untitled good bot") never names it.
+      if (!clean || isNotAName(clean) || !auto || config.name !== auto) return;
       const ops: PatchOp[] = [{ op: 'replace', path: '/name', value: clean }];
       if (config.assistantName === auto.slice(0, 60)) {
         ops.push({

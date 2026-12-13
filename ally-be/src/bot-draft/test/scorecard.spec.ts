@@ -254,6 +254,48 @@ describe('ScorecardService', () => {
     });
   });
 
+  it("masks the visitor's own name, and reads a 12-digit phone as a phone (RX1 G1)", async () => {
+    const h = harness();
+    h.query.mockImplementation(async (sql: string) => {
+      if (
+        sql.includes('FROM wa_unanswered_questions q') &&
+        sql.includes('LIMIT')
+      ) {
+        return [
+          {
+            id: 'q-1',
+            question: 'I am Kamla Devi, call 919822012345 about my pension',
+            at: new Date(),
+            contact_name: 'Kamla Devi',
+          },
+        ];
+      }
+      if (sql.includes('FROM chatbot_message_feedback f')) {
+        return [
+          {
+            id: 'f-1',
+            reason: null,
+            note: null,
+            at: new Date(),
+            reply: 'Thank you Ravi.',
+            question: 'this is Ravi, where is my form?',
+            contact_name: 'Ravi',
+          },
+        ];
+      }
+      return [];
+    });
+    const view = await h.service.view('bot-1', NOW);
+    expect(view.unanswered[0].question).toBe(
+      'I am [name], call [phone] about my pension',
+    );
+    expect(view.unanswered[0]).not.toHaveProperty('contact_name');
+    expect(view.thumbsDown[0]).toMatchObject({
+      question: 'this is [name], where is my form?',
+      reply: 'Thank you [name].',
+    });
+  });
+
   it('works out a past day the job has not stored yet, instead of reading it as zero', async () => {
     const h = harness();
     await h.service.view('bot-1', NOW);

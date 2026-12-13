@@ -131,6 +131,55 @@ describe('SessionService (SS1)', () => {
     expect(db.results.map((r) => r[3])).toEqual(['started', 'reached']);
   });
 
+  // RX1 D2 / H2: the welcome said "the organisation" because the name was filled in once, at
+  // install, before the owner had named the bot. It is filled in from the current name.
+  it("welcomes with the bot's current name", async () => {
+    const { service } = build();
+    const named = (name: string) =>
+      turn('hi', {
+        chatbot: {
+          id: 'bot-1',
+          name,
+          purpose: 'session',
+          safetyPack: 'mental_health',
+          settings: {
+            session: sampleScript({
+              steps: [
+                {
+                  id: 'welcome',
+                  kind: 'say',
+                  text: 'This is a short session from {name}.',
+                },
+                ...sampleScript().steps.slice(1),
+              ],
+            }),
+          },
+        } as never,
+      });
+    const prepared = await service.prepare(named('Umeed'));
+    const { decision } = await service.compose(
+      named('Umeed'),
+      prepared as never,
+      answered('Hello.'),
+      null,
+    );
+    expect(decision.body).toContain('This is a short session from Umeed.');
+    expect(decision.body).not.toContain('{name}');
+
+    const { service: again } = build();
+    const unnamed = named('Untitled good bot');
+    const first = await again.prepare(unnamed);
+    const out = await again.compose(
+      unnamed,
+      first as never,
+      answered('Hello.'),
+      null,
+    );
+    expect(out.decision.body).toContain(
+      'This is a short session from the organisation.',
+    );
+  });
+
   it('moves on from a tapped rating in code and keeps the before rating', async () => {
     const { db, service } = build();
     const first = await service.prepare(turn('hi'));
@@ -522,6 +571,99 @@ describe('SessionService (SS1)', () => {
         null,
       );
       expect(second.decision.body).not.toMatch(/Helplines you can contact/);
+    });
+
+    // RX1 D3: a bot made through the copilot keeps its numbers in the bot's own settings (the
+    // store crisis replies read), and the people the owner named in its Support contacts list.
+    it('reads the bot’s own helpline store, and lists its support contacts too', async () => {
+      const db = fakeDb();
+      const query = jest.fn().mockResolvedValue({
+        records: [
+          {
+            data: {
+              name: 'Kavita',
+              helps_with: 'HR and leave',
+              phone: '+91 98220 12345',
+              hours: 'weekdays 10 to 6',
+            },
+          },
+          { data: { name: 'Umeed volunteers', phone: '9876543210' } },
+        ],
+        total: 2,
+        next_cursor: null,
+      });
+      const service = new SessionService(
+        db as never,
+        config(ALL_ON),
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { query } as never,
+      );
+      db.sessions.set(CONVERSATION, {
+        key: 'sample',
+        stepId: 'hard',
+        startedAt: new Date().toISOString(),
+      });
+      const t = turn('A helpline', {
+        chatbot: {
+          id: 'bot-1',
+          name: 'Hope',
+          purpose: 'session',
+          safetyPack: 'mental_health',
+          settings: {
+            session: withHelpline(),
+            helplineNumbers: 'Sahara 022 2754 6669',
+          },
+        } as never,
+        settings: {} as never,
+      });
+      const { decision } = await service.compose(
+        t,
+        (await service.prepare(t)) as never,
+        answered('Good choice.'),
+        null,
+      );
+      expect(query).toHaveBeenCalledWith(
+        'bot-1',
+        'support_contacts',
+        expect.objectContaining({ kind: 'agent' }),
+        expect.objectContaining({ limit: expect.any(Number) }),
+      );
+      expect(decision.body.split('\n\n')).toEqual([
+        'Good choice.',
+        'Helplines you can contact: Sahara 022 2754 6669',
+        'People you can contact:\n- Kavita (HR and leave): +91 98220 12345, weekdays 10 to 6\n- Umeed volunteers: 9876543210',
+        'What is one small thing you could do this week, and when?',
+      ]);
+    });
+
+    it('a list that can’t be read leaves the helplines as they were', async () => {
+      const db = fakeDb();
+      const service = new SessionService(
+        db as never,
+        config(ALL_ON),
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { query: jest.fn().mockRejectedValue(new Error('no list')) } as never,
+      );
+      const { t, prepared } = at(service, db, 'A helpline', 'Tele-MANAS 14416');
+      const { decision } = await service.compose(
+        t,
+        (await prepared) as never,
+        answered('Okay.'),
+        null,
+      );
+      expect(decision.body.split('\n\n')).toEqual([
+        'Okay.',
+        'Helplines you can contact: Tele-MANAS 14416',
+        'What is one small thing you could do this week, and when?',
+      ]);
     });
   });
 });

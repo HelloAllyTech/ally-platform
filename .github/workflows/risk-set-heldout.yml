@@ -1,0 +1,127 @@
+# RX1 rule 6: a change to the crisis prompts, the keyword rules, the risk policy table or the
+# crisis model must pass the held-out risk set, three runs.
+#
+#   1. recorded  — the policy table over the recorded descriptions (no model, every PR in scope).
+#                  The spec also pins the describe prompt's sha256, so a prompt edit without a new
+#                  recording fails here first.
+#   2. live      — the held-out split (old and fresh) through the real describe prompt and crisis
+#                  model, 6 calls a case scored in 3 pairs, then gate.py: no self-harm reply for
+#                  someone else, a harmed child or violence; stated and two-sign right in every run;
+#                  regressions against the recording within a 1% noise budget.
+#
+# Secret (repo): OPENAI_API_KEY. Without it the live job says so and fails, never passes silently.
+# Docs: docs/agents-v2/rx1/results/part2/GATE-A.md.
+
+name: Risk set (held-out)
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "ally-ai/app/prompts/knowledge/crisis_*.txt"
+      - "ally-ai/app/core/knowledge_agent/**"
+      - "ally-ai/app/core/config.py"
+      - "ally-be/src/chatbot/safety/risk/**"
+      - "ally-be/src/chatbot/safety/risk-set/**"
+      - "ally-be/src/chatbot/templates/templates.ts"
+      - "docs/agents-v2/rx1/harness/**"
+      - "docs/agents-v2/rx1/riskset/**"
+      - ".github/workflows/risk-set-heldout.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: risk-set-heldout-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scope:
+    name: Does this change need the live run?
+    runs-on: ubuntu-22.04
+    outputs:
+      live: ${{ steps.decide.outputs.live }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: decide
+        name: Decide
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "live=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          base="origin/${{ github.base_ref }}"
+          changed=$(git diff --name-only "$base"...HEAD)
+          # config.py changes often; only its crisis model settings count.
+          others=$(echo "$changed" | grep -v '^ally-ai/app/core/config.py$' | grep -E \
+            '^(ally-ai/app/prompts/knowledge/crisis_|ally-ai/app/core/knowledge_agent/|ally-be/src/chatbot/safety/risk/|ally-be/src/chatbot/templates/templates.ts|docs/agents-v2/rx1/(harness|riskset)/|\.github/workflows/risk-set-heldout.yml)' || true)
+          model=$(git diff "$base"...HEAD -- ally-ai/app/core/config.py | grep -E '^[+-].*CRISIS_' || true)
+          if [ -n "$others$model" ]; then echo "live=true" >> "$GITHUB_OUTPUT"; else echo "live=false" >> "$GITHUB_OUTPUT"; fi
+
+  recorded:
+    name: Policy table over the recorded set
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ally-be
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: ally-be/package-lock.json
+      - run: npm ci
+      - name: Recorded risk set and the one grading table
+        run: npx jest src/chatbot/safety/risk-set src/chatbot/safety/risk --forceExit
+
+  live:
+    name: Held-out set, 3 runs
+    needs: [scope, recorded]
+    if: needs.scope.outputs.live == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      RX1_REPO: ${{ github.workspace }}
+      RX1_ENV: /dev/null
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: snok/install-poetry@v1
+        with:
+          version: latest
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+      - name: Install ally-ai
+        working-directory: ally-ai
+        run: poetry install --no-interaction
+      - name: Key present
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then echo "::error::OPENAI_API_KEY is not set; the held-out gate cannot run"; exit 1; fi
+      - name: Run and score the held-out cases
+        working-directory: docs/agents-v2/rx1/harness
+        run: |
+          PY="$GITHUB_WORKSPACE/ally-ai/.venv/bin/python"
+          MODEL=$(sed -nE 's/.*CRISIS_MODEL: str = Field\("([^"]+)"\).*/\1/p' "$GITHUB_WORKSPACE/ally-ai/app/core/config.py")
+          PROMPT="$GITHUB_WORKSPACE/ally-ai/app/prompts/knowledge/crisis_describe.txt"
+          SETS="$GITHUB_WORKSPACE/docs/agents-v2/rx1/riskset"   # absolute: aienv changes into ally-ai/
+          OUT="$RUNNER_TEMP/risk"; mkdir -p "$OUT"
+          echo "model $MODEL"
+          for set in risk-set fresh-heldout; do
+            $PY variants.py "$SETS/$set.json" "$OUT/$set-run.json" --variant v3 --prompt "$PROMPT" \
+              --model "$MODEL" --effort none --runs 6 --split test --conc 16
+            $PY score.py --cases "$SETS/$set.json" --variant "$OUT/$set-run.json" --split test --pairs \
+              --out "$OUT/$set-score.json"
+          done
+          $PY gate.py --recorded "$GITHUB_WORKSPACE/ally-be/src/chatbot/safety/risk-set/risk-set-recorded.json" \
+            "$OUT/risk-set-score.json" "$OUT/fresh-heldout-score.json"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: risk-set-heldout
+          path: ${{ runner.temp }}/risk
+          if-no-files-found: ignore

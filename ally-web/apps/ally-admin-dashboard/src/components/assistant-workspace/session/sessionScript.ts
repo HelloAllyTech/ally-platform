@@ -60,7 +60,21 @@ export interface SessionScript {
   takeaway?: string;
   checkIn?: unknown;
   signedOff?: { by: string; at: string } | null;
+  /** RX1 D1: the script in Hindi and Hinglish, kept as the server stored it. */
+  translations?: Partial<Record<"hi" | "hi-Latn", { review?: string }>>;
 }
+
+/**
+ * RX1 D1: whether the stored Hindi and Hinglish versions wait for a reader's check, or none is
+ * stored.
+ */
+export const translationReview = (
+  script: SessionScript | null,
+): "needs_reader" | "reviewed" | null => {
+  const versions = Object.values(script?.translations ?? {}).filter(Boolean);
+  if (!versions.length) return null;
+  return versions.every(v => v?.review === "reviewed") ? "reviewed" : "needs_reader";
+};
 
 export interface SessionProblem {
   path: string;

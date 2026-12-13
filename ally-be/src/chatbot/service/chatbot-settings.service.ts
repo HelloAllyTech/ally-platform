@@ -1,3 +1,4 @@
+import { riskPolicyV2Enabled } from '../safety/switches';
 import { riskLadderRefusal } from '../risk-ladder/risk-ladder';
 import { careTeamSettingsRefusal } from '../care-team/care-team';
 import {
@@ -58,6 +59,7 @@ import {
   helplineLines,
   ownerHelplineFields,
 } from '../engine/crisis-helplines';
+import { contactPhoneHelpline } from '../engine/contact-phone';
 
 import { voiceText } from '../voice/voice-text';
 
@@ -143,6 +145,8 @@ export class ChatbotSettingsService {
       defaults,
       overrides,
       effective: this.applyOverride(defaults, overrides, chatbot.safetyPack),
+      // The safeguarding contact is read only by risk policy v2: hidden while it is off.
+      features: { riskPolicyV2: riskPolicyV2Enabled() },
     };
   }
 
@@ -292,6 +296,18 @@ export class ChatbotSettingsService {
           new Date(),
         )
       : {};
+    // RX1 H3: the contact phone the owner typed is the helpline crisis replies give, confirmed.
+    const contact = options.byOwner
+      ? contactPhoneHelpline(
+          chatbot.settings as never,
+          rest as never,
+          new Date(),
+        )
+      : null;
+    if (contact) {
+      rest.helplineNumbers = contact.helplineNumbers;
+      Object.assign(helpline, contact);
+    }
     // Q4 B11 ("Change entries: Do it" didn't stick): what a settings screen doesn't edit (the
     // list abilities, memory, the time zone) keeps its stored value when the screen leaves it out,
     // so saving General can't put back a copy loaded before the list wizard changed it.

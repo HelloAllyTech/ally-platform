@@ -69,6 +69,8 @@ export interface AgentTurnReceipt {
   failed: string[];
   /** Problems the reply was delivered with anyway. */
   warnings: string[];
+  /** RX1 C7: notes kept that change nothing (a decision note); never counted as changes. */
+  noted?: string[];
   /** The agent's stated reason the person's own words changed nothing. */
   unchangedBecause?: string;
 }

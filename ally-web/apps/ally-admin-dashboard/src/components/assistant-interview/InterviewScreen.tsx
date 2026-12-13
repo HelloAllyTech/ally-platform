@@ -18,6 +18,7 @@ import {
   questionCardIds,
 } from "@components/agent-chat";
 import { ConfirmCard } from "@components/assistant-copilot/AssistantCopilotPanel";
+import { CopilotNotices } from "@components/assistant-copilot/CopilotNotices";
 import { Button, Chip, Input, ProgressBar, Textarea } from "@components/v2";
 import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
@@ -40,6 +41,9 @@ import "./interview.css";
 
 /** "Still thinking…" appears once a reply has taken this long (SC §2: over 8 seconds). */
 export const SLOW_REPLY_MS = 8_000;
+
+/** How often the interview looks again while documents are being read (RX1 C8d). */
+export const READING_POLL_MS = 10_000;
 
 /** Error codes that mean credits, not an outage (ally-be ASSISTANT_COPILOT_ERROR_CODES). */
 const CREDIT_CODES = new Set(["credits_required", "owner_runs_used_up"]);
@@ -203,6 +207,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
 
   const pending = pendingQuestion(messages);
   const reply = lastReply(messages);
+  const latestTurn = [...messages].reverse().find(m => m.role === "assistant") ?? null;
   // What the copilot said around the question, unless it only repeats the question itself.
   const saidWith = (() => {
     const text = (pending ? pending.content : reply?.content)?.trim();
@@ -225,24 +230,46 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
     }
   }, [pending?.id, isStreaming]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A resumed interview whose last turn asked nothing: ask for the next question once.
-  const kicked = useRef(false);
+  // A turn that asked nothing while something is left to ask (a resumed interview, or a reply
+  // that only said a document is still being read): ask for the next question. RX1 C8d: also
+  // once the form is unlocked, and again when the documents being read are ready. At most one
+  // carry-on in a row, so a copilot that again asks nothing never loops.
+  const kickedRow = useRef<string | null>(null);
+  const kickedInRow = useRef(0);
+  const readingBefore = useRef(state.sourcesReading ?? 0);
   useEffect(() => {
-    if (kicked.current || thread.isLoading || isStreaming || !thread.data) return;
+    const reading = state.sourcesReading ?? 0;
+    // The documents finished being read: one more carry-on is allowed.
+    if (readingBefore.current > 0 && reading === 0) kickedInRow.current = 0;
+    readingBefore.current = reading;
+  }, [state.sourcesReading]);
+  useEffect(() => {
+    if (thread.isLoading || isStreaming || !thread.data) return;
     // Read from the server rows, not the feed: the feed is hydrated a render later, and a
     // kick decided on an empty feed would talk over the question just written.
     const rows = thread.data.messages ?? [];
     const lastRow = rows[rows.length - 1];
-    const askedNothing =
-      lastRow?.role === "assistant" &&
-      !lastRow.streaming &&
-      !lastRow.error &&
-      !(lastRow.questions ?? []).length;
-    if (askedNothing && next && !state.unlocked) {
-      kicked.current = true;
-      void send(IV.carryOn, { interview: { resume: true } });
+    if (!lastRow) return;
+    if ((lastRow.questions ?? []).length) {
+      kickedInRow.current = 0;
+      return;
     }
-  }, [thread.isLoading, thread.data, isStreaming]); // eslint-disable-line react-hooks/exhaustive-deps
+    const askedNothing = lastRow.role === "assistant" && !lastRow.streaming && !lastRow.error;
+    const rowKey = `${lastRow.id}:${state.sourcesReading ?? 0}`;
+    if (!askedNothing || !next || state.finished || kickedRow.current === rowKey) return;
+    if (kickedInRow.current >= 1) return;
+    kickedRow.current = rowKey;
+    kickedInRow.current += 1;
+    void send(IV.carryOn, { interview: { resume: true } });
+  }, [thread.isLoading, thread.data, isStreaming, next?.id, state.sourcesReading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // RX1 C8d: while documents are being read, look again now and then, so the interview hears
+  // when they are ready.
+  useEffect(() => {
+    if (!state.sourcesReading) return undefined;
+    const timer = setInterval(refresh, READING_POLL_MS);
+    return () => clearInterval(timer);
+  }, [state.sourcesReading, refresh]);
 
   const topic = pending?.question
     ? ((pending.question as { interview?: { topic?: string } }).interview?.topic ?? next?.id)
@@ -438,6 +465,10 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
           <p className="ally-iv__reply" data-testid="interview-reply">
             {saidWith}
           </p>
+        )}
+        {/* RX1 C6: a refusal's fixed line, or the screen it would open, from the latest turn. */}
+        {latestTurn && (
+          <CopilotNotices refusals={latestTurn.refusals} openScreens={latestTurn.openScreens} />
         )}
         {reply?.error && !creditsOut && !aiDown && (
           <div className="ally-iv__problem" role="alert">

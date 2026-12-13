@@ -54,7 +54,18 @@ export const sectionState = (
   return own.every(i => i.done) ? "done" : "needsYou";
 };
 
-/** The first section that needs you, if any (where "Before you go live" opens). */
+/**
+ * RX1 E3: where Go live opens, always: the "Before you go live" list sits in Safety and privacy and
+ * says what is left and where. Opening the first section that needs you instead (Actions, say)
+ * jumped there with no word, so it looked like a wrong link.
+ */
+export const GO_LIVE_SCREEN: WorkspaceSectionId = "safety_privacy";
+
+/** The section that holds a go-live item, or null for one no section holds. */
+export const sectionOfItem = (item: string): WorkspaceSectionId | null =>
+  WORKSPACE_SECTIONS.find(s => (s.checklist as string[]).includes(item))?.id ?? null;
+
+/** The first section that needs you, if any. */
 export const firstNeedingYou = (
   items: { item: string; done: boolean }[] | undefined,
 ): WorkspaceSectionId | null =>

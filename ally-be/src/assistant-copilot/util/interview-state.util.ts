@@ -1,4 +1,4 @@
-import { isDefaultName, isPlaceholder } from 'src/bot-draft/name-placeholders';
+import { isNotAName, isPlaceholder } from 'src/bot-draft/name-placeholders';
 import {
   EMERGENCY_UNLOCK_REASONS,
   INTERVIEW_LIMITS,
@@ -54,6 +54,16 @@ export interface TemplateOpenQuestion {
   kind: string;
   choices?: string[];
   answered: boolean;
+  /** RX1 C8a: the answer sits on a change card waiting for the author's Approve. */
+  proposed?: boolean;
+}
+
+/** A template setup question as the interview reads it: its kind, and where its answer goes. */
+export interface TemplateQuestionShape {
+  key: string;
+  ask: string;
+  kind: string;
+  fills?: { to: string }[];
 }
 
 export interface InterviewTopicView {
@@ -64,6 +74,11 @@ export interface InterviewTopicView {
   /** Put off ("add later") or skipped to the to-do list. */
   later: boolean;
   skipped: boolean;
+  /**
+   * RX1 C8a: not saved yet, but its answer is on a change card waiting for the author (the first
+   * draft, or any other card). Never asked again; the author is reminded to approve the card.
+   */
+  proposed?: boolean;
 }
 
 export interface InterviewNext {
@@ -111,6 +126,13 @@ export interface InterviewState {
   finished: boolean;
   asked: Record<InterviewStageId, number>;
   limits: Record<InterviewStageId, number>;
+  /**
+   * RX1 C8a: every topic still open in this stage is on a waiting change card, so there is
+   * nothing to ask until the author answers it.
+   */
+  waitingOnCard?: boolean;
+  /** RX1 C8d: documents still being read. They never hold up the interview. */
+  sourcesReading?: number;
 }
 
 export const emptyInterviewMeta = (
@@ -163,7 +185,8 @@ export function isFilled(field: string, value: unknown): boolean {
   if (typeof value === 'string') {
     const text = value.trim();
     if (!text || isPlaceholder(text)) return false;
-    if (field === 'name' && isDefaultName(text)) return false;
+    // RX1 H2: "We" or "Untitled good bot 2" is not a name: the essential stays open.
+    if (field === 'name' && isNotAName(text)) return false;
     return true;
   }
   // A lever's value (Good Bots phase 1) answers when any of its parts does: an empty name in chat or
@@ -211,38 +234,64 @@ export function computeInterviewState(input: {
   hasSources: boolean;
   meta: InterviewMeta | null;
   templateQuestions?: TemplateOpenQuestion[];
+  /**
+   * RX1 C8a: what the change cards waiting for the author would set, by field (the first draft
+   * card's parts, and any single change card). A topic they answer is "proposed": not asked again.
+   */
+  proposed?: Record<string, unknown>;
+  /** RX1 C8d: documents still being read (pending, extracting, chunking, indexing). */
+  sourcesReading?: number;
 }): InterviewState {
   const { values, hasSources, meta } = input;
+  const proposed = input.proposed ?? {};
+  const onCard = (topic: InterviewTopic) =>
+    topic.fields.some(
+      (field) => field !== SOURCES_FIELD && isFilled(field, proposed[field]),
+    );
   const essentials = INTERVIEW_TOPICS.filter((t) => t.stage === 'essentials');
   const deeper = INTERVIEW_TOPICS.filter((t) => t.stage === 'deeper');
 
-  const essentialViews: InterviewTopicView[] = essentials.map((topic) => ({
-    id: topic.id,
-    label: topic.label,
-    stage: 'essentials',
-    done: essentialDone(topic, values, hasSources, meta),
-    later: Boolean(meta?.later.includes(topic.id)),
-    skipped: Boolean(meta?.skipped.includes(topic.id)),
-  }));
-  const deeperViews: InterviewTopicView[] = deeper.map((topic) => ({
-    id: topic.id,
-    label: topic.label,
-    stage: 'deeper',
-    done: Boolean(meta?.covered.includes(topic.id)),
-    later: false,
-    skipped: Boolean(meta?.skipped.includes(topic.id)),
-  }));
+  const withProposed = (view: InterviewTopicView, topic: InterviewTopic) =>
+    !view.done && onCard(topic) ? { ...view, proposed: true } : view;
+  const essentialViews: InterviewTopicView[] = essentials.map((topic) =>
+    withProposed(
+      {
+        id: topic.id,
+        label: topic.label,
+        stage: 'essentials',
+        done: essentialDone(topic, values, hasSources, meta),
+        later: Boolean(meta?.later.includes(topic.id)),
+        skipped: Boolean(meta?.skipped.includes(topic.id)),
+      },
+      topic,
+    ),
+  );
+  const deeperViews: InterviewTopicView[] = deeper.map((topic) =>
+    withProposed(
+      {
+        id: topic.id,
+        label: topic.label,
+        stage: 'deeper',
+        done: Boolean(meta?.covered.includes(topic.id)),
+        later: false,
+        skipped: Boolean(meta?.skipped.includes(topic.id)),
+      },
+      topic,
+    ),
+  );
   const templateViews: InterviewTopicView[] =
     meta?.mode === 'template'
       ? (input.templateQuestions ?? []).map((q) => {
           const id = templateTopicId(q.key);
+          const done = q.answered || Boolean(meta?.covered.includes(id));
           return {
             id,
             label: q.ask,
             stage: 'deeper' as const,
-            done: q.answered || Boolean(meta?.covered.includes(id)),
+            done,
             later: false,
             skipped: Boolean(meta?.skipped.includes(id)),
+            ...(!done && q.proposed ? { proposed: true } : {}),
           };
         })
       : [];
@@ -319,6 +368,7 @@ export function computeInterviewState(input: {
 
   let next: InterviewNext | null = null;
   let limitReached = false;
+  let waitingOnCard = false;
   if (meta && !meta.finishedAt) {
     if (
       meta.revisit &&
@@ -326,18 +376,24 @@ export function computeInterviewState(input: {
     ) {
       next = nextFor(meta.revisit, true);
     } else if (stage === 'essentials') {
-      const open = essentialViews.find((v) => !v.done);
+      // RX1 C8a: a topic whose answer is on a waiting card is not asked again.
+      const open = essentialViews.find((v) => !v.done && !v.proposed);
       if (open) {
         if (asked.essentials >= limits.essentials) limitReached = true;
         else next = nextFor(open.id, false);
+      } else {
+        waitingOnCard = true;
       }
     } else if (stage === 'deeper') {
-      const open = [...templateViews, ...deeperViews].find(
+      const left = [...templateViews, ...deeperViews].filter(
         (v) => !v.done && !v.skipped,
       );
+      const open = left.find((v) => !v.proposed);
       if (open) {
         if (asked.deeper >= limits.deeper) limitReached = true;
         else next = nextFor(open.id, false);
+      } else if (left.length) {
+        waitingOnCard = true;
       }
     }
   }
@@ -376,6 +432,8 @@ export function computeInterviewState(input: {
     finished: Boolean(meta?.finishedAt),
     asked,
     limits,
+    waitingOnCard,
+    sourcesReading: input.sourcesReading ?? 0,
   };
 }
 
@@ -396,9 +454,11 @@ export function questionProblem(
   const id = String(topicId ?? '').trim();
   const nextHint = state.next
     ? `Ask about "${state.next.id}" (${state.next.label}).`
-    : state.limitReached
-      ? 'The question limit is used up: say what is missing and that they can add it in the form.'
-      : 'Nothing is left to ask: say what is set and what is on the to-do list.';
+    : state.waitingOnCard
+      ? 'Everything still open is on the change card waiting for the author: ask them to look at it and approve or edit it.'
+      : state.limitReached
+        ? 'The question limit is used up: say what is missing and that they can add it in the form.'
+        : 'Nothing is left to ask: say what is set and what is on the to-do list.';
   if (!id) {
     return `Pass the interview topic this question is about (topic). ${nextHint}`;
   }
@@ -413,8 +473,16 @@ export function questionProblem(
   if (view.stage === 'essentials' && view.done && !view.later && !isRevisit) {
     return `"${view.label}" is already answered; do not ask it again unless the author asks to change it. ${nextHint}`;
   }
+  if (view.proposed && !view.done && !isRevisit) {
+    return `"${view.label}" is already on the change card waiting for the author; do not ask it again. ${nextHint}`;
+  }
   if (view.stage === 'deeper' && !state.canFinish) {
     return `The essentials come first. ${nextHint}`;
+  }
+  // RX1 C8c: the questions go in order. Another open topic waits its turn (the author can still
+  // ask to change any answer, which makes it NEXT).
+  if (state.next && !isRevisit && id !== state.next.id) {
+    return `Not yet: the interview asks in order. ${nextHint}`;
   }
   if (!isRevisit && state.asked[view.stage] >= state.limits[view.stage]) {
     return 'The question limit for this stage is used up. Do not ask again: say what is still missing and that they can add it in the form.';
@@ -470,9 +538,11 @@ export function renderInterviewBlock(
       ? v.later
         ? 'later'
         : 'done'
-      : v.skipped
-        ? 'skipped'
-        : 'open';
+      : v.proposed
+        ? 'on the waiting card'
+        : v.skipped
+          ? 'skipped'
+          : 'open';
     return `- ${v.id} (${v.label}): ${mark}${value ? ` — now: ${value}` : ''}`;
   };
   lines.push('Essentials:', ...state.essentials.map(known));
@@ -481,7 +551,7 @@ export function renderInterviewBlock(
       'Template questions still open (ask in your own words, all skippable):',
       ...state.templateQuestions.map(
         (v) =>
-          `- ${v.id}: ${v.label} — ${v.done ? 'done' : v.skipped ? 'skipped' : 'open'}`,
+          `- ${v.id}: ${v.label} — ${v.done ? 'done' : v.proposed ? 'on the waiting card' : v.skipped ? 'skipped' : 'open'}`,
       ),
     );
   }
@@ -497,6 +567,10 @@ export function renderInterviewBlock(
         : FIRST_DRAFT_LINE,
     );
   }
+  // RX1 C8d: a document still being read never stops the interview.
+  if (state.sourcesReading && !state.finished) {
+    lines.push(READING_LINE(state.sourcesReading));
+  }
   if (state.next) {
     const n = state.next;
     lines.push(
@@ -505,8 +579,11 @@ export function renderInterviewBlock(
         (n.revisit ? ' The author asked to change this earlier answer.' : '') +
         (n.current !== null && n.current !== undefined && n.current !== ''
           ? ` Current value: ${short(n.current)} — cite it and ask if it is still right.`
-          : ''),
+          : '') +
+        (n.id === 'language' ? ` ${LANGUAGE_LINE}` : ''),
     );
+  } else if (state.waitingOnCard && !state.finished) {
+    lines.push(WAITING_ON_CARD_LINE);
   } else if (state.limitReached) {
     lines.push(
       'NEXT: the question limit for this stage is used up. Do not ask again: say plainly what is ' +
@@ -527,12 +604,112 @@ export const FIRST_DRAFT_LINE =
   'as ONE propose_changes card (title "First draft"), not one change at a time: what it is for ' +
   '(purposeNote), who it serves, its name, languages, instructions, tone, greeting, suggested ' +
   'questions and topics to avoid. Put in each one their words support and nothing they did not ' +
-  'say; never a phone number they did not give. Nothing is saved until they approve it. In the ' +
-  'same turn, ask NEXT.';
+  'say; never a phone number they did not give. For instructions, keep every line it already ' +
+  'has (such as which language it replies in) and add theirs. Nothing is saved until they ' +
+  'approve it. In the same turn, ask NEXT.';
+
+/** RX1 C8f: the language question's recommendation follows who it serves, not the default. */
+export const LANGUAGE_LINE =
+  'Recommend from who it serves and what they told you: the recommended option has every ' +
+  'language they said their people write in (for example English, Hindi and Hinglish), not ' +
+  'only the current value.';
+
+/** RX1 C8a: every open topic is on a waiting card. */
+export const WAITING_ON_CARD_LINE =
+  'NEXT: everything still open is on the change card waiting for the author. Do not ask it ' +
+  'again: ask them to look at the card and approve or edit it.';
+
+/** RX1 C8d: documents being read never stop the interview. */
+export const READING_LINE = (count: number) =>
+  `KNOWLEDGE: ${count} document${count === 1 ? ' is' : 's are'} still being read. That never ` +
+  'holds up the interview: say so in a few words and ask NEXT in the same turn. Once read, ' +
+  'research_knowledge finds what it says.';
 
 function short(value: unknown): string {
   if (value === null || value === undefined || value === '') return '';
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   const flat = text.replace(/\s+/g, ' ');
   return flat.length > 120 ? `${flat.slice(0, 119)}…` : flat;
+}
+
+// ── RX1 C8a: a template question the bot's settings already answer ──────────────────────────
+
+/** A phone number: at least eight digits, allowing spaces, dashes and a leading +. */
+const PHONE = /\+?\d(?:[\s-]?\d){7,}/;
+/** Opening hours: "10am", "10:30", "9 to 5 pm", "24/7", "24x7". */
+const HOURS =
+  /\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}[:.]\d{2}\b|\b24\s*[x/]\s*7\b/i;
+/** A question that asks when they are open. */
+const ASKS_HOURS = /\b(open|hours|timings?)\b/i;
+
+/** Every bit of text in a saved value (an exact answer's question and answers, a lever's parts). */
+function textOf(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return String(value);
+  if (Array.isArray(value)) return value.map(textOf).join('\n');
+  if (typeof value === 'object') {
+    return Object.values(value as Record<string, unknown>)
+      .map(textOf)
+      .join('\n');
+  }
+  return '';
+}
+
+const plainWords = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/**
+ * Whether the bot's settings already hold the answer to a template question, wherever the copilot
+ * or the author put it (RX1 C8a: the copilot never writes the install's setup answers, so the
+ * name, number and hours were asked again):
+ * - a question that fills the languages: the language essential is answered;
+ * - a phone question (or one that fills the helpline): a phone number in how people reach a person,
+ *   the notes it knows or an exact answer;
+ * - an opening-hours question: hours in the same places;
+ * - a question that fills a note: a line of the notes that starts with the question, the way the
+ *   template's own install writes it.
+ * `values` are the saved values, or the saved values with a waiting card's on top.
+ */
+export function templateAnswerFound(
+  q: TemplateQuestionShape,
+  values: Record<string, unknown>,
+  opts: { languageAnswered: boolean },
+): boolean {
+  const fills = (q.fills ?? []).map((f) => f.to);
+  if (fills.includes('languages') && opts.languageAnswered) return true;
+  const places = textOf([
+    values.humanContact,
+    values.handover,
+    values.ownerNotes,
+    values.exactAnswers,
+  ]);
+  if (
+    (q.kind === 'phone' || fills.includes('helpline')) &&
+    PHONE.test(places)
+  ) {
+    return true;
+  }
+  if (ASKS_HOURS.test(q.ask) && q.kind !== 'yes_no' && HOURS.test(places)) {
+    return true;
+  }
+  if (fills.includes('fact')) {
+    const ask = plainWords(q.ask);
+    if (
+      ask &&
+      textOf(values.ownerNotes)
+        .split('\n')
+        .some((line) => {
+          const words = plainWords(line);
+          return words.startsWith(ask) && words.length > ask.length;
+        })
+    ) {
+      return true;
+    }
+  }
+  return false;
 }

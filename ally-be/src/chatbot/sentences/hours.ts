@@ -55,3 +55,39 @@ export function isOutsideHours(
   const spans = hours.days[day] ?? [];
   return !spans.some(([from, to]) => time >= from && time < to);
 }
+
+/**
+ * RX1 H4: the hand-over's opening hours (`settings.handover.hours`: one span on some days, set on
+ * the hand-over screen or from setup's hours answer) in this shape. `settings.hours` had no writer,
+ * so the outside-hours rule could never fire.
+ */
+export function fromHandoverHours(
+  hours:
+    | { timeZone?: string; days?: number[]; from?: string; to?: string }
+    | null
+    | undefined,
+): OpeningHours | null {
+  if (!hours?.days?.length || !hours.from || !hours.to) return null;
+  const days: OpeningHours['days'] = {};
+  for (const d of hours.days) {
+    const day = DAYS[d];
+    if (day) days[day] = [[hours.from, hours.to]];
+  }
+  return { zone: hours.timeZone || 'Asia/Kolkata', days };
+}
+
+/** The hours a bot's rules read: the hand-over's, else the older `settings.hours`. */
+export function botOpeningHours(
+  settings:
+    | { hours?: OpeningHours; handover?: { hours?: unknown } }
+    | null
+    | undefined,
+): OpeningHours | null {
+  return (
+    fromHandoverHours(
+      settings?.handover?.hours as Parameters<typeof fromHandoverHours>[0],
+    ) ??
+    settings?.hours ??
+    null
+  );
+}

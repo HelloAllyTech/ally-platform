@@ -100,3 +100,26 @@ export const SECTION_SCREENS: Record<
   running: null,
   gaps: GapsScreen,
 };
+
+/**
+ * RX1 C6: the section each of the copilot's guide screens (`GUIDE_SCREENS`, ally-be
+ * refusals-and-guides.ts) opens. A screen with no section here (lists, contacts, campaigns) shows
+ * its line without a button.
+ */
+const GUIDE_SCREEN_SECTIONS: Readonly<Record<string, WorkspaceSectionId>> = {
+  safety: "safety_privacy",
+  knowledge: "knowledge",
+  knowledge_source: "knowledge",
+  setup_answers: "answers",
+  chat_page_address: "channels",
+  consent_questions: "channels",
+  chat_page_look: "channels",
+  whatsapp: "channels",
+  whatsapp_templates: "channels",
+  budget: "running",
+  support_access: "running",
+  remove_or_archive: "running",
+};
+
+export const sectionForGuideScreen = (screen: string): WorkspaceSectionId | null =>
+  GUIDE_SCREEN_SECTIONS[screen] ?? null;

@@ -7,9 +7,10 @@ import {
   useAttachInInboxMutation,
   useTakeOverMutation,
   useAddCheckupCaseMutation,
+  useReportSafetyReplyMutation,
 } from "@api";
-import type { InboxThread } from "@api";
-import { Button, Textarea } from "@components/v2";
+import type { InboxThread, SafetyReportReason } from "@api";
+import { Button, ChoiceRows, Textarea } from "@components/v2";
 
 import { channelLabel, fill, INBOX } from "./copy";
 import { MemoryPanel } from "./MemoryPanel";
@@ -37,6 +38,86 @@ const prefill = (messages: InboxThread["messages"], index: number) => {
     .filter(line => line.length > 3)
     .slice(0, 4);
   return { question: asked?.text.slice(0, 500) ?? "", outcome: "answer" as const, facts };
+};
+
+const SAFETY_REASONS: SafetyReportReason[] = ["not_needed", "wrong_kind", "wrong_moment"];
+
+/** RX1 A5: a safety reply (the crisis reply, or any family the risk policy chose). */
+const isSafetyReply = (m: InboxThread["messages"][number]) =>
+  m.role === "assistant" && (m.handledBy === "crisis" || Boolean(m.riskFamily));
+
+/** RX1 A5: "this safety reply was wrong", filed as a case for Ally to review. */
+const SafetyReport: React.FC<{ chatbotId: string; id: string; messageId: string }> = ({
+  chatbotId,
+  id,
+  messageId,
+}) => {
+  const C = INBOX.safetyReport;
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<SafetyReportReason | null>(null);
+  const [note, setNote] = useState("");
+  const [sent, setSent] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [report, { isLoading }] = useReportSafetyReplyMutation();
+  if (sent)
+    return (
+      <p className="ally-small" role="status">
+        {C.sent}
+      </p>
+    );
+  if (!open)
+    return (
+      <Button
+        variant="bare"
+        className="ally-link ally-small ally-inbox__add-checkup"
+        onClick={() => setOpen(true)}
+      >
+        {C.open}
+      </Button>
+    );
+  return (
+    <div className="ally-build__choices" data-testid="safety-report">
+      <ChoiceRows
+        label={C.legend}
+        showLabel
+        radio
+        rows={SAFETY_REASONS.map(r => ({ id: r, name: C[r] }))}
+        value={reason}
+        onChange={r => setReason(r as SafetyReportReason)}
+      />
+      <label className="ally-field">
+        <span className="ally-small">{C.note}</span>
+        <Textarea rows={2} maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
+      </label>
+      <div>
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={!reason || isLoading}
+          onClick={async () => {
+            if (!reason) return;
+            setProblem(null);
+            try {
+              await report({ chatbotId, id, messageId, reason, note }).unwrap();
+              setSent(true);
+            } catch (failure) {
+              setProblem(errorText(failure));
+            }
+          }}
+        >
+          {C.send}
+        </Button>{" "}
+        <Button variant="secondary" type="button" onClick={() => setOpen(false)}>
+          {C.cancel}
+        </Button>
+      </div>
+      {problem && (
+        <p className="ally-small" role="alert">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
 };
 
 /** Messages from one sender this close together are one group. */
@@ -328,6 +409,9 @@ export const ChatView: React.FC<{
                     }}
                     onCancel={() => setAdding(null)}
                   />
+                )}
+                {isSafetyReply(m) && !readOnly && (
+                  <SafetyReport chatbotId={chatbotId} id={id} messageId={m.id} />
                 )}
                 {added === m.id && (
                   <p className="ally-small" role="status">

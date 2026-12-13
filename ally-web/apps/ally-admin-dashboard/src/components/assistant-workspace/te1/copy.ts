@@ -16,7 +16,7 @@ export const TE1_COPY = {
     addedAnswers: "**{n} setup answers** it now answers from: {names}.",
     addedCheckups: "**{n} check-up questions** to test it{risk}.",
     addedCheckupsRisk: ", including someone at risk",
-    addedPack: "**{pack} safety**, the strictest level for your audience.",
+    addedPack: "**{pack}**, the strictest level for your audience.",
     behaves: "How it behaves",
     ruleChip: "Your rule",
     fixedChip: "Always on",

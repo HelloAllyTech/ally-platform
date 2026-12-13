@@ -86,6 +86,13 @@ export class ChatbotConversation extends BaseWithoutTenantEntity {
   @Column({ name: 'safety_level', type: 'smallint', nullable: true })
   safetyLevel?: number | null;
 
+  /**
+   * RX1: the risk state (`safety/risk/risk-policy.ts`), only while the risk policy is on. Null is
+   * "none".
+   */
+  @Column({ name: 'risk_state', type: 'jsonb', nullable: true })
+  riskState?: Record<string, unknown> | null;
+
   /** When a person first took over a flagged chat; null while the flag is untaken. */
   @Column({ name: 'safety_taken_at', type: 'timestamp', nullable: true })
   safetyTakenAt?: Date | null;

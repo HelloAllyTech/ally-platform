@@ -1,3 +1,4 @@
+import { withOrgName } from '../../bot-draft/name-placeholders';
 import {
   replyStyleLines,
   replyStyleMaxChars,
@@ -194,11 +195,25 @@ export function instructionParts(turn: ChatTurn): {
   const rules = turn.steeringBlock ?? '';
   const voiceLines = [voiceText, style, rules].filter(Boolean).join('\n\n');
   // ally-ai caps `system_prompt` at 4000: the voice lines are kept whole, the owner's text trimmed.
-  const own = (persona.systemPrompt?.trim() ?? '').slice(
-    0,
-    Math.max(0, 4000 - (voiceLines ? voiceLines.length + 2 : 0)),
-  );
+  // RX1 H2: a template's `{name}` is filled in here, from the current name.
+  const own = withOrgName(
+    persona.systemPrompt?.trim() ?? '',
+    turn.chatbot.name,
+    'this organisation',
+  ).slice(0, Math.max(0, 4000 - (voiceLines ? voiceLines.length + 2 : 0)));
   return { own, voice: voiceText, style, rules };
+}
+
+/** The reply checks a run is sent: the pack's, plus the ones the owner's rules put in force. */
+function replyChecksWithRules(
+  packId: string | null | undefined,
+  ruleChecks: string[] | null | undefined,
+): string[] | undefined {
+  const fromPack: string[] | undefined = packId
+    ? replyChecksFor(packId)
+    : undefined;
+  if (!ruleChecks?.includes('check.no_eligibility_verdict')) return fromPack;
+  return [...new Set([...(fromPack ?? []), 'reply.eligibility'])];
 }
 
 export function personaRequest(
@@ -254,7 +269,8 @@ export function personaRequest(
     // The id too: for a health pack, ally-ai's check refuses diagnosis and dosing in code.
     safety_pack: packId || undefined,
     // GR1: the reply checks the pack's rules name; ally-ai runs exactly these when sent.
-    safety_checks: packId ? replyChecksFor(packId) : undefined,
+    // RX1 H6: the owner's "never say whether someone qualifies" rule asks for ally-ai's check.
+    safety_checks: replyChecksWithRules(packId, turn.steeringChecks),
     // And for the check, which declines a reply touching one.
     avoid_topics: turn.chatbot.rules?.avoid?.length
       ? turn.chatbot.rules.avoid

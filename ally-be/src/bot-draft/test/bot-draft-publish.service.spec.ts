@@ -98,13 +98,21 @@ function harness(
     },
     pageAccess: { add: jest.fn(async () => ({ added: 0, skipped: 0 })) },
     knowledge: {
-      // One id per document: Owner notes, and (Q3-fast) the learned facts.
+      // One id per document: Owner notes, (Q3-fast) the learned facts, (RX1 B3) the answers.
       createForChatbot: jest.fn(
         async (_bot: string, dto: { title: string }) => ({
-          id: dto.title === 'What we learned' ? 'learned-1' : 'notes-1',
+          id:
+            dto.title === 'What we learned'
+              ? 'learned-1'
+              : dto.title === 'Your answers'
+                ? 'answers-1'
+                : 'notes-1',
         }),
       ),
-      updateForChatbot: jest.fn(async () => ({})),
+      updateForChatbot: jest.fn<Promise<unknown>, [string, string, unknown]>(
+        async () => ({}),
+      ),
+      archiveForChatbot: jest.fn(async () => undefined),
     },
     chatbots: {
       update: jest.fn(async () => ({})),
@@ -188,6 +196,90 @@ describe('BotDraftPublishService', () => {
     const h = harness({ exactService });
     await h.service.stage(h.store.row());
     expect(exactService.replace).not.toHaveBeenCalled();
+  });
+
+  describe('RX1 B3: the exact answers as a searchable "Your answers" document', () => {
+    const parking = {
+      id: 'ea_1',
+      question: 'Is there parking near the clinic?',
+      wordings: [],
+      answers: { en: 'Yes. Two-wheelers park free in the lane behind us.' },
+      on: true,
+    };
+    const created = (h: ReturnType<typeof harness>) =>
+      h.fakes.knowledge.createForChatbot.mock.calls.map(
+        (call) =>
+          (call as unknown as [string, { title: string }])[1] as {
+            title: string;
+            text: string;
+            tags: string[];
+          },
+      );
+
+    it('stage writes the answers as their own document, and keeps its id on the draft', async () => {
+      const exactService = { replace: jest.fn(async () => []) };
+      const h = harness({ exactAnswers: [parking], exactService });
+      await h.service.stage(h.store.row());
+      const answers = created(h).find((d) => d.title === 'Your answers');
+      expect(answers).toMatchObject({
+        text: 'Q: Is there parking near the clinic? A: Yes. Two-wheelers park free in the lane behind us.',
+        tags: expect.arrayContaining(['owner-answers']),
+      });
+      expect(h.store.row().source.answersDocumentId).toBe('answers-1');
+      // Owner notes keep the owner's own text: the answers are never merged into them.
+      const notes = created(h).find((d) => d.title === 'Owner notes');
+      expect(notes?.text).toBe('Your fees: ₹2,000 a session.');
+    });
+
+    it('publish writes it too, and publishing again updates the same document', async () => {
+      const exactService = { replace: jest.fn(async () => []) };
+      const h = harness({ exactAnswers: [parking], exactService });
+      await h.publish({ access: 'invite', emails: [] });
+      expect(h.store.row().source.answersDocumentId).toBe('answers-1');
+      await h.publish({ access: 'invite', emails: [] });
+      expect(created(h).filter((d) => d.title === 'Your answers')).toHaveLength(
+        1,
+      );
+      expect(h.fakes.knowledge.updateForChatbot).toHaveBeenCalledWith(
+        'bot-1',
+        'answers-1',
+        { text: expect.stringContaining('Q: Is there parking') },
+      );
+    });
+
+    it('no answers left removes the document', async () => {
+      const h = harness({ exactAnswers: [] });
+      const row = h.store.row();
+      row.source = { ...row.source, answersDocumentId: 'answers-1' };
+      expect(
+        await h.service.ownerAnswers(row, {
+          exactAnswers: [{ ...parking, on: false }],
+        }),
+      ).toBeNull();
+      expect(h.fakes.knowledge.archiveForChatbot).toHaveBeenCalledWith(
+        'bot-1',
+        'answers-1',
+      );
+    });
+
+    it('a document removed meanwhile is written again as a new one', async () => {
+      const h = harness();
+      const row = h.store.row();
+      row.source = { ...row.source, answersDocumentId: 'answers-0' };
+      h.fakes.knowledge.updateForChatbot.mockRejectedValueOnce(
+        new BadRequestException('This document has been removed.'),
+      );
+      expect(
+        await h.service.ownerAnswers(row, { exactAnswers: [parking] }),
+      ).toBe('answers-1');
+    });
+
+    it('a draft with no exact answers leaves the document alone', async () => {
+      const h = harness();
+      await h.service.stage(h.store.row());
+      expect(created(h).map((d) => d.title)).not.toContain('Your answers');
+      expect(h.fakes.knowledge.archiveForChatbot).not.toHaveBeenCalled();
+    });
   });
 
   it('stages the assistant for its checkup without going live or touching the page', async () => {
@@ -283,6 +375,22 @@ describe('BotDraftPublishService', () => {
       expect.objectContaining({
         persona: expect.objectContaining({
           audience: 'Night-shift volunteers',
+        }),
+      }),
+    );
+  });
+
+  it('publishes every language into the persona, as Apply does (RX1 E4)', async () => {
+    const h = harness();
+    const row = h.store.row();
+    row.draftConfig.languages = ['en', 'hi-Latn'];
+    await h.service.stage(row);
+    expect(h.fakes.chatbots.update).toHaveBeenLastCalledWith(
+      { id: 'bot-1' },
+      expect.objectContaining({
+        persona: expect.objectContaining({
+          defaultLanguage: 'en',
+          languages: ['en', 'hi-Latn'],
         }),
       }),
     );

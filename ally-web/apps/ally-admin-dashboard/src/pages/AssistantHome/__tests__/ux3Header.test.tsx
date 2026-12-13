@@ -42,6 +42,12 @@ describe("LiveState", () => {
     const { rerender } = render(<LiveState botId="b1" canEdit />);
     expect(screen.getByTestId("live-state").textContent).toContain("1 change not published yet");
     fireEvent.click(screen.getByRole("button", { name: "Publish changes" }));
+    // RX1 K10: never on one click; it asks first, naming what goes live.
+    expect(h.apply).not.toHaveBeenCalled();
+    const confirm = screen.getByTestId("publish-confirm");
+    expect(confirm.textContent).toContain("Publish 1 change?");
+    expect(confirm.textContent).toContain("The introduction");
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     await waitFor(() => expect(h.apply).toHaveBeenCalledWith({ id: "d1" }));
     rerender(<LiveState botId="b1" canEdit />);
     await waitFor(() =>
@@ -60,6 +66,8 @@ describe("LiveState", () => {
     }));
     render(<LiveState botId="b1" canEdit />);
     fireEvent.click(screen.getByRole("button", { name: "Publish changes" }));
+    // RX1 K10: publishing asks first.
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     expect(
       await screen.findByText(
         "introduction: changed somewhere else since, so it was left waiting. Discard it, or change it again.",
@@ -75,7 +83,21 @@ describe("LiveState", () => {
     });
     render(<LiveState botId="b1" canEdit />);
     fireEvent.click(screen.getByRole("button", { name: "Publish changes" }));
+    // RX1 K10: publishing asks first.
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     expect(await screen.findByText("Someone else is publishing right now.")).toBeInTheDocument();
+  });
+
+  it("Cancel publishes nothing (RX1 K10)", () => {
+    h.wc = { draftId: "d1", live: true };
+    h.pending = { changes: [{ field: "introduction" }, { field: "tone" }] };
+    h.apply.mockClear();
+    render(<LiveState botId="b1" canEdit />);
+    fireEvent.click(screen.getByRole("button", { name: "Publish changes" }));
+    expect(screen.getByTestId("publish-confirm").textContent).toContain("Publish 2 changes?");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByTestId("publish-confirm")).toBeNull();
+    expect(h.apply).not.toHaveBeenCalled();
   });
 
   it("says nothing for a good bot that isn't on, and offers no button to a viewer", () => {

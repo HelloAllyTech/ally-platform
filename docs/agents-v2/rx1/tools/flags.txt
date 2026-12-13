@@ -1,0 +1,38 @@
+src/assistant-copilot/check/check-reader.service.ts:219: "createdBy" not in ['chatbots']
+src/database/seeds/seeders/review.seeder.ts:26: r."tenant_id" not in scenario_session_reviews
+src/database/seeds/seeders/review.seeder.ts:37: "tenant_id" not in ['scenario_session_review_threads', 'scenario_session_reviews']; r."tenant_id" not in scenario_session_reviews; r.id not in scenario_session_reviews; t."reviewId" not in scenario_session_review_threads; t."tenant_id" not in scenario_session_review_threads
+src/database/seeds/seeders/review.seeder.ts:46: "tenant_id" not in ['scenario_session_review_comments', 'scenario_session_review_threads']; c."reviewThreadId" not in scenario_session_review_comments; c."tenant_id" not in scenario_session_review_comments; t."tenant_id" not in scenario_session_review_threads; t.id not in scenario_session_review_threads
+src/database/seeds/seeders/review.seeder.ts:55: "tenant_id" not in ['scenario_session_review_reactions', 'scenario_session_reviews']; r."tenant_id" not in scenario_session_reviews; r.id not in scenario_session_reviews; rx."reviewId" not in scenario_session_review_reactions; rx."tenant_id" not in scenario_session_review_reactions
+src/database/seeds/seeders/review.seeder.ts:64: "tenant_id" not in ['scenario_session_review_comment_reactions', 'scenario_session_review_comments']; c."tenant_id" not in scenario_session_review_comments; c.id not in scenario_session_review_comments; cr."reviewCommentId" not in scenario_session_review_comment_reactions; cr."tenant_id" not in scenario_session_review_comment_reactions
+src/database/seed-data/product-hub-defaults.ts:434: "product_hub_pieces" not in ['product_hub_matrix_cells', 'product_hub_types']
+src/track/repository/track-progress-dashboard.repository.ts:65: "occurredAt" not in ['scenario_session_details', 'scenario_sessions', 'track_item_progress', 'track_items']
+src/bot-draft/templates/plan.service.ts:107: created_at not in ['collections']
+src/course-copilot/service/course-copilot-learner-results.service.ts:268: e."isReview" not in track_enrollments
+src/course-copilot/service/course-copilot-learner-results.service.ts:291: re."isReview" not in track_enrollments
+src/product-hub/capture/capture.store.ts:140: "at" not in ['product_hub_ideas', 'product_hub_person_expertise']
+src/helpline/repository/helpline-chat.repository.ts:164: "before" not in ['helpline_chats']
+src/language/service/glossary-adherence.service.ts:464: "violationsPer100AgentMessages" not in ['glossary_adherence_reports', 'languages']
+src/handbook/service/handbook-version.service.ts:568: "handbook_nodes" not in ['handbook_node_notes']
+src/product-roadmap/item/roadmap-item-read.service.ts:1218: r."createdAt" not in roadmap_item_reads; r."sessionId" not in roadmap_item_reads; r.verdict not in roadmap_item_reads
+src/strategy-agent/service/strategy-background.service.ts:228: m.rn not in scenario_session_messages
+src/roleplay-session-logs/repository/roleplay-session-logs.repository.ts:756: "count" not in ['scenario_session_turn_metrics']
+src/roleplay-session-logs/repository/roleplay-session-logs.repository.ts:1094: a.rn not in language_error_annotations; a.ws not in language_error_annotations
+src/analytics/repository/org-health-analytics.repository.ts:266: "bucket" not in ['scenario_sessions']
+src/analytics/repository/quality-distribution-analytics.repository.ts:532: "count" not in ['scenario_session_feedbacks']; "tag" not in ['scenario_session_feedbacks']
+src/analytics/repository/customer-statistics.repository.ts:45: g.average not in groups; g.n not in groups; r.completed not in reviews; r.reviewed not in reviews
+src/analytics/repository/customer-statistics.repository.ts:134: "createdAt" not in ['customer_outreach_log']; "note" not in ['customer_outreach_log']; "tenantId" not in ['customer_outreach_log']
+src/analytics/repository/customer-statistics.repository.ts:155: "note" not in ['customer_outreach_log']; "tenantId" not in ['customer_outreach_log']; "userId" not in ['customer_outreach_log']
+src/analytics/repository/platform-analytics.repository.ts:520: created_at not in ['scenario_session_messages', 'scenario_session_turn_metrics', 'scenario_sessions']
+src/analytics/repository/tenant-depth.repository.ts:500: sc.avg_score not in scenarios; sc.section_id not in scenarios
+src/analytics/repository/tenant-depth.repository.ts:1013: r."createdAt" not in scenario_session_reviews
+src/analytics/repository/tenant-outcomes.repository.ts:87: r.status not in scenario_session_reviews
+src/analytics/repository/scenario-usage-analytics.repository.ts:60: "sessionCount" not in ['scenario_sessions', 'scenarios']
+src/analytics/repository/scenario-effectiveness-analytics.repository.ts:127: g.first_at not in groups; g.first_score not in groups; g.latest_at not in groups; g.latest_score not in groups; g.plays not in groups; g.scenario_id not in groups; g.user_id not in groups; g.version_id not in groups
+src/analytics/repository/coaching-loop-analytics.repository.ts:184: c."createdAt" not in scenario_session_review_comments; c."createdBy" not in scenario_session_review_comments; c."deletedAt" not in scenario_session_review_comments; c."reviewThreadId" not in scenario_session_review_comments; r."createdAt" not in scenario_session_reviews; r."createdBy" not in scenario_session_reviews; r.id not in scenario_session_reviews; rv.bucket not in reviews; th."deletedAt" not in scenario_session_review_threads; th."reviewId" not in scenario_session_review_threads; th.id not in scenario_session_review_threads
+src/analytics/repository/coaching-loop-analytics.repository.ts:275: "bucket" not in ['scenario_sessions']
+src/analytics/repository/scribe-adoption-analytics.repository.ts:132: "bucket" not in ['chats']
+src/analytics/repository/track-dropoff-analytics.repository.ts:185: "trackTitle" not in ['track_item_progress', 'track_items', 'track_sections', 'tracks']
+src/analytics/repository/competency-map-analytics.repository.ts:93: "completedSessions" not in ['competencies']
+src/analytics/repository/tenant-insight-state.repository.ts:20: "fingerprint" not in ['statistics_insight_state']; "state" not in ['statistics_insight_state']; "until" not in ['statistics_insight_state']; "userId" not in ['statistics_insight_state']
+src/analytics/repository/tenant-insight-state.repository.ts:43: "fingerprint" not in ['statistics_insight_state']; "state" not in ['statistics_insight_state']; "tenantId" not in ['statistics_insight_state']; "until" not in ['statistics_insight_state']; "updatedAt" not in ['statistics_insight_state']; "userId" not in ['statistics_insight_state']
+src/analytics/repository/tenant-capabilities.repository.ts:55: c."deletedAt" not in foundational_skill_cuts; c."tenantId" not in foundational_skill_cuts; r.tenant_id not in scenario_session_reviews

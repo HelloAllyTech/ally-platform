@@ -35,10 +35,10 @@
   - `then.pause_kindly`;
   - `then.show_support_contacts` (a new registry entry: a `say` of the assistant's Support contacts list, never a crisis number);
   - `then.stop_offers` (Goals, Part B);
-  - `then.offer_callback`;
   - `then.end_politely`.
 
-  The lint is `upset-protective-only` and reads: "When someone is upset, it can only pause, show support contacts, stop offers, offer a callback or end politely."
+  The lint is `upset-protective-only` and reads: "When someone is upset, it can only pause, show support contacts, stop offers or end politely."
+- **Call backs (RX1 decision 5, 12 Dec).** `then.offer_callback` is no longer protective. On an upset turn a call back is given only when the person asks to talk to someone; volunteered, it is an offer (B.7). ally-be removes a volunteered call-back offer after the run, with this turn's verdict, early or late (`engine/upset-offers.ts`).
 - **Timing.** The crisis classifier runs in parallel with the answer (`decide()`, step 4). Its verdict can arrive after the reply has been sent. **A verdict that arrives after the reply applies from the next turn:** it is stored on the run (`procedure_runs.state.upset_at`) and the conversation (`metadata.upset_at`), and the next turn's sentences read it.
   - The reply already sent is not recalled.
   - Crisis handling itself is unchanged. An at-risk verdict still sends the crisis reply and stops runs, as today, through `withSessionAfterCrisis`. None of this touches crisis code.

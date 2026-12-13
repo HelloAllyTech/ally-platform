@@ -189,7 +189,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   }),
   wc('languages', 'Languages', 'answering', {
     affectsAnswers: true,
-    hint: 'array of language codes, e.g. ["en","hi"]',
+    hint: 'array of language codes, e.g. ["en","hi","hi-Latn"] (hi-Latn is Hinglish)',
   }),
   wc('suggestedQuestions', 'Suggested questions', 'personality', {
     hint: 'array of short questions',

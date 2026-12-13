@@ -15,6 +15,8 @@ export interface InterviewTopicView {
   done: boolean;
   later: boolean;
   skipped: boolean;
+  /** RX1 C8a: its answer is on a change card waiting for the author. */
+  proposed?: boolean;
 }
 
 export interface InterviewNext {
@@ -52,6 +54,10 @@ export interface InterviewState {
   finished: boolean;
   asked: Record<InterviewStageId, number>;
   limits: Record<InterviewStageId, number>;
+  /** RX1 C8a: every open topic is on a change card waiting for the author. */
+  waitingOnCard?: boolean;
+  /** RX1 C8d: documents still being read; they never hold up the interview. */
+  sourcesReading?: number;
 }
 
 export interface InterviewResponse {

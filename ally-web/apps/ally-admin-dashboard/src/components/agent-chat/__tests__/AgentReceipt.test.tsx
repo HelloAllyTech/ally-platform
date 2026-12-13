@@ -52,6 +52,26 @@ describe("AgentReceipt", () => {
     expect(screen.queryByText("No lookups")).toBeNull();
   });
 
+  it("RX1 C7: never says nothing changed beside a change, and a note is not a change", () => {
+    render(
+      <AgentReceipt
+        receipt={receipt({
+          changed: ["How it sounds: Friendly → Warm"],
+          noted: ["Decision note added"],
+          unchangedBecause: "The request was a correction about delivery",
+        })}
+      />,
+    );
+    expect(screen.getByText("1 change · 1 note")).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing changed/)).toBeNull();
+  });
+
+  it("RX1 C7: a turn that only noted something is not badged as a change", () => {
+    render(<AgentReceipt receipt={receipt({ noted: ["Decision note added"] })} />);
+    expect(screen.getByText("1 note")).toBeInTheDocument();
+    expect(screen.queryByText(/change/)).toBeNull();
+  });
+
   it("says a quiet turn was quiet", () => {
     render(<AgentReceipt receipt={receipt()} />);
     expect(screen.getByText("No lookups, nothing changed")).toBeInTheDocument();

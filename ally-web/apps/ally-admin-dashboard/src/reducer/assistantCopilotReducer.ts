@@ -6,11 +6,13 @@ import type {
   AssistantCopilotConfirmation,
   AssistantCopilotFeedItem,
   AssistantCopilotHeadsUp,
+  AssistantCopilotNotice,
   AssistantCopilotOpenStep,
   AssistantCopilotQuote,
   AssistantCopilotServerMessage,
   AssistantCopilotTryIt,
 } from "@types";
+import { userTurnText } from "@utils/userTurnText";
 
 /**
  * The copilot thread on the client (book plan P4): one feed per assistant, keyed by chatbot id,
@@ -54,16 +56,38 @@ export const mapCopilotRowsToFeed = (
   rows: AssistantCopilotServerMessage[],
 ): AssistantCopilotFeedItem[] => {
   const safe = Array.isArray(rows) ? rows : [];
+  // RX1 C1: the stored turn is the model's transcript (`[answers question q1] … [selected ids: …]`);
+  // the owner sees their own words, or the chosen options' labels when only ids were stored.
+  const optionLabels = new Map<string, Map<string, string>>();
   const answers = new Map<string, string>();
+  const userText = new Map<string, string>();
   for (const row of safe) {
-    const match = /^\[answers question ([^\]]+)\]\s*(.*)$/s.exec(row.content ?? "");
-    if (row.role === "user" && match) answers.set(match[1], match[2]);
+    if (row.role !== "user") {
+      for (const q of Array.isArray(row.questions) ? row.questions : []) {
+        optionLabels.set(q.id, new Map((q.options ?? []).map(o => [o.id, o.label])));
+      }
+      continue;
+    }
+    const content = row.content ?? "";
+    const questionId = /^\[answers question ([^\]]+)\]/.exec(content)?.[1];
+    let words = userTurnText(content).trim();
+    if (!words && questionId) {
+      const ids = /\[selected ids: ([^\]|]*)/.exec(content)?.[1] ?? "";
+      const labels = optionLabels.get(questionId);
+      words = ids
+        .split(",")
+        .map(id => labels?.get(id.trim()))
+        .filter((label): label is string => Boolean(label))
+        .join(", ");
+    }
+    userText.set(row.id, words);
+    if (questionId) answers.set(questionId, words);
   }
   const feed: AssistantCopilotFeedItem[] = [];
   for (const row of safe) {
     const base = `srv_${row.id}`;
-    const text = (row.content ?? "").replace(/^\[answers question [^\]]+\]\s*/, "");
     if (row.role === "user") {
+      const text = userText.get(row.id) ?? "";
       feed.push({
         id: base,
         serverId: row.id,
@@ -88,6 +112,8 @@ export const mapCopilotRowsToFeed = (
       confirmations: row.confirmations ?? [],
       tryIts: row.tryIts ?? [],
       openSteps: row.openSteps ?? [],
+      refusals: row.refusals ?? [],
+      openScreens: row.openScreens ?? [],
       headsUps: row.headsUps ?? [],
       quotes: row.quotes ?? [],
       receipt: row.receipt,
@@ -169,6 +195,23 @@ const slice = createSlice({
     ) {
       const row = current(threadOf(state, action.payload.chatbotId));
       if (row) row.openSteps = [...(row.openSteps ?? []), action.payload.step];
+    },
+    // RX1 C6: a fixed refusal line, or a screen the copilot opened, with its button.
+    addNotice(
+      state,
+      action: PayloadAction<{
+        chatbotId: string;
+        kind: "refusal" | "open_screen";
+        notice: AssistantCopilotNotice;
+      }>,
+    ) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (!row) return;
+      if (action.payload.kind === "refusal") {
+        row.refusals = [...(row.refusals ?? []), action.payload.notice];
+      } else {
+        row.openScreens = [...(row.openScreens ?? []), action.payload.notice];
+      }
     },
     // Good Bots phase 3, Check mode: the excerpts the turn in flight read.
     addQuotes(

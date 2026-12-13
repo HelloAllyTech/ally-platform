@@ -180,6 +180,21 @@ export class BotPagePublicController {
   }
 
   @Public()
+  @Post(':slug/sign-out')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Sign out of this bot's page: clear the visitor cookie (RX1 G2). The conversation is kept.",
+  })
+  signOut(
+    @Param('slug') slug: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.service.signOut(slug, req, res);
+  }
+
+  @Public()
   @Post(':slug/me/forget-name')
   @HttpCode(200)
   @ApiOperation({
