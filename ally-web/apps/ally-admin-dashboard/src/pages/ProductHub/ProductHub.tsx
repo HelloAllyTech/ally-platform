@@ -109,7 +109,7 @@ export const ProductHub: React.FC = () => {
           data-testid="hub-panel-column"
         >
           {open ? (
-            <HubPanel needsYouCount={count} onCollapse={() => setOpen(false)} />
+            <HubPanel needsYouCount={count} needs={needsYou} onCollapse={() => setOpen(false)} />
           ) : (
             <HubRail needsYouCount={count} onOpen={() => setOpen(true)} />
           )}
@@ -146,17 +146,14 @@ export const ProductHub: React.FC = () => {
               <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />
               <Route path={`${HUB_SEGMENTS.updates}/:id`} element={<UpdatePage />} />
             </Route>
-            {/* Until the Roadmap board (revamp R4) replaces it, the Roadmap keeps its list. */}
-            {/* The Roadmap board (revamp R4a) has the page to itself; an Opportunity keeps its list. */}
+            {/* The Roadmap board (revamp R4a), and an Opportunity's pages, have the page to themselves. */}
             <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapBoard />} />
-            <Route element={<ToolColumn tool="roadmap" />}>
-              <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
-              <Route path={`${HUB_SEGMENTS.roadmap}/:code/prd`} element={<DocumentPage />} />
-              <Route
-                path={`${HUB_SEGMENTS.roadmap}/:code/documents/:pieceKey`}
-                element={<DocumentPage />}
-              />
-            </Route>
+            <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
+            <Route path={`${HUB_SEGMENTS.roadmap}/:code/prd`} element={<DocumentPage />} />
+            <Route
+              path={`${HUB_SEGMENTS.roadmap}/:code/documents/:pieceKey`}
+              element={<DocumentPage />}
+            />
             <Route path={`${HUB_SEGMENTS.settings}/*`} element={<HubSettings />} />
             <Route path="*" element={<Navigate to={hubPath.home()} replace />} />
           </Routes>

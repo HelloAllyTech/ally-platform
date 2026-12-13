@@ -26,6 +26,8 @@ export interface SafetyValues {
   timeZone?: string;
   humanContact?: HumanContact;
   safeguardingContact?: SafeguardingContact;
+  /** RX1 H3: shown as the contact's phone when it has none (one field to the owner). */
+  helplineNumbers?: string | null;
 }
 
 /** RX1 decision 3: who is emailed when a child reports harm by someone in the organisation. */

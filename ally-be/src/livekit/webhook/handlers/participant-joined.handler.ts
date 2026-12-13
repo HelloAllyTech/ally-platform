@@ -9,7 +9,10 @@ import { generateAudioStorageKey } from 'src/common/util/audio.util';
 import { ScenarioSharedService } from 'src/learn/service/scenario-shared.service';
 import { convertTimestampNsToDate } from 'src/common/util/date.util';
 import { ScenarioInteractionMode } from 'src/learn/enum/scenario-interaction-mode.enum';
-import { isGuideRoom } from '../../constants/livekit.constants';
+import {
+  isGuideRoom,
+  isRoleplayLabRoom,
+} from '../../constants/livekit.constants';
 
 export interface ParticipantJoinedEvent {
   event: 'participant_joined';
@@ -87,6 +90,14 @@ export class ParticipantJoinedHandler {
       if (isGuideRoom(event.room.name)) {
         this.logger.debug(
           `Ignoring participant_joined for guide room ${event.room.name}`,
+        );
+        return;
+      }
+      // Roleplay Lab rooms: ally-be dispatched the worker when it made the
+      // room, with the Lab's own payload. No scenario session, no fallback.
+      if (isRoleplayLabRoom(event.room.name)) {
+        this.logger.debug(
+          `Ignoring participant_joined for Roleplay Lab room ${event.room.name}`,
         );
         return;
       }

@@ -224,6 +224,7 @@ export enum LlmTask {
   PRODUCT_HUB_STRATEGY_FIT = 'product_hub_strategy_fit',
   PRODUCT_HUB_PRD = 'product_hub_prd',
   PRODUCT_HUB_PRD_WRITER = 'product_hub_prd_writer',
+  PRODUCT_HUB_OPPORTUNITY_CHAT = 'product_hub_opportunity_chat',
   // Chunk 10c: the Hub classifier (composer_intent) and the Hub agent's answer and request runs.
   PRODUCT_HUB_COMPOSER_INTENT = 'product_hub_composer_intent',
   PRODUCT_HUB_AGENT = 'product_hub_agent',
@@ -507,6 +508,14 @@ export enum LlmTask {
   // The guide's voice worker (ally-ai-learn app/guide_worker.py).
   GUIDE_VOICE_STT = 'guide_voice_stt',
   GUIDE_VOICE_TTS = 'guide_voice_tts',
+  // Roleplay Lab (ally-ai-learn app/core/roleplay_lab): code-authored roleplays
+  // played from the admin Roleplay Lab tab. Labelled by lane, not agent (each
+  // roleplay has its own cast); rows carry metadata.roleplayId, and model rows
+  // metadata.agent.
+  ROLEPLAY_LAB_TURN = 'roleplay_lab_turn',
+  ROLEPLAY_LAB_AGENT = 'roleplay_lab_agent',
+  ROLEPLAY_LAB_STT = 'roleplay_lab_stt',
+  ROLEPLAY_LAB_TTS = 'roleplay_lab_tts',
   // The guide's learning loop (src/guide-learning): offline, never on a
   // learner's turn. Charged to agent_cost_ledger under 'ally_guide_learning'.
   GUIDE_EVALUATOR_CRITIC = 'guide_evaluator_critic',

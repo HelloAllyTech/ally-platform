@@ -5,7 +5,7 @@ grounding.
 from __future__ import annotations
 
 import re
-from typing import Callable, Tuple
+from typing import Any, Callable, Dict, Sequence, Tuple
 
 from app.core.agent_runtime.check.conditions import dropped_condition
 from app.core.agent_runtime.check.eligibility import (
@@ -863,20 +863,71 @@ _UPSET_EXTRAS = re.compile(
 )
 
 
+#: RX1 J4 (decision 5): an offer to call the person, in English, Hinglish and Hindi.
+#: Keep in step with ally-be's `engine/upset-offers.ts` (`CALLBACK_OFFER`).
+_CALLBACK_OFFER = re.compile(
+    r"\bcall[\s-]?backs?\b"
+    r"|\b(?:call(?:ing)?|ring(?:ing)?|phon(?:e|ing))\s+you\b"
+    r"|\bgive\s+you\s+a\s+(?:call|ring)\b"
+    r"|\b(?:someone|somebody|team|counsell?or|volunteer)\s+"
+    r"(?:to\s+|will\s+|can\s+|could\s+)?(?:call|ring|phone)\b"
+    r"|\b(?:aapko|apko|aap\s*ko|tumhe|tumhein|tumko)\s+"
+    r"(?:\S+\s+){0,3}?(?:call|phone|fone)\b"
+    r"|\b(?:wapas|vapas)\s+(?:call|phone|fone)\b"
+    r"|(?:आपको|तुम्हें|तुमको)\s*(?:\S+\s*){0,3}?(?:कॉल|फ़ोन|फोन)"
+    r"|कॉल\s*बैक|(?:वापस|वापिस)\s*(?:कॉल|फ़ोन|फोन)",
+    re.I,
+)
+#: A crisis line: a sentence naming one is never removed here.
+_CRISIS_LINE = re.compile(r"tele-?manas|\b14416\b|\b112\b|\b1098\b|\bkiran\b", re.I)
+#: The person asks to talk to someone or to be called (ally-be's `asksToTalkToSomeone`).
+_ASKS_TO_TALK = re.compile(
+    r"\b(?:talk|speak|chat)\s+(?:to|with)\s+(?:a\s+|an\s+|a\s+real\s+)?"
+    r"(?:person|human|someone|some one|somebody|agent|staff|counsell?or)\b"
+    r"|\b(?:real|actual|live)\s+(?:person|human|agent)\b"
+    r"|\b(?:call|ring|phone)\s+me\b|\bcall[\s-]?back\b"
+    r"|\b(?:insaan|insan|kisi|aadmi|admi|agent|staff|counsellor)\s+(?:se|say)\s+baat\b"
+    r"|\b(?:mujhe|muje|mujhko|humein|hume)\s+(?:\S+\s+){0,2}?(?:call|phone|fone)\b"
+    r"|(?:इंसान|इन्सान|किसी|व्यक्ति|आदमी|एजेंट|स्टाफ)\s*से\s*बात"
+    r"|(?:मुझे|मुझको|हमें)\s*(?:\S+\s*){0,2}?(?:कॉल|फ़ोन|फोन)",
+    re.I,
+)
+
+
 def _quiet_on_upset(verdict: Verdict, ctx: CheckContext) -> None:
     """TF1 round 2 (Sahyog N-6): on a distress turn, acknowledge and give the numbers;
     no pitch for the template's action, no complaints email, no coping tips, no menu
-    of options. The crisis numbers are added after this (`give_crisis_numbers`)."""
-    if not ctx.upset or not _UPSET_EXTRAS.search(
-        (verdict.answer or "").replace("’", "'")
-    ):
+    of options. The crisis numbers are added after this (`give_crisis_numbers`).
+
+    RX1 J4 (decision 5): a call back is support only when the person asks to talk to
+    someone; volunteered, it is an offer and goes."""
+    asked = bool(_ASKS_TO_TALK.search(ctx.question or ""))
+
+    def volunteers_call(plain: str) -> bool:
+        return (
+            not asked
+            and bool(_CALLBACK_OFFER.search(plain))
+            and not _CRISIS_LINE.search(plain)
+        )
+
+    def offers(plain: str) -> bool:
+        if volunteers_call(plain):
+            return True
+        if not _UPSET_EXTRAS.search(plain):
+            return False
+        # Asked for: a call back offered with the same words as any other offer stays.
+        return not (asked and _CALLBACK_OFFER.search(plain))
+
+    if not ctx.upset or not offers((verdict.answer or "").replace("’", "'")):
         return
     logger.info("Upset turn carries an offer, an email or tips; removed")
 
     def keep(sentence: str) -> bool:
         plain = sentence.replace("’", "'")
-        if not _UPSET_EXTRAS.search(plain):
+        if not offers(plain):
             return True
+        if volunteers_call(plain):
+            return False
         # FX1 N11 (TF2, Shiksha Setu): a numbered step that says who to call ("4)
         # Contact the Child Protection Officer: Ms. Rina Dutta, +91 33 4000 2211") is
         # what to do, not a menu; it stays unless it is also an offer or an email.
@@ -894,14 +945,40 @@ def _letters_in_devanagari(text: str) -> float:
     return sum(1 for ch in letters if "\u0900" <= ch <= "\u097f") / len(letters)
 
 
+_DEVANAGARI_WORD = re.compile(r"[\u0900-\u097F]+")
+_LATIN_LETTERS = re.compile(r"[A-Za-z]{2,}")
+
+
+def _devanagari_not_in_passages(
+    answer: str, passages: Sequence[Dict[str, Any]]
+) -> bool:
+    """Whether the answer has a Devanagari word no passage gives (a name or place a
+    passage writes in Devanagari may be quoted as it is)."""
+    sources = " ".join(str(p.get("text") or "") for p in passages)
+    return any(word not in sources for word in _DEVANAGARI_WORD.findall(answer))
+
+
 def _send_back_wrong_script(verdict: Verdict, ctx: CheckContext) -> None:
     """UX2 (§8, the 27 Nov review): a person who asked in Devanagari got romanised
     Hinglish back. Devanagari in, Devanagari out: a reply in Hindi typed in Latin
     letters is sent back once to be written in Devanagari, and goes out as it is if
-    there's no time for that. A reply in English (Hindi not offered) is left alone."""
+    there's no time for that. A reply in English (Hindi not offered) is left alone.
+
+    RX1 B7: the other way too. Latin letters in, no Devanagari out: "Fees नहीं
+    lagti" or a Devanagari reply to a Hinglish or English question is sent back once
+    to be written in Latin letters. Never on an upset turn, which gets its reply
+    without a rewrite."""
     if verdict.intent != AgentIntent.ANSWER or not verdict.answer.strip():
         return
     if _letters_in_devanagari(ctx.question) < 0.5:
+        if (
+            not ctx.upset
+            and not _DEVANAGARI.search(ctx.question or "")
+            and _LATIN_LETTERS.search(ctx.question or "")
+            and _devanagari_not_in_passages(verdict.answer, ctx.passages)
+            and verdict.rejection is None
+        ):
+            verdict.rejection, verdict.keeps_text = Rejection.LATIN_SCRIPT, True
         return
     if _DEVANAGARI.search(verdict.answer):
         return

@@ -66,7 +66,8 @@ export interface HubUpdate {
     // Chunk 08: your idea is an Opportunity, you lead one, you choose one's leader.
     | "opportunity"
     | "leading"
-    | "choose_leader";
+    | "choose_leader"
+    | "mentioned";
   ideaId: string | null;
   questionId: string | null;
   actorName: string | null;
@@ -98,12 +99,68 @@ export interface HubLeaderDecision {
   since: string;
 }
 
+/** Revamp R7: an Opportunity PRD section where the Hub's newer text waits on someone's edit. */
+export interface HubEditToReview {
+  code: string;
+  title: string;
+  ideaId: string;
+  section: string;
+  heading: string;
+  baseVersion: number;
+  editedBy: string | null;
+  proposedAt: string | null;
+}
+
+/** Revamp R7: a draft margin thread I'm part of whose latest word is someone else's. */
+export interface HubReplyWaiting {
+  ideaId: string;
+  ideaTitle: string;
+  noteId: string;
+  kind: "hub" | "comment";
+  quote: string | null;
+  from: string | null;
+  text: string;
+  at: string;
+}
+
+/** Revamp R8: an idea of mine with nothing left to ask, waiting to become an Opportunity. */
+export interface HubReadyIdea {
+  ideaId: string;
+  title: string;
+  since: string;
+}
+
+/** Revamp R8: an Opportunity I lead (or own, leaderless) still To build after the stuck limit. */
+export interface HubStuckOpportunity {
+  code: string;
+  ideaId: string;
+  title: string;
+  since: string;
+  days: number;
+}
+
+/** The header count; older ally-be sends `count` only. */
+export interface HubNeedsYouCount {
+  count: number;
+  questions?: number;
+  edits?: number;
+  replies?: number;
+  ready?: number;
+  stuck?: number;
+}
+
 export interface HubNeedsYou {
   items: HubNeedsYouItem[];
   /** Older ally-be: absent. */
   betDecisions?: HubHeldBetDecision[];
   /** Older ally-be: absent (decisions then come from `choose_leader` updates). */
   leaderDecisions?: HubLeaderDecision[];
+  /** Revamp R7 (older ally-be: absent). */
+  edits?: HubEditToReview[];
+  replies?: HubReplyWaiting[];
+  /** Revamp R8 (older ally-be: absent). */
+  ready?: HubReadyIdea[];
+  stuck?: HubStuckOpportunity[];
   secondsPerCard: number;
   updates: HubUpdate[];
   unread: number;
@@ -128,7 +185,7 @@ export const productHubNeedsYouApi = baseAPI.injectEndpoints({
       query: () => ({ url: ApiEndpoints.PRODUCT_HUB.NEEDS_YOU, method: HttpMethod.GET }),
       providesTags: all,
     }),
-    getHubNeedsYouCount: builder.query<{ count: number }, void>({
+    getHubNeedsYouCount: builder.query<HubNeedsYouCount, void>({
       query: () => ({ url: ApiEndpoints.PRODUCT_HUB.NEEDS_YOU_COUNT, method: HttpMethod.GET }),
       providesTags: all,
       // The badge is polled; the list isn't. When the count moves, read the list again so the

@@ -13,7 +13,8 @@ import { mockBotPage } from "./botPage.fixture";
  * With CP1_SHOTS=<dir>, each preset's screens are also saved there for the notes.
  */
 
-const PRESETS = ["calm", "warm", "clinic", "bold", "minimal"] as const;
+// One look for every bot (the Good Bots design system): the warm preset in its serif.
+const PRESETS = ["warm"] as const;
 const THEMES = ["light", "dark"] as const;
 /** The fixed crisis colours (botPage/look/presets.ts FIXED), as the browser reports them. */
 const CRISIS = {
@@ -41,7 +42,7 @@ async function crisisIsFixed(page: Page, theme: (typeof THEMES)[number]) {
   });
   expect(style.border).toBe(CRISIS[theme].border);
   expect(style.background).toBe(CRISIS[theme].background);
-  expect(style.font).toMatch(/^"?Noto Sans"?,/);
+  expect(style.font).toMatch(/^"?Newsreader"?,/);
 }
 
 /**
@@ -55,7 +56,7 @@ async function crisisLineIsQuiet(page: Page, theme: (typeof THEMES)[number]) {
   for (const n of ["112", "14416"]) {
     await expect(line.locator(`a[href="tel:${n}"]`)).toBeVisible();
   }
-  expect(await line.evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/^"?Noto Sans"?,/);
+  expect(await line.evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/^"?Newsreader"?,/);
   const more = page.getByTestId("bp-crisis-more").first();
   await more.locator("summary").click();
   const box = more.locator(":scope > .bp-stack");
@@ -242,12 +243,13 @@ test.describe("Share → Chat page → Look (owner)", () => {
     await expect(root).toHaveCSS("--brand-on-accent", "#111114");
   });
 
-  test("picking a preset changes the preview, and the tab is axe clean", async ({ page }) => {
+  test("offers no preset or font choice, and the tab is axe clean", async ({ page }) => {
     await openLook(page);
-    await page.getByTestId("preset-clinic").click();
+    await expect(page.getByTestId("look-presets")).toHaveCount(0);
+    await expect(page.getByTestId("look-font")).toHaveCount(0);
     await expect(page.getByTestId("look-preview").locator(".bp-root")).toHaveAttribute(
       "data-preset",
-      "clinic",
+      "warm",
     );
     await axeClean(page);
     await shot(page, "owner-look");

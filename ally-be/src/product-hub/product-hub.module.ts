@@ -17,6 +17,23 @@ import {
   CaptureUnderstander,
 } from './capture/capture.understander';
 import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
+import { ProductHubDraftNotesController } from './controller/product-hub-draft-notes.controller';
+import { ProductHubOpportunityChatController } from './controller/product-hub-opportunity-chat.controller';
+import { OpportunityChatService } from './opportunity-chat/opportunity-chat.service';
+import {
+  OPPORTUNITY_CHAT_STORE,
+  OpportunityChatStore,
+} from './opportunity-chat/opportunity-chat.store';
+import {
+  CHAT_SUGGESTER,
+  GeminiChatSuggester,
+} from './opportunity-chat/opportunity-chat.writer';
+import { DraftNotesService } from './draft-notes/draft-notes.service';
+import { ReviewWork } from './needs-you/review-work';
+import {
+  DRAFT_NOTES_STORE,
+  DraftNotesStore,
+} from './draft-notes/draft-notes.store';
 import { ProductHubNeedsYouController } from './controller/product-hub-needs-you.controller';
 import { ProductHubIdeasController } from './controller/product-hub-ideas.controller';
 import { ProductHubPiecesController } from './controller/product-hub-pieces.controller';
@@ -163,6 +180,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubIdeasController,
     ProductHubPiecesController,
     ProductHubInterviewController,
+    ProductHubDraftNotesController,
+    ProductHubOpportunityChatController,
     ProductHubNeedsYouController,
     ProductHubRoadmapController,
     ProductHubFrontDoorController,
@@ -228,6 +247,12 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: HUB_BUG_REPORTS, useClass: HubBugReports },
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
+    { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },
+    DraftNotesService,
+    { provide: OPPORTUNITY_CHAT_STORE, useClass: OpportunityChatStore },
+    { provide: CHAT_SUGGESTER, useClass: GeminiChatSuggester },
+    OpportunityChatService,
+    ReviewWork,
     { provide: COMPOSER_AGENT_STORE, useClass: ComposerAgentStore },
     ComposerAgentService,
     HubAgentTools,

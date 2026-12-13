@@ -62,6 +62,27 @@ export const TEMPLATE_SENTENCES: Record<
       },
     },
   ],
+  // RX1 H6: the sheet's "never an eligibility verdict" (TE1-TEMPLATE-SHEETS §11). Also checked in
+  // code by ally-ai (`reply.eligibility`), which the engine asks for when this rule is on.
+  services: [
+    {
+      key: 'no_eligibility_verdict',
+      def: {
+        when: { id: 'when.every_reply' },
+        check: { id: 'check.no_eligibility_verdict' },
+      },
+    },
+  ],
+  // RX1 H6: the sheet's "Every reply → at most one question" (TE1-TEMPLATE-SHEETS §12) runs today.
+  waitlist: [
+    {
+      key: 'one_question',
+      def: {
+        when: { id: 'when.every_reply' },
+        then: [{ id: 'then.limit_questions', settings: { n: 1 } }],
+      },
+    },
+  ],
   partners: [
     {
       key: 'figures_from_sources',

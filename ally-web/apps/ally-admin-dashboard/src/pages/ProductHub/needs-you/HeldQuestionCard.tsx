@@ -17,7 +17,7 @@ import {
   draftSummary,
 } from "../components/DecisionCard";
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
-import { needsCardId } from "./NeedsQueue";
+import { needsCardId } from "./needsModel";
 import { PassPanel } from "./PassPanels";
 
 const waited = (iso: string | null) => c.ago(iso).replace(/ ago$/, "");

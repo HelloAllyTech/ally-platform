@@ -1,9 +1,16 @@
+import { TemplateService } from '../../bot-draft/templates/template.service';
 import {
   EXACT_ANSWER_CRISIS,
   EXACT_ANSWER_LIMITS,
   factsOf,
+  matchStep,
+  normalise,
   type ExactAnswer,
 } from '../../chatbot/exact-answers/exact-answer';
+import {
+  DraftNeed,
+  ExactAnswerDraftService,
+} from './exact-answer-draft.service';
 import { MistakesService } from '../mistakes/mistakes.service';
 import { CheckReaderService } from '../check/check-reader.service';
 import { headsUpFrame } from '../mistakes/mistakes';
@@ -38,6 +45,7 @@ import {
 } from 'src/llm-agent/runtime/agent-turn-tools.util';
 import { AgentToolOutcome } from 'src/llm-agent/runtime/agent-turn.types';
 import { clipText } from 'src/llm-agent/runtime/agent-turn-receipt.util';
+import { isNotAName } from 'src/bot-draft/name-placeholders';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LoggerService } from 'src/logger/logger.service';
 import {
@@ -78,9 +86,12 @@ import {
   ConfirmRequired,
 } from './config-registry.service';
 import { ChangeEventService } from './change-event.service';
-import { withoutState } from '../history/change-sentence';
+import { changeWords, withoutState } from '../history/change-sentence';
 import { TemplateUpgradeService } from '../upgrade/template-upgrade.service';
-import { AssistantCopilotKnowledgeService } from './assistant-copilot-knowledge.service';
+import {
+  AssistantCopilotKnowledgeService,
+  KnowledgeChunkView,
+} from './assistant-copilot-knowledge.service';
 import { AssistantCopilotThreadService } from './assistant-copilot-thread.service';
 import { AssistantCopilotMeteringService } from './assistant-copilot-metering.service';
 import { AssistantCopilotCatchUpService } from './assistant-copilot-catch-up.service';
@@ -152,6 +163,9 @@ export interface PendingConfirmation {
    * Approve through the registry's `writeBatch` (all or nothing, one Undo).
    */
   parts?: BatchPart[];
+  /** RX1 C1: From and To in plain words, as the card shows them. */
+  beforeText?: string;
+  afterText?: string;
 }
 
 /** One setting on a batch card, as the card shows it and Approve writes it. */
@@ -162,6 +176,21 @@ export interface BatchPart {
   after: unknown;
   /** A part that asks for a confirm makes the whole card a confirm card. */
   kind: 'change' | 'confirm';
+  /** RX1 C1: From and To in plain words, as the card shows them. */
+  beforeText?: string;
+  afterText?: string;
+}
+
+/**
+ * RX1 C1: a card's From and To in plain words (`changeWords`), so the screen never shows a stored
+ * value as JSON. Knowledge cards keep their own passage texts.
+ */
+export function withWords<
+  T extends { field: string; before: unknown; after: unknown },
+>(card: T): T & { beforeText?: string; afterText?: string } {
+  if (card.field === 'knowledge' || card.field === 'batch') return card;
+  const words = changeWords(card.field, card.before, card.after);
+  return { ...card, beforeText: words.before, afterText: words.after };
 }
 
 /** The most settings one batch card carries. */
@@ -172,6 +201,32 @@ export const BATCH_MAX_PARTS = 20;
  * answers, lists, test questions, the team and knowledge keep their own tools; read-only and
  * copilot-never fields are never on a card.
  */
+/**
+ * RX1 H2: "We", "Untitled good bot 2" or "our bot" is never proposed as the name. The model is
+ * told to ask the person what to call it instead, so the interview's name essential stays open.
+ */
+export function notANameProblem(
+  field: string,
+  value: unknown,
+): { error: 'not_a_name'; message: string } | null {
+  if (field !== 'name') return null;
+  // The name lever's value is the pair `{ name, nameInChat }`, or the name alone.
+  const name =
+    typeof value === 'string'
+      ? value
+      : value && typeof value === 'object'
+        ? (value as { name?: unknown }).name
+        : undefined;
+  if (typeof name !== 'string' || !isNotAName(name)) return null;
+  const said = clipText(name.trim(), 40);
+  return {
+    error: 'not_a_name',
+    message:
+      `${said ? `“${said}”` : 'That'} is not a name for the good bot. Ask the person what to ` +
+      'call it with ask_author (topic "name"), and propose the name they give.',
+  };
+}
+
 export const batchFieldNames = (): string[] =>
   availableConfigFields()
     .filter(
@@ -586,13 +641,70 @@ const OPEN_SCREEN: AgentToolDefinition = {
   },
 };
 
+/**
+ * RX1 C8h: the exact answer a new question repeats: the same question or wording, or one the
+ * exact-answer matcher already takes as the same (shared words, no new ones, facts agreeing).
+ */
+export function sameExactAnswer(
+  question: string,
+  list: ExactAnswer[],
+): ExactAnswer | null {
+  const said = normalise(question);
+  if (!said) return null;
+  const exact = list.find((item) =>
+    [item.question, ...item.wordings].some((form) => normalise(form) === said),
+  );
+  if (exact) return exact;
+  const step = matchStep(
+    question,
+    list.map((item) => ({ ...item, on: true })),
+  );
+  if (step.kind === 'none') return null;
+  return list.find((item) => item.id === step.item.id) ?? null;
+}
+
+/**
+ * RX1 C8g: `proposed` with every line of `current` it leaves out put back first, in their order.
+ * A line counts as kept when the proposed text has it, whatever its case, spacing or bullet.
+ */
+export function withKeptLines(current: string, proposed: string): string {
+  const key = (line: string) =>
+    normalise(line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, ''));
+  const has = new Set(proposed.split('\n').map(key).filter(Boolean));
+  const whole = normalise(proposed);
+  const missing = current
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(
+      (line) => key(line) && !has.has(key(line)) && !whole.includes(key(line)),
+    );
+  if (!missing.length) return proposed;
+  return [...missing, proposed.trim()].join('\n');
+}
+
+const mergeWordings = (item: ExactAnswer, extra: string[]): string[] => {
+  const seen = new Set(
+    [item.question, ...item.wordings].map((w) => normalise(w)),
+  );
+  const out = [...item.wordings];
+  for (const w of extra) {
+    const key = normalise(w);
+    if (!w || !key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(w);
+  }
+  return out.slice(0, EXACT_ANSWER_LIMITS.wordings);
+};
+
 const SET_EXACT_ANSWER: AgentToolDefinition = {
   name: 'set_exact_answer',
   description:
     'Add, change, switch on or off, or remove an exact answer: a question it answers word for ' +
     'word. Include other ways people ask it. Only when the person asks for one, or gives the ' +
-    'fact in their message; never from facts already in its notes. Not for how people reach ' +
-    'a person: that is set_hours_and_contact.',
+    'fact in their message, or points you to one of its documents (read it with ' +
+    'research_knowledge first; the card quotes it); never from facts already in its notes. ' +
+    'Adding a question it already has changes that one. Not for how people reach a person: ' +
+    'that is set_hours_and_contact.',
   input_schema: {
     type: 'object',
     properties: {
@@ -770,6 +882,33 @@ const MARK_ANSWERED: AgentToolDefinition = {
 };
 
 /**
+ * RX1 H1: a template question answered in the interview goes where the template says (the
+ * helpline, the hand-over's hours, a list, the notes), through the same mapping as setup, instead
+ * of "where it fits". Offered only while the interview runs on a bot made from a template.
+ */
+const ANSWER_TEMPLATE_QUESTION: AgentToolDefinition = {
+  name: 'answer_template_question',
+  description:
+    "Interview only: save the author's answer to one of the template's questions (the key from " +
+    'its template:<key> topic). Text in their words; a yes or no as true or false; choices as a ' +
+    'list. It goes where the template says and the question is marked answered.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      key: { type: 'string' },
+      answer: {
+        anyOf: [
+          { type: 'string' },
+          { type: 'boolean' },
+          { type: 'array', items: { type: 'string' } },
+        ],
+      },
+    },
+    required: ['key', 'answer'],
+  },
+};
+
+/**
  * The copilot's tool belt and what each tool does. Writes go through the config registry, so the
  * copilot can only do what the person asking could do by hand.
  */
@@ -802,6 +941,10 @@ export class AssistantCopilotToolsService {
     @Optional() private readonly mistakes?: MistakesService,
     // Good Bots phase 3, Check mode: read_conversations. Optional for specs and the eval sandbox.
     @Optional() private readonly check?: CheckReaderService,
+    // RX1 H1: answer_template_question. Optional for specs and the eval sandbox.
+    @Optional() private readonly templates?: TemplateService,
+    // RX1 C8h: Hindi and Hinglish answers for an exact answer the copilot proposes.
+    @Optional() private readonly drafts?: ExactAnswerDraftService,
   ) {}
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
@@ -831,6 +974,9 @@ export class AssistantCopilotToolsService {
     const features = builderFeatures();
     return [
       ...(options.interview && this.interview ? [MARK_ANSWERED] : []),
+      ...(options.interview && this.interview && this.templates
+        ? [ANSWER_TEMPLATE_QUESTION]
+        : []),
       readConfigTool(),
       LIST_KNOWLEDGE,
       READ_KNOWLEDGE,
@@ -1361,6 +1507,8 @@ export class AssistantCopilotToolsService {
               summary: `Not marked: ${topic}`,
             };
       }
+      case 'answer_template_question':
+        return this.answerTemplateQuestion(input, ctx);
       case 'finish_turn':
         return { modelResult: { ok: true }, summary: 'Replied' };
       default:
@@ -1372,6 +1520,71 @@ export class AssistantCopilotToolsService {
           },
           summary: `Unknown tool ${name}`,
         };
+    }
+  }
+
+  /** RX1 H1: one template question answered in the interview, applied as setup applies it. */
+  private async answerTemplateQuestion(
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    if (!ctx.interview || !this.interview || !this.templates) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'no_interview',
+          message: 'No interview is running.',
+        },
+        summary: 'No interview',
+      };
+    }
+    const key = String(input.key ?? '').replace(/^template:/, '');
+    const raw: unknown = input.answer;
+    const answer =
+      typeof raw === 'boolean' || typeof raw === 'string'
+        ? raw
+        : Array.isArray(raw)
+          ? raw.map(String)
+          : null;
+    if (answer === null || answer === '') {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'no_answer',
+          message: 'Give the author’s answer.',
+        },
+        summary: `Not saved: ${key}`,
+      };
+    }
+    try {
+      const applied = await this.templates.applySetupAnswer(
+        ctx.chatbotId,
+        key,
+        answer,
+        {
+          userId: ctx.userId,
+          // A phone number counts as the author's own only when they wrote it in this chat
+          // (RX1 H3): one the model read from a document still waits for their confirmation.
+          personWords: ctx.personWords ?? '',
+        },
+      );
+      await this.interview.markAnswered(
+        ctx.chatbotId,
+        ctx.userId,
+        `template:${key}`,
+      );
+      return {
+        modelResult: { ok: true, key, ...applied },
+        summary: `Answered: ${key}`,
+      };
+    } catch (error) {
+      const message =
+        (error as { response?: { message?: string } })?.response?.message ??
+        (error as Error).message;
+      return {
+        modelResult: { ok: false, error: 'not_saved', message },
+        summary: `Not saved: ${key}`,
+      };
     }
   }
 
@@ -1447,7 +1660,9 @@ export class AssistantCopilotToolsService {
       }
     }
     // OX1 evals: an exact answer is said word for word, so its numbers come from the person,
-    // not copied (and trimmed) from the notes. Missing ones mean: ask them.
+    // not copied (and trimmed) from the notes. Missing ones mean: ask them. RX1 C8e: or from one
+    // of the bot's own documents, quoted on the card ("it's all in the PDF").
+    let quoted: string | null = null;
     if (
       (action === 'add' || action === 'change') &&
       answer &&
@@ -1456,15 +1671,27 @@ export class AssistantCopilotToolsService {
       const given = factsOf(ctx.personWords).numbers;
       const missing = [...factsOf(answer).numbers].filter((n) => !given.has(n));
       if (missing.length) {
-        return fail(
-          'facts_not_given',
-          `The person didn't give ${missing.join(', ')}. Ask them for the answer in their own ` +
-            'words; never copy it from the notes.',
-        );
+        quoted = await this.quoteFromSources(ctx.chatbotId, missing);
+        if (!quoted) {
+          return fail(
+            'facts_not_given',
+            `The person didn't give ${missing.join(', ')}, and none of its documents says it. ` +
+              'Ask them for the answer in their own words; never copy it from the notes.',
+          );
+        }
       }
     }
+    // RX1 C8h: adding a question it already has edits that one instead of a second copy.
+    const same =
+      action === 'add' && question ? sameExactAnswer(question, list) : null;
+    const act = same ? 'change' : action;
+    const targetId = same ? same.id : String(input.id ?? '');
+    const reason =
+      [input.reason ? String(input.reason) : '', quoted ?? '']
+        .filter(Boolean)
+        .join(' ') || undefined;
     let next: ExactAnswer[];
-    if (action === 'add') {
+    if (act === 'add') {
       if (!question || !answer) {
         return fail('missing', 'Give the question and the answer.');
       }
@@ -1474,13 +1701,13 @@ export class AssistantCopilotToolsService {
           id: `ea_${randomUUID().slice(0, 8)}`,
           question,
           wordings: wordings ?? [],
-          answers: { en: answer },
+          answers: await this.answersIn(ctx, question, answer, {}),
           on: true,
           origin: 'copilot',
         },
       ];
     } else {
-      const at = list.findIndex((item) => item.id === String(input.id ?? ''));
+      const at = list.findIndex((item) => item.id === targetId);
       if (at < 0)
         return fail(
           'not_found',
@@ -1494,17 +1721,26 @@ export class AssistantCopilotToolsService {
       }
       const item = list[at];
       const changed: ExactAnswer =
-        action === 'switch_on' || action === 'switch_off'
-          ? { ...item, on: action === 'switch_on' }
-          : action === 'change'
+        act === 'switch_on' || act === 'switch_off'
+          ? { ...item, on: act === 'switch_on' }
+          : act === 'change'
             ? {
                 ...item,
-                question: question || item.question,
-                wordings: wordings ?? item.wordings,
-                // A new English answer drops the translations: they said the old one.
+                // A near-same question keeps the one it has; the new wording joins its wordings.
+                question: same ? item.question : question || item.question,
+                wordings: same
+                  ? mergeWordings(item, [question, ...(wordings ?? [])])
+                  : (wordings ?? item.wordings),
+                // A new English answer drops the old translations (they said the old one); the
+                // Hindi and Hinglish ones are drafted again from the new answer (RX1 C8h).
                 answers:
                   answer && answer !== item.answers.en
-                    ? { en: answer }
+                    ? await this.answersIn(
+                        ctx,
+                        question || item.question,
+                        answer,
+                        item.answers,
+                      )
                     : item.answers,
               }
             : item;
@@ -1516,9 +1752,100 @@ export class AssistantCopilotToolsService {
       next = list.map((x, n) => (n === at ? changed : x));
     }
     return this.changeSetting(
-      { field: 'exactAnswers', value: next, reason: input.reason },
+      { field: 'exactAnswers', value: next, reason },
       ctx,
     );
+  }
+
+  /**
+   * RX1 C8g: the interview's first draft adds to the instructions a bot already has (a template's
+   * "Reply in the language the person writes in"), never replaces them. While the essentials are
+   * still being asked, a proposed `instructions` keeps every current line it leaves out, first.
+   * Outside the first draft the author's own edits stand as proposed.
+   */
+  private async keepInstructionLines(
+    given: { field?: unknown; value?: unknown }[],
+    ctx: CopilotToolContext,
+  ): Promise<void> {
+    const change = given.find((c) => c?.field === 'instructions');
+    if (!change || typeof change.value !== 'string') return;
+    if (!ctx.interview || !this.interview) return;
+    const { state } = await this.interview
+      .snapshot(ctx.chatbotId, ctx.userId)
+      .catch(() => ({ state: null }));
+    if (!state || state.stage !== 'essentials') return;
+    const current = await this.registry
+      .read(ctx.chatbotId, 'instructions')
+      .then((read) => (typeof read.value === 'string' ? read.value : ''))
+      .catch(() => '');
+    change.value = withKeptLines(current, change.value);
+  }
+
+  /**
+   * RX1 C8e: a passage of the bot's own documents that has every one of `numbers`, as the line the
+   * card shows ("From “Clinic leaflet”: “…”"); null when none has them all. Masked text, as the
+   * copilot reads it, so a phone number its documents hold stays hidden.
+   */
+  private async quoteFromSources(
+    chatbotId: string,
+    numbers: string[],
+  ): Promise<string | null> {
+    // The longest number is the rarest: its passages, then those that have every number.
+    const rarest = [...numbers].sort((a, b) => b.length - a.length)[0];
+    const passages = await Promise.resolve()
+      .then(() => this.knowledge.search(chatbotId, rarest, 30))
+      .catch(() => [] as KnowledgeChunkView[]);
+    for (const passage of passages) {
+      const has = factsOf(passage.text).numbers;
+      if (!numbers.every((n) => has.has(n))) continue;
+      const lines = passage.text.split(/\n+|(?<=[.!?।])\s+/);
+      const line =
+        lines.find((l) => numbers.some((n) => factsOf(l).numbers.has(n))) ??
+        passage.text;
+      // COPY: needs approval (RX1 C8e)
+      return `From “${clipText(passage.sourceTitle, 60)}”: “${clipText(line.trim(), 160)}”`;
+    }
+    return null;
+  }
+
+  /**
+   * RX1 C8h: an exact answer's answers. English as given; Hindi and Hinglish drafted from it when
+   * the bot answers in them (or the answer had them before), each kept only if it keeps every
+   * number, day and name. A draft that fails leaves that language out, never a wrong one.
+   */
+  private async answersIn(
+    ctx: CopilotToolContext,
+    question: string,
+    answer: string,
+    before: Partial<ExactAnswer['answers']>,
+  ): Promise<ExactAnswer['answers']> {
+    const answers: ExactAnswer['answers'] = { en: answer };
+    if (!this.drafts) return answers;
+    const languages = await this.registry
+      .read(ctx.chatbotId, 'languages')
+      .then((read) =>
+        Array.isArray(read.value)
+          ? read.value.map((l) => String(l).toLowerCase())
+          : [],
+      )
+      .catch(() => [] as string[]);
+    const need: DraftNeed[] = [];
+    if (languages.includes('hi') || before.hi) need.push('hi');
+    if (languages.includes('hi-latn') || before['hi-latn']) {
+      need.push('hinglish');
+    }
+    if (!need.length) return answers;
+    try {
+      const draft = await this.drafts.draft(ctx.chatbotId, ctx.userId, {
+        question,
+        answer,
+        answerLanguage: 'en',
+        need,
+      });
+      return { ...answers, ...draft.answers };
+    } catch {
+      return answers;
+    }
   }
 
   /**
@@ -1757,8 +2084,14 @@ export class AssistantCopilotToolsService {
     }
     const parts: (BatchPart & { live: boolean })[] = [];
     const leftOut: { field: string; error: string; message: string }[] = [];
+    await this.keepInstructionLines(given, ctx);
     for (const change of given) {
       const field = String(change?.field ?? '');
+      const notName = notANameProblem(field, change?.value);
+      if (notName) {
+        leftOut.push({ field, ...notName });
+        continue;
+      }
       if (!allowed.has(field)) {
         const owner =
           field === 'exactAnswers'
@@ -1846,13 +2179,15 @@ export class AssistantCopilotToolsService {
       reason: input.reason ? String(input.reason).slice(0, 300) : null,
       live: parts.some((p) => p.live),
       kind: parts.some((p) => p.kind === 'confirm') ? 'confirm' : 'change',
-      parts: parts.map((p) => ({
-        field: p.field,
-        label: p.label,
-        before: p.before,
-        after: p.after,
-        kind: p.kind,
-      })),
+      parts: parts.map((p) =>
+        withWords({
+          field: p.field,
+          label: p.label,
+          before: p.before,
+          after: p.after,
+          kind: p.kind,
+        }),
+      ),
       messageId: ctx.messageId,
       requestedBy: ctx.userId,
       at: new Date().toISOString(),
@@ -1941,6 +2276,13 @@ export class AssistantCopilotToolsService {
     ctx: CopilotToolContext,
   ): Promise<AgentToolOutcome> {
     const field = String(input.field ?? '');
+    const notName = notANameProblem(field, input.value);
+    if (notName) {
+      return {
+        modelResult: { ok: false, ...notName },
+        summary: `Not changed: ${field}`,
+      };
+    }
     try {
       const result = await this.registry.write(
         ctx.chatbotId,
@@ -1955,7 +2297,7 @@ export class AssistantCopilotToolsService {
           ...(ctx.interview ? { authorAnswered: true } : {}),
         },
       );
-      const change = {
+      const change = withWords({
         eventId: result.event.id,
         field: result.field,
         label: result.label,
@@ -1967,7 +2309,7 @@ export class AssistantCopilotToolsService {
         tryIt: result.tryIt,
         // The History's words; the card shows live or waiting beside them.
         summary: withoutState(result.event.summary),
-      };
+      });
       return {
         modelResult: {
           ok: true,
@@ -2359,9 +2701,10 @@ export class AssistantCopilotToolsService {
 
   /** Keep a card on the session and show it. A change card leaves the turn open. */
   private async keepCard(
-    pending: PendingConfirmation,
+    card: PendingConfirmation,
     ctx: CopilotToolContext,
   ): Promise<AgentToolOutcome> {
+    const pending = withWords(card);
     await this.keepPending(pending, ctx);
     // OX1: a change card leaves the turn open (one card for each change); a confirm card ends it.
     const change = pending.kind === 'change';

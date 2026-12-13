@@ -52,14 +52,12 @@ vi.mock("@constants", async importOriginal => ({
   },
 }));
 // The panel's middles and the pages have their own suites; here they only say who they are.
-vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
 // The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
 vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
 vi.mock("../home/SinceAway", async importOriginal => ({
   ...(await importOriginal<typeof import("../home/SinceAway")>()),
   useMissedUpdates: () => ({ missed: [] }),
 }));
-vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
 // Bugs in the panel (chunk 10l) has its own suite (bugs.test.tsx).
 vi.mock("../bugs/useHubBugs", () => ({
   useHubBugs: () => ({ allowed: false }),
@@ -221,12 +219,9 @@ describe("Product Hub shell", () => {
     renderAt(path);
     const p = panel();
     expect(within(p).getByTestId("hub-recent-chats")).toBeTruthy();
-    expect(within(p).queryByTestId("mid-list")).toBeNull();
-    expect(within(p).queryByTestId("mid-needs")).toBeNull();
-    // The board (revamp R4a) has the page to itself; an Opportunity keeps its list beside it.
-    if (path.startsWith("/product-hub/roadmap/"))
-      expect(within(screen.getByTestId("hub-tool-list")).getByTestId("mid-list")).toBeTruthy();
-    if (path === "/product-hub/roadmap") expect(screen.queryByTestId("hub-tool-list")).toBeNull();
+    // The board (revamp R4a) and an Opportunity's pages have the page to themselves (no old list).
+    if (path.startsWith("/product-hub/roadmap"))
+      expect(screen.queryByTestId("hub-tool-list")).toBeNull();
     const current = within(p)
       .queryAllByRole("link")
       .filter(a => a.getAttribute("aria-current") === "page")
@@ -285,7 +280,6 @@ describe("Product Hub shell", () => {
       expect(within(rail).getByRole("link", { name: "Settings" })).toBeTruthy();
       // The names show on hover too (aria-hidden: the label already says it).
       expect(rail.textContent).toContain("Roadmap");
-      expect(screen.queryByTestId("mid-list")).toBeNull();
     });
 
     it("opens with ☰, pushing the page aside, and remembers it per person until collapsed", () => {

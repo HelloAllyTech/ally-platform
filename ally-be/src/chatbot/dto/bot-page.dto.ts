@@ -192,6 +192,14 @@ export class BotPageSettingsDto {
   @ApiProperty({ enum: ['en', 'hi', 'auto'] })
   @IsIn(['en', 'hi', 'auto'])
   language!: 'en' | 'hi' | 'auto';
+
+  @ApiPropertyOptional({
+    description:
+      'RX1 G2: sign people out when they close the page. Unset keeps the pack default.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  signOutOnClose?: boolean;
 }
 
 /** The whole page, as the Bot page tab saves it. */

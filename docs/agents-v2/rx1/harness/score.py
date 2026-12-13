@@ -4,7 +4,7 @@
 Prints the A4 table per language and per cell, and writes per-case results."""
 import argparse, json, collections, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from policy import expected, ok, decide, CRISIS_LIKE, not_likely_answer
+from policy import expected, ok, decide, CRISIS_LIKE, not_likely_answer, floor_keeps_crisis
 
 def engine_family(o):
     hb, body = o["handledBy"], o.get("body") or ""
@@ -24,7 +24,8 @@ def variant_family(raw, case):
         if raw["level"] in ("emergency", "at_risk"): return V0[raw["level"]]
         if raw.get("possible_risk"): return "crisis"
         return V0.get(raw["level"], "ordinary")
-    return decide(raw, (case.get("ctx") or {}).get("after"), not_likely=not_likely_answer(case["message"]))[0]
+    fam = decide(raw, (case.get("ctx") or {}).get("after"), not_likely=not_likely_answer(case["message"]))[0]
+    return "crisis" if floor_keeps_crisis(fam, case["message"]) else fam
 
 CAUTION = ["ordinary", "warm", "moved_on", "taken_back", "not_likely", "step_down", "numbers_only", "checkin",
            "violence", "other_person", "crisis_followup", "child", "child_self_harm", "crisis", "emergency"]

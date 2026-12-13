@@ -10,7 +10,7 @@ import { needsYouCopy as c } from "../copy";
 import { BetDecision } from "./BetDecisions";
 import { DecisionView } from "./DecisionView";
 import { HeldQuestionCard } from "./HeldQuestionCard";
-import { decisionTitle, splitNeeds } from "./NeedsQueue";
+import { decisionTitle, splitNeeds } from "./needsModel";
 
 const without = <T,>(m: Record<string, T>, id: string) => {
   const next = { ...m };

@@ -47,11 +47,12 @@ const ERASED_LINES: Record<ReplyLanguage, Record<ErasedPart, string>> = {
   },
 };
 
-// COPY: needs approval
+// COPY: needs approval (RX1 K24 changed flagged_conversations in all three)
 const KEPT_LINES: Record<ReplyLanguage, Record<KeptPart, string>> = {
   en: {
+    // RX1 K24: the name stays with it, so it says so (and the erased list leaves the name out).
     flagged_conversations:
-      'A conversation where you may have needed urgent help is kept for up to 12 months for your safety, then erased.',
+      'A conversation where you may have needed urgent help is kept, with your name, for up to 12 months for your safety, then erased.',
     list_records:
       'Records you made with this service (such as bookings or requests) are kept, because they belong to the organisation. Ask them if you want these removed.',
     sign_in:
@@ -59,8 +60,9 @@ const KEPT_LINES: Record<ReplyLanguage, Record<KeptPart, string>> = {
     backups: 'Backups are not edited; they are deleted on their own schedule.',
   },
   hi: {
+    // COPY: needs approval and a reader's check (RX1 K24, Ally-drafted Hindi)
     flagged_conversations:
-      'जिस बातचीत में आपको तुरंत मदद की ज़रूरत हो सकती थी, वह आपकी सुरक्षा के लिए 12 महीने तक रखी जाती है, फिर मिटा दी जाती है।',
+      'जिस बातचीत में आपको तुरंत मदद की ज़रूरत हो सकती थी, वह आपके नाम के साथ आपकी सुरक्षा के लिए 12 महीने तक रखी जाती है, फिर मिटा दी जाती है।',
     list_records:
       'इस सेवा के साथ बनाए गए रिकॉर्ड (जैसे बुकिंग या अनुरोध) रखे जाते हैं, क्योंकि वे संस्था के हैं। इन्हें हटवाने के लिए उनसे पूछें।',
     sign_in:
@@ -68,8 +70,9 @@ const KEPT_LINES: Record<ReplyLanguage, Record<KeptPart, string>> = {
     backups: 'बैकअप नहीं बदले जाते; वे अपने समय पर मिटाए जाते हैं।',
   },
   'hi-latn': {
+    // COPY: needs approval and a reader's check (RX1 K24, Ally-drafted Hinglish)
     flagged_conversations:
-      'Jis baatcheet mein aapko turant madad ki zaroorat ho sakti thi, woh aapki suraksha ke liye 12 mahine tak rakhi jaati hai, phir mita di jaati hai.',
+      'Jis baatcheet mein aapko turant madad ki zaroorat ho sakti thi, woh aapke naam ke saath aapki suraksha ke liye 12 mahine tak rakhi jaati hai, phir mita di jaati hai.',
     list_records:
       'Is seva ke saath banaye gaye records (jaise booking ya request) rakhe jaate hain, kyunki woh sanstha ke hain. Inhe hatwane ke liye unse poochhein.',
     sign_in:

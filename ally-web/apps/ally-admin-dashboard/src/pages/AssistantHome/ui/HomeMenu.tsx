@@ -2,10 +2,10 @@ import React from "react";
 
 import { useGetAssistantConfigQuery, useGetGoLiveChecklistQuery } from "@api";
 import {
+  GO_LIVE_SCREEN,
   SetupNavigator,
   WORKSPACE_COPY as WS,
   WORKSPACE_SECTIONS,
-  firstNeedingYou,
   groupInfoOf,
   useHiddenSections,
 } from "@components/assistant-workspace";
@@ -68,8 +68,8 @@ export const HomeMenu: React.FC<{
   const hidden = useHiddenSections(chatbotId, { canEdit, goLiveShown });
   const groups = groupInfoOf(config.data);
   const inSetup = section === "build";
-  // Go live opens Before you go live where it sits: the first section that needs you.
-  const openGoLive = () => onScreen(firstNeedingYou(checklist?.items) ?? "safety_privacy", GO_LIVE);
+  // Go live opens Before you go live, which lists what is left and links to each (RX1 E3).
+  const openGoLive = () => onScreen(GO_LIVE_SCREEN, GO_LIVE);
   const goLiveLabel = WS.progress.steps.goLive;
   const goLiveState = live ? "done" : checklist && !checklist.ok ? "needsYou" : null;
   // More's items: each page, and What it can send right after What it knows.

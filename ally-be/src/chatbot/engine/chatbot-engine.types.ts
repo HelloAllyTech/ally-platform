@@ -22,6 +22,7 @@ import type { Chatbot } from '../entity/chatbot.entity';
 import type { AgentRuntimeUsed } from '../enum/chatbot.enum';
 import type { BlockedState } from './blocked-notice';
 import type { ConflictResult } from '../knowledge/answer-conflict.service';
+import type { DeclineKind } from './file-as';
 
 /**
  * Who sent a message, as far as the channel can tell. Every field but `externalId` is optional:
@@ -49,7 +50,7 @@ export interface ChannelCapabilities {
   streaming?: boolean;
   /**
    * The channel shows a reply's sources itself, from `citations` (the bot page, chunk 12b), so the
-   * reply text leaves out the plain-text "Sources:" footer WhatsApp needs. Off everywhere else.
+   * reply text leaves out the plain-text "Sources:" footer WhatsApp needs. The preview too (RX1 B8).
    */
   showsSources?: boolean;
   /**
@@ -65,10 +66,13 @@ export interface ChatChannel {
   capabilities?: ChannelCapabilities;
 }
 
-/** The test console: the one channel that streams today. */
+/**
+ * The test console (Try it, the drawer, Edit's Test column). RX1 B8: it shows a reply as the bot
+ * page does, with the sources as chips, so the text leaves out WhatsApp's "Sources:" footer.
+ */
 export const PREVIEW_CHANNEL: ChatChannel = {
   type: 'test',
-  capabilities: { streaming: true, media: true },
+  capabilities: { streaming: true, showsSources: true, media: true },
 };
 
 /**
@@ -134,6 +138,8 @@ export interface ChatTurn {
    * Only set with ASSISTANT_SENTENCES_ENABLED on and a rule in force.
    */
   steeringBlock?: string | null;
+  /** RX1 H6: the reply checks the owner's rules put in force this turn (`check.*`). */
+  steeringChecks?: string[] | null;
   /**
    * The person's first message to this bot (WhatsApp: the contact's first message; Preview: an
    * empty chat). `history` can't say: on WhatsApp it already holds the message being answered.
@@ -258,6 +264,11 @@ export interface ChatbotDecision {
     topSimilarity: number | null;
     hitCount: number;
   };
+  /**
+   * RX1 J1: what a declined turn was (`file-as.ts`). Only `unknown` keeps `unanswered`; Try it
+   * shows "Add a fact" only for it.
+   */
+  declineKind?: DeclineKind;
   /**
    * Stage 4: set on every crisis decision by the engine (`handledBy` CRISIS): 1 at risk, 2 a
    * medical emergency, and which layer decided (keyword templates, the classifier, or a hand-over).

@@ -1,0 +1,57 @@
+"""Which roleplays the Lab can play.
+
+One line per roleplay: its id → ``module:Class``. Listing a roleplay here is
+the deliberate act that publishes it to the admin Roleplay Lab tab; a package
+under ``app/roleplays/`` that is not listed is never loaded. Roleplays are
+imported only when asked for, so one with a broken import cannot take the
+others (or the worker) down.
+"""
+
+from __future__ import annotations
+
+import importlib
+from typing import Any, Dict, List, Optional, Type
+
+from app.core.logger import get_logger
+from app.core.roleplay_lab.contract import Roleplay
+
+logger = get_logger(__name__)
+
+ROLEPLAYS: Dict[str, str] = {
+    "priya-exam-anxiety": "app.roleplays.priya_exam_anxiety:PriyaExamAnxiety",
+}
+
+
+def load_roleplay(roleplay_id: str) -> Optional[Type[Roleplay]]:
+    """The roleplay class for ``roleplay_id``, or None if unknown or broken."""
+    target = ROLEPLAYS.get(roleplay_id)
+    if target is None:
+        return None
+    module_name, _, class_name = target.partition(":")
+    try:
+        cls = getattr(importlib.import_module(module_name), class_name)
+    except Exception:  # noqa: BLE001 - one broken roleplay must not break the rest
+        logger.exception("[ROLEPLAY_LAB] roleplay %r failed to import", roleplay_id)
+        return None
+    if not (isinstance(cls, type) and issubclass(cls, Roleplay)):
+        logger.error("[ROLEPLAY_LAB] %s is not a Roleplay", target)
+        return None
+    if cls.manifest.id != roleplay_id:
+        logger.error(
+            "[ROLEPLAY_LAB] %s declares id %r, registered as %r",
+            target,
+            cls.manifest.id,
+            roleplay_id,
+        )
+        return None
+    return cls
+
+
+def catalog() -> List[Dict[str, Any]]:
+    """Every playable roleplay's manifest, in registry order."""
+    manifests = []
+    for roleplay_id in ROLEPLAYS:
+        cls = load_roleplay(roleplay_id)
+        if cls is not None:
+            manifests.append(cls.manifest.model_dump())
+    return manifests

@@ -42,7 +42,7 @@ describe('front door rules', () => {
     ...o,
   });
 
-  it('a private idea is seen by its author, the product owner and a card holder only', () => {
+  it('a private idea is seen by its author, the product owner and a card holder only; In interview is team-wide', () => {
     expect(canSeeIdea({ userId: 1, isProductOwner: false }, idea())).toBe(true);
     expect(canSeeIdea({ userId: 2, isProductOwner: false }, idea())).toBe(
       false,
@@ -54,7 +54,14 @@ describe('front door rules', () => {
         idea({ askerOnCard: true }),
       ),
     ).toBe(true);
-    for (const state of ['in_interview', 'closed'] as IdeaState[]) {
+    // Revamp R6 (owner, 12-11): an idea In interview is team-wide, like its draft PRD.
+    expect(
+      canSeeIdea(
+        { userId: 2, isProductOwner: false },
+        idea({ state: 'in_interview' }),
+      ),
+    ).toBe(true);
+    for (const state of ['not_started', 'closed'] as IdeaState[]) {
       expect(
         canSeeIdea({ userId: 2, isProductOwner: false }, idea({ state })),
       ).toBe(false);
@@ -789,9 +796,11 @@ describe('planted private ideas never leak', () => {
 
   it('search shows another person only what they may see, even when the SQL candidates leak', async () => {
     const t = setup();
+    // The reminder is In interview: team-wide since revamp R6.
     expect(titles(await t.service.search(OTHER, 'funder reports'))).toEqual([
       'Funder reports export',
       'Funder reports for my team',
+      'Funder reports reminder',
     ]);
     expect(titles(await t.service.search(HOLDER, 'funder reports'))).toEqual([
       'Funder reports export',

@@ -1,3 +1,4 @@
+import { exactAnswersOf } from 'src/bot-draft/working-copy/staged-fields';
 import { builderFeatures, builderIndex } from '../config/capability-guide';
 import { CHECK_MODE_GUIDE, withoutQuoteText } from '../check/check';
 import { LEARN_MODE_GUIDE, TEACHING_GUIDE } from '../config/explain';
@@ -123,6 +124,20 @@ export const FALLBACK_INTERVIEW_PROMPT =
   'block says formUnlocked="true".';
 
 /**
+ * RX1 C3: while the interview runs, the person's own request comes before the next question. In
+ * code, after the interview prompt, so an edit to that prompt can't drop it.
+ */
+export const INTERVIEW_REQUEST_FIRST =
+  'THE PERSON FIRST: when their message asks for something other than an answer to your open ' +
+  'question, deal with that request first in this turn: do it, refuse it with refuse, or open ' +
+  'its screen with open_screen. Then ask the NEXT question in the same turn.';
+
+/** RX1 C3: on a turn whose message isn't an answer to the open question, in the interview. */
+const NEW_REQUEST_BLOCK =
+  '<request kind="new">This message is not an answer to the open question. Handle what it ' +
+  'asks for first; NEXT can wait until after.</request>';
+
+/**
  * The voice guide (C3), in code so a dashboard edit to the prompt cannot drop it. The prompt row
  * carries the rest of the copilot's instructions.
  */
@@ -195,6 +210,10 @@ interface CopilotTurnState extends ValidatedTurnState {
   confirmations: Record<string, any>[];
   tryIts: Record<string, any>[];
   openSteps: Record<string, any>[];
+  /** RX1 C6: the `refuse` tool's fixed lines, each with its screen's button. */
+  refusals: Record<string, any>[];
+  /** RX1 C6: screens `open_screen` opened, each with its fixed line and button. */
+  openScreens: Record<string, any>[];
   /** Good Bots phase 3: Heads-up cards, from read_mistakes or a change that brought one in. */
   headsUps: Record<string, any>[];
   /** Check mode: the quotes shown, by id only (their words live in copilot_quotes). */
@@ -375,6 +394,8 @@ export class AssistantCopilotOrchestratorService {
       confirmations: [],
       tryIts: [],
       openSteps: [],
+      refusals: [],
+      openScreens: [],
       headsUps: [],
       quotes: [],
       receipt: null,
@@ -439,6 +460,10 @@ export class AssistantCopilotOrchestratorService {
               ? { openSteps: [...turn.openSteps] }
               : {}),
             ...(turn.headsUps.length ? { headsUps: [...turn.headsUps] } : {}),
+            ...(turn.refusals.length ? { refusals: [...turn.refusals] } : {}),
+            ...(turn.openScreens.length
+              ? { openScreens: [...turn.openScreens] }
+              : {}),
             ...(turn.quotes.length ? { quotes: [...turn.quotes] } : {}),
             ...(turn.workingNotes.length
               ? { workingNotes: [...turn.workingNotes] }
@@ -458,12 +483,13 @@ export class AssistantCopilotOrchestratorService {
     };
 
     const changed = () =>
-      [
-        ...turn.changes.map((c) => String(c.summary ?? c.label)),
-        ...turn.toolResults
-          .filter((r) => r.name === 'record_decision' && r.result?.ok)
-          .map(() => 'Decision note added'),
-      ].filter(Boolean);
+      turn.changes.map((c) => String(c.summary ?? c.label)).filter(Boolean);
+    // RX1 C7: a decision note is noted, not a change: a refusal that records one isn't "1 change".
+    // COPY: needs approval (RX1 C7)
+    const noted = () =>
+      turn.toolResults
+        .filter((r) => r.name === 'record_decision' && r.result?.ok)
+        .map(() => 'Decision note added');
 
     try {
       yield* runValidatedTurn(
@@ -495,7 +521,11 @@ export class AssistantCopilotOrchestratorService {
           unchangedField: ASSISTANT_COPILOT_TURN_VOCABULARY.unchangedField,
           // A confirm card is a change the person is now deciding on.
           stateMoved: () =>
-            changed().length > 0 || turn.confirmations.length > 0,
+            changed().length > 0 ||
+            noted().length > 0 ||
+            turn.confirmations.length > 0 ||
+            turn.refusals.length > 0 ||
+            turn.openScreens.length > 0,
           claimsChange: claimsAssistantChange,
           extraProblems: async (ending) => [
             ...assistantCopilotVoiceProblems(ending),
@@ -514,6 +544,10 @@ export class AssistantCopilotOrchestratorService {
             if (frame.event === 'confirm') turn.confirmations.push(frame.data);
             if (frame.event === 'try_it') turn.tryIts.push(frame.data);
             if (frame.event === 'open_step') turn.openSteps.push(frame.data);
+            // RX1 C6: the fixed line and its button reach the owner, live and after a reload.
+            if (frame.event === 'refusal') turn.refusals.push(frame.data);
+            if (frame.event === 'open_screen')
+              turn.openScreens.push(frame.data);
             if (frame.event === 'heads_up') turn.headsUps.push(frame.data);
             if (frame.event === 'quotes') {
               for (const q of (frame.data?.quotes ?? []) as {
@@ -597,8 +631,13 @@ export class AssistantCopilotOrchestratorService {
       calls: joinCallsToResults(turn.toolCalls, turn.toolResults),
       vocabulary: ASSISTANT_COPILOT_RECEIPT_VOCABULARY,
       changed: changed(),
+      noted: noted(),
       warnings: turn.warnings,
-      unchangedBecause: turn.unchangedBecause,
+      // RX1 C7: a refusal or an opened screen already says why nothing changed.
+      unchangedBecause:
+        turn.refusals.length || turn.openScreens.length
+          ? null
+          : turn.unchangedBecause,
     });
     await checkpoint(true);
     yield {
@@ -688,7 +727,7 @@ export class AssistantCopilotOrchestratorService {
           (await this.prompts
             .getPromptByCode(ASSISTANT_COPILOT_PROMPTS.INTERVIEW)
             .catch(() => null)) ?? FALLBACK_INTERVIEW_PROMPT
-        }`
+        }\n\n${INTERVIEW_REQUEST_FIRST}`
       : base;
     const protocol = renderTurnProtocol(
       ASSISTANT_COPILOT_TURN_VOCABULARY,
@@ -724,7 +763,10 @@ export class AssistantCopilotOrchestratorService {
         `<assistant live="${snapshot.live}" costLocked="${snapshot.costLocked}" ` +
           `youAreAuthor="${snapshot.isAuthor}">`,
         snapshot.fields
-          .map((f) => `${f.name} (${f.label}): ${shortValue(f.value)}`)
+          .map(
+            (f) =>
+              `${f.name} (${f.label}): ${f.name === 'exactAnswers' ? exactAnswersLine(f.value) : shortValue(f.value)}`,
+          )
           .join('\n'),
         '</assistant>',
       );
@@ -764,6 +806,17 @@ export class AssistantCopilotOrchestratorService {
       } catch {
         parts.push('<interview>state unavailable this turn</interview>');
       }
+    }
+    // RX1 C3: free text that answers no card, and is no interview step, may be a request.
+    if (
+      interview &&
+      !input.questionId &&
+      !input.answer &&
+      !input.interview?.skip &&
+      !input.interview?.resume &&
+      !input.interview?.revisit
+    ) {
+      parts.push(NEW_REQUEST_BLOCK);
     }
     parts.push('', renderCopilotRequest(userContent));
     return parts.join('\n');
@@ -936,6 +989,23 @@ export function gateRefusal(error: unknown): { code: string; message: string } {
     code: ASSISTANT_COPILOT_ERROR_CODES.CREDITS_REQUIRED,
     message: 'The copilot could not check your credits. Try again in a minute.',
   };
+}
+
+/**
+ * RX1 C8h: the exact answers by id and question, so the copilot can change one (its id) instead
+ * of adding a copy. The clipped JSON cut the ids off.
+ */
+export function exactAnswersLine(value: unknown): string {
+  const items = exactAnswersOf(value);
+  if (!items.length) return '(none)';
+  const line = items
+    .map(
+      (item) =>
+        `[${item.id}] ${item.question.replace(/\s+/g, ' ').slice(0, 80)}` +
+        `${item.on ? '' : ' (off)'} (${Object.keys(item.answers ?? {}).join(', ')})`,
+    )
+    .join('; ');
+  return line.length > 1_200 ? `${line.slice(0, 1_199)}…` : line;
 }
 
 function shortValue(value: unknown): string {

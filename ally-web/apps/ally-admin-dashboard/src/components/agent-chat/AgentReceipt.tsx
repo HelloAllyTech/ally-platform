@@ -62,13 +62,17 @@ export const AgentReceipt: React.FC<AgentReceiptProps> = ({
   if (!receipt) return null;
 
   const strings: AgentReceiptStrings = { ...en.agentChat.receipt, ...overrides };
-  const { read, searched, changed, failed, warnings, unchangedBecause } = receipt;
+  const { read, searched, changed, failed, warnings } = receipt;
+  const noted = receipt.noted ?? [];
+  // RX1 C7: "Nothing changed" beside a change contradicts it (rows stored before the server's fix).
+  const unchangedBecause = changed.length ? undefined : receipt.unchangedBecause;
 
   // "Read 3 · Searched 4 · 2 changes" — only the groups that are non-zero.
   const parts = [
     read.length ? strings.read(read.length) : "",
     searched.length ? strings.searched(searched.length) : "",
     changed.length ? strings.changed(changed.length) : "",
+    noted.length ? strings.noted(noted.length) : "",
     extraSummary ?? "",
   ].filter(Boolean);
   // Nothing read, searched or changed. "No lookups" would be a lie if a lookup was attempted and
@@ -81,7 +85,8 @@ export const AgentReceipt: React.FC<AgentReceiptProps> = ({
       : unchangedBecause
         ? strings.noLookups
         : strings.noActivity;
-  const hasDetails = read.length > 0 || searched.length > 0 || changed.length > 0;
+  const hasDetails =
+    read.length > 0 || searched.length > 0 || changed.length > 0 || noted.length > 0;
 
   if (!summary && !failed.length && !warnings.length && !unchangedBecause) return null;
 
@@ -94,6 +99,7 @@ export const AgentReceipt: React.FC<AgentReceiptProps> = ({
             {read.length > 0 && <List heading={strings.readHeading} items={read} mono />}
             {searched.length > 0 && <List heading={strings.searchedHeading} items={searched} />}
             {changed.length > 0 && <List heading={strings.changedHeading} items={changed} />}
+            {noted.length > 0 && <List heading={strings.notedHeading} items={noted} />}
           </div>
         </details>
       ) : (

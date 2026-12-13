@@ -145,6 +145,11 @@ export interface BotPageSettings {
   limits: BotPageLimits;
   language: BotPageLanguage;
   widget: BotPageWidget;
+  /**
+   * RX1 G2: sign people out when they close the page (a session cookie). Unset means the pack's
+   * default: on for a Mental health pack assistant, off otherwise.
+   */
+  signOutOnClose?: boolean | null;
 }
 
 /** Fixed ceilings. A page's own limits can be lower, never higher. */

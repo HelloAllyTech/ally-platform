@@ -18,7 +18,7 @@ import {
   decisionTitle,
   splitNeeds,
   updateHref,
-} from "./NeedsQueue";
+} from "./needsModel";
 import { type WaitingCard, useWaitingCards } from "./useWaitingCards";
 
 const q = c.line;

@@ -1,13 +1,10 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 /**
- * What Needs you keeps per person on this device: the list picked in the panel's combobox (kept
- * like the Roadmap's kind) and the updates marked read one by one with ✓. ally-be marks updates
- * read all at once (`POST needs-you/read`), so a single ✓ is kept here until it does more.
+ * What Needs you keeps per person on this device: the updates marked read one by one with ✓.
+ * ally-be marks updates read all at once (`POST needs-you/read`), so a single ✓ is kept here until
+ * it does more.
  */
-
-export type NeedsKind = "all" | "questions" | "decisions" | "updates";
-export const NEEDS_KINDS: NeedsKind[] = ["all", "questions", "decisions", "updates"];
 
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(l => l());
@@ -18,7 +15,6 @@ const subscribe = (cb: () => void) => {
   };
 };
 
-const kindKey = (me: number | null) => `product-hub:needs-kind:${me ?? "anon"}`;
 const readKey = (me: number | null) => `product-hub:needs-read:${me ?? "anon"}`;
 
 const safeGet = (key: string): string | null => {
@@ -67,22 +63,4 @@ export const useReadOne = (me: number | null) => {
     [me],
   );
   return { readIds: ids, markRead: mark };
-};
-
-const readKind = (me: number | null): NeedsKind => {
-  const v = safeGet(kindKey(me));
-  return NEEDS_KINDS.includes(v as NeedsKind) ? (v as NeedsKind) : "all";
-};
-
-/** The list picked in the panel's combobox, kept per person. */
-export const useNeedsKind = (me: number | null): [NeedsKind, (k: NeedsKind) => void] => {
-  const kind = useSyncExternalStore(subscribe, () => readKind(me));
-  const set = useCallback(
-    (k: NeedsKind) => {
-      safeSet(kindKey(me), k);
-      notify();
-    },
-    [me],
-  );
-  return [kind, set];
 };

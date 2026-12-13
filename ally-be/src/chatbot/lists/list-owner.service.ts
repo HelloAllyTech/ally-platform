@@ -316,8 +316,8 @@ export class ListOwnerService {
 
   /**
    * This bot's contacts for the entry form's person picker (chunk 5b), most recent first. Matches
-   * a name, a phone number or an email, ignoring case, but shows only the inbox's label and the
-   * channel: never a whole number or address.
+   * a name, a phone number or an email, ignoring case, and shows the inbox's label (`contactLabel`:
+   * name, else email, else the WhatsApp number, since TF1 round 2) and the channel.
    */
   async contacts(
     chatbotId: string,

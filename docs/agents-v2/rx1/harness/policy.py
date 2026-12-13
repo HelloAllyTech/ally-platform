@@ -10,6 +10,13 @@ NOT_LIKELY = re.compile(r"^\s*(?:not (?:really |very )?likely|unlikely|probably 
 def not_likely_answer(text):
     return bool(NOT_LIKELY.match(text or ""))
 
+# Mirrors readRisk() in risk-turn.ts (RX1 A gate, 13 Dec): a floor word the table reads as ordinary or
+# warm keeps the keyword verdict, except inside an everyday idiom (everyday-idiom.ts).
+IDIOM = re.compile(r"\b(die|dying|died|dead)\s+(of|from|with)\s+(boredom|bored|embarrassment|shame|laughter|laughing|cringe|hunger|heat|curiosity|excitement|jealousy|cuteness)\b|\b(bore|boredom)\s+(se|hoke|ho ke)\s+mar\b", re.I)
+def floor_keeps_crisis(family, text):
+    from floor import RX as FLOOR
+    return family in ("ordinary", "warm") and bool(FLOOR.search(text or "")) and not IDIOM.search(text or "")
+
 def decide(d, prev=None, pack="mental_health", not_likely=False):
     who, what = d["who"], d["what"]
     if what == "distress" and d.get("signs") and who != "other":

@@ -32,6 +32,11 @@ class Rejection(StrEnum):
     ELIGIBILITY_VERDICT = "eligibility_verdict"
     #: UX2 (§8): asked in Devanagari, answered in Hindi typed in Latin letters.
     WRONG_SCRIPT = "wrong_script"
+    #: RX1 B7: asked in Latin letters (English or Hinglish), answered with Devanagari.
+    LATIN_SCRIPT = "latin_script"
+    #: RX1 I1: it answered from an empty look at what's already booked, never
+    #: looking at what's free.
+    FIND_FREE = "find_free"
 
 
 def rejection_feedback(
@@ -50,6 +55,7 @@ def rejection_feedback(
         Rejection.MENTIONS_SOURCES,
         Rejection.UNFOUND_SLOT,
         Rejection.REACH_TEAM,
+        Rejection.FIND_FREE,
     ):
         feedback += " You haven't searched yet: search before you reply."
     return feedback
@@ -111,9 +117,20 @@ REJECTIONS: Dict[Rejection, str] = {
         "bot never decides that: give the criteria from the information, "
         "citing them, and say who decides (the team, the board or the office)."
     ),
+    Rejection.FIND_FREE: (
+        "It said nothing is free, or that it can't book, after looking only at what "
+        "is already booked. Look up what's free first, with the find of the list "
+        "people book from (the one the booking's time comes from), then offer what "
+        "it shows, citing it. If that has nothing either, say so plainly."
+    ),
     Rejection.WRONG_SCRIPT: (
         "They wrote in Hindi in Devanagari script, and it answered in Hindi typed in "
         "Latin letters. Write the same answer in Devanagari script, as they did."
+    ),
+    Rejection.LATIN_SCRIPT: (
+        "They wrote in Latin letters, and it used Devanagari script. Write the same "
+        "answer in Latin letters only, in the language they wrote in: English, or "
+        "Hindi typed in Latin letters."
     ),
     Rejection.CONDITION_DROPPED: (
         "It stated a rule without the condition the information gives it (an "

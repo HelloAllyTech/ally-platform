@@ -9,6 +9,7 @@ import { AgentReplyProblem } from 'src/llm-agent/runtime/agent-turn.types';
 import { ASSISTANT_COPILOT_LIMITS } from '../constants/assistant-copilot.constants';
 import { configField } from '../config/config-fields';
 import { GROUPED_TOOL_NAMES } from '../config/grouped-tools';
+import { visibleLeak } from './owner-leak';
 
 /**
  * What the assistant copilot's validated turns need to know about its tools: which only read,
@@ -197,15 +198,93 @@ export function describeAssistantCopilotAttempt(
         : 'Change when it sends an item';
     case 'set_helplines':
       return 'Set the helpline numbers';
+    // COPY: needs approval (RX1 C1)
+    case 'mark_answered':
+      return 'Mark a question answered';
+    case 'ask_author':
+      return 'Ask a question';
+    case 'refuse':
+      return 'Say why it can’t';
+    case 'open_screen':
+      return 'Open a screen';
+    case 'set_exact_answer':
+      return 'Change an exact answer';
+    case 'explain_builder':
+      return 'The builder guide';
+    case 'check_session':
+      return 'A guided session check';
+    case 'check_upgrade':
+      return 'A template upgrade check';
+    // RX1 C1: never the tool's name.
+    // COPY: needs approval (RX1 C1)
     default:
-      return name.replace(/_/g, ' ');
+      return 'A step';
   }
+}
+
+/**
+ * RX1 C1: failures that are the model's to fix, not the owner's to read. The runner sends each
+ * back to the model; the receipt leaves them off.
+ */
+const MODEL_MISTAKES: ReadonlySet<string> = new Set([
+  'not_answered',
+  'not_now',
+  'no_interview',
+  'no_question',
+  'unknown_tool',
+  'unknown_field',
+  'unknown_topic',
+  'unknown_step',
+  'unknown_screen',
+  'unknown_reason',
+  'wrong_tool',
+  'use_set_exact_answer',
+  'missing',
+  'same_field_twice',
+  'retired_field',
+  'stale_version',
+  'stale_field',
+  'not_on_a_card',
+  'bad_count',
+  'reason_required',
+  'facts_not_given',
+  // RX1 H2: "We" proposed as the name; the copilot asks for a real one instead.
+  'not_a_name',
+  'other_assistant',
+  'not_delivered',
+]);
+
+// COPY: needs approval (RX1 C1)
+const FAILED_STEP = 'It couldn’t do this step.';
+const BAD_VALUE = 'It couldn’t use that value.';
+
+/** Words written for the model: a tool name, an instruction to it, or machine text. */
+const forTheModel = (message: string): boolean =>
+  Boolean(visibleLeak(message)) ||
+  /\b[a-z]+_[a-z_]+\b/.test(message) ||
+  /\b(?:the author|the person|Ask them|Read it first|Offer |Use add|Give the)\b/.test(
+    message,
+  );
+
+/**
+ * RX1 C1: why a step failed, in the owner's words. A reason written for people (a locked setting,
+ * "Set by Ally.") is kept; one written for the model is replaced by a plain line.
+ */
+export function ownerFailureLine(result: Record<string, any>): string {
+  const code = String(result?.error ?? '');
+  const message = typeof result?.message === 'string' ? result.message : '';
+  if (message && !forTheModel(message)) return clipText(message, 200);
+  return code === 'invalid_value' || code === 'invalid_draft'
+    ? BAD_VALUE
+    : FAILED_STEP;
 }
 
 export const ASSISTANT_COPILOT_RECEIPT_VOCABULARY: AgentReceiptVocabulary = {
   isEnding: (name) => ASSISTANT_COPILOT_ENDING_TOOLS.has(name),
   isResearch: isAssistantCopilotLookup,
   describeAttempt: describeAssistantCopilotAttempt,
+  describeFailure: (call) => ownerFailureLine(call.result ?? {}),
+  hideFailure: (call) => MODEL_MISTAKES.has(String(call.result?.error ?? '')),
   describeRead: (call: AgentReceiptCall) => {
     if (call.name === 'read_knowledge') {
       const chapter = call.result?.passage?.chapter;

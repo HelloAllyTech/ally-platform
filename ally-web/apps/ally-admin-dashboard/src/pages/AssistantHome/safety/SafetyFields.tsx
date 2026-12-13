@@ -50,19 +50,33 @@ export const AudienceAgeField: React.FC<{
   );
 };
 
-/** How a customer reaches a person: phone, email and web page; at least one. */
+/** The first number of the stored helpline ("+91 20 4860 2525, iCall 9152987821" → the first). */
+const firstHelpline = (numbers?: string | null): string =>
+  (numbers ?? "").split(/\s*(?:,(?!\d)|;|\n|\s\/\s)\s*/)[0]?.trim() ?? "";
+
+/**
+ * How a customer reaches a person: phone, email and web page; at least one. RX1 H3: the phone is
+ * also the helpline crisis replies give (ally-be writes both on save), so it opens on the
+ * helpline's number when the contact has none: one field, never asked twice.
+ */
 export const HumanContactField: React.FC<{
   value?: HumanContact;
+  /** The stored helpline numbers (`helplineNumbers`). */
+  helpline?: string | null;
   disabled: boolean;
   save: Save;
   missing?: string | null;
-}> = ({ value, disabled, save, missing }) => {
-  const [draft, setDraft] = useState<HumanContact>(value ?? {});
-  const stamp = JSON.stringify(value ?? {});
+}> = ({ value, helpline, disabled, save, missing }) => {
+  const shown = (v?: HumanContact): HumanContact => {
+    const phone = v?.phone?.trim() || firstHelpline(helpline);
+    return phone ? { ...v, phone } : { ...v };
+  };
+  const [draft, setDraft] = useState<HumanContact>(shown(value));
+  const stamp = JSON.stringify([value ?? {}, helpline ?? ""]);
   const [seen, setSeen] = useState(stamp);
   if (seen !== stamp) {
     setSeen(stamp);
-    setDraft(value ?? {});
+    setDraft(shown(value));
   }
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -73,8 +87,10 @@ export const HumanContactField: React.FC<{
       <span className="ally-field__label">{C.contact.label}</span>
       <span className="ally-field__hint">{C.contact.hint}</span>
       {keys.map(key => (
-        <label key={key} className="ally-field" htmlFor={`${id}-${key}`}>
-          <span className="ally-small">{C.contact[key]}</span>
+        <div key={key} className="ally-field">
+          <label className="ally-small" htmlFor={`${id}-${key}`}>
+            {C.contact[key]}
+          </label>
           <Input
             id={`${id}-${key}`}
             value={draft[key] ?? ""}
@@ -84,7 +100,8 @@ export const HumanContactField: React.FC<{
               setDraft({ ...draft, [key]: e.target.value });
             }}
           />
-        </label>
+          {key === "phone" && <span className="ally-field__hint">{C.contact.phoneHint}</span>}
+        </div>
       ))}
       <div>
         <Button
@@ -343,7 +360,12 @@ export const SafetyPrivacyFields: React.FC<{
 }> = ({ values, disabled, save, careTeam = false, safeguarding = false }) => (
   <>
     <AudienceAgeField value={values.audienceAge} disabled={disabled} save={save} />
-    <HumanContactField value={values.humanContact} disabled={disabled} save={save} />
+    <HumanContactField
+      value={values.humanContact}
+      helpline={values.helplineNumbers}
+      disabled={disabled}
+      save={save}
+    />
     <NumberField
       label={C.retention.label}
       hint={C.retention.hint}

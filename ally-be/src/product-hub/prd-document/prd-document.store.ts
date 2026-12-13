@@ -69,6 +69,16 @@ export interface PersonVersion {
 
 /** `product_hub_prd_versions`: the only table chunk 10p writes. */
 export interface PrdDocumentStorePort {
+  /**
+   * Revamp R9: sets one section's Hub proposal on a written version, only while it is the latest
+   * (a newer version means the suggestion is out of date). Returns whether it was set.
+   */
+  propose?(
+    ideaId: string,
+    version: number,
+    key: string,
+    proposal: unknown,
+  ): Promise<boolean>;
   /** Every pass of the idea, newest first (versions and failures). */
   passes(ideaId: string): Promise<PrdVersionRow[]>;
   /** Starts a pass, unless one is writing already (then null). Marks a stale one failed first. */
@@ -234,6 +244,24 @@ export class PrdDocumentStore implements PrdDocumentStorePort {
       ],
     );
     return rows[0]?.version == null ? null : Number(rows[0].version);
+  }
+
+  async propose(
+    ideaId: string,
+    version: number,
+    key: string,
+    proposal: unknown,
+  ): Promise<boolean> {
+    const rows: unknown[] = await this.db.query(
+      `UPDATE "product_hub_prd_versions" v
+          SET "body" = jsonb_set(v."body", '{proposals}',
+                COALESCE(v."body" -> 'proposals', '{}'::jsonb) || jsonb_build_object($3::text, $4::jsonb))
+        WHERE v."ideaId" = $1 AND v."version" = $2 AND v."status" = 'written' AND v."body" IS NOT NULL
+          AND v."version" = (SELECT MAX("version") FROM "product_hub_prd_versions" WHERE "ideaId" = $1)
+        RETURNING v."id"`,
+      [ideaId, version, key, JSON.stringify(proposal)],
+    );
+    return rows.length > 0;
   }
 
   async research(ideaId: string): Promise<PrdResearch> {

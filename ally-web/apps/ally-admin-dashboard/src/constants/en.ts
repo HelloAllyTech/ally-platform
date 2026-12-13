@@ -82,6 +82,8 @@ export const en = {
       tooltips: "Tooltips",
       agentTestCases: "Agent Test Cases",
       aiLab: "AI Lab",
+      // COPY: needs approval
+      roleplayLab: "Roleplay Lab",
       roadmapV2: "Roadmap",
       userInterviews: "User Interviews",
       bugHunter: "Bug Hunter",
@@ -6488,6 +6490,8 @@ export const en = {
       knowledgeLive: "Live now",
       // COPY: needs approval
       removes: "Removes",
+      // COPY: needs approval (RX1 C1: a value with no plain words; never shown as raw data)
+      details: "Details in History",
     },
     confirm: {
       heading: (label: string) => `Change ${label.toLowerCase()}?`,
@@ -6723,6 +6727,9 @@ export const en = {
       read: (count: number) => `Read ${count}`,
       searched: (count: number) => `Searched ${count}`,
       changed: (count: number) => (count === 1 ? "1 change" : `${count} changes`),
+      // COPY: needs approval (RX1 C7: a decision note is kept, not a change)
+      noted: (count: number) => (count === 1 ? "1 note" : `${count} notes`),
+      notedHeading: "Noted",
       noActivity: "No lookups, nothing changed",
       // The summary when a reason for nothing changing is shown on its own line below it.
       noLookups: "No lookups",
@@ -18500,5 +18507,63 @@ export const en = {
       // COPY: needs approval
       cancel: "Cancel",
     },
+  },
+  // Roleplay Lab (`/roleplay-lab`, `roleplay_lab` toggle): play roleplays written as code by voice.
+  // COPY: needs approval (every string in this block)
+  roleplayLab: {
+    pageTitle: "Roleplay Lab",
+    intro:
+      "Roleplays written as code, each with its own team of agents. Play one by voice and watch what every agent does as you talk. Nothing here is saved or scored.",
+    loading: "Loading roleplays…",
+    loadFailed:
+      "The roleplays didn't load. The roleplay service may be restarting. Try again in a minute.",
+    retry: "Try again",
+    empty: "No roleplays yet. Engineers add them in code.",
+    version: (version: string) => `Version ${version}`,
+    trains: "Trains",
+    cast: "Agents",
+    lanes: {
+      hot: "speaks",
+      warm: "works after each turn",
+      cold: "works outside the call",
+    } as Record<"hot" | "warm" | "cold", string>,
+    budget: (seconds: number, calls: number) =>
+      `Aims to reply within ${seconds}s, with up to ${calls} model calls a turn.`,
+    play: "Play",
+    status: {
+      idle: "Not started",
+      starting: "Starting…",
+      connecting: "Connecting…",
+      waiting: "Waiting for the roleplay to join…",
+      live: "Live",
+      ended: "Ended",
+    } as Record<"idle" | "starting" | "connecting" | "waiting" | "live" | "ended", string>,
+    micHint:
+      "Speak when you're ready. Use headphones, so the character doesn't hear its own voice.",
+    mute: "Mute",
+    unmute: "Unmute",
+    end: "End session",
+    playAgain: "Play again",
+    back: "All roleplays",
+    endedByYou: "You ended the session.",
+    endedByRoleplay: "The roleplay ended the session.",
+    conversationTitle: "Conversation",
+    conversationEmpty: "What you and the character say appears here.",
+    you: "You",
+    character: "Character",
+    activityTitle: "Inside the roleplay",
+    activityEmpty: "What each agent does appears here as you talk.",
+    seconds: (t: number) => `${t.toFixed(1)}s`,
+    reportTitle: "Skills report",
+    reportEmpty: "The report fills in after your first turn.",
+    strengths: "Went well",
+    watch: "Watch for",
+    none: "None",
+    errors: {
+      start: "The session didn't start. Try again.",
+      microphone: "Allow microphone access in your browser, then try again.",
+      noShow: "The roleplay didn't join. Try again in a minute.",
+      connection: "Couldn't connect to the session. Try again.",
+    } as Record<"start" | "microphone" | "noShow" | "connection", string>,
   },
 };

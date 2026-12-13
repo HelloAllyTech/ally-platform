@@ -114,6 +114,8 @@ import {
   type BetDecisionStorePort,
 } from './bet-decision.store';
 
+import { canReadIdea } from '../draft-notes/draft-notes.rules';
+
 const NOT_FOUND = "We couldn't find that idea.";
 
 /** The pieces view's shape, as far as the interview reads it. */
@@ -244,7 +246,11 @@ export class InterviewService {
   // ── Reads ────────────────────────────────────────────────────────────────────
 
   async view(userId: number, ideaId: string) {
-    const idea = await this.ownIdea(userId, ideaId);
+    // Revamp R6: anyone with the Hub reads the interview of an idea In interview or an Opportunity
+    // (its draft PRD); every write below still needs its owner.
+    const idea = await this.store.idea(ideaId);
+    if (!idea || !canReadIdea(idea, userId))
+      throw new NotFoundException(NOT_FOUND);
     await this.store.reapStale(
       ideaId,
       new Date(Date.now() - INTERVIEW_LIMITS.STALE_RUN_MS),
@@ -380,6 +386,8 @@ export class InterviewService {
        */
       opportunityReady,
       canAcceptOpportunity: opportunityReady && idea.ownerUserId === userId,
+      /** Revamp R6: the reader owns it and may answer; anyone else reads. */
+      mine: idea.ownerUserId === userId,
       piece: piece
         ? {
             id: piece.id,

@@ -333,7 +333,20 @@ export interface HubPrdDocument {
     edits: Partial<Record<HubPrdSectionKey, { markdown: string; name: string | null; at: string }>>;
     /** The Hub's newer text for an edited section, waiting for review. */
     proposals: Partial<
-      Record<HubPrdSectionKey, { content: unknown; sources: string[]; at: string }>
+      Record<
+        HubPrdSectionKey,
+        {
+          content: unknown;
+          sources: string[];
+          at: string;
+          /** Revamp R9: an edit the Hub suggested in the Opportunity's chat, as Markdown. */
+          markdown?: string;
+          from?: "chat";
+          /** Who told the Hub ("You" for the viewer). */
+          by?: string | null;
+          note?: string | null;
+        }
+      >
     >;
   } | null;
   /** Needed pieces reopened while a version stands: "Being updated: …". */

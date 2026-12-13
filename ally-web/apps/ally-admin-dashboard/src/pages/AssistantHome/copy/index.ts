@@ -201,6 +201,8 @@ export const HOME = {
     trend: "Answered with a source, last 7 days",
     unansweredTitle: "Questions it didn't know",
     answerIt: "Answer it",
+    // COPY: needs approval (RX1 K9) — a greeting or a non-question leaves the list.
+    dismissIt: "It shouldn't answer this",
     noUnanswered: "Nothing it didn't know this week.",
     bookingTitle: "Couldn't complete a booking",
     bookingHint: "From the last 7 days. These were part of a booking, not questions to answer.",
@@ -311,6 +313,11 @@ export const HOME = {
     onPageHint: "People who can open your good bot's page.",
     onWhatsApp: "On WhatsApp",
     onWhatsAppHint: "Numbers that can message your good bot on WhatsApp.",
+    /** RX1 G2. COPY: needs approval. */
+    signOutTitle: "On a shared phone",
+    signOutLabel: "Sign people out when they close the page",
+    signOutHint:
+      "The next person to open the page won't see their chat. The chat stays in your Inbox. People who signed in with their email can also sign out from the page.",
     whatsAppMessages: "Messages on WhatsApp",
     numbers: "WhatsApp numbers",
     // UX2 (P17): the panel says who it's for, and points to the other list.

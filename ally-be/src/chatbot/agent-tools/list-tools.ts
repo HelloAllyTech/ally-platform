@@ -472,7 +472,53 @@ function ruleSentences(
   return out;
 }
 
-function findDescription(list: ListView): string {
+/**
+ * RX1 I1: the dated list a booking list books from (Booked sessions → Free times): the target of
+ * its writable relation to a dated list. Undefined for any other list.
+ */
+export function bookedFrom(
+  list: ListView,
+  dated: Map<string, 'date' | 'datetime'>,
+): string | undefined {
+  const field = writableFields(list).find(
+    (f) => f.type === ListFieldType.RELATION && dated.has(relationTarget(f)),
+  );
+  return field ? relationTarget(field) : undefined;
+}
+
+/**
+ * RX1 I1: each list people book from, with the names of the lists booked into from it (Free times
+ * → Booked sessions).
+ */
+export function bookedInto(lists: ListView[]): Map<string, string[]> {
+  const dated = datedLists(lists);
+  const out = new Map<string, string[]>();
+  for (const list of lists) {
+    if (list.deleted_at) continue;
+    const from = bookedFrom(list, dated);
+    if (from) out.set(from, [...(out.get(from) ?? []), list.name]);
+  }
+  return out;
+}
+
+function findDescription(
+  list: ListView,
+  names: Map<string, string> = new Map(),
+  dated: Map<string, 'date' | 'datetime'> = new Map(),
+  into: Map<string, string[]> = new Map(),
+): string {
+  // RX1 I1: on the helpline, "book a session" found Booked sessions (what's booked), never Free
+  // times (what's free), and "nothing is free" went out after an empty look at the wrong list.
+  const from = bookedFrom(list, dated);
+  const fromLine = from
+    ? ` These are bookings already made, never what’s free: to see what’s free to book, use ` +
+      `find_${from}${names.get(from) ? ` (${names.get(from)})` : ''}.`
+    : '';
+  const intoNames = into.get(list.key) ?? [];
+  const intoLine = intoNames.length
+    ? ` This is what’s free to book into ${joinAnd(intoNames)}: use it whenever they ask what’s ` +
+      `free or want to book.`
+    : '';
   const fields = filterableFields(list);
   const labels = fields.slice(0, DESCRIBED_FILTERS).map((f) => lower(f.label));
   const summable = fields.find((f) => NUMERIC_TYPES.has(f.type));
@@ -485,6 +531,8 @@ function findDescription(list: ListView): string {
     (exact
       ? ` When the person named a time, use ${exact.key}_at to find exactly that time.`
       : '') +
+    intoLine +
+    fromLine +
     // TF1 F9: "what did I book?" in a new chat asked for their name instead of looking.
     (hasPersonField(list)
       ? ' It returns only the entries of the person in this chat, so when they ask about their own ' +
@@ -571,6 +619,7 @@ export function listToolDefinitions(
   list: ListView,
   names: Map<string, string> = new Map(),
   dated: Map<string, 'date' | 'datetime'> = new Map(),
+  into: Map<string, string[]> = new Map(),
 ): ListToolDefinition[] {
   const out: ListToolDefinition[] = [];
   if (list.deleted_at) return out;
@@ -578,7 +627,7 @@ export function listToolDefinitions(
   if (list.agent_read) {
     out.push({
       name: listToolName('find', list.key),
-      description: findDescription(list),
+      description: findDescription(list, names, dated, into),
       input_schema: findSchema(list),
       kind: 'find',
       ...(listName ? { list_name: listName } : {}),
@@ -608,38 +657,81 @@ export function listToolDefinitions(
 /**
  * TF1 B4: a list of requests (a callback, an application, an enquiry) whose status has
  * "withdrawn": the person may withdraw their own open one even while Change is Never.
+ * RX1 I2: a booking list (Booked sessions) whose status has "cancelled", while the bot books into
+ * it: the person may cancel their own booking. Moving it stays off. Either way, only when the
+ * list's moves (if it has any) reach that state from somewhere.
  */
-export function withdrawable(list: ListView): boolean {
-  if (!hasPersonField(list)) return false;
+export function cancelStateOf(
+  list: ListView,
+  booksInto: boolean,
+): string | undefined {
+  if (!hasPersonField(list)) return undefined;
   const status = list.fields.find(
     (f) =>
       !f.archived_at && f.key === 'status' && f.type === ListFieldType.SELECT,
   );
+  if (!status) return undefined;
+  const values = selectValues(status as never).map(String);
+  const moves = list.rules.find(
+    (r) =>
+      r.kind === ListConstraintKind.TRANSITIONS &&
+      (r.config as { field?: unknown }).field === 'status',
+  );
+  const reached = (state: string): boolean =>
+    !moves ||
+    Object.values(
+      (moves.config as unknown as TransitionsConfig).allowed ?? {},
+    ).some((to) => (to ?? []).map(String).includes(state));
+  // TF1 B4, unchanged: withdrawn needs nothing else.
+  if (values.includes(WITHDRAWN)) return WITHDRAWN;
+  if (values.includes(CANCELLED) && reached(CANCELLED) && booksInto) {
+    return CANCELLED;
+  }
+  return undefined;
+}
+
+export function withdrawable(
+  list: ListView,
+  stored?: ChatbotSettingsOverride | null,
+): boolean {
   return Boolean(
-    status &&
-    selectValues(status as never).some((v) => String(v) === WITHDRAWN),
+    cancelStateOf(
+      list,
+      abilityFor(stored, listToolName('create', list.key)) === 'do_it',
+    ),
   );
 }
 
 export const WITHDRAWN = 'withdrawn';
+export const CANCELLED = 'cancelled';
 
 /**
  * TF1 B4: the change tool cut down to one thing, for a request list whose Change is Never: set
- * the person's own entry to withdrawn. Nothing else can be changed through it.
+ * the person's own entry to withdrawn (RX1 I2: or a booking to cancelled). Nothing else can be
+ * changed through it.
  */
 export function withdrawOnlyDefinition(list: ListView): ListToolDefinition {
   const listName = list.name.trim();
+  // Built only once the caller knows it's offered (`withdrawable`).
+  const state = cancelStateOf(list, true) ?? WITHDRAWN;
+  const cancels = state === CANCELLED;
   return {
     name: listToolName('update', list.key),
-    description:
-      `Withdraw an entry in ${list.name} that belongs to the person in this chat, when they ask ` +
-      `to cancel or withdraw it; id comes from find_${list.key}. Only after they've confirmed it. ` +
-      `This can't change anything else: for any other change, offer to pass it to the team.`,
+    description: cancels
+      ? `Cancel an entry in ${list.name} that belongs to the person in this chat, when they ask ` +
+        `to cancel it; id comes from find_${list.key}. Only after they've confirmed it. ` +
+        `This can't change anything else, and can't move it to another time: for that, ` +
+        `cancel it if they want, then book a new one.`
+      : `Withdraw an entry in ${list.name} that belongs to the person in this chat, when they ask ` +
+        `to cancel or withdraw it; id comes from find_${list.key}. Only after they've confirmed it. ` +
+        `This can't change anything else: for any other change, offer to pass it to the team.`,
     input_schema: {
       type: 'object',
       properties: {
-        id: text(`The id of the entry to withdraw, from find_${list.key}`),
-        status: choice('Always "withdrawn"', [WITHDRAWN]),
+        id: text(
+          `The id of the entry to ${cancels ? 'cancel' : 'withdraw'}, from find_${list.key}`,
+        ),
+        status: choice(`Always "${state}"`, [state]),
       },
     },
     kind: 'update',
@@ -665,16 +757,17 @@ export function offeredListTools(
 ): OfferedListTools {
   const names = new Map(lists.map((l) => [l.key, l.name]));
   const dated = datedLists(lists);
+  const into = bookedInto(lists);
   const on = lists
     .filter((list) => knowsPerson || !hasPersonField(list))
     .flatMap((list) =>
       withPlaybook(
         list,
-        listToolDefinitions(list, names, dated).flatMap((def) =>
+        listToolDefinitions(list, names, dated, into).flatMap((def) =>
           abilityFor(stored, def.name) === 'do_it'
             ? [def]
             : // TF1 B4: Change is Never, but a request can still be withdrawn by its person.
-              def.kind === 'update' && withdrawable(list)
+              def.kind === 'update' && withdrawable(list, stored)
               ? [withdrawOnlyDefinition(list)]
               : [],
         ),

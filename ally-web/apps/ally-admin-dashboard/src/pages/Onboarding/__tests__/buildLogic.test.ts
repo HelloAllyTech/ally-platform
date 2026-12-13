@@ -5,6 +5,7 @@ import { FieldQueue, outcomeOf } from "../create/fieldQueue";
 import {
   crawlFailureText,
   defaultMode,
+  isInternalSource,
   looksLikeAddress,
   modeAfterStart,
   showsStart,
@@ -216,5 +217,15 @@ describe("paused out of credits", () => {
     expect(feed.document).toMatch(/usage tracking/i);
     expect(PAUSED_REASON_COPY.out_of_credits.note).toMatch(/contact ally/i);
     expect(PAUSED_REASON_COPY.no_payer.document).toMatch(/no billing account/i);
+  });
+});
+
+describe("the setup's own documents (Sources leaves them out)", () => {
+  it("RX1 B3: Your answers is one of them, by that title only", () => {
+    expect(isInternalSource("Owner notes")).toBe(true);
+    expect(isInternalSource("What we learned")).toBe(true);
+    expect(isInternalSource("Your answers")).toBe(true);
+    expect(isInternalSource("Your answers to FAQs")).toBe(false);
+    expect(isInternalSource("Fees.pdf")).toBe(false);
   });
 });

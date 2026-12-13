@@ -75,12 +75,14 @@ test.describe("bot page", () => {
   });
 });
 
-// Stage 7, then CP1: a page saved before CP1 (no preset) is Minimal and light, whatever retired
+// Stage 7, then CP1: a page saved before CP1 (no preset) is light, in the one Good Bots look, whatever retired
 // theme or heading style it still sends. Only a CP1 look (with a preset) can be dark.
-test("an older page is Minimal and light, whatever retired look it is sent", async ({ page }) => {
+test("an older page is light and wears the Good Bots look, whatever retired look it is sent", async ({
+  page,
+}) => {
   await mockBotPage(page, { theme: "dark", headingStyle: "friendly" });
   await page.goto("/b/sunrise-mind");
   const surface = page.locator(".brand-surface");
   await expect(surface).toHaveAttribute("data-theme", "light");
-  await expect(surface).toHaveAttribute("data-preset", "minimal");
+  await expect(surface).toHaveAttribute("data-preset", "warm");
 });

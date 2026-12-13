@@ -431,6 +431,30 @@ describe('BotDraftSessionService as the crawl’s learner', () => {
     expect(row.draftConfig.name).toBe('Sunrise Mind Clinic');
   });
 
+  it('RX1 H2: a pronoun the reader found is never the name ("We")', async () => {
+    const h = harness({
+      learned: { facts: [], dropped: 0 },
+      source: { website: 'https://sunrise.example/', autoName: 'Sunrise Mind' },
+    });
+    h.ai.extractOnboardingFacts.mockResolvedValue({
+      facts: [],
+      dropped: 0,
+      findings: [],
+      business_name: 'We',
+    });
+    await h.session.learnFrom('draft-1', [
+      {
+        url: 'https://sunrise.example/',
+        title: 'Home',
+        status: 'read' as const,
+        text: 'x',
+      },
+    ]);
+    const row = h.store.row();
+    expect(row.draftConfig.name).not.toBe('We');
+    expect(row.source.autoName).toBe('Sunrise Mind');
+  });
+
   it('FX2 M23: reading an uploaded document is recorded as document reading, a site as site reading', async () => {
     const h = harness({ learned: { facts: [], dropped: 0 } });
     const kinds: unknown[] = [];

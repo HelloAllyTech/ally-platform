@@ -6,6 +6,8 @@ import { useAddBotDraftSourcesMutation, useCreateChatbotDocumentUploadUrlMutatio
 import type { AddSourcesResult, SourceDocumentInput } from "@api";
 import { FILE_SIZE_LIMITS } from "@constants";
 
+import { uploadKnowledgeFile, uploadStep } from "../../../components/knowledge-book/upload";
+
 /** Copy §13: up to 10 files at a time, 50 MB each (UX3). PDF and Word go through the upload pathway. */
 export const SOURCE_MAX_FILES = 10;
 // UX3 (U22): one limit everywhere, the one ally-be enforces (KB_MAX_FILE_SIZE_BYTES, 50 MB).
@@ -51,13 +53,16 @@ export const useSources = (draftId: string | null, chatbotId: string | null) => 
       const documents: SourceDocumentInput[] = [];
       for (const file of files) {
         const format = FORMATS[extension(file.name)];
-        const { presignedUrl, fileUrl } = await createUploadUrl({
-          id: chatbotId,
-          fileName: file.name,
-          fileSize: file.size,
-          contentType: format.mime,
-        }).unwrap();
-        await axios.put(presignedUrl, file, { headers: { "Content-Type": format.mime } });
+        const fileUrl = await uploadKnowledgeFile(file, format.mime, {
+          createUrl: () =>
+            createUploadUrl({
+              id: chatbotId,
+              fileName: file.name,
+              fileSize: file.size,
+              contentType: format.mime,
+            }).unwrap(),
+          put: (url, body, type) => axios.put(url, body, { headers: { "Content-Type": type } }),
+        });
         documents.push({
           fileUrl,
           title: file.name.replace(/\.[^.]+$/, ""),
@@ -67,7 +72,7 @@ export const useSources = (draftId: string | null, chatbotId: string | null) => 
           sizeBytes: file.size,
         });
       }
-      return addSources({ id: draftId ?? "", documents }).unwrap();
+      return uploadStep("save", () => addSources({ id: draftId ?? "", documents }).unwrap());
     },
     [addSources, createUploadUrl, draftId, chatbotId],
   );

@@ -92,6 +92,8 @@ export interface CaptureResult {
   similar: SimilarView[];
 }
 
+import { canReadIdea } from '../draft-notes/draft-notes.rules';
+
 const NOT_FOUND = "We couldn't find that idea.";
 /** A first reply that only says to begin adds nothing to the idea's words (chunk 10f). */
 const JUST_GO = /^(go|go ahead|start|ok|okay|yes|sure)[.! ]*$/i;
@@ -239,6 +241,12 @@ export class CaptureService {
   }
 
   async detail(userId: number, id: string) {
+    // Revamp R6: anyone with the Hub may read an idea In interview or an Opportunity (its draft
+    // PRD); only its owner may change it, so the rest get no actions and no similar ideas.
+    const row = await this.store.find(id);
+    if (!row || !canReadIdea(row, userId))
+      throw new NotFoundException(NOT_FOUND);
+    if (row.ownerUserId !== userId) return this.readOnlyDetail(userId, row);
     const idea = await this.mustOwn(userId, id);
     const [types, links, facts] = await Promise.all([
       this.store.currentTypes(),
@@ -254,6 +262,8 @@ export class CaptureService {
       idea: await this.withFullOldTitle(userId, this.view(idea, types), idea),
       /** Its Opportunity, while it is one: the closing card and the header chip link to it. */
       opportunity: code ? { code } : null,
+      /** Revamp R6: the reader owns it (others read its draft and comment, nothing more). */
+      mine: true,
       /** Chunk 10i: the owner may delete it for good (never an Opportunity, never imported). */
       canDelete: deleteBlocker(idea, facts, userId) === null,
       /** Hub-fixes 12-10: the owner may close it (Not started or In interview, no Opportunity). */
@@ -549,6 +559,33 @@ export class CaptureService {
       this.store.currentTypes(),
     ]);
     return this.view(row, types);
+  }
+
+  private async readOnlyDetail(userId: number, idea: IdeaRow) {
+    const [types, links] = await Promise.all([
+      this.store.currentTypes(),
+      this.store.links(idea.id),
+    ]);
+    const code =
+      idea.state === 'opportunity' && this.store.opportunityCodeOf
+        ? await this.store.opportunityCodeOf(idea.id)
+        : null;
+    return {
+      idea: await this.withFullOldTitle(userId, this.view(idea, types), idea),
+      opportunity: code ? { code } : null,
+      mine: false,
+      canDelete: false,
+      canClose: false,
+      canReopen: false,
+      links: links.map((l) => ({
+        id: l.linkedId,
+        state: l.linkedState,
+        title: l.title,
+        ownerName: l.ownerName,
+        linkedAt: l.createdAt,
+      })),
+      similar: [],
+    };
   }
 
   /** The caller's own capture, or 404: someone else's is never shown or changed. */

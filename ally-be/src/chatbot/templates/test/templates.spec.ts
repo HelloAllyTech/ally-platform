@@ -13,6 +13,7 @@ import {
   moneyOf,
   partsOf,
   isNegative,
+  isProse,
   planInstall,
   resolveWhen,
   shortName,
@@ -251,7 +252,8 @@ describe('Use-case templates (T1)', () => {
       const number = t.setup.find((q) => q.key === 'helpline')!;
       expect(number.kind).toBe('phone');
       const hours = t.setup.find((q) => q.key === 'hours')!;
-      expect(hours.fills).toEqual([{ to: 'fact' }]);
+      // RX1 H4: and the hand-over's opening hours, never the helpline.
+      expect(hours.fills).toEqual([{ to: 'fact' }, { to: 'hours' }]);
       const plan = planInstall(
         t,
         {
@@ -1316,5 +1318,266 @@ describe('the Good Bots template library’s eight shared lists (2026-12)', () =
     )!.config as { fields: string[]; where: { not_in: string[] } };
     expect(unique.fields).toEqual(['opportunity', 'person']);
     expect(unique.where.not_in).toEqual(['withdrawn']);
+  });
+});
+
+describe('RX1 I3: an empty list is never the whole answer', () => {
+  it('no template line tells the bot to stop at an empty detail without searching', () => {
+    const lines = TEMPLATES.flatMap((t) =>
+      t.lists.map((l) => `${t.id}/${l.key}: ${l.line ?? ''}`),
+    );
+    const stops = lines.filter(
+      (line) =>
+        /is empty, say you don’t have it/.test(line) && !/search/.test(line),
+    );
+    expect(stops).toEqual([]);
+  });
+});
+
+// RX1 H4: setup's hours answer never reached the hand-over's hours, so the outside-hours rule
+// installed on every helpline could not fire.
+describe('the helpline’s hours answer fills the hand-over’s opening hours', () => {
+  const helpline = TEMPLATES.find((t) => t.id === 'helpline')!;
+  it('when it reads one way', () => {
+    const plan = planInstall(
+      helpline,
+      { hours: 'Mon–Sat 10am–7pm' },
+      { zone: ZONE, now: NOW },
+    );
+    expect(plan.hours).toEqual({
+      timeZone: ZONE,
+      days: [1, 2, 3, 4, 5, 6],
+      from: '10:00',
+      to: '19:00',
+    });
+    // Still a fact the bot answers from.
+    expect(plan.facts).toContain('When is it open? Mon–Sat 10am–7pm');
+  });
+  it('and not when it could be read two ways', () => {
+    const plan = planInstall(
+      helpline,
+      { hours: 'Mon–Fri 10–6' },
+      { zone: ZONE, now: NOW },
+    );
+    expect(plan.hours).toBeNull();
+    expect(plan.facts).toContain('When is it open? Mon–Fri 10–6');
+  });
+});
+
+// RX1 H7: an answer that fills only a list reached neither the list (when its lines didn't split
+// into rows) nor the bot's knowledge. It is always a fact too.
+describe('every list answer is also a fact', () => {
+  it.each(
+    TEMPLATES.flatMap((t) =>
+      t.setup
+        .filter((q) => q.fills.some((f) => f.to === 'entries'))
+        .map((q) => [t.id, q.key] as const),
+    ),
+  )('%s: %s', (id, key) => {
+    const t = TEMPLATES.find((x) => x.id === id)!;
+    const q = t.setup.find((s) => s.key === key)!;
+    const answer = 'Ask Sunita in HR, extension 210, about anything at all';
+    const yes = Object.fromEntries(
+      t.setup.filter((s) => s.kind === 'yes_no').map((s) => [s.key, true]),
+    );
+    const plan = planInstall(
+      t,
+      { ...yes, [key]: answer },
+      { zone: ZONE, now: NOW },
+    );
+    expect(plan.facts).toContain(`${q.ask} ${answer}`);
+  });
+
+  it('Workshops asks for its upcoming events, offered as Events entries', () => {
+    const t = TEMPLATES.find((x) => x.id === 'workshops')!;
+    const q = t.setup.find((s) => s.rows === 'events')!;
+    expect(q).toBeDefined();
+    const plan = planInstall(
+      t,
+      { [q.key]: 'MHFA - 18 Jan 10 am - Centre 1' },
+      { zone: ZONE, now: NOW },
+    );
+    expect(plan.facts).toContain(`${q.ask} MHFA - 18 Jan 10 am - Centre 1`);
+  });
+});
+
+// RX1 H8 (10 Dec #22): "Widow pension, Ayushman, and Ration card" gave the option "and Ration card".
+describe('itemsOf drops a leading "and"', () => {
+  it.each([
+    [
+      'Widow pension, Ayushman, and Ration card [NFSA].',
+      ['Widow pension', 'Ayushman', 'Ration card [NFSA].'],
+    ],
+    ['Desk, Kitchen & Driving', ['Desk', 'Kitchen & Driving']],
+    ['Desk, Kitchen, & Driving', ['Desk', 'Kitchen', 'Driving']],
+    ['Desk, or Kitchen', ['Desk', 'Kitchen']],
+    ['Anderson Road, Orchid Lane', ['Anderson Road', 'Orchid Lane']],
+  ])('%p', (text, items) => {
+    expect(itemsOf(text)).toEqual(items);
+  });
+});
+
+// RX1 H9 (decision 2; 11 Dec N8): "will my supervisor see this?" had no answer to give.
+describe('Team wellbeing asks who sees check-ins, and gives it word for word', () => {
+  it('as an exact answer and a fact', () => {
+    const t = TEMPLATES.find((x) => x.id === 'wellbeing_pulse')!;
+    const words =
+      'No one at work sees your answers. HR sees a monthly summary with no names.';
+    const plan = planInstall(t, { who_sees: words }, { zone: ZONE, now: NOW });
+    expect(plan.exactAnswers).toEqual([
+      {
+        question: 'Can my manager see what I tell you?',
+        wordings: expect.arrayContaining(['Will my supervisor see this?']),
+        answer: words,
+      },
+    ]);
+    expect(plan.facts.some((f) => f.endsWith(words))).toBe(true);
+    expect(validateTemplate(t).filter((i) => i.severity === 'error')).toEqual(
+      [],
+    );
+  });
+});
+
+// RX1 HX (H8, 10 Dec #22, TE1 #18): a sentence typed where a list was asked for became one garbage
+// row ("Ask Sunita in HR, extension 210, about anything at all" as a support contact's name). Prose
+// makes no rows or choices: the whole answer is kept as a fact (H7), and the list is left for the
+// owner to fill in Lists.
+describe('a prose answer is kept as a fact, never turned into list rows', () => {
+  it.each([
+    'Ask Sunita in HR, extension 210, about anything at all',
+    'We help families apply for widow pension and ration cards at the centre.',
+    'Our counsellors are free on weekdays. Call the front desk to book.',
+    'हम हर हफ़्ते परिवारों की मदद करते हैं',
+    'There are many people at work you can talk to about anything that worries you, any day',
+  ])('“%s” is prose', (line) => expect(isProse(line)).toBe(true));
+
+  it.each([
+    'Food support - families with children',
+    'Priya (HR) - someone to talk to at work - +91 90000 00000 - weekdays 10 to 6',
+    'Grief circle',
+    'Widow pension, Ayushman, and Ration card [NFSA].',
+    'UPI - scan the code at the office',
+    'Centre 1: 12 Station Road',
+  ])('“%s” is a list line', (line) => expect(isProse(line)).toBe(false));
+
+  it('Team wellbeing: no support contact is made from a sentence', () => {
+    const t = TEMPLATES.find((x) => x.id === 'wellbeing_pulse')!;
+    const answer = 'Ask Sunita in HR, extension 210, about anything at all';
+    const plan = planInstall(
+      t,
+      { support_people: answer },
+      { zone: ZONE, now: NOW },
+    );
+    const own = (plan.entries.support_contacts ?? []).filter((r) => !r.example);
+    expect(own).toEqual([]);
+    const q = t.setup.find((x) => x.key === 'support_people')!;
+    expect(plan.facts).toContain(`${q.ask} ${answer}`);
+  });
+
+  it('Services: a sentence is neither a service row nor an application choice', () => {
+    const t = TEMPLATES.find((x) => x.id === 'services')!;
+    const answer =
+      'We help families apply for widow pension and ration cards at the centre.';
+    const plan = planInstall(t, { services: answer }, { zone: ZONE, now: NOW });
+    expect((plan.entries.services ?? []).filter((r) => !r.example)).toEqual([]);
+    expect(plan.options.applications?.service).toBeUndefined();
+    const q = t.setup.find((x) => x.key === 'services')!;
+    expect(plan.facts).toContain(`${q.ask} ${answer}`);
+  });
+
+  it('list lines beside a sentence are still rows', () => {
+    const t = TEMPLATES.find((x) => x.id === 'services')!;
+    const plan = planInstall(
+      t,
+      {
+        services:
+          'Food support - families with children\nWe also help anyone who walks in with forms.',
+      },
+      { zone: ZONE, now: NOW },
+    );
+    const own = (plan.entries.services ?? []).filter((r) => !r.example);
+    expect(own.map((r) => r.values.name)).toEqual(['Food support']);
+  });
+});
+
+// RX1 HX (H9, decision 2; 10 Dec Donors "no cash above Rs 2000"): a "never" line in a setup answer
+// was only a note. On non-safety questions it is now an exact answer: the owner's own line, given
+// word for word, to a question the template fixes. Never model-written.
+describe('a "never" line in a setup answer becomes an exact answer', () => {
+  const supporters = TEMPLATES.find((x) => x.id === 'supporters')!;
+  const give = (text: string) =>
+    planInstall(supporters, { give: text }, { zone: ZONE, now: NOW });
+
+  it('a cash rule answers the cash question, in the owner’s words', () => {
+    const plan = give(
+      'UPI - scan the code at the office\nWe never accept cash above Rs 2000',
+    );
+    expect(plan.exactAnswers).toEqual([
+      {
+        question: 'Can I give in cash?',
+        wordings: expect.arrayContaining(['Do you accept cash donations?']),
+        answer: 'We never accept cash above Rs 2000',
+      },
+    ]);
+    // Still a rule the bot knows, and never a way to give.
+    expect(
+      (plan.entries.ways_to_give ?? []).map((r) => r.values.method),
+    ).toEqual(['UPI']);
+  });
+
+  it('any other "never" line answers the template’s general question', () => {
+    const plan = give('Bank transfer - ask the team\nWe don’t take cheques');
+    expect(plan.exactAnswers).toEqual([
+      {
+        question: 'Is there a way of giving you don’t accept?',
+        wordings: expect.any(Array),
+        answer: 'We don’t take cheques',
+      },
+    ]);
+  });
+
+  it('no "never" line, no exact answer', () => {
+    expect(give('UPI - scan the code at the office').exactAnswers).toEqual([]);
+  });
+
+  it('the wording is the template’s, fixed: the question never comes from the answer', () => {
+    const fills = TEMPLATES.flatMap((t) =>
+      t.setup.flatMap((q) =>
+        q.fills
+          .filter((f) => f.to === 'exact_answer' && f.lines === 'never')
+          .map((f) => ({ t: t.id, q: q.key, f })),
+      ),
+    );
+    expect(fills.map((x) => `${x.t}/${x.q}`)).toEqual([
+      'supporters/give',
+      'supporters/give',
+    ]);
+    for (const { f } of fills) {
+      expect(typeof (f as { question: string }).question).toBe('string');
+    }
+  });
+
+  // Crisis and self-harm paths are never touched: a template with a safety pack, a helpline
+  // number or a crisis procedure gets no "never" exact answers (see the PR's Needs approval).
+  it('no template on a safety path turns "never" lines into exact answers', () => {
+    const safety = TEMPLATES.filter(
+      (t) =>
+        t.pack !== null ||
+        t.setup.some((q) =>
+          q.fills.some((f) => f.to === 'helpline' || f.to === 'care_team'),
+        ),
+    );
+    for (const t of safety) {
+      const never = t.setup.filter((q) =>
+        q.fills.some((f) => f.to === 'exact_answer' && f.lines === 'never'),
+      );
+      expect([t.id, never.map((q) => q.key)]).toEqual([t.id, []]);
+    }
+  });
+
+  it('every template still validates', () => {
+    expect(
+      validateTemplate(supporters).filter((i) => i.severity === 'error'),
+    ).toEqual([]);
   });
 });

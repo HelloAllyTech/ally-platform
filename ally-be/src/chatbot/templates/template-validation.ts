@@ -92,6 +92,10 @@ const FILLS = [
   'channel',
   'list',
   'care_team',
+  // RX1 H4: opening hours, into the hand-over's when they read one way.
+  'hours',
+  // RX1 H9: word for word, as an exact answer.
+  'exact_answer',
 ];
 
 const ZONE = 'Asia/Kolkata';
@@ -620,6 +624,23 @@ function checkFill(
         }
       }
     }
+  }
+  if (
+    f.to === 'exact_answer' &&
+    (typeof f.question !== 'string' || !f.question.trim())
+  ) {
+    err(at, 'Say which question the answer is given for.');
+  }
+  if (f.to === 'exact_answer' && f.match !== undefined) {
+    let valid = f.lines === 'never';
+    try {
+      new RegExp(String(f.match), 'iu');
+    } catch {
+      valid = false;
+    }
+    // COPY: needs approval (RX1 HX H9)
+    if (!valid)
+      err(at, 'Matching applies only to “never” lines, as a valid pattern.');
   }
   if (f.to === 'list' && !t.lists.some((l) => l.only_if === question.key)) {
     err(at, 'No list in this template waits for a yes to this question.');

@@ -90,7 +90,8 @@ export const WS = {
   },
   goLiveItems: {
     // COPY: needs approval (the go-live screen's own wording lives in Onboarding/create/copy.ts)
-    audience_age: "Who it serves",
+    // COPY: needs approval (RX1 C5: was "Who it serves", the same as the interview's question)
+    audience_age: "Age group",
     human_contact: "How people reach a person",
     purpose: "What it is for",
     safety_terms: "Accept the safety terms",

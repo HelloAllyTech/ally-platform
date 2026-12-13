@@ -22,6 +22,11 @@ export const hubCopy = {
     /** The revamp's panel (canvas "Revamp · act first", boards 1–2). */
     home: "Home",
     questions: "Questions",
+    /** Revamp R7: Needs you's other rows. */
+    edits: "Edits to review",
+    replies: "Replies & mentions",
+    ready: "Ready for next step",
+    stuck: "Stuck",
     recentChats: "Recent chats",
     /** A chat's stage tag in Recent chats. */
     chatStage: {
@@ -45,18 +50,6 @@ export const hubCopy = {
     openMenu: "Open the menu",
     closeMenu: "Close the menu",
     somethingWaits: "Something is waiting on you",
-    passedThis: (name: string) => `${name} passed this to you`,
-    needsSummary: (n: number) => (n === 1 ? "1 only you can answer" : `${n} only you can answer`),
-    needsTabs: { all: "All", questions: "Questions", decisions: "Decisions", updates: "Updates" },
-    /** The kind line above a queue row's text (chunk 10d: rows wrap, the kind sits on top). */
-    needsKind: { questions: "Question", decisions: "Decision", updates: "Update" },
-    needsNone: {
-      all: "Nothing is waiting on you.",
-      questions: "No questions are waiting on you.",
-      decisions: "No decisions are waiting on you.",
-      updates: "No updates yet.",
-    },
-    roadmapSearch: "Search the Roadmap",
   },
   header: {
     /** Phone: the title row's button that opens the Hub's panel as a drawer (board K §4). */
@@ -756,7 +749,16 @@ export const homeCopy = {
     quickestFirst: "Quickest first",
     seeAll: (n: number) => `See all ${n}`,
     open: "Open",
-    kind: { question: "Question", decision: "Decision", bug: "Bugs" },
+    kind: {
+      question: "Question",
+      decision: "Decision",
+      bug: "Bugs",
+      edit: "Edit",
+      reply: "Reply",
+      ready: "Ready",
+      stuck: "Stuck",
+    },
+    stuckDays: (n: number) => `Stuck · ${n} days`,
     quick: (label: string) => `${label} · Recommended`,
     quickHint: (label: string) => `Answer “${label}”. You can undo it for a few seconds.`,
     leaderHint: "They choose how it's built and own the result. You can undo it for a few seconds.",
@@ -1277,6 +1279,48 @@ export const interviewCopy = {
   byYou: "you",
 };
 
+/** Needs you's Edits to review and Replies & mentions (revamp R7). */
+export const workCopy = {
+  editsTitle: "Edits to review",
+  editsAbout:
+    "Someone edited a PRD section and the Hub has newer text for it. Take the Hub's text or keep the edit.",
+  repliesTitle: "Replies & mentions",
+  repliesAbout: "Comments and answers in drafts you're part of, waiting on your reply.",
+  noEdits: "No edits wait on you.",
+  noReplies: "Nothing waits on your reply.",
+  editTitle: (heading: string) => `The Hub has newer text for ${heading}`,
+  editWhy: (by: string | null) => (by ? `edited by ${by}` : null),
+  accept: "Accept edit",
+  keep: "Keep the edit",
+  reviewInPrd: "Review in the PRD",
+  accepted: "The Hub's text is in the PRD.",
+  kept: "Kept the edit.",
+  reply: "Reply",
+  replyLabel: "Your reply",
+  replied: "Replied.",
+  cancel: "Cancel",
+  open: "Open",
+  on: (quote: string) => `on “${quote.length > 60 ? `${quote.slice(0, 60)}…` : quote}”`,
+  mention: "Mentioned you",
+  readyTitle: "Ready for next step",
+  readyAbout: "Your ideas with no questions left. Make each an Opportunity when you're ready.",
+  noReady: "None of your ideas is ready yet.",
+  readyLine: "No questions left. Make it an Opportunity?",
+  make: "Make it an Opportunity",
+  made: (code: string) => `It's an Opportunity now: ${code}.`,
+  makeFailed: "Couldn't make it an Opportunity. Try again.",
+  stuckTitle: "Stuck",
+  stuckAbout:
+    "Opportunities you lead, or own with no leader yet, that have waited in To build for two weeks or more.",
+  noStuck: "Nothing you lead is stuck.",
+  stuckLine: (days: number) => `In Opportunity for ${days} days. Still the plan?`,
+  acceptForBuilding: "Accept for building",
+  acceptedForBuilding: "Accepted for building.",
+  acceptFailed: "Couldn't accept it for building. Try again.",
+  someone: "Someone",
+  failed: "That didn't go through. Try again.",
+};
+
 /** Passing questions and Needs you (chunk 07). */
 export const needsYouCopy = {
   title: "Needs you",
@@ -1381,7 +1425,6 @@ export const needsYouCopy = {
     failed: "Couldn't record your decision. Try again.",
   },
   decision: {
-    title: (code: string) => `Pick a leader for ${code}`,
     locked: (ago: string) => `every piece locked ${ago}`,
     open: "Open the Opportunity",
     choose: "Choose a leader",
@@ -1864,56 +1907,63 @@ export const boardCopy = {
   },
 };
 
-export const listCopy = {
-  heading: "Roadmap",
-  field: "Roadmap list and search",
-  placeholder: "Type to search",
-  hint: "Typing searches titles in the list you pick.",
-  /** Chunk 10d: two kinds. Every chat is an idea until it becomes an Opportunity (plan HP10: ideas
-   * only). The `notes` key stays so saved list choices keep working. */
-  kinds: { notes: "Ideas", opps: "Opportunities" } as Record<string, string>,
-  waitingDot: "Waiting on you",
-  note: "Idea",
-  noteClosed: "Idea · Closed",
-  someone: "Someone",
-  needsLeader: (code: string) => `${code} · Needs a leader`,
-  ledByYou: (code: string) => `${code} · Led by you`,
-  ledBy: (code: string, name: string | null) => `${code} · Led by ${name ?? "someone"}`,
-  revisiting: (code: string) => `${code} · Being revisited`,
-  stageTag: (code: string, stage: string) => `${code} · ${stageLabel[stage] ?? stage}`,
-  raisedBy: (name: string | null) => `raised by ${name ?? "someone"}`,
-  noKindMatch: "No list matches. Press Enter to search the current list.",
-  empty: {
-    notes: "No ideas yet. Every chat on Home starts as one.",
-    opps: "No Opportunities yet.",
-  } as Record<string, string>,
-  emptyFiltered: "Nothing matches these filters.",
-  clearFilters: "Clear filters",
-  filters: {
-    button: "Filters",
-    title: { notes: "Filter ideas", opps: "Filter opportunities" } as Record<string, string>,
-    also: "Also",
-    on: (n: number) => `Filters, ${n} on`,
-    clear: "Clear",
-    mine: "Mine",
-    mineHint: "Raised or led by me",
-    waiting: "Waiting on me",
-    type: "Type",
-    area: "Area",
-    status: "Status",
-    open: "Not started or being asked about",
-    closed: "Closed",
-    stage: "Stage",
-    leader: "Leader",
-    needsLeader: "Needs a leader",
-    ledByMe: "Led by me",
-    month: "Planned month",
-    size: "Size",
+/** Revamp R5 (canvas "Draft", "Draft · Make it an Opportunity"): an idea as its draft PRD. */
+export const draftCopy = {
+  title: "Draft PRD",
+  settled: (n: number, of: number) => `${n} of ${of} settled`,
+  questions: (n: number) => `${n} ${n === 1 ? "question" : "questions"} ↓`,
+  openChat: "Open in chat",
+  openDraft: "Draft PRD",
+  make: "Make it an Opportunity",
+  making: "Making it an Opportunity…",
+  makeWaits: "Every section has to be settled first.",
+  notYet: "Not yet",
+  makeWhat: "It gets an OPP code and moves to Opportunity on the Roadmap. The PRD stays editable.",
+  hubChecked: "Hub checked",
+  allSettled: (n: number) => `All ${n} PRD ${n === 1 ? "section" : "sections"} settled`,
+  made: (code: string) => `It's an Opportunity now: ${code}.`,
+  makeFailed: "Couldn't make it an Opportunity. Try again.",
+  changed: "A section changed meanwhile. Have a look, then try again.",
+  state: {
+    settled: "Settled",
+    confirm: "Proposed · confirm or edit",
+    needs_you: "Needs you",
+    open: "Open",
   },
-  noMatch: (q: string) => `Nothing in this list matches "${q}".`,
-  failed: "Couldn't load the list.",
-  retry: "Retry",
-  howDecided: "How it was decided ›",
+  toConfirm: "Proposed · confirm or edit",
+  stillOpen: (label: string) => `Still open: ${label.charAt(0).toLowerCase()}${label.slice(1)}.`,
+  ownersDraft: (name: string | null) =>
+    name ? `${name}’s draft · you can comment or ask the Hub` : "You can comment or ask the Hub",
+  askedOwner: (q: string) => `Asked the owner: ${q}`,
+  margin: {
+    label: "Comments",
+    selection: "Selection",
+    askHub: "Ask the Hub",
+    comment: "Comment",
+    askLabel: "Ask the Hub about this",
+    commentLabel: "Comment on this",
+    replyLabel: "Reply",
+    toHub: "To the Hub",
+    forPeople: "Comment for people · the Hub doesn’t reply",
+    ask: "Ask",
+    reply: "Reply",
+    resolve: "Resolve",
+    cancel: "Cancel",
+    you: "You",
+    someone: "Someone",
+    hub: "Hub",
+    hubWorking: "The Hub is looking…",
+    hubFailed: "The Hub couldn’t answer that. Ask again.",
+    failed: "Couldn’t save that. Try again.",
+    resolved: (n: number) => `${n} resolved`,
+    hideResolved: "Hide resolved",
+    hint: "Select any text to ask the Hub or comment.",
+  },
+  research: "What the Hub looked at",
+  researched: (n: number) => `✓ Hub · looked at ${n} ${n === 1 ? "source" : "sources"}`,
+};
+
+export const listCopy = {
   fromInterview: "From the interview ›",
 };
 
@@ -2202,18 +2252,6 @@ export const decisionCardCopy = {
     updatesTitle: (n: number) => `Updates · ${n}`,
     markAllRead: "Mark all read",
     markRead: "Mark as read",
-    heading: (n: number) => (n === 0 ? "Needs you" : `Needs you · ${n} only you can answer`),
-    kinds: {
-      // Counts updates too, so it isn't "waiting" (the heading counts only what waits on you).
-      all: "Everything",
-      questions: "Questions",
-      decisions: "Decisions",
-      updates: "Updates",
-    },
-    field: "Show what's waiting",
-    placeholder: "Type to search, or pick a list",
-    hint: "A review counts as a decision. Typing searches what's waiting.",
-    noMatch: (q: string) => `Nothing waiting matches “${q}”.`,
     betTitle: "Accept outside the bets?",
   },
   /** The Opportunity's right column (board F §4). */
@@ -2286,11 +2324,66 @@ export const shellCopy = {
 };
 
 /** Board I, research you can watch: the live box while a run works (home/ResearchLive.tsx). */
+/** Revamp R9: an Opportunity's chat, reopened (canvas "Revamp · act first", ChatReopened). */
+export const oppChatCopy = {
+  chip: (code: string) => `${code} · Opportunity`,
+  openPrd: "Open the PRD",
+  summary: (when: string, researched: boolean, answered: number, code: string) =>
+    [
+      when,
+      [
+        researched ? "researched" : null,
+        answered > 0 ? `${answered} question${answered === 1 ? "" : "s"} answered` : null,
+        `made ${code}`,
+      ]
+        .filter(Boolean)
+        .join(", "),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  showEarlier: "Show earlier messages",
+  hideEarlier: "Hide earlier messages",
+  label: "Message the Hub about this Opportunity",
+  placeholder: "Ask about this Opportunity, or tell the Hub what changed",
+  sending: "Sending…",
+  sendFailed: "Couldn't send it. Your words are still in the box.",
+  working: "Looking into it…",
+  failed: "The Hub couldn't answer that. Ask again in a moment.",
+  you: "You",
+  suggested: (heading: string) => `Suggested edit · ${heading}`,
+  fromChat: (by: string | null) =>
+    by
+      ? `Suggested edit · from ${by === "You" ? "your" : `${by}'s`} message in the chat`
+      : "Suggested edit · from the chat",
+  accept: "Accept edit",
+  reject: "Reject",
+  review: "Review in the PRD",
+  accepted: "Accepted. The PRD has this edit now.",
+  rejected: "Rejected. The PRD stays as it was.",
+  closed: "No longer waiting: it was decided in the PRD, or the PRD changed since.",
+  acceptFailed: "Couldn't take the edit. Refresh and try again.",
+  rejectFailed: "Couldn't reject the edit. Refresh and try again.",
+  waitingForEditor: "Waiting for the idea's owner or the Opportunity's leader.",
+  marginTitle: "Same edit in the PRD margin",
+  marginAbout:
+    "Accepting here or there does the same thing. It also shows in Needs you › Edits to review.",
+  historyTitle: "PRD history",
+  historyLine: (when: string, label: string) => (when ? `${when} · ${label}` : label),
+};
+
 export const researchLiveCopy = {
   title: "Researching your idea",
+  /** Revamp R9 (Chat board): right after the words were read as an idea. */
+  freshTitle: "This sounds like an idea. Researching it first.",
+  freshAbout:
+    "I'll write a draft PRD from what I find and only ask what I can't look up. Keep chatting, or leave: it carries on.",
+  aboutAMinute: "about a minute",
+  notAnIdea: "Not an idea, just chat",
   starting: "Getting started",
   then: "Then: drafting the questions only you can answer",
   drafting: "Drafting the questions only you can answer",
+  /** Revamp R9: the last step, now that research ends in a draft PRD. */
+  writing: "Writing the draft PRD",
   longRun:
     "Still working — you can leave; it carries on and Home will show the questions when you're back.",
 };

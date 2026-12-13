@@ -26,16 +26,19 @@ import { offMessage } from '../safety/off-message';
 import { withoutStopLine } from '../safety/chat-notice';
 export { withoutStopLine } from '../safety/chat-notice';
 import { ActionsService } from '../actions/actions.service';
-import { LANGUAGE_CHOICE } from '../actions/action-copy';
+import { languageChoiceOf } from '../languages/language-choice';
 import { CONSENT_BUTTONS } from '../privacy/memory-consent-copy';
-import { enabledLanguagesOf } from '../languages/reply-language-for';
+import {
+  enabledLanguagesOf,
+  type LanguageChatbot,
+} from '../languages/reply-language-for';
 import {
   ActionPartsService,
   type ReplyParts,
 } from '../actions/action-parts.service';
 import { isIndiaAssistant } from '../agent-tools/list-tools';
 import { StartCardsService, type PageStartCards } from './start-cards.service';
-import { replyLanguageOf } from '../engine/reply-language';
+import { buttonLanguageOf, replyLanguageOf } from '../engine/reply-language';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import {
   HttpException,
@@ -570,8 +573,9 @@ export class BotPagePublicService {
         look: lookFor(settings, paint, available.brandImages),
       },
       suggestedQuestions: settings.suggestedQuestions,
-      ...(speaksEnglishAndHindi(available.chatbot)
-        ? { languageChoice: LANGUAGE_CHOICE }
+      // RX1 K4: one chip per language the bot replies in, not a fixed English/हिंदी/Hinglish.
+      ...(languageChoiceOf(available.chatbot as never).length
+        ? { languageChoice: languageChoiceOf(available.chatbot as never) }
         : {}),
       prechat: settings.prechat,
       maxMessageChars: Math.min(
@@ -659,7 +663,7 @@ export class BotPagePublicService {
         }
         visitor = { ...this.visitors.newVisitor(chatbot.id), embed };
       }
-      const issued = await this.visitors.issue(res, visitor);
+      const issued = await this.issueVisitor(available, res, visitor);
       return withToken(
         req,
         issued,
@@ -681,7 +685,7 @@ export class BotPagePublicService {
     if (visitor?.verifiedAt) {
       const ready = await this.recheck(available, visitor);
       if (ready) {
-        const issued = await this.visitors.issue(res, visitor);
+        const issued = await this.issueVisitor(available, res, visitor);
         return withToken(req, issued, await this.sessionFor(available, ready));
       }
     }
@@ -694,7 +698,7 @@ export class BotPagePublicService {
 
     if (!visitor) visitor = { ...this.visitors.newVisitor(chatbot.id), embed };
     // A new code for an address the visitor typed: whatever they had proved before no longer counts.
-    const issued = await this.visitors.issue(res, {
+    const issued = await this.issueVisitor(available, res, {
       ...visitor,
       verifiedAt: null,
     });
@@ -776,7 +780,7 @@ export class BotPagePublicService {
       { channel: ConversationChannel.WEB, externalId: visitor.id },
       now,
     );
-    const verified = await this.visitors.issue(res, {
+    const verified = await this.issueVisitor(available, res, {
       ...visitor,
       verifiedAt: now,
     });
@@ -825,7 +829,7 @@ export class BotPagePublicService {
       { channel: ConversationChannel.WEB, externalId: visitor.id },
       now,
     );
-    await this.visitors.issue(res, { ...visitor, verifiedAt: now });
+    await this.issueVisitor(available, res, { ...visitor, verifiedAt: now });
     return { entered: true };
   }
 
@@ -963,6 +967,45 @@ export class BotPagePublicService {
       await this.memory.forgetName(available.chatbot.id, contact.id);
     }
     return { ok: true };
+  }
+
+  /**
+   * RX1 G2: "Sign out" on the chat page. Clears the visitor's cookie and revokes its token; the
+   * conversation stays on the server for the team, and the next visit starts as a stranger.
+   * Answers the same with or without a visitor, so it can't be used to probe one.
+   */
+  async signOut(
+    slug: string,
+    req: Request,
+    res: Response,
+  ): Promise<{ ok: true }> {
+    const available = await this.page(slug);
+    const visitor = await this.visitors.read(req, available.chatbot.id);
+    await this.visitors.signOut(res, available.chatbot.id, visitor);
+    return { ok: true };
+  }
+
+  /**
+   * RX1 G2 (decision 8): sign people out when they close the page. The owner's choice, and on by
+   * default for a Mental health pack assistant, where a shared phone is the common risk.
+   */
+  static signsOutOnClose(available: AvailableBotPage): boolean {
+    return (
+      available.settings.signOutOnClose ??
+      isHelplinePack(available.chatbot.safetyPack)
+    );
+  }
+
+  /** Sign the visitor, as a session cookie when the page signs people out on close. */
+  private issueVisitor(
+    available: AvailableBotPage,
+    res: Response,
+    visitor: BotPageVisitor,
+  ): Promise<IssuedVisitor> {
+    return this.visitors.issue(res, {
+      ...visitor,
+      sessionOnly: BotPagePublicService.signsOutOnClose(available),
+    });
   }
 
   async newConversation(slug: string, req: Request): Promise<{ ok: true }> {
@@ -1392,7 +1435,8 @@ export class BotPagePublicService {
       conversationId: conversation.id,
       contactId: contact.id,
       runId: decision.agent?.runId,
-      language: replyLanguageOf(text, decision.language),
+      // RX1 B7: never Devanagari buttons for a message typed in Latin letters.
+      language: buttonLanguageOf(text, decision.language),
       suppressed:
         Boolean(fixed) ||
         decision.handledBy === WaHandledBy.CRISIS ||
@@ -1997,7 +2041,7 @@ export class BotPagePublicService {
     }
     let visitor = await this.visitors.read(req, available.chatbot.id);
     if (!visitor) visitor = this.visitors.newVisitor(available.chatbot.id);
-    const issued = await this.visitors.issue(res, {
+    const issued = await this.issueVisitor(available, res, {
       ...visitor,
       verifiedAt: null,
     });
@@ -2038,7 +2082,7 @@ export class BotPagePublicService {
       return null;
     const done = await this.waSignIn.collect(visitor.id, available.chatbot.id);
     if (!done) return null;
-    const issued = await this.visitors.issue(res, {
+    const issued = await this.issueVisitor(available, res, {
       ...visitor,
       verifiedAt: new Date(),
     });
@@ -2194,7 +2238,7 @@ export function isHelplinePack(pack: string | null | undefined): boolean {
  */
 export function pageLanguageOf<L extends string>(
   language: L,
-  chatbot: Parameters<typeof speaksEnglishAndHindi>[0],
+  chatbot: LanguageChatbot,
 ): L | 'hi' {
   if (language !== 'auto') return language;
   const bases = enabledLanguagesOf(chatbot as never).map(
@@ -2215,20 +2259,6 @@ function welcomeOf(
   chatbot: { persona?: { greeting?: string | null } | null },
 ): string {
   return welcome?.trim() || chatbot.persona?.greeting?.trim() || '';
-}
-
-/** BT1: whether to offer the language choice: English and Hindi (or Hinglish) both enabled. */
-function speaksEnglishAndHindi(chatbot: {
-  settings?: Record<string, unknown> | null;
-  persona?: {
-    defaultLanguage?: string | null;
-    languages?: string[] | null;
-  } | null;
-}): boolean {
-  const bases = enabledLanguagesOf(chatbot as never).map(
-    (l) => l.trim().toLowerCase().split('-')[0],
-  );
-  return bases.includes('en') && bases.includes('hi');
 }
 
 /** The card and parts a stored reply showed (N-11), or nothing. */

@@ -48,7 +48,8 @@ const bot = (over: Partial<Chatbot> = {}): Chatbot => ({
   ...over,
 });
 
-let mockList: { chatbots: Chatbot[]; canCreate: boolean };
+let mockList: { chatbots: Chatbot[]; canCreate: boolean } | undefined;
+let mockLoading = false;
 let mockSummaries: unknown = undefined;
 let mockArchived: { chatbots: Chatbot[] };
 const mockArchive = vi.fn((_id: string) => ({ unwrap: () => Promise.resolve() }));
@@ -57,7 +58,7 @@ const archivedCalls = vi.fn();
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
-  useGetChatbotsQuery: () => ({ data: mockList, isLoading: false, isError: false }),
+  useGetChatbotsQuery: () => ({ data: mockList, isLoading: mockLoading, isError: false }),
   useGetMyCreditsQuery: () => ({ data: undefined }),
   useGetTemplateCatalogueQuery: () => ({ data: undefined }),
   // UX3 (U12, U14): each card's checklist count.
@@ -416,6 +417,21 @@ describe("BuilderHome", () => {
       expect(selected()).toBe("Live");
       expect(screen.getByText("Policy helper")).toBeTruthy();
       expect(screen.queryByText("Half built")).toBeNull();
+    });
+
+    it("shows no counts while the bots load, never All 0 · Live 0 (RX1 K18)", () => {
+      mockList = undefined;
+      mockLoading = true;
+      try {
+        renderHome(BOTS);
+        expect(
+          within(screen.getByRole("tablist", { name: "Show good bots" }))
+            .getAllByRole("tab")
+            .map(tab => tab.textContent),
+        ).toEqual(["All", "Live", "Drafts", "Archived0"]);
+      } finally {
+        mockLoading = false;
+      }
     });
 
     it("searches every view and its counts, like the template gallery", () => {

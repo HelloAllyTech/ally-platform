@@ -156,7 +156,7 @@ const ENGLISH_WORDS = new Set([
  * The language of a fixed reply, from the current message first (FX1 N5): Devanagari is Hindi; two
  * or more Hinglish words are Hinglish (before the English check, so "mujhe jeena nahi hai" stays
  * Hinglish); a clearly English message is English, whatever language the person used before;
- * only a message with no signal ("ok") takes the stored locale.
+ * only a message with no signal ("ok") takes the stored locale (`hi-Latn` stays Hinglish).
  */
 export function replyLanguageOf(
   text: string,
@@ -168,6 +168,54 @@ export function replyLanguageOf(
   if (hindiWords >= 2) return 'hi-latn';
   const englishWords = words.filter((word) => ENGLISH_WORDS.has(word)).length;
   if (englishWords >= 1 && englishWords > hindiWords) return 'en';
-  if (locale?.trim().toLowerCase().startsWith('hi')) return 'hi';
+  const stored = locale?.trim().toLowerCase() ?? '';
+  // RX1 K5: Hindi in Roman letters stays Hinglish; only Hindi itself is Devanagari.
+  if (stored === 'hi-latn') return 'hi-latn';
+  if (stored.startsWith('hi')) return 'hi';
   return 'en';
+}
+
+/**
+ * RX1 B7: Marathi words that Hindi doesn't use. One is enough: Marathi shares Devanagari with
+ * Hindi, and the fixed texts have no Marathi yet.
+ */
+const MARATHI_WORDS = new Set([
+  'आहे',
+  'आहेत',
+  'काय',
+  'किती',
+  'आणि',
+  'नाही',
+  'मला',
+  'तुम्ही',
+  'आम्ही',
+  'कुठे',
+  'केव्हा',
+  'पाहिजे',
+  'आणायचे',
+  'करायचे',
+  'भेटीला',
+  'पहिल्या',
+]);
+
+/**
+ * RX1 B7: the language of the buttons and cards under a reply (Confirm, Change, Cancel…), not of
+ * crisis or other fixed replies, which keep `replyLanguageOf`.
+ *
+ * - A message typed in Latin letters never gets Devanagari buttons: with no signal words ("Sneha,
+ *   3-5 pm") the model's `hi` tag stands for Hinglish as often as Hindi, so it gets the Hinglish
+ *   copy.
+ * - A Marathi message gets English (decision 6: English until a reader's translation), never the
+ *   Hindi texts.
+ */
+export function buttonLanguageOf(
+  text: string,
+  locale?: string | null,
+): ReplyLanguage {
+  if (DEVANAGARI.test(text)) {
+    const words = text.match(/[ऀ-ॿ]+/g) ?? [];
+    return words.some((word) => MARATHI_WORDS.has(word)) ? 'en' : 'hi';
+  }
+  const language = replyLanguageOf(text, locale);
+  return language === 'hi' && /[a-z]/i.test(text) ? 'hi-latn' : language;
 }

@@ -17,7 +17,8 @@ export const SAFETY_PRIVACY_COPY = {
   saveFailed: "That didn't save. Try again.",
   ownerOnly: "Only an author can make this setting less strict.",
   audience: {
-    label: "Who will use it",
+    // COPY: needs approval (RX1 C5: was "Who will use it", read as the interview's "Who it serves")
+    label: "Age group",
     unstated: "Not said yet",
     adults: "Adults only",
     includes_minors: "People who may be under 18",
@@ -26,6 +27,8 @@ export const SAFETY_PRIVACY_COPY = {
     label: "How people reach a person",
     hint: "Add at least one: a phone number, an email or a web page.",
     phone: "Phone number",
+    // COPY: needs approval (RX1 H3)
+    phoneHint: "Crisis replies give this number too, beside the national ones.",
     email: "Email address",
     url: "Web page",
     save: "Save contact",

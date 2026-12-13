@@ -55,9 +55,10 @@ export const crawlFailureText = (code: string | null | undefined, fallback?: str
 /**
  * The setup's own working documents ("What we learned", "Owner notes"): the assistant reads them,
  * but they are not sources the owner added, so the Sources list leaves them out. The same titles
- * ally-be never shows as a source (`INTERNAL_TITLES` in reply-composer.ts).
+ * ally-be never shows as a source (`INTERNAL_TITLES` in reply-composer.ts). RX1 B3: and "Your
+ * answers" (the owner's exact answers as a document the assistant searches), by that title only.
  */
-export const INTERNAL_SOURCE_TITLES = /^(what we learned|owner notes)\b/i;
+export const INTERNAL_SOURCE_TITLES = /^(?:(?:what we learned|owner notes)\b|your answers$)/i;
 export const isInternalSource = (title: string | null | undefined): boolean =>
   INTERNAL_SOURCE_TITLES.test((title ?? "").trim());
 

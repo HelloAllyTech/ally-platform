@@ -1,0 +1,139 @@
+import {
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { randomBytes } from 'crypto';
+import { AiService } from 'src/ai/service/ai.service';
+import { TokenUser } from 'src/auth/type/auth.types';
+import { AppConfigService } from 'src/config/config.service';
+import { ROLEPLAY_LAB_ROOM_PREFIX } from 'src/livekit/constants/livekit.constants';
+import { LiveKitService } from 'src/livekit/service/livekit.service';
+import { LoggerService } from 'src/logger/logger.service';
+import { RedisService } from 'src/redis/service/redis.service';
+import { StartRoleplayLabSessionDto } from '../dto/roleplay-lab.dto';
+import {
+  RoleplayLabRoleplay,
+  RoleplayLabSession,
+} from '../type/roleplay-lab.types';
+
+/** The dispatch kind the roleplay worker routes on (app/worker.py). */
+export const ROLEPLAY_LAB_KIND = 'roleplay_lab';
+/** How long an unjoined Lab room lives before LiveKit closes it. */
+export const ROLEPLAY_LAB_ROOM_EMPTY_TIMEOUT_S = 600;
+/** One live Lab room per person: the newest replaces the last. */
+export const ROLEPLAY_LAB_USER_ROOM_TTL_S = 2 * 60 * 60;
+
+const userRoomKey = (userId: number) => `roleplay-lab:user:${userId}:room`;
+
+/**
+ * The Roleplay Lab: play a roleplay written as code (ally-ai-learn
+ * `app/roleplays/`) by voice, from the admin Roleplay Lab tab.
+ *
+ * ally-be only opens the door: it reads the catalog from ally-ai-learn, makes a
+ * `lab-` room, dispatches the roleplay worker into it with the Lab's payload and
+ * hands the tab a token. The session itself — agents, activity log, report —
+ * runs in the worker and reaches the tab over LiveKit. Nothing is stored here.
+ */
+@Injectable()
+export class RoleplayLabService {
+  private readonly logger = LoggerService.getInstance(RoleplayLabService.name);
+
+  constructor(
+    private readonly ai: AiService,
+    private readonly livekit: LiveKitService,
+    private readonly redis: RedisService,
+    private readonly config: AppConfigService,
+  ) {}
+
+  async catalog(): Promise<RoleplayLabRoleplay[]> {
+    try {
+      const response = await this.ai.listRoleplayLabRoleplays();
+      return Array.isArray(response?.roleplays) ? response.roleplays : [];
+    } catch (error) {
+      this.logger.warn(
+        `Roleplay Lab catalog unavailable: ${(error as Error).message}`,
+      );
+      throw new ServiceUnavailableException(
+        "The roleplay worker isn't reachable right now. Try again in a minute.",
+      );
+    }
+  }
+
+  async startSession(
+    user: TokenUser,
+    input: StartRoleplayLabSessionDto,
+  ): Promise<RoleplayLabSession> {
+    const roleplay = (await this.catalog()).find(
+      (r) => r.id === input.roleplayId,
+    );
+    if (!roleplay) {
+      throw new NotFoundException(
+        `No roleplay called '${input.roleplayId}' in the Lab`,
+      );
+    }
+    const language = this.languageFor(roleplay, input.language);
+    const roomName = `${ROLEPLAY_LAB_ROOM_PREFIX}${roleplay.id}-${randomBytes(4).toString('hex')}`;
+    const dispatch = {
+      kind: ROLEPLAY_LAB_KIND,
+      roleplayId: roleplay.id,
+      language,
+    };
+
+    await this.closePreviousRoom(user.id);
+    await this.livekit.createRoom({
+      name: roomName,
+      ttl: ROLEPLAY_LAB_ROOM_EMPTY_TIMEOUT_S,
+      maxParticipants: 2,
+      // The same payload as the dispatch (the local worker auto-joins and
+      // reads it from here), plus the environment the webhook filter checks.
+      metadata: {
+        ...dispatch,
+        environment: this.config.livekit.environment,
+      },
+    });
+    const access = await this.livekit.generateAccessToken({
+      roomName,
+      participantIdentity: `lab-${user.id}`,
+      participantName: 'player',
+    });
+    await this.livekit.agentDispatch(
+      roomName,
+      this.config.livekit.agentName,
+      JSON.stringify(dispatch),
+    );
+    await this.redis.set(
+      userRoomKey(user.id),
+      roomName,
+      ROLEPLAY_LAB_USER_ROOM_TTL_S,
+    );
+    this.logger.info(
+      `Roleplay Lab: ${roleplay.id}@${roleplay.version} for user ${user.id} in ${roomName}`,
+    );
+    return {
+      token: access.token,
+      roomName: access.roomName,
+      serverUrl: access.serverUrl ?? '',
+      language,
+      roleplay,
+    };
+  }
+
+  /** The asked language if the roleplay speaks it, else its default. */
+  private languageFor(roleplay: RoleplayLabRoleplay, asked?: string): string {
+    const base = (asked ?? '').split('-')[0].toLowerCase();
+    return roleplay.languages.includes(base) ? base : roleplay.languages[0];
+  }
+
+  /** Best effort: a stale room must never stop a new session starting. */
+  private async closePreviousRoom(userId: number): Promise<void> {
+    try {
+      const previous = await this.redis.get(userRoomKey(userId));
+      if (previous?.startsWith(ROLEPLAY_LAB_ROOM_PREFIX)) {
+        await this.livekit.deleteRoom(previous);
+      }
+    } catch {
+      // Already gone (the usual case) or LiveKit refused: nothing to do.
+    }
+  }
+}

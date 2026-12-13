@@ -17,8 +17,10 @@ import {
 import { boardCopy as c, roadmapCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
-import { stageOf } from "./listModel";
 import { linkButton } from "./OpportunityParts";
+
+/** An Opportunity's stage; an older ally-be sends none (read as To build). */
+export const stageOf = (o: Pick<HubOpportunityRow, "stage">): HubStage => o.stage ?? "to_build";
 
 /**
  * The Roadmap (revamp R4a/R4b, canvas "Roadmap", "Roadmap · list", "Roadmap · card"): every idea

@@ -490,6 +490,11 @@ export interface KnowledgeRetrievalMeta {
   translated_query: string | null;
   /** True when the model answered but cited nothing. Counted, not discarded. */
   unsupported: boolean;
+  /**
+   * RX1 J1: on a decline from the agent runtime, whether a safety rule took the answer away
+   * (`refused`) or nothing answered it (`unknown`). Absent on answers and from v1.
+   */
+  decline_kind?: 'unknown' | 'refused';
 }
 
 export interface KnowledgeAnswerResponse {

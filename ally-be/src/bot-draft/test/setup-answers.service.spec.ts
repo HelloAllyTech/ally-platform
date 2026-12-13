@@ -122,3 +122,45 @@ describe('SetupAnswersService', () => {
     });
   });
 });
+
+// RX1 H8 (TE1 #18: "who to ask wSunita in HR, extension 210hen…"): "The handbook doesn't say who
+// to ask" was offered as a found answer, and the owner typed into it. A non-answer is left out,
+// so its question is asked with an empty box.
+describe('SetupAnswersService: a missing answer is never offered as found', () => {
+  it.each([
+    "The handbook doesn't say who to ask when something goes wrong.",
+    'Not mentioned in the documents.',
+    'No information about this was found.',
+    'The website does not specify where you are.',
+    'Unknown',
+    'Not stated',
+  ])('%p', async (text) => {
+    const answer = jest.fn().mockResolvedValue({
+      answers: [
+        { key: 'where', answer: text, fact_ids: ['f1'] },
+        { key: 'tax', answer: 'yes', fact_ids: ['f2'] },
+      ],
+      dropped: 0,
+    });
+    const { service } = setup(answer);
+    const out = await service.answers(draft(FACTS), 'food_bank');
+    expect(out.answers.map((a) => a.key)).toEqual(['tax']);
+  });
+
+  it('keeps a real answer that happens to contain "not"', async () => {
+    const answer = jest.fn().mockResolvedValue({
+      answers: [
+        {
+          key: 'where',
+          answer:
+            'Kothrud, Pune (not the Baner branch, which closed); parking not available',
+          fact_ids: ['f1'],
+        },
+      ],
+      dropped: 0,
+    });
+    const { service } = setup(answer);
+    const out = await service.answers(draft(FACTS), 'food_bank');
+    expect(out.answers.map((a) => a.key)).toEqual(['where']);
+  });
+});

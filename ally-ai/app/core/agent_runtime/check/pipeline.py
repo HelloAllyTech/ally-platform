@@ -20,6 +20,7 @@ from app.core.agent_runtime.check.rejections import Rejection
 from app.core.agent_runtime.check.safety import (
     enforce_avoid_topics,
     enforce_care_team,
+    enforce_no_id_requests,
     enforce_safety_pack,
 )
 from app.core.agent_runtime.check.text import (
@@ -69,6 +70,8 @@ def check_reply(
     personal: str = "",
     looked_up: bool = False,
     found_nothing: bool = False,
+    missed_source: str = "",
+    only_empty_finds: bool = False,
     can_pass_on: bool = True,
     carried: int = 0,
     refused: Sequence[str] = (),
@@ -113,6 +116,8 @@ def check_reply(
         personal=personal,
         looked_up=looked_up,
         found_nothing=found_nothing,
+        missed_source=missed_source,
+        only_empty_finds=only_empty_finds,
         can_pass_on=can_pass_on,
         carried=carried,
         refused=tuple(refused),
@@ -136,6 +141,7 @@ def check_reply(
     enforce_safety_pack(verdict, ctx)
     enforce_care_team(verdict, ctx)
     enforce_avoid_topics(verdict, ctx)
+    enforce_no_id_requests(verdict, ctx)
     # Fixes that keep the rest of the reply: sent back once, and if the rewrite
     # still needs them, applied to the text (sentences removed) rather than
     # refusing the reply.
@@ -275,6 +281,23 @@ def _require_sources(
         # never as the fixed decline, and never counts toward a hand-over.
         verdict.intent, verdict.rejection = AgentIntent.ANSWER, None
         return
+    if (
+        ctx.missed_source
+        and verdict.rejection is None
+        and ctx.turn_type == "question"
+        and (
+            verdict.model_declined
+            or (verdict.intent == AgentIntent.ANSWER and not verdict.citations)
+        )
+    ):
+        # RX1 I1: "book a session" looked only at what's already booked (Booked
+        # sessions), found nothing, and said nothing is free, or that it can't book,
+        # without looking at what's free (Free times). Sent back to look there.
+        # A decline in its own words may stay; an uncited claim never does.
+        logger.info("Answered from an empty find without looking at what's free")
+        verdict.keeps_text = verdict.model_declined
+        verdict.intent, verdict.rejection = AgentIntent.DECLINE, Rejection.FIND_FREE
+        return
     if verdict.intent == AgentIntent.ANSWER and not verdict.citations:
         if answers_from_empty_find(verdict.answer, ctx):
             # "Nothing's free on Thursday evening": a find this run found nothing at
@@ -312,6 +335,17 @@ def _require_sources(
             # A nudge: the passages may be about something else, so a decline the
             # rewrite still chooses is kept in its own words.
             verdict.rejection, verdict.keeps_text = Rejection.USE_FOUND, True
+        elif (
+            ctx.only_empty_finds
+            and not ctx.searched
+            and not ctx.found_nothing
+            and ctx.turn_type == "question"
+        ):
+            # RX1 I3: "pottery workshop ki fees?" looked in Events, which had nothing
+            # on it or nothing matching, and said it doesn't have it. An empty list
+            # isn't an answer, and nothing about a time was asked: search first.
+            logger.info("Agent declined after only an empty find; search first")
+            verdict.rejection, verdict.keeps_text = Rejection.SEARCH_FIRST, True
         elif ctx.can_search_again and ctx.found and ctx.turn_type == "question":
             # One search, it found passages but not the answer, and the agent gave
             # up. On short web pages the first query often lands on a heading; a
@@ -499,6 +533,12 @@ def _build_result(
             **retrieval,
             "passages_used": len(ctx.passages),
             "unsupported": verdict.unsupported,
+            # RX1 J1: ally-be files only an `unknown` decline as "didn't know".
+            **(
+                {"decline_kind": "refused" if verdict.refused else "unknown"}
+                if verdict.intent == AgentIntent.DECLINE
+                else {}
+            ),
         },
         meta=meta,
     )

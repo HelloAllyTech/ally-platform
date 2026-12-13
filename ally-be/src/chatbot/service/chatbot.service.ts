@@ -25,7 +25,7 @@ import {
   type WhatsAppPreview,
 } from '../actions/whatsapp-parts';
 import { LedgerService } from 'src/billing/service/ledger.service';
-import { replyLanguageOf } from '../engine/reply-language';
+import { buttonLanguageOf, replyLanguageOf } from '../engine/reply-language';
 import {
   BadRequestException,
   ForbiddenException,
@@ -206,6 +206,8 @@ export interface ChatbotTestResult {
   retrieval: Record<string, any> | null;
   language: string | null;
   wouldFileUnanswered: ChatbotDecision['unanswered'] | null;
+  /** RX1 J1: what a declined turn was; Try it offers "Add a fact" only for `unknown`. */
+  declineKind?: ChatbotDecision['declineKind'] | null;
   /** The alert a real message would raise (its type), or null. */
   wouldAlert: string | null;
   latencyMs: number;
@@ -1297,7 +1299,8 @@ export class ChatbotService {
     const remember = wouldRemember(decision);
     if (remember.length) result.wouldRemember = remember;
     // BT1: the same chips and cards as the bot page, built from this run's tool results.
-    const language = replyLanguageOf(said ?? '', decision.language);
+    // RX1 B7: never Devanagari buttons for a message typed in Latin letters.
+    const language = buttonLanguageOf(said ?? '', decision.language);
     const parts = await this.parts?.partsFor({
       chatbotId: id,
       conversationId,
@@ -1430,6 +1433,7 @@ export class ChatbotService {
       retrieval: decision.retrievalMeta ?? null,
       language: decision.language ?? null,
       wouldFileUnanswered: decision.unanswered ?? null,
+      declineKind: decision.declineKind ?? null,
       // Shown rather than sent: the console must never page anyone.
       wouldAlert: decision.alert
         ? decision.alert.type

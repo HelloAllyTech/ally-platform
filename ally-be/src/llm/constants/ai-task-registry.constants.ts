@@ -591,6 +591,71 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       'Video Actor vendor), falling back to VIDEO_ACTOR_PROVIDER in ally-ai-learn ' +
       'app/core/config.py when a roleplay names none',
   },
+  {
+    id: 'roleplay-lab-turn',
+    task: LlmTask.ROLEPLAY_LAB_TURN,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      'Someone plays a roleplay in the admin Roleplay Lab and the character replies',
+    detail:
+      "The reply the player waits on, written by the roleplay's own code (app/roleplays/<id>) " +
+      'through app/core/roleplay_lab/models.py and streamed to TTS. One call per player turn. ' +
+      'Each roleplay picks its model and temperature; metadata.roleplayId and metadata.agent say which. ' +
+      'Lab only: dark behind FeatureToggleKey.ROLEPLAY_LAB, no scenario, no learner record.',
+    hotPath: true,
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'DEFAULT_LLM_CONFIG (ally-ai-learn), or the model the roleplay names',
+  },
+  {
+    id: 'roleplay-lab-agent',
+    task: LlmTask.ROLEPLAY_LAB_AGENT,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      "A Roleplay Lab roleplay's other agents react to a player turn (e.g. the character's mind, a skill observer)",
+    detail:
+      'Every model call a Lab roleplay makes off the reply path: after each player turn, ' +
+      'beside the reply, never in front of it. How many depends on the roleplay ' +
+      '(its manifest budgets model calls per turn; the first roleplay, priya-exam-anxiety, ' +
+      'makes two, both at temperature 0). metadata.agent names the agent.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'DEFAULT_LLM_CONFIG (ally-ai-learn), or the model the roleplay names',
+  },
+  {
+    id: 'roleplay-lab-stt',
+    task: LlmTask.ROLEPLAY_LAB_STT,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger: 'Someone speaks to a roleplay in the Roleplay Lab',
+    detail:
+      'Speech recognition in a Lab session (the roleplay worker, lab- rooms). Same default and ' +
+      "turn detection as the guide's voice worker for the session's language, unless the " +
+      'roleplay names its own STT config.',
+    hotPath: true,
+    kind: AiTaskKind.TRANSCRIPTION,
+    provider: 'google',
+    defaultModel: 'chirp_2',
+    configuredBy: "DEFAULT_STT_CONFIG, or the roleplay's VoiceSpec.stt",
+  },
+  {
+    id: 'roleplay-lab-tts',
+    task: LlmTask.ROLEPLAY_LAB_TTS,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger: 'A Roleplay Lab character speaks',
+    detail:
+      'Speech synthesis of the character in a Lab session. One voice per roleplay character, ' +
+      'a Google Chirp 3 HD speaker by default.',
+    hotPath: true,
+    kind: AiTaskKind.SPEECH,
+    provider: 'google',
+    defaultModel: 'chirp_3',
+    configuredBy:
+      "The roleplay's VoiceSpec (google_speaker, or a full tts config)",
+  },
 ];
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -2281,6 +2346,25 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configuredBy:
       'PRD_WRITER_MODEL (compiled in, src/product-hub/prd-document/prd-document.constants.ts); the prompt row wins when it names a Gemini model',
     promptOverride: 'product_hub_prd_writer',
+  },
+  {
+    id: 'product-hub-opportunity-chat',
+    task: LlmTask.PRODUCT_HUB_OPPORTUNITY_CHAT,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "Someone who may edit an Opportunity's PRD (its idea's owner, its leader, the product owner) writes in the Opportunity's chat",
+    detail:
+      "Revamp R9. One JSON call reads the message against the PRD's sections and decides whether it changes one. If it does, " +
+      "the whole new section (Markdown) is set aside on the latest version as the section's proposal, credited to who wrote " +
+      'the message; nothing in the PRD changes until someone who may edit takes it (the chat, the PRD or Needs you › Edits to ' +
+      "review). If it doesn't, the Hub's usual answer (product-hub-agent) replies. Gemini only; only for people who " +
+      'hold PRODUCT_HUB.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'OPPORTUNITY_CHAT_MODEL (compiled in, src/product-hub/opportunity-chat/opportunity-chat.rules.ts); the prompt row wins when it names a Gemini model',
+    promptOverride: 'product_hub_opportunity_chat',
   },
   {
     id: 'product-hub-composer-intent',

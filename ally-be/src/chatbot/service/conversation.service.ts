@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { RiskState } from '../safety/risk/risk-policy';
+import { maskIdentityNumbers } from '../privacy/identity-mask';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { ChatbotContactIdentity } from '../entity/chatbot-contact-identity.entity';
@@ -368,7 +369,17 @@ export class ConversationService {
       .createQueryBuilder()
       .insert()
       .into(ChatbotMessage)
-      .values({ ...message, conversationId })
+      // RX1 G1: identity numbers and dates of birth are never stored, on any pack or channel.
+      // Phones and emails are kept (callbacks, bookings, the Inbox). The turn being answered still
+      // reads the person's own words; only what is kept is masked.
+      .values({
+        ...message,
+        text:
+          message.text == null
+            ? message.text
+            : maskIdentityNumbers(message.text),
+        conversationId,
+      })
       // No conflict target: both the primary key and the provider-id index make it a repeat.
       .orIgnore()
       .returning('id')

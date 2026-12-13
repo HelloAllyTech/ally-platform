@@ -16,6 +16,9 @@ import {
 } from './custom.exception';
 import { ErrorCode } from './error-code.enum';
 import { FAILURE_MESSAGES } from './failure-messages';
+/** RX1 F3: the refusal fields a throw site may set for the client, passed when they are strings. */
+const REFUSAL_KEYS = ['heading', 'code', 'field'] as const;
+
 @Catch()
 export class CustomExceptionFilter implements ExceptionFilter {
   constructor(private eventEmitter: EventEmitter2) {}
@@ -115,6 +118,22 @@ export class CustomExceptionFilter implements ExceptionFilter {
         .details;
       if (details && typeof details === 'object') {
         body.details = details;
+      }
+    }
+    // RX1 F3: a refusal's own words, which throw sites set without an errorCode (the media
+    // library's heading and line, a list refusal's code and field). Only these names, and only as
+    // plain values, so nothing else a response object holds can leak.
+    if (
+      exception instanceof HttpException &&
+      typeof exception.getResponse() === 'object'
+    ) {
+      const carried = exception.getResponse() as Record<string, unknown>;
+      for (const key of REFUSAL_KEYS) {
+        if (typeof carried[key] === 'string') body[key] = carried[key];
+      }
+      const values = carried.values;
+      if (values && typeof values === 'object' && !Array.isArray(values)) {
+        body.values = values;
       }
     }
     if (exception instanceof EntityOperationException) {

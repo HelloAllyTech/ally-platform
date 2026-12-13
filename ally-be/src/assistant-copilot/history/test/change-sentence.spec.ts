@@ -166,6 +166,14 @@ describe('History in plain words: each kind of value', () => {
     );
   });
 
+  it('a risk ladder rung with its level named apart from its step (RX1 E5)', () => {
+    expect(
+      say('riskLadder', null, [{ level: 'possible', step: 'ask_first' }]),
+    ).toBe(
+      'Risk ladder: A possible sign of risk: Default for its safety pack → Ask first',
+    );
+  });
+
   it('a collection, or a value it can’t read, as "changed", never JSON', () => {
     expect(say('people', null, [{ id: 1 }])).toBe('People changed');
     expect(say('pageLook', { a: 1 }, { a: 2 })).toBe('Chat page look changed');

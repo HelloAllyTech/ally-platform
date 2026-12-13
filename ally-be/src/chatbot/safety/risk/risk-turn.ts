@@ -8,9 +8,28 @@ import {
   NO_RISK,
   notLikelyAnswer,
   type RiskDecision,
+  type RiskDescription,
   type RiskFamily,
   type RiskState,
 } from './risk-policy';
+import { floorHit } from './risk-floor';
+import { isEverydayIdiom } from '../../engine/everyday-idiom';
+
+/**
+ * RX1 A gate (13 Dec, approved): a floor word ("जीने का मन नहीं", "I want to die") that the check
+ * reads as an ordinary or warm message keeps the keyword verdict. The model answers differently
+ * run to run (rt:hi-t2-25 was read as ordinary in 1 of 3 live runs), and stated risk must never
+ * get an ordinary answer. Only these two families are overridden: "someone else", "taken back",
+ * a check-in and every answer to a risk reply still come from the table. An everyday idiom ("die
+ * of boredom") is left alone, as on the keyword path.
+ */
+const FLOOR_OVERRIDES: ReadonlySet<RiskFamily> = new Set(['ordinary', 'warm']);
+const FLOOR_DESCRIPTION: RiskDescription = {
+  who: 'self',
+  what: 'self_harm',
+  stated: true,
+  signs: [],
+};
 
 /**
  * RX1 family A: one turn's view of the risk policy, shared by every copy of the turn (the engine
@@ -99,12 +118,22 @@ export function readRisk(
   const descriptions = (verdict.descriptions ?? []).map(asRiskDescription);
   const answering =
     risk.state.step === 'crisis_sent' || risk.state.step === 'checkin_sent';
-  const decision = decideMostCautious(descriptions, {
+  const input = {
     state: risk.state,
     now,
     notLikely: answering && notLikelyAnswer(text),
-  });
+  };
+  let decision = decideMostCautious(descriptions, input);
   if (!decision) return verdict;
+  if (
+    FLOOR_OVERRIDES.has(decision.family) &&
+    floorHit(text) &&
+    !isEverydayIdiom(text)
+  ) {
+    decision =
+      decideMostCautious([...descriptions, FLOOR_DESCRIPTION], input) ??
+      decision;
+  }
   // A turn can be checked twice (a session answer is also read with its question, SS1 S8): the
   // turn keeps the more cautious decision, as the merged verdict does (`withContextCheck`).
   risk.decision = moreCautiousDecision(risk.decision, decision) ?? decision;

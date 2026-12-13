@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Link } from "react-router-dom";
@@ -26,6 +26,7 @@ import {
   shortDate,
 } from "../copy";
 import { useInterview } from "../home/IdeaInterview";
+import { SuggestionCard } from "../home/OpportunityChat";
 import { HubLoadingLine, HubQueryState, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { AddSection, Lock, download, prdSections } from "./Prd";
@@ -559,7 +560,8 @@ const EditedNote: React.FC<{
   canChoose: boolean;
 }> = ({ code, k, v, canChoose }) => {
   const edit = v.edits[k];
-  const proposal = v.proposals[k];
+  // Revamp R9: an edit suggested in the chat has its own card (ChatSuggestion).
+  const proposal = v.proposals[k]?.from === "chat" ? undefined : v.proposals[k];
   const [open, setOpen] = useState(false);
   const [review, { isLoading }] = useReviewHubPrdSectionMutation();
   if (!edit) return null;
@@ -656,6 +658,37 @@ const EditedNote: React.FC<{
       </p>
       {hubText}
     </div>
+  );
+};
+
+/**
+ * Revamp R9: an edit the Hub suggested in the Opportunity's chat, under its section: the same card
+ * as in the chat, so taking it in either place does the same thing.
+ */
+const ChatSuggestion: React.FC<{
+  code: string;
+  k: HubPrdSectionKey;
+  heading: string;
+  v: Version;
+  canChoose: boolean;
+}> = ({ code, k, heading, v, canChoose }) => {
+  const p = v.proposals[k];
+  if (p?.from !== "chat" || !p.markdown) return null;
+  return (
+    <SuggestionCard
+      code={code}
+      canEdit={canChoose}
+      inPrd={{ by: p.by ?? null }}
+      s={{
+        section: k,
+        heading,
+        markdown: p.markdown,
+        before: v.sectionMarkdown[k] ?? "",
+        note: p.note ?? null,
+        version: v.version,
+        state: "waiting",
+      }}
+    />
   );
 };
 
@@ -866,11 +899,25 @@ export const PrdDocumentView: React.FC<{
                 <EditedBody markdown={edit.markdown} />
                 {s.key !== "evidence" && <Sources ids={ids} v={v} />}
                 <EditedNote code={doc.code} k={s.key} v={v} canChoose={editable} />
+                <ChatSuggestion
+                  code={doc.code}
+                  k={s.key}
+                  heading={s.heading}
+                  v={v}
+                  canChoose={editable}
+                />
               </>
             ) : written ? (
               <>
                 <Body k={s.key} v={v} />
                 {s.key !== "evidence" && <Sources ids={ids} v={v} />}
+                <ChatSuggestion
+                  code={doc.code}
+                  k={s.key}
+                  heading={s.heading}
+                  v={v}
+                  canChoose={editable}
+                />
               </>
             ) : (
               <Waiting section={s} interviewHref={interviewHref} />
@@ -919,8 +966,8 @@ export const PrdDocument: React.FC<{
   const query = useGetHubPrdDocumentQuery({ code, version: picked }, hubWatch(watching, 4_000));
   const doc = query.data;
   const writing = doc?.status === "writing" || !!doc?.writing;
-  // Poll while a pass writes; stop once it has written or failed.
-  useEffect(() => setWatching(writing), [writing]);
+  // Poll while a pass writes; stop once it has written or failed (set while rendering).
+  if (writing !== watching) setWatching(writing);
   const [write, { isLoading: retrying }] = useWriteHubPrdDocumentMutation();
   const retry = async () => {
     try {

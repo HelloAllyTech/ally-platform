@@ -143,6 +143,27 @@ describe('ChatbotSettingsService', () => {
       expect(chatbotRepository.update).not.toHaveBeenCalled();
     });
 
+    // RX1 H3: Safety's "How people reach a person" phone is the helpline crisis replies give.
+    it('a contact phone the owner types is the helpline too, confirmed', async () => {
+      const settings = {
+        helplineNumbers: '+91 20 4860 2525',
+        helplineSource: 'template' as const,
+        helplineConfirmedAt: null,
+      };
+      await service.updateChatbotSettings(
+        { id: 'bot-1', settings },
+        { ...settings, humanContact: { phone: '0731-4091122' } } as never,
+        { byOwner: true },
+      );
+      expect(stored()).toMatchObject({
+        humanContact: { phone: '0731-4091122' },
+        // The number setup read and nobody confirmed is replaced, never confirmed by this save.
+        helplineNumbers: '0731-4091122',
+        helplineSource: 'owner',
+      });
+      expect(crisisHelplines(stored() as never)).toContain('0731-4091122');
+    });
+
     it('saving another setting cleans a stored value but never confirms it', async () => {
       const settings = {
         helplineNumbers: SAATHI,

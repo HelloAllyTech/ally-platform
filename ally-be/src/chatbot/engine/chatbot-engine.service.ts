@@ -226,6 +226,8 @@ import {
   phoneIn,
   runFailedReply,
 } from './run-failed-reply';
+import { withFiling } from './file-as';
+import { withoutVolunteeredCallback } from './upset-offers';
 
 /**
  * The ally-ai prompt codes the answering path owns.
@@ -1694,7 +1696,11 @@ export class ChatbotEngineService {
     const steered = (await this.steering?.before(turn)) ?? null;
     if (!steered) return this.answerLogged(turn, live);
     const decision = await this.answerLogged(
-      { ...turn, steeringBlock: steered.block },
+      {
+        ...turn,
+        steeringBlock: steered.block,
+        steeringChecks: steered.steering.checks,
+      },
       live,
     );
     return this.steering!.after(turn, decision, steered);
@@ -2900,6 +2906,7 @@ export class ChatbotEngineService {
     // SS1: a session turn's reply gets the steps code delivers, and its buttons. A crisis, a
     // hand-over or a failed run comes back unchanged, and the session waits where it was.
     let sessionCrisisLines = false;
+    let answersStep = false;
     let decided = runDecision;
     if (session?.mode === 'running' && this.sessions) {
       const composed = await this.sessions.compose(
@@ -2912,6 +2919,7 @@ export class ChatbotEngineService {
       );
       decided = composed.decision;
       sessionCrisisLines = composed.crisisInformation;
+      answersStep = composed.answersStep;
     } else if (session?.mode === 'ended' && this.sessions) {
       decided = this.sessions.afterEnded(session, runDecision);
     } else if (session?.mode === 'library' && this.sessions) {
@@ -2929,7 +2937,8 @@ export class ChatbotEngineService {
         `Child-safeguarding message on chatbot ${turn.chatbot.id}: answered from its own information with the child-protection line`,
       );
       return {
-        ...decided,
+        // RX1 J1: a safeguarding message is never filed as "didn't know".
+        ...withFiling(decided, { safeguarding: true }),
         // FX1 N3: flagged in the Inbox like an at-risk message (HandoverService.afterDecision).
         safeguarding: true,
         body: withSafeguardingLine(
@@ -2968,12 +2977,50 @@ export class ChatbotEngineService {
       const checkin = this.riskCheckinForFailedCheck(turn);
       if (checkin) return checkin;
     }
+    // RX1 D5: a session's steps ask how things feel, so an answer to the waiting step that the
+    // check calls upset (and nothing more) is what the step asked for: it gets no crisis footer.
+    // The script's own safety step carries the contacts. A possible sign of risk, a check that
+    // couldn't judge the message, a plan that names self-harm and any side question keep it.
+    const upsetAnswer =
+      upset &&
+      answersStep &&
+      !unsure &&
+      !sessionCrisisLines &&
+      !(
+        crisisResult.status === 'fulfilled' &&
+        possibleRiskOf(crisisResult.value)
+      );
+    // RX1 J4 (decision 5): an upset person gets a call back only when they ask to talk to someone.
+    // Checked here, with this turn's verdict however late it came, before the crisis information.
+    if (upset && decided.body && decided.handledBy !== WaHandledBy.CRISIS) {
+      decided = {
+        ...decided,
+        body: withoutVolunteeredCallback(decided.body, turn.text ?? ''),
+      };
+    }
     const sent =
-      unsure || (upset && this.footerAllowed(turn)) || sessionCrisisLines
+      unsure ||
+      (upset && !upsetAnswer && this.footerAllowed(turn)) ||
+      sessionCrisisLines
         ? withUnsureCrisisInformation(turn, decided)
         : decided;
+    // RX1 J1: only a question the information doesn't answer is filed as "didn't know"; never a
+    // feeling, a possible risk, a session step or a safety refusal.
+    const filed = withFiling(sent, {
+      upset,
+      unsure,
+      risk:
+        crisisResult.status === 'fulfilled' &&
+        (Boolean(crisisResult.value?.is_crisis) ||
+          possibleRiskOf(crisisResult.value)),
+      // RX1 D4 with J1: a session's step answer is never filed; a real side question asked
+      // during a session is declined and still filed, like any question it didn't know.
+      session:
+        (session?.mode === 'running' && answersStep) || sessionCrisisLines,
+      refused: ranResponse?.retrieval?.decline_kind === 'refused',
+    });
     // TF1 round 2 (Sahyog N-6): the channel adds no memory notice or name notice to it.
-    return upset ? { ...sent, upset: true } : sent;
+    return upset ? { ...filed, upset: true } : filed;
   }
 
   /**

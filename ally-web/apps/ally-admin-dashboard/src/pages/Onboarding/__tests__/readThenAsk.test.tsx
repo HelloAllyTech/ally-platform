@@ -149,6 +149,42 @@ describe("ReadThenAsk", () => {
     expect(onSetUp).toHaveBeenCalledWith({ where: "Kothrud", tax: true }, "Ghar Ki Roti Food Bank");
   });
 
+  // RX1 H3 (decision 1): a phone the owner types counts as confirmed for crisis replies; one read
+  // from their pages and left as found doesn't, so ally-be is told which it was.
+  it("tells the server a phone was read, not typed, unless the owner changed it", async () => {
+    const PHONE = {
+      id: "helpline",
+      name: "Helpline",
+      setup: [{ key: "helpline", ask: "What’s your helpline phone number?", kind: "phone" }],
+    } as never;
+    h.getAnswers.mockResolvedValue({
+      answers: [
+        { key: "helpline", value: "+91 20 4860 2525", sources: [{ title: "Contact", url: "x" }] },
+      ],
+      read: 3,
+    });
+    const ready = draft({
+      draft: { name: "Umeed" },
+      crawl: { status: "done", domain: "umeed.org", pagesRead: 2 },
+      learned: { facts: [{ id: "f1" }] },
+    });
+    const first = show({ template: PHONE, draft: ready });
+    await act(async () => fireEvent.click(screen.getByTestId("read-first-next")));
+    fireEvent.click(screen.getByTestId("read-first-set-up"));
+    expect(first.onSetUp).toHaveBeenCalledWith(
+      { helpline: "+91 20 4860 2525", _read: ["helpline"] },
+      null,
+    );
+    first.unmount();
+
+    const second = show({ template: PHONE, draft: ready });
+    await act(async () => fireEvent.click(screen.getByTestId("read-first-next")));
+    const input = screen.getByTestId("found-answer").querySelector("input")!;
+    fireEvent.change(input, { target: { value: "0731-4091122" } });
+    fireEvent.click(screen.getByTestId("read-first-set-up"));
+    expect(second.onSetUp).toHaveBeenCalledWith({ helpline: "0731-4091122" }, null);
+  });
+
   it("without a website or document, asks everything; a failed look-up does the same", async () => {
     show();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: C.read.none })));

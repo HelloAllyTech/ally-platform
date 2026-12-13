@@ -156,6 +156,22 @@ describe('RoomFinishedHandler', () => {
       expect(eventEmitter.emit).not.toHaveBeenCalled();
     });
 
+    it('leaves Roleplay Lab rooms alone: no scenario session to end', async () => {
+      scenarioSessionService.endPreviewScenario = jest.fn();
+
+      await handler.handle({
+        ...mockRoomFinishedEvent,
+        room: { ...mockRoomFinishedEvent.room, name: 'lab-priya-1a2b3c4d' },
+      });
+
+      expect(eventEmitter.emit).not.toHaveBeenCalled();
+      expect(
+        scenarioSessionService.getScenarioSessionByRoomId,
+      ).not.toHaveBeenCalled();
+      expect(scenarioSessionService.endScenarioSession).not.toHaveBeenCalled();
+      expect(scenarioSessionService.endPreviewScenario).not.toHaveBeenCalled();
+    });
+
     describe('guide rooms', () => {
       const guideEvent: RoomFinishedEvent = {
         ...mockRoomFinishedEvent,

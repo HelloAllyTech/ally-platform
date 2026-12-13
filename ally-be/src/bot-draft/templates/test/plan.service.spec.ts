@@ -3,7 +3,7 @@ import {
   installedInstructions,
 } from '../../../chatbot/templates/templates';
 import { fieldVersion } from '../../working-copy/staged-fields';
-import { PlanService } from '../plan.service';
+import { laterLine, PlanService } from '../plan.service';
 
 const helpline = TEMPLATES.find((t) => t.id === 'helpline')!;
 
@@ -13,12 +13,14 @@ function make({
   instructions = installedInstructions(helpline, 'Asha Trust'),
   line = helpline.lists[0].line,
   live = false,
+  name = 'Asha Trust',
 }: Partial<{
   installed: boolean;
   served: boolean;
   instructions: string;
   line: string;
   live: boolean;
+  name: string;
 }> = {}) {
   const query = jest.fn(async (sql: string) => {
     if (sql.includes('chatbot_template_installs'))
@@ -78,7 +80,7 @@ function make({
       forChatbot: jest.fn().mockResolvedValue({
         chatbot,
         live,
-        draft: { draftConfig: { instructions, name: 'Asha Trust' } },
+        draft: { draftConfig: { instructions, name } },
       }),
       editField,
     } as never,
@@ -103,6 +105,18 @@ describe("TE1 Here's what I'll do", () => {
     expect(plan.not_on).toBe(true);
   });
 
+  it('RX1 H6: says when a template has no rules of its own yet', () => {
+    expect(laterLine('helpline')).toBe(
+      "Nothing is sent on its own yet. Reminders and follow-ups come with a later update, and you'll choose them.",
+    );
+    expect(laterLine('workshops')).toMatch(
+      /^This template has no rules of its own yet/,
+    );
+    // RX1 HX: Services now installs its no-eligibility-verdict check.
+    expect(laterLine('services')).not.toMatch(/no rules of its own/);
+    expect(laterLine('waitlist')).not.toMatch(/no rules of its own/);
+  });
+
   it('a template no longer served: gone, nothing to put back', async () => {
     const { svc } = make({ served: false });
     expect((await svc.plan('bot1')).gone).toBe(true);
@@ -121,6 +135,28 @@ describe('TE1 Put back to the template', () => {
     expect(changed.items.map((i) => i.block)).toContain('instructions');
   });
 
+  it('RX1 H2: no false difference after the bot is renamed', async () => {
+    for (const instructions of [
+      installedInstructions(helpline, '{name}'),
+      // Installed before RX1, with the name it had then.
+      installedInstructions(helpline, 'Asha Trust'),
+    ]) {
+      const { items } = await make({
+        instructions,
+        name: 'Umeed',
+      }).svc.putBackOptions('bot1');
+      expect(items.map((i) => i.block)).not.toContain('instructions');
+    }
+    const edited = await make({
+      instructions:
+        installedInstructions(helpline, 'Asha Trust') + ' Be brief.',
+      name: 'Umeed',
+    }).svc.putBackOptions('bot1');
+    const item = edited.items.find((i) => i.block === 'instructions')!;
+    // Shown with the name it has now.
+    expect(item.template).toBe(installedInstructions(helpline, 'Umeed'));
+  });
+
   it('puts back the exact block, and Undo restores what it replaced', async () => {
     const { svc, editField, setAbilities } = make({
       instructions: 'Be brief.',
@@ -133,7 +169,8 @@ describe('TE1 Put back to the template', () => {
     expect(editField).toHaveBeenCalledWith(
       expect.anything(),
       'instructions',
-      installedInstructions(helpline, 'Asha Trust'),
+      // RX1 H2: put back with the name left to be read when the bot replies.
+      installedInstructions(helpline, '{name}'),
       fieldVersion('Be brief.'),
     );
     expect(setAbilities).toHaveBeenCalledWith(

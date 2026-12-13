@@ -66,6 +66,12 @@ const DIRECTIVE: Record<string, (p: Part) => string> = {
     'End the conversation politely: thank them, say goodbye, and ask nothing more.',
 };
 
+/** The thens that offer a call back (RX1 J4). */
+const CALLBACK_THENS = new Set([
+  'then.offer_callback',
+  'then.say_hours_offer_callback',
+]);
+
 function fires(s: Sentence, facts: TurnFacts): boolean {
   switch (s.def.when.id) {
     case 'when.every_reply':
@@ -126,6 +132,9 @@ export function steer(
         s.def.when.id !== 'when.every_reply'
       )
         continue;
+      // RX1 J4 (decision 5): nor a call back, even from an every-reply rule. Given only when the
+      // person asks to talk to someone, which the run answers without a rule.
+      if (facts.upset && CALLBACK_THENS.has(part.id)) continue;
       if (entry.replaces) {
         // At most one rule replaces the reply: the first (§6.3).
         if (!out.replace) {
@@ -166,8 +175,7 @@ export function steer(
       }
     }
   }
-  // "Stop offers" wins over any offer in the same turn (Goals B.4). A call back offered by an
-  // upset rule is protective (A.1) and stays unless offers were stopped.
+  // "Stop offers" wins over any offer in the same turn (Goals B.4).
   if (out.stopOffers) {
     out.offerCallback = false;
     out.directives = out.directives.filter(

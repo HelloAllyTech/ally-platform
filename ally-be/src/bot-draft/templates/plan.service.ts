@@ -17,6 +17,7 @@ import { SafetyPackId } from '../enum/bot-draft.enum';
 import { SAFETY_PACKS } from '../safety-pack/safety-packs';
 import { fieldVersion } from '../working-copy/staged-fields';
 import { WorkingCopyService } from '../working-copy/working-copy.service';
+import { templateSentences } from '../../chatbot/templates/template-sentences';
 import { TemplateRegistryService } from './template-registry.service';
 
 /**
@@ -98,6 +99,15 @@ export class PlanService {
     return { row, template: found?.template ?? null };
   }
 
+  private async draftPack(chatbotId: string): Promise<string | null> {
+    const [row] = (await this.dataSource.query(
+      `SELECT draft_config->>'safetyPackId' AS pack FROM bot_drafts
+        WHERE chatbot_id = $1 ORDER BY "updatedAt" DESC LIMIT 1`,
+      [chatbotId],
+    )) as { pack: string | null }[];
+    return row?.pack ?? null;
+  }
+
   async plan(chatbotId: string): Promise<PlanView> {
     const { chatbot } = await this.access.assert(
       chatbotId,
@@ -108,17 +118,26 @@ export class PlanService {
       `SELECT key, name, settings FROM collections
         WHERE chatbot_id = $1 AND deleted_at IS NULL AND kind = 'list'
           AND settings->'from'->>'template' IS NOT NULL
-        ORDER BY created_at`,
+        ORDER BY "createdAt"`,
       [chatbotId],
     )) as { key: string; name: string; settings: Record<string, unknown> }[];
+    // One install writes its lists in one transaction, so they share a "createdAt": the
+    // template's own order says which comes first.
+    const order = (key: string) => {
+      const i = template?.lists.findIndex((l) => l.key === key) ?? -1;
+      return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+    };
+    lists.sort((a, b) => order(a.key) - order(b.key));
     const answered = template
       ? template.setup.filter((q) => {
           const v = row?.setup_answers?.[q.key];
           return v !== undefined && v !== null && v !== '';
         })
       : [];
-    const pack = chatbot.safetyPack
-      ? (SAFETY_PACKS[chatbot.safetyPack as SafetyPackId]?.name ?? null)
+    // RX1 H5: a bot not yet published has its pack on the draft only.
+    const packId = chatbot.safetyPack ?? (await this.draftPack(chatbotId));
+    const pack = packId
+      ? (SAFETY_PACKS[packId as SafetyPackId]?.name ?? null)
       : null;
     const rules = await this.sentences.list(chatbotId);
     const blueprint = template ? fromV1(template) : null;
@@ -172,8 +191,7 @@ export class PlanService {
         outcome: g.outcome,
         text: AIMS[g.outcome] ?? g.outcome,
       })),
-      later:
-        "Nothing is sent on its own yet. Reminders and follow-ups come with a later update, and you'll choose them.",
+      later: laterLine(template?.id),
       not_on: !optInSwitchOn(this.config, OPT_IN_SWITCHES.sentences),
     };
   }
@@ -194,7 +212,7 @@ export class PlanService {
       template,
       realName(ctx.draft.draftConfig.name, 'the organisation'),
     );
-    if (now !== fromTemplate.trim()) {
+    if (!sameAsTemplate(now, installedInstructions(template, '{name}'))) {
       items.push({
         block: 'instructions',
         name: 'Your instructions',
@@ -257,10 +275,8 @@ export class PlanService {
         const current = ctx.draft.draftConfig.instructions ?? '';
         const next =
           values?.[block]?.instructions ??
-          installedInstructions(
-            template,
-            realName(ctx.draft.draftConfig.name, 'the organisation'),
-          );
+          // RX1 H2: the name is read when the bot replies, so a rename never makes it differ.
+          installedInstructions(template, '{name}');
         await this.workingCopy.editField(
           ctx,
           'instructions',
@@ -300,4 +316,31 @@ export class PlanService {
     }
     return { done, live: ctx.live, undo };
   }
+}
+
+/**
+ * RX1 H2: the instructions are the template's, whatever name fills `{name}`: left as `{name}` (read
+ * when the bot replies), or filled in at install with the name the bot had then.
+ */
+function sameAsTemplate(now: string, withPlaceholder: string): boolean {
+  const pattern = withPlaceholder
+    .trim()
+    .split('{name}')
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('(?:\\{name\\}|[^\\n]{1,120}?)');
+  return new RegExp(`^${pattern}$`).test(now.trim());
+}
+
+const LATER =
+  "Nothing is sent on its own yet. Reminders and follow-ups come with a later update, and you'll choose them.";
+
+/**
+ * RX1 H6: the plan card's "later" line. A template with no rules of its own (Workshops: its
+ * sheet's rules need clocks or rows phase 1 can't run) says so, so an empty rules list
+ * doesn't read as a fault.
+ */
+export function laterLine(templateId: string | null | undefined): string {
+  if (!templateId || templateSentences(templateId).length) return LATER;
+  // COPY: needs approval (RX1 H6)
+  return `This template has no rules of its own yet: they come with a later update, and you'll choose them. ${LATER}`;
 }

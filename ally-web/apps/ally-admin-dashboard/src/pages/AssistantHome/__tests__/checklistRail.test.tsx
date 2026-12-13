@@ -199,7 +199,9 @@ describe("ChecklistPill (OX1, 8 Dec)", () => {
     render(<ChecklistPill checklist={LIST} onOpen={onOpen} />);
     const pill = screen.getByTestId("checklist-pill");
     expect(pill.textContent).toContain("3 left to do");
-    expect(pill.textContent).toContain("something needs you");
+    // RX1 K28: one name for the button; no hidden ", something needs you" read as a stray comma.
+    expect(pill.textContent).not.toContain(",");
+    expect(pill.getAttribute("aria-label")).toBe("3 left to do, something needs you");
     expect(pill.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("checklist")).toBeNull();
 

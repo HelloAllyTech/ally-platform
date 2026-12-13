@@ -29,8 +29,11 @@ import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.servi
 import {
   planInstall,
   type InstallPlan,
+  type SetupAnswer,
   type SetupAnswers,
 } from '../../chatbot/templates/template-plan';
+import { phoneIn } from '../../chatbot/engine/phone-text';
+import type { ExactAnswer } from '../../chatbot/exact-answers/exact-answer';
 import { listDefinition } from '../../chatbot/templates/template-lists';
 import {
   createTabOf,
@@ -65,7 +68,6 @@ import { KnowledgeBaseService } from '../../knowledge-base/service/knowledge-bas
 import { isLiveDraft } from '../working-copy/staged-fields';
 import type { DraftEvent } from '../type/bot-draft.type';
 import { installedThread } from '../../chatbot/sessions/session-checkup';
-import { scriptWithName } from '../../chatbot/templates/session-templates';
 import type {
   TemplateLeverApplier,
   TemplateLeverOutcome,
@@ -336,6 +338,9 @@ export class TemplateService {
         withNotes(draft.draftConfig.ownerNotes, plan.facts),
       );
     }
+    if (draft && plan.exactAnswers.length) {
+      await this.saveExactAnswers(draft.id, plan.exactAnswers);
+    }
     if (draft) {
       result.documents = await this.addStarterDocuments(template, draft);
     }
@@ -353,14 +358,50 @@ export class TemplateService {
    * (text): the phone, yes/no and choice questions feed the helpline, safety rules and languages,
    * which have their own settings. The answer is kept as typed and marked as answered later, and
    * what it says goes into its notes the way setup puts it there. Nothing else is installed: an
-   * answer for a list is offered as entries from Your answers, as before.
+   * answer for a list is offered as entries from Your answers, as before. RX1 H1: one case of
+   * `applySetupAnswer`.
    */
   async answerLater(
     chatbotId: string,
     key: string,
     text: string,
   ): Promise<{ key: string; staged: boolean }> {
-    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
+    const { staged } = await this.applySetupAnswer(chatbotId, key, text, {
+      later: true,
+    });
+    return { key, staged };
+  }
+
+  /**
+   * RX1 H1: one setup answer given after the install (the copilot interview's
+   * answer_template_question, or Your answers), applied exactly as setup would have applied it:
+   * merged into the install's answers, then only what `planInstall` adds for it is written (its
+   * notes, a list a yes turns on with its abilities and entries, new entries, the helpline, the
+   * hand-over's hours, an exact answer). Applying the same answer again changes nothing.
+   *
+   * A phone number is the owner's own, confirmed for crisis replies, when they typed it: in the
+   * interview, only when it is in their own words (`personWords`); one read from a page or a
+   * document waits for their confirmation (decision 1).
+   */
+  async applySetupAnswer(
+    chatbotId: string,
+    key: string,
+    value: SetupAnswer,
+    {
+      userId,
+      personWords,
+      later = false,
+    }: { userId?: number; personWords?: string; later?: boolean } = {},
+  ): Promise<{
+    facts: number;
+    lists: string[];
+    entries: number;
+    helpline: boolean;
+    hours: boolean;
+    exact_answers: number;
+    staged: boolean;
+  }> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR, userId);
     const repo = this.dataSource.getRepository(ChatbotTemplateInstall);
     const install = await repo.findOne({
       where: { chatbotId },
@@ -372,7 +413,9 @@ export class TemplateService {
         message: 'This good bot wasn’t set up from an example.',
       });
     }
-    const { template } = await this.templateOrRefuse(install.templateId);
+    const { template, version } = await this.templateOrRefuse(
+      install.templateId,
+    );
     const question = template.setup.find((q) => q.key === key);
     if (!question) {
       throw new NotFoundException({
@@ -380,14 +423,14 @@ export class TemplateService {
         message: 'That question isn’t in this example.',
       });
     }
-    if (question.kind !== 'text' && question.kind !== 'long_text') {
+    if (later && question.kind !== 'text' && question.kind !== 'long_text') {
       throw new BadRequestException({
         errorCode: 'answer_in_settings',
         message: 'Change this one where it’s used.',
       });
     }
-    const answer = text.trim();
-    if (!answer) {
+    const answer = answerFor(question, value);
+    if (answer === null) {
       throw new BadRequestException({
         errorCode: 'empty_answer',
         message: 'Write an answer first.',
@@ -395,32 +438,202 @@ export class TemplateService {
     }
     const before = (install.setupAnswers ?? {}) as SetupAnswers &
       Record<string, unknown>;
-    const later = Array.isArray(before[ANSWERED_LATER_KEY])
-      ? (before[ANSWERED_LATER_KEY] as string[])
-      : [];
-    const after = {
+    const after: SetupAnswers & Record<string, unknown> = {
       ...before,
       [key]: answer,
-      [ANSWERED_LATER_KEY]: later.includes(key) ? later : [...later, key],
     };
-    // Facts don't depend on the time zone (only entries do).
-    const zone = 'Asia/Kolkata';
-    const had = planInstall(template, before, { zone }).facts;
-    const added = planInstall(template, after, { zone }).facts.filter(
-      (f) => !had.includes(f),
-    );
-    install.setupAnswers = after as Record<string, unknown>;
-    await repo.save(install);
-    const draft = await this.draftOf(chatbotId);
-    // OX1 D4: once live, the answer waits for Publish changes.
-    let staged = false;
-    if (draft && added.length) {
-      ({ staged } = await this.publish.saveOwnerNotes(
-        draft,
-        withNotes(draft.draftConfig.ownerNotes, added),
-      ));
+    if (later) {
+      const marked = Array.isArray(before[ANSWERED_LATER_KEY])
+        ? (before[ANSWERED_LATER_KEY] as string[])
+        : [];
+      after[ANSWERED_LATER_KEY] = marked.includes(key)
+        ? marked
+        : [...marked, key];
     }
-    return { key, staged };
+    if (question.kind === 'phone') {
+      const read = Array.isArray(before[READ_KEY])
+        ? (before[READ_KEY] as string[]).filter((k) => k !== key)
+        : [];
+      const typed =
+        personWords === undefined ||
+        ownWords(String(answer), personWords ?? '');
+      if (!typed) read.push(key);
+      if (read.length) after[READ_KEY] = read;
+      else delete after[READ_KEY];
+    }
+
+    if (later) {
+      // UX3 as before: written answers only, into the notes. Facts don't depend on the zone.
+      const zone = 'Asia/Kolkata';
+      const had = planInstall(template, before, { zone }).facts;
+      const added = planInstall(template, after, { zone }).facts.filter(
+        (f) => !had.includes(f),
+      );
+      install.setupAnswers = after as Record<string, unknown>;
+      await repo.save(install);
+      const staged = await this.addNotes(chatbotId, added);
+      return {
+        facts: added.length,
+        lists: [],
+        entries: 0,
+        helpline: false,
+        hours: false,
+        exact_answers: 0,
+        staged,
+      };
+    }
+
+    const chatbot = await this.dataSource
+      .getRepository(Chatbot)
+      .findOneOrFail({ where: { id: chatbotId } });
+    const zone = await this.lists.timeZone(chatbot);
+    const was = planInstall(template, before, { zone });
+    const now = planInstall(template, after, { zone });
+    const same = (a: unknown, b: unknown) =>
+      JSON.stringify(a) === JSON.stringify(b);
+    const facts = now.facts.filter((f) => !was.facts.includes(f));
+    const exact = now.exactAnswers.filter(
+      (e) => !was.exactAnswers.some((w) => same(w, e)),
+    );
+
+    const done = await this.dataSource.transaction(async (m) => {
+      const [row] = (await m.query(
+        `SELECT settings, safety_pack AS "safetyPack" FROM chatbots WHERE id = $1 FOR UPDATE`,
+        [chatbotId],
+      )) as {
+        settings: ChatbotSettingsOverride | null;
+        safetyPack: string | null;
+      }[];
+      // A list a yes turns on, written as setup writes it; one the bot already has is left as is.
+      const fresh: InstallPlan['lists'] = [];
+      for (const list of now.lists) {
+        if (was.lists.some((w) => w.use.key === list.use.key)) continue;
+        if (!(await loadList(m, chatbotId, list.use.key))) fresh.push(list);
+      }
+      await this.lists.createLists(
+        m,
+        chatbotId,
+        fresh.map((l) => l.definition),
+        {
+          health: HEALTH_PACKS.has(row?.safetyPack ?? ''),
+          options: now.options,
+        },
+      );
+      for (const { use } of fresh) {
+        await this.lists.setAbilitiesIn(
+          m,
+          chatbotId,
+          use.key,
+          { find: use.find, create: use.create, update: use.update },
+          use.line,
+        );
+        await writeProvenance(m, chatbotId, use.key, template.id, version);
+      }
+      let entries = 0;
+      for (const { use } of now.lists) {
+        const isFresh = fresh.some((f) => f.use.key === use.key);
+        const had = was.entries[use.key] ?? [];
+        for (const entry of now.entries[use.key] ?? []) {
+          // An existing list gets only the owner's new entries, never the examples again.
+          if (!isFresh && (entry.example || had.some((h) => same(h, entry))))
+            continue;
+          if (!isFresh && !(await loadList(m, chatbotId, use.key))) continue;
+          await this.records.create(
+            chatbotId,
+            use.key,
+            {
+              kind: 'template',
+              templateId: template.id,
+              example: entry.example,
+            },
+            entry.values,
+            { manager: m },
+          );
+          if (!entry.example) entries += 1;
+        }
+      }
+
+      const settings: ChatbotSettingsOverride = {
+        ...((
+          (await m.query(`SELECT settings FROM chatbots WHERE id = $1`, [
+            chatbotId,
+          ])) as { settings: ChatbotSettingsOverride | null }[]
+        )[0]?.settings ?? {}),
+      };
+      let helpline = false;
+      if (now.helpline && now.helpline !== was.helpline) {
+        Object.assign(
+          settings,
+          helplineFromAnswer(
+            settings,
+            now.helpline,
+            !readFromSources(template, after),
+          ),
+        );
+        helpline = true;
+      }
+      let hours = false;
+      if (now.hours && !same(now.hours, was.hours)) {
+        settings.handover = { ...(settings.handover ?? {}), hours: now.hours };
+        hours = true;
+      }
+      if (helpline || hours || fresh.length) {
+        await m.query(
+          `UPDATE chatbots SET settings = $2::jsonb WHERE id = $1`,
+          [chatbotId, JSON.stringify(settings)],
+        );
+      }
+      install.setupAnswers = after as Record<string, unknown>;
+      install.added = [
+        ...new Set([...(install.added ?? []), ...fresh.map((l) => l.use.key)]),
+      ];
+      await m.getRepository(ChatbotTemplateInstall).save(install);
+      return {
+        lists: fresh.map((l) => l.definition.name),
+        entries,
+        helpline,
+        hours,
+      };
+    });
+    const staged = await this.addNotes(chatbotId, facts);
+    const draft = exact.length ? await this.draftOf(chatbotId) : null;
+    if (draft) await this.saveExactAnswers(draft.id, exact);
+    this.logger.info(
+      `Setup answer ${key} applied on chatbot ${chatbotId}: ${facts.length} notes, ${done.lists.length} lists, ${done.entries} entries`,
+    );
+    return {
+      facts: facts.length,
+      ...done,
+      exact_answers: draft ? exact.length : 0,
+      staged,
+    };
+  }
+
+  /** Lines added to the working copy's notes (OX1 D4: on a live bot they wait for Publish). */
+  private async addNotes(chatbotId: string, lines: string[]): Promise<boolean> {
+    if (!lines.length) return false;
+    const draft = await this.draftOf(chatbotId);
+    if (!draft) return false;
+    const { staged } = await this.publish.saveOwnerNotes(
+      draft,
+      withNotes(draft.draftConfig.ownerNotes, lines),
+    );
+    return staged;
+  }
+
+  /** RX1 H9: exact answers from setup on the working copy; Publish changes makes them live. */
+  private async saveExactAnswers(
+    draftId: string,
+    items: InstallPlan['exactAnswers'],
+  ): Promise<void> {
+    const fresh = await this.drafts.findById(draftId);
+    if (!fresh) return;
+    await this.drafts.update(fresh, {
+      draftConfig: {
+        ...fresh.draftConfig,
+        exactAnswers: withExactAnswers(fresh.draftConfig.exactAnswers, items),
+      },
+    });
   }
 
   /** Setup: the draft takes the template's purpose, pack, instructions and languages too. */
@@ -458,16 +671,14 @@ export class TemplateService {
         setup: true,
         draftPack: draft.safetyPack ? draft.draftConfig.safetyPackId : null,
         version,
-        name: realName(draft.draftConfig.name, 'the organisation'),
       },
     );
 
     let fresh = (await this.drafts.findById(draft.id)) ?? draft;
     const config = fresh.draftConfig;
-    const instructions = installedInstructions(
-      template,
-      realName(config.name, 'the organisation'),
-    );
+    // RX1 H2: `{name}` is kept and filled in when the prompt is built, from the current name, so
+    // a bot named after setup (the copilot's Create) never says "the organisation".
+    const instructions = installedInstructions(template, '{name}');
     const event: DraftEvent = {
       id: randomUUID(),
       at: new Date().toISOString(),
@@ -490,6 +701,15 @@ export class TemplateService {
                 .join('\n\n'),
           ...(plan.languages ? { languages: plan.languages } : {}),
           ownerNotes: withNotes(config.ownerNotes, plan.facts),
+          // RX1 H9: the owner's words, given word for word.
+          ...(plan.exactAnswers.length
+            ? {
+                exactAnswers: withExactAnswers(
+                  config.exactAnswers,
+                  plan.exactAnswers,
+                ),
+              }
+            : {}),
           ...(template.organisation_only &&
           config.access.mode === 'invite' &&
           !config.access.emails.length &&
@@ -588,14 +808,11 @@ export class TemplateService {
       setup,
       draftPack = null,
       version = null,
-      name = null,
     }: {
       setup: boolean;
       draftPack?: SafetyPackId | null;
       /** The managed template's version, so an install records which wording it started from. */
       version?: number | null;
-      /** SS1: the organisation's name, for a session script's `{name}` (setup only). */
-      name?: string | null;
     },
   ): Promise<{ result: InstallResult; plan: InstallPlan }> {
     const chatbot = await this.dataSource
@@ -653,6 +870,7 @@ export class TemplateService {
           { find: use.find, create: use.create, update: use.update },
           use.line,
         );
+        await writeProvenance(m, chatbotId, use.key, template.id, version);
       }
       for (const { use } of fresh) {
         for (const entry of plan.entries[use.key] ?? []) {
@@ -706,17 +924,24 @@ export class TemplateService {
         Object.assign(settings, careTeamSettings(settings, plan.careTeam));
       }
       // SS1 S4: a session template's script, on a new assistant only, while sessions are on.
+      // RX1 D2: `{name}` is filled in when the session runs, from the current name.
       if (setup && template.session && sessionsEnabled()) {
-        settings.session = scriptWithName(
-          template.session,
-          name ?? 'the organisation',
-        );
+        settings.session = template.session;
       }
       if (plan.helpline && (setup || !settings.helplineNumbers?.trim())) {
-        settings.helplineNumbers = plan.helpline;
-        // Q4 G7: a template's answer isn't used in crisis replies until the owner confirms it.
-        settings.helplineSource = 'template';
-        settings.helplineConfirmedAt = null;
+        Object.assign(
+          settings,
+          helplineFromAnswer(
+            settings,
+            plan.helpline,
+            !readFromSources(template, answers),
+          ),
+        );
+      }
+      // RX1 H4: setup's hours, when they read one way, are the hand-over's opening hours (which
+      // the outside-hours rule reads). Hours the owner already set are kept.
+      if (plan.hours && !settings.handover?.hours) {
+        settings.handover = { ...(settings.handover ?? {}), hours: plan.hours };
       }
       // MD1 (T5, P1): the staff invited by name, on its "Who can use it" list. The page is
       // organisation-only, so only people in the organisation can sign in with them.
@@ -937,4 +1162,126 @@ export function withNotes(notes: string, lines: string[]): string {
   const have = notes ?? '';
   const add = lines.filter((line) => !have.includes(line));
   return [have.trim(), ...add].filter(Boolean).join('\n');
+}
+
+/** RX1 H3: setup's answers that were read from the owner's pages, not typed (`ReadThenAsk`). */
+export const READ_KEY = '_read';
+
+/**
+ * RX1 H5: where a list came from, written where it is made (the plan card, Put back and the
+ * blueprint read it). Before, only migration AddBlueprintBlocks wrote it, once.
+ */
+async function writeProvenance(
+  m: EntityManager,
+  chatbotId: string,
+  key: string,
+  templateId: string,
+  version: number | null,
+): Promise<void> {
+  await m.query(
+    `UPDATE collections
+        SET settings = settings || jsonb_build_object('from', jsonb_build_object(
+              'template', $3::text, 'version', $4::int, 'block', 'table:' || key))
+      WHERE chatbot_id = $1 AND key = $2 AND deleted_at IS NULL`,
+    [chatbotId, key, templateId, version],
+  );
+}
+
+/** Whether the template's helpline answer was read from the owner's pages (left as found). */
+function readFromSources(
+  template: UseCaseTemplate,
+  answers: SetupAnswers & Record<string, unknown>,
+): boolean {
+  const read = Array.isArray(answers[READ_KEY])
+    ? (answers[READ_KEY] as string[])
+    : [];
+  return template.setup.some(
+    (q) => q.fills.some((f) => f.to === 'helpline') && read.includes(q.key),
+  );
+}
+
+/**
+ * RX1 H3 (decision 1): the helpline settings a setup answer writes. A number the owner typed is
+ * theirs, confirmed, and also how people reach a person (one field to the owner). One read from
+ * their pages waits for their confirmation (Q4 G7) and is not carried into the contact.
+ */
+export function helplineFromAnswer(
+  settings: ChatbotSettingsOverride,
+  numbers: string,
+  typed: boolean,
+): Partial<ChatbotSettingsOverride> {
+  if (!typed) {
+    return {
+      helplineNumbers: numbers,
+      helplineSource: 'template',
+      helplineConfirmedAt: null,
+    };
+  }
+  const phone = phoneIn(numbers);
+  const contact = settings.humanContact ?? {};
+  const out: Partial<ChatbotSettingsOverride> = {
+    helplineNumbers: numbers,
+    helplineSource: 'owner',
+    helplineConfirmedAt: new Date().toISOString(),
+  };
+  if (phone && !contact.phone?.trim()) out.humanContact = { ...contact, phone };
+  return out;
+}
+
+/** The phone number in `answer` is in the owner's own words (the chat they typed). */
+function ownWords(answer: string, personWords: string): boolean {
+  const phone = phoneIn(answer);
+  if (!phone) return false;
+  return personWords.replace(/\D/g, '').includes(phone.replace(/\D/g, ''));
+}
+
+/** A setup answer in the shape its question asks for, or null when there is none. */
+function answerFor(
+  question: UseCaseTemplate['setup'][number],
+  value: SetupAnswer,
+): SetupAnswer | null {
+  if (question.kind === 'yes_no') {
+    if (typeof value === 'boolean') return value;
+    const t = String(value).trim().toLowerCase();
+    if (/^(yes|y|haan|ha|han|true|हाँ|हां)$/.test(t)) return true;
+    if (/^(no|n|nahi|nahin|false|नहीं)$/.test(t)) return false;
+    return null;
+  }
+  if (question.kind === 'choices') {
+    const list = (Array.isArray(value) ? value : String(value).split(','))
+      .map((v) => String(v).trim())
+      .filter(Boolean);
+    const known = question.choices?.length
+      ? list.filter((v) => question.choices!.includes(v))
+      : list;
+    return known.length ? known.slice(0, 10) : null;
+  }
+  const text = (Array.isArray(value) ? value.join('\n') : String(value))
+    .trim()
+    .slice(0, 2000);
+  return text || null;
+}
+
+/** RX1 H9: exact answers from setup added once each (by question); the owner's own stay. */
+export function withExactAnswers(
+  have: ExactAnswer[] | undefined,
+  items: InstallPlan['exactAnswers'],
+): ExactAnswer[] {
+  const out = [...(have ?? [])];
+  for (const item of items) {
+    const at = out.findIndex(
+      (e) => e.question.trim().toLowerCase() === item.question.toLowerCase(),
+    );
+    const next: ExactAnswer = {
+      id: at >= 0 ? out[at].id : randomUUID(),
+      question: item.question,
+      wordings: item.wordings,
+      answers: { en: item.answer.slice(0, 2000) },
+      on: true,
+      origin: 'owner',
+    };
+    if (at >= 0) out[at] = next;
+    else out.push(next);
+  }
+  return out;
 }

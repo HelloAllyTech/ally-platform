@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 
 /**
  * Small per-person preferences for the Hub's shell (boards E and F), kept in this browser's
- * localStorage under the person's user id, beside the Roadmap list's kind and filters
- * (`roadmap/listModel.ts`). Storage off (a private window): the value lasts until the page reloads.
+ * localStorage under the person's user id. Storage off (a private window): the value lasts until
+ * the page reloads.
  */
 export const prefKey = (name: string, userId: number | null) =>
   `product-hub-${name}:${userId ?? "anon"}`;

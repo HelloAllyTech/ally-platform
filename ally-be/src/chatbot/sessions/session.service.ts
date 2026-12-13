@@ -1,3 +1,4 @@
+import { withOrgName } from '../../bot-draft/name-placeholders';
 import { Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -55,6 +56,7 @@ import {
   withoutPracticeSteps,
 } from './session-practice';
 import { SessionResultsService } from './session-results.service';
+import { ListRecordsService } from '../lists/list-records.service';
 import {
   leftSessionLine,
   libraryAsk,
@@ -70,7 +72,9 @@ import {
 } from './session-library';
 import { SessionSuggestService } from './session-suggest.service';
 import {
+  choiceIndexOf,
   choicesOf,
+  localizedScript,
   SessionScript,
   SessionStep,
   storedSessionScript,
@@ -102,6 +106,7 @@ import {
   sessionFinishedLine,
   sessionHelplinesLine,
   sessionNotRunningStopLine,
+  sessionSupportContactsLine,
   startAgainLabel,
 } from './session-texts';
 
@@ -112,15 +117,25 @@ export const SESSION_PURPOSE = 'session';
 const TEST_STATE_TTL_S = 6 * 60 * 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_CHECK_IN_DAYS = 7;
+/** RX1 D3: at most this many Support contacts after "A helpline". */
+const MAX_SUPPORT_CONTACTS = 8;
 
 /** Stored with the session's progress; never message text. */
 export interface StoredSessionState extends SessionState {
   /** S8: the crisis reply asked how likely they are to reach out; the next tap answers it. */
   crisisFollowUp?: 'asked' | 'answered';
+  /**
+   * RX1 D1: the language the session last went on in. A message with no language of its own (a
+   * rating, a button, "ok") keeps it, so the steps don't switch language on a tap.
+   */
+  language?: ReplyLanguage;
 }
 
 interface Base {
+  /** The script as the person reads it (RX1 D1: its stored translation, when there is one). */
   script: SessionScript;
+  /** RX1 D1: the script as written, when `script` is a translation of it. */
+  written?: SessionScript;
   conversationId: string;
   language: ReplyLanguage;
   /**
@@ -222,6 +237,8 @@ export class SessionService {
     // Good Bots phase 5: the output screen every practice line passes. Without it every line fails
     // closed: a practice line is never sent unscreened.
     @Optional() private readonly outputScreen?: OutputScreenService,
+    // RX1 D3: "A helpline" also lists the bot's Support contacts. Without it, only the numbers.
+    @Optional() private readonly lists?: ListRecordsService,
   ) {}
 
   /** Whether guided sessions are switched on for this platform. */
@@ -244,9 +261,10 @@ export class SessionService {
   scriptFor(turn: Pick<ChatTurn, 'chatbot'>): SessionScript | null {
     if (!this.enabled()) return null;
     if (turn.chatbot?.purpose !== SESSION_PURPOSE) return null;
-    const script = storedSessionScript(
+    const stored = storedSessionScript(
       (turn.chatbot.settings as { session?: unknown } | null)?.session,
     );
+    const script = stored ? named(stored, turn.chatbot.name) : null;
     return script && !practiceStepEnabled()
       ? withoutPracticeSteps(script)
       : script;
@@ -280,7 +298,11 @@ export class SessionService {
   libraryFor(turn: Pick<ChatTurn, 'chatbot'>): LibrarySession[] {
     if (!this.enabled()) return [];
     if (turn.chatbot?.purpose !== SESSION_PURPOSE) return [];
-    const library = libraryOf(turn.chatbot.settings as never);
+    // RX1 D2: `{name}` from the bot's current name, so the welcome follows a rename.
+    const library = libraryOf(turn.chatbot.settings as never).map((s) => ({
+      ...s,
+      script: named(s.script, turn.chatbot.name),
+    }));
     // With the practice switch off, a stored practice step is skipped in every session it is in.
     return practiceStepEnabled()
       ? library
@@ -292,8 +314,8 @@ export class SessionService {
     const library = this.libraryFor(turn);
     const conversationId = turn.conversationId;
     if (!library.length || !conversationId) return null;
-    const language = replyLanguageOf(turn.text ?? '', turn.language);
     let stored = await this.load(conversationId);
+    const language = sessionLanguage(turn, stored);
     // A library of one runs its one session exactly as SS1 always has.
     let script = library[0].script;
     const several = library.length > 1 ? library : undefined;
@@ -304,8 +326,14 @@ export class SessionService {
       if (routed.kind === 'start') stored = null;
     }
     let state = stored && stored.key === script.key ? stored : null;
+    // RX1 D1: the script as the person reads it, from its stored Hindi or Hinglish version when
+    // there is a current one (in code, the same words every time). The script as written keeps
+    // matching a button sent earlier in another language, by its place.
+    const written = script;
+    script = localizedScript(script, language, turn.chatbot?.name);
     const base: Base = {
       script,
+      ...(script !== written ? { written } : {}),
       conversationId,
       language,
       ...(several ? { library: several } : {}),
@@ -449,7 +477,13 @@ export class SessionService {
         },
       };
     }
-    const fromCode = state && step ? moveFromMessage(step, turn.text) : null;
+    const fromCode =
+      state && step
+        ? (moveFromMessage(step, turn.text) ??
+          (choiceIndexOf(written, step.id, turn.text) >= 0
+            ? { move: 'answered' as const }
+            : null))
+        : null;
     return {
       ...base,
       mode: 'running',
@@ -736,9 +770,18 @@ export class SessionService {
     prepared: Extract<PreparedSession, { mode: 'running' }>,
     decided: ChatbotDecision,
     response: Pick<AgentRunResponse, 'session'> | null,
-  ): Promise<{ decision: ChatbotDecision; crisisInformation: boolean }> {
+  ): Promise<{
+    decision: ChatbotDecision;
+    crisisInformation: boolean;
+    /** RX1 D5: the message answered or skipped the waiting step (not a side question). */
+    answersStep: boolean;
+  }> {
     if (!composable(decided)) {
-      return { decision: decided, crisisInformation: false };
+      return {
+        decision: decided,
+        crisisInformation: false,
+        answersStep: false,
+      };
     }
     const { script, state, step, language } = prepared;
     const model = response?.session ?? null;
@@ -773,6 +816,7 @@ export class SessionService {
               },
             },
             crisisInformation: risk === 'self_harm',
+            answersStep: false,
           };
         }
       }
@@ -798,11 +842,23 @@ export class SessionService {
     }
     // TE1 findings: a person who picks a helpline is given the ones the owner entered, before the
     // steps go on. Not a crisis reply: the "who could you talk to" choice of any session.
-    const helplines =
-      step && move === 'answered' && picksHelpline(step, turn.text)
-        ? helplineLines(turn.settings?.helplineNumbers)
-        : '';
-    if (helplines) lines.push(sessionHelplinesLine(language, helplines));
+    // RX1 D3: read from the bot's own store (the one crisis replies read; a bot made through the
+    // copilot has no channel copy), and the people in its Support contacts list follow them.
+    if (
+      step &&
+      move === 'answered' &&
+      picksHelpline(step, turn.text, prepared.written)
+    ) {
+      const helplines = helplineLines(
+        (turn.chatbot.settings as { helplineNumbers?: string } | null)
+          ?.helplineNumbers || turn.settings?.helplineNumbers,
+      );
+      if (helplines) lines.push(sessionHelplinesLine(language, helplines));
+      const contacts = await this.supportContacts(turn.chatbot.id);
+      if (contacts.length) {
+        lines.push(sessionSupportContactsLine(language, contacts));
+      }
+    }
     const tail = this.tail(
       turn,
       script,
@@ -820,7 +876,7 @@ export class SessionService {
       choices = choicesOf(step);
     }
 
-    await this.save(prepared.conversationId, next);
+    await this.save(prepared.conversationId, { ...next, language });
     await this.results?.record(
       turn.chatbot.id,
       script.key,
@@ -828,26 +884,46 @@ export class SessionService {
       now,
     );
 
+    // RX1 D4: a message that answers (or skips) the waiting step is the person's answer, never a
+    // question the documents missed. "What will you say first?" asks for a draft that usually ends
+    // in "?": the run declined it, and the next step opened with the decline and the draft was
+    // filed as unanswered. The decline is dropped and nothing is filed; code's steps go out alone.
+    // Only a message that stays on the step (a real side question) may be declined and filed.
+    const answeredStep =
+      Boolean(step) &&
+      (move === 'answered' || move === 'skip') &&
+      decided.handledBy === WaHandledBy.DECLINED;
+    const reply: ChatbotDecision = answeredStep
+      ? {
+          ...decided,
+          handledBy: WaHandledBy.TEMPLATE,
+          body: '',
+          citations: [],
+          unanswered: undefined,
+        }
+      : decided;
     const body =
-      move === 'stay' ? decided.body : composeSessionBody(decided.body, lines);
+      move === 'stay' ? reply.body : composeSessionBody(reply.body, lines);
     return {
       decision: {
-        ...decided,
+        ...reply,
         body,
         ...(choices.length
           ? { sessionChoices: { label, options: choices } }
           : {}),
         retrievalMeta: {
-          ...(decided.retrievalMeta ?? {}),
+          ...(reply.retrievalMeta ?? {}),
           session: {
             key: script.key,
             step: next.stepId,
             move,
             ...(isEnded(next) ? { ended: true } : {}),
+            ...(answeredStep ? { declineDropped: true } : {}),
           },
         },
       },
       crisisInformation: false,
+      answersStep: Boolean(step) && (move === 'answered' || move === 'skip'),
     };
   }
 
@@ -1234,6 +1310,36 @@ export class SessionService {
     }
   }
 
+  /**
+   * RX1 D3: the bot's Support contacts, one line each (name, what they help with, phone, hours),
+   * read as the agent's own tool reads them, so an example entry the owner never changed is left
+   * out. Never rejects: a bot without the list, or a failed read, has none.
+   */
+  private async supportContacts(chatbotId: string): Promise<string[]> {
+    if (!this.lists) return [];
+    try {
+      const { records } = await this.lists.query(
+        chatbotId,
+        'support_contacts',
+        { kind: 'agent', runId: 'session' },
+        { limit: MAX_SUPPORT_CONTACTS },
+      );
+      return records.flatMap((r) => {
+        const value = (key: string) =>
+          typeof r.data?.[key] === 'string' ? String(r.data[key]).trim() : '';
+        const name = value('name');
+        if (!name) return [];
+        const helps = value('helps_with');
+        const reach = [value('phone'), value('hours')].filter(Boolean);
+        return [
+          `${name}${helps ? ` (${helps})` : ''}${reach.length ? `: ${reach.join(', ')}` : ''}`,
+        ];
+      });
+    } catch {
+      return [];
+    }
+  }
+
   // ── state ──────────────────────────────────────────────────────────────
 
   async load(conversationId: string): Promise<StoredSessionState | null> {
@@ -1313,7 +1419,14 @@ const HELPLINE = /helpline|हेल्पलाइन/i;
 export function picksHelpline(
   step: SessionStep,
   said: string | null | undefined,
+  written?: SessionScript,
 ): boolean {
+  // RX1 D1: a button of a translated step is the script's button at the same place.
+  if (written) {
+    const at = choiceIndexOf(written, step.id, said);
+    const original = written.steps.find((s) => s.id === step.id)?.choices?.[at];
+    if (at >= 0 && original && HELPLINE.test(original)) return true;
+  }
   if (!choicesOf(step).some((c) => HELPLINE.test(c))) return false;
   return HELPLINE.test(said ?? '');
 }
@@ -1358,9 +1471,40 @@ export function differentLanguage(
   scriptLanguage: string,
   person: ReplyLanguage,
 ): ReplyLanguage | null {
-  const script = scriptLanguage.toLowerCase().split('-')[0];
+  const tag = scriptLanguage.toLowerCase();
+  const script = tag.split('-')[0];
   if (person === 'en') return script === 'en' ? null : 'en';
   if (person === 'hi') return script === 'hi' ? null : 'hi';
-  // Hinglish reads an English script well enough, and a Hindi one is rendered.
-  return script === 'en' ? null : 'hi-latn';
+  // Hinglish reads an English script well enough, and a Hindi one is rendered. RX1 D1: a stored
+  // Hinglish version is already theirs.
+  return script === 'en' || tag === 'hi-latn' ? null : 'hi-latn';
+}
+
+/**
+ * RX1 D1: the language a session turn goes on in. A message that says which (Devanagari, Hinglish
+ * or English words) decides; one that doesn't (a rating, a button, "ok") keeps the session's.
+ */
+function sessionLanguage(
+  turn: Pick<ChatTurn, 'text' | 'language'>,
+  stored: StoredSessionState | null,
+): ReplyLanguage {
+  const text = turn.text ?? '';
+  const ownLanguage =
+    replyLanguageOf(text, null) === replyLanguageOf(text, 'hi');
+  if (!ownLanguage && stored?.language) return stored.language;
+  return replyLanguageOf(text, turn.language);
+}
+
+/**
+ * RX1 D2: a script with `{name}` filled in from the bot's current name ("the organisation" while
+ * it has none). Scripts installed before keep the name they were given.
+ */
+function named(script: SessionScript, name: string | null | undefined) {
+  const fill = (text: string) => withOrgName(text, name, 'the organisation');
+  return {
+    ...script,
+    title: fill(script.title),
+    steps: script.steps.map((step) => ({ ...step, text: fill(step.text) })),
+    ...(script.takeaway ? { takeaway: fill(script.takeaway) } : {}),
+  };
 }

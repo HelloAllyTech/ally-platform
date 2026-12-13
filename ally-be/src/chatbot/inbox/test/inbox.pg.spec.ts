@@ -134,6 +134,20 @@ describePg('Inbox (Postgres)', () => {
     });
   });
 
+  // RX1 G1: the list's one-line preview never shows an ID number, a phone or an email (an older
+  // message, from before IDs were masked where stored, still has them).
+  it('masks the preview line in the list', async () => {
+    await chat(
+      'aadhaar 4521 8890 1234, call 9822012345 or kamla@example.org',
+      '2026-11-09T08:00:00Z',
+    );
+    const inbox = new InboxService(dataSource, {
+      accessibleChatbotIds: async () => null,
+    } as never);
+    const [row] = await inbox.list({}, [bot]);
+    expect(row.preview).toBe('aadhaar [id number], call [phone] or [email]');
+  });
+
   // TF1 S5: Asha (signed in, named) showed as "Visitor · 0799" and "Visitor · 4477", one row per chat.
   it('one row per person, named from their contact, with their other chats in the thread', async () => {
     const first = await chat('My first question', '2026-11-09T08:00:00Z');

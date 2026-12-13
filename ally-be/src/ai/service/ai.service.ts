@@ -1,3 +1,4 @@
+import type { RoleplayLabCatalog } from 'src/roleplay-lab/type/roleplay-lab.types';
 import { usageHeaders } from 'src/billing/context/usage-context';
 import {
   HttpStatus,
@@ -2018,6 +2019,19 @@ export class AiService {
       'post',
       undefined,
       true, // isLearnService — routes to ally-ai-learn
+    );
+  }
+
+  /** The roleplays the admin Roleplay Lab can play (ally-ai-learn's registry). */
+  async listRoleplayLabRoleplays(): Promise<RoleplayLabCatalog> {
+    return this.makeRequest<RoleplayLabCatalog, undefined>(
+      'api/v1/roleplay-lab/roleplays',
+      undefined,
+      true,
+      'get',
+      undefined,
+      true, // isLearnService — routes to ally-ai-learn
+      15_000,
     );
   }
 }

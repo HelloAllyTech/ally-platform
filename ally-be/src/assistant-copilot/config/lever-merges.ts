@@ -23,6 +23,12 @@ import {
 } from '../../chatbot/age-check/age-check';
 import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { versionOf } from '../../bot-draft/home/home-fields';
+import {
+  KNOWN_LANGUAGE_NAMES,
+  LANGUAGE_REGISTRY,
+  languageCodeOf,
+  languageItems,
+} from '../../chatbot/languages/language-registry';
 import { BotPageAccess } from '../../chatbot/enum/bot-page.enum';
 import {
   HANDOVER_DEFAULTS,
@@ -260,25 +266,44 @@ const HOW_IT_SOUNDS: LeverMerge = {
   asLever: (field, value) => (field === 'tone' ? value : null),
 };
 
+/** RX1 C2: "en English, hi Hindi, hi-Latn Hinglish, …", for the copilot's hint. */
+const languageCodeList = (): string =>
+  LANGUAGE_REGISTRY.map((e) => `${e.code} ${e.label}`).join(', ');
+
 // ── 3. Languages, the first one main ────────────────────────────────────────────────────────
 
 const LANGUAGES: LeverMerge = {
   main: 'languages',
   fields: ['languages', 'language'],
-  hint: 'array of language codes, the main one first, e.g. ["en","hi"]',
+  hint: `array of language codes, the main one first, e.g. ["en","hi","hi-Latn"]; ${languageCodeList()}`,
   // The list decides: its first language is the replies' fallback, and publish and every Apply of
   // the list set the chat page's language from it (`pageLanguage`, bot-draft-publish.service.ts;
   // working-copy.service.ts). A page language picked apart before the merge (English or Hindi) still
   // wins on the chat page alone (`pageLanguageOf`) until the list is next applied; the list is shown.
   compose: (v) => strings(v.languages),
   split: (value, v) => {
-    if (!Array.isArray(value) || value.some((x) => typeof x !== 'string')) {
+    const listed = Array.isArray(value) || typeof value === 'string';
+    if (
+      !listed ||
+      (Array.isArray(value) && value.some((x) => typeof x !== 'string'))
+    ) {
       invalid(
         'languages',
         'Languages are a list of language codes, the main one first.',
       );
     }
-    const list = (value as string[]).map((l) => l.trim()).filter(Boolean);
+    // RX1 C2: names or codes, in any case ("English, Hindi and Hinglish"), as stored codes.
+    const items = languageItems(value);
+    const unknown = items.filter((item) => !languageCodeOf(item));
+    if (unknown.length) {
+      // COPY: needs approval (RX1 C2)
+      invalid(
+        'languages',
+        `It doesn’t know ${unknown.map((u) => `“${u}”`).join(', ')} as a language. ` +
+          `Choose from ${KNOWN_LANGUAGE_NAMES()}.`,
+      );
+    }
+    const list = [...new Set(items.map((item) => languageCodeOf(item)!))];
     if (!list.length) invalid('languages', 'Choose at least one language.');
     return same(list, strings(v.languages)) ? {} : { languages: list };
   },

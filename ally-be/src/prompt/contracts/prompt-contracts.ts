@@ -1246,6 +1246,21 @@ export const PRODUCT_HUB_PRD_WRITER = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/opportunity_chat.txt */
+export const PRODUCT_HUB_OPPORTUNITY_CHAT = definePrompt(
+  'product_hub_opportunity_chat',
+  { title: 'required', sections: 'required', message: 'required' },
+  {
+    name: 'Product Hub: suggest a PRD edit from the chat',
+    description:
+      "Revamp R9: when someone who may edit an Opportunity's PRD writes in its chat, decides whether the message brings new information that changes a section. If it does, it suggests the whole new section in Markdown (only what the message changes), one sentence to the person, and one other section it also affects. Nothing in the PRD changes until a person takes the edit. Otherwise the Hub's usual answer replies. Gemini only.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-2.5-flash' },
+  },
+);
+
 /** src/prompts/product_hub/composer_intent.txt */
 export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
   'product_hub_composer_intent',

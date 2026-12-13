@@ -5,3 +5,4 @@ export * from "./AssistantCopilotCheckCard";
 export * from "./UsedChips";
 
 export { TemplateWelcome } from "./TemplateWelcome";
+export { CopilotNotices } from "./CopilotNotices";

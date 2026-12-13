@@ -49,3 +49,40 @@ export function realName(
     return fallback;
   return v;
 }
+
+/**
+ * RX1 H2: `{name}` in stored text (a template's instructions, a session script) filled in when it
+ * is read, from the bot's current name, so a rename reaches it. A bot with no real name yet reads
+ * `fallback` ("this organisation" in prompts, "the organisation" where a person reads it).
+ */
+export function withOrgName(
+  text: string,
+  name: string | null | undefined,
+  fallback: string,
+): string {
+  if (!text.includes('{name}')) return text;
+  const v = (name ?? '').trim();
+  const real = !v || isPlaceholder(v) || isDefaultName(v) ? fallback : v;
+  return text.replace(/\{name\}/g, real);
+}
+
+/**
+ * RX1 H2: words that are never a good bot's name. A pronoun the name reader took from a generated
+ * description ("We: Helpline. …" named one bot "We"), the copilot's default and its variants
+ * ("Untitled good bot 2"), and a bare "bot" or "assistant". Whole value only: "We Care Foundation"
+ * and "Saathi Bot" are names.
+ */
+const NOT_A_NAME =
+  /^(?:we|us|our|ours|i|me|my|mine|you|your|yours|they|them|their|it|its|he|she|him|her|this|that|here|there|hum|hamara|hamari|main|mera|meri|aap|aapka|हम|हमारा|हमारी|मैं|मेरा|मेरी|आप|आपका|name|(?:bot|its|the|our|my|your) name|untitled(?:\s.*)?|(?:(?:a|the|my|our|your|this|new)\s+)?(?:good\s+)?(?:bot|chat\s?bot|assistant)|(?:the|this) organi[sz]ation|your (?:business|organi[sz]ation|company))$/i;
+
+/** Whether `value` can't be the bot's name: empty, a placeholder, a default or a non-name. */
+export function isNotAName(value: unknown): boolean {
+  if (typeof value !== 'string') return true;
+  const v = value
+    .trim()
+    .replace(/^["'“”‘’(\[\s]+|["'“”‘’)\].!?,:;\s]+$/g, '')
+    .replace(/\s+/g, ' ');
+  return (
+    !v || isPlaceholder(v) || isDefaultName(v) || NOT_A_NAME.test(v.trim())
+  );
+}

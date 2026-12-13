@@ -19,6 +19,7 @@ import {
   moveStep,
   problemPlace,
   removeStep,
+  translationReview,
   type PlanField,
   type SessionProblem,
   type SessionScript,
@@ -287,6 +288,16 @@ export const SessionEditor: React.FC<{
                 <p className="ally-error ally-small" role="alert">
                   {S.failed}
                 </p>
+              )}
+              {translationReview(saved) && (
+                <div data-testid="session-translations">
+                  <p className="ally-small">
+                    {translationReview(saved) === "reviewed"
+                      ? S.translations.reviewed
+                      : S.translations.needsReader}
+                  </p>
+                  <p className="ally-small ally-ws__hint">{S.translations.stale}</p>
+                </div>
               )}
             </div>
           )}
