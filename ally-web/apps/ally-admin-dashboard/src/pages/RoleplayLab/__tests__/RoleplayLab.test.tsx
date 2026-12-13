@@ -10,11 +10,13 @@ const mockLab = vi.fn();
 const mockRuns = vi.fn();
 const mockRun = vi.fn();
 const mockAddFeedback = vi.fn();
+const mockIngredients = vi.fn();
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetRoleplayLabRoleplaysQuery: () => mockCatalog(),
+  useGetRoleplayLabIngredientsQuery: () => mockIngredients(),
   useGetRoleplayLabRunsQuery: (filter: unknown) => mockRuns(filter),
   useAddRoleplayLabFeedbackMutation: () => [mockAddFeedback, { isLoading: false }],
   useGetRoleplayLabRunQuery: (ref: string, options: unknown) => mockRun(ref, options),
@@ -64,6 +66,7 @@ const roleplay = {
     { name: "Mind", role: "Judges how each turn landed.", lane: "warm" },
   ],
   budgets: { first_audio_p95_s: 2.5, model_calls_per_learner_turn: 3 },
+  ingredients: ["ING-001@1.0.0", "ING-005@1.0.0"],
 };
 
 const labState = (overrides: Record<string, unknown> = {}) => ({
@@ -97,6 +100,30 @@ describe("RoleplayLab", () => {
     mockAddFeedback.mockReset();
     mockRun.mockReset();
     mockRun.mockReturnValue({ data: undefined });
+    mockIngredients.mockReturnValue({
+      data: {
+        groups: [{ key: "character", title: "Character", summary: "Who they talk to." }],
+        ingredients: [
+          {
+            code: "ING-005",
+            id: "inner-state",
+            name: "Inner state and disclosure gates",
+            group: "character",
+            status: "ready",
+            scope: "recipe",
+            version: "1.0.0",
+            summary: "The model judges; the code decides.",
+            review: null,
+            source: ["ally-ai-learn/app/ingredients/inner_state.py"],
+            usedBy: [{ code: "LAB-001", title: roleplay.title, pinned: "1.0.0", problem: null }],
+            doc: "Feelings are numbers.",
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
   });
 
   it("lists each roleplay with what it trains and its agents", () => {
@@ -173,10 +200,31 @@ describe("RoleplayLab", () => {
     expect(mockRuns).toHaveBeenLastCalledWith({ code: "LAB-001", mine: false, before: undefined });
   });
 
-  it("switches between roleplays, runs and Connect Claude Code", async () => {
+  it("links each roleplay to the ingredients it is built from", async () => {
+    render(<RoleplayLab />);
+    expect(screen.getByText("Built from 2 shared ingredients")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "See ingredients" }));
+    await waitFor(() => expect(location).toBe("/roleplay-lab?view=ingredients&for=LAB-001"));
+    expect(screen.getByText(/Showing the ingredients LAB-001 is built from/)).toBeInTheDocument();
+  });
+
+  it("opens an ingredient to read, and goes back to the list", async () => {
+    render(<RoleplayLab />, "/roleplay-lab?view=ingredients");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Read ING-005, Inner state and disclosure gates" }),
+    );
+    await waitFor(() => expect(location).toBe("/roleplay-lab?view=ingredients&ingredient=ING-005"));
+    expect(await screen.findByText("Feelings are numbers.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "All ingredients" }));
+    await waitFor(() => expect(location).toBe("/roleplay-lab?view=ingredients"));
+  });
+
+  it("switches between roleplays, runs, ingredients and Connect Claude Code", async () => {
     render(<RoleplayLab />);
     await userEvent.click(screen.getByRole("tab", { name: "Runs and feedback" }));
     expect(await screen.findByText(/No runs yet/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Ingredients" }));
+    expect(await screen.findByText(/shared building blocks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Connect Claude Code" }));
     expect(await screen.findByText(/never who played or wrote them/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Roleplays" }));

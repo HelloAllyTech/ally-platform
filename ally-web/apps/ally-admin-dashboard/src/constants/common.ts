@@ -1759,6 +1759,7 @@ export const ApiEndpoints = {
   // Roleplay Lab (ally-be `src/roleplay-lab`): every route behind the `roleplay_lab` toggle.
   ROLEPLAY_LAB: {
     ROLEPLAYS: "/v1/roleplay-lab/roleplays",
+    INGREDIENTS: "/v1/roleplay-lab/ingredients",
     SESSIONS: "/v1/roleplay-lab/sessions",
     RUNS: "/v1/roleplay-lab/runs",
     RUN: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}`,

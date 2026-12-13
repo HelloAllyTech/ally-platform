@@ -9,24 +9,27 @@ import { en } from "@constants";
 
 import { ConnectClaudeCode } from "./ConnectClaudeCode";
 import { CopyRef } from "./CopyRef";
+import { IngredientsView } from "./IngredientsView";
 import { ActivityPanel, ConversationPanel, ReportPanel } from "./LabPanels";
 import { RoleplayCard } from "./RoleplayCard";
 import { SessionReview } from "./RunReview";
 import { RunDetail, RunsList } from "./RunsView";
 import { useRoleplayLabSession, type UseRoleplayLabSession } from "./useRoleplayLabSession";
 
-type LabView = "roleplays" | "runs" | "connect";
-const VIEWS: LabView[] = ["roleplays", "runs", "connect"];
+type LabView = "roleplays" | "runs" | "ingredients" | "connect";
+const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "connect"];
 
 /**
  * Roleplay Lab: play a roleplay written as code (ally-ai-learn `app/roleplays/`) by voice, watch
  * what each of its agents does as you talk, and leave feedback on the run: overall, and as comments
  * on any words selected in its saved conversation (CommentableTranscript). Staff then ask Claude
  * Code to improve a roleplay by its code (`LAB-001`), and it reads the runs and feedback through
- * the Lab's MCP. Behind the `roleplay_lab` toggle.
+ * the Lab's MCP. Ingredients lists the shared building blocks roleplays are made from (ally-ai-learn
+ * `app/ingredients/`), each with a doc to read. Behind the `roleplay_lab` toggle.
  *
- * Which view is open lives in the URL (`?view=runs&code=LAB-001`, `?view=runs&run=LAB-001-R12`),
- * so a run can be linked to. The tab knows nothing about any roleplay's design: it shows the
+ * Which view is open lives in the URL (`?view=runs&code=LAB-001`, `?view=runs&run=LAB-001-R12`,
+ * `?view=ingredients&ingredient=ING-005`, `?view=ingredients&for=LAB-001`), so a run or an
+ * ingredient can be linked to. The tab knows nothing about any roleplay's design: it shows the
  * manifest the roleplay declares, the captions, and the activity log and report the worker sends
  * (labProtocol.ts).
  */
@@ -40,6 +43,8 @@ export const RoleplayLab: React.FC = () => {
   const code = params.get("code") ?? "";
   const mine = params.get("mine") === "1";
   const runRef = params.get("run");
+  const ingredient = params.get("ingredient");
+  const forRoleplay = params.get("for") ?? "";
 
   const go = (next: Record<string, string>) => setParams(next);
 
@@ -68,7 +73,11 @@ export const RoleplayLab: React.FC = () => {
             ))}
           </div>
           {view === "roleplays" && (
-            <Catalog lab={lab} onSeeRuns={chosen => go({ view: "runs", code: chosen })} />
+            <Catalog
+              lab={lab}
+              onSeeRuns={chosen => go({ view: "runs", code: chosen })}
+              onSeeIngredients={chosen => go({ view: "ingredients", for: chosen })}
+            />
           )}
           {view === "runs" &&
             (runRef ? (
@@ -99,6 +108,23 @@ export const RoleplayLab: React.FC = () => {
                 }
               />
             ))}
+          {view === "ingredients" && (
+            <IngredientsView
+              open={ingredient}
+              forRoleplay={forRoleplay}
+              onOpen={chosen =>
+                go({
+                  view: "ingredients",
+                  ingredient: chosen,
+                  ...(forRoleplay ? { for: forRoleplay } : {}),
+                })
+              }
+              onBack={() =>
+                go({ view: "ingredients", ...(forRoleplay ? { for: forRoleplay } : {}) })
+              }
+              onShowAll={() => go({ view: "ingredients" })}
+            />
+          )}
           {view === "connect" && <ConnectClaudeCode />}
         </>
       )}
@@ -115,10 +141,11 @@ const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </p>
 );
 
-const Catalog: React.FC<{ lab: UseRoleplayLabSession; onSeeRuns: (code: string) => void }> = ({
-  lab,
-  onSeeRuns,
-}) => {
+const Catalog: React.FC<{
+  lab: UseRoleplayLabSession;
+  onSeeRuns: (code: string) => void;
+  onSeeIngredients: (code: string) => void;
+}> = ({ lab, onSeeRuns, onSeeIngredients }) => {
   const t = en.roleplayLab;
   const { data, isLoading, isError, refetch } = useGetRoleplayLabRoleplaysQuery();
   const roleplays = data?.roleplays ?? [];
@@ -147,6 +174,7 @@ const Catalog: React.FC<{ lab: UseRoleplayLabSession; onSeeRuns: (code: string) 
             disabled={lab.phase !== "idle"}
             onPlay={chosen => void lab.start(chosen)}
             onSeeRuns={onSeeRuns}
+            onSeeIngredients={onSeeIngredients}
           />
         ))
       )}

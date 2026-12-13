@@ -13,14 +13,20 @@ interface RoleplayCardProps {
   onPlay: (roleplay: RoleplayLabRoleplay) => void;
   /** Open this roleplay's runs and feedback. */
   onSeeRuns: (code: string) => void;
+  /** Open the shared ingredients it is built from. */
+  onSeeIngredients: (code: string) => void;
 }
 
-/** One roleplay in the catalog: its code, what it is, what it trains, its agents, and Play. */
+/**
+ * One roleplay in the catalog: its code, what it is, what it trains, its agents, the ingredients
+ * it is built from, and Play.
+ */
 export const RoleplayCard: React.FC<RoleplayCardProps> = ({
   roleplay,
   disabled,
   onPlay,
   onSeeRuns,
+  onSeeIngredients,
 }) => {
   const t = en.roleplayLab;
   return (
@@ -78,6 +84,20 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
           <Button kind="ghost" size="sm" onClick={() => onSeeRuns(roleplay.code as string)}>
             {t.seeRuns}
           </Button>
+          {roleplay.ingredients?.length ? (
+            <>
+              <span className="text-xs text-typography-500">
+                {t.builtFrom(roleplay.ingredients.length)}
+              </span>
+              <Button
+                kind="ghost"
+                size="sm"
+                onClick={() => onSeeIngredients(roleplay.code as string)}
+              >
+                {t.seeIngredients}
+              </Button>
+            </>
+          ) : null}
         </div>
       )}
     </article>

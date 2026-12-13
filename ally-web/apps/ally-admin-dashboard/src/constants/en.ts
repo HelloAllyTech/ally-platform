@@ -18512,8 +18512,9 @@ export const en = {
     views: {
       roleplays: "Roleplays",
       runs: "Runs and feedback",
+      ingredients: "Ingredients",
       connect: "Connect Claude Code",
-    } as Record<"roleplays" | "runs" | "connect", string>,
+    } as Record<"roleplays" | "runs" | "ingredients" | "connect", string>,
     codeHelp: (code: string) =>
       `This roleplay's code. Use it with Claude Code, for example: “Read the feedback on ${code} and improve it.”`,
     runHelp: "This run's reference. Claude Code can open it by this name.",
@@ -18523,6 +18524,48 @@ export const en = {
     counts: (runs: number, feedback: number, comments: number) =>
       `${runs} ${runs === 1 ? "run" : "runs"} · ${feedback} ${feedback === 1 ? "piece" : "pieces"} of feedback · ${comments} ${comments === 1 ? "comment" : "comments"}`,
     seeRuns: "See runs",
+    builtFrom: (n: number) =>
+      n === 1 ? "Built from 1 shared ingredient" : `Built from ${n} shared ingredients`,
+    seeIngredients: "See ingredients",
+    ingredients: {
+      intro:
+        "The shared building blocks roleplays are made from. Each roleplay is a recipe; these are what more than one recipe can use. Fixes go into the ingredient, so every roleplay that uses it gets better.",
+      statusLegend:
+        "Ready: a roleplay uses it. Draft: built and tested, but not used yet, or waiting for a review. Planned: described, and built once two or three roleplays need it.",
+      status: {
+        ready: "Ready",
+        draft: "Draft",
+        planned: "Planned",
+      } as Record<"ready" | "draft" | "planned", string>,
+      showFilter: "Show",
+      allStatuses: "All ingredients",
+      onlyStatus: (status: string) => `Only ${status.toLowerCase()}`,
+      forRoleplay: (code: string) =>
+        `Showing the ingredients ${code} is built from. Every roleplay also gets the Lab runtime.`,
+      showAll: "Show all",
+      loading: "Loading ingredients…",
+      loadFailed: "The ingredients didn't load. Try again.",
+      empty: "No ingredients yet.",
+      noMatch: "No ingredients match.",
+      open: (code: string, name: string) => `Read ${code}, ${name}`,
+      codeHelp: (code: string) =>
+        `This ingredient's code. Use it with Claude Code, for example: “Use ${code} in the new roleplay.”`,
+      back: "All ingredients",
+      notFound: (code: string) => `There's no ingredient called ${code}.`,
+      version: "Version",
+      notBuilt: "Not built yet",
+      scope: {
+        lab: "Every roleplay gets it from the Lab",
+        recipe: "A roleplay picks it and pins a version",
+      } as Record<"lab" | "recipe", string>,
+      review: "Needs review",
+      reviewBy: (who: string) => `Needs review by ${who}`,
+      usedBy: "Used by",
+      usedByNone: "No roleplay uses it yet.",
+      usedByCount: (n: number) => (n === 1 ? "Used by 1 roleplay" : `Used by ${n} roleplays`),
+      pinned: (v: string) => `pinned ${v}`,
+      source: "Where it lives",
+    },
     feedbackTitle: "How did this run go?",
     feedbackHelp:
       "Saved with this run. Claude Code reads it, with the conversation, when someone asks it to improve the roleplay.",

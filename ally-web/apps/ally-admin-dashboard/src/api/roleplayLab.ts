@@ -7,7 +7,8 @@ import { baseAPI } from "./baseApi";
  * ally-be reads the catalog from the roleplay worker, records each run and opens the room; the
  * session itself runs over LiveKit (pages/RoleplayLab/useRoleplayLabSession.ts). The worker sends
  * the run's log to ally-be when it ends, and staff add feedback on the run, and comments on words
- * in its conversation, here.
+ * in its conversation, here. The ingredients catalog (shared building blocks roleplays are made
+ * from) is relayed from the worker too.
  */
 
 /** When an agent runs. hot: the player waits on it. warm: after each turn. cold: outside the call. */
@@ -25,6 +26,8 @@ export interface RoleplayLabRoleplay {
   languages: string[];
   cast: { name: string; role: string; lane: RoleplayLabLane }[];
   budgets: { first_audio_p95_s: number; model_calls_per_learner_turn: number };
+  /** Shared ingredients it is built from, pinned: `ING-005@1.0.0`. */
+  ingredients?: string[];
   /** Runs recorded under its code, and feedback and comments left on them (added by ally-be). */
   runCount?: number;
   feedbackCount?: number;
@@ -159,11 +162,59 @@ export interface RoleplayLabAgentKey {
   owner: RoleplayLabPerson | null;
 }
 
+/** A group of ingredients, as the catalog orders them (ally-ai-learn app/ingredients/catalog.py). */
+export interface RoleplayLabIngredientGroup {
+  key: string;
+  title: string;
+  summary: string;
+}
+
+/** ready: a roleplay uses it. draft: built, not yet used or awaiting review. planned: described. */
+export type RoleplayLabIngredientStatus = "ready" | "draft" | "planned";
+
+/** A shared building block for Lab roleplays, with its doc for staff. */
+export interface RoleplayLabIngredient {
+  /** `ING-001`: what staff and Claude Code call it. */
+  code: string;
+  id: string;
+  name: string;
+  group: string;
+  status: RoleplayLabIngredientStatus;
+  /** lab: every roleplay gets it. recipe: a roleplay picks it and pins a version. */
+  scope: "lab" | "recipe";
+  version: string | null;
+  summary: string;
+  /** Who must review it, and what, if anyone: read after "Needs review by". */
+  review: string | null;
+  /** Paths from the monorepo root. */
+  source: string[];
+  usedBy: {
+    code: string;
+    title: string;
+    /** The version it pinned; null when every roleplay gets it from the Lab. */
+    pinned: string | null;
+    /** Why that pin can't be used today, if so. */
+    problem: string | null;
+  }[];
+  /** Markdown. */
+  doc: string;
+}
+
+export interface RoleplayLabIngredientCatalog {
+  groups: RoleplayLabIngredientGroup[];
+  ingredients: RoleplayLabIngredient[];
+}
+
 export const roleplayLabApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getRoleplayLabRoleplays: builder.query<{ roleplays: RoleplayLabRoleplay[] }, void>({
       query: () => ({ url: ApiEndpoints.ROLEPLAY_LAB.ROLEPLAYS, method: HttpMethod.GET }),
       providesTags: [TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
+    }),
+    getRoleplayLabIngredients: builder.query<RoleplayLabIngredientCatalog, void>({
+      query: () => ({ url: ApiEndpoints.ROLEPLAY_LAB.INGREDIENTS, method: HttpMethod.GET }),
+      // Changes only with a deploy of the roleplay worker.
+      keepUnusedDataFor: 600,
     }),
     startRoleplayLabSession: builder.mutation<
       RoleplayLabSession,
@@ -227,6 +278,7 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
 
 export const {
   useGetRoleplayLabRoleplaysQuery,
+  useGetRoleplayLabIngredientsQuery,
   useStartRoleplayLabSessionMutation,
   useGetRoleplayLabRunsQuery,
   useGetRoleplayLabRunQuery,
