@@ -35,6 +35,7 @@ import {
   RoleplayLabCatalog,
   RoleplayLabCommentItem,
   RoleplayLabFeedbackItem,
+  RoleplayLabIngredientCatalog,
   RoleplayLabRunDetail,
   RoleplayLabRunPage,
   RoleplayLabSession,
@@ -62,6 +63,16 @@ export class RoleplayLabController {
   })
   async roleplays(): Promise<RoleplayLabCatalog> {
     return { roleplays: await this.lab.catalogWithStats() };
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('ingredients')
+  @ApiOperation({
+    summary:
+      'The shared ingredients Lab roleplays are built from, with their docs and who uses them',
+  })
+  ingredients(): Promise<RoleplayLabIngredientCatalog> {
+    return this.lab.ingredients();
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)

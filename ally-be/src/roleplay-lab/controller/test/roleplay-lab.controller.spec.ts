@@ -14,6 +14,9 @@ const build = () => {
       .fn()
       .mockResolvedValue([{ id: 'priya-exam-anxiety', code: 'LAB-001' }]),
     startSession: jest.fn().mockResolvedValue({ token: 'jwt' }),
+    ingredients: jest
+      .fn()
+      .mockResolvedValue({ groups: [], ingredients: [{ code: 'ING-001' }] }),
   };
   const runs = {
     list: jest.fn().mockResolvedValue({ runs: [], nextBefore: null }),
@@ -37,6 +40,7 @@ const build = () => {
 describe('RoleplayLabController', () => {
   it.each([
     'roleplays',
+    'ingredients',
     'startSession',
     'listRuns',
     'run',
@@ -59,6 +63,14 @@ describe('RoleplayLabController', () => {
     await controller.startSession({ roleplayId: 'priya-exam-anxiety' }, user);
     expect(lab.startSession).toHaveBeenCalledWith(user, {
       roleplayId: 'priya-exam-anxiety',
+    });
+  });
+
+  it('relays the ingredients catalog', async () => {
+    const { controller } = build();
+    await expect(controller.ingredients()).resolves.toEqual({
+      groups: [],
+      ingredients: [{ code: 'ING-001' }],
     });
   });
 

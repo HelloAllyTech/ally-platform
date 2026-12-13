@@ -27,6 +27,10 @@ const build = () => {
     listRoleplayLabRoleplays: jest
       .fn()
       .mockResolvedValue({ roleplays: [priya] }),
+    listRoleplayLabIngredients: jest.fn().mockResolvedValue({
+      groups: [{ key: 'skills', title: 'Skills', summary: 'What it trains.' }],
+      ingredients: [{ code: 'ING-001', name: 'Skills vocabulary' }],
+    }),
   };
   const livekit = {
     createRoom: jest.fn().mockResolvedValue({}),
@@ -79,6 +83,37 @@ describe('RoleplayLabService', () => {
       const { service, ai } = build();
       ai.listRoleplayLabRoleplays.mockRejectedValue(new Error('ECONNREFUSED'));
       await expect(service.catalog()).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
+    });
+  });
+
+  describe('ingredients', () => {
+    it("is ally-ai-learn's catalog", async () => {
+      const { service } = build();
+      await expect(service.ingredients()).resolves.toEqual({
+        groups: [
+          { key: 'skills', title: 'Skills', summary: 'What it trains.' },
+        ],
+        ingredients: [{ code: 'ING-001', name: 'Skills vocabulary' }],
+      });
+    });
+
+    it('is empty lists for an answer without them', async () => {
+      const { service, ai } = build();
+      ai.listRoleplayLabIngredients.mockResolvedValue({});
+      await expect(service.ingredients()).resolves.toEqual({
+        groups: [],
+        ingredients: [],
+      });
+    });
+
+    it('is a 503 when the worker cannot be reached', async () => {
+      const { service, ai } = build();
+      ai.listRoleplayLabIngredients.mockRejectedValue(
+        new Error('ECONNREFUSED'),
+      );
+      await expect(service.ingredients()).rejects.toBeInstanceOf(
         ServiceUnavailableException,
       );
     });

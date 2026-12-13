@@ -14,6 +14,7 @@ import { RedisService } from 'src/redis/service/redis.service';
 import { runRef } from '../constants/roleplay-lab.constants';
 import { StartRoleplayLabSessionDto } from '../dto/roleplay-lab.dto';
 import {
+  RoleplayLabIngredientCatalog,
   RoleplayLabRoleplay,
   RoleplayLabSession,
 } from '../type/roleplay-lab.types';
@@ -27,6 +28,8 @@ export const ROLEPLAY_LAB_ROOM_EMPTY_TIMEOUT_S = 600;
 export const ROLEPLAY_LAB_USER_ROOM_TTL_S = 2 * 60 * 60;
 
 const userRoomKey = (userId: number) => `roleplay-lab:user:${userId}:room`;
+const WORKER_UNREACHABLE =
+  "The roleplay worker isn't reachable right now. Try again in a minute.";
 
 /**
  * The Roleplay Lab: play a roleplay written as code (ally-ai-learn
@@ -79,9 +82,25 @@ export class RoleplayLabService {
       this.logger.warn(
         `Roleplay Lab catalog unavailable: ${(error as Error).message}`,
       );
-      throw new ServiceUnavailableException(
-        "The roleplay worker isn't reachable right now. Try again in a minute.",
+      throw new ServiceUnavailableException(WORKER_UNREACHABLE);
+    }
+  }
+
+  /** The shared ingredients roleplays are built from, relayed as is. */
+  async ingredients(): Promise<RoleplayLabIngredientCatalog> {
+    try {
+      const response = await this.ai.listRoleplayLabIngredients();
+      return {
+        groups: Array.isArray(response?.groups) ? response.groups : [],
+        ingredients: Array.isArray(response?.ingredients)
+          ? response.ingredients
+          : [],
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Roleplay Lab ingredients unavailable: ${(error as Error).message}`,
       );
+      throw new ServiceUnavailableException(WORKER_UNREACHABLE);
     }
   }
 

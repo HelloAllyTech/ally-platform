@@ -31,6 +31,8 @@ export interface RoleplayLabRoleplay {
     first_audio_p95_s: number;
     model_calls_per_learner_turn: number;
   };
+  /** Shared ingredients it is built from, pinned: `ING-005@1.0.0`. Absent from an older worker. */
+  ingredients?: string[];
   /** Runs recorded under its code, and feedback and comments left on them (added by ally-be). */
   runCount?: number;
   feedbackCount?: number;
@@ -39,6 +41,54 @@ export interface RoleplayLabRoleplay {
 
 export interface RoleplayLabCatalog {
   roleplays: RoleplayLabRoleplay[];
+}
+
+/**
+ * The shared ingredients Lab roleplays are built from, as ally-ai-learn's
+ * catalog describes them (`GET /api/v1/roleplay-lab/ingredients`, from
+ * `ally-ai-learn/app/ingredients/catalog.py`). Relayed as is: ally-be stores
+ * none of it.
+ */
+export interface RoleplayLabIngredientGroup {
+  key: string;
+  title: string;
+  summary: string;
+}
+
+export interface RoleplayLabIngredientUser {
+  /** The roleplay's code, e.g. `LAB-001`. */
+  code: string;
+  title: string;
+  /** The version it pinned; null for an ingredient every roleplay gets from the Lab. */
+  pinned: string | null;
+  /** Why the pin can't be used today (the ingredient moved on), if so. */
+  problem: string | null;
+}
+
+export interface RoleplayLabIngredient {
+  /** `ING-001`: what staff and Claude Code call it. */
+  code: string;
+  id: string;
+  name: string;
+  group: string;
+  /** ready: a roleplay uses it. draft: built, unused or awaiting review. planned: described only. */
+  status: 'ready' | 'draft' | 'planned';
+  /** lab: every roleplay gets it. recipe: a roleplay picks and pins it. */
+  scope: 'lab' | 'recipe';
+  version: string | null;
+  summary: string;
+  /** Who must review it, and what, if anyone: read after "Needs review by". */
+  review: string | null;
+  /** Paths from the monorepo root. */
+  source: string[];
+  usedBy: RoleplayLabIngredientUser[];
+  /** Markdown for staff, with any reference generated from the code. */
+  doc: string;
+}
+
+export interface RoleplayLabIngredientCatalog {
+  groups: RoleplayLabIngredientGroup[];
+  ingredients: RoleplayLabIngredient[];
 }
 
 /** What the tab needs to join the room the worker was dispatched into. */
