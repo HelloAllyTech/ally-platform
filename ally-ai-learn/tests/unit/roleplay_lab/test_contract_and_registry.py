@@ -17,6 +17,7 @@ from app.core.roleplay_lab.contract import (
 def _manifest(**overrides):
     fields = dict(
         id="test-roleplay",
+        code="LAB-999",
         version="1.0.0",
         title="A test",
         summary="For tests.",
@@ -39,6 +40,10 @@ class TestManifest:
             {"id": "Test Roleplay"},
             {"id": "test_roleplay"},
             {"id": "-test"},
+            {"code": "LAB-1"},
+            {"code": "lab-001"},
+            {"code": "LAB-0001"},
+            {"code": "RP-001"},
             {"version": "1.0"},
             {"title": ""},
             {"trains": []},
@@ -135,9 +140,16 @@ class TestRegistry:
         )
         assert [m["id"] for m in registry.catalog()] == ["test-roleplay"]
 
-    def test_the_catalog_lists_priya(self):
-        ids = [m["id"] for m in registry.catalog()]
-        assert "priya-exam-anxiety" in ids
+    def test_the_catalog_lists_priya_as_lab_001(self):
+        codes = {m["id"]: m["code"] for m in registry.catalog()}
+        assert codes["priya-exam-anxiety"] == "LAB-001"
+
+    def test_no_two_roleplays_share_a_code(self):
+        codes = [
+            registry.load_roleplay(roleplay_id).manifest.code
+            for roleplay_id in registry.ROLEPLAYS
+        ]
+        assert len(codes) == len(set(codes))
 
 
 class TestCatalogEndpoint:

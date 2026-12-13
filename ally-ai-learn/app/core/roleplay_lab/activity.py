@@ -29,8 +29,9 @@ ACTIVITY_TOPIC = "roleplay-lab"
 #: A data packet must stay well under LiveKit's reliable-message limit.
 MAX_TEXT_CHARS = 500
 MAX_PACKET_BYTES = 12_000
-#: Entries kept in memory (for tests and the end-of-session log line).
-MAX_ENTRIES = 500
+#: Entries kept in memory: the run log sent to ally-be at the end (runlog.py)
+#: carries them all. Far above a 30-minute session's worth.
+MAX_ENTRIES = 2_000
 
 Publish = Callable[[bytes], Awaitable[None]]
 Spawn = Callable[[Awaitable[Any], str], None]
@@ -52,6 +53,15 @@ class ActivityLog:
         self.entries: List[Dict[str, Any]] = []
         self.latest_report: Optional[Dict[str, Any]] = None
 
+    @property
+    def started(self) -> float:
+        """The clock reading ``t`` is measured from."""
+        return self._started
+
+    def elapsed(self) -> float:
+        """Seconds since the session started, on the log's own clock."""
+        return round(self._clock() - self._started, 2)
+
     def hello(self, manifest: Dict[str, Any], language: str) -> None:
         self._send({"type": "hello", "roleplay": manifest, "language": language})
 
@@ -67,7 +77,7 @@ class ActivityLog:
         entry: Dict[str, Any] = {
             "type": "activity",
             "seq": self._seq,
-            "t": round(self._clock() - self._started, 2),
+            "t": self.elapsed(),
             "agent": agent,
             "kind": kind,
             "text": (text or "")[:MAX_TEXT_CHARS],

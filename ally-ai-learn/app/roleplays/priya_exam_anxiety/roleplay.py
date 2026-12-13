@@ -43,6 +43,7 @@ VOICE = VoiceSpec(gender="female", google_speaker="Aoede")
 class PriyaExamAnxiety(Roleplay):
     manifest = RoleplayManifest(
         id="priya-exam-anxiety",
+        code="LAB-001",
         version="0.1.0",
         title="Priya, the night before a mock test",
         summary=(
