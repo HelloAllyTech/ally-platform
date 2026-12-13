@@ -556,3 +556,8 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 - `platform/concepts.md`: new Roleplay Lab card (dark, `FeatureToggleKey.ROLEPLAY_LAB`), and a **Lab** row in Overloaded terms (AI Lab vs Roleplay Lab).
 - `repos/ally-ai-learn.md`: the Roleplay Lab runtime, roleplay packages and registry, how `dispatch_entrypoint` routes `lab-` rooms, and the catalog endpoint.
 - `repos/ally-be.md`: new `roleplay-lab/` module — catalog relay, session start (a `lab-` room, worker dispatch, join token, one live room per person), and webhooks that skip `lab-` rooms.
+
+## [2026-12-13] update | Roleplay Lab: codes, run logs, staff feedback and a Claude Code MCP.
+- `platform/concepts.md`: the Roleplay Lab card adds roleplay codes (`LAB-001`), runs and their references (`LAB-001-R12`), append-only staff feedback, and the read-only MCP and skill Claude Code uses to improve a roleplay.
+- `repos/ally-be.md`: `roleplay-lab/` records runs, stores the worker's run log, takes feedback and serves the read-only MCP with `rlk_` keys.
+- `repos/ally-ai-learn.md`: roleplay codes, the run log the worker sends when a session ends, and the `roleplay-lab` MCP and skill.

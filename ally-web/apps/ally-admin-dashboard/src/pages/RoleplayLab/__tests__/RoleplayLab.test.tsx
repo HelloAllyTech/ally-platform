@@ -1,15 +1,24 @@
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@constants";
 
 const mockCatalog = vi.fn();
 const mockLab = vi.fn();
+const mockRuns = vi.fn();
+const mockAddFeedback = vi.fn();
 
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetRoleplayLabRoleplaysQuery: () => mockCatalog(),
+  useGetRoleplayLabRunsQuery: (filter: unknown) => mockRuns(filter),
+  useAddRoleplayLabFeedbackMutation: () => [mockAddFeedback, { isLoading: false }],
+  useGetRoleplayLabAgentKeysQuery: () => ({ data: { keys: [] }, isLoading: false }),
+  useCreateRoleplayLabAgentKeyMutation: () => [vi.fn(), { isLoading: false }],
+  useRevokeRoleplayLabAgentKeyMutation: () => [vi.fn()],
 }));
 vi.mock("../useRoleplayLabSession", () => ({
   useRoleplayLabSession: () => mockLab(),
@@ -21,8 +30,26 @@ vi.mock("@livekit/components-react", () => ({
 
 import { RoleplayLab } from "../RoleplayLab";
 
+let location = "";
+const LocationProbe = () => {
+  const here = useLocation();
+  location = `${here.pathname}${here.search}`;
+  return null;
+};
+
+const render = (ui: React.ReactElement, at = "/roleplay-lab") =>
+  rtlRender(
+    <MemoryRouter initialEntries={[at]}>
+      {ui}
+      <LocationProbe />
+    </MemoryRouter>,
+  );
+
 const roleplay = {
   id: "priya-exam-anxiety",
+  code: "LAB-001",
+  runCount: 3,
+  feedbackCount: 1,
   version: "0.1.0",
   title: "Priya, the night before a mock test",
   summary: "Priya, 19, calls a student helpline.",
@@ -41,6 +68,7 @@ const labState = (overrides: Record<string, unknown> = {}) => ({
   endedByRoleplay: false,
   room: null,
   roleplay: null,
+  run: null,
   captions: [],
   activity: [],
   report: null,
@@ -61,6 +89,8 @@ describe("RoleplayLab", () => {
       refetch: vi.fn(),
     });
     mockLab.mockReturnValue(labState());
+    mockRuns.mockReturnValue({ data: { runs: [], nextBefore: null }, isLoading: false });
+    mockAddFeedback.mockReset();
   });
 
   it("lists each roleplay with what it trains and its agents", () => {
@@ -124,6 +154,62 @@ describe("RoleplayLab", () => {
     expect(lab.toggleMic).toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "End session" }));
     expect(lab.stop).toHaveBeenCalled();
+  });
+
+  it("shows each roleplay's code and how often it was played and reviewed", async () => {
+    render(<RoleplayLab />);
+    expect(screen.getByRole("button", { name: "Copy LAB-001" })).toHaveTextContent("LAB-001");
+    expect(screen.getByText("3 runs · 1 piece of feedback")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "See runs" }));
+    // react-router 7 applies navigation in a transition.
+    await waitFor(() => expect(location).toBe("/roleplay-lab?view=runs&code=LAB-001"));
+    expect(mockRuns).toHaveBeenLastCalledWith({ code: "LAB-001", mine: false, before: undefined });
+  });
+
+  it("switches between roleplays, runs and Connect Claude Code", async () => {
+    render(<RoleplayLab />);
+    await userEvent.click(screen.getByRole("tab", { name: "Runs and feedback" }));
+    expect(await screen.findByText(/No runs yet/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Connect Claude Code" }));
+    expect(await screen.findByText(/never who played or wrote them/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Roleplays" }));
+    await waitFor(() => expect(location).toBe("/roleplay-lab"));
+  });
+
+  it("shows the run's reference while playing", () => {
+    mockLab.mockReturnValue(
+      labState({ phase: "live", roleplay, run: { id: "r1", ref: "LAB-001-R12" } }),
+    );
+    render(<RoleplayLab />);
+    expect(screen.getByRole("button", { name: "Copy LAB-001-R12" })).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByRole("form", { name: "How did this run go?" })).not.toBeInTheDocument();
+  });
+
+  it("asks for feedback on the run once it has ended", async () => {
+    mockAddFeedback.mockReturnValue({ unwrap: () => Promise.resolve({ id: "f1" }) });
+    mockLab.mockReturnValue(
+      labState({ phase: "ended", roleplay, run: { id: "r1", ref: "LAB-001-R12" } }),
+    );
+    render(<RoleplayLab />);
+
+    await userEvent.click(screen.getByRole("radio", { name: "4 out of 5" }));
+    await userEvent.type(screen.getByLabelText("What should change"), "Slower to trust");
+    await userEvent.click(screen.getByRole("button", { name: "Save feedback" }));
+
+    expect(mockAddFeedback).toHaveBeenCalledWith({
+      ref: "LAB-001-R12",
+      rating: 4,
+      whatToChange: "Slower to trust",
+    });
+    expect(await screen.findByText("Saved. Claude Code can find it as LAB-001-R12.")).toBeVisible();
+  });
+
+  it("says why there is no feedback form for an unrecorded session", () => {
+    mockLab.mockReturnValue(labState({ phase: "ended", roleplay }));
+    render(<RoleplayLab />);
+    expect(screen.getByText(/wasn't recorded/)).toBeInTheDocument();
   });
 
   it("offers to play again or go back once it has ended", async () => {

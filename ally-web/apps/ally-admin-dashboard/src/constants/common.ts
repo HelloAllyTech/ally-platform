@@ -1760,6 +1760,13 @@ export const ApiEndpoints = {
   ROLEPLAY_LAB: {
     ROLEPLAYS: "/v1/roleplay-lab/roleplays",
     SESSIONS: "/v1/roleplay-lab/sessions",
+    RUNS: "/v1/roleplay-lab/runs",
+    RUN: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}`,
+    RUN_FEEDBACK: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}/feedback`,
+    AGENT_KEYS: "/v1/roleplay-lab/agent-keys",
+    AGENT_KEY: (id: string) => `/v1/roleplay-lab/agent-keys/${encodeURIComponent(id)}`,
+    // The Lab's read-only MCP for Claude Code (`rlk_` keys, never the admin's session).
+    MCP: "/v1/roleplay-lab/mcp",
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
@@ -2311,8 +2318,10 @@ export const TAG_TYPES = {
   HANDBOOK_OUTLINE: "handbookOutline",
   HANDBOOK_FLAGS: "handbookFlags",
   HANDBOOK_SETTINGS: "handbookSettings",
-  // Roleplay Lab's catalog. Also registered in baseApi.ts's `tagTypes`.
+  // Roleplay Lab's catalog, runs and Claude Code keys. Also registered in baseApi.ts's `tagTypes`.
   ROLEPLAY_LAB_ROLEPLAYS: "roleplayLabRoleplays",
+  ROLEPLAY_LAB_RUNS: "roleplayLabRuns",
+  ROLEPLAY_LAB_KEYS: "roleplayLabKeys",
   // The Product Hub's Settings. Also registered in baseApi.ts's `tagTypes`.
   PRODUCT_HUB_SETTINGS: "productHubSettings",
   // The Old Roadmap dry run (chunk 03). Also registered in baseApi.ts's `tagTypes`.

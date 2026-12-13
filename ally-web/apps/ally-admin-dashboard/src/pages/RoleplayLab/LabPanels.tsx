@@ -17,7 +17,11 @@ const useStickToBottom = (count: number) => {
   return ref;
 };
 
-export const ConversationPanel: React.FC<{ lines: CaptionLine[] }> = ({ lines }) => {
+/** `youLabel` names the player's lines: "You" live, "Player" when reading someone's run. */
+export const ConversationPanel: React.FC<{ lines: CaptionLine[]; youLabel?: string }> = ({
+  lines,
+  youLabel,
+}) => {
   const t = en.roleplayLab;
   const bodyRef = useStickToBottom(lines.length);
   return (
@@ -37,7 +41,7 @@ export const ConversationPanel: React.FC<{ lines: CaptionLine[] }> = ({ lines })
                       : "text-xs text-typography-500"
                   }
                 >
-                  {line.speaker === "you" ? t.you : t.character}
+                  {line.speaker === "you" ? (youLabel ?? t.you) : t.character}
                 </p>
                 <p className="text-typography-900">{line.text}</p>
               </li>
