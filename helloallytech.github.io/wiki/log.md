@@ -551,3 +551,8 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 
 ## [2026-12-07] update | Strategy Agent: every question also teaches the owner (chunk 19).
 - `platform/concepts.md`: the Strategy Agent card says each question card carries an *insight* for the owner, and tells it apart from the agent's own *lessons* about how the owner likes to be asked.
+
+## [2026-12-13] update | Roleplay Lab: code-authored roleplays played by voice from a dark admin tab.
+- `platform/concepts.md`: new Roleplay Lab card (dark, `FeatureToggleKey.ROLEPLAY_LAB`), and a **Lab** row in Overloaded terms (AI Lab vs Roleplay Lab).
+- `repos/ally-ai-learn.md`: the Roleplay Lab runtime, roleplay packages and registry, how `dispatch_entrypoint` routes `lab-` rooms, and the catalog endpoint.
+- `repos/ally-be.md`: new `roleplay-lab/` module — catalog relay, session start (a `lab-` room, worker dispatch, join token, one live room per person), and webhooks that skip `lab-` rooms.

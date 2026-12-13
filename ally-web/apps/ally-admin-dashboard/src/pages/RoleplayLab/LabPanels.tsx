@@ -1,0 +1,133 @@
+import React, { useEffect, useRef } from "react";
+
+import { en } from "@constants";
+
+import { humanize, reportView, type CaptionLine, type LabActivity } from "./labProtocol";
+
+const panel = "flex flex-col min-h-0 rounded-lg border border-border-light";
+const panelTitle = "px-4 py-3 border-b border-border-light text-sm text-typography-900";
+const panelBody = "flex-1 min-h-0 overflow-y-auto px-4 py-3";
+
+/** Keeps a growing list scrolled to its newest line. */
+const useStickToBottom = (count: number) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
+  }, [count]);
+  return ref;
+};
+
+export const ConversationPanel: React.FC<{ lines: CaptionLine[] }> = ({ lines }) => {
+  const t = en.roleplayLab;
+  const bodyRef = useStickToBottom(lines.length);
+  return (
+    <section className={panel} aria-label={t.conversationTitle}>
+      <h2 className={panelTitle}>{t.conversationTitle}</h2>
+      <div ref={bodyRef} className={panelBody} aria-live="polite">
+        {lines.length === 0 ? (
+          <p className="text-sm text-typography-500">{t.conversationEmpty}</p>
+        ) : (
+          <ol className="flex flex-col gap-3">
+            {lines.map(line => (
+              <li key={line.id} className="text-sm">
+                <p
+                  className={
+                    line.speaker === "you"
+                      ? "text-xs text-primary-600"
+                      : "text-xs text-typography-500"
+                  }
+                >
+                  {line.speaker === "you" ? t.you : t.character}
+                </p>
+                <p className="text-typography-900">{line.text}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
+  );
+};
+
+export const ActivityPanel: React.FC<{ entries: LabActivity[] }> = ({ entries }) => {
+  const t = en.roleplayLab;
+  const bodyRef = useStickToBottom(entries.length);
+  return (
+    <section className={panel} aria-label={t.activityTitle}>
+      <h2 className={panelTitle}>{t.activityTitle}</h2>
+      <div ref={bodyRef} className={panelBody}>
+        {entries.length === 0 ? (
+          <p className="text-sm text-typography-500">{t.activityEmpty}</p>
+        ) : (
+          <ol className="flex flex-col gap-2">
+            {entries.map(entry => (
+              <li key={entry.seq} className="text-sm">
+                <p className="text-xs text-typography-500">
+                  <span className="text-typography-700">{humanize(entry.agent)}</span>
+                  {" · "}
+                  {humanize(entry.kind)}
+                  {" · "}
+                  {t.seconds(entry.t)}
+                </p>
+                <p className="text-typography-900">{entry.text}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
+  );
+};
+
+export const ReportPanel: React.FC<{ report: Record<string, unknown> | null }> = ({ report }) => {
+  const t = en.roleplayLab;
+  const view = reportView(report, t.none);
+  const empty = !view.facts.length && !view.strengths.length && !view.watch.length;
+  return (
+    <section className={panel} aria-label={t.reportTitle}>
+      <h2 className={panelTitle}>{t.reportTitle}</h2>
+      <div className={panelBody}>
+        {empty ? (
+          <p className="text-sm text-typography-500">{t.reportEmpty}</p>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {view.strengths.length > 0 && (
+              <div>
+                <h3 className="text-xs text-green-700 pb-1">{t.strengths}</h3>
+                <ul className="flex flex-col gap-1 list-disc pl-4">
+                  {view.strengths.map(item => (
+                    <li key={item} className="text-sm text-typography-900">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {view.watch.length > 0 && (
+              <div>
+                <h3 className="text-xs text-amber-700 pb-1">{t.watch}</h3>
+                <ul className="flex flex-col gap-1 list-disc pl-4">
+                  {view.watch.map(item => (
+                    <li key={item} className="text-sm text-typography-900">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {view.facts.length > 0 && (
+              <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+                {view.facts.map(fact => (
+                  <React.Fragment key={fact.key}>
+                    <dt className="text-typography-500">{fact.label}</dt>
+                    <dd className="text-typography-900">{fact.value}</dd>
+                  </React.Fragment>
+                ))}
+              </dl>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};

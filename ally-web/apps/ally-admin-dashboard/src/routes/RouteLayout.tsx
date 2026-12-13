@@ -183,6 +183,10 @@ const ContextLibrary = lazy(() =>
   })),
 );
 
+// Lazy-loaded: the Roleplay Lab (`roleplay_lab` toggle) brings in a LiveKit room for a few people.
+const RoleplayLab = lazy(() =>
+  import("../pages/RoleplayLab/RoleplayLab").then(module => ({ default: module.RoleplayLab })),
+);
 // Lazy-loaded: the Handbook staff screen (`handbook` toggle) is opened by a handful of people.
 const Handbook = lazy(() =>
   import("../pages/Handbook/Handbook").then(module => ({ default: module.Handbook })),
@@ -1004,6 +1008,15 @@ export const RouteLayout: React.FC = () => {
             element={
               <PrivateLayout requiredFeature={FeatureToggleKey.AI_LAB}>
                 <AILab />
+              </PrivateLayout>
+            }
+          />
+          {/* Roleplay Lab: play code-authored roleplays by voice. Its own toggle, nothing else. */}
+          <Route
+            path={ROUTES.ROLEPLAY_LAB}
+            element={
+              <PrivateLayout requiredFeature={FeatureToggleKey.ROLEPLAY_LAB}>
+                <RoleplayLab />
               </PrivateLayout>
             }
           />
