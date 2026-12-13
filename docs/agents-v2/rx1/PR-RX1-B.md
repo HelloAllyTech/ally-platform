@@ -61,7 +61,7 @@ Part 2, family B of RX1 (`family-B.md` on the family A branch). Order of work as
 
 ## Before and after
 
-Retrieval, measured with real pdfjs, the real chunker and `text-embedding-3-small` on the four 11 Dec PDFs and family-B's 24 answerable + 4 out-of-scope questions (pass = the right piece in the top 3 and ≥ 0.38; the agent's English query merged with the message as written). Script: scratchpad `rx1/b/chunks.ts` + `rx1/b/score.py`.
+Retrieval, measured with real pdfjs, the real chunker and `text-embedding-3-small` on the four 11 Dec PDFs and family-B's 24 answerable + 4 out-of-scope questions (pass = the right piece in the top 3 and ≥ 0.38; the agent's English query merged with the message as written). Script: a local scratch harness (chunks.ts and score.py), not committed.
 
 | | Master | This branch |
 |---|---|---|
