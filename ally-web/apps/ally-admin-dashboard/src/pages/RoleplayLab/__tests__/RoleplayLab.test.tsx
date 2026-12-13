@@ -1,4 +1,4 @@
-import { render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { act, render as rtlRender, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import "@constants";
 const mockCatalog = vi.fn();
 const mockLab = vi.fn();
 const mockRuns = vi.fn();
+const mockRun = vi.fn();
 const mockAddFeedback = vi.fn();
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -16,6 +17,8 @@ vi.mock("@api", async importOriginal => ({
   useGetRoleplayLabRoleplaysQuery: () => mockCatalog(),
   useGetRoleplayLabRunsQuery: (filter: unknown) => mockRuns(filter),
   useAddRoleplayLabFeedbackMutation: () => [mockAddFeedback, { isLoading: false }],
+  useGetRoleplayLabRunQuery: (ref: string, options: unknown) => mockRun(ref, options),
+  useAddRoleplayLabCommentMutation: () => [vi.fn(), { isLoading: false }],
   useGetRoleplayLabAgentKeysQuery: () => ({ data: { keys: [] }, isLoading: false }),
   useCreateRoleplayLabAgentKeyMutation: () => [vi.fn(), { isLoading: false }],
   useRevokeRoleplayLabAgentKeyMutation: () => [vi.fn()],
@@ -50,6 +53,7 @@ const roleplay = {
   code: "LAB-001",
   runCount: 3,
   feedbackCount: 1,
+  commentCount: 2,
   version: "0.1.0",
   title: "Priya, the night before a mock test",
   summary: "Priya, 19, calls a student helpline.",
@@ -91,6 +95,8 @@ describe("RoleplayLab", () => {
     mockLab.mockReturnValue(labState());
     mockRuns.mockReturnValue({ data: { runs: [], nextBefore: null }, isLoading: false });
     mockAddFeedback.mockReset();
+    mockRun.mockReset();
+    mockRun.mockReturnValue({ data: undefined });
   });
 
   it("lists each roleplay with what it trains and its agents", () => {
@@ -159,7 +165,7 @@ describe("RoleplayLab", () => {
   it("shows each roleplay's code and how often it was played and reviewed", async () => {
     render(<RoleplayLab />);
     expect(screen.getByRole("button", { name: "Copy LAB-001" })).toHaveTextContent("LAB-001");
-    expect(screen.getByText("3 runs · 1 piece of feedback")).toBeInTheDocument();
+    expect(screen.getByText("3 runs · 1 piece of feedback · 2 comments")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "See runs" }));
     // react-router 7 applies navigation in a transition.
@@ -204,6 +210,68 @@ describe("RoleplayLab", () => {
       whatToChange: "Slower to trust",
     });
     expect(await screen.findByText("Saved. Claude Code can find it as LAB-001-R12.")).toBeVisible();
+  });
+
+  it("waits for the saved conversation, then opens it for comments", async () => {
+    const ended = labState({
+      phase: "ended",
+      roleplay,
+      run: { id: "r1", ref: "LAB-001-R12" },
+      captions: [{ id: "1", speaker: "you", text: "Live caption" }],
+    });
+    mockLab.mockReturnValue(ended);
+    mockRun.mockReturnValue({ data: undefined });
+    const { rerender } = render(<RoleplayLab />);
+
+    expect(screen.getByText("Saving the conversation, so you can comment on it…")).toBeVisible();
+    expect(screen.getByText("Live caption")).toBeInTheDocument();
+    expect(mockRun).toHaveBeenLastCalledWith("LAB-001-R12", { pollingInterval: 2000 });
+
+    mockRun.mockReturnValue({
+      data: {
+        id: "r1",
+        ref: "LAB-001-R12",
+        hasLog: true,
+        transcript: [{ seq: 1, t: 1, speaker: "player", text: "Saved line", interrupted: false }],
+        activity: [],
+        report: null,
+        trimmed: null,
+        feedback: [],
+        comments: [],
+      },
+    });
+    rerender(
+      <MemoryRouter>
+        <RoleplayLab />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Select any words to comment on them.")).toBeVisible();
+    expect(screen.getByText("Saved line")).toBeInTheDocument();
+    expect(screen.queryByText("Live caption")).not.toBeInTheDocument();
+    expect(screen.getByRole("form", { name: "How did this run go?" })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(mockRun).toHaveBeenLastCalledWith("LAB-001-R12", { pollingInterval: 0 }),
+    );
+  });
+
+  it("stops waiting for the conversation after a minute and says so", () => {
+    vi.useFakeTimers();
+    try {
+      mockLab.mockReturnValue(
+        labState({ phase: "ended", roleplay, run: { id: "r1", ref: "LAB-001-R12" } }),
+      );
+      mockRun.mockReturnValue({ data: undefined });
+      render(<RoleplayLab />);
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(screen.getByText(/wasn't saved, so you can't comment on its words/)).toBeVisible();
+      expect(mockRun).toHaveBeenLastCalledWith("LAB-001-R12", { pollingInterval: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("says why there is no feedback form for an unrecorded session", () => {

@@ -18508,7 +18508,7 @@ export const en = {
   roleplayLab: {
     pageTitle: "Roleplay Lab",
     intro:
-      "Roleplays written as code, each with its own team of agents. Play one by voice, watch what every agent does as you talk, then say how it went. Each run keeps the conversation and the agents' notes as text, never audio, and nothing is scored.",
+      "Roleplays written as code, each with its own team of agents. Play one by voice, watch what every agent does as you talk, then say how it went: overall, or on any words in the conversation. Each run keeps the conversation and the agents' notes as text, never audio, and nothing is scored.",
     views: {
       roleplays: "Roleplays",
       runs: "Runs and feedback",
@@ -18520,8 +18520,8 @@ export const en = {
     copy: (value: string) => `Copy ${value}`,
     copied: "Copied",
     copyFailed: "Couldn't copy. Select the text and copy it instead.",
-    counts: (runs: number, feedback: number) =>
-      `${runs} ${runs === 1 ? "run" : "runs"} · ${feedback} ${feedback === 1 ? "piece" : "pieces"} of feedback`,
+    counts: (runs: number, feedback: number, comments: number) =>
+      `${runs} ${runs === 1 ? "run" : "runs"} · ${feedback} ${feedback === 1 ? "piece" : "pieces"} of feedback · ${comments} ${comments === 1 ? "comment" : "comments"}`,
     seeRuns: "See runs",
     feedbackTitle: "How did this run go?",
     feedbackHelp:
@@ -18541,6 +18541,25 @@ export const en = {
     feedbackFailed: "Your feedback wasn't saved. Try again.",
     feedbackNoRun:
       "This session wasn't recorded, so feedback can't be saved. Play again to leave feedback.",
+    comments: {
+      hint: "Select any words to comment on them.",
+      count: (n: number) => (n === 1 ? "1 comment" : `${n} comments`),
+      add: "Comment",
+      addLabel: "Comment on the selected words",
+      composerLabel: "Your comment",
+      placeholder: "What felt off here and what should happen instead, or what worked",
+      save: "Comment",
+      saving: "Saving…",
+      cancel: "Cancel",
+      keys: "Ctrl or ⌘ + Enter to save · Esc to cancel",
+      needsText: "Write a comment first.",
+      failed: "Your comment wasn't saved. Try again.",
+      by: (name: string, when: string) => `${name} · ${when}`,
+      on: (quote: string) => `On “${quote}”`,
+      waiting: "Saving the conversation, so you can comment on it…",
+      notSaved:
+        "The conversation wasn't saved, so you can't comment on its words. Your overall feedback still saves.",
+    },
     runs: {
       allRoleplays: "All roleplays",
       roleplayFilter: "Roleplay",

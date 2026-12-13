@@ -1763,6 +1763,7 @@ export const ApiEndpoints = {
     RUNS: "/v1/roleplay-lab/runs",
     RUN: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}`,
     RUN_FEEDBACK: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}/feedback`,
+    RUN_COMMENTS: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}/comments`,
     AGENT_KEYS: "/v1/roleplay-lab/agent-keys",
     AGENT_KEY: (id: string) => `/v1/roleplay-lab/agent-keys/${encodeURIComponent(id)}`,
     // The Lab's read-only MCP for Claude Code (`rlk_` keys, never the admin's session).

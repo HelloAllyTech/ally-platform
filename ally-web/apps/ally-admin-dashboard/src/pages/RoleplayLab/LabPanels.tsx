@@ -8,6 +8,9 @@ const panel = "flex flex-col min-h-0 rounded-lg border border-border-light";
 const panelTitle = "px-4 py-3 border-b border-border-light text-sm text-typography-900";
 const panelBody = "flex-1 min-h-0 overflow-y-auto px-4 py-3";
 
+/** The panels' frame, title and scrolling body, for a panel built elsewhere. */
+export const LAB_PANEL = { frame: panel, title: panelTitle, body: panelBody };
+
 /** Keeps a growing list scrolled to its newest line. */
 const useStickToBottom = (count: number) => {
   const ref = useRef<HTMLDivElement>(null);

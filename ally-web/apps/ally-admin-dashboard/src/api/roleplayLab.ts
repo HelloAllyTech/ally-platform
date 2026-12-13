@@ -6,7 +6,8 @@ import { baseAPI } from "./baseApi";
  * The Roleplay Lab (ally-be `src/roleplay-lab`, every route behind the `roleplay_lab` toggle).
  * ally-be reads the catalog from the roleplay worker, records each run and opens the room; the
  * session itself runs over LiveKit (pages/RoleplayLab/useRoleplayLabSession.ts). The worker sends
- * the run's log to ally-be when it ends, and staff add feedback on the run here.
+ * the run's log to ally-be when it ends, and staff add feedback on the run, and comments on words
+ * in its conversation, here.
  */
 
 /** When an agent runs. hot: the player waits on it. warm: after each turn. cold: outside the call. */
@@ -24,9 +25,10 @@ export interface RoleplayLabRoleplay {
   languages: string[];
   cast: { name: string; role: string; lane: RoleplayLabLane }[];
   budgets: { first_audio_p95_s: number; model_calls_per_learner_turn: number };
-  /** Runs recorded under its code, and feedback left on them (added by ally-be). */
+  /** Runs recorded under its code, and feedback and comments left on them (added by ally-be). */
   runCount?: number;
   feedbackCount?: number;
+  commentCount?: number;
 }
 
 export interface RoleplayLabSession {
@@ -64,6 +66,8 @@ export interface RoleplayLabRunSummary {
   hasLog: boolean;
   feedbackCount: number;
   averageRating: number | null;
+  /** Comments on words in its conversation. */
+  commentCount: number;
 }
 
 export interface RoleplayLabTranscriptLine {
@@ -84,6 +88,33 @@ export interface RoleplayLabFeedback {
   by: RoleplayLabPerson | null;
 }
 
+/**
+ * A comment on words selected in a run's conversation: from `startOffset` in the line whose seq
+ * is `startSeq` to `endOffset` (not included) in line `endSeq`.
+ */
+export interface RoleplayLabComment {
+  id: string;
+  runId: string;
+  startSeq: number;
+  startOffset: number;
+  endSeq: number;
+  endOffset: number;
+  /** The selected words, as ally-be copied them. */
+  quote: string;
+  speaker: "player" | "character" | "both";
+  body: string;
+  createdAt: string;
+  by: RoleplayLabPerson | null;
+}
+
+export interface RoleplayLabCommentInput {
+  startSeq: number;
+  startOffset: number;
+  endSeq: number;
+  endOffset: number;
+  body: string;
+}
+
 export interface RoleplayLabRunDetail extends RoleplayLabRunSummary {
   transcript: RoleplayLabTranscriptLine[];
   activity: {
@@ -97,6 +128,8 @@ export interface RoleplayLabRunDetail extends RoleplayLabRunSummary {
   report: Record<string, unknown> | null;
   trimmed: Record<string, number> | null;
   feedback: RoleplayLabFeedback[];
+  /** In conversation order. */
+  comments: RoleplayLabComment[];
 }
 
 export interface RoleplayLabRunPage {
@@ -166,6 +199,17 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
     }),
+    addRoleplayLabComment: builder.mutation<
+      RoleplayLabComment,
+      { ref: string } & RoleplayLabCommentInput
+    >({
+      query: ({ ref, ...body }) => ({
+        url: ApiEndpoints.ROLEPLAY_LAB.RUN_COMMENTS(ref),
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
+    }),
     getRoleplayLabAgentKeys: builder.query<{ keys: RoleplayLabAgentKey[] }, void>({
       query: () => ({ url: ApiEndpoints.ROLEPLAY_LAB.AGENT_KEYS, method: HttpMethod.GET }),
       providesTags: [TAG_TYPES.ROLEPLAY_LAB_KEYS],
@@ -187,6 +231,7 @@ export const {
   useGetRoleplayLabRunsQuery,
   useGetRoleplayLabRunQuery,
   useAddRoleplayLabFeedbackMutation,
+  useAddRoleplayLabCommentMutation,
   useGetRoleplayLabAgentKeysQuery,
   useCreateRoleplayLabAgentKeyMutation,
   useRevokeRoleplayLabAgentKeyMutation,

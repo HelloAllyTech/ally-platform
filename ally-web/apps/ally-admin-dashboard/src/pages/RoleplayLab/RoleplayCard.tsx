@@ -69,7 +69,11 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
       {roleplay.code && (
         <div className="flex flex-wrap items-center gap-3 border-t border-border-light pt-3">
           <span className="text-xs text-typography-500">
-            {t.counts(roleplay.runCount ?? 0, roleplay.feedbackCount ?? 0)}
+            {t.counts(
+              roleplay.runCount ?? 0,
+              roleplay.feedbackCount ?? 0,
+              roleplay.commentCount ?? 0,
+            )}
           </span>
           <Button kind="ghost" size="sm" onClick={() => onSeeRuns(roleplay.code as string)}>
             {t.seeRuns}

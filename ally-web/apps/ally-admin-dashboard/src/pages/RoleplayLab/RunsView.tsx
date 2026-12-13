@@ -5,7 +5,6 @@ import {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabRunQuery,
   useGetRoleplayLabRunsQuery,
-  type RoleplayLabRunDetail,
   type RoleplayLabRunSummary,
 } from "@api";
 import { en } from "@constants";
@@ -13,11 +12,9 @@ import { formatDateTime } from "@utils";
 
 import { CopyRef } from "./CopyRef";
 import { FeedbackForm } from "./FeedbackForm";
-import { ActivityPanel, ConversationPanel, ReportPanel } from "./LabPanels";
 import { humanize } from "./labProtocol";
 import { formatRunLength } from "./labRuns";
-
-import type { CaptionLine } from "./labProtocol";
+import { FeedbackList, RunLog } from "./RunReview";
 
 const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p
@@ -189,8 +186,15 @@ const RunRow: React.FC<{ run: RoleplayLabRunSummary; onOpen: (ref: string) => vo
         )}
       </td>
       <td className={cell}>
-        {run.feedbackCount ? (
-          t.feedbackSummary(run.feedbackCount, run.averageRating)
+        {run.feedbackCount || run.commentCount ? (
+          <>
+            {run.feedbackCount ? t.feedbackSummary(run.feedbackCount, run.averageRating) : null}
+            {run.commentCount ? (
+              <span className="block text-xs text-typography-500">
+                {en.roleplayLab.comments.count(run.commentCount)}
+              </span>
+            ) : null}
+          </>
         ) : (
           <span className="text-typography-500">{t.noFeedback}</span>
         )}
@@ -199,15 +203,10 @@ const RunRow: React.FC<{ run: RoleplayLabRunSummary; onOpen: (ref: string) => vo
   );
 };
 
-/** The saved transcript as the Conversation panel's lines. */
-const transcriptLines = (run: RoleplayLabRunDetail): CaptionLine[] =>
-  run.transcript.map(line => ({
-    id: String(line.seq),
-    speaker: line.speaker === "player" ? "you" : "character",
-    text: line.text,
-  }));
-
-/** One run: what was said, what each agent did, the report, and all feedback on it. */
+/**
+ * One run: what was said (open for comments on any words), what each agent did, the report, and
+ * all feedback on it.
+ */
 export const RunDetail: React.FC<{ runRef: string; onBack: () => void }> = ({ runRef, onBack }) => {
   const t = en.roleplayLab.run;
   const { data: run, isLoading, isError, error, refetch } = useGetRoleplayLabRunQuery(runRef);
@@ -255,50 +254,10 @@ export const RunDetail: React.FC<{ runRef: string; onBack: () => void }> = ({ ru
           </div>
           {!run.hasLog && <p className="text-sm text-typography-600 max-w-[80ch]">{t.noLog}</p>}
           {run.trimmed && <p className="text-xs text-typography-500">{t.trimmed}</p>}
-          {run.hasLog && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:h-[60dvh]">
-              <ConversationPanel lines={transcriptLines(run)} youLabel={t.player} />
-              <ActivityPanel entries={run.activity} />
-              <ReportPanel report={run.report} />
-            </div>
-          )}
+          {run.hasLog && <RunLog run={run} youLabel={t.player} />}
           <section className="flex flex-col gap-3" aria-label={t.feedbackTitle}>
             <h2 className="text-base text-typography-900 font-secondary">{t.feedbackTitle}</h2>
-            {run.feedback.length === 0 ? (
-              <p className="text-sm text-typography-500">{t.feedbackEmpty}</p>
-            ) : (
-              <ol className="flex flex-col gap-3">
-                {run.feedback.map(item => (
-                  <li key={item.id} className="rounded-lg border border-border-light p-3">
-                    <p className="text-xs text-typography-500">
-                      {t.feedbackBy(
-                        item.by?.name ?? en.roleplayLab.runs.formerUser,
-                        formatDateTime(item.createdAt),
-                      )}
-                      {item.rating !== null && (
-                        <span className="text-typography-900"> · {t.ratingValue(item.rating)}</span>
-                      )}
-                    </p>
-                    {item.whatWorked && (
-                      <p className="pt-1 text-sm text-typography-900">
-                        <span className="text-xs text-green-700">
-                          {en.roleplayLab.whatWorked}:{" "}
-                        </span>
-                        {item.whatWorked}
-                      </p>
-                    )}
-                    {item.whatToChange && (
-                      <p className="pt-1 text-sm text-typography-900">
-                        <span className="text-xs text-amber-700">
-                          {en.roleplayLab.whatToChange}:{" "}
-                        </span>
-                        {item.whatToChange}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
+            <FeedbackList run={run} />
             <FeedbackForm key={run.id} runRef={run.ref} />
           </section>
         </>

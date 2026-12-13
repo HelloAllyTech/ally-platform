@@ -9,9 +9,9 @@ import { en } from "@constants";
 
 import { ConnectClaudeCode } from "./ConnectClaudeCode";
 import { CopyRef } from "./CopyRef";
-import { FeedbackForm } from "./FeedbackForm";
 import { ActivityPanel, ConversationPanel, ReportPanel } from "./LabPanels";
 import { RoleplayCard } from "./RoleplayCard";
+import { SessionReview } from "./RunReview";
 import { RunDetail, RunsList } from "./RunsView";
 import { useRoleplayLabSession, type UseRoleplayLabSession } from "./useRoleplayLabSession";
 
@@ -20,7 +20,8 @@ const VIEWS: LabView[] = ["roleplays", "runs", "connect"];
 
 /**
  * Roleplay Lab: play a roleplay written as code (ally-ai-learn `app/roleplays/`) by voice, watch
- * what each of its agents does as you talk, and leave feedback on the run. Staff then ask Claude
+ * what each of its agents does as you talk, and leave feedback on the run: overall, and as comments
+ * on any words selected in its saved conversation (CommentableTranscript). Staff then ask Claude
  * Code to improve a roleplay by its code (`LAB-001`), and it reads the runs and feedback through
  * the Lab's MCP. Behind the `roleplay_lab` toggle.
  *
@@ -158,6 +159,14 @@ const LabPlayer: React.FC<{ lab: UseRoleplayLabSession }> = ({ lab }) => {
   const ended = lab.phase === "ended";
   const roleplay = lab.roleplay;
   if (!roleplay) return null;
+  // What the session shows as it happens; after it, the saved run takes over once it arrives.
+  const livePanels = (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:h-[calc(100dvh-280px)]">
+      <ConversationPanel lines={lab.captions} />
+      <ActivityPanel entries={lab.activity} />
+      <ReportPanel report={lab.report} />
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -216,19 +225,15 @@ const LabPlayer: React.FC<{ lab: UseRoleplayLabSession }> = ({ lab }) => {
           {lab.endedByRoleplay ? t.endedByRoleplay : t.endedByYou}
         </p>
       )}
-      {ended &&
-        !lab.error &&
-        (lab.run ? (
-          <FeedbackForm key={lab.run.ref} runRef={lab.run.ref} />
-        ) : (
-          <p className="text-sm text-typography-500">{t.feedbackNoRun}</p>
-        ))}
       {!ended && <p className="text-sm text-typography-500">{t.micHint}</p>}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:h-[calc(100dvh-280px)]">
-        <ConversationPanel lines={lab.captions} />
-        <ActivityPanel entries={lab.activity} />
-        <ReportPanel report={lab.report} />
-      </div>
+      {ended && !lab.error && lab.run ? (
+        <SessionReview key={lab.run.ref} runRef={lab.run.ref} livePanels={livePanels} />
+      ) : (
+        <>
+          {ended && !lab.error && <p className="text-sm text-typography-500">{t.feedbackNoRun}</p>}
+          {livePanels}
+        </>
+      )}
     </div>
   );
 };

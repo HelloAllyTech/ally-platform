@@ -16,6 +16,7 @@ vi.mock("@api", async importOriginal => ({
   useGetRoleplayLabRunsQuery: (filter: unknown) => mockRuns(filter),
   useGetRoleplayLabRunQuery: (ref: string) => mockRun(ref),
   useAddRoleplayLabFeedbackMutation: () => [vi.fn(), { isLoading: false }],
+  useAddRoleplayLabCommentMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
 import { RunDetail, RunsList } from "../RunsView";
@@ -37,6 +38,7 @@ const summary = {
   hasLog: true,
   feedbackCount: 2,
   averageRating: 4.5,
+  commentCount: 3,
 };
 
 describe("RunsList", () => {
@@ -53,6 +55,7 @@ describe("RunsList", () => {
     expect(screen.getByText("4:05")).toBeInTheDocument();
     expect(screen.getByText("Player left")).toBeInTheDocument();
     expect(screen.getByText("2 · 4.5/5")).toBeInTheDocument();
+    expect(screen.getByText("3 comments")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Open LAB-001-R12" }));
     expect(onOpen).toHaveBeenCalledWith("LAB-001-R12");
   });
@@ -61,7 +64,14 @@ describe("RunsList", () => {
     mockRuns.mockReturnValue({
       data: {
         runs: [
-          { ...summary, hasLog: false, feedbackCount: 0, averageRating: null, playedBy: null },
+          {
+            ...summary,
+            hasLog: false,
+            feedbackCount: 0,
+            averageRating: null,
+            commentCount: 0,
+            playedBy: null,
+          },
         ],
         nextBefore: null,
       },
@@ -99,7 +109,7 @@ describe("RunsList", () => {
 });
 
 describe("RunDetail", () => {
-  it("shows the saved conversation, agent activity and every piece of feedback", () => {
+  it("shows the saved conversation with its comments, agent activity and every piece of feedback", () => {
     mockRun.mockReturnValue({
       data: {
         ...summary,
@@ -123,6 +133,21 @@ describe("RunDetail", () => {
             by: { id: 7, name: "Asha" },
           },
         ],
+        comments: [
+          {
+            id: "c1",
+            runId: "r12",
+            startSeq: 1,
+            startOffset: 0,
+            endSeq: 1,
+            endOffset: 5,
+            quote: "Hello",
+            speaker: "character",
+            body: "Too flat for someone this anxious",
+            createdAt: "2026-12-01T10:11:00.000Z",
+            by: { id: 8, name: "Ravi" },
+          },
+        ],
       },
       isLoading: false,
       isError: false,
@@ -134,6 +159,11 @@ describe("RunDetail", () => {
     expect(screen.getByText(/Played by Asha/)).toBeInTheDocument();
     expect(screen.getByText("Player")).toBeInTheDocument();
     expect(screen.getByText("I'm here.")).toBeInTheDocument();
+    expect(
+      screen.getByText("1 comment · Select any words to comment on them."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Hello", { selector: "mark" })).toBeInTheDocument();
+    expect(screen.getByText("Too flat for someone this anxious")).toBeInTheDocument();
     expect(screen.getByText("Felt heard")).toBeInTheDocument();
     expect(screen.getByText(/was cut to fit/)).toBeInTheDocument();
     expect(screen.getByText("Opens up too fast")).toBeInTheDocument();
@@ -151,6 +181,7 @@ describe("RunDetail", () => {
         report: null,
         trimmed: null,
         feedback: [],
+        comments: [],
       },
       isLoading: false,
       isError: false,
