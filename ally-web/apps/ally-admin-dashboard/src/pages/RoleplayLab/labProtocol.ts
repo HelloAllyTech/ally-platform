@@ -11,7 +11,6 @@ import type { RoleplayLabRoleplay } from "@api";
 export const ROLEPLAY_LAB_TOPIC = "roleplay-lab";
 export const TRANSCRIPTION_TOPIC = "lk.transcription";
 export const SEGMENT_ID_ATTRIBUTE = "lk.segment_id";
-export const TRANSCRIPTION_FINAL_ATTRIBUTE = "lk.transcription_final";
 /** Activity entries kept on screen, newest last. */
 export const MAX_ACTIVITY = 500;
 

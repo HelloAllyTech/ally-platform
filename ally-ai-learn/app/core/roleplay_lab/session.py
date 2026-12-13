@@ -149,7 +149,6 @@ class LabSession:
         session.on("user_state_changed", metrics.on_user_state_changed)
         session.on("agent_state_changed", metrics.on_agent_state_changed)
 
-        @session.on("close")
         def _on_close(event: Any) -> None:
             raw = getattr(event, "reason", None)
             reason = getattr(raw, "value", raw)
@@ -158,6 +157,8 @@ class LabSession:
                     "[ROLEPLAY_LAB] session closed on an error: %s", event.error
                 )
             self.finish(f"roleplay_lab_closed_{reason or 'unknown'}")
+
+        session.on("close", _on_close)
 
         await session.start(
             agent=agent, room=self.ctx.room, room_options=self._room_options()
@@ -213,9 +214,10 @@ async def run_lab_session(
     try:
         await ctx.connect()
 
-        @ctx.room.on("disconnected")
         def _on_disconnected(*_: Any) -> None:
             lab.finish("roleplay_lab_room_disconnected")
+
+        ctx.room.on("disconnected", _on_disconnected)
 
         try:
             await asyncio.wait_for(ctx.wait_for_participant(), learner_timeout_s)
