@@ -13,6 +13,9 @@ told.
 A roleplay subclasses :class:`InnerState` as a dataclass, one field per
 feeling, and gives the effects, gates and stages. :class:`MindAgent` is the
 warm-lane agent that asks the model and applies the answer, one turn at a time.
+It reports the ``progress`` signal after every turn (:meth:`InnerState.outcome`)
+and tags its activity with this ingredient's code, so runs can be compared
+across roleplays.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ from pydantic import BaseModel, Field, create_model
 
 from app.core.roleplay_lab.activity import ActivityLog
 
+CODE = "ING-005"
 #: The ways a counselor turn can land, and how the activity log says it. A
 #: roleplay gives every one an effect, so synthetic learners (ING-013) and the
 #: report can count on the same six.
@@ -152,6 +156,22 @@ class InnerState:
         state.update(stage=self.stage, unlocked=list(self.unlocked))
         return state
 
+    def outcome(self) -> Dict[str, Any]:
+        """The ``progress`` signal: how far the character got and how the
+        counselor's turns landed, in numbers every roleplay shares."""
+        return {
+            "gateFeeling": self.GATE_FEELING,
+            "level": self.gate_level,
+            "stage": self.stage,
+            "stageIndex": next(
+                (i for i, s in enumerate(self.STAGES) if s.name == self.stage), 0
+            ),
+            "stagesTotal": len(self.STAGES),
+            "secretsUnlocked": len(self.unlocked),
+            "secretsTotal": len(self.GATES),
+            "landed": dict(self.landed_counts),
+        }
+
     def progress(self) -> Dict[str, Any]:
         """What the skills report shows of the character (ING-003)."""
         return {
@@ -221,6 +241,7 @@ class MindAgent:
         self.state = state
         self.schema = appraisal_schema(list(LANDINGS))
         self._lock = asyncio.Lock()
+        self.log.signal("progress", self.state.outcome())
 
     def messages(
         self, learner_turn: str, transcript: Sequence[Tuple[str, str]]
@@ -239,6 +260,7 @@ class MindAgent:
                     self.agent,
                     "missed",
                     "Could not read this turn; feelings unchanged.",
+                    ingredient=CODE,
                 )
                 return
             opened = self.state.apply(appraisal.landed, appraisal.thought)
@@ -254,6 +276,7 @@ class MindAgent:
                     "thought": self.state.thought,
                     **self.state.snapshot(),
                 },
+                ingredient=CODE,
             )
             for gate in opened:
                 self.log.emit(
@@ -264,7 +287,9 @@ class MindAgent:
                         "secret": gate.key,
                         self.state.GATE_FEELING: self.state.gate_level,
                     },
+                    ingredient=CODE,
                 )
+            self.log.signal("progress", self.state.outcome())
 
 
 def reference() -> str:

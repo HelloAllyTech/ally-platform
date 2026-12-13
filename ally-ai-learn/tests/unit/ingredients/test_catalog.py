@@ -50,6 +50,19 @@ class TestTheCatalog:
         waiting = {i.code for i in INGREDIENTS if i.review and i.status == "draft"}
         assert {"ING-010", "ING-012"} <= waiting
 
+    def test_every_ingredient_module_names_its_own_code(self):
+        from app.ingredients import actor, inner_state, observer
+
+        for module, code in (
+            (observer, "ING-002"),
+            (inner_state, "ING-005"),
+            (actor, "ING-006"),
+        ):
+            assert module.CODE == code
+            assert f"ally-ai-learn/app/ingredients/{Path(module.__file__).name}" in (
+                BY_CODE[code].source
+            )
+
     def test_references_render(self):
         for ingredient in INGREDIENTS:
             if ingredient.reference:
@@ -88,14 +101,18 @@ class TestStatusesStayHonest:
         bumped = BY_CODE["ING-005"].model_copy(update={"version": "2.0.0"})
         monkeypatch.setitem(BY_CODE, "ING-005", bumped)
         [priya] = cat.used_by()["ING-005"]
-        assert priya["pinned"] == "1.0.0" and "Replay" in priya["problem"]
+        assert priya["pinned"] == "1.1.0" and "Replay" in priya["problem"]
         assert cat.used_by()["ING-004"][0]["problem"] is None
 
     def test_priya_is_built_from_the_character_kit(self):
         pinned = cat.used_by()
-        for code in ("ING-004", "ING-005", "ING-006"):
+        for code, version in (
+            ("ING-004", "1.0.0"),
+            ("ING-005", "1.1.0"),
+            ("ING-006", "1.1.0"),
+        ):
             assert [u["code"] for u in pinned[code]] == ["LAB-001"]
-            assert pinned[code][0]["pinned"] == "1.0.0"
+            assert pinned[code][0]["pinned"] == version
 
 
 class TestPins:
@@ -188,7 +205,11 @@ class TestCatalogEndpoint:
         vocabulary = next(i for i in body["ingredients"] if i["code"] == "ING-001")
         assert vocabulary["status"] == "ready"
         assert vocabulary["usedBy"][0]["code"] == "LAB-001"
-        # The doc, then the reference generated from the code.
-        assert "## Skills" in vocabulary["doc"]
-        assert "`reflective_listening`" in vocabulary["doc"]
+        # The doc, the reference generated from the code, then its Lessons
+        # and Journal.
+        doc = vocabulary["doc"]
+        assert "## Skills" in doc and "`reflective_listening`" in doc
+        assert (
+            doc.index("## Skills") < doc.index("## Lessons") < doc.index("## Journal")
+        )
         assert {i["group"] for i in body["ingredients"]} == set(cat.GROUP_KEYS)

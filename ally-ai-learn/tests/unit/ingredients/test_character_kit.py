@@ -12,6 +12,7 @@ from app.ingredients.inner_state import (
     LANDINGS,
     Gate,
     InnerState,
+    MindAgent,
     Stage,
     appraisal_schema,
     format_transcript,
@@ -141,3 +142,76 @@ def test_an_actor_must_say_how_it_builds_its_prompt():
 def test_the_speaking_rules_are_ready_to_drop_into_a_prompt():
     assert SPEAKING_RULES.startswith("- ") and "{{" not in SPEAKING_RULES
     assert "short spoken sentences" in SPEAKING_RULES
+
+
+# -- signals ---------------------------------------------------------------------
+
+
+def test_the_outcome_counts_what_every_roleplay_shares():
+    sam = _Sam()
+    sam.apply("validating")
+    sam.apply("advice_too_soon")
+    sam.apply("validating")
+    assert sam.outcome() == {
+        "gateFeeling": "trust",
+        "level": 0.6,
+        "stage": "open",
+        "stageIndex": 1,
+        "stagesTotal": 2,
+        "secretsUnlocked": 1,
+        "secretsTotal": 1,
+        "landed": {"validating": 2, "advice_too_soon": 1},
+    }
+
+
+class _SamMind(MindAgent):
+    def messages(self, learner_turn, transcript):
+        return [learner_turn]
+
+
+async def test_the_mind_reports_progress_and_names_its_ingredient():
+    from ..roleplay_lab.fakes import FakeStructuredModel, Published, Spawner, make_log
+
+    published, spawner = Published(), Spawner()
+    log = make_log(published, spawner)
+    mind = _SamMind(
+        FakeStructuredModel({"landed": "validating"}, None, {"landed": "validating"}),
+        log,
+        _Sam(),
+    )
+    assert log.signals["progress"]["secretsUnlocked"] == 0
+    for turn in ("I hear you.", "Mm.", "That sounds hard."):
+        await mind.on_learner_turn(turn, [])
+    await spawner.drain()
+    assert log.signals["progress"]["secretsUnlocked"] == 1
+    assert log.signals["progress"]["landed"] == {"validating": 2}
+    assert log.ingredient_events == {
+        "ING-005": {"appraisal": 2, "missed": 1, "unlock": 1}
+    }
+    assert {m["ingredient"] for m in published.of_type("activity")} == {"ING-005"}
+
+
+class _Sammy(actor.CharacterActor):
+    def system_prompt(self):
+        return "You are Sam."
+
+
+class _Broken:
+    async def stream(self, messages):
+        raise RuntimeError("down")
+        yield  # pragma: no cover - makes this an async generator
+
+
+async def test_a_fallback_reply_is_logged_when_the_actor_has_the_log():
+    from livekit.agents.voice import ModelSettings
+
+    from app.core.roleplay_lab.activity import ActivityLog
+
+    log = ActivityLog(None, lambda coro, name: None, clock=lambda: 0.0)
+    ctx = llm.ChatContext()
+    ctx.add_message(role="user", content="Hi")
+    sam = _Sammy(model=_Broken(), name="Sam", fallback_line="Sorry?", log=log)
+    assert [p async for p in sam.llm_node(ctx, [], ModelSettings())] == ["Sorry?"]
+    assert log.ingredient_events == {"ING-006": {"fallback": 1}}
+    quiet = _Sammy(model=_Broken(), name="Sam", fallback_line="Sorry?")
+    assert [p async for p in quiet.llm_node(ctx, [], ModelSettings())] == ["Sorry?"]

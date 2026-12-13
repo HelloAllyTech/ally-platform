@@ -9,7 +9,11 @@ A roleplay is a recipe: a package under `app/roleplays/` with its own agents, pr
 built from shared **ingredients** (`app/ingredients/`, listed with codes in
 `app/ingredients/catalog.py`; staff read the same list in the admin Roleplay Lab, **Ingredients**).
 Read `docs/roleplay-lab.md` first, then Priya (`app/roleplays/priya_exam_anxiety/`, LAB-001): she
-is the worked example of every ready ingredient.
+is the worked example of every ready ingredient. Then read the lessons: the cookbook's
+(`app/ingredients/docs/cookbook.md`, ING-017), and the **Lessons** of every ingredient you pick
+(the end of its doc in `app/ingredients/docs/`). They are what worked, and what didn't, in the
+roleplays before this one, each citing the revisions that taught it (the revision journal,
+ING-025). Priya's `JOURNAL.md` shows what was tried on her.
 
 This skill is a draft (ING-015) until it has built the second roleplay. When a step here was wrong
 or missing, fix the step in the same change.
@@ -51,9 +55,15 @@ extracting it as an ingredient instead (rule of three: extract, don't invent).
 1. Give it the next free code: the highest `LAB-` in `app/roleplays/` plus one. Codes are never
    reused.
 2. The manifest: `trains` from the vocabulary; `cast` with honest lanes (only the reply is `hot`);
-   `budgets`; `ingredients` pinned to the versions in the catalog (`"ING-005@1.0.0"`).
+   `budgets`; `ingredients` pinned to the versions in the catalog (`"ING-005@1.1.0"`). Pass the
+   activity log to the ingredients that take it (`lab.log`), so its runs report signals.
 3. Prompts as files beside the code, `{{placeholders}}` only; nothing new on the hot path.
 4. Register it in `app/core/roleplay_lab/registry.py`. That publishes it to the Lab.
+5. Start its `JOURNAL.md` in the package, like Priya's: a `# Journal: LAB-0NN, <title>` line,
+   then its first revision, `## LAB-0NN-REV1 · 0.1.0 · shipped`, with **Tried** (what it is),
+   **Because** (the brief), **Expected** (what its first runs should show, e.g. "a listener opens
+   the first secret in most runs"), **Result** ("Waiting for runs") and **Learned** ("Nothing
+   yet"). Say in **Because** which lessons you followed. The tests check every journal.
 
 ## 4. Write its promises as tests
 

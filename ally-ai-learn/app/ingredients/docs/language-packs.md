@@ -7,3 +7,19 @@ Without packs, every Hindi-mixed character rediscovers "yaar" and "matlab", and 
 ## Status
 
 Draft, and **needs a native speaker's review**. The first pack is seeded from how Priya talks. A roleplay cannot use an unreviewed pack: the code refuses.
+
+## Lessons
+
+None yet.
+
+## Journal
+
+Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-012-REV1 · 0.1.0 · unmeasured
+
+- **Tried:** First draft, with a Hinglish pack. The code refuses a pack until a native speaker has reviewed it.
+- **Because:** Named in the shared layer's design, so the first roleplay that needs it starts from it.
+- **Expected:** A roleplay uses it, once it has the review it waits for, if any.
+- **Result:** Not used by a roleplay yet.
+- **Learned:** Nothing yet.

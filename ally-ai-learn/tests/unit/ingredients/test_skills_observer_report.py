@@ -157,3 +157,27 @@ def test_the_report_reference_names_every_standard_rule():
     text = report.reference()
     assert text.count("| `") == len(report.standard_rules())
     assert "{n}" not in text and "{name}" not in text
+
+
+async def test_an_observer_reports_behaviours_and_names_its_ingredient():
+    published, spawner = Published(), Spawner()
+    log = make_log(published, spawner)
+    observer = _observer(
+        FakeStructuredModel(
+            {"skills": [{"skill": "reflection"}, {"skill": "reflection"}]},
+            None,
+            {"skills": []},
+        ),
+        log,
+    )
+    assert log.signals["behaviours"] == {"counts": {}, "turns": 0, "missed": 0}
+    for turn in ("So it's heavy.", "Mm.", "Okay."):
+        await observer.on_learner_turn(turn, "", "")
+    await spawner.drain()
+    assert log.signals["behaviours"] == {
+        "counts": {"reflection": 1},
+        "turns": 3,
+        "missed": 1,
+    }
+    assert log.ingredient_events == {"ING-002": {"skill": 2, "missed": 1}}
+    assert {m["ingredient"] for m in published.of_type("activity")} == {"ING-002"}

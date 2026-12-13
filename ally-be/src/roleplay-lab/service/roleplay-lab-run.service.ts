@@ -31,6 +31,7 @@ import {
   RoleplayLabRun,
   RoleplayLabTranscriptLine,
 } from '../entity/roleplay-lab-run.entity';
+import { INGREDIENT_CODE_PATTERN, cleanSignals } from './roleplay-lab-stats';
 import {
   RoleplayLabCommentItem,
   RoleplayLabFeedbackItem,
@@ -148,6 +149,7 @@ export class RoleplayLabRunService {
       transcript: cleanTranscript(log.transcript),
       activity: cleanActivity(log.activity),
       report: isPlainObject(log.report) ? log.report : null,
+      signals: cleanSignals(log.signals),
       trimmed: cleanCounts(log.trimmed),
       logReceivedAt: new Date(),
       ...(log.roleplayVersion
@@ -300,15 +302,19 @@ export class RoleplayLabRunService {
       transcript: run.transcript ?? [],
       activity: run.activity ?? [],
       report: run.report ?? null,
+      signals: run.signals ?? null,
       trimmed: run.trimmed ?? null,
       feedback: notes.map((n) => this.feedbackItem(n, names, options)),
       comments: remarks.map((c) => this.commentItem(c, names, options)),
     };
   }
 
-  /** Every piece of feedback on a roleplay's runs, newest first, with its run. */
+  /**
+   * Every piece of feedback on a roleplay's runs (or, without a code, on every
+   * roleplay's), newest first, with its run.
+   */
   async feedbackFor(
-    code: string,
+    code: string | undefined,
     opts: { version?: string; limit?: number },
   ): Promise<WithRun<RoleplayLabFeedbackItem>[]> {
     const rows = await this.acrossRuns(this.feedback, code, opts);
@@ -318,9 +324,9 @@ export class RoleplayLabRunService {
     }));
   }
 
-  /** Every comment on a roleplay's runs, newest first, with its run. */
+  /** Every comment on a roleplay's runs (or every roleplay's), newest first, with its run. */
   async commentsFor(
-    code: string,
+    code: string | undefined,
     opts: { version?: string; limit?: number },
   ): Promise<WithRun<RoleplayLabCommentItem>[]> {
     const rows = await this.acrossRuns(this.comments, code, opts);
@@ -411,7 +417,7 @@ export class RoleplayLabRunService {
    */
   private async acrossRuns<T extends ObjectLiteral & { runId: string }>(
     repo: Repository<T>,
-    code: string,
+    code: string | undefined,
     opts: { version?: string; limit?: number },
   ): Promise<Array<{ row: T; runRef: string; roleplayVersion: string }>> {
     const limit = Math.min(
@@ -424,16 +430,19 @@ export class RoleplayLabRunService {
       .addSelect('r.runNumber', 'run_number')
       .addSelect('r.roleplayCode', 'roleplay_code')
       .addSelect('r.roleplayVersion', 'roleplay_version')
-      .where('r.roleplayCode = :code', { code })
       .orderBy('x.createdAt', 'DESC')
       .limit(limit);
+    if (code) qb.where('r.roleplayCode = :code', { code });
     if (opts.version) {
       qb.andWhere('r.roleplayVersion = :version', { version: opts.version });
     }
     const { entities, raw } = await qb.getRawAndEntities();
     return entities.map((row, i) => ({
       row,
-      runRef: runRef(raw[i]?.roleplay_code ?? code, Number(raw[i]?.run_number)),
+      runRef: runRef(
+        raw[i]?.roleplay_code ?? code ?? null,
+        Number(raw[i]?.run_number),
+      ),
       roleplayVersion: String(raw[i]?.roleplay_version ?? ''),
     }));
   }
@@ -671,6 +680,10 @@ export function cleanActivity(raw: unknown): RoleplayLabActivityEntry[] {
       kind: str(item.kind, 60),
       text: str(item.text, ROLEPLAY_LAB_LIMITS.LINE_CHARS_MAX),
       data: isPlainObject(item.data) ? item.data : {},
+      ...(typeof item.ingredient === 'string' &&
+      INGREDIENT_CODE_PATTERN.test(item.ingredient)
+        ? { ingredient: item.ingredient }
+        : {}),
     });
   }
   return entries;

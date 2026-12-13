@@ -43,8 +43,18 @@ export const ROLEPLAY_LAB_LIMITS = {
   RUNS_PAGE_DEFAULT: 30,
   /** Feedback entries (and, separately, comments) the MCP returns in one call. */
   FEEDBACK_PAGE_MAX: 200,
-  /** A run detail over this many characters loses its activity data in the MCP. */
-  MCP_RUN_CHARS_MAX: 150_000,
+  /**
+   * The most characters one MCP answer holds. Claude Code keeps about 25,000
+   * tokens of a tool's answer and drops the rest without saying so, so answers
+   * stay well under that: conversations are paged, a long run detail leaves
+   * out its activity (saying where to read it), and any other answer that
+   * would not fit asks for a smaller one.
+   */
+  MCP_ANSWER_CHARS_MAX: 50_000,
+  /** Whole conversations `read_lab_conversations` returns per answer, and the refs it takes. */
+  CONVERSATIONS_PAGE_DEFAULT: 10,
+  CONVERSATIONS_PAGE_MAX: 25,
+  CONVERSATION_REFS_MAX: 50,
 } as const;
 
 /** Keys a coding agent uses on the Lab's MCP. Only the sha256 is stored. */

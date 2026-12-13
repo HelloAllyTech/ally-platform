@@ -46,12 +46,13 @@ def history(chat_ctx: llm.ChatContext) -> List[BaseMessage]:
 
 
 class PriyaActor(CharacterActor):
-    def __init__(self, *, state: MindState, model: Any) -> None:
+    def __init__(self, *, state: MindState, model: Any, log: Any = None) -> None:
         super().__init__(
             model=model,
             name="Priya",
             fallback_line=FALLBACK_LINE,
             history_limit=HISTORY_LIMIT,
+            log=log,
         )
         self._state = state
 

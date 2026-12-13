@@ -571,3 +571,13 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 - `platform/concepts.md`: the Roleplay Lab card adds ingredients (codes `ING-001`, status, versions, pins in a roleplay's manifest), the Ingredients view and the `create-roleplay` skill; its Code line adds `ally-ai-learn/app/ingredients/`. Overloaded terms: a new **Recipe** row, and the speaking guardrails ingredient in the **Guardrail** row.
 - `repos/ally-ai-learn.md`: `app/ingredients/`, its catalog and docs, and `GET /api/v1/roleplay-lab/ingredients`.
 - `repos/ally-be.md`: `GET v1/roleplay-lab/ingredients` relays the ingredients catalog.
+
+## [2026-12-13] update | Roleplay Lab: run signals and stats, so Claude Code can improve roleplays and ingredients from many runs.
+- `platform/concepts.md`: the Roleplay Lab card adds run signals, the MCP's stats tools, per-roleplay changelogs and ingredient Changes sections, and the `improve-ingredients` skill.
+- `repos/ally-ai-learn.md`: the signals in every run log, and the skills that start from stats across runs.
+- `repos/ally-be.md`: `roleplay_lab_runs.signals` and the stats tools.
+
+## [2026-12-13] update | Roleplay Lab: Claude Code reads whole conversations, and learns from the revisions it tried.
+- `platform/concepts.md`: the Roleplay Lab card adds `read_lab_conversations` (whole conversations, paged, answers capped at 50,000 characters), `lab_compare_versions`, and the revision journal (`ING-025`): roleplay `JOURNAL.md` files and ingredient Journal and Lessons sections replace changelogs and Changes sections.
+- `repos/ally-be.md`: the conversation service, `lab_compare_versions`, and the size cap on every MCP answer.
+- `repos/ally-ai-learn.md`: the revision journal, its tests and its summary command.

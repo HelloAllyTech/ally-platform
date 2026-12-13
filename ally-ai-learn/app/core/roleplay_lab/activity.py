@@ -7,18 +7,25 @@ or an "observer" is. It only reads this log, sent on the data topic
 * ``{"type": "hello", "roleplay": <manifest>, "language"}`` — once, when the
   learner is in the room;
 * ``{"type": "activity", "seq", "t", "agent", "kind", "text", "data"}`` — one
-  per thing an agent did (``t`` is seconds since the session started);
+  per thing an agent did (``t`` is seconds since the session started), with
+  ``ingredient`` (``ING-005``) when a shared ingredient did it;
 * ``{"type": "report", "data"}`` — the latest skills report, replaced whole
   each time it changes, so a late or reconnecting tab still gets all of it.
 
 Publishing never blocks the caller and never raises: LiveKit event handlers
 are synchronous, and a lost log line must never cost the learner a reply.
+
+The log also keeps what the run log's **signals** are made of
+(``runlog.build_signals``): a count of every entry by agent and kind and, for
+ingredients, by ingredient and kind (counted as they happen, so a trimmed log
+loses none), and the standard signals ingredients report with :meth:`signal`.
 """
 
 from __future__ import annotations
 
 import json
 import time
+from collections import Counter
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from app.core.logger import get_logger
@@ -32,6 +39,13 @@ MAX_PACKET_BYTES = 12_000
 #: Entries kept in memory: the run log sent to ally-be at the end (runlog.py)
 #: carries them all. Far above a 30-minute session's worth.
 MAX_ENTRIES = 2_000
+
+#: Distinct agent.kind pairs counted; a runaway roleplay cannot grow it further.
+MAX_COUNTED_KINDS = 60
+#: The signals a run reports, each from the ingredient that knows it:
+#: ``progress`` (ING-005: how far the character got, how turns landed) and
+#: ``behaviours`` (ING-002: what the counselor did).
+SIGNAL_NAMES = frozenset({"progress", "behaviours"})
 
 Publish = Callable[[bytes], Awaitable[None]]
 Spawn = Callable[[Awaitable[Any], str], None]
@@ -52,6 +66,12 @@ class ActivityLog:
         self._seq = 0
         self.entries: List[Dict[str, Any]] = []
         self.latest_report: Optional[Dict[str, Any]] = None
+        #: Every entry ever emitted, by ``agent.kind``.
+        self.counts: Counter = Counter()
+        #: Entries emitted by shared ingredients, by ingredient code then kind.
+        self.ingredient_events: Dict[str, Counter] = {}
+        #: The latest value of each standard signal (``SIGNAL_NAMES``).
+        self.signals: Dict[str, Any] = {}
 
     @property
     def started(self) -> float:
@@ -71,8 +91,11 @@ class ActivityLog:
         kind: str,
         text: str,
         data: Optional[Dict[str, Any]] = None,
+        *,
+        ingredient: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Record one thing ``agent`` did and send it to the Lab tab."""
+        """Record one thing ``agent`` did and send it to the Lab tab.
+        ``ingredient`` is the code of the shared ingredient that did it."""
         self._seq += 1
         entry: Dict[str, Any] = {
             "type": "activity",
@@ -83,11 +106,31 @@ class ActivityLog:
             "text": (text or "")[:MAX_TEXT_CHARS],
             "data": data or {},
         }
+        if ingredient:
+            entry["ingredient"] = ingredient
+            self.ingredient_events.setdefault(ingredient, Counter())[kind] += 1
+        key = f"{agent}.{kind}"
+        if key in self.counts or len(self.counts) < MAX_COUNTED_KINDS:
+            self.counts[key] += 1
         self.entries.append(entry)
         if len(self.entries) > MAX_ENTRIES:
             del self.entries[0]
         self._send(entry)
         return entry
+
+    def signal(self, name: str, value: Dict[str, Any]) -> None:
+        """Record the latest value of one of the run's standard signals; it
+        goes to ally-be with the run log. Never raises: an unknown name or a
+        value that is not JSON is dropped with a warning."""
+        if name not in SIGNAL_NAMES:
+            logger.warning("[ROLEPLAY_LAB] unknown signal %r dropped", name)
+            return
+        try:
+            json.dumps(value)
+        except (TypeError, ValueError):
+            logger.warning("[ROLEPLAY_LAB] signal %r is not JSON; dropped", name)
+            return
+        self.signals[name] = value
 
     def report(self, data: Dict[str, Any]) -> None:
         """Replace the session's skills report."""

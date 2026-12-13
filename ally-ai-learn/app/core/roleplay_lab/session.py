@@ -12,7 +12,8 @@ This module:
 4. keeps the job alive until the learner leaves, the room closes, the
    roleplay calls ``lab.finish``, or ``MAX_SESSION_S`` (30 minutes) passes;
 5. sends the run's log to ally-be, when ally-be recorded a run for it
-   (``runlog.py``): the conversation as text, the activity log and the report.
+   (``runlog.py``): the conversation as text, the activity log, the report and
+   the run's signals.
 
 No scenario, graph, events, scoring or SQS transcript is involved: the Lab is
 a sandbox for code-authored roleplays, played from the admin Roleplay Lab tab.
@@ -40,7 +41,12 @@ from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.dispatch import LabDispatch
 from app.core.roleplay_lab.models import LabModel
 from app.core.roleplay_lab.registry import load_roleplay
-from app.core.roleplay_lab.runlog import Transcript, build_run_log, send_run_log
+from app.core.roleplay_lab.runlog import (
+    Transcript,
+    build_run_log,
+    build_signals,
+    send_run_log,
+)
 from app.core.roleplay_lab.speech import (
     VoiceSpec,
     build_stt_client,
@@ -197,6 +203,14 @@ class LabSession:
                 transcript=self.transcript,
                 activity=self.log.entries,
                 report=self.log.latest_report,
+                signals=build_signals(
+                    manifest=self.manifest,
+                    transcript=self.transcript,
+                    log=self.log,
+                    latencies_s=(
+                        self.voice_metrics.latencies_s if self.voice_metrics else []
+                    ),
+                ),
             )
             return await send_run_log(self.run_id, log)
         except Exception:  # noqa: BLE001 - a lost record is never fatal

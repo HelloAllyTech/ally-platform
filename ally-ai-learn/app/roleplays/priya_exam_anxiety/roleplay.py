@@ -50,7 +50,7 @@ class PriyaExamAnxiety(Roleplay):
     manifest = RoleplayManifest(
         id="priya-exam-anxiety",
         code="LAB-001",
-        version="0.2.0",
+        version="0.2.1",
         title="Priya, the night before a mock test",
         summary=(
             "Priya, 19, calls a student helpline from Kota late at night. Her NEET "
@@ -103,11 +103,11 @@ class PriyaExamAnxiety(Roleplay):
         budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
         ingredients=[
             "ING-001@1.0.0",  # skills vocabulary
-            "ING-002@1.0.0",  # skill observer
+            "ING-002@1.1.0",  # skill observer
             "ING-003@1.0.0",  # skills report
             "ING-004@1.0.0",  # persona card
-            "ING-005@1.0.0",  # inner state and disclosure gates
-            "ING-006@1.0.0",  # character actor
+            "ING-005@1.1.0",  # inner state and disclosure gates
+            "ING-006@1.1.0",  # character actor
             "ING-009@1.0.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners (her behaviour tests)
         ],
@@ -127,6 +127,7 @@ class PriyaExamAnxiety(Roleplay):
         actor = PriyaActor(
             state=self.mind.state,
             model=lab.model("actor", hot=True, temperature=0.8),
+            log=lab.log,
         )
         session = await lab.start_voice(actor, VOICE)
         session.on("conversation_item_added", self.on_conversation_item)
