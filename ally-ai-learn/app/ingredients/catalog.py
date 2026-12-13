@@ -103,7 +103,7 @@ class Ingredient(BaseModel):
     #: None while planned: nothing is built yet.
     version: Optional[str] = Field(default=None, pattern=r"^\d+\.\d+\.\d+$")
     summary: str = Field(min_length=1, max_length=300)
-    #: Who must review it before it is ready, if anyone.
+    #: Who must review it, and what, if anyone: read after "Needs review by".
     review: Optional[str] = None
     #: Where it lives, from the monorepo root.
     source: Tuple[str, ...] = ()
@@ -152,7 +152,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
             "The one list of counselling skills roleplays train, and of the "
             "behaviours an observer can label in a single turn."
         ),
-        review="Definitions to be signed off by the training team.",
+        review="the training team, to sign off its definitions.",
         source=("ally-ai-learn/app/ingredients/skills.py",),
         reference="app.ingredients.skills:reference",
     ),
@@ -292,7 +292,9 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
             "One shared ladder of risk: what the character says if asked about "
             "safety, and how soon the report expects the question."
         ),
-        review="Needs clinical review: the code refuses an unreviewed rung.",
+        review=(
+            "the clinical team, for every rung. " "The code refuses an unreviewed rung."
+        ),
         source=("ally-ai-learn/app/ingredients/safety.py",),
         reference="app.ingredients.safety:reference",
     ),
@@ -321,7 +323,9 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
             "How people really talk in a language and place: the mix, everyday "
             "words, what to avoid. Reviewed once by a native speaker."
         ),
-        review="Needs a native speaker's review per pack.",
+        review=(
+            "a native speaker, for each pack. The code refuses an unreviewed pack."
+        ),
         source=("ally-ai-learn/app/ingredients/language.py",),
         reference="app.ingredients.language:reference",
     ),
