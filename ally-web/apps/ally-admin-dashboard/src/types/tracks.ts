@@ -458,7 +458,23 @@ export interface BucketSortContent {
   items: BucketSortItem[];
 }
 
+/**
+ * IDEA-0845: a roleplay course spot's own settings, kept in the item's `content`.
+ * Used when the same roleplay is placed more than once in a course.
+ */
+export interface RoleplaySpotContent {
+  /** Continue the nearest earlier spot of the same roleplay: memory + the state it ended in. */
+  continuesEarlier?: boolean;
+  /** The client's first line for this spot, instead of the roleplay's own. */
+  openingLine?: string;
+  /** Event that ends this spot's session (the session break), and the client's closing line. */
+  endEventId?: string;
+  endEventName?: string;
+  endMessage?: string;
+}
+
 export type TrackItemContent =
+  | RoleplaySpotContent
   | ArticleContent
   | VideoContent
   | JournalContent
@@ -894,6 +910,8 @@ export interface TrackItemFormValue {
   game?: GameContent;
   branching?: BranchingScenarioContent;
   bucketSort?: BucketSortContent;
+  /** ROLEPLAY: settings for a roleplay placed more than once in the course (IDEA-0845). */
+  roleplaySpot?: RoleplaySpotContent;
   completionCriteria: CompletionCriteria;
   /** Per-item "Enable discussion" switch; defaults off. */
   hasDiscussion?: boolean;

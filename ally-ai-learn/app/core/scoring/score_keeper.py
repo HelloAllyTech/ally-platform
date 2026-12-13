@@ -28,9 +28,15 @@ class ScoreKeeper:
         (owned by detect_behaviors)
 
     Thread-safe via a single asyncio.Lock shared across both buckets.
+
+    ``initial_score`` is where the session starts (default 0). A course spot that
+    continues an earlier session with the same client (IDEA-0845) starts at the
+    beginning of the state that session ended in, so the client resumes there.
+    It counts in the total (state, meter, final score) but in neither bucket.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, initial_score: int = 0) -> None:
+        self._initial_score: int = int(initial_score or 0)
         self._event_score: int = 0
         self._behavior_score: int = 0
         self._lock = asyncio.Lock()
@@ -71,6 +77,11 @@ class ScoreKeeper:
         """Total accumulated behavior instruction score."""
         return self._behavior_score
 
+    @property
+    def initial_score(self) -> int:
+        """Where the session started (0 unless it continues an earlier one)."""
+        return self._initial_score
+
     def get_total_score(self) -> int:
-        """Return the combined total of event and behavior scores."""
-        return self._event_score + self._behavior_score
+        """Return the starting score plus event and behavior scores."""
+        return self._initial_score + self._event_score + self._behavior_score

@@ -461,6 +461,8 @@ export class ScenarioSharedService {
       languageDetails,
       previousMemory,
       interactionMode,
+      initialScore,
+      openingLine,
     } = options;
     const {
       metadata,
@@ -508,6 +510,15 @@ export class ScenarioSharedService {
       promptData.previousMemory = `You remember from your last session: ${previousMemory.trim()}.`;
     } else {
       promptData.previousMemory = '';
+    }
+
+    // IDEA-0845: a course spot's own opening line and starting score. Only
+    // set when present, so every other session's payload is unchanged.
+    if (openingLine && openingLine.trim()) {
+      promptData.openingStatements = [openingLine.trim()];
+    }
+    if (initialScore) {
+      promptData.initialScore = Math.round(initialScore);
     }
 
     if (scenario?.prompt) {

@@ -1,4 +1,9 @@
 import {
+  findEarlierSpot,
+  RoleplaySpotContent,
+  roleplaySpotContent,
+} from '../util/roleplay-continuation.util';
+import {
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -368,6 +373,52 @@ export class TrackProgressService {
       }
     }
     return candidates;
+  }
+
+  /**
+   * IDEA-0845: this roleplay spot's own settings (opening line, session-break
+   * event, "continues earlier") and, when it continues, the learner's progress
+   * row on the nearest earlier spot of the same roleplay. `earlierProgressId`
+   * is null for the first spot, when the spot doesn't continue, or when the
+   * learner never opened the earlier spot (the session then starts fresh).
+   */
+  async getRoleplaySpot(trackItemProgressId: string): Promise<{
+    spot: RoleplaySpotContent | null;
+    earlierProgressId: string | null;
+  }> {
+    const none = { spot: null, earlierProgressId: null };
+    const progress = await this.trackItemProgressRepository.findOne({
+      where: { id: trackItemProgressId },
+    });
+    if (!progress) return none;
+    const item = await this.trackItemRepository.findOne({
+      where: { id: progress.trackItemId },
+    });
+    if (!item || item.type !== TrackItemType.ROLEPLAY) return none;
+    const spot = roleplaySpotContent(item.content);
+    if (!spot?.continuesEarlier) return { spot, earlierProgressId: null };
+
+    const [sections, items] = await Promise.all([
+      this.dataSource.getRepository(TrackSection).find({
+        where: { trackId: item.trackId },
+        order: { order: 'ASC' },
+      }),
+      this.trackItemRepository.find({ where: { trackId: item.trackId } }),
+    ]);
+    const orderedItems = sections.flatMap((section) =>
+      items
+        .filter((i) => i.trackSectionId === section.id)
+        .sort((a, b) => a.order - b.order),
+    );
+    const earlier = findEarlierSpot(orderedItems, item.id);
+    if (!earlier) return { spot, earlierProgressId: null };
+    const earlierProgress = await this.trackItemProgressRepository.findOne({
+      where: {
+        trackEnrollmentId: progress.trackEnrollmentId,
+        trackItemId: earlier.id,
+      },
+    });
+    return { spot, earlierProgressId: earlierProgress?.id ?? null };
   }
 
   /**

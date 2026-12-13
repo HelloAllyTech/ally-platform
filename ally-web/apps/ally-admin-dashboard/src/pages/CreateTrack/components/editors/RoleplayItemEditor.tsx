@@ -8,6 +8,7 @@ import { GetScenarioType, TrackFormValues, TrackItemType } from "@types";
 
 import { ItemEditorFrame } from "./ItemEditorFrame";
 import { ReferencePicker } from "./ReferencePicker";
+import { RoleplaySpotFields } from "./RoleplaySpotFields";
 
 interface RoleplayItemEditorProps {
   sectionIndex: number;
@@ -62,6 +63,7 @@ export const RoleplayItemEditor: FC<RoleplayItemEditorProps> = ({
           onSelect={handleSelect}
         />
       </div>
+      <RoleplaySpotFields sectionIndex={sectionIndex} itemIndex={itemIndex} />
     </ItemEditorFrame>
   );
 };

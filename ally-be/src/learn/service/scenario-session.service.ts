@@ -30,6 +30,7 @@ import { ScenarioInteractionMode } from '../enum/scenario-interaction-mode.enum'
 import { LoggerService } from 'src/logger/logger.service';
 import { AddFeedbackToScenarioSessionRequestDto } from '../dto/add-feedback-to-scenario-session.dto';
 import { DataSource, IsNull, Not, Repository } from 'typeorm';
+import { resumeScore } from 'src/track/util/roleplay-continuation.util';
 import { ScenarioSessionFeedbacks } from '../entity/scenario-session-feedbacks.entity';
 import {
   ScenarioSessionLifecycleEvent,
@@ -912,6 +913,35 @@ export class ScenarioSessionService {
         );
       }
 
+      // IDEA-0845: a course spot of a roleplay placed more than once. Its own
+      // opening line and session-break event apply; a spot that continues an
+      // earlier one remembers that session and resumes in the state it ended in.
+      const spot = startScenarioSessionDto.trackItemProgressId
+        ? await this.getRoleplaySpotStart(
+            startScenarioSessionDto.trackItemProgressId,
+            scenario?.metadata?.states,
+          )
+        : null;
+      if (spot?.previousMemory) previousMemory = spot.previousMemory;
+      if (spot?.endEvent) {
+        scenario.terminationEvents = [
+          ...(scenario.terminationEvents ?? []).filter(
+            (t) => t?.eventId !== spot.endEvent!.eventId,
+          ),
+          spot.endEvent,
+        ] as typeof scenario.terminationEvents;
+      }
+      if (spot && (spot.initialScore || spot.continuedFrom)) {
+        scenarioSession.metadata = {
+          ...(scenarioSession.metadata ?? {}),
+          roleplaySpot: {
+            continuedFromSessionId: spot.continuedFrom,
+            initialScore: spot.initialScore,
+          },
+        };
+        await this.scenarioSessionRepository.save(scenarioSession);
+      }
+
       // Prepare room metadata with events and dependencies
       const roomMetadata = await this.scenarioSharedService.createRoomMetadata({
         scenario,
@@ -919,6 +949,8 @@ export class ScenarioSessionService {
         languageDetails,
         previousMemory,
         interactionMode,
+        initialScore: spot?.initialScore,
+        openingLine: spot?.openingLine,
       });
       await this.recordPromptsShipped(scenarioSession, roomMetadata);
 
@@ -3441,6 +3473,63 @@ export class ScenarioSessionService {
    * hit wins. Best-effort: any failure logs and returns null (a track
    * roleplay must start even when memory lookup breaks).
    */
+  /**
+   * IDEA-0845: how a course spot's session starts. Best-effort like the memory
+   * lookup: on any failure the session starts as a plain roleplay.
+   */
+  private async getRoleplaySpotStart(
+    trackItemProgressId: string,
+    states: unknown,
+  ): Promise<{
+    openingLine?: string;
+    endEvent?: { eventId: string; message?: string };
+    previousMemory?: string;
+    initialScore: number;
+    continuedFrom: string | null;
+  } | null> {
+    try {
+      const { spot, earlierProgressId } =
+        await this.trackProgressService.getRoleplaySpot(trackItemProgressId);
+      if (!spot) return null;
+      let previousMemory: string | undefined;
+      let initialScore = 0;
+      let continuedFrom: string | null = null;
+      if (earlierProgressId) {
+        const earlier = await this.scenarioSessionRepository.findOne({
+          where: {
+            trackItemProgressId: earlierProgressId,
+            endedAt: Not(IsNull()),
+          },
+          order: { endedAt: 'DESC' },
+        });
+        if (earlier) {
+          continuedFrom = earlier.id;
+          initialScore = resumeScore(states, earlier.score);
+          previousMemory =
+            (await this.scenarioSharedService.getLatestSessionMemoryByTrackItemProgressId(
+              earlierProgressId,
+            )) ?? undefined;
+        }
+      }
+      return {
+        openingLine: spot.openingLine,
+        endEvent: spot.endEventId
+          ? { eventId: spot.endEventId, message: spot.endMessage }
+          : undefined,
+        previousMemory,
+        initialScore,
+        continuedFrom,
+      };
+    } catch (error) {
+      this.logger.error(
+        `getRoleplaySpotStart failed for ${trackItemProgressId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return null;
+    }
+  }
+
   private async getPreviousTrackMemory(
     trackItemProgressId: string,
   ): Promise<string | null> {

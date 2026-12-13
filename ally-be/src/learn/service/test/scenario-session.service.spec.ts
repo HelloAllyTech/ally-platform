@@ -4314,6 +4314,77 @@ describe('ScenarioSessionService', () => {
     });
   });
 
+  describe('roleplay spot start (IDEA-0845)', () => {
+    const STATES = [
+      { name: 'Starting', scoreLower: 0, scoreUpper: 60 },
+      { name: 'Middle', scoreLower: 60, scoreUpper: 110 },
+      { name: 'Ready to end', scoreLower: 110, scoreUpper: 160 },
+    ];
+    const stubDeps = (
+      spot: unknown,
+      earlierProgressId: string | null,
+      earlier: unknown,
+    ) => {
+      const svc = service as any;
+      svc.trackProgressService.getRoleplaySpot = jest
+        .fn()
+        .mockResolvedValue({ spot, earlierProgressId });
+      svc.scenarioSessionRepository.findOne = jest
+        .fn()
+        .mockResolvedValue(earlier);
+      svc.scenarioSharedService.getLatestSessionMemoryByTrackItemProgressId =
+        jest.fn().mockResolvedValue('They talked about exams.');
+      return svc;
+    };
+
+    it('continues the earlier spot: its memory, and the start of the state it ended in', async () => {
+      const svc = stubDeps(
+        {
+          continuesEarlier: true,
+          openingLine: 'Hi again.',
+          endEventId: 'e1',
+          endMessage: 'See you next week.',
+        },
+        'tip-spot1',
+        { id: 'sess-1', score: 85 },
+      );
+      await expect(
+        svc.getRoleplaySpotStart('tip-spot2', STATES),
+      ).resolves.toEqual({
+        openingLine: 'Hi again.',
+        endEvent: { eventId: 'e1', message: 'See you next week.' },
+        previousMemory: 'They talked about exams.',
+        initialScore: 60,
+        continuedFrom: 'sess-1',
+      });
+      expect(svc.scenarioSessionRepository.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ trackItemProgressId: 'tip-spot1' }),
+        }),
+      );
+    });
+
+    it('starts fresh when the earlier spot was never played', async () => {
+      const svc = stubDeps({ continuesEarlier: true }, 'tip-spot1', null);
+      const start = await svc.getRoleplaySpotStart('tip-spot2', STATES);
+      expect(start).toMatchObject({ initialScore: 0, continuedFrom: null });
+      expect(start.previousMemory).toBeUndefined();
+    });
+
+    it('is null for a spot without settings, and on lookup failure', async () => {
+      const svc = stubDeps(null, null, null);
+      await expect(
+        svc.getRoleplaySpotStart('tip-x', STATES),
+      ).resolves.toBeNull();
+      svc.trackProgressService.getRoleplaySpot.mockRejectedValue(
+        new Error('db down'),
+      );
+      await expect(
+        svc.getRoleplaySpotStart('tip-x', STATES),
+      ).resolves.toBeNull();
+    });
+  });
+
   describe('track previous-memory read path', () => {
     const stubDeps = () => {
       const svc = service as any;

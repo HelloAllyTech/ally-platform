@@ -57,6 +57,7 @@ Defines the simulated client persona:
 | `response_length` | No | `VERY_BRIEF`, `BRIEF`, `MEDIUM`, or `ELABORATE` |
 | `language_dialogue_samples` | No | Sample utterances for linguistic style; when present for non-English, injected into prompt |
 | `previous_memory` | No | Summary from a previous session |
+| `initial_score` | No | Score the session starts at (default 0). Set for a course spot that continues an earlier session with the same client: the start of the state that session ended in. Counts in `ScoreKeeper.get_total_score()`, so the starting state, meter and final score resume from it |
 | `prompts` | No | Backend prompt overrides (keys: `ally_ai_learn_system_main_agent_prompt`, etc.) |
 | `competency` | No | Counseling competency being trained; shapes the simulation |
 
@@ -153,6 +154,7 @@ Steps:
 | `promptData.customFields` | `custom_fields` |
 | `promptData.responseLength` | `response_length` |
 | `promptData.previousMemory` | `previous_memory` |
+| `promptData.initialScore` | `initial_score` |
 | `promptData.prompts` | `prompts` |
 | `promptData.competency` | `competency` |
 

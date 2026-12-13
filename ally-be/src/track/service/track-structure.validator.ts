@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { validateRoleplaySpotContent } from '../util/roleplay-continuation.util';
 import {
   AssessmentPhase,
   ArticleContent,
@@ -210,6 +211,7 @@ export function validateTrackItem(item: UpsertTrackItemDto): void {
       if (!item.scenarioId) {
         fail(`Roleplay component "${item.title}" must reference a scenario.`);
       }
+      validateRoleplaySpotContent(item.content, item.title);
       return;
     case TrackItemType.CASE:
       if (!item.caseId) {

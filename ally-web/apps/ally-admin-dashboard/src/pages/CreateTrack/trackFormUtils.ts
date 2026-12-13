@@ -54,6 +54,7 @@ import {
   TrackGameKey,
   TrackItemContent,
   TrackItemFormValue,
+  RoleplaySpotContent,
   TrackItemType,
   TrackLandingPage,
   TrackMetadataInput,
@@ -357,6 +358,54 @@ export const parseVideoEmbedUrl = (rawUrl: string): ParsedVideoEmbed | null => {
     return { source: "loom", url, embedUrl: `https://www.loom.com/embed/${loom[1]}` };
   }
 
+  return null;
+};
+
+/**
+ * A roleplay spot's settings as saved (IDEA-0845): trimmed, empty fields dropped,
+ * the closing line only with its event. Undefined when nothing is set, so an
+ * ordinary roleplay item saves exactly as before.
+ */
+export const serializeRoleplaySpot = (
+  spot: RoleplaySpotContent | undefined,
+): RoleplaySpotContent | undefined => {
+  if (!spot) return undefined;
+  const text = (v?: string) => (v && v.trim() ? v.trim() : undefined);
+  const endEventId = text(spot.endEventId);
+  const out: RoleplaySpotContent = {
+    ...(spot.continuesEarlier ? { continuesEarlier: true } : {}),
+    ...(text(spot.openingLine) ? { openingLine: text(spot.openingLine) } : {}),
+    ...(endEventId
+      ? {
+          endEventId,
+          ...(text(spot.endEventName) ? { endEventName: text(spot.endEventName) } : {}),
+          ...(text(spot.endMessage) ? { endMessage: text(spot.endMessage) } : {}),
+        }
+      : {}),
+  };
+  return Object.keys(out).length ? out : undefined;
+};
+
+/**
+ * The nearest earlier roleplay item in the course using the same roleplay, as
+ * (section, item) positions in course order, or null.
+ */
+export const findEarlierRoleplaySpot = (
+  sections: { items: Pick<TrackItemFormValue, "type" | "scenarioId" | "title">[] }[],
+  sectionIndex: number,
+  itemIndex: number,
+): { sectionIndex: number; itemIndex: number; title: string } | null => {
+  const scenarioId = sections[sectionIndex]?.items[itemIndex]?.scenarioId;
+  if (scenarioId == null) return null;
+  for (let s = sectionIndex; s >= 0; s--) {
+    const items = sections[s]?.items ?? [];
+    for (let i = s === sectionIndex ? itemIndex - 1 : items.length - 1; i >= 0; i--) {
+      const item = items[i];
+      if (item?.type === TrackItemType.ROLEPLAY && item.scenarioId === scenarioId) {
+        return { sectionIndex: s, itemIndex: i, title: item.title };
+      }
+    }
+  }
   return null;
 };
 
@@ -1162,6 +1211,7 @@ export const serializeItem = (item: TrackItemFormValue, order: number): TrackStr
   switch (item.type) {
     case TrackItemType.ROLEPLAY:
       payload.scenarioId = item.scenarioId ?? undefined;
+      payload.content = serializeRoleplaySpot(item.roleplaySpot);
       break;
     case TrackItemType.CASE:
       payload.caseId = item.caseId ?? undefined;
@@ -1502,6 +1552,7 @@ export const deserializeTrack = (detail: TrackDetail): TrackFormValues => ({
           switch (item.type) {
             case TrackItemType.ROLEPLAY:
               formItem.scenarioId = item.scenarioId ?? null;
+              formItem.roleplaySpot = (item.content as RoleplaySpotContent | null) ?? undefined;
               formItem.refTitle = item.reference?.title ?? "";
               formItem.refCoverImageUrl = item.reference?.coverImageUrl ?? "";
               // The roleplay type is derived from the criteria (see getRoleplayType).

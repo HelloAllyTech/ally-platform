@@ -1285,6 +1285,54 @@ describe('ScenarioSharedService', () => {
       );
     });
 
+    describe('course spot (IDEA-0845)', () => {
+      const buildEnvelope = (extra: Record<string, unknown>) => {
+        scenarioVoiceRepository.findOne.mockResolvedValue({
+          id: 'voice-1',
+          name: 'Test Voice',
+          provider: 'deepgram',
+          config: {},
+        } as any);
+        return service.createRoomMetadata({
+          scenario: {
+            id: 1,
+            title: 'Test Scenario',
+            description: 'Test Description',
+            prompt: 'Act only as the client.',
+            metadata: {
+              voiceId: 'voice-1',
+              name: 'Alex',
+              openingStatements: ['Hi', 'Hello'],
+            },
+            terminationEvents: [],
+            behaviorInstructions: [],
+            difficultyLevel: 'EASY',
+          } as any,
+          sessionEvents: [],
+          languageDetails: null as any,
+          previousMemory: null,
+          ...extra,
+        });
+      };
+
+      it("uses the spot's opening line and starting score", async () => {
+        const result = await buildEnvelope({
+          openingLine: '  Hi again. ',
+          initialScore: 60,
+        });
+        const promptData = (result.scenario as any).promptData;
+        expect(promptData.openingStatements).toEqual(['Hi again.']);
+        expect(promptData.initialScore).toBe(60);
+      });
+
+      it('leaves an ordinary session unchanged', async () => {
+        const result = await buildEnvelope({});
+        const promptData = (result.scenario as any).promptData;
+        expect(promptData.openingStatements).toEqual(['Hi', 'Hello']);
+        expect(promptData).not.toHaveProperty('initialScore');
+      });
+    });
+
     it('should forward scenario.prompt as promptData.roleInstructions', async () => {
       scenarioVoiceRepository.findOne.mockResolvedValue({
         id: 'voice-1',

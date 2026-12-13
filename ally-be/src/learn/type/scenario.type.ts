@@ -130,6 +130,13 @@ export interface CreateRoomMetadataOptions {
    * reports are byte-for-byte unchanged.
    */
   interactionMode?: ScenarioInteractionMode;
+  /**
+   * IDEA-0845: score the session starts at (a course spot continuing an
+   * earlier session with the same client). Absent or 0 sends nothing.
+   */
+  initialScore?: number;
+  /** IDEA-0845: this course spot's opening line, instead of the roleplay's own. */
+  openingLine?: string;
 }
 
 export interface ScenarioAppLangugeTranslations {

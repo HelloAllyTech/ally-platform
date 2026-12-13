@@ -598,7 +598,13 @@ class AgentWorker:
 
         # Create ScoreKeeper first — it is injected into both EventOrchestrator
         # and the agent config so all scoring flows through one instance.
-        self.score_keeper = ScoreKeeper()
+        # A course spot continuing an earlier session starts where it ended.
+        self.score_keeper = ScoreKeeper(
+            initial_score=getattr(
+                getattr(self.scenario, "prompt_data", None), "initial_score", 0
+            )
+            or 0
+        )
 
         # Rolling-summary store (episodic memory): worker-owned like the
         # SessionClock. Written by compact_history's detached task, read by

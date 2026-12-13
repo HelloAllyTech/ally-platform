@@ -31,6 +31,14 @@ from app.core.scenario.simulation_instructions import (
 logger = get_logger(__name__)
 
 
+def _int_or_zero(value: Any) -> int:
+    """A whole score from room metadata; anything missing or unreadable is 0."""
+    try:
+        return int(round(float(value)))
+    except (TypeError, ValueError):
+        return 0
+
+
 def _resolve_comfort_audio_enabled(prompt_data_dict: Mapping[str, Any]) -> bool:
     """Per-simulation comfort-audio setting, defaulting ON when unspecified.
 
@@ -99,6 +107,14 @@ class PromptData(BaseModel):
     previous_memory: Optional[str] = Field(
         default=None,
         description="Summary from previous session for continuity",
+    )
+    initial_score: int = Field(
+        default=0,
+        description=(
+            "Score the session starts at. 0 except for a course spot that "
+            "continues an earlier session with the same client (IDEA-0845), "
+            "where ally-be sends the start of the state that session ended in."
+        ),
     )
     prompts: Optional[Dict[str, Any]] = Field(
         default=None,
@@ -920,6 +936,7 @@ class Scenario(BaseModel):
                 "opening_statements": prompt_data_dict.get("openingStatements") or [],
                 "custom_fields": prompt_data_dict.get("customFields"),
                 "previous_memory": prompt_data_dict.get("previousMemory", None),
+                "initial_score": _int_or_zero(prompt_data_dict.get("initialScore")),
                 "prompts": prompt_data_dict.get("prompts"),
                 "competency": prompt_data_dict.get("competency", None),
                 "temperature": prompt_data_dict.get("temperature"),
