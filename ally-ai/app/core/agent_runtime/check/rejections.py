@@ -32,6 +32,9 @@ class Rejection(StrEnum):
     ELIGIBILITY_VERDICT = "eligibility_verdict"
     #: UX2 (§8): asked in Devanagari, answered in Hindi typed in Latin letters.
     WRONG_SCRIPT = "wrong_script"
+    #: RX1 I1: it answered from an empty look at what's already booked, never
+    #: looking at what's free.
+    FIND_FREE = "find_free"
 
 
 def rejection_feedback(
@@ -50,6 +53,7 @@ def rejection_feedback(
         Rejection.MENTIONS_SOURCES,
         Rejection.UNFOUND_SLOT,
         Rejection.REACH_TEAM,
+        Rejection.FIND_FREE,
     ):
         feedback += " You haven't searched yet: search before you reply."
     return feedback
@@ -110,6 +114,12 @@ REJECTIONS: Dict[Rejection, str] = {
         "It said whether this person qualifies, is approved or will get it. This "
         "bot never decides that: give the criteria from the information, "
         "citing them, and say who decides (the team, the board or the office)."
+    ),
+    Rejection.FIND_FREE: (
+        "It said nothing is free, or that it can't book, after looking only at what "
+        "is already booked. Look up what's free first, with the find of the list "
+        "people book from (the one the booking's time comes from), then offer what "
+        "it shows, citing it. If that has nothing either, say so plainly."
     ),
     Rejection.WRONG_SCRIPT: (
         "They wrote in Hindi in Devanagari script, and it answered in Hindi typed in "
