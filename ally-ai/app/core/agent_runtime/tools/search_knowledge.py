@@ -26,7 +26,8 @@ class SearchKnowledgeInput(BaseModel):
     query: str = Field(
         "",
         description=(
-            "A short, self-contained question in English, with what the message "
+            "A short, self-contained question in English that names what it is "
+            "about (the organisation, service or place), with what the message "
             "refers to filled in from the conversation"
         ),
     )

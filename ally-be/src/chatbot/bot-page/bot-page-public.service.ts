@@ -35,7 +35,7 @@ import {
 } from '../actions/action-parts.service';
 import { isIndiaAssistant } from '../agent-tools/list-tools';
 import { StartCardsService, type PageStartCards } from './start-cards.service';
-import { replyLanguageOf } from '../engine/reply-language';
+import { buttonLanguageOf, replyLanguageOf } from '../engine/reply-language';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import {
   HttpException,
@@ -1392,7 +1392,8 @@ export class BotPagePublicService {
       conversationId: conversation.id,
       contactId: contact.id,
       runId: decision.agent?.runId,
-      language: replyLanguageOf(text, decision.language),
+      // RX1 B7: never Devanagari buttons for a message typed in Latin letters.
+      language: buttonLanguageOf(text, decision.language),
       suppressed:
         Boolean(fixed) ||
         decision.handledBy === WaHandledBy.CRISIS ||

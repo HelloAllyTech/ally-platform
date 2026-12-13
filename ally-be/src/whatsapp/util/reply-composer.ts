@@ -92,8 +92,12 @@ export function composeReply(input: ComposeReplyInput): string {
  * Deduplicated by document + location, because two chunks from the same page are one source to a
  * reader and repeating it looks like padding.
  */
-/** TF1 P2: the setup's own documents (facts learned, the owner's notes), never shown as a source. */
-export const INTERNAL_TITLES = /^(what we learned|owner notes)\b/i;
+/**
+ * TF1 P2: the setup's own documents (facts learned, the owner's notes), never shown as a source.
+ * RX1 B8: nor the "Typed by hand" source (hand-typed and copilot passages, and the waiting ones).
+ */
+export const INTERNAL_TITLES =
+  /^(what we learned|owner notes|typed by hand)\b/i;
 
 /**
  * TF1 P1: citation markers the model leaves in its text ("(12)", "(12,1)", "{11,12}", a stray
