@@ -561,3 +561,8 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 - `platform/concepts.md`: the Roleplay Lab card adds roleplay codes (`LAB-001`), runs and their references (`LAB-001-R12`), append-only staff feedback, and the read-only MCP and skill Claude Code uses to improve a roleplay.
 - `repos/ally-be.md`: `roleplay-lab/` records runs, stores the worker's run log, takes feedback and serves the read-only MCP with `rlk_` keys.
 - `repos/ally-ai-learn.md`: roleplay codes, the run log the worker sends when a session ends, and the `roleplay-lab` MCP and skill.
+
+## [2026-12-13] update | Roleplay Lab: staff comment on words selected in a run's conversation.
+- `platform/concepts.md`: the Roleplay Lab card adds transcript comments (`roleplay_lab_comments`, append-only), the review shown right after a session, and comments in the MCP.
+- `repos/ally-be.md`: `POST v1/roleplay-lab/runs/:ref/comments`, and comments in what the MCP returns.
+- `repos/ally-ai-learn.md`: the `roleplay-lab` MCP and skill read comments as well as feedback.

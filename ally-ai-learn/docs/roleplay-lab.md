@@ -98,15 +98,20 @@ The log is capped (`MAX_LOG_BYTES`); over it, activity `data` goes first, then t
 activity, then the oldest transcript lines. Sending never raises, and a run without a `runId`
 (an older ally-be, a local auto-join) sends nothing. **Text only: no audio is kept.**
 
-**Feedback.** After a run, staff rate it (1–5) and say what worked and what should change. Each
-piece is appended to the run, never edited. The Lab tab's **Runs and feedback** view shows every
-run with its conversation, activity, report and feedback.
+**Feedback.** After a run, staff rate it (1–5) and say what worked and what should change. They can
+also **comment on any words** in the run's saved conversation: select them, press Comment, write.
+A comment keeps the line `seq` and character offsets where the selection starts and ends, and
+ally-be copies the selected words (`quote`) from the stored transcript itself. Feedback and
+comments are appended to the run, never edited. Right after a session the tab shows the overall
+form, then the saved conversation to comment on once the worker's log arrives; the **Runs and
+feedback** view shows every run with its conversation, comments, activity, report and feedback.
 
-**Claude Code.** ally-be serves runs and feedback as a read-only MCP at
+**Claude Code.** ally-be serves runs, feedback and comments as a read-only MCP at
 `POST /v1/roleplay-lab/mcp`, with `rlk_` keys made in the Lab tab under **Connect Claude Code** (a
 key stops working when its owner loses the Lab toggle). Its tools are `list_lab_roleplays`,
-`list_lab_feedback {code, version?}`, `list_lab_runs {code?, version?, before?}` and
-`read_lab_run {ref}`. They return no names: who played or wrote feedback stays in the admin. This
+`list_lab_feedback {code, version?}` (overall `feedback` and transcript `comments`, each with its
+run), `list_lab_runs {code?, version?, before?}` and `read_lab_run {ref}` (the run with its feedback
+and comments). They return no names: who played or wrote feedback stays in the admin. This
 repo's `.mcp.json` declares it as `roleplay-lab`, reading `ALLY_ROLEPLAY_LAB_URL` and
 `ALLY_ROLEPLAY_LAB_KEY`; the `roleplay-lab` skill (`.claude/skills/roleplay-lab/SKILL.md`) is how
 to improve a roleplay from it.
