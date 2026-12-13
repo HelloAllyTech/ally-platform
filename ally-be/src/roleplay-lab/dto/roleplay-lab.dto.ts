@@ -1,5 +1,23 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsISO8601,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import {
+  ROLEPLAY_LAB_CODE_PATTERN,
+  ROLEPLAY_LAB_LIMITS,
+} from '../constants/roleplay-lab.constants';
 
 /** POST /v1/roleplay-lab/sessions. */
 export class StartRoleplayLabSessionDto {
@@ -18,4 +36,126 @@ export class StartRoleplayLabSessionDto {
   @IsString()
   @MaxLength(16)
   language?: string;
+}
+
+/**
+ * POST /v1/roleplay-lab/runs/:runId/log — the worker's record of a run
+ * (ally-ai-learn app/core/roleplay_lab/runlog.py). The lines and entries are
+ * re-checked and capped in RoleplayLabRunService, not here.
+ */
+export class RoleplayLabRunLogDto {
+  @ApiProperty({ description: 'Must be the room the run was started in' })
+  @IsString()
+  @MaxLength(128)
+  roomName!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  endReason?: string;
+
+  @ApiPropertyOptional({ description: 'ISO time the session ended' })
+  @IsOptional()
+  @IsISO8601()
+  endedAt?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  durationS?: number;
+
+  @ApiPropertyOptional({
+    type: 'array',
+    items: { type: 'object', additionalProperties: true },
+  })
+  @IsOptional()
+  @IsArray()
+  transcript?: unknown[];
+
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object' } })
+  @IsOptional()
+  @IsArray()
+  activity?: unknown[];
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsObject()
+  report?: Record<string, unknown> | null;
+
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true })
+  @IsOptional()
+  @IsObject()
+  trimmed?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'The version that actually ran' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  roleplayVersion?: string;
+}
+
+/** POST /v1/roleplay-lab/runs/:runId/feedback. At least one field is needed. */
+export class AddRoleplayLabFeedbackDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 5 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating?: number;
+
+  @ApiPropertyOptional({ maxLength: ROLEPLAY_LAB_LIMITS.FEEDBACK_TEXT_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ROLEPLAY_LAB_LIMITS.FEEDBACK_TEXT_MAX)
+  whatWorked?: string;
+
+  @ApiPropertyOptional({ maxLength: ROLEPLAY_LAB_LIMITS.FEEDBACK_TEXT_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ROLEPLAY_LAB_LIMITS.FEEDBACK_TEXT_MAX)
+  whatToChange?: string;
+}
+
+/** GET /v1/roleplay-lab/runs. Newest first; `before` pages back by run number. */
+export class ListRoleplayLabRunsDto {
+  @ApiPropertyOptional({ example: 'LAB-001' })
+  @IsOptional()
+  @Matches(ROLEPLAY_LAB_CODE_PATTERN)
+  code?: string;
+
+  @ApiPropertyOptional({ description: 'Only my runs' })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  mine?: boolean;
+
+  @ApiPropertyOptional({ description: 'Runs numbered below this' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  before?: number;
+
+  @ApiPropertyOptional({ maximum: ROLEPLAY_LAB_LIMITS.RUNS_PAGE_MAX })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(ROLEPLAY_LAB_LIMITS.RUNS_PAGE_MAX)
+  limit?: number;
+}
+
+/** POST /v1/roleplay-lab/agent-keys. */
+export class CreateRoleplayLabAgentKeyDto {
+  @ApiPropertyOptional({ example: "Priya's laptop", maxLength: 80 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  label?: string;
 }

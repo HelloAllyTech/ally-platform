@@ -1396,8 +1396,11 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     whatItIs:
       'Voice roleplays written as code rather than authored in a form: each is a Python package ' +
       'in ally-ai-learn with its own agents, prompts and rules, played by voice from the admin ' +
-      'Roleplay Lab tab, which shows every agent at work and a live skills report. A run leaves ' +
-      'no session record, score or transcript. Dark: switched on per admin, off by default.',
+      'Roleplay Lab tab, which shows every agent at work and a live skills report. Each roleplay ' +
+      'has a code (LAB-001) and each run a reference (LAB-001-R12); a run keeps its transcript, ' +
+      'agent activity and report as text (no score, no audio), staff add feedback on it, and Claude ' +
+      'Code reads runs and feedback through a read-only MCP to improve the roleplay. Dark: switched ' +
+      'on per admin, off by default.',
     reuseWhen:
       'Someone wants a roleplay whose behaviour a scenario form cannot express (several agents, ' +
       'hidden information revealed by rules, a custom live report), or wants to try a new ' +
@@ -1406,7 +1409,8 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     extendVia:
       'A new roleplay: a package in ally-ai-learn app/roleplays/<id>/ implementing the Roleplay ' +
       'contract (app/core/roleplay_lab/contract.py), plus one line in app/core/roleplay_lab/registry.py. ' +
-      'ally-be and the admin tab pick it up from the catalog with no change.',
+      'ally-be and the admin tab pick it up from the catalog with no change. Give it the next free ' +
+      'LAB-NNN code, and bump its version when you change it so feedback stays tied to what ran.',
     modules: [
       'ally-be:src/roleplay-lab',
       'ally-ai-learn:app/core/roleplay_lab',
@@ -1421,6 +1425,8 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'code-authored roleplay',
       'multi-agent roleplay',
       'roleplay agents',
+      'roleplay feedback',
+      'lab runs',
     ],
   },
 ];

@@ -9,6 +9,7 @@ import {
 
 const priya: RoleplayLabRoleplay = {
   id: 'priya-exam-anxiety',
+  code: 'LAB-001',
   version: '0.1.0',
   title: 'Priya, the night before a mock test',
   summary: 'Priya calls a helpline.',
@@ -19,6 +20,7 @@ const priya: RoleplayLabRoleplay = {
 };
 
 const user = { id: 42, tenantId: 't1' } as TokenUser;
+const RUN_ID = '0b8c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d';
 
 const build = () => {
   const ai = {
@@ -41,13 +43,23 @@ const build = () => {
     set: jest.fn().mockResolvedValue(undefined),
   };
   const config = { livekit: { agentName: 'Agent', environment: 'dev' } };
+  const runs = {
+    begin: jest.fn().mockResolvedValue({
+      id: RUN_ID,
+      roleplayCode: 'LAB-001',
+      runNumber: 12,
+    }),
+    discard: jest.fn().mockResolvedValue(undefined),
+    statsByCode: jest.fn().mockResolvedValue(new Map()),
+  };
   const service = new RoleplayLabService(
     ai as never,
     livekit as never,
     redis as never,
     config as never,
+    runs as never,
   );
-  return { service, ai, livekit, redis };
+  return { service, ai, livekit, redis, runs };
 };
 
 describe('RoleplayLabService', () => {
@@ -72,6 +84,26 @@ describe('RoleplayLabService', () => {
     });
   });
 
+  describe('catalogWithStats', () => {
+    it("adds each code's run and feedback counts", async () => {
+      const { service, runs } = build();
+      runs.statsByCode.mockResolvedValue(
+        new Map([['LAB-001', { runs: 5, feedback: 3 }]]),
+      );
+      await expect(service.catalogWithStats()).resolves.toEqual([
+        { ...priya, runCount: 5, feedbackCount: 3 },
+      ]);
+    });
+
+    it('still lists the roleplays when the counts fail', async () => {
+      const { service, runs } = build();
+      runs.statsByCode.mockRejectedValue(new Error('db down'));
+      await expect(service.catalogWithStats()).resolves.toEqual([
+        { ...priya, runCount: 0, feedbackCount: 0 },
+      ]);
+    });
+  });
+
   describe('startSession', () => {
     it('makes a lab- room, dispatches the roleplay worker into it and returns a token', async () => {
       const { service, livekit, redis } = build();
@@ -87,11 +119,14 @@ describe('RoleplayLabService', () => {
         serverUrl: 'wss://livekit.test',
         language: 'hi',
         roleplay: priya,
+        runId: RUN_ID,
+        runRef: 'LAB-001-R12',
       });
       const dispatch = {
         kind: 'roleplay_lab',
         roleplayId: 'priya-exam-anxiety',
         language: 'hi',
+        runId: RUN_ID,
       };
       expect(livekit.createRoom).toHaveBeenCalledWith({
         name: session.roomName,
@@ -125,12 +160,39 @@ describe('RoleplayLabService', () => {
       expect(session.language).toBe('en');
     });
 
+    it('records the run before the room opens', async () => {
+      const { service, livekit, runs } = build();
+      const session = await service.startSession(user, {
+        roleplayId: 'priya-exam-anxiety',
+      });
+      expect(runs.begin).toHaveBeenCalledWith({
+        roleplay: priya,
+        userId: 42,
+        language: 'en',
+        roomName: session.roomName,
+      });
+      expect(runs.begin.mock.invocationCallOrder[0]).toBeLessThan(
+        livekit.createRoom.mock.invocationCallOrder[0],
+      );
+      expect(runs.discard).not.toHaveBeenCalled();
+    });
+
+    it('forgets the run when the room cannot be opened', async () => {
+      const { service, livekit, runs } = build();
+      livekit.agentDispatch.mockRejectedValue(new Error('livekit down'));
+      await expect(
+        service.startSession(user, { roleplayId: 'priya-exam-anxiety' }),
+      ).rejects.toThrow('livekit down');
+      expect(runs.discard).toHaveBeenCalledWith(RUN_ID);
+    });
+
     it('is a 404 for a roleplay the Lab does not have', async () => {
-      const { service, livekit } = build();
+      const { service, livekit, runs } = build();
       await expect(
         service.startSession(user, { roleplayId: 'nobody' }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(livekit.createRoom).not.toHaveBeenCalled();
+      expect(runs.begin).not.toHaveBeenCalled();
     });
 
     it("closes the person's previous Lab room first", async () => {

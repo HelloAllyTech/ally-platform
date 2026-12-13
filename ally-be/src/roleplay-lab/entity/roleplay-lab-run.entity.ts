@@ -1,0 +1,105 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+
+/** One line of a run's conversation, as the worker heard and said it. */
+export interface RoleplayLabTranscriptLine {
+  seq: number;
+  /** Seconds since the session started. */
+  t: number;
+  speaker: 'player' | 'character';
+  text: string;
+  interrupted: boolean;
+}
+
+/** One thing an agent of the roleplay did (the Lab's activity log). */
+export interface RoleplayLabActivityEntry {
+  seq: number;
+  t: number;
+  agent: string;
+  kind: string;
+  text: string;
+  data: Record<string, unknown>;
+}
+
+/**
+ * One play of a Lab roleplay. Recorded when the session starts; the worker
+ * fills in the log (transcript, activity, report, how it ended) when it ends.
+ * `ended_at` stays null when no log arrived. Not multi-tenant: the Lab is
+ * staff-only and platform-wide. Text only, never audio.
+ */
+@Entity('roleplay_lab_runs')
+@Index('idx_roleplay_lab_runs_code', ['roleplayCode', 'runNumber'])
+@Index('idx_roleplay_lab_runs_user', ['userId', 'runNumber'])
+export class RoleplayLabRun {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  /** From one sequence across all roleplays: `LAB-001-R12` is unique alone. */
+  @Column({ name: 'run_number', type: 'int', insert: false, update: false })
+  runNumber!: number;
+
+  @Column({ name: 'roleplay_id', type: 'varchar', length: 80 })
+  roleplayId!: string;
+
+  /** Null only for a run started while the worker's catalog had no codes. */
+  @Column({
+    name: 'roleplay_code',
+    type: 'varchar',
+    length: 16,
+    nullable: true,
+  })
+  roleplayCode!: string | null;
+
+  @Column({ name: 'roleplay_version', type: 'varchar', length: 32 })
+  roleplayVersion!: string;
+
+  @Column({ name: 'roleplay_title', type: 'varchar', length: 200 })
+  roleplayTitle!: string;
+
+  /** Who played it. Null once that user is deleted. */
+  @Column({ name: 'user_id', type: 'int', nullable: true })
+  userId!: number | null;
+
+  @Column({ type: 'varchar', length: 16 })
+  language!: string;
+
+  @Index('uq_roleplay_lab_runs_room', { unique: true })
+  @Column({ name: 'room_name', type: 'varchar', length: 128 })
+  roomName!: string;
+
+  @Column({ name: 'started_at', type: 'timestamptz', default: () => 'now()' })
+  startedAt!: Date;
+
+  @Column({ name: 'ended_at', type: 'timestamptz', nullable: true })
+  endedAt!: Date | null;
+
+  @Column({ name: 'end_reason', type: 'varchar', length: 80, nullable: true })
+  endReason!: string | null;
+
+  @Column({ name: 'duration_s', type: 'real', nullable: true })
+  durationS!: number | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  transcript!: RoleplayLabTranscriptLine[] | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  activity!: RoleplayLabActivityEntry[] | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  report!: Record<string, unknown> | null;
+
+  /** What the worker cut to fit the log (counts per part), when anything. */
+  @Column({ type: 'jsonb', nullable: true })
+  trimmed!: Record<string, number> | null;
+
+  @Column({ name: 'log_received_at', type: 'timestamptz', nullable: true })
+  logReceivedAt!: Date | null;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt!: Date;
+}
