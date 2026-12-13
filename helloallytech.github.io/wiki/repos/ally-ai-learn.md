@@ -37,7 +37,7 @@ It runs one LiveKit voice worker (`app/worker.py`). A second runtime, Roleplay S
 The service is composed of a FastAPI app plus LiveKit agent workers. The core of a live session is a **LangGraph pipeline** driven by the worker.
 
 **Entry points**
-- `app/main.py` — FastAPI application: `GET /api/health`, `/api/v1` routers (scenario report, voice preview), CORS/middleware.
+- `app/main.py` — FastAPI application: `GET /api/health`, `/api/v1` routers (scenario report, voice preview, the Roleplay Lab catalog), CORS/middleware.
 - `app/worker.py` — v1 `AgentWorker`; 3-phase session lifecycle (configure → initialize → start). Its `[METADATA_PROMPTS]` log lists the prompt codes a session received from the Skills Store.
 
 **Worker connection lifecycle and health signals**
@@ -118,6 +118,12 @@ Because a filler counts as the character's first words, it is what response late
 The same ambiguity reaches the transcript, and is resolved the same way. A filler and an interim reply are spoken by the character and are persisted as ordinary client messages — same sender, same table — so each transcript line the worker publishes now declares which kind of utterance it is: the real reply, a filler, or an interim. Anything downstream that counts or judges client turns has to exclude the latter two, or a contentless "Hmm" is scored as a turn of roleplay and inflates the denominator under every quality rate. The marker is written by the live worker only, so its absence means *unknown* rather than *reply*, and lines recorded before it existed are read as replies — which is right for a corpus that predates the feature.
 
 Everything here is best-effort by construction: any failure loses that layer for the session and nothing else. The expensive setup work is deliberately kept off the opening-statement path.
+
+**Roleplay Lab** (`app/core/roleplay_lab/`, `app/roleplays/`, `docs/roleplay-lab.md`)
+- **Roleplays written as code.** Each roleplay is one package under `app/roleplays/<id>/` with a manifest and a `run(lab)` method. It decides its own agents, prompts (kept in the package, not the Skills Store) and turn loop; one line in `app/core/roleplay_lab/registry.py` publishes it. The first is `priya-exam-anxiety`.
+- **Routing.** `dispatch_entrypoint` in `app/worker.py` sends a job to the Lab runtime only when the room name starts with `lab-` *and* the dispatch says kind `roleplay_lab`; every other job is a scenario session as before.
+- **Runtime.** The Lab gives a roleplay a voice kit (speech-to-text, text-to-speech, turn detection), model calls metered under the `roleplay-lab-*` AI tasks, and an activity log sent to the browser on the `roleplay-lab` data topic. A run ends when the player leaves, the roleplay finishes, or after 30 minutes. Nothing is written to ally-be: no session record, score or saved transcript.
+- `GET /api/v1/roleplay-lab/roleplays` (API key) lists the catalog for ally-be.
 
 **Provider layer** (factory pattern) — `app/tts/`, `app/stt/`, `app/llms/`, each with `base.py`, `factory.py`, and per-provider implementations. Selection is driven by scenario metadata with env-based fallbacks.
 

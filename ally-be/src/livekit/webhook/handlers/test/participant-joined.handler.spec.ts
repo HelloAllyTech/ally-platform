@@ -791,6 +791,31 @@ describe('ParticipantJoinedHandler', () => {
     });
   });
 
+  describe('Roleplay Lab rooms', () => {
+    const labEvent = (kind: number): ParticipantJoinedEvent => ({
+      ...mockParticipantJoinedEvent,
+      room: { ...mockParticipantJoinedEvent.room, name: 'lab-priya-1a2b3c4d' },
+      participant: { ...mockParticipantJoinedEvent.participant, kind },
+    });
+
+    it.each([ParticipantInfo_Kind.STANDARD, ParticipantInfo_Kind.AGENT])(
+      'does no roleplay work and never dispatches the scenario agent (kind %s)',
+      async (kind) => {
+        await handler.handle(labEvent(kind));
+
+        expect(liveKitService.agentDispatch).not.toHaveBeenCalled();
+        expect(liveKitService.listParticipants).not.toHaveBeenCalled();
+        expect(liveKitService.startRoomCompositeEgress).not.toHaveBeenCalled();
+        expect(
+          scenarioSessionService.getScenarioSessionByRoomId,
+        ).not.toHaveBeenCalled();
+        expect(
+          scenarioSessionService.recordLifecycleEvent,
+        ).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   describe('guide rooms', () => {
     const eventForRoom = (
       name: string,

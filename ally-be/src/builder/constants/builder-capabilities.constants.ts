@@ -1390,6 +1390,39 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'funders',
     ],
   },
+  {
+    id: 'roleplay-lab',
+    name: 'Roleplay Lab (roleplays written as code)',
+    whatItIs:
+      'Voice roleplays written as code rather than authored in a form: each is a Python package ' +
+      'in ally-ai-learn with its own agents, prompts and rules, played by voice from the admin ' +
+      'Roleplay Lab tab, which shows every agent at work and a live skills report. A run leaves ' +
+      'no session record, score or transcript. Dark: switched on per admin, off by default.',
+    reuseWhen:
+      'Someone wants a roleplay whose behaviour a scenario form cannot express (several agents, ' +
+      'hidden information revealed by rules, a custom live report), or wants to try a new ' +
+      'roleplay design by voice before it becomes a product. Not for ordinary authored scenarios, ' +
+      'which stay in Simulation Studio.',
+    extendVia:
+      'A new roleplay: a package in ally-ai-learn app/roleplays/<id>/ implementing the Roleplay ' +
+      'contract (app/core/roleplay_lab/contract.py), plus one line in app/core/roleplay_lab/registry.py. ' +
+      'ally-be and the admin tab pick it up from the catalog with no change.',
+    modules: [
+      'ally-be:src/roleplay-lab',
+      'ally-ai-learn:app/core/roleplay_lab',
+      'ally-ai-learn:app/roleplays',
+      'ally-web:apps/ally-admin-dashboard/src/pages/RoleplayLab',
+    ],
+    docs: ['ally-ai-learn:docs/roleplay-lab.md'],
+    adminRoute: '/roleplay-lab',
+    keywords: [
+      'roleplay lab',
+      'roleplay as code',
+      'code-authored roleplay',
+      'multi-agent roleplay',
+      'roleplay agents',
+    ],
+  },
 ];
 
 /**

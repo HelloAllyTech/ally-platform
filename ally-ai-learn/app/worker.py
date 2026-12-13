@@ -71,6 +71,7 @@ from app.core.queue.utils import (
     send_session_paused_message,
     send_session_resumed_message,
 )
+from app.core.roleplay_lab.dispatch import lab_dispatch_for_job
 from app.core.scenario.base import Scenario
 from app.core.scoring.score_keeper import ScoreKeeper
 from app.core.session_clock import SessionClock
@@ -4820,14 +4821,22 @@ async def entrypoint(ctx: agents.JobContext):
 
 
 async def dispatch_entrypoint(ctx: agents.JobContext):
-    """Entrypoint for every job.
+    """Entrypoint for every job: routes it to the engine that serves it.
 
-    Was a router: this worker served both the v1 scenario engine and the
-    Roleplay Studio v2 runtime, branching on an ``engine`` marker in room
-    metadata. Studio v2 is gone, so there is one engine and nothing to route.
-    Kept as a named indirection because `start.sh` and the LiveKit worker
-    options reference it, and because a second engine would land here again.
+    * A ``lab-`` room dispatched with ``kind: roleplay_lab`` is a Roleplay Lab
+      session (``app/core/roleplay_lab``): a code-authored roleplay played from
+      the admin Roleplay Lab tab, with its own agents and no scenario.
+    * Everything else is the scenario engine, exactly as before.
+
+    The Lab check reads only the job's own payload and room name (no network,
+    no parse unless the payload names the kind), so it costs the scenario
+    path nothing measurable.
     """
+    lab_dispatch = lab_dispatch_for_job(ctx.job)
+    if lab_dispatch is not None:
+        from app.core.roleplay_lab.session import run_lab_session
+
+        return await run_lab_session(ctx, lab_dispatch)
     return await entrypoint(ctx)
 
 

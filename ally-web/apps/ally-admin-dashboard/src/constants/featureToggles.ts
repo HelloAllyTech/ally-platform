@@ -90,6 +90,9 @@ export const FeatureToggleKey = {
   // The Handbook: the staff screen for the public handbook (`/book/ai`). Ships off, granted per
   // person, never backfilled. Mirrors ally-be FeatureToggleKey.HANDBOOK.
   HANDBOOK: "handbook",
+  // Roleplay Lab (`/roleplay-lab`): play roleplays written as code by voice and watch their agents
+  // work. Ships off, granted per person. Mirrors ally-be FeatureToggleKey.ROLEPLAY_LAB.
+  ROLEPLAY_LAB: "roleplay_lab",
   // Learning (`/learning/<section>`): one home for building and running courses and roleplays.
   // Ships off, granted per person while it is trialled. Mirrors ally-be FeatureToggleKey.LEARNING_HUB.
   LEARNING_HUB: "learning_hub",
@@ -171,6 +174,8 @@ export const buildSidebarItemFeatureKeyMap = (
     // The Handbook's toggle alone: this map is exclusive (a key here ends the permission path), and
     // the screen needs nothing else.
     [sidebarItems.HANDBOOK, FeatureToggleKey.HANDBOOK],
+    // Roleplay Lab: its own toggle alone; the screen needs nothing else.
+    [sidebarItems.ROLEPLAY_LAB, FeatureToggleKey.ROLEPLAY_LAB],
     // The Product Hub: its own toggle alone, so nobody without it sees the entry.
     [sidebarItems.PRODUCT_HUB, FeatureToggleKey.PRODUCT_HUB],
   ]);
@@ -266,6 +271,7 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
 
   [FeatureToggleKey.AGENT_TEST_CASES]: FEATURE_TOGGLE_SECTIONS.TESTING,
   [FeatureToggleKey.ROLEPLAY_SESSION_LOGS]: FEATURE_TOGGLE_SECTIONS.TESTING,
+  [FeatureToggleKey.ROLEPLAY_LAB]: FEATURE_TOGGLE_SECTIONS.TESTING,
   // Testing rather than Content & Simulation Config: this reveals an
   // experimental authoring switch for trialling, not a content capability an
   // authoring admin should expect to have.

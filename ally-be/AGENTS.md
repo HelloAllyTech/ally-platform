@@ -78,6 +78,11 @@ tombstone (the Context Library wins on conflict; those pages still hold Ally-spe
 - **Two roleplay scores exist; only `scenario_sessions.score` is the learner's** — the
   meter, the `minScore` gate, Roleplay Logs, Track Overview. `compositeScore` is the
   judge's actor-evaluation composite: super-admin and analytics surfaces only.
+- **Raw SQL needs a Postgres spec.** Columns mapped from camelCase properties keep their
+  camelCase names (`"createdAt"`, `"createdBy"`), unless the entity names the column. A
+  `dataSource.query` with a wrong name passes every mocked spec and fails only on Postgres.
+  Cover it with a `*.pg.spec.ts` (`describePg` in `whatsapp/shared-store/test/shared-store.pg.ts`);
+  CI's "Jest (Postgres specs)" job runs them against a migrated database.
 - **Never edit a merged migration.** Add a new one.
 - **Every AI call has a registry row** in `src/llm/constants/ai-task-registry.constants.ts`
   — a jest guard and `.docs-map.yml` both fail without one. See the routing table above.

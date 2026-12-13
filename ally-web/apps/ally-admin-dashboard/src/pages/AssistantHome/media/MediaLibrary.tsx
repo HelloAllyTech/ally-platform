@@ -41,6 +41,10 @@ function refusalOf(error: unknown): MediaRefusal {
   if (data?.heading && data.message) {
     return { code: data.code ?? "refused", heading: data.heading, message: data.message };
   }
+  // RX1 F3: the server's line still reaches the owner when no heading came with it.
+  if (typeof data?.message === "string" && data.message.trim()) {
+    return { code: data.code ?? "refused", heading: MEDIA.add.failed[0], message: data.message };
+  }
   return { code: "failed", heading: MEDIA.add.failed[0], message: MEDIA.add.failed[1] };
 }
 

@@ -40,6 +40,57 @@ jobs:
       - name: Run tests
         run: npm run test -- --forceExit --detectOpenHandles
 
+  # RX1 F1: the `*.pg.spec.ts` suites skip unless CHATBOT_STORE_TEST_DB is set, so until now they
+  # never ran in CI, and raw-SQL bugs (a camelCase column read as snake_case) reached master with
+  # green checks. They run here against a scratch Postgres migrated to the latest schema.
+  postgres-specs:
+    name: Jest (Postgres specs)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ally_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_DATABASE: ally_ci_test
+      CHATBOT_STORE_TEST_DB: postgres://postgres:postgres@localhost:5432/ally_ci_test
+      PG_SPECS_LOCK_WAIT_MS: "60000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: ally-be/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Build (migrations run from dist)
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm run build
+      - name: Migrate the scratch database
+        run: npm run migration:run
+      - name: Run the Postgres specs
+        # One suite at a time: they share the database and truncate it between tests. The suites
+        # in scripts/pg-specs-quarantine.txt are left out, each with its reason there.
+        run: |
+          mapfile -t skip < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' scripts/pg-specs-quarantine.txt | grep -v '^$')
+          npx jest --testPathPatterns '\.pg\.spec\.ts$' --testPathIgnorePatterns "${skip[@]}" \
+            --runInBand --forceExit --testTimeout 60000
+
   builder-runner:
     name: Builder runner harnesses
     runs-on: ubuntu-22.04

@@ -329,6 +329,59 @@ describePg('List tools through the gateway (Postgres)', () => {
     );
   });
 
+  it('RX1 I2: with Change at Never, a booking can still be cancelled by its person, and nothing else', async () => {
+    await ds.query(
+      `UPDATE chatbots SET settings = '{"abilities":{"create_appointments":"do_it","update_appointments":"never"}}' WHERE id = $1`,
+      [bot],
+    );
+    const [slot, other] = await freeSlots(2);
+    const booked = await write('create_appointments', { slot: slot.record_id });
+    const id = booked.result!.passages[0].record_id;
+    // Moving it, or any status but cancelled, is refused before anything is asked.
+    await expect(
+      call('update_appointments', { id, slot: other.record_id }),
+    ).rejects.toThrow(/Unknown fields: slot/);
+    await expect(
+      call('update_appointments', { id, status: 'confirmed' }),
+    ).rejects.toThrow();
+    const cancelled = await write('update_appointments', {
+      id,
+      status: 'cancelled',
+    });
+    expect(cancelled.ok).toBe(true);
+    expect(cancelled.result!.passages[0].text).toContain('Status: cancelled');
+    // With Add off too, the bot neither books nor cancels.
+    await ds.query(
+      `UPDATE chatbots SET settings = '{"abilities":{"create_appointments":"never","update_appointments":"never"}}' WHERE id = $1`,
+      [bot],
+    );
+    await expect(
+      call('update_appointments', { id, status: 'cancelled' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('RX1 I3: an empty find says whether it was the person’s own entries, or a list with nothing on it', async () => {
+    const mine = await call('find_appointments', {});
+    expect(mine.result!.total).toBe(0);
+    expect(mine.result!.own).toBe(true);
+    expect(mine.result!.list_empty).toBeUndefined();
+    // Slots has entries: an empty look isn't an empty list.
+    const none = await call('find_slots', {
+      starts_at_from: '2099-01-05T10:00:00+05:30',
+    });
+    expect(none.result!.total).toBe(0);
+    expect(none.result!.list_empty).toBeUndefined();
+    expect(none.result!.own).toBeUndefined();
+    await ds.query(
+      `UPDATE collection_records SET deleted_at = now()
+        WHERE collection_id IN (SELECT id FROM collections WHERE chatbot_id = $1 AND key = 'slots')`,
+      [bot],
+    );
+    const empty = await call('find_slots', {});
+    expect(empty.result!.total).toBe(0);
+    expect(empty.result!.list_empty).toBe(true);
+  });
+
   it('Preview checks every rule and returns the real result, but saves nothing', async () => {
     const [slot] = await freeSlots(1);
     const preview = await write(

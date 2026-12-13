@@ -19,7 +19,7 @@ import hashlib
 import json
 from enum import Enum
 from functools import lru_cache
-from typing import Any, Dict, List, Mapping, Optional, Tuple, Type
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Type
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
@@ -157,6 +157,15 @@ def list_tool(definition: Mapping[str, Any]) -> Tool:
         if ok and kind == "find":
             if isinstance(result.get("total"), int):
                 record["total"] = result["total"]
+            # RX1 I1, I3: what an empty look means (`empty_finds`). It asked about a
+            # time; it read only the person's own entries; the list has nothing on it.
+            if any(
+                key.endswith(_TIME_FILTERS) for key in _prepare(args) if key != "sort"
+            ):
+                record["timed"] = True
+            for fact in ("own", "list_empty"):
+                if result.get(fact) is True:
+                    record[fact] = True
             if result.get("nearest") in (True, "other_details"):
                 # Nothing at the time asked for: these are the nearest (chunk 8a),
                 # or the nearest by time alone when nothing then fits the other details.
@@ -207,6 +216,68 @@ def list_tools(definitions: Optional[List[Mapping[str, Any]]]) -> List[Tool]:
     for definition in (definitions or [])[:MAX_LIST_TOOLS]:
         tools.append(_tool(definition_key(definition), _canonical(definition)))
     return tools
+
+
+#: A find's time filters (ally-be `findSchema`): exactly, from and up to.
+_TIME_FILTERS = ("_at", "_from", "_to")
+
+
+def _booked_from(definitions: Optional[List[Mapping[str, Any]]]) -> List[str]:
+    """RX1 I1: the finds of the lists people book from (Free times): each booking
+    create's dated relation, as `find_<list>`, when the run offers that find."""
+    offered = {str((d or {}).get("name") or "") for d in definitions or []}
+    out: List[str] = []
+    for d in definitions or []:
+        if (d or {}).get("kind") != "create" or d.get("playbook") != "booking":
+            continue
+        properties = (d.get("input_schema") or {}).get("properties") or {}
+        for prop in properties.values():
+            target = (prop or {}).get("relation")
+            name = f"find_{target}"
+            if target and prop.get("dated") and name in offered and name not in out:
+                out.append(name)
+    return out
+
+
+def empty_finds(
+    calls: Sequence[Mapping[str, Any]],
+    definitions: Optional[List[Mapping[str, Any]]],
+) -> Tuple[bool, str, bool]:
+    """What this run's finds that found nothing mean (RX1 I1, I3): whether one of
+    them is itself the answer; the find of the list people book from that it never
+    called, when the answer needed it; and whether every find it made found nothing.
+
+    An empty find is the answer when it looked at a time ("nothing's free on
+    Thursday evening"), or came back with the nearest instead, on a list with
+    entries; or when it read the person's own entries ("you have no bookings").
+    An empty look at the list people book from (Free times) is the answer too:
+    nothing is free. It isn't when it looked by words, or the list has nothing on
+    it: the agent
+    searches its information first. And "nothing is free" after looking only in
+    Booked sessions isn't, while Free times was never looked at."""
+    finds = [c for c in calls if c.get("list_kind") == "find" and c.get("ok")]
+    empty = [
+        c
+        for c in finds
+        if c.get("nearest") or not (c.get("added") or c.get("aggregate"))
+    ]
+    if not empty:
+        return False, "", False
+    called = {str(c.get("tool") or "") for c in finds}
+    sources = _booked_from(definitions)
+    missed = next((n for n in sources if n not in called), "")
+
+    def answers(call: Mapping[str, Any]) -> bool:
+        if call.get("nearest"):
+            return True
+        if call.get("list_empty"):
+            return False
+        if call.get("own"):
+            return not missed
+        return bool(call.get("timed")) or call.get("tool") in sources
+
+    found_nothing = any(answers(c) for c in empty)
+    return found_nothing, "" if found_nothing else missed, len(empty) == len(finds)
 
 
 def offers_create(definitions: Optional[List[Mapping[str, Any]]]) -> bool:

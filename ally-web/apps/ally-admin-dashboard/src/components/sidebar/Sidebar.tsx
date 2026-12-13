@@ -38,6 +38,7 @@ import {
   BookOpenText,
   Compass,
   ContactRound,
+  Drama,
   GraduationCap,
   LayoutTemplate,
   LibraryBig,
@@ -380,6 +381,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
         return <List size={20} />;
       case SIDEBAR_ITEMS.AI_LAB:
         return <Chemistry size={20} />;
+      // Theatre masks: you play a character here. Not AI Lab's flask, which sits beside it.
+      case SIDEBAR_ITEMS.ROLEPLAY_LAB:
+        return <Drama size={20} strokeWidth={1.5} aria-hidden />;
       case SIDEBAR_ITEMS.BUILDER:
         return <Tools size={20} />;
       case SIDEBAR_ITEMS.PM_AGENT:
