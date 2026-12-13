@@ -7,3 +7,7 @@ Staff name a roleplay or a run to Claude Code ("improve LAB-001", "look at LAB-0
 ## Where it lives
 
 The voice service writes the run log (`app/core/roleplay_lab/runlog.py`); the backend stores runs, feedback and comments.
+
+## Changes
+
+- **1.0.0** — First version: runs, their logs, feedback and comments on words in the conversation.

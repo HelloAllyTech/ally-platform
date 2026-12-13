@@ -9,7 +9,9 @@ A roleplay is a recipe: a package under `app/roleplays/` with its own agents, pr
 built from shared **ingredients** (`app/ingredients/`, listed with codes in
 `app/ingredients/catalog.py`; staff read the same list in the admin Roleplay Lab, **Ingredients**).
 Read `docs/roleplay-lab.md` first, then Priya (`app/roleplays/priya_exam_anxiety/`, LAB-001): she
-is the worked example of every ready ingredient.
+is the worked example of every ready ingredient. Then read the cookbook's lessons
+(`app/ingredients/docs/cookbook.md`, ING-017): what worked, and what didn't, in the roleplays
+before this one.
 
 This skill is a draft (ING-015) until it has built the second roleplay. When a step here was wrong
 or missing, fix the step in the same change.
@@ -51,9 +53,12 @@ extracting it as an ingredient instead (rule of three: extract, don't invent).
 1. Give it the next free code: the highest `LAB-` in `app/roleplays/` plus one. Codes are never
    reused.
 2. The manifest: `trains` from the vocabulary; `cast` with honest lanes (only the reply is `hot`);
-   `budgets`; `ingredients` pinned to the versions in the catalog (`"ING-005@1.0.0"`).
+   `budgets`; `ingredients` pinned to the versions in the catalog (`"ING-005@1.1.0"`). Pass the
+   activity log to the ingredients that take it (`lab.log`), so its runs report signals.
 3. Prompts as files beside the code, `{{placeholders}}` only; nothing new on the hot path.
 4. Register it in `app/core/roleplay_lab/registry.py`. That publishes it to the Lab.
+5. Start its `CHANGELOG.md` in the package, like Priya's: `## 0.1.0` with what it is, and what
+   to watch in its first runs. A test checks the current version has an entry.
 
 ## 4. Write its promises as tests
 

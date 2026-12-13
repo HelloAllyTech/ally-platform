@@ -9,3 +9,8 @@ The character's voice: the agent that writes each reply and streams it to speech
 ## When to use it
 
 For every character who speaks. A roleplay gives the character's name, fallback line and system prompt.
+
+## Changes
+
+- **1.1.0** — Given the activity log, records every fallback line under ING-006, so replies that keep failing show up in a run's signals.
+- **1.0.0** — First version, taken from Priya (LAB-001).

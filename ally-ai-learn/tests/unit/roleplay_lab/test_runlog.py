@@ -176,3 +176,89 @@ async def test_a_refused_or_failed_upload_returns_false_and_never_raises():
         raise httpx.ConnectError("down")
 
     assert await send_run_log(RUN_ID, {}, transport=httpx.MockTransport(boom)) is False
+
+
+def test_the_transcript_counts_turns_even_past_its_cap(monkeypatch):
+    monkeypatch.setattr(runlog, "MAX_TRANSCRIPT_LINES", 1)
+    transcript = Transcript(lambda: 0.0)
+    transcript.on_item_added(_item("user", "hello"))
+    transcript.on_item_added(_item("assistant", "hi", interrupted=True))
+    transcript.on_item_added(_item("user", "how are you?"))
+    assert transcript.counts == {"player": 2, "character": 1, "interrupted": 1}
+
+
+def test_percentiles_are_nearest_rank():
+    assert runlog.percentile([], 95) is None
+    assert runlog.percentile([3.0], 50) == 3.0
+    values = [1.0, 2.0, 3.0, 4.0, 10.0]
+    assert runlog.percentile(values, 50) == 3.0
+    assert runlog.percentile(values, 95) == 10.0
+
+
+def _signals(latencies=(1.2, 0.8, 3.1, 2.0)):
+    from app.core.roleplay_lab.activity import ActivityLog
+
+    log = ActivityLog(None, lambda coro, name: None, clock=lambda: 0.0)
+    log.emit("mind", "appraisal", "Felt heard", ingredient="ING-005")
+    log.emit("actor", "fallback", "Fallback", ingredient="ING-006")
+    log.emit("mind", "state", "Starts guarded")
+    log.signal("progress", {"secretsUnlocked": 1, "secretsTotal": 2})
+    manifest = types.SimpleNamespace(
+        budgets=types.SimpleNamespace(first_audio_p95_s=2.5),
+        ingredients=["ING-005@1.1.0", "ING-006@1.1.0"],
+    )
+    return runlog.build_signals(
+        manifest=manifest,
+        transcript=_transcript(),
+        log=log,
+        latencies_s=list(latencies),
+    )
+
+
+def test_signals_sum_up_a_run_in_one_shape():
+    signals = _signals()
+    assert signals["v"] == runlog.SIGNALS_VERSION
+    assert signals["turns"] == {"player": 1, "character": 1, "interrupted": 1}
+    assert signals["replies"] == {
+        "count": 4,
+        "p50S": 1.2,
+        "p95S": 3.1,
+        "maxS": 3.1,
+        "budgetS": 2.5,
+        "overBudget": 1,
+    }
+    assert signals["ingredients"] == {
+        "ING-005": {"appraisal": 1},
+        "ING-006": {"fallback": 1},
+    }
+    assert signals["activity"] == {
+        "mind.appraisal": 1,
+        "actor.fallback": 1,
+        "mind.state": 1,
+    }
+    assert signals["pins"] == ["ING-005@1.1.0", "ING-006@1.1.0"]
+    assert signals["progress"] == {"secretsUnlocked": 1, "secretsTotal": 2}
+    assert "behaviours" not in signals
+
+
+def test_a_run_with_no_replies_still_has_signals():
+    replies = _signals(latencies=())["replies"]
+    assert replies == {
+        "count": 0,
+        "p50S": None,
+        "p95S": None,
+        "maxS": None,
+        "budgetS": 2.5,
+        "overBudget": 0,
+    }
+
+
+def test_signals_travel_with_the_log_and_are_never_cut():
+    signals = _signals()
+    log = _log(signals=signals)
+    assert log["signals"] == signals
+    fitted = fit_to_budget(
+        {**log, "activity": [{"seq": 1, "data": {"x": "y" * 2_000}}]}, budget=1_500
+    )
+    assert fitted["signals"] == signals
+    assert "signals" not in _log()

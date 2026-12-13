@@ -7,3 +7,7 @@ These rules fix the habits models fall into on a voice call. Kept once, a fix (a
 ## How to change it
 
 Edit `app/ingredients/prompts/speaking_rules.md`. Every character's prompt changes, so bump the version and replay the roleplays that pin it.
+
+## Changes
+
+- **1.0.0** — First version, taken from Priya (LAB-001).

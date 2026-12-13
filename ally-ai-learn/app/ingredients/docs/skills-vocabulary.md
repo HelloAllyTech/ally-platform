@@ -12,3 +12,7 @@ Always: it is how a roleplay says what it trains, and what its observer looks fo
 ## How to change it
 
 Add a skill or behaviour here, with a definition a trainer would sign, before a roleplay uses it. Changing a definition changes what every observer labels, so bump the version and say why. The keys never change once a roleplay uses them: runs and reports are filed under them.
+
+## Changes
+
+- **1.0.0** — First version, taken from Priya (LAB-001).

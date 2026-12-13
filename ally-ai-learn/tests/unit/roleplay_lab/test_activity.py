@@ -100,3 +100,60 @@ async def test_non_ascii_text_survives():
     await spawner.drain()
     assert published.messages[0]["text"] == "बहुत डर लग रहा है"
     assert json.dumps(published.messages[0], ensure_ascii=False)
+
+
+async def test_it_counts_every_entry_and_what_each_ingredient_did():
+    published, spawner = Published(), Spawner()
+    log = make_log(published, spawner)
+    log.emit("mind", "appraisal", "Felt heard", ingredient="ING-005")
+    log.emit("mind", "appraisal", "Felt rushed", ingredient="ING-005")
+    log.emit("mind", "unlock", "Ready to share", ingredient="ING-005")
+    log.emit("director", "cue", "Time for the twist")
+    await spawner.drain()
+
+    assert log.counts == {"mind.appraisal": 2, "mind.unlock": 1, "director.cue": 1}
+    assert log.ingredient_events == {"ING-005": {"appraisal": 2, "unlock": 1}}
+    # The tab sees which ingredient did it; a roleplay's own agent has none.
+    assert published.messages[0]["ingredient"] == "ING-005"
+    assert "ingredient" not in published.messages[3]
+
+
+def _quiet_log():
+    """A log that publishes nothing, so no send is left un-awaited."""
+    return ActivityLog(None, Spawner(), clock=lambda: 0.0)
+
+
+def test_counts_survive_the_entries_being_trimmed(monkeypatch):
+    from app.core.roleplay_lab import activity
+
+    monkeypatch.setattr(activity, "MAX_ENTRIES", 2)
+    log = _quiet_log()
+    for _ in range(5):
+        log.emit("observer", "skill", "Reflection", ingredient="ING-002")
+    assert len(log.entries) == 2
+    assert log.counts["observer.skill"] == 5
+    assert log.ingredient_events["ING-002"]["skill"] == 5
+
+
+def test_a_runaway_roleplay_cannot_grow_the_counts_without_end(monkeypatch):
+    from app.core.roleplay_lab import activity
+
+    monkeypatch.setattr(activity, "MAX_COUNTED_KINDS", 3)
+    log = _quiet_log()
+    for i in range(6):
+        log.emit("agent", f"kind-{i}", "x")
+    log.emit("agent", "kind-0", "x")
+    assert log.counts == {"agent.kind-0": 2, "agent.kind-1": 1, "agent.kind-2": 1}
+
+
+def test_signals_keep_the_latest_value_and_refuse_strangers_quietly():
+    log = _quiet_log()
+    log.signal("progress", {"secretsUnlocked": 0})
+    log.signal("progress", {"secretsUnlocked": 1})
+    log.signal("behaviours", {"counts": {"reflection": 2}, "turns": 3})
+    log.signal("mood", {"happy": True})
+    log.signal("behaviours", {"bad": object()})
+    assert log.signals == {
+        "progress": {"secretsUnlocked": 1},
+        "behaviours": {"counts": {"reflection": 2}, "turns": 3},
+    }

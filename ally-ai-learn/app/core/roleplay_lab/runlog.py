@@ -7,6 +7,11 @@ and when it ended, and the roleplay's code and version. Staff add feedback to
 the run in the Lab tab; Claude Code reads runs and feedback through the Lab's
 MCP to improve the roleplay (``docs/roleplay-lab.md`` → Runs and feedback).
 
+The log also carries the run's **signals** (:func:`build_signals`): a few
+numbers about every run, in one shape for every roleplay, so ally-be can sum
+them across runs, versions, roleplays and ingredients without reading a
+single transcript (``docs/roleplay-lab.md`` → Learning from runs).
+
 Sending it is best effort and happens after the player has gone: a lost log
 costs a record, never a reply. No audio is kept.
 """
@@ -14,8 +19,10 @@ costs a record, never a reply. No audio is kept.
 from __future__ import annotations
 
 import json
+import math
+from collections import Counter
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import httpx
 
@@ -31,6 +38,8 @@ MAX_LOG_BYTES = 800_000
 MAX_TRANSCRIPT_LINES = 1_000
 MAX_LINE_CHARS = 2_000
 UPLOAD_TIMEOUT_S = 10.0
+#: The shape of ``signals``; bump it when a field changes meaning.
+SIGNALS_VERSION = 1
 
 PLAYER = "player"
 CHARACTER = "character"
@@ -45,6 +54,8 @@ class Transcript:
         self._elapsed = elapsed
         self.lines: List[Dict[str, Any]] = []
         self.dropped = 0
+        #: Lines per speaker, and interrupted lines, counted before any cap.
+        self.counts: Counter = Counter()
 
     def on_item_added(self, event: Any) -> None:
         """A LiveKit event handler: synchronous, and it never raises."""
@@ -56,6 +67,11 @@ class Transcript:
             text = (getattr(item, "text_content", None) or "").strip()
             if not text:
                 return
+            speaker = PLAYER if role == "user" else CHARACTER
+            interrupted = bool(getattr(item, "interrupted", False))
+            self.counts[speaker] += 1
+            if interrupted:
+                self.counts["interrupted"] += 1
             if len(self.lines) >= MAX_TRANSCRIPT_LINES:
                 self.dropped += 1
                 return
@@ -63,9 +79,9 @@ class Transcript:
                 {
                     "seq": len(self.lines) + 1,
                     "t": self._elapsed(),
-                    "speaker": PLAYER if role == "user" else CHARACTER,
+                    "speaker": speaker,
                     "text": text[:MAX_LINE_CHARS],
-                    "interrupted": bool(getattr(item, "interrupted", False)),
+                    "interrupted": interrupted,
                 }
             )
         except Exception:  # noqa: BLE001 - a lost line is never fatal
@@ -74,6 +90,60 @@ class Transcript:
 
 def _iso(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).isoformat()
+
+
+def percentile(values: Sequence[float], q: float) -> Optional[float]:
+    """The nearest-rank percentile ``q`` (0-100) of ``values``; None if empty."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    rank = max(1, math.ceil(q / 100 * len(ordered)))
+    return round(ordered[rank - 1], 2)
+
+
+def build_signals(
+    *,
+    manifest: Any,
+    transcript: Transcript,
+    log: Any,
+    latencies_s: Sequence[float],
+) -> Dict[str, Any]:
+    """The run's signals: what ally-be sums across runs.
+
+    * ``turns``: lines each side spoke, and how many were cut off;
+    * ``replies``: reply latency (end of the learner's speech to first audio)
+      against the roleplay's own budget;
+    * ``progress`` and ``behaviours``: reported by the ingredients that know
+      them (``ActivityLog.signal``), when the roleplay uses them;
+    * ``ingredients``: what each shared ingredient did, by kind;
+    * ``activity``: every activity entry, by ``agent.kind``;
+    * ``pins``: the ingredients the roleplay is built from, as pinned.
+    """
+    budget = manifest.budgets.first_audio_p95_s
+    signals: Dict[str, Any] = {
+        "v": SIGNALS_VERSION,
+        "turns": {
+            "player": transcript.counts[PLAYER],
+            "character": transcript.counts[CHARACTER],
+            "interrupted": transcript.counts["interrupted"],
+        },
+        "replies": {
+            "count": len(latencies_s),
+            "p50S": percentile(latencies_s, 50),
+            "p95S": percentile(latencies_s, 95),
+            "maxS": round(max(latencies_s), 2) if latencies_s else None,
+            "budgetS": budget,
+            "overBudget": sum(1 for s in latencies_s if s > budget),
+        },
+        "ingredients": {
+            code: dict(kinds) for code, kinds in sorted(log.ingredient_events.items())
+        },
+        "activity": dict(log.counts),
+        "pins": list(getattr(manifest, "ingredients", []) or []),
+    }
+    for name, value in log.signals.items():
+        signals[name] = value
+    return signals
 
 
 def build_run_log(
@@ -87,8 +157,10 @@ def build_run_log(
     transcript: Transcript,
     activity: List[Dict[str, Any]],
     report: Optional[Dict[str, Any]],
+    signals: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """The body ally-be stores for the run, cut to fit ``MAX_LOG_BYTES``."""
+    """The body ally-be stores for the run, cut to fit ``MAX_LOG_BYTES``.
+    The signals are small and never cut."""
     log: Dict[str, Any] = {
         "roomName": room_name,
         "roleplayId": manifest.id,
@@ -106,6 +178,8 @@ def build_run_log(
         "report": report,
         "trimmed": {"transcriptLines": transcript.dropped},
     }
+    if signals is not None:
+        log["signals"] = signals
     return fit_to_budget(log)
 
 

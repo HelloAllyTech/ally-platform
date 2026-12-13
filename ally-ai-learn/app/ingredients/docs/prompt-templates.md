@@ -3,3 +3,7 @@ Prompts are kept as files beside the roleplay's code, reviewed and versioned wit
 ## Why strict
 
 Filling a template is strict: a missing value, or a placeholder left over, is an error. Each roleplay's tests render every prompt, so a mistake fails a test rather than being heard by a person training.
+
+## Changes
+
+- **1.0.0** — First version, built with the Lab.

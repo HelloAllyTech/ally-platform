@@ -10,3 +10,7 @@ Who the character is, written as prose in the second person ("You are Priya, 19â
 ## How it is checked
 
 A roleplay loads its persona through the card, which refuses a persona with a part missing. So an incomplete persona fails the roleplay's tests, not a session with a learner.
+
+## Changes
+
+- **1.0.0** â€” First version, taken from Priya (LAB-001).

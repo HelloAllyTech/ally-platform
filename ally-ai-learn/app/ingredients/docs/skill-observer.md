@@ -14,3 +14,8 @@ In any roleplay with a skills report. A roleplay chooses which behaviours to wat
 ## How to change it
 
 The prompt is a file beside the code (`app/ingredients/prompts/observer.md`). A change to it changes every roleplay's labels: bump the version and replay the roleplays that pin it.
+
+## Changes
+
+- **1.1.0** — Tags its activity with ING-002 and reports the `behaviours` signal after every turn: each behaviour's count, the turns it read and the turns it could not read.
+- **1.0.0** — First version, taken from Priya (LAB-001).

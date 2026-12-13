@@ -7,3 +7,7 @@ Draft, and **needs clinical review**. The wording of every rung must be reviewed
 ## How to change it
 
 The clinical team reviews a rung's wording; an engineer then marks it reviewed in `app/ingredients/safety.py`, in a change that names the reviewer.
+
+## Changes
+
+- **0.1.0** — First draft. The code refuses every rung until the clinical team has reviewed it.

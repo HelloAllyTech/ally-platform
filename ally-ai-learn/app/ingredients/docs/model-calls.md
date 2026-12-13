@@ -3,3 +3,7 @@ One way for any agent in a roleplay to call a model: streamed, for the character
 ## Why it is shared
 
 A roleplay names the model and temperature for each agent; the Lab makes the call through the platform's usual model setup (same providers and keys as the rest of the voice service) and records the usage. So a roleplay never needs its own model client. The budgets in a roleplay's manifest are recorded today, not yet enforced.
+
+## Changes
+
+- **1.0.0** — First version, built with the Lab.

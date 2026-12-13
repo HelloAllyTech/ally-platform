@@ -7,3 +7,7 @@ A roleplay pins each ingredient it picks, such as `ING-005@1.0.0`. When an ingre
 ## How to add a roleplay
 
 Give it the next free LAB code and list it in the registry (`app/core/roleplay_lab/registry.py`); listing it there is what publishes it to the Lab.
+
+## Changes
+
+- **1.0.0** — First version, built with the Lab.

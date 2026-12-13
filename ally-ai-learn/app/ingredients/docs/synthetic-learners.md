@@ -13,3 +13,7 @@ When a change to the roleplay or to an ingredient breaks a promise, a test fails
 ## What comes next
 
 Model-driven synthetic learners, where a model plays the counselor in a given style against the full roleplay, are the next step: slower and costlier, so for checking a release rather than every change.
+
+## Changes
+
+- **1.0.0** — First version, taken from Priya (LAB-001).

@@ -15,3 +15,8 @@ The rules are numbers a trainer can read ("a judging remark costs 0.15 trust"), 
 ## When to use it
 
 For any character who should open up, or close down, depending on how they are treated. A roleplay sets the feelings, how much each landing moves them, its gates and its stages, and writes how the character describes their own feelings.
+
+## Changes
+
+- **1.1.0** — Tags its activity with ING-005 and reports the `progress` signal after every turn: the level, the stage, secrets opened and how each turn landed (`InnerState.outcome()`).
+- **1.0.0** — First version, taken from Priya (LAB-001).

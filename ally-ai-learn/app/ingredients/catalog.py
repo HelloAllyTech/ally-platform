@@ -163,7 +163,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="skills",
         status="ready",
         scope="recipe",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "A warm-lane agent that labels each counselor turn with behaviours "
             "from the vocabulary, with the counselor's words as evidence."
@@ -211,7 +211,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="character",
         status="ready",
         scope="recipe",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "The model judges how a turn landed; code moves the character's "
             "feelings and opens secrets at set levels. The actor never hears a "
@@ -227,7 +227,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="character",
         status="ready",
         scope="recipe",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "The character's voice on the hot lane: streams each reply, never "
             "waits for the warm lane, and is never silent."
@@ -370,7 +370,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="draft",
         scope="lab",
-        version="0.1.0",
+        version="0.2.0",
         summary=(
             "The steps Claude Code follows to build a new roleplay from these "
             "ingredients. Draft until it has built the second roleplay."
@@ -384,7 +384,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "The steps Claude Code follows to improve a roleplay from its runs, "
             "feedback and comments, through the Lab's read-only MCP."
@@ -396,12 +396,14 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         id="cookbook",
         name="Cookbook",
         group="authoring",
-        status="planned",
+        status="draft",
         scope="lab",
+        version="0.1.0",
         summary=(
             "Patterns that worked across roleplays, with the runs that showed "
             "it: where wisdom collects as recipes are built and improved."
         ),
+        source=("ally-ai-learn/app/ingredients/docs/cookbook.md",),
     ),
     # -- lab runtime --------------------------------------------------------
     Ingredient(
@@ -459,7 +461,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="lab",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "What each agent does, as it happens, in one shape the Lab tab can "
             "show without knowing the roleplay's design."
@@ -479,6 +481,41 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
             "a missing value fails a test, not a session."
         ),
         source=("ally-ai-learn/app/core/roleplay_lab/text.py",),
+    ),
+    # -- learning from runs (codes continue; groups place them on the tab) ---
+    Ingredient(
+        code="ING-023",
+        id="run-signals",
+        name="Run signals and stats",
+        group="testing",
+        status="ready",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "A few numbers every run reports in one shape, summed by ally-be "
+            "per version, roleplay and ingredient, so Claude Code can see what "
+            "changed without reading every conversation."
+        ),
+        source=(
+            "ally-ai-learn/app/core/roleplay_lab/runlog.py",
+            "ally-ai-learn/app/core/roleplay_lab/activity.py",
+            "ally-be/src/roleplay-lab/service/roleplay-lab-stats.ts",
+        ),
+    ),
+    Ingredient(
+        code="ING-024",
+        id="improve-ingredients-skill",
+        name="Improve-ingredients skill",
+        group="authoring",
+        status="ready",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "The steps Claude Code follows to improve the shared layer from "
+            "every roleplay's runs: fix an ingredient, move the pins, write a "
+            "cookbook lesson, or extract a new ingredient."
+        ),
+        source=("ally-ai-learn/.claude/skills/improve-ingredients/SKILL.md",),
     ),
 )
 

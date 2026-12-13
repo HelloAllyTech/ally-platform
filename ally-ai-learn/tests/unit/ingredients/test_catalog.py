@@ -1,5 +1,6 @@
 """The ingredients catalog: codes, statuses, pins, docs and the endpoint."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -50,6 +51,43 @@ class TestTheCatalog:
         waiting = {i.code for i in INGREDIENTS if i.review and i.status == "draft"}
         assert {"ING-010", "ING-012"} <= waiting
 
+    def test_every_built_version_says_what_changed(self):
+        # Staff read the Changes section on the ingredient's page; the newest
+        # entry is the version the catalog says is current.
+        for ingredient in INGREDIENTS:
+            text = ingredient.doc_path.read_text(encoding="utf-8")
+            if ingredient.version is None:
+                assert "## Changes" not in text, ingredient.code
+                continue
+            assert "\n## Changes\n" in text, ingredient.code
+            changes = text.split("\n## Changes\n", 1)[1]
+            entries = re.findall(r"^- \*\*(\d+\.\d+\.\d+)\*\* — \S", changes, re.M)
+            assert entries and entries[0] == ingredient.version, ingredient.code
+            assert len(set(entries)) == len(entries), ingredient.code
+
+    def test_a_cookbook_lesson_is_seen_in_two_roleplays(self):
+        text = BY_CODE["ING-017"].doc_path.read_text(encoding="utf-8")
+        lessons = text.split("\n## Lessons\n", 1)[1].split("\n## ", 1)[0]
+        for lesson in re.split(r"^### ", lessons, flags=re.M)[1:]:
+            title = lesson.splitlines()[0]
+            for part in ("Seen in:", "Evidence:", "Do:", "Ingredients:"):
+                assert f"**{part}**" in lesson, (title, part)
+            seen = lesson.split("**Seen in:**", 1)[1].splitlines()[0]
+            assert len(set(re.findall(r"LAB-\d{3}", seen))) >= 2, title
+
+    def test_every_ingredient_module_names_its_own_code(self):
+        from app.ingredients import actor, inner_state, observer
+
+        for module, code in (
+            (observer, "ING-002"),
+            (inner_state, "ING-005"),
+            (actor, "ING-006"),
+        ):
+            assert module.CODE == code
+            assert f"ally-ai-learn/app/ingredients/{Path(module.__file__).name}" in (
+                BY_CODE[code].source
+            )
+
     def test_references_render(self):
         for ingredient in INGREDIENTS:
             if ingredient.reference:
@@ -88,14 +126,18 @@ class TestStatusesStayHonest:
         bumped = BY_CODE["ING-005"].model_copy(update={"version": "2.0.0"})
         monkeypatch.setitem(BY_CODE, "ING-005", bumped)
         [priya] = cat.used_by()["ING-005"]
-        assert priya["pinned"] == "1.0.0" and "Replay" in priya["problem"]
+        assert priya["pinned"] == "1.1.0" and "Replay" in priya["problem"]
         assert cat.used_by()["ING-004"][0]["problem"] is None
 
     def test_priya_is_built_from_the_character_kit(self):
         pinned = cat.used_by()
-        for code in ("ING-004", "ING-005", "ING-006"):
+        for code, version in (
+            ("ING-004", "1.0.0"),
+            ("ING-005", "1.1.0"),
+            ("ING-006", "1.1.0"),
+        ):
             assert [u["code"] for u in pinned[code]] == ["LAB-001"]
-            assert pinned[code][0]["pinned"] == "1.0.0"
+            assert pinned[code][0]["pinned"] == version
 
 
 class TestPins:

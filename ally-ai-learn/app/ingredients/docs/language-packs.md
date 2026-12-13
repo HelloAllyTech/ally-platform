@@ -7,3 +7,7 @@ Without packs, every Hindi-mixed character rediscovers "yaar" and "matlab", and 
 ## Status
 
 Draft, and **needs a native speaker's review**. The first pack is seeded from how Priya talks. A roleplay cannot use an unreviewed pack: the code refuses.
+
+## Changes
+
+- **0.1.0** — First draft, with a Hinglish pack. The code refuses a pack until a native speaker has reviewed it.

@@ -11,3 +11,7 @@ In any roleplay that gives feedback on skills. A roleplay picks the rules that f
 ## How to change it
 
 Change a threshold or a default wording here to change it for every roleplay that uses the default. Change it in the roleplay to change it only there.
+
+## Changes
+
+- **1.0.0** — First version, taken from Priya (LAB-001).

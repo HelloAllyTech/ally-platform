@@ -7,7 +7,9 @@ most once per turn, and logs it with the counselor's own words as evidence.
 The tally feeds the skills report (ING-003).
 
 A roleplay picks the behaviours worth watching for in its story; the labels,
-definitions and prompt come from here, so every roleplay labels alike.
+definitions and prompt come from here, so every roleplay labels alike. After
+every turn it reports the ``behaviours`` signal (the tally and the turns it
+read) and tags its activity with this ingredient's code.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from app.core.roleplay_lab.activity import ActivityLog
 from app.core.roleplay_lab.text import load_text, render
 from app.ingredients.skills import BEHAVIOUR_BY_KEY, BEHAVIOURS
 
+CODE = "ING-002"
 OBSERVER_PROMPT = load_text(__file__, "prompts/observer.md")
 #: Every behaviour in the vocabulary, in its order.
 ALL_BEHAVIOURS = tuple(b.key for b in BEHAVIOURS)
@@ -65,6 +68,19 @@ class SkillObserver:
         self.schema = observation_schema(self.behaviours)
         self.tally: Counter = Counter()
         self.turns_observed = 0
+        self.missed = 0
+        self.report_signal()
+
+    def report_signal(self) -> None:
+        """The ``behaviours`` signal: counts per behaviour, and turns read."""
+        self.log.signal(
+            "behaviours",
+            {
+                "counts": dict(self.tally),
+                "turns": self.turns_observed,
+                "missed": self.missed,
+            },
+        )
 
     def behaviour_list(self) -> str:
         return "\n".join(
@@ -96,7 +112,11 @@ class SkillObserver:
         )
         self.turns_observed += 1
         if observation is None:
-            self.log.emit(self.agent, "missed", "Could not label this turn.")
+            self.missed += 1
+            self.log.emit(
+                self.agent, "missed", "Could not label this turn.", ingredient=CODE
+            )
+            self.report_signal()
             return []
         # One count per behaviour per turn, whatever the model repeated.
         seen: List[Any] = []
@@ -112,7 +132,14 @@ class SkillObserver:
                 BEHAVIOUR_BY_KEY[hit.skill].name
                 + (f': "{evidence}"' if evidence else ""),
                 {"skill": hit.skill},
+                ingredient=CODE,
             )
         if not seen:
-            self.log.emit(self.agent, "skill", "No skill to label in this turn.")
+            self.log.emit(
+                self.agent,
+                "skill",
+                "No skill to label in this turn.",
+                ingredient=CODE,
+            )
+        self.report_signal()
         return seen
