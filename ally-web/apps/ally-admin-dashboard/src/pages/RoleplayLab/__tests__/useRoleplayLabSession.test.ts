@@ -90,6 +90,8 @@ const session = {
   serverUrl: "wss://livekit.test",
   language: "en",
   roleplay,
+  runId: "0b8c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d",
+  runRef: "LAB-001-R12",
 };
 
 const setup = () => {
@@ -122,6 +124,7 @@ describe("useRoleplayLabSession", () => {
     expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenCalledWith(true);
     expect(hook.result.current.phase).toBe("waiting");
     expect(hook.result.current.micEnabled).toBe(true);
+    expect(hook.result.current.run).toEqual({ id: session.runId, ref: "LAB-001-R12" });
 
     act(() => room.agentJoins());
     expect(hook.result.current.phase).toBe("live");
@@ -252,6 +255,7 @@ describe("useRoleplayLabSession", () => {
     act(() => hook.result.current.reset());
     expect(hook.result.current.phase).toBe("idle");
     expect(hook.result.current.roleplay).toBeNull();
+    expect(hook.result.current.run).toBeNull();
   });
 
   it("leaves the room when the page closes", async () => {

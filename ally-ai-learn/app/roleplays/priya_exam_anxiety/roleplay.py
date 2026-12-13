@@ -11,6 +11,11 @@ test. Four agents, two lanes:
 
 The warm lane starts the moment the counselor's turn is committed and runs
 beside the reply, never in front of it.
+
+Built from shared ingredients (``app/ingredients/``), pinned in the manifest:
+the skills vocabulary, observer and report, the persona card, the inner-state
+engine, the character actor, the speaking guardrails and the synthetic
+learners her tests replay.
 """
 
 from __future__ import annotations
@@ -26,9 +31,10 @@ from app.core.roleplay_lab.contract import (
     RoleplayManifest,
 )
 from app.core.roleplay_lab.speech import VoiceSpec
+from app.ingredients.observer import SkillObserver
 from app.roleplays.priya_exam_anxiety.actor import PriyaActor
 from app.roleplays.priya_exam_anxiety.mind import Mind
-from app.roleplays.priya_exam_anxiety.observer import SkillObserver
+from app.roleplays.priya_exam_anxiety.observer import make_observer
 from app.roleplays.priya_exam_anxiety.report import build_report
 
 logger = get_logger(__name__)
@@ -43,7 +49,8 @@ VOICE = VoiceSpec(gender="female", google_speaker="Aoede")
 class PriyaExamAnxiety(Roleplay):
     manifest = RoleplayManifest(
         id="priya-exam-anxiety",
-        version="0.1.0",
+        code="LAB-001",
+        version="0.2.0",
         title="Priya, the night before a mock test",
         summary=(
             "Priya, 19, calls a student helpline from Kota late at night. Her NEET "
@@ -94,6 +101,16 @@ class PriyaExamAnxiety(Roleplay):
             ),
         ],
         budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
+        ingredients=[
+            "ING-001@1.0.0",  # skills vocabulary
+            "ING-002@1.0.0",  # skill observer
+            "ING-003@1.0.0",  # skills report
+            "ING-004@1.0.0",  # persona card
+            "ING-005@1.0.0",  # inner state and disclosure gates
+            "ING-006@1.0.0",  # character actor
+            "ING-009@1.0.0",  # speaking guardrails
+            "ING-013@1.0.0",  # synthetic learners (her behaviour tests)
+        ],
     )
 
     def __init__(self) -> None:
@@ -106,7 +123,7 @@ class PriyaExamAnxiety(Roleplay):
     async def run(self, lab: Any) -> None:
         self.lab = lab
         self.mind = Mind(lab.model("mind", temperature=0.0), lab.log)
-        self.observer = SkillObserver(lab.model("observer", temperature=0.0), lab.log)
+        self.observer = make_observer(lab.model("observer", temperature=0.0), lab.log)
         actor = PriyaActor(
             state=self.mind.state,
             model=lab.model("actor", hot=True, temperature=0.8),

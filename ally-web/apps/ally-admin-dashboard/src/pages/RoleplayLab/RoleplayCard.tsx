@@ -4,16 +4,30 @@ import { Button, Tag } from "@ally-ui-mono/ui-shared";
 import type { RoleplayLabRoleplay } from "@api";
 import { en } from "@constants";
 
+import { CopyRef } from "./CopyRef";
 import { humanize } from "./labProtocol";
 
 interface RoleplayCardProps {
   roleplay: RoleplayLabRoleplay;
   disabled: boolean;
   onPlay: (roleplay: RoleplayLabRoleplay) => void;
+  /** Open this roleplay's runs and feedback. */
+  onSeeRuns: (code: string) => void;
+  /** Open the shared ingredients it is built from. */
+  onSeeIngredients: (code: string) => void;
 }
 
-/** One roleplay in the catalog: what it is, what it trains, its agents, and Play. */
-export const RoleplayCard: React.FC<RoleplayCardProps> = ({ roleplay, disabled, onPlay }) => {
+/**
+ * One roleplay in the catalog: its code, what it is, what it trains, its agents, the ingredients
+ * it is built from, and Play.
+ */
+export const RoleplayCard: React.FC<RoleplayCardProps> = ({
+  roleplay,
+  disabled,
+  onPlay,
+  onSeeRuns,
+  onSeeIngredients,
+}) => {
   const t = en.roleplayLab;
   return (
     <article
@@ -21,8 +35,11 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({ roleplay, disabled, 
       aria-label={roleplay.title}
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg text-typography-900 font-secondary">{roleplay.title}</h2>
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg text-typography-900 font-secondary">{roleplay.title}</h2>
+            {roleplay.code && <CopyRef value={roleplay.code} help={t.codeHelp(roleplay.code)} />}
+          </div>
           <p className="text-xs text-typography-500">{t.version(roleplay.version)}</p>
         </div>
         <Button kind="primary" size="md" disabled={disabled} onClick={() => onPlay(roleplay)}>
@@ -55,6 +72,34 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({ roleplay, disabled, 
           roleplay.budgets.model_calls_per_learner_turn,
         )}
       </p>
+      {roleplay.code && (
+        <div className="flex flex-wrap items-center gap-3 border-t border-border-light pt-3">
+          <span className="text-xs text-typography-500">
+            {t.counts(
+              roleplay.runCount ?? 0,
+              roleplay.feedbackCount ?? 0,
+              roleplay.commentCount ?? 0,
+            )}
+          </span>
+          <Button kind="ghost" size="sm" onClick={() => onSeeRuns(roleplay.code as string)}>
+            {t.seeRuns}
+          </Button>
+          {roleplay.ingredients?.length ? (
+            <>
+              <span className="text-xs text-typography-500">
+                {t.builtFrom(roleplay.ingredients.length)}
+              </span>
+              <Button
+                kind="ghost"
+                size="sm"
+                onClick={() => onSeeIngredients(roleplay.code as string)}
+              >
+                {t.seeIngredients}
+              </Button>
+            </>
+          ) : null}
+        </div>
+      )}
     </article>
   );
 };

@@ -1,4 +1,7 @@
-import type { RoleplayLabCatalog } from 'src/roleplay-lab/type/roleplay-lab.types';
+import type {
+  RoleplayLabCatalog,
+  RoleplayLabIngredientCatalog,
+} from 'src/roleplay-lab/type/roleplay-lab.types';
 import { usageHeaders } from 'src/billing/context/usage-context';
 import {
   HttpStatus,
@@ -2026,6 +2029,19 @@ export class AiService {
   async listRoleplayLabRoleplays(): Promise<RoleplayLabCatalog> {
     return this.makeRequest<RoleplayLabCatalog, undefined>(
       'api/v1/roleplay-lab/roleplays',
+      undefined,
+      true,
+      'get',
+      undefined,
+      true, // isLearnService — routes to ally-ai-learn
+      15_000,
+    );
+  }
+
+  /** The shared ingredients Lab roleplays are built from (ally-ai-learn's catalog). */
+  async listRoleplayLabIngredients(): Promise<RoleplayLabIngredientCatalog> {
+    return this.makeRequest<RoleplayLabIngredientCatalog, undefined>(
+      'api/v1/roleplay-lab/ingredients',
       undefined,
       true,
       'get',

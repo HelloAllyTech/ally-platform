@@ -29,6 +29,38 @@ def test_a_lab_dispatch_is_parsed():
     assert dispatch.language == "hi"
 
 
+RUN_ID = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+
+
+def test_the_run_id_is_read_when_it_is_a_uuid():
+    dispatch = parse_lab_dispatch(
+        json.dumps(
+            {
+                "kind": "roleplay_lab",
+                "roleplayId": "priya-exam-anxiety",
+                "runId": RUN_ID.upper(),
+            }
+        )
+    )
+    assert dispatch.run_id == RUN_ID
+    assert parse_lab_dispatch(LAB).run_id is None
+
+
+@pytest.mark.parametrize("run_id", ["../../etc", "", 42, "not-a-uuid"])
+def test_a_bad_run_id_is_dropped_and_the_job_stays_a_lab_job(run_id):
+    dispatch = parse_lab_dispatch(
+        json.dumps(
+            {
+                "kind": "roleplay_lab",
+                "roleplayId": "priya-exam-anxiety",
+                "runId": run_id,
+            }
+        )
+    )
+    assert dispatch is not None
+    assert dispatch.run_id is None
+
+
 def test_language_defaults_to_english():
     dispatch = parse_lab_dispatch(
         json.dumps({"kind": "roleplay_lab", "roleplayId": "priya-exam-anxiety"})

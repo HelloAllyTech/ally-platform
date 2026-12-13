@@ -38,6 +38,8 @@ export interface UseRoleplayLabSession {
   endedByRoleplay: boolean;
   room: Room | null;
   roleplay: RoleplayLabRoleplay | null;
+  /** The run ally-be recorded for this session (`LAB-001-R12`), once it has started. */
+  run: { id: string; ref: string } | null;
   captions: CaptionLine[];
   activity: LabActivity[];
   report: Record<string, unknown> | null;
@@ -65,6 +67,7 @@ export const useRoleplayLabSession = ({
   const [endedByRoleplay, setEndedByRoleplay] = useState(false);
   const [room, setRoom] = useState<Room | null>(null);
   const [roleplay, setRoleplay] = useState<RoleplayLabRoleplay | null>(null);
+  const [run, setRun] = useState<{ id: string; ref: string } | null>(null);
   const [captions, setCaptions] = useState<CaptionLine[]>([]);
   const [activity, setActivity] = useState<LabActivity[]>([]);
   const [report, setReport] = useState<Record<string, unknown> | null>(null);
@@ -102,6 +105,7 @@ export const useRoleplayLabSession = ({
       setActivity([]);
       setReport(null);
       setRoleplay(chosen);
+      setRun(null);
       setPhase("starting");
 
       let session;
@@ -113,6 +117,7 @@ export const useRoleplayLabSession = ({
         return;
       }
       setRoleplay(session.roleplay);
+      setRun(session.runId ? { id: session.runId, ref: session.runRef } : null);
 
       const lab = createRoom();
       roomRef.current = lab;
@@ -237,6 +242,7 @@ export const useRoleplayLabSession = ({
     roomRef.current = null;
     setRoom(null);
     setRoleplay(null);
+    setRun(null);
     setError(null);
     setEndedByRoleplay(false);
     setCaptions([]);
@@ -251,6 +257,7 @@ export const useRoleplayLabSession = ({
     endedByRoleplay,
     room,
     roleplay,
+    run,
     captions,
     activity,
     report,
