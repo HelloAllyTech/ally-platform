@@ -1,6 +1,7 @@
 import ast
 import asyncio
 import inspect
+import json
 import types
 from unittest.mock import AsyncMock, Mock
 
@@ -3374,29 +3375,62 @@ class TestEmitStartMetrics:
 
 
 class TestDispatchEntrypoint:
-    """`dispatch_entrypoint` is now a pass-through to `entrypoint`.
+    """`dispatch_entrypoint` routes each job to the engine that serves it.
 
-    It used to route by an ``engine`` marker in room metadata, sending
-    roleplay_v2-marked jobs to a second runtime living in this same worker
-    process. Studio v2 is gone, so there is one engine and nothing to route —
-    the marker tests, the import-failure refusal and the v1-fallthrough case
-    all went with it. Kept as a class so the indirection stays covered: the
-    LiveKit worker options name this function, not `entrypoint`.
+    A ``lab-`` room dispatched with ``kind: roleplay_lab`` is a Roleplay Lab
+    session (``app/core/roleplay_lab``); every other job is the scenario
+    engine, exactly as before. The LiveKit worker options name this function,
+    not `entrypoint`.
     """
 
-    async def test_every_job_goes_to_the_v1_entrypoint(self, monkeypatch):
+    LAB = json.dumps({"kind": "roleplay_lab", "roleplayId": "priya-exam-anxiety"})
+
+    @pytest.fixture
+    def engines(self, monkeypatch):
+        from app.core.roleplay_lab import session as lab_session
+
         called = {}
 
         async def _fake_entrypoint(ctx):
-            called["ctx"] = ctx
-            return "ok"
+            called["scenario"] = ctx
+            return "scenario"
+
+        async def _fake_lab(ctx, dispatch):
+            called["lab"] = (ctx, dispatch)
+            return "lab"
 
         monkeypatch.setattr(worker, "entrypoint", _fake_entrypoint)
+        monkeypatch.setattr(lab_session, "run_lab_session", _fake_lab)
+        return called
+
+    @staticmethod
+    def _ctx(room_name, metadata):
+        return types.SimpleNamespace(
+            job=types.SimpleNamespace(
+                id="job-1",
+                metadata=metadata,
+                room=types.SimpleNamespace(name=room_name, metadata=""),
+            )
+        )
+
+    async def test_every_job_goes_to_the_v1_entrypoint(self, engines):
         ctx = types.SimpleNamespace(
             job=types.SimpleNamespace(id="job-1", metadata="{}")
         )
-        assert await worker.dispatch_entrypoint(ctx) == "ok"
-        assert called["ctx"] is ctx
+        assert await worker.dispatch_entrypoint(ctx) == "scenario"
+        assert engines["scenario"] is ctx
+
+    async def test_a_lab_job_goes_to_the_roleplay_lab(self, engines):
+        ctx = self._ctx("lab-priya-exam-anxiety-1a2b", self.LAB)
+        assert await worker.dispatch_entrypoint(ctx) == "lab"
+        lab_ctx, dispatch = engines["lab"]
+        assert lab_ctx is ctx and dispatch.roleplay_id == "priya-exam-anxiety"
+        assert "scenario" not in engines
+
+    async def test_a_lab_payload_outside_a_lab_room_is_a_scenario_job(self, engines):
+        ctx = self._ctx("room-42", self.LAB)
+        assert await worker.dispatch_entrypoint(ctx) == "scenario"
+        assert "lab" not in engines
 
 
 class TestPredictiveFillerLlmIsolation:

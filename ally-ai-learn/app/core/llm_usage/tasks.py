@@ -87,3 +87,13 @@ class LLMTask(str, Enum):
     # against the guide- room with metadata.guideThreadId.
     GUIDE_VOICE_STT = "guide_voice_stt"
     GUIDE_VOICE_TTS = "guide_voice_tts"
+
+    # ---- Roleplay Lab (app/core/roleplay_lab, roleplays in app/roleplays):
+    # code-authored roleplays played from the admin Roleplay Lab tab. Each
+    # roleplay has its own cast, so labels are by lane, not by agent; every row
+    # carries metadata.roleplayId and metadata.agent. Recorded against the
+    # lab- room.
+    ROLEPLAY_LAB_TURN = "roleplay_lab_turn"
+    ROLEPLAY_LAB_AGENT = "roleplay_lab_agent"
+    ROLEPLAY_LAB_STT = "roleplay_lab_stt"
+    ROLEPLAY_LAB_TTS = "roleplay_lab_tts"

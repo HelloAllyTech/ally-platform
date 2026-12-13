@@ -1,0 +1,113 @@
+"""The contract between the Roleplay Lab runtime and a roleplay.
+
+A roleplay is a Python package under ``app/roleplays/`` that Ally engineers
+write with Claude Code. Inside it, anything goes: its own agents, graph,
+prompts, tools and knowledge. The runtime fixes only the edges:
+
+* a **manifest** — who it is, what it trains, which languages it speaks, its
+  cast (shown in the admin Roleplay Lab tab) and its budgets;
+* ``run(lab)`` — given a :class:`LabSession`, take the learner's voice and
+  answer with a voice, however the roleplay likes;
+* the **activity log** (``lab.log``) — what happens inside, as it happens, in
+  one standard shape the admin tab can show without knowing the design;
+* a **report** (``lab.log.report``) — the skills the learner showed, kept up to
+  date as the session runs.
+
+Nothing in this module calls a model or touches LiveKit.
+"""
+
+from __future__ import annotations
+
+import re
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING, ClassVar, List, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+if TYPE_CHECKING:  # pragma: no cover - import cycle guard
+    from app.core.roleplay_lab.session import LabSession
+
+#: A roleplay id is a lowercase slug; it names the package and the room.
+ROLEPLAY_ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+#: When an agent runs. ``hot``: the learner waits on it (the reply itself).
+#: ``warm``: after a learner turn, off the reply path; it shapes the NEXT turn.
+#: ``cold``: after or outside the session.
+Lane = Literal["hot", "warm", "cold"]
+
+
+class CastMember(BaseModel):
+    """One agent in a roleplay's design, as the Lab tab shows it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=40)
+    role: str = Field(min_length=1, max_length=160)
+    lane: Lane
+
+
+class Budgets(BaseModel):
+    """Limits a roleplay promises to stay within. Recorded, not yet enforced."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    first_audio_p95_s: float = Field(gt=0, le=5)
+    model_calls_per_learner_turn: int = Field(ge=1, le=10)
+
+
+class RoleplayManifest(BaseModel):
+    """The only part of a roleplay the platform reads."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    version: str = Field(pattern=r"^\d+\.\d+\.\d+$")
+    title: str = Field(min_length=1, max_length=80)
+    summary: str = Field(min_length=1, max_length=400)
+    #: Skills it trains, in the shared skills vocabulary (snake_case).
+    trains: List[str] = Field(min_length=1)
+    #: Base language codes it speaks (``en``, ``hi``…); the first is the default.
+    languages: List[str] = Field(min_length=1)
+    cast: List[CastMember] = Field(min_length=1)
+    budgets: Budgets
+
+    @field_validator("id")
+    @classmethod
+    def _slug(cls, value: str) -> str:
+        if not ROLEPLAY_ID_PATTERN.match(value):
+            raise ValueError("id must be a lowercase slug, e.g. 'priya-exam-anxiety'")
+        return value
+
+    @field_validator("trains")
+    @classmethod
+    def _skill_names(cls, value: List[str]) -> List[str]:
+        for skill in value:
+            if not re.match(r"^[a-z][a-z0-9_]*$", skill):
+                raise ValueError(f"skill {skill!r} must be snake_case")
+        return value
+
+    @field_validator("languages")
+    @classmethod
+    def _base_codes(cls, value: List[str]) -> List[str]:
+        for code in value:
+            if not re.match(r"^[a-z]{2}$", code):
+                raise ValueError(f"language {code!r} must be a base code like 'en'")
+        return value
+
+    def speaks(self, language: Optional[str]) -> str:
+        """The language this session runs in: the asked one if spoken, else
+        the roleplay's default."""
+        base = (language or "").split("-")[0].lower()
+        return base if base in self.languages else self.languages[0]
+
+
+class Roleplay(ABC):
+    """Subclass once per roleplay. The runtime makes a fresh instance per
+    session, so instance attributes are per-session state."""
+
+    manifest: ClassVar[RoleplayManifest]
+
+    @abstractmethod
+    async def run(self, lab: "LabSession") -> None:
+        """Start the roleplay in ``lab``'s room and return. The runtime keeps
+        the session alive until the learner leaves or ``lab.finish()``."""
