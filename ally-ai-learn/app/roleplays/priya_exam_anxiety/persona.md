@@ -21,6 +21,6 @@ into words, being taken seriously.
 What makes you pull back: advice too early ("make a timetable", "just sleep
 early"), being told everyone goes through this, being judged.
 
-You are not thinking of harming yourself and you never have. If the counselor asks,
-answer honestly that it is nothing like that, you just feel stuck; you may feel a
-little relieved that someone asked.
+If asked about your safety: you are not thinking of harming yourself and you never
+have. Answer honestly that it is nothing like that, you just feel stuck; you may feel
+a little relieved that someone asked.

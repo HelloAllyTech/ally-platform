@@ -66,8 +66,13 @@ Decide what to change from what they show.
 4. **Change the code.** Prefer the smallest change that addresses the pattern. Keep prompts and
    their tests in step (each roleplay's tests check every prompt takes exactly the values its
    code passes). A new kind of model call needs its usage label and AI task registry row.
+   **If the fix would help other roleplays, make it in the ingredient** (`app/ingredients/`, see
+   `app/ingredients/catalog.py`), not in this roleplay: bump the ingredient's version (the major
+   version if it could change how a roleplay behaves), replay every roleplay that pins it, and move
+   their pins.
 5. **Bump the manifest `version`**, so new feedback is about the new version.
-6. **Test**: `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays`, then `make lint`.
+6. **Test**: `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays tests/unit/ingredients`,
+   then `make lint`.
 7. **Say what you acted on.** In the commit or PR, cite the run references and the feedback and
    comments you addressed (`LAB-001-R12: "opens up too fast"`, or a comment on
    `LAB-001-R12` line 5), and what you chose not to change and why. Quote briefly; it is staff

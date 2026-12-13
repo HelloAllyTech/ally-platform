@@ -1,7 +1,10 @@
-"""FastAPI router: GET /api/v1/roleplay-lab/roleplays
+"""FastAPI router: the Roleplay Lab's catalogs, read by ally-be.
 
-ally-be lists the Lab's roleplays from here, so the code that defines a
-roleplay is the only place its title, summary, cast and languages live.
+* ``GET /api/v1/roleplay-lab/roleplays`` — the roleplays the Lab can play, so
+  the code that defines a roleplay is the only place its title, summary, cast
+  and languages live;
+* ``GET /api/v1/roleplay-lab/ingredients`` — the shared ingredients roleplays
+  are built from (``app/ingredients/``), with their docs and who uses them.
 """
 
 from typing import Any, Dict, List
@@ -11,6 +14,7 @@ from pydantic import BaseModel
 
 from app.api.dependencies import verify_api_key
 from app.core.roleplay_lab.registry import catalog
+from app.ingredients import catalog as ingredients
 
 router = APIRouter(prefix="/roleplay-lab", tags=["roleplay-lab"])
 
@@ -19,6 +23,16 @@ class RoleplayCatalog(BaseModel):
     roleplays: List[Dict[str, Any]]
 
 
+class IngredientCatalog(BaseModel):
+    groups: List[Dict[str, Any]]
+    ingredients: List[Dict[str, Any]]
+
+
 @router.get("/roleplays", response_model=RoleplayCatalog)
 async def list_roleplays(_: None = Depends(verify_api_key)) -> RoleplayCatalog:
     return RoleplayCatalog(roleplays=catalog())
+
+
+@router.get("/ingredients", response_model=IngredientCatalog)
+async def list_ingredients(_: None = Depends(verify_api_key)) -> IngredientCatalog:
+    return IngredientCatalog(**ingredients.catalog())

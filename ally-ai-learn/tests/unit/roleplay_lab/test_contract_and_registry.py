@@ -51,11 +51,20 @@ class TestManifest:
             {"languages": []},
             {"languages": ["en-IN"]},
             {"cast": []},
+            {"ingredients": ["ING-5@1.0.0"]},
+            {"ingredients": ["ING-005"]},
+            {"ingredients": ["ING-005@1.0"]},
+            {"ingredients": ["ING-005@1.0.0", "ING-005@1.1.0"]},
         ],
     )
     def test_invalid_manifests_are_refused(self, overrides):
         with pytest.raises(ValidationError):
             _manifest(**overrides)
+
+    def test_ingredients_are_pinned_and_optional(self):
+        assert _manifest().ingredients == []
+        pinned = _manifest(ingredients=["ING-001@1.0.0", "ING-005@1.2.3"])
+        assert pinned.ingredients == ["ING-001@1.0.0", "ING-005@1.2.3"]
 
     def test_unknown_fields_are_refused(self):
         with pytest.raises(ValidationError):

@@ -6,8 +6,8 @@ prompts, tools and knowledge. The runtime fixes only the edges:
 
 * a **manifest** — who it is (including its **code**, e.g. ``LAB-001``, the
   name people use for it in the Lab tab and with Claude Code), what it trains,
-  which languages it speaks, its cast (shown in the admin Roleplay Lab tab) and
-  its budgets;
+  which languages it speaks, its cast (shown in the admin Roleplay Lab tab),
+  its budgets and the shared ingredients it is built from;
 * ``run(lab)`` — given a :class:`LabSession`, take the learner's voice and
   answer with a voice, however the roleplay likes;
 * the **activity log** (``lab.log``) — what happens inside, as it happens, in
@@ -36,6 +36,9 @@ ROLEPLAY_ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 #: every run is filed under it (``LAB-001-R12``), so it never changes, even if
 #: the id or title does. The next roleplay takes the next free number.
 ROLEPLAY_CODE_PATTERN = re.compile(r"^LAB-\d{3}$")
+#: A shared ingredient a roleplay is built from, and the version it was built
+#: and tested against: ``ING-005@1.0.0`` (see ``app/ingredients/catalog.py``).
+INGREDIENT_PIN_PATTERN = re.compile(r"^(ING-\d{3})@(\d+\.\d+\.\d+)$")
 
 #: When an agent runs. ``hot``: the learner waits on it (the reply itself).
 #: ``warm``: after a learner turn, off the reply path; it shapes the NEXT turn.
@@ -81,6 +84,9 @@ class RoleplayManifest(BaseModel):
     languages: List[str] = Field(min_length=1)
     cast: List[CastMember] = Field(min_length=1)
     budgets: Budgets
+    #: The shared ingredients it picks, pinned (``ING-005@1.0.0``). The Lab's
+    #: own ingredients come with every roleplay and are not listed.
+    ingredients: List[str] = Field(default_factory=list)
 
     @field_validator("id")
     @classmethod
@@ -102,6 +108,19 @@ class RoleplayManifest(BaseModel):
         for skill in value:
             if not re.match(r"^[a-z][a-z0-9_]*$", skill):
                 raise ValueError(f"skill {skill!r} must be snake_case")
+        return value
+
+    @field_validator("ingredients")
+    @classmethod
+    def _pins(cls, value: List[str]) -> List[str]:
+        codes = []
+        for pin in value:
+            match = INGREDIENT_PIN_PATTERN.match(pin)
+            if not match:
+                raise ValueError(f"{pin!r} must be a pin like 'ING-005@1.0.0'")
+            codes.append(match.group(1))
+        if len(codes) != len(set(codes)):
+            raise ValueError("an ingredient is pinned twice")
         return value
 
     @field_validator("languages")
