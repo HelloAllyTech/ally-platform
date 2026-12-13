@@ -44,7 +44,8 @@ admin tab ──POST /v1/roleplay-lab/sessions──► ally-be ──creates la
 
 The Lab runs inside the roleplay worker process: same deployment, same agent name. ally-be
 dispatches it explicitly; locally the worker auto-joins, so the room's metadata (it carries the
-same fields) is the fallback.
+same fields) is the fallback. A session ends when the player leaves, the roleplay calls `lab.finish`, or
+after 30 minutes; starting a new one closes the player's previous Lab room.
 
 ## The contract
 

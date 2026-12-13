@@ -85,6 +85,9 @@ export enum FeatureToggleKey {
   // The Handbook (/admin/book/ai): upload documents, update and publish the public handbook.
   // Dark by default (no defaultEnabled): an owner switches it on per user.
   HANDBOOK = 'handbook',
+  // Roleplay Lab (/roleplay-lab): play code-authored roleplays by voice and watch their agents
+  // work. Dark by default (no defaultEnabled): an owner switches it on per user.
+  ROLEPLAY_LAB = 'roleplay_lab',
   // Learning (/learning/<section>): one admin home for building and running courses and
   // roleplays. Dark by default (no defaultEnabled) while it is trialled: an owner switches it on
   // per user. Each section inside keeps the toggles and grants its screen already needs.
@@ -770,6 +773,13 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     label: 'Handbook',
     description:
       'The Handbook tab (Book → AI): add documents, update the public handbook and restore earlier versions. Off for everyone until switched on.',
+    legacyGrants: SUPER_ADMIN_TIER,
+  },
+  {
+    key: FeatureToggleKey.ROLEPLAY_LAB,
+    label: 'Roleplay Lab',
+    description:
+      'The Roleplay Lab tab: play roleplays written as code by voice, and watch their agents and a live skills report as you talk. Off for everyone until switched on.',
     legacyGrants: SUPER_ADMIN_TIER,
   },
   {

@@ -9,8 +9,8 @@ This module:
    the activity log;
 3. hands a :class:`LabSession` to ``roleplay.run`` — from there the roleplay's
    own code decides everything;
-4. keeps the job alive until the learner leaves, the room closes, or the
-   roleplay calls ``lab.finish``.
+4. keeps the job alive until the learner leaves, the room closes, the
+   roleplay calls ``lab.finish``, or ``MAX_SESSION_S`` (30 minutes) passes.
 
 No scenario, graph, events, scoring or SQS transcript is involved: the Lab is
 a sandbox for code-authored roleplays, played from the admin Roleplay Lab tab.
@@ -51,6 +51,8 @@ logger = get_logger(__name__)
 
 #: How long the worker waits for the person playing the roleplay to join.
 LEARNER_JOIN_TIMEOUT_S = 60.0
+#: The longest a Lab session runs: a forgotten tab must not run up a bill.
+MAX_SESSION_S = 30 * 60.0
 
 
 class CodeOwnedLLM(llm.LLM):
@@ -199,6 +201,7 @@ async def run_lab_session(
     *,
     load: Callable[[str], Optional[Type[Roleplay]]] = load_roleplay,
     learner_timeout_s: float = LEARNER_JOIN_TIMEOUT_S,
+    max_session_s: float = MAX_SESSION_S,
 ) -> None:
     roleplay_cls = load(dispatch.roleplay_id)
     if roleplay_cls is None:
@@ -235,7 +238,10 @@ async def run_lab_session(
         ctx.shutdown("roleplay_lab_failed")
         raise
 
-    await lab.finished.wait()
+    try:
+        await asyncio.wait_for(lab.finished.wait(), max_session_s)
+    except asyncio.TimeoutError:
+        lab.finish("roleplay_lab_time_limit")
     logger.info(
         "[ROLEPLAY_LAB] %s ended (%s) after %d activity entries",
         lab.manifest.id,

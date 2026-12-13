@@ -157,6 +157,12 @@ async def test_the_room_closing_ends_the_session():
     assert ctx.shutdowns == ["roleplay_lab_room_disconnected"]
 
 
+async def test_a_session_ends_at_the_time_limit():
+    ctx = FakeCtx()
+    await _run(ctx, _roleplay(lambda lab: None), max_session_s=0.01)
+    assert ctx.shutdowns == ["roleplay_lab_time_limit"]
+
+
 async def test_a_roleplay_that_fails_to_start_ends_the_job_and_raises():
     ctx = FakeCtx()
 
