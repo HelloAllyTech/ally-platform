@@ -13,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 import {
   ROLEPLAY_LAB_CODE_PATTERN,
@@ -120,6 +121,41 @@ export class AddRoleplayLabFeedbackDto {
   @IsString()
   @MaxLength(ROLEPLAY_LAB_LIMITS.FEEDBACK_TEXT_MAX)
   whatToChange?: string;
+}
+
+/**
+ * POST /v1/roleplay-lab/runs/:ref/comments — a comment on words selected in the
+ * run's saved conversation. The selection runs from `startOffset` characters
+ * into line `startSeq` to `endOffset` characters into line `endSeq` (end not
+ * included); RoleplayLabRunService checks it against the stored lines and
+ * copies the selected words itself.
+ */
+export class AddRoleplayLabCommentDto {
+  @ApiProperty({ description: 'seq of the line the selection starts in' })
+  @IsInt()
+  @Min(0)
+  startSeq!: number;
+
+  @ApiProperty({ description: 'Characters into that line' })
+  @IsInt()
+  @Min(0)
+  startOffset!: number;
+
+  @ApiProperty({ description: 'seq of the line the selection ends in' })
+  @IsInt()
+  @Min(0)
+  endSeq!: number;
+
+  @ApiProperty({ description: 'Characters into that line (not included)' })
+  @IsInt()
+  @Min(0)
+  endOffset!: number;
+
+  @ApiProperty({ maxLength: ROLEPLAY_LAB_LIMITS.COMMENT_TEXT_MAX })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(ROLEPLAY_LAB_LIMITS.COMMENT_TEXT_MAX)
+  body!: string;
 }
 
 /** GET /v1/roleplay-lab/runs. Newest first; `before` pages back by run number. */

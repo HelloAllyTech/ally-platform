@@ -85,13 +85,13 @@ describe('RoleplayLabService', () => {
   });
 
   describe('catalogWithStats', () => {
-    it("adds each code's run and feedback counts", async () => {
+    it("adds each code's run, feedback and comment counts", async () => {
       const { service, runs } = build();
       runs.statsByCode.mockResolvedValue(
-        new Map([['LAB-001', { runs: 5, feedback: 3 }]]),
+        new Map([['LAB-001', { runs: 5, feedback: 3, comments: 4 }]]),
       );
       await expect(service.catalogWithStats()).resolves.toEqual([
-        { ...priya, runCount: 5, feedbackCount: 3 },
+        { ...priya, runCount: 5, feedbackCount: 3, commentCount: 4 },
       ]);
     });
 
@@ -99,7 +99,7 @@ describe('RoleplayLabService', () => {
       const { service, runs } = build();
       runs.statsByCode.mockRejectedValue(new Error('db down'));
       await expect(service.catalogWithStats()).resolves.toEqual([
-        { ...priya, runCount: 0, feedbackCount: 0 },
+        { ...priya, runCount: 0, feedbackCount: 0, commentCount: 0 },
       ]);
     });
   });

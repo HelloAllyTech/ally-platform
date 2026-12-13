@@ -8,6 +8,7 @@ import {
   RoleplayLabRunService,
   cleanActivity,
   cleanTranscript,
+  selectionIn,
 } from '../roleplay-lab-run.service';
 
 const RUN_ID = '0b8c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d';
@@ -55,15 +56,56 @@ const build = () => {
     find: jest.fn().mockResolvedValue([]),
     createQueryBuilder: jest.fn(),
   };
+  const comments = {
+    create: jest.fn((row) => row),
+    save: jest.fn(async (row) => ({
+      id: 'c1',
+      createdAt: new Date('2026-12-01T10:12:00Z'),
+      ...row,
+    })),
+    find: jest.fn().mockResolvedValue([]),
+    createQueryBuilder: jest.fn(),
+  };
   const users = {
     find: jest.fn().mockResolvedValue([{ id: 7, name: 'Asha' }]),
   };
   const service = new RoleplayLabRunService(
     runs as never,
     feedback as never,
+    comments as never,
     users as never,
   );
-  return { service, runs, feedback, users };
+  return { service, runs, feedback, comments, users };
+};
+
+const line = (seq: number, speaker: 'player' | 'character', text: string) => ({
+  seq,
+  t: seq,
+  speaker,
+  text,
+  interrupted: false,
+});
+
+const CONVERSATION = [
+  line(1, 'player', 'Hi Priya, what brings you in?'),
+  line(2, 'character', "I guess... exams. I can't sleep."),
+  line(3, 'player', 'That sounds hard.'),
+];
+
+/** A query builder whose every call chains, ending in `getRawAndEntities`. */
+const chainable = (result: unknown) => {
+  const qb: Record<string, jest.Mock> = {};
+  for (const m of [
+    'innerJoin',
+    'addSelect',
+    'where',
+    'andWhere',
+    'orderBy',
+    'limit',
+  ])
+    qb[m] = jest.fn(() => qb);
+  qb.getRawAndEntities = jest.fn().mockResolvedValue(result);
+  return qb;
 };
 
 describe('RoleplayLabRunService', () => {
@@ -205,9 +247,97 @@ describe('RoleplayLabRunService', () => {
     });
   });
 
+  describe('addComment', () => {
+    const withLog = () =>
+      aRun({ transcript: CONVERSATION, logReceivedAt: new Date() });
+
+    it('copies the selected words from the stored line and names who wrote it', async () => {
+      const { service, runs, comments } = build();
+      runs.findOneBy.mockResolvedValue(withLog());
+      const item = await service.addComment('LAB-001-R12', 7, {
+        startSeq: 2,
+        startOffset: 18,
+        endSeq: 2,
+        endOffset: 31,
+        body: '  Good: she names the symptom, not the feeling. ',
+      });
+      expect(comments.save).toHaveBeenCalledWith({
+        runId: RUN_ID,
+        userId: 7,
+        startSeq: 2,
+        startOffset: 18,
+        endSeq: 2,
+        endOffset: 31,
+        quote: "I can't sleep",
+        speaker: 'character',
+        body: 'Good: she names the symptom, not the feeling.',
+      });
+      expect(item).toMatchObject({
+        quote: "I can't sleep",
+        by: { id: 7, name: 'Asha' },
+      });
+    });
+
+    it('says "both" for a selection across the two speakers', async () => {
+      const { service, runs, comments } = build();
+      runs.findOneBy.mockResolvedValue(withLog());
+      await service.addComment(RUN_ID, 7, {
+        startSeq: 2,
+        startOffset: 18,
+        endSeq: 3,
+        endOffset: 4,
+        body: 'Too quick',
+      });
+      expect(comments.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          quote: "I can't sleep.\nThat",
+          speaker: 'both',
+        }),
+      );
+    });
+
+    it('is a 400 for a run with no saved conversation', async () => {
+      const { service, comments } = build();
+      await expect(
+        service.addComment('LAB-001-R12', 7, {
+          startSeq: 1,
+          startOffset: 0,
+          endSeq: 1,
+          endOffset: 2,
+          body: 'x',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(comments.save).not.toHaveBeenCalled();
+    });
+
+    it('is a 400 for a selection outside the conversation, or a blank comment', async () => {
+      const { service, runs, comments } = build();
+      runs.findOneBy.mockResolvedValue(withLog());
+      await expect(
+        service.addComment('LAB-001-R12', 7, {
+          startSeq: 9,
+          startOffset: 0,
+          endSeq: 9,
+          endOffset: 2,
+          body: 'x',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.addComment('LAB-001-R12', 7, {
+          startSeq: 1,
+          startOffset: 0,
+          endSeq: 1,
+          endOffset: 2,
+          body: '   ',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(comments.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe('list', () => {
     it('pages newest first and averages ratings', async () => {
-      const { service, runs, feedback } = build();
+      const { service, runs, feedback, comments } = build();
       runs.find.mockResolvedValue([
         aRun({ id: 'a', runNumber: 14 }),
         aRun({ id: 'b', runNumber: 13 }),
@@ -218,6 +348,7 @@ describe('RoleplayLabRunService', () => {
         { runId: 'a', rating: 5 },
         { runId: 'a', rating: null },
       ]);
+      comments.find.mockResolvedValue([{ runId: 'a' }, { runId: 'b' }]);
       const page = await service.list(
         { code: 'LAB-001', limit: 2, mine: true },
         { userId: 7 },
@@ -238,8 +369,14 @@ describe('RoleplayLabRunService', () => {
       expect(page.runs[0]).toMatchObject({
         feedbackCount: 3,
         averageRating: 4.5,
+        commentCount: 1,
         playedBy: { id: 7, name: 'Asha' },
         hasLog: false,
+      });
+      expect(page.runs[1]).toMatchObject({
+        feedbackCount: 0,
+        averageRating: null,
+        commentCount: 1,
       });
     });
 
@@ -254,8 +391,8 @@ describe('RoleplayLabRunService', () => {
   });
 
   describe('detail', () => {
-    it('returns the log and every piece of feedback, oldest first', async () => {
-      const { service, runs, feedback } = build();
+    it('returns the log, every piece of feedback (oldest first) and every comment', async () => {
+      const { service, runs, feedback, comments } = build();
       runs.findOneBy.mockResolvedValue(
         aRun({ transcript: [{ seq: 1 }], logReceivedAt: new Date() }),
       );
@@ -270,11 +407,30 @@ describe('RoleplayLabRunService', () => {
           createdAt: new Date(),
         },
       ]);
+      comments.find.mockResolvedValue([
+        {
+          id: 'c1',
+          runId: RUN_ID,
+          userId: 7,
+          startSeq: 1,
+          startOffset: 0,
+          endSeq: 1,
+          endOffset: 2,
+          quote: 'Hi',
+          speaker: 'player',
+          body: 'Warm open',
+          createdAt: new Date(),
+        },
+      ]);
       const run = await service.detail(RUN_ID, { names: false });
       expect(runs.findOneBy).toHaveBeenCalledWith({ id: RUN_ID });
       expect(feedback.find).toHaveBeenCalledWith({
         where: { runId: RUN_ID },
         order: { createdAt: 'ASC' },
+      });
+      expect(comments.find).toHaveBeenCalledWith({
+        where: { runId: RUN_ID },
+        order: { startSeq: 'ASC', startOffset: 'ASC', createdAt: 'ASC' },
       });
       expect(run).toMatchObject({
         ref: 'LAB-001-R12',
@@ -283,9 +439,13 @@ describe('RoleplayLabRunService', () => {
         activity: [],
         feedbackCount: 1,
         averageRating: 3,
+        commentCount: 1,
         playedBy: null,
       });
       expect(run.feedback[0].by).toBeNull();
+      expect(run.comments).toEqual([
+        expect.objectContaining({ quote: 'Hi', body: 'Warm open', by: null }),
+      ]);
     });
 
     it('is a 404 for nonsense', async () => {
@@ -299,17 +459,7 @@ describe('RoleplayLabRunService', () => {
   describe('feedbackFor', () => {
     it("labels each piece with its run's reference and version", async () => {
       const { service, feedback } = build();
-      const qb: Record<string, jest.Mock> = {};
-      for (const m of [
-        'innerJoin',
-        'addSelect',
-        'where',
-        'andWhere',
-        'orderBy',
-        'limit',
-      ])
-        qb[m] = jest.fn(() => qb);
-      qb.getRawAndEntities = jest.fn().mockResolvedValue({
+      const qb = chainable({
         entities: [
           {
             id: 'f1',
@@ -347,6 +497,104 @@ describe('RoleplayLabRunService', () => {
         }),
       ]);
     });
+  });
+
+  describe('commentsFor', () => {
+    it("labels each comment with its run's reference and version", async () => {
+      const { service, comments } = build();
+      const qb = chainable({
+        entities: [
+          {
+            id: 'c1',
+            runId: RUN_ID,
+            userId: 7,
+            startSeq: 2,
+            startOffset: 0,
+            endSeq: 2,
+            endOffset: 5,
+            quote: 'I gue',
+            speaker: 'character',
+            body: 'Hesitation works',
+            createdAt: new Date(),
+          },
+        ],
+        raw: [
+          {
+            run_number: 12,
+            roleplay_code: 'LAB-001',
+            roleplay_version: '0.1.0',
+          },
+        ],
+      });
+      comments.createQueryBuilder.mockReturnValue(qb);
+      const items = await service.commentsFor('LAB-001', {});
+      expect(qb.where).toHaveBeenCalledWith('r.roleplayCode = :code', {
+        code: 'LAB-001',
+      });
+      expect(qb.andWhere).not.toHaveBeenCalled();
+      expect(items).toEqual([
+        expect.objectContaining({
+          runRef: 'LAB-001-R12',
+          roleplayVersion: '0.1.0',
+          body: 'Hesitation works',
+          by: null,
+        }),
+      ]);
+    });
+  });
+});
+
+describe('selectionIn', () => {
+  it('takes the words between the offsets, joining lines with a newline', () => {
+    expect(
+      selectionIn(CONVERSATION, {
+        startSeq: 1,
+        startOffset: 10,
+        endSeq: 2,
+        endOffset: 5,
+      }),
+    ).toEqual({
+      quote: 'what brings you in?\nI gue',
+      speaker: 'both',
+    });
+  });
+
+  it('names the one speaker when only their words have text', () => {
+    expect(
+      selectionIn(CONVERSATION, {
+        startSeq: 1,
+        startOffset: 29,
+        endSeq: 2,
+        endOffset: 10,
+      }),
+    ).toEqual({ quote: 'I guess...', speaker: 'character' });
+  });
+
+  it('refuses a selection that is backwards, past a line or blank', () => {
+    const at = (
+      startSeq: number,
+      startOffset: number,
+      endSeq: number,
+      endOffset: number,
+    ) =>
+      selectionIn(CONVERSATION, { startSeq, startOffset, endSeq, endOffset });
+    expect(at(2, 0, 1, 3)).toBeNull();
+    expect(at(1, 5, 1, 5)).toBeNull();
+    expect(at(1, 0, 1, 500)).toBeNull();
+    expect(at(3, 4, 3, 5)).toBeNull();
+    expect(at(4, 0, 4, 1)).toBeNull();
+  });
+
+  it('caps a very long quote', () => {
+    const long = [line(1, 'player', 'x'.repeat(3000))];
+    const picked = selectionIn(long, {
+      startSeq: 1,
+      startOffset: 0,
+      endSeq: 1,
+      endOffset: 3000,
+    });
+    expect(picked?.quote).toHaveLength(2000);
+    expect(picked?.quote.endsWith('…')).toBe(true);
   });
 });
 

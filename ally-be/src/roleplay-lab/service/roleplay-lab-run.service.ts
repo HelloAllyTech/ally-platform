@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, LessThan, Repository } from 'typeorm';
+import { In, LessThan, ObjectLiteral, Repository } from 'typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { LoggerService } from 'src/logger/logger.service';
 import { User } from 'src/user/entity/user.entity';
@@ -16,10 +16,15 @@ import {
   runRef,
 } from '../constants/roleplay-lab.constants';
 import {
+  AddRoleplayLabCommentDto,
   AddRoleplayLabFeedbackDto,
   ListRoleplayLabRunsDto,
   RoleplayLabRunLogDto,
 } from '../dto/roleplay-lab.dto';
+import {
+  RoleplayLabComment,
+  RoleplayLabCommentSpeaker,
+} from '../entity/roleplay-lab-comment.entity';
 import { RoleplayLabFeedback } from '../entity/roleplay-lab-feedback.entity';
 import {
   RoleplayLabActivityEntry,
@@ -27,6 +32,7 @@ import {
   RoleplayLabTranscriptLine,
 } from '../entity/roleplay-lab-run.entity';
 import {
+  RoleplayLabCommentItem,
   RoleplayLabFeedbackItem,
   RoleplayLabPerson,
   RoleplayLabRoleplay,
@@ -50,11 +56,15 @@ export interface RunViewOptions {
   names: boolean;
 }
 
-/** Feedback counted per run. */
-interface FeedbackStats {
+/** Feedback and comments counted per run. */
+interface RunStats {
   count: number;
   average: number | null;
+  comments: number;
 }
+
+/** A row from across a roleplay's runs, with the run it belongs to. */
+type WithRun<T> = T & { runRef: string; roleplayVersion: string };
 
 /**
  * Runs and feedback for the Roleplay Lab
@@ -62,8 +72,9 @@ interface FeedbackStats {
  *
  * A run is recorded when a session starts, and the worker fills in its log —
  * the conversation as text, the activity log, the report, how it ended — when
- * it ends. Staff leave feedback on runs in the Lab tab; Claude Code reads runs
- * and feedback through the Lab's MCP, without anyone's name, to improve the
+ * it ends. Staff leave feedback on runs in the Lab tab, and comments on words
+ * they select in a run's conversation; Claude Code reads runs, feedback and
+ * comments through the Lab's MCP, without anyone's name, to improve the
  * roleplay's code.
  */
 @Injectable()
@@ -77,6 +88,8 @@ export class RoleplayLabRunService {
     private readonly runs: Repository<RoleplayLabRun>,
     @InjectRepository(RoleplayLabFeedback)
     private readonly feedback: Repository<RoleplayLabFeedback>,
+    @InjectRepository(RoleplayLabComment)
+    private readonly comments: Repository<RoleplayLabComment>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
   ) {}
@@ -179,6 +192,48 @@ export class RoleplayLabRunService {
     return this.feedbackItem(row, names, { names: true });
   }
 
+  /**
+   * Append a comment on words selected in a run's saved conversation. The
+   * selection must lie in the stored lines; the words themselves are copied
+   * from there, never taken from the browser.
+   */
+  async addComment(
+    runRefOrId: string,
+    userId: number,
+    input: AddRoleplayLabCommentDto,
+  ): Promise<RoleplayLabCommentItem> {
+    const body = (input.body ?? '').trim();
+    if (!body) throw new BadRequestException('Write a comment.');
+    const run = await this.find(runRefOrId);
+    const lines = run.transcript ?? [];
+    if (!run.logReceivedAt || !lines.length) {
+      throw new BadRequestException(
+        'This run has no saved conversation to comment on.',
+      );
+    }
+    const selection = selectionIn(lines, input);
+    if (!selection) {
+      throw new BadRequestException(
+        "That selection isn't in this run's conversation.",
+      );
+    }
+    const row = await this.comments.save(
+      this.comments.create({
+        runId: run.id,
+        userId,
+        startSeq: input.startSeq,
+        startOffset: input.startOffset,
+        endSeq: input.endSeq,
+        endOffset: input.endOffset,
+        quote: selection.quote,
+        speaker: selection.speaker,
+        body,
+      }),
+    );
+    const names = await this.namesOf([userId]);
+    return this.commentItem(row, names, { names: true });
+  }
+
   /** Runs, newest first. */
   async list(
     filter: ListRoleplayLabRunsDto & { version?: string },
@@ -201,7 +256,7 @@ export class RoleplayLabRunService {
       take: limit + 1,
     });
     const page = rows.slice(0, limit);
-    const stats = await this.feedbackStats(page.map((r) => r.id));
+    const stats = await this.runStats(page.map((r) => r.id));
     const names = options.names
       ? await this.namesOf(page.map((r) => r.userId))
       : new Map<number, string>();
@@ -211,20 +266,35 @@ export class RoleplayLabRunService {
     };
   }
 
-  /** One run with its log and every piece of feedback, oldest first. */
+  /**
+   * One run with its log, every piece of feedback (oldest first) and every
+   * comment (in conversation order).
+   */
   async detail(
     runRefOrId: string,
     options: RunViewOptions,
   ): Promise<RoleplayLabRunDetail> {
     const run = await this.find(runRefOrId);
-    const notes = await this.feedback.find({
-      where: { runId: run.id },
-      order: { createdAt: 'ASC' },
-    });
+    const [notes, remarks] = await Promise.all([
+      this.feedback.find({
+        where: { runId: run.id },
+        order: { createdAt: 'ASC' },
+      }),
+      this.comments.find({
+        where: { runId: run.id },
+        order: { startSeq: 'ASC', startOffset: 'ASC', createdAt: 'ASC' },
+      }),
+    ]);
     const names = options.names
-      ? await this.namesOf([run.userId, ...notes.map((n) => n.userId)])
+      ? await this.namesOf([
+          run.userId,
+          ...notes.map((n) => n.userId),
+          ...remarks.map((c) => c.userId),
+        ])
       : new Map<number, string>();
-    const stats = new Map([[run.id, statsOf(notes)]]);
+    const stats = new Map([
+      [run.id, { ...statsOf(notes), comments: remarks.length }],
+    ]);
     return {
       ...this.summary(run, stats, names, options),
       transcript: run.transcript ?? [],
@@ -232,6 +302,7 @@ export class RoleplayLabRunService {
       report: run.report ?? null,
       trimmed: run.trimmed ?? null,
       feedback: notes.map((n) => this.feedbackItem(n, names, options)),
+      comments: remarks.map((c) => this.commentItem(c, names, options)),
     };
   }
 
@@ -239,40 +310,34 @@ export class RoleplayLabRunService {
   async feedbackFor(
     code: string,
     opts: { version?: string; limit?: number },
-  ): Promise<
-    Array<RoleplayLabFeedbackItem & { runRef: string; roleplayVersion: string }>
-  > {
-    const limit = Math.min(
-      opts.limit ?? ROLEPLAY_LAB_LIMITS.FEEDBACK_PAGE_MAX,
-      ROLEPLAY_LAB_LIMITS.FEEDBACK_PAGE_MAX,
-    );
-    const qb = this.feedback
-      .createQueryBuilder('f')
-      .innerJoin(RoleplayLabRun, 'r', 'r.id = f.runId')
-      .addSelect('r.runNumber', 'run_number')
-      .addSelect('r.roleplayCode', 'roleplay_code')
-      .addSelect('r.roleplayVersion', 'roleplay_version')
-      .where('r.roleplayCode = :code', { code })
-      .orderBy('f.createdAt', 'DESC')
-      .limit(limit);
-    if (opts.version) {
-      qb.andWhere('r.roleplayVersion = :version', { version: opts.version });
-    }
-    const { entities, raw } = await qb.getRawAndEntities();
-    return entities.map((row, i) => ({
+  ): Promise<WithRun<RoleplayLabFeedbackItem>[]> {
+    const rows = await this.acrossRuns(this.feedback, code, opts);
+    return rows.map(({ row, ...run }) => ({
       ...this.feedbackItem(row, new Map(), { names: false }),
-      runRef: runRef(raw[i]?.roleplay_code ?? code, Number(raw[i]?.run_number)),
-      roleplayVersion: String(raw[i]?.roleplay_version ?? ''),
+      ...run,
     }));
   }
 
-  /** Runs and feedback per roleplay code, for the catalog and the MCP. */
+  /** Every comment on a roleplay's runs, newest first, with its run. */
+  async commentsFor(
+    code: string,
+    opts: { version?: string; limit?: number },
+  ): Promise<WithRun<RoleplayLabCommentItem>[]> {
+    const rows = await this.acrossRuns(this.comments, code, opts);
+    return rows.map(({ row, ...run }) => ({
+      ...this.commentItem(row, new Map(), { names: false }),
+      ...run,
+    }));
+  }
+
+  /** Runs, feedback and comments per roleplay code, for the catalog and the MCP. */
   async statsByCode(): Promise<
     Map<
       string,
       {
         runs: number;
         feedback: number;
+        comments: number;
         roleplayId: string;
         title: string;
         latestVersion: string;
@@ -284,7 +349,8 @@ export class RoleplayLabRunService {
       .createQueryBuilder('r')
       .select('r.roleplay_code', 'code')
       .addSelect('COUNT(DISTINCT r.id)', 'runs')
-      .addSelect('COUNT(f.id)', 'feedback')
+      .addSelect('COUNT(DISTINCT f.id)', 'feedback')
+      .addSelect('COUNT(DISTINCT c.id)', 'comments')
       .addSelect('MAX(r.started_at)', 'last_played_at')
       .addSelect(
         '(ARRAY_AGG(r.roleplay_version ORDER BY r.run_number DESC))[1]',
@@ -299,6 +365,7 @@ export class RoleplayLabRunService {
         'title',
       )
       .leftJoin(RoleplayLabFeedback, 'f', 'f.run_id = r.id')
+      .leftJoin(RoleplayLabComment, 'c', 'c.run_id = r.id')
       .where('r.roleplay_code IS NOT NULL')
       .groupBy('r.roleplay_code')
       .getRawMany();
@@ -308,6 +375,7 @@ export class RoleplayLabRunService {
         {
           runs: Number(row.runs) || 0,
           feedback: Number(row.feedback) || 0,
+          comments: Number(row.comments) || 0,
           roleplayId: String(row.roleplay_id ?? ''),
           title: String(row.title ?? ''),
           latestVersion: String(row.latest_version ?? ''),
@@ -337,19 +405,68 @@ export class RoleplayLabRunService {
     return run;
   }
 
-  private async feedbackStats(
-    runIds: string[],
-  ): Promise<Map<string, FeedbackStats>> {
-    if (!runIds.length) return new Map();
-    const rows = await this.feedback.find({
-      where: { runId: In(runIds) },
-      select: ['runId', 'rating'],
-    });
-    const byRun = new Map<string, RoleplayLabFeedback[]>();
-    for (const row of rows) {
-      byRun.set(row.runId, [...(byRun.get(row.runId) ?? []), row]);
+  /**
+   * Feedback or comments from across a roleplay's runs, newest first, each
+   * with its run's reference and version.
+   */
+  private async acrossRuns<T extends ObjectLiteral & { runId: string }>(
+    repo: Repository<T>,
+    code: string,
+    opts: { version?: string; limit?: number },
+  ): Promise<Array<{ row: T; runRef: string; roleplayVersion: string }>> {
+    const limit = Math.min(
+      opts.limit ?? ROLEPLAY_LAB_LIMITS.FEEDBACK_PAGE_MAX,
+      ROLEPLAY_LAB_LIMITS.FEEDBACK_PAGE_MAX,
+    );
+    const qb = repo
+      .createQueryBuilder('x')
+      .innerJoin(RoleplayLabRun, 'r', 'r.id = x.runId')
+      .addSelect('r.runNumber', 'run_number')
+      .addSelect('r.roleplayCode', 'roleplay_code')
+      .addSelect('r.roleplayVersion', 'roleplay_version')
+      .where('r.roleplayCode = :code', { code })
+      .orderBy('x.createdAt', 'DESC')
+      .limit(limit);
+    if (opts.version) {
+      qb.andWhere('r.roleplayVersion = :version', { version: opts.version });
     }
-    return new Map([...byRun].map(([id, notes]) => [id, statsOf(notes)]));
+    const { entities, raw } = await qb.getRawAndEntities();
+    return entities.map((row, i) => ({
+      row,
+      runRef: runRef(raw[i]?.roleplay_code ?? code, Number(raw[i]?.run_number)),
+      roleplayVersion: String(raw[i]?.roleplay_version ?? ''),
+    }));
+  }
+
+  private async runStats(runIds: string[]): Promise<Map<string, RunStats>> {
+    if (!runIds.length) return new Map();
+    const [notes, remarks] = await Promise.all([
+      this.feedback.find({
+        where: { runId: In(runIds) },
+        select: ['runId', 'rating'],
+      }),
+      this.comments.find({
+        where: { runId: In(runIds) },
+        select: ['runId'],
+      }),
+    ]);
+    const notesByRun = new Map<string, RoleplayLabFeedback[]>();
+    for (const row of notes) {
+      notesByRun.set(row.runId, [...(notesByRun.get(row.runId) ?? []), row]);
+    }
+    const commentsByRun = new Map<string, number>();
+    for (const row of remarks) {
+      commentsByRun.set(row.runId, (commentsByRun.get(row.runId) ?? 0) + 1);
+    }
+    return new Map(
+      runIds.map((id) => [
+        id,
+        {
+          ...statsOf(notesByRun.get(id) ?? []),
+          comments: commentsByRun.get(id) ?? 0,
+        },
+      ]),
+    );
   }
 
   private async namesOf(
@@ -375,11 +492,15 @@ export class RoleplayLabRunService {
 
   private summary(
     run: RoleplayLabRun,
-    stats: Map<string, FeedbackStats>,
+    stats: Map<string, RunStats>,
     names: Map<number, string>,
     options: RunViewOptions,
   ): RoleplayLabRunSummary {
-    const counted = stats.get(run.id) ?? { count: 0, average: null };
+    const counted = stats.get(run.id) ?? {
+      count: 0,
+      average: null,
+      comments: 0,
+    };
     return {
       id: run.id,
       ref: runRef(run.roleplayCode, run.runNumber),
@@ -397,6 +518,7 @@ export class RoleplayLabRunService {
       hasLog: !!run.logReceivedAt,
       feedbackCount: counted.count,
       averageRating: counted.average,
+      commentCount: counted.comments,
     };
   }
 
@@ -411,6 +533,26 @@ export class RoleplayLabRunService {
       rating: row.rating ?? null,
       whatWorked: row.whatWorked ?? '',
       whatToChange: row.whatToChange ?? '',
+      createdAt: iso(row.createdAt) as string,
+      by: this.person(row.userId, names, options),
+    };
+  }
+
+  private commentItem(
+    row: RoleplayLabComment,
+    names: Map<number, string>,
+    options: RunViewOptions,
+  ): RoleplayLabCommentItem {
+    return {
+      id: row.id,
+      runId: row.runId,
+      startSeq: row.startSeq,
+      startOffset: row.startOffset,
+      endSeq: row.endSeq,
+      endOffset: row.endOffset,
+      quote: row.quote,
+      speaker: row.speaker,
+      body: row.body,
       createdAt: iso(row.createdAt) as string,
       by: this.person(row.userId, names, options),
     };
@@ -434,7 +576,9 @@ const SUMMARY_COLUMNS: (keyof RoleplayLabRun)[] = [
   'logReceivedAt',
 ];
 
-function statsOf(notes: Pick<RoleplayLabFeedback, 'rating'>[]): FeedbackStats {
+function statsOf(
+  notes: Pick<RoleplayLabFeedback, 'rating'>[],
+): Omit<RunStats, 'comments'> {
   const ratings = notes
     .map((n) => n.rating)
     .filter((r): r is number => typeof r === 'number');
@@ -444,6 +588,50 @@ function statsOf(notes: Pick<RoleplayLabFeedback, 'rating'>[]): FeedbackStats {
       ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) /
         10
       : null,
+  };
+}
+
+/**
+ * The words a selection covers in a run's conversation, and who said them;
+ * null when the selection isn't in `lines` or covers only blanks. A selection
+ * runs from `startOffset` in line `startSeq` to `endOffset` (not included) in
+ * line `endSeq`; lines are joined with a newline.
+ */
+export function selectionIn(
+  lines: RoleplayLabTranscriptLine[],
+  at: Pick<
+    AddRoleplayLabCommentDto,
+    'startSeq' | 'startOffset' | 'endSeq' | 'endOffset'
+  >,
+): { quote: string; speaker: RoleplayLabCommentSpeaker } | null {
+  const first = lines.findIndex((line) => line.seq === at.startSeq);
+  const last = lines.findIndex((line) => line.seq === at.endSeq);
+  if (first < 0 || last < first) return null;
+  if (
+    at.startOffset > lines[first].text.length ||
+    at.endOffset > lines[last].text.length ||
+    (first === last && at.endOffset <= at.startOffset)
+  ) {
+    return null;
+  }
+  const picked = lines.slice(first, last + 1).map((line, i, all) => ({
+    speaker: line.speaker,
+    words: line.text.slice(
+      i === 0 ? at.startOffset : 0,
+      i === all.length - 1 ? at.endOffset : line.text.length,
+    ),
+  }));
+  const said = picked.filter((part) => part.words.trim());
+  if (!said.length) return null;
+  const quote = said
+    .map((part) => part.words)
+    .join('\n')
+    .trim();
+  const speakers = new Set(said.map((part) => part.speaker));
+  const max = ROLEPLAY_LAB_LIMITS.QUOTE_CHARS_MAX;
+  return {
+    quote: quote.length > max ? `${quote.slice(0, max - 1)}…` : quote,
+    speaker: speakers.size === 1 ? said[0].speaker : 'both',
   };
 }
 

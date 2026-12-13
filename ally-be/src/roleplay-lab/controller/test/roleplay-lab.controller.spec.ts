@@ -19,6 +19,7 @@ const build = () => {
     list: jest.fn().mockResolvedValue({ runs: [], nextBefore: null }),
     detail: jest.fn().mockResolvedValue({ ref: 'LAB-001-R12' }),
     addFeedback: jest.fn().mockResolvedValue({ id: 'f1' }),
+    addComment: jest.fn().mockResolvedValue({ id: 'c1' }),
   };
   const keys = {
     list: jest.fn().mockResolvedValue([]),
@@ -40,6 +41,7 @@ describe('RoleplayLabController', () => {
     'listRuns',
     'run',
     'addFeedback',
+    'addComment',
     'listKeys',
     'createKey',
     'revokeKey',
@@ -82,6 +84,21 @@ describe('RoleplayLabController', () => {
     expect(runs.addFeedback).toHaveBeenCalledWith('LAB-001-R12', 7, {
       rating: 4,
     });
+  });
+
+  it('records a comment as the caller', async () => {
+    const { controller, runs } = build();
+    const dto = {
+      startSeq: 2,
+      startOffset: 0,
+      endSeq: 2,
+      endOffset: 5,
+      body: 'Nice pause',
+    };
+    await expect(
+      controller.addComment('LAB-001-R12', dto, { id: 7 } as never),
+    ).resolves.toEqual({ id: 'c1' });
+    expect(runs.addComment).toHaveBeenCalledWith('LAB-001-R12', 7, dto);
   });
 
   it('creates a key for the caller and wraps the list', async () => {

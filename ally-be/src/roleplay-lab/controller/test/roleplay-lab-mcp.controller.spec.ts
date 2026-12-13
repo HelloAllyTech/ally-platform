@@ -34,6 +34,19 @@ const feedback = {
   createdAt: '2026-12-01T10:10:00.000Z',
   by: person,
 };
+const comment = {
+  id: 'c1',
+  runId: 'run-1',
+  startSeq: 2,
+  startOffset: 18,
+  endSeq: 2,
+  endOffset: 31,
+  quote: "I can't sleep",
+  speaker: 'character',
+  body: 'Names a symptom first: good',
+  createdAt: '2026-12-01T10:12:00.000Z',
+  by: person,
+};
 
 function setup(
   verify: () => Promise<unknown> = async () => ({ id: 'k1', ownerId: 7 }),
@@ -47,6 +60,7 @@ function setup(
           {
             runs: 3,
             feedback: 2,
+            comments: 4,
             roleplayId: 'priya-exam-anxiety',
             title: 'Priya',
             latestVersion: '0.1.0',
@@ -60,6 +74,11 @@ function setup(
       .mockResolvedValue([
         { ...feedback, runRef: 'LAB-001-R12', roleplayVersion: '0.1.0' },
       ]),
+    commentsFor: jest
+      .fn()
+      .mockResolvedValue([
+        { ...comment, runRef: 'LAB-001-R12', roleplayVersion: '0.1.0' },
+      ]),
     list: jest.fn().mockResolvedValue({
       runs: [{ ref: 'LAB-001-R12', playedBy: person }],
       nextBefore: null,
@@ -70,6 +89,7 @@ function setup(
       transcript: [{ seq: 1, speaker: 'player', text: 'Hi' }],
       activity: [{ seq: 1, agent: 'Director', data: { note: 'x' } }],
       feedback: [feedback],
+      comments: [comment],
     }),
   };
   const controller = new RoleplayLabMcpController(keys as never, runs as never);
@@ -162,25 +182,42 @@ describe('RoleplayLabMcpController', () => {
     const { call } = setup();
     const { data } = await call('list_lab_roleplays');
     expect(data).toEqual([
-      expect.objectContaining({ code: 'LAB-001', runs: 3, feedback: 2 }),
+      expect.objectContaining({
+        code: 'LAB-001',
+        runs: 3,
+        feedback: 2,
+        comments: 4,
+      }),
     ]);
   });
 
-  it('lists feedback by code without names', async () => {
+  it('lists feedback and comments by code without names', async () => {
     const { call, runs } = setup();
     const { data } = await call('list_lab_feedback', {
       code: ' lab-001 ',
       version: '0.1.0',
     });
-    expect(runs.feedbackFor).toHaveBeenCalledWith('LAB-001', {
-      version: '0.1.0',
-      limit: undefined,
-    });
-    expect(data[0]).toMatchObject({
+    const filter = { version: '0.1.0', limit: undefined };
+    expect(runs.feedbackFor).toHaveBeenCalledWith('LAB-001', filter);
+    expect(runs.commentsFor).toHaveBeenCalledWith('LAB-001', filter);
+    expect(data.feedback[0]).toMatchObject({
       runRef: 'LAB-001-R12',
       whatToChange: 'Opens up too fast',
     });
-    expect(data[0]).not.toHaveProperty('by');
+    expect(data.feedback[0]).not.toHaveProperty('by');
+    expect(data.comments).toEqual([
+      {
+        id: 'c1',
+        startSeq: 2,
+        endSeq: 2,
+        quote: "I can't sleep",
+        speaker: 'character',
+        body: 'Names a symptom first: good',
+        createdAt: '2026-12-01T10:12:00.000Z',
+        runRef: 'LAB-001-R12',
+        roleplayVersion: '0.1.0',
+      },
+    ]);
     expect(JSON.stringify(data)).not.toContain('Asha');
   });
 
@@ -213,6 +250,10 @@ describe('RoleplayLabMcpController', () => {
     const { data } = await call('read_lab_run', { ref: 'LAB-001-R12' });
     expect(runs.detail).toHaveBeenCalledWith('LAB-001-R12', { names: false });
     expect(data.transcript).toHaveLength(1);
+    expect(data.comments).toEqual([
+      expect.objectContaining({ quote: "I can't sleep", startOffset: 18 }),
+    ]);
+    expect(data.comments[0]).not.toHaveProperty('by');
     expect(JSON.stringify(data)).not.toContain('Asha');
   });
 
@@ -225,6 +266,7 @@ describe('RoleplayLabMcpController', () => {
         { seq: 1, agent: 'Director', data: { big: 'x'.repeat(200_000) } },
       ],
       feedback: [],
+      comments: [],
     });
     const { data } = await call('read_lab_run', { ref: 'LAB-001-R12' });
     expect(data.activity).toEqual([{ seq: 1, agent: 'Director' }]);

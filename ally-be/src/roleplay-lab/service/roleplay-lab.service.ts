@@ -66,6 +66,7 @@ export class RoleplayLabService {
         ...roleplay,
         runCount: counted?.runs ?? 0,
         feedbackCount: counted?.feedback ?? 0,
+        commentCount: counted?.comments ?? 0,
       };
     });
   }

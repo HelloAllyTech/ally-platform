@@ -1,3 +1,4 @@
+import type { RoleplayLabCommentSpeaker } from '../entity/roleplay-lab-comment.entity';
 import type {
   RoleplayLabActivityEntry,
   RoleplayLabTranscriptLine,
@@ -30,9 +31,10 @@ export interface RoleplayLabRoleplay {
     first_audio_p95_s: number;
     model_calls_per_learner_turn: number;
   };
-  /** Runs recorded under its code, and feedback left on them (added by ally-be). */
+  /** Runs recorded under its code, and feedback and comments left on them (added by ally-be). */
   runCount?: number;
   feedbackCount?: number;
+  commentCount?: number;
 }
 
 export interface RoleplayLabCatalog {
@@ -77,6 +79,8 @@ export interface RoleplayLabRunSummary {
   hasLog: boolean;
   feedbackCount: number;
   averageRating: number | null;
+  /** Comments on words in its conversation. */
+  commentCount: number;
 }
 
 export interface RoleplayLabFeedbackItem {
@@ -89,12 +93,33 @@ export interface RoleplayLabFeedbackItem {
   by: RoleplayLabPerson | null;
 }
 
+/**
+ * A comment on words selected in a run's conversation: from `startOffset` in
+ * line `startSeq` to `endOffset` (not included) in line `endSeq`.
+ */
+export interface RoleplayLabCommentItem {
+  id: string;
+  runId: string;
+  startSeq: number;
+  startOffset: number;
+  endSeq: number;
+  endOffset: number;
+  /** The selected words. */
+  quote: string;
+  speaker: RoleplayLabCommentSpeaker;
+  body: string;
+  createdAt: string;
+  by: RoleplayLabPerson | null;
+}
+
 export interface RoleplayLabRunDetail extends RoleplayLabRunSummary {
   transcript: RoleplayLabTranscriptLine[];
   activity: RoleplayLabActivityEntry[];
   report: Record<string, unknown> | null;
   trimmed: Record<string, number> | null;
   feedback: RoleplayLabFeedbackItem[];
+  /** In transcript order. */
+  comments: RoleplayLabCommentItem[];
 }
 
 export interface RoleplayLabRunPage {

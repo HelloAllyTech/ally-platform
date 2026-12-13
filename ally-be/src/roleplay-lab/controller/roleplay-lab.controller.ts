@@ -21,6 +21,7 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
+  AddRoleplayLabCommentDto,
   AddRoleplayLabFeedbackDto,
   CreateRoleplayLabAgentKeyDto,
   ListRoleplayLabRunsDto,
@@ -32,6 +33,7 @@ import { RoleplayLabService } from '../service/roleplay-lab.service';
 import {
   RoleplayLabAgentKeyRow,
   RoleplayLabCatalog,
+  RoleplayLabCommentItem,
   RoleplayLabFeedbackItem,
   RoleplayLabRunDetail,
   RoleplayLabRunPage,
@@ -103,6 +105,20 @@ export class RoleplayLabController {
     @CurrentUser() user: TokenUser,
   ): Promise<RoleplayLabFeedbackItem> {
     return this.runs.addFeedback(ref, user.id, dto);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('runs/:ref/comments')
+  @ApiOperation({
+    summary:
+      "Comment on words selected in a run's conversation (it is never overwritten)",
+  })
+  addComment(
+    @Param('ref') ref: string,
+    @Body() dto: AddRoleplayLabCommentDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<RoleplayLabCommentItem> {
+    return this.runs.addComment(ref, user.id, dto);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)

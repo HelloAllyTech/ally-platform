@@ -31,6 +31,9 @@ export function parseRunRef(
 export const ROLEPLAY_LAB_LIMITS = {
   /** Feedback text boxes. */
   FEEDBACK_TEXT_MAX: 4_000,
+  /** A comment on selected words, and how much of the selection it keeps as its quote. */
+  COMMENT_TEXT_MAX: 2_000,
+  QUOTE_CHARS_MAX: 2_000,
   /** What one run log may hold, after the worker has already cut it to fit. */
   TRANSCRIPT_LINES_MAX: 2_000,
   ACTIVITY_ENTRIES_MAX: 3_000,
@@ -38,7 +41,7 @@ export const ROLEPLAY_LAB_LIMITS = {
   /** Runs per page in the Lab tab and the MCP. */
   RUNS_PAGE_MAX: 100,
   RUNS_PAGE_DEFAULT: 30,
-  /** Feedback entries the MCP returns in one call. */
+  /** Feedback entries (and, separately, comments) the MCP returns in one call. */
   FEEDBACK_PAGE_MAX: 200,
   /** A run detail over this many characters loses its activity data in the MCP. */
   MCP_RUN_CHARS_MAX: 150_000,
