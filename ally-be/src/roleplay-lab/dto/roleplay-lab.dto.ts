@@ -94,6 +94,16 @@ export class RoleplayLabRunLogDto {
   @IsObject()
   trimmed?: Record<string, unknown>;
 
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description:
+      "The run's signals: turns, reply times, progress, behaviours, ingredient events, pins",
+  })
+  @IsOptional()
+  @IsObject()
+  signals?: Record<string, unknown>;
+
   @ApiPropertyOptional({ description: 'The version that actually ran' })
   @IsOptional()
   @IsString()

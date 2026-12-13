@@ -177,6 +177,27 @@ describe('RoleplayLabRunService', () => {
         roleplayVersion: '0.1.1',
       });
       expect(patch.logReceivedAt).toBeInstanceOf(Date);
+      // An older worker sends no signals.
+      expect(patch.signals).toBeNull();
+    });
+
+    it("keeps the run's signals, cleaned", async () => {
+      const { service, runs } = build();
+      await service.recordLog(RUN_ID, {
+        ...log,
+        signals: {
+          v: 1,
+          turns: { player: 6, character: 7, interrupted: 0 },
+          pins: ['ING-005@1.1.0', 'not a pin'],
+          who: 'Asha',
+        },
+      });
+      const [, patch] = runs.update.mock.calls[0];
+      expect(patch.signals).toEqual({
+        v: 1,
+        turns: { player: 6, character: 7, interrupted: 0 },
+        pins: ['ING-005@1.1.0'],
+      });
     });
 
     it('is a 404 for an unknown run', async () => {
@@ -394,7 +415,11 @@ describe('RoleplayLabRunService', () => {
     it('returns the log, every piece of feedback (oldest first) and every comment', async () => {
       const { service, runs, feedback, comments } = build();
       runs.findOneBy.mockResolvedValue(
-        aRun({ transcript: [{ seq: 1 }], logReceivedAt: new Date() }),
+        aRun({
+          transcript: [{ seq: 1 }],
+          logReceivedAt: new Date(),
+          signals: { v: 1, turns: { player: 4, character: 4, interrupted: 0 } },
+        }),
       );
       feedback.find.mockResolvedValue([
         {
@@ -437,6 +462,7 @@ describe('RoleplayLabRunService', () => {
         hasLog: true,
         transcript: [{ seq: 1 }],
         activity: [],
+        signals: { v: 1, turns: { player: 4, character: 4, interrupted: 0 } },
         feedbackCount: 1,
         averageRating: 3,
         commentCount: 1,
@@ -496,6 +522,34 @@ describe('RoleplayLabRunService', () => {
           by: null,
         }),
       ]);
+    });
+
+    it('reads across every roleplay when no code is given', async () => {
+      const { service, feedback } = build();
+      const qb = chainable({
+        entities: [
+          {
+            id: 'f2',
+            runId: RUN_ID,
+            userId: 7,
+            rating: 4,
+            whatWorked: 'Felt real',
+            whatToChange: '',
+            createdAt: new Date(),
+          },
+        ],
+        raw: [
+          {
+            run_number: 40,
+            roleplay_code: 'LAB-002',
+            roleplay_version: '0.1.0',
+          },
+        ],
+      });
+      feedback.createQueryBuilder.mockReturnValue(qb);
+      const items = await service.feedbackFor(undefined, {});
+      expect(qb.where).not.toHaveBeenCalled();
+      expect(items[0].runRef).toBe('LAB-002-R40');
     });
   });
 
@@ -627,5 +681,15 @@ describe('cleaning a run log', () => {
     expect(entry.agent).toBe('Roleplay');
     expect(entry.text).toHaveLength(4000);
     expect(entry.data).toEqual({});
+    expect(entry).not.toHaveProperty('ingredient');
+  });
+
+  it('keeps the ingredient that made an entry, when it is one', () => {
+    const [made, odd] = cleanActivity([
+      { seq: 1, agent: 'mind', kind: 'unlock', ingredient: 'ING-005' },
+      { seq: 2, agent: 'mind', kind: 'unlock', ingredient: 'memory' },
+    ]);
+    expect(made.ingredient).toBe('ING-005');
+    expect(odd).not.toHaveProperty('ingredient');
   });
 });

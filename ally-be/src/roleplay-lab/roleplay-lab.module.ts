@@ -12,11 +12,13 @@ import { RoleplayLabFeedback } from './entity/roleplay-lab-feedback.entity';
 import { RoleplayLabRun } from './entity/roleplay-lab-run.entity';
 import { RoleplayLabAgentKeyService } from './service/roleplay-lab-agent-key.service';
 import { RoleplayLabRunService } from './service/roleplay-lab-run.service';
+import { RoleplayLabStatsService } from './service/roleplay-lab-stats.service';
 import { RoleplayLabService } from './service/roleplay-lab.service';
 
 /**
  * The admin Roleplay Lab: play code-authored roleplays, keep each run's log and
- * the staff's feedback and transcript comments, and serve them to Claude Code through an MCP
+ * the staff's feedback and transcript comments, sum each run's signals, and serve them to Claude
+ * Code through an MCP
  * (docs: ally-ai-learn/docs/roleplay-lab.md).
  */
 @Module({
@@ -39,6 +41,7 @@ import { RoleplayLabService } from './service/roleplay-lab.service';
   providers: [
     RoleplayLabService,
     RoleplayLabRunService,
+    RoleplayLabStatsService,
     RoleplayLabAgentKeyService,
   ],
 })

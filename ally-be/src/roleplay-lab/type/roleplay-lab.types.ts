@@ -3,6 +3,7 @@ import type {
   RoleplayLabActivityEntry,
   RoleplayLabTranscriptLine,
 } from '../entity/roleplay-lab-run.entity';
+import type { RoleplayLabSignals } from '../service/roleplay-lab-stats';
 
 /**
  * A roleplay the Roleplay Lab can play, as ally-ai-learn's catalog describes it
@@ -166,6 +167,8 @@ export interface RoleplayLabRunDetail extends RoleplayLabRunSummary {
   transcript: RoleplayLabTranscriptLine[];
   activity: RoleplayLabActivityEntry[];
   report: Record<string, unknown> | null;
+  /** The run's numbers (turns, replies, progress, behaviours, ingredient events, pins). */
+  signals: RoleplayLabSignals | null;
   trimmed: Record<string, number> | null;
   feedback: RoleplayLabFeedbackItem[];
   /** In transcript order. */

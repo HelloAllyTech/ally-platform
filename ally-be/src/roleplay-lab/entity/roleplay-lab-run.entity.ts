@@ -5,6 +5,7 @@ import {
   Index,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import type { RoleplayLabSignals } from '../service/roleplay-lab-stats';
 
 /** One line of a run's conversation, as the worker heard and said it. */
 export interface RoleplayLabTranscriptLine {
@@ -24,6 +25,8 @@ export interface RoleplayLabActivityEntry {
   kind: string;
   text: string;
   data: Record<string, unknown>;
+  /** The shared ingredient that did it (`ING-005`), if one did. */
+  ingredient?: string;
 }
 
 /**
@@ -92,6 +95,14 @@ export class RoleplayLabRun {
 
   @Column({ type: 'jsonb', nullable: true })
   report!: Record<string, unknown> | null;
+
+  /**
+   * A few numbers about the run in one shape for every roleplay (turns, reply
+   * times, progress, behaviours, ingredient events, pins), summed by the
+   * stats tools. Null for a run without a log, or from an older worker.
+   */
+  @Column({ type: 'jsonb', nullable: true })
+  signals!: RoleplayLabSignals | null;
 
   /** What the worker cut to fit the log (counts per part), when anything. */
   @Column({ type: 'jsonb', nullable: true })

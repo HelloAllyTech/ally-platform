@@ -92,7 +92,23 @@ function setup(
       comments: [comment],
     }),
   };
-  const controller = new RoleplayLabMcpController(keys as never, runs as never);
+  const stats = {
+    overview: jest.fn().mockResolvedValue({
+      window: { runs: 3, capped: false, max: 5000, since: null },
+      roleplays: [{ code: 'LAB-001', latestVersion: '0.2.1' }],
+      ingredients: [{ code: 'ING-005', runs: 3 }],
+    }),
+    roleplay: jest.fn().mockResolvedValue({ code: 'LAB-001', versions: [] }),
+    ingredient: jest
+      .fn()
+      .mockResolvedValue({ ingredient: 'ING-005', groups: [] }),
+    find: jest.fn().mockResolvedValue({ matched: 0, runs: [] }),
+  };
+  const controller = new RoleplayLabMcpController(
+    keys as never,
+    runs as never,
+    stats as never,
+  );
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const res = fakeRes();
     await controller.mcp(
@@ -113,7 +129,7 @@ function setup(
         text.startsWith('{') || text.startsWith('[') ? JSON.parse(text) : text,
     };
   };
-  return { controller, keys, runs, call };
+  return { controller, keys, runs, stats, call };
 }
 
 describe('RoleplayLabMcpController', () => {
@@ -157,13 +173,112 @@ describe('RoleplayLabMcpController', () => {
     );
   });
 
-  it('only reads: every tool is a list or a read', () => {
+  it('only reads: every tool lists, sums, finds or reads', () => {
     expect(LAB_MCP_TOOLS.map((t) => t.name)).toEqual([
       'list_lab_roleplays',
+      'lab_overview',
+      'lab_roleplay_stats',
+      'lab_ingredient_stats',
+      'find_lab_runs',
       'list_lab_feedback',
       'list_lab_runs',
       'read_lab_run',
     ]);
+  });
+
+  it('tells Claude Code where to start, and not to trust too few runs', async () => {
+    const { controller } = setup();
+    const res = fakeRes();
+    await controller.mcp(
+      'Bearer rlk_good',
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
+      res,
+    );
+    const { instructions } = res.body.result;
+    expect(instructions).toMatch(/lab_roleplay_stats/);
+    expect(instructions).toMatch(/lab_overview/);
+    expect(instructions).toMatch(/tooFew/);
+  });
+
+  it('sums every roleplay and ingredient, from a date when asked', async () => {
+    const { call, stats } = setup();
+    const { data } = await call('lab_overview', { since: ' 2026-12-01 ' });
+    expect(stats.overview).toHaveBeenCalledWith({ since: '2026-12-01' });
+    expect(data.ingredients[0].code).toBe('ING-005');
+  });
+
+  it("sums one roleplay's versions, by code", async () => {
+    const { call, stats } = setup();
+    await call('lab_roleplay_stats', { code: 'lab-001' });
+    expect(stats.roleplay).toHaveBeenCalledWith('LAB-001', {
+      since: undefined,
+    });
+    const { result } = await call('lab_roleplay_stats', { code: 'priya' });
+    expect(result.isError).toBe(true);
+  });
+
+  it('sums one ingredient, and refuses anything else', async () => {
+    const { call, stats } = setup();
+    await call('lab_ingredient_stats', { ingredient: 'ing-005' });
+    expect(stats.ingredient).toHaveBeenCalledWith('ING-005', {
+      since: undefined,
+    });
+    for (const bad of ['memory', 'ING-005@1.1.0', '']) {
+      const { result } = await call('lab_ingredient_stats', {
+        ingredient: bad,
+      });
+      expect(result.isError).toBe(true);
+    }
+    expect(stats.ingredient).toHaveBeenCalledTimes(1);
+  });
+
+  it('finds runs by their signals, keeping only filters that make sense', async () => {
+    const { call, stats } = setup();
+    await call('find_lab_runs', {
+      code: 'LAB-001',
+      ingredient: 'ing-006@1.1.0',
+      secrets: 'none',
+      event: ' ING-006.fallback ',
+      slow: 'yes',
+      maxRating: 2,
+      hasFeedback: true,
+      limit: 500,
+    });
+    expect(stats.find).toHaveBeenCalledWith(
+      {
+        code: 'LAB-001',
+        version: undefined,
+        ingredient: 'ING-006@1.1.0',
+        secrets: 'none',
+        ended: undefined,
+        event: 'ING-006.fallback',
+        slow: undefined,
+        maxRating: 2,
+        hasFeedback: true,
+        since: undefined,
+      },
+      500,
+    );
+    await call('find_lab_runs', { secrets: 'lots', maxRating: 0 });
+    expect(stats.find).toHaveBeenLastCalledWith(
+      expect.objectContaining({ secrets: undefined, maxRating: undefined }),
+      20,
+    );
+    const bad = await call('find_lab_runs', { ingredient: 'memory' });
+    expect(bad.result.isError).toBe(true);
+  });
+
+  it('lists feedback across every roleplay when no code is given', async () => {
+    const { call, runs } = setup();
+    await call('list_lab_feedback', { limit: 50 });
+    expect(runs.feedbackFor).toHaveBeenCalledWith(undefined, {
+      version: undefined,
+      limit: 50,
+    });
+    expect(runs.commentsFor).toHaveBeenCalledWith(undefined, {
+      version: undefined,
+      limit: 50,
+    });
   });
 
   it('answers a notification with 202 and nothing else', async () => {
