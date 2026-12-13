@@ -229,6 +229,8 @@ class TimeEventScheduler:
                                     f"and feedback data entries from LT/LTE time event "
                                     f"{event_id}"
                                 )
+                            if additional_score > 0:
+                                state_updates["additional_score"] = additional_score
                             if state_updates:
                                 agent_graph.update_state(
                                     {"configurable": {"thread_id": thread_id}},
@@ -362,7 +364,6 @@ class TimeEventScheduler:
                         agent_graph.update_state(
                             {"configurable": {"thread_id": thread_id}},
                             values=state_updates,
-                            as_node=True,
                         )
             except Exception as e:
                 logger.exception(
