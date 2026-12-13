@@ -1,4 +1,5 @@
 import { maskPersonalData } from '../../knowledge-base/privacy/pii-scan';
+import { maskIds } from './identity-mask';
 
 /**
  * TE1 findings (#5): a visitor's words quoted to staff (the Scorecard's "Questions it couldn't
@@ -13,23 +14,18 @@ import { maskPersonalData } from '../../knowledge-base/privacy/pii-scan';
  * date is this year's or next).
  */
 
-const DATE = /\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b/g;
-const DOB_CUE =
-  /(?:\bdob\b|\bd\.o\.b\b\.?|date of birth|\bborn(?: on)?\b|\bjanm(?: tithi| tarikh| din)?\b|जन्म(?: तिथि)?)[\s:.\-–=is]*$/i;
-const BIRTH_YEAR_GAP = 10;
-
 export function maskForStaff(
   text: string | null | undefined,
   now: Date = new Date(),
+  /** Names known for this visitor (their contact name): masked as `[name]` (RX1 G1). */
+  names: string[] = [],
 ): string {
-  const masked = maskPersonalData(text ?? '');
-  const recent = now.getFullYear() - BIRTH_YEAR_GAP;
-  return masked.replace(DATE, (match, _d, _m, year: string, at: number) => {
-    const before = masked.slice(Math.max(0, at - 30), at);
-    const full = year.length === 4 ? Number(year) : null;
-    const birthLike = full !== null && full >= 1900 && full <= recent;
-    return DOB_CUE.test(before) || birthLike ? '[date of birth]' : match;
-  });
+  // RX1 G1: a phone with the country code is read as a phone first, so it never reads as an ID.
+  const ids = maskIds(text, { phones: 'mask', now });
+  return maskPersonalData(
+    ids,
+    names.filter((n) => n.trim().length >= 3),
+  );
 }
 
 /** `maskForStaff` on a value that may be absent, keeping null as null. */

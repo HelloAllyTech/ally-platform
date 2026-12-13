@@ -306,6 +306,32 @@ describe("Add a fact", () => {
     expect(screen.getAllByLabelText(A.label)).toHaveLength(1);
   });
 
+  it("RX1 J6: never on a risk, feeling or refused turn, and it doesn't say it didn't know", async () => {
+    h.run
+      .mockResolvedValueOnce(
+        reply("That sounds heavy.", {
+          handledBy: "declined",
+          wouldFileUnanswered: { reason: "model_declined" },
+          declineKind: "feelings",
+        }),
+      )
+      .mockResolvedValueOnce(
+        reply("I can't advise on doses.", {
+          handledBy: "declined",
+          wouldFileUnanswered: { reason: "model_declined" },
+          declineKind: "refused",
+        }),
+      );
+    render(<DraftTestPane draftId="d1" view={view()} fix={tools()} />);
+    await ask("kya fayda jeene ka");
+    await screen.findByText("That sounds heavy.");
+    expect(screen.queryByLabelText(A.label)).toBeNull();
+    await ask("what dose should I take");
+    await screen.findByText("I can't advise on doses.");
+    expect(screen.queryByLabelText(A.label)).toBeNull();
+    expect(screen.queryByText("It said it didn't know.")).toBeNull();
+  });
+
   it("builds the owner fact and asks again", async () => {
     const t = tools();
     h.run.mockResolvedValueOnce(declined()).mockResolvedValueOnce(reply("Eight."));

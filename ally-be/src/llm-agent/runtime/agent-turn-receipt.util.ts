@@ -102,6 +102,11 @@ export interface AgentReceiptVocabulary {
    * override where that message is written for the model rather than for them.
    */
   describeFailure?: (call: AgentReceiptCall) => string | null;
+  /**
+   * A failure that isn't the person's to know about: a step the model got wrong, which the runner
+   * already sent back to it. Left off the receipt.
+   */
+  hideFailure?: (call: AgentReceiptCall) => boolean;
 }
 
 /**
@@ -136,6 +141,7 @@ export function buildAgentTurnReceipt(input: {
   calls: AgentReceiptCall[];
   vocabulary: AgentReceiptVocabulary;
   changed: string[];
+  noted?: string[];
   warnings?: string[];
   unchangedBecause?: string | null;
 }): AgentTurnReceipt {
@@ -153,6 +159,7 @@ export function buildAgentTurnReceipt(input: {
       // Retried and done: a later success of the same tool covering the same fields (a plan sent
       // back, then saved) is the outcome; listing the first try read as the turn having failed.
       if (repairedLater(call, input.calls.slice(index + 1))) return;
+      if (vocabulary.hideFailure?.(call)) return;
       failed.push(
         `${vocabulary.describeAttempt(call.name, call.input)} — ${
           vocabulary.describeFailure?.(call) ?? describeToolFailure(call.result)
@@ -172,11 +179,16 @@ export function buildAgentTurnReceipt(input: {
     }
   });
 
-  const unchangedBecause = clipText(input.unchangedBecause ?? '', 300);
+  // RX1 C7: "nothing changed" beside a change contradicts it; the changes are the outcome.
+  const unchangedBecause = input.changed.length
+    ? ''
+    : clipText(input.unchangedBecause ?? '', 300);
+  const noted = unique(input.noted ?? []);
   return {
     read: unique(read),
     searched: unique(searched),
     changed: unique(input.changed),
+    ...(noted.length ? { noted } : {}),
     failed,
     warnings: unique(input.warnings ?? []),
     ...(unchangedBecause ? { unchangedBecause } : {}),
@@ -199,6 +211,7 @@ export function agentReceiptIsEmpty(receipt: AgentTurnReceipt): boolean {
     !receipt.read.length &&
     !receipt.searched.length &&
     !receipt.changed.length &&
+    !receipt.noted?.length &&
     !receipt.failed.length &&
     !receipt.warnings.length &&
     !receipt.unchangedBecause
@@ -224,7 +237,9 @@ export function renderAgentReceiptLine(receipt: AgentTurnReceipt): string {
   }
   if (receipt.changed.length) {
     parts.push(`changed: ${receipt.changed.join('; ')}`);
-  } else if (receipt.unchangedBecause) {
+  }
+  if (receipt.noted?.length) parts.push(`noted: ${receipt.noted.join('; ')}`);
+  if (!receipt.changed.length && receipt.unchangedBecause) {
     parts.push(`unchanged because ${receipt.unchangedBecause}`);
   }
   if (receipt.failed.length) parts.push(`FAILED: ${receipt.failed.join('; ')}`);

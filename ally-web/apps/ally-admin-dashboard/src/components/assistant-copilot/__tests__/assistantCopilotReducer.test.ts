@@ -43,6 +43,79 @@ describe("assistant copilot thread slice", () => {
     expect(feed[2].deleted).toBe(true);
   });
 
+  it("RX1 C1: the owner's bubble never shows the model's transcript of an answer", () => {
+    const feed = mapCopilotRowsToFeed([
+      row({
+        id: "a",
+        content: "Which languages?",
+        questions: [
+          {
+            id: "q1",
+            prompt: "Languages?",
+            kind: "multiSelect",
+            options: [
+              { id: "en_hinglish", label: "English and Hinglish" },
+              { id: "en", label: "English only" },
+            ],
+          },
+        ],
+      }),
+      row({
+        id: "b",
+        seq: 2,
+        role: "user",
+        content: "[answers question q1] English and Hinglish [selected ids: en_hinglish]",
+      }),
+      row({ id: "c", seq: 3, role: "user", content: "[selected ids: text]" }),
+      row({
+        id: "d",
+        seq: 4,
+        content: "Which?",
+        questions: [
+          {
+            id: "q2",
+            prompt: "Which?",
+            kind: "singleSelect",
+            options: [{ id: "warm", label: "Warm and friendly" }],
+          },
+        ],
+      }),
+      row({ id: "e", seq: 5, role: "user", content: "[answers question q2] [selected ids: warm]" }),
+    ]);
+    expect(feed[0].answeredWith).toBe("English and Hinglish");
+    expect(feed[1].content).toBe("English and Hinglish");
+    expect(feed[2].content).toBe("");
+    // Only ids were stored: the bubble and the card say the option's words.
+    expect(feed[3].answeredWith).toBe("Warm and friendly");
+    expect(feed[4].content).toBe("Warm and friendly");
+  });
+
+  it("RX1 C6: keeps a refusal and an opened screen on the turn in flight, and from the server", () => {
+    let state = slice.reducer(undefined, { type: "init" });
+    state = slice.reducer(
+      state,
+      a.startTurn({ chatbotId: "b1", userId: "u", assistantId: "c", text: "publish it" }),
+    );
+    const line = "I don't publish. When you're happy, press Publish changes at the top.";
+    state = slice.reducer(
+      state,
+      a.addNotice({ chatbotId: "b1", kind: "refusal", notice: { reason: "publish", line } }),
+    );
+    state = slice.reducer(
+      state,
+      a.addNotice({
+        chatbotId: "b1",
+        kind: "open_screen",
+        notice: { screen: "safety", line: "Opened", button: "Open Safety" },
+      }),
+    );
+    const turn = state.threads.b1.messages.find(m => m.id === "c")!;
+    expect(turn.refusals).toEqual([{ reason: "publish", line }]);
+    expect(turn.openScreens?.[0].button).toBe("Open Safety");
+    const feed = mapCopilotRowsToFeed([row({ refusals: [{ reason: "publish", line }] })]);
+    expect(feed[0].refusals).toEqual([{ reason: "publish", line }]);
+  });
+
   it("streams a turn into one bubble and settles cards", () => {
     let state = slice.reducer(undefined, { type: "init" });
     state = slice.reducer(

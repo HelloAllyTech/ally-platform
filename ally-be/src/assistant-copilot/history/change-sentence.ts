@@ -26,6 +26,7 @@ import {
   FEEDBACK_LABELS,
   LAYOUT_LABELS,
   LENGTH_LABELS,
+  mergeFor,
   MODEL_LABELS,
   NO_ANSWER_LABELS,
   PAGE_ACCESS_LABELS,
@@ -136,6 +137,11 @@ type Speech =
       parts: Readonly<Record<string, { label: string; speech?: Speech }>>;
       /** Stored keys nobody edits any more. */
       ignore?: readonly string[];
+      /**
+       * RX1 E5: each part's label is a name, not the start of a phrase ("A possible sign of risk"),
+       * so it is said as "Label: change", never run into the change.
+       */
+      named?: boolean;
     }
   | { kind: 'secret' }
   | { kind: 'opaque' }
@@ -369,7 +375,11 @@ function partsPiece(
     const piece = pieceFor(label, partSpeech, x[key], y[key]);
     if (!piece) continue;
     said.push(piece);
-    clauses.push(`${lowerFirst(label)} ${piece.change}`);
+    clauses.push(
+      speech.named
+        ? `${label}: ${piece.change}`
+        : `${lowerFirst(label)} ${piece.change}`,
+    );
   }
   if (!said.length) return null;
   return {
@@ -381,6 +391,7 @@ function partsPiece(
 // COPY: needs approval (the default's name, as the form shows it).
 const RISK_LADDER_SPEECH: Extract<Speech, { kind: 'parts' }> = {
   kind: 'parts',
+  named: true,
   parts: Object.fromEntries(
     RISK_LEVELS.map((level) => [
       level,
@@ -1235,7 +1246,12 @@ function activity(facts: ChangeFacts): Headline | null {
       complete: true,
     };
   }
-  if (field === 'audience') {
+  // RX1 C5: the access list's removal is an activity row; the registry's "Who it serves"
+  // (`audience`, saved by the interview) is a setting with the same name.
+  if (
+    field === 'audience' &&
+    (facts.area === ChangeArea.ACTIVITY || facts.area === ChangeArea.ACCESS)
+  ) {
     const who = squash(before);
     return {
       text: who
@@ -1313,6 +1329,204 @@ export function headlineOf(facts: ChangeFacts): Headline {
     text: `${label}${piece.spaced ? ' ' : ': '}${piece.change}`,
     complete: piece.complete,
   };
+}
+
+// ── a value on its own (RX1 C1) ──────────────────────────────────────────────────────────────
+
+// COPY: needs approval (RX1 C1)
+const VALUE_WORDS = {
+  blank: '—',
+  details: 'Details in History',
+  on: 'On',
+  off: 'Off',
+  added: 'Added',
+  switchedOff: '(switched off)',
+  otherWordings: (n: number) => `(and ${n} other wording${n === 1 ? '' : 's'})`,
+} as const;
+
+const at = (value: unknown, path: string): unknown =>
+  path
+    .split('.')
+    .reduce<unknown>((v, key) => (isRecord(v) ? v[key] : undefined), value);
+
+/** One value said by its speech, or null when it has no plain words (the card says "Details"). */
+function sayValue(speech: Speech, value: unknown): string | null {
+  if (blank(value)) return null;
+  switch (speech.kind) {
+    case 'text':
+      return typeof value === 'string' ? value : null;
+    case 'choice':
+      return typeof value === 'string' || typeof value === 'number'
+        ? (speech.labels[String(value)] ?? humanise(String(value)))
+        : null;
+    case 'toggle':
+      return typeof value === 'boolean'
+        ? value
+          ? VALUE_WORDS.on
+          : VALUE_WORDS.off
+        : null;
+    case 'number':
+      return typeof value === 'number' ? amount(value, speech.unit) : null;
+    case 'list': {
+      if (!Array.isArray(value)) return null;
+      const names = value.map((item) =>
+        speech.name
+          ? speech.name(item)
+          : typeof item === 'string'
+            ? item
+            : null,
+      );
+      if (names.some((name) => !name || !squash(name))) {
+        return value.length === 1
+          ? speech.one
+          : `${value.length} ${speech.many}`;
+      }
+      return (names as string[]).map(squash).join(speech.bare ? ', ' : '\n');
+    }
+    case 'parts': {
+      if (!isRecord(value)) return null;
+      const lines: string[] = [];
+      for (const [key, part] of Object.entries(speech.parts)) {
+        const said = SECRET_KEY.test(key)
+          ? blank(value[key])
+            ? null
+            : W.hidden
+          : sayValue(
+              part.speech ?? inferSpeech(value[key], value[key]),
+              value[key],
+            );
+        if (said) lines.push(`${part.label}: ${said}`);
+      }
+      return lines.length ? lines.join('\n') : null;
+    }
+    case 'secret':
+      return W.hidden;
+    case 'custom':
+      return null;
+    default:
+      return null;
+  }
+}
+
+/** A lever's value said through its form: each part by its label, a lone main part bare. */
+function formWords(field: string, value: unknown): string | null | undefined {
+  const form = mergeFor(field)?.form;
+  if (!form?.length) return undefined;
+  const lines: { label: string; text: string }[] = [];
+  for (const part of form) {
+    const v = part.key === null ? value : at(value, part.key);
+    let text: string | null = null;
+    if (part.kind === 'choice') {
+      const choice = part.choices?.find((c) => c.value === (v ?? null));
+      text = choice?.label ?? (typeof v === 'string' && v ? humanise(v) : null);
+    } else if (part.kind === 'toggle') {
+      text =
+        typeof v === 'boolean' ? (v ? VALUE_WORDS.on : VALUE_WORDS.off) : null;
+    } else if (part.kind === 'number') {
+      text = typeof v === 'number' ? String(v) : null;
+    } else if (part.kind === 'lines') {
+      text = Array.isArray(v)
+        ? v.filter((x) => typeof x === 'string' && x.trim()).join(', ') || null
+        : typeof v === 'string' && v.trim()
+          ? v
+          : null;
+    } else {
+      text = typeof v === 'string' && v.trim() ? v : null;
+    }
+    if (text) lines.push({ label: part.label, text });
+  }
+  if (!lines.length) return null;
+  if (lines.length === 1 && lines[0].label === form[0].label) {
+    return lines[0].text;
+  }
+  return lines.map((line) => `${line.label}: ${line.text}`).join('\n');
+}
+
+/**
+ * A stored value in plain words, as a change or confirm card shows it under From and To: a name, a
+ * label, a list of names, part by part. Never JSON and never an id: a value with no words reads
+ * "Details in History", a blank one "—".
+ */
+export function valueWords(field: string | null, value: unknown): string {
+  if (blank(value)) return VALUE_WORDS.blank;
+  if (field && isSecretField(field)) return W.hidden;
+  if (field === 'languages' && Array.isArray(value)) {
+    return value.map((code) => languageName(code)).join(', ');
+  }
+  if (field === 'language') return languageName(value);
+  if (field === 'model') return tierName(value);
+  if (field === 'status' && typeof value === 'string') {
+    return STATUS[value] ?? humanise(value);
+  }
+  if (field === 'retrieval') return readingName(value);
+  const viaForm = field ? formWords(field, value) : undefined;
+  if (viaForm !== undefined) return viaForm ?? VALUE_WORDS.details;
+  const known = field ? FIELDS[field] : undefined;
+  const lever = !known && field ? leverEntry(field as LeverKey) : undefined;
+  const speech: Speech =
+    known?.speech ??
+    (lever && isLever(lever)
+      ? leverSpeech(lever.value)
+      : inferSpeech(value, value));
+  if (Array.isArray(value) && speech.kind === 'list' && speech.record) {
+    return value.length === 1 ? speech.one : `${value.length} ${speech.many}`;
+  }
+  return sayValue(speech, value) ?? VALUE_WORDS.details;
+}
+
+const exactAnswerWords = (item: Record<string, unknown>): string => {
+  const question = squash(item.question);
+  const wordings = Array.isArray(item.wordings) ? item.wordings.length : 0;
+  const answers = isRecord(item.answers) ? item.answers : {};
+  const answer = squash(answers.en);
+  return [
+    q(question),
+    wordings ? ` ${VALUE_WORDS.otherWordings(wordings)}` : '',
+    answer ? `: ${answer}` : '',
+    item.on === false ? ` ${VALUE_WORDS.switchedOff}` : '',
+  ].join('');
+};
+
+/**
+ * A change's From and To in plain words. An exact answers change says only the answers that
+ * changed ("Added: “When is the next camp?”: On 5 January."), never the whole list.
+ */
+export function changeWords(
+  field: string | null,
+  before: unknown,
+  after: unknown,
+): { before: string; after: string } {
+  if (
+    field === 'exactAnswers' &&
+    (Array.isArray(before) || Array.isArray(after))
+  ) {
+    const was = (Array.isArray(before) ? before : []).filter(isRecord);
+    const now = (Array.isArray(after) ? after : []).filter(isRecord);
+    const keyOf = (item: Record<string, unknown>) =>
+      typeof item.id === 'string' ? item.id : versionOf(item);
+    const had = new Map(was.map((item) => [keyOf(item), item]));
+    const has = new Map(now.map((item) => [keyOf(item), item]));
+    const from: string[] = [];
+    const to: string[] = [];
+    for (const item of now) {
+      const old = had.get(keyOf(item));
+      if (!old) to.push(`${VALUE_WORDS.added}: ${exactAnswerWords(item)}`);
+      else if (!same(old, item)) {
+        from.push(exactAnswerWords(old));
+        to.push(exactAnswerWords(item));
+      }
+    }
+    for (const item of was) {
+      if (!has.has(keyOf(item))) from.push(exactAnswerWords(item));
+    }
+    if (from.length || to.length) {
+      return {
+        before: from.join('\n') || VALUE_WORDS.blank,
+        after: to.join('\n') || VALUE_WORDS.blank,
+      };
+    }
+  }
+  return { before: valueWords(field, before), after: valueWords(field, after) };
 }
 
 // ── the sentence ─────────────────────────────────────────────────────────────────────────────

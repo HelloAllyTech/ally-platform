@@ -33,6 +33,7 @@ import {
 } from '../../chatbot/type/chatbot.type';
 import { SafetyLockedError } from '../safety-pack/safety-lock';
 import { packFor } from '../safety-pack/safety-packs';
+import { packHasCheck } from '../safety-pack/pack-rules';
 import {
   assistantZone,
   isTimeZone,
@@ -570,6 +571,23 @@ export const HOME_FIELDS = {
       },
     }),
   } as HomeField<{ on: boolean; neverStore: string[]; defaults: string[] }>,
+
+  /**
+   * RX1 G2 (decision 8): sign people out when they close the chat page. Unset reads as the pack's
+   * default (on for a Mental health pack assistant); a choice is stored and wins either way.
+   */
+  signOutOnClose: {
+    read: (s) =>
+      s.page.signOutOnClose ??
+      packHasCheck(s.chatbot.safetyPack, 'page.helpline'),
+    parse: (value) => {
+      if (typeof value !== 'boolean') {
+        throw new HomeFieldInvalid('Choose whether people are signed out.');
+      }
+      return value;
+    },
+    write: (value) => ({ page: { signOutOnClose: value } }),
+  } as HomeField<boolean>,
 
   /** The website widget (chunk 13): the bubble's look and timing, and where it may appear. */
   widget: {

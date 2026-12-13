@@ -167,6 +167,13 @@ export class HandoverService implements OnModuleInit {
           chatbotId: chatbot.id,
           conversationId,
         });
+      } else if (decision.safeguardingInOrg) {
+        // RX1 decision 3: the safeguarding contact, not the team handling the chat.
+        await this.crisis?.alertInOrgSafeguarding(
+          chatbot,
+          conversationId,
+          decision.safeguardingInOrg.text,
+        );
       } else if (decision.clientRisk) {
         // MD1 (D2): staff described a client at risk on a care-team assistant. The chat is flagged
         // so the clinical lead (a policy recipient set by the template) and the owners are emailed.

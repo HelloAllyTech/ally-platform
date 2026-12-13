@@ -580,13 +580,25 @@ async def converse(
 
 SETUP_ANSWER_CHARS = 600
 
+#: RX1 H8: an answer that only says the details don't have it ("The handbook doesn't
+#: say who to ask", "Not mentioned"). Offered as found, the owner typed into it (TE1
+#: #18). The same test as ally-be's `statesAbsence`.
+_ABSENCE = re.compile(
+    r"\b(?:do(?:es)?n['’]?t|do(?:es)? not|did not|didn['’]?t)\s+"
+    r"(?:say|mention|specify|state|give|list|include|cover)\b"
+    r"|\bnot\s+(?:mentioned|stated|specified|found)\b"
+    r"|\bno\s+(?:information|details?|mention|answer)\b"
+    r"|^\s*(?:unknown|n/?a|none|not sure)\s*\.?\s*$",
+    re.IGNORECASE,
+)
+
 
 def _setup_answer(
     question: SetupQuestionIn, raw: str
 ) -> Optional[Union[str, List[str]]]:
     """The model's answer in the shape the question takes, or None to ask the owner."""
     text = " ".join(raw.split()).strip()
-    if not text:
+    if not text or _ABSENCE.search(text):
         return None
     if question.kind == "yes_no":
         word = text.lower().rstrip(".")

@@ -107,7 +107,15 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
     try {
       const result = await add({ id: bot.id, entries }).unwrap();
       setText("");
-      setMessage({ ok: true, text: C.add.added(result.added, result.skipped) });
+      // RX1 K29: one new person is named, with how many are on the list now.
+      const [only] = entries;
+      setMessage({
+        ok: true,
+        text:
+          entries.length === 1 && result.added === 1
+            ? C.add.addedOne(only.label ?? only.value, (data?.length ?? 0) + 1)
+            : C.add.added(result.added, result.skipped),
+      });
     } catch (error) {
       // FX1 N4: the server's own reason ("Only people in your organisation can use it…").
       const reason = (error as { data?: { message?: unknown } })?.data?.message;

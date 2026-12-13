@@ -17,7 +17,8 @@ export const SAFETY_PRIVACY_COPY = {
   saveFailed: "That didn't save. Try again.",
   ownerOnly: "Only an author can make this setting less strict.",
   audience: {
-    label: "Who will use it",
+    // COPY: needs approval (RX1 C5: was "Who will use it", read as the interview's "Who it serves")
+    label: "Age group",
     unstated: "Not said yet",
     adults: "Adults only",
     includes_minors: "People who may be under 18",
@@ -26,6 +27,8 @@ export const SAFETY_PRIVACY_COPY = {
     label: "How people reach a person",
     hint: "Add at least one: a phone number, an email or a web page.",
     phone: "Phone number",
+    // COPY: needs approval (RX1 H3)
+    phoneHint: "Crisis replies give this number too, beside the national ones.",
     email: "Email address",
     url: "Web page",
     save: "Save contact",
@@ -50,6 +53,15 @@ export const SAFETY_PRIVACY_COPY = {
     recipients: "Extra email addresses to alert, one per line",
     recipientsHint: "Leave empty to alert the authors and responders.",
     save: "Save alerts",
+  },
+  // RX1 decision 3.
+  safeguarding: {
+    label: "Safeguarding contact",
+    hint: "Emailed when a child may be reporting harm by someone in your organisation. Your team isn't told in that case. If the message names this person, they aren't emailed either.",
+    name: "Name",
+    email: "Email",
+    save: "Save safeguarding contact",
+    clear: "Remove",
   },
   wait: {
     label: "Wait before saying no one is available (minutes)",

@@ -49,7 +49,7 @@ const PLAN = {
     ],
     answers: { n: 2, names: ["What's your helpline phone number?", "When is it open?"] },
     checkups: { n: 7, at_risk: true },
-    pack: "Mental health",
+    pack: "Mental health safety", // the server sends the pack's full name (RX1 H5)
   },
   behaves: [
     { text: "It asks one question at a time.", chip: "rule" },

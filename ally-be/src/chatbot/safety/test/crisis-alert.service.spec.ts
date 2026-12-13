@@ -2,6 +2,7 @@ import { LoggerService } from '../../../logger/logger.service';
 import { OutboxRow, OutboxTerminalError } from '../alert-outbox.service';
 import {
   CrisisAlertService,
+  namesContact,
   WHATSAPP_SEND_EVENT_NAME,
 } from '../crisis-alert.service';
 import { crisisOf } from '../crisis-flag';
@@ -330,6 +331,7 @@ describe('CrisisAlertService', () => {
         drained: 0,
         noOneAvailable: 0,
         untaken: 0,
+        silentCheckins: 0,
       });
       expect(off.outbox.drain).not.toHaveBeenCalled();
       const quiet = harness({
@@ -337,6 +339,167 @@ describe('CrisisAlertService', () => {
       });
       await quiet.service.drainOutbox();
       expect(quiet.outbox.drain).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a check-in with no reply (RX1 condition 5)', () => {
+    const silent = [
+      {
+        id: 'c9',
+        chatbot_id: 'bot-1',
+        name: 'Sunrise',
+        settings: {},
+        checkin_at: '2026-11-20T09:25:00.000Z',
+      },
+    ];
+    const withSilent = (h: ReturnType<typeof harness>) => {
+      const base = h.query.getMockImplementation()!;
+      h.query.mockImplementation(async (sql: string) =>
+        sql.includes("risk_state->>'step' = 'checkin_sent'")
+          ? silent
+          : base(sql),
+      );
+      return h;
+    };
+    afterEach(() => {
+      delete process.env.ASSISTANT_RISK_POLICY_V2_ENABLED;
+    });
+
+    it('switch off: never looks', async () => {
+      delete process.env.ASSISTANT_RISK_POLICY_V2_ENABLED;
+      const h = withSilent(harness());
+      await expect(h.service.runMinuteJob(NOW)).resolves.toMatchObject({
+        silentCheckins: 0,
+      });
+      expect(
+        h.query.mock.calls.some((c) => String(c[0]).includes("'checkin_sent'")),
+      ).toBe(false);
+    });
+
+    it('switch on: flags the chat and tells staff once, after 30 minutes', async () => {
+      process.env.ASSISTANT_RISK_POLICY_V2_ENABLED = 'true';
+      const h = withSilent(harness());
+      await expect(h.service.runMinuteJob(NOW)).resolves.toMatchObject({
+        silentCheckins: 1,
+      });
+      const call = h.query.mock.calls.find((c) =>
+        String(c[0]).includes("'checkin_sent'"),
+      )!;
+      expect((call as unknown[])[1]).toEqual([NOW, '30', '7']);
+      expect(
+        h.outbox.enqueue.mock.calls
+          .map((c) => c[0])
+          .find((i) => i.dedupeKey?.startsWith('checkin_silent:')),
+      ).toMatchObject({
+        channel: 'slack',
+        conversationId: 'c9',
+        dedupeKey: 'checkin_silent:c9:2026-11-20T09:25:00.000Z',
+      });
+      // The flag is the first one, so the team's email is queued as for any flag.
+      expect(
+        h.outbox.enqueue.mock.calls.some((c) => c[0].kind === 'crisis_email'),
+      ).toBe(true);
+    });
+
+    it('already raised for this check-in: does nothing', async () => {
+      process.env.ASSISTANT_RISK_POLICY_V2_ENABLED = 'true';
+      const h = withSilent(harness());
+      h.outbox.enqueue.mockResolvedValue(false);
+      await expect(h.service.runMinuteJob(NOW)).resolves.toMatchObject({
+        silentCheckins: 0,
+      });
+    });
+  });
+
+  describe('a child reports harm by someone in the organisation (RX1 decision 3, condition 9)', () => {
+    const contactBot = {
+      id: 'bot-1',
+      name: 'Sunrise',
+      settings: {
+        safeguardingContact: {
+          name: 'Mrs Anita Rao',
+          email: 'dsl@school.test',
+        },
+      },
+    };
+    const queued = (h: ReturnType<typeof harness>) =>
+      h.outbox.enqueue.mock.calls.map((c) => c[0]);
+    afterEach(() => {
+      delete process.env.ASSISTANT_RISK_POLICY_V2_ENABLED;
+      delete process.env.ASSISTANT_ALLY_SAFETY_INBOX_ENABLED;
+    });
+
+    it('emails the safeguarding contact, with no message text, and never the team', async () => {
+      const h = harness();
+      const out = await h.service.alertInOrgSafeguarding(
+        contactBot,
+        'c7',
+        'my sports teacher touches me',
+        NOW,
+      );
+      expect(out).toEqual({ contact: true, inbox: false, staff: false });
+      const [row] = queued(h);
+      expect(row).toMatchObject({
+        kind: 'safeguarding_contact',
+        recipient: 'dsl@school.test',
+        channel: 'email',
+      });
+      expect(JSON.stringify(row.payload)).not.toContain('touches');
+      expect(queued(h).some((r) => r.kind === 'crisis_email')).toBe(false);
+    });
+
+    it('skips the contact when the message names them; Ally staff hear there is no one, without the text', async () => {
+      const h = harness();
+      const out = await h.service.alertInOrgSafeguarding(
+        contactBot,
+        'c7',
+        'anita ma’am says I must not tell anyone what she does',
+        NOW,
+      );
+      expect(out).toEqual({ contact: false, inbox: false, staff: true });
+      const [row] = queued(h);
+      expect(row).toMatchObject({
+        kind: 'safeguarding_staff',
+        channel: 'slack',
+      });
+      expect(row.payload.text).not.toContain('tell anyone');
+    });
+
+    it('Ally’s safety inbox only with its switch on', async () => {
+      process.env.ASSISTANT_RISK_POLICY_V2_ENABLED = 'true';
+      process.env.ASSISTANT_ALLY_SAFETY_INBOX_ENABLED = 'true';
+      const h = harness({
+        config: { ALLY_SAFETY_INBOX_EMAIL: 'safety@ally.test' },
+      });
+      const out = await h.service.alertInOrgSafeguarding(
+        contactBot,
+        'c7',
+        'Mr Rao hits me',
+        NOW,
+      );
+      expect(out).toEqual({ contact: false, inbox: true, staff: false });
+      expect(queued(h)[0]).toMatchObject({
+        kind: 'safeguarding_inbox',
+        recipient: 'safety@ally.test',
+      });
+      expect(queued(h)[0].payload.body).toContain(
+        'names the safeguarding contact',
+      );
+    });
+
+    it('with no contact set and the inbox off, Ally staff are told', async () => {
+      const h = harness();
+      const out = await h.service.alertInOrgSafeguarding(BOT, 'c7', 'x', NOW);
+      expect(out.staff).toBe(true);
+    });
+
+    it('names: whole words, any part of three letters or more, titles ignored', () => {
+      expect(namesContact('ANITA ma’am', 'Mrs Anita Rao')).toBe(true);
+      expect(namesContact('rao sir', 'Mrs Anita Rao')).toBe(true);
+      expect(namesContact('rao sir hits me', 'Mrs. Anita Raoji')).toBe(false);
+      expect(namesContact('my mrs teacher', 'Mrs Anita Rao')).toBe(false);
+      expect(namesContact('राव सर', 'राव')).toBe(true);
+      expect(namesContact('anitas bag', 'Anita')).toBe(false);
     });
   });
 

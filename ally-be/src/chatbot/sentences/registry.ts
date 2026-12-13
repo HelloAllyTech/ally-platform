@@ -217,7 +217,9 @@ export const THENS: readonly ThenEntry[] = [
     sentence: 'offer a call back',
     needs: [],
     replaces: false,
-    protective: true,
+    // RX1 J4 (decision 5): on an upset turn a call back is given only when the person asks to talk
+    // to someone (ally-be's `withoutVolunteeredCallback`), so a rule can't volunteer it.
+    protective: false,
     reveals: 'never',
     safety: 'none',
     lever: 'goal',
@@ -265,6 +267,15 @@ export const CHECKS: readonly CheckEntry[] = [
     needs: [],
     instruction:
       'Use only numbers, amounts and dates that appear in the passages or lists you were given. Never estimate one.',
+  },
+  // RX1 H6: the Services sheet's rule. ally-ai checks it in code too (`reply.eligibility`).
+  {
+    id: 'check.no_eligibility_verdict',
+    // COPY: needs approval (RX1 H6)
+    sentence: 'Never say whether someone qualifies',
+    needs: [],
+    instruction:
+      'Never say whether this person qualifies, is eligible, is approved or will get something. Give the criteria as the passages state them, and say the team decides.',
   },
 ];
 

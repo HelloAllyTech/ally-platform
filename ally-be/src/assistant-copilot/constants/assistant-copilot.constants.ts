@@ -74,3 +74,24 @@ export const ASSISTANT_COPILOT_ERROR_CODES = {
   INVALID_TOOL_CALL: 'invalid_tool_call',
   NO_REPLY: 'no_reply',
 } as const;
+
+/**
+ * RX1 C6: every frame a copilot tool can emit, and where the turn keeps it for a reload (its
+ * metadata key), or null with why it isn't kept. A frame added on the server without a home here
+ * fails `copilot-frame-kinds.spec.ts`; the web's stream hook and reducer handle the same list.
+ */
+export const COPILOT_FRAME_KINDS: Readonly<Record<string, string | null>> = {
+  change: 'changes',
+  confirm: 'confirmations',
+  question: 'questions',
+  try_it: 'tryIts',
+  open_step: 'openSteps',
+  heads_up: 'headsUps',
+  quotes: 'quotes',
+  refusal: 'refusals',
+  open_screen: 'openScreens',
+  // The reply carries the note; the Decision notes list shows it.
+  decision_note: null,
+  // The reply carries the summary; "Catch me up" shows the card.
+  catch_up: null,
+};

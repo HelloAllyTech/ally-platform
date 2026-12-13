@@ -32,8 +32,14 @@ import { groupInfoOf, toLeverGroup } from "./formGroups";
 import { Essential, WorkingIndicator } from "./FormStrip";
 import { ProgressStrip, STRIP_STEPS, type StripStepId } from "./ProgressStrip";
 import { RegistryForm } from "./RegistryForm";
-import { SECTION_SCREENS, WORKSPACE_SECTIONS, screenIdOf, workspaceSection } from "./sections";
-import { SetupNavigator, firstNeedingYou, useWorkspaceLayout } from "./SetupNavigator";
+import {
+  SECTION_SCREENS,
+  WORKSPACE_SECTIONS,
+  screenIdOf,
+  sectionForGuideScreen,
+  workspaceSection,
+} from "./sections";
+import { GO_LIVE_SCREEN, SetupNavigator, useWorkspaceLayout } from "./SetupNavigator";
 import { useWorkspaceShell, useWorkspaceSlots } from "./shell";
 import { useChangeFeed } from "./useChangeFeed";
 import { useHiddenSections } from "./useHiddenSections";
@@ -632,11 +638,15 @@ export const AssistantWorkspace: React.FC<{
         if (askTest(question) && layout === "phone") setPhoneTab("test");
         shell?.setPanel("try");
       }}
-      // "Before you go live": the go-live items sit in Safety and privacy, or the first section
-      // needing you.
-      onOpenStep={() =>
-        openSection(firstNeedingYou(checklist.data?.items) ?? "safety_privacy", "goLive")
-      }
+      // "Before you go live": the list sits in Safety and privacy and links to each item left
+      // (RX1 E3).
+      onOpenStep={() => openSection(GO_LIVE_SCREEN, "goLive")}
+      // RX1 C6: "Open Safety" under a refusal, and the screen the copilot opened for the person.
+      canOpenScreen={screen => Boolean(sectionForGuideScreen(screen))}
+      onOpenScreen={screen => {
+        const target = sectionForGuideScreen(screen);
+        if (target) openSection(target);
+      }}
       onConfigChanged={refresh}
       // Good Bots phase 2: at zero credits the copilot says what still works; the form opens.
       // In the page shell the section is always open beside it.
@@ -736,9 +746,9 @@ export const AssistantWorkspace: React.FC<{
       {/* Split screen: what changed is told in the Copilot chat, not above the preview. */}
       {previewNote && !shell?.split && (
         <p className="ally-ws__note" role="status" data-testid="preview-note">
-          <span className="ally-badge ally-badge--accent">
-            {WS.preview.changed(previewNote.summary)}
-          </span>
+          {/* RX1 E5: a sentence in sentence case, with a small accent mark; a badge set it in capitals. */}
+          <span className="ally-ws__note-mark" aria-hidden="true" />
+          <span className="ally-ws__note-text">{WS.preview.changed(previewNote.summary)}</span>
           <Button
             variant="bare"
             type="button"

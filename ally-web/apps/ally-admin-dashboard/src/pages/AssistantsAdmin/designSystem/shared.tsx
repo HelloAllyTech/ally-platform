@@ -495,6 +495,14 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     { usedIn: "AssistantWorkspace, HomeCopilotPanel, Create and build" },
   ),
   X(
+    "CopilotNotices",
+    "Screen parts",
+    "components/assistant-copilot/CopilotNotices.tsx",
+    "The copilot's notes for a request it can't do here, with a button to the screen that can.",
+    null,
+    { usedIn: "AssistantCopilotPanel, InterviewScreen" },
+  ),
+  X(
     "KnowledgeBook",
     "Screen parts",
     "components/knowledge-book/index.ts",

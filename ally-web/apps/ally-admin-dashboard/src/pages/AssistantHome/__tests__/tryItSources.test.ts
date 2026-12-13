@@ -22,4 +22,11 @@ describe("Try it sources (RX1 B8)", () => {
     expect(isInternalSource("Hand-typed price list")).toBe(false);
     expect(isInternalSource(undefined)).toBe(false);
   });
+
+  it("RX1 B3: leaves out Your answers (the owner's exact answers), by that title only", () => {
+    expect(citationsOf(result(["Your answers", "Camp schedule"]))).toEqual([
+      { title: "Camp schedule", url: null },
+    ]);
+    expect(isInternalSource("Your answers to FAQs")).toBe(false);
+  });
 });

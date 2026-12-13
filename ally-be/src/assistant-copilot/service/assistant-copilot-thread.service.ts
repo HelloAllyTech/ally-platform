@@ -35,6 +35,9 @@ export interface CopilotMessageView {
   confirmations: Record<string, any>[];
   tryIts: Record<string, any>[];
   openSteps: Record<string, any>[];
+  /** RX1 C6: fixed refusal lines and opened screens, each with its button. */
+  refusals: Record<string, any>[];
+  openScreens: Record<string, any>[];
   /** Good Bots phase 3: Heads-up cards from the mistakes checklist. */
   headsUps: Record<string, any>[];
   /**
@@ -262,6 +265,8 @@ export function messageView(row: AssistantCopilotMessage): CopilotMessageView {
     confirmations: list('confirmations'),
     tryIts: list('tryIts'),
     openSteps: list('openSteps'),
+    refusals: list('refusals'),
+    openScreens: list('openScreens'),
     headsUps: list('headsUps'),
     quotes: list('quotes')
       .filter((q) => typeof q?.id === 'string')

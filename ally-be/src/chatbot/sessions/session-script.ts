@@ -8,6 +8,7 @@
  * `ASSISTANT_SESSIONS_ENABLED` on is it read.
  */
 
+import { createHash } from 'crypto';
 import { practiceStepEnabled } from '../safety/switches';
 
 export const SESSION_STEP_KINDS = [
@@ -82,6 +83,48 @@ export interface SessionCheckIn {
   templateLanguage?: string;
 }
 
+/**
+ * RX1 D1 (decision 7): the languages a script is stored in beside its own. Hindi in Devanagari,
+ * and Hinglish (Hindi in Latin letters).
+ */
+export const SESSION_TRANSLATION_LANGUAGES = ['hi', 'hi-Latn'] as const;
+export type SessionTranslationLanguage =
+  (typeof SESSION_TRANSLATION_LANGUAGES)[number];
+
+/** Whether a reader has checked a stored translation. Ally drafts start as `needs_reader`. */
+export const SESSION_TRANSLATION_REVIEWS = [
+  'needs_reader',
+  'reviewed',
+] as const;
+export type SessionTranslationReview =
+  (typeof SESSION_TRANSLATION_REVIEWS)[number];
+
+/** One step in another language: its text, and its buttons in the same order as the script's. */
+export interface SessionStepTranslation {
+  id: string;
+  text: string;
+  choices?: string[];
+}
+
+/**
+ * RX1 D1: a script in another language, stored once and delivered in code, so the person reads
+ * the same reviewed words every time (no per-turn model render). Used only while it still matches
+ * the script it was made from (`basedOn`): an edit to the script's own steps leaves it out until
+ * it is redone.
+ */
+export interface SessionScriptTranslation {
+  title?: string;
+  takeaway?: string;
+  steps: SessionStepTranslation[];
+  review: SessionTranslationReview;
+  /** `scriptFingerprint` of the script it translates. */
+  basedOn: string;
+}
+
+export type SessionScriptTranslations = Partial<
+  Record<SessionTranslationLanguage, SessionScriptTranslation>
+>;
+
 export interface SessionScript {
   version: 1;
   /** Stable name for results and upgrades, e.g. `loneliness`. */
@@ -95,6 +138,8 @@ export interface SessionScript {
   checkIn?: SessionCheckIn;
   /** Who reviewed the script, when. Publishing without it warns but is allowed. */
   signedOff?: { by: string; at: string } | null;
+  /** RX1 D1: the script in Hindi and Hinglish (`SessionScriptTranslation`). */
+  translations?: SessionScriptTranslations;
 }
 
 export const SESSION_LIMITS = {
@@ -339,7 +384,120 @@ export function sessionScriptProblems(
       }
     }
   }
+  problems.push(...translationProblems(script.translations));
   return problems;
+}
+
+/**
+ * RX1 D1: a stored translation's shape and lengths, by the same limits as the script's own. Whether
+ * it still matches the script is not a problem: an out-of-date one is simply not used.
+ */
+function translationProblems(value: unknown): SessionScriptProblem[] {
+  const problems: SessionScriptProblem[] = [];
+  const add = (path: string, message: string) =>
+    problems.push({ path, message });
+  if (value === undefined || value === null) return problems;
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    add('translations', 'Translations are kept by language: hi, hi-Latn.');
+    return problems;
+  }
+  for (const [language, raw] of Object.entries(value)) {
+    const at = `translations.${language}`;
+    if (
+      !(SESSION_TRANSLATION_LANGUAGES as readonly string[]).includes(language)
+    ) {
+      add(at, 'Translations are kept by language: hi, hi-Latn.');
+      continue;
+    }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      add(at, 'A translation is a list of steps.');
+      continue;
+    }
+    const t = raw as Record<string, unknown>;
+    if (
+      !(SESSION_TRANSLATION_REVIEWS as readonly string[]).includes(
+        String(t.review),
+      )
+    ) {
+      add(`${at}.review`, 'Say whether a reader has checked it.');
+    }
+    if (typeof t.basedOn !== 'string' || !t.basedOn.trim()) {
+      add(`${at}.basedOn`, 'Say which version of the session it translates.');
+    }
+    if (text(t.title).length > SESSION_LIMITS.titleChars) {
+      add(
+        `${at}.title`,
+        `Keep the title to ${SESSION_LIMITS.titleChars} characters or fewer.`,
+      );
+    }
+    if (text(t.takeaway).length > SESSION_LIMITS.takeawayChars) {
+      add(
+        `${at}.takeaway`,
+        `Keep the takeaway to ${SESSION_LIMITS.takeawayChars} characters or fewer.`,
+      );
+    }
+    const steps = Array.isArray(t.steps) ? t.steps : null;
+    if (!steps || steps.length > SESSION_LIMITS.maxSteps) {
+      add(`${at}.steps`, 'A translation is a list of steps.');
+      continue;
+    }
+    steps.forEach((rawStep, index) => {
+      const stepAt = `${at}.steps[${index}]`;
+      const step = (rawStep ?? {}) as Record<string, unknown>;
+      const body = text(step.text);
+      if (!STEP_ID.test(text(step.id)) || !body) {
+        add(stepAt, `Translated step ${index + 1} needs its step id and text.`);
+      }
+      if (body.length > SESSION_LIMITS.textChars) {
+        add(
+          `${stepAt}.text`,
+          `Translated step ${index + 1} is ${body.length} characters; keep each step to ${SESSION_LIMITS.textChars}.`,
+        );
+      }
+      if (
+        step.choices !== undefined &&
+        (!Array.isArray(step.choices) ||
+          step.choices.length > SESSION_LIMITS.choices ||
+          step.choices.some(
+            (c) => !text(c) || text(c).length > SESSION_LIMITS.choiceChars,
+          ))
+      ) {
+        add(
+          `${stepAt}.choices`,
+          `Up to ${SESSION_LIMITS.choices} buttons, each ${SESSION_LIMITS.choiceChars} characters or fewer.`,
+        );
+      }
+    });
+  }
+  return problems;
+}
+
+/** A translation as saved: trimmed, with only the keys it may have. Checked already. */
+function parseTranslations(
+  value: unknown,
+): SessionScriptTranslations | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const out: SessionScriptTranslations = {};
+  for (const language of SESSION_TRANSLATION_LANGUAGES) {
+    const raw = (value as Record<string, unknown>)[language] as
+      | Record<string, unknown>
+      | undefined;
+    if (!raw) continue;
+    out[language] = {
+      ...(text(raw.title) ? { title: text(raw.title) } : {}),
+      ...(text(raw.takeaway) ? { takeaway: text(raw.takeaway) } : {}),
+      steps: (raw.steps as Record<string, unknown>[]).map((step) => ({
+        id: text(step.id),
+        text: text(step.text),
+        ...(Array.isArray(step.choices) && step.choices.length
+          ? { choices: step.choices.map(text) }
+          : {}),
+      })),
+      review: raw.review as SessionTranslationReview,
+      basedOn: text(raw.basedOn),
+    };
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /**
@@ -473,6 +631,7 @@ export function parseSessionScript(
   );
   const checkIn = script.checkIn as SessionCheckIn | undefined | null;
   const signedOff = script.signedOff as SessionScript['signedOff'];
+  const translations = parseTranslations(script.translations);
   return {
     version: 1,
     key: text(script.key),
@@ -499,6 +658,7 @@ export function parseSessionScript(
     ...(signedOff && text(signedOff.by) && text(signedOff.at)
       ? { signedOff: { by: text(signedOff.by), at: text(signedOff.at) } }
       : {}),
+    ...(translations ? { translations } : {}),
   };
 }
 
@@ -537,8 +697,15 @@ export function scriptWithSignOff(
   }: { signOff?: { by: string; at: string }; trusted?: boolean } = {},
 ): SessionScript {
   if (trusted) return next;
-  const { signedOff: _sent, ...script } = next;
+  const { signedOff: _sent, ...sent } = next;
   void _sent;
+  // RX1 D1: a save that doesn't send the translations (an older editor, the copilot) keeps the
+  // stored ones. They stay out of use while they no longer match the steps (`localizedScript`).
+  const kept = storedSessionScript(before)?.translations;
+  const script =
+    sent.translations === undefined && kept
+      ? { ...sent, translations: kept }
+      : sent;
   if (signOff) return { ...script, signedOff: signOff };
   const stored = storedSessionScript(before);
   return stored?.signedOff && reviewed(stored) === JSON.stringify(script)
@@ -560,4 +727,103 @@ export function choicesOf(step: SessionStep): string[] {
   if (step.kind === 'rating') return [...RATING_CHOICES];
   if (step.kind === 'ask') return step.choices ?? [];
   return [];
+}
+
+/**
+ * RX1 D1: what a translation is made from: the steps' ids, kinds, texts and buttons, the title and
+ * the takeaway. A stored translation is used only while this still matches.
+ */
+export function scriptFingerprint(script: SessionScript): string {
+  const source = JSON.stringify([
+    script.title,
+    script.takeaway ?? '',
+    script.steps.map((s) => [s.id, s.kind, s.text, s.choices ?? []]),
+  ]);
+  return createHash('sha256').update(source).digest('hex').slice(0, 16);
+}
+
+/** The stored translation for a person's language (`hi`, `hi-latn`), or null. */
+export function translationFor(
+  script: SessionScript,
+  language: string,
+): {
+  language: SessionTranslationLanguage;
+  translation: SessionScriptTranslation;
+} | null {
+  const tag = language.toLowerCase();
+  const key: SessionTranslationLanguage | null =
+    tag === 'hi' ? 'hi' : tag === 'hi-latn' ? 'hi-Latn' : null;
+  const translation = key ? script.translations?.[key] : undefined;
+  if (!key || !translation) return null;
+  if (translation.basedOn !== scriptFingerprint(script)) return null;
+  // Complete, step for step, with as many buttons as the script's: else it isn't used at all, so a
+  // person never reads a session half in one language.
+  const byId = new Map(translation.steps.map((s) => [s.id, s]));
+  const complete = script.steps.every((step) => {
+    const t = byId.get(step.id);
+    return (
+      Boolean(t?.text) &&
+      (t?.choices?.length ?? 0) === (step.choices?.length ?? 0)
+    );
+  });
+  return complete ? { language: key, translation } : null;
+}
+
+/**
+ * RX1 D1: the script as a person writing in `language` reads it: the stored translation's texts
+ * and buttons, in code, when there is a current one; otherwise the script as it is. Step ids,
+ * kinds and everything else stay the script's, so progress, results and checkups are unchanged.
+ * `name` fills a `{name}` still in a translation.
+ */
+export function localizedScript(
+  script: SessionScript,
+  language: string,
+  name?: string | null,
+): SessionScript {
+  const found = translationFor(script, language);
+  if (!found) return script;
+  const { translation } = found;
+  const fill = (value: string) =>
+    name?.trim() ? value.replace(/\{name\}/g, name.trim()) : value;
+  const byId = new Map(translation.steps.map((s) => [s.id, s]));
+  return {
+    ...script,
+    language: found.language,
+    title: fill(translation.title || script.title),
+    steps: script.steps.map((step) => {
+      const t = byId.get(step.id)!;
+      return {
+        ...step,
+        text: fill(t.text),
+        ...(step.choices ? { choices: t.choices!.map(fill) } : {}),
+      };
+    }),
+    ...(script.takeaway
+      ? { takeaway: fill(translation.takeaway || script.takeaway) }
+      : {}),
+  };
+}
+
+/**
+ * RX1 D1: which button of a step a message is, in the script's own language or any stored
+ * translation (a person may tap a button sent in another language earlier). -1 for none.
+ */
+export function choiceIndexOf(
+  script: SessionScript,
+  stepId: string,
+  said: string | null | undefined,
+): number {
+  const typed = (said ?? '').trim().toLowerCase();
+  if (!typed) return -1;
+  const sets = [
+    script.steps.find((s) => s.id === stepId)?.choices ?? [],
+    ...Object.values(script.translations ?? {}).map(
+      (t) => t?.steps.find((s) => s.id === stepId)?.choices ?? [],
+    ),
+  ];
+  for (const choices of sets) {
+    const at = choices.findIndex((c) => c.trim().toLowerCase() === typed);
+    if (at >= 0) return at;
+  }
+  return -1;
 }

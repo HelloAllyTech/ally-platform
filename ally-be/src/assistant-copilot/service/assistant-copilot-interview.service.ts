@@ -1,4 +1,3 @@
-import { exactAnswersOf } from 'src/bot-draft/working-copy/staged-fields';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { buildAgentQuestion } from 'src/llm-agent/runtime/agent-question.util';
@@ -30,9 +29,11 @@ import {
   TemplateOpenQuestion,
   computeInterviewState,
   emptyInterviewMeta,
+  essentialDone,
   questionProblem,
   isFilled,
   readInterviewMeta,
+  templateAnswerFound,
 } from '../util/interview-state.util';
 import { AssistantCopilotAccessService } from './assistant-copilot-access.service';
 import { AssistantCopilotKnowledgeService } from './assistant-copilot-knowledge.service';
@@ -96,20 +97,29 @@ export class AssistantCopilotInterviewService {
   ): Promise<InterviewSnapshot> {
     const session = await this.sessions.ensure(chatbotId, userId);
     const meta = readInterviewMeta(session.metadata?.interview);
-    const [values, hasSources, templateQuestions] = await Promise.all([
+    const proposed = proposedOnCards(session.metadata?.confirmations);
+    const [values, sources] = await Promise.all([
       this.values(chatbotId, userId),
-      this.hasSources(chatbotId),
-      meta?.mode === 'template'
-        ? this.templateQuestions(chatbotId, meta.templateId ?? null)
-        : Promise.resolve([] as TemplateOpenQuestion[]),
+      this.sources(chatbotId),
     ]);
+    const templateQuestions =
+      meta?.mode === 'template'
+        ? await this.templateQuestions(chatbotId, meta.templateId ?? null, {
+            values,
+            proposed,
+            meta,
+          })
+        : [];
     const state = computeInterviewState({
       values,
-      // Something it knows: a source, or answers the owner gave word for word (pasted facts the
-      // copilot saved as exact answers are knowledge too; asking again would loop).
-      hasSources: hasSources || exactAnswersOf(values.exactAnswers).length > 0,
+      // RX1 C8b: something it knows is a real source (a document, an address or a typed
+      // passage) or an explicit "add later". Exact answers are not: a phone number saved as one
+      // ticked this essential, and the knowledge question was never asked.
+      hasSources: sources.count > 0,
       meta,
       templateQuestions,
+      proposed,
+      sourcesReading: sources.reading,
     });
     if (meta && state.unlocked && !meta.unlockedAt) {
       const stamped: InterviewMeta = {
@@ -414,14 +424,22 @@ export class AssistantCopilotInterviewService {
     return Object.fromEntries(snapshot.fields.map((f) => [f.name, f.value]));
   }
 
-  private async hasSources(chatbotId: string): Promise<boolean> {
+  /** How many sources it has, and how many are still being read (RX1 C8d). */
+  private async sources(
+    chatbotId: string,
+  ): Promise<{ count: number; reading: number }> {
     try {
-      return (await this.knowledge.outline(chatbotId)).length > 0;
+      const outline = await this.knowledge.outline(chatbotId);
+      return {
+        count: outline.length,
+        reading: outline.filter((s) => READING.has(String(s?.status ?? '')))
+          .length,
+      };
     } catch (error) {
       this.logger.warn(
         `Interview ${chatbotId}: sources unreadable: ${error instanceof Error ? error.message : String(error)}`,
       );
-      return false;
+      return { count: 0, reading: 0 };
     }
   }
 
@@ -441,6 +459,11 @@ export class AssistantCopilotInterviewService {
   private async templateQuestions(
     chatbotId: string,
     templateId: string | null,
+    seen: {
+      values: Record<string, unknown>;
+      proposed: Record<string, unknown>;
+      meta: InterviewMeta | null;
+    },
   ): Promise<TemplateOpenQuestion[]> {
     const install = await this.latestInstall(chatbotId);
     const id = templateId ?? install?.templateId ?? null;
@@ -451,18 +474,70 @@ export class AssistantCopilotInterviewService {
       templateById(baseId);
     if (!template) return [];
     const answers = (install?.setupAnswers ?? {}) as Record<string, unknown>;
-    return template.setup.map((q) => ({
-      key: q.key,
-      ask: q.ask,
-      kind: q.kind,
-      ...(q.choices?.length ? { choices: q.choices } : {}),
-      answered:
-        isFilled(q.key, answers[q.key]) || typeof answers[q.key] === 'boolean',
-    }));
+    // RX1 C8a: the bot's own settings answer a question too (the copilot saves answers there,
+    // never in the install's setup answers), and so does a card waiting for the author.
+    const language = topicById('language')!;
+    const withCards = { ...seen.values, ...seen.proposed };
+    const languageSaved = essentialDone(
+      language,
+      seen.values,
+      false,
+      seen.meta,
+    );
+    const languageOnCard = isFilled('languages', seen.proposed.languages);
+    return template.setup.map((q) => {
+      const answered =
+        isFilled(q.key, answers[q.key]) ||
+        typeof answers[q.key] === 'boolean' ||
+        templateAnswerFound(q, seen.values, {
+          languageAnswered: languageSaved,
+        });
+      const proposed =
+        !answered &&
+        templateAnswerFound(q, withCards, {
+          languageAnswered: languageSaved || languageOnCard,
+        });
+      return {
+        key: q.key,
+        ask: q.ask,
+        kind: q.kind,
+        ...(q.choices?.length ? { choices: q.choices } : {}),
+        answered,
+        ...(proposed ? { proposed: true } : {}),
+      };
+    });
   }
 }
 
 const unique = (list: string[]) => [...new Set(list)];
+
+/** A source still being read (RX1 C8d). */
+const READING = new Set(['pending', 'extracting', 'chunking', 'indexing']);
+
+/**
+ * RX1 C8a: what the change cards waiting for the author would set, by field: each part of a batch
+ * card (the first draft) and each single-setting card. Knowledge, status and action cards set no
+ * setting the interview reads.
+ */
+export function proposedOnCards(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: Record<string, unknown> = {};
+  for (const card of Object.values(raw as Record<string, any>)) {
+    if (!card || typeof card !== 'object') continue;
+    if (Array.isArray(card.parts)) {
+      for (const part of card.parts) {
+        if (part && typeof part.field === 'string')
+          out[part.field] = part.after;
+      }
+      continue;
+    }
+    const field = typeof card.field === 'string' ? card.field : '';
+    if (!field || field === 'knowledge' || field === 'batch') continue;
+    if (card.status || card.action) continue;
+    out[field] = card.after;
+  }
+  return out;
+}
 
 /** What a question card carries about its place in the interview (the screen and the panel). */
 export const interviewTag = (

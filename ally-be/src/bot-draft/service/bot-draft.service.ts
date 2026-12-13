@@ -171,6 +171,31 @@ export const FACT_MAX_CHARS = 500;
 /** The source of a fact the owner told us themselves. */
 export const OWNER_SOURCE = 'owner';
 
+// COPY: needs approval (RX1 C1)
+const CONSTRAINT_WORDS: Record<string, (name: string) => string> = {
+  maxLength: (name) => `${name} is too long.`,
+  arrayMaxSize: (name) => `${name} has too many items.`,
+  arrayMinSize: (name) => `${name} needs at least one.`,
+  isIn: (name) => `${name} isn’t one of the choices.`,
+};
+
+/** Why a draft value was refused, said for the person: the setting's name, never the rule. */
+function plainConstraint(
+  property: string,
+  constraint: string | undefined,
+): string {
+  if (property === 'languages') {
+    // COPY: needs approval (RX1 C1)
+    return 'Choose languages it knows, such as English, Hindi or Hinglish.';
+  }
+  const words = property.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  const name = `“${words.charAt(0).toUpperCase()}${words.slice(1)}”`;
+  return (
+    (constraint && CONSTRAINT_WORDS[constraint]?.(name)) ??
+    `${name} isn’t valid.`
+  );
+}
+
 export class DraftPatchRefused extends BadRequestException {
   constructor(
     code: string,
@@ -1185,10 +1210,13 @@ export class BotDraftService {
     if (errors.length) {
       const first = errors[0];
       const nested = first.children?.[0];
+      // RX1 C1: plain words; class-validator's text (a regular expression) never leaves the server.
       throw new DraftPatchRefused(
         'invalid_draft',
-        Object.values(first.constraints ?? nested?.constraints ?? {})[0] ??
-          `"${first.property}" isn't valid.`,
+        plainConstraint(
+          first.property,
+          Object.keys(first.constraints ?? nested?.constraints ?? {})[0],
+        ),
         { property: first.property },
       );
     }

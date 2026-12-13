@@ -95,9 +95,10 @@ export function composeReply(input: ComposeReplyInput): string {
 /**
  * TF1 P2: the setup's own documents (facts learned, the owner's notes), never shown as a source.
  * RX1 B8: nor the "Typed by hand" source (hand-typed and copilot passages, and the waiting ones).
+ * RX1 B3: nor "Your answers" (the owner's exact answers), by that exact title only.
  */
 export const INTERNAL_TITLES =
-  /^(what we learned|owner notes|typed by hand)\b/i;
+  /^(?:(?:what we learned|owner notes|typed by hand)\b|your answers$)/i;
 
 /**
  * TF1 P1: citation markers the model leaves in its text ("(12)", "(12,1)", "{11,12}", a stray

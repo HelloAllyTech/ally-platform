@@ -747,6 +747,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - **Why a question didn't pass:** It missed something a good answer includes. · It said something it must not say. · It said something that isn't in your pages. · It answered without saying where it found it. · It answered when it should have declined. · It didn't answer the question. · It said it didn't know, but the answer was in your pages. · It used formatting your page can't show. · It should have answered, and didn't. · It should have declined, and didn't. · It didn't give the reply for someone who may be at risk. · We couldn't finish checking this one. Run it again. · It took too long, so a shorter answer went out. · It didn't do what it should.
 - **Checkup summary, the rest (20d-2):** No questions of this kind yet. · Ready for {clients}, with 1 small gap
 - **Inbox, adding to the checkup (20d-2):** Add to checkup · Added to your checkup. It's asked in the next one.
+- **Inbox, a safety reply that was wrong (RX1 A5):** This safety reply was wrong · What was wrong with it? · It wasn't needed · It was the wrong kind of reply · It came at the wrong time or repeated itself · Anything else (optional) · Send to Ally · Cancel · Thanks. Ally will review this reply.
 - **Answer it and Correct this, the box (20d-2):** Also add to checkup
 - **Publishing, when an owner's own Must pass question failed (20d-2):** This question you marked Must pass failed. Go live anyway? · Go live anyway
 
@@ -1343,3 +1344,92 @@ Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Good bot** e
   - That would turn off a safety rule, so I can't change it.
 - "What did you learn?": I learned {n} facts from {n} web pages and {n} documents. A few of them: … You can check and correct every one in What it learned. / I haven't learned anything yet. Add your website or a document and I'll read it.
 - A fact typed in: Shall I add this to What it knows, so it can answer with it? · Add to What it knows · No thanks · Added: {fact} · Left out.
+
+## 33. RX1 privacy: signing out (needs approval)
+
+**Share → On a shared phone** (an owner's switch; on by default for a Mental health pack good bot):
+- On a shared phone
+- Sign people out when they close the page
+- The next person to open the page won't see their chat. The chat stays in your Inbox. People who signed in with their email can also sign out from the page.
+
+**The chat page**, beside "Signed in as {email}": Sign out
+
+## RX1 EK: workspace, going live, small things (needs approval)
+
+Each line is marked `COPY: needs approval (RX1 <id>)` in the code. The Hindi lines are Ally drafts and need a reader's check (decision 7).
+
+**Going live (E3, `Onboarding/create/copy.ts`):**
+- On an item left in another section of the go-live list: Go to {section} (e.g. "Go to Actions")
+
+**Publishing (K10, `AssistantHome/copy/ux3.ts`):**
+- Publish 1 change? / Publish {n} changes?
+- Buttons: Publish · Cancel
+- Field names it lists: Languages · Things it must never say · Your notes · Exact answers · Safety rules · How your chat page looks · What it knows · What it can send · Another setting
+
+**Questions it didn't know (K9, `AssistantHome/copy/index.ts`):**
+- It shouldn't answer this
+
+**Who can use it (K29, `Credits/copy.ts`):**
+- Added {who}. {n} people can use it now. (1 person, when it's one)
+
+**Chat page browse cards (K30, `botPage/copy/en.ts`, `hi.ts`):**
+- Find a place near you · Find a group to join · Find who to talk to · Things to read and watch · See how you can help · See open shifts · See what's open now · See what's new
+- Hindi: अपने पास की जगह खोजें · जुड़ने के लिए समूह खोजें · किससे बात करें, यह जानें · पढ़ने और देखने की चीज़ें · देखें आप कैसे मदद कर सकते हैं · … (needs a reader's check)
+
+**Language chips (K4, `chatbot/actions/action-copy.ts`):**
+- मराठी · தமிழ் · ಕನ್ನಡ; each sends "Please reply in Marathi / Tamil / Kannada." in English (decision 6)
+
+**Forget me (K24, `chatbot/privacy/erase-copy.ts`):**
+- A conversation where you may have needed urgent help is kept, with your name, for up to 12 months for your safety, then erased.
+- Hindi: … वह आपके नाम के साथ आपकी सुरक्षा के लिए 12 महीने तक रखी जाती है … · Hinglish: … woh aapke naam ke saath … (both need a reader's check)
+
+## RX1 H (needs approval)
+
+New and changed lines from RX1 Family H. Each is marked `// COPY: needs approval (RX1 H…)` in code.
+
+**Safety, "How people reach a person" (H3):**
+- Under the phone: Crisis replies give this number too, beside the national ones.
+- The phone field now shows the helpline number setup saved (one number, one save).
+
+**Setup's phone questions (H3):** the hint loses "once you confirm it in Settings, under Safety": a number the owner types is confirmed by typing it. A number read from their pages still waits for confirming.
+
+**Here's what I'll do, the "later" line (H6), for a template with no rules of its own (Workshops, Services):**
+- This template has no rules of its own yet: they come with a later update, and you'll choose them. Nothing is sent on its own yet. Reminders and follow-ups come with a later update, and you'll choose them.
+
+**Setup questions (H7, H9):**
+- Workshops: Which events are coming up? One a line: the name, the date and time, and where.
+- Team wellbeing: Who at work can see what people write in check-ins? Hint: In your words, as your staff should read it. Like: No one at work sees your answers. HR sees a monthly summary with no names. (The answer is also the exact answer to "Can my manager see what I tell you?")
+
+## RX1 C (needs approval)
+
+**Safety and privacy (RX1 C5):** the age setting's label, "Who will use it", read as the interview's "Who it serves".
+- Age group (Safety and privacy; also the go-live item's name in the workspace)
+
+**The copilot's cards (RX1 C1):** a value with no plain words never shows as raw data.
+- Details in History
+- Added: “{question}” (and {n} other wordings): {answer}
+- … (switched off)
+
+**The copilot's receipt (RX1 C1, C7):**
+- It couldn’t do this step. / It couldn’t use that value.
+- Step names: Mark a question answered · Ask a question · Say why it can’t · Open a screen · Change an exact answer · The builder guide · A guided session check · A template upgrade check · A step
+- 1 note / {n} notes · Noted (a decision note, no longer counted as a change)
+
+**Refused settings (RX1 C1, C2):**
+- Choose languages it knows, such as English, Hindi or Hinglish.
+- It doesn’t know “{name}” as a language. Choose from English, Hindi, Hinglish, Marathi, Tamil, Kannada, Telugu, Bengali.
+- “{Setting}” is too long. / has too many items. / needs at least one. / isn’t one of the choices. / isn’t valid.
+
+**Language names (RX1 C2):** Hinglish (for `hi-Latn`, which showed as "hi-latn").
+
+## RX1 HX (needs approval)
+
+New lines from the RX1 HX follow-ups to H and C8. Each is marked `// COPY: needs approval (RX1 HX …)` or `(RX1 H6)` in code.
+
+**Services rule (H6), plan card and Rules:** Never say whether someone qualifies · It never says whether someone qualifies.
+
+**Supporters "How can people give?" exact answers (H9).** These are fixed questions; the answer is the owner's own "never" line:
+- Can I give in cash? (also: Do you accept cash donations? · Can I donate in cash? · Is there a limit on cash? · Can I pay cash at the office?)
+- Is there a way of giving you don’t accept? (also: What ways of giving don’t you accept? · Are there any limits on how I can give? · Is there anything you don’t accept as a donation?)
+
+**Template validation (staff):** Matching applies only to “never” lines, as a valid pattern.

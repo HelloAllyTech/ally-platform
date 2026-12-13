@@ -90,6 +90,35 @@ def test_an_answer_without_a_known_detail_or_out_of_shape_is_left_for_the_owner(
     assert result.dropped == 6
 
 
+def test_an_answer_that_says_it_is_missing_is_left_for_the_owner():
+    # RX1 H8 (TE1 #18): "The handbook doesn't say who to ask" was offered as
+    # found, and the owner typed into it. Saying it is missing is not an answer.
+    result, _ = _run(
+        {
+            "answers": [
+                {
+                    "key": "shifts",
+                    "answer": "The details don't say when volunteers can help.",
+                    "fact_ids": ["f3"],
+                },
+                {"key": "where", "answer": "Not mentioned.", "fact_ids": ["f1"]},
+                {"key": "tax", "answer": "yes", "fact_ids": ["f2"]},
+            ]
+        }
+    )
+    assert [a.key for a in result.answers] == ["tax"]
+    assert result.dropped == 2
+
+
+def test_the_prompt_says_to_leave_a_missing_answer_out():
+    from app.prompts.resolver import load_and_format
+
+    rendered = load_and_format(
+        "builder/setup_answers", business="B", facts="F", questions="Q"
+    )
+    assert "never write that the details don't say it" in rendered
+
+
 def test_nothing_read_means_no_call():
     async def boom(**_):
         raise AssertionError("no call expected")

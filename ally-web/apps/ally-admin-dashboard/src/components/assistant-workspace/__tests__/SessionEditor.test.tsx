@@ -169,6 +169,51 @@ describe("SessionEditor (SS1 S11)", () => {
     await waitFor(() => expect(h.signOff).toHaveBeenCalledWith({ chatbotId: "b1", version: "v1" }));
   });
 
+  // RX1 D1: the Hindi and Hinglish versions Ally drafted wait for a reader's check.
+  it("says when the Hindi and Hinglish versions need a reader's check, and keeps them on save", async () => {
+    const translation = (review: string) => ({
+      review,
+      basedOn: "abc",
+      steps: SCRIPT.steps.map(s => ({ id: s.id, text: `${s.text} (hi)` })),
+    });
+    const save = vi.fn(
+      async (): Promise<SaveOutcome> => ({ status: "saved", version: "v2", value: SCRIPT }),
+    );
+    editor(
+      {
+        ...SCRIPT,
+        translations: { hi: translation("needs_reader"), "hi-Latn": translation("reviewed") },
+      },
+      { save },
+    );
+    expect(screen.getByTestId("session-translations").textContent).toContain(
+      S.translations.needsReader,
+    );
+    fireEvent.change(screen.getByDisplayValue("Small steps"), {
+      target: { value: "Smaller steps" },
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(CHECK_DELAY_MS);
+    });
+    fireEvent.click(screen.getByText(S.save));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const [value] = save.mock.calls[0] as unknown as [Record<string, unknown>];
+    expect(value.translations).toBeTruthy();
+
+    editor({
+      ...SCRIPT,
+      translations: { hi: translation("reviewed"), "hi-Latn": translation("reviewed") },
+    });
+    expect(screen.getAllByTestId("session-translations").at(-1)?.textContent).toContain(
+      S.translations.reviewed,
+    );
+  });
+
+  it("says nothing about other languages for a script without them", () => {
+    editor(SCRIPT);
+    expect(screen.queryByTestId("session-translations")).toBeNull();
+  });
+
   it("shows a review, and never offers one to someone who isn't an owner", () => {
     editor({ ...SCRIPT, signedOff: { by: "Asha", at: "2026-12-08T10:00:00Z" } });
     expect(screen.getByText(/Reviewed by Asha/)).toBeTruthy();

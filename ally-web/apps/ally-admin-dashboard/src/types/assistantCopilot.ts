@@ -31,6 +31,9 @@ export interface AssistantCopilotChange {
   undoable?: boolean;
   /** Good Bots phase 2: an approved batch card, one entry per setting (one Undo for all). */
   parts?: AssistantCopilotBatchPart[];
+  /** RX1 C1: From and To in plain words, from the server. Shown instead of the raw values. */
+  beforeText?: string;
+  afterText?: string;
 }
 
 /** One setting on a batch card (Good Bots phase 2): what it was and what it becomes. */
@@ -41,6 +44,9 @@ export interface AssistantCopilotBatchPart {
   after: unknown;
   kind?: "change" | "confirm";
   staged?: boolean;
+  /** RX1 C1: From and To in plain words, from the server. Shown instead of the raw values. */
+  beforeText?: string;
+  afterText?: string;
 }
 
 /** A change the person must confirm (safety, access …). */
@@ -59,6 +65,9 @@ export interface AssistantCopilotConfirmation {
   messageId?: string;
   /** Good Bots phase 2: a batch card's settings, approved together, all or nothing. */
   parts?: AssistantCopilotBatchPart[];
+  /** RX1 C1: From and To in plain words, from the server. Shown instead of the raw values. */
+  beforeText?: string;
+  afterText?: string;
 }
 
 export type AssistantCopilotVerdict = "changed_as_asked" | "better" | "same" | "worse";
@@ -86,6 +95,22 @@ export interface AssistantCopilotTryIt {
   id: string;
   question: string;
   field: string | null;
+}
+
+/**
+ * RX1 C6: a fixed line the copilot showed instead of doing something (a refusal), or the screen it
+ * opened for the person to do it themselves. The line is Ally's fixed text, never the model's.
+ */
+export interface AssistantCopilotNotice {
+  line: string;
+  /** The guide screen's id ("safety"), when the line comes with a button to it. */
+  screen?: string;
+  /** The button's words ("Open Safety"). */
+  button?: string;
+  /** A refusal's reason id. */
+  reason?: string;
+  /** An opened screen's name. */
+  name?: string;
 }
 
 export interface AssistantCopilotOpenStep {
@@ -126,6 +151,9 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   confirmations?: AssistantCopilotConfirmation[];
   tryIts?: AssistantCopilotTryIt[];
   openSteps?: AssistantCopilotOpenStep[];
+  /** RX1 C6: the copilot's fixed refusals and the screens it opened. */
+  refusals?: AssistantCopilotNotice[];
+  openScreens?: AssistantCopilotNotice[];
   headsUps?: AssistantCopilotHeadsUp[];
   /** Check mode: excerpts the copilot read, by label; `text` null once its chat was deleted. */
   quotes?: AssistantCopilotQuote[];
@@ -152,6 +180,8 @@ export interface AssistantCopilotServerMessage {
   confirmations: AssistantCopilotConfirmation[];
   tryIts: AssistantCopilotTryIt[];
   openSteps: AssistantCopilotOpenStep[];
+  refusals?: AssistantCopilotNotice[];
+  openScreens?: AssistantCopilotNotice[];
   headsUps?: AssistantCopilotHeadsUp[];
   quotes?: AssistantCopilotQuote[];
   changes: AssistantCopilotChange[];
@@ -291,6 +321,8 @@ export type AssistantCopilotStreamEvent =
   | { type: "change"; data: AssistantCopilotChange }
   | { type: "try_it"; data: AssistantCopilotTryIt }
   | { type: "open_step"; data: AssistantCopilotOpenStep }
+  | { type: "refusal"; data: AssistantCopilotNotice }
+  | { type: "open_screen"; data: AssistantCopilotNotice }
   | { type: "heads_up"; data: AssistantCopilotHeadsUp }
   | { type: "quotes"; data: { quotes: AssistantCopilotQuote[] } }
   | { type: "decision_note"; data: { id: string; text: string; reason: string | null } }

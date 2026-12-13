@@ -11,7 +11,7 @@ Each line is `key (kind): question`, with the choices after "choices:" when ther
 {questions}
 
 # Rules
-1. Answer a question only when the details clearly answer it. When unsure, leave it out: the owner will answer it. A wrong answer is worse than none.
+1. Answer a question only when the details clearly answer it. When unsure, leave it out: the owner will answer it. A wrong answer is worse than none. When the details don't answer it, leave that question out of `answers` entirely: never write that the details don't say it (no "The handbook doesn't say…", "Not mentioned", "N/A").
 2. Put the ids of the one to three details you used in `fact_ids`. Never answer without them.
 3. Write the answer the way the owner would type it: short, plain, in the details' own words. Keep names, numbers, times, prices, addresses and phone numbers exactly as written.
 4. By kind:

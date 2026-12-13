@@ -16,6 +16,7 @@ import {
   StepsDone,
   TapButtons,
   TestOnly,
+  TextButton,
   TypingDots,
 } from "../components/parts";
 import { fill, type BotPageCopy } from "../copy";
@@ -94,6 +95,7 @@ export function Chat({
   share,
   knownName,
   onForgetName,
+  onSignOut,
   returnedDraft,
   statusLine,
   onRate,
@@ -116,6 +118,8 @@ export function Chat({
   /** TF1 round 2 (Saathi B-2): the name the assistant keeps for them, and Remove. */
   knownName?: string | null;
   onForgetName?(): void;
+  /** RX1 G2: shown with "Signed in as", for a visitor who proved an email. */
+  onSignOut?(): void;
   /** A message that was refused before it was answered, put back in the box to send again. */
   returnedDraft?: { text: string } | null;
   /** Under the name in the header: what the assistant is doing, or how fast it replies. */
@@ -201,7 +205,17 @@ export function Chat({
         )}
       </PageHeader>
       {signedInAs && (
-        <p className="bp-signed-in">{fill(copy.chat.signedInAs, { email: signedInAs })}</p>
+        <p className="bp-signed-in">
+          <span>{fill(copy.chat.signedInAs, { email: signedInAs })}</span>
+          {onSignOut && (
+            <>
+              {" · "}
+              <TextButton className="bp-link" onClick={onSignOut}>
+                {copy.chat.signOut}
+              </TextButton>
+            </>
+          )}
+        </p>
       )}
       {share && <ShareLine share={share} copy={copy} />}
       {knownName && onForgetName && (

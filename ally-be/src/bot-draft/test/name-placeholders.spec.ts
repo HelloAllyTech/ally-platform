@@ -1,6 +1,7 @@
 import {
   DEFAULT_NAME_SQL,
   isDefaultName,
+  isNotAName,
   isPlaceholder,
   realName,
 } from '../name-placeholders';
@@ -99,4 +100,40 @@ describe('UX2: "Untitled assistant" is a default name', () => {
       expect(sql.test(name)).toBe(true);
     expect(sql.test('Saathi')).toBe(false);
   });
+});
+
+// RX1 H2: the reader named one bot "We" (from "We: Helpline. …"), and the interview counted it.
+describe('a pronoun or a default is never a name (RX1 H2)', () => {
+  it.each([
+    'We',
+    'we.',
+    '"Us"',
+    'Our',
+    'I',
+    'They',
+    'It',
+    'हम',
+    'Untitled good bot',
+    'Untitled good bot 2',
+    'Untitled',
+    'Our bot',
+    'The assistant',
+    'good bot',
+    'Chatbot',
+    'Your business',
+    'the organisation',
+    'Name',
+    '',
+    'unchanged',
+  ])('“%s” is not a name', (value) => expect(isNotAName(value)).toBe(true));
+
+  it.each([
+    'Saathi',
+    'We Care Foundation',
+    'Umeed',
+    'Saathi Bot',
+    'Itihaas Trust',
+    'Our Lady of Mercy School',
+    'Ghar Haq',
+  ])('“%s” is a name', (value) => expect(isNotAName(value)).toBe(false));
 });

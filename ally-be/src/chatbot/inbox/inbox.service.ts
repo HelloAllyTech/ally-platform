@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { maskForStaff } from '../privacy/staff-quotes';
 import { randomUUID } from 'crypto';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -269,6 +270,7 @@ export class InboxService {
     if (!conversation) return null;
     const messages = (await this.dataSource.query(
       `SELECT m.id, m.role, m.text, m.citations, m.handled_by, m."createdAt" AS at,
+              m.retrieval_meta->'risk'->>'family' AS risk_family,
               m.sent_by_user_id, su.name AS sent_by_name, f.rating, f.reason,
               m.attachments, m.status, ds.status AS delivery, ds.error_code
          FROM chatbot_messages m
@@ -314,7 +316,7 @@ export class InboxService {
         id: String(o.id),
         channel: o.channel as ConversationChannel,
         lastMessageAt: new Date(o.last_message_at as string).toISOString(),
-        preview: String(o.preview ?? '').slice(0, 140),
+        preview: maskForStaff(String(o.preview ?? '')).slice(0, 140),
       })),
       /** Set when the person has a newer chat on this channel: replies belong there. */
       newerChatId: latestElsewhere ? String(latestElsewhere.id) : null,
@@ -336,6 +338,8 @@ export class InboxService {
           text: m.text,
           citations: m.citations ?? [],
           handledBy: m.handled_by,
+          // RX1: the safety reply family the risk policy chose, for "this safety reply was wrong".
+          riskFamily: m.risk_family ?? null,
           at: m.at,
           sentBy:
             m.sent_by_user_id === null
@@ -533,7 +537,8 @@ function toItem(row: Record<string, unknown>): InboxItem {
     channel: row.channel as ConversationChannel,
     source: row.source === 'widget' ? 'widget' : null,
     visitor: inboxVisitor(row),
-    preview: String(row.preview ?? '').slice(0, 140),
+    // RX1 G1: the one-line preview is masked (ID numbers, phones, emails); the thread is not.
+    preview: maskForStaff(String(row.preview ?? '')).slice(0, 140),
     lastMessageAt: new Date(row.last_message_at as string).toISOString(),
     unread: Number(row.unread ?? 0),
     state: held

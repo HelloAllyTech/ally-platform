@@ -63,6 +63,14 @@ export const SESSION_COPY = {
   signOff: "Mark as reviewed",
   signOffHint: "Owners only. Any change to the steps clears it.",
   signOffSaveFirst: "Save your edits before marking it reviewed.",
+  // COPY: needs approval (RX1 D1): the Hindi and Hinglish versions Ally drafts.
+  translations: {
+    needsReader:
+      "Hindi and Hinglish versions: drafted by Ally, they need a reader's check. People who write in Hindi or Hinglish get them already.",
+    reviewed: "Hindi and Hinglish versions: checked by a reader.",
+    stale:
+      "If you change a step, these versions are no longer used: people get the steps as you wrote them until they're redone.",
+  },
   failed: "That didn't save. Try again in a moment.",
   // COPY: needs approval (Good Bots phase 5, the practice step: every string in it). The setup
   // names the situation and the goal [LD-0052]; twists make a retry a new problem [LD-0043]; the

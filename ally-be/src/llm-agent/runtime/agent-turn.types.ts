@@ -77,6 +77,8 @@ export interface AgentTurnReceipt {
   changed: string[];
   failed: string[];
   warnings: string[];
+  /** Notes kept that change nothing the person sees (a decision note), when the agent has them. */
+  noted?: string[];
   /** Why the person's own words changed nothing, when the agent said. */
   unchangedBecause?: string;
 }

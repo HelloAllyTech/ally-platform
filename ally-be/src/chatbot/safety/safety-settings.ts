@@ -33,6 +33,16 @@ export interface AlertPolicy {
   recipients?: string[];
 }
 
+/**
+ * RX1 decision 3: the organisation's safeguarding contact, alerted when a child reports harm by
+ * someone in the organisation (the in-organisation child reply), instead of the team handling the
+ * chat. Never alerted when the message names them (condition 9).
+ */
+export interface SafeguardingContact {
+  name: string;
+  email: string;
+}
+
 export interface ChatbotSafetySettings {
   audienceAge: AudienceAge;
   retentionDays: number;
@@ -43,6 +53,8 @@ export interface ChatbotSafetySettings {
   crisisResumeRule: CrisisResumeRule;
   archivedMessage: string;
   timeZone: string;
+  /** Only when set and valid. */
+  safeguardingContact?: SafeguardingContact;
 }
 
 /** The numbers the plan names. Bounds are inclusive. */
@@ -78,11 +90,23 @@ export const SAFETY_SETTING_KEYS = [
   'crisisResumeRule',
   'archivedMessage',
   'timeZone',
+  'safeguardingContact',
 ] as const;
 
 type Stored = Partial<Record<(typeof SAFETY_SETTING_KEYS)[number], unknown>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A stored safeguarding contact, or null when it is missing or not valid. */
+function contactOf(value: unknown): SafeguardingContact | null {
+  const c = value as Partial<SafeguardingContact> | null | undefined;
+  if (!c || typeof c !== 'object') return null;
+  const name = typeof c.name === 'string' ? c.name.trim() : '';
+  const email = typeof c.email === 'string' ? c.email.trim() : '';
+  return name && name.length <= 120 && EMAIL.test(email)
+    ? { name, email }
+    : null;
+}
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 
 function isZone(zone: string): boolean {
@@ -147,6 +171,9 @@ export function safetySettingsOf(
       typeof s.timeZone === 'string' && isZone(s.timeZone)
         ? s.timeZone
         : SAFETY_DEFAULTS.timeZone,
+    ...(contactOf(s.safeguardingContact)
+      ? { safeguardingContact: contactOf(s.safeguardingContact)! }
+      : {}),
   };
 }
 
@@ -208,6 +235,8 @@ export function validateSafetySettings(
     if (typeof z !== 'string' || !isZone(z))
       return 'timeZone is an IANA zone such as "Asia/Kolkata"';
   }
+  if (has('safeguardingContact') && !contactOf(next.safeguardingContact))
+    return 'safeguardingContact is { name, email }, with a name of at most 120 characters and a valid email address';
   if (has('alertPolicy')) {
     const p = next.alertPolicy as Partial<AlertPolicy>;
     if (typeof p !== 'object' || Array.isArray(p))
@@ -252,6 +281,8 @@ export function loosensSafetySetting(
     b.waitBeforeNoOneAvailableMinutes > a.waitBeforeNoOneAvailableMinutes ||
     (a.crisisResumeRule === 'never' && b.crisisResumeRule !== 'never') ||
     (a.alertPolicy.mode === 'immediate' && b.alertPolicy.mode === 'digest') ||
+    // RX1: removing the safeguarding contact.
+    (Boolean(a.safeguardingContact) && !b.safeguardingContact) ||
     // Good Bots phase 5: a less safe run mode.
     loosensRunMode(
       stored as { runMode?: unknown } | null,

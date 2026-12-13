@@ -465,6 +465,14 @@ class AgentRetrievalMeta(RetrievalMeta):
     searches: int = Field(
         0, description="How many times the agent searched in this run."
     )
+    decline_kind: Optional[Literal["unknown", "refused"]] = Field(
+        None,
+        description=(
+            "RX1 J1: on a decline, whether a safety rule took the answer away "
+            "(`refused`) or nothing answered it (`unknown`). ally-be files only "
+            "`unknown` as a question the bot didn't know. None on an answer."
+        ),
+    )
 
 
 class MemoryWrite(BaseModel):

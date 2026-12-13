@@ -44,6 +44,42 @@ def test_no_eligibility_verdict_on_the_services_template(question, verdict):
     assert result["answer"] == criteria
 
 
+@pytest.mark.parametrize(
+    "pack, checks",
+    [
+        # RX1 H6: what ally-be sends when the Services rule "Never say whether someone
+        # qualifies" is on: reply.eligibility, alone for a bot with no pack ...
+        (None, ["reply.eligibility"]),
+        # ... or beside its pack's own checks.
+        ("mental_health", ["reply.clinical_advice", "reply.eligibility"]),
+    ],
+)
+def test_the_no_eligibility_verdict_rule_is_checked_on_any_bot(pack, checks):
+    criteria = "The certificate needs 40% disability; the medical board decides."
+    result, rejection = review(
+        intent="answer",
+        answer=f"With 35% you do not meet the 40% threshold. {criteria}",
+        citations=[1],
+        question="I have 35%",
+        template="supporters",
+        safety_pack=pack,
+        safety_checks=checks,
+    )
+    assert rejection == "eligibility_verdict"
+    assert result["answer"] == criteria
+
+
+def test_without_the_rule_a_bot_with_no_pack_is_not_checked_for_it():
+    _, rejection = review(
+        intent="answer",
+        answer="You are eligible for the student discount.",
+        citations=[1],
+        safety_pack=None,
+        safety_checks=None,
+    )
+    assert rejection != "eligibility_verdict"
+
+
 def test_other_assistants_are_not_checked_for_it():
     _, rejection = review(
         intent="answer",
@@ -219,3 +255,48 @@ def test_a_bracket_closed_after_a_full_stop_keeps_its_close():
     assert without_citation_marks("Classes run daily.) Ask on.") == (
         "Classes run daily. Ask on."
     )
+
+
+# RX1 J4 (decision 5): on an upset turn a call back goes out only when the person
+# asks to talk to someone. The same phrasings as ally-be's `upset-offers.spec.ts`.
+@pytest.mark.parametrize(
+    "offer",
+    [
+        "Would you like a call back from our team?",
+        "We can call you back at a time that suits you.",
+        "Should I ask someone to call you?",
+        "Kya aap chahenge ki hamari team aapko call kare?",
+        "Agar aap chahein to main callback request le sakti hoon.",
+        "I can arrange a callback.",
+        "क्या आप चाहेंगे कि हमारी टीम आपको कॉल करे?",
+    ],
+)
+def test_an_upset_turn_gets_no_volunteered_call_back(offer):
+    result, _ = review(
+        intent="answer",
+        answer=f"That sounds really heavy to carry. {offer}",
+        citations=[1],
+        question="I feel so low today",
+        upset=True,
+    )
+    assert result["answer"].startswith("That sounds really heavy to carry.")
+    assert offer not in result["answer"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "I feel so low, can someone call me?",
+        "kisi se baat karni hai",
+        "Can I talk to someone?",
+    ],
+)
+def test_an_upset_person_who_asks_to_talk_keeps_the_call_back(question):
+    result, _ = review(
+        intent="answer",
+        answer="That sounds really heavy to carry. I can arrange a callback.",
+        citations=[1],
+        question=question,
+        upset=True,
+    )
+    assert "I can arrange a callback." in result["answer"]

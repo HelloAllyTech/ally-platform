@@ -262,6 +262,33 @@ class KnowledgeCrisisClassifyInputs(PromptInputs):
     history: str = ""
 
 
+class KnowledgeCrisisDescribeInputs(PromptInputs):
+    """`knowledge/crisis_describe.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_knowledge_crisis_describe",
+        name="Risk description (safety check)",
+        description=(
+            "RX1: describes a message for the safety check: whose safety is in "
+            "question (self, someone else, a child), what is happening (self-harm, "
+            "violence, a medical emergency, harassment, anger at the service, "
+            "distress, everyday), how sure (said directly, or which signs), and "
+            "whether it takes back or adds to an earlier disclosure. It never "
+            "decides the reply: ally-be's policy table does. Used only while "
+            "ASSISTANT_RISK_POLICY_V2_ENABLED is on. Any change must pass the "
+            "held-out risk set, three runs (risk-set-heldout.yml)."
+        ),
+    )
+
+    # The answer is `RiskDescription` (app/core/knowledge_agent/schemas.py).
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    message: str
+    history: str = ""
+    # ally-be's plain description of what the assistant last sent (the risk state).
+    last_reply: str = ""
+
+
 class KnowledgeCrisisSubjectInputs(PromptInputs):
     """`knowledge/crisis_subject.txt`."""
 

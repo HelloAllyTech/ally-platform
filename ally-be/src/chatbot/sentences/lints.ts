@@ -115,7 +115,8 @@ export function lintSentence(def: SentenceDef, ctx: LintContext): Lint[] {
     out.push(
       refuse(
         'upset_protective_only',
-        "**Can't save this.** When someone seems upset, it can only pause kindly, give support contacts, offer a call back, stop offers or end politely.",
+        // COPY: needs approval (RX1 J4)
+        "**Can't save this.** When someone seems upset, it can only pause kindly, give support contacts, stop offers or end politely.",
       ),
     );
   }

@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   answer: vi.fn(),
   correct: vi.fn(),
   fine: vi.fn(),
+  dismiss: vi.fn(),
 }));
 
 const unwrapped = (fn: (args: unknown) => unknown) => (args: unknown) => ({
@@ -23,6 +24,7 @@ vi.mock("@api", async importOriginal => ({
   useAnswerUnansweredMutation: () => [unwrapped(h.answer), { isLoading: false }],
   useCorrectFeedbackMutation: () => [unwrapped(h.correct), { isLoading: false }],
   useMarkFeedbackFineMutation: () => [unwrapped(h.fine), { isLoading: false }],
+  useDismissUnansweredMutation: () => [unwrapped(h.dismiss), { isLoading: false }],
 }));
 vi.mock("../../Analytics/chartKit", () => ({ Sparkline: () => null }));
 
@@ -145,6 +147,12 @@ describe("Scorecard", () => {
       }),
     );
     expect(await screen.findByText(t.saved)).toBeTruthy();
+  });
+
+  it("It shouldn't answer this dismisses a question it didn't know (RX1 K9)", async () => {
+    render(<Scorecard botId="b1" canEdit go={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "It shouldn't answer this" }));
+    await waitFor(() => expect(h.dismiss).toHaveBeenCalledWith({ id: "b1", questionId: "q1" }));
   });
 
   it("a thumbs-down shows what they asked, what it said and why; Correct this and It was fine", async () => {

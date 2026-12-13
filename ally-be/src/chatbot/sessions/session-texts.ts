@@ -178,6 +178,21 @@ export const sessionHelplinesLine = (
     language,
   );
 
+// COPY: needs approval (RX1 D3)
+/** After "A helpline" is picked: the people in the bot's Support contacts list, one a line. */
+export const sessionSupportContactsLine = (
+  language: ReplyLanguage,
+  contacts: string[],
+): string =>
+  `${pick(
+    {
+      en: 'People you can contact:',
+      hi: 'आप इनसे संपर्क कर सकते हैं:',
+      'hi-latn': 'Aap inse sampark kar sakte hain:',
+    },
+    language,
+  )}\n${contacts.map((c) => `- ${c}`).join('\n')}`;
+
 // COPY: needs approval (TE1 findings)
 /** "continue" or "what next?" part-way through a session: the waiting step follows this line. */
 export const sessionCarryOnLine = (language: ReplyLanguage): string =>

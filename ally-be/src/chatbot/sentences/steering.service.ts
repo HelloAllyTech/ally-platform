@@ -8,7 +8,7 @@ import type { ChatTurn, ChatbotDecision } from '../engine/chatbot-engine.types';
 import { replyLanguageOf } from '../engine/reply-language';
 import { OPT_IN_SWITCHES, optInSwitchOn } from '../safety/switches';
 import { COUNTER_ENFORCED } from './counter-bar';
-import { type OpeningHours, isOutsideHours } from './hours';
+import { botOpeningHours, isOutsideHours } from './hours';
 import { countQuestions, keepQuestions } from './question-counter';
 import { SentencesService } from './sentences.service';
 import { type Steering, directivesBlock, steer } from './steer';
@@ -50,8 +50,8 @@ export class SteeringService {
     const lastBot = [...(turn.history ?? [])]
       .reverse()
       .find((m) => m.role === 'assistant' || m.role === 'bot');
-    const hours = (turn.chatbot.settings as { hours?: OpeningHours } | null)
-      ?.hours;
+    // RX1 H4: the hand-over's opening hours, which owners and setup set.
+    const hours = botOpeningHours(turn.chatbot.settings as never);
     const steering = steer(rules, {
       outsideHours: isOutsideHours(hours, now),
       upset: await this.upsetEarlier(turn),

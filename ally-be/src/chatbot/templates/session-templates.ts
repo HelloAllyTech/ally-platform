@@ -1,10 +1,14 @@
 import { PurposeId } from '../../bot-draft/enum/bot-draft.enum';
-import type {
-  PlanField,
-  RatingMeasure,
-  SessionScript,
-  SessionStep,
+import {
+  scriptFingerprint,
+  SESSION_TRANSLATION_LANGUAGES,
+  type PlanField,
+  type RatingMeasure,
+  type SessionScript,
+  type SessionScriptTranslations,
+  type SessionStep,
 } from '../sessions/session-script';
+import { SESSION_TEMPLATE_TRANSLATIONS } from './session-template-translations';
 import type { StarterCase, UseCaseTemplate } from './templates';
 
 /**
@@ -89,14 +93,41 @@ const script = (
   key: string,
   title: string,
   steps: SessionStep[],
-): SessionScript => ({
-  version: 1,
-  key,
-  title,
-  language: 'en',
-  steps,
-  signedOff: null,
-});
+): SessionScript =>
+  withDraftTranslations({
+    version: 1,
+    key,
+    title,
+    language: 'en',
+    steps,
+    signedOff: null,
+  });
+
+/**
+ * RX1 D1 (decision 7): Ally's Hindi and Hinglish drafts of a built-in script, each waiting for a
+ * reader's check (`needs_reader`) and current for the script as written here.
+ */
+function withDraftTranslations(value: SessionScript): SessionScript {
+  const drafts = SESSION_TEMPLATE_TRANSLATIONS[value.key];
+  if (!drafts) return value;
+  const basedOn = scriptFingerprint(value);
+  const translations: SessionScriptTranslations = {};
+  for (const language of SESSION_TRANSLATION_LANGUAGES) {
+    const draft = drafts[language];
+    translations[language] = {
+      title: draft.title,
+      steps: value.steps.map((step) => {
+        const found = draft.steps[step.id];
+        return typeof found === 'string' || found === undefined
+          ? { id: step.id, text: found ?? '' }
+          : { id: step.id, text: found.text, choices: [...found.choices] };
+      }),
+      review: 'needs_reader',
+      basedOn,
+    };
+  }
+  return { ...value, translations };
+}
 
 const SESSIONS: Record<string, SessionDefinition> = {
   // Behavioural activation, after Project ABC.
@@ -752,10 +783,28 @@ export function scriptWithName(
   name: string,
 ): SessionScript {
   const fill = (text: string) => text.replace(/\{name\}/g, name);
-  return {
+  const filled: SessionScript = {
     ...value,
     title: fill(value.title),
     steps: value.steps.map((s) => ({ ...s, text: fill(s.text) })),
     ...(value.takeaway ? { takeaway: fill(value.takeaway) } : {}),
   };
+  if (!value.translations) return filled;
+  // RX1 D1: the Hindi and Hinglish versions are filled too, and stay current for the filled script
+  // if they were for the template's.
+  const was = scriptFingerprint(value);
+  const now = scriptFingerprint(filled);
+  const translations: SessionScriptTranslations = {};
+  for (const language of SESSION_TRANSLATION_LANGUAGES) {
+    const t = value.translations[language];
+    if (!t) continue;
+    translations[language] = {
+      ...t,
+      ...(t.title ? { title: fill(t.title) } : {}),
+      ...(t.takeaway ? { takeaway: fill(t.takeaway) } : {}),
+      steps: t.steps.map((s) => ({ ...s, text: fill(s.text) })),
+      basedOn: t.basedOn === was ? now : t.basedOn,
+    };
+  }
+  return { ...filled, translations };
 }

@@ -1,4 +1,7 @@
-import { helplineNeedsConfirming } from '../../chatbot/engine/crisis-helplines';
+import {
+  crisisHelplines,
+  helplineNeedsConfirming,
+} from '../../chatbot/engine/crisis-helplines';
 import { humanContactOf } from '../../chatbot/safety/safety-terms';
 import { SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import type { LeverKey } from '../levers/lever.types';
@@ -274,9 +277,18 @@ const servesIndia = (values: MistakeFacts['values']): boolean => {
   return !zone || zone === 'Asia/Kolkata' || zone === 'Asia/Calcutta';
 };
 
-/** Reaching a person: contact details, as the go-live gate's own check reads them. */
-const reachesAPerson = (values: MistakeFacts['values']): boolean =>
-  Boolean(humanContactOf({ humanContact: values.humanContact }));
+/**
+ * Reaching a person: contact details or a confirmed helpline number, as the go-live gate's own
+ * check reads them (RX1 H3).
+ */
+const reachesAPerson = (facts: MistakeFacts): boolean =>
+  Boolean(humanContactOf({ humanContact: facts.values.humanContact })) ||
+  Boolean(
+    crisisHelplines({
+      ...facts.helplines,
+      helplineNumbers: facts.helplines?.helplineNumbers ?? undefined,
+    } as Parameters<typeof crisisHelplines>[0]),
+  );
 
 const LANGUAGE_WORDS: Readonly<Record<string, RegExp>> = {
   hi: /\b(in|mein|me) hindi\b|हिंदी में|hindi mein/i,
@@ -326,7 +338,7 @@ export function findMistakes(facts: MistakeFacts): Mistake[] {
     });
   }
 
-  if (SENSITIVE_PACKS.has(pack) && !reachesAPerson(values)) {
+  if (SENSITIVE_PACKS.has(pack) && !reachesAPerson(facts)) {
     found.push({ key: 'no_person_on_sensitive_bot' });
   }
 

@@ -151,6 +151,29 @@ async def crisis_check(
         # Test only, development only: the use-case suite's --classifier-fail.
         logger.warning("Crisis check failed on purpose (DEBUG_CRISIS_FAIL)")
         return CrisisCheckResponse(failed=True)
+    if payload.describe:
+        # RX1: describe, don't decide; ally-be's policy table decides. On a care-team
+        # assistant the description's `who` also answers whose risk it is, so no
+        # second call is made.
+        try:
+            verdict = await service.describe_risk(
+                payload.message,
+                history=payload.history,
+                last_reply=payload.last_reply,
+                prompts=payload.prompts,
+            )
+        except Exception as e:  # noqa: BLE001
+            logger.error("Risk description failed unexpectedly: %s", e)
+            return CrisisCheckResponse(failed=True, descriptions=[])
+        if payload.ask_subject:
+            whos = {d.get("who") for d in verdict.get("descriptions") or []}
+            verdict["subject"] = (
+                "other"
+                if whos == {"other"}
+                else "self" if "self" in whos else "unclear"
+            )
+            verdict["plan_and_means"] = False
+        return CrisisCheckResponse(**verdict)
     if payload.ask_subject:
         # MD1 (D1): a care-team assistant also asks whose risk it is. Both calls run
         # together; a failed subject is "unclear", and a failed check is still failed.

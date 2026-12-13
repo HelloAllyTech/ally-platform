@@ -123,3 +123,6 @@ class Verdict:
     keeps_text: bool = False
     #: General knowledge on a bot allowed it: answered without a citation.
     unsupported: bool = False
+    #: RX1 J1: a safety rule (a pack's Never, an avoided topic) took the answer away.
+    #: ally-be doesn't file such a decline as "didn't know".
+    refused: bool = False

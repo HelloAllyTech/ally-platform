@@ -411,6 +411,13 @@ export const ChecklistPill: React.FC<{
     );
   };
 
+  const progress =
+    left.length === 0
+      ? P.allDone
+      : left.length === 1
+        ? P.leftOne
+        : fill(P.left, { n: left.length });
+
   return (
     <div className="ally-check-pill" ref={box}>
       <Button
@@ -420,22 +427,14 @@ export const ChecklistPill: React.FC<{
         aria-expanded={open}
         aria-haspopup="dialog"
         data-testid="checklist-pill"
+        // RX1 K28: one name for the button. A hidden ", something needs you" after the count was
+        // read as a stray comma by anything that reads the page's text.
+        aria-label={needsYou ? `${progress}${P.needsYou}` : undefined}
         onClick={() => setOpen(o => !o)}
       >
         <Ring done={checklist.done} total={checklist.total} />
-        <span data-testid="checklist-progress">
-          {left.length === 0
-            ? P.allDone
-            : left.length === 1
-              ? P.leftOne
-              : fill(P.left, { n: left.length })}
-        </span>
-        {needsYou && (
-          <>
-            <span className="ally-check-pill__dot" aria-hidden="true" />
-            <span className="ally-sr-only">{P.needsYou}</span>
-          </>
-        )}
+        <span data-testid="checklist-progress">{progress}</span>
+        {needsYou && <span className="ally-check-pill__dot" aria-hidden="true" />}
       </Button>
       {open && (
         <section

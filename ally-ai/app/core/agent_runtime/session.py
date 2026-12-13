@@ -257,3 +257,27 @@ _ASKS = re.compile(
 
 def asks_something(text: str) -> bool:
     return bool(_ASKS.search(text or ""))
+
+
+#: RX1 D4: a message that opens with a question word. A "?" alone doesn't count.
+_ASKS_THE_BOT = re.compile(
+    r"^\s*(?:what|why|how|when|where|who|which|can|could|do|does|is|are|will|"
+    r"should|would|kya|kaise|kyun|kyu|kab|kahan|kaun|kitna|kitne)\b"
+    r"|^\s*(?:क्या|कैसे|क्यों|कब|कहाँ|कौन|कितना)(?:\s|$)",
+    re.IGNORECASE,
+)
+
+
+def asks_the_bot(text: str) -> bool:
+    """RX1 D4: while a question or plan step waits, whether the message asks the bot
+    something. Those steps ask people to write in their own words, often a message
+    they will send ("Hi, could we talk this week?"), so a question mark alone is part
+    of the answer. Only a message that opens with a question word is a side question."""
+    return bool(_ASKS_THE_BOT.search(text or ""))
+
+
+def waiting_kind(bot: Mapping[str, Any]) -> Optional[str]:
+    """The kind of step the session waits on, or None."""
+    session = session_of(bot) or {}
+    step = session.get("step")
+    return str(step.get("kind") or "") or None if isinstance(step, dict) else None

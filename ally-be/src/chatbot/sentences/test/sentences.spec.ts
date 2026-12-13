@@ -387,6 +387,56 @@ describe('TE1 sentences: steer()', () => {
     expect(s.directives).toEqual([]);
   });
 
+  it('RX1 J4: upset, a call back is never volunteered, from any rule (decision 5)', () => {
+    const s = steer(
+      [
+        rule('up', {
+          when: { id: 'when.person_upset' },
+          then: [{ id: 'then.show_support' }, { id: 'then.offer_callback' }],
+        }),
+        rule('every', {
+          when: { id: 'when.every_reply' },
+          then: [{ id: 'then.offer_callback' }],
+        }),
+        rule('hours', {
+          when: { id: 'when.every_reply' },
+          then: [{ id: 'then.say_hours_offer_callback' }],
+        }),
+      ],
+      facts({ upset: true }),
+    );
+    expect(s.offerCallback).toBe(false);
+    expect(s.supportFirst).toBe(true);
+    expect(s.directives.join(' ')).not.toMatch(/call back/i);
+  });
+
+  it("RX1 J4: a calm turn still gets the owner's call-back rule", () => {
+    const s = steer(
+      [
+        rule('every', {
+          when: { id: 'when.every_reply' },
+          then: [{ id: 'then.offer_callback' }],
+        }),
+      ],
+      facts(),
+    );
+    expect(s.offerCallback).toBe(true);
+  });
+
+  it('RX1 J4: an upset rule can no longer be saved with "offer a call back"', () => {
+    const lints = lintSentence(
+      {
+        when: { id: 'when.person_upset' },
+        then: [{ id: 'then.offer_callback' }],
+      },
+      perPerson,
+    );
+    expect(lints.map((l) => l.code)).toContain('upset_protective_only');
+    expect(
+      lints.find((l) => l.code === 'upset_protective_only')?.message,
+    ).not.toMatch(/call back/);
+  });
+
   it('a rule switched off, logging only, or for a write does not fire in a turn', () => {
     const s = steer(
       [
@@ -499,6 +549,45 @@ describe('TE1 sentences: SteeringService', () => {
     } finally {
       COUNTER_ENFORCED.en = saved;
     }
+  });
+
+  // RX1 H4: the outside-hours rule read `settings.hours`, which nothing writes; the hand-over's
+  // opening hours are what owners set (and what setup's hours answer fills).
+  it('outside the hand-over opening hours, the outside-hours rule fires', async () => {
+    const svc = make([
+      rule('o', {
+        when: { id: 'when.outside_hours' },
+        then: [{ id: 'then.pause_kindly' }],
+      }),
+    ]);
+    const withHours = {
+      ...(turn as object),
+      chatbot: {
+        id: 'bot1',
+        settings: {
+          handover: {
+            hours: {
+              timeZone: 'Asia/Kolkata',
+              days: [1, 2, 3, 4, 5],
+              from: '10:00',
+              to: '18:00',
+            },
+          },
+        },
+      },
+    } as never;
+    // Saturday 12 Dec 2026, noon in Kolkata.
+    const saturday = await svc.before(
+      withHours,
+      new Date('2026-12-12T06:30:00Z'),
+    );
+    expect(saturday?.steering.fired).toEqual(['o']);
+    // Friday 11 Dec 2026, noon in Kolkata.
+    const friday = await svc.before(
+      withHours,
+      new Date('2026-12-11T06:30:00Z'),
+    );
+    expect(friday?.steering.fired).toEqual([]);
   });
 
   it('remembers an upset verdict for the next turn', async () => {

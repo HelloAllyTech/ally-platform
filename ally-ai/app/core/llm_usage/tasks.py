@@ -102,6 +102,8 @@ class LLMTask(str, Enum):
     WHATSAPP_CRISIS_CLASSIFY = "whatsapp_crisis_classify"
     # MD1: who is at risk, beside the crisis check, on care-team assistants only.
     WHATSAPP_CRISIS_SUBJECT = "whatsapp_crisis_subject"
+    # RX1: the risk description (who, what, how sure), with the risk policy on.
+    WHATSAPP_CRISIS_DESCRIBE = "whatsapp_crisis_describe"
     # Conversational agent (Agents v2): one call per loop
     # iteration, on the bot's answer model. It reads the turn and writes its own
     # search queries, so these bots make no translate call.

@@ -195,7 +195,11 @@ export class CustomerErasureService {
     kept.push({ what: 'sign_in', why: keptWhy('sign_in') });
 
     const result: ErasureResult = {
-      erased: ['conversations', 'memory', 'contact_details'],
+      // RX1 K24: a kept flagged conversation keeps the name with it, so the name isn't said to be
+      // erased (the kept line says it stays).
+      erased: keptConversationIds.length
+        ? ['conversations', 'memory']
+        : ['conversations', 'memory', 'contact_details'],
       kept,
       counts,
       keptConversationIds,

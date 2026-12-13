@@ -6490,6 +6490,8 @@ export const en = {
       knowledgeLive: "Live now",
       // COPY: needs approval
       removes: "Removes",
+      // COPY: needs approval (RX1 C1: a value with no plain words; never shown as raw data)
+      details: "Details in History",
     },
     confirm: {
       heading: (label: string) => `Change ${label.toLowerCase()}?`,
@@ -6725,6 +6727,9 @@ export const en = {
       read: (count: number) => `Read ${count}`,
       searched: (count: number) => `Searched ${count}`,
       changed: (count: number) => (count === 1 ? "1 change" : `${count} changes`),
+      // COPY: needs approval (RX1 C7: a decision note is kept, not a change)
+      noted: (count: number) => (count === 1 ? "1 note" : `${count} notes`),
+      notedHeading: "Noted",
       noActivity: "No lookups, nothing changed",
       // The summary when a reason for nothing changing is shown on its own line below it.
       noLookups: "No lookups",

@@ -56,9 +56,11 @@ const ASKS: ReadonlyArray<[AskedKind, RegExp]> = [
     'contact',
     /\b(?:phone|number|call|contact|e-?mail|whats\s?app|reach|helpline number)\b|नंबर|फ़ोन|फोन|संपर्क/i,
   ],
+  // RX1 J3: the organisation's opening hours, not "when" or "what time" of an event: two camps on
+  // two dates are two answers, not two sources disagreeing.
   [
     'hours',
-    /\b(?:hours|timings?|time|open|opens|close|closes|when|baje|samay|kab)\b|समय|कब|बजे|खुल/i,
+    /\b(?:hours|timings?|open|opens|opening|close|closes|closing|samay|khul\w*|band)\b|समय|खुल|बंद/i,
   ],
   [
     'address',

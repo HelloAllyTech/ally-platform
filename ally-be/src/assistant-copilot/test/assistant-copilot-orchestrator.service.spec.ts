@@ -1,9 +1,11 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import {
   AssistantCopilotOrchestratorService,
+  INTERVIEW_REQUEST_FIRST,
   ZERO_CREDITS_MESSAGE,
 } from '../service/assistant-copilot-orchestrator.service';
 import { ASSISTANT_COPILOT_ERROR_CODES } from '../constants/assistant-copilot.constants';
+import { messageView } from '../service/assistant-copilot-thread.service';
 
 type Pass = { content: any[]; stopReason: string };
 const tool = (id: string, name: string, input: Record<string, any>) => ({
@@ -20,6 +22,7 @@ function setup(
     passes?: Pass[];
     gate?: () => Promise<void>;
     toolResults?: Record<string, any>;
+    interview?: boolean;
   } = {},
 ) {
   const passes = [...(options.passes ?? [])];
@@ -62,9 +65,49 @@ function setup(
       { name: 'read_config', description: '', input_schema: {} },
       { name: 'change_setting', description: '', input_schema: {} },
       { name: 'ask_author', description: '', input_schema: {} },
+      { name: 'refuse', description: '', input_schema: {} },
+      { name: 'open_screen', description: '', input_schema: {} },
+      { name: 'record_decision', description: '', input_schema: {} },
       { name: 'finish_turn', description: '', input_schema: {} },
     ],
     execute: jest.fn(async (name: string) => {
+      if (name === 'refuse') {
+        return {
+          modelResult: { ok: true, shown: true },
+          summary: 'Refused: crisis_text',
+          events: [
+            {
+              event: 'refusal',
+              data: {
+                reason: 'crisis_text',
+                line: "I don't write the reply to someone who may be at risk. You can change it yourself in Safety.",
+                screen: 'safety',
+                button: 'Open Safety',
+              },
+            },
+          ],
+        };
+      }
+      if (name === 'open_screen') {
+        return {
+          modelResult: { ok: true, shown: true },
+          summary: 'Opened: Safety',
+          events: [
+            {
+              event: 'open_screen',
+              data: {
+                screen: 'safety',
+                name: 'Safety',
+                line: "I can't do that from here, but I've opened Safety for you.",
+                button: 'Open Safety',
+              },
+            },
+          ],
+        };
+      }
+      if (name === 'record_decision') {
+        return { modelResult: { ok: true, id: 'n1' }, summary: 'Noted' };
+      }
       if (name === 'change_setting') {
         return {
           modelResult: { ok: true, changed: 'Tone' },
@@ -127,6 +170,16 @@ function setup(
       getPromptLlmConfig: async () => ({}),
       getPromptByCode: async () => null,
     } as never,
+    undefined,
+    options.interview
+      ? ({
+          applyTurnInput: async () => undefined,
+          active: async () => true,
+          snapshot: async () => {
+            throw new Error('no state in this spec');
+          },
+        } as never)
+      : undefined,
   );
   return { service, rows, messages, tools, metering, recorded, requests };
 }
@@ -215,6 +268,130 @@ describe('AssistantCopilotOrchestratorService', () => {
       streaming: false,
       changes: [expect.anything()],
     });
+  });
+
+  it('RX1 C6: keeps a refusal and an opened screen on the turn, so the owner sees the line and its button', async () => {
+    const t = setup({
+      passes: [
+        {
+          content: [
+            tool('r1', 'refuse', { reason: 'crisis_text' }),
+            tool('o1', 'open_screen', { screen: 'safety' }),
+          ],
+          stopReason: 'tool_use',
+        },
+        {
+          content: [
+            tool('f1', 'finish_turn', {
+              message: 'That one is yours to change.',
+              unchangedBecause: 'The crisis reply is written by hand.',
+            }),
+          ],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    const out = await frames(
+      t.service.streamTurn(
+        'bot',
+        { message: 'rewrite the crisis message softer' },
+        5,
+      ),
+    );
+    expect(out.map((f) => f.event)).toEqual(
+      expect.arrayContaining(['refusal', 'open_screen']),
+    );
+    const meta = t.rows[1].metadata;
+    expect(meta.refusals).toEqual([
+      expect.objectContaining({ reason: 'crisis_text', button: 'Open Safety' }),
+    ]);
+    expect(meta.openScreens).toEqual([
+      expect.objectContaining({ screen: 'safety', button: 'Open Safety' }),
+    ]);
+    const view = messageView({
+      ...t.rows[1],
+      createdAt: new Date(),
+      deletedAt: null,
+    });
+    expect(view.refusals).toHaveLength(1);
+    expect(view.openScreens).toHaveLength(1);
+    // RX1 C7: a refusal is the turn's outcome; "Nothing changed: …" beside it says it twice.
+    const receipt = out.find((f) => f.event === 'receipt').data;
+    expect(receipt.unchangedBecause).toBeUndefined();
+  });
+
+  it('RX1 C7: a decision note is not a change, and "Nothing changed" never sits beside one', async () => {
+    const t = setup({
+      passes: [
+        {
+          content: [
+            tool('d1', 'record_decision', { text: 'Delivery is by post' }),
+            tool('c1', 'change_setting', { field: 'tone', value: 'formal' }),
+          ],
+          stopReason: 'tool_use',
+        },
+        {
+          content: [
+            tool('f1', 'finish_turn', {
+              message:
+                'I changed the tone to formal. Want me to try a greeting?',
+              unchangedBecause: 'The request was a correction about delivery.',
+            }),
+          ],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    const out = await frames(
+      t.service.streamTurn('bot', { message: 'make it formal' }, 5),
+    );
+    const receipt = out.find((f) => f.event === 'receipt').data;
+    expect(receipt.changed).toEqual(['Tone updated']);
+    expect(receipt.noted).toEqual(['Decision note added']);
+    expect(receipt.unchangedBecause).toBeUndefined();
+  });
+
+  it('RX1 C3: in the interview, a request that is not an answer is handled before NEXT', async () => {
+    const t = setup({ interview: true });
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        { message: 'rewrite the crisis message softer' },
+        5,
+      ),
+    );
+    const request = t.requests[0];
+    const system = request.system
+      .map((b: { text: string }) => b.text)
+      .join('\n');
+    expect(system).toContain(INTERVIEW_REQUEST_FIRST);
+    const live = JSON.stringify(request.messages);
+    expect(live).toContain('<request kind=\\"new\\"');
+
+    // An answer to the open question is not a new request.
+    const answered = setup({ interview: true });
+    await frames(
+      answered.service.streamTurn(
+        'bot',
+        { message: 'Young people', questionId: 'q1' },
+        5,
+      ),
+    );
+    expect(JSON.stringify(answered.requests[0].messages)).not.toContain(
+      'kind=\\"new\\"',
+    );
+  });
+
+  it('RX1 C3: outside the interview nothing is added', async () => {
+    const t = setup();
+    await frames(t.service.streamTurn('bot', { message: 'publish it' }, 5));
+    const system = t.requests[0].system
+      .map((b: { text: string }) => b.text)
+      .join('\n');
+    expect(system).not.toContain(INTERVIEW_REQUEST_FIRST);
+    expect(JSON.stringify(t.requests[0].messages)).not.toContain(
+      '<request kind',
+    );
   });
 
   it('tells the model which passage the knowledge book asked about', async () => {

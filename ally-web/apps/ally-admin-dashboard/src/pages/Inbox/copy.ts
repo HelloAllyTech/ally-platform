@@ -50,6 +50,18 @@ export const INBOX = {
   yesterday: "Yesterday",
   addToCheckup: "Add to checkup",
   addedToCheckup: "Added to your checkup. It's asked in the next one.",
+  // RX1 A5.
+  safetyReport: {
+    open: "This safety reply was wrong",
+    legend: "What was wrong with it?",
+    not_needed: "It wasn't needed",
+    wrong_kind: "It was the wrong kind of reply",
+    wrong_moment: "It came at the wrong time or repeated itself",
+    note: "Anything else (optional)",
+    send: "Send to Ally",
+    cancel: "Cancel",
+    sent: "Thanks. Ally will review this reply.",
+  },
   helpful: "Helpful",
   notHelpful: "Not helpful",
   turnOnNotifications: "Turn on notifications",

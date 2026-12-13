@@ -320,6 +320,19 @@
   padding: 6px 16px;
   border-bottom: 1px solid var(--ally-line);
 }
+.ally-ws__note-mark {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ally-accent);
+}
+.ally-ws__note-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ally-ink);
+}
 .ally-ws__note-close {
   border: 0;
   background: none;

@@ -297,6 +297,11 @@ export const STAFF_NEVER_CONVERSATION_ACTIONS: Readonly<
     enforcedBy: 'respond',
   },
   'InboxController.reply': { action: 'Reply', enforcedBy: 'respond' },
+  // RX1 A5: filing a case from a reply changes data.
+  'InboxController.reportSafetyReply': {
+    action: 'Report a safety reply as wrong',
+    enforcedBy: 'respond',
+  },
   // WA-A §3: sending a file on the chat's WhatsApp is a reply.
   'InboxController.attach': { action: 'Send a file', enforcedBy: 'respond' },
   'InboxController.forgetLine': {
