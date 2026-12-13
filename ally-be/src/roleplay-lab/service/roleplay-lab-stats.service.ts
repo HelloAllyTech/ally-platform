@@ -17,6 +17,8 @@ import {
   RoleplayLabRunFilter,
   STATS_LIMITS,
   StatsRun,
+  compareIngredientPins,
+  compareRoleplayVersions,
   digest,
   ingredientStats,
   matches,
@@ -100,12 +102,7 @@ export class RoleplayLabStatsService {
     filter: RoleplayLabRunFilter & { code?: string; since?: string },
     limit: number = STATS_LIMITS.FIND_DEFAULT,
   ) {
-    const { runs, window, feedback } = await this.load({
-      code: filter.code,
-      version: filter.version,
-      since: filter.since,
-    });
-    const found = runs.filter((run) => matches(run, feedback, filter));
+    const { runs: found, window, feedback } = await this.matching(filter);
     const take = Math.min(Math.max(1, limit), STATS_LIMITS.FIND_MAX);
     return {
       window,
@@ -115,6 +112,61 @@ export class RoleplayLabStatsService {
         .map((run) =>
           digest(run, runRef(run.roleplayCode, run.runNumber), feedback),
         ),
+    };
+  }
+
+  /** The runs that match a filter, newest first, within the stats window. */
+  async matching(
+    filter: RoleplayLabRunFilter & { code?: string; since?: string },
+  ): Promise<{
+    runs: StatsRun[];
+    window: StatsWindow;
+    feedback: FeedbackByRun;
+  }> {
+    const { runs, window, feedback } = await this.load({
+      code: filter.code,
+      version: filter.version,
+      since: filter.since,
+    });
+    return {
+      runs: runs.filter((run) => matches(run, feedback, filter)),
+      window,
+      feedback,
+    };
+  }
+
+  /** Two versions of one roleplay, side by side: how a revision did. */
+  async compareVersions(
+    code: string,
+    from: string,
+    to: string,
+    opts: { since?: string } = {},
+  ) {
+    const { runs, window, feedback } = await this.load({
+      code,
+      since: opts.since,
+    });
+    return {
+      code,
+      window,
+      ...compareRoleplayVersions(runs, feedback, from, to),
+    };
+  }
+
+  /** Two pinned versions of one ingredient, inside each roleplay that ran both. */
+  async compareIngredient(
+    code: string,
+    from: string,
+    to: string,
+    opts: { since?: string } = {},
+  ) {
+    const { runs, window, feedback } = await this.load({ since: opts.since });
+    return {
+      ingredient: code,
+      from,
+      to,
+      window,
+      roleplays: compareIngredientPins(code, runs, feedback, from, to),
     };
   }
 

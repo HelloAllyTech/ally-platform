@@ -4,9 +4,13 @@ import {
   STATS_LIMITS,
   StatsRun,
   cleanSignals,
+  compare,
+  compareIngredientPins,
+  compareRoleplayVersions,
   digest,
   ingredientStats,
   matches,
+  metricsOf,
   overview,
   percentile,
   roleplayStats,
@@ -426,6 +430,124 @@ describe('finding runs', () => {
       secrets: null,
       slowReplies: null,
       events: {},
+    });
+  });
+});
+
+describe('comparing versions', () => {
+  const many = (
+    n: number,
+    over: Partial<StatsRun>,
+    signals: Partial<RoleplayLabSignals> = {},
+  ) => Array.from({ length: n }, () => aRun(over, signals));
+
+  it('flattens one version to dotted numbers', () => {
+    const m = metricsOf(summarise('0.2.1', many(3, {}), none));
+    expect(m).toMatchObject({
+      'ended.roleplay_lab_closed_user_initiated': 1,
+      'durationS.median': 300,
+      'playerTurns.median': 10,
+      'progress.anySecretShare': 1,
+      'progress.allSecretsShare': 0,
+      'progress.landed.validating': 0.6,
+      'behaviours.reflection': 0.5,
+      'behaviours.missedShare': 0,
+      'ING-005.appraisal': 10,
+      'feedback.averageRating': null,
+    });
+  });
+
+  it('puts every number side by side, and says when there are too few runs', () => {
+    const runs = [
+      ...many(
+        12,
+        { roleplayVersion: '0.2.0' },
+        {
+          progress: {
+            gateFeeling: 'trust',
+            level: 0.3,
+            stage: 'guarded',
+            stageIndex: 0,
+            stagesTotal: 3,
+            secretsUnlocked: 0,
+            secretsTotal: 2,
+            landed: { closed_or_rushed: 5 },
+          },
+        },
+      ),
+      ...many(4, { roleplayVersion: '0.2.1' }),
+    ];
+    const c = compareRoleplayVersions(runs, none, '0.2.0', '0.2.1');
+    expect(c.before).toMatchObject({
+      version: '0.2.0',
+      runs: 12,
+      tooFew: false,
+    });
+    expect(c.after).toMatchObject({ version: '0.2.1', runs: 4, tooFew: true });
+    expect(c.enough).toBe(false);
+    const byName = Object.fromEntries(c.metrics.map((m) => [m.metric, m]));
+    expect(byName['progress.anySecretShare']).toEqual({
+      metric: 'progress.anySecretShare',
+      before: 0,
+      after: 1,
+      change: 1,
+    });
+    // A label only one side saw is none (0) on the other, not unknown.
+    expect(byName['progress.landed.validating']).toMatchObject({
+      before: 0,
+      after: 0.6,
+    });
+  });
+
+  it('is enough only when both sides have enough runs', () => {
+    const runs = [
+      ...many(10, { roleplayVersion: '0.2.0' }),
+      ...many(10, { roleplayVersion: '0.2.1' }),
+    ];
+    expect(compareRoleplayVersions(runs, none, '0.2.0', '0.2.1').enough).toBe(
+      true,
+    );
+    expect(compareRoleplayVersions(runs, none, '0.2.0', '9.9.9').enough).toBe(
+      false,
+    );
+  });
+
+  it('keeps unknown apart from none: no signals means null', () => {
+    const before = summarise('0.1.0', [aRun({}, null), aRun({}, null)], none);
+    const c = compare(before, summarise('0.2.0', many(2, {}), none));
+    expect(before.withSignals).toBe(0);
+    const appraisal = c.metrics.find((m) => m.metric === 'ING-005.appraisal');
+    expect(appraisal).toMatchObject({ before: null, after: 10, change: null });
+  });
+
+  it('compares two pins of an ingredient inside each roleplay, never across', () => {
+    const runs = [
+      ...many(3, { roleplayVersion: '0.2.0' }, { pins: ['ING-005@1.0.0'] }),
+      ...many(3, { roleplayVersion: '0.2.1' }, { pins: ['ING-005@1.1.0'] }),
+      // Another roleplay only ever ran the new pin: nothing to compare there.
+      ...many(
+        5,
+        { roleplayCode: 'LAB-002', roleplayTitle: 'Ravi' },
+        {
+          pins: ['ING-005@1.1.0'],
+        },
+      ),
+    ];
+    const result = compareIngredientPins(
+      'ING-005',
+      runs,
+      none,
+      '1.0.0',
+      '1.1.0',
+    );
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      roleplayCode: 'LAB-001',
+      roleplayVersions: { before: ['0.2.0'], after: ['0.2.1'] },
+      comparison: {
+        before: { version: 'ING-005@1.0.0', runs: 3 },
+        after: { version: 'ING-005@1.1.0', runs: 3 },
+      },
     });
   });
 });

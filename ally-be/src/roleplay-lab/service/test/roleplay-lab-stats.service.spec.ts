@@ -123,6 +123,49 @@ describe('RoleplayLabStatsService', () => {
     const capped = await service.find({}, 1);
     expect(capped.runs).toHaveLength(1);
   });
+
+  it('gives the matching runs themselves, for reading their conversations', async () => {
+    const { service } = build([aRow(3), aRow(2, { roleplayVersion: '0.2.0' })]);
+    const result = await service.matching({ version: '0.2.1' });
+    expect(result.runs.map((r) => r.runNumber)).toEqual([3]);
+    expect(result.window).toMatchObject({ runs: 2, capped: false });
+  });
+
+  it("compares two of a roleplay's versions from its own runs", async () => {
+    const { service, runs } = build([
+      aRow(3),
+      aRow(2, { roleplayVersion: '0.2.0' }),
+    ]);
+    const result = await service.compareVersions('LAB-001', '0.2.0', '0.2.1');
+    expect(runs.find.mock.calls[0][0].where).toEqual({
+      roleplayCode: 'LAB-001',
+    });
+    expect(result).toMatchObject({
+      code: 'LAB-001',
+      before: { version: '0.2.0', runs: 1 },
+      after: { version: '0.2.1', runs: 1 },
+      enough: false,
+    });
+  });
+
+  it("compares an ingredient's pins across every roleplay's runs", async () => {
+    const { service, runs } = build([
+      aRow(3),
+      aRow(2, {
+        roleplayVersion: '0.2.0',
+        signals: { v: 1, pins: ['ING-005@1.0.0'] },
+      }),
+    ]);
+    const result = await service.compareIngredient('ING-005', '1.0.0', '1.1.0');
+    expect(runs.find.mock.calls[0][0].where).toEqual({
+      roleplayCode: expect.any(FindOperator),
+    });
+    expect(result.roleplays).toHaveLength(1);
+    expect(result.roleplays[0].roleplayVersions).toEqual({
+      before: ['0.2.0'],
+      after: ['0.2.1'],
+    });
+  });
 });
 
 describe('parseSince', () => {

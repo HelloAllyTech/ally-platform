@@ -734,3 +734,168 @@ export function digest(
     comments: f?.comments ?? 0,
   };
 }
+
+// -- comparing versions -------------------------------------------------------
+
+/** One version's numbers flattened to dotted names, e.g. `progress.anySecretShare`. */
+export function metricsOf(
+  stats: RoleplayLabVersionStats,
+): Record<string, number | null> {
+  const m: Record<string, number | null> = {};
+  const ended = Object.values(stats.ended).reduce((a, b) => a + b, 0);
+  for (const [reason, n] of Object.entries(stats.ended)) {
+    m[`ended.${reason}`] = share(n, ended);
+  }
+  m['durationS.median'] = stats.durationS.median;
+  m['playerTurns.median'] = stats.playerTurns.median;
+  m['replies.p95Median'] = stats.replies.p95Median;
+  m['replies.overBudgetShare'] = stats.replies.overBudgetShare;
+  if (stats.progress) {
+    m['progress.anySecretShare'] = stats.progress.anySecretShare;
+    m['progress.allSecretsShare'] = stats.progress.allSecretsShare;
+    m['progress.levelMedian'] = stats.progress.levelMedian;
+    for (const [label, value] of Object.entries(stats.progress.landedShare)) {
+      m[`progress.landed.${label}`] = value;
+    }
+  }
+  if (stats.behaviours) {
+    for (const [name, value] of Object.entries(stats.behaviours.perTurn)) {
+      m[`behaviours.${name}`] = value;
+    }
+    m['behaviours.missedShare'] = stats.behaviours.missedShare;
+  }
+  for (const [code, kinds] of Object.entries(stats.ingredients)) {
+    for (const [kind, perRun] of Object.entries(kinds)) {
+      m[`${code}.${kind}`] = perRun;
+    }
+  }
+  m['feedback.averageRating'] = stats.feedback.averageRating;
+  return m;
+}
+
+/**
+ * What a name missing from one side means: none of it (0) when that side
+ * measured the thing at all, otherwise unknown (null).
+ */
+function absent(stats: RoleplayLabVersionStats, metric: string): number | null {
+  if (metric.startsWith('ended.')) return stats.runs ? 0 : null;
+  if (metric.startsWith('progress.landed.')) return stats.progress ? 0 : null;
+  if (metric.startsWith('behaviours.')) return stats.behaviours ? 0 : null;
+  if (/^ING-\d{3}\./.test(metric)) return stats.withSignals ? 0 : null;
+  return null;
+}
+
+export interface RoleplayLabComparisonSide {
+  version: string;
+  runs: number;
+  withSignals: number;
+  tooFew: boolean;
+  firstPlayedAt: string | null;
+  lastPlayedAt: string | null;
+}
+
+export interface RoleplayLabComparison {
+  before: RoleplayLabComparisonSide;
+  after: RoleplayLabComparisonSide;
+  /** Both sides have enough runs to compare (STATS_LIMITS.TOO_FEW_RUNS). */
+  enough: boolean;
+  /** Every number either side has, before and after; `change` is after minus before. */
+  metrics: Array<{
+    metric: string;
+    before: number | null;
+    after: number | null;
+    change: number | null;
+  }>;
+}
+
+const side = (s: RoleplayLabVersionStats): RoleplayLabComparisonSide => ({
+  version: s.version,
+  runs: s.runs,
+  withSignals: s.withSignals,
+  tooFew: s.tooFew,
+  firstPlayedAt: s.firstPlayedAt,
+  lastPlayedAt: s.lastPlayedAt,
+});
+
+/** Two versions' numbers side by side: how a revision did (ING-025). */
+export function compare(
+  before: RoleplayLabVersionStats,
+  after: RoleplayLabVersionStats,
+): RoleplayLabComparison {
+  const b = metricsOf(before);
+  const a = metricsOf(after);
+  const names = [...new Set([...Object.keys(b), ...Object.keys(a)])];
+  return {
+    before: side(before),
+    after: side(after),
+    enough: !before.tooFew && !after.tooFew,
+    metrics: names.map((metric) => {
+      const x = metric in b ? b[metric] : absent(before, metric);
+      const y = metric in a ? a[metric] : absent(after, metric);
+      return {
+        metric,
+        before: x,
+        after: y,
+        change: x !== null && y !== null ? round(y - x) : null,
+      };
+    }),
+  };
+}
+
+/** One roleplay's runs of two versions, compared. */
+export function compareRoleplayVersions(
+  runs: StatsRun[],
+  feedback: FeedbackByRun,
+  from: string,
+  to: string,
+): RoleplayLabComparison {
+  return compare(
+    summarise(
+      from,
+      runs.filter((r) => r.roleplayVersion === from),
+      feedback,
+    ),
+    summarise(
+      to,
+      runs.filter((r) => r.roleplayVersion === to),
+      feedback,
+    ),
+  );
+}
+
+/**
+ * An ingredient's two pinned versions compared inside each roleplay that ran
+ * both, never across roleplays: different roleplays differ for many reasons.
+ */
+export function compareIngredientPins(
+  code: string,
+  runs: StatsRun[],
+  feedback: FeedbackByRun,
+  from: string,
+  to: string,
+): Array<{
+  roleplayCode: string | null;
+  roleplayTitle: string;
+  roleplayVersions: { before: string[]; after: string[] };
+  comparison: RoleplayLabComparison;
+}> {
+  return [...groupBy(runs, (r) => r.roleplayCode)]
+    .map(([roleplayCode, group]) => {
+      const before = group.filter((r) => pinOf(r, code) === from);
+      const after = group.filter((r) => pinOf(r, code) === to);
+      if (!before.length || !after.length) return null;
+      const versions = (list: StatsRun[]) => [
+        ...new Set(list.map((r) => r.roleplayVersion)),
+      ];
+      return {
+        roleplayCode,
+        roleplayTitle: group[0].roleplayTitle,
+        roleplayVersions: { before: versions(before), after: versions(after) },
+        comparison: compare(
+          summarise(`${code}@${from}`, before, feedback),
+          summarise(`${code}@${to}`, after, feedback),
+        ),
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+}

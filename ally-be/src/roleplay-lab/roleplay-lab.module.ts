@@ -12,6 +12,7 @@ import { RoleplayLabFeedback } from './entity/roleplay-lab-feedback.entity';
 import { RoleplayLabRun } from './entity/roleplay-lab-run.entity';
 import { RoleplayLabAgentKeyService } from './service/roleplay-lab-agent-key.service';
 import { RoleplayLabRunService } from './service/roleplay-lab-run.service';
+import { RoleplayLabConversationService } from './service/roleplay-lab-conversation.service';
 import { RoleplayLabStatsService } from './service/roleplay-lab-stats.service';
 import { RoleplayLabService } from './service/roleplay-lab.service';
 
@@ -42,6 +43,7 @@ import { RoleplayLabService } from './service/roleplay-lab.service';
     RoleplayLabService,
     RoleplayLabRunService,
     RoleplayLabStatsService,
+    RoleplayLabConversationService,
     RoleplayLabAgentKeyService,
   ],
 })
