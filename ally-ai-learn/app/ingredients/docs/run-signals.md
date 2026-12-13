@@ -21,10 +21,31 @@ Through the Lab's read-only MCP:
 - `lab_overview`: every roleplay's latest version, and every ingredient across the roleplays that pin it;
 - `lab_roleplay_stats`: one roleplay, version by version;
 - `lab_ingredient_stats`: one ingredient, by roleplay, roleplay version and pinned version;
-- `find_lab_runs`: runs that match on their signals (no secret opened, a fallback reply, a slow reply, a low rating, an end reason), to open and read.
+- `find_lab_runs`: runs that match on their signals (no secret opened, a fallback reply, a slow reply, a low rating, an end reason), to open and read;
+- `lab_compare_versions`: two versions of a roleplay side by side, every number with its change, to settle a revision in its journal (ING-025). For an ingredient, it compares two pinned versions inside each roleplay that ran both, so one roleplay's other changes are not mistaken for the ingredient's.
 
 A version with fewer than 10 runs is marked as too few to compare. The stats read at most the 5,000 newest runs that match, and say so when they hit that limit.
 
-## Changes
+## Lessons
 
-- **1.0.0** — First version: signals version 1, summed per version, roleplay and ingredient.
+None yet.
+
+## Journal
+
+Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-023-REV2 · 1.1.0 · unmeasured
+
+- **Tried:** lab_compare_versions: two versions of a roleplay, or two pins of an ingredient inside each roleplay that ran both, side by side, with the change in every number.
+- **Because:** A revision is settled by comparing the version before it with the version after it (the revision journal, ING-025).
+- **Expected:** Journal entries are settled on numbers, not impressions.
+- **Result:** Unmeasured: it changes what Claude Code can read, not how a roleplay plays.
+- **Learned:** Nothing yet.
+
+### ING-023-REV1 · 1.0.0 · unmeasured
+
+- **Tried:** First version: signals version 1, summed per version, roleplay and ingredient.
+- **Because:** One run is an anecdote; numbers across many runs show what a roleplay and an ingredient do.
+- **Expected:** Every new run carries signals, and lab_roleplay_stats shows them per version.
+- **Result:** Unmeasured: it is the measure itself. Whether runs carry it is settled by the revisions that report it (ING-021-REV2, ING-005-REV2, ING-002-REV2) and by LAB-001-REV3.
+- **Learned:** Nothing yet.

@@ -352,14 +352,16 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="testing",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "Every Lab session is a run (LAB-001-R12) with its log; staff leave "
-            "feedback and comment on words in the conversation."
+            "feedback and comment on words in the conversation, and Claude Code "
+            "reads whole conversations."
         ),
         source=(
             "ally-ai-learn/app/core/roleplay_lab/runlog.py",
             "ally-be/src/roleplay-lab/service/roleplay-lab-run.service.ts",
+            "ally-be/src/roleplay-lab/service/roleplay-lab-conversation.service.ts",
         ),
     ),
     # -- authoring ----------------------------------------------------------
@@ -370,7 +372,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="draft",
         scope="lab",
-        version="0.2.0",
+        version="0.3.0",
         summary=(
             "The steps Claude Code follows to build a new roleplay from these "
             "ingredients. Draft until it has built the second roleplay."
@@ -384,10 +386,10 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "The steps Claude Code follows to improve a roleplay from its runs, "
-            "feedback and comments, through the Lab's read-only MCP."
+            "feedback and comments, starting from its journal of what was tried."
         ),
         source=("ally-ai-learn/.claude/skills/roleplay-lab/SKILL.md",),
     ),
@@ -398,10 +400,10 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="draft",
         scope="lab",
-        version="0.1.0",
+        version="0.2.0",
         summary=(
-            "Patterns that worked across roleplays, with the runs that showed "
-            "it: where wisdom collects as recipes are built and improved."
+            "Lessons that hold across roleplays, citing the revisions and runs "
+            "that taught them: where wisdom collects as recipes are improved."
         ),
         source=("ally-ai-learn/app/ingredients/docs/cookbook.md",),
     ),
@@ -490,11 +492,12 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="testing",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "A few numbers every run reports in one shape, summed by ally-be "
             "per version, roleplay and ingredient, so Claude Code can see what "
-            "changed without reading every conversation."
+            "changed, and compare two versions, without reading every "
+            "conversation."
         ),
         source=(
             "ally-ai-learn/app/core/roleplay_lab/runlog.py",
@@ -509,13 +512,28 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "The steps Claude Code follows to improve the shared layer from "
             "every roleplay's runs: fix an ingredient, move the pins, write a "
             "cookbook lesson, or extract a new ingredient."
         ),
         source=("ally-ai-learn/.claude/skills/improve-ingredients/SKILL.md",),
+    ),
+    Ingredient(
+        code="ING-025",
+        id="revision-journal",
+        name="Revision journal and lessons",
+        group="authoring",
+        status="ready",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "Every revision Claude Code tries, kept or not, with what it expected "
+            "and what the runs showed; what each taught becomes a lesson in the "
+            "ingredient it concerns."
+        ),
+        source=("ally-ai-learn/app/ingredients/journal.py",),
     ),
 )
 
@@ -587,12 +605,17 @@ def _reference(target: Optional[str]) -> str:
 
 
 def doc_for(ingredient: Ingredient) -> str:
-    """The ingredient's doc, followed by its generated reference."""
-    parts = [ingredient.doc_path.read_text(encoding="utf-8").strip()]
+    """The ingredient's doc with its generated reference, which goes before
+    its Lessons and Journal so those close the page."""
+    text = ingredient.doc_path.read_text(encoding="utf-8").strip()
     reference = _reference(ingredient.reference)
-    if reference:
-        parts.append(reference)
-    return "\n\n".join(parts) + "\n"
+    if not reference:
+        return text + "\n"
+    lessons = re.search(r"^## Lessons\s*$", text, re.M)
+    if lessons is None:
+        return f"{text}\n\n{reference}\n"
+    head, tail = text[: lessons.start()].rstrip(), text[lessons.start() :]
+    return f"{head}\n\n{reference}\n\n{tail}\n"
 
 
 def catalog() -> Dict[str, Any]:

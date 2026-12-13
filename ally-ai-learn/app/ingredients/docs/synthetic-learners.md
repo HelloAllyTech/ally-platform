@@ -14,6 +14,18 @@ When a change to the roleplay or to an ingredient breaks a promise, a test fails
 
 Model-driven synthetic learners, where a model plays the counselor in a given style against the full roleplay, are the next step: slower and costlier, so for checking a release rather than every change.
 
-## Changes
+## Lessons
 
-- **1.0.0** — First version, taken from Priya (LAB-001).
+None yet.
+
+## Journal
+
+Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-013-REV1 · 1.0.0 · unmeasured
+
+- **Tried:** First version, taken from Priya (LAB-001).
+- **Because:** Priya needed it, and the next roleplays will need the same thing.
+- **Expected:** Priya plays as she did before it was shared.
+- **Result:** Unmeasured: shipped before runs carried signals.
+- **Learned:** Nothing yet.

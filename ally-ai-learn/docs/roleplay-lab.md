@@ -116,15 +116,30 @@ feedback** view shows every run with its conversation, comments, activity, repor
 key stops working when its owner loses the Lab toggle). Its tools are `list_lab_roleplays`, the
 stats tools in **Learning from runs**, `list_lab_feedback {code?, version?}` (overall `feedback`
 and transcript `comments`, each with its run; without a code, across every roleplay),
-`list_lab_runs {code?, version?, before?}` and `read_lab_run {ref}` (the run with its signals,
-feedback and comments). They return no names: who played or wrote feedback stays in the admin. This
+`list_lab_runs {code?, version?, before?}`, `read_lab_run {ref}` (the run with its signals,
+feedback and comments) and `read_lab_conversations` (below). They return no names: who played or
+wrote feedback stays in the admin. This
 repo's `.mcp.json` declares it as `roleplay-lab`, reading `ALLY_ROLEPLAY_LAB_URL` and
 `ALLY_ROLEPLAY_LAB_KEY`; the `roleplay-lab` skill (`.claude/skills/roleplay-lab/SKILL.md`) is how
 to improve a roleplay from it.
 
+**Whole conversations.** Claude Code silently drops the end of a tool answer past its output
+limit, so a long run could be read only in part. Every MCP answer is compact JSON, and one that
+would be over `MCP_ANSWER_CHARS_MAX` (50,000 characters) is refused with a note on how to ask for
+less. `read_lab_conversations {refs? | the find_lab_runs filters, withActivity?, limit?, cursor?}`
+(`ally-be/src/roleplay-lab/service/roleplay-lab-conversation.service.ts`) returns whole
+conversations, every line, each with the comments on it and the run's feedback; with
+`withActivity`, each agent's notes follow the line they came after (`then`). It fills each page up
+to that size (at most 25 conversations, 10 by default, up to 50 named refs). When there is more,
+`next` is the cursor to continue from, and a conversation too long for one page comes in parts
+(`part`, from line to line), so no line is ever left out. `complete: false` marks a run whose
+worker log had to drop lines (`MAX_LOG_BYTES`). `read_lab_run` leaves out activity data, then
+activity, then the conversation, in that order, rather than be cut, and says how to read what it
+left out.
+
 **Versions.** Bump the manifest `version` whenever you change a roleplay, so feedback stays tied
-to the version it was about (`list_lab_feedback` can filter by version), and say what changed in
-its `CHANGELOG.md` (see below).
+to the version it was about (`list_lab_feedback` can filter by version), and record the change in
+its `JOURNAL.md` (see **The revision journal** below).
 
 ## Learning from runs
 
@@ -160,25 +175,44 @@ The MCP's stats tools:
 | `lab_overview {since?}` | every roleplay with its run and version counts and its latest version's numbers; every ingredient the runs used, who pinned it at which version, and its events per run |
 | `lab_roleplay_stats {code, since?}` | one row per version: runs, end reasons, duration, turns, reply times and over-budget share, how far players got (secrets, level, stage), behaviours per turn, ingredient events per run, ratings and comment counts |
 | `lab_ingredient_stats {ingredient, since?}` | the same numbers for every roleplay that used it, one group per roleplay, roleplay version and pinned version, with the ingredient's own events per run |
-| `find_lab_runs {code?, version?, ingredient?, secrets?, ended?, event?, slow?, maxRating?, hasFeedback?, since?, limit?}` | matching runs, newest first, each with a one-line digest, to choose which to open with `read_lab_run` |
+| `lab_compare_versions {code \| ingredient, from, to, since?}` | two versions side by side, every number (`ended.*`, `durationS.median`, `progress.*`, `behaviours.*`, `ING-006.fallback`, `feedback.averageRating`…) before and after with its change; `enough` is false while either side is `tooFew`. For an ingredient, its two pins compared inside each roleplay that ran both |
+| `find_lab_runs {code?, version?, ingredient?, secrets?, ended?, event?, slow?, maxRating?, hasFeedback?, since?, limit?}` | matching runs, newest first, each with a one-line digest, to choose which to read with `read_lab_conversations` |
 
 A version with fewer than 10 runs is marked `tooFew`: its numbers are shown, but a claim that it
 is better or worse than another needs more runs. Each answer says how many runs it read and
 whether the window was full.
 
-**Changelogs.** Each roleplay package has a `CHANGELOG.md`, newest version first, with what
-changed, why (the run references, LAB codes and numbers that led to it) and what to watch in the
-next runs; a test checks that the current version has an entry. Each built ingredient's doc ends
-with a `## Changes` section in the same shape; a test checks it too. The next change starts by
-reading the last entry's "watch" line against the new numbers.
+**The loop.** The `roleplay-lab` skill improves one roleplay: its journal and lessons first,
+then the stats, the whole conversations behind an odd number and the feedback, then a change, a
+version bump and a journal entry. The `improve-ingredients` skill
+(`.claude/skills/improve-ingredients/SKILL.md`) works across roleplays: it compares an
+ingredient's numbers across every roleplay that pins it, fixes a shared problem in the ingredient
+rather than in one roleplay, and writes what it learned as a lesson.
 
-**The loop.** The `roleplay-lab` skill improves one roleplay: stats first, then the runs behind
-an odd number, then the feedback, then a change, a version bump and a changelog entry. The
-`improve-ingredients` skill (`.claude/skills/improve-ingredients/SKILL.md`) works across
-roleplays: it compares an ingredient's numbers across every roleplay that pins it, fixes a
-shared problem in the ingredient rather than in one roleplay, and writes what it learned as a
-lesson in the cookbook (ING-017, `app/ingredients/docs/cookbook.md`). A lesson names at least two
-LAB codes in its "Seen in" line: one roleplay's quirk is not a lesson.
+## The revision journal
+
+Claude Code keeps the Lab's memory in the repository, so every attempt starts from what earlier
+ones taught (the revision journal ingredient, ING-025: `app/ingredients/journal.py` and
+`app/ingredients/docs/revision-journal.md`).
+
+- **Revisions.** Every attempt to improve a roleplay or an ingredient is a revision with an id
+  that only goes up (`LAB-001-REV3`, `ING-005-REV2`), whether it shipped, worked, failed or was
+  given up. Its entry says what was **Tried**, **Because** of which runs and numbers, what was
+  **Expected** to move, the **Result** (`lab_compare_versions`, version before against version
+  after) and what was **Learned**. Its status is `shipped` (waiting for runs), `kept`, `mixed`,
+  `reverted`, `abandoned` (never shipped: `not shipped`) or `unmeasured`.
+- **Journals.** A roleplay's are its `JOURNAL.md`, beside its code, newest first; an
+  ingredient's are the `## Journal` section at the end of its doc, shown on the Ingredients tab.
+  A revision that was reverted or abandoned is not tried again without a new reason.
+- **Lessons.** What a settled revision teaches becomes a lesson: in the `## Lessons` section of
+  the ingredient it concerns, or in the cookbook (ING-017) once two roleplays show it. A lesson
+  says what to **Do**, **Because**, **From** (the revisions and runs it came from) and **Seen
+  in**; the cookbook's also name their **Ingredients**.
+
+The tests (`tests/unit/ingredients/test_journal.py`) check every journal and lesson: the format,
+newest first, the newest shipped entry is the current version, and every revision a lesson cites
+exists. `python -m app.ingredients.journal` (with the worker's `.env`) lists the revisions waiting
+to be settled and the next free id of each roleplay and ingredient.
 
 ## Activity log protocol (data topic `roleplay-lab`)
 
@@ -265,7 +299,8 @@ through it. In short:
    `roleplay.py` (the `Roleplay` subclass), its agents, `prompts/` and tests in
    `tests/unit/roleplays/`. Write your own code only for what makes this roleplay different.
 2. Pin each ingredient you use in the manifest's `ingredients`, at its current version, and read
-   the cookbook (`app/ingredients/docs/cookbook.md`) for what earlier roleplays taught.
+   the cookbook (`app/ingredients/docs/cookbook.md`) and each ingredient's Lessons for what
+   earlier roleplays taught.
 3. Give it the next free `code` (`LAB-002`, …) and add one line to `ROLEPLAYS` in
    `registry.py`. That line publishes it to the Lab tab.
 4. Use `lab.model(...)` for every model call, so usage is labelled. A new **kind** of call (not
@@ -273,7 +308,7 @@ through it. In short:
 5. Test its promises with the synthetic learners (`app/ingredients/synthetic.py`): who should
    reach each secret, and who never should.
 6. Pass `lab.log` to the ingredients that take it, so their events and signals are counted, and
-   start a `CHANGELOG.md` with the first version.
+   start a `JOURNAL.md` with its first revision (`## LAB-002-REV1 · 0.1.0 · shipped`).
 7. Run `make test` and `make lint`.
 
 ## Running it locally

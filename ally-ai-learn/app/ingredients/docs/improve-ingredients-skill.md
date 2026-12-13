@@ -2,22 +2,44 @@ The steps Claude Code follows to improve the shared layer from every roleplay's 
 
 ## What it does
 
-1. Reads `lab_overview`: every roleplay's latest version, and every ingredient across the roleplays that pin it.
-2. Picks what looks wrong in two or more roleplays, such as fallback replies, turns the observer could not read, or characters who rarely open up. It reads `lab_ingredient_stats`, then a few runs from `find_lab_runs`, and the feedback on them.
-3. Decides where the fix belongs:
+1. Reads the journals and Lessons of the ingredients involved, and the cookbook (ING-017), so nothing already tried is tried again without a new reason (the revision journal, ING-025). It settles shipped ingredient revisions: `lab_compare_versions` compares two pins inside each roleplay that ran both.
+2. Reads `lab_overview`: every roleplay's latest version, and every ingredient across the roleplays that pin it.
+3. Picks what looks wrong in two or more roleplays, such as fallback replies, turns the observer could not read, or characters who rarely open up. It reads `lab_ingredient_stats`, then whole conversations from several roleplays (`read_lab_conversations`), and the feedback on them.
+4. Decides where the fix belongs:
    - in the ingredient, when every roleplay using it would gain;
    - in one roleplay, when only that roleplay's design is off;
-   - in the cookbook, when it is a pattern to follow rather than code to change.
-4. To fix an ingredient, it changes the code and bumps the ingredient's version (patch for a fix, minor for something added, major only when every roleplay using it must change). It adds a line to the doc's Changes section, runs every roleplay that pins it with the synthetic learners (ING-013), and moves their pins. Each of those roleplays gets a version bump and a changelog entry.
-5. It extracts a new ingredient only when two or three roleplays already do the same thing in their own code.
+   - in the ingredient's Lessons or the cookbook, when it is a lesson to follow rather than code to change.
+5. To fix an ingredient, it changes the code and bumps the ingredient's version (patch for a fix, minor for something added, major only when every roleplay using it must change). It writes a journal entry in the doc, runs every roleplay that pins it with the synthetic learners (ING-013), and moves their pins. Each of those roleplays gets a version bump and a journal entry.
+6. It extracts a new ingredient only when two or three roleplays already do the same thing in their own code.
 
 ## Rules it follows
 
 - It never claims an improvement from a version with fewer than 10 runs.
+- Every attempt gets a journal entry, including one given up before it shipped.
 - It prefers a minor version to a major one: a major bump makes every roleplay that uses the ingredient change.
 - Clinical wording, risk and languages wait for their named reviewer.
 - It never sees who played or who wrote feedback.
 
-## Changes
+## Lessons
 
-- **1.0.0** — First version.
+None yet.
+
+## Journal
+
+Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-024-REV2 · 1.1.0 · unmeasured
+
+- **Tried:** Starts from the journals: settles ingredient revisions with lab_compare_versions (inside each roleplay that ran both pins), reads whole conversations from several roleplays, records every revision in the ingredient's journal, shipped or not, and writes lessons into the ingredient's Lessons or the cookbook.
+- **Because:** So the shared layer keeps what each attempt taught, and no attempt that failed is tried again without a new reason.
+- **Expected:** Every ingredient change starts from its journal and ends with an entry.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
+- **Learned:** Nothing yet.
+
+### ING-024-REV1 · 1.0.0 · unmeasured
+
+- **Tried:** First version: compare an ingredient across the roleplays that pin it, fix a shared problem in the ingredient, write cookbook lessons.
+- **Because:** A problem seen in several roleplays is the ingredient's, and is fixed once.
+- **Expected:** Fixes land in ingredients, not copied into roleplays.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
+- **Learned:** Nothing yet.

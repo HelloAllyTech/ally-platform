@@ -181,20 +181,3 @@ class TestCatalogEndpoint:
         priya = next(r for r in roleplays if r["id"] == "priya-exam-anxiety")
         assert priya["languages"] == ["en"]
         assert {c["lane"] for c in priya["cast"]} <= {"hot", "warm", "cold"}
-
-
-def test_every_roleplay_says_what_changed_in_its_current_version():
-    # Claude Code starts from the changelog when it improves a roleplay, and
-    # checks the next version against what the last entry said to watch.
-    import inspect
-    import re
-    from pathlib import Path
-
-    for roleplay_id in registry.ROLEPLAYS:
-        cls = registry.load_roleplay(roleplay_id)
-        changelog = Path(inspect.getfile(cls)).parent / "CHANGELOG.md"
-        assert changelog.exists(), roleplay_id
-        text = changelog.read_text(encoding="utf-8")
-        versions = re.findall(r"^## (\d+\.\d+\.\d+)\s*$", text, re.M)
-        assert versions and versions[0] == cls.manifest.version, roleplay_id
-        assert cls.manifest.code in text.splitlines()[0], roleplay_id

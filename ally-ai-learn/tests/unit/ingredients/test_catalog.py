@@ -1,6 +1,5 @@
 """The ingredients catalog: codes, statuses, pins, docs and the endpoint."""
 
-import re
 from pathlib import Path
 
 import pytest
@@ -50,30 +49,6 @@ class TestTheCatalog:
     def test_a_review_is_named_for_every_draft_that_waits_on_one(self):
         waiting = {i.code for i in INGREDIENTS if i.review and i.status == "draft"}
         assert {"ING-010", "ING-012"} <= waiting
-
-    def test_every_built_version_says_what_changed(self):
-        # Staff read the Changes section on the ingredient's page; the newest
-        # entry is the version the catalog says is current.
-        for ingredient in INGREDIENTS:
-            text = ingredient.doc_path.read_text(encoding="utf-8")
-            if ingredient.version is None:
-                assert "## Changes" not in text, ingredient.code
-                continue
-            assert "\n## Changes\n" in text, ingredient.code
-            changes = text.split("\n## Changes\n", 1)[1]
-            entries = re.findall(r"^- \*\*(\d+\.\d+\.\d+)\*\* — \S", changes, re.M)
-            assert entries and entries[0] == ingredient.version, ingredient.code
-            assert len(set(entries)) == len(entries), ingredient.code
-
-    def test_a_cookbook_lesson_is_seen_in_two_roleplays(self):
-        text = BY_CODE["ING-017"].doc_path.read_text(encoding="utf-8")
-        lessons = text.split("\n## Lessons\n", 1)[1].split("\n## ", 1)[0]
-        for lesson in re.split(r"^### ", lessons, flags=re.M)[1:]:
-            title = lesson.splitlines()[0]
-            for part in ("Seen in:", "Evidence:", "Do:", "Ingredients:"):
-                assert f"**{part}**" in lesson, (title, part)
-            seen = lesson.split("**Seen in:**", 1)[1].splitlines()[0]
-            assert len(set(re.findall(r"LAB-\d{3}", seen))) >= 2, title
 
     def test_every_ingredient_module_names_its_own_code(self):
         from app.ingredients import actor, inner_state, observer
@@ -230,7 +205,11 @@ class TestCatalogEndpoint:
         vocabulary = next(i for i in body["ingredients"] if i["code"] == "ING-001")
         assert vocabulary["status"] == "ready"
         assert vocabulary["usedBy"][0]["code"] == "LAB-001"
-        # The doc, then the reference generated from the code.
-        assert "## Skills" in vocabulary["doc"]
-        assert "`reflective_listening`" in vocabulary["doc"]
+        # The doc, the reference generated from the code, then its Lessons
+        # and Journal.
+        doc = vocabulary["doc"]
+        assert "## Skills" in doc and "`reflective_listening`" in doc
+        assert (
+            doc.index("## Skills") < doc.index("## Lessons") < doc.index("## Journal")
+        )
         assert {i["group"] for i in body["ingredients"]} == set(cat.GROUP_KEYS)

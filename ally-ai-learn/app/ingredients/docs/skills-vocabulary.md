@@ -13,6 +13,18 @@ Always: it is how a roleplay says what it trains, and what its observer looks fo
 
 Add a skill or behaviour here, with a definition a trainer would sign, before a roleplay uses it. Changing a definition changes what every observer labels, so bump the version and say why. The keys never change once a roleplay uses them: runs and reports are filed under them.
 
-## Changes
+## Lessons
 
-- **1.0.0** — First version, taken from Priya (LAB-001).
+None yet.
+
+## Journal
+
+Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-001-REV1 · 1.0.0 · unmeasured
+
+- **Tried:** First version, taken from Priya (LAB-001).
+- **Because:** Priya needed it, and the next roleplays will need the same thing.
+- **Expected:** Priya plays as she did before it was shared.
+- **Result:** Unmeasured: shipped before runs carried signals.
+- **Learned:** Nothing yet.

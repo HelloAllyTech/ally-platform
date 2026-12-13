@@ -8,6 +8,18 @@ A roleplay pins each ingredient it picks, such as `ING-005@1.0.0`. When an ingre
 
 Give it the next free LAB code and list it in the registry (`app/core/roleplay_lab/registry.py`); listing it there is what publishes it to the Lab.
 
-## Changes
+## Lessons
 
-- **1.0.0** — First version, built with the Lab.
+None yet.
+
+## Journal
+
+Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-018-REV1 · 1.0.0 · unmeasured
+
+- **Tried:** First version, built with the Lab.
+- **Because:** Every roleplay gets it from the Lab.
+- **Expected:** Roleplays run on it without code of their own for it.
+- **Result:** Unmeasured: shipped before runs carried signals.
+- **Learned:** Nothing yet.
