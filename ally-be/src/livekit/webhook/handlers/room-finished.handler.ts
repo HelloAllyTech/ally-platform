@@ -11,6 +11,7 @@ import {
   GUIDE_VOICE_ROOM_FINISHED_EVENT,
   GuideVoiceRoomFinishedEventParams,
   isGuideRoom,
+  isRoleplayLabRoom,
 } from '../../constants/livekit.constants';
 
 export interface RoomFinishedEvent {
@@ -54,6 +55,11 @@ export class RoomFinishedHandler {
         this.eventEmitter.emit(GUIDE_VOICE_ROOM_FINISHED_EVENT, {
           roomName: event.room.name,
         } satisfies GuideVoiceRoomFinishedEventParams);
+        return;
+      }
+
+      // A Roleplay Lab session keeps no record: nothing to end.
+      if (isRoleplayLabRoom(event.room.name)) {
         return;
       }
 

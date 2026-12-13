@@ -147,6 +147,13 @@ const buildNavigationItems = (): NavigationItem[] => {
       section: "ai-languages",
     },
     { id: S.AI_LAB, label: l.aiLab, path: ROUTES.AI_LAB, section: "ai-languages" },
+    // Roleplay Lab: the `roleplay_lab` toggle alone (buildSidebarItemFeatureKeyMap). Dark, per user.
+    {
+      id: S.ROLEPLAY_LAB,
+      label: l.roleplayLab,
+      path: ROUTES.ROLEPLAY_LAB,
+      section: "ai-languages",
+    },
     // Product
     { id: S.ROADMAP_V2, label: l.roadmapV2, path: ROUTES.ROADMAP, section: "product" },
     // The Product Hub: the `product_hub` toggle alone (buildSidebarItemFeatureKeyMap). Dark and

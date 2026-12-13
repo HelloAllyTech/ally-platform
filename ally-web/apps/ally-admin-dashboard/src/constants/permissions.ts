@@ -153,6 +153,8 @@ export const SIDEBAR_ITEMS = {
   COMPONENT_LIBRARY: "component-library",
   /** The Handbook (`handbook` toggle): staff add documents and manage the public handbook. */
   HANDBOOK: "handbook",
+  /** Roleplay Lab (`roleplay_lab` toggle): play code-authored roleplays and watch their agents. */
+  ROLEPLAY_LAB: "roleplay-lab",
   /** Learning (`learning_hub` toggle): courses, roleplays, the library and learners in one place. */
   LEARNING: "learning",
   /** The Product Hub (`product_hub` toggle, owner-only while Dark): ideas, Needs you, Roadmap, Settings. */

@@ -70,6 +70,7 @@ out which meaning is in play before you change anything.
 | **Roadmap** | the internal [Roadmap](#roadmap) (opportunities, votes) · the public roadmap page ([Public content](#public-content)) |
 | **Component Library** | course item templates ([Component Library](#component-library)) · not the admin DesignSystem page (a UI-kit gallery) |
 | **Guardrail** | admin-managed [Conversational guardrails](#guardrails) · the branching instructions the ally-ai-learn docs also call guardrails ([Scenario event](#scenario-event)) |
+| **Lab** | [AI Lab](#ai-lab) (prompt experiments; `ally-be/src/lab`, `lab_*` tables) · [Roleplay Lab](#roleplay-lab) (play code-authored roleplays by voice; `lab-` LiveKit rooms) |
 
 ## Learning product
 
@@ -516,6 +517,15 @@ out which meaning is in play before you change anything.
 **Status:** Live — gate: `FeatureToggleKey.AI_LAB`; the evaluator portal has its own login
 **Code:** `ally-be/src/lab/` · `ally-web/apps/ally-admin-dashboard/src/pages/AILab/` · `ally-web/apps/ally-admin-dashboard/src/pages/Evaluate/`
 **Deep doc:** [AI Lab](ai-lab.md)
+
+### Roleplay Lab
+<!-- concept: roleplay-lab -->
+**Is:** An admin tab where Ally staff play roleplays written as code — each a small multi-agent system — by voice, and watch every agent's work and a live skills report while they talk.
+**Also called:** the Lab tab, `/roleplay-lab`, code-authored roleplays, `lab-` rooms · **Not to be confused with:** [AI Lab](#ai-lab); a [Scenario](#scenario) or [Roleplay session](#roleplay-session) — a Lab run has no scenario, session record, score or saved transcript.
+**Composed of:** One Python package per roleplay in ally-ai-learn (`app/roleplays/<id>/`: a manifest plus `run(lab)`), published by one registry line. ally-be reads the catalog, makes a `lab-` LiveKit room, dispatches the roleplay worker with kind `roleplay_lab` and returns a join token; its LiveKit webhooks ignore `lab-` rooms. The worker's Lab runtime gives the roleplay a voice kit, model calls metered as `roleplay-lab-turn`/`-agent`/`-stt`/`-tts` in the AI task registry, and an activity log the tab shows live. A run ends when the player leaves, the roleplay finishes, or after 30 minutes; each person has one live Lab room at a time. First roleplay: `priya-exam-anxiety`.
+**Status:** Dark — gate: `FeatureToggleKey.ROLEPLAY_LAB`, held by nobody until it is switched on per user
+**Code:** `ally-ai-learn/app/core/roleplay_lab/` · `ally-ai-learn/app/roleplays/` · `ally-be/src/roleplay-lab/` · `ally-web/apps/ally-admin-dashboard/src/pages/RoleplayLab/`
+**Deep doc:** [Roleplay Lab](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-ai-learn/docs/roleplay-lab.md)
 
 ### Image studio
 <!-- concept: image-studio -->

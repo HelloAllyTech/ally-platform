@@ -1756,6 +1756,11 @@ export const ApiEndpoints = {
     OPPORTUNITY_ACTION: (code: string, action: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/${action}`,
   },
+  // Roleplay Lab (ally-be `src/roleplay-lab`): every route behind the `roleplay_lab` toggle.
+  ROLEPLAY_LAB: {
+    ROLEPLAYS: "/v1/roleplay-lab/roleplays",
+    SESSIONS: "/v1/roleplay-lab/sessions",
+  },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
     SOURCES: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/sources`,
@@ -1962,6 +1967,8 @@ export const ROUTES = {
   // The Handbook (`handbook` toggle): the staff screen for the public handbook. `?tab=` picks the
   // tab (overview · documents · handbook · versions · settings). The slug is the book's own, `ai` today.
   HANDBOOK: "/book/ai",
+  // Roleplay Lab (`roleplay_lab` toggle): play code-authored roleplays by voice.
+  ROLEPLAY_LAB: "/roleplay-lab",
   // The Product Hub (`product_hub` toggle). Its own pages live under it: see
   // pages/ProductHub/hubRoutes.ts, the one place its paths are spelled out.
   PRODUCT_HUB: "/product-hub",
@@ -2304,6 +2311,8 @@ export const TAG_TYPES = {
   HANDBOOK_OUTLINE: "handbookOutline",
   HANDBOOK_FLAGS: "handbookFlags",
   HANDBOOK_SETTINGS: "handbookSettings",
+  // Roleplay Lab's catalog. Also registered in baseApi.ts's `tagTypes`.
+  ROLEPLAY_LAB_ROLEPLAYS: "roleplayLabRoleplays",
   // The Product Hub's Settings. Also registered in baseApi.ts's `tagTypes`.
   PRODUCT_HUB_SETTINGS: "productHubSettings",
   // The Old Roadmap dry run (chunk 03). Also registered in baseApi.ts's `tagTypes`.

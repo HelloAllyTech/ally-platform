@@ -188,6 +188,7 @@ const buildTable = (): RouteMetaEntry[] => {
     { path: ROUTES.MANAGE_TOOLTIPS, title: i.tooltips, section: "ai-languages" },
     { path: ROUTES.AGENT_TEST_CASES, title: i.agentTestCases, section: "ai-languages" },
     { path: ROUTES.AI_LAB, title: i.aiLab, section: "ai-languages" },
+    { path: ROUTES.ROLEPLAY_LAB, title: i.roleplayLab, section: "ai-languages" },
     // Product
     // Roadmap v2: its own frame and scrolling, edge to edge.
     { path: ROUTES.ROADMAP, title: i.roadmapV2, section: "product", fullBleed: true },
