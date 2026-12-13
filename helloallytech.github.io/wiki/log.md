@@ -566,3 +566,8 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 - `platform/concepts.md`: the Roleplay Lab card adds transcript comments (`roleplay_lab_comments`, append-only), the review shown right after a session, and comments in the MCP.
 - `repos/ally-be.md`: `POST v1/roleplay-lab/runs/:ref/comments`, and comments in what the MCP returns.
 - `repos/ally-ai-learn.md`: the `roleplay-lab` MCP and skill read comments as well as feedback.
+
+## [2026-12-13] update | Roleplay Lab: shared ingredients, and an Ingredients tab to read them.
+- `platform/concepts.md`: the Roleplay Lab card adds ingredients (codes `ING-001`, status, versions, pins in a roleplay's manifest), the Ingredients view and the `create-roleplay` skill; its Code line adds `ally-ai-learn/app/ingredients/`. Overloaded terms: a new **Recipe** row, and the speaking guardrails ingredient in the **Guardrail** row.
+- `repos/ally-ai-learn.md`: `app/ingredients/`, its catalog and docs, and `GET /api/v1/roleplay-lab/ingredients`.
+- `repos/ally-be.md`: `GET v1/roleplay-lab/ingredients` relays the ingredients catalog.

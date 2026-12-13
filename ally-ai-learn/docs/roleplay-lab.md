@@ -2,7 +2,8 @@
 
 **Purpose.** How code-authored roleplays run in this worker: what the runtime owns, what a
 roleplay owns, the protocol the admin **Roleplay Lab** tab reads, how runs and staff feedback
-are kept, how Claude Code reads them to improve a roleplay, and how to add a roleplay.
+are kept, how Claude Code reads them to improve a roleplay, the shared ingredients roleplays are
+built from, and how to add a roleplay.
 
 ---
 
@@ -46,6 +47,8 @@ admin tab ──POST /v1/roleplay-lab/sessions──► ally-be ──records ru
 | Catalog for ally-be: `GET /api/v1/roleplay-lab/roleplays` (`x-api-key`) | `app/core/roleplay_lab/router.py` |
 | The run log: transcript, budget, upload to ally-be | `app/core/roleplay_lab/runlog.py` |
 | Runs, feedback, the Claude Code MCP and its keys | ally-be `src/roleplay-lab/` |
+| Shared ingredients, their catalog and docs | `app/ingredients/` (`catalog.py`, `docs/`) |
+| Ingredients catalog for ally-be: `GET /api/v1/roleplay-lab/ingredients` (`x-api-key`) | `app/core/roleplay_lab/router.py` |
 | The roleplays | `app/roleplays/<package>/` |
 
 The Lab runs inside the roleplay worker process: same deployment, same agent name. ally-be
@@ -59,7 +62,8 @@ The runtime owns only the edges. A roleplay:
 
 1. declares a `RoleplayManifest`: id (a slug), `code` (`LAB-001`; see below), version, title, summary, the skills it
    `trains`, the base `languages` it speaks (first is the default), its `cast` (name, role,
-   lane) and its `budgets`;
+   lane), its `budgets` and the `ingredients` it pins (`ING-005@1.0.0`; see
+   [Ingredients](#ingredients));
 2. implements `async run(lab)`: start a voice session with `lab.start_voice(agent, VoiceSpec)`
    and return. From there its own code decides everything;
 3. reports what happens inside on `lab.log` and keeps a report current with `lab.log.report`.
@@ -151,31 +155,69 @@ A Lab roleplay keeps its prompts as files inside its own package, not in the Ski
 roleplay is code that is versioned and reviewed as one unit, and its prompts are part of it.
 Each roleplay's tests check that every prompt takes exactly the values its code passes.
 
+## Ingredients
+
+Roleplays are recipes; the shared pieces they are built from are **ingredients**, in
+`app/ingredients/`. Each has a code (`ING-001`, never reused), a status, a version and a doc,
+listed in `catalog.py`. Staff read them in the admin Lab's **Ingredients** tab (ally-be relays
+`GET /api/v1/roleplay-lab/ingredients`), and each roleplay card links to the ones it is built from.
+
+| Status | Means |
+|---|---|
+| `ready` | Built, tested and used. A recipe-scope ingredient is ready only when some roleplay pins it (a test checks) |
+| `draft` | Built and tested, waiting for its first roleplay or for a review (`review` says whose) |
+| `planned` | Named and described, nothing built: no version, no source |
+
+**Scope.** `recipe` ingredients are chosen by a roleplay and pinned in its manifest's
+`ingredients` (`ING-005@1.0.0`). `lab` ingredients are the runtime and tools every roleplay gets:
+the contract, voice kit, metered model calls, activity log, runs and feedback, the skills.
+
+**Pins.** A pin names the version the roleplay was built and tested against. It is stale (shown
+on the ingredient's page) when the ingredient's major version has moved on, or its minor below
+1.0, or the pin is newer than the ingredient. Bump an ingredient's version when you change it:
+patch for a fix, minor for something added, major when a roleplay using it must change.
+
+**Rules.** Extract an ingredient once two or three roleplays need the same thing, not before; a
+shared fix goes in the ingredient, not in one roleplay. An ingredient that touches risk, clinical
+wording or a language carries a `review`, and its code refuses unreviewed content (the risk
+ladder's rungs, the language packs). A new ingredient takes the next free code and gets its own
+doc in `app/ingredients/docs/` and tests in `tests/unit/ingredients/`.
+
 ## The first roleplay: `priya-exam-anxiety`
 
-Priya, 19, calls a student helpline from Kota the night before a NEET mock test. Four agents:
+Priya, 19, calls a student helpline from Kota the night before a NEET mock test. She is built
+from eight ingredients (her manifest pins them) and four agents:
 
 - **Actor** (hot): speaks as Priya, from the persona, her current feelings and what she is
   ready to share. It never sees a locked secret, so it cannot leak one.
 - **Mind** (warm): one model call per counselor turn labels how the turn landed (six labels).
-  Plain code (`MindState.apply`) turns that into trust, anxiety and shame, and unlocks two
-  secrets at trust 0.45 and 0.70. Once unlocked, a secret stays unlocked.
+  Plain code (`MindState.apply`, from the inner-state ingredient) turns that into trust,
+  anxiety and shame, and unlocks two secrets at trust 0.45 and 0.70. Once unlocked, a secret
+  stays unlocked.
 - **Skill observer** (warm): labels the counselor's skills; outside the story.
 - **Report** (code only): counts and rules, never a model, so the same labels always give the
   same report.
 
 ## Adding a roleplay
 
-1. Copy the shape of `app/roleplays/priya_exam_anxiety/`: a package with `roleplay.py` (the
-   `Roleplay` subclass), its agents, `prompts/` and tests in `tests/unit/roleplays/`.
-2. Give it the next free `code` (`LAB-002`, …) and add one line to `ROLEPLAYS` in
+The `create-roleplay` skill (`.claude/skills/create-roleplay/SKILL.md`) walks Claude Code
+through it. In short:
+
+1. Start from the ingredients: read `app/ingredients/catalog.py` and pick the ready ones that
+   fit. `app/roleplays/priya_exam_anxiety/` shows them put together: a package with
+   `roleplay.py` (the `Roleplay` subclass), its agents, `prompts/` and tests in
+   `tests/unit/roleplays/`. Write your own code only for what makes this roleplay different.
+2. Pin each ingredient you use in the manifest's `ingredients`, at its current version.
+3. Give it the next free `code` (`LAB-002`, …) and add one line to `ROLEPLAYS` in
    `registry.py`. That line publishes it to the Lab tab.
-3. Use `lab.model(...)` for every model call, so usage is labelled. A new **kind** of call (not
+4. Use `lab.model(...)` for every model call, so usage is labelled. A new **kind** of call (not
    just a new agent) needs a new label and its AI task registry row.
-4. Run `make test` and `make lint`.
+5. Test its promises with the synthetic learners (`app/ingredients/synthetic.py`): who should
+   reach each secret, and who never should.
+6. Run `make test` and `make lint`.
 
 ## Running it locally
 
 Start the worker as usual (`docs/LOCAL_DEV.md`) and ally-be with the toggle turned on. Then open
 **Roleplay Lab** in the admin dashboard. Tests: `poetry run pytest tests/unit/roleplay_lab
-tests/unit/roleplays`.
+tests/unit/roleplays tests/unit/ingredients`.
