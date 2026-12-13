@@ -37,7 +37,7 @@ It runs one LiveKit voice worker (`app/worker.py`). A second runtime, Roleplay S
 The service is composed of a FastAPI app plus LiveKit agent workers. The core of a live session is a **LangGraph pipeline** driven by the worker.
 
 **Entry points**
-- `app/main.py` — FastAPI application: `GET /api/health`, `/api/v1` routers (scenario report, voice preview, the Roleplay Lab catalog), CORS/middleware.
+- `app/main.py` — FastAPI application: `GET /api/health`, `/api/v1` routers (scenario report, voice preview, the Roleplay Lab catalogs), CORS/middleware.
 - `app/worker.py` — v1 `AgentWorker`; 3-phase session lifecycle (configure → initialize → start). Its `[METADATA_PROMPTS]` log lists the prompt codes a session received from the Skills Store.
 
 **Worker connection lifecycle and health signals**
@@ -119,11 +119,14 @@ The same ambiguity reaches the transcript, and is resolved the same way. A fille
 
 Everything here is best-effort by construction: any failure loses that layer for the session and nothing else. The expensive setup work is deliberately kept off the opening-statement path.
 
-**Roleplay Lab** (`app/core/roleplay_lab/`, `app/roleplays/`, `docs/roleplay-lab.md`)
-- **Roleplays written as code.** Each roleplay is one package under `app/roleplays/<id>/` with a manifest and a `run(lab)` method. It decides its own agents, prompts (kept in the package, not the Skills Store) and turn loop; one line in `app/core/roleplay_lab/registry.py` publishes it. The first is `priya-exam-anxiety`.
+**Roleplay Lab** (`app/core/roleplay_lab/`, `app/roleplays/`, `app/ingredients/`, `docs/roleplay-lab.md`)
+- **Roleplays written as code.** Each roleplay is one package under `app/roleplays/<id>/` with a manifest (including a fixed code such as `LAB-001`) and a `run(lab)` method. It decides its own agents, prompts (kept in the package, not the Skills Store) and turn loop; one line in `app/core/roleplay_lab/registry.py` publishes it. The first is `priya-exam-anxiety`.
 - **Routing.** `dispatch_entrypoint` in `app/worker.py` sends a job to the Lab runtime only when the room name starts with `lab-` *and* the dispatch says kind `roleplay_lab`; every other job is a scenario session as before.
-- **Runtime.** The Lab gives a roleplay a voice kit (speech-to-text, text-to-speech, turn detection), model calls metered under the `roleplay-lab-*` AI tasks, and an activity log sent to the browser on the `roleplay-lab` data topic. A run ends when the player leaves, the roleplay finishes, or after 30 minutes. Nothing is written to ally-be: no session record, score or saved transcript.
-- `GET /api/v1/roleplay-lab/roleplays` (API key) lists the catalog for ally-be.
+- **Runtime.** The Lab gives a roleplay a voice kit (speech-to-text, text-to-speech, turn detection), model calls metered under the `roleplay-lab-*` AI tasks, and an activity log sent to the browser on the `roleplay-lab` data topic. A run ends when the player leaves, the roleplay finishes, or after 30 minutes.
+- **Run logs.** ally-be records each session as a run and puts its id in the dispatch. When the session ends, `app/core/roleplay_lab/runlog.py` posts the run's log to ally-be: the conversation as text, every activity entry, the report and how it ended, cut to a size budget. No audio is kept, and sending never fails the session.
+- **Improving a roleplay.** Staff leave feedback on runs in the admin tab, overall and as comments on words they select in the saved conversation. The `roleplay-lab` MCP server in this repo's `.mcp.json` (ally-be, read-only, an `rlk_` key) and the `roleplay-lab` skill let Claude Code read runs, feedback and comments by code and change the roleplay; bump its manifest version with each change.
+- **Ingredients.** `app/ingredients/` holds the shared pieces roleplays are built from: the skills vocabulary, a skill observer and report, persona cards, inner state with disclosure gates, a character actor, speaking guardrails, synthetic learners for testing a roleplay's promises, and drafts (curveballs, a risk ladder, language packs) waiting for a roleplay or a review. `catalog.py` lists every ingredient with a fixed code (`ING-001`), status, version, scope and doc (`app/ingredients/docs/`); a roleplay pins the ones it uses in its manifest (`ING-005@1.0.0`). The `create-roleplay` skill builds a new roleplay from them.
+- `GET /api/v1/roleplay-lab/roleplays` and `GET /api/v1/roleplay-lab/ingredients` (API key) list the roleplays and ingredients catalogs for ally-be.
 
 **Provider layer** (factory pattern) — `app/tts/`, `app/stt/`, `app/llms/`, each with `base.py`, `factory.py`, and per-provider implementations. Selection is driven by scenario metadata with env-based fallbacks.
 

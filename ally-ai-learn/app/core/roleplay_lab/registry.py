@@ -5,6 +5,10 @@ the deliberate act that publishes it to the admin Roleplay Lab tab; a package
 under ``app/roleplays/`` that is not listed is never loaded. Roleplays are
 imported only when asked for, so one with a broken import cannot take the
 others (or the worker) down.
+
+Each roleplay also has a code in its manifest (``LAB-001``, ``LAB-002``…): give
+a new roleplay the next free number. Codes are never reused, and a test checks
+that no two roleplays here share one.
 """
 
 from __future__ import annotations

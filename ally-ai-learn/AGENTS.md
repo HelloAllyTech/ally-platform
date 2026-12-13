@@ -54,6 +54,7 @@ tombstone (the Context Library wins on conflict; those pages still hold Ally-spe
 | Changing a prompt's variables, answer shape or model | [`ally-be/docs/adding-a-prompt.md` → Changing an existing prompt](../ally-be/docs/adding-a-prompt.md#changing-an-existing-prompt). **The order matters:** to add a variable, ship the code and deploy before publishing text that uses it; to remove one, publish text without it first |
 | Queues and cross-service messaging | [`docs/11-queue-messaging.md`](docs/11-queue-messaging.md) |
 | Running it locally | [`docs/LOCAL_DEV.md`](docs/LOCAL_DEV.md) — and read the first gotcha below |
+| A Roleplay Lab roleplay (`app/roleplays/`, codes like `LAB-001`), or improving one from its runs and feedback | [`docs/roleplay-lab.md`](docs/roleplay-lab.md), then the [`roleplay-lab` skill](.claude/skills/roleplay-lab/SKILL.md) — it reads runs and feedback through the `roleplay-lab` MCP in [`.mcp.json`](.mcp.json) |
 | The Ally guide's voice worker (`guide-` rooms) | [`docs/guide-voice-worker.md`](docs/guide-voice-worker.md) — speech only; every reply comes from ally-be |
 | Your change outdates a doc | [`docs/docs-guard.md`](docs/docs-guard.md) — `.docs-map.yml`, the CI gate and its line budget, escape hatches, wiki PRs |
 | Anything else | [`WIKI-ROUTING.md`](WIKI-ROUTING.md) — one line per wiki page, tells you which to fetch |

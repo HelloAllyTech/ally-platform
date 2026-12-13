@@ -6,6 +6,13 @@
       "headers": {
         "Authorization": "Bearer ${ALLY_CONTEXT_LIBRARY_KEY}"
       }
+    },
+    "roleplay-lab": {
+      "type": "http",
+      "url": "${ALLY_ROLEPLAY_LAB_URL}",
+      "headers": {
+        "Authorization": "Bearer ${ALLY_ROLEPLAY_LAB_KEY}"
+      }
     }
   }
 }

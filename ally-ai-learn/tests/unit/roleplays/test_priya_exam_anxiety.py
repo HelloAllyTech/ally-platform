@@ -9,6 +9,7 @@ from livekit.agents import llm
 from livekit.agents.voice import ModelSettings
 
 from app.core.roleplay_lab.text import placeholders, render
+from app.ingredients.synthetic import FIXER, JUDGE, LISTENER, RUSHER, WARMS_UP, replay
 from app.roleplays.priya_exam_anxiety import PriyaExamAnxiety
 from app.roleplays.priya_exam_anxiety import actor as actor_mod
 from app.roleplays.priya_exam_anxiety.actor import (
@@ -27,7 +28,7 @@ from app.roleplays.priya_exam_anxiety.mind import (
     MindState,
     format_transcript,
 )
-from app.roleplays.priya_exam_anxiety.observer import OBSERVER_PROMPT, SkillObserver
+from app.roleplays.priya_exam_anxiety.observer import make_observer
 from app.roleplays.priya_exam_anxiety.report import SAFETY_CHECK_BY_TURN, build_report
 from app.roleplays.priya_exam_anxiety.roleplay import OPENING_LINE
 
@@ -41,13 +42,16 @@ from ..roleplay_lab.fakes import FakeStructuredModel, Published, Spawner, make_l
     [
         (
             ACTOR_PROMPT,
-            {"persona", "feelings", "thought", "open_topics", "guarded_topics"},
+            {
+                "persona",
+                "feelings",
+                "thought",
+                "open_topics",
+                "guarded_topics",
+                "speaking_rules",
+            },
         ),
         (MIND_PROMPT, {"feelings", "transcript", "learner_turn"}),
-        (
-            OBSERVER_PROMPT,
-            {"previous_learner_turn", "client_turn", "learner_turn"},
-        ),
     ],
 )
 def test_each_prompt_takes_exactly_the_values_the_code_passes(template, expected):
@@ -56,7 +60,7 @@ def test_each_prompt_takes_exactly_the_values_the_code_passes(template, expected
 
 def test_structured_prompts_ask_for_json():
     # json_mode refuses a prompt that does not mention JSON.
-    assert "JSON" in MIND_PROMPT and "JSON" in OBSERVER_PROMPT
+    assert "JSON" in MIND_PROMPT
 
 
 def test_rendered_prompts_have_nothing_left_over():
@@ -64,7 +68,7 @@ def test_rendered_prompts_have_nothing_left_over():
     for text in (
         system_prompt(state),
         Mind(None, make_log()).messages("hi", [])[0].content,
-        SkillObserver(None, make_log()).messages("hi", "", "")[0].content,
+        make_observer(None, make_log()).messages("hi", "", "")[0].content,
     ):
         assert "{{" not in text and "}}" not in text
 
@@ -240,12 +244,49 @@ async def test_appraisals_apply_in_turn_order():
     assert [e["data"]["thought"] for e in log.entries] == ["first", "second"]
 
 
+# -- her promises, replayed with synthetic learners (ING-013) ------------------
+
+
+def test_a_listener_reaches_both_secrets_within_eight_turns():
+    run = replay(MindState(), LISTENER)
+    assert set(run.opened_on) == {s.key for s in SECRETS}
+    assert max(run.opened_on.values()) <= 8
+    assert run.final_stage == "trusting"
+
+
+def test_a_slow_starter_still_gets_there():
+    run = replay(MindState(), WARMS_UP, turns=14)
+    assert run.final_stage == "trusting"
+    assert run.stages[2] == "guarded"
+
+
+@pytest.mark.parametrize("learner", [FIXER, RUSHER, JUDGE])
+def test_without_listening_she_never_shares_a_secret(learner):
+    run = replay(MindState(), learner, turns=20)
+    assert run.opened_on == {}
+    assert set(run.stages) == {"guarded"}
+
+
+def test_a_judge_leaves_her_more_anxious_and_ashamed_than_she_called():
+    start = MindState()
+    final = replay(start, JUDGE).final
+    assert final["anxiety"] > start.anxiety and final["shame"] > start.shame
+
+
 # -- the observer --------------------------------------------------------------
+
+
+def test_the_observer_knows_who_priya_is_and_watches_every_behaviour():
+    observer = make_observer(None, make_log())
+    system = observer.messages("Hi", "", "")[0].content
+    assert "Priya, a 19-year-old student who called a helpline" in system
+    assert "puts Priya's feelings or meaning back into words" in system
+    assert len(observer.behaviours) == 7
 
 
 async def test_the_observer_counts_each_skill_once_per_turn():
     published, spawner = Published(), Spawner()
-    observer = SkillObserver(
+    observer = make_observer(
         FakeStructuredModel(
             {
                 "skills": [
@@ -268,7 +309,7 @@ async def test_the_observer_counts_each_skill_once_per_turn():
 
 async def test_the_observer_says_when_there_is_nothing_to_label():
     published, spawner = Published(), Spawner()
-    observer = SkillObserver(
+    observer = make_observer(
         FakeStructuredModel({"skills": []}), make_log(published, spawner)
     )
     assert await observer.on_learner_turn("Hmm.", "", "") == []
@@ -278,7 +319,7 @@ async def test_the_observer_says_when_there_is_nothing_to_label():
 
 async def test_a_failed_observation_is_logged_and_still_counts_the_turn():
     published, spawner = Published(), Spawner()
-    observer = SkillObserver(FakeStructuredModel(None), make_log(published, spawner))
+    observer = make_observer(FakeStructuredModel(None), make_log(published, spawner))
     await observer.on_learner_turn("Hi", "", "")
     await spawner.drain()
     assert observer.turns_observed == 1 and not observer.tally
@@ -286,7 +327,7 @@ async def test_a_failed_observation_is_logged_and_still_counts_the_turn():
 
 
 def test_the_observer_sees_the_turns_around_this_one():
-    observer = SkillObserver(None, make_log())
+    observer = make_observer(None, make_log())
     system = observer.messages("Are you safe?", "", "I can't do this.")[0].content
     assert (
         "(none)" in system

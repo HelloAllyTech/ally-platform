@@ -11,11 +11,14 @@ import { ROLEPLAY_LAB_ROOM_PREFIX } from 'src/livekit/constants/livekit.constant
 import { LiveKitService } from 'src/livekit/service/livekit.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { RedisService } from 'src/redis/service/redis.service';
+import { runRef } from '../constants/roleplay-lab.constants';
 import { StartRoleplayLabSessionDto } from '../dto/roleplay-lab.dto';
 import {
+  RoleplayLabIngredientCatalog,
   RoleplayLabRoleplay,
   RoleplayLabSession,
 } from '../type/roleplay-lab.types';
+import { RoleplayLabRunService } from './roleplay-lab-run.service';
 
 /** The dispatch kind the roleplay worker routes on (app/worker.py). */
 export const ROLEPLAY_LAB_KIND = 'roleplay_lab';
@@ -25,15 +28,19 @@ export const ROLEPLAY_LAB_ROOM_EMPTY_TIMEOUT_S = 600;
 export const ROLEPLAY_LAB_USER_ROOM_TTL_S = 2 * 60 * 60;
 
 const userRoomKey = (userId: number) => `roleplay-lab:user:${userId}:room`;
+const WORKER_UNREACHABLE =
+  "The roleplay worker isn't reachable right now. Try again in a minute.";
 
 /**
  * The Roleplay Lab: play a roleplay written as code (ally-ai-learn
  * `app/roleplays/`) by voice, from the admin Roleplay Lab tab.
  *
- * ally-be only opens the door: it reads the catalog from ally-ai-learn, makes a
- * `lab-` room, dispatches the roleplay worker into it with the Lab's payload and
- * hands the tab a token. The session itself — agents, activity log, report —
- * runs in the worker and reaches the tab over LiveKit. Nothing is stored here.
+ * ally-be opens the door: it reads the catalog from ally-ai-learn, records a
+ * run (`LAB-001-R12`), makes a `lab-` room, dispatches the roleplay worker into
+ * it with the Lab's payload and the run's id, and hands the tab a token. The
+ * session itself — agents, activity log, report — runs in the worker and
+ * reaches the tab over LiveKit; the worker sends the run's log back when it
+ * ends (RoleplayLabRunService). Staff feedback is stored on the run.
  */
 @Injectable()
 export class RoleplayLabService {
@@ -44,7 +51,28 @@ export class RoleplayLabService {
     private readonly livekit: LiveKitService,
     private readonly redis: RedisService,
     private readonly config: AppConfigService,
+    private readonly runs: RoleplayLabRunService,
   ) {}
+
+  /** The catalog with each roleplay's run and feedback counts. */
+  async catalogWithStats(): Promise<RoleplayLabRoleplay[]> {
+    const roleplays = await this.catalog();
+    const stats = await this.runs.statsByCode().catch((error) => {
+      this.logger.warn(
+        `Roleplay Lab run counts unavailable: ${(error as Error).message}`,
+      );
+      return new Map();
+    });
+    return roleplays.map((roleplay) => {
+      const counted = roleplay.code ? stats.get(roleplay.code) : undefined;
+      return {
+        ...roleplay,
+        runCount: counted?.runs ?? 0,
+        feedbackCount: counted?.feedback ?? 0,
+        commentCount: counted?.comments ?? 0,
+      };
+    });
+  }
 
   async catalog(): Promise<RoleplayLabRoleplay[]> {
     try {
@@ -54,9 +82,25 @@ export class RoleplayLabService {
       this.logger.warn(
         `Roleplay Lab catalog unavailable: ${(error as Error).message}`,
       );
-      throw new ServiceUnavailableException(
-        "The roleplay worker isn't reachable right now. Try again in a minute.",
+      throw new ServiceUnavailableException(WORKER_UNREACHABLE);
+    }
+  }
+
+  /** The shared ingredients roleplays are built from, relayed as is. */
+  async ingredients(): Promise<RoleplayLabIngredientCatalog> {
+    try {
+      const response = await this.ai.listRoleplayLabIngredients();
+      return {
+        groups: Array.isArray(response?.groups) ? response.groups : [],
+        ingredients: Array.isArray(response?.ingredients)
+          ? response.ingredients
+          : [],
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Roleplay Lab ingredients unavailable: ${(error as Error).message}`,
       );
+      throw new ServiceUnavailableException(WORKER_UNREACHABLE);
     }
   }
 
@@ -74,49 +118,65 @@ export class RoleplayLabService {
     }
     const language = this.languageFor(roleplay, input.language);
     const roomName = `${ROLEPLAY_LAB_ROOM_PREFIX}${roleplay.id}-${randomBytes(4).toString('hex')}`;
+    const run = await this.runs.begin({
+      roleplay,
+      userId: user.id,
+      language,
+      roomName,
+    });
+    const ref = runRef(run.roleplayCode, run.runNumber);
     const dispatch = {
       kind: ROLEPLAY_LAB_KIND,
       roleplayId: roleplay.id,
       language,
+      runId: run.id,
     };
 
-    await this.closePreviousRoom(user.id);
-    await this.livekit.createRoom({
-      name: roomName,
-      ttl: ROLEPLAY_LAB_ROOM_EMPTY_TIMEOUT_S,
-      maxParticipants: 2,
-      // The same payload as the dispatch (the local worker auto-joins and
-      // reads it from here), plus the environment the webhook filter checks.
-      metadata: {
-        ...dispatch,
-        environment: this.config.livekit.environment,
-      },
-    });
-    const access = await this.livekit.generateAccessToken({
-      roomName,
-      participantIdentity: `lab-${user.id}`,
-      participantName: 'player',
-    });
-    await this.livekit.agentDispatch(
-      roomName,
-      this.config.livekit.agentName,
-      JSON.stringify(dispatch),
-    );
-    await this.redis.set(
-      userRoomKey(user.id),
-      roomName,
-      ROLEPLAY_LAB_USER_ROOM_TTL_S,
-    );
-    this.logger.info(
-      `Roleplay Lab: ${roleplay.id}@${roleplay.version} for user ${user.id} in ${roomName}`,
-    );
-    return {
-      token: access.token,
-      roomName: access.roomName,
-      serverUrl: access.serverUrl ?? '',
-      language,
-      roleplay,
-    };
+    try {
+      await this.closePreviousRoom(user.id);
+      await this.livekit.createRoom({
+        name: roomName,
+        ttl: ROLEPLAY_LAB_ROOM_EMPTY_TIMEOUT_S,
+        maxParticipants: 2,
+        // The same payload as the dispatch (the local worker auto-joins and
+        // reads it from here), plus the environment the webhook filter checks.
+        metadata: {
+          ...dispatch,
+          environment: this.config.livekit.environment,
+        },
+      });
+      const access = await this.livekit.generateAccessToken({
+        roomName,
+        participantIdentity: `lab-${user.id}`,
+        participantName: 'player',
+      });
+      await this.livekit.agentDispatch(
+        roomName,
+        this.config.livekit.agentName,
+        JSON.stringify(dispatch),
+      );
+      await this.redis.set(
+        userRoomKey(user.id),
+        roomName,
+        ROLEPLAY_LAB_USER_ROOM_TTL_S,
+      );
+      this.logger.info(
+        `Roleplay Lab: ${ref} (${roleplay.id}@${roleplay.version}) for user ${user.id} in ${roomName}`,
+      );
+      return {
+        token: access.token,
+        roomName: access.roomName,
+        serverUrl: access.serverUrl ?? '',
+        language,
+        roleplay,
+        runId: run.id,
+        runRef: ref,
+      };
+    } catch (error) {
+      // Nobody can play a run whose room never opened: don't list it.
+      await this.runs.discard(run.id);
+      throw error;
+    }
   }
 
   /** The asked language if the roleplay speaks it, else its default. */

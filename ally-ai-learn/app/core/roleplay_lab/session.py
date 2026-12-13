@@ -10,7 +10,9 @@ This module:
 3. hands a :class:`LabSession` to ``roleplay.run`` — from there the roleplay's
    own code decides everything;
 4. keeps the job alive until the learner leaves, the room closes, the
-   roleplay calls ``lab.finish``, or ``MAX_SESSION_S`` (30 minutes) passes.
+   roleplay calls ``lab.finish``, or ``MAX_SESSION_S`` (30 minutes) passes;
+5. sends the run's log to ally-be, when ally-be recorded a run for it
+   (``runlog.py``): the conversation as text, the activity log and the report.
 
 No scenario, graph, events, scoring or SQS transcript is involved: the Lab is
 a sandbox for code-authored roleplays, played from the admin Roleplay Lab tab.
@@ -19,6 +21,7 @@ a sandbox for code-authored roleplays, played from the admin Roleplay Lab tab.
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Optional, Set, Type
 
 from livekit.agents import AgentSession, llm
@@ -37,6 +40,7 @@ from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.dispatch import LabDispatch
 from app.core.roleplay_lab.models import LabModel
 from app.core.roleplay_lab.registry import load_roleplay
+from app.core.roleplay_lab.runlog import Transcript, build_run_log, send_run_log
 from app.core.roleplay_lab.speech import (
     VoiceSpec,
     build_stt_client,
@@ -91,6 +95,10 @@ class LabSession:
         self.finish_reason = "roleplay_lab_over"
         self._tasks: Set[asyncio.Task] = set()
         self.log = ActivityLog(self._publish, self.spawn)
+        #: The run ally-be recorded for this session; None: not recorded.
+        self.run_id: Optional[str] = dispatch.run_id
+        self.started_at = datetime.now(timezone.utc)
+        self.transcript = Transcript(self.log.elapsed)
 
     # -- kit -------------------------------------------------------------------
 
@@ -148,6 +156,7 @@ class LabSession:
         session.on("metrics_collected", metrics.on_metrics_collected)
         session.on("user_state_changed", metrics.on_user_state_changed)
         session.on("agent_state_changed", metrics.on_agent_state_changed)
+        session.on("conversation_item_added", self.transcript.on_item_added)
 
         def _on_close(event: Any) -> None:
             raw = getattr(event, "reason", None)
@@ -172,6 +181,27 @@ class LabSession:
         if not self.finished.is_set():
             self.finish_reason = reason
             self.finished.set()
+
+    async def save_run(self) -> bool:
+        """Send this run's log to ally-be, if it recorded a run. Never raises."""
+        if not self.run_id:
+            return False
+        try:
+            log = build_run_log(
+                room_name=self.room_name,
+                manifest=self.manifest,
+                language=self.language,
+                started_at=self.started_at,
+                ended_at=datetime.now(timezone.utc),
+                end_reason=self.finish_reason,
+                transcript=self.transcript,
+                activity=self.log.entries,
+                report=self.log.latest_report,
+            )
+            return await send_run_log(self.run_id, log)
+        except Exception:  # noqa: BLE001 - a lost record is never fatal
+            logger.exception("[ROLEPLAY_LAB] run log for %s failed", self.run_id)
+            return False
 
     # -- internals -------------------------------------------------------------
 
@@ -223,6 +253,8 @@ async def run_lab_session(
             await asyncio.wait_for(ctx.wait_for_participant(), learner_timeout_s)
         except asyncio.TimeoutError:
             logger.warning("[ROLEPLAY_LAB] nobody joined %s; leaving", lab.room_name)
+            lab.finish("roleplay_lab_no_learner")
+            await lab.save_run()
             ctx.shutdown("roleplay_lab_no_learner")
             return
         lab.log.hello(lab.manifest.model_dump(), lab.language)
@@ -237,6 +269,8 @@ async def run_lab_session(
     except Exception:
         # Raising alone leaves the job hanging un-joined (see app/worker.py).
         logger.exception("[ROLEPLAY_LAB] %s failed to start", dispatch.roleplay_id)
+        lab.finish("roleplay_lab_failed")
+        await lab.save_run()
         ctx.shutdown("roleplay_lab_failed")
         raise
 
@@ -250,4 +284,6 @@ async def run_lab_session(
         lab.finish_reason,
         len(lab.log.entries),
     )
+    # After the player has gone, so it costs them nothing.
+    await lab.save_run()
     ctx.shutdown(lab.finish_reason)

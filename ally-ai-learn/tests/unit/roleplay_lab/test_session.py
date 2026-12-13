@@ -78,6 +78,7 @@ class FakeCtx:
 
 MANIFEST = RoleplayManifest(
     id="test-roleplay",
+    code="LAB-999",
     version="1.0.0",
     title="A test",
     summary="For tests.",
@@ -172,6 +173,92 @@ async def test_a_roleplay_that_fails_to_start_ends_the_job_and_raises():
     with pytest.raises(RuntimeError):
         await _run(ctx, _roleplay(boom))
     assert ctx.shutdowns == ["roleplay_lab_failed"]
+
+
+RUN_ID = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+RECORDED = LabDispatch(
+    kind="roleplay_lab", roleplayId="test-roleplay", language="en", runId=RUN_ID
+)
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    """Run logs the session sent, each with the shutdowns seen at that moment."""
+    calls: List[Dict[str, Any]] = []
+
+    async def fake_send(run_id, log):
+        calls.append({"run_id": run_id, "log": log})
+        return True
+
+    monkeypatch.setattr(session_mod, "send_run_log", fake_send)
+    return calls
+
+
+async def test_a_recorded_run_sends_its_log_before_the_job_ends(sent, monkeypatch):
+    ctx = FakeCtx()
+
+    def finish(lab):
+        lab.log.emit("Mind", "appraisal", "Trust up")
+        lab.finish("done_by_roleplay")
+
+    roleplay = _roleplay(finish)
+    shutdowns_when_sent: List[List[str]] = []
+    real = session_mod.send_run_log
+
+    async def spy(run_id, log):
+        shutdowns_when_sent.append(list(ctx.shutdowns))
+        return await real(run_id, log)
+
+    monkeypatch.setattr(session_mod, "send_run_log", spy)
+    await run_lab_session(ctx, RECORDED, load=lambda _id: roleplay)
+
+    (call,) = sent
+    assert call["run_id"] == RUN_ID
+    log = call["log"]
+    assert log["roleplayCode"] == "LAB-999" and log["roleplayVersion"] == "1.0.0"
+    assert log["endReason"] == "done_by_roleplay"
+    assert log["roomName"] == ctx.room.name
+    assert [entry["text"] for entry in log["activity"]] == ["Trust up"]
+    assert shutdowns_when_sent == [[]]  # sent first, then the job ends
+    assert ctx.shutdowns == ["done_by_roleplay"]
+
+
+async def test_an_unrecorded_run_sends_nothing(sent):
+    ctx = FakeCtx()
+    await _run(ctx, _roleplay(lambda lab: lab.finish("done")))
+    assert sent == []
+
+
+async def test_a_run_nobody_joined_is_still_recorded_with_why(sent):
+    ctx = FakeCtx(learner_joins=False)
+    await run_lab_session(
+        ctx,
+        RECORDED,
+        load=lambda _id: _roleplay(lambda lab: None),
+        learner_timeout_s=0.01,
+    )
+    assert [c["log"]["endReason"] for c in sent] == ["roleplay_lab_no_learner"]
+    assert ctx.shutdowns == ["roleplay_lab_no_learner"]
+
+
+async def test_a_run_that_failed_to_start_is_still_recorded_with_why(sent):
+    ctx = FakeCtx()
+
+    def boom(lab):
+        raise RuntimeError("bad roleplay")
+
+    with pytest.raises(RuntimeError):
+        await run_lab_session(ctx, RECORDED, load=lambda _id: _roleplay(boom))
+    assert [c["log"]["endReason"] for c in sent] == ["roleplay_lab_failed"]
+
+
+async def test_saving_a_run_never_raises(monkeypatch):
+    async def broken(run_id, log):
+        raise RuntimeError("network")
+
+    monkeypatch.setattr(session_mod, "send_run_log", broken)
+    lab = LabSession(FakeCtx(), _roleplay(lambda lab: None)(), RECORDED)
+    assert await lab.save_run() is False
 
 
 def test_finish_keeps_the_first_reason():
@@ -271,6 +358,16 @@ async def test_start_voice_wires_speech_metrics_and_closing(monkeypatch):
     assert {"metrics_collected", "user_state_changed", "agent_state_changed"} <= set(
         session.handlers
     )
+
+    session.fire(
+        "conversation_item_added",
+        types.SimpleNamespace(
+            item=types.SimpleNamespace(
+                role="user", text_content="Hello?", interrupted=False
+            )
+        ),
+    )
+    assert [line["text"] for line in lab.transcript.lines] == ["Hello?"]
 
     session.fire("close", types.SimpleNamespace(reason="user_initiated", error=None))
     assert lab.finish_reason == "roleplay_lab_closed_user_initiated"
