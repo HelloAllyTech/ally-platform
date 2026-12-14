@@ -7,8 +7,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *  - `public_keys`  up to two SPKI PEM public keys (rotation); never a private key.
  *  - `enabled`      off by default; a platform admin switches it on in super admin.
  */
-export class CreatePartnerSsoConfigs1995710000000 implements MigrationInterface {
-  name = 'CreatePartnerSsoConfigs1995710000000';
+export class CreatePartnerSsoConfigs1995732000000 implements MigrationInterface {
+  name = 'CreatePartnerSsoConfigs1995732000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
