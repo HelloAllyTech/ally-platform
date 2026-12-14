@@ -146,6 +146,11 @@ class CallRoleplay(Roleplay):
     #: The first activity entry: where the character starts.
     START_NOTE: ClassVar[str] = ""
     ACTOR_TEMPERATURE: ClassVar[float] = 0.8
+    #: The model the mind and the skill observer use. They run beside the
+    #: reply, never in front of it, so they can take a stronger model than
+    #: the actor: test cases showed the actor's model misreading how turns
+    #: landed and mislabelling behaviours.
+    WARM_MODEL: ClassVar[str] = "gpt-5.4-mini"
     #: Who the character is, for the observer: "Vikram, a 45-year-old shop
     #: owner in Patna who called a helpline".
     ABOUT: ClassVar[str] = ""
@@ -213,9 +218,11 @@ class CallRoleplay(Roleplay):
 
     async def run(self, lab: Any) -> None:
         self.lab = lab
-        self.mind = self.create_mind(lab.model("mind", temperature=0.0), lab.log)
+        self.mind = self.create_mind(
+            lab.model("mind", temperature=0.0, model=self.WARM_MODEL), lab.log
+        )
         self.observer = self.create_observer(
-            lab.model("observer", temperature=0.0), lab.log
+            lab.model("observer", temperature=0.0, model=self.WARM_MODEL), lab.log
         )
         self.actor = self.create_actor(
             lab.model("actor", hot=True, temperature=self.ACTOR_TEMPERATURE), lab.log

@@ -110,7 +110,7 @@ class RameshAngryCaller(CallRoleplay):
             "ING-004@1.0.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
             "ING-006@1.1.0",  # character actor
-            "ING-009@1.0.0",  # speaking guardrails
+            "ING-009@1.1.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
             "ING-026@1.1.0",  # call loop
         ],

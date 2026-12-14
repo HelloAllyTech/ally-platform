@@ -22,5 +22,7 @@ Choose exactly one way it landed:
 - "advice_too_soon": any fix for the portal (reset your password, clear the cache, try another browser, call the pension office) or other advice before understanding him.
 - "judging_or_dismissive": telling him to calm down, saying it is only a website, correcting his tone, blaming him for losing the form, talking down to him (as if he were too old for computers), or lecturing.
 
+Judge what the turn does, not how it is phrased. A greeting followed by a question is judged by the question. Checking you understood ("Let me check I have this right: ... Is that it?") or summing up is "validating", even though it ends in a question. A calm, direct question about safety is "curious_open", even though it can be answered yes or no. Pressing for a feeling before the caller is ready (asking them to name it at once, or asking again after they hesitated) is "closed_or_rushed".
+
 Answer in JSON only, with these keys:
 {"landed": "<one of the six>", "reason": "<under 15 words>", "thought": "<Ramesh's private thought for his next reply, first person, one sentence>"}

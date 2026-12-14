@@ -231,7 +231,9 @@ async def test_the_call_opens_and_runs_the_warm_lane_after_each_turn(cls):
     assert lab.session.said == [(cls.OPENING_LINE, {"add_to_chat_ctx": True})]
     assert lab.voice is cls.VOICE and lab.agent is roleplay.actor
     assert lab.model_args["actor"]["hot"] is True
-    assert lab.model_args["mind"] == {"temperature": 0.0}
+    warm = {"temperature": 0.0, "model": cls.WARM_MODEL}
+    assert lab.model_args["mind"] == warm and lab.model_args["observer"] == warm
+    assert "model" not in lab.model_args["actor"]
     assert len(lab.model_args) <= cls.manifest.budgets.model_calls_per_learner_turn
 
     on_item = lab.session.handlers["conversation_item_added"]

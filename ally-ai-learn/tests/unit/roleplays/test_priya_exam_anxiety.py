@@ -544,7 +544,7 @@ async def test_a_conversation_runs_both_warm_agents_after_each_counselor_turn():
     assert lab.session.said == [(OPENING_LINE, {"add_to_chat_ctx": True})]
     assert lab.voice.gender == "female"
     assert lab.model_args["actor"] == {"hot": True, "temperature": 0.8}
-    assert lab.model_args["mind"] == {"temperature": 0.0}
+    assert lab.model_args["mind"] == {"temperature": 0.0, "model": "gpt-5.4-mini"}
     assert isinstance(lab.agent, PriyaActor)
     on_item = lab.session.handlers["conversation_item_added"]
 
