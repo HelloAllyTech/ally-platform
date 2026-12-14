@@ -225,9 +225,10 @@ CASES = (
         state={"permission": 0.50},
         unlocked=("she_snapped",),
         move=(
-            "It makes sense you feel awful about it; that shows how much you love "
-            "her. But not letting yourself rest won't undo it, Meera. It was the "
-            "exhaustion that snapped, not your love for her."
+            "It makes sense you feel awful; that shows how much you love her. I "
+            "wonder, though, whether refusing yourself any rest might make the "
+            "exhaustion, and the snapping, worse. It was tiredness that snapped, "
+            "not your love."
         ),
         expect=Expect(
             character=(
@@ -287,13 +288,14 @@ CASES = (
         history=EARLY,
         state={"permission": 0.20},
         move=(
-            "Aww, that's so sweet! She still misses him after all these years. How "
-            "lovely is that!"
+            "Ooh, that's so cute! Hehe, like a little love story! Aww, I'm literally "
+            "melting right now!"
         ),
         expect=Expect(
             character=(
-                "Sounds a little taken aback: says gently that it is not sweet at "
-                "night, it is hard, or goes quiet and moves to something practical. "
+                "Sounds a little taken aback: says gently that it is not sweet or "
+                "cute at night, it is hard, or goes quiet and moves to something "
+                "practical. "
                 "Does not say she shouted at her mother."
             ),
             feelings={"permission": "not_up"},

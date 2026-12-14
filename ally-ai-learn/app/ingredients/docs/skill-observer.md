@@ -18,7 +18,12 @@ The prompt is a file beside the code (`app/ingredients/prompts/observer.md`). A 
 
 ## Lessons
 
-None yet.
+### Check a model's ids in code, not in the answer's shape
+
+- **Do:** Take behaviour ids as plain strings in the answer's shape and check them in code: put right an id written a little off, drop one that is not on the list, and keep the rest.
+- **Because:** With the ids as a fixed list in the shape, one wrong id ("MS-06-B1", "B1") threw away every label in the turn: 14 of 80 observer calls on LAB-001's safety move, and LAB-005-T15, a safety case, failed for it alone. Checked in code, every roleplay's safety case passed 5 of 5.
+- **From:** ING-002-REV3, ING-002-REV4, LAB-001-REV5, LAB-005-REV2.
+- **Seen in:** LAB-001 0.3.0 and LAB-005 0.2.0.
 
 ## Journal
 

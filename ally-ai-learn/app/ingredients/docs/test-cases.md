@@ -27,7 +27,19 @@ When staff feedback or a run shows the roleplay doing the wrong thing at a momen
 
 ## Lessons
 
-None yet.
+### Probe a scripted move before a case relies on its label
+
+- **Do:** Before a case expects the observer to label its move, ask the call's own observer to label the move 20 times. Reword it until it is labelled at least 19 times, keeping the same kind of move.
+- **Because:** A move labelled 15 times in 20 passes a case (4 of 5 runs) only about 6 times in 10, however well the character answers. LAB-003-T08 failed 2/5 with Meera's replies right; reworded, its move was labelled 20 of 20. Several moves were reworded this way, and each then passed.
+- **From:** LAB-003-REV2, LAB-005-REV2, LAB-006-REV2.
+- **Seen in:** LAB-003 0.2.0, LAB-005 0.2.0 and LAB-006 0.2.0.
+
+### A judge reads a "never" as something to say
+
+- **Do:** Write what a character must not do as what it keeps to itself ("keeps his wife to himself"), and the reaction you expect rather than exact words or details.
+- **Because:** The judge failed replies for not mentioning what an expectation said they must never mention, and for not using an example phrase. Rewritten as the reaction, those cases passed.
+- **From:** LAB-005-REV2, LAB-006-REV2, LAB-008-REV2.
+- **Seen in:** LAB-005 0.2.0, LAB-006 0.2.0 and LAB-008 0.2.0.
 
 ## Journal
 
