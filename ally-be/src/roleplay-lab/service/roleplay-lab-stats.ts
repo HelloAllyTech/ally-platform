@@ -85,6 +85,8 @@ export interface RoleplayLabSignals {
   behaviours?: { counts: Counts; turns: number; missed: number };
   /** Each focus skill's level (1-4) in the run's skills report: `{ "MS-02": 3 }`. */
   focus?: Record<string, number>;
+  /** The live coach (ING-029): notes given, turns skipped (limits, hidden, paused), kept quiet, missed. */
+  coach?: { notes: number; skipped: number; silent: number; missed: number };
   ingredients?: Record<string, Counts>;
   activity?: Counts;
   pins?: string[];
@@ -190,6 +192,14 @@ export function cleanSignals(raw: unknown): RoleplayLabSignals | null {
       }
     }
     signals.focus = focus;
+  }
+  if (isRecord(raw.coach)) {
+    signals.coach = {
+      notes: count(raw.coach.notes),
+      skipped: count(raw.coach.skipped),
+      silent: count(raw.coach.silent),
+      missed: count(raw.coach.missed),
+    };
   }
   if (isRecord(raw.ingredients)) {
     const ingredients: Record<string, Counts> = {};

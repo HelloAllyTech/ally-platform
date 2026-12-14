@@ -10,23 +10,28 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import {
   ROLEPLAY_LAB_CODE_PATTERN,
   ROLEPLAY_LAB_LIMITS,
+  ROLEPLAY_LAB_ROLEPLAY_ID_MAX,
+  ROLEPLAY_LAB_ROLEPLAY_ID_PATTERN,
+  ROLEPLAY_LAB_VOICE_PREVIEW_TEXT,
 } from '../constants/roleplay-lab.constants';
 
 /** POST /v1/roleplay-lab/sessions. */
 export class StartRoleplayLabSessionDto {
   @ApiProperty({ example: 'priya-exam-anxiety' })
   @IsString()
-  @MaxLength(80)
-  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  @MaxLength(ROLEPLAY_LAB_ROLEPLAY_ID_MAX)
+  @Matches(ROLEPLAY_LAB_ROLEPLAY_ID_PATTERN)
   roleplayId!: string;
 
   @ApiPropertyOptional({
@@ -214,4 +219,34 @@ export class CreateRoleplayLabAgentKeyDto {
   @IsString()
   @MaxLength(80)
   label?: string;
+}
+
+/**
+ * PUT /v1/roleplay-lab/roleplays/:id/voice. A voice from GET
+ * /v1/roleplay-lab/voices, or null to go back to the roleplay's code default.
+ * The key must be sent: a missing `voiceId` is a 400, not "use the default".
+ */
+export class SetRoleplayLabVoiceDto {
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      "A voice from GET /v1/roleplay-lab/voices, or null for the roleplay's code default",
+  })
+  @ValidateIf((dto: SetRoleplayLabVoiceDto) => dto.voiceId !== null)
+  @IsUUID()
+  voiceId!: string | null;
+}
+
+/** GET /v1/roleplay-lab/voices/:voiceId/preview. */
+export class PreviewRoleplayLabVoiceDto {
+  @ApiPropertyOptional({
+    maxLength: ROLEPLAY_LAB_LIMITS.VOICE_PREVIEW_TEXT_MAX,
+    description: `What the voice says. Default: "${ROLEPLAY_LAB_VOICE_PREVIEW_TEXT}"`,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ROLEPLAY_LAB_LIMITS.VOICE_PREVIEW_TEXT_MAX)
+  text?: string;
 }

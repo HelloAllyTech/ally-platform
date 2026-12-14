@@ -29,7 +29,12 @@ import {
   ROLEPLAY_LAB_RUN_LOGGED,
   RoleplayLabRunService,
 } from 'src/roleplay-lab/service/roleplay-lab-run.service';
-import { ROLEPLAY_LAB_KIND } from 'src/roleplay-lab/service/roleplay-lab.service';
+import {
+  ROLEPLAY_LAB_KIND,
+  RoleplayLabService,
+  runVoice,
+} from 'src/roleplay-lab/service/roleplay-lab.service';
+import { RoleplayLabVoiceService } from 'src/roleplay-lab/service/roleplay-lab-voice.service';
 import type { RoleplayLabRoleplay } from 'src/roleplay-lab/type/roleplay-lab.types';
 import { RoleplayLabReleaseAudience } from '../entity/roleplay-lab-release-audience.entity';
 import { RoleplayLabRelease } from '../entity/roleplay-lab-release.entity';
@@ -76,6 +81,8 @@ export interface LabRoleplayBrief {
   setting: string;
   focusSkills: LabFocusSkillBrief[];
   playState: LabPlayState;
+  /** Whether `GET /v1/learn/lab-roleplays/:id/portrait` has a picture. */
+  portrait: boolean;
   /** The live coach is on at the start; the counselor can turn it off. */
   coach: { onAtStart: boolean };
 }
@@ -135,6 +142,8 @@ export class RoleplayLabCounselorService {
     private readonly livekit: LiveKitService,
     private readonly config: AppConfigService,
     private readonly cohortVisibility: CohortVisibilityService,
+    private readonly lab: RoleplayLabService,
+    private readonly voices: RoleplayLabVoiceService,
     @InjectRepository(Scenarios)
     private readonly scenarios: Repository<Scenarios>,
     @InjectRepository(RoleplayLabRelease)
@@ -220,6 +229,9 @@ export class RoleplayLabCounselorService {
       scenarioPathSessionItemId: input.scenarioPathSessionItemId,
       platform: input.platform,
     });
+    // The voice staff chose for it in the Lab, as for a staff run. A chosen
+    // catalog voice speaks English, which is all counselors play today.
+    const chosen = await this.voices.overrideFor(digest.id).catch(() => null);
     let runId: string | null = null;
     try {
       const run = await this.runService.begin({
@@ -232,6 +244,10 @@ export class RoleplayLabCounselorService {
         userId,
         language: LAB_COUNSELOR_LANGUAGE,
         roomName,
+        voice: runVoice(
+          { voice: digest.voice ?? undefined } as RoleplayLabRoleplay,
+          chosen,
+        ),
         counselor: { tenantId, scenarioSessionId: session.id },
       });
       runId = run.id;
@@ -243,6 +259,7 @@ export class RoleplayLabCounselorService {
         language: LAB_COUNSELOR_LANGUAGE,
         runId: run.id,
         audience: 'counselor',
+        ...(chosen ? { voice: chosen } : {}),
       };
       await this.livekit.createRoom({
         name: roomName,
@@ -275,6 +292,23 @@ export class RoleplayLabCounselorService {
       await this.sessions.discardLabRoleplaySession(session.id);
       throw error;
     }
+  }
+
+  /**
+   * The roleplay's portrait, for the join and call screens: the same image
+   * staff see, only for a counselor who may see the roleplay.
+   */
+  async portrait(
+    userId: number,
+    scenarioId: number,
+  ): Promise<{ bytes: Buffer; contentType: string }> {
+    const tenantId = requireTenant();
+    const { release } = await this.requireReleased(scenarioId);
+    await this.assertOffered(tenantId, scenarioId);
+    if (!(await this.visibleToCounselor(tenantId, scenarioId, userId))) {
+      throw new NotFoundException('Simulation not found');
+    }
+    return this.lab.portrait(release.roleplayId);
   }
 
   /** A counselor's own call results. Never another counselor's or organization's. */
@@ -482,6 +516,7 @@ function briefOf(
     setting: digest?.setting ?? 'phone',
     focusSkills: digest?.focusSkills ?? [],
     playState: playStateOf(digest),
+    portrait: !!digest?.portrait,
     coach: { onAtStart: true },
   };
 }

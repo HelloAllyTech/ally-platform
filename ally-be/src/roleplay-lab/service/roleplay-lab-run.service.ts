@@ -34,6 +34,7 @@ import {
   RoleplayLabActivityEntry,
   RoleplayLabRun,
   RoleplayLabRunAudience,
+  RoleplayLabRunVoice,
   RoleplayLabTranscriptLine,
 } from '../entity/roleplay-lab-run.entity';
 import { INGREDIENT_CODE_PATTERN, cleanSignals } from './roleplay-lab-stats';
@@ -128,7 +129,7 @@ export class RoleplayLabRunService {
     private readonly tenants?: Repository<Tenant>,
   ) {}
 
-  /** Record a run as its session starts. */
+  /** Record a run as its session starts, with the voice it will speak with when known. */
   async begin(input: {
     roleplay: RoleplayLabRoleplay;
     userId: number;
@@ -136,6 +137,7 @@ export class RoleplayLabRunService {
     roomName: string;
     /** A counselor's play of a released roleplay: its organization and session. */
     counselor?: { tenantId: string; scenarioSessionId: string };
+    voice?: RoleplayLabRunVoice | null;
   }): Promise<RoleplayLabRun> {
     const result = await this.runs.insert({
       ...(input.counselor
@@ -152,6 +154,7 @@ export class RoleplayLabRunService {
       userId: input.userId,
       language: input.language,
       roomName: input.roomName,
+      ...(input.voice ? { voice: input.voice } : {}),
     });
     const id = String(result.identifiers[0]?.id);
     return this.runs.findOneByOrFail({ id });
@@ -599,6 +602,7 @@ export class RoleplayLabRunService {
       durationS: run.durationS ?? null,
       endReason: run.endReason ?? null,
       hasLog: !!run.logReceivedAt,
+      voice: run.voice ?? null,
       feedbackCount: counted.count,
       averageRating: counted.average,
       commentCount: counted.comments,
@@ -659,6 +663,7 @@ const SUMMARY_COLUMNS: (keyof RoleplayLabRun)[] = [
   'logReceivedAt',
   'audience',
   'tenantId',
+  'voice',
 ];
 
 function statsOf(

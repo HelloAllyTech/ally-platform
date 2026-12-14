@@ -23,6 +23,9 @@ const digest = (ok = true): LabRoleplayDigest => ({
   title: 'Exam stress',
   summary: 'A student who cannot sleep.',
   setting: 'phone',
+  portrait: true,
+  voice: { name: 'Asha', provider: 'deepgram' },
+  languages: ['en'],
   focusSkills: [
     { code: 'MS-02', name: 'Reflecting feelings', definition: 'd' },
   ],
@@ -75,6 +78,13 @@ const build = () => {
   };
   const config = { livekit: { environment: 'test', agentName: 'agent' } };
   const cohortVisibility = { canAccess: jest.fn().mockResolvedValue(true) };
+  const lab = {
+    portrait: jest.fn().mockResolvedValue({
+      bytes: Buffer.from('img'),
+      contentType: 'image/webp',
+    }),
+  };
+  const voices = { overrideFor: jest.fn().mockResolvedValue(null) };
   const scenarios = repo();
   const releases = repo();
   const scenarioTenants = repo();
@@ -92,6 +102,8 @@ const build = () => {
     livekit as never,
     config as never,
     cohortVisibility as never,
+    lab as never,
+    voices as never,
     scenarios as never,
     releases as never,
     scenarioTenants as never,
@@ -107,6 +119,8 @@ const build = () => {
     runService,
     livekit,
     cohortVisibility,
+    lab,
+    voices,
     scenarios,
     releases,
     scenarioTenants,
@@ -153,6 +167,7 @@ describe('RoleplayLabCounselorService', () => {
           'coach',
           'focusSkills',
           'playState',
+          'portrait',
           'scenarioId',
           'setting',
           'summary',
@@ -239,6 +254,26 @@ describe('RoleplayLabCounselorService', () => {
       expect(result).toMatchObject({ scenarioSessionId: 'ss-1', token: 'tok' });
     });
 
+    it('speaks in the voice staff chose for the roleplay, and records it on the run', async () => {
+      const { service, voices, livekit, runService, audiences } = build();
+      audiences.count.mockResolvedValue(1);
+      const chosen = {
+        id: 'v1',
+        name: 'Meera',
+        provider: 'elevenlabs',
+        config: {},
+      };
+      voices.overrideFor.mockResolvedValue(chosen);
+      await service.start(7, 42, {});
+      expect(JSON.parse(livekit.agentDispatch.mock.calls[0][2]).voice).toEqual(
+        chosen,
+      );
+      expect(runService.begin.mock.calls[0][0].voice).toMatchObject({
+        source: 'override',
+        name: 'Meera',
+      });
+    });
+
     it('pauses new plays while the test cases are stale or failing', async () => {
       const { service, availability, sessions, audiences } = build();
       audiences.count.mockResolvedValue(1);
@@ -284,6 +319,21 @@ describe('RoleplayLabCounselorService', () => {
       await expect(service.start(7, 42, {})).rejects.toThrow('down');
       expect(runService.discard).toHaveBeenCalledWith('run-1');
       expect(sessions.discardLabRoleplaySession).toHaveBeenCalledWith('ss-1');
+    });
+  });
+
+  describe('portrait', () => {
+    it('is relayed only to a counselor who may see the roleplay', async () => {
+      const { service, lab, audiences } = build();
+      await expect(service.portrait(7, 42)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(lab.portrait).not.toHaveBeenCalled();
+      audiences.count.mockResolvedValue(1);
+      await expect(service.portrait(7, 42)).resolves.toMatchObject({
+        contentType: 'image/webp',
+      });
+      expect(lab.portrait).toHaveBeenCalledWith('exam_stress');
     });
   });
 

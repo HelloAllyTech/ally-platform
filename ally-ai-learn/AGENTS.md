@@ -55,6 +55,7 @@ tombstone (the Context Library wins on conflict; those pages still hold Ally-spe
 | Queues and cross-service messaging | [`docs/11-queue-messaging.md`](docs/11-queue-messaging.md) |
 | Running it locally | [`docs/LOCAL_DEV.md`](docs/LOCAL_DEV.md) — and read the first gotcha below |
 | A Roleplay Lab roleplay (`app/roleplays/`, codes like `LAB-001`), or improving one from its runs and feedback | [`docs/roleplay-lab.md`](docs/roleplay-lab.md), then the [`roleplay-lab` skill](.claude/skills/roleplay-lab/SKILL.md) — it reads runs and feedback through the `roleplay-lab` MCP in [`.mcp.json`](.mcp.json) |
+| Probing, pre-checking or chatting with a Lab roleplay, its cases in CI, long-call checks, a portrait | [`docs/roleplay-lab-tools.md`](docs/roleplay-lab-tools.md), then the [`tune-roleplay` skill](.claude/skills/tune-roleplay/SKILL.md) to make every case pass |
 | The Ally guide's voice worker (`guide-` rooms) | [`docs/guide-voice-worker.md`](docs/guide-voice-worker.md) — speech only; every reply comes from ally-be |
 | Your change outdates a doc | [`docs/docs-guard.md`](docs/docs-guard.md) — `.docs-map.yml`, the CI gate and its line budget, escape hatches, wiki PRs |
 | Anything else | [`WIKI-ROUTING.md`](WIKI-ROUTING.md) — one line per wiki page, tells you which to fetch |

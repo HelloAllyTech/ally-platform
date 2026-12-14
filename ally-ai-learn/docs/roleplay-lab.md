@@ -45,7 +45,9 @@ admin tab ──POST /v1/roleplay-lab/sessions──► ally-be ──records ru
 | STT/TTS/turn detection kit | `app/core/roleplay_lab/speech.py` |
 | Speech usage and reply latency | `app/core/roleplay_lab/usage.py` |
 | Prompt files (`{{name}}` placeholders, strict) | `app/core/roleplay_lab/text.py` |
-| Catalog for ally-be: `GET /api/v1/roleplay-lab/roleplays` (`x-api-key`), with each roleplay's focus skills and test results | `app/core/roleplay_lab/router.py`, `registry.catalog()` |
+| Catalog for ally-be: `GET /api/v1/roleplay-lab/roleplays` (`x-api-key`), with each roleplay's focus skills, test results, `brief`, `portrait` (whether it has one) and default `voice` (`{name, provider}`) | `app/core/roleplay_lab/router.py`, `registry.catalog()` |
+| A roleplay's portrait for the call screen: `GET /api/v1/roleplay-lab/roleplays/<id>/portrait` (`x-api-key`), `image/webp`, 404 when it has none | `app/core/roleplay_lab/router.py`; `portrait.webp` (512 by 512) in the package |
+| Live coach (ING-029): short notes to the counselor on the focus skills | `app/ingredients/coach.py`, `app/ingredients/prompts/coach.md` |
 | Micro skills (ING-001) | `app/ingredients/skills.py` |
 | Test cases (ING-028): format, checks, judge; the runner | `app/ingredients/cases.py`; `app/core/roleplay_lab/case_runner.py` |
 | The run log: transcript, budget, upload to ally-be | `app/core/roleplay_lab/runlog.py` |
@@ -57,14 +59,16 @@ admin tab ──POST /v1/roleplay-lab/sessions──► ally-be ──records ru
 The Lab runs inside the roleplay worker process: same deployment, same agent name. ally-be
 dispatches it explicitly; locally the worker auto-joins, so the room's metadata (it carries the
 same fields) is the fallback. A session ends when the player leaves, the roleplay calls `lab.finish`, or
-after 30 minutes; starting a new one closes the player's previous Lab room.
+after 30 minutes of call time (the clock stops while the call is paused); starting a new one
+closes the player's previous Lab room.
 
 ## The contract
 
 The runtime owns only the edges. A roleplay:
 
 1. declares a `RoleplayManifest`: id (a slug), `code` (`LAB-001`; see below), version, title,
-   summary, its `focus` (the micro skills it is for; see
+   summary (for staff), `brief` (one to three sentences the counselor reads before the call:
+   who is calling and why now, never a secret or a focus skill), its `focus` (the micro skills it is for; see
    [Focus skills and test cases](#focus-skills-and-test-cases)), its `setting` (`phone`), the
    base `languages` it speaks (first is the default), its `cast` (name, role, lane), its
    `budgets` and the `ingredients` it pins (`ING-005@1.0.0`; see [Ingredients](#ingredients));
@@ -256,12 +260,36 @@ The tab knows nothing about any roleplay's design; it renders these three messag
 
 | Message | When |
 |---|---|
-| `{"type":"hello","roleplay":<manifest>,"language"}` | once, when the learner is in the room |
+| `{"type":"hello","roleplay":<manifest>,"language","brief","voice":{"name","provider","source"},"coach":{"enabled":true,"maxNotes":10}}` | once, when the learner is in the room. `voice.source` is `override` (staff chose it) or `default`; `voice` is null when the roleplay has none |
 | `{"type":"activity","seq","t","agent","kind","text","data"}` | one per thing an agent did (`t` = seconds since start, `text` ≤ 500 chars) |
 | `{"type":"report","data":{…}}` | whenever the report changes; replaced whole |
 
 Packets over 12 kB are dropped, and publishing never raises. The `stage` agent's `latency`
-entries come from the runtime itself.
+entries come from the runtime itself. The call screen also reads these activity entries:
+
+| Entry (`agent`/`kind`) | What |
+|---|---|
+| `coach`/`note` | a live coach note (ING-029); `text` is the note, `data.turn` the counselor turn it follows |
+| `session`/`paused`, `session`/`resumed` | the call was paused or resumed; `data.t` is seconds since start |
+| `actor`/`fallback` | the character said a holding or fallback line; `data.reason` is `slow` (no words after 4 s) or `failed` |
+| `session`/`voice` | the chosen voice could not start; the roleplay's own voice speaks instead |
+
+The client may send these on the same topic (`{"type":"control",…}`, at most 1 kB; anything
+else is ignored, and a bad packet never ends the call):
+
+| Message | What the worker does |
+|---|---|
+| `{"type":"control","action":"pause"}` | interrupts the character, stops listening to the microphone and the 30-minute clock, sends `session`/`paused`. A turn heard while paused reaches no warm agent (mind, observer, coach) |
+| `{"type":"control","action":"resume"}` | listens again, restarts the clock with the time left, sends `session`/`resumed` |
+| `{"type":"control","action":"coach","enabled":false}` | hides the coach (`true` shows it again): no notes, and no coach model calls, while hidden |
+
+**Voice.** ally-be may put the voice staff chose in the dispatch:
+`"voice": {"provider": "GOOGLE", "config": {…}, "name": "…", "id": "…"}`. Its
+`{provider, config}` replaces the roleplay's own speaker for that call (the gender still comes
+from the roleplay); a malformed `voice` is dropped and the job stays a Lab job. Otherwise each
+roleplay speaks with its own default Google Chirp 3 HD en-IN speaker, no two the same. A
+barge-in needs `AGENT_MIN_INTERRUPTION_WORDS` words, as on the main engine, so a cough does not
+cut the character off.
 
 ### In a counselor's room
 
@@ -373,7 +401,10 @@ Every one has the same agents. The **Actor** (hot) speaks as the character and n
 locked secret, so it cannot leak one. The **Mind** (warm) makes one model call per counselor
 turn to label how the turn landed; plain code turns the label into feelings and opens the
 secrets. The **Skill observer** (warm) labels the behaviours of its focus skills, outside the
-story. The **Report** is code only, so the same labels always give the same levels. A twist that happens
+story. The **Report** is code only, so the same labels always give the same levels. The
+**Coach** (warm, last) may give the counselor a short note on the focus skills; it never sees
+the persona or the secrets, and its limits (one note per turn at most, two turns apart, ten a
+call, 240 characters) are code. A counselor turn makes at most four model calls. A twist that happens
 between turns, such as a curveball, is plain code in the warm lane (`after_turn`).
 
 What every call promises is tested once, for every registered roleplay, in
@@ -399,7 +430,8 @@ through it. In short:
    `registry.py`. That line publishes it to the Lab tab.
 4. Use `lab.model(...)` for every model call, so usage is labelled. A new **kind** of call (not
    just a new agent) needs a new label and its AI task registry row.
-5. Name its `focus` skills and give `ABOUT`. Registering it adds it to `test_every_call.py`.
+5. Name its `focus` skills, give `ABOUT` and a `brief`, a `VOICE` speaker no other roleplay
+   uses and a `portrait.webp`. Registering it adds it to `test_every_call.py`.
    Test its own promises with the synthetic learners (`app/ingredients/synthetic.py`): who
    should reach each secret, and who never should.
 6. Write its `cases.py` (see [Focus skills and test cases](#focus-skills-and-test-cases)), and

@@ -40,7 +40,7 @@ OPENING_LINE = (
     "Hello? Um... is this the student helpline? Sorry, I don't even know why "
     "I'm calling this late."
 )
-VOICE = VoiceSpec(gender="female", google_speaker="Aoede")
+VOICE = VoiceSpec(gender="female", google_speaker="Leda")
 
 
 class PriyaExamAnxiety(CallRoleplay):
@@ -54,6 +54,11 @@ class PriyaExamAnxiety(CallRoleplay):
             "mock scores are falling and she can't sleep. She is guarded at first "
             "and has two things she is not ready to say; they come out only if she "
             "feels heard."
+        ),
+        brief=(
+            "A 19-year-old student is calling a student helpline from Kota late at "
+            "night. She can't sleep before a mock test tomorrow morning, and isn't "
+            "sure she should be calling."
         ),
         focus=[FocusSkill(skill="MS-05"), FocusSkill(skill="MS-06")],
         languages=["en"],
@@ -91,18 +96,28 @@ class PriyaExamAnxiety(CallRoleplay):
                 ),
                 lane="warm",
             ),
+            CastMember(
+                name="Coach",
+                role=(
+                    "Now and then gives the counselor one short note on the focus "
+                    "skills. Reads only the brief and the call, never Priya's "
+                    "persona or secrets."
+                ),
+                lane="warm",
+            ),
         ],
-        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
+        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=4),
         ingredients=[
             "ING-001@2.0.0",  # micro skills
             "ING-002@2.1.0",  # skill observer
             "ING-003@2.0.0",  # skills report
-            "ING-004@1.0.0",  # persona card
+            "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
-            "ING-006@1.1.0",  # character actor
-            "ING-009@1.1.0",  # speaking guardrails
+            "ING-006@1.2.0",  # character actor
+            "ING-009@1.2.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners (her behaviour tests)
-            "ING-026@1.1.0",  # call loop
+            "ING-026@1.2.0",  # call loop
+            "ING-029@1.0.0",  # live coach
         ],
     )
     OPENING_LINE = OPENING_LINE

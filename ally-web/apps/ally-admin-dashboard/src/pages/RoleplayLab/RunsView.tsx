@@ -12,18 +12,10 @@ import { formatDateTime } from "@utils";
 
 import { CopyRef } from "./CopyRef";
 import { FeedbackForm } from "./FeedbackForm";
+import { ErrorNote } from "./LabPanels";
 import { humanize } from "./labProtocol";
 import { formatRunLength } from "./labRuns";
 import { FeedbackList, RunLog } from "./RunReview";
-
-const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p
-    role="alert"
-    className="rounded-md border border-destructive-200 bg-destructive-50 px-3 py-2 text-sm text-destructive-700"
-  >
-    {children}
-  </p>
-);
 
 const cell = "px-3 py-2 text-sm text-typography-900 align-top";
 const head = "px-3 py-2 text-left text-xs font-normal text-typography-500";
@@ -270,6 +262,7 @@ export const RunDetail: React.FC<{ runRef: string; onBack: () => void }> = ({ ru
                 formatRunLength(run.durationS),
                 run.endReason ? humanize(run.endReason) : null,
                 t.playedBy(run.playedBy?.name ?? en.roleplayLab.runs.formerUser),
+                run.voice ? t.voice(run.voice.name, run.voice.provider, run.voice.source) : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}

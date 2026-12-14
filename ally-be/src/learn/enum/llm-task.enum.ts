@@ -520,6 +520,9 @@ export enum LlmTask {
   ROLEPLAY_LAB_PRACTICE = 'roleplay_lab_practice',
   // The judge that reads one run of a Lab roleplay's test case (ING-028).
   ROLEPLAY_LAB_JUDGE = 'roleplay_lab_judge',
+  // A Lab roleplay's portrait, made once by an engineer from a working copy
+  // (ally-ai-learn scripts/make_portrait.py).
+  ROLEPLAY_LAB_PORTRAIT = 'roleplay_lab_portrait',
   ROLEPLAY_LAB_STT = 'roleplay_lab_stt',
   ROLEPLAY_LAB_TTS = 'roleplay_lab_tts',
   // The guide's learning loop (src/guide-learning): offline, never on a

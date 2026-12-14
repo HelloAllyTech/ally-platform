@@ -1,6 +1,8 @@
 """Practice runs (ING-027): a roleplay played by text with a practice player,
 as test cases play whole calls (ING-028), and Claude Code's command."""
 
+import asyncio
+
 import pytest
 
 from app.core.llm_usage.tasks import LLMTask
@@ -138,6 +140,33 @@ async def test_the_character_falls_back_rather_than_stop():
     assert run.turns[0].character == FALLBACK_LINE
     assert run.log["endReason"] == practice.DONE
     assert any(e["kind"] == "fallback" for e in run.log["activity"])
+
+
+class _SlowStream(_Stream):
+    async def stream(self, messages):
+        await asyncio.sleep(0.05)
+        async for piece in super().stream(messages):
+            yield piece
+
+
+async def test_a_text_run_has_no_reply_time_limit_and_no_coach(monkeypatch):
+    from app.ingredients import actor
+
+    monkeypatch.setattr(actor, "REPLY_TIMEOUT_S", 0.01)
+    fakes = FakeModels()
+    fakes.actor = _SlowStream("Reply")
+    made = {}
+
+    def make_model(**kwargs):
+        made[kwargs["agent"]] = fakes(**kwargs)
+        return made[kwargs["agent"]]
+
+    run = await practice.play_practice_run(
+        VikramFewWords, BY_KEY["listener"], turns=3, make_model=make_model
+    )
+    assert [t.character for t in run.turns] == ["Reply 1", "Reply 2", "Reply 3"]
+    assert made["coach"].calls == []
+    assert not any(e["agent"] == "coach" for e in run.log["activity"])
 
 
 @pytest.mark.parametrize("cls", ROLEPLAYS, ids=lambda c: c.manifest.code)

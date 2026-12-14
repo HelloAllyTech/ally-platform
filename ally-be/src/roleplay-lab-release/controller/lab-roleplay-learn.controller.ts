@@ -6,13 +6,17 @@ import {
   ParseIntPipe,
   ParseUUIDPipe,
   Post,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiProduces,
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
+import { ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL } from 'src/roleplay-lab/constants/roleplay-lab.constants';
 import { AuthPermissions } from 'src/auth/decorators/auth-permissions.decorator';
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
@@ -47,6 +51,23 @@ export class LabRoleplayLearnController {
     @CurrentUser() user: TokenUser,
   ): Promise<LabCounselorResult> {
     return this.counselor.result(user.id, sessionId);
+  }
+
+  @AuthPermissions([PERMISSIONS.VIEW_SCENARIOS])
+  @Get(':scenarioId/portrait')
+  @ApiProduces('image/webp')
+  @ApiOperation({ summary: "The roleplay's portrait; 404 when it has none" })
+  async portrait(
+    @Param('scenarioId', ParseIntPipe) scenarioId: number,
+    @CurrentUser() user: TokenUser,
+    @Res() res: Response,
+  ): Promise<void> {
+    const image = await this.counselor.portrait(user.id, scenarioId);
+    res.set({
+      'Content-Type': image.contentType,
+      'Cache-Control': ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL,
+    });
+    res.send(image.bytes);
   }
 
   @AuthPermissions([PERMISSIONS.VIEW_SCENARIOS])

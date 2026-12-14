@@ -32,6 +32,19 @@ export interface RoleplayLabActivityEntry {
 }
 
 /**
+ * The voice the character spoke with in a run: the staff's override for the
+ * roleplay (a `scenario_voices` row, with its `id`), or the roleplay's code
+ * default as the worker's catalog named it.
+ */
+export interface RoleplayLabRunVoice {
+  source: 'override' | 'default';
+  /** The scenario voice's id; an override only. */
+  id?: string;
+  name: string;
+  provider: string;
+}
+
+/**
  * One play of a Lab roleplay. Recorded when the session starts; the worker
  * fills in the log (transcript, activity, report, how it ended) when it ends.
  * `ended_at` stays null when no log arrived. A `staff` run is played from the
@@ -108,6 +121,14 @@ export class RoleplayLabRun {
    */
   @Column({ type: 'jsonb', nullable: true })
   signals!: RoleplayLabSignals | null;
+
+  /**
+   * The voice the character spoke with, recorded at session start. Null for a
+   * run from before voices were recorded, or when the worker's catalog named
+   * no default voice.
+   */
+  @Column({ type: 'jsonb', nullable: true })
+  voice!: RoleplayLabRunVoice | null;
 
   /** What the worker cut to fit the log (counts per part), when anything. */
   @Column({ type: 'jsonb', nullable: true })

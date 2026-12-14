@@ -5,7 +5,8 @@ write with Claude Code. Inside it, anything goes: its own agents, graph,
 prompts, tools and knowledge. The runtime fixes only the edges:
 
 * a **manifest** — who it is (including its **code**, e.g. ``LAB-001``, the
-  name people use for it in the Lab tab and with Claude Code), the micro skills
+  name people use for it in the Lab tab and with Claude Code, and its
+  **brief**, what the counselor knows before picking up), the micro skills
   it is for (its **focus**, from the shared library, ING-001), which languages
   it speaks, its cast (shown in the admin Roleplay Lab tab),
   its budgets and the shared ingredients it is built from;
@@ -110,6 +111,11 @@ class RoleplayManifest(BaseModel):
     version: str = Field(pattern=r"^\d+\.\d+\.\d+$")
     title: str = Field(min_length=1, max_length=80)
     summary: str = Field(min_length=1, max_length=400)
+    #: What a counselor knows before picking up the call, in one to three
+    #: sentences: who is calling and why ("A 19-year-old student is calling a
+    #: student helpline late at night…"). Shown before and during the call, so
+    #: never a secret, never how to open one, never the focus skills.
+    brief: str = Field(min_length=1, max_length=400)
     #: The micro skills it exists to practise, from the shared library.
     focus: List[FocusSkill] = Field(min_length=1)
     setting: Setting = "phone"

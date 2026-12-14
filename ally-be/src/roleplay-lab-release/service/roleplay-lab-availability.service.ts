@@ -16,7 +16,7 @@ import { releaseGate } from './release-gate';
 
 /** How long the catalog digest is kept: a deploy is noticed within a minute. */
 export const LAB_CATALOG_CACHE_TTL_S = 60;
-export const LAB_CATALOG_CACHE_KEY = 'roleplay-lab:release:catalog:v1';
+export const LAB_CATALOG_CACHE_KEY = 'roleplay-lab:release:catalog:v2';
 
 /** Only what the release and counselors need of a catalog entry. */
 export function digestOf(roleplay: RoleplayLabRoleplay): LabRoleplayDigest {
@@ -33,6 +33,14 @@ export function digestOf(roleplay: RoleplayLabRoleplay): LabRoleplayDigest {
       definition: s.definition,
     })),
     gate: releaseGate(roleplay),
+    portrait: !!roleplay.portrait,
+    voice: roleplay.voice
+      ? {
+          name: roleplay.voice.name,
+          provider: roleplay.voice.provider,
+        }
+      : null,
+    languages: Array.isArray(roleplay.languages) ? roleplay.languages : [],
   };
 }
 

@@ -1,4 +1,6 @@
 import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { AiUpstreamError } from 'src/ai/exception/ai-upstream.exception';
+import { ErrorCode } from 'src/exception/error-code.enum';
 import { TokenUser } from 'src/auth/type/auth.types';
 import {
   RoleplayLabRoleplay,
@@ -82,6 +84,10 @@ const build = () => {
       groups: [{ key: 'skills', title: 'Skills', summary: 'What it trains.' }],
       ingredients: [{ code: 'ING-001', name: 'Skills vocabulary' }],
     }),
+    getRoleplayLabPortrait: jest.fn().mockResolvedValue({
+      bytes: Buffer.from('webp'),
+      contentType: 'image/webp',
+    }),
   };
   const livekit = {
     createRoom: jest.fn().mockResolvedValue({}),
@@ -107,14 +113,19 @@ const build = () => {
     discard: jest.fn().mockResolvedValue(undefined),
     statsByCode: jest.fn().mockResolvedValue(new Map()),
   };
+  const voices = {
+    overrideFor: jest.fn().mockResolvedValue(null),
+    set: jest.fn().mockResolvedValue({ override: null, history: [] }),
+  };
   const service = new RoleplayLabService(
     ai as never,
     livekit as never,
     redis as never,
     config as never,
     runs as never,
+    voices as never,
   );
-  return { service, ai, livekit, redis, runs };
+  return { service, ai, livekit, redis, runs, voices };
 };
 
 describe('RoleplayLabService', () => {
@@ -357,6 +368,7 @@ describe('RoleplayLabService', () => {
         userId: 42,
         language: 'en',
         roomName: session.roomName,
+        voice: null,
       });
       expect(runs.begin.mock.invocationCallOrder[0]).toBeLessThan(
         livekit.createRoom.mock.invocationCallOrder[0],
@@ -414,6 +426,170 @@ describe('RoleplayLabService', () => {
       await service.startSession(user, { roleplayId: 'priya-exam-anxiety' });
 
       expect(livekit.deleteRoom).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('voices', () => {
+    const VOICE_ID = '5c2f8a10-1b2c-4d3e-8f90-a1b2c3d4e5f6';
+    const chosen = {
+      id: VOICE_ID,
+      name: 'Kavya (en-IN)',
+      provider: 'google',
+      config: { voice_name: 'en-IN-Chirp3-HD-Kore' },
+    };
+    const withDefault = {
+      ...priya,
+      brief: 'A student calls a helpline late at night.',
+      portrait: true,
+      voice: { name: 'en-IN-Chirp3-HD-Aoede', provider: 'google' },
+    };
+
+    it("relays each roleplay's brief, portrait flag and default voice", async () => {
+      const { service, ai } = build();
+      ai.listRoleplayLabRoleplays.mockResolvedValue({
+        roleplays: [withDefault],
+      });
+      const [listed] = await service.catalogWithStats();
+      expect(listed).toMatchObject({
+        brief: 'A student calls a helpline late at night.',
+        portrait: true,
+        voice: { name: 'en-IN-Chirp3-HD-Aoede', provider: 'google' },
+      });
+    });
+
+    it('puts the chosen voice in the dispatch and the room, and records it on the run', async () => {
+      const { service, livekit, runs, voices } = build();
+      voices.overrideFor.mockResolvedValue(chosen);
+
+      const session = await service.startSession(user, {
+        roleplayId: 'priya-exam-anxiety',
+      });
+
+      expect(voices.overrideFor).toHaveBeenCalledWith('priya-exam-anxiety');
+      const dispatch = {
+        kind: 'roleplay_lab',
+        roleplayId: 'priya-exam-anxiety',
+        language: 'en',
+        runId: RUN_ID,
+        voice: chosen,
+      };
+      expect(livekit.agentDispatch).toHaveBeenCalledWith(
+        session.roomName,
+        'Agent',
+        JSON.stringify(dispatch),
+      );
+      expect(livekit.createRoom).toHaveBeenCalledWith(
+        expect.objectContaining({
+          metadata: { ...dispatch, environment: 'dev' },
+        }),
+      );
+      expect(runs.begin).toHaveBeenCalledWith(
+        expect.objectContaining({
+          voice: {
+            source: 'override',
+            id: VOICE_ID,
+            name: 'Kavya (en-IN)',
+            provider: 'google',
+          },
+        }),
+      );
+    });
+
+    it("records the catalog's default voice when none was chosen, and dispatches none", async () => {
+      const { service, ai, livekit, runs } = build();
+      ai.listRoleplayLabRoleplays.mockResolvedValue({
+        roleplays: [withDefault],
+      });
+      await service.startSession(user, { roleplayId: 'priya-exam-anxiety' });
+      expect(runs.begin).toHaveBeenCalledWith(
+        expect.objectContaining({
+          voice: {
+            source: 'default',
+            name: 'en-IN-Chirp3-HD-Aoede',
+            provider: 'google',
+          },
+        }),
+      );
+      const [, , sent] = livekit.agentDispatch.mock.calls[0];
+      expect(JSON.parse(sent)).not.toHaveProperty('voice');
+    });
+
+    it('keeps the code default for a session in another language', async () => {
+      const { service, livekit, voices } = build();
+      voices.overrideFor.mockResolvedValue(chosen);
+      await service.startSession(user, {
+        roleplayId: 'priya-exam-anxiety',
+        language: 'hi',
+      });
+      expect(voices.overrideFor).not.toHaveBeenCalled();
+      const [, , sent] = livekit.agentDispatch.mock.calls[0];
+      expect(JSON.parse(sent)).not.toHaveProperty('voice');
+    });
+
+    it('starts with the code default when the chosen voice cannot be read', async () => {
+      const { service, livekit, runs, voices } = build();
+      voices.overrideFor.mockRejectedValue(new Error('db down'));
+      await expect(
+        service.startSession(user, { roleplayId: 'priya-exam-anxiety' }),
+      ).resolves.toMatchObject({ token: 'jwt' });
+      const [, , sent] = livekit.agentDispatch.mock.calls[0];
+      expect(JSON.parse(sent)).not.toHaveProperty('voice');
+      expect(runs.begin).toHaveBeenCalledWith(
+        expect.objectContaining({ voice: null }),
+      );
+    });
+
+    it('sets a voice only for a roleplay the worker serves', async () => {
+      const { service, voices } = build();
+      await service.setVoice('priya-exam-anxiety', VOICE_ID, 7);
+      expect(voices.set).toHaveBeenCalledWith(
+        'priya-exam-anxiety',
+        VOICE_ID,
+        7,
+      );
+      await expect(service.setVoice('nobody', null, 7)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(
+        service.setVoice('../etc/passwd', null, 7),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(voices.set).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('portrait', () => {
+    it("relays the worker's image", async () => {
+      const { service, ai } = build();
+      await expect(service.portrait('priya-exam-anxiety')).resolves.toEqual({
+        bytes: Buffer.from('webp'),
+        contentType: 'image/webp',
+      });
+      expect(ai.getRoleplayLabPortrait).toHaveBeenCalledWith(
+        'priya-exam-anxiety',
+        2_000_000,
+      );
+    });
+
+    it('is a 404 when the roleplay has none, or for an id no roleplay could have', async () => {
+      const { service, ai } = build();
+      ai.getRoleplayLabPortrait.mockResolvedValue(null);
+      await expect(
+        service.portrait('priya-exam-anxiety'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.portrait('../../secrets')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(ai.getRoleplayLabPortrait).toHaveBeenCalledTimes(1);
+    });
+
+    it('is a 503 when the worker cannot be reached', async () => {
+      const { service, ai } = build();
+      ai.getRoleplayLabPortrait.mockRejectedValue(
+        new AiUpstreamError('down', ErrorCode.AI_SERVICE_UNAVAILABLE),
+      );
+      await expect(
+        service.portrait('priya-exam-anxiety'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
   });
 });

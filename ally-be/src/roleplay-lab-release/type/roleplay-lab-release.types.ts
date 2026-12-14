@@ -21,6 +21,12 @@ export interface LabRoleplayDigest {
   setting: string;
   focusSkills: LabFocusSkillBrief[];
   gate: ReleaseGate;
+  /** Whether the worker has a portrait for it. */
+  portrait: boolean;
+  /** Its code-default voice, for the run record (staff only, never sent to counselors). */
+  voice: { name?: string; provider?: string } | null;
+  /** The languages it speaks; a chosen catalog voice applies to English only. */
+  languages: string[];
 }
 
 /**

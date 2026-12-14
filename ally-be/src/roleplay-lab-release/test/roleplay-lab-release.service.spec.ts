@@ -36,6 +36,9 @@ const digest = (ok: boolean): LabRoleplayDigest => ({
   title: 'Exam stress',
   summary: 'A student who cannot sleep.',
   setting: 'phone',
+  portrait: true,
+  voice: { name: 'Asha', provider: 'deepgram' },
+  languages: ['en'],
   focusSkills: [],
   gate: {
     ok,

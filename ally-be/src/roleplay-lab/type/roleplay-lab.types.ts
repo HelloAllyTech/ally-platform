@@ -1,6 +1,7 @@
 import type { RoleplayLabCommentSpeaker } from '../entity/roleplay-lab-comment.entity';
 import type {
   RoleplayLabActivityEntry,
+  RoleplayLabRunVoice,
   RoleplayLabTranscriptLine,
 } from '../entity/roleplay-lab-run.entity';
 import type { RoleplayLabSignals } from '../service/roleplay-lab-stats';
@@ -140,6 +141,12 @@ export interface RoleplayLabTests {
   items: RoleplayLabTestCase[];
 }
 
+/** A roleplay's code-default voice, as the worker's catalog names it (for display). */
+export interface RoleplayLabDefaultVoice {
+  name: string;
+  provider: string;
+}
+
 export interface RoleplayLabRoleplay {
   id: string;
   /** `LAB-001`: what staff and Claude Code call it. Absent from an older worker. */
@@ -147,6 +154,18 @@ export interface RoleplayLabRoleplay {
   version: string;
   title: string;
   summary: string;
+  /**
+   * What a counselor knows before picking up the call, in 1-3 sentences. Never
+   * a secret or a focus skill. Absent from an older worker.
+   */
+  brief?: string;
+  /**
+   * True when its package has a portrait, served by
+   * `GET /v1/roleplay-lab/roleplays/:id/portrait`. Absent from an older worker.
+   */
+  portrait?: boolean;
+  /** Its code-default voice; staff can choose another. Absent from an older worker. */
+  voice?: RoleplayLabDefaultVoice;
   /** The micro skills it exists to practise. */
   focus: RoleplayLabFocus[];
   /** Where the conversation happens; it decides which behaviours can happen. */
@@ -270,6 +289,8 @@ export interface RoleplayLabRunSummary {
   endReason: string | null;
   /** False until the worker's log arrives (or when it never did). */
   hasLog: boolean;
+  /** The voice the character spoke with; null for runs before voices were recorded. */
+  voice: RoleplayLabRunVoice | null;
   feedbackCount: number;
   averageRating: number | null;
   /** Comments on words in its conversation. */
@@ -332,4 +353,49 @@ export interface RoleplayLabAgentKeyRow {
   createdAt: string;
   /** Whose key it is; a key stops working when its owner loses the Lab toggle. */
   owner: RoleplayLabPerson | null;
+}
+
+/** A voice from the voice catalog (`scenario_voices`), as the Lab's picker lists it. */
+export interface RoleplayLabVoiceRef {
+  id: string;
+  name: string;
+  provider: string;
+}
+
+/** An English voice staff can give a Lab roleplay. Never its provider config. */
+export interface RoleplayLabVoiceOption extends RoleplayLabVoiceRef {
+  /** The voice's language, e.g. `en-IN`. */
+  language: string;
+  /** From the voice's config (`female`, `male`), when it says. */
+  gender: string | null;
+}
+
+export interface RoleplayLabVoiceChangeItem {
+  /** Null: the roleplay's code default. */
+  oldVoice: RoleplayLabVoiceRef | null;
+  newVoice: RoleplayLabVoiceRef | null;
+  changedBy: RoleplayLabPerson | null;
+  at: string;
+}
+
+/** A roleplay's voice: the staff's choice, if any, and the last changes, newest first. */
+export interface RoleplayLabRoleplayVoice {
+  /**
+   * Null: the code default (the catalog's `voice`). `active` is false when the
+   * chosen voice was switched off since: calls then use the code default.
+   */
+  override: (RoleplayLabVoiceRef & { active: boolean }) | null;
+  history: RoleplayLabVoiceChangeItem[];
+}
+
+/**
+ * The chosen voice as the worker's dispatch carries it (`LabDispatch.voice`):
+ * the session speaks with `{provider, config}` instead of the roleplay's own
+ * TTS. Kept small: nothing else from the row.
+ */
+export interface RoleplayLabDispatchVoice {
+  id: string;
+  name: string;
+  provider: string;
+  config: Record<string, unknown>;
 }
