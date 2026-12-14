@@ -50,6 +50,7 @@ import {
   WhatsAppRateCategory,
 } from '../../billing/enum/billing.enum';
 import { TokenGrantStatus } from '../../billing/entity/token-grant.entity';
+import { STAFF_TODO_STATUSES } from '../../staff-todo/entity/staff-todo.entity';
 import {
   ConversationChannel,
   ConversationMessageRole,
@@ -603,6 +604,8 @@ describe('CHECK constraints cover their enums', () => {
       'CHK_release_policy_log_comparison',
       Object.values(ReleasePolicyComparison),
     ],
+    // The team's internal to-do list (admin /todo).
+    ['CHK_staff_todos_status', [...STAFF_TODO_STATUSES]],
   ])('%s accepts every enum value', (constraint, values) => {
     const allowed = allowedValues(constraint as string);
     const missing = (values as string[]).filter((v) => !allowed.includes(v));

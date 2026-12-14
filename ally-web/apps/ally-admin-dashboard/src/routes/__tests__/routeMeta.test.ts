@@ -22,6 +22,14 @@ describe("resolveRouteMeta", () => {
     ]);
   });
 
+  it("links a To-do task back to the list", () => {
+    expect(resolveRouteMeta(ROUTES.STAFF_TODO_TASK("3f1c")).crumbs).toEqual([
+      { label: "Product" },
+      { label: "To-do", to: ROUTES.STAFF_TODO },
+      { label: "Task" },
+    ]);
+  });
+
   it("matches static paths before :param ones", () => {
     expect(resolveRouteMeta(ROUTES.BUILDER_SETTINGS).title).toBe("Settings");
     expect(resolveRouteMeta(ROUTES.BUILDER_SESSION("abc")).title).toBe("Session");

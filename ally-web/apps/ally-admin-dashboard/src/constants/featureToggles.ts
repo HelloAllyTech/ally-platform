@@ -71,6 +71,8 @@ export const FeatureToggleKey = {
   CONTEXT_LIBRARY: "context_library",
   // Contacts: the team's shared mini CRM. Ships off; mirrors ally-be FeatureToggleKey.CRM_CONTACTS.
   CRM_CONTACTS: "crm_contacts",
+  // To-do: the team's shared task list. Ships off; mirrors ally-be FeatureToggleKey.STAFF_TODO.
+  STAFF_TODO: "staff_todo",
   COURSE_COPILOT: "course_copilot",
   // Ally guide: the Ally Console, the per-organisation Ally tab, and redacted
   // learner transcripts (per-person grant). Mirrors ally-be FeatureToggleKey.
@@ -163,6 +165,7 @@ export const buildSidebarItemFeatureKeyMap = (
     [sidebarItems.BUILDER, FeatureToggleKey.BUILDER],
     [sidebarItems.PM_AGENT, FeatureToggleKey.PM_AGENT],
     [sidebarItems.CRM_CONTACTS, FeatureToggleKey.CRM_CONTACTS],
+    [sidebarItems.STAFF_TODO, FeatureToggleKey.STAFF_TODO],
     [sidebarItems.ANALYTICS, FeatureToggleKey.ANALYTICS],
     // DEBRIEFS is not here: the Analytics toggle OR the clinical advisor's, with a console
     // permission (utils/navigation.ts), as the console's routes require.
@@ -244,6 +247,7 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
   [FeatureToggleKey.PM_AGENT]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.STRATEGY_AGENT]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.CRM_CONTACTS]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
+  [FeatureToggleKey.STAFF_TODO]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
   [FeatureToggleKey.CONTEXT_LIBRARY]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.COURSE_COPILOT]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.LEARNING_HUB]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,

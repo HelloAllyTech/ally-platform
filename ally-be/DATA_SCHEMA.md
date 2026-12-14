@@ -1617,6 +1617,16 @@ platform-wide. **Text only, never audio.** Gate: the `roleplay_lab` admin toggle
 | `roleplay_lab_comments`   | `id` (uuid), `run_id` (FK CASCADE), `user_id` (FK `users` SET NULL), `start_seq`, `start_offset`, `end_seq`, `end_offset` (int), `quote` (text), `speaker` (`player` / `character` / `both`, CHECK), `body` (text), `created_at` | A staff comment on words selected in a run's saved conversation (`POST /v1/roleplay-lab/runs/:ref/comments`). The selection runs from `start_offset` characters into the transcript line whose `seq` is `start_seq` to `end_offset` (not included) in line `end_seq`; the server checks it against the stored `transcript` and copies the selected words into `quote` itself. **Append-only**, like feedback. Index (`run_id`, `start_seq`). |
 | `roleplay_lab_agent_keys` | `id` (uuid), `owner_id` (FK `users` CASCADE), `label`, `key_hash` (sha256, UNIQUE), `key_prefix`, `last_used_at`, `revoked_at`, `created_at` | Read-only `rlk_…` keys for the Lab's MCP (`POST /v1/roleplay-lab/mcp`); plaintext is shown once. A key works only while its owner still holds the `roleplay_lab` toggle. |
 
+
+### 3.32 To-do (`staff-todo`)
+
+The Ally team's shared to-do list in the admin console (`/todo`). **Not multi-tenant**: one list for the whole team, gated by the `staff_todo` admin feature toggle (ships off, granted per person; never backfilled). Migration `1995710000000-CreateStaffTodos`.
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `staff_todos` | PK `id` (uuid), `title` (varchar 300), `status` (`todo` \| `in_progress` \| `blocked` \| `done`, CHECK `CHK_staff_todos_status`), `owner_id` (FK `users`, `ON DELETE SET NULL`, idx), `due_on` (date), `done_at` (timestamptz), `tags` (text[], GIN idx), `notes` (text), `created_by`, `updated_by` (FK `users`, `ON DELETE SET NULL`), `createdAt`, `updatedAt` | One task. `createdAt` is the created date the list shows. `done_at` is stamped by the server when the status becomes `done` and cleared when it is reopened; CHECK `CHK_staff_todos_done_at` keeps `(status = 'done') = (done_at IS NOT NULL)`. `owner_id` must be a current holder of the `staff_todo` toggle (checked on change, not on every edit); a task added without one is owned by whoever added it. Tags are stored lowercased with spaces turned into hyphens, at most 12. There is no link column: a task's URL is its admin address, `/todo/<id>`. Idx `(status, due_on)` serves the open list (due soonest first, no due date last). |
+| `staff_todo_subtasks` | PK `id` (uuid), `todo_id` (FK `staff_todos`, `ON DELETE CASCADE`), `title` (varchar 300), `done` (bool), `position` (int), `createdAt`, `updatedAt` | A checklist item under a task, shown in `position` order (idx `(todo_id, position)`); at most 50 per task. Deleting a task deletes its sub-tasks. |
+
 ---
 
 ## 4. Weaviate (vector DB — `ally-ai`)
@@ -1702,6 +1712,7 @@ stores share a key rather than matching on content); `Conversation.chat_id` ↔ 
 | A public landing page, its draft versus its live copy, or which image addresses are allowed                | `landing_pages` (`config` vs `published_config`); uploads under the assets bucket's `landing-pages/` prefix |
 | Which admin tabs/features a platform admin can see                                                          | `admin_feature_toggles`                                                                                                                                                                                                                                                                                          |
 | A contact the team tracks, its conversation log, or who looks after the relationship | `crm_contacts` (`relationship_manager_id`) + `crm_contact_logs` |
+| A task on the team's to-do list, who owns it, when it was done, or its sub-tasks | `staff_todos` (`owner_id`, `status`, `done_at`) + `staff_todo_subtasks` (§3.32) |
 | The PM Agent's cards, their audit trail, or why an accepted card is stuck                                   | `pm_agent_cards` + `pm_agent_card_events`; filing is `pm_agent_outbox` (`lastError`) and `pm_agent_cards.needsYouReason` / `roadmapFiling`; where it landed is `roadmap_opportunities` by `roadmapOpportunityId` |
 | The Strategy Agent's document, its question feed, or why a run stopped | `strategy_document_versions` (latest = highest `version`), `strategy_questions` (`status = 'live'`), `strategy_runs` (`error`, `status`) + `strategy_run_steps` |
 | The Product Hub's pieces, their current criteria, or which pieces a type needs | `product_hub_pieces` → `product_hub_criteria_sets` (`isCurrent`) → `product_hub_criteria`; `product_hub_matrix_versions` (`isCurrent`) → `product_hub_matrix_cells` (missing = not used); who changed what: `product_hub_settings_audit` |

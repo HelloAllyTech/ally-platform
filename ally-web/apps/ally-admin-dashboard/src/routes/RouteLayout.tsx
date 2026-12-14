@@ -191,6 +191,10 @@ const RoleplayLab = lazy(() =>
 const Handbook = lazy(() =>
   import("../pages/Handbook/Handbook").then(module => ({ default: module.Handbook })),
 );
+// Lazy-loaded: To-do (`staff_todo` toggle) is a staff screen, switched on per person.
+const StaffTodo = lazy(() =>
+  import("../pages/StaffTodo/StaffTodo").then(module => ({ default: module.StaffTodo })),
+);
 
 // Lazy-loaded: the Product Hub is owner-only while it is built, so nobody else downloads it.
 const ProductHub = lazy(() =>
@@ -1095,6 +1099,17 @@ export const RouteLayout: React.FC = () => {
             element={
               <PrivateLayout requiredFeature={FeatureToggleKey.CRM_CONTACTS}>
                 <Contacts />
+              </PrivateLayout>
+            }
+          />
+          {/* To-do: the team's shared task list. Its own toggle, nothing else. One route for the
+              list and for a task's own address (`/todo/:todoId`), so opening a task keeps the
+              list's search and filters. */}
+          <Route
+            path={ROUTES.STAFF_TODO_TASK(":todoId?")}
+            element={
+              <PrivateLayout requiredFeature={FeatureToggleKey.STAFF_TODO}>
+                <StaffTodo />
               </PrivateLayout>
             }
           />

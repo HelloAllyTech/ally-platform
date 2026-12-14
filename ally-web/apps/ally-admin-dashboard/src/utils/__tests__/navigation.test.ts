@@ -570,6 +570,19 @@ describe("deriveNavigationItems", () => {
     expect(without.map(i => i.id)).not.toContain(SIDEBAR_ITEMS.CRM_CONTACTS);
   });
 
+  it("shows To-do only to a holder of the staff_todo toggle, under Product", () => {
+    const withToggle = deriveNavigationItems({
+      permissions: [],
+      features: [FeatureToggleKey.STAFF_TODO],
+      savedOrder: undefined,
+    });
+    const item = withToggle.find(i => i.id === SIDEBAR_ITEMS.STAFF_TODO);
+    expect(item?.path).toBe(ROUTES.STAFF_TODO);
+    expect(item?.section).toBe("product");
+    const without = deriveNavigationItems({ permissions: [], features: [], savedOrder: undefined });
+    expect(without.map(i => i.id)).not.toContain(SIDEBAR_ITEMS.STAFF_TODO);
+  });
+
   it("shows Handbook to a holder of the handbook toggle alone, and to no one else", () => {
     // The feature-key map is exclusive: the toggle is the whole rule, so no permission is needed.
     const withToggle = deriveNavigationItems({
