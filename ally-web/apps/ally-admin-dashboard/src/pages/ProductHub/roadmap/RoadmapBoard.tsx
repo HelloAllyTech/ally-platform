@@ -17,7 +17,8 @@ import {
 import { boardCopy as c, parityCopy, roadmapCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
-import { linkButton } from "./OpportunityParts";
+import { NewOpportunityDialog } from "./NewOpportunity";
+import { linkButton, primaryButton } from "./OpportunityParts";
 import { SendToBuilderDialog } from "./SendToBuilder";
 
 /** An Opportunity's stage; an older ally-be sends none (read as To build). */
@@ -113,6 +114,7 @@ export const RoadmapBoard: React.FC = () => {
   const showClosed = params.get(CLOSED_PARAM) === "1";
   const open = params.get(OPEN_PARAM);
   const hasIdeas = !!data?.ideas;
+  const [creating, setCreating] = useState(false);
 
   const set = (key: string, value: string | null) =>
     setParams(
@@ -238,6 +240,15 @@ export const RoadmapBoard: React.FC = () => {
         </label>
         <span className="flex-1" />
         <span className="hidden text-xs text-typography-700 lg:inline">{c.amber}</span>
+        <button
+          type="button"
+          data-testid="hub-new-opportunity"
+          className={primaryButton}
+          onClick={() => setCreating(true)}
+        >
+          {parityCopy.newOpportunity.open}
+        </button>
+        {creating && <NewOpportunityDialog open onClose={() => setCreating(false)} />}
       </div>
 
       {all.length === 0 && !notStarted ? (

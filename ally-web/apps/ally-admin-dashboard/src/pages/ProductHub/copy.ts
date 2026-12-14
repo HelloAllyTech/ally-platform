@@ -1817,6 +1817,21 @@ export const parityCopy = {
     editTitle: "Edit the title",
   },
   /** 12-15: an accepted Opportunity goes to Builder. */
+  newOpportunity: {
+    open: "New Opportunity",
+    title: "New Opportunity",
+    intro:
+      "For work that's already decided: it skips the interview and starts at To build. Its page opens next, to choose who leads it and accept it.",
+    titleLabel: "Title",
+    problem: "The problem, and for whom",
+    problemHint: "Programme managers rebuild quiz results by hand every month…",
+    scope: "What's in scope (optional)",
+    scopeHint: "A CSV export from the track page. Not a scheduled email.",
+    create: "Create",
+    cancel: "Cancel",
+    created: (code: string) => `${code} created.`,
+    failed: "Couldn't create it. Try again.",
+  },
   toBuilder: {
     send: "Send to Builder",
     title: "Send to Builder",

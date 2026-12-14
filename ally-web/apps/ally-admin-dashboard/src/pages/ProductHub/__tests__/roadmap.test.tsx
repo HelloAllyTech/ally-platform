@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   options: { current: undefined as unknown },
   optionsSkipped: { current: [] as boolean[] },
   act: vi.fn(),
+  create: vi.fn(),
   choose: vi.fn(),
   me: { current: null as number | null },
   interview: { current: undefined as unknown },
@@ -121,6 +122,7 @@ vi.mock("@api/productHubRoadmap", () => ({
     isLoading: false,
   }),
   useSendHubToBuilderMutation: () => [vi.fn(), { isLoading: false }],
+  useCreateHubOpportunityMutation: () => [api.create, { isLoading: false }],
 }));
 vi.mock("../../../api/roadmapV2", () => ({
   useGetRoadmapItemQuery: () => ({ data: undefined, isError: false }),
@@ -507,6 +509,31 @@ describe("Roadmap feed", () => {
     expect(screen.queryByTestId("hub-board-closed")).toBeNull();
     fireEvent.click(screen.getByLabelText("Show closed"));
     expect(screen.getByTestId("hub-board-closed").textContent).toMatch(/Old one/);
+  });
+
+  it("makes a New Opportunity that skips the interview, then opens it (12-15)", async () => {
+    board();
+    api.create.mockReturnValue({ unwrap: () => Promise.resolve({ code: "OPP-0200" }) });
+    renderAt("/product-hub/roadmap");
+    fireEvent.click(screen.getByTestId("hub-new-opportunity"));
+    const dialog = screen.getByTestId("new-opportunity-dialog");
+    const create = screen.getByRole("button", { name: "Create" }) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText("Title"), {
+      target: { value: "Export quiz scores" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("The problem, and for whom"), {
+      target: { value: "Managers rebuild results by hand." },
+    });
+    expect(create.disabled).toBe(false);
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(api.create).toHaveBeenCalledWith({
+        title: "Export quiz scores",
+        problem: "Managers rebuild results by hand.",
+        scope: undefined,
+      }),
+    );
   });
 
   it("filters by leader, and lists them as a table", () => {
