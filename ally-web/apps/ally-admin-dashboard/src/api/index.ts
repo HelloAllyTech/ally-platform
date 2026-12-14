@@ -95,4 +95,5 @@ export * from "./assistantPlan";
 export * from "./handbook";
 export * from "./roleplayLab";
 export * from "./roleplayLabReleases";
+export * from "./roleplayLabWisdom";
 export * from "./productHub";

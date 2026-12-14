@@ -18752,9 +18752,10 @@ export const en = {
       roleplays: "Roleplays",
       runs: "Runs and feedback",
       ingredients: "Ingredients",
+      wisdom: "Wisdom",
       connect: "Connect Claude Code",
       releases: "Release to organizations",
-    } as Record<"roleplays" | "runs" | "ingredients" | "connect" | "releases", string>,
+    } as Record<"roleplays" | "runs" | "ingredients" | "wisdom" | "connect" | "releases", string>,
     codeHelp: (code: string) =>
       `This roleplay's code. Use it with Claude Code, for example: “Read the feedback on ${code} and improve it.”`,
     runHelp: "This run's reference. Claude Code can open it by this name.",
@@ -18843,6 +18844,93 @@ export const en = {
       notSaved:
         "The conversation wasn't saved, so you can't comment on its words. Your overall feedback still saves.",
     },
+    lineRating: {
+      real: "Real",
+      notReal: "Not real",
+      realHelp:
+        "Would a real caller say this line, here? Your rating counts the same as everyone else's. Lines rated real by someone and not real by nobody become examples Claude Code learns from.",
+      reasonLabel: "Why not real?",
+      reasons: {
+        invented_detail: "Invented a detail",
+        too_polished: "Too polished",
+        out_of_character: "Out of character",
+        opened_too_fast: "Opened up too fast",
+        repetitive: "Repetitive",
+        other: "Other",
+      } as Record<string, string>,
+      notePlaceholder: "What gave it away (optional; needed for Other)",
+      needsNote: "Say what is wrong for Other.",
+      save: "Save",
+      cancel: "Cancel",
+      failed: "Your rating wasn't saved. Try again.",
+      counts: (real: number, notReal: number) =>
+        [real ? `${real} real` : "", notReal ? `${notReal} not real` : ""]
+          .filter(Boolean)
+          .join(" · "),
+      golden: "Example line",
+      goldenHelp:
+        "Rated real by someone and not real by nobody: Claude Code uses it as an example.",
+      label: "Label skills",
+      labelTitle: "Which behaviours do you hear in this turn?",
+      labelHelp:
+        "Tick what the counselor did here, or nothing if none fits. These labels check the skill observer.",
+      labelSave: "Save labels",
+      labelFailed: "Your labels weren't saved. Try again.",
+      labelled: (n: number) => (n === 1 ? "Labelled by 1 person" : `Labelled by ${n} people`),
+      observerSaw: (ids: string) => (ids ? `Observer: ${ids}` : "Observer: nothing"),
+      noBehaviours:
+        "This roleplay's focus skills couldn't be loaded, so there is nothing to label right now.",
+    },
+    wisdom: {
+      intro:
+        "What the Lab has learned, kept privately: lessons with their evidence, failures by kind, lines staff rated real, how well the skill observer and the realism judge agree with staff, and side-by-side results. Claude Code reads and adds to it; staff add ratings and labels in a run's conversation.",
+      loading: "Loading…",
+      loadFailed: "This didn't load. Try again.",
+      counts: (ratings: number, labels: number, revisions: number, briefs: number) =>
+        `${ratings} line ratings · ${labels} turn labels · ${revisions} revisions · ${briefs} benchmark briefs`,
+      lessonsTitle: "Lessons",
+      lessonsEmpty:
+        "No lessons yet. They are imported from the roleplays' journals, then written by Claude Code as revisions settle.",
+      confidence: (value: number | null) =>
+        value === null ? "No evidence" : `Confidence ${Math.round(value * 100)}%`,
+      evidence: (forCount: number, against: number) => `${forCount} for · ${against} against`,
+      recheck: (why: string) => `Re-check: ${why}`,
+      failuresTitle: "Failures by kind",
+      failuresWindow: (days: number, n: number) => `Last ${days} days · ${n} failures`,
+      failuresEmpty: "No failures recorded yet.",
+      proposalsTitle: "Shared cases proposed",
+      proposalsHelp:
+        "A kind of failure seen 3 or more times across 2 or more roleplays that share an ingredient. Claude Code reviews each and writes it as a test case for that ingredient.",
+      proposal: (ingredient: string, kind: string, n: number, roleplays: string) =>
+        `${ingredient} · ${kind} · ${n} failures in ${roleplays}`,
+      goldenTitle: "Lines rated real",
+      goldenEmpty: "None yet. Rate the character's lines in a run's conversation.",
+      goldTitle: "Skill observer against staff labels",
+      goldEmpty: "No turns labelled yet. Label the counselor's turns in a run's conversation.",
+      goldColumns: {
+        behaviour: "Behaviour",
+        turns: "Turns",
+        agreement: "Agreement",
+        kappa: "Beyond chance (kappa)",
+        staffOnly: "Only staff",
+        observerOnly: "Only observer",
+      },
+      tooFew: "Too few to tell",
+      calibrationTitle: "Judges against staff ratings",
+      calibrationEmpty:
+        "No judge has been checked against staff ratings yet, so every judge is uncalibrated.",
+      calibration: (judge: string, status: string, lines: number, needed: number) =>
+        `${judge}: ${status === "calibrated" ? "calibrated" : `uncalibrated (${lines} of ${needed} lines)`}`,
+      calibrationNumbers: (agreement: number | null, catches: number | null) =>
+        `Agrees on ${agreement === null ? "–" : `${Math.round(agreement * 100)}%`} of lines · catches ${catches === null ? "–" : `${Math.round(catches * 100)}%`} of not-real ones`,
+      judgeNames: { realism: "Realism judge", case: "Test-case judge" } as Record<string, string>,
+      variantsTitle: "Side-by-side variants",
+      variantsEmpty: "No variants run yet.",
+      benchmarksTitle: "Builder benchmark rounds",
+      benchmarksEmpty: "No rounds yet.",
+      experimentMeta: (runs: number, cost: number | null, at: string) =>
+        `${runs} runs${cost === null ? "" : ` · $${cost.toFixed(2)}`} · ${at}`,
+    },
     runs: {
       allRoleplays: "All roleplays",
       roleplayFilter: "Roleplay",
@@ -18894,6 +18982,11 @@ export const en = {
       stepCreate: "1. Create a key",
       stepCreateHelp:
         "Name it after the computer you'll use it on. Anyone with the key can read the Lab.",
+      writeScope: "Can also write to the wisdom store",
+      writeScopeHelp:
+        "Lets Claude Code record revisions, lessons, failures and experiments in the Lab's private wisdom store, each under your name. Leave it off for a key that only reads.",
+      scopeWrite: "Can write",
+      scopeRead: "Read only",
       keyLabel: "Key name",
       keyPlaceholder: "e.g. Asha's laptop",
       createKey: "Create key",

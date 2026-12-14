@@ -37,7 +37,19 @@ describe('RoleplayLabAgentKeyService', () => {
       label: 'Claude Code',
       keyHash: hashLabKey(key),
       keyPrefix: key.slice(0, 10),
+      scope: 'read',
     });
+  });
+
+  it('makes a write-scoped key only when asked, and says so', async () => {
+    const { service, keys } = build();
+    const made = await service.create(7, 'Ledger', 'write');
+    expect(made.scope).toBe('write');
+    expect(keys.save).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: 'write' }),
+    );
+    const plain = await service.create(7, 'Reader', 'nonsense' as never);
+    expect(plain.scope).toBe('read');
   });
 
   it('lists keys with their owner, never the hash', async () => {
@@ -58,6 +70,7 @@ describe('RoleplayLabAgentKeyService', () => {
     expect(row).toEqual({
       id: 'k1',
       label: 'Laptop',
+      scope: 'read',
       keyPrefix: 'rlk_abcdef',
       lastUsedAt: null,
       revokedAt: null,

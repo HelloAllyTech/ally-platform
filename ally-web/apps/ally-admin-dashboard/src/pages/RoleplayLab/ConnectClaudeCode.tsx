@@ -34,6 +34,7 @@ export const ConnectClaudeCode: React.FC = () => {
   const t = en.roleplayLab.connect;
   const [url] = useState(labMcpUrl);
   const [label, setLabel] = useState("");
+  const [canWrite, setCanWrite] = useState(false);
   const [fresh, setFresh] = useState<{ label: string; key: string } | null>(null);
   const [target, setTarget] = useState<LabConnectTarget>("claude-code");
   const [testing, setTesting] = useState(false);
@@ -45,8 +46,12 @@ export const ConnectClaudeCode: React.FC = () => {
     const name = label.trim();
     if (!name) return;
     try {
-      const result = await create({ label: name }).unwrap();
+      const result = await create({
+        label: name,
+        ...(canWrite ? { scope: "write" as const } : {}),
+      }).unwrap();
       setLabel("");
+      setCanWrite(false);
       setFresh({ label: name, key: result.key });
       setOutcome(null);
     } catch {
@@ -108,7 +113,7 @@ export const ConnectClaudeCode: React.FC = () => {
             </div>
           </div>
         ) : (
-          <form className="flex items-end gap-2" onSubmit={event => void onCreate(event)}>
+          <form className="flex flex-wrap items-end gap-2" onSubmit={event => void onCreate(event)}>
             <TextInput
               id="roleplay-lab-key-label"
               labelText={t.keyLabel}
@@ -120,6 +125,17 @@ export const ConnectClaudeCode: React.FC = () => {
                 setLabel(event.target.value)
               }
             />
+            <label
+              className="inline-flex items-center gap-1.5 pb-2 text-xs text-typography-700"
+              title={t.writeScopeHelp}
+            >
+              <input
+                type="checkbox"
+                checked={canWrite}
+                onChange={event => setCanWrite(event.target.checked)}
+              />
+              {t.writeScope}
+            </label>
             <Button kind="tertiary" size="md" type="submit" disabled={!label.trim() || creating}>
               {creating ? t.creatingKey : t.createKey}
             </Button>
@@ -212,7 +228,12 @@ const KeysList: React.FC = () => {
               className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
             >
               <div>
-                <p className="text-sm text-typography-900">{key.label}</p>
+                <p className="text-sm text-typography-900">
+                  {key.label}{" "}
+                  <span className="text-xs text-typography-500">
+                    · {key.scope === "write" ? t.scopeWrite : t.scopeRead}
+                  </span>
+                </p>
                 <p className="text-xs text-typography-500">
                   {t.keyMeta(key.keyPrefix, key.owner?.name ?? en.roleplayLab.runs.formerUser)}
                   {" · "}

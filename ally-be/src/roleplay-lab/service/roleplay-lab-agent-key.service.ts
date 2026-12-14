@@ -57,7 +57,8 @@ export class RoleplayLabAgentKeyService {
   async create(
     ownerId: number,
     label?: string,
-  ): Promise<{ id: string; key: string }> {
+    scope: 'read' | 'write' = 'read',
+  ): Promise<{ id: string; key: string; scope: 'read' | 'write' }> {
     const key = `${ROLEPLAY_LAB_KEY_PREFIX}${randomBytes(24).toString('base64url')}`;
     const row = await this.keys.save(
       this.keys.create({
@@ -65,9 +66,10 @@ export class RoleplayLabAgentKeyService {
         label: (label?.trim() || 'Claude Code').slice(0, 80),
         keyHash: hashLabKey(key),
         keyPrefix: key.slice(0, 10),
+        scope: scope === 'write' ? 'write' : 'read',
       }),
     );
-    return { id: row.id, key };
+    return { id: row.id, key, scope: row.scope ?? 'read' };
   }
 
   /** Every key, newest first: they are shared team infrastructure. */
@@ -77,6 +79,7 @@ export class RoleplayLabAgentKeyService {
         'id',
         'ownerId',
         'label',
+        'scope',
         'keyPrefix',
         'lastUsedAt',
         'revokedAt',
@@ -95,6 +98,7 @@ export class RoleplayLabAgentKeyService {
     return rows.map((r) => ({
       id: r.id,
       label: r.label,
+      scope: r.scope ?? 'read',
       keyPrefix: r.keyPrefix,
       lastUsedAt: iso(r.lastUsedAt),
       revokedAt: iso(r.revokedAt),

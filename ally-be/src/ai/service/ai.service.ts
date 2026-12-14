@@ -2088,6 +2088,41 @@ export class AiService {
       throw failure;
     }
   }
+
+  /**
+   * The Roleplay Lab's revision journals and lessons as the deployed worker
+   * reads them from its files: what the one-time wisdom import copies into
+   * ally-be's private store (ally-ai-learn/docs/roleplay-lab-wisdom.md).
+   */
+  async exportRoleplayLabWisdom(): Promise<RoleplayLabWisdomExport> {
+    return this.makeRequest<RoleplayLabWisdomExport, undefined>(
+      'api/v1/roleplay-lab/wisdom',
+      undefined,
+      true,
+      'get',
+      undefined,
+      true, // isLearnService — routes to ally-ai-learn
+      30_000,
+    );
+  }
+}
+
+/** What the worker's wisdom export holds (ally-ai-learn app/core/roleplay_lab/wisdom/export.py). */
+export interface RoleplayLabWisdomExport {
+  revisions: Array<{
+    ref: string;
+    target: string;
+    version: string | null;
+    status: string;
+    fields: Record<string, string>;
+  }>;
+  lessons: Array<{
+    target: string;
+    /** 1 for the first lesson in its doc, and so on: the import's ref is `<target>-L<index>`. */
+    index: number;
+    title: string;
+    fields: Record<string, string>;
+  }>;
 }
 
 /** WA-A: what ally-ai's voice-note route answers. */

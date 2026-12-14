@@ -347,6 +347,8 @@ export interface RoleplayLabRunPage {
 export interface RoleplayLabAgentKeyRow {
   id: string;
   label: string;
+  /** `read`, or `write`: may also record in the Lab's wisdom store. */
+  scope: 'read' | 'write';
   keyPrefix: string;
   lastUsedAt: string | null;
   revokedAt: string | null;

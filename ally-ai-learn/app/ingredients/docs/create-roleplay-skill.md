@@ -24,6 +24,14 @@ Every roleplay after the first: LAB-002 to LAB-010 were built with it, starting 
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-015-REV8 · 1.4.0 · unmeasured
+
+- **Tried:** The skill retrieves lessons, failures and golden lines for the brief's ingredients, skills and feelings from the wisdom store (ING-033), and records the first revision there too.
+- **Because:** Builders read whole docs and could not see staff ratings or failure records, which now live privately in the store.
+- **Expected:** New roleplays cite the lessons they applied and pass more of their cases on the first run.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces.
+- **Learned:** Nothing yet.
+
 ### ING-015-REV7 · 1.3.0 · unmeasured
 
 - **Tried:** The portrait step runs `scripts/make_portrait.py` (one line about the person, then a fixed studio-headshot style; `--out` to try a line first), and the check pre-checks the cases before their full run (`app/core/roleplay_lab/devtools/precheck.py`) and points at the `tune-roleplay` skill (ING-030) when cases keep failing.

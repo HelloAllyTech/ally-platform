@@ -303,6 +303,8 @@ export interface RoleplayLabFeedbackInput {
 export interface RoleplayLabAgentKey {
   id: string;
   label: string;
+  /** `write` keys may also record in the Lab's wisdom store. Absent from an older ally-be. */
+  scope?: "read" | "write";
   keyPrefix: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
@@ -430,7 +432,10 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       query: () => ({ url: ApiEndpoints.ROLEPLAY_LAB.AGENT_KEYS, method: HttpMethod.GET }),
       providesTags: [TAG_TYPES.ROLEPLAY_LAB_KEYS],
     }),
-    createRoleplayLabAgentKey: builder.mutation<{ id: string; key: string }, { label: string }>({
+    createRoleplayLabAgentKey: builder.mutation<
+      { id: string; key: string; scope?: "read" | "write" },
+      { label: string; scope?: "read" | "write" }
+    >({
       query: body => ({ url: ApiEndpoints.ROLEPLAY_LAB.AGENT_KEYS, method: HttpMethod.POST, body }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_KEYS],
     }),
