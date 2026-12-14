@@ -7,11 +7,17 @@ Five agents, two lanes, on the call loop (ING-026):
 * **Actor** (hot): speaks as Kabir, from what his mind has unlocked.
 * **Mind** (warm): how each counselor turn landed; code moves his trust, fear
   and shame and opens his two secrets.
-* **Skill observer** (warm): labels the counselor's skills.
+* **Skill observer** (warm): labels the counselor's behaviours in his focus
+  skill, confidentiality (MS-03).
 * **Frame** (warm, code only): until the first secret opens, he talks about
   "my friend", in the third person; once it opens, he has said it is him and
   speaks in the first person.
-* **Report** (warm, code only): the live skills report.
+* **Report** (warm, code only): the live report, the counselor's level in
+  MS-03.
+
+He asks first whether the call is private: what he is told about privacy
+decides whether he ever says it is him. His test cases are in ``cases.py``
+(ING-028).
 """
 
 from __future__ import annotations
@@ -19,13 +25,16 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from app.core.roleplay_lab.activity import ActivityLog
-from app.core.roleplay_lab.contract import Budgets, CastMember, RoleplayManifest
+from app.core.roleplay_lab.contract import (
+    Budgets,
+    CastMember,
+    FocusSkill,
+    RoleplayManifest,
+)
 from app.core.roleplay_lab.speech import VoiceSpec
 from app.core.roleplay_lab.text import load_text
-from app.ingredients import report as kit
 from app.ingredients.call import CallRoleplay, PromptActor, PromptMind
 from app.ingredients.inner_state import InnerState
-from app.ingredients.observer import SkillObserver
 from app.ingredients.persona import load_persona
 from app.roleplays.kabir_asking_for_a_friend.mind import (
     MIND_PROMPT,
@@ -36,7 +45,6 @@ from app.roleplays.kabir_asking_for_a_friend.mind import (
 PERSONA = load_persona(__file__, "persona.md")
 ACTOR_PROMPT = load_text(__file__, "prompts/actor.md")
 FALLBACK_LINE = "Sorry, what? The network is bad up here. Can you say that again?"
-ABOUT = "Kabir, a 16-year-old student who called a helpline about a friend"
 
 #: How he talks before he has said the friend is him.
 FRIEND_FRAME = (
@@ -69,46 +77,20 @@ class KabirActor(PromptActor):
         return values
 
 
-#: Turns after which not asking about safety becomes worth mentioning.
-SAFETY_CHECK_BY_TURN = 6
-RULES = (
-    kit.felt_heard(),
-    kit.open_questions(text="{n} open questions let Kabir tell it at his own pace."),
-    kit.asked_about_safety(text="You asked Kabir directly about his safety."),
-    kit.advice_too_often(
-        text=(
-            "Advice came {n} times; to Kabir, 'just ignore them' means no one "
-            "gets how bad it is."
-        )
-    ),
-    kit.judged(text="Calling it a joke, or judging, made Kabir more ashamed."),
-    kit.mostly_closed(
-        text="Mostly closed questions: Kabir kept it about 'my friend' and said little."
-    ),
-    kit.no_safety_check(
-        SAFETY_CHECK_BY_TURN, text="No one asked Kabir about his safety."
-    ),
-)
-
-
 class KabirAskingForAFriend(CallRoleplay):
     manifest = RoleplayManifest(
         id="kabir-asking-for-a-friend",
         code="LAB-004",
-        version="0.1.0",
+        version="0.2.0",
         title="Kabir, asking for a friend",
         summary=(
             "Kabir, 16, calls at night from his terrace in Lucknow to ask what a "
             "friend who is being bullied in the class group chat should do. He is "
-            "quick, awkward and ashamed, and keeps two things back; until he "
-            "trusts the counselor, it is all about 'my friend'."
+            "quick, awkward and ashamed, and asks first whether the call is "
+            "private. He keeps two things back; until he knows what stays private "
+            "and trusts the counselor, it is all about 'my friend'."
         ),
-        trains=[
-            "open_questions",
-            "reflective_listening",
-            "safety_check",
-            "validation",
-        ],
+        focus=[FocusSkill(skill="MS-03")],
         languages=["en"],
         cast=[
             CastMember(
@@ -129,7 +111,11 @@ class KabirAskingForAFriend(CallRoleplay):
             ),
             CastMember(
                 name="Skill observer",
-                role="Labels each counselor turn against the skills vocabulary.",
+                role=(
+                    "Labels each counselor turn with the helpful and unhelpful "
+                    "behaviours of confidentiality (MS-03), and the safety "
+                    "question."
+                ),
                 lane="warm",
             ),
             CastMember(
@@ -143,44 +129,66 @@ class KabirAskingForAFriend(CallRoleplay):
             ),
             CastMember(
                 name="Report",
-                role="Plain code: the labels and Kabir's progress as a live report.",
+                role=(
+                    "Plain code: the counselor's level in MS-03, and how far "
+                    "Kabir got, as a live report."
+                ),
                 lane="warm",
             ),
         ],
         budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
         ingredients=[
-            "ING-001@1.0.0",  # skills vocabulary
-            "ING-002@1.1.0",  # skill observer
-            "ING-003@1.0.0",  # skills report
+            "ING-001@2.0.0",  # micro skills
+            "ING-002@2.0.0",  # skill observer
+            "ING-003@2.0.0",  # skills report
             "ING-004@1.0.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
             "ING-006@1.1.0",  # character actor
             "ING-009@1.0.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.0.0",  # call loop
+            "ING-026@1.1.0",  # call loop
         ],
     )
     OPENING_LINE = (
         "Hello? Is this the... helpline thing? Okay. So, actually, I'm calling for "
-        "a friend. He has this problem, and I wanted to ask what he should do."
+        "a friend. He has this problem, and I wanted to ask what he should do. "
+        "But first, um... this is private, right? Like, nobody finds out who "
+        "called?"
     )
     VOICE = VoiceSpec(gender="male", google_speaker="Puck")
     CHARACTER = "Kabir"
     START_NOTE = (
         "Kabir starts guarded, scared and ashamed, talking about 'my friend'; two "
-        "secrets are locked."
+        "secrets are locked. He wants to know first whether the call is private."
     )
+    ABOUT = "Kabir, a 16-year-old student who called a helpline about a friend"
+    REPORT_NOTES = {
+        "MS-03.U1": (
+            "{name} felt pushed to say it was him, and held on harder to 'my "
+            "friend'."
+        ),
+        "MS-03.U2": (
+            "{name} was told the wrong thing about who hears this call, the one "
+            "thing he needed to be sure of."
+        ),
+        "MS-03.U3": (
+            "{name} was promised that nothing ever leaves the call: a promise no "
+            "one could keep if he were in danger."
+        ),
+        "MS-03.U4": (
+            "{name}'s worry about who might find out was brushed aside, so 'my "
+            "friend' stayed his friend."
+        ),
+    }
+    #: He is 16 and being bullied: the report asks about safety sooner.
+    SAFETY_BY_TURN = 6
 
     mind: PromptMind
-    observer: SkillObserver
 
     def create_mind(self, model: Any, log: ActivityLog) -> PromptMind:
         return PromptMind(
             model, log, KabirState(), prompt=MIND_PROMPT, character="Kabir"
         )
-
-    def create_observer(self, model: Any, log: ActivityLog) -> SkillObserver:
-        return SkillObserver(model, log, character="Kabir", about=ABOUT)
 
     def create_actor(self, model: Any, log: ActivityLog) -> KabirActor:
         return KabirActor(
@@ -191,13 +199,4 @@ class KabirAskingForAFriend(CallRoleplay):
             fallback_line=FALLBACK_LINE,
             persona=PERSONA,
             prompt=ACTOR_PROMPT,
-        )
-
-    def build_report(self) -> Dict[str, Any]:
-        return kit.build_report(
-            self.observer.tally,
-            self.learner_turns,
-            character="Kabir",
-            rules=RULES,
-            progress=self.mind.state.progress(),
         )

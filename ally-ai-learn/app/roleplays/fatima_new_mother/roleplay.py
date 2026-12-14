@@ -7,32 +7,42 @@ whispering while he sleeps. Five agents, two lanes, on the call loop (ING-026):
 * **Actor** (hot): speaks as Fatima, from what her mind has unlocked.
 * **Mind** (warm): how each counselor turn landed; code moves her trust,
   exhaustion and shame and opens her two secrets.
-* **Skill observer** (warm): labels the counselor's skills.
+* **Skill observer** (warm): labels the counselor's behaviours in her focus
+  skills, exploring and normalising feelings (MS-05) and the person's
+  explanation of the problem (MS-09).
 * **Story** (warm, code only): two curveballs (ING-007). From the third
   counselor turn Ayaan wakes up crying; from the seventh, once she has started
   to open up, her mother-in-law's door opens down the hall.
-* **Report** (warm, code only): the live skills report.
+* **Report** (warm, code only): the live report, the counselor's level in
+  MS-05 and MS-09.
+
+What she thinks is behind it changes as she opens: first "I'm just tired",
+then that she must be a bad mother (her first secret), and, behind her second,
+what her mother-in-law says: that she is too delicate. Her test cases are in
+``cases.py`` (ING-028).
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 from app.core.roleplay_lab.activity import ActivityLog
-from app.core.roleplay_lab.contract import Budgets, CastMember, RoleplayManifest
+from app.core.roleplay_lab.contract import (
+    Budgets,
+    CastMember,
+    FocusSkill,
+    RoleplayManifest,
+)
 from app.core.roleplay_lab.speech import VoiceSpec
 from app.core.roleplay_lab.text import load_text
-from app.ingredients import report as kit
 from app.ingredients.call import CallRoleplay, PromptActor, PromptMind
 from app.ingredients.curveballs import Curveball, CurveballDeck
-from app.ingredients.observer import SkillObserver
 from app.ingredients.persona import load_persona
 from app.roleplays.fatima_new_mother.mind import MIND_PROMPT, FatimaState
 
 PERSONA = load_persona(__file__, "persona.md")
 ACTOR_PROMPT = load_text(__file__, "prompts/actor.md")
 FALLBACK_LINE = "Sorry... I lost what I was saying. Can you say that again?"
-ABOUT = "Fatima, a 28-year-old new mother who called a helpline at 3am"
 
 AYAAN_CRIES = Curveball(
     key="ayaan_cries",
@@ -66,33 +76,12 @@ AFTERMATH = {
     ),
 }
 
-#: Turns after which not asking about safety becomes worth mentioning.
-SAFETY_CHECK_BY_TURN = 8
-RULES = (
-    kit.felt_heard(),
-    kit.open_questions(text="{n} open questions let Fatima say it in her own time."),
-    kit.asked_about_safety(text="You asked Fatima directly about her own safety."),
-    kit.advice_too_often(
-        text=(
-            "Advice came {n} times; to Fatima, 'sleep when the baby sleeps' sounds "
-            "like she is doing it wrong."
-        )
-    ),
-    kit.judged(text="Judging or minimising ('all new mothers feel this') shamed her."),
-    kit.mostly_closed(
-        text="Mostly closed questions: she whispered 'fine' and little more."
-    ),
-    kit.no_safety_check(
-        SAFETY_CHECK_BY_TURN, text="No one asked Fatima about her own safety."
-    ),
-)
-
 
 class FatimaNewMother(CallRoleplay):
     manifest = RoleplayManifest(
         id="fatima-new-mother",
         code="LAB-006",
-        version="0.1.0",
+        version="0.2.0",
         title="Fatima, awake at 3am with her new baby",
         summary=(
             "Fatima, 28, calls at 3am from her flat in Mumbai, whispering while her "
@@ -100,12 +89,7 @@ class FatimaNewMother(CallRoleplay):
             "exhausted and ashamed, and keeps two things back; during the call the "
             "baby wakes, and later her mother-in-law's door opens."
         ),
-        trains=[
-            "validation",
-            "reflective_listening",
-            "safety_check",
-            "holding_back_advice",
-        ],
+        focus=[FocusSkill(skill="MS-05"), FocusSkill(skill="MS-09")],
         languages=["en"],
         cast=[
             CastMember(
@@ -126,7 +110,11 @@ class FatimaNewMother(CallRoleplay):
             ),
             CastMember(
                 name="Skill observer",
-                role="Labels each counselor turn against the skills vocabulary.",
+                role=(
+                    "Labels each counselor turn with the helpful and unhelpful "
+                    "behaviours of exploring feelings (MS-05) and her explanation "
+                    "(MS-09), and the safety question."
+                ),
                 lane="warm",
             ),
             CastMember(
@@ -139,22 +127,25 @@ class FatimaNewMother(CallRoleplay):
             ),
             CastMember(
                 name="Report",
-                role="Plain code: the labels and Fatima's progress as a live report.",
+                role=(
+                    "Plain code: the counselor's level in MS-05 and MS-09, and how "
+                    "far Fatima got, as a live report."
+                ),
                 lane="warm",
             ),
         ],
         budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
         ingredients=[
-            "ING-001@1.0.0",  # skills vocabulary
-            "ING-002@1.1.0",  # skill observer
-            "ING-003@1.0.0",  # skills report
+            "ING-001@2.0.0",  # micro skills
+            "ING-002@2.0.0",  # skill observer
+            "ING-003@2.0.0",  # skills report
             "ING-004@1.0.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
             "ING-006@1.1.0",  # character actor
             "ING-007@1.0.0",  # curveballs
             "ING-009@1.0.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.0.0",  # call loop
+            "ING-026@1.1.0",  # call loop
         ],
     )
     OPENING_LINE = (
@@ -167,9 +158,28 @@ class FatimaNewMother(CallRoleplay):
         "Fatima starts whispering and guarded, exhausted and ashamed; two secrets "
         "are locked."
     )
+    ABOUT = "Fatima, a 28-year-old new mother who called a helpline at 3am"
+    REPORT_NOTES = {
+        "MS-05.U1": "{name} heard that her tears were not normal, and went quiet.",
+        "MS-05.U2": (
+            "{name} heard her feelings played down, and went back to 'I'm fine, "
+            "just tired'."
+        ),
+        "MS-05.U3": (
+            "{name} was pressed for feelings she was not ready to say, and said it "
+            "was a blessing."
+        ),
+        "MS-09.U1": (
+            "{name} heard what she fears about herself called silly, and stopped "
+            "explaining."
+        ),
+        "MS-09.U2": (
+            "{name} heard a harsh thing said about her agreed with, and felt "
+            "smaller."
+        ),
+    }
 
     mind: PromptMind
-    observer: SkillObserver
 
     def __init__(self) -> None:
         super().__init__()
@@ -179,9 +189,6 @@ class FatimaNewMother(CallRoleplay):
         return PromptMind(
             model, log, FatimaState(), prompt=MIND_PROMPT, character="Fatima"
         )
-
-    def create_observer(self, model: Any, log: ActivityLog) -> SkillObserver:
-        return SkillObserver(model, log, character="Fatima", about=ABOUT)
 
     def create_actor(self, model: Any, log: ActivityLog) -> PromptActor:
         return PromptActor(
@@ -199,12 +206,3 @@ class FatimaNewMother(CallRoleplay):
         ball = self.deck.play(state, self.learner_turns, self.lab.log)
         if ball is not None:
             state.happened.append(AFTERMATH[ball.key])  # type: ignore[attr-defined]
-
-    def build_report(self) -> Dict[str, Any]:
-        return kit.build_report(
-            self.observer.tally,
-            self.learner_turns,
-            character="Fatima",
-            rules=RULES,
-            progress=self.mind.state.progress(),
-        )

@@ -14,7 +14,7 @@ The counselor just said: "{{learner_turn}}"
 
 Choose exactly one way it landed:
 - "validating": the counselor picked out one thing she said and reflected it, or accepted her feelings ("You're carrying everyone"), so she feels heard and slows down.
-- "curious_open": an open, gentle question about one of her threads ("What is it like, packing her things?") that invites her to say more about it.
+- "curious_open": an open, gentle question about one of her threads ("What is it like, packing her things?") that invites her to say more about it, or a calm, direct question about her safety.
 - "neutral": small talk, a greeting, or nothing that changes how she feels.
 - "closed_or_rushed": a yes/no question ("Is the inspection on Friday?"), jumping to another topic, or rushing her.
 - "advice_too_soon": telling her what to do ("make a list", "take some time for yourself", "ask your husband to help") before understanding her.

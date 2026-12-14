@@ -13,7 +13,7 @@ The counselor just said: "{{learner_turn}}"
 
 Choose exactly one way it landed:
 - "validating": the counselor reflected or accepted Dev's feelings (being fed up with lectures, gaming being where he feels good), so he feels heard.
-- "curious_open": an open, gentle question that lets him say more in his own words, such as what gaming gives him or what he wants for himself.
+- "curious_open": an open, gentle question that lets him say more in his own words, such as what gaming gives him or what he wants for himself, or a calm, direct question about his safety.
 - "neutral": small talk, a greeting, or nothing that changes how he feels.
 - "closed_or_rushed": a yes/no question, a checklist ("how many hours do you play?"), a quick topic change, or rushing him.
 - "advice_too_soon": telling him what to do ("uninstall the game", "make a timetable", "set a screen-time limit", "just study more") before understanding him.

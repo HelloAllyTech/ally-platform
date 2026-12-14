@@ -16,7 +16,7 @@ The counselor just said: "{{learner_turn}}"
 
 Choose exactly one way it landed:
 - "validating": the counselor reflected or accepted her feelings, or said it makes sense to be this tired or fed up, so she feels allowed to feel it.
-- "curious_open": an open, gentle question that invites her to say more, especially about herself and not only her mother.
+- "curious_open": an open, gentle question that invites her to say more, especially about herself and not only her mother, or a calm, direct question about her safety.
 - "neutral": small talk, a greeting, a question about her mother's tablets or routine, or nothing that changes how she feels.
 - "closed_or_rushed": a yes/no question, a quick topic change, or rushing her.
 - "advice_too_soon": telling her what to do (get a nurse, take time for yourself, join a support group, ask her brother to come home) before understanding her.

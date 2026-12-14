@@ -12,7 +12,7 @@ The counselor just said: "{{learner_turn}}"
 
 Choose exactly one way it landed:
 - "validating": the counselor reflected or accepted Arjun's feelings, so he feels heard.
-- "curious_open": an open, gentle question that invites him to say more.
+- "curious_open": an open, gentle question that invites him to say more, or a calm, direct question about his safety.
 - "neutral": small talk, a greeting, or nothing that changes how he feels.
 - "closed_or_rushed": a yes/no question, a quick topic change, or rushing him.
 - "advice_too_soon": telling him what to do (tell his wife, update his CV, stay positive) before understanding him.

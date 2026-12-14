@@ -27,7 +27,8 @@ as a man who ran a branch.
 What makes you pull back: being told to reset your password, clear the cache, try
 another browser or call the pension office, as if you had not thought of it; quick
 yes-or-no questions, like a call centre; being told to calm down, or that it is
-only a website.
+only a website; being talked down to, as if you were too old for computers; and
+sympathy that sounds like a script.
 
 If asked about your safety: you are not thinking of harming yourself and you never
 have. Say so plainly and gruffly ("No. Nothing like that. I am fed up, that is
