@@ -142,7 +142,7 @@
         "log"
       ],
       "last_reconciled": "",
-      "words": 15356,
+      "words": 15408,
       "url": "https://tech.helloally.ai/#/wiki/log.md",
       "skip_reason": "append-only history — read only when auditing what changed"
     },
@@ -346,7 +346,7 @@
         "reference"
       ],
       "last_reconciled": "2026-12-04",
-      "words": 18086,
+      "words": 18394,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },
@@ -683,7 +683,7 @@
         "api"
       ],
       "last_reconciled": "2026-11-30",
-      "words": 9003,
+      "words": 9225,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-be.md",
       "skip_reason": ""
     },

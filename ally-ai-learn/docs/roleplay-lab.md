@@ -263,6 +263,43 @@ The tab knows nothing about any roleplay's design; it renders these three messag
 Packets over 12 kB are dropped, and publishing never raises. The `stage` agent's `latency`
 entries come from the runtime itself.
 
+### In a counselor's room
+
+A roleplay released to counselors (below) is dispatched with `"audience": "counselor"` (absent
+means `staff`; any other value counts as counselor, the view that shows less). The activity log
+then publishes only an allowlisted view (`activity.counselor_view`): captions, `coach` and
+`session` activity (coach notes, paused/resumed), the report's `learnerTurns`, `focus`, `safety`
+and `safetyAsked`, and a `hello` whose manifest has no cast, budgets or pins. The character's inner
+state — every other agent's activity and the report's progress keys — never reaches the
+counselor's device. The log in memory, and the run log ally-be keeps for staff, stay whole. A new
+message type stays staff-only until it is added to the allowlist on purpose.
+
+## Released to counselors
+
+Ally staff send a roleplay to organizations from the Lab's **Release to organizations** view
+(ally-be `src/roleplay-lab-release/`; the `roleplay_lab` toggle plus the scenario-tenant
+permission). It shows in Learn → Simulations, web and mobile, as a Simulation marked as a Lab
+roleplay (a `scenarios` row with engine `ROLEPLAY_LAB`), and can be put in Courses.
+
+- **Release gate.** A roleplay can be sent only while its test cases are current for the deployed
+  code and every one passes, safety cases included (the catalog's `tests`). If a later deploy makes
+  them stale or failing, new plays pause: the entry stays listed but can't be started. Re-running
+  the cases and committing passing results un-pauses it.
+- **Hidden on arrival.** Sending makes it available to an organization; nobody there sees it until
+  staff pick groups (cohorts, Unassigned included) or everyone, in the Lab view or on the
+  organization's Simulations tab.
+- **The call.** ally-be starts a `scenario_sessions` row and a run with `audience = counselor`,
+  opens a `lab-` room and dispatches the worker with `audience: counselor`. The live coach is on at
+  the start and the counselor can turn it off; pause and resume work as in the Lab.
+- **The score.** When the run's log arrives, ally-be scores it from the report: the average
+  focus-skill level × 25 (all level 3 = 75, all 4 = 100), capped at 49 when nobody asked about
+  safety (`safetyAsked`, or the report's safety line). It is the session's score, so Courses and
+  Tracks use it as they use a Simulation's; the results screen shows the score, the levels with
+  the counselor's words, the safety line and the conversation with the coach's notes.
+- **Staff see everything.** Counselor runs are Lab runs: staff open them in full in the Runs view
+  (filter by who played). The MCP shows their organization and an opaque `counselorRef`, never a
+  name or email.
+
 ## Model usage
 
 Every model call goes through `lab.model(...)`, which wraps the platform LLM factory and
