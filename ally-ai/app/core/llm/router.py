@@ -82,6 +82,10 @@ class RouteTicket:
     direct: bool = False
     language: Optional[str] = None
     template: Optional[str] = None
+    #: OpenRouter ids past their date: never sent on any route.
+    expired: frozenset = frozenset()
+    #: OpenRouter ids with no zero-retention provider (sent only for a Strict bot).
+    no_strict: frozenset = frozenset()
 
 
 @dataclass(frozen=True)
@@ -96,6 +100,8 @@ class RouteDecision:
     provider_prefs: Optional[Dict[str, Any]] = None
     own_model: bool = False
     own_model_overridden: Optional[str] = None
+    #: The standard model the daily check found unavailable, replaced by the fallback.
+    model_replaced: Optional[str] = None
     language: Optional[str] = None
     template: Optional[str] = None
 
@@ -219,6 +225,15 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
         models = body.get("models") or {}
         if not isinstance(jobs, list) or not isinstance(models, dict):
             return None
+
+        def model_list(key: str) -> frozenset:
+            raw = body.get(key) or []
+            return (
+                frozenset(m.strip() for m in raw if isinstance(m, str) and m.strip())
+                if isinstance(raw, list)
+                else frozenset()
+            )
+
         return RouteTicket(
             privacy=privacy,
             jobs=frozenset(str(j) for j in jobs),
@@ -234,6 +249,8 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
             template=(
                 body.get("template") if isinstance(body.get("template"), str) else None
             ),
+            expired=model_list("expired"),
+            no_strict=model_list("noStrict"),
         )
     except Exception:  # noqa: BLE001 — a bad ticket means today's path
         logger.warning("route ticket ignored: malformed")
@@ -253,6 +270,28 @@ def use_ticket(ticket: Optional[RouteTicket]) -> Iterator[None]:
         _TICKET.reset(token)
 
 
+# ── The test bench ─────────────────────────────────────────────────────────
+
+_BENCH_MODEL: ContextVar[Optional[str]] = ContextVar(
+    "ally_route_bench_model", default=None
+)
+
+
+@contextmanager
+def bench_model(model: Optional[str]) -> Iterator[None]:
+    """Test bench only: send routed calls to this OpenRouter id (``openrouter/auto``).
+
+    Set only by ``scripts/model_bench.py``. A live request never sets it, and a
+    ticket can never carry ``openrouter/*`` (``parse_ticket`` drops it), so a live
+    bot never reaches OpenRouter's own pick.
+    """
+    token = _BENCH_MODEL.set(model)
+    try:
+        yield
+    finally:
+        _BENCH_MODEL.reset(token)
+
+
 # ── The decision ───────────────────────────────────────────────────────────
 
 
@@ -266,6 +305,7 @@ def decide(
     *,
     explicit: bool = True,
     can_go_direct=None,
+    fallback_model: Optional[str] = None,
 ) -> Optional[RouteDecision]:
     """How one call is reached, or None for today's path (nothing changes).
 
@@ -274,6 +314,10 @@ def decide(
     this service's default. The router table's model, once Stop 2 sets one, wins
     over a default, and for crisis and safety jobs over a named model too.
     ``can_go_direct(model)`` says whether this service holds the vendor's key.
+
+    Models the daily check found unavailable (the ticket's lists) are never sent:
+    a standard one moves to the job's fallback (else ``fallback_model``), an own
+    one is dropped for the standard model. Mirrors ally-be's ``decideRoute``.
     """
     job = job_for_task(task)
     ticket = current_ticket()
@@ -286,12 +330,29 @@ def decide(
     ):
         return None
 
+    def expired(m: str) -> bool:
+        return to_openrouter_model(m) in ticket.expired
+
+    def usable(m: str) -> bool:
+        if expired(m):
+            return False
+        # No Strict provider matters only on OpenRouter (the vendor is direct).
+        return ticket.direct or not (
+            ticket.privacy == PRIVACY_STRICT
+            and to_openrouter_model(m) in ticket.no_strict
+        )
+
     table_wins = bool(job.model) and (job.crisis or job.safety or not explicit)
     standard = job.model if table_wins else resolved_model
+    replaced = None
+    if not usable(standard):
+        fallback = job.fallback_model or fallback_model
+        if fallback and usable(fallback):
+            replaced, standard = standard, bare_model_id(fallback)
     model = standard
     own = False
     chosen = ticket.models.get(job.id) if job.builder_may_choose else None
-    if chosen and chosen.lower() != OPENROUTER_AUTO:
+    if chosen and chosen.lower() != OPENROUTER_AUTO and usable(chosen):
         model = bare_model_id(chosen)
         own = True
 
@@ -300,6 +361,7 @@ def decide(
         privacy=ticket.privacy,
         language=ticket.language,
         template=ticket.template,
+        model_replaced=replaced,
     )
     if ticket.direct:
         direct = can_go_direct or (lambda m: direct_vendor_for(m) is not None)
@@ -314,6 +376,9 @@ def decide(
             route=ROUTE_EMERGENCY_DIRECT, model=model, own_model=own, **common
         )
 
+    bench = _BENCH_MODEL.get()
+    if bench:
+        model = bench
     return RouteDecision(
         route=ROUTE_OPENROUTER,
         model=model,

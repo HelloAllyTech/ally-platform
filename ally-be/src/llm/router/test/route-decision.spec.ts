@@ -222,3 +222,102 @@ describe('MESH1 decideRoute: the emergency switch and own models no vendor serve
     expect(decision.ownModelOverridden).toBe('claude-sonnet-5-5');
   });
 });
+
+describe('MESH1 decideRoute: models the daily check found unavailable', () => {
+  const lists = (expired: string[] = [], noStrict: string[] = []) => ({
+    expired: new Set(expired),
+    noStrictProvider: new Set(noStrict),
+  });
+  const routed = (overrides: Partial<RouteInput>): RouteInput => ({
+    jobId: 'whatsapp-agent-step',
+    resolvedModel: 'gpt-5.4-mini',
+    resolvedSource: 'prompt',
+    privacy: PrivacyLevel.STANDARD,
+    modelChoice: { mode: 'standard' },
+    routerEnabled: true,
+    jobsOn: new Set(['whatsapp-agent-step']),
+    sendAllDirect: false,
+    ...overrides,
+  });
+
+  it('never calls a model past its date: the job moves to its fallback', () => {
+    const decision = decideRoute(
+      routed({
+        unavailable: lists(['openai/gpt-5.4-mini']),
+        fallbackModel: 'gpt-6-luna',
+      }),
+    );
+    expect(decision.route).toBe(RouteTaken.OPENROUTER);
+    expect(decision.model).toBe('gpt-6-luna');
+    expect(decision.openRouterModel).toBe('openai/gpt-6-luna');
+    expect(decision.modelReplaced).toBe('gpt-5.4-mini');
+  });
+
+  it('never calls a model past its date under the emergency switch either', () => {
+    const decision = decideRoute(
+      routed({
+        sendAllDirect: true,
+        unavailable: lists(['openai/gpt-5.4-mini']),
+        fallbackModel: 'gpt-6-luna',
+      }),
+    );
+    expect(decision.route).toBe(RouteTaken.EMERGENCY_DIRECT);
+    expect(decision.model).toBe('gpt-6-luna');
+  });
+
+  it('refuses a builder’s own model past its date and keeps the standard one', () => {
+    const decision = decideRoute(
+      routed({
+        modelChoice: {
+          mode: 'own',
+          jobs: { 'whatsapp-agent-step': 'openai/gpt-5.4' },
+        },
+        unavailable: lists(['openai/gpt-5.4']),
+      }),
+    );
+    expect(decision.model).toBe('gpt-5.4-mini');
+    expect(decision.ownModel).toBeUndefined();
+    expect(decision.ownModelRefused).toBe('openai/gpt-5.4');
+  });
+
+  it('refuses an own model with no zero-retention provider for a Strict bot only', () => {
+    const choice = {
+      mode: 'own' as const,
+      jobs: { 'whatsapp-agent-step': 'anthropic/claude-sonnet-5.5' },
+    };
+    const unavailable = lists([], ['anthropic/claude-sonnet-5.5']);
+    const strict = decideRoute(
+      routed({
+        privacy: PrivacyLevel.STRICT,
+        modelChoice: choice,
+        unavailable,
+      }),
+    );
+    expect(strict.model).toBe('gpt-5.4-mini');
+    expect(strict.ownModelRefused).toBe('anthropic/claude-sonnet-5.5');
+
+    const standard = decideRoute(routed({ modelChoice: choice, unavailable }));
+    expect(standard.model).toBe('claude-sonnet-5-5');
+    expect(standard.ownModel).toBe(true);
+  });
+
+  it('keeps the model when no usable fallback exists (the call’s own fallback handles a failure)', () => {
+    const decision = decideRoute(
+      routed({ unavailable: lists(['openai/gpt-5.4-mini']) }),
+    );
+    expect(decision.model).toBe('gpt-5.4-mini');
+    expect(decision.modelReplaced).toBeUndefined();
+  });
+
+  it('changes nothing while the router is off', () => {
+    const decision = decideRoute(
+      routed({
+        routerEnabled: false,
+        unavailable: lists(['openai/gpt-5.4-mini']),
+        fallbackModel: 'gpt-6-luna',
+      }),
+    );
+    expect(decision.route).toBe(RouteTaken.DIRECT);
+    expect(decision.model).toBe('gpt-5.4-mini');
+  });
+});

@@ -11,11 +11,17 @@ describe('MESH1 route ticket', () => {
     direct?: boolean;
     modelChoice?: any;
     botFails?: boolean;
+    expired?: string[];
+    noStrict?: string[];
   }) => {
     const settings = {
       enabled: () => opts.enabled ?? true,
       jobsOn: () => new Set(opts.jobsOn ?? ['whatsapp-agent-step']),
       sendAllDirect: async () => opts.direct ?? false,
+      unavailableModels: async () => ({
+        expired: new Set(opts.expired ?? []),
+        noStrictProvider: new Set(opts.noStrict ?? []),
+      }),
       bot: jest.fn(async () => {
         if (opts.botFails) throw new Error('db down');
         return {
@@ -66,6 +72,29 @@ describe('MESH1 route ticket', () => {
       },
     }).ticket('x');
     expect(ticket?.models).toEqual({ 'whatsapp-agent-step': 'openai/gpt-5.4' });
+  });
+
+  it('carries the models the check found unavailable, and drops an own model among them', async () => {
+    const ticket = await build({
+      expired: ['openai/gpt-5.4'],
+      noStrict: ['anthropic/claude-sonnet-5.5'],
+      modelChoice: {
+        mode: 'own',
+        jobs: { 'whatsapp-agent-step': 'openai/gpt-5.4' },
+      },
+    }).ticket('x');
+    expect(ticket?.models).toBeUndefined();
+    expect(ticket?.expired).toEqual(['openai/gpt-5.4']);
+    // The bot is Strict, so it carries the no-zero-retention list too.
+    expect(ticket?.noStrict).toEqual(['anthropic/claude-sonnet-5.5']);
+  });
+
+  it('leaves the no-Strict-provider list out under the emergency switch', async () => {
+    const ticket = await build({
+      direct: true,
+      noStrict: ['anthropic/claude-sonnet-5.5'],
+    }).ticket('x');
+    expect(ticket?.noStrict).toBeUndefined();
   });
 
   it('marks the emergency switch', async () => {

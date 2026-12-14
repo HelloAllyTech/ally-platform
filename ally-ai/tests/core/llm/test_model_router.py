@@ -407,3 +407,66 @@ class TestEmitter:
         assert body["message_type"] == "model_call"
         assert "prompt" not in row and "reply" not in row
         assert PROMPT not in json.dumps(body)
+
+
+class TestUnavailableModels:
+    async def test_a_model_past_its_date_is_never_called(self, logged):
+        with patch.object(
+            dispatch.settings.KNOWLEDGE_AGENT, "FALLBACK_MODEL", "gpt-6-luna"
+        ):
+            _, meta, openai, openrouter = await run(
+                AGENT_STEP, the_ticket=ticket(expired=["openai/gpt-5.4-mini"])
+            )
+        sent = [
+            c.kwargs["model"]
+            for c in openrouter.chat.completions.create.await_args_list
+        ]
+        assert sent == ["openai/gpt-6-luna"]
+        assert openai.chat.completions.create.await_count == 0
+        assert [r["model_requested"] for r in logged] == ["gpt-6-luna"]
+
+    async def test_an_own_model_with_no_strict_provider_is_dropped(self, logged):
+        _, _, _, openrouter = await run(
+            AGENT_STEP,
+            the_ticket=ticket(
+                models={"whatsapp-agent-step": "anthropic/claude-sonnet-5.5"},
+                noStrict=["anthropic/claude-sonnet-5.5"],
+            ),
+        )
+        kwargs = openrouter.chat.completions.create.await_args.kwargs
+        assert kwargs["model"] == "openai/gpt-5.4-mini"
+
+    async def test_the_retry_never_goes_to_an_expired_fallback(self, logged):
+        with patch.object(
+            dispatch.settings.KNOWLEDGE_AGENT, "FALLBACK_MODEL", "gpt-6-luna"
+        ):
+            with pytest.raises(dispatch.LLMInvocationFailedException):
+                await run(
+                    AGENT_STEP,
+                    the_ticket=ticket(expired=["openai/gpt-6-luna"]),
+                    openrouter=client(Status(503), Status(503)),
+                )
+        assert [r["ok"] for r in logged] == [False]
+
+    def test_a_malformed_list_is_ignored(self):
+        parsed = ticket(expired="openai/gpt-5.4", noStrict=[1, " ", "x/y"])
+        assert parsed.expired == frozenset()
+        assert parsed.no_strict == frozenset({"x/y"})
+
+
+class TestBenchOnly:
+    async def test_the_bench_can_send_openrouter_auto(self, logged):
+        with model_router.bench_model(model_router.OPENROUTER_AUTO):
+            _, _, _, openrouter = await run(
+                AGENT_STEP, the_ticket=ticket(privacy="standard")
+            )
+        kwargs = openrouter.chat.completions.create.await_args.kwargs
+        assert kwargs["model"] == "openrouter/auto"
+
+    async def test_a_live_ticket_never_reaches_openrouter_auto(self, logged):
+        _, _, _, openrouter = await run(
+            AGENT_STEP,
+            the_ticket=ticket(models={"whatsapp-agent-step": "openrouter/auto"}),
+        )
+        kwargs = openrouter.chat.completions.create.await_args.kwargs
+        assert kwargs["model"] == "openai/gpt-5.4-mini"

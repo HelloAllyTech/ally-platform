@@ -13,6 +13,26 @@ import {
 /** The `global_settings` row holding the emergency switch. */
 export const MODEL_ROUTER_SETTING = 'model_router';
 
+/** The `global_settings` row the daily model check writes (models the router stops sending). */
+export const MODEL_ROUTER_MODELS_SETTING = 'model_router_models';
+
+/**
+ * Models the router must not send, as the daily check found them (OpenRouter ids). An own
+ * model in either list is refused for the call; an expired standard model moves to the job's
+ * fallback.
+ */
+export interface UnavailableModels {
+  /** Past OpenRouter's expiration date, or gone from its list. */
+  expired: ReadonlySet<string>;
+  /** No zero-retention provider left: never sent for a Strict bot. */
+  noStrictProvider: ReadonlySet<string>;
+}
+
+export const NO_UNAVAILABLE_MODELS: UnavailableModels = {
+  expired: new Set(),
+  noStrictProvider: new Set(),
+};
+
 export interface ModelRouterGlobalSettings {
   /** Emergency: every routed Good Bots call goes straight to its vendor. Off by default. */
   sendAllDirect: boolean;
@@ -53,6 +73,7 @@ export class ModelRouterSettingsService {
     ModelRouterSettingsService.name,
   );
   private globalCache?: { at: number; value: ModelRouterGlobalSettings };
+  private modelsCache?: { at: number; value: UnavailableModels };
   private readonly botCache = new Map<
     string,
     { at: number; value: BotRouteSettings | null }
@@ -155,6 +176,66 @@ export class ModelRouterSettingsService {
     return value;
   }
 
+  /**
+   * The models the daily check found the router must not send. Read at most once a minute;
+   * a failed read keeps the last known lists (none at first, so nothing is refused).
+   */
+  async unavailableModels(): Promise<UnavailableModels> {
+    const now = Date.now();
+    if (this.modelsCache && now - this.modelsCache.at < CACHE_MS) {
+      return this.modelsCache.value;
+    }
+    try {
+      const row = await this.globalSettings.findOne({
+        where: { name: MODEL_ROUTER_MODELS_SETTING },
+      });
+      const value = asUnavailableModels(row?.value);
+      this.modelsCache = { at: now, value };
+      return value;
+    } catch (error) {
+      this.logger.warn(
+        `Router model lists unavailable; keeping the last known: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return this.modelsCache?.value ?? NO_UNAVAILABLE_MODELS;
+    }
+  }
+
+  /** Written by the daily model check. Replaces both lists. */
+  async setUnavailableModels(lists: {
+    expired: string[];
+    noStrictProvider: string[];
+  }): Promise<UnavailableModels> {
+    const stored = {
+      expired: [...new Set(lists.expired)].sort(),
+      noStrictProvider: [...new Set(lists.noStrictProvider)].sort(),
+      checkedAt: new Date().toISOString(),
+    };
+    const existing = await this.globalSettings.findOne({
+      where: { name: MODEL_ROUTER_MODELS_SETTING },
+    });
+    if (existing) {
+      await this.globalSettings.update(
+        { id: existing.id },
+        // 0: written by the system (the daily check), as other system jobs do.
+        { value: stored as unknown as Record<string, any>, updatedBy: 0 },
+      );
+    } else {
+      await this.globalSettings.save(
+        this.globalSettings.create({
+          name: MODEL_ROUTER_MODELS_SETTING,
+          value: stored as unknown as Record<string, any>,
+          createdBy: 0,
+          updatedBy: 0,
+        }),
+      );
+    }
+    const value = asUnavailableModels(stored);
+    this.modelsCache = { at: Date.now(), value };
+    return value;
+  }
+
   /** A bot's route settings, or null when the bot doesn't exist. */
   async bot(
     chatbotId: string | null | undefined,
@@ -228,4 +309,19 @@ export const asModelChoice = (value: unknown): ModelChoice => {
     if (typeof model === 'string' && model.trim()) jobs[job] = model.trim();
   }
   return { mode: 'own', jobs };
+};
+
+/** The stored model lists, read defensively: anything malformed is an empty list. */
+export const asUnavailableModels = (value: unknown): UnavailableModels => {
+  const v = (value ?? {}) as Record<string, unknown>;
+  const list = (raw: unknown) =>
+    new Set(
+      Array.isArray(raw)
+        ? raw.filter((m): m is string => typeof m === 'string' && !!m.trim())
+        : [],
+    );
+  return {
+    expired: list(v.expired),
+    noStrictProvider: list(v.noStrictProvider),
+  };
 };

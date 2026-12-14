@@ -70,6 +70,10 @@ describe('LlmCompletionService with the model router', () => {
       enabled: () => opts.enabled ?? false,
       jobsOn: () => new Set(opts.jobsOn ?? []),
       sendAllDirect: async () => opts.sendAllDirect ?? false,
+      unavailableModels: async () => ({
+        expired: new Set<string>(),
+        noStrictProvider: new Set<string>(),
+      }),
       bot: jest.fn(async () => ({
         chatbotId: '11111111-1111-4111-8111-111111111111',
         accountId: 7,

@@ -6,6 +6,7 @@ import {
   isAllowedOwnModel,
   toOpenRouterModel,
 } from './openrouter-model';
+import type { UnavailableModels } from './model-router-settings.service';
 import { openRouterProviderPrefs } from './privacy';
 import {
   ModelChoice,
@@ -41,6 +42,13 @@ export interface RouteInput {
    * also asks whether this environment holds that vendor's key.
    */
   canGoDirect?: (model: string) => boolean;
+  /**
+   * Models the daily check found the router must not send (OpenRouter ids): past their
+   * date, or with no zero-retention provider left (refused for Strict bots only).
+   */
+  unavailable?: UnavailableModels;
+  /** The model to move to when the standard one is unavailable and the job names none. */
+  fallbackModel?: string | null;
 }
 
 export interface RouteDecision {
@@ -59,6 +67,8 @@ export interface RouteDecision {
   ownModelRefused?: string;
   /** The emergency switch replaced a builder's own model that has no direct vendor. */
   ownModelOverridden?: string;
+  /** The standard model the check found unavailable, replaced by the job's fallback. */
+  modelReplaced?: string;
 }
 
 /**
@@ -105,14 +115,42 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
       input.resolvedSource === 'settings');
   const standard = tableWins ? (job.model as string) : input.resolvedModel;
 
+  // Past its date: never sent on any route. No Strict provider: never sent at Strict
+  // through OpenRouter (the emergency switch goes to the vendor, where it doesn't apply).
+  const expired = (m: string) =>
+    !!input.unavailable?.expired.has(toOpenRouterModel(m));
+  const usableRouted = (m: string) =>
+    !expired(m) &&
+    !(
+      input.privacy === PrivacyLevel.STRICT &&
+      input.unavailable?.noStrictProvider.has(toOpenRouterModel(m))
+    );
+  const usable = input.sendAllDirect
+    ? (m: string) => !expired(m)
+    : usableRouted;
+
   let model = standard;
+  let modelReplaced: string | undefined;
+  if (!usable(standard)) {
+    const fallback = job.fallbackModel ?? input.fallbackModel ?? undefined;
+    if (fallback && usable(fallback)) {
+      model = bareModelId(fallback);
+      modelReplaced = standard;
+    }
+  }
+  const standardModel = model;
+
   let ownModel = false;
   let ownModelRefused: string | undefined;
   const choice = input.modelChoice ?? STANDARD_MODEL_CHOICE;
   const own = choice.mode === 'own' ? choice.jobs?.[job.id] : undefined;
   if (own && builderMayChoose(job)) {
     if (
-      isAllowedOwnModel(own, allowedModelsFor(input.accountId, input.chatbotId))
+      isAllowedOwnModel(
+        own,
+        allowedModelsFor(input.accountId, input.chatbotId),
+      ) &&
+      usable(own)
     ) {
       model = bareModelId(own);
       ownModel = true;
@@ -128,9 +166,10 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
         ...base,
         route: RouteTaken.EMERGENCY_DIRECT,
         job,
-        model: standard,
+        model: standardModel,
         ownModelOverridden: model,
         ownModelRefused,
+        modelReplaced,
       };
     }
     return {
@@ -140,6 +179,7 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
       model,
       ownModel: ownModel || undefined,
       ownModelRefused,
+      modelReplaced,
     };
   }
 
@@ -152,5 +192,6 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
     providerPrefs: openRouterProviderPrefs(input.privacy),
     ownModel: ownModel || undefined,
     ownModelRefused,
+    modelReplaced,
   };
 };

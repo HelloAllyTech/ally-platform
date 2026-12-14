@@ -97,6 +97,10 @@ export interface RouteTicket {
   direct?: boolean;
   /** Jobs switched on for OpenRouter (empty when the router is off). */
   jobs: string[];
+  /** Models the router must not send (OpenRouter ids): past their date. */
+  expired?: string[];
+  /** For a Strict bot: models with no zero-retention provider left. */
+  noStrict?: string[];
   language?: string | null;
   template?: string | null;
 }

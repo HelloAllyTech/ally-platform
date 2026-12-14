@@ -3,6 +3,7 @@ import { GlobalSettingsRepository } from 'src/settings/repository/global-setting
 import { ModelCallProcessor } from '../processor/model-call.processor';
 import { ModelCallLinkerService } from '../service/model-call-linker.service';
 import { ModelCallService } from '../service/model-call.service';
+import { ModelRouterCheckService } from './model-router-check.service';
 import { ModelRouterSettingsService } from './model-router-settings.service';
 import { RouteTicketService } from './route-ticket.service';
 
@@ -21,6 +22,7 @@ import { RouteTicketService } from './route-ticket.service';
     RouteTicketService,
     ModelCallProcessor,
     ModelCallLinkerService,
+    ModelRouterCheckService,
   ],
   exports: [
     ModelRouterSettingsService,

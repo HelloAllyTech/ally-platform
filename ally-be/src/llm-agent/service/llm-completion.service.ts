@@ -187,6 +187,10 @@ export class LlmCompletionService {
       routerEnabled: routerSettings.enabled(),
       jobsOn: routerSettings.jobsOn(),
       sendAllDirect: await routerSettings.sendAllDirect(),
+      // Read only when the router may route: off, nothing new is read per call.
+      unavailable: routerSettings.enabled()
+        ? await routerSettings.unavailableModels()
+        : undefined,
       canGoDirect: (model) => {
         const vendor = providerForModel(model);
         return !!vendor && this.factory.isConfigured(vendor);

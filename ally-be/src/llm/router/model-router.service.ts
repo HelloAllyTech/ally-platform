@@ -63,6 +63,10 @@ export class ModelRouterService {
       routerEnabled: this.settings.enabled(),
       jobsOn: this.settings.jobsOn(),
       sendAllDirect: await this.settings.sendAllDirect(),
+      // Read only when the router may route: off, nothing new is read per call.
+      unavailable: this.settings.enabled()
+        ? await this.settings.unavailableModels()
+        : undefined,
       canGoDirect: (model) => {
         const vendor = providerForModel(model);
         return !!vendor && this.factory.isConfigured(vendor);

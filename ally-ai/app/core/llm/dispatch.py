@@ -1149,7 +1149,11 @@ async def generate_structured(
     job = model_router.job_for_task(task)
     decision = (
         model_router.decide(
-            task, resolved_model, explicit=bool(model), can_go_direct=_can_go_direct
+            task,
+            resolved_model,
+            explicit=bool(model),
+            can_go_direct=_can_go_direct,
+            fallback_model=settings.KNOWLEDGE_AGENT.FALLBACK_MODEL,
         )
         if job is not None
         else None
@@ -1295,6 +1299,18 @@ async def generate_structured(
     return parsed, meta
 
 
+def _fallback_usable(model: str) -> bool:
+    ticket = model_router.current_ticket()
+    if ticket is None:
+        return True
+    name = model_router.to_openrouter_model(model)
+    if name in ticket.expired:
+        return False
+    return not (
+        ticket.privacy == model_router.PRIVACY_STRICT and name in ticket.no_strict
+    )
+
+
 def _can_go_direct(model: str) -> bool:
     """Whether this service can reach a model at its vendor with Ally's own key."""
     vendor = model_router.direct_vendor_for(model)
@@ -1380,6 +1396,8 @@ async def _generate_routed(
             or job.never_fallback
             or not fallback_model
             or fallback_model == decision.model
+            # Never retry on a model the daily check found unavailable.
+            or not _fallback_usable(fallback_model)
             or not _is_retryable_provider_failure(e)
         ):
             logger.exception(

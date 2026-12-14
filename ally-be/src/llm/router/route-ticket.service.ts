@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { usageContext } from 'src/billing/context/usage-context';
 import { LoggerService } from 'src/logger/logger.service';
 import { ModelRouterSettingsService } from './model-router-settings.service';
-import { allowedModelsFor, isAllowedOwnModel } from './openrouter-model';
+import {
+  allowedModelsFor,
+  isAllowedOwnModel,
+  toOpenRouterModel,
+} from './openrouter-model';
 import { builderMayChoose, ROUTER_TABLE } from './router-table.constants';
 import { PrivacyLevel, RouteTicket } from './router.types';
 
@@ -37,22 +41,41 @@ export class RouteTicketService {
     const bot = await this.settings.bot(
       chatbotId ?? usageContext.current()?.chatbotId ?? null,
     );
+    const privacy = bot?.privacy ?? PrivacyLevel.STANDARD;
+    const direct = await this.settings.sendAllDirect();
+    const unavailable = await this.settings.unavailableModels();
+    const expired = [...unavailable.expired];
+    const noStrict =
+      privacy === PrivacyLevel.STRICT && !direct
+        ? [...unavailable.noStrictProvider]
+        : [];
+    const refused = (model: string) => {
+      const id = toOpenRouterModel(model);
+      return expired.includes(id) || noStrict.includes(id);
+    };
     const models: Record<string, string> = {};
     if (bot?.modelChoice.mode === 'own') {
       const allowlist = allowedModelsFor(bot.accountId, bot.chatbotId);
       for (const job of aiJobs) {
         const own = bot.modelChoice.jobs?.[job.id];
-        if (own && builderMayChoose(job) && isAllowedOwnModel(own, allowlist)) {
+        if (
+          own &&
+          builderMayChoose(job) &&
+          isAllowedOwnModel(own, allowlist) &&
+          !refused(own)
+        ) {
           models[job.id] = own;
         }
       }
     }
     return {
       v: 1,
-      privacy: bot?.privacy ?? PrivacyLevel.STANDARD,
+      privacy,
       ...(Object.keys(models).length ? { models } : {}),
-      ...((await this.settings.sendAllDirect()) ? { direct: true } : {}),
+      ...(direct ? { direct: true } : {}),
       jobs: aiJobs.map((job) => job.id),
+      ...(expired.length ? { expired } : {}),
+      ...(noStrict.length ? { noStrict } : {}),
       language: bot?.language ?? null,
       template: bot?.template ?? null,
     };
