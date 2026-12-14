@@ -47,8 +47,6 @@ export interface Conversation {
   ref: string;
   roleplay: string | null;
   version: string;
-  /** Set when a practice player (an AI counselor) played the counselor's side. */
-  practicePlayer?: string;
   playedAt: string;
   durationS: number | null;
   endReason: string | null;
@@ -104,8 +102,7 @@ export type ConversationRun = Pick<
   | 'transcript'
   | 'activity'
   | 'trimmed'
-> &
-  Partial<Pick<RoleplayLabRun, 'practicePlayer'>>;
+>;
 
 export interface ConversationNotes {
   comments: Array<{
@@ -180,7 +177,6 @@ export function conversationOf(
     ref: runRef(run.roleplayCode, run.runNumber),
     roleplay: run.roleplayCode,
     version: run.roleplayVersion,
-    ...(run.practicePlayer ? { practicePlayer: run.practicePlayer } : {}),
     playedAt: new Date(run.startedAt).toISOString(),
     durationS: run.durationS ?? null,
     endReason: run.endReason ?? null,

@@ -25,7 +25,6 @@ import {
   AddRoleplayLabFeedbackDto,
   CreateRoleplayLabAgentKeyDto,
   ListRoleplayLabRunsDto,
-  StartRoleplayLabPracticeRunsDto,
   StartRoleplayLabSessionDto,
 } from '../dto/roleplay-lab.dto';
 import { RoleplayLabAgentKeyService } from '../service/roleplay-lab-agent-key.service';
@@ -37,7 +36,6 @@ import {
   RoleplayLabCommentItem,
   RoleplayLabFeedbackItem,
   RoleplayLabIngredientCatalog,
-  RoleplayLabPracticeRunsStarted,
   RoleplayLabRunDetail,
   RoleplayLabRunPage,
   RoleplayLabSession,
@@ -61,11 +59,10 @@ export class RoleplayLabController {
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
   @Get('roleplays')
   @ApiOperation({
-    summary:
-      'The roleplays the Lab can play, with their run counts, and the practice players',
+    summary: 'The roleplays the Lab can play, with their run counts',
   })
-  roleplays(): Promise<RoleplayLabCatalog> {
-    return this.lab.catalogWithStats();
+  async roleplays(): Promise<RoleplayLabCatalog> {
+    return { roleplays: await this.lab.catalogWithStats() };
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -92,24 +89,8 @@ export class RoleplayLabController {
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
-  @Post('practice-runs')
-  @ApiOperation({
-    summary:
-      'Practice runs: AI counselors play a roleplay by text, in the background. 429 past the daily limit, 503 when the worker refuses',
-  })
-  startPracticeRuns(
-    @Body() dto: StartRoleplayLabPracticeRunsDto,
-    @CurrentUser() user: TokenUser,
-  ): Promise<RoleplayLabPracticeRunsStarted> {
-    return this.lab.startPracticeRuns(user, dto);
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
   @Get('runs')
-  @ApiOperation({
-    summary:
-      'Recorded runs, newest first; people, practice or all (the default)',
-  })
+  @ApiOperation({ summary: 'Recorded runs, newest first' })
   listRuns(
     @Query() query: ListRoleplayLabRunsDto,
     @CurrentUser() user: TokenUser,

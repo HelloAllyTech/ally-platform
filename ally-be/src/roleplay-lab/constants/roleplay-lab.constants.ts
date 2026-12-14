@@ -55,39 +55,7 @@ export const ROLEPLAY_LAB_LIMITS = {
   CONVERSATIONS_PAGE_DEFAULT: 10,
   CONVERSATIONS_PAGE_MAX: 25,
   CONVERSATION_REFS_MAX: 50,
-  /**
-   * Practice runs: AI counselors playing a roleplay by text. Every turn costs
-   * model calls on both sides, so the Lab starts a bounded number a day (UTC,
-   * across all staff) and a few per request; the worker queues at most 15 per
-   * request and refuses more while it is busy.
-   */
-  PRACTICE_RUNS_PER_DAY: 60,
-  PRACTICE_RUNS_EACH_MAX: 3,
-  PRACTICE_RUNS_PER_REQUEST_MAX: 15,
-  /** One request names each of the worker's five players at most once. */
-  PRACTICE_PLAYERS_MAX: 5,
-  /** Counselor turns in one practice run. */
-  PRACTICE_TURNS_MIN: 4,
-  PRACTICE_TURNS_MAX: 20,
-  PRACTICE_TURNS_DEFAULT: 12,
 } as const;
-
-/**
- * A practice run's room name. It has no LiveKit room; the name is the second
- * lock on its log, as a voice run's room is (`practice-<roleplayId>-<8 hex>`).
- */
-export const ROLEPLAY_LAB_PRACTICE_ROOM_PREFIX = 'practice-';
-
-/** A practice player's key in the worker's catalog, e.g. `listener` or `warms-up`. */
-export const PRACTICE_PLAYER_KEY_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
-
-/**
- * Whose runs a list, a search or a sum covers: the runs people played, the
- * runs practice players played, or both. The MCP reads people's by default, so
- * practice runs never move a number Claude Code reads unless it asks.
- */
-export const ROLEPLAY_LAB_PLAYERS = ['people', 'practice', 'all'] as const;
-export type RoleplayLabPlayers = (typeof ROLEPLAY_LAB_PLAYERS)[number];
 
 /** Keys a coding agent uses on the Lab's MCP. Only the sha256 is stored. */
 export const ROLEPLAY_LAB_KEY_PREFIX = 'rlk_';

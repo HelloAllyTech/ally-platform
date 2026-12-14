@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,13 +11,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetRoleplayLabRoleplaysQuery: () => ({
-    data: {
-      roleplays: [{ id: "priya-exam-anxiety", code: "LAB-001", title: "Priya" }],
-      practicePlayers: [
-        { key: "listener", name: "The listener", style: "Asks open questions." },
-        { key: "fixer", name: "The fixer", style: "Jumps to solutions." },
-      ],
-    },
+    data: { roleplays: [{ id: "priya-exam-anxiety", code: "LAB-001", title: "Priya" }] },
   }),
   useGetRoleplayLabRunsQuery: (filter: unknown) => mockRuns(filter),
   useGetRoleplayLabRunQuery: (ref: string) => mockRun(ref),
@@ -110,84 +104,7 @@ describe("RunsList", () => {
     render(<RunsList code="" mine={false} onFilter={onFilter} onOpen={vi.fn()} />);
     expect(screen.getByText(/No runs yet/)).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Roleplay"), "LAB-001");
-    expect(onFilter).toHaveBeenCalledWith({ code: "LAB-001", mine: false, players: "all" });
-  });
-});
-
-describe("RunsList with practice runs", () => {
-  beforeEach(() => {
-    mockRuns.mockReset();
-  });
-
-  it("shows All by default and asks for every run", async () => {
-    mockRuns.mockReturnValue({ data: { runs: [], nextBefore: null }, isLoading: false });
-    const onFilter = vi.fn();
-    render(<RunsList code="LAB-001" mine onFilter={onFilter} onOpen={vi.fn()} />);
-
-    const chips = screen.getByRole("group", { name: "Played by" });
-    expect(within(chips).getByRole("button", { name: "All" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(within(chips).getByRole("button", { name: "People" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    expect(mockRuns).toHaveBeenCalledWith({
-      code: "LAB-001",
-      mine: true,
-      before: undefined,
-      players: undefined,
-    });
-
-    await userEvent.click(within(chips).getByRole("button", { name: "Practice" }));
-    expect(onFilter).toHaveBeenCalledWith({ code: "LAB-001", mine: true, players: "practice" });
-    await userEvent.click(within(chips).getByRole("button", { name: "People" }));
-    expect(onFilter).toHaveBeenCalledWith({ code: "LAB-001", mine: true, players: "people" });
-  });
-
-  it.each(["people", "practice"] as const)("passes players=%s to the runs query", players => {
-    mockRuns.mockReturnValue({ data: { runs: [], nextBefore: null }, isLoading: false });
-    render(<RunsList code="" mine={false} players={players} onFilter={vi.fn()} onOpen={vi.fn()} />);
-    expect(mockRuns).toHaveBeenCalledWith({
-      code: undefined,
-      mine: false,
-      before: undefined,
-      players,
-    });
-    expect(
-      screen.getByRole("button", { name: players === "people" ? "People" : "Practice" }),
-    ).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("says when there are no practice runs yet", () => {
-    mockRuns.mockReturnValue({ data: { runs: [], nextBefore: null }, isLoading: false });
-    render(
-      <RunsList code="" mine={false} players="practice" onFilter={vi.fn()} onOpen={vi.fn()} />,
-    );
-    expect(screen.getByText(/No practice runs yet/)).toBeInTheDocument();
-  });
-
-  it("marks a practice run with its player's name, or its key, and who started it", () => {
-    mockRuns.mockReturnValue({
-      data: {
-        runs: [
-          { ...summary, id: "r14", ref: "LAB-001-R14", practicePlayer: "listener" },
-          { ...summary, id: "r13", ref: "LAB-001-R13", practicePlayer: "newcomer" },
-          { ...summary, practicePlayer: null },
-        ],
-        nextBefore: null,
-      },
-      isLoading: false,
-    });
-    render(<RunsList code="" mine={false} onFilter={vi.fn()} onOpen={vi.fn()} />);
-
-    const rows = screen.getAllByRole("row").slice(1);
-    expect(within(rows[0]).getByText("Practice · The listener")).toBeInTheDocument();
-    expect(within(rows[0]).getByText("Started by Asha")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("Practice · newcomer")).toBeInTheDocument();
-    expect(within(rows[2]).queryByText(/Practice ·/)).not.toBeInTheDocument();
-    expect(within(rows[2]).getByText("Asha")).toBeInTheDocument();
+    expect(onFilter).toHaveBeenCalledWith({ code: "LAB-001", mine: false });
   });
 });
 
@@ -272,30 +189,6 @@ describe("RunDetail", () => {
     render(<RunDetail runRef="LAB-001-R12" onBack={vi.fn()} />);
     expect(screen.getByText(/This run has no log/)).toBeInTheDocument();
     expect(screen.getByText("No feedback on this run yet.")).toBeInTheDocument();
-  });
-
-  it("marks a practice run, says who started it, and still takes feedback", () => {
-    mockRun.mockReturnValue({
-      data: {
-        ...summary,
-        practicePlayer: "fixer",
-        endReason: "practice_done",
-        transcript: [],
-        activity: [],
-        report: null,
-        trimmed: null,
-        feedback: [],
-        comments: [],
-      },
-      isLoading: false,
-      isError: false,
-    });
-    render(<RunDetail runRef="LAB-001-R12" onBack={vi.fn()} />);
-    expect(screen.getByText("Practice · The fixer")).toBeInTheDocument();
-    expect(screen.getByText(/Started by Asha/)).toBeInTheDocument();
-    expect(screen.queryByText(/Played by Asha/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Practice done/)).toBeInTheDocument();
-    expect(screen.getByRole("form", { name: "How did this run go?" })).toBeInTheDocument();
   });
 
   it("says when there is no such run", async () => {

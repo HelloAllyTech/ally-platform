@@ -1,13 +1,9 @@
 import {
-  BadRequestException,
-  HttpException,
-  HttpStatus,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { AiUpstreamError } from 'src/ai/exception/ai-upstream.exception';
 import { AiService } from 'src/ai/service/ai.service';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { AppConfigService } from 'src/config/config.service';
@@ -15,22 +11,13 @@ import { ROLEPLAY_LAB_ROOM_PREFIX } from 'src/livekit/constants/livekit.constant
 import { LiveKitService } from 'src/livekit/service/livekit.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { RedisService } from 'src/redis/service/redis.service';
+import { runRef } from '../constants/roleplay-lab.constants';
+import { StartRoleplayLabSessionDto } from '../dto/roleplay-lab.dto';
 import {
-  ROLEPLAY_LAB_LIMITS,
-  ROLEPLAY_LAB_PRACTICE_ROOM_PREFIX,
-  runRef,
-} from '../constants/roleplay-lab.constants';
-import {
-  StartRoleplayLabPracticeRunsDto,
-  StartRoleplayLabSessionDto,
-} from '../dto/roleplay-lab.dto';
-import {
-  RoleplayLabCatalog,
   RoleplayLabIngredientCatalog,
-  RoleplayLabPracticePlayer,
-  RoleplayLabPracticeRunsStarted,
   RoleplayLabRoleplay,
   RoleplayLabSession,
+  RoleplayLabTests,
 } from '../type/roleplay-lab.types';
 import { RoleplayLabRunService } from './roleplay-lab-run.service';
 
@@ -44,34 +31,53 @@ export const ROLEPLAY_LAB_USER_ROOM_TTL_S = 2 * 60 * 60;
 const userRoomKey = (userId: number) => `roleplay-lab:user:${userId}:room`;
 const WORKER_UNREACHABLE =
   "The roleplay worker isn't reachable right now. Try again in a minute.";
-const PRACTICE_REFUSED =
-  "The roleplay worker didn't start the practice runs. Try again in a minute.";
 
-/** Midnight UTC at the start of `now`'s day: the practice runs' daily limit resets then. */
-export function startOfUtcDay(now: Date): Date {
-  return new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
+/** A test case that did not pass, as the Lab's MCP lists it. */
+export interface RoleplayLabCaseDigest {
+  id: string;
+  title: string;
+  safety: boolean;
+  /** Passing runs of runs; null when it has no result. */
+  passes: number | null;
+  runs: number | null;
+  needed: number;
 }
 
 /**
- * The worker's practice players, each with a key, name and style that are
- * strings; anything else is dropped. An older worker sends none: [].
+ * A roleplay's test results in a few lines, for Claude Code: how many pass,
+ * whether they are current, and each case that failed or has no result. Null
+ * when the worker could not read them (or is too old to send them).
  */
-export function cleanPracticePlayers(
-  raw: unknown,
-): RoleplayLabPracticePlayer[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter(
-      (p): p is RoleplayLabPracticePlayer =>
-        !!p &&
-        typeof p === 'object' &&
-        typeof p.key === 'string' &&
-        typeof p.name === 'string' &&
-        typeof p.style === 'string',
-    )
-    .map(({ key, name, style }) => ({ key, name, style }));
+export function testsDigest(tests: RoleplayLabTests | null | undefined): {
+  passed: number;
+  cases: number;
+  runsPerCase: number;
+  ranAt: string | null;
+  version: string | null;
+  current: boolean;
+  failing: RoleplayLabCaseDigest[];
+  notRun: RoleplayLabCaseDigest[];
+} | null {
+  if (!tests) return null;
+  const items = Array.isArray(tests.items) ? tests.items : [];
+  const digest = (item: RoleplayLabTests['items'][number]) => ({
+    id: item.id,
+    title: item.title,
+    safety: !!item.safety,
+    passes: item.result?.passes ?? null,
+    runs: item.result?.runs ?? null,
+    needed: item.needed,
+  });
+  return {
+    passed: tests.passed,
+    cases: tests.cases,
+    runsPerCase: tests.runsPerCase,
+    ranAt: tests.ranAt ?? null,
+    version: tests.version ?? null,
+    current: !!tests.current,
+    failing: items.filter((i) => i.result && !i.result.passed).map(digest),
+    notRun: tests.ranAt ? items.filter((i) => !i.result).map(digest) : [],
+  };
 }
 
 /**
@@ -84,10 +90,6 @@ export function cleanPracticePlayers(
  * session itself — agents, activity log, report — runs in the worker and
  * reaches the tab over LiveKit; the worker sends the run's log back when it
  * ends (RoleplayLabRunService). Staff feedback is stored on the run.
- *
- * Practice runs are the same runs played by AI counselors (the worker's
- * practice players), by text and in the background: no room, no token. ally-be
- * records them, the worker plays them, and their logs come back the same way.
  */
 @Injectable()
 export class RoleplayLabService {
@@ -101,40 +103,34 @@ export class RoleplayLabService {
     private readonly runs: RoleplayLabRunService,
   ) {}
 
-  /** The catalog with each roleplay's run and feedback counts, and the practice players. */
-  async catalogWithStats(): Promise<RoleplayLabCatalog> {
-    const { roleplays, practicePlayers } = await this.fetchCatalog();
+  /** The catalog with each roleplay's run and feedback counts. */
+  async catalogWithStats(): Promise<RoleplayLabRoleplay[]> {
+    const roleplays = await this.catalog();
     const stats = await this.runs.statsByCode().catch((error) => {
       this.logger.warn(
         `Roleplay Lab run counts unavailable: ${(error as Error).message}`,
       );
       return new Map();
     });
-    return {
-      roleplays: roleplays.map((roleplay) => {
-        const counted = roleplay.code ? stats.get(roleplay.code) : undefined;
-        return {
-          ...roleplay,
-          runCount: counted?.runs ?? 0,
-          feedbackCount: counted?.feedback ?? 0,
-          commentCount: counted?.comments ?? 0,
-        };
-      }),
-      practicePlayers,
-    };
+    return roleplays.map((roleplay) => {
+      const counted = roleplay.code ? stats.get(roleplay.code) : undefined;
+      return {
+        ...roleplay,
+        runCount: counted?.runs ?? 0,
+        feedbackCount: counted?.feedback ?? 0,
+        commentCount: counted?.comments ?? 0,
+      };
+    });
   }
 
+  /**
+   * ally-ai-learn's roleplays, relayed as is: each manifest, its focus skills
+   * spelled out and its test cases with their latest results (read-only).
+   */
   async catalog(): Promise<RoleplayLabRoleplay[]> {
-    return (await this.fetchCatalog()).roleplays;
-  }
-
-  private async fetchCatalog(): Promise<RoleplayLabCatalog> {
     try {
       const response = await this.ai.listRoleplayLabRoleplays();
-      return {
-        roleplays: Array.isArray(response?.roleplays) ? response.roleplays : [],
-        practicePlayers: cleanPracticePlayers(response?.practicePlayers),
-      };
+      return Array.isArray(response?.roleplays) ? response.roleplays : [];
     } catch (error) {
       this.logger.warn(
         `Roleplay Lab catalog unavailable: ${(error as Error).message}`,
@@ -234,126 +230,6 @@ export class RoleplayLabService {
       await this.runs.discard(run.id);
       throw error;
     }
-  }
-
-  /**
-   * Start practice runs: each player plays the roleplay `runsEach` times, by
-   * text, in the background. Every run is recorded first (so the worker can
-   * send its log), then the worker is asked once for all of them; if it
-   * refuses or can't be reached, none of them is kept.
-   */
-  async startPracticeRuns(
-    user: TokenUser,
-    input: StartRoleplayLabPracticeRunsDto,
-  ): Promise<RoleplayLabPracticeRunsStarted> {
-    const limits = ROLEPLAY_LAB_LIMITS;
-    const { roleplays, practicePlayers } = await this.fetchCatalog();
-    const roleplay = roleplays.find((r) => r.id === input.roleplayId);
-    if (!roleplay) {
-      throw new NotFoundException(
-        `No roleplay called '${input.roleplayId}' in the Lab`,
-      );
-    }
-    const known = practicePlayers.map((p) => p.key);
-    const players = [...new Set(input.players)];
-    const unknown = players.filter((key) => !known.includes(key));
-    if (unknown.length) {
-      throw new BadRequestException(
-        known.length
-          ? `No practice player called ${unknown.map((k) => `'${k}'`).join(', ')}. The players are ${known.join(', ')}.`
-          : 'The roleplay worker has no practice players yet.',
-      );
-    }
-    const wanted = players.length * input.runsEach;
-    if (wanted > limits.PRACTICE_RUNS_PER_REQUEST_MAX) {
-      throw new BadRequestException(
-        `Start at most ${limits.PRACTICE_RUNS_PER_REQUEST_MAX} practice runs at a time.`,
-      );
-    }
-    const usedBefore = await this.runs.practiceRunsStartedSince(
-      startOfUtcDay(new Date()),
-    );
-    const left = Math.max(0, limits.PRACTICE_RUNS_PER_DAY - usedBefore);
-    if (wanted > left) {
-      throw new HttpException(
-        left
-          ? `Only ${left} more practice ${left === 1 ? 'run' : 'runs'} can start today (the Lab's limit is ${limits.PRACTICE_RUNS_PER_DAY} a day). Ask for fewer, or try again tomorrow.`
-          : `The Lab has started its ${limits.PRACTICE_RUNS_PER_DAY} practice runs for today. Try again tomorrow.`,
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
-    const turns = input.turns ?? limits.PRACTICE_TURNS_DEFAULT;
-    const language = this.languageFor(roleplay);
-    const started: Array<{
-      runId: string;
-      runRef: string;
-      player: string;
-      roomName: string;
-    }> = [];
-    const discardAll = () =>
-      Promise.all(started.map((run) => this.runs.discard(run.runId)));
-    try {
-      for (const player of players) {
-        for (let i = 0; i < input.runsEach; i += 1) {
-          const roomName = `${ROLEPLAY_LAB_PRACTICE_ROOM_PREFIX}${roleplay.id}-${randomBytes(4).toString('hex')}`;
-          const run = await this.runs.begin({
-            roleplay,
-            userId: user.id,
-            language,
-            roomName,
-            practicePlayer: player,
-          });
-          started.push({
-            runId: run.id,
-            runRef: runRef(run.roleplayCode, run.runNumber),
-            player,
-            roomName,
-          });
-        }
-      }
-    } catch (error) {
-      await discardAll();
-      throw error;
-    }
-
-    try {
-      await this.ai.startRoleplayLabPracticeRuns({
-        runs: started.map((run) => ({
-          runId: run.runId,
-          roomName: run.roomName,
-          roleplayId: roleplay.id,
-          player: run.player,
-          turns,
-          language,
-        })),
-      });
-    } catch (error) {
-      // Runs nobody will play must not be listed, nor count against today's limit.
-      await discardAll();
-      const failure = error instanceof AiUpstreamError ? error : null;
-      this.logger.warn(
-        `Roleplay Lab practice runs not started: ${(error as Error).message}`,
-      );
-      throw new ServiceUnavailableException(
-        failure?.upstreamDetail ||
-          (failure?.upstreamStatus ? PRACTICE_REFUSED : WORKER_UNREACHABLE),
-      );
-    }
-
-    this.logger.info(
-      `Roleplay Lab: ${started.length} practice runs of ${roleplay.id}@${roleplay.version} ` +
-        `(${players.join(', ')}) for user ${user.id}`,
-    );
-    return {
-      runs: started.map(({ runId, runRef: ref, player }) => ({
-        runId,
-        runRef: ref,
-        player,
-      })),
-      usedToday: usedBefore + started.length,
-      dailyLimit: limits.PRACTICE_RUNS_PER_DAY,
-    };
   }
 
   /** The asked language if the roleplay speaks it, else its default. */

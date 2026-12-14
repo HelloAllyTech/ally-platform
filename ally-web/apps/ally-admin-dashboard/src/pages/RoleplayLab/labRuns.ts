@@ -3,8 +3,6 @@
  * unit-tested: a wrong flag in a setup command is someone stuck at step 2.
  */
 
-import { getErrorMessage } from "@utils/errorMessage";
-
 /** The MCP server's name in Claude Code, and in ally-ai-learn's `.mcp.json`. */
 export const LAB_MCP_SERVER_NAME = "roleplay-lab";
 
@@ -48,37 +46,4 @@ export const feedbackPayload = (input: {
     ...(whatWorked ? { whatWorked } : {}),
     ...(whatToChange ? { whatToChange } : {}),
   };
-};
-
-/** Ticked when the practice players dialog opens: one patient player and one who rushes to fix. */
-export const DEFAULT_PRACTICE_PLAYERS = ["listener", "fixer"];
-
-/** The default ticks among the players the catalog offers. */
-export const defaultPracticeTicks = (players: { key: string }[]): string[] =>
-  players.filter(player => DEFAULT_PRACTICE_PLAYERS.includes(player.key)).map(p => p.key);
-
-/** The body for starting practice runs: ticked players in the catalog's order, or null if none. */
-export const practiceRunsPayload = (input: {
-  roleplayId: string;
-  players: { key: string }[];
-  ticked: string[];
-  runsEach: number;
-}): { roleplayId: string; players: string[]; runsEach: number } | null => {
-  const players = input.players.map(p => p.key).filter(key => input.ticked.includes(key));
-  if (players.length === 0) return null;
-  return { roleplayId: input.roleplayId, players, runsEach: input.runsEach };
-};
-
-/** A practice player's name from the catalog, or its key when the catalog doesn't know it. */
-export const practicePlayerName = (key: string, players: { key: string; name: string }[]) =>
-  players.find(player => player.key === key)?.name ?? key;
-
-/**
- * What to say when practice runs didn't start: ally-be's own message for the daily limit (429)
- * or a busy or unreachable worker (503), and `fallback` for anything else.
- */
-export const practiceStartError = (error: unknown, fallback: string): string => {
-  const status =
-    typeof error === "object" && error !== null && "status" in error ? error.status : null;
-  return status === 429 || status === 503 ? getErrorMessage(error, fallback) : fallback;
 };

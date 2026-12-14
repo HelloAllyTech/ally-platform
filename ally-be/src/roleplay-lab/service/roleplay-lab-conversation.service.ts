@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import {
   ROLEPLAY_LAB_LIMITS,
-  type RoleplayLabPlayers,
   parseRunRef,
 } from '../constants/roleplay-lab.constants';
 import { RoleplayLabComment } from '../entity/roleplay-lab-comment.entity';
@@ -38,18 +37,13 @@ const COLUMNS: (keyof RoleplayLabRun)[] = [
   'endReason',
   'transcript',
   'trimmed',
-  'practicePlayer',
 ];
 
 export interface ConversationSelection {
   /** Run references, read in this order. */
   refs?: string[];
   /** Otherwise: every run that matches, newest first (as `find_lab_runs`). */
-  filter?: RoleplayLabRunFilter & {
-    code?: string;
-    since?: string;
-    players?: RoleplayLabPlayers;
-  };
+  filter?: RoleplayLabRunFilter & { code?: string; since?: string };
 }
 
 /**
@@ -198,7 +192,9 @@ export class RoleplayLabConversationService {
     };
   }
 
-  private async byFilter(filter: NonNullable<ConversationSelection['filter']>) {
+  private async byFilter(
+    filter: RoleplayLabRunFilter & { code?: string; since?: string },
+  ) {
     const { runs, window } = await this.stats.matching(filter);
     const logged = runs.filter((r) => r.logReceivedAt);
     return {

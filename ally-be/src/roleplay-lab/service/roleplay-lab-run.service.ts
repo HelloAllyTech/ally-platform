@@ -6,22 +6,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {
-  FindOperator,
-  In,
-  IsNull,
-  LessThan,
-  MoreThanOrEqual,
-  Not,
-  ObjectLiteral,
-  Repository,
-} from 'typeorm';
+import { In, LessThan, ObjectLiteral, Repository } from 'typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { LoggerService } from 'src/logger/logger.service';
 import { User } from 'src/user/entity/user.entity';
 import {
   ROLEPLAY_LAB_LIMITS,
-  type RoleplayLabPlayers,
   parseRunRef,
   runRef,
 } from '../constants/roleplay-lab.constants';
@@ -74,27 +64,8 @@ interface RunStats {
   comments: number;
 }
 
-/**
- * A row from across a roleplay's runs, with the run it belongs to, and its
- * practice player when an AI played that run.
- */
-type WithRun<T> = T & {
-  runRef: string;
-  roleplayVersion: string;
-  practicePlayer?: string;
-};
-
-/**
- * The `practicePlayer` condition for whose runs to read: people's have none,
- * practice runs have one; undefined reads both.
- */
-export function playedBy(
-  players: RoleplayLabPlayers | undefined,
-): FindOperator<string> | undefined {
-  if (players === 'people') return IsNull();
-  if (players === 'practice') return Not(IsNull());
-  return undefined;
-}
+/** A row from across a roleplay's runs, with the run it belongs to. */
+type WithRun<T> = T & { runRef: string; roleplayVersion: string };
 
 /**
  * Runs and feedback for the Roleplay Lab
@@ -124,16 +95,12 @@ export class RoleplayLabRunService {
     private readonly users: Repository<User>,
   ) {}
 
-  /**
-   * Record a run as its session starts. A practice run names its practice
-   * player; `userId` is then the staff member who started it.
-   */
+  /** Record a run as its session starts. */
   async begin(input: {
     roleplay: RoleplayLabRoleplay;
     userId: number;
     language: string;
     roomName: string;
-    practicePlayer?: string;
   }): Promise<RoleplayLabRun> {
     const result = await this.runs.insert({
       roleplayId: input.roleplay.id,
@@ -143,9 +110,6 @@ export class RoleplayLabRunService {
       userId: input.userId,
       language: input.language,
       roomName: input.roomName,
-      ...(input.practicePlayer
-        ? { practicePlayer: input.practicePlayer.slice(0, 32) }
-        : {}),
     });
     const id = String(result.identifiers[0]?.id);
     return this.runs.findOneByOrFail({ id });
@@ -154,16 +118,6 @@ export class RoleplayLabRunService {
   /** Forget a run whose session never started (best effort). */
   async discard(id: string): Promise<void> {
     await this.runs.delete({ id }).catch(() => undefined);
-  }
-
-  /** Practice runs started across the Lab since `since`: the daily limit counts these. */
-  async practiceRunsStartedSince(since: Date): Promise<number> {
-    return this.runs.count({
-      where: {
-        practicePlayer: Not(IsNull()),
-        startedAt: MoreThanOrEqual(since),
-      },
-    });
   }
 
   /**
@@ -297,8 +251,6 @@ export class RoleplayLabRunService {
     if (filter.version) where.roleplayVersion = filter.version;
     if (filter.mine && viewer.userId) where.userId = viewer.userId;
     if (filter.before) where.runNumber = LessThan(filter.before);
-    const who = playedBy(filter.players);
-    if (who) where.practicePlayer = who;
     const rows = await this.runs.find({
       where,
       select: SUMMARY_COLUMNS,
@@ -384,17 +336,12 @@ export class RoleplayLabRunService {
     }));
   }
 
-  /**
-   * Runs, feedback and comments per roleplay code, for the catalog and the MCP.
-   * `runs` counts every run; `practiceRuns` says how many of them practice
-   * players played.
-   */
+  /** Runs, feedback and comments per roleplay code, for the catalog and the MCP. */
   async statsByCode(): Promise<
     Map<
       string,
       {
         runs: number;
-        practiceRuns: number;
         feedback: number;
         comments: number;
         roleplayId: string;
@@ -408,10 +355,6 @@ export class RoleplayLabRunService {
       .createQueryBuilder('r')
       .select('r.roleplay_code', 'code')
       .addSelect('COUNT(DISTINCT r.id)', 'runs')
-      .addSelect(
-        'COUNT(DISTINCT r.id) FILTER (WHERE r.practice_player IS NOT NULL)',
-        'practice_runs',
-      )
       .addSelect('COUNT(DISTINCT f.id)', 'feedback')
       .addSelect('COUNT(DISTINCT c.id)', 'comments')
       .addSelect('MAX(r.started_at)', 'last_played_at')
@@ -437,7 +380,6 @@ export class RoleplayLabRunService {
         String(row.code),
         {
           runs: Number(row.runs) || 0,
-          practiceRuns: Number(row.practice_runs) || 0,
           feedback: Number(row.feedback) || 0,
           comments: Number(row.comments) || 0,
           roleplayId: String(row.roleplay_id ?? ''),
@@ -477,14 +419,7 @@ export class RoleplayLabRunService {
     repo: Repository<T>,
     code: string | undefined,
     opts: { version?: string; limit?: number },
-  ): Promise<
-    Array<{
-      row: T;
-      runRef: string;
-      roleplayVersion: string;
-      practicePlayer?: string;
-    }>
-  > {
+  ): Promise<Array<{ row: T; runRef: string; roleplayVersion: string }>> {
     const limit = Math.min(
       opts.limit ?? ROLEPLAY_LAB_LIMITS.FEEDBACK_PAGE_MAX,
       ROLEPLAY_LAB_LIMITS.FEEDBACK_PAGE_MAX,
@@ -495,7 +430,6 @@ export class RoleplayLabRunService {
       .addSelect('r.runNumber', 'run_number')
       .addSelect('r.roleplayCode', 'roleplay_code')
       .addSelect('r.roleplayVersion', 'roleplay_version')
-      .addSelect('r.practicePlayer', 'practice_player')
       .orderBy('x.createdAt', 'DESC')
       .limit(limit);
     if (code) qb.where('r.roleplayCode = :code', { code });
@@ -510,10 +444,6 @@ export class RoleplayLabRunService {
         Number(raw[i]?.run_number),
       ),
       roleplayVersion: String(raw[i]?.roleplay_version ?? ''),
-      // Only on practice runs, so feedback on people's runs reads as before.
-      ...(raw[i]?.practice_player
-        ? { practicePlayer: String(raw[i].practice_player) }
-        : {}),
     }));
   }
 
@@ -590,7 +520,6 @@ export class RoleplayLabRunService {
       roleplayVersion: run.roleplayVersion,
       language: run.language,
       playedBy: this.person(run.userId, names, options),
-      practicePlayer: run.practicePlayer ?? null,
       startedAt: iso(run.startedAt) as string,
       endedAt: iso(run.endedAt),
       durationS: run.durationS ?? null,
@@ -648,7 +577,6 @@ const SUMMARY_COLUMNS: (keyof RoleplayLabRun)[] = [
   'roleplayTitle',
   'roleplayVersion',
   'userId',
-  'practicePlayer',
   'language',
   'startedAt',
   'endedAt',

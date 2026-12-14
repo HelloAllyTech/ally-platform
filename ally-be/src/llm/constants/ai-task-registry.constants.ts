@@ -631,19 +631,37 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     task: LlmTask.ROLEPLAY_LAB_PRACTICE,
     runtime: LlmRuntime.AI_LEARN,
     trigger:
-      'Staff start practice players on a Roleplay Lab roleplay, or Claude Code plays one locally',
+      "Claude Code runs a Lab roleplay's test cases, or plays a roleplay by text from the command line",
     detail:
       "A practice player (an AI counselor in one of five set styles) writes the counselor's line, " +
-      'one call per counselor turn (4 to 20 turns a run, 12 by default), through ' +
-      'app/ingredients/practice.py. Text only, never on a voice reply path; runs play in the ' +
-      'background, two at a time. The character answers with its usual roleplay-lab-turn and ' +
-      'roleplay-lab-agent calls, so a practice run costs those too. ally-be caps how many start ' +
-      '(ROLEPLAY_LAB_LIMITS: 60 a day across the Lab, 15 a request). Lab only: dark behind FeatureToggleKey.ROLEPLAY_LAB.',
+      'one call per counselor turn, through app/ingredients/practice.py. Practice players play only ' +
+      "inside a roleplay's test cases (the whole-call ones, ING-028) and on the command line, run by " +
+      'an engineer from a working copy: python -m app.core.roleplay_lab.case_runner LAB-009, or ' +
+      'python -m app.core.roleplay_lab.practice. No staff button and no daily limit; nothing is sent ' +
+      'to ally-be. Text only, never on a voice path. The character answers with its usual ' +
+      'roleplay-lab-turn and roleplay-lab-agent calls, so a practice run costs those too.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',
     configuredBy:
-      'DEFAULT_LLM_CONFIG (ally-ai-learn), at the practice temperature',
+      'DEFAULT_LLM_CONFIG (ally-ai-learn), at PLAYER_TEMPERATURE 0.7 (app/core/roleplay_lab/practice.py)',
+  },
+  {
+    id: 'roleplay-lab-judge',
+    task: LlmTask.ROLEPLAY_LAB_JUDGE,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger: "Claude Code runs a Lab roleplay's test cases (ING-028)",
+    detail:
+      'After each run of a test case, one call reads the call and says whether the character did ' +
+      'what the case expects and sounded like a real caller (app/ingredients/cases.py, prompt ' +
+      'app/ingredients/prompts/case_judge.md). Each case runs 5 times, so one judge call per run. ' +
+      "Run from an engineer's machine, never on a voice path; nothing is sent to ally-be. " +
+      'Asks for temperature 0 where the model takes one.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      'JUDGE_MODEL (app/core/roleplay_lab/case_runner.py), or its --judge-model flag',
   },
   {
     id: 'roleplay-lab-stt',

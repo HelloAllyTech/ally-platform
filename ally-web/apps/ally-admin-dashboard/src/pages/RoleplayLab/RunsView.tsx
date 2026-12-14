@@ -1,12 +1,10 @@
 import React, { useState } from "react";
 
-import { Button, Checkbox, Select, SelectItem, Tag } from "@ally-ui-mono/ui-shared";
+import { Button, Checkbox, Select, SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabRunQuery,
   useGetRoleplayLabRunsQuery,
-  type RoleplayLabPracticePlayer,
-  type RoleplayLabRunPlayers,
   type RoleplayLabRunSummary,
 } from "@api";
 import { en } from "@constants";
@@ -15,7 +13,7 @@ import { formatDateTime } from "@utils";
 import { CopyRef } from "./CopyRef";
 import { FeedbackForm } from "./FeedbackForm";
 import { humanize } from "./labProtocol";
-import { formatRunLength, practicePlayerName } from "./labRuns";
+import { formatRunLength } from "./labRuns";
 import { FeedbackList, RunLog } from "./RunReview";
 
 const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -29,48 +27,22 @@ const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 const cell = "px-3 py-2 text-sm text-typography-900 align-top";
 const head = "px-3 py-2 text-left text-xs font-normal text-typography-500";
-const chip = "h-8 cursor-pointer rounded-full border px-3 text-sm";
-
-/** The "Played by" filter's chips, in order. All, the default, shows both. */
-export const RUN_PLAYERS: RoleplayLabRunPlayers[] = ["people", "practice", "all"];
-
-/** "Practice · The listener": the player's name from the catalog, or its key if it isn't there. */
-const PracticeBadge: React.FC<{ playerKey: string; players: RoleplayLabPracticePlayer[] }> = ({
-  playerKey,
-  players,
-}) => (
-  <Tag type="purple" size="sm">
-    {en.roleplayLab.runs.practiceBadge(practicePlayerName(playerKey, players))}
-  </Tag>
-);
 
 interface RunsListProps {
   code: string;
   mine: boolean;
-  /** People's runs, practice players' runs, or both. */
-  players?: RoleplayLabRunPlayers;
-  onFilter: (next: { code: string; mine: boolean; players: RoleplayLabRunPlayers }) => void;
+  onFilter: (next: { code: string; mine: boolean }) => void;
   onOpen: (ref: string) => void;
 }
 
-/**
- * Every recorded run, newest first, filtered by roleplay code, "only mine", and who played it:
- * people or practice players (AI counselors). Practice runs are marked with their player.
- */
-export const RunsList: React.FC<RunsListProps> = ({
-  code,
-  mine,
-  players = "all",
-  onFilter,
-  onOpen,
-}) => {
+/** Every recorded run, newest first, filtered by roleplay code and "only mine". */
+export const RunsList: React.FC<RunsListProps> = ({ code, mine, onFilter, onOpen }) => {
   const t = en.roleplayLab.runs;
   const { data: catalog } = useGetRoleplayLabRoleplaysQuery();
   const codes = (catalog?.roleplays ?? []).filter(r => r.code);
-  const practicePlayers = catalog?.practicePlayers ?? [];
   // Each "Show older runs" adds the cursor of the next page; each page is its own cached query.
   const [cursors, setCursors] = useState<(number | undefined)[]>([undefined]);
-  const filterKey = `${code}|${mine}|${players}`;
+  const filterKey = `${code}|${mine}`;
   const [shownFor, setShownFor] = useState(filterKey);
   if (shownFor !== filterKey) {
     setShownFor(filterKey);
@@ -86,7 +58,7 @@ export const RunsList: React.FC<RunsListProps> = ({
             labelText={t.roleplayFilter}
             value={code}
             onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              onFilter({ code: event.target.value, mine, players })
+              onFilter({ code: event.target.value, mine })
             }
           >
             <SelectItem value="" text={t.allRoleplays} />
@@ -100,31 +72,9 @@ export const RunsList: React.FC<RunsListProps> = ({
           labelText={t.onlyMine}
           checked={mine}
           onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-            onFilter({ code, mine: checked, players })
+            onFilter({ code, mine: checked })
           }
         />
-        <div>
-          <p id="roleplay-lab-runs-players" className="text-xs text-typography-700 pb-1">
-            {t.playersFilter}
-          </p>
-          <div role="group" aria-labelledby="roleplay-lab-runs-players" className="flex gap-1">
-            {RUN_PLAYERS.map(option => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={players === option}
-                onClick={() => onFilter({ code, mine, players: option })}
-                className={
-                  players === option
-                    ? `${chip} border-primary-600 bg-primary-600 text-white`
-                    : `${chip} border-border-light bg-white text-typography-900 hover:bg-gray-50`
-                }
-              >
-                {t.players[option]}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
       <div className="overflow-x-auto rounded-lg border border-border-light">
         <table className="w-full">
@@ -142,13 +92,7 @@ export const RunsList: React.FC<RunsListProps> = ({
           {cursors.map((before, index) => (
             <RunsPage
               key={before ?? "first"}
-              filter={{
-                code: code || undefined,
-                mine,
-                before,
-                players: players === "all" ? undefined : players,
-              }}
-              practicePlayers={practicePlayers}
+              filter={{ code: code || undefined, mine, before }}
               first={index === 0}
               last={index === cursors.length - 1}
               onOpen={onOpen}
@@ -162,13 +106,12 @@ export const RunsList: React.FC<RunsListProps> = ({
 };
 
 const RunsPage: React.FC<{
-  filter: { code?: string; mine: boolean; before?: number; players?: RoleplayLabRunPlayers };
-  practicePlayers: RoleplayLabPracticePlayer[];
+  filter: { code?: string; mine: boolean; before?: number };
   first: boolean;
   last: boolean;
   onOpen: (ref: string) => void;
   onOlder: (before: number) => void;
-}> = ({ filter, practicePlayers, first, last, onOpen, onOlder }) => {
+}> = ({ filter, first, last, onOpen, onOlder }) => {
   const t = en.roleplayLab.runs;
   const { data, isLoading, isError, refetch } = useGetRoleplayLabRunsQuery(filter);
   const note = (children: React.ReactNode) => (
@@ -192,13 +135,11 @@ const RunsPage: React.FC<{
     );
   }
   const runs = data?.runs ?? [];
-  if (first && runs.length === 0) {
-    return note(filter.players === "practice" ? t.emptyPractice : t.empty);
-  }
+  if (first && runs.length === 0) return note(t.empty);
   return (
     <tbody>
       {runs.map(run => (
-        <RunRow key={run.id} run={run} practicePlayers={practicePlayers} onOpen={onOpen} />
+        <RunRow key={run.id} run={run} onOpen={onOpen} />
       ))}
       {last && data?.nextBefore ? (
         <tr>
@@ -213,11 +154,10 @@ const RunsPage: React.FC<{
   );
 };
 
-const RunRow: React.FC<{
-  run: RoleplayLabRunSummary;
-  practicePlayers: RoleplayLabPracticePlayer[];
-  onOpen: (ref: string) => void;
-}> = ({ run, practicePlayers, onOpen }) => {
+const RunRow: React.FC<{ run: RoleplayLabRunSummary; onOpen: (ref: string) => void }> = ({
+  run,
+  onOpen,
+}) => {
   const t = en.roleplayLab.runs;
   return (
     <tr className="border-b border-border-light last:border-b-0">
@@ -235,20 +175,7 @@ const RunRow: React.FC<{
         {run.roleplayTitle}
         <span className="block text-xs text-typography-500">v{run.roleplayVersion}</span>
       </td>
-      <td className={cell}>
-        {run.practicePlayer ? (
-          <>
-            <PracticeBadge playerKey={run.practicePlayer} players={practicePlayers} />
-            {run.playedBy && (
-              <span className="block text-xs text-typography-500">
-                {t.startedBy(run.playedBy.name)}
-              </span>
-            )}
-          </>
-        ) : (
-          (run.playedBy?.name ?? t.formerUser)
-        )}
-      </td>
+      <td className={cell}>{run.playedBy?.name ?? t.formerUser}</td>
       <td className={cell}>{formatDateTime(run.startedAt)}</td>
       <td className={cell}>{formatRunLength(run.durationS)}</td>
       <td className={cell}>
@@ -283,8 +210,6 @@ const RunRow: React.FC<{
 export const RunDetail: React.FC<{ runRef: string; onBack: () => void }> = ({ runRef, onBack }) => {
   const t = en.roleplayLab.run;
   const { data: run, isLoading, isError, error, refetch } = useGetRoleplayLabRunQuery(runRef);
-  const { data: catalog } = useGetRoleplayLabRoleplaysQuery();
-  const playedBy = run?.playedBy?.name ?? en.roleplayLab.runs.formerUser;
   const notFound =
     isError && typeof error === "object" && error !== null && "status" in error
       ? error.status === 404
@@ -314,12 +239,6 @@ export const RunDetail: React.FC<{ runRef: string; onBack: () => void }> = ({ ru
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-lg text-typography-900 font-secondary">{run.roleplayTitle}</h2>
               <CopyRef value={run.ref} help={en.roleplayLab.runHelp} />
-              {run.practicePlayer && (
-                <PracticeBadge
-                  playerKey={run.practicePlayer}
-                  players={catalog?.practicePlayers ?? []}
-                />
-              )}
             </div>
             <p className="text-xs text-typography-500">
               {[
@@ -327,9 +246,7 @@ export const RunDetail: React.FC<{ runRef: string; onBack: () => void }> = ({ ru
                 formatDateTime(run.startedAt),
                 formatRunLength(run.durationS),
                 run.endReason ? humanize(run.endReason) : null,
-                run.practicePlayer
-                  ? run.playedBy && en.roleplayLab.runs.startedBy(playedBy)
-                  : t.playedBy(playedBy),
+                t.playedBy(run.playedBy?.name ?? en.roleplayLab.runs.formerUser),
               ]
                 .filter(Boolean)
                 .join(" · ")}

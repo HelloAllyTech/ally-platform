@@ -133,19 +133,6 @@ describe('RoleplayLabConversationService', () => {
     expect(page).toMatchObject({ matched: 3, noLog: 1, window: { runs: 3 } });
   });
 
-  it("reads practice runs when the filter asks, naming each one's player", async () => {
-    const { service, stats, runs } = build([
-      aRow(15, { practicePlayer: 'listener' }),
-      aRow(14),
-    ]);
-    const filter = { code: 'LAB-001', players: 'all' as const };
-    const page = await service.read({ filter });
-    expect(stats.matching).toHaveBeenCalledWith(filter);
-    expect(runs.find.mock.calls[0][0].select).toContain('practicePlayer');
-    expect(page.conversations[0].practicePlayer).toBe('listener');
-    expect(page.conversations[1]).not.toHaveProperty('practicePlayer');
-  });
-
   it('pages by count, and goes on from the cursor', async () => {
     const { service } = build();
     const first = await service.read({ filter: {} }, { limit: 2 });

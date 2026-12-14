@@ -78,7 +78,7 @@ const roleplay = {
   version: "0.1.0",
   title: "Priya, the night before a mock test",
   summary: "Priya calls.",
-  trains: ["validation"],
+  focus: [{ skill: "MS-02", skip: {} }],
   languages: ["en"],
   cast: [{ name: "Actor", role: "Speaks.", lane: "hot" as const }],
   budgets: { first_audio_p95_s: 2.5, model_calls_per_learner_turn: 3 },

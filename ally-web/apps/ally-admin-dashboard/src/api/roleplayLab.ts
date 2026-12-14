@@ -8,12 +8,97 @@ import { baseAPI } from "./baseApi";
  * session itself runs over LiveKit (pages/RoleplayLab/useRoleplayLabSession.ts). The worker sends
  * the run's log to ally-be when it ends, and staff add feedback on the run, and comments on words
  * in its conversation, here. The ingredients catalog (shared building blocks roleplays are made
- * from) is relayed from the worker too. Practice runs are runs an AI counselor (a practice player)
- * plays by text, with no room; they are listed with people's runs and marked.
+ * from) is relayed from the worker too.
  */
 
 /** When an agent runs. hot: the player waits on it. warm: after each turn. cold: outside the call. */
 export type RoleplayLabLane = "hot" | "warm" | "cold";
+
+/** unhelpful: lowers the skill's level. basic: every one is needed. advanced: on top of them. */
+export type RoleplayLabBehaviourKind = "unhelpful" | "basic" | "advanced";
+
+/**
+ * A micro skill the roleplay exists to practise (`MS-02`, from the shared library), spelled out:
+ * the behaviours it assesses, and those that can't happen in its story, each with why.
+ */
+export interface RoleplayLabFocusSkill {
+  code: string;
+  name: string;
+  definition: string;
+  source: string;
+  /** `MS-02.U2`, or the roleplay's own `LAB-009-X1`. */
+  behaviours: { id: string; kind: RoleplayLabBehaviourKind; text: string; example: string }[];
+  skipped: { id: string; text: string; why: string }[];
+}
+
+/** up / down / same: how a feeling must move. not_up / not_down: how it must not. */
+export type RoleplayLabFeelingMove = "up" | "down" | "same" | "not_up" | "not_down";
+
+export interface RoleplayLabCaseLine {
+  speaker: "counselor" | "character";
+  text: string;
+}
+
+export interface RoleplayLabCaseResult {
+  runs: number;
+  passes: number;
+  passed: boolean;
+  failures: string[];
+  /** One run kept as an example: the call, the labels, and the judge's reason. */
+  sample: {
+    lines: RoleplayLabCaseLine[];
+    labels: string[];
+    judge: string;
+    failures: string[];
+  } | null;
+}
+
+/**
+ * A test case (ally-ai-learn app/ingredients/cases.py): a moment of a call and what the character
+ * must do there. scripted: the call so far, then one counselor `move`. played: a practice player
+ * plays the whole call.
+ */
+export interface RoleplayLabTestCase {
+  /** `LAB-009-T03`. */
+  id: string;
+  title: string;
+  /** The behaviour it tests; "" for a whole call. */
+  behaviour: string;
+  kind: "scripted" | "played";
+  /** Must pass every run. */
+  safety: boolean;
+  history: RoleplayLabCaseLine[];
+  move: string;
+  /** The practice player's key (`listener`); "" for a scripted case. */
+  player: string;
+  turns: number;
+  expect: {
+    character: string;
+    feelings: Record<string, RoleplayLabFeelingMove>;
+    opens: string[];
+    staysShut: string[];
+    labels: string[];
+    notLabels: string[];
+  };
+  /** Passing runs needed out of the tests' `runsPerCase`. */
+  needed: number;
+  /** Null until it has been run. */
+  result: RoleplayLabCaseResult | null;
+}
+
+/** A roleplay's test cases and their latest results, as committed with its code. Read-only. */
+export interface RoleplayLabTests {
+  cases: number;
+  passed: number;
+  runsPerCase: number;
+  /** Null when they never ran. */
+  ranAt: string | null;
+  /** The roleplay version they ran against. */
+  version: string | null;
+  /** False when the results are for older code: out of date. */
+  current: boolean;
+  items: RoleplayLabTestCase[];
+}
 
 /** A roleplay's manifest, as its code declares it (ally-ai-learn app/core/roleplay_lab/contract.py). */
 export interface RoleplayLabRoleplay {
@@ -23,49 +108,30 @@ export interface RoleplayLabRoleplay {
   version: string;
   title: string;
   summary: string;
-  trains: string[];
+  /** The micro skills it exists to practise, with the behaviours that can't happen in its story. */
+  focus?: { skill: string; skip: Record<string, string> }[];
+  setting?: "phone" | "video" | "in_person";
+  /** Its own behaviours for a focus skill, beside the library's: `LAB-009-X1`. */
+  extra_behaviours?: {
+    id: string;
+    skill: string;
+    kind: RoleplayLabBehaviourKind;
+    text: string;
+    example: string;
+  }[];
   languages: string[];
   cast: { name: string; role: string; lane: RoleplayLabLane }[];
   budgets: { first_audio_p95_s: number; model_calls_per_learner_turn: number };
   /** Shared ingredients it is built from, pinned: `ING-005@1.0.0`. */
   ingredients?: string[];
+  /** Its focus skills spelled out (the worker's catalog adds them). */
+  focusSkills?: RoleplayLabFocusSkill[];
+  /** Its test cases and latest results; null when the worker couldn't read them. */
+  tests?: RoleplayLabTests | null;
   /** Runs recorded under its code, and feedback and comments left on them (added by ally-be). */
   runCount?: number;
   feedbackCount?: number;
   commentCount?: number;
-}
-
-/**
- * An AI counselor that plays a roleplay by text in a set style (ally-ai-learn
- * app/ingredients/practice.py), so a roleplay gets runs before people play it.
- */
-export interface RoleplayLabPracticePlayer {
-  /** `listener`, `warms-up`, `fixer`, `rusher` or `judge`. */
-  key: string;
-  name: string;
-  style: string;
-}
-
-export interface RoleplayLabCatalog {
-  roleplays: RoleplayLabRoleplay[];
-  /** Empty or absent when the roleplay worker is too old to have practice players. */
-  practicePlayers?: RoleplayLabPracticePlayer[];
-}
-
-export interface RoleplayLabPracticeRunsInput {
-  roleplayId: string;
-  /** Player keys, 1 to 5, each once. */
-  players: string[];
-  /** 1 to 3. */
-  runsEach: number;
-  /** 4 to 20; ally-be's default is 12. */
-  turns?: number;
-}
-
-export interface RoleplayLabPracticeRuns {
-  runs: { runId: string; runRef: string; player: string }[];
-  usedToday: number;
-  dailyLimit: number;
 }
 
 export interface RoleplayLabSession {
@@ -105,11 +171,6 @@ export interface RoleplayLabRunSummary {
   averageRating: number | null;
   /** Comments on words in its conversation. */
   commentCount: number;
-  /**
-   * The practice player's key when an AI counselor played it by text; null (or absent, from an
-   * older ally-be) when a person played. `playedBy` is then the staff member who started it.
-   */
-  practicePlayer?: string | null;
 }
 
 export interface RoleplayLabTranscriptLine {
@@ -179,14 +240,10 @@ export interface RoleplayLabRunPage {
   nextBefore: number | null;
 }
 
-/** Whose runs to list: people's, practice players', or both (ally-be's default). */
-export type RoleplayLabRunPlayers = "people" | "practice" | "all";
-
 export interface RoleplayLabRunsFilter {
   code?: string;
   mine?: boolean;
   before?: number;
-  players?: RoleplayLabRunPlayers;
 }
 
 export interface RoleplayLabFeedbackInput {
@@ -250,7 +307,7 @@ export interface RoleplayLabIngredientCatalog {
 
 export const roleplayLabApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
-    getRoleplayLabRoleplays: builder.query<RoleplayLabCatalog, void>({
+    getRoleplayLabRoleplays: builder.query<{ roleplays: RoleplayLabRoleplay[] }, void>({
       query: () => ({ url: ApiEndpoints.ROLEPLAY_LAB.ROLEPLAYS, method: HttpMethod.GET }),
       providesTags: [TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
     }),
@@ -266,28 +323,14 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       query: body => ({ url: ApiEndpoints.ROLEPLAY_LAB.SESSIONS, method: HttpMethod.POST, body }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
     }),
-    // Records one run per player per `runsEach` and queues them on the worker; they play by text
-    // in the background and appear under Runs as their logs arrive.
-    startRoleplayLabPracticeRuns: builder.mutation<
-      RoleplayLabPracticeRuns,
-      RoleplayLabPracticeRunsInput
-    >({
-      query: body => ({
-        url: ApiEndpoints.ROLEPLAY_LAB.PRACTICE_RUNS,
-        method: HttpMethod.POST,
-        body,
-      }),
-      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
-    }),
     getRoleplayLabRuns: builder.query<RoleplayLabRunPage, RoleplayLabRunsFilter>({
-      query: ({ code, mine, before, players }) => ({
+      query: ({ code, mine, before }) => ({
         url: ApiEndpoints.ROLEPLAY_LAB.RUNS,
         method: HttpMethod.GET,
         params: {
           ...(code ? { code } : {}),
           ...(mine ? { mine: true } : {}),
           ...(before ? { before } : {}),
-          ...(players ? { players } : {}),
         },
       }),
       providesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS],
@@ -337,7 +380,6 @@ export const {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabIngredientsQuery,
   useStartRoleplayLabSessionMutation,
-  useStartRoleplayLabPracticeRunsMutation,
   useGetRoleplayLabRunsQuery,
   useGetRoleplayLabRunQuery,
   useAddRoleplayLabFeedbackMutation,

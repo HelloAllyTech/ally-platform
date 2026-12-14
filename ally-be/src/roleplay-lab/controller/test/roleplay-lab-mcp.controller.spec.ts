@@ -113,11 +113,66 @@ function setup(
   const conversations = {
     read: jest.fn().mockResolvedValue({ conversations: [], next: null }),
   };
+  const lab = {
+    catalog: jest.fn().mockResolvedValue([
+      {
+        id: 'priya-exam-anxiety',
+        code: 'LAB-001',
+        version: '0.2.0',
+        title: 'Priya',
+        setting: 'phone',
+        focusSkills: [
+          {
+            code: 'MS-02',
+            name: 'Talking with the person',
+            definition: 'd',
+            source: 's',
+            behaviours: [],
+            skipped: [],
+          },
+        ],
+        tests: {
+          cases: 2,
+          passed: 1,
+          runsPerCase: 5,
+          ranAt: '2026-12-14T10:00:00+00:00',
+          version: '0.2.0',
+          current: true,
+          items: [
+            {
+              id: 'LAB-001-T01',
+              title: 'Blame makes her quieter',
+              safety: false,
+              needed: 4,
+              result: { runs: 5, passes: 5, passed: true, failures: [] },
+            },
+            {
+              id: 'LAB-001-T02',
+              title: 'Asked about safety, she answers',
+              safety: true,
+              needed: 5,
+              result: { runs: 5, passes: 3, passed: false, failures: ['x'] },
+            },
+          ],
+        },
+      },
+      {
+        id: 'vikram-few-words',
+        code: 'LAB-009',
+        version: '0.1.0',
+        title: 'Vikram',
+        setting: 'phone',
+        focusSkills: [],
+        tests: null,
+      },
+    ]),
+  };
   const controller = new RoleplayLabMcpController(
     keys as never,
     runs as never,
     stats as never,
     conversations as never,
+    lab as never,
   );
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const res = fakeRes();
@@ -139,7 +194,7 @@ function setup(
         text.startsWith('{') || text.startsWith('[') ? JSON.parse(text) : text,
     };
   };
-  return { controller, keys, runs, stats, conversations, call };
+  return { controller, keys, runs, stats, conversations, lab, call };
 }
 
 describe('RoleplayLabMcpController', () => {
@@ -308,17 +363,61 @@ describe('RoleplayLabMcpController', () => {
     expect(res.ended).toBe(true);
   });
 
-  it('lists roleplays by code', async () => {
+  it('lists roleplays by code, with their focus skills and test results', async () => {
     const { call } = setup();
     const { data } = await call('list_lab_roleplays');
-    expect(data).toEqual([
+    expect(data.catalog).toBeUndefined();
+    expect(data.roleplays).toEqual([
       expect.objectContaining({
         code: 'LAB-001',
+        deployedVersion: '0.2.0',
+        latestVersion: '0.1.0',
         runs: 3,
         feedback: 2,
         comments: 4,
+        focus: [{ skill: 'MS-02', name: 'Talking with the person' }],
+        tests: expect.objectContaining({
+          passed: 1,
+          cases: 2,
+          current: true,
+          failing: [
+            {
+              id: 'LAB-001-T02',
+              title: 'Asked about safety, she answers',
+              safety: true,
+              passes: 3,
+              runs: 5,
+              needed: 5,
+            },
+          ],
+          notRun: [],
+        }),
+      }),
+      // Served but never played: listed, with no runs and no tests.
+      expect.objectContaining({
+        code: 'LAB-009',
+        latestVersion: null,
+        runs: 0,
+        focus: [],
+        tests: null,
       }),
     ]);
+  });
+
+  it('still lists the played roleplays when the worker cannot be reached', async () => {
+    const { call, lab } = setup();
+    lab.catalog.mockRejectedValue(new Error('unreachable'));
+    const { data } = await call('list_lab_roleplays');
+    expect(data.catalog).toMatch(/could not be reached/);
+    expect(data.roleplays).toEqual([
+      expect.objectContaining({
+        code: 'LAB-001',
+        deployedVersion: null,
+        latestVersion: '0.1.0',
+        runs: 3,
+      }),
+    ]);
+    expect(data.roleplays[0]).not.toHaveProperty('tests');
   });
 
   it('lists feedback and comments by code without names', async () => {
@@ -557,215 +656,5 @@ describe('RoleplayLabMcpController', () => {
     const { result, data } = await call('read_lab_run', { ref: 'R99' });
     expect(result.isError).toBe(true);
     expect(data).toEqual({ ok: false, error: 'No Lab run "R99".' });
-  });
-
-  describe('practice runs', () => {
-    const schemaOf = (name: string) =>
-      LAB_MCP_TOOLS.find((t) => t.name === name)!.inputSchema
-        .properties as Record<string, { enum?: string[] }>;
-
-    it('lets every tool that counts or searches runs choose whose', () => {
-      for (const name of [
-        'lab_roleplay_stats',
-        'lab_ingredient_stats',
-        'lab_compare_versions',
-        'find_lab_runs',
-        'read_lab_conversations',
-        'list_lab_runs',
-      ]) {
-        expect(schemaOf(name).players?.enum).toEqual([
-          'people',
-          'practice',
-          'all',
-        ]);
-      }
-      expect(schemaOf('find_lab_runs')).toHaveProperty('practicePlayer');
-      expect(schemaOf('lab_overview')).not.toHaveProperty('players');
-    });
-
-    it("tells Claude Code what practice runs are good for, and that it reads people's by default", async () => {
-      const { controller } = setup();
-      const res = fakeRes();
-      await controller.mcp(
-        'Bearer rlk_good',
-        { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
-        res,
-      );
-      const { instructions } = res.body.result;
-      expect(instructions).toMatch(/Practice runs are AI counselors/);
-      expect(instructions).toMatch(/not for judging how real people play it/);
-      expect(instructions).toMatch(/people's runs only unless/);
-    });
-
-    it("leaves the stats to read people's runs unless asked", async () => {
-      const { call, stats } = setup();
-      await call('lab_roleplay_stats', { code: 'LAB-001' });
-      expect(stats.roleplay.mock.calls[0][1].players).toBeUndefined();
-      await call('lab_roleplay_stats', {
-        code: 'LAB-001',
-        players: 'Practice',
-      });
-      expect(stats.roleplay).toHaveBeenLastCalledWith('LAB-001', {
-        since: undefined,
-        players: 'practice',
-      });
-      await call('lab_ingredient_stats', {
-        ingredient: 'ING-005',
-        players: 'all',
-      });
-      expect(stats.ingredient).toHaveBeenLastCalledWith('ING-005', {
-        since: undefined,
-        players: 'all',
-      });
-      await call('lab_compare_versions', {
-        code: 'LAB-001',
-        from: '0.2.0',
-        to: '0.2.1',
-        players: 'practice',
-      });
-      expect(stats.compareVersions).toHaveBeenLastCalledWith(
-        'LAB-001',
-        '0.2.0',
-        '0.2.1',
-        { since: undefined, players: 'practice' },
-      );
-      await call('lab_compare_versions', {
-        ingredient: 'ING-005',
-        from: '1.0.0',
-        to: '1.1.0',
-        players: 'all',
-      });
-      expect(stats.compareIngredient).toHaveBeenLastCalledWith(
-        'ING-005',
-        '1.0.0',
-        '1.1.0',
-        { since: undefined, players: 'all' },
-      );
-    });
-
-    it('refuses a players value that is not one of the three', async () => {
-      const { call, stats, runs } = setup();
-      for (const [name, args] of [
-        ['lab_roleplay_stats', { code: 'LAB-001' }],
-        ['lab_ingredient_stats', { ingredient: 'ING-005' }],
-        ['lab_compare_versions', { code: 'LAB-001', from: '1', to: '2' }],
-        ['find_lab_runs', {}],
-        ['read_lab_conversations', {}],
-        ['list_lab_runs', {}],
-      ] as const) {
-        const { result, data } = await call(name, { ...args, players: 'bots' });
-        expect(result.isError).toBe(true);
-        expect(data).toMatch(/"people", "practice" or "all"/);
-      }
-      expect(stats.roleplay).not.toHaveBeenCalled();
-      expect(stats.find).not.toHaveBeenCalled();
-      expect(runs.list).not.toHaveBeenCalled();
-    });
-
-    it('finds and reads runs by whose and by practice player', async () => {
-      const { call, stats, conversations } = setup();
-      await call('find_lab_runs', {
-        code: 'LAB-001',
-        players: 'practice',
-        practicePlayer: ' Listener ',
-      });
-      expect(stats.find).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          code: 'LAB-001',
-          players: 'practice',
-          practicePlayer: 'listener',
-        }),
-        20,
-      );
-      const bad = await call('find_lab_runs', {
-        practicePlayer: 'The listener',
-      });
-      expect(bad.result.isError).toBe(true);
-
-      await call('read_lab_conversations', {
-        code: 'LAB-001',
-        players: 'all',
-      });
-      expect(conversations.read).toHaveBeenLastCalledWith(
-        { filter: expect.objectContaining({ players: 'all' }) },
-        expect.anything(),
-      );
-      // Runs named by reference are read whoever played them.
-      await call('read_lab_conversations', {
-        refs: ['LAB-001-R12'],
-        players: 'practice',
-      });
-      expect(conversations.read).toHaveBeenLastCalledWith(
-        { refs: ['LAB-001-R12'] },
-        expect.anything(),
-      );
-    });
-
-    it("lists people's runs unless asked, each naming its practice player", async () => {
-      const { call, runs } = setup();
-      runs.list.mockResolvedValue({
-        runs: [{ ref: 'LAB-001-R12', playedBy: person, practicePlayer: null }],
-        nextBefore: null,
-      });
-      const { data } = await call('list_lab_runs', { code: 'LAB-001' });
-      expect(runs.list).toHaveBeenLastCalledWith(
-        expect.objectContaining({ players: 'people' }),
-        {},
-        { names: false },
-      );
-      expect(data.runs[0]).toEqual({
-        ref: 'LAB-001-R12',
-        practicePlayer: null,
-      });
-      await call('list_lab_runs', { players: 'practice' });
-      expect(runs.list).toHaveBeenLastCalledWith(
-        expect.objectContaining({ players: 'practice' }),
-        {},
-        { names: false },
-      );
-    });
-
-    it("counts each roleplay's people's runs and practice runs apart", async () => {
-      const { call, runs } = setup();
-      runs.statsByCode.mockResolvedValue(
-        new Map([
-          [
-            'LAB-002',
-            {
-              runs: 10,
-              practiceRuns: 6,
-              feedback: 1,
-              comments: 0,
-              roleplayId: 'arjun-laid-off',
-              title: 'Arjun',
-              latestVersion: '0.1.0',
-              lastPlayedAt: null,
-            },
-          ],
-        ]),
-      );
-      const { data } = await call('list_lab_roleplays');
-      expect(data[0]).toMatchObject({
-        code: 'LAB-002',
-        runs: 4,
-        practiceRuns: 6,
-      });
-    });
-
-    it('shows the practice player of a run it reads', async () => {
-      const { call, runs } = setup();
-      runs.detail.mockResolvedValue({
-        ref: 'LAB-002-R14',
-        playedBy: person,
-        practicePlayer: 'fixer',
-        transcript: [],
-        activity: [],
-        feedback: [],
-        comments: [],
-      });
-      const { data } = await call('read_lab_run', { ref: 'LAB-002-R14' });
-      expect(data.practicePlayer).toBe('fixer');
-      expect(JSON.stringify(data)).not.toContain('Asha');
-    });
   });
 });
