@@ -10,6 +10,8 @@ import '../../../core/widgets/app_tab_view.dart';
 import '../../../core/widgets/tab_screen_header.dart';
 import '../../courses/data/course_models.dart';
 import '../../courses/data/courses_repository.dart';
+import '../../lab_roleplay/data/lab_roleplay_models.dart';
+import '../../lab_roleplay/presentation/lab_strings.dart';
 import '../data/simulation_models.dart';
 import '../data/simulations_repository.dart';
 import 'widgets/circular_progress.dart';
@@ -223,8 +225,12 @@ class _SimulationsScreenState extends ConsumerState<SimulationsScreen> {
             // just reads `route.params.scenario`, trusting this
             // already-fetched list item completely; passing it through
             // matches that (and is what made the language dropdown appear).
-            onTap: () => context.push('/simulations/${scenario.id}', extra: scenario),
-            rightAccessory: scenario.completedAttemptCount > 0
+            onTap: () => scenario.isLabRoleplay
+                ? context.push('/lab-roleplay/${scenario.id}')
+                : context.push('/simulations/${scenario.id}', extra: scenario),
+            rightAccessory: scenario.isLabRoleplay
+                ? _LabBadge(updating: scenario.labRoleplay!.playState == LabPlayState.updating)
+                : scenario.completedAttemptCount > 0
                 ? _CompletedBadge(count: scenario.completedAttemptCount)
                 : null,
           ),
@@ -415,6 +421,29 @@ class _CompletedBadge extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Marks a released Roleplay Lab roleplay in the list, and says when it is
+/// paused while being updated (it stays listed so Courses don't break).
+class _LabBadge extends StatelessWidget {
+  const _LabBadge({required this.updating});
+
+  final bool updating;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: updating ? AppColors.warningContainer : AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        updating ? LabStrings.updating : LabStrings.labBadge,
+        style: Theme.of(context).textTheme.labelSmall,
+      ),
     );
   }
 }
