@@ -4,13 +4,17 @@ import re
 from types import SimpleNamespace
 
 import pytest
-from pydantic import ValidationError
 
 from app.core.roleplay_lab import registry
 from app.core.roleplay_lab.contract import ExtraBehaviour, FocusSkill
 from app.core.roleplay_lab.text import placeholders
 from app.ingredients import report
-from app.ingredients.observer import OBSERVER_PROMPT, SkillObserver
+from app.ingredients.observer import (
+    EVIDENCE_LIMIT,
+    OBSERVER_PROMPT,
+    SkillObserver,
+    normalise_id,
+)
 from app.ingredients.skills import (
     BEHAVIOUR_BY_ID,
     BEHAVIOUR_ID_PATTERN,
@@ -202,8 +206,66 @@ def test_an_observer_watches_only_the_behaviours_it_is_given():
     system = observer.messages("Hi", "", "")[0].content
     assert '- "MS-02.B1": the counselor asks open questions.' in system
     assert f'"{SAFETY_QUESTION}"' in system and '"MS-05.B1"' not in system
-    with pytest.raises(ValidationError):
-        observer.schema.model_validate({"behaviours": [{"behaviour": "MS-05.B1"}]})
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("MS-06-B1", "MS-06.B1"),
+        ("ms-6.b1", "MS-06.B1"),
+        (" MS-07.B1 ", "MS-07.B1"),
+        ("MS 02 U3", "MS-02.U3"),
+        ("MS-02.B01", "MS-02.B1"),
+        ("B1", "B1"),
+        ("MS-01?", "MS-01?"),
+        (None, ""),
+    ],
+)
+def test_an_id_written_a_little_off_is_put_right(raw, expected):
+    assert normalise_id(raw) == expected
+
+
+async def test_a_wrong_id_is_dropped_and_the_labels_beside_it_are_kept():
+    observer = _observer(
+        FakeStructuredModel(
+            {
+                "behaviours": [
+                    {"behaviour": "B1", "evidence": "with everything"},
+                    {"behaviour": "MS-05.B1"},
+                    {"behaviour": "MS-02-B1", "evidence": "what happened?"},
+                    {"behaviour": SAFETY_QUESTION.replace(".", "-")},
+                ]
+            }
+        )
+    )
+    labels = await observer.on_learner_turn("What happened? Are you safe?", "", "")
+    assert labels == ["MS-02.B1", SAFETY_QUESTION]
+    assert observer.last_labels == ("MS-02.B1", SAFETY_QUESTION)
+    assert observer.tally == {"MS-02.B1": 1, SAFETY_QUESTION: 1}
+    assert observer.missed == 0
+
+
+async def test_an_answer_that_cannot_be_read_is_asked_once_more():
+    model = FakeStructuredModel(None, {"behaviours": [{"behaviour": "MS-02.B1"}]})
+    observer = _observer(model)
+    assert await observer.on_learner_turn("What happened?", "", "") == ["MS-02.B1"]
+    assert len(model.calls) == 2 and model.calls[0] == model.calls[1]
+    assert observer.missed == 0 and observer.turns_observed == 1
+
+    model = FakeStructuredModel(None, None, {"behaviours": [{"behaviour": "MS-02.B1"}]})
+    observer = _observer(model)
+    assert await observer.on_learner_turn("What happened?", "", "") == []
+    assert len(model.calls) == 2 and observer.missed == 1
+
+
+async def test_long_evidence_is_cut_not_refused():
+    observer = _observer(
+        FakeStructuredModel(
+            {"behaviours": [{"behaviour": "MS-02.B1", "evidence": "x" * 500}]}
+        )
+    )
+    assert await observer.on_learner_turn("What happened?", "", "") == ["MS-02.B1"]
+    assert observer.evidence["MS-02.B1"] == "x" * EVIDENCE_LIMIT
 
 
 def test_an_observer_needs_behaviours_and_no_repeats():

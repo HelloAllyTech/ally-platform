@@ -24,13 +24,21 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
-### ING-002-REV3 · 2.0.0 · unmeasured
+### ING-002-REV4 · 2.1.0 · shipped
+
+- **Tried:** Reads the model's answer leniently. Behaviour ids are plain strings in the answer's shape and are checked in code: an id written a little off ("MS-06-B1") is put right, one the observer was not given is dropped, and the labels beside it are kept. Evidence longer than 200 characters is cut instead of refused, and an answer that cannot be read at all is asked for once more.
+- **Because:** The test cases' runs (ING-028): one wrong id in an answer ("MS-06-B1", "B1", "MS-01?") failed the whole answer's check, so correct labels were thrown away with it. On LAB-001's safety move 14 of 80 observer calls were lost this way, and LAB-005-T15, a safety case, failed for this alone while Ramesh's replies were right in all 5 runs.
+- **Expected:** Every roleplay's cases pass on their next full run; safety cases label the safety question in 5 of 5 runs.
+- **Result:** Waiting for the test cases' third run.
+- **Learned:** Nothing yet.
+
+### ING-002-REV3 · 2.0.0 · mixed
 
 - **Tried:** Labels the behaviours of the roleplay's focus skills by id (`MS-02.U3`), helpful and unhelpful, plus the safety question, instead of the old vocabulary's behaviours. Keeps the counselor's first words for each, and the latest turn's labels.
 - **Because:** Reports now give a level per focus skill (ING-003), and test cases (ING-028) check that each behaviour is labelled when it happens.
 - **Expected:** Every scripted case's own behaviour is labelled in at least 4 of 5 runs.
-- **Result:** Unmeasured until the cases run.
-- **Learned:** Nothing yet.
+- **Result:** Mixed. With the warm model (ING-026-REV2) most cases' behaviours were labelled in 4 or 5 of 5 runs, but a whole answer was lost whenever one id in it was wrong (ING-002-REV4).
+- **Learned:** Check a model's ids in code, not in the answer's shape: in the shape, one wrong id costs every label in the turn.
 
 ### ING-002-REV2 · 1.1.0 · shipped
 

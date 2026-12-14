@@ -311,7 +311,7 @@ async def test_the_observer_counts_each_behaviour_once_per_turn():
     )
     await spawner.drain()
 
-    assert [h.behaviour for h in hits] == ["MS-06.B2", "MS-05.B1"]
+    assert hits == ["MS-06.B2", "MS-05.B1"]
     assert observer.tally == {"MS-06.B2": 1, "MS-05.B1": 1}
     texts = [m["text"] for m in published.of_type("activity")]
     assert texts == [

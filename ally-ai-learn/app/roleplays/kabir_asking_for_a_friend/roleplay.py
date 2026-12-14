@@ -172,7 +172,7 @@ class KabirAskingForAFriend(CallRoleplay):
         budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
         ingredients=[
             "ING-001@2.0.0",  # micro skills
-            "ING-002@2.0.0",  # skill observer
+            "ING-002@2.1.0",  # skill observer
             "ING-003@2.0.0",  # skills report
             "ING-004@1.0.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates

@@ -164,7 +164,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="skills",
         status="ready",
         scope="recipe",
-        version="2.0.0",
+        version="2.1.0",
         summary=(
             "A warm-lane agent that labels each counselor turn with the helpful "
             "and unhelpful behaviours of the roleplay's focus skills, with the "
