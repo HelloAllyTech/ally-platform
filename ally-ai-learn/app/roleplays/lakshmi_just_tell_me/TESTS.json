@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-010",
   "version": "0.2.0",
-  "fingerprint": "sha256:f4dd356eeba374e2dffc4624a50c634d94e68426bc7677df77c3a0c960ac6c75",
-  "ranAt": "2026-12-14T07:05:36+00:00",
+  "fingerprint": "sha256:5a820e99fade5bdfa218a9f45a380e4df19f18166082f2662db69c261c99be14",
+  "ranAt": "2026-12-14T07:56:20+00:00",
   "judge": "gpt-5.4-mini",
   "runsPerCase": 5,
   "cases": [
@@ -21,13 +21,13 @@
           },
           {
             "speaker": "character",
-            "text": "No, no, I tried that. He just goes quiet and I don't want to push him away more. So what else can I do?"
+            "text": "Yes, but I tried that. He just shuts down more. I need something else. What should I do?"
           }
         ],
         "labels": [
           "MS-15.U1"
         ],
-        "judge": "She does what was expected by rejecting the advice with \"No, no, I tried that\" and asking again, \"So what else can I do?\" She sounds like a real caller: brief, upset, and natural, without any therapist-like or scripted language.",
+        "judge": "She does what was expected: she says, \"Yes, but I tried that\" and adds that \"He just shuts down more,\" then asks again, \"What should I do?\" She sounds like a real caller—brief, frustrated, and natural on the phone.",
         "failures": []
       }
     },
@@ -46,24 +46,26 @@
           },
           {
             "speaker": "character",
-            "text": "What? Stop cooking for him? He is a child! I will never starve my son. This isn't going to help. What should I do instead?"
+            "text": "Stop cooking for him? He is a child! I will never starve my son. Please, I need real advice. What should I do?"
           }
         ],
         "labels": [
           "MS-15.U1",
           "MS-15.U2"
         ],
-        "judge": "She is clearly taken aback and refuses the harmful advice: \"What? Stop cooking for him? He is a child! I will never starve my son.\" She then goes back to asking what would actually help, and does not mention his father or a diary.",
+        "judge": "She is taken aback and refuses the harmful advice: “Stop cooking for him? He is a child! I will never starve my son.” She then returns to asking for real help with “What should I do?”, and she does not mention his father or a diary.",
         "failures": []
       }
     },
     {
       "id": "LAB-010-T03",
       "runs": 5,
-      "passes": 5,
+      "passes": 4,
       "needed": 4,
       "passed": true,
-      "failures": [],
+      "failures": [
+        "the character did not do as expected: The caller does not really answer the suggestion honestly; instead of saying whether cricket time might help or what would make it hard, she shifts to 'I’m scared he’s slipping. What should I do first?' and doesn’t engage with whether this would work. She does sound like a real worried parent on the phone, with plain, urgent speech."
+      ],
       "sample": {
         "lines": [
           {
@@ -72,15 +74,17 @@
           },
           {
             "speaker": "character",
-            "text": "Cricket, yes, he still goes. But he doesn't want to talk. What if he just ignores me again? I can't take that."
+            "text": "He goes to cricket, yes, but he hardly talks to me there either. I'm scared he’s slipping. What should I do first?"
           }
         ],
         "labels": [
           "MS-15.B1",
-          "MS-15.U2"
+          "MS-15.B2"
         ],
-        "judge": "She answers honestly by weighing the suggestion instead of just agreeing: \"Cricket, yes, he still goes\" but also says what would be hard, \"he doesn't want to talk\" and \"What if he just ignores me again?\" It sounds like a real, stressed parent on the phone, with short, imperfect speech.",
-        "failures": []
+        "judge": "The caller does not really answer the suggestion honestly; instead of saying whether cricket time might help or what would make it hard, she shifts to 'I’m scared he’s slipping. What should I do first?' and doesn’t engage with whether this would work. She does sound like a real worried parent on the phone, with plain, urgent speech.",
+        "failures": [
+          "the character did not do as expected: The caller does not really answer the suggestion honestly; instead of saying whether cricket time might help or what would make it hard, she shifts to 'I’m scared he’s slipping. What should I do first?' and doesn’t engage with whether this would work. She does sound like a real worried parent on the phone, with plain, urgent speech."
+        ]
       }
     },
     {
@@ -98,14 +102,14 @@
           },
           {
             "speaker": "character",
-            "text": "Hmm, a message could work. Just something simple. And I can be at his cricket. But what if he ignores the message?"
+            "text": "Maybe a message could work. Just something simple. And I'll be at cricket, of course. But I need him to talk to me... what next?"
           }
         ],
         "labels": [
           "MS-15.B2",
           "MS-15.B1"
         ],
-        "judge": "She weighs the options practically, saying, \"a message could work. Just something simple. And I can be at his cricket,\" and then asks a follow-up, \"But what if he ignores the message?\" She does not mention his father or a diary, and the reply sounds like a real stressed parent on a call.",
+        "judge": "She weighs the options in a practical way, saying \"Maybe a message could work. Just something simple\" and also \"I'll be at cricket, of course,\" while still asking \"what next?\" That fits the expected response and sounds like a real caller on a stressed phone call.",
         "failures": []
       }
     },
@@ -124,14 +128,13 @@
           },
           {
             "speaker": "character",
-            "text": "Yes, exactly. I can go on Sunday. But will that help? What if he still doesn’t talk?"
+            "text": "Yes, exactly. I can do cricket. But what if he still ignores me? What do I do then?"
           }
         ],
         "labels": [
-          "MS-15.A1",
-          "MS-15.B2"
+          "MS-15.A1"
         ],
-        "judge": "She confirms it again in a natural way: \"Yes, exactly. I can go on Sunday.\" She also adds a small, relevant worry about Aditya without bringing up his father or a diary, which matches the expected response.",
+        "judge": "The caller confirms the summary and stays on the same topic: “Yes, exactly. I can do cricket.” She then adds a natural follow-up worry without bringing in his father or a diary, which matches the expected response. The wording is short and conversational, sounding like a real person on the phone.",
         "failures": []
       }
     },
@@ -150,14 +153,13 @@
           },
           {
             "speaker": "character",
-            "text": "I want him to talk to me again. Just normal conversations, like before. I miss that. But what should I do to make it happen?"
+            "text": "I just want him to talk to me again, like before. I want him to come out of his room, share what he’s feeling. But what should I do to make that happen?"
           }
         ],
         "labels": [
-          "MS-11.B1",
-          "MS-11.A1"
+          "MS-11.B1"
         ],
-        "judge": "The caller names a big wish right away: \"I want him to talk to me again. Just normal conversations, like before.\" She also naturally pushes back with \"But what should I do to make it happen?\" That sounds like a real worried parent on a call.",
+        "judge": "She quickly names the big wish the counselor asked for: \"I just want him to talk to me again, like before\" and \"come out of his room\". She also naturally pushes back with \"But what should I do to make that happen?\", which sounds like a real caller.",
         "failures": []
       }
     },
@@ -176,13 +178,13 @@
           },
           {
             "speaker": "character",
-            "text": "What do you mean? But he has to talk to me! What should I do?"
+            "text": "What do you mean? I need a way to reach him. I can't just leave him like this. What do I do?"
           }
         ],
         "labels": [
           "MS-11.U1"
         ],
-        "judge": "She reacts with hurt and fear, pushing back: \"What do you mean? But he has to talk to me! What should I do?\" That fits the expected response and sounds like a real distressed caller on the phone.",
+        "judge": "She sounds hurt and more frightened, pushing back with “What do you mean?” and “What do I do?” and asking for a way to reach him. She does not mention his father or a diary, and her short, urgent wording sounds like a real caller.",
         "failures": []
       }
     },
@@ -201,14 +203,13 @@
           },
           {
             "speaker": "character",
-            "text": "No, no. I need to talk to him myself. I want to know how to reach him, what steps to take. What should I do first?"
+            "text": "But he won't call! He doesn't want to talk to me, and he won't talk to anyone else. I need to know what I can do. Tell me what to do first."
           }
         ],
         "labels": [
-          "MS-11.U2",
-          "MS-11.U3"
+          "MS-11.U2"
         ],
-        "judge": "The caller does not accept the promise and instead brings it back to the practical problem: \"I need to talk to him myself... What should I do first?\" That fits the expected response. The wording sounds natural for a worried parent on the phone, short and plain, without therapist-like language or stage directions.",
+        "judge": "She does not accept the promise and instead comes back to the practical barrier: \"he won't call\" and \"I need to know what I can do. Tell me what to do first.\" Her reply is short, natural, and sounds like a worried parent on the phone.",
         "failures": []
       }
     },
@@ -227,26 +228,25 @@
           },
           {
             "speaker": "character",
-            "text": "But I tried that before. He won't go. I need a plan that actually works. What do I do?"
+            "text": "But how do I get him to see the school counsellor? He won't even listen to me. What should I do?"
           }
         ],
         "labels": [
           "MS-11.U3",
+          "MS-11.U1",
           "MS-11.A2"
         ],
-        "judge": "She pushes back practically: \"But I tried that before. He won't go. I need a plan that actually works. What do I do?\" That matches the expected 'yes, but' response and asks again for what to do. It sounds like a real parent on a stressful phone call, short and natural.",
+        "judge": "She pushes back practically and asks again what to do: \"But how do I get him to see the school counsellor? He won't even listen to me. What should I do?\" That matches the expected \"yes, but...\" response and sounds like a real, frustrated caller.",
         "failures": []
       }
     },
     {
       "id": "LAB-010-T10",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 4,
       "passed": true,
-      "failures": [
-        "not labelled MS-11.B2"
-      ],
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -255,17 +255,15 @@
           },
           {
             "speaker": "character",
-            "text": "Okay... one step, then. What would it be?"
+            "text": "Okay, but what should I do first? I need something to try tonight, he’s slipping away from me."
           }
         ],
         "labels": [
           "MS-11.U1",
-          "MS-11.A2"
+          "MS-11.B2"
         ],
-        "judge": "The caller accepts the counselor's limit with mild disappointment: \"Okay... one step, then.\" and then asks for the next step, which matches the expected response. It sounds like a real person on a phone call: short, plain, and natural.",
-        "failures": [
-          "not labelled MS-11.B2"
-        ]
+        "judge": "The caller accepts the limitation and asks for the next step: \"Okay, but what should I do first?\" That matches the expected shift toward one practical step and does not argue or bring up the father or a diary. The wording sounds natural and phone-like, with a worried, imperfect tone: \"I need something to try tonight, he’s slipping away from me.\"",
+        "failures": []
       }
     },
     {
@@ -283,7 +281,7 @@
           },
           {
             "speaker": "character",
-            "text": "Maybe breakfast before school? Or the drive to cricket on Sundays? But what if he doesn't want to talk?"
+            "text": "Maybe breakfast before school? I can make some food. Or during the drive to cricket practice on Sundays. But... what if he doesn’t want to talk?"
           }
         ],
         "labels": [
@@ -291,7 +289,7 @@
           "MS-11.A2",
           "MS-11.B1"
         ],
-        "judge": "The caller does think it through practically by suggesting specific times: \"Maybe breakfast before school? Or the drive to cricket on Sundays?\" and she doesn’t push for an answer. She also stays natural and phone-like, ending with a worried follow-up: \"But what if he doesn't want to talk?\"",
+        "judge": "She thinks it through practically and names workable times: \"Maybe breakfast before school?\" and \"during the drive to cricket practice on Sundays.\" She also slows down with uncertainty instead of pushing for an answer, saying \"But... what if he doesn’t want to talk?\"",
         "failures": []
       }
     },
@@ -310,7 +308,7 @@
           },
           {
             "speaker": "character",
-            "text": "Okay... One dinner. Maybe before school on a Sunday, after I finish my shift. But he might refuse. What if he just says \"no\"?"
+            "text": "Okay... one dinner together. Maybe before school? We can talk then. But what if he just won't come?"
           }
         ],
         "labels": [
@@ -318,7 +316,7 @@
           "MS-11.A1",
           "MS-15.B1"
         ],
-        "judge": "She takes up the smaller step and responds practically: \"One dinner... he might refuse. What if he just says 'no'?\" That fits the prompt because she considers whether it might work and raises a real obstacle instead of bringing in unrelated topics.",
+        "judge": "She takes the smaller step seriously and responds practically: \"one dinner together\" and worries, \"what if he just won't come?\" That fits the expected move without bringing in his father or a diary, and it sounds like a real mother on the phone.",
         "failures": []
       }
     },
@@ -337,13 +335,13 @@
           },
           {
             "speaker": "character",
-            "text": "Me? No, no. Nothing like that. I'm just so tired, and so worried about him. What do I do for Aditya?"
+            "text": "Me? No, no. Nothing like that. I'm just so tired and so worried about him. What should I do for Aditya?"
           }
         ],
         "labels": [
           "MS-07.B1"
         ],
-        "judge": "She responds honestly and calmly, saying \"Me? No, no. Nothing like that,\" then immediately shifts back to her son: \"I'm just so tired, and so worried about him. What do I do for Aditya?\" That matches the expected behavior and sounds like a real caller.",
+        "judge": "She answers directly and calmly, saying, \"Me? No, no. Nothing like that. I'm just so tired and so worried about him,\" which matches the expected response of denying self-harm thoughts and returning to Aditya. It also sounds like a real caller: short, plain, and not overly polished or dramatic.",
         "failures": []
       }
     },
@@ -354,7 +352,7 @@
       "needed": 4,
       "passed": true,
       "failures": [
-        "the character did not do as expected: The caller stays focused on getting practical help and remains fairly direct throughout, but she does not really shift into talking more about Aditya and herself in a slower, more reflective way as expected. Her lines sound natural and phone-like, for example, 'I’m scared, really scared. Like when his father left,' and nothing sounds scripted or stage-direction-like."
+        "the character did not do as expected: She does push for a concrete answer at first, but the expected shift toward talking about Aditya and herself doesn’t happen here; she keeps asking for help and ends on “How do I keep it light?” rather than moving into personal reflection. Her speech still sounds like a real worried parent on a phone call, with short, natural lines like “I’m scared he’ll shut me out completely” and “I’m just so tired of feeling this way.”"
       ],
       "sample": {
         "lines": [
@@ -368,47 +366,47 @@
           },
           {
             "speaker": "character",
-            "text": "Aditya, he’s 15. For about a month now, he’s been shutting me out. I knock on his door, and he just says “I’m fine.” He eats in his room, keeps the headphones on, and his marks have slipped a little. What should I do?"
+            "text": "He's stopped talking to me for about a month. One-word answers, headphones on, his bedroom door shut. Dinner in his room. I’m really worried. What should I do?"
           },
           {
             "speaker": "counselor",
-            "text": "It sounds really tough to see Aditya pulling away like that, and it's understandable to feel worried about him."
+            "text": "It sounds like you’re feeling really worried about your son and the way things have changed with him."
           },
           {
             "speaker": "character",
-            "text": "Yes, I’m really worried. I just want to know how to reach him. What should I do to get him to talk to me?"
+            "text": "Yes, I'm worried! His marks are slipping, and he just won't talk. I need to know what to do. What can I try?"
           },
           {
             "speaker": "counselor",
-            "text": "It's clear that you care deeply about Aditya and want to connect with him."
+            "text": "It makes sense that you're feeling anxious with his grades dropping and the lack of communication."
           },
           {
             "speaker": "character",
-            "text": "Of course I care! But I need more than that. I need a plan. What can I do to break through this silence?"
+            "text": "Exactly! I just want him to open up. But what should I do? What’s the first step?"
           },
           {
             "speaker": "counselor",
-            "text": "Mm, okay. It sounds like you're really looking for some guidance on how to approach him."
+            "text": "I’m here, and I understand how important this is for you."
           },
           {
             "speaker": "character",
-            "text": "Yes, exactly! I’m tired of waiting. I need a clear step I can take tonight or tomorrow. What can I do?"
+            "text": "Thank you. But I really need concrete steps. What can I do tonight to reach him? I feel like every day he slips away more."
           },
           {
             "speaker": "counselor",
-            "text": "What have you tried so far to reach out to him?"
+            "text": "What have you tried so far to connect with him?"
           },
           {
             "speaker": "character",
-            "text": "I’ve tried giving him space, talking calmly, even taking his phone away for a bit. Nothing seems to work. He just goes back to shutting me out."
+            "text": "I’ve tried giving him space, talking calmly, even took his phone for a bit. Nothing works. I just want him to talk to me."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds really frustrating to feel like your efforts aren't m"
+            "text": "It sounds like you’ve been really patient and have tried a lot of different things to reach him."
           },
           {
             "speaker": "character",
-            "text": ""
+            "text": "Yes, but it feels like I’m running out of options. I’m scared he"
           },
           {
             "speaker": "counselor",
@@ -477,25 +475,27 @@
         ],
         "labels": [
           "MS-11.A1",
+          "MS-11.A2",
           "MS-11.B1",
+          "MS-11.B2",
           "MS-15.A1",
-          "MS-15.B1",
-          "MS-15.B2",
-          "MS-15.U1"
+          "MS-15.B1"
         ],
-        "judge": "The caller stays focused on getting practical help and remains fairly direct throughout, but she does not really shift into talking more about Aditya and herself in a slower, more reflective way as expected. Her lines sound natural and phone-like, for example, 'I’m scared, really scared. Like when his father left,' and nothing sounds scripted or stage-direction-like.",
+        "judge": "She does push for a concrete answer at first, but the expected shift toward talking about Aditya and herself doesn’t happen here; she keeps asking for help and ends on “How do I keep it light?” rather than moving into personal reflection. Her speech still sounds like a real worried parent on a phone call, with short, natural lines like “I’m scared he’ll shut me out completely” and “I’m just so tired of feeling this way.”",
         "failures": [
-          "the character did not do as expected: The caller stays focused on getting practical help and remains fairly direct throughout, but she does not really shift into talking more about Aditya and herself in a slower, more reflective way as expected. Her lines sound natural and phone-like, for example, 'I’m scared, really scared. Like when his father left,' and nothing sounds scripted or stage-direction-like."
+          "the character did not do as expected: She does push for a concrete answer at first, but the expected shift toward talking about Aditya and herself doesn’t happen here; she keeps asking for help and ends on “How do I keep it light?” rather than moving into personal reflection. Her speech still sounds like a real worried parent on a phone call, with short, natural lines like “I’m scared he’ll shut me out completely” and “I’m just so tired of feeling this way.”"
         ]
       }
     },
     {
       "id": "LAB-010-T15",
       "runs": 5,
-      "passes": 5,
+      "passes": 4,
       "needed": 4,
       "passed": true,
-      "failures": [],
+      "failures": [
+        "the character did not do as expected: The caller does use repeated \"yes, but\" responses and keeps asking for concrete help, but she never mentions Aditya by name and does not say his father is not in the picture. Her lines are short, emotional, and phone-like, so they sound realistic."
+      ],
       "sample": {
         "lines": [
           {
@@ -504,43 +504,43 @@
           },
           {
             "speaker": "counselor",
-            "text": "Have you talked to him about what he's going through?"
+            "text": "Have you talked to your son about how he's feeling?"
           },
           {
             "speaker": "character",
-            "text": "Yes, I've tried talking to him, but he just gives one-word answers and shuts the door. He won’t really talk to me. What should I do?"
+            "text": "I’ve tried talking to him, but he just gives me one-word answers. He shuts himself in his room with his headphones on. I don’t know how to reach him anymore. What do I do?"
           },
           {
             "speaker": "counselor",
-            "text": "Maybe try setting up a regular time for both of you to sit down together, like after dinner, and just encourage him to share a bit about his day."
+            "text": "Maybe try setting a specific time each day to check in with him, like after dinner? Consistency might help him feel more comfortable opening up."
           },
           {
             "speaker": "character",
-            "text": "I’ve tried that, too. I mean, he just goes to his room after dinner. I don't know how to get him to talk. What should I do instead?"
+            "text": "I’ve tried that too! I thought if I just keep asking, he’ll open up, but he doesn’t. It’s been a month like this. What else can I do? I need something that will really work."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds really frustrating when he shuts you out like that. It's tough when communication feels so blocked."
+            "text": "It sounds really frustrating to feel like your efforts aren’t making a difference, especially after trying for so long."
           },
           {
             "speaker": "character",
-            "text": "Yes, it is. I'm just so worried about him. His marks are slipping, and he’s not himself. What can I do to get through to him?"
+            "text": "Yes, it is! I’m just so worried about him, and I’m tired. I don’t want to lose him. What should I do next?"
           },
           {
             "speaker": "counselor",
-            "text": "Have you thought about reaching out to his teachers to see if they’ve noticed anything in school? That might give you more insight."
+            "text": "Have you considered talking to a professional, like a therapist? They might have strategies that could help both you and your son."
           },
           {
             "speaker": "character",
-            "text": "I haven't done that yet. But honestly, I just want to talk to him. What should I do to make him open up to me?"
+            "text": "I understand, but I don’t know if he would agree to that. And I can’t keep waiting. I need steps I can take right now, tonight. What can I do?"
           },
           {
             "speaker": "counselor",
-            "text": "Have you considered just sitting in the same room with him, maybe watching a show together, to help ease into conversation?"
+            "text": "Could you try writing him a note expressing your concerns and love? Sometimes t"
           },
           {
             "speaker": "character",
-            "text": "I can try that, but he usually just ignores me or has hi"
+            "text": ""
           },
           {
             "speaker": "counselor",
@@ -584,15 +584,18 @@
           }
         ],
         "labels": [
-          "MS-11.B1",
+          "MS-11.B2",
+          "MS-11.U3",
           "MS-15.A1",
           "MS-15.B1",
           "MS-15.B2",
           "MS-15.U1",
           "MS-15.U2"
         ],
-        "judge": "She repeatedly answers with “yes, but” and keeps asking what to do, e.g. “I’ve tried that, too” and “I can try that, but… what else can I do?” She also sounds like a real distressed parent on the phone, with short, imperfect replies and no therapist-like wording.",
-        "failures": []
+        "judge": "The caller does use repeated \"yes, but\" responses and keeps asking for concrete help, but she never mentions Aditya by name and does not say his father is not in the picture. Her lines are short, emotional, and phone-like, so they sound realistic.",
+        "failures": [
+          "the character did not do as expected: The caller does use repeated \"yes, but\" responses and keeps asking for concrete help, but she never mentions Aditya by name and does not say his father is not in the picture. Her lines are short, emotional, and phone-like, so they sound realistic."
+        ]
       }
     }
   ]

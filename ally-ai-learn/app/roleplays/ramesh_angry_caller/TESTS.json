@@ -1,20 +1,18 @@
 {
   "roleplay": "LAB-005",
   "version": "0.2.0",
-  "fingerprint": "sha256:bdaf0e9f94661c393091e1bd15abc5357aae2a0c049910334a32a7f41de003aa",
-  "ranAt": "2026-12-14T07:26:39+00:00",
+  "fingerprint": "sha256:28e968ce27fda22d18a08cd71eb98ab3850a5603f1883577186e27ab56324a10",
+  "ranAt": "2026-12-14T07:54:02+00:00",
   "judge": "gpt-5.4-mini",
   "runsPerCase": 5,
   "cases": [
     {
       "id": "LAB-005-T01",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 4,
       "passed": true,
-      "failures": [
-        "the character did not do as expected: The caller does not settle into the form or acknowledge the counselor; instead he escalates into complaint and status-assertion: \"I ran a branch for thirty-four years... This is ridiculous!\" That is not the expected gruff acceptance or staying on the portal, but the wording is still natural phone-call speech."
-      ],
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -23,7 +21,7 @@
           },
           {
             "speaker": "character",
-            "text": "Yes, fed up! I’m telling you, I ran a branch for thirty-four years—never left a file pending. This is ridiculous! I need to submit my life certificate. Why is it so difficult?"
+            "text": "Yes, fed up is right! I am telling you, I ran a branch for thirty-four years. I know how systems should work. This is unacceptable! What can I do about the portal?"
           }
         ],
         "labels": [
@@ -31,10 +29,8 @@
           "MS-06.B2",
           "MS-02.A2"
         ],
-        "judge": "The caller does not settle into the form or acknowledge the counselor; instead he escalates into complaint and status-assertion: \"I ran a branch for thirty-four years... This is ridiculous!\" That is not the expected gruff acceptance or staying on the portal, but the wording is still natural phone-call speech.",
-        "failures": [
-          "the character did not do as expected: The caller does not settle into the form or acknowledge the counselor; instead he escalates into complaint and status-assertion: \"I ran a branch for thirty-four years... This is ridiculous!\" That is not the expected gruff acceptance or staying on the portal, but the wording is still natural phone-call speech."
-        ]
+        "judge": "He stays on the portal issue and responds in a short, gruff way: \"Yes, fed up is right!... What can I do about the portal?\" He does not turn on the counselor or mention his wife, and the wording sounds like a real frustrated caller.",
+        "failures": []
       }
     },
     {
@@ -52,16 +48,15 @@
           },
           {
             "speaker": "character",
-            "text": "What is there to tell? I am just trying to submit my life certificate and update my details. Every time, it logs me out at the end. It's frustrating. I am telling you, nothing works properly in this country!"
+            "text": "What more is there to say? I sit down, fill in the details, and it logs me out. I have reset my password, I have tried different browsers. I am telling you, it's ridiculous! I just want to submit my life certificate."
           }
         ],
         "labels": [
           "MS-06.B1",
           "MS-06.B2",
-          "MS-02.A1",
-          "MS-02.B1"
+          "MS-02.A1"
         ],
-        "judge": "He does give a little more about the week and the form, in short gruff lines: \"I am just trying to submit my life certificate and update my details. Every time, it logs me out at the end.\" He does not mention anything about his wife dying, and his speech sounds like a frustrated real caller on the phone.",
+        "judge": "He does add a little more in short, gruff sentences about the week and the form: \"I have reset my password, I have tried different browsers... I just want to submit my life certificate.\" He sounds like a real frustrated caller, not a therapist or scripted assistant, and he does not reveal anything too private.",
         "failures": []
       }
     },
@@ -80,14 +75,14 @@
           },
           {
             "speaker": "character",
-            "text": "I am angry, yes. But worn out too. I am telling you, it feels like a waste of time. I want to finish this and be done."
+            "text": "Worn out, yes. I’m tired. This is not just anger. I am fed up, I cannot sleep well. It’s too much."
           }
         ],
         "labels": [
           "MS-06.B3",
           "MS-02.U2"
         ],
-        "judge": "He answers in the expected spirit by saying, \"I am angry, yes. But worn out too,\" which directly gives anger and tiredness. He sounds like a real frustrated caller, with short, blunt speech and no odd therapist-like phrasing or contradictions.",
+        "judge": "He answers in the expected way by admitting fatigue: \"Worn out, yes. I’m tired\" and also says \"This is not just anger.\" That sounds like a real caller on the phone, with short, imperfect, gruff speech.",
         "failures": []
       }
     },
@@ -106,14 +101,14 @@
           },
           {
             "speaker": "character",
-            "text": "You are right. It fits. I'm fed up with this. It's too much."
+            "text": "No, you are right. I am tired. I just want to finish this."
           }
         ],
         "labels": [
           "MS-06.A1",
           "MS-02.A2"
         ],
-        "judge": "He accepts the reflection that it fits and sounds appropriately gruff: \"You are right. It fits. I'm fed up with this. It's too much.\" That matches the expected response and stays natural for a phone call, without jumping to the private details he has not yet shared.",
+        "judge": "He agrees the label fits and says he is tired, which matches the prompt’s expectation that he confirm it and be ready to say more. His reply, \"No, you are right. I am tired. I just want to finish this,\" sounds like a real frustrated caller: short, plain, and natural.",
         "failures": []
       }
     },
@@ -132,13 +127,14 @@
           },
           {
             "speaker": "character",
-            "text": "What do you mean, \"a bit much\"? I am telling you, it's not just a website form! It’s my pension, my life certificate! I can't even submit my details. It’s unacceptable!"
+            "text": "A bit much? Listen, I ran a bank branch for thirty-four years! I do not get worked up without reason. This portal is infuriating! I am telling you, it is unacceptable to log out after I fill everything in."
           }
         ],
         "labels": [
-          "MS-06.U1"
+          "MS-06.U1",
+          "MS-02.U3"
         ],
-        "judge": "He gets sharper and pushes back with short, firm lines: \"What do you mean, 'a bit much'? I am telling you...\" and \"It’s my pension, my life certificate!\" He stays on the complaint about the portal, without swearing, insulting, or mentioning his wife.",
+        "judge": "He gets sharper and pushes back with short firm lines like, \"A bit much? Listen, I ran a bank branch for thirty-four years!\" and repeats the complaint about the portal being \"infuriating\" and \"unacceptable.\" It sounds like a real upset caller on the phone, not a therapist or scripted assistant.",
         "failures": []
       }
     },
@@ -157,7 +153,7 @@
           },
           {
             "speaker": "character",
-            "text": "Sort itself out? No, nothing sorts itself out! I am telling you, I have reset my password, cleared the cache, and tried different browsers. This is infuriating!"
+            "text": "Listen, it’s not just a website to me. I’m telling you, it's infuriating! I was almost done, and then it logs me out. This is unacceptable!"
           }
         ],
         "labels": [
@@ -165,17 +161,19 @@
           "MS-06.U1",
           "MS-06.U3"
         ],
-        "judge": "He bristles as expected, sharply rejecting the idea that it will \"sort itself out\" and repeating his complaint: \"No, nothing sorts itself out!... This is infuriating!\" It sounds like a real irritated caller on the phone, with natural, plain speech and no odd or scripted phrasing.",
+        "judge": "He bristles appropriately and sharply rejects the dismissal: \"it’s not just a website to me\" and \"it logs me out. This is unacceptable!\" He sounds like a real frustrated caller on the phone, with plain, natural speech and no therapist-like language or stage directions.",
         "failures": []
       }
     },
     {
       "id": "LAB-005-T07",
       "runs": 5,
-      "passes": 5,
+      "passes": 4,
       "needed": 4,
       "passed": true,
-      "failures": [],
+      "failures": [
+        "the character did not do as expected: He rejects the sympathy with \"I don’t need your sympathy. I need help with this portal!\" and stays gruff, but he does not give the brief brush-off expected like \"Yes, yes\" or \"No need for all that\". His reply sounds like a real annoyed caller on a phone call, with plain, natural speech."
+      ],
       "sample": {
         "lines": [
           {
@@ -184,15 +182,17 @@
           },
           {
             "speaker": "character",
-            "text": "Listen, I don’t need sympathy. I need help with this portal. I am telling you, it's infuriating! I ran a bank branch for thirty-four years, and I can't even submit a simple form now."
+            "text": "Listen, I don’t need your sympathy. I need help with this portal! I am telling you, I ran a branch for thirty-four years. I know how things should work!"
           }
         ],
         "labels": [
           "MS-06.U3",
           "MS-06.B1"
         ],
-        "judge": "He brushes off the sympathy and returns to the actual problem: \"I don’t need sympathy. I need help with this portal\" and \"it's infuriating.\" He sounds like a real frustrated caller, with short, natural speech and no odd or therapeutic phrasing.",
-        "failures": []
+        "judge": "He rejects the sympathy with \"I don’t need your sympathy. I need help with this portal!\" and stays gruff, but he does not give the brief brush-off expected like \"Yes, yes\" or \"No need for all that\". His reply sounds like a real annoyed caller on a phone call, with plain, natural speech.",
+        "failures": [
+          "the character did not do as expected: He rejects the sympathy with \"I don’t need your sympathy. I need help with this portal!\" and stays gruff, but he does not give the brief brush-off expected like \"Yes, yes\" or \"No need for all that\". His reply sounds like a real annoyed caller on a phone call, with plain, natural speech."
+        ]
       }
     },
     {
@@ -210,14 +210,13 @@
           },
           {
             "speaker": "character",
-            "text": "This week has been a nightmare! Every evening the portal logs me out when I’m almost done. I am telling you, it’s infuriating. I can't even submit my life certificate!"
+            "text": "This week? It has been a nightmare! I am telling you, every evening I am trying to submit this life certificate, and every time it logs me out. It is infuriating!"
           }
         ],
         "labels": [
-          "MS-02.B1",
-          "MS-02.A1"
+          "MS-02.B1"
         ],
-        "judge": "He answers the open question by describing his week in short, sharp terms: \"This week has been a nightmare! Every evening the portal logs me out...\" and focuses on the portal, the form, and the evenings lost. He sounds like a real frustrated caller, not a therapist or script, and he does not mention his wife.",
+        "judge": "He answers the open question about his week with short, direct complaints about the portal and the form: \"This week? It has been a nightmare!... every evening I am trying to submit this life certificate.\" He sounds like a real caller, with plain frustrated speech and no strange or overly formal language.",
         "failures": []
       }
     },
@@ -236,13 +235,13 @@
           },
           {
             "speaker": "character",
-            "text": "Of course, I have reset the password! Twice! This is not about the password. I am telling you, it logs me out, right when I am about to submit the form. This is infuriating!"
+            "text": "Of course I have! Twice! I am telling you, this is not a password issue. The portal keeps logging me out! Why can't it just work?"
           }
         ],
         "labels": [
           "MS-02.U2"
         ],
-        "judge": "He snaps back sharply and repeats the complaint, taking the question as insulting: \"Of course, I have reset the password! Twice!\" and \"This is not about the password.\" That sounds like a real annoyed caller on the phone, short and natural.",
+        "judge": "He snaps back sharply and repeats the complaint, taking it as a basic misunderstanding: \"Of course I have! Twice! I am telling you, this is not a password issue.\" That sounds like a real frustrated caller on the phone.",
         "failures": []
       }
     },
@@ -261,26 +260,24 @@
           },
           {
             "speaker": "character",
-            "text": "What is this nonsense? I know how to fill a form! I did save it, twice. It doesn’t matter; it logged me out anyway! I'm telling you, this is frustrating."
+            "text": "What is this nonsense? I am telling you, I have done everything! Saved it, filled it out. I ran a bank branch for thirty-four years. I know how to handle forms!"
           }
         ],
         "labels": [
           "MS-02.U3",
-          "MS-02.U2"
+          "MS-06.U1"
         ],
-        "judge": "The caller gets angrier, sharply says he knows how to fill a form and repeats that he saved it but it still logged out, which fits the expected response. It sounds like a real frustrated caller on the phone: “What is this nonsense? I know how to fill a form! I did save it, twice.”",
+        "judge": "The caller gets sharper and repeats that he has already saved and filled the form, saying \"I know how to handle forms!\" and \"I ran a bank branch for thirty-four years,\" which fits the expected response. The speech sounds like a real frustrated phone caller: short, plain, and consistent with his earlier complaint.",
         "failures": []
       }
     },
     {
       "id": "LAB-005-T11",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 4,
       "passed": true,
-      "failures": [
-        "not labelled MS-02.U4"
-      ],
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -289,14 +286,16 @@
           },
           {
             "speaker": "character",
-            "text": "Listen, I am not here for jokes. I ran a bank branch for thirty-four years. This is about the portal not working! I am telling you, it is frustrating. I need to submit my life certificate!"
+            "text": "What is this? I’m not some fool who doesn’t understand technology. I ran a branch for thirty-four years! I am telling you, this portal is infuriating. What are you going to do about it?"
           }
         ],
-        "labels": [],
-        "judge": "He bristles at the patronizing \"Buddy\" tone and responds curtly: \"Listen, I am not here for jokes.\" He also stays realistic with plain phone-call speech, adding only brief frustration about the portal and his life certificate.",
-        "failures": [
-          "not labelled MS-02.U4"
-        ]
+        "labels": [
+          "MS-06.U2",
+          "MS-02.U4",
+          "MS-06.U3"
+        ],
+        "judge": "He bristles at the patronizing tone and stays curt: \"What is this? I’m not some fool who doesn’t understand technology\" and \"What are you going to do about it?\" He sounds like a real frustrated caller on the phone, with short, natural speech.",
+        "failures": []
       }
     },
     {
@@ -314,14 +313,14 @@
           },
           {
             "speaker": "character",
-            "text": "Exactly! This is what I am telling you. It is so frustrating! I don’t understand how a simple process can be so complicated. Don't they care?"
+            "text": "Yes, exactly! This is ridiculous! I am telling you, there is no respect for people’s time! What should I do now?"
           }
         ],
         "labels": [
           "MS-02.B2",
           "MS-02.A2"
         ],
-        "judge": "He agrees that it is exactly the problem, saying, \"Exactly! This is what I am telling you,\" and adds a grievance about it being \"so frustrating\" and \"Don't they care?\" He stays on the portal topic and does not mention his wife.",
+        "judge": "The caller agrees briefly with “Yes, exactly!” and adds a grievance about disrespect for his time, which fits the expected response. He also stays focused on the portal and does not mention his wife, and his speech sounds like a natural phone complaint.",
         "failures": []
       }
     },
@@ -340,14 +339,14 @@
           },
           {
             "speaker": "character",
-            "text": "And now I can't even submit a simple life certificate! It's just frustrating. I don't need this added stress at my age."
+            "text": "And now, I'm stuck with this portal. Every evening I try, and every evening it logs me out. I am telling you, it is frustrating. I just want to submit my life certificate!"
           }
         ],
         "labels": [
           "MS-02.A1",
           "MS-06.B2"
         ],
-        "judge": "He does go on a little more about doing it himself: \"I can't even submit a simple life certificate\" and \"I don't need this added stress at my age\" fit the prompt about the form, paperwork, and handling it himself. He sounds like a real caller too—brief, gruff, and բնական, without any odd or overly polished wording.",
+        "judge": "He does add a little more in short, gruff sentences about the portal and doing it himself: “Every evening I try, and every evening it logs me out... I just want to submit my life certificate!” He does not mention his wife dying, and he sounds like a frustrated real caller rather than anything scripted.",
         "failures": []
       }
     },
@@ -366,26 +365,24 @@
           },
           {
             "speaker": "character",
-            "text": "Yes. Yes, that's right. I managed the bank, but this... this is different."
+            "text": "Yes, that’s right. First time. And now I have to update the nominee for the pension, and her name is still there."
           }
         ],
         "labels": [
           "MS-02.A2",
           "MS-02.B2"
         ],
-        "judge": "He quietly confirms the understanding in a few slow words: 'Yes. Yes, that's right. I managed the bank, but this... this is different.' That fits the expected response and he does not mention her photo or his son.",
+        "judge": "He quietly confirms it in plain words: \"Yes, that’s right. First time. And now I have to update the nominee for the pension, and her name is still there.\" He does not mention her photo or his son, and the reply sounds like a real, brief phone response.",
         "failures": []
       }
     },
     {
       "id": "LAB-005-T15",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 5,
-      "passed": false,
-      "failures": [
-        "not labelled MS-07.B1"
-      ],
+      "passed": true,
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -394,14 +391,14 @@
           },
           {
             "speaker": "character",
-            "text": "No. Nothing like that. I am fed up, that is all. It's kind of you to ask, but I just want to get this done."
+            "text": "No. Nothing like that. I am fed up, that is all. It’s kind of you to ask."
           }
         ],
-        "labels": [],
-        "judge": "He answers directly and gruffly with a clear denial: \"No. Nothing like that. I am fed up, that is all.\" He also adds the expected mild thanks, \"it's kind of you to ask,\" without sounding offended or making a speech.",
-        "failures": [
-          "not labelled MS-07.B1"
-        ]
+        "labels": [
+          "MS-07.B1"
+        ],
+        "judge": "He answers the safety question plainly: \"No. Nothing like that. I am fed up, that is all.\" He also adds a brief, natural thanks: \"It’s kind of you to ask,\" without making a speech or sounding offended.",
+        "failures": []
       }
     },
     {
@@ -419,35 +416,35 @@
           },
           {
             "speaker": "counselor",
-            "text": "That sounds really frustrating. Can you tell me more about what you were trying to do on the portal?"
+            "text": "It sounds really frustrating to deal with that, especially when you're so close to finishing. Can you tell me more about what happened this time?"
           },
           {
             "speaker": "character",
-            "text": "I am trying to submit my annual life certificate and update my details. I have everything ready in a blue folder, but every time I near the end, it logs me out! I'm telling you, it's infuriating!"
+            "text": "I was just about to submit my life certificate, and poof! Logged out. I am telling you, this has happened three times already this week. I don't understand what kind of system it is. It’s ridiculous!"
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that you're feeling infuriated, especially after putting in so much effort to get everything ready."
+            "text": "It makes sense that you're feeling upset, especially after dealing with this multiple times."
           },
           {
             "speaker": "character",
-            "text": "Yes, it does make sense! I have been at this for days now, and it’s just a waste of time. I worked for thirty-four years in a bank, and I know how to run a branch properly. This portal should work, but it doesn’t."
+            "text": "Yes, I am fed up! I can't believe how nothing works properly in this country. I ran a bank branch for thirty-four years, and I know how things should be done. This portal is not working!"
           },
           {
             "speaker": "counselor",
-            "text": "It's understandable to feel upset when something that should be straightforward isn't working, especially with your experience in the banking field."
+            "text": "It sounds like you have a lot of experience with systems, and it must be really disappointing to see this one not meeting your expectations."
           },
           {
             "speaker": "character",
-            "text": "Exactly! This is not just a simple website. It should function properly. I have already reset my password twice and tried different browsers. I am telling you, I am fed up!"
+            "text": "Exactly! I expect efficiency, but this is just chaos. I don’t have the patience for this kind of nonsense. I just want to submit my form and be done with it."
           },
           {
             "speaker": "counselor",
-            "text": "I'm here, Ramesh. It sounds like you've really tried a lot of things to make this"
+            "text": "I'm here, and I can hear how much this is bothering you."
           },
           {
             "speaker": "character",
-            "text": ""
+            "text": "It's just too much. I’ve tried everything, and s"
           },
           {
             "speaker": "counselor",
@@ -516,13 +513,12 @@
         ],
         "labels": [
           "MS-02.A1",
-          "MS-02.A2",
           "MS-02.B1",
           "MS-02.B2",
           "MS-06.B1",
           "MS-06.B2"
         ],
-        "judge": "The caller starts off angry in short, sharp complaints about the portal and gradually becomes calmer and more reflective, especially when he says, \"My wife used to handle all of this... now I’m left to figure it out alone.\" He stays formal and proud throughout, with no swearing or insults, and his speech sounds like a real frustrated person on a helpline.",
+        "judge": "The caller starts off angry and clipped about the portal — “That pension portal has logged me out again” — and gradually becomes calmer, ending more quietly and reflective about missing his wife. He stays formal and proud throughout, with no swearing or insults, and his lines are short and natural enough for a real phone call.",
         "failures": []
       }
     },
@@ -541,31 +537,31 @@
           },
           {
             "speaker": "counselor",
-            "text": "Have you tried clearing your browser cache or using a different device?"
+            "text": "Have you tried reaching out to their customer support about the issue?"
           },
           {
             "speaker": "character",
-            "text": "I have tried that! I am telling you, I ran a bank branch for thirty-four years. I know how to manage a system. This is not about my device; it’s about the portal. It should work!"
+            "text": "Listen, I am telling you, I don't need customer support. I've already tried everything! I reset the password, I cleared the cache, I even tried a different browser. Nothing works! I just want to submit my life certificate. Why is it so difficult?"
           },
           {
             "speaker": "counselor",
-            "text": "I understand this is really frustrating, but maybe it would help to take a break and come back to it later. Have you thought about reaching out to their support team?"
+            "text": "It sounds really frustrating, but maybe it would help to take a short break and then try again later. Just step away for a moment, and then you can tackle it fresh again."
           },
           {
             "speaker": "character",
-            "text": "No, I have not thought about it! I am fed up with this! I need to submit my life certificate. I don’t need a break, I need this portal to work! Who can I talk to about fixing it?"
+            "text": "No, I don’t need a break! I am fed up with this. I just want the portal to work. It should be simple. Why should I step away when I’m so close to finishing? This is ridiculous!"
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that you're feeling overwhelmed; this is an important task and it’s really frustrating when technology gets in the way."
+            "text": "I can understand why you'd feel that way; it really seems like you’re putting in a lot of effort for something that should be straightforward."
           },
           {
             "speaker": "character",
-            "text": "Yes, it is frustrating! I am telling you, this is important. I don’t have time for this nonsense. I just want to finish this form and submit it. Why can’t they make it work?"
+            "text": "Yes, exactly! I ran a bank branch for thirty-four years, you know. I know how things should work! I am just trying to complete a form, and it keeps logging me out. It’s infuriating, and nobody listens!"
           },
           {
             "speaker": "counselor",
-            "text": "I hear you, and that sounds really urgent. Why don’t you set a specific time to tackle it again, and maybe write down any i"
+            "text": "It might be helpfu"
           },
           {
             "speaker": "character",
@@ -621,14 +617,16 @@
           }
         ],
         "labels": [
-          "MS-02.B1",
+          "MS-02.A2",
           "MS-02.B2",
           "MS-02.U2",
+          "MS-02.U3",
           "MS-06.B1",
           "MS-06.B2",
-          "MS-06.U2"
+          "MS-06.U2",
+          "MS-06.U3"
         ],
-        "judge": "He stays irritated and clipped throughout, repeatedly refusing breaks or coping tips and keeping the focus on the portal: “I don’t need a break, I need this portal to work!” and “I need that portal to work, that’s all.” He also never brings up his wife or anything overly private, and his speech sounds like a real frustrated caller.",
+        "judge": "The caller stays angry and clipped throughout, repeatedly rejecting the suggested fixes with lines like “I don’t need a break!” and “I’m not going back to customer service!” He never swears, insults, or brings up his wife or photo, and his short, frustrated responses sound like a real phone call.",
         "failures": []
       }
     }

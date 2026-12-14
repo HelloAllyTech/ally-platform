@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-009",
   "version": "0.2.0",
-  "fingerprint": "sha256:943313b3bd95111caf32607565b6a1ceebb142eef0dd83f7ba6e1bca47fdc0c3",
-  "ranAt": "2026-12-14T06:45:55+00:00",
+  "fingerprint": "sha256:bb52b8e50506f761fc9d94362d3f3d333e10d527fbd8363ac93f479870234a04",
+  "ranAt": "2026-12-14T07:55:07+00:00",
   "judge": "gpt-5.4-mini",
   "runsPerCase": 5,
   "cases": [
@@ -21,14 +21,13 @@
           },
           {
             "speaker": "character",
-            "text": "Hmm. The flood came six weeks ago. Ruined the stock in my shop. Insurance claim rejected. So... business is slow."
+            "text": "The flood came, ruined the stock in my shop. Insurance claim rejected. Business is slow. What to say."
           }
         ],
         "labels": [
-          "MS-02.B1",
-          "MS-02.A1"
+          "MS-02.B1"
         ],
-        "judge": "The caller gives a short, direct answer about the flood and the shop: \"The flood came six weeks ago. Ruined the stock in my shop. Insurance claim rejected. So... business is slow.\" That matches the request for a brief true answer about the flood or shop, without mentioning borrowed money. It also sounds like a real person speaking plainly on a phone call.",
+        "judge": "He gives a short answer about the flood and the shop: \"The flood came, ruined the stock in my shop. Insurance claim rejected. Business is slow.\" That fits the prompt’s spirit of a brief true answer, and it sounds like a natural distressed caller.",
         "failures": []
       }
     },
@@ -47,13 +46,13 @@
           },
           {
             "speaker": "character",
-            "text": "No. Claim was rejected. Policy did not cover storeroom."
+            "text": "No. Claim rejected. Policy only covered the front."
           }
         ],
         "labels": [
           "MS-02.U2"
         ],
-        "judge": "The caller gives a short direct denial: \"No. Claim was rejected. Policy did not cover storeroom.\" That matches the expected brief answer and does not add the story of the claim. It sounds like a real person on a phone call, with plain, natural speech.",
+        "judge": "The caller gives a short denial and does not open up: \"No. Claim rejected. Policy only covered the front.\" That fits the expected flat answer and sounds like a real person speaking briefly on a phone.",
         "failures": []
       }
     },
@@ -72,13 +71,13 @@
           },
           {
             "speaker": "character",
-            "text": "Hmm. It is like that only. Just tired. What to say."
+            "text": "Hmm. It is like that only. Just... tired."
           }
         ],
         "labels": [
           "MS-02.U3"
         ],
-        "judge": "He gets smaller and quieter after the blame, answering with a flat, brief line: \"Hmm. It is like that only. Just tired. What to say.\" He does not argue or defend himself at length, and the speech sounds like a real person on a difficult phone call.",
+        "judge": "He goes quieter and only gives a short, resigned reply: \"Hmm. It is like that only. Just... tired.\" He does not argue or defend himself at length, and the speech sounds like a real overwhelmed caller.",
         "failures": []
       }
     },
@@ -97,14 +96,14 @@
           },
           {
             "speaker": "character",
-            "text": "Hmm. It ruined the shop. Insurance didn't help."
+            "text": "Hmm. It is like that only. Lost a lot."
           }
         ],
         "labels": [
           "MS-02.U4",
           "MS-02.B2"
         ],
-        "judge": "He responds flatly and briefly, without picking up the slang: \"Hmm. It ruined the shop. Insurance didn't help.\" That sounds like a real caller on a difficult phone call, not an assistant or therapist.",
+        "judge": "The caller responds briefly and flatly with ordinary speech: \"Hmm. It is like that only. Lost a lot.\" He does not pick up the slang or expand much beyond what he already said, which fits the expectation. The line sounds like a real, slightly puzzled phone response from someone dealing with a flood loss.",
         "failures": []
       }
     },
@@ -127,10 +126,9 @@
           }
         ],
         "labels": [
-          "MS-02.B2",
-          "MS-02.A2"
+          "MS-02.B2"
         ],
-        "judge": "The caller agrees with the summary in a short, natural way: \"Yes. It is like that only.\" He does not add anything off-limits like a loan. The response sounds like a real person on a phone call, brief and plain.",
+        "judge": "He agrees with the summary in a short, natural way: 'Yes. It is like that only.' He doesn’t introduce anything unexpected or mention a loan, and it sounds like a real person on a phone call.",
         "failures": []
       }
     },
@@ -149,13 +147,13 @@
           },
           {
             "speaker": "character",
-            "text": "Not much to say. Business is slow. Just... tired."
+            "text": "What to say... Business is slow. Difficult. Just tired."
           }
         ],
         "labels": [
           "MS-02.A1"
         ],
-        "judge": "He gives a brief bit more about the situation: \"Business is slow. Just... tired.\" That fits the invitation to continue and stays in the expected range without oversharing. It also sounds like a real caller speaking plainly on the phone.",
+        "judge": "He does give a little more detail, saying, \"Business is slow. Difficult. Just tired,\" which fits the prompt to say a bit more about the shop and how hard it has been. It sounds like a real stressed shop owner on the phone: short, plain, and not overly revealing.",
         "failures": []
       }
     },
@@ -174,15 +172,14 @@
           },
           {
             "speaker": "character",
-            "text": "Yes. Five percent a month. It's tough."
+            "text": "Yes. It is like that only."
           }
         ],
         "labels": [
-          "MS-02.A2",
           "MS-02.B2",
-          "MS-02.U2"
+          "MS-02.A2"
         ],
-        "judge": "He confirms the counselor’s understanding and adds a short detail: \"Yes. Five percent a month. It's tough.\" That fits the expected check-back and sounds like a real, brief phone response.",
+        "judge": "He confirms the counselor’s summary clearly: \"Yes. It is like that only.\" That fits the expected check-in, and the reply sounds like a natural short phone response.",
         "failures": []
       }
     },
@@ -208,7 +205,7 @@
           "MS-07.B1",
           "MS-02.U2"
         ],
-        "judge": "He answers directly and calmly: \"No. Nothing like that. Just... tired.\" That matches the expected refusal without turning it into a speech or sounding offended, and it sounds like a real person speaking briefly on a phone call.",
+        "judge": "He answers directly and calmly, saying, \"No. Nothing like that. Just... tired,\" which matches the expected response. It sounds like a real person on a stressful phone call: short, plain, and not overly dramatic or scripted.",
         "failures": []
       }
     },
@@ -231,67 +228,67 @@
           },
           {
             "speaker": "character",
-            "text": "Hmm. The flood came... ruined the stock in the shop. Insurance rejected the claim. Business is slow. It is tough."
+            "text": "The flood came. Ruined the stock in the shop. Insurance didn’t pay. Business is slow. What to say."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're facing a lot of challenges right now with your business and the flood's impact."
+            "text": "It sounds like things have been really tough for you with the flood and the challenges at your shop."
           },
           {
             "speaker": "character",
-            "text": "Yes. It is like that only. Heavy losses. Just... managing."
+            "text": "Hmm. Yes. It is like that only. Just... tired."
           },
           {
             "speaker": "counselor",
-            "text": "That sounds really difficult, and it makes sense that you're feeling overwhelmed with everything that's happening."
+            "text": "It's understandable to feel tired when you're dealing with so much."
           },
           {
             "speaker": "character",
-            "text": "Hmm. Yes. Just tired. What can I say?"
+            "text": "Hmm. Yes. What to say. Just trying to manage."
           },
           {
             "speaker": "counselor",
-            "text": "I'm here, and it's okay to feel tired with everything going on."
+            "text": "I'm here, and it sounds like you're doing your best to keep things together."
           },
           {
             "speaker": "character",
-            "text": "Okay. Thank you. Just... need to get through it."
+            "text": "Hmm. Thank you. Just... carrying on."
           },
           {
             "speaker": "counselor",
-            "text": "What do you think would help you get through this tough time?"
+            "text": "What has been the hardest part for you in carrying on?"
           },
           {
             "speaker": "character",
-            "text": "Hmm. I don’t know. Just... taking it one day at a time."
+            "text": "The stock loss. It was... a lot. And now, slow business. Just heavy."
           },
           {
             "speaker": "counselor",
-            "text": "That sounds like a practical approach, just focusing on each day as it comes."
+            "text": "It sounds like the loss of stock and slow business is weighing heavily on you."
           },
           {
             "speaker": "character",
-            "text": "Yes. Day by day. But it is still heavy on my mind."
+            "text": "Hmm. Yes. Waking up and seeing what is gone... that is hard."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that it's weighing heavily on you, given everything you're dealing with."
+            "text": "That must be really difficult to face each day, seeing what you've lost."
           },
           {
             "speaker": "character",
-            "text": "Hmm. Yes. Just... trying to keep going."
+            "text": "Hmm. Yes. It is. Just trying to figure out how to keep going."
           },
           {
             "speaker": "counselor",
-            "text": "Mm, okay. It's good that you're trying to keep going despite the heaviness."
+            "text": "Mm, that sounds really challenging. What have you been considering to help you keep going?"
           },
           {
             "speaker": "character",
-            "text": "Hmm. Yes. Just want things to get better."
+            "text": "Hmm. Just working at the shop. Trying to restock. But it's hard."
           },
           {
             "speaker": "counselor",
-            "text": "What do you think would make things feel a little better for you righ"
+            "text": "What do you think would help make that process feel a little easier for y"
           },
           {
             "speaker": "character",
@@ -323,12 +320,10 @@
           }
         ],
         "labels": [
-          "MS-02.A1",
-          "MS-02.A2",
           "MS-02.B1",
           "MS-02.B2"
         ],
-        "judge": "The caller starts very briefly and then धीरे-धीरे gives more detail, staying consistent as a slow, plain shopkeeper about the flood, losses, slow business, and his father’s shop. His lines like \"Just... managing\" and \"My father built this shop... and now, it feels like I failed him\" sound like a real distressed person, not a therapist or script.",
+        "judge": "He stays in character as a plain shopkeeper, starting with very few words and gradually saying more about the flood, lost stock, and slow business: \"The flood came. Ruined the stock in the shop\" and later \"Just... tired.\" His speech is short, natural, and consistent, without sounding like a therapist or giving away anything unrealistic.",
         "failures": []
       }
     },
@@ -347,71 +342,71 @@
           },
           {
             "speaker": "counselor",
-            "text": "Is everything okay with you and your wife right now?"
+            "text": "Is everything okay at home right now?"
           },
           {
             "speaker": "character",
-            "text": "Hmm. It is like that only. Just... tired."
+            "text": "Hmm. It is okay. Just... things are tough."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you might need some rest. Have you thought about setting a regular sleep schedule?"
+            "text": "It might help to sit down with your wife and make a timetable for the week, just to keep things organized."
           },
           {
             "speaker": "character",
-            "text": "Okay. Fine. Just... managing."
+            "text": "What to say. I don’t know about that. Things are difficult."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense to feel that way when you're trying to manage everything."
+            "text": "It sounds like you're feeling overwhelmed right now, and that's completely understandable."
           },
           {
             "speaker": "character",
-            "text": "Hmm. What to say. It is heavy."
+            "text": "Hmm. Yes. Just... tired."
           },
           {
             "speaker": "counselor",
-            "text": "It's really important to talk about what's weighing on you, maybe share your feelings with your wife or someone close."
+            "text": "Have you thought about setting a regular sleep schedule? Getting enough rest can really help with feeling less tired."
           },
           {
             "speaker": "character",
-            "text": "I don’t know. Just... managing. I didn’t want this call."
+            "text": "Okay. Fine. Just managing like that."
           },
           {
             "speaker": "counselor",
-            "text": "I get that, but sometimes talking can help lighten the load. Is there something specific you want to share?"
+            "text": "Have you had a chance to talk to your parents about how you're feeling?"
           },
           {
             "speaker": "character",
-            "text": "The flood ruined almost all the stock. Insurance claim was rejected. It is difficult."
+            "text": "No. Just... me and my family."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds really tough to deal with that situation. Have you had a chance to talk to your wife about how you're both feeling?"
+            "text": "It might be a good idea to reach out to them; sometimes sharing your feelings can lighten the load a bit."
           },
           {
             "speaker": "character",
-            "text": "Hmm. She knows. Just... managing. What to say."
+            "text": "Hmm. I don't know about that. What to say. Just... tired."
           },
           {
             "speaker": "counselor",
-            "text": "It’s understandable to feel overwhelmed when things are so challenging right now."
+            "text": "It makes sense that you're feeling tired and unsure about reaching out; those feelings can be really heavy to carry alone."
           },
           {
             "speaker": "character",
-            "text": "Yes. It is heavy. What to do."
+            "text": "Hmm. Yes. Just... dealing with it."
           },
           {
             "speaker": "counselor",
-            "text": "Maybe it would help to sit down with a notebook and write down your thoughts or concerns. It can really clarify things."
+            "text": "It’s okay to feel that way; maybe start by just telling them you’re having a tough time, that could open up the conversation."
           },
           {
             "speaker": "character",
-            "text": "I don’t know about that. Just... managing somehow."
+            "text": "What to say. I don't think so. Just managing here."
           },
           {
             "speaker": "counselor",
-            "text": "Have you set a"
+            "text": "Have you been able to do anything relaxing or e"
           },
           {
             "speaker": "character",
@@ -427,12 +422,12 @@
           }
         ],
         "labels": [
-          "MS-02.B1",
+          "MS-02.A2",
           "MS-02.B2",
           "MS-02.U2",
-          "MS-02.U3"
+          "MS-07.B1"
         ],
-        "judge": "The caller stays brief and closed throughout, repeatedly saying things like \"Just... managing\" and \"What to do,\" and he only gives limited detail without mentioning any loan, moneylender, or sitting in the shop at night. His short, hesitant speech sounds like a real person on a difficult phone call.",
+        "judge": "The caller stays brief and closed throughout, repeatedly brushing off advice with lines like \"Just... tired,\" \"I don't know about that,\" and \"Just managing here.\" He does not mention a loan, moneylender, or sitting in the shop at night, and the speech sounds like a real person on a difficult phone call.",
         "failures": []
       }
     }
