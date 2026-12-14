@@ -24,6 +24,14 @@ Every roleplay after the first: LAB-002 to LAB-010 were built with it, starting 
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-015-REV6 · 1.2.0 · unmeasured
+
+- **Tried:** Two steps added: "Make its portrait" (`scripts/make_portrait.py`, one line about the person in a fixed studio-headshot style), and a pre-check of the cases before their full run (`app/core/roleplay_lab/devtools/precheck.py`); the check now points at the `tune-roleplay` skill when cases keep failing.
+- **Because:** Every Lab character now has a portrait in one house style, and the last case runs found most problems only after a full ten-minute run that a 30-second pre-check would have caught.
+- **Expected:** The next new roleplay ships with its portrait, and its first full case run fails no case for a move the observer does not label.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
+- **Learned:** Nothing yet.
+
 ### ING-015-REV5 · 1.1.0 · unmeasured
 
 - **Tried:** The brief names the roleplay's focus skills (micro skills, ING-001) instead of skills it "trains"; the observer and report come from the focus; a new step writes its test cases (ING-028), and the check runs them with real models and commits the results.

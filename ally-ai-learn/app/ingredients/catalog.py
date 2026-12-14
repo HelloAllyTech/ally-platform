@@ -376,7 +376,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "The steps Claude Code follows to build a new roleplay from these "
             "ingredients. It built LAB-002 to LAB-010."

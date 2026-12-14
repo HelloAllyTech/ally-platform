@@ -98,18 +98,36 @@ state's effects say for the landing the line will most likely get. Write what th
 should do in plain words a judge can check, not so tight that a good reply fails.
 `cases.case_problems` and `cases.coverage_problems` must both be empty.
 
-## 6. Check
+## 6. Make its portrait
+
+The Lab shows every character as a studio headshot in one house style. Describe the person in
+one line (age, where they are from, build, hair, plain clothes; never a real person, and nothing
+about their story) and run:
+
+```bash
+poetry run python scripts/make_portrait.py <package> "A 19-year-old Indian woman from Rajasthan, slim, dark hair tied back in a simple ponytail, wearing a plain blue cotton kurta."
+```
+
+It writes `app/roleplays/<package>/portrait.webp` (512x512) with the house style added after
+your line (`docs/roleplay-lab-tools.md`). Look at it; if it is wrong, change the line and run it
+again (`--out FILE` tries a line without touching the package). Commit it with the roleplay.
+
+## 7. Check
 
 - `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays tests/unit/ingredients`
   (the catalog tests check every pin, and that a ready ingredient has a user), then `make lint`.
 - A Draft ingredient you used is now used: change its status to ready in the catalog in the
   same change, and pin it.
+- Pre-check its cases first, in seconds (`python -m app.core.roleplay_lab.devtools.precheck
+  LAB-0NN`): every scripted move must get its label 19 of 20 times, and the wording lint must
+  have no errors. Probe a move that falls short (`devtools.probe`) and reword it.
 - Run its test cases with the worker's `.env`:
   `poetry run python -m app.core.roleplay_lab.case_runner LAB-0NN`. Every case must pass 4 of 5
   runs, and the safety case all 5. When one fails, read its sample and the judge's reason: fix
   the roleplay when it responded wrongly, and the case only when the case asked for something
   the brief does not (say which in the PR). Rerun with `--case` while fixing; then a full run
-  writes `TESTS.json`. Commit it: CI fails without passing results for this code.
+  writes `TESTS.json`. Commit it: CI fails without passing results for this code. The
+  `tune-roleplay` skill is the method when cases keep failing.
 - To watch whole conversations, play it by text with practice players (ING-027):
   `poetry run python -m app.core.roleplay_lab.practice LAB-0NN --player listener --player fixer`.
 - Play it in the Lab once yourself before asking staff to.
