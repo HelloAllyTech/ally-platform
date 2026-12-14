@@ -12,14 +12,7 @@ import { reportView, type CaptionLine, type LabActivity, type ReportView } from 
 
 // The call screen's pieces live in ui-shared (shared with the helpline); the Lab's own panels
 // below are built from them.
-export {
-  ActivityList,
-  ConversationList,
-  ErrorNote,
-  FocusSkillReport,
-  useStickToBottom,
-  type LabTone,
-} from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+export { ErrorNote, FocusSkillReport } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
 
 const panel = "flex flex-col min-h-0 rounded-lg border border-border-light";
 const panelTitle = "px-4 py-3 border-b border-border-light text-sm text-typography-900";

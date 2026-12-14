@@ -12,10 +12,7 @@ import { LIVEKIT_CONFIG } from "@constants";
 
 export {
   AGENT_JOIN_TIMEOUT_MS,
-  AGENT_STATE_ATTRIBUTE,
   type LabError,
-  type LabPhase,
-  type LabStartOptions,
 } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
 
 export type UseRoleplayLabSession = UseLabCallSession<RoleplayLabRoleplay>;

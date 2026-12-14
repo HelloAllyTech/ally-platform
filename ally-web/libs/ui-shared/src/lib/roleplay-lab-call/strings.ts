@@ -96,5 +96,3 @@ export const LAB_CALL_STRINGS = {
     connection: "Couldn't connect to the session. Try again.",
   } as Record<"start" | "microphone" | "noShow" | "connection", string>,
 };
-
-export type LabCallStrings = typeof LAB_CALL_STRINGS;

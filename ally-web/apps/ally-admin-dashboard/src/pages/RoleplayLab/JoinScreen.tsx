@@ -9,8 +9,6 @@ import { useLabPortraitSrc } from "./LabPortrait";
 
 import type { LabError } from "./useRoleplayLabSession";
 
-export { MicMeter } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call/JoinScreen";
-
 /**
  * Before the call, in the Lab: the shared join screen (ui-shared), with the roleplay's code to
  * copy for Claude Code and the portrait fetched with the admin's token.

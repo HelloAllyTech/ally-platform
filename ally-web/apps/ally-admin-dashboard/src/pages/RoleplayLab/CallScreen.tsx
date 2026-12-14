@@ -10,8 +10,6 @@ import { useLabPortraitSrc } from "./LabPortrait";
 
 import type { UseRoleplayLabSession } from "./useRoleplayLabSession";
 
-export type { CallPanel } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call/CallScreen";
-
 /**
  * The signed-in admin's name, for the self tile's initials. Read from the store when there is one
  * (a screen test may render without it), once: it doesn't change during a call.
