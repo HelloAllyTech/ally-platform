@@ -1586,6 +1586,30 @@ describe('ScenarioService', () => {
   });
 
   describe('getScenariosV2', () => {
+    it('lists Lab roleplays only for clients that ask for them', async () => {
+      sharedLanguageService.getActiveScenarioVoices.mockResolvedValue(
+        new Map(),
+      );
+      sharedLanguageService.getLanguagesByIds.mockResolvedValue([] as any);
+      scenariosRepository.getScenarios.mockResolvedValue({
+        data: [
+          { id: 1, title: 'Sim', metadata: {}, engine: 'SIMULATION' },
+          { id: 42, title: 'Lab', metadata: {}, engine: 'ROLEPLAY_LAB' },
+        ] as any,
+        count: 2,
+      });
+
+      const older = await service.getScenariosV2();
+      expect(older.data.map((s: any) => s.id)).toEqual([1]);
+      expect(older.count).toBe(1);
+
+      const withLab = await service.getScenariosV2(undefined, {
+        labRoleplays: true,
+      });
+      expect(withLab.data.map((s: any) => s.id)).toEqual([1, 42]);
+      expect(withLab.count).toBe(2);
+    });
+
     it('should return paginated scenarios filtered by tenant', async () => {
       const mockScenarios = [
         {

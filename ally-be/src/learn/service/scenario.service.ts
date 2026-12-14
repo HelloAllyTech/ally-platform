@@ -1,3 +1,4 @@
+import { ScenarioEngine } from '../enum/scenario-engine.enum';
 import { RoleplayLabAvailabilityService } from 'src/roleplay-lab-release/service/roleplay-lab-availability.service';
 import { lastStateStart } from 'src/track/util/roleplay-pass-score.util';
 import { ImageAssetService } from 'src/image-studio/service/image-asset.service';
@@ -331,6 +332,7 @@ export class ScenarioService {
 
   async getScenariosV2(
     languageCode?: string,
+    options: { labRoleplays?: boolean } = {},
   ): Promise<GetScenarioDtoWithPagination> {
     const tenantId = ExecutionManager.getTenantId();
     if (!tenantId) {
@@ -353,7 +355,13 @@ export class ScenarioService {
         cohortScope: { cohortId },
         ...(languageCode && { languageCode }),
       });
-    let data = fetchedData;
+    // A client without the Lab call screen never lists a Lab roleplay.
+    let data = options.labRoleplays
+      ? fetchedData
+      : fetchedData.filter(
+          (scenario: any) => scenario.engine !== ScenarioEngine.ROLEPLAY_LAB,
+        );
+    const hiddenLab = fetchedData.length - data.length;
 
     // Only languages whose voice Studio still shows as configured.
     const activeVoices =
@@ -418,7 +426,7 @@ export class ScenarioService {
       data = (await this.labAvailability.decorate(data as any)) as any;
     }
 
-    return { data, count };
+    return { data, count: count - hiddenLab };
   }
 
   /**

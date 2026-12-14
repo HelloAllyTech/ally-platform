@@ -177,8 +177,16 @@ export class LearnController {
   @Get('scenarios')
   async getPublicScenariosV2(
     @Query('languageCode') languageCode?: string,
+    // Released Roleplay Lab roleplays play on their own call screen, so only
+    // clients that have it ask for them; an older app never lists one it
+    // cannot play.
+    @Query('labRoleplays') labRoleplays?: string,
   ): Promise<GetScenarioDtoWithPagination> {
-    return this.scenarioService.getScenariosV2(languageCode);
+    return labRoleplays === 'true' || labRoleplays === '1'
+      ? this.scenarioService.getScenariosV2(languageCode, {
+          labRoleplays: true,
+        })
+      : this.scenarioService.getScenariosV2(languageCode);
   }
 
   @ApiOperation({ summary: 'Get all scenarios ' })
