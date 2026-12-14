@@ -165,6 +165,12 @@ export const hubCopy = {
     off: "Off",
     productOwner: "Product owner",
     productOwnerHint: "Owns ideas the agents create, and can hand each one to someone else.",
+    buildWatchers: "Told when it goes to build",
+    buildWatchersHint:
+      "When an accepted Opportunity is sent to Builder, its leader, its idea's owner and these people get an update.",
+    buildWatchersAdd: "Add someone",
+    buildWatchersRemove: (name: string) => `Remove ${name}`,
+    buildWatchersNone: "Nobody else yet.",
     nobody: "Nobody yet",
     choosePerson: "Choose a person",
     reminder: "Remind about a passed question after",
@@ -1810,9 +1816,59 @@ export const parityCopy = {
     unarchive: "Un-archive",
     editTitle: "Edit the title",
   },
+  /** 12-15: an accepted Opportunity goes to Builder. */
+  toBuilder: {
+    send: "Send to Builder",
+    title: "Send to Builder",
+    intro:
+      "Builder plans and designs from this PRD. A person approves the design before anything is built, and a person merges every pull request.",
+    repos: "Repos to build in",
+    proposed: "Ticked from what the PRD mentions. Change them if that's wrong.",
+    none: "Pick at least one repo.",
+    confirm: "Send and open Builder",
+    cancel: "Cancel",
+    noAccess:
+      "Sending needs Builder: the Builder feature toggle and the Builder edit permission. Ask an admin to turn it on.",
+    loading: "Loading Builder's repos…",
+    failed: "Couldn't send it to Builder. Try again.",
+    sent: "Sent to Builder.",
+  },
+  /** 12-15: the Build card, once it is in Builder. */
+  buildCard: {
+    title: "Build",
+    open: "Open in Builder",
+    status: (status: string, prs: number): string => {
+      switch (status) {
+        case "INTERVIEWING":
+          return "Builder is planning it from the PRD.";
+        case "PRD_READY":
+          return "The plan is ready. Approve its design in Builder to start the build.";
+        case "BUILDING":
+          return "Building.";
+        case "WAITING_FOR_INPUT":
+          return "Builder is waiting for an answer.";
+        case "COMPLETED":
+          return prs
+            ? "Built. Its pull requests are below."
+            : "Builder finished without a pull request.";
+        case "FAILED":
+          return "The build stopped. Open Builder to see why and retry.";
+        case "CANCELLED":
+          return "Stopped in Builder.";
+        default:
+          return "In Builder.";
+      }
+    },
+    pr: (repo: string, n: number) => `${repo} #${n}`,
+    prState: (merged: boolean, state: string | null) =>
+      merged ? "merged" : state === "closed" ? "closed" : "open",
+    releaseReady: "Its pull requests have merged. Mark it released once it's live.",
+    chip: (prs: number, merged: boolean) =>
+      merged ? "PRs merged" : prs ? `In Builder · ${prs} PR${prs === 1 ? "" : "s"}` : "In Builder",
+  },
   notPursuing: {
     title: "Not pursuing",
-    intro: "Say why. Everyone who opens it sees the reason.",
+    intro: "Say why. The idea's owner is told, and everyone who opens it sees the reason.",
     reason: "Reason",
     templates: [
       "Overlaps with another Opportunity.",
@@ -1821,6 +1877,7 @@ export const parityCopy = {
       "Too small to plan; fix it directly.",
     ],
     confirm: "Not pursuing",
+    open: "Not pursuing…",
     cancel: "Cancel",
     done: "Marked Not pursuing.",
     reopened: "Reopened.",

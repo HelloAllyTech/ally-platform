@@ -115,6 +115,12 @@ vi.mock("@api/productHubRoadmap", () => ({
   useGetHubPeopleQuery: () => ({ data: { people: [] } }),
   useGetHubCommentsQuery: () => ({ data: { comments: [] } }),
   usePostHubCommentMutation: () => [vi.fn(), { isLoading: false }],
+  // 12-15: Send to Builder; covered in parity.test.tsx.
+  useGetHubBuilderOptionsQuery: () => ({
+    data: { repos: [], proposed: [], mayBuild: true, linked: null },
+    isLoading: false,
+  }),
+  useSendHubToBuilderMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("../../../api/roadmapV2", () => ({
   useGetRoadmapItemQuery: () => ({ data: undefined, isError: false }),

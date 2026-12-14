@@ -21,6 +21,19 @@ const api = vi.hoisted(() => ({
   post: vi.fn(),
   people: { current: [] as { userId: number; name: string }[] },
   comments: { current: [] as unknown[] },
+  send: vi.fn(),
+  builderOptions: {
+    current: {
+      repos: [
+        { repo: "ally-be", description: "Backend." },
+        { repo: "ally-web", description: "Web." },
+        { repo: "ally-mobile", description: "Mobile." },
+      ],
+      proposed: ["ally-be", "ally-web"],
+      mayBuild: true,
+      linked: null,
+    } as Record<string, unknown>,
+  },
 }));
 const ok = (v: unknown = {}) => ({ unwrap: () => Promise.resolve(v) });
 
@@ -58,6 +71,8 @@ vi.mock("@api/productHubRoadmap", () => ({
   useGetHubPeopleQuery: () => ({ data: { people: api.people.current } }),
   useGetHubCommentsQuery: () => ({ data: { comments: api.comments.current } }),
   usePostHubCommentMutation: () => [api.post, { isLoading: false }],
+  useGetHubBuilderOptionsQuery: () => ({ data: api.builderOptions.current, isLoading: false }),
+  useSendHubToBuilderMutation: () => [api.send, { isLoading: false }],
 }));
 vi.mock("../../../api/roadmapV2", () => ({
   useGetRoadmapItemQuery: (code: string, o: { skip?: boolean }) => ({
@@ -345,6 +360,74 @@ describe("A Hub-born Opportunity", () => {
         body: { stage: "accepted" },
       }),
     );
+  });
+
+  it("offers Not pursuing beside Accept, with a reason (12-15)", async () => {
+    api.opportunity.current = hubBorn({ stage: "to_build" });
+    api.action.mockReturnValue(ok());
+    renderPage("OPP-0995");
+    fireEvent.click(screen.getByTestId("stage-not-pursuing"));
+    // The ⋯ menu's dialog stays closed; the one this button opens is the second.
+    expect(screen.getAllByTestId("not-pursuing-dialog")).toHaveLength(2);
+  });
+
+  it("sends an accepted one to Builder with the repos the PRD points at, then opens Builder (12-15)", async () => {
+    api.opportunity.current = hubBorn({ stage: "accepted" });
+    api.send.mockReturnValue(
+      ok({ sessionId: "s-1", created: true, openingMessage: "Build OPP-0995" }),
+    );
+    renderPage("OPP-0995");
+    expect(screen.queryByTestId("opportunity-build")).toBeNull();
+    fireEvent.click(screen.getByTestId("stage-send-to-builder"));
+    const dialog = screen.getByTestId("send-to-builder-dialog");
+    const box = (name: string) => within(dialog).getByRole("checkbox", { name: new RegExp(name) });
+    await waitFor(() => expect((box("ally-web") as HTMLInputElement).checked).toBe(true));
+    expect((box("ally-mobile") as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(box("ally-mobile"));
+    fireEvent.click(screen.getByRole("button", { name: "Send and open Builder" }));
+    await waitFor(() =>
+      expect(api.send).toHaveBeenCalledWith({
+        code: "OPP-0995",
+        repos: ["ally-be", "ally-web", "ally-mobile"],
+      }),
+    );
+  });
+
+  it("says why it can't be sent without Builder access (12-15)", () => {
+    api.opportunity.current = hubBorn({ stage: "accepted" });
+    api.builderOptions.current = { ...api.builderOptions.current, mayBuild: false };
+    renderPage("OPP-0995");
+    fireEvent.click(screen.getByTestId("stage-send-to-builder"));
+    expect(screen.getByRole("alert").textContent).toMatch(/Builder feature toggle/);
+    expect(
+      (screen.getByRole("button", { name: "Send and open Builder" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    api.builderOptions.current = { ...api.builderOptions.current, mayBuild: true };
+  });
+
+  it("shows where Builder is, its pull requests, and leads with Mark released once they merge (12-15)", () => {
+    api.opportunity.current = hubBorn({
+      stage: "building",
+      build: {
+        sessionId: "s-1",
+        status: "COMPLETED",
+        started: true,
+        prs: [{ repo: "ally-be", number: 7, url: "https://x/7", state: "closed", merged: true }],
+        releaseReady: true,
+      },
+    });
+    renderPage("OPP-0995");
+    const card = screen.getByTestId("opportunity-build");
+    expect(within(card).getByTestId("build-status").textContent).toMatch(/Built/);
+    expect(within(card).getByRole("link", { name: "ally-be #7" }).getAttribute("href")).toBe(
+      "https://x/7",
+    );
+    expect(within(card).getByTestId("opportunity-build-open").getAttribute("href")).toBe(
+      "/builder/s-1",
+    );
+    expect(screen.queryByTestId("stage-send-to-builder")).toBeNull();
+    expect(screen.getByTestId("stage-release-ready")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mark released" })).toBeTruthy();
   });
 
   it("marks it released only on a second, deliberate click", async () => {

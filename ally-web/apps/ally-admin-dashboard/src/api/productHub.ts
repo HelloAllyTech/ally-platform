@@ -133,6 +133,8 @@ export interface HubSettings {
     composerReportsBugs?: boolean;
     /** Chunk 10o: an interview's deep pass may search the web (on by default). */
     researchWebSearch?: boolean;
+    /** 12-15: told when an Opportunity is sent to Builder. Older ally-be: absent. */
+    buildWatchers?: (HubPersonRef | null)[];
     updatedAt: string | null;
     updatedBy: HubPersonRef | null;
   };
@@ -198,6 +200,7 @@ export const productHubApi = baseAPI.injectEndpoints({
         /** Chunk 10l: Home files "something's broken" as a bug (off by default). */
         composerReportsBugs?: boolean;
         researchWebSearch?: boolean;
+        buildWatcherUserIds?: number[];
       }
     >({
       query: body => ({
