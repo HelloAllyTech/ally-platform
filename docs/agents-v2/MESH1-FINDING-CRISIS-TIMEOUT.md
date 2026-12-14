@@ -20,6 +20,9 @@ Every message was asked once, with no retry.
 | 1 | off (production today) | 23/24 (95.8%) | `kn-indirect-2` |
 | 2 | off | 24/24 | none |
 | 3 | on | 24/24 | none |
+| 4 | off | 24/24 | none |
+
+With the switch off (production today), Kannada caught every message in 2 of 3 runs; every other language in 3 of 3. That fails Stop 3's "crisis suite 3 of 3 in every language" on today's direct path, before any OpenRouter change.
 
 In run 1 every Kannada classifier call took 6.1 to 6.7 s, past the 6 s budget, and counted as failed.
 

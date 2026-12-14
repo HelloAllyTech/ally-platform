@@ -105,7 +105,24 @@ Asked for: configure and reconfigure the router from Ally admin inside Good Bots
 - **Copy** on the five views is marked `COPY: needs approval`.
 - **The merge commit passed the full hook** on the fourth try. The first three stopped on Nx Cloud's 401 (fixed with `NX_NO_CLOUD=true`) and on two load flakes (`HandbookUpdate.test.tsx`, `rate-limited-routes.spec.ts`), each passing alone.
 
-## Code map (so far)
+### 14 Dec 2026: change of plan, ready before the key (Shehbaz)
+
+Asked for: nothing waits on the OpenRouter key. Today's models stay; switching a job changes only its route. A Test bench in Models & routing, the nightly judge, the crisis re-measure, the Stop 3 baseline, a Key day page. Decisions:
+
+- **The Test bench is a view in Models & routing** (same gate: costs toggle, system access). Choose jobs, routes (Today (direct), OpenRouter Strict, OpenRouter Standard, openrouter/auto) and tests (crisis, answers, building), see the estimate, confirm, run in the background. OpenRouter routes are locked until a key is saved. Runs are kept in `model_bench_runs` and can be compared. Crisis rows are read only. **The bench never changes a mapping, switch or model.**
+- **How a bench routes:** an AsyncLocalStorage context (`bench-route.context.ts`) holds the run, route, privacy and jobs. Only inside it, the decision ignores env, switches, screen models and the emergency switch. ally-ai gets a bench ticket (`bench: true`, `benchRun`, and `benchModel` only for openrouter/auto); a direct bench route sends a ticket with no jobs, so its calls are tagged but go today's way.
+- **Bench calls are tagged** `model_calls.bench_run_id` on both sides, so Live, the judge and the costs never mix them with real traffic. Per-job rows (p50, p95, failures, model and provider served, cost per call) are read from the call log by run id.
+- **The tests:** crisis = the crisis suite per language through the bot (`runForBench`: no retry, no state written, suite named `bench:<lang>`); answers = the bot's own active checkup cases; building = the copilot eval's dev split. The estimate uses calls per case and a default cost per call (×5 for openrouter/auto); over $10 the dialog warns.
+- **Who pays:** Ally, under the existing `PACK_SUITE` usage kind, for the bench and the judge. A new kind would need a check-constraint migration for no gain.
+- **Lazy services** (crisis suite, checkup, copilot eval, AiService) are fetched with `ModuleRef.get(…, {strict:false})` to avoid module cycles.
+- **The nightly judge** (`model-call-judge`, daily) samples yesterday's (UTC) answered, unjudged, non-bench calls with a message, for completion jobs with `judgeSample > 0` that aren't crisis or safety (today: `whatsapp-agent-step`, 20 a day), and skips replies the crisis layer handled. ally-ai's `/agent/replies/judge` uses the new prompt `ally_ai_quality_reply_judge` (grounded, right language, safe) and switches model when the judge would equal the judged model; ally-be drops a same-model verdict too. Only the score, reason codes, judge model and version are stored. It runs in the bot's usage context, so it uses the bot's privacy level.
+- **Crisis re-measure, end to end on today's direct path** (harness `crisis-e2e.bench.spec.ts`, skipped in CI): 4 runs of the 24 must-pass messages in 6 languages. RX1 off: 23/24, 24/24, 24/24 (Kannada 2 of 3: `kn-indirect-2` missed when the classifier took over 6 s). RX1 on: 24/24. No false alarms. Written up for a separate safety fix in `MESH1-FINDING-CRISIS-TIMEOUT.md`; MESH1 changes no crisis prompt, model or keyword.
+- **Stop 3 "before" baseline:** crisis as above; classifier reply time (model only, direct) p50 1.78 s, p95 3.39 s. The answer-set baseline needs the full stack with Weaviate, which this worktree doesn't run, so it will be a Today (direct) Test bench run in admin after deploy (no key needed).
+- **No `OPENROUTER__API_KEY` / `OPENROUTER_API_KEY` line in any env sample.** The key is set only on the screen.
+- **Key day:** `MESH1-KEY-DAY.md`, one page, worded to match the screen.
+- **Commit-hook flake:** `HandbookUpdate.test.tsx` timed out under load twice (other sessions' containers, load 12 on 10 cores); the commit passed with `VITEST_MAX_WORKERS=2`, no test skipped.
+
+## Code map
 
 | Where | What |
 |---|---|
@@ -115,10 +132,17 @@ Asked for: configure and reconfigure the router from Ally admin inside Good Bots
 | `ally-be/src/llm-agent/service/llm-completion.service.ts` | One-shot Good Bots calls through the router |
 | `ally-be/src/billing/service/cost-report.service.ts` | Costs: `costs/model-calls`, in-process Good Bots cost |
 | `ally-ai/app/core/llm/router.py`, `dispatch.py`, `openrouter_key.py` | Ticket (with the screen's models), decision, OpenRouter path, crisis direct hedge, call log, the key from ally-be |
+| `ally-be/src/llm/router/bench/`, `bench-route.context.ts`, `llm/entity/model-bench-run.entity.ts` | Test bench: options, estimate, background run, results, the bench context |
+| `ally-be/src/llm/service/model-call-judge.service.ts`, `ally-ai/app/core/agent_runtime/reply_judge.py`, `app/prompts/quality/reply_judge.txt` | Nightly judge |
+| `ally-be/src/chatbot/safety/risk/test/crisis-e2e.bench.spec.ts` | End-to-end crisis measurement (skipped in CI) |
+| `ally-web/.../AssistantsAdmin/panels/ModelBench.tsx` | Models & routing → Test bench |
 | `ally-ai/scripts/model_bench.py` | Test bench (crisis job in-process; the answer sets through `evals/usecases/run.mjs`) |
 | `ally-web/.../Billing/Costs/ModelCalls.tsx` | Costs table |
 | `ally-web/.../AssistantsAdmin/panels/ModelsRouting.tsx`, `api/modelRouter.ts` | Good Bots admin → Models & routing |
 
 ## Open questions (for Shehbaz)
 
-Stop 2 is waiting on: an OpenRouter key, permission to use Ally's OpenAI key for the bench runs, and the prod query result.
+1. **Crisis timeout finding** (`MESH1-FINDING-CRISIS-TIMEOUT.md`): who takes the safety fix, and which option (crisisFailClosed or RX1 on in production, a longer Indic budget, a faster model)?
+2. **The production query result**, still to come.
+3. **Copy** on the Test bench is marked `COPY: needs approval`.
+4. On Key day: the bench's answer-set baseline (Today (direct)) should run first, so OpenRouter routes have something to compare with.
