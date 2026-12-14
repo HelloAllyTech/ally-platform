@@ -155,6 +155,8 @@ def summary(outcomes: Sequence[Outcome], meter: ModelMeter, *, cases_only: bool)
             )
     if not outcomes:
         lines.append("| (none) | | | | | |")
+    if meter.served:
+        lines += ["", "```", meter.models_text(), "```"]
     lines += ["", meter.cost_text()]
     return "\n".join(lines)
 
@@ -206,6 +208,16 @@ def _cmd_run(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     meter = ModelMeter()
+    # Which model serves each agent, before anything runs.
+    asyncio.run(
+        common.dry_build(
+            common.roleplay_or_exit(args.roleplay[0]),
+            meter,
+            player=True,
+            judge=("judge", case_runner.JUDGE_MODEL),
+        )
+    )
+    print(meter.models_text(), flush=True)
     outcomes = asyncio.run(
         run_all(
             args.roleplay,
@@ -215,8 +227,6 @@ def _cmd_run(args: argparse.Namespace) -> int:
             parallel=args.parallel,
         )
     )
-    if meter.served:
-        print(meter.models_text())
     text = summary(outcomes, meter, cases_only=bool(args.case))
     (out / "summary.md").write_text(text + "\n", encoding="utf-8")
     (out / "outcomes.json").write_text(

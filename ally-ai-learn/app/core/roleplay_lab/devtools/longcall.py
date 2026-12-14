@@ -38,12 +38,7 @@ from app.core.roleplay_lab.case_runner import JUDGE_MODEL
 from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.devtools import common
 from app.core.roleplay_lab.devtools.common import ModelMeter
-from app.core.roleplay_lab.practice import (
-    PLAYER_TEMPERATURE,
-    PracticeRun,
-    TextLab,
-    play_practice_run,
-)
+from app.core.roleplay_lab.practice import PracticeRun, play_practice_run
 from app.core.roleplay_lab.text import load_text, render
 from app.ingredients.practice import BY_KEY
 
@@ -448,20 +443,8 @@ async def _cli(args: argparse.Namespace) -> int:
     players = args.player or ["listener"]
     meter = ModelMeter()
     # The agents a run builds, through the same path, before anything runs.
-    dry = TextLab(roleplay_cls.manifest, room_name="longcall-dry", make_model=meter)
-    await roleplay_cls().run(dry)
-    dry.model(
-        "player", temperature=PLAYER_TEMPERATURE, task=LLMTask.ROLEPLAY_LAB_PRACTICE
-    )
-    meter(
-        room="longcall-dry",
-        roleplay_id=roleplay_cls.manifest.id,
-        agent="longcall-judge",
-        hot=False,
-        temperature=0.0,
-        model=args.judge_model,
-        language_code="en-IN",
-        task=LLMTask.ROLEPLAY_LAB_JUDGE,
+    await common.dry_build(
+        roleplay_cls, meter, player=True, judge=("longcall-judge", args.judge_model)
     )
     manifest = roleplay_cls.manifest
     print(

@@ -621,7 +621,7 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       '(its manifest budgets model calls per turn). On the call loop (ING-026), which every Lab ' +
       "roleplay uses, they are the character's mind and the skill observer, both at temperature 0 " +
       "where the model takes one, on a stronger model than the reply's: they run beside it, so it " +
-      'costs no waiting. metadata.agent names the agent. Claude Code\'s probe, pre-check and chat tools ' +
+      "costs no waiting. metadata.agent names the agent. Claude Code's probe, pre-check and chat tools " +
       '(app/core/roleplay_lab/devtools) build the same agents the same way and call them from a working copy: ' +
       'the pre-check calls only the observer, 20 times per scripted case.',
     kind: AiTaskKind.COMPLETION,
@@ -677,10 +677,11 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     id: 'roleplay-lab-portrait',
     task: LlmTask.ROLEPLAY_LAB_PORTRAIT,
     runtime: LlmRuntime.AI_LEARN,
-    trigger: 'An engineer makes a new Lab roleplay\'s portrait (the create-roleplay skill)',
+    trigger:
+      "An engineer makes a new Lab roleplay's portrait (the create-roleplay skill)",
     detail:
       'One studio headshot per run of ally-ai-learn scripts/make_portrait.py, from a one-line description of the ' +
-      'person and a fixed house style, at 1024x1024 quality medium, saved as the roleplay package\'s ' +
+      "person and a fixed house style, at 1024x1024 quality medium, saved as the roleplay package's " +
       'portrait.webp at 512x512 and committed. Run once per roleplay from a working copy; never on a call. ' +
       'Usage is reported best-effort when the worker settings load.',
     kind: AiTaskKind.IMAGE,

@@ -209,6 +209,40 @@ def quiet_logs(verbose: bool = False) -> None:
 # -- finding things ------------------------------------------------------------
 
 
+async def dry_build(
+    roleplay_cls: Type[Roleplay],
+    meter: "ModelMeter",
+    *,
+    player: bool = False,
+    judge: Optional[Tuple[str, str]] = None,
+) -> None:
+    """Build a roleplay's agents through the same path a run does, calling no
+    model, so a tool can print which model serves each before anything runs.
+    ``player`` adds the practice player as a practice run builds it; ``judge``
+    is ``(agent, model)`` for a judge built as the case runner builds its."""
+    from app.core.llm_usage.tasks import LLMTask
+    from app.core.roleplay_lab.practice import PLAYER_TEMPERATURE
+
+    lab = TextLab(roleplay_cls.manifest, room_name="dry-run", make_model=meter)
+    await roleplay_cls().run(lab)
+    await lab.drain()
+    if player:
+        lab.model(
+            "player", temperature=PLAYER_TEMPERATURE, task=LLMTask.ROLEPLAY_LAB_PRACTICE
+        )
+    if judge is not None:
+        meter(
+            room="dry-run",
+            roleplay_id=roleplay_cls.manifest.id,
+            agent=judge[0],
+            hot=False,
+            temperature=0.0,
+            model=judge[1],
+            language_code="en-IN",
+            task=LLMTask.ROLEPLAY_LAB_JUDGE,
+        )
+
+
 def roleplay_or_exit(name: str) -> Type[Roleplay]:
     cls = find_roleplay(name)
     if cls is None:
