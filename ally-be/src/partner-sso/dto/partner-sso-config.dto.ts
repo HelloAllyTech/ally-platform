@@ -52,12 +52,6 @@ export class PartnerSsoExchangeDto {
   code!: string;
 }
 
-export class PartnerSsoSubDto {
-  @IsString()
-  @MaxLength(255)
-  sub!: string;
-}
-
 export interface PartnerSsoConfigView {
   tenantId: string;
   tenantCode: string;
