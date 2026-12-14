@@ -3,7 +3,6 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
-  IsIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -90,11 +89,4 @@ export class StartLabRoleplaySessionDto {
   @IsString()
   @MaxLength(32)
   platform?: string;
-}
-
-export const LAB_RUN_AUDIENCES = ['staff', 'counselor'] as const;
-export class LabRunAudienceQuery {
-  @IsOptional()
-  @IsIn(LAB_RUN_AUDIENCES)
-  audience?: (typeof LAB_RUN_AUDIENCES)[number];
 }
