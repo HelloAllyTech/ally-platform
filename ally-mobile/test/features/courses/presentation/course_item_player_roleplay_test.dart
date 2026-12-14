@@ -119,6 +119,14 @@ void main() {
       },
     ),
     GoRoute(
+      path: '/lab-roleplay/:scenarioId',
+      builder: (context, state) => Scaffold(
+        body: Text(
+          'LAB:${state.pathParameters['scenarioId']}:${state.uri.queryParameters['trackItemProgressId']}',
+        ),
+      ),
+    ),
+    GoRoute(
       path: '/cases/:caseId',
       builder: (context, state) => Scaffold(
         body: TextButton(onPressed: () => context.pop(), child: Text('CASE:${state.pathParameters['caseId']}')),
@@ -160,6 +168,39 @@ void main() {
 
     expect(find.byKey(const Key('roleplay-case-launch')), findsOneWidget);
     expect(trackFetches, greaterThan(fetchesBefore), reason: 'RN refetches the track on return');
+  });
+
+  testWidgets('ROLEPLAY: a released Lab roleplay opens the Lab call screen as this course item', (tester) async {
+    when(() => sims.getScenarioById(7)).thenAnswer(
+      (_) async => Scenario.fromJson({
+        'id': 7,
+        'title': 'Scenario seven',
+        'description': 'Practice',
+        'engine': 'ROLEPLAY_LAB',
+        'labRoleplay': {'code': 'LAB-001', 'released': true},
+      }),
+    );
+
+    await pumpRouterApp(
+      tester,
+      initialLocation: '/player',
+      routes: routes('rp', TrackItemType.roleplay),
+      overrides: [
+        coursesRepositoryProvider.overrideWithValue(courses),
+        simulationsRepositoryProvider.overrideWithValue(sims),
+      ],
+    );
+
+    await tester.tap(find.byKey(const Key('roleplay-case-launch')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('LAB:7:tip-1'), findsOneWidget);
+    verifyNever(
+      () => sims.startScenarioSession(
+        scenarioId: any(named: 'scenarioId'),
+        trackItemProgressId: any(named: 'trackItemProgressId'),
+      ),
+    );
   });
 
   testWidgets('ROLEPLAY: a 429 start shows the retry modal here too', (tester) async {

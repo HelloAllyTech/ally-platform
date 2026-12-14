@@ -171,3 +171,14 @@ Git hooks (Husky + lint-staged) auto-run ESLint and Prettier on staged files, pl
 ---
 
 *Part of the [Ally Platform](../platform/overview.md). See also: [Architecture](../platform/architecture.md), [Scribe Summary Writes](../platform/scribe-summary-writes.md), [ally-be](ally-be.md), [ally-mobile](ally-mobile.md).*
+
+### Roleplay Lab call screens (shared)
+
+`libs/ui-shared/src/lib/roleplay-lab-call/` holds the Roleplay Lab's join and call screens and the
+call session hook, used by the admin Lab (`pages/RoleplayLab/`, with Behind the scenes and run
+references) and by the helpline's released Lab roleplays (`pages/lab-roleplay/`, routes
+`/lab-roleplay/:scenarioId` and `/lab-roleplay-results/:sessionId`, without Behind the scenes).
+The helpline's Learn list asks for Lab entries (`labRoleplays=true`) and opens them, and a
+course's Lab roleplay item, on the Lab call screen. The admin organization page's Simulations tab
+and the Lab's **Release to organizations** view hold the release and group controls (staff only).
+

@@ -591,4 +591,5 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 ## [2026-12-14] update | Roleplay Lab roleplays released to organizations and counselors.
 - `platform/concepts.md`: the Roleplay Lab card adds releasing (gate, hidden on arrival, counselor runs, the score and its safety cap); the Scenario card the `ROLEPLAY_LAB` engine; the Roleplay session card the Lab start and end.
 - `repos/ally-be.md`: the `roleplay-lab-release/` module.
+- `platform/concepts.md` and `repos/ally-web.md`: the Lab's join and call screens are shared in `ui-shared` and played by counselors on the web helpline (`pages/lab-roleplay/`) and from courses.
 

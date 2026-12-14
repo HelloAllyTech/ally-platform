@@ -619,6 +619,23 @@ export class ScenarioService {
       });
     }
 
+    // A released Roleplay Lab roleplay plays on the Lab call screen: the
+    // learner detail (a course's roleplay item reads it) says so.
+    if (options?.includeCompletion && this.labAvailability) {
+      const release = (
+        await this.labAvailability.releasesFor([scenario.id]).catch(() => null)
+      )?.get(scenario.id);
+      if (release) {
+        Object.assign(scenario, {
+          engine: ScenarioEngine.ROLEPLAY_LAB,
+          labRoleplay: {
+            code: release.roleplayCode,
+            released: release.status === 'released',
+          },
+        });
+      }
+    }
+
     if (options?.includeCompletion) {
       const tenantId = ExecutionManager.getTenantId();
       const completions = tenantId

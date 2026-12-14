@@ -1904,6 +1904,31 @@ describe('ScenarioService', () => {
   });
 
   describe('getScenario', () => {
+    it('tells the learner detail that a released Lab roleplay is one', async () => {
+      scenariosRepository.getScenarioById.mockResolvedValue({
+        ...mockScenario,
+        id: 42,
+      });
+      (service as any).labAvailability = {
+        releasesFor: jest
+          .fn()
+          .mockResolvedValue(
+            new Map([[42, { roleplayCode: 'LAB-001', status: 'released' }]]),
+          ),
+      };
+      jest
+        .spyOn(service as any, 'getCompletionsForCurrentUser')
+        .mockResolvedValue(new Map());
+
+      const result: any = await service.getScenario(42, {
+        includeCompletion: true,
+      });
+
+      expect(result.engine).toBe('ROLEPLAY_LAB');
+      expect(result.labRoleplay).toEqual({ code: 'LAB-001', released: true });
+      (service as any).labAvailability = undefined;
+    });
+
     it('should return scenario when found', async () => {
       scenariosRepository.getScenarioById.mockResolvedValue(mockScenario);
 

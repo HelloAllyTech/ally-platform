@@ -17,6 +17,7 @@ import {
   getRoleplayShortAttemptLine,
 } from "@components/track-visuals";
 import { useStartSimulation } from "@hooks";
+import { labRoleplayRoute } from "@pages/lab-roleplay/labRoleplay";
 import {
   ACTIVE_TRACK_CONTEXT_KEY,
   ActiveTrackContext,
@@ -177,6 +178,12 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
 
     if (payload.type === "CASE") {
       navigate(`/case/${payload.caseId}`);
+      return;
+    }
+
+    // A released Roleplay Lab roleplay plays on the Lab call screen, still as this course item.
+    if (scenario?.engine === "ROLEPLAY_LAB") {
+      navigate(labRoleplayRoute(payload.scenarioId, payload.trackItemProgressId));
       return;
     }
 

@@ -15,6 +15,11 @@ export interface ScenarioCardProps {
    * `totalScenarios`/`completedScenarios` instead. Undefined or 0 = no badge.
    */
   attemptCount?: number;
+  /**
+   * A short label in the cover's top-left corner, e.g. "Lab roleplay" or "Being updated" for a
+   * released Roleplay Lab roleplay. Absent: none.
+   */
+  badge?: string;
 }
 
 export interface TriggerChipItemWarning {

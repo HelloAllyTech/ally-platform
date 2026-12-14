@@ -320,7 +320,10 @@ roleplay (a `scenarios` row with engine `ROLEPLAY_LAB`), and can be put in Cours
   staff pick groups (cohorts, Unassigned included) or everyone, in the Lab view or on the
   organization's Simulations tab.
 - **The call.** ally-be starts a `scenario_sessions` row and a run with `audience = counselor`,
-  opens a `lab-` room and dispatches the worker with `audience: counselor`. The live coach is on at
+  opens a `lab-` room and dispatches the worker with `audience: counselor` (and the voice staff
+  chose, as for a staff run). Counselors play on the same join and call screens as the Lab, shared
+  in ally-web's `ui-shared` without Behind the scenes, on the web helpline and in the mobile app; a
+  course's Lab item opens the same screen with its course item. The live coach is on at
   the start and the counselor can turn it off; pause and resume work as in the Lab.
 - **The score.** When the run's log arrives, ally-be scores it from the report: the average
   focus-skill level × 25 (all level 3 = 75, all 4 = 100), capped at 49 when nobody asked about

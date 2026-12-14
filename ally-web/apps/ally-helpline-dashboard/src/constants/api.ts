@@ -106,6 +106,14 @@ export const ApiEndpoints = {
     GET_CATEGORIES: "/v1/reference-document/categories",
     GET_SEARCH_RESULTS: "/v1/reference-document/search",
   },
+  // Released Roleplay Lab roleplays (ally-be src/roleplay-lab-release): brief, start, results.
+  LAB_ROLEPLAYS: {
+    BRIEF: (scenarioId: number) => `/v1/learn/lab-roleplays/${scenarioId}`,
+    PORTRAIT: (scenarioId: number) => `/v1/learn/lab-roleplays/${scenarioId}/portrait`,
+    START: (scenarioId: number) => `/v1/learn/lab-roleplays/${scenarioId}/sessions`,
+    RESULT: (sessionId: string) =>
+      `/v1/learn/lab-roleplays/sessions/${encodeURIComponent(sessionId)}`,
+  },
   LEARN: {
     END_SIMULATION: (sessionId: string) => `/v1/learn/scenario-session/${sessionId}/end`,
     START_SIMULATION: "/v1/learn/scenario-session-start",

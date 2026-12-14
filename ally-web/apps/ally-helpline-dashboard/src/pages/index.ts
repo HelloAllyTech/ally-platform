@@ -52,3 +52,5 @@ export * from "./helpline/HelplineMonitor";
 export * from "./helpline/HelplineQa";
 export * from "./helpline/HelplineQaDetail";
 export * from "./helpline/HelplineTeam";
+export * from "./lab-roleplay/LabRoleplayCall";
+export * from "./lab-roleplay/LabRoleplayResults";

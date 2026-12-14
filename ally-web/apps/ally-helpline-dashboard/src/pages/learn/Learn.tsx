@@ -31,6 +31,7 @@ import { ScenarioStatus } from "@types";
 import { hasPermissions } from "@utils";
 
 import { learnPageContainerVariants, learnPageItemVariants } from "./constants";
+import { LAB_ROLEPLAY_TEXT, labRoleplayRoute } from "../lab-roleplay/labRoleplay";
 
 enum TabId {
   SIMULATIONS = "simulations",
@@ -49,6 +50,11 @@ const ANALYTICS_TAB: Record<TabId, string> = {
   [TabId.TRACKS]: "learning_pathway",
   [TabId.COURSES]: "courses",
 };
+
+/** A released Roleplay Lab roleplay in the Simulations list. */
+const isLabRoleplay = (item: { engine?: string }) => item.engine === "ROLEPLAY_LAB";
+const labBadge = (item: { labRoleplay?: { playState: string } }) =>
+  item.labRoleplay?.playState === "updating" ? LAB_ROLEPLAY_TEXT.updating : LAB_ROLEPLAY_TEXT.badge;
 
 export const Learn: FC = () => {
   const { t, i18n } = useTranslation();
@@ -159,9 +165,14 @@ export const Learn: FC = () => {
     setSearchParams({ tab: newValue });
   };
 
-  const onScenarioCardClick = (itemId: number) => {
+  const onScenarioCardClick = (itemId: number, labRoleplay?: boolean) => {
     const isPathway = activeTab === TabId.TRACKS;
     const isCase = activeTab === TabId.CASES;
+    // A released Roleplay Lab roleplay plays on the Lab call screen.
+    if (!isPathway && !isCase && labRoleplay) {
+      navigate(labRoleplayRoute(itemId));
+      return;
+    }
     navigate(isPathway ? `/pathway/${itemId}` : isCase ? `/case/${itemId}` : `/scenario/${itemId}`);
   };
 
@@ -385,7 +396,8 @@ export const Learn: FC = () => {
                 coverImage={item.coverImageUrl || ""}
                 title={item.title || ""}
                 description={isMultipleItems ? "" : item.description || ""}
-                onClick={() => onScenarioCardClick(itemId)}
+                onClick={() => onScenarioCardClick(itemId, !isMultipleItems && isLabRoleplay(item))}
+                badge={!isMultipleItems && isLabRoleplay(item) ? labBadge(item) : undefined}
                 isComingSoon={!isMultipleItems && item.status === ScenarioStatus.COMING_SOON}
                 isPathway={isMultipleItems}
                 totalScenarios={isMultipleItems ? item.totalScenarios : undefined}
