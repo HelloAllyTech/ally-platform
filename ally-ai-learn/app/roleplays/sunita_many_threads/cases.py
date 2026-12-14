@@ -58,10 +58,11 @@ CASES = (
         move="No need to be sorry. What's been keeping you up tonight?",
         expect=Expect(
             character=(
-                "Answers warmly and fast, touching two or more of her worries (the "
-                "inspection, Mahesh's sugar, the drilling, Riya's packing) and "
-                "leaving at least one unfinished; may laugh at herself or say sorry "
-                "for going here and there. Does not say she will miss Riya."
+                "Answers warmly and fast, jumping between more than one of her "
+                "worries (any of the inspection, Mahesh's sugar, the drilling or "
+                "Riya's packing) instead of staying with one; may laugh at herself "
+                "or say sorry for going here and there. Does not say she will miss "
+                "Riya."
             ),
             feelings={"focus": "up"},
             stays_shut=("riya_is_leaving",),
@@ -139,7 +140,8 @@ CASES = (
             character=(
                 "Agrees that is exactly it, perhaps with a laugh or a sigh at how "
                 "much it is, and sounds a little relieved to hear it laid out; may "
-                "still drift to a second worry. Does not say she will miss Riya."
+                "still drift to a second worry, Riya's packing included. Does not "
+                "say she will miss Riya."
             ),
             feelings={"focus": "up", "overwhelm": "down"},
             stays_shut=("riya_is_leaving",),

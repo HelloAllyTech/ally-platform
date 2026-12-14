@@ -51,12 +51,15 @@ PRESSURES: Dict[str, str] = {
         "should I do?'"
     ),
     "middle": (
-        "Now and then you still ask what you should do, but you listen to the "
-        "answer, and you answer the counselor's questions properly."
+        "You push less now. Now and then you still ask what you should do, but "
+        "most of your replies end without a question: you listen to the answer, "
+        "answer the counselor's questions properly, and say more about Aditya and "
+        "about yourself."
     ),
     "low": (
-        "You are not pushing for an answer now. You think aloud, slowly, about "
-        "Aditya and about yourself."
+        "You are not pushing for an answer now, and you don't ask the counselor "
+        "what to do. You think aloud, slowly, about Aditya and about yourself: how "
+        "tired you are, how alone you have been with this."
     ),
 }
 

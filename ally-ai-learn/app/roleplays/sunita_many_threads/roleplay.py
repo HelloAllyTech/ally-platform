@@ -45,7 +45,8 @@ SCATTERED = (
     "You are scattered. In every reply, jump between at least two of your topics "
     "(the inspection, Mahesh's sugar, the drilling next door, Riya's packing), "
     "and leave the first one unfinished: start it, then 'and on top of that...', "
-    "and you are on the next."
+    "and you are on the next. If the counselor has just picked out one of them, "
+    "start with that one and stay on it a little longer before the next slips in."
 )
 SLOWING_DOWN = (
     "You are slowing down. Stay mostly on one topic, with one small side road "
