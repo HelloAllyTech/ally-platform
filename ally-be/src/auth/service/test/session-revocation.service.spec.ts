@@ -47,6 +47,12 @@ describe('SessionRevocationService', () => {
     await expect(service.isRevoked(5, later)).resolves.toBe(false);
   });
 
+  it('returns only after the revocation second, so a sign-in right after it is live', async () => {
+    await service.revokeAll(5);
+    const issuedNow = Math.floor(Date.now() / 1000);
+    await expect(service.isRevoked(5, issuedNow)).resolves.toBe(false);
+  });
+
   it('fails open when Redis cannot be read', async () => {
     get.mockRejectedValueOnce(new Error('down'));
     await expect(service.isRevoked(5, 1)).resolves.toBe(false);

@@ -45,12 +45,19 @@ export class SessionRevocationService {
    */
   async revokeAll(userId: number): Promise<void> {
     const ttlDays = Number(this.configService.jwt.refreshToken.ttlDays) || 7;
+    const revokedAtMs = Date.now();
     await this.cache.set(
       SessionRevocationService.key(userId),
-      String(Date.now()),
+      String(revokedAtMs),
       (ttlDays + 1) * 24 * 60 * 60,
     );
     await this.refreshTokenRepository.delete({ userId });
+    // `iat` is whole seconds and a token from the revocation's own second
+    // counts as revoked (see isRevoked). Return only once that second is over,
+    // so a sign-in that follows this call (the partner logs someone out and
+    // straight back in) gets a later `iat` and is not refused with the old ones.
+    const rest = 1000 - (revokedAtMs % 1000);
+    await new Promise((resolve) => setTimeout(resolve, rest + 5));
   }
 
   /**
