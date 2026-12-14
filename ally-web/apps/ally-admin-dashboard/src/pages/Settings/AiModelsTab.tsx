@@ -19,6 +19,8 @@ import {
 import { en } from "@constants";
 import { ValidatedAgentTurnsSettings } from "@types";
 
+import { ModelRouterSection } from "./ModelRouterSection";
+
 /**
  * The Claude Code models Builder's harness can run. Not the full platform
  * model catalog (that includes OpenAI entries the harness cannot use). Ordered cheap to
@@ -235,5 +237,6 @@ export const AiModelsTab: React.FC = () => (
   <div>
     <BuilderModelSection />
     <ValidatedTurnsSection />
+    <ModelRouterSection />
   </div>
 );

@@ -1515,6 +1515,7 @@ export const ApiEndpoints = {
     PRIVACY: "/v1/settings/privacy",
     TURN_ENDPOINTING: "/v1/settings/turn-endpointing",
     VALIDATED_AGENT_TURNS: "/v1/settings/validated-agent-turns",
+    MODEL_ROUTER: "/v1/settings/model-router",
   },
   // Cards on the public product roadmap (app.helloally.ai/blog/roadmap), edited
   // from Settings → Roadmap. Same gate as Terms/Privacy: Settings toggle + system access.
@@ -2215,6 +2216,8 @@ export const TAG_TYPES = {
   // Course Copilot's and the character interview's validated-turn switches. Also registered in
   // baseApi.ts's `tagTypes`.
   VALIDATED_AGENT_TURNS: "validatedAgentTurns",
+  // MESH1: the model router's emergency switch. Also registered in baseApi.ts's `tagTypes`.
+  MODEL_ROUTER: "modelRouter",
   BUG_HUNTER_RUNS: "bugHunterRuns",
   BUG_HUNTER_FINDINGS: "bugHunterFindings",
   BUG_HUNTER_NOTIFICATIONS: "bugHunterNotifications",

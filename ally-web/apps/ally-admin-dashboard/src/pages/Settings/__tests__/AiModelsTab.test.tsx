@@ -44,12 +44,16 @@ const updateBuilderSettings = vi.fn().mockReturnValue({ unwrap: () => Promise.re
 const updateValidatedTurns = vi.fn();
 let validatedTurnsResult: any;
 let builderResult: any;
+const updateModelRouter = vi.fn();
+let modelRouterResult: any;
 
 vi.mock("@api", () => ({
   useGetBuilderSettingsQuery: () => builderResult,
   useUpdateBuilderSettingsMutation: () => [updateBuilderSettings, { isLoading: false }],
   useGetValidatedAgentTurnsQuery: () => validatedTurnsResult,
   useUpdateValidatedAgentTurnsMutation: () => [updateValidatedTurns, { isLoading: false }],
+  useGetModelRouterSettingsQuery: () => modelRouterResult,
+  useUpdateModelRouterSettingsMutation: () => [updateModelRouter, { isLoading: false }],
 }));
 
 // eslint-disable-next-line import/first
@@ -64,6 +68,13 @@ describe("AiModelsTab", () => {
     updateValidatedTurns.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     validatedTurnsResult = {
       data: { courseCopilot: true, characterInterview: true },
+      isLoading: false,
+      isError: false,
+    };
+    updateModelRouter.mockReset();
+    updateModelRouter.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    modelRouterResult = {
+      data: { routerEnabled: false, jobsOn: [], sendAllDirect: false },
       isLoading: false,
       isError: false,
     };
@@ -161,5 +172,45 @@ describe("AiModelsTab", () => {
     render(<AiModelsTab />);
 
     expect(screen.getByText("Couldn't load Builder's model settings.")).toBeInTheDocument();
+  });
+
+  describe("the model router's emergency switch", () => {
+    const SWITCH = "Send every good bot call straight to the model's company";
+
+    it("is off by default and says when OpenRouter is off here", () => {
+      render(<AiModelsTab />);
+      expect(screen.getByLabelText(SWITCH)).not.toBeChecked();
+      expect(screen.getByText(/OpenRouter is off in this environment/)).toBeInTheDocument();
+    });
+
+    it("says how many jobs go through OpenRouter when it is on", () => {
+      modelRouterResult = {
+        data: { routerEnabled: true, jobsOn: ["whatsapp-agent-step"], sendAllDirect: false },
+        isLoading: false,
+        isError: false,
+      };
+      render(<AiModelsTab />);
+      expect(
+        screen.getByText("OpenRouter is on for 1 job in this environment."),
+      ).toBeInTheDocument();
+    });
+
+    it("saves on its own when turned on", async () => {
+      render(<AiModelsTab />);
+      fireEvent.click(screen.getByLabelText(SWITCH));
+      await waitFor(() => expect(updateModelRouter).toHaveBeenCalledWith({ sendAllDirect: true }));
+      expect(toastSuccess).toHaveBeenCalledWith(
+        "Emergency switch on: good bot calls go straight to the model's company.",
+      );
+    });
+
+    it("says when it couldn't be saved", async () => {
+      updateModelRouter.mockReturnValue({ unwrap: () => Promise.reject(new Error("no")) });
+      render(<AiModelsTab />);
+      fireEvent.click(screen.getByLabelText(SWITCH));
+      await waitFor(() =>
+        expect(toastError).toHaveBeenCalledWith("Couldn't change the emergency switch. Try again."),
+      );
+    });
   });
 });

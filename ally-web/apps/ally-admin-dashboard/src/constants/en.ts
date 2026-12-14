@@ -1740,6 +1740,21 @@ export const en = {
       validatedTurnsSaveFailed: "Couldn't save the validated-turn setting.",
       validatedTurnsSaved: (agent: string, on: boolean) =>
         `${agent}: validated turns ${on ? "on" : "off"}.`,
+      modelRouterHeading: "Good bots' models: emergency switch",
+      modelRouterHelp:
+        "Good bots reach their models through OpenRouter. If OpenRouter is down or misbehaving, turn this on: every good bot call goes straight to the model's own company with Ally's keys instead. Each server picks it up within a minute. A builder's own model that only OpenRouter serves falls back to the standard model while it's on. The crisis check falls back on its own and needs nothing here.",
+      modelRouterSwitch: "Send every good bot call straight to the model's company",
+      modelRouterOn: (jobs: number) =>
+        `OpenRouter is on for ${jobs} ${jobs === 1 ? "job" : "jobs"} in this environment.`,
+      modelRouterOff:
+        "OpenRouter is off in this environment: every good bot call already goes straight to the model's company.",
+      modelRouterChanged: (when: string) => `Last changed ${when}.`,
+      modelRouterLoadFailed: "Couldn't load the emergency switch.",
+      modelRouterSaveFailed: "Couldn't change the emergency switch. Try again.",
+      modelRouterSaved: (on: boolean) =>
+        on
+          ? "Emergency switch on: good bot calls go straight to the model's company."
+          : "Emergency switch off: good bot calls go through OpenRouter again.",
     },
     legalDescription:
       "Edit the content shown on the public Terms of Service and Privacy Policy pages.",
