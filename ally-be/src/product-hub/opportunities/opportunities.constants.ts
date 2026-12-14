@@ -23,6 +23,8 @@ export const OPPORTUNITY_EVENT_KINDS = [
   'details_edited',
   'leader_removed',
   'handed_over',
+  // 12-15: an accepted Opportunity sent to Builder.
+  'sent_to_builder',
 ] as const;
 export type OpportunityEventKind = (typeof OPPORTUNITY_EVENT_KINDS)[number];
 

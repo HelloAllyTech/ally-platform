@@ -206,6 +206,27 @@ export class OpportunityLifecycleService {
       'not_pursuing',
       { from: bornStage(facts), reason: text },
     );
+    // 12-15: the idea's owner hears that it was set aside, and why.
+    if (facts.ownerUserId !== userId) {
+      await this.store
+        .notify({
+          userId: facts.ownerUserId,
+          kind: 'set_aside',
+          ideaId: facts.ideaId,
+          questionId: null,
+          actorUserId: userId,
+          opportunityId: facts.id,
+          text: `${facts.code} "${facts.title}" is Not pursuing: ${text}`.slice(
+            0,
+            OPPORTUNITY_LIMITS.TEXT_MAX,
+          ),
+        })
+        .catch((e) =>
+          this.logger.warn(
+            `[PRODUCT_HUB_OPPORTUNITY] set-aside update failed: ${(e as Error)?.message}`,
+          ),
+        );
+    }
     return this.opportunities.detail(userId, code);
   }
 

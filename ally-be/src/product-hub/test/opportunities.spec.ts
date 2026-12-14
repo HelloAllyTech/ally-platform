@@ -39,6 +39,11 @@ import {
   needsLeader,
 } from '../opportunities/opportunity-stage.rules';
 import { OpportunityLifecycleService } from '../opportunities/opportunity-lifecycle.service';
+import { OpportunityBuilderService } from '../opportunities/opportunity-builder.service';
+import type {
+  HubBuildState,
+  HubBuilderPort,
+} from '../opportunities/opportunity-builder.port';
 import { rowIdeaStage } from '../opportunities/old-roadmap-link';
 import {
   deciderFrom,
@@ -206,6 +211,10 @@ class MemoryOpportunityStore implements OpportunityStorePort {
       input.expectedLeader !== undefined &&
       (o.leaderUserId ?? null) !== input.expectedLeader
     ) {
+      return false;
+    }
+    // 12-15: Send to Builder claims the link only while none is set.
+    if (input.unlinkedBuilder && this.life.get(o.id)?.builderSessionId) {
       return false;
     }
     const { leaderUserId, ...rest } = input.patch;
@@ -1368,6 +1377,151 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         ]) {
           await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
         }
+      });
+
+      describe('12-15: Send to Builder', () => {
+        let life: OpportunityLifecycleService;
+        let sender: OpportunityBuilderService;
+        let opened: { userId: number; input: Record<string, unknown> }[];
+        let state: HubBuildState | null;
+        let mayBuild: boolean;
+        beforeEach(() => {
+          life = new OpportunityLifecycleService(service, oppStore);
+          opened = [];
+          state = null;
+          mayBuild = true;
+          const port: HubBuilderPort = {
+            repos: () => [
+              { repo: 'ally-be', description: 'Backend.' },
+              { repo: 'ally-web', description: 'Web.' },
+            ],
+            mayBuild: async () => mayBuild,
+            open: async (userId, input) => {
+              opened.push({ userId, input });
+              return `session-${opened.length}`;
+            },
+            archive: async () => undefined,
+            states: async (ids) =>
+              new Map(
+                state
+                  ? ids.map((id) => [id, { ...state!, sessionId: id }])
+                  : [],
+              ),
+          };
+          (service as unknown as { builder: HubBuilderPort }).builder = port;
+          oppStore.leader = { ...oppStore.leader!, buildWatcherUserIds: [PO] };
+          sender = new OpportunityBuilderService(service, oppStore, port);
+        });
+
+        it('is refused until the Opportunity is accepted for building', async () => {
+          await expect(
+            sender.send(ME, 'OPP-0142', ['ally-be']),
+          ).rejects.toBeInstanceOf(ConflictException);
+          expect(opened).toEqual([]);
+        });
+
+        it("needs Builder access, at least one known repo, and the owner, leader or chooser's rights", async () => {
+          await life.setStage(ME, 'OPP-0142', 'accepted');
+          mayBuild = false;
+          await expect(
+            sender.send(ME, 'OPP-0142', ['ally-be']),
+          ).rejects.toBeInstanceOf(ForbiddenException);
+          mayBuild = true;
+          await expect(sender.send(ME, 'OPP-0142', [])).rejects.toBeInstanceOf(
+            BadRequestException,
+          );
+          await expect(
+            sender.send(ME, 'OPP-0142', ['ally-nope']),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          await expect(
+            sender.send(4242, 'OPP-0142', ['ally-be']),
+          ).rejects.toBeInstanceOf(ForbiddenException);
+          expect(opened).toEqual([]);
+        });
+
+        it('opens one Builder session with the PRD and repos, links it, tells the people Settings names, and is idempotent', async () => {
+          await life.setStage(ME, 'OPP-0142', 'accepted');
+          const sent = await sender.send(ME, 'OPP-0142', [
+            'ally-web',
+            'ally-be',
+            'ally-web',
+          ]);
+          expect(sent).toEqual({
+            sessionId: 'session-1',
+            created: true,
+            openingMessage: expect.stringContaining('OPP-0142'),
+          });
+          expect(opened).toHaveLength(1);
+          expect(opened[0].input).toEqual(
+            expect.objectContaining({
+              ref: 'OPP-0142',
+              repos: ['ally-web', 'ally-be'],
+              title: expect.stringContaining('OPP-0142'),
+              handoff: expect.stringContaining(
+                'Repos the leader chose:** ally-web, ally-be',
+              ),
+            }),
+          );
+          expect(w.oppEvents.map((e) => e.kind)).toContain('sent_to_builder');
+          const told = w.notifications.filter((n) => n.kind === 'building');
+          expect(told.map((n) => n.userId)).toEqual([PO]);
+          // A second press returns the same session and opens nothing new.
+          const again = await sender.send(ME, 'OPP-0142', ['ally-be']);
+          expect([again.sessionId, again.created]).toEqual([
+            'session-1',
+            false,
+          ]);
+          expect(opened).toHaveLength(1);
+        });
+
+        it('reads as Building once Builder dispatched a build, and offers Mark released when its PRs merge', async () => {
+          await life.setStage(ME, 'OPP-0142', 'accepted');
+          await sender.send(ME, 'OPP-0142', ['ally-be']);
+          state = {
+            sessionId: '',
+            status: 'INTERVIEWING',
+            started: false,
+            prs: [],
+          };
+          let d = await service.detail(ME, 'OPP-0142');
+          expect([d.stage, d.build?.status, d.build?.releaseReady]).toEqual([
+            'accepted',
+            'INTERVIEWING',
+            false,
+          ]);
+          state = {
+            sessionId: '',
+            status: 'COMPLETED',
+            started: true,
+            prs: [
+              {
+                repo: 'ally-be',
+                number: 7,
+                url: 'u',
+                state: 'closed',
+                merged: true,
+              },
+            ],
+          };
+          d = await service.detail(ME, 'OPP-0142');
+          expect([d.stage, d.build?.releaseReady]).toEqual(['building', true]);
+          const item = (await service.feed(ME)).items.find(
+            (i) => i.code === 'OPP-0142',
+          )!;
+          expect([item.stage, item.build?.prs.length]).toEqual(['building', 1]);
+        });
+
+        it('tells the idea owner why it was set aside', async () => {
+          await service.chooseLeader(ME, 'OPP-0142', OTHER);
+          await life.notPursuing(OTHER, 'OPP-0142', 'Not this quarter');
+          const n = w.notifications.find((x) => x.kind === 'set_aside');
+          expect(n).toEqual(
+            expect.objectContaining({
+              userId: ME,
+              text: expect.stringContaining('Not this quarter'),
+            }),
+          );
+        });
       });
 
       describe("chunk 10d: a Hub-born Opportunity's lifecycle", () => {

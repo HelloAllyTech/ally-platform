@@ -70,6 +70,18 @@ export class ProductHubNotPursuingDto {
   reason!: string;
 }
 
+export class ProductHubSendToBuilderDto {
+  @ApiProperty({
+    type: [String],
+    description: '12-15: the repos Builder builds in (from GET :code/builder)',
+  })
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  repos!: string[];
+}
+
 export class ProductHubHandOverDto {
   @ApiProperty({ description: 'Who takes it over (a user id)' })
   @IsInt()

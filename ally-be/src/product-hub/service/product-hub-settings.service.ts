@@ -53,6 +53,8 @@ import {
 
 /** Serialises every Settings write (low volume; versions must not race). */
 const SETTINGS_LOCK_KEY = 1994520001;
+/** 12-15: the most people told when an Opportunity goes to build. */
+export const BUILD_WATCHERS_MAX = 10;
 
 export interface PersonRef {
   userId: number;
@@ -123,6 +125,7 @@ export class ProductHubSettingsService {
     const names = await this.names(m, [
       settings.productOwnerUserId,
       settings.updatedBy,
+      ...(settings.buildWatcherUserIds ?? []),
       ...decisions.flatMap((d) => [
         d.holderUserId,
         d.backupUserId,
@@ -145,6 +148,10 @@ export class ProductHubSettingsService {
         composerAgent: !!settings.composerAgent,
         composerReportsBugs: !!settings.composerReportsBugs,
         researchWebSearch: settings.researchWebSearch !== false,
+        /** 12-15: told when an Opportunity is sent to Builder. */
+        buildWatchers: (settings.buildWatcherUserIds ?? []).map((id) =>
+          person(id),
+        ),
         updatedAt: settings.updatedAt,
         updatedBy: person(settings.updatedBy),
       },
@@ -391,6 +398,7 @@ export class ProductHubSettingsService {
       composerAgent?: boolean;
       composerReportsBugs?: boolean;
       researchWebSearch?: boolean;
+      buildWatcherUserIds?: number[];
     },
     actor: number,
   ) {
@@ -417,6 +425,25 @@ export class ProductHubSettingsService {
       }
       if (patch.researchWebSearch !== undefined) {
         row.researchWebSearch = !!patch.researchWebSearch;
+      }
+      if (patch.buildWatcherUserIds !== undefined) {
+        const ids = [
+          ...new Set(
+            (Array.isArray(patch.buildWatcherUserIds)
+              ? patch.buildWatcherUserIds
+              : []
+            )
+              .map(Number)
+              .filter((n) => Number.isInteger(n) && n > 0),
+          ),
+        ];
+        if (ids.length > BUILD_WATCHERS_MAX) {
+          throw new BadRequestException(
+            `Pick at most ${BUILD_WATCHERS_MAX} people to tell.`,
+          );
+        }
+        for (const id of ids) await this.assertPerson(id, 'person to tell');
+        row.buildWatcherUserIds = ids;
       }
       const after = this.generalSnapshot(row);
       if (JSON.stringify(before) === JSON.stringify(after)) return;
@@ -1210,6 +1237,10 @@ export class ProductHubSettingsService {
       composerAgent: !!row.composerAgent,
       composerReportsBugs: !!row.composerReportsBugs,
       researchWebSearch: row.researchWebSearch !== false,
+      // Only when someone is set, so an audit row from before 12-15 reads the same.
+      ...(row.buildWatcherUserIds?.length
+        ? { buildWatcherUserIds: [...row.buildWatcherUserIds] }
+        : {}),
     };
   }
 

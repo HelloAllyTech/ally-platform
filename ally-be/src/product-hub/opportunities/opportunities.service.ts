@@ -9,6 +9,13 @@ import {
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import {
+  HUB_BUILDER,
+  releaseReady,
+  withBuild,
+  type HubBuildState,
+  type HubBuilderPort,
+} from './opportunity-builder.port';
 import { LoggerService } from 'src/logger/logger.service';
 import {
   pieceOutcomes,
@@ -113,7 +120,37 @@ export class OpportunitiesService {
     @Optional()
     @Inject(STRATEGY_LINK)
     private readonly strategy?: StrategyLinkPort,
+    /** 12-15: the build state of a linked Builder session (absent in older specs). */
+    @Optional()
+    @Inject(HUB_BUILDER)
+    private readonly builder?: HubBuilderPort,
   ) {}
+
+  /** Linked sessions' build state; empty when Builder can't be read (the page still renders). */
+  private async builds(ids: (string | null | undefined)[]) {
+    const wanted = ids.filter((x): x is string => !!x);
+    if (!this.builder || !wanted.length)
+      return new Map<string, HubBuildState>();
+    return this.builder.states(wanted).catch((e) => {
+      this.logger.warn(
+        `[PRODUCT_HUB_OPPORTUNITY] build state unavailable: ${(e as Error)?.message}`,
+      );
+      return new Map<string, HubBuildState>();
+    });
+  }
+
+  /** The Opportunity's build as the page and board show it (null until it is sent). */
+  private buildView(stage: HubStage, build: HubBuildState | undefined) {
+    if (!build) return null;
+    return {
+      sessionId: build.sessionId,
+      status: build.status,
+      started: build.started,
+      prs: build.prs,
+      /** Its PRs are merged: the page offers Mark released (a person's click). */
+      releaseReady: releaseReady(stage, build),
+    };
+  }
 
   // ── The feed ─────────────────────────────────────────────────────────────────
 
@@ -132,9 +169,15 @@ export class OpportunitiesService {
     );
     const now = new Date();
     const effective = this.settings.effectiveHolder.bind(this.settings);
+    const builds = await this.builds(
+      rows.filter((r) => !r.imported).map((r) => r.builderSessionId),
+    );
     const items = rows.map((r) => {
       const o = r.imported ? old.get(r.code.toUpperCase()) : undefined;
-      const stage: HubStage = o ? o.stage : bornStage(r);
+      const build = r.builderSessionId
+        ? builds.get(r.builderSessionId)
+        : undefined;
+      const stage: HubStage = o ? o.stage : withBuild(bornStage(r), build);
       const leader = o
         ? o.lead
         : r.leaderUserId
@@ -192,6 +235,8 @@ export class OpportunitiesService {
         stageSince: o ? null : stageSince(r),
         releasedAt: o ? null : (r.releasedAt ?? null),
         goalId: o ? null : (r.goalId ?? null),
+        /** 12-15: its Builder session, once sent: status, PRs, and whether to offer Mark released. */
+        build: o ? null : this.buildView(stage, build),
       };
     });
     const byStage = Object.fromEntries(
@@ -300,7 +345,14 @@ export class OpportunitiesService {
     const leaderSettings = await this.store.leaderSettings();
     const now = new Date();
     const old = facts.imported ? await this.oldItem(userId, facts.code) : null;
-    const stage: HubStage = old ? old.stage : bornStage(facts);
+    const build = old
+      ? undefined
+      : (await this.builds([facts.builderSessionId])).get(
+          facts.builderSessionId ?? '',
+        );
+    const stage: HubStage = old
+      ? old.stage
+      : withBuild(bornStage(facts), build);
     const leaderNow = old
       ? old.lead
       : facts.leaderUserId
@@ -393,6 +445,8 @@ export class OpportunitiesService {
           },
       /** What I may change on a Hub-born Opportunity: its owner, its leader and who chooses leaders. */
       can: { edit: mayAct },
+      /** 12-15: its Builder session, once sent (null before, and for an imported one). */
+      build: this.buildView(stage, build),
       becameAt: facts.becameAt,
       lockedAt: facts.lockedAt,
       case:

@@ -44,6 +44,13 @@ export class ProductHubSettings extends BaseWithoutTenantEntity {
   @Column({ type: 'boolean', default: true })
   researchWebSearch!: boolean;
 
+  /**
+   * 12-15: told when an Opportunity is sent to Builder, besides its leader and its idea's owner
+   * (Sandeep's list: "approved opportunities go to …").
+   */
+  @Column({ type: 'int', array: true, default: () => "'{}'" })
+  buildWatcherUserIds!: number[];
+
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
 }

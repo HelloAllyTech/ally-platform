@@ -43,6 +43,10 @@ export interface LifecycleColumns {
   plannedMonth?: string | null;
   size?: string | null;
   goalId?: string | null;
+  /** 12-15: the Builder session it was sent to. */
+  builderSessionId?: string | null;
+  builderSentAt?: Date | null;
+  builderSentBy?: number | null;
 }
 
 export const LIFECYCLE_KEYS: (keyof LifecycleColumns)[] = [
@@ -59,6 +63,9 @@ export const LIFECYCLE_KEYS: (keyof LifecycleColumns)[] = [
   'plannedMonth',
   'size',
   'goalId',
+  'builderSessionId',
+  'builderSentAt',
+  'builderSentBy',
 ];
 
 export interface CommentRow {
@@ -182,6 +189,8 @@ export interface LeaderSettings {
   backupUserId: number | null;
   productOwnerUserId: number | null;
   ownerAssignsLeaders: boolean;
+  /** 12-15: told when an Opportunity is sent to Builder (absent before the migration runs). */
+  buildWatcherUserIds?: number[] | null;
   reminderWorkingDays: number;
 }
 
@@ -212,6 +221,8 @@ export interface OpportunityStorePort {
     patch: LifecycleColumns & { leaderUserId?: number | null };
     title?: string;
     expectedLeader?: number | null;
+    /** 12-15: only while no Builder session is linked yet (two Send to Builder presses race). */
+    unlinkedBuilder?: boolean;
     event: { kind: OpportunityEventKind; detail: Record<string, unknown> };
   }): Promise<boolean>;
   comments(opportunityId: string): Promise<CommentRow[]>;
@@ -244,7 +255,8 @@ const OPP_COLUMNS = `o."id", o."ideaId", o."code", o."status", o."leaderUserId",
   o."leaderChosenAt", o."becameAt", o."lockedAt", o."revisitedAt", o."updatedAt"`;
 
 /** Chunk 10d: a Hub-born Opportunity's lifecycle and details. */
-const LIFECYCLE_COLUMNS = `o."stageOverride", o."stageOverrideBy", o."stageOverrideAt",\n  o."releasedAt", o."releasedBy", o."notPursuingReason", o."notPursuingAt", o."notPursuingBy",\n  o."archivedAt", o."archivedBy", o."plannedMonth", o."size", o."goalId"`;
+const LIFECYCLE_COLUMNS = `o."stageOverride", o."stageOverrideBy", o."stageOverrideAt",\n  o."releasedAt", o."releasedBy", o."notPursuingReason", o."notPursuingAt", o."notPursuingBy",\n  o."archivedAt", o."archivedBy", o."plannedMonth", o."size", o."goalId",
+  o."builderSessionId", o."builderSentAt", o."builderSentBy"`;
 
 const first = <T>(rows: unknown): T | null => {
   const list = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : rows;
@@ -570,7 +582,7 @@ export class OpportunityStore implements OpportunityStorePort {
     const [row] = await this.db.query(
       `SELECT d."holderKind", d."holderRole", d."holderUserId", d."backupKind", d."backupRole",
               d."backupUserId", s."productOwnerUserId", s."ownerAssignsLeaders",
-              s."reminderWorkingDays"
+              s."reminderWorkingDays", s."buildWatcherUserIds"
          FROM "product_hub_decisions" d
          CROSS JOIN "product_hub_settings" s
         WHERE d."key" = 'assign_leader' AND s."id" = 1`,
@@ -651,6 +663,8 @@ export class OpportunityStore implements OpportunityStorePort {
     patch: LifecycleColumns & { leaderUserId?: number | null };
     title?: string;
     expectedLeader?: number | null;
+    /** 12-15: only while no Builder session is linked yet (two Send to Builder presses race). */
+    unlinkedBuilder?: boolean;
     event: { kind: OpportunityEventKind; detail: Record<string, unknown> };
   }): Promise<boolean> {
     const keys = Object.keys(input.patch).filter((k) =>
@@ -674,6 +688,7 @@ export class OpportunityStore implements OpportunityStorePort {
         params.push(input.expectedLeader);
         guard = ` AND "leaderUserId" IS NOT DISTINCT FROM $${params.length}`;
       }
+      if (input.unlinkedBuilder) guard += ' AND "builderSessionId" IS NULL';
       const rows = await m.query(
         `UPDATE "product_hub_opportunities"
             SET ${[...sets, '"updatedAt" = now()'].join(', ')}

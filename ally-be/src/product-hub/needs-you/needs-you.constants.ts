@@ -33,6 +33,9 @@ export const HUB_NOTIFICATION_KINDS = [
   'choose_leader',
   // Chunk 10d: someone @mentioned you in a comment on a Hub-born Opportunity.
   'mentioned',
+  // 12-15: it was sent to Builder; your idea's Opportunity was marked Not pursuing, and why.
+  'building',
+  'set_aside',
 ] as const;
 export type HubNotificationKind = (typeof HUB_NOTIFICATION_KINDS)[number];
 
