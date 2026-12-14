@@ -1137,7 +1137,8 @@ export const interviewCopy = {
   theyChooseLeader: (name: string) => `Next: ${name} chooses its leader.`,
   someoneChoosesLeader: "Next: the person Settings › Decisions names chooses its leader.",
   ledBy: (name: string) => `Led by ${name}.`,
-  rowNowOpens: "Its row in the list now opens the Opportunity. The interview stays one click away.",
+  rowNowOpens:
+    "Its PRD, leader and stage are on the Opportunity. This chat stays here to keep talking.",
   openOpportunity: (code: string) => `Open ${code}`,
   /** The quiet progress line [FP-2438]. */
   progress: (met: number, checks: number, piece = "Problem & evidence") =>

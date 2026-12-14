@@ -129,6 +129,8 @@ export const checkViewEntries = (
   for (const s of prd.sections)
     for (const k of s.sections) {
       const heading = checkHeading(k.key, k.label);
+      // 12-14: "Same answer as under …" once per check, however many quotes repeat it.
+      const pointedTo = new Set<string>();
       const shown = k.evidence.filter(e => e.counts && e.grade !== "missing");
       shown.forEach((e, i) => {
         const id = `${s.pieceKey}:${k.key}:${i}`;
@@ -139,8 +141,10 @@ export const checkViewEntries = (
         const t = norm(e.text);
         const before = seen.find(x => x.text === t || x.text.includes(t));
         if (before) {
-          // Said again under the same check: once is enough.
-          out.set(id, { skip: before.under === heading, sameAs: before.under });
+          // Said again under the same check, or already pointed to: once is enough.
+          const skip = before.under === heading || pointedTo.has(before.under);
+          pointedTo.add(before.under);
+          out.set(id, { skip, sameAs: before.under });
           return;
         }
         seen.push({ text: t, under: heading });
