@@ -180,6 +180,11 @@ export enum FeatureToggleKey {
   // in Admin User Management — no backfill, no default.
   CRM_CONTACTS = 'crm_contacts',
 
+  // To-do: the team's shared internal task list at /todo (title, owner, due
+  // date, status, tags, notes, a link and sub-tasks). Ships OFF and is granted
+  // person by person in Admin User Management — no backfill, no default.
+  STAFF_TODO = 'staff_todo',
+
   // Ally guide (plans/ally-guide/plan.md §10.5). ALLY_GUIDE is the Ally
   // Console (settings, releases, traces) and reaches every organisation;
   // ALLY_GUIDE_ORG is the per-organisation Ally tab (crisis lines, supervisor
@@ -620,6 +625,17 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     label: 'Contacts',
     description:
       'Keep the team’s shared list of key contacts: who they are, who on the team looks after the relationship, and a log of notable conversations. Everyone with this switched on sees and edits the same list, and can be named a contact’s relationship manager.',
+    // Inert, like every key added after the role-collapse cutover: nobody holds it
+    // until granted from Admin User Management.
+    legacyGrants: SDA_ONLY,
+    // One list for the whole team, not scoped to any organisation.
+    platformOnly: true,
+  },
+  {
+    key: FeatureToggleKey.STAFF_TODO,
+    label: 'To-do',
+    description:
+      'The team’s shared to-do list: add a task in one line, give it an owner, a due date, tags, notes and sub-tasks, and tick it off when it’s done. Every task has its own link to share. Everyone with this switched on sees the same list and can be made a task’s owner.',
     // Inert, like every key added after the role-collapse cutover: nobody holds it
     // until granted from Admin User Management.
     legacyGrants: SDA_ONLY,

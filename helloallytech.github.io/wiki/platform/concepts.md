@@ -68,6 +68,7 @@ out which meaning is in play before you change anything.
 | **Inbox** | the [Good Bots](#good-bots) conversation inbox — not bug reports ([Report a bug](#report-a-bug)) |
 | **Community** | the leaderboard and practice streaks ([Badges, streaks & leaderboard](#badges-and-leaderboard)); on mobile, a link to an external site. There is no community feed |
 | **Roadmap** | the internal [Roadmap](#roadmap) (opportunities, votes) · the public roadmap page ([Public content](#public-content)) |
+| **To-do** | the admin console's shared [To-do](#to-do) list (code `staff-todo`, tables `staff_todos`) · the Roadmap's **My To Do** tab (ideas you lead; route value `my-todo`) |
 | **Component Library** | course item templates ([Component Library](#component-library)) · not the admin DesignSystem page (a UI-kit gallery) |
 | **Guardrail** | admin-managed [Conversational guardrails](#guardrails) · the branching instructions the ally-ai-learn docs also call guardrails ([Scenario event](#scenario-event)) · the speaking guardrails ingredient (`ING-009`) a [Roleplay Lab](#roleplay-lab) roleplay's actor follows |
 | **Lab** | [AI Lab](#ai-lab) (prompt experiments; `ally-be/src/lab`, `lab_*` tables) · [Roleplay Lab](#roleplay-lab) (play code-authored roleplays by voice; `lab-` LiveKit rooms) |
@@ -690,6 +691,14 @@ out which meaning is in play before you change anything.
 **Composed of:** `crm_contacts` and `crm_contact_logs` (platform-wide, not tenant-scoped; deleting a contact deletes its log). The relationship manager is chosen from the holders of the toggle, checked server-side, so the choices are exactly the people who can use the tab. The "already in the list" suggestions while typing a name come from `GET /v1/crm/contacts/match`.
 **Status:** Dark — gate: `FeatureToggleKey.CRM_CONTACTS` (platformOnly; ships off, granted per person in Admin User Management, never backfilled)
 **Code:** `ally-be/src/crm/` · `ally-web/apps/ally-admin-dashboard/src/pages/Contacts/`
+
+### To-do
+<!-- concept: staff-todo -->
+**Is:** The Ally team's own shared to-do list in the admin console, at `/todo`. A task is added in one line and then carries an owner, a status (to do, in progress, blocked, done), a due date, tags, notes and a checklist of sub-tasks; its created date and done date are stamped by the server. Every task has its own address, `/todo/<id>`, which opens the list with that task open, so a task can be shared or bookmarked (Copy link in the task). Everyone with access sees the same list: open tasks grouped Overdue, Due today, Upcoming and No due date; done tasks newest first; one search across title, notes, tags and sub-tasks.
+**Also called:** Staff to-do, `staff_todos` · **Not to be confused with:** the Roadmap's **My To Do** tab (ideas you lead, see [Roadmap](#roadmap)).
+**Composed of:** `staff_todos` and `staff_todo_subtasks` (platform-wide, not tenant-scoped; deleting a task deletes its sub-tasks). The owner is chosen from the holders of the toggle, checked server-side, so the choices are exactly the people who can open the list; a quick-added task is owned by whoever added it. `done_at` is set when a task moves to done and cleared when it is reopened, and a CHECK keeps the two in step.
+**Status:** Dark — gate: `FeatureToggleKey.STAFF_TODO` (platformOnly; ships off, granted per person in Admin User Management, never backfilled)
+**Code:** `ally-be/src/staff-todo/` · `ally-web/apps/ally-admin-dashboard/src/pages/StaffTodo/`
 
 ## Plumbing
 
