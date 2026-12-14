@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { DataSource, type QueryRunner } from 'typeorm';
 import { HubBuilderAdapter } from '../opportunities/opportunity-builder.port';
+import { OpportunityStore } from '../opportunities/opportunities.store';
 
 /**
  * 12-15, against real Postgres: the build state "Send to Builder" reads from Builder's own tables
@@ -78,5 +79,27 @@ describePg("Send to Builder's build state, in Postgres (12-15)", () => {
         merged: true,
       },
     ]);
+  });
+
+  it('makes a New Opportunity by hand: an idea at Opportunity, a code, its leader and events', async () => {
+    const store = new OpportunityStore(q.manager as never);
+    const made = await store.createManual({
+      ownerUserId: user,
+      title: '[TEST] New Opportunity',
+      words: 'A problem.\n\nIn scope: a thing.',
+      leaderUserId: user,
+    });
+    expect(made.code).toMatch(/^OPP-\d{4,}$/);
+    const facts = await store.byCode(made.code);
+    expect(facts).toMatchObject({
+      title: '[TEST] New Opportunity',
+      words: 'A problem.\n\nIn scope: a thing.',
+      ideaState: 'opportunity',
+      ownerUserId: user,
+      leaderUserId: user,
+      imported: false,
+    });
+    const kinds = (await store.events(made.opportunityId)).map((e) => e.kind);
+    expect(kinds.sort()).toEqual(['generated', 'leader_chosen']);
   });
 });

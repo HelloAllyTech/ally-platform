@@ -58,6 +58,7 @@ import {
   FakeJudge,
   IDEA,
   ME,
+  MemoryOpportunityTx,
   MemoryStore,
   OTHER,
   PO,
@@ -119,6 +120,36 @@ class MemoryOpportunityStore implements OpportunityStorePort {
   commentRows: (CommentRow & { opportunityId: string })[] = [];
   goalRows = [{ id: GOAL, name: 'Engagement & Usability' }];
   constructor(private readonly w: World) {}
+  /** 12-15: a New Opportunity's own words, by idea. */
+  wordsBy = new Map<string, string>();
+  async createManual(input: {
+    ownerUserId: number;
+    title: string;
+    words: string;
+    leaderUserId: number | null;
+  }) {
+    const ideaId = this.w.id('idea');
+    this.w.ideas.set(ideaId, {
+      ...[...this.w.ideas.values()][0],
+      id: ideaId,
+      ownerUserId: input.ownerUserId,
+      state: 'opportunity',
+    });
+    this.w.titles.set(ideaId, input.title);
+    this.wordsBy.set(ideaId, input.words);
+    const tx = new MemoryOpportunityTx(this.w, ideaId);
+    const code = await tx.nextCode();
+    const row = await tx.insert(code, new Date());
+    await tx.event(row.id, 'generated', input.ownerUserId, {
+      pieces: [],
+      manual: true,
+    });
+    if (input.leaderUserId != null) {
+      row.leaderUserId = input.leaderUserId;
+      row.leaderChosenBy = input.ownerUserId;
+    }
+    return { code, ideaId, opportunityId: row.id };
+  }
   async feed() {
     return this.w.opps
       .slice()
@@ -165,7 +196,7 @@ class MemoryOpportunityStore implements OpportunityStorePort {
       imported: this.importedCodes.has(o.code),
       goalName: this.goalRows.find((g) => g.id === life.goalId)?.name ?? null,
       title: this.w.titles.get(o.ideaId) ?? 'An idea',
-      words: 'words',
+      words: this.wordsBy.get(o.ideaId) ?? 'words',
       typeName: 'Feature',
       area: 'Courses',
       ownerUserId: idea.ownerUserId,
@@ -1380,6 +1411,44 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         ]) {
           await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
         }
+      });
+
+      describe('12-15: New Opportunity, made by hand', () => {
+        it('skips the interview: To build, its words as the case, its leader told', async () => {
+          const d = await service.createManual(ME, {
+            title: '  Export   quiz scores ',
+            problem: 'Programme managers rebuild quiz results by hand.',
+            scope: 'CSV from the track page.',
+            leaderUserId: OTHER,
+          });
+          expect(d.code).toMatch(/^OPP-\d{4}$/);
+          expect(d.title).toBe('Export quiz scores');
+          expect(d.stage).toBe('to_build');
+          expect(d.case).toContain('rebuild quiz results by hand');
+          expect(d.case).toContain('In scope: CSV from the track page.');
+          expect(d.leader.current?.userId).toBe(OTHER);
+          expect(
+            w.notifications.filter(
+              (n) => n.userId === OTHER && n.kind === 'leading',
+            ),
+          ).toHaveLength(1);
+        });
+
+        it('needs a title and the problem, and a leader who may lead', async () => {
+          await expect(
+            service.createManual(ME, { title: 'ab', problem: 'x' }),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          await expect(
+            service.createManual(ME, { title: 'A real title', problem: '  ' }),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          await expect(
+            service.createManual(ME, {
+              title: 'A real title',
+              problem: 'Something',
+              leaderUserId: 4242,
+            }),
+          ).rejects.toBeInstanceOf(BadRequestException);
+        });
       });
 
       describe('12-15: Send to Builder', () => {

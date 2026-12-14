@@ -31,7 +31,11 @@ import {
 } from '../pieces/pieces.store';
 import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import { ProductHubSettingsService } from '../service/product-hub-settings.service';
-import { CASE_PIECE_KEY, OPPORTUNITY_LIMITS } from './opportunities.constants';
+import {
+  CASE_PIECE_KEY,
+  MANUAL_LIMITS,
+  OPPORTUNITY_LIMITS,
+} from './opportunities.constants';
 import {
   addSectionLabel,
   caseParagraph,
@@ -449,8 +453,10 @@ export class OpportunitiesService {
       build: this.buildView(stage, build),
       becameAt: facts.becameAt,
       lockedAt: facts.lockedAt,
+      // 12-15: one made by hand has no case piece; its own words are its case.
       case:
         prdSummary ??
+        (!casePiece && facts.words?.trim() ? facts.words.trim() : null) ??
         caseParagraph(
           caseCriteria,
           caseEvidence.map((e) => ({
@@ -857,6 +863,79 @@ export class OpportunitiesService {
       });
     }
     return this.detail(userId, code);
+  }
+
+  // ── 12-15: New Opportunity, for work that's already decided ──────────────────
+
+  /**
+   * An Opportunity made by hand: a title, the problem, what's in scope and (optionally) its
+   * leader. It skips the interview and joins the flow at To build, where it is accepted for
+   * building like any other. Its idea holds the words, so the page and Builder read them.
+   */
+  async createManual(
+    userId: number,
+    body: {
+      title?: unknown;
+      problem?: unknown;
+      scope?: unknown;
+      leaderUserId?: unknown;
+    },
+  ) {
+    await this.assertHub(userId);
+    if (!this.store.createManual)
+      throw new BadRequestException('New Opportunity is not available yet.');
+    const clean = (v: unknown) =>
+      typeof v === 'string' ? v.replace(/\s+\n/g, '\n').trim() : '';
+    const title = clean(body.title).replace(/\s+/g, ' ');
+    const problem = clean(body.problem);
+    const scope = clean(body.scope);
+    if (title.length < 3)
+      throw new BadRequestException('Give it a title of a few words.');
+    if (title.length > MANUAL_LIMITS.TITLE_MAX)
+      throw new BadRequestException(
+        `Keep the title to ${MANUAL_LIMITS.TITLE_MAX} characters.`,
+      );
+    if (!problem)
+      throw new BadRequestException(
+        'Say what problem it solves, and for whom.',
+      );
+    const words = scope ? `${problem}\n\nIn scope: ${scope}` : problem;
+    if (words.length > MANUAL_LIMITS.WORDS_MAX)
+      throw new BadRequestException(
+        `Keep the problem and scope to ${MANUAL_LIMITS.WORDS_MAX} characters.`,
+      );
+    let leader: number | null = null;
+    if (body.leaderUserId != null && body.leaderUserId !== '') {
+      leader = Number(body.leaderUserId);
+      if (!(await this.leadable()).some((p) => p.userId === leader))
+        throw new BadRequestException(
+          "That person can't lead it: only Ally's platform admins can.",
+        );
+    }
+    const made = await this.store.createManual({
+      ownerUserId: userId,
+      title,
+      words,
+      leaderUserId: leader,
+    });
+    this.logger.info(
+      `[PRODUCT_HUB_OPPORTUNITY] manual code=${made.code} by=${userId} leader=${leader ?? 'none'}`,
+    );
+    if (leader != null && leader !== userId && (await this.hasHub(leader))) {
+      await this.store.notify({
+        userId: leader,
+        kind: 'leading',
+        ideaId: made.ideaId,
+        questionId: null,
+        actorUserId: userId,
+        opportunityId: made.opportunityId,
+        text: `You lead ${made.code} "${title}". You choose how it's built and own the result.`.slice(
+          0,
+          OPPORTUNITY_LIMITS.TEXT_MAX,
+        ),
+      });
+    }
+    return this.detail(userId, made.code);
   }
 
   // ── Chunk 10d: who may change a Hub-born Opportunity ─────────────────────────

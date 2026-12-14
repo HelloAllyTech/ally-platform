@@ -225,6 +225,17 @@ export interface OpportunityStorePort {
     unlinkedBuilder?: boolean;
     event: { kind: OpportunityEventKind; detail: Record<string, unknown> };
   }): Promise<boolean>;
+  /**
+   * 12-15, "New Opportunity": work that's already decided skips the interview. Its idea is
+   * written straight as an Opportunity (its words hold the problem and scope), with the next
+   * OPP- code, in one transaction. Optional so older fakes don't need it.
+   */
+  createManual?(input: {
+    ownerUserId: number;
+    title: string;
+    words: string;
+    leaderUserId: number | null;
+  }): Promise<{ code: string; ideaId: string; opportunityId: string }>;
   comments(opportunityId: string): Promise<CommentRow[]>;
   addComment(input: {
     opportunityId: string;
@@ -653,6 +664,49 @@ export class OpportunityStore implements OpportunityStorePort {
         },
       });
       return true;
+    });
+  }
+
+  async createManual(input: {
+    ownerUserId: number;
+    title: string;
+    words: string;
+    leaderUserId: number | null;
+  }): Promise<{ code: string; ideaId: string; opportunityId: string }> {
+    return this.db.transaction(async (m) => {
+      const ideas = await m.query(
+        `INSERT INTO "product_hub_ideas"
+           ("kind", "status", "words", "source", "title", "ownerUserId", "state", "readyForInterviewAt")
+         VALUES ('idea', 'ready_for_interview', $1, 'typed', $2, $3, 'opportunity', now())
+         RETURNING "id"`,
+        [input.words, input.title, input.ownerUserId],
+      );
+      const ideaId = first<{ id: string }>(ideas)!.id;
+      const tx = new SqlOpportunityTx(m, ideaId);
+      const code = await tx.nextCode();
+      const row = await tx.insert(code, new Date());
+      await tx.event(row.id, 'generated', input.ownerUserId, {
+        pieces: [],
+        manual: true,
+      });
+      if (input.leaderUserId != null) {
+        await m.query(
+          `UPDATE "product_hub_opportunities"
+              SET "leaderUserId" = $2, "leaderChosenBy" = $3, "leaderChosenAt" = now()
+            WHERE "id" = $1`,
+          [row.id, input.leaderUserId, input.ownerUserId],
+        );
+        await m.query(
+          `INSERT INTO "product_hub_opportunity_events" ("opportunityId", "kind", "actorUserId", "detail")
+           VALUES ($1, 'leader_chosen', $2, $3::jsonb)`,
+          [
+            row.id,
+            input.ownerUserId,
+            JSON.stringify({ from: null, to: input.leaderUserId }),
+          ],
+        );
+      }
+      return { code, ideaId, opportunityId: row.id };
     });
   }
 

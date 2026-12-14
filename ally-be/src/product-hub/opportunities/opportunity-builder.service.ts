@@ -110,7 +110,9 @@ export class OpportunityBuilderService {
   async options(userId: number, code: string) {
     const { facts, mayAct } = await this.opportunities.actor(userId, code);
     const repos = this.builder.repos();
-    const prd = await this.prdMarkdown(userId, code).catch(() => '');
+    const prd = await this.prdMarkdown(userId, code, facts.words).catch(
+      () => facts.words ?? '',
+    );
     return {
       repos,
       /** Ticked first: what the PRD's text points at. */
@@ -147,7 +149,7 @@ export class OpportunityBuilderService {
     const leader = facts.leaderUserId
       ? (names.get(facts.leaderUserId) ?? null)
       : null;
-    const prd = await this.prdMarkdown(userId, code);
+    const prd = await this.prdMarkdown(userId, code, facts.words);
     const sessionId = await this.builder.open(userId, {
       title: `${facts.code} · ${facts.title}`.slice(0, 120),
       handoff: hubHandoff({
@@ -215,13 +217,22 @@ export class OpportunityBuilderService {
   }
 
   /** The PRD's latest version as Markdown; the pieces' PRD when no version is written yet. */
-  private async prdMarkdown(userId: number, code: string): Promise<string> {
+  private async prdMarkdown(
+    userId: number,
+    code: string,
+    words?: string | null,
+  ): Promise<string> {
     const written = await this.prdDocs
       ?.markdown(userId, code)
       .then((d) => d.markdown)
       .catch(() => null);
     if (written?.trim()) return written;
-    return (await this.opportunities.prdText(userId, code)).markdown;
+    // No PRD version written (a New Opportunity made by hand, or an older one): the pieces' PRD
+    // and the idea's own words, which hold a hand-made one's problem and scope.
+    const pieces = (await this.opportunities.prdText(userId, code)).markdown;
+    return words?.trim()
+      ? `${pieces.trim()}\n\n## In its owner's words\n\n${words.trim()}`
+      : pieces;
   }
 
   /** The leader, the idea's owner and the people Settings names are told (never the sender). */

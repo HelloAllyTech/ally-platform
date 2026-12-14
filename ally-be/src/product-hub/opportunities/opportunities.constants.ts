@@ -69,3 +69,6 @@ export const OPPORTUNITY_LIMITS = {
   /** Hub update text (the notifications table's column). */
   TEXT_MAX: 300,
 } as const;
+
+/** 12-15: a New Opportunity's limits (the capture limits for an idea's title and words). */
+export const MANUAL_LIMITS = { TITLE_MAX: 120, WORDS_MAX: 4000 } as const;

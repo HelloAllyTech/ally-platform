@@ -340,6 +340,7 @@ describe('Product Hub with the toggle off', () => {
         'people',
         // 12-15: Send to Builder.
         'builderOptions',
+        'createManual',
         'sendToBuilder',
       ].sort(),
     );
