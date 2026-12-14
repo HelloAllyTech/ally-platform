@@ -161,6 +161,10 @@ export interface RoleplayLabRunSummary {
   roleplayVersion: string;
   language: string;
   playedBy: RoleplayLabPerson | null;
+  /** staff: played in the Lab tab. counselor: a released roleplay played from Learn. */
+  audience?: "staff" | "counselor";
+  /** The counselor's organization; null for a staff run. */
+  organization?: { id: string; name: string } | null;
   startedAt: string;
   endedAt: string | null;
   durationS: number | null;
@@ -244,6 +248,8 @@ export interface RoleplayLabRunsFilter {
   code?: string;
   mine?: boolean;
   before?: number;
+  /** Only staff runs, or only counselor runs (released roleplays). */
+  audience?: "staff" | "counselor";
 }
 
 export interface RoleplayLabFeedbackInput {
@@ -324,11 +330,12 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
     }),
     getRoleplayLabRuns: builder.query<RoleplayLabRunPage, RoleplayLabRunsFilter>({
-      query: ({ code, mine, before }) => ({
+      query: ({ code, mine, before, audience }) => ({
         url: ApiEndpoints.ROLEPLAY_LAB.RUNS,
         method: HttpMethod.GET,
         params: {
           ...(code ? { code } : {}),
+          ...(audience ? { audience } : {}),
           ...(mine ? { mine: true } : {}),
           ...(before ? { before } : {}),
         },

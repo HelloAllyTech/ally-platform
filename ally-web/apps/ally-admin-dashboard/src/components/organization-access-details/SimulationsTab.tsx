@@ -1,21 +1,26 @@
 import { useEffect, useState, FC } from "react";
 
-import { useGetSimulationsQuery } from "@api";
+import { Tag } from "@ally-ui-mono/ui-shared";
+import { useGetSimulationsQuery, type RoleplayLabOrgReleaseItem } from "@api";
 import { ListToolbar, EmptyState, EntityToggleCard } from "@components";
 import { en, SORT_BY, SORT_ORDER } from "@constants";
 import { AccessFilterValue, Simulation, SimulationStatus } from "@types";
 import { isNonEmptyArray, toAssignmentStatus } from "@utils";
 
 import { AccessFilter } from "./AccessFilter";
+import { LabAudienceControl } from "./LabAudienceControl";
 import { useCohortRestrictions } from "./useCohortRestrictions";
 
 const SIMULATIONS_PAGE_SIZE = 30;
+const EMPTY_LAB = new Map<number, RoleplayLabOrgReleaseItem>();
 
 interface SimulationsTabProps {
   organizationId: string;
   searchValue: string;
   onSearchChange: (value: string) => void;
   onToggleAccess: (simulationId: number, enabled: boolean) => Promise<void>;
+  /** Released Lab roleplays in this organization, by scenario id (staff with the Lab toggle). */
+  labReleases?: Map<number, RoleplayLabOrgReleaseItem>;
 }
 
 export const SimulationsTab: FC<SimulationsTabProps> = ({
@@ -23,6 +28,7 @@ export const SimulationsTab: FC<SimulationsTabProps> = ({
   searchValue,
   onSearchChange,
   onToggleAccess,
+  labReleases,
 }) => {
   const [simulationsOffset, setSimulationsOffset] = useState(0);
   const [simulations, setSimulations] = useState<Simulation[]>([]);
@@ -70,6 +76,12 @@ export const SimulationsTab: FC<SimulationsTabProps> = ({
   // toggle decides whether the org has the simulation at all, the pill narrows
   // it to some of the org's people.
   const { renderRestrictionCell } = useCohortRestrictions(organizationId ?? "", "scenario");
+
+  // Released Roleplay Lab roleplays show here like any Simulation, but they are sent from the
+  // Lab (its release gate and history), and arrive hidden: "no groups picked" means nobody, not
+  // everyone. OrganizationDetail passes them for staff with the Lab toggle.
+  const labById = labReleases ?? EMPTY_LAB;
+  const [labNotice, setLabNotice] = useState<number | null>(null);
 
   const {
     data: simulationsResponse,
@@ -138,25 +150,63 @@ export const SimulationsTab: FC<SimulationsTabProps> = ({
             </div>
           </div>
           <div className="flex-1">
-            {simulations?.map(simulation => (
-              <EntityToggleCard
-                key={simulation.id}
-                entity={{
-                  imageUrl: simulation.coverImageUrl,
-                  name: simulation.title,
-                  description: simulation.description,
-                }}
-                hasAccess={simulation.isAssignedToTenant ?? false}
-                onToggleAccess={enabled => handleToggleAccess(simulation.id, enabled)}
-                rowAction={
-                  // Only for assigned rows: restricting content the org does
-                  // not have would be a control with nothing to act on.
-                  simulation.isAssignedToTenant
-                    ? renderRestrictionCell(simulation.id, simulation.title)
-                    : null
-                }
-              />
-            ))}
+            {simulations?.map(simulation => {
+              const lab = labById.get(simulation.id);
+              if (lab) {
+                return (
+                  <div key={simulation.id}>
+                    <EntityToggleCard
+                      entity={{
+                        imageUrl: simulation.coverImageUrl,
+                        name: simulation.title,
+                        description: simulation.description,
+                      }}
+                      hasAccess={lab.offered}
+                      onToggleAccess={() => setLabNotice(simulation.id)}
+                      rowAction={
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          <Tag type="purple" size="sm" className="!m-0">
+                            {en.roleplayLabRelease.audience.labBadge}
+                          </Tag>
+                          {lab.offered && lab.status === "released" ? (
+                            <LabAudienceControl
+                              scenarioId={lab.scenarioId}
+                              tenantId={organizationId}
+                              title={simulation.title}
+                              audience={lab.audience}
+                            />
+                          ) : null}
+                        </span>
+                      }
+                    />
+                    {labNotice === simulation.id ? (
+                      <p className="px-2 pb-2 text-xs text-typography-500">
+                        {en.roleplayLabRelease.audience.fromLab}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              }
+              return (
+                <EntityToggleCard
+                  key={simulation.id}
+                  entity={{
+                    imageUrl: simulation.coverImageUrl,
+                    name: simulation.title,
+                    description: simulation.description,
+                  }}
+                  hasAccess={simulation.isAssignedToTenant ?? false}
+                  onToggleAccess={enabled => handleToggleAccess(simulation.id, enabled)}
+                  rowAction={
+                    // Only for assigned rows: restricting content the org does
+                    // not have would be a control with nothing to act on.
+                    simulation.isAssignedToTenant
+                      ? renderRestrictionCell(simulation.id, simulation.title)
+                      : null
+                  }
+                />
+              );
+            })}
             {hasMore && (
               <div className="flex justify-start mt-2 pb-4 mb-4">
                 <button

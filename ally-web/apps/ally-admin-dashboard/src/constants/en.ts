@@ -18559,6 +18559,68 @@ export const en = {
   },
   // Roleplay Lab (`/roleplay-lab`, `roleplay_lab` toggle): play roleplays written as code by voice.
   // COPY: needs approval (every string in this block)
+  // Releasing Lab roleplays to organizations (pages/RoleplayLab/ReleasesView.tsx and the
+  // organization page's Simulations tab). Staff only.
+  roleplayLabRelease: {
+    intro:
+      "Send a roleplay to organizations so counselors can play it from Learn → Simulations, marked as a Lab roleplay. A roleplay can be sent only while every test case passes on the current code. It arrives hidden: nobody in an organization sees it until you pick its groups, or everyone.",
+    loading: "Loading roleplays…",
+    loadFailed: "Couldn't load the roleplays. The roleplay worker may be unreachable.",
+    columns: {
+      roleplay: "Roleplay",
+      tests: "Tests",
+      counselors: "For counselors",
+      sent: "Sent to",
+    },
+    playState: {
+      available: "Playable",
+      updating: "Paused: being updated",
+      unavailable: "Unknown",
+    } as Record<"available" | "updating" | "unavailable", string>,
+    send: "Send to organizations",
+    sendAgain: "Send again",
+    change: "Change organizations",
+    withdraw: "Withdraw",
+    withdrawConfirm:
+      "Withdraw this roleplay? Counselors can't start it any more, everywhere. Past calls stay in their history.",
+    history: "History",
+    hideHistory: "Hide history",
+    noHistory: "No changes yet.",
+    allOrganizations: "All organizations, including ones created later",
+    pickOrganizations: "Or pick organizations",
+    searchOrganizations: "Search organizations",
+    noOrganizationsPicked: "Pick at least one organization, or all of them.",
+    save: "Save",
+    cancel: "Cancel",
+    saving: "Saving…",
+    blocked: (message: string) => `Can't be sent yet: ${message}`,
+    pausedNote:
+      "Its tests are not passing on the code now deployed, so counselors can't start it. It stays listed so Courses don't break.",
+    organizations: "Organizations",
+    whoSees: "Who sees it",
+    noOrganizations: "Not in any organization.",
+    by: (name: string) => `by ${name}`,
+    audience: {
+      label: "Who in this organization sees it",
+      help: "A Lab roleplay arrives hidden. Pick everyone, or the groups who should see it; people in no group are the Unassigned group.",
+      hidden: "Nobody yet",
+      everyone: "Everyone",
+      groups: "Some groups",
+      noGroups:
+        "This organization has no groups yet. Choose Everyone, or make groups on its Groups tab.",
+      saved: "Saved",
+      failed: "Couldn't save. Try again.",
+      labBadge: "Lab roleplay",
+      fromLab: "Sent from the Roleplay Lab: send or withdraw it there.",
+    },
+    runs: {
+      audienceFilter: "Played by",
+      all: "Everyone",
+      staff: "Staff (the Lab)",
+      counselor: "Counselors",
+      counselorAt: (org: string) => `Counselor · ${org}`,
+    },
+  },
   roleplayLab: {
     pageTitle: "Roleplay Lab",
     intro:
@@ -18568,7 +18630,8 @@ export const en = {
       runs: "Runs and feedback",
       ingredients: "Ingredients",
       connect: "Connect Claude Code",
-    } as Record<"roleplays" | "runs" | "ingredients" | "connect", string>,
+      releases: "Release to organizations",
+    } as Record<"roleplays" | "runs" | "ingredients" | "connect" | "releases", string>,
     codeHelp: (code: string) =>
       `This roleplay's code. Use it with Claude Code, for example: “Read the feedback on ${code} and improve it.”`,
     runHelp: "This run's reference. Claude Code can open it by this name.",

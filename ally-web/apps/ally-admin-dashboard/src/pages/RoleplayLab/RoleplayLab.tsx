@@ -11,14 +11,15 @@ import { ConnectClaudeCode } from "./ConnectClaudeCode";
 import { CopyRef } from "./CopyRef";
 import { IngredientsView } from "./IngredientsView";
 import { ActivityPanel, ConversationPanel, ReportPanel } from "./LabPanels";
+import { ReleasesView } from "./ReleasesView";
 import { RoleplayCard } from "./RoleplayCard";
 import { SessionReview } from "./RunReview";
 import { RunDetail, RunsList } from "./RunsView";
 import { TestsView } from "./TestsView";
 import { useRoleplayLabSession, type UseRoleplayLabSession } from "./useRoleplayLabSession";
 
-type LabView = "roleplays" | "runs" | "ingredients" | "connect";
-const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "connect"];
+type LabView = "roleplays" | "runs" | "ingredients" | "connect" | "releases";
+const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "releases", "connect"];
 
 /**
  * Roleplay Lab: play a roleplay written as code (ally-ai-learn `app/roleplays/`) by voice, watch
@@ -133,6 +134,7 @@ export const RoleplayLab: React.FC = () => {
             />
           )}
           {view === "connect" && <ConnectClaudeCode />}
+          {view === "releases" && <ReleasesView />}
         </>
       )}
     </div>

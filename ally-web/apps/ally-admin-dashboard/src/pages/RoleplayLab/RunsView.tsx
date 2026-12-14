@@ -42,7 +42,9 @@ export const RunsList: React.FC<RunsListProps> = ({ code, mine, onFilter, onOpen
   const codes = (catalog?.roleplays ?? []).filter(r => r.code);
   // Each "Show older runs" adds the cursor of the next page; each page is its own cached query.
   const [cursors, setCursors] = useState<(number | undefined)[]>([undefined]);
-  const filterKey = `${code}|${mine}`;
+  // Staff runs (the Lab tab) and counselor runs (released roleplays) told apart.
+  const [audience, setAudience] = useState<"" | "staff" | "counselor">("");
+  const filterKey = `${code}|${mine}|${audience}`;
   const [shownFor, setShownFor] = useState(filterKey);
   if (shownFor !== filterKey) {
     setShownFor(filterKey);
@@ -65,6 +67,20 @@ export const RunsList: React.FC<RunsListProps> = ({ code, mine, onFilter, onOpen
             {codes.map(r => (
               <SelectItem key={r.code} value={r.code ?? ""} text={`${r.code} · ${r.title}`} />
             ))}
+          </Select>
+        </div>
+        <div className="w-56">
+          <Select
+            id="roleplay-lab-runs-audience"
+            labelText={en.roleplayLabRelease.runs.audienceFilter}
+            value={audience}
+            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+              setAudience(event.target.value as "" | "staff" | "counselor")
+            }
+          >
+            <SelectItem value="" text={en.roleplayLabRelease.runs.all} />
+            <SelectItem value="staff" text={en.roleplayLabRelease.runs.staff} />
+            <SelectItem value="counselor" text={en.roleplayLabRelease.runs.counselor} />
           </Select>
         </div>
         <Checkbox
@@ -92,7 +108,7 @@ export const RunsList: React.FC<RunsListProps> = ({ code, mine, onFilter, onOpen
           {cursors.map((before, index) => (
             <RunsPage
               key={before ?? "first"}
-              filter={{ code: code || undefined, mine, before }}
+              filter={{ code: code || undefined, mine, before, audience: audience || undefined }}
               first={index === 0}
               last={index === cursors.length - 1}
               onOpen={onOpen}
@@ -106,7 +122,7 @@ export const RunsList: React.FC<RunsListProps> = ({ code, mine, onFilter, onOpen
 };
 
 const RunsPage: React.FC<{
-  filter: { code?: string; mine: boolean; before?: number };
+  filter: { code?: string; mine: boolean; before?: number; audience?: "staff" | "counselor" };
   first: boolean;
   last: boolean;
   onOpen: (ref: string) => void;
@@ -175,7 +191,14 @@ const RunRow: React.FC<{ run: RoleplayLabRunSummary; onOpen: (ref: string) => vo
         {run.roleplayTitle}
         <span className="block text-xs text-typography-500">v{run.roleplayVersion}</span>
       </td>
-      <td className={cell}>{run.playedBy?.name ?? t.formerUser}</td>
+      <td className={cell}>
+        {run.playedBy?.name ?? t.formerUser}
+        {run.audience === "counselor" ? (
+          <span className="block text-xs text-typography-500">
+            {en.roleplayLabRelease.runs.counselorAt(run.organization?.name ?? "—")}
+          </span>
+        ) : null}
+      </td>
       <td className={cell}>{formatDateTime(run.startedAt)}</td>
       <td className={cell}>{formatRunLength(run.durationS)}</td>
       <td className={cell}>
