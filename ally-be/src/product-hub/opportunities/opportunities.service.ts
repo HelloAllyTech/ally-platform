@@ -671,12 +671,19 @@ export class OpportunitiesService {
 
   // ── Choosing a leader ────────────────────────────────────────────────────────
 
-  /** The people the decider may pick from: the same options as passing (toggle holders while Dark). */
+  /**
+   * The people the decider may pick from: every platform admin Settings names (12-14: not only
+   * those with the Product Hub on, so a leader can be chosen before their Hub is switched on; they
+   * are told only once they have it). Two people with the same name are told apart by email.
+   */
   async leaderOptions(userId: number, code: string) {
     await this.assertHub(userId);
     const loaded = await this.load(code);
     await this.assertChooser(userId, loaded.facts);
-    const eligible = await this.eligible();
+    const [leadable, holders] = await Promise.all([
+      this.leadable(),
+      this.eligible(),
+    ]);
     const answers = await this.store.answers(loaded.facts.ideaId);
     const answeredBy = new Map<number, number>();
     for (const a of answers) {
@@ -696,28 +703,48 @@ export class OpportunitiesService {
         );
       }
     }
-    const names = await this.store.names([...eligible]);
-    const people = [...eligible].map((id) => {
+    const names = new Map(leadable.map((p) => [p.userId, p.name]));
+    const seen = new Map<string, number>();
+    for (const p of leadable) {
+      const k = (p.name ?? '').trim().toLowerCase();
+      if (k) seen.set(k, (seen.get(k) ?? 0) + 1);
+    }
+    const twins = leadable
+      .filter((p) => (seen.get((p.name ?? '').trim().toLowerCase()) ?? 0) > 1)
+      .map((p) => p.userId);
+    const emails = twins.length
+      ? await this.settings.emailsOf(twins).catch(() => new Map())
+      : new Map<number, string | null>();
+    const people = leadable.map(({ userId: id }) => {
       const n = answeredBy.get(id) ?? 0;
       const raised = id === loaded.facts.ownerUserId;
+      const hasHub = holders.has(id);
+      const why = raised
+        ? n > 0
+          ? `raised it and answered ${n}`
+          : 'raised it'
+        : n > 0
+          ? `answered ${n === 1 ? '1 question' : `${n} questions`}`
+          : null;
       return {
         userId: id,
         name: names.get(id) ?? null,
         suggested: n > 0 || raised,
-        why: raised
-          ? n > 0
-            ? `raised it and answered ${n}`
-            : 'raised it'
-          : n > 0
-            ? `answered ${n === 1 ? '1 question' : `${n} questions`}`
-            : null,
+        why: hasHub
+          ? why
+          : [why, 'Product Hub not on for them yet']
+              .filter(Boolean)
+              .join(' · '),
+        email: (emails.get(id) as string | null | undefined) ?? null,
         current: id === loaded.facts.leaderUserId,
         answered: n,
+        hasHub,
       };
     });
     people.sort(
       (a, b) =>
         Number(b.suggested) - Number(a.suggested) ||
+        Number(b.hasHub) - Number(a.hasHub) ||
         b.answered - a.answered ||
         (a.name ?? '').localeCompare(b.name ?? '') ||
         a.userId - b.userId,
@@ -728,6 +755,7 @@ export class OpportunitiesService {
         name: p.name,
         suggested: p.suggested,
         why: p.why,
+        email: p.email,
         current: p.current,
       })),
     };
@@ -744,9 +772,9 @@ export class OpportunitiesService {
     if (facts.imported) throw new BadRequestException(OLD_OWNS);
     await this.assertChooser(userId, facts);
     if (facts.leaderUserId === leader) return this.detail(userId, code);
-    if (!(await this.eligible()).has(leader)) {
+    if (!(await this.leadable()).some((p) => p.userId === leader)) {
       throw new BadRequestException(
-        "That person can't lead it: only people with the Product Hub on can, while it's in development.",
+        "That person can't lead it: only Ally's platform admins can.",
       );
     }
     const applied = await this.store.setLeader({
@@ -883,6 +911,11 @@ export class OpportunitiesService {
   }
 
   /** Platform admins who hold PRODUCT_HUB: the same people passing offers (chunk 07). */
+  /** Who may lead an Opportunity (12-14): every platform admin Settings names. */
+  private leadable() {
+    return this.settings.peopleOptions();
+  }
+
   private async eligible(): Promise<Set<number>> {
     const [holders, people] = await Promise.all([
       this.toggles

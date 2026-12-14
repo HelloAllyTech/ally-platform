@@ -255,6 +255,20 @@ export class ProductHubSettingsService {
     );
   }
 
+  /**
+   * 12-14: the sign-in emails of these people, only to tell apart two who share a name (the leader
+   * picker). Never sent for anyone else.
+   */
+  async emailsOf(userIds: number[]): Promise<Map<number, string | null>> {
+    if (!userIds.length) return new Map();
+    const rows: Array<{ id: number; email: string | null }> =
+      await this.dataSource.manager.query(
+        `SELECT u."id", u."email" FROM "users" u WHERE u."id" = ANY($1::int[])`,
+        [userIds],
+      );
+    return new Map(rows.map((r) => [Number(r.id), r.email ?? null]));
+  }
+
   /** Every criteria version of a piece, newest first (no items). */
   async criteriaVersions(pieceId: string) {
     const m = this.dataSource.manager;

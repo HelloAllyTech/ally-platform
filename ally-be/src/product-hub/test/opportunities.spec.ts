@@ -1278,14 +1278,16 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         );
       });
 
-      it('lets the idea owner choose a leader from toggle holders, logs it and tells the leader', async () => {
+      it('lets the idea owner choose a leader from the platform admins, logs it and tells the leader', async () => {
         const options = await service.leaderOptions(ME, 'OPP-0142');
+        // 12-14: a platform admin without the Hub is offered too, after those who have it.
         expect(
           options.people.map((p) => [p.userId, p.suggested, p.why]),
         ).toEqual([
           [ME, true, 'raised it and answered 1'],
           [OTHER, true, 'answered 1 question'],
           [PO, false, null],
+          [OUTSIDER, false, 'Product Hub not on for them yet'],
         ]);
         const d = await service.chooseLeader(ME, 'OPP-0142', OTHER);
         expect(d.status).toBe('led');
@@ -1313,7 +1315,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         expect(w.notifications).toHaveLength(before);
       });
 
-      it('refuses anyone Settings does not name, someone without the Hub, and a lost race', async () => {
+      it('refuses anyone Settings does not name, and a lost race; an admin without the Hub leads untold', async () => {
         await expect(
           service.chooseLeader(OTHER, 'OPP-0142', OTHER),
         ).rejects.toThrow(/Only the idea's owner chooses/);
@@ -1321,8 +1323,15 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           service.leaderOptions(PO, 'OPP-0142'),
         ).rejects.toBeInstanceOf(ForbiddenException);
         await expect(
-          service.chooseLeader(ME, 'OPP-0142', OUTSIDER),
+          service.chooseLeader(ME, 'OPP-0142', 999),
         ).rejects.toBeInstanceOf(BadRequestException);
+        // A platform admin whose Hub is still off may lead; nobody is told until they have it.
+        const told = w.notifications.length;
+        const led = await service.chooseLeader(ME, 'OPP-0142', OUTSIDER);
+        expect(led.leader.current).toEqual(
+          expect.objectContaining({ userId: OUTSIDER }),
+        );
+        expect(w.notifications).toHaveLength(told);
         await expect(
           service.chooseLeader(ME, 'OPP-0142', 'x'),
         ).rejects.toBeInstanceOf(BadRequestException);
