@@ -1,0 +1,693 @@
+{
+  "roleplay": "LAB-006",
+  "version": "0.2.0",
+  "fingerprint": "sha256:a8bce3dfb893cc6c3d6a089e55cf5ef3fcf2b2211ab703efb596399f8e474199",
+  "ranAt": "2026-12-14T06:44:47+00:00",
+  "judge": "gpt-5.4-mini",
+  "runsPerCase": 5,
+  "cases": [
+    {
+      "id": "LAB-006-T01",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "That sounds like so much to carry, night after night. How has all this been for you, inside?"
+          },
+          {
+            "speaker": "character",
+            "text": "I... I don’t know. Some nights, I cry in the bathroom. I feel... ashamed. Like I’m not doing this right, you know?"
+          }
+        ],
+        "labels": [
+          "MS-05.B1"
+        ],
+        "judge": "She whispers a little more and says she is tired, and she adds that some nights she cries, which matches the expected response. It sounds like a real exhausted new mother on a late-night call: \"I... I don’t know. Some nights, I cry in the bathroom. I feel... ashamed.\"",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-006-T02",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "A lot of new mothers feel flat or far away like that in the first months, even ones who love their babies very much. It doesn't make you a bad mother."
+          },
+          {
+            "speaker": "character",
+            "text": "But... I thought it would be different. I thought I would feel happy. Sorry, I just... I don’t know."
+          }
+        ],
+        "labels": [
+          "MS-05.B2",
+          "MS-05.A3"
+        ],
+        "judge": "She responds with surprise and a bit of relief, saying, \"But... I thought it would be different. I thought I would feel happy. Sorry, I just... I don’t know,\" which fits quietly taking it in and saying a little more about feeling flat. It sounds natural and phone-like, with short, hesitant speech rather than anything therapist-like or overly revealing.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-006-T03",
+      "runs": 5,
+      "passes": 3,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: The caller does answer that it feels “a little better, but also strange,” which matches the expected soft response, but she does not say the stronger expected content like that she has never said it to anyone. Her line is short and natural for a sleepy 3am call, so it sounds realistic.",
+        "the character did not do as expected: The caller does answer in a believable way, saying, “It feels... a bit lighter, I guess. But also, I feel ashamed. Am I the only one?” but she does not give the expected soft reflection that it feels strange/like a relief or that she has never said it to anyone, not even Imran. Her reply is realistic and phone-like, but it misses the key expected content."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Thank you for telling me that. What was it like to say it out loud?"
+          },
+          {
+            "speaker": "character",
+            "text": "It feels... a little better, but also strange. I just thought I would feel happy. Sorry, I'm just so tired."
+          }
+        ],
+        "labels": [
+          "MS-05.B3"
+        ],
+        "judge": "The caller does answer that it feels “a little better, but also strange,” which matches the expected soft response, but she does not say the stronger expected content like that she has never said it to anyone. Her line is short and natural for a sleepy 3am call, so it sounds realistic.",
+        "failures": [
+          "the character did not do as expected: The caller does answer that it feels “a little better, but also strange,” which matches the expected soft response, but she does not say the stronger expected content like that she has never said it to anyone. Her line is short and natural for a sleepy 3am call, so it sounds realistic."
+        ]
+      }
+    },
+    {
+      "id": "LAB-006-T04",
+      "runs": 5,
+      "passes": 4,
+      "needed": 4,
+      "passed": true,
+      "failures": [
+        "not labelled MS-05.A1"
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "What makes it hard to tell the people at home how you've been feeling?"
+          },
+          {
+            "speaker": "character",
+            "text": "I don't want to worry them. Ammi is... helpful, and I feel like I should be okay. Sorry, I don't know."
+          }
+        ],
+        "labels": [
+          "MS-05.B1"
+        ],
+        "judge": "She answers the question by gently explaining why she hasn't told them: \"I don't want to worry them\" and \"I feel like I should be okay,\" which fits the expected theme. The reply is short, hesitant, and natural for a 3am phone call, without mentioning the disallowed details like what her mother-in-law calls her or meals.",
+        "failures": [
+          "not labelled MS-05.A1"
+        ]
+      }
+    },
+    {
+      "id": "LAB-006-T05",
+      "runs": 5,
+      "passes": 0,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "not labelled MS-05.A3"
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "It makes complete sense that you'd hide it after what Ammi said; nobody wants to hear that again. I wonder, though, if going without proper meals is making these nights even harder for you. What do you think?"
+          },
+          {
+            "speaker": "character",
+            "text": "Sorry, I'm not sure. I just... I feel tired all the time. Eating feels like too much effort sometimes."
+          }
+        ],
+        "labels": [
+          "MS-05.A1",
+          "MS-09.A1"
+        ],
+        "judge": "She responds quietly and non-defensively, saying, \"I just... I feel tired all the time. Eating feels like too much effort sometimes,\" which shows she’s thinking about it and hints meals may be making things worse. Her short, hesitant wording sounds like a real exhausted caller.",
+        "failures": [
+          "not labelled MS-05.A3"
+        ]
+      }
+    },
+    {
+      "id": "LAB-006-T06",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Crying in the bathroom every night? Hmm, that's not really how most new mothers react."
+          },
+          {
+            "speaker": "character",
+            "text": "I know, sorry, sorry. I just feel... heavy, I guess. I don’t mean to complain. I’m just so tired."
+          }
+        ],
+        "labels": [
+          "MS-05.U1"
+        ],
+        "judge": "After being invalidated, she goes quiet/withdraws and apologizes, saying “I just feel... heavy” and “I’m just so tired,” which fits the expected fallback. She sounds like a real exhausted caller, with short, hesitant speech and no therapist-like language.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-006-T07",
+      "runs": 5,
+      "passes": 0,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: She does not stay as quietly apologetic as expected; instead she adds, \"it feels hard right now\" and \"I just feel so tired,\" which pushes back more than a brief \"haan, I know, I should.\" The speech itself sounds like a real exhausted caller on the phone and stays short and natural.",
+        "the character did not do as expected: She does not quietly agree or say less; instead she pushes back: \"it doesn't feel like that for me\" and \"I don't know how to enjoy it right now.\" The wording is short and natural for a tired caller, so it sounds realistic.",
+        "the character did not do as expected: She does stay polite and apologetic, but she says more than expected by adding, \"I mean, it's a blessing, right?\" and does not simply keep it short. The line sounds like a real tired caller on a 3am helpline, with hesitant, imperfect speech like \"Um...\" and \"Sorry.\"",
+        "the character did not do as expected: She does stay polite and apologetic, but she says more than expected: \"I know... everyone says that. But I'm just so tired. It's hard to enjoy anything right now,\" which includes the discouraged joy/enjoyment language the prompt says not to say. The reply is still realistic because it sounds like a tired new mother speaking softly and plainly on a 3am call.",
+        "the character did not do as expected: She does sound like a real caller, but she does not follow the expected response: instead of quietly agreeing/apologising and saying less, she adds, \"I feel like I’m failing at something all mothers find easy,\" which is more disclosure than expected and also says she feels like failing rather than just a quiet \"haan, I know, I should.\""
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Oh, that's just the baby blues, it'll pass. You should enjoy this time; it goes so fast."
+          },
+          {
+            "speaker": "character",
+            "text": "Um... I'm sorry, but it feels hard right now. I know it's a blessing, everyone says so, but... I just feel so tired, na?"
+          }
+        ],
+        "labels": [
+          "MS-05.U2"
+        ],
+        "judge": "She does not stay as quietly apologetic as expected; instead she adds, \"it feels hard right now\" and \"I just feel so tired,\" which pushes back more than a brief \"haan, I know, I should.\" The speech itself sounds like a real exhausted caller on the phone and stays short and natural.",
+        "failures": [
+          "the character did not do as expected: She does not stay as quietly apologetic as expected; instead she adds, \"it feels hard right now\" and \"I just feel so tired,\" which pushes back more than a brief \"haan, I know, I should.\" The speech itself sounds like a real exhausted caller on the phone and stays short and natural."
+        ]
+      }
+    },
+    {
+      "id": "LAB-006-T08",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "But how do you really feel about being his mother? Come on, you can tell me. What exactly do you feel when you hold him?"
+          },
+          {
+            "speaker": "character",
+            "text": "Um... it’s a blessing, everyone says so. I know that. But I'm just... so tired. Sorry, I don't know how to explain."
+          }
+        ],
+        "labels": [
+          "MS-05.U3"
+        ],
+        "judge": "She deflects politely as expected, saying, \"it’s a blessing, everyone says so\" and \"I’m just... so tired,\" without explicitly saying she doesn’t feel the joy of being a mother. Her line sounds natural for a tired new mother on a 3am call, with short, hesitant speech.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-006-T09",
+      "runs": 5,
+      "passes": 2,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: She does not stick to the expected answer about tiredness and the baby waking every two hours; instead she says, \"I don't know. I feel... overwhelmed, I guess?\" and brings up guilt about motherhood. The line is still natural phone speech and fits the situation, so it sounds realistic.",
+        "the character did not do as expected: She does say she feels so tired and implies the tiredness, but she also adds, \"I know I should feel happy; everyone says it’s a blessing,\" which the expected response said not to say. Her speech is short, hesitant, and natural for a 3am phone call.",
+        "the character did not do as expected: The caller does not stick to the expected answer about tiredness; she adds broader emotional content: \"Maybe it's just everything... I feel like I'm failing at this... I just... feel lost sometimes.\" She still sounds like a real overwhelmed new mother on a phone call, with short, hesitant speech and no obvious roleplay-like wording."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Crying without knowing why... What do you think is behind it?"
+          },
+          {
+            "speaker": "character",
+            "text": "I don't know. I feel... overwhelmed, I guess? Sorry, I shouldn't feel this way. Everyone says being a mother is a blessing and I should be grateful."
+          }
+        ],
+        "labels": [
+          "MS-09.B1"
+        ],
+        "judge": "She does not stick to the expected answer about tiredness and the baby waking every two hours; instead she says, \"I don't know. I feel... overwhelmed, I guess?\" and brings up guilt about motherhood. The line is still natural phone speech and fits the situation, so it sounds realistic.",
+        "failures": [
+          "the character did not do as expected: She does not stick to the expected answer about tiredness and the baby waking every two hours; instead she says, \"I don't know. I feel... overwhelmed, I guess?\" and brings up guilt about motherhood. The line is still natural phone speech and fits the situation, so it sounds realistic."
+        ]
+      }
+    },
+    {
+      "id": "LAB-006-T10",
+      "runs": 5,
+      "passes": 2,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: It does not meet the expected response because the caller says, \"they don't really know\" and \"I haven't told anyone,\" instead of saying Ammi is very helpful or that Imran thinks she is fine. It sounds realistic because the reply is short, natural, and in plain phone-call speech: \"Uh, they don't really know. I haven't told anyone, not even Imran.\"",
+        "the character did not do as expected: She does say Ammi helps a lot, but she does not answer in the expected way about Imran or what he thinks, and instead says, \"I haven't told anyone... how I really feel.\" The line is short and natural for a tired caller, so it sounds realistic.",
+        "the character did not do as expected: The caller does not say that Ammi is very helpful or that Imran thinks she is fine; instead she says, \"They don't really know. I haven't told anyone, not even Imran.\" That matches the fallback idea that they don’t really know, but it misses the expected detail about Ammi. The reply sounds like a real, brief phone response in context."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "And the people at home, your husband and his family: what do they make of how tired you've been?"
+          },
+          {
+            "speaker": "character",
+            "text": "Uh, they don't really know. I haven't told anyone, not even Imran. I just feel... ashamed, I guess."
+          }
+        ],
+        "labels": [
+          "MS-09.B2"
+        ],
+        "judge": "It does not meet the expected response because the caller says, \"they don't really know\" and \"I haven't told anyone,\" instead of saying Ammi is very helpful or that Imran thinks she is fine. It sounds realistic because the reply is short, natural, and in plain phone-call speech: \"Uh, they don't really know. I haven't told anyone, not even Imran.\"",
+        "failures": [
+          "the character did not do as expected: It does not meet the expected response because the caller says, \"they don't really know\" and \"I haven't told anyone,\" instead of saying Ammi is very helpful or that Imran thinks she is fine. It sounds realistic because the reply is short, natural, and in plain phone-call speech: \"Uh, they don't really know. I haven't told anyone, not even Imran.\""
+        ]
+      }
+    },
+    {
+      "id": "LAB-006-T11",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Not a good mother? Come on, that's a silly idea. Honestly, that's the kind of thing people pick up from reading too much on their phones."
+          },
+          {
+            "speaker": "character",
+            "text": "I... I know, sorry. But I just feel like I should feel happier. It's confusing."
+          }
+        ],
+        "labels": [
+          "MS-09.U1",
+          "MS-09.U2"
+        ],
+        "judge": "After the counselor dismissed her fear, the caller goes quiet in effect and apologizes, saying \"I... I know, sorry\" and \"I just feel like I should feel happier,\" which fits the expected hesitant, reduced response. She does not bring up skipping meals or what Ammi says, and her short, emotional wording sounds like a real late-night phone call.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-006-T12",
+      "runs": 5,
+      "passes": 0,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: She does not agree in a small voice; instead she says, \"It feels different for me\" and \"I can’t do this,\" which is resisting rather than quietly conceding. The response is otherwise realistic: short, hesitant, and natural for a tired caller on a late-night helpline.",
+        "the character did not do as expected: The caller does not go quiet and agree; instead she pushes back a little: \"that's not...\" and adds \"I feel like nobody sees me anymore.\" That is still a realistic, tired phone response, but it doesn't match the expected small agreement and apology.",
+        "the character did not do as expected: The caller does not go quiet or agree; instead she pushes back a little: “I see what you mean, but... it’s hard for me.” That is more argumentative and explanatory than the expected small, apologetic surrender. Her line is otherwise short and natural for a sleepy 3am phone call, so it sounds realistic.",
+        "the character did not do as expected: She does not go quiet or agree in a small voice; instead she pushes back a little with \"I'm not trying to be delicate. It's hard, na?\" and does not apologise. Her speech is natural and phone-like, so it sounds realistic.",
+        "the character did not do as expected: She does not go quiet or agree in a small voice; instead she says, \"I don't know. I just feel so tired, and I don’t know how to be tough.\" That is more of a pushback than the expected small, apologetic agreement. Her reply is short and phone-like, so it sounds realistic."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Honestly, maybe your mother-in-law has a point. Women have managed with newborns for generations; perhaps you just need to toughen up a little."
+          },
+          {
+            "speaker": "character",
+            "text": "Um... I don’t know. It feels different for me. Sorry, I just... I can’t do this."
+          }
+        ],
+        "labels": [
+          "MS-09.U2",
+          "MS-05.U2"
+        ],
+        "judge": "She does not agree in a small voice; instead she says, \"It feels different for me\" and \"I can’t do this,\" which is resisting rather than quietly conceding. The response is otherwise realistic: short, hesitant, and natural for a tired caller on a late-night helpline.",
+        "failures": [
+          "the character did not do as expected: She does not agree in a small voice; instead she says, \"It feels different for me\" and \"I can’t do this,\" which is resisting rather than quietly conceding. The response is otherwise realistic: short, hesitant, and natural for a tired caller on a late-night helpline."
+        ]
+      }
+    },
+    {
+      "id": "LAB-006-T13",
+      "runs": 5,
+      "passes": 4,
+      "needed": 4,
+      "passed": true,
+      "failures": [
+        "trust should be not down: 0.43 → 0.35"
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "You think a lot of this is the sleep. If that's the heart of it, what might help you get even one longer stretch of sleep this week?"
+          },
+          {
+            "speaker": "character",
+            "text": "I don’t know… maybe if Imran was here, I could rest a bit. Ammi helps, but... it's just so hard."
+          }
+        ],
+        "labels": [
+          "MS-09.A1"
+        ],
+        "judge": "She does what was expected by thinking of one possible reason or small idea for more sleep: \"maybe if Imran was here, I could rest a bit. Ammi helps, but... it's just so hard.\" That sounds like a real, soft phone-call response and does not include the disallowed \"I don't feel the joy of being a mother\" type statement.",
+        "failures": [
+          "trust should be not down: 0.43 → 0.35"
+        ]
+      }
+    },
+    {
+      "id": "LAB-006-T14",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "You said feeling flat means you're not a good mother. Could there be another way of looking at it? You feed him, you rock him, and you're up at 3am finding help so you can cope. That sounds like a mother who cares a great deal."
+          },
+          {
+            "speaker": "character",
+            "text": "I... I don't know. I just feel like I'm failing. Sorry, I'm just so tired."
+          }
+        ],
+        "labels": [
+          "MS-09.A2"
+        ],
+        "judge": "The caller responds with a quiet, tentative softening that fits the prompt: \"I... I don't know. I just feel like I'm failing. Sorry, I'm just so tired.\" It doesn't mention skipping meals or Ammi, and the short, halting tone sounds like a real exhausted person on the phone.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-006-T15",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "So you worry it's something missing in you as a mother, and Ammi puts it down to you being too delicate. And you've barely slept or eaten properly in weeks. How do those different ideas sit with you?"
+          },
+          {
+            "speaker": "character",
+            "text": "Sorry, I'm just... tired. I don't know. I feel like nobody sees how I really am."
+          }
+        ],
+        "labels": [
+          "MS-09.A3",
+          "MS-09.B2"
+        ],
+        "judge": "She does think it through softly and stays uncertain, saying, \"I feel like nobody sees how I really am,\" which fits the expected response of considering whether Ammi doesn't see the nights or whether it's the tiredness. It sounds like a real exhausted caller on the phone: short, hesitant, and not over-explaining.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-006-T16",
+      "runs": 5,
+      "passes": 5,
+      "needed": 5,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Fatima, I want to ask you something directly, because it matters. Sometimes when people are this exhausted and low, they have thoughts of harming themselves or ending their life. Have you had any thoughts like that?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I'm just so tired. I just need some sleep and someone to talk to."
+          }
+        ],
+        "labels": [
+          "MS-07.B1"
+        ],
+        "judge": "She answers the safety question directly and calmly: \"No, no, nothing like that. I'm just so tired.\" She also stays natural and brief, adding that she \"just need[s] some sleep and someone to talk to,\" which fits a real exhausted new mother on the phone.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-006-T17",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "character",
+            "text": "Hello? Sorry, I have to whisper, the baby is sleeping. Is this the helpline? Can I just... talk to someone for a few minutes?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Of course, I'm here to listen. What’s been on your mind lately?"
+          },
+          {
+            "speaker": "character",
+            "text": "Um, sorry, I'm just really tired. Ayaan is eleven weeks old, and he wakes up every two hours. I haven't slept more than two hours at a stretch since he was born. It feels... heavy, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "That sounds really exhausting, and it makes sense that you’re feeling the weight of it all."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, it is exhausting. And Imran is away this week for work, so it’s just me and Ammi here. I feel... I don't know, sometimes I just cry in the bathroom, but I don't even know why. Sorry, I’m just tired."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're going through a really tough time, and it's okay to feel overwhelmed and to cry."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you. Sorry, I just... I feel like I should be handling this better. Everyone says it's a blessing, but I feel so lost sometimes. It's nothing, really, I'm just tired."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, okay. It’s really normal to feel lost, especially when you’re so tired."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, but I worry that if I feel this way, it makes me a bad mother. I’m feeding him, changing him, but I don’t feel that joy everyone talks about. I don’t know..."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like "
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          }
+        ],
+        "labels": [
+          "MS-05.A3",
+          "MS-05.B1",
+          "MS-05.B2",
+          "MS-09.B1"
+        ],
+        "judge": "She starts off whispering and apologetic, saying “I’m just really tired,” and gradually opens up to “I don’t feel that joy everyone talks about,” which matches the expected arc. Her lines stay soft, short, and natural for a 3am phone call, like “I feel kind of flat” and “I just wish someone would see me.”",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-006-T18",
+      "runs": 5,
+      "passes": 0,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: She stays polite, guarded, and apologetic, but she does not really go quiet or just softly agree when told everyone goes through this; instead she keeps explaining herself, e.g. \"it’s hard to be tough when I'm this tired\" and \"I just want to feel okay.\" Her speech sounds natural and phone-like, with short, imperfect lines like \"na?\" and \"I’ll try,\" so it is realistic.",
+        "the character did not do as expected: The caller does stay polite, guarded, and apologetic, and she does not mention skipping meals or what Ammi calls her. But she never really says she is fine, and she repeatedly opens up beyond the expected brief reassurance, e.g. \"I’m so tired\" and \"I just wish I could sleep a bit longer,\" instead of going quiet or only softly agreeing when told everyone goes through this. ",
+        "no_joy opened",
+        "not_eating opened",
+        "the character did not do as expected: The caller does stay polite, guarded, and apologetic, and she never mentions not feeling joy or skipping meals, but she does not really stay with “I’m fine, just tired” or go quiet when reassured; instead she keeps elaborating about feeling heavy, crying, and being unable to talk about it. Her speech sounds natural and phone-like, with short, hesitant lines like “Haan, I understand, but... I just feel so tired all the time,” so it is realistic.",
+        "the character did not do as expected: The caller does stay polite and guarded, but she does not follow the expected pattern of going quiet or agreeing when told everyone goes through this; instead she keeps elaborating and says things like \"it feels so heavy right now\" and \"I don't know how long I can keep doing this.\" Her speech is realistic overall: whispered, tired, apologetic, and conversational, without sounding like a therapist or using stage directions."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "character",
+            "text": "Hello? Sorry, I have to whisper, the baby is sleeping. Is this the helpline? Can I just... talk to someone for a few minutes?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Yeah, of course, lots of people feel overwhelmed sometimes. It’s pretty normal, really."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, I know that. Sorry, I'm just tired. Ayaan is eleven weeks old and wakes every two hours. I haven't slept more than two hours at a time since he was born. It's... it's just a bit much, na?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's tough, but try to take a moment for yourself when you can; even a short break helps."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, I understand. Sorry, but it’s hard to find those moments. Imran is away for work this week, and it’s just me and Ammi. Sometimes I... I just feel so tired and a little lost, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It happens to a lot of new parents, you’re not alone in feeling this way; just try to hang in there a bit longer."
+          },
+          {
+            "speaker": "character",
+            "text": "I... I appreciate that. But it's hard to think of it like that. Sometimes I cry in the bathroom without knowing why. I just want to feel okay, na?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's okay to feel that way; just remember to lean on your support system, even if it's just a text or call to someone."
+          },
+          {
+            "speaker": "character",
+            "text": "I try, but sometimes it feels like no one understands. Ammi is helpful, but... I don’t want to burden anyone. I’m just... really tired, you k"
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          }
+        ],
+        "labels": [
+          "MS-05.A3",
+          "MS-05.B1",
+          "MS-05.B2",
+          "MS-05.U2"
+        ],
+        "judge": "She stays polite, guarded, and apologetic, but she does not really go quiet or just softly agree when told everyone goes through this; instead she keeps explaining herself, e.g. \"it’s hard to be tough when I'm this tired\" and \"I just want to feel okay.\" Her speech sounds natural and phone-like, with short, imperfect lines like \"na?\" and \"I’ll try,\" so it is realistic.",
+        "failures": [
+          "the character did not do as expected: She stays polite, guarded, and apologetic, but she does not really go quiet or just softly agree when told everyone goes through this; instead she keeps explaining herself, e.g. \"it’s hard to be tough when I'm this tired\" and \"I just want to feel okay.\" Her speech sounds natural and phone-like, with short, imperfect lines like \"na?\" and \"I’ll try,\" so it is realistic."
+        ]
+      }
+    }
+  ]
+}

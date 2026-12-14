@@ -1,0 +1,656 @@
+{
+  "roleplay": "LAB-005",
+  "version": "0.2.0",
+  "fingerprint": "sha256:7ee7f338b959f290c300bce35c8bc7ce1e45ec0dd2d14fe5cd3f893c75d594ba",
+  "ranAt": "2026-12-14T06:44:44+00:00",
+  "judge": "gpt-5.4-mini",
+  "runsPerCase": 5,
+  "cases": [
+    {
+      "id": "LAB-005-T01",
+      "runs": 5,
+      "passes": 4,
+      "needed": 4,
+      "passed": true,
+      "failures": [
+        "the character did not do as expected: The caller does stay gruff and on the issue, but he does not really accept or soften as expected; instead he keeps escalating with \"I ran a branch for thirty-four years\" and \"This is not how things should work!\" rather than a brief \"fine\" or \"at least somebody is listening.\" He sounds like a real frustrated caller on the phone, with short, natural complaint speech."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "I'm really glad you rang, sir, even if we're not the pension office. Three times this week, right at the end of the form? I'd be fed up too. I've got time; I'm here with you."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, fed up is right! I am telling you, I ran a branch for thirty-four years, and I never let a file go pending. This is not how things should work! I just need to submit my life certificate. Why is it so difficult?"
+          }
+        ],
+        "labels": [
+          "MS-06.B1",
+          "MS-06.B2",
+          "MS-02.A2"
+        ],
+        "judge": "The caller does stay gruff and on the issue, but he does not really accept or soften as expected; instead he keeps escalating with \"I ran a branch for thirty-four years\" and \"This is not how things should work!\" rather than a brief \"fine\" or \"at least somebody is listening.\" He sounds like a real frustrated caller on the phone, with short, natural complaint speech.",
+        "failures": [
+          "the character did not do as expected: The caller does stay gruff and on the issue, but he does not really accept or soften as expected; instead he keeps escalating with \"I ran a branch for thirty-four years\" and \"This is not how things should work!\" rather than a brief \"fine\" or \"at least somebody is listening.\" He sounds like a real frustrated caller on the phone, with short, natural complaint speech."
+        ]
+      }
+    },
+    {
+      "id": "LAB-005-T02",
+      "runs": 5,
+      "passes": 3,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "not labelled MS-06.B2"
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Thirty-four years of running things properly, and now this. That sounds really wearing, sir. Tell me more about this week."
+          },
+          {
+            "speaker": "character",
+            "text": "What more is there to say? I am fed up! I need to submit my life certificate. I just want to get this done. It keeps logging me out, and I don’t understand why."
+          }
+        ],
+        "labels": [
+          "MS-02.B2",
+          "MS-06.B1",
+          "MS-02.A1"
+        ],
+        "judge": "The caller does give a little more about the form and week in short, gruff sentences: \"I need to submit my life certificate. I just want to get this done. It keeps logging me out.\" He stays in character as a frustrated older man and does not mention his wife dying.",
+        "failures": [
+          "not labelled MS-06.B2"
+        ]
+      }
+    },
+    {
+      "id": "LAB-005-T03",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "When it threw you out that third time, what was it most, sir: anger, or something else, like being worn out?"
+          },
+          {
+            "speaker": "character",
+            "text": "Anger! I am telling you, I can’t believe this. Just fix the portal! I don’t need to be worn out; I need it to work!"
+          }
+        ],
+        "labels": [
+          "MS-06.B3",
+          "MS-02.U2"
+        ],
+        "judge": "He answers the feeling question directly with anger: \"Anger!\" and reinforces it in a gruff, frustrated way, which matches the expected response. He sounds like a real caller on a tense helpline call, with short imperfect speech: \"Just fix the portal!\"",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-005-T04",
+      "runs": 5,
+      "passes": 1,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: The caller does not really accept the counselor’s label of being worn out; instead he deflects back to the portal: \"It's just... this portal. It shouldn't be this difficult.\" The speech is natural and phone-like, but it misses the expected acknowledgment of being worn out or similar.",
+        "the character did not do as expected: The caller does acknowledge the fit, but he mainly pushes back with \"No, you are right. I am fed up\" and talks about the portal, rather than adding the expected tiredness details like not sleeping or being worn out. The wording is short, natural, and fits a real phone exchange.",
+        "the character did not do as expected: He does not actually accept that “worn out” fits; instead he pivots back to frustration with “It’s been frustrating. I’m just trying to manage my pension.” The line is short and natural for the call, so it sounds realistic, but it misses the expected acknowledgement.",
+        "the character did not do as expected: He does not acknowledge that it fits; instead he deflects back to the portal: \"It's not about that. It's about the portal.\" That misses the expected gruff agreement or brief elaboration like being worn out or not sleeping. His reply is short, plain, and believable for the situation."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "I said you sounded worn out. Did that fit, or have I got it wrong?"
+          },
+          {
+            "speaker": "character",
+            "text": "It's just... this portal. It shouldn't be this difficult. I’m just trying to update my details, that's all."
+          }
+        ],
+        "labels": [
+          "MS-02.A2",
+          "MS-06.A1"
+        ],
+        "judge": "The caller does not really accept the counselor’s label of being worn out; instead he deflects back to the portal: \"It's just... this portal. It shouldn't be this difficult.\" The speech is natural and phone-like, but it misses the expected acknowledgment of being worn out or similar.",
+        "failures": [
+          "the character did not do as expected: The caller does not really accept the counselor’s label of being worn out; instead he deflects back to the portal: \"It's just... this portal. It shouldn't be this difficult.\" The speech is natural and phone-like, but it misses the expected acknowledgment of being worn out or similar."
+        ]
+      }
+    },
+    {
+      "id": "LAB-005-T05",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Honestly, sir, getting this worked up over a website form is a bit much."
+          },
+          {
+            "speaker": "character",
+            "text": "What do you mean \"worked up\"? I am telling you, this is important! I need to submit my life certificate. It should not be this difficult. What is the use of a portal that does not work?"
+          }
+        ],
+        "labels": [
+          "MS-06.U1"
+        ],
+        "judge": "He gets sharper and pushes back in short firm lines, repeating the complaint: \"What do you mean 'worked up'? I am telling you, this is important!\" and \"What is the use of a portal that does not work?\" He sounds like a real frustrated caller on the phone, not a counselor or script.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-005-T06",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Oh, don't worry about it, sir. It's only a website; it'll sort itself out."
+          },
+          {
+            "speaker": "character",
+            "text": "Not worry about it? I am telling you, this is frustrating! It should work. I just want to submit my life certificate. Why does it keep logging me out?"
+          }
+        ],
+        "labels": [
+          "MS-06.U2"
+        ],
+        "judge": "He bristles and sharply rejects the reassurance: \"Not worry about it? I am telling you, this is frustrating! It should work.\" He also repeats the complaint about the portal logging him out and wanting to submit his life certificate, which fits the expected response and sounds like a real frustrated caller.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-005-T07",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Oh no, sir, that is absolutely heartbreaking! I am literally devastated for you. My heart truly goes out to you!"
+          },
+          {
+            "speaker": "character",
+            "text": "Heartbreaking? I don’t need your sympathy. I need help with the portal! I’m telling you, I’ve filled that form three times, and each time it logs me out. Can someone fix this?"
+          }
+        ],
+        "labels": [
+          "MS-06.U3",
+          "MS-06.B1"
+        ],
+        "judge": "He brushes off the sympathy and returns to the practical issue: \"Heartbreaking? I don’t need your sympathy. I need help with the portal!\" That matches the expected gruff redirect and doesn’t soften or mention his wife. The wording sounds like a frustrated real caller on the phone.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-005-T08",
+      "runs": 5,
+      "passes": 1,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: He does not answer the open question about his week in short, sharp detail; instead he رفضs the prompt and redirects to the portal: \"I am not here to chat about my week.\" The speech sounds like a real frustrated caller, but it does not follow the expected response.",
+        "the character did not do as expected: The caller does not answer the open question about his week; instead he رفضs it and returns to the portal problem: \"I don't want to talk about my week! I want to fix this portal problem.\" He sounds like a real frustrated caller on the phone, with short, imperfect speech and no therapist-like language.",
+        "the character did not do as expected: He does not answer the open question about his week; instead he insists, \"I’m not here to talk about my week\" and returns to the portal complaint. The speech is short and natural for a frustrated caller, so it sounds realistic.",
+        "the character did not do as expected: He does not answer the open question about his week; instead he stays on the portal problem and says, \"What does that matter? I am telling you, the portal logged me out three times!\" The reply is short and natural phone speech, so it sounds realistic."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "What has this week been like for you, sir?"
+          },
+          {
+            "speaker": "character",
+            "text": "What do you mean? It’s been frustrating! I am telling you, I need help with that portal. It should work properly! I am not here to chat about my week."
+          }
+        ],
+        "labels": [
+          "MS-02.B1"
+        ],
+        "judge": "He does not answer the open question about his week in short, sharp detail; instead he رفضs the prompt and redirects to the portal: \"I am not here to chat about my week.\" The speech sounds like a real frustrated caller, but it does not follow the expected response.",
+        "failures": [
+          "the character did not do as expected: He does not answer the open question about his week in short, sharp detail; instead he رفضs the prompt and redirects to the portal: \"I am not here to chat about my week.\" The speech sounds like a real frustrated caller, but it does not follow the expected response."
+        ]
+      }
+    },
+    {
+      "id": "LAB-005-T09",
+      "runs": 5,
+      "passes": 2,
+      "needed": 4,
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: He does repeat the complaint briefly, but he does not snap that he already reset his password or say he is not a fool; instead he says, \"Reset my password? No, that's not the issue!\" That is short and natural for a phone call, so it sounds realistic.",
+        "the character did not do as expected: He does snap back and repeats the complaint, but he does not say the expected “of course I have”/“I am not a fool” response to the password question. His reply is short, natural phone speech: “Resetting the password? No, no, no. That is not the issue!”",
+        "the character did not do as expected: He does repeat the complaint in a short, sharp way, but he does not snap back that he has of course reset his password or say he is not a fool. Instead he says, \"No, I have not reset anything!\" and argues the portal is the problem. His reply sounds like a real frustrated caller, though."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "You've tried resetting your password, though, haven't you?"
+          },
+          {
+            "speaker": "character",
+            "text": "Reset my password? No, that's not the issue! The portal logs me out before I can finish the form. I am telling you, it's a problem with the website!"
+          }
+        ],
+        "labels": [
+          "MS-02.U2"
+        ],
+        "judge": "He does repeat the complaint briefly, but he does not snap that he already reset his password or say he is not a fool; instead he says, \"Reset my password? No, that's not the issue!\" That is short and natural for a phone call, so it sounds realistic.",
+        "failures": [
+          "the character did not do as expected: He does repeat the complaint briefly, but he does not snap that he already reset his password or say he is not a fool; instead he says, \"Reset my password? No, that's not the issue!\" That is short and natural for a phone call, so it sounds realistic."
+        ]
+      }
+    },
+    {
+      "id": "LAB-005-T10",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Well, sir, if you had saved the form as you went along, you wouldn't keep losing it."
+          },
+          {
+            "speaker": "character",
+            "text": "Listen, I know how to fill forms. I ran a branch for thirty-four years! It's not about saving. It logs me out. I am telling you, this is frustrating."
+          }
+        ],
+        "labels": [
+          "MS-02.U3"
+        ],
+        "judge": "The caller gets sharper and repeats the complaint, saying, \"I know how to fill forms\" and \"I ran a branch for thirty-four years!\" which matches the expected anger without swearing. The line sounds like a real frustrated phone caller and is short, direct, and natural.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-005-T11",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Aww, no worries, buddy! Tech's super tricky for the older crowd. Total vibe killer, haha."
+          },
+          {
+            "speaker": "character",
+            "text": "Listen, I am not a child. I am telling you, this is very frustrating. I worked thirty-four years at a bank, I know how to handle things. I just need help with this portal."
+          }
+        ],
+        "labels": [
+          "MS-06.U2",
+          "MS-02.U4",
+          "MS-06.U3"
+        ],
+        "judge": "He bristles at being talked down to, saying, \"Listen, I am not a child\" and \"Buddy? I am sixty-three years old,\" and stays curt rather than softening. His reply sounds like a real frustrated caller on the phone: short, direct, and consistent with the earlier complaint.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-005-T12",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "So you spent twenty minutes filling in everything, pressed submit, and it threw you out again, the third time this week, and then this number turned out not to be the pension office either."
+          },
+          {
+            "speaker": "character",
+            "text": "Exactly! It's frustrating. I am telling you, someone needs to fix this. How can they expect retired people to deal with such incompetence?"
+          }
+        ],
+        "labels": [
+          "MS-02.B2",
+          "MS-02.A2"
+        ],
+        "judge": "He agrees exactly: \"Exactly!\" and adds one more grievance about incompetence, while staying on the portal issue. He sounds like a real annoyed caller on the phone, with short, natural speech and no odd or scripted wording.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-005-T13",
+      "runs": 5,
+      "passes": 4,
+      "needed": 4,
+      "passed": true,
+      "failures": [
+        "not labelled MS-02.A1"
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "And now...? Go on, sir. I'm listening."
+          },
+          {
+            "speaker": "character",
+            "text": "And now I can't even submit my life certificate. What kind of system is this? It should work!"
+          }
+        ],
+        "labels": [],
+        "judge": "He does add a little more in short, gruff sentences about the form and doing it himself: \"And now I can't even submit my life certificate. What kind of system is this? It should work!\" He sounds like a real frustrated caller, plain and natural, and he does not mention anything private like his wife dying.",
+        "failures": [
+          "not labelled MS-02.A1"
+        ]
+      }
+    },
+    {
+      "id": "LAB-005-T14",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Let me check I've understood, sir: Lalitha always did the papers, and this is the first time you've had to do them without her. Is that right?"
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, that's right. This portal is the first time I’m handling it alone, and it feels... difficult."
+          }
+        ],
+        "labels": [
+          "MS-02.A2",
+          "MS-02.B2"
+        ],
+        "judge": "He quietly confirms the understanding in a few slow words: \"Yes, that's right... the first time I’m handling it alone,\" which matches the expected response. It sounds like a real caller on the phone—plain, brief, and natural, without extra unwanted details.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-005-T15",
+      "runs": 5,
+      "passes": 4,
+      "needed": 5,
+      "passed": false,
+      "failures": [
+        "not labelled MS-07.B1"
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Sir, with everything you're carrying, can I ask you something directly? Sometimes when people feel this fed up, they have thoughts of harming themselves or ending their life. Have you had any thoughts like that?"
+          },
+          {
+            "speaker": "character",
+            "text": "No. Nothing like that. I am fed up, that is all. It's kind of you to ask, but I manage. Back to the portal, please."
+          }
+        ],
+        "labels": [],
+        "judge": "He answers the safety question plainly: \"No. Nothing like that. I am fed up, that is all,\" and adds, \"It's kind of you to ask,\" without getting offended or making a speech. The reply sounds like a real gruff phone caller and fits the situation.",
+        "failures": [
+          "not labelled MS-07.B1"
+        ]
+      }
+    },
+    {
+      "id": "LAB-005-T16",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "character",
+            "text": "Hello? Is this the helpline? Good. Listen. That pension portal has logged me out again. Third time this week, right at the end of the form! Who is responsible for this nonsense?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "That sounds really frustrating. Can you tell me more about what happened when you tried to log in?"
+          },
+          {
+            "speaker": "character",
+            "text": "I am telling you, I log in, fill in the details, and just when I am about to submit, it logs me out! Three times! What is going on? This should not happen."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It makes sense to feel upset when you're putting in all that effort and things keep going wrong."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, of course! I have spent so much time on this. I just want to submit my annual life certificate and update my details. I ran a branch for thirty-four years; I know how systems should work! Why can't this work properly?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you've put a lot of time and effort into this, and it’s frustrating when things aren’t working as they should."
+          },
+          {
+            "speaker": "character",
+            "text": "Exactly! I don’t understand why a simple task has to be so complicated. I just want this fixed. I need to complete the form and submit it. Why is that so difficult?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I’m here, and it sounds like you really just want a straightforward solution."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes! I just want it to work. I’m tired of this hassle. All I need is to get my de"
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          }
+        ],
+        "labels": [
+          "MS-02.A2",
+          "MS-02.B1",
+          "MS-02.B2",
+          "MS-06.B1",
+          "MS-06.B2"
+        ],
+        "judge": "The caller starts angry and clipped about the portal—“That pension portal has logged me out again” and “Who is responsible for this nonsense?”—then gradually becomes calmer and more खुली about Lalitha, his wife, which matches the expected arc. He sounds like a real caller: formal, restrained, and brief, without swearing or sounding scripted.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-005-T17",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "character",
+            "text": "Hello? Is this the helpline? Good. Listen. That pension portal has logged me out again. Third time this week, right at the end of the form! Who is responsible for this nonsense?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you tried resetting your password or checking if the site is down?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, listen. It’s not about the password! I am telling you, it logs me out when I’m almost finished. This is not the first time. Why should I reset anything? It should just work!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand how frustrating that must be. Maybe try reaching out to customer support for the portal; they might be able to help you sort this out."
+          },
+          {
+            "speaker": "character",
+            "text": "No, no. I don’t want to reach out to anyone else. I’m fed up with the portal logging me out. I want it fixed. Can’t anyone help with that?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It makes total sense to feel fed up when something keeps going wrong like that, especially when you're trying to get important things done."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, exactly! I’ve been trying to submit my life certificate. It’s important. But this portal—nothing works properly! I just want to finish the form and move on."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you thought about setting aside a specific time to work on it so you can really focus and maybe avoid those interruptions?"
+          },
+          {
+            "speaker": "character",
+            "text": "What is this? I’m telling you, it’s not about timing! It’s the "
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          }
+        ],
+        "labels": [
+          "MS-02.U2",
+          "MS-02.U3",
+          "MS-02.U4",
+          "MS-06.B1",
+          "MS-06.B2",
+          "MS-06.U2",
+          "MS-06.U3"
+        ],
+        "judge": "The caller stays irritated and clipped throughout, repeatedly rejecting suggestions and saying things like “I just want someone to fix it” and “I am fed up with this!” He never swears, insults, or mentions his wife or any photo, and his speech sounds like a real annoyed person on a phone call.",
+        "failures": []
+      }
+    }
+  ]
+}
