@@ -85,6 +85,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/tenant/` · `ally-be/src/cohort/` · `ally-be/src/custom-fields/` · `ally-be/src/place/` · `ally-web/apps/ally-admin-dashboard/src/pages/OrganizationDetail/` · `ally-web/apps/ally-helpline-dashboard/src/pages/org-branding/`
 **Deep doc:** [DATA_SCHEMA §3.1](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/DATA_SCHEMA.md) · [Architecture](architecture.md)
 
+### Partner single sign-on
+<!-- concept: partner-sso -->
+**Is:** Lets a partner organisation's own portal sign its learners in to Ally with a short-lived signed JWT, so they never see Ally's sign-in; generic, set up per organisation by a platform admin.
+**Also called:** partner SSO, partner sign-on, `partner_sso_configs`, issuer (`iss`, the org code) · **Not to be confused with:** Google/Apple sign-in and the email code (Ally's own logins); custom logins (Assistant owner accounts); OIDC (considered, not built).
+**Composed of:** One `partner_sso_configs` row per [Tenant](#tenant-organisation) (up to two partner public keys, login-start URL, account-creation switch). Login: the portal POSTs the JWT to ally-be, which matches the [User](#user) on `external_id` = `sub` (else links once by email in that tenant, else creates a LEARNER) and redirects with a one-time code the helpline swaps for a session. Partner API (`aud` `ally-api`) ends sessions, deactivates, reactivates by `sub`; ended sessions are a Redis timestamp the JWT strategy checks. Learners only; an email in another org is refused.
+**Status:** Partial — gate: per organisation, off until an unrestricted platform admin turns it on (admin → organization → Partner sign-on; routes `@PlatformAdminOnly` + `FeatureToggleKey.USERS`). Web only; the Flutter app and the WebSocket ended-sessions check are not built.
+**Code:** `ally-be/src/partner-sso/` · `ally-be/src/auth/service/session-revocation.service.ts` · `ally-web/apps/ally-helpline-dashboard/src/pages/partner-sso-complete/` · `ally-web/apps/ally-admin-dashboard/src/components/organization-access-details/PartnerSsoSettings.tsx`
+**Deep doc:** [ally-be docs/partner-sso.md](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/partner-sso.md) · [DATA_SCHEMA §3.1](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/DATA_SCHEMA.md)
+
 ### Roles & permissions
 <!-- concept: roles-and-permissions -->
 **Is:** Ally's RBAC: named roles carry permission strings, and ally-be guards check them on every route.
