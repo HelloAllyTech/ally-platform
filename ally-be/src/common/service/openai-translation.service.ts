@@ -48,6 +48,14 @@ export interface KeyedTranslationEntry {
   context?: string;
 }
 
+interface KeyedBatchContext {
+  languageName: string;
+  toneGuidance: string;
+  glossary?: string;
+  promptTemplate: string;
+  targetLanguageCode: string;
+}
+
 export interface KeyedTranslationOptions {
   /** Compiled per-language glossary/style card injected into the prompt. */
   glossary?: string;
@@ -68,6 +76,7 @@ import {
 } from 'src/prompt/contracts';
 import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
+import { splitHtmlForTranslation } from 'src/common/util/html-translation-split.util';
 import { LlmProviderFactory } from 'src/ai-chat/provider/llm-provider.factory';
 import {
   LlmMessage,
@@ -755,13 +764,8 @@ IMPORTANT:
 
   private async translateKeyedBatch(
     batch: KeyedTranslationEntry[],
-    context: {
-      languageName: string;
-      toneGuidance: string;
-      glossary?: string;
-      promptTemplate: string;
-      targetLanguageCode: string;
-    },
+    context: KeyedBatchContext,
+    depth = 0,
   ): Promise<Record<string, string>> {
     // Opaque aliases: the model sees `f1`, never `content.questions[q3].prompt`.
     const byAlias = new Map<string, KeyedTranslationEntry>();
@@ -825,6 +829,28 @@ IMPORTANT:
       pending = stillPending;
     }
 
+    // A long article can keep losing a tag on the way back (94 in, 93 out).
+    // Last try: send it again in smaller pieces, which rarely lose one.
+    if (pending.length && depth === 0) {
+      const stillPending: string[] = [];
+      for (const alias of pending) {
+        const entry = byAlias.get(alias)!;
+        if (entry.kind !== 'HTML') {
+          stillPending.push(alias);
+          continue;
+        }
+        try {
+          const value = await this.translateHtmlInPieces(entry, context);
+          if (value === undefined) stillPending.push(alias);
+          else collected[entry.key] = value;
+        } catch (error) {
+          lastError = (error as Error).message;
+          stillPending.push(alias);
+        }
+      }
+      pending = stillPending;
+    }
+
     if (pending.length) {
       const paths = pending.map((alias) => byAlias.get(alias)!.key);
       throw new Error(
@@ -835,6 +861,57 @@ IMPORTANT:
     }
 
     return collected;
+  }
+
+  /**
+   * Translates one HTML field piece by piece (see `splitHtmlForTranslation`)
+   * and joins the pieces back in order. Returns `undefined` when the field
+   * cannot be split into more than one piece, and throws when a piece fails.
+   */
+  private async translateHtmlInPieces(
+    entry: KeyedTranslationEntry,
+    context: KeyedBatchContext,
+  ): Promise<string | undefined> {
+    const pieces = splitHtmlForTranslation(entry.text);
+    const parts: KeyedTranslationEntry[] = pieces.flatMap((piece, index) =>
+      piece.translate
+        ? [
+            {
+              key: `${entry.key}#${index}`,
+              kind: 'HTML',
+              text: piece.text,
+              ...(entry.context ? { context: entry.context } : {}),
+            },
+          ]
+        : [],
+    );
+    if (parts.length < 2) return undefined;
+
+    this.logger.warn(
+      `[OpenAITranslationsService] Translating ${entry.key} in ${parts.length} pieces for ${context.targetLanguageCode}`,
+    );
+
+    const translated: Record<string, string> = {};
+    for (const batch of this.batchKeyedEntries(parts, 25, 9000)) {
+      Object.assign(
+        translated,
+        await this.translateKeyedBatch(batch, context, 1),
+      );
+    }
+
+    const joined = pieces
+      .map((piece, index) => {
+        if (!piece.translate) return piece.text;
+        // Keep the whitespace around the piece; translations come back trimmed.
+        const lead = piece.text.match(/^\s*/)?.[0] ?? '';
+        const trail = piece.text.match(/\s*$/)?.[0] ?? '';
+        return `${lead}${translated[`${entry.key}#${index}`]}${trail}`;
+      })
+      .join('');
+
+    const problem = this.validateKeyedTranslation(entry, joined);
+    if (problem) throw new Error(`${entry.key}: ${problem}`);
+    return joined.trim();
   }
 
   /** One JSON-mode completion. Throws rather than falling back to the source. */

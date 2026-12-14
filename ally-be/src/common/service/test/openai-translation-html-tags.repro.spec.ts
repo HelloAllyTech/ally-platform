@@ -72,3 +72,62 @@ describe('OpenAITranslationsService keyed HTML translation', () => {
     });
   });
 });
+
+describe('OpenAITranslationsService long article that keeps losing a tag', () => {
+  it('translates the article piece by piece when the whole one keeps failing', async () => {
+    jest
+      .spyOn(promptTemplateUtil, 'loadPromptTemplate')
+      .mockResolvedValue('Translate to {{languageName}}: {{inputJson}}');
+
+    const paragraphs = Array.from(
+      { length: 4 },
+      (_, i) => `<p>Line <strong>${i}</strong></p>`,
+    );
+    const html = paragraphs.join('\n');
+    const toTamil = (text: string) => text.replace(/Line/g, 'வரி');
+
+    completionMock = jest.fn().mockImplementation((messages: any[]) => {
+      const input = JSON.parse(
+        messages[0].content.replace(/^Translate to [^:]+: /, ''),
+      ) as { key: string; text: string }[];
+      const answer: Record<string, string> = {};
+      for (const field of input) {
+        answer[field.key] =
+          field.text === html
+            ? // The whole article always comes back with one <strong> missing.
+              toTamil(field.text).replace('<strong>0</strong>', '0')
+            : toTamil(field.text);
+      }
+      return Promise.resolve(JSON.stringify(answer));
+    });
+
+    const service = createService({});
+
+    await expect(
+      service.translateKeyedStrings(
+        [{ key: 'item::content.html', kind: 'HTML', text: html }],
+        'ta-IN',
+      ),
+    ).resolves.toEqual({ 'item::content.html': toTamil(html) });
+    // Two whole-article attempts, then one batch of four pieces.
+    expect(completionMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('still fails when a short field cannot be split any further', async () => {
+    jest
+      .spyOn(promptTemplateUtil, 'loadPromptTemplate')
+      .mockResolvedValue('Translate to {{languageName}}: {{inputJson}}');
+    completionMock = jest
+      .fn()
+      .mockResolvedValue(JSON.stringify({ f1: '<p>வணக்கம்</p>' }));
+
+    const service = createService({});
+
+    await expect(
+      service.translateKeyedStrings(
+        [{ key: 'x::content.html', kind: 'HTML', text: '<p><b>Hello</b></p>' }],
+        'ta-IN',
+      ),
+    ).rejects.toThrow('HTML tag sequence changed (4 tags in, 2 out)');
+  });
+});
