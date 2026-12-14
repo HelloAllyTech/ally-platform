@@ -622,7 +622,9 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       "roleplay uses, they are the character's mind and the skill observer, both at temperature 0 " +
       "where the model takes one, on a stronger model than the reply's: they run beside it, so it " +
       'costs no waiting. metadata.agent names the agent. The live coach is metered under this ' +
-      'label too and has its own row (roleplay-lab-coach).',
+      "label too and has its own row (roleplay-lab-coach). Claude Code's probe, pre-check and chat " +
+      'tools (app/core/roleplay_lab/devtools) build the same agents the same way and call them from a ' +
+      'working copy: the pre-check calls only the observer, 20 times per scripted case.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',
@@ -655,13 +657,15 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     task: LlmTask.ROLEPLAY_LAB_PRACTICE,
     runtime: LlmRuntime.AI_LEARN,
     trigger:
-      "Claude Code runs a Lab roleplay's test cases, or plays a roleplay by text from the command line",
+      "Claude Code runs a Lab roleplay's test cases or long-call checks, or plays a roleplay by text from the command line; or the Roleplay Lab cases workflow runs the cases in GitHub Actions",
     detail:
       "A practice player (an AI counselor in one of five set styles) writes the counselor's line, " +
       'one call per counselor turn, through app/ingredients/practice.py. Practice players play only ' +
       "inside a roleplay's test cases (the whole-call ones, ING-028) and on the command line, run by " +
       'an engineer from a working copy: python -m app.core.roleplay_lab.case_runner LAB-009, or ' +
-      'python -m app.core.roleplay_lab.practice. No staff button and no daily limit; no run or result ' +
+      'python -m app.core.roleplay_lab.practice, or python -m app.core.roleplay_lab.devtools.longcall ' +
+      '(long calls of 16 or more turns), or by the roleplay-lab-cases.yml workflow (on request or a PR ' +
+      'label, never on a push). No staff button and no daily limit; no run or result ' +
       'goes to ally-be, only the token usage every model call reports. Text only, never on a voice path. The character answers with its usual ' +
       'roleplay-lab-turn and roleplay-lab-agent calls, so a practice run costs those too.',
     kind: AiTaskKind.COMPLETION,
@@ -674,12 +678,15 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     id: 'roleplay-lab-judge',
     task: LlmTask.ROLEPLAY_LAB_JUDGE,
     runtime: LlmRuntime.AI_LEARN,
-    trigger: "Claude Code runs a Lab roleplay's test cases (ING-028)",
+    trigger:
+      "Claude Code (or the Roleplay Lab cases workflow) runs a Lab roleplay's test cases (ING-028), or its long-call checks",
     detail:
       'After each run of a test case, one call reads the call and says whether the character did ' +
       'what the case expects and sounded like a real caller (app/ingredients/cases.py, prompt ' +
       'app/ingredients/prompts/case_judge.md). Each case runs 5 times, so one judge call per run. ' +
-      "Run from an engineer's machine, never on a voice path; no run or result goes to ally-be, " +
+      'The long-call check (app/core/roleplay_lab/devtools/longcall.py, prompt devtools/prompts/longcall_judge.md) ' +
+      'makes one call per long practice call, listing role slips and early insight, which code keeps only when ' +
+      "the quote is in that line. Run from an engineer's machine or the roleplay-lab-cases.yml workflow, never on a voice path; no run or result goes to ally-be, " +
       'only its token usage. ' +
       'Asks for temperature 0 where the model takes one.',
     kind: AiTaskKind.COMPLETION,
@@ -687,6 +694,22 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-5.4-mini',
     configuredBy:
       'JUDGE_MODEL (app/core/roleplay_lab/case_runner.py), or its --judge-model flag',
+  },
+  {
+    id: 'roleplay-lab-portrait',
+    task: LlmTask.ROLEPLAY_LAB_PORTRAIT,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      "An engineer makes a new Lab roleplay's portrait (the create-roleplay skill)",
+    detail:
+      'One studio headshot per run of ally-ai-learn scripts/make_portrait.py, from a one-line description of the ' +
+      "person and a fixed house style, at 1024x1024 quality medium, saved as the roleplay package's " +
+      'portrait.webp at 512x512 and committed. Run once per roleplay from a working copy; never on a call. ' +
+      'Usage is reported best-effort when the worker settings load.',
+    kind: AiTaskKind.IMAGE,
+    provider: 'openai',
+    defaultModel: 'gpt-image-2',
+    configuredBy: 'MODEL in ally-ai-learn scripts/make_portrait.py',
   },
   {
     id: 'roleplay-lab-stt',
