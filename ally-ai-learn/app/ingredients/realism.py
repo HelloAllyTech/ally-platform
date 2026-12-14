@@ -156,13 +156,6 @@ async def judge_lines(
     return verdicts
 
 
-def realism_share(verdicts: Sequence[LineVerdict]) -> Optional[float]:
-    """The share of judged lines that are real, or None with none."""
-    if not verdicts:
-        return None
-    return sum(v.real for v in verdicts) / len(verdicts)
-
-
 def reference() -> str:
     return "\n".join(
         [

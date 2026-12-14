@@ -70,13 +70,6 @@ export const FAILURE_SOURCES = [
 ] as const;
 export type FailureSource = (typeof FAILURE_SOURCES)[number];
 
-/** A long-call report's kinds (devtools.longcall), in the shared taxonomy. */
-export const LONGCALL_KINDS: Record<string, FailureKind> = {
-  role_slip: 'broke_role',
-  repetition: 'repetitive',
-  early_insight: 'opened_too_fast',
-};
-
 // -- limits ---------------------------------------------------------------------
 
 export const WISDOM_LIMITS = {
@@ -131,7 +124,6 @@ export const EVIDENCE_KINDS = [
   'revision',
   'note',
 ] as const;
-export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 
 // -- situations -------------------------------------------------------------------
 

@@ -173,7 +173,6 @@ class TestRealismJudge:
             (2, False, "too_polished"),
             (4, True, ""),
         ]
-        assert realism.realism_share(verdicts) == pytest.approx(2 / 3)
         prompt = judge.calls[0][0].content
         assert "Asha, 40" in prompt and "numbered: 1, 3, 5" in prompt
 

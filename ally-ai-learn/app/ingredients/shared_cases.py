@@ -128,6 +128,9 @@ def problems(
     items = for_roleplay(roleplay_cls, shared)
     if not items:
         return []
+    broken = definition_problems(shared)
+    if broken:
+        return broken
     code = roleplay_cls.manifest.code
     run = f"run: python -m app.core.roleplay_lab.wisdom.shared_runner {code}"
     results = load_results(roleplay_cls)
