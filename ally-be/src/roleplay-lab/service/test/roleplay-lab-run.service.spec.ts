@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import {
   RoleplayLabRunService,
+  ROLEPLAY_LAB_RUN_LOGGED,
+  counselorRef,
   cleanActivity,
   cleanTranscript,
   selectionIn,
@@ -691,5 +693,106 @@ describe('cleaning a run log', () => {
     ]);
     expect(made.ingredient).toBe('ING-005');
     expect(odd).not.toHaveProperty('ingredient');
+  });
+});
+
+describe('RoleplayLabRunService — counselor runs', () => {
+  const tenants = {
+    find: jest
+      .fn()
+      .mockResolvedValue([{ id: 't-1', name: 'Sunrise Helpline' }]),
+  };
+  const make = (rows: unknown[]) => {
+    const runs = {
+      insert: jest.fn().mockResolvedValue({ identifiers: [{ id: RUN_ID }] }),
+      findOneByOrFail: jest.fn().mockResolvedValue(aRun()),
+      findOneBy: jest.fn().mockResolvedValue(aRun()),
+      update: jest.fn().mockResolvedValue(undefined),
+      find: jest.fn().mockResolvedValue(rows),
+      createQueryBuilder: jest.fn(),
+    };
+    const empty = {
+      find: jest.fn().mockResolvedValue([]),
+      createQueryBuilder: jest.fn(),
+    };
+    const statsQb = {
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      groupBy: jest.fn().mockReturnThis(),
+      getRawMany: jest.fn().mockResolvedValue([]),
+    };
+    empty.createQueryBuilder.mockReturnValue(statsQb);
+    const events = { emit: jest.fn() };
+    const service = new RoleplayLabRunService(
+      runs as never,
+      empty as never,
+      empty as never,
+      { find: jest.fn().mockResolvedValue([{ id: 7, name: 'Asha' }]) } as never,
+      events as never,
+      tenants as never,
+    );
+    return { service, runs, events };
+  };
+
+  it('records a counselor run with its organization and session', async () => {
+    const { service, runs } = make([]);
+    await service.begin({
+      roleplay: { id: 'r', code: 'LAB-001', version: '1', title: 'T' } as never,
+      userId: 7,
+      language: 'en',
+      roomName: 'lab-r-1',
+      counselor: { tenantId: 't-1', scenarioSessionId: 'ss-1' },
+    });
+    expect(runs.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        audience: 'counselor',
+        tenantId: 't-1',
+        scenarioSessionId: 'ss-1',
+      }),
+    );
+  });
+
+  it('shows the MCP the organization and an opaque counselor reference, never the name', async () => {
+    const { service, runs } = make([
+      aRun({ audience: 'counselor', tenantId: 't-1' }),
+      aRun({ id: 'r2', runNumber: 11, audience: 'staff' }),
+    ]);
+    const page = await service.list(
+      { audience: 'counselor' },
+      {},
+      { names: false },
+    );
+    expect(runs.find.mock.calls[0][0].where).toMatchObject({
+      audience: 'counselor',
+    });
+    expect(page.runs[0]).toMatchObject({
+      audience: 'counselor',
+      organization: { id: 't-1', name: 'Sunrise Helpline' },
+      playedBy: null,
+    });
+    expect(page.runs[0].counselorRef).toMatch(/^C-[0-9a-f]{12}$/);
+    expect(JSON.stringify(page.runs[0])).not.toContain('Asha');
+    expect(page.runs[1]).toMatchObject({
+      audience: 'staff',
+      organization: null,
+      counselorRef: null,
+    });
+  });
+
+  it('gives a counselor the same reference every time, and a different one per counselor', () => {
+    expect(counselorRef(7)).toBe(counselorRef(7));
+    expect(counselorRef(7)).not.toBe(counselorRef(8));
+    expect(counselorRef(null)).toBeNull();
+  });
+
+  it('announces a stored log so a counselor run is scored', async () => {
+    const { service, events } = make([]);
+    await service.recordLog(RUN_ID, {
+      roomName: 'lab-priya-exam-anxiety-0000abcd',
+    } as never);
+    expect(events.emit).toHaveBeenCalledWith(ROLEPLAY_LAB_RUN_LOGGED, {
+      runId: RUN_ID,
+    });
   });
 });

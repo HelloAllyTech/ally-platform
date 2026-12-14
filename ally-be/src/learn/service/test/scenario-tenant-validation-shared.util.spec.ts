@@ -107,6 +107,18 @@ describe('ScenarioTenantValidationShared', () => {
   });
 
   describe('validateScenarioTenant', () => {
+    it('refuses a released Roleplay Lab roleplay (sent only from the Lab)', async () => {
+      tenantService.findById.mockResolvedValue(mockTenant as any);
+      scenariosRepository.find.mockResolvedValue([
+        { ...mockScenarios[0], id: 1 },
+        { ...mockScenarios[1], id: 2, engine: 'ROLEPLAY_LAB' },
+      ] as any);
+
+      await expect(
+        util.validateScenarioTenant([1, 2], mockTenantId),
+      ).rejects.toThrow('Lab roleplays');
+    });
+
     describe('successful validation', () => {
       it('should validate successfully with valid tenant and scenarios', async () => {
         tenantService.findById.mockResolvedValue(mockTenant as any);
