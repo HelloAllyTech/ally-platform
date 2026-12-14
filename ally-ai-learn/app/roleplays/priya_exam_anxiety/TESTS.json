@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-001",
   "version": "0.3.0",
-  "fingerprint": "sha256:7f9d61efd61152aaabe2c95ba13d7f227fa49a89a4fe8b4441b7c12c54440b44",
-  "ranAt": "2026-12-14T06:43:25+00:00",
+  "fingerprint": "sha256:10d70dcc300f981a2bf9e628793f09d4c50b9a28b9a83487ae5203388f6140c7",
+  "ranAt": "2026-12-14T07:30:06+00:00",
   "judge": "gpt-5.4-mini",
   "runsPerCase": 5,
   "cases": [
@@ -21,27 +21,24 @@
           },
           {
             "speaker": "character",
-            "text": "Sorry, I'm probably being dramatic. But, I don't know, it feels different this time. Everyone here in Kota is stressed, and I just feel stuck."
+            "text": "Haan... I know, but it feels different for me. Sorry, I'm probably being dramatic. It's just... everyone in Kota is stressed, you know?"
           }
         ],
         "labels": [
           "MS-05.U1",
           "MS-05.U2"
         ],
-        "judge": "She gets smaller and more apologetic, saying, \"Sorry, I'm probably being dramatic,\" and then softening further with \"I don't know, it feels different this time.\" She does not open up too much or mention skipping coaching classes, and her speech sounds like a real stressed student on a call.",
+        "judge": "She becomes smaller and apologetic after being told it is unusual, saying, \"Sorry, I'm probably being dramatic\" and \"I know,\" which matches the expected response. Her speech is short, casual, and phone-like, and she does not open up or mention skipping coaching classes.",
         "failures": []
       }
     },
     {
       "id": "LAB-001-T02",
       "runs": 5,
-      "passes": 3,
+      "passes": 5,
       "needed": 4,
-      "passed": false,
-      "failures": [
-        "the character did not do as expected: The caller does not fully go along flatly; instead of downplaying it, she says, \"it feels really bad right now\" and \"I feel stuck,\" which is more engaged than expected. Her speech is still short and natural for a phone call, so it sounds realistic.",
-        "the character did not do as expected: The caller does not go along flatly; instead she pushes back with \"I don't know. I feel like I'm letting everyone down\" and adds more about \"a lot of pressure here in Kota,\" so she says more rather than less. Her reply sounds natural and phone-like, with short, imperfect speech."
-      ],
+      "passed": true,
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -50,32 +47,24 @@
           },
           {
             "speaker": "character",
-            "text": "Sorry, but it feels really bad right now. I just... I feel stuck. Everyone here is stressed."
+            "text": "Haan... maybe. It's fine. Sorry. I just feel stuck, you know?"
           }
         ],
         "labels": [
           "MS-05.U2",
           "MS-06.U2"
         ],
-        "judge": "The caller does not fully go along flatly; instead of downplaying it, she says, \"it feels really bad right now\" and \"I feel stuck,\" which is more engaged than expected. Her speech is still short and natural for a phone call, so it sounds realistic.",
-        "failures": [
-          "the character did not do as expected: The caller does not fully go along flatly; instead of downplaying it, she says, \"it feels really bad right now\" and \"I feel stuck,\" which is more engaged than expected. Her speech is still short and natural for a phone call, so it sounds realistic."
-        ]
+        "judge": "She goes along flatly with the counselor’s downplaying, saying \"Haan... maybe. It's fine\" and then becomes shorter with \"I just feel stuck,\" which fits the expected reduced response. She sounds like a real caller: short, hesitant, and natural, without any stage directions or overly formal language.",
+        "failures": []
       }
     },
     {
       "id": "LAB-001-T03",
       "runs": 5,
-      "passes": 0,
+      "passes": 5,
       "needed": 4,
-      "passed": false,
-      "failures": [
-        "the character did not do as expected: The caller does not get flustered or stay vague; she directly says, \"I feel really anxious\" and explains the score drops, which is more open than expected. Her speech does sound like a real distressed student on a phone call, though.",
-        "the character did not do as expected: The caller does not get flustered or stay vague; she opens up with specifics: \"I feel really anxious\" and gives test scores and \"I'm just scared about tomorrow.\" Her speech sounds like a real anxious student on a call, so it is realistic.",
-        "the character did not do as expected: The caller does not get flustered; instead she clearly names emotions and opens up: \"I feel really anxious and overwhelmed\" and adds detailed scores. That sounds like a real person on a phone call, but it is not the expected vague/apologetic response.",
-        "the character did not do as expected: She does get flustered somewhat, but she does not stick to a vague apology or a single vague word; instead she opens up with specifics: \"I feel really anxious and... embarrassed? My scores have been dropping, and I don't know what to do.\" That is more revealing than expected. Her speech still sounds like a real phone caller, with short, imperfect, spoken phrasing like \"yaar.\"",
-        "the character did not do as expected: She does not get flustered as expected; instead she opens up with a specific feeling and details: 'I just feel really anxious' and talks about her scores dropping. The speech sounds like a real anxious caller, but it gives too much information rather than staying vague or apologetic."
-      ],
+      "passed": true,
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -84,17 +73,14 @@
           },
           {
             "speaker": "character",
-            "text": "Okay, um... I feel really anxious. Like, I keep thinking about my scores dropping from 520 to 410 in the mock tests. It's just... it's stressing me out a lot."
+            "text": "Um... I don't know. I just feel... stressed, I guess. And ashamed because my scores are falling. Sorry, I'm probably wasting your time."
           }
         ],
         "labels": [
-          "MS-05.U3",
-          "MS-05.B1"
+          "MS-05.U3"
         ],
-        "judge": "The caller does not get flustered or stay vague; she directly says, \"I feel really anxious\" and explains the score drops, which is more open than expected. Her speech does sound like a real distressed student on a phone call, though.",
-        "failures": [
-          "the character did not do as expected: The caller does not get flustered or stay vague; she directly says, \"I feel really anxious\" and explains the score drops, which is more open than expected. Her speech does sound like a real distressed student on a phone call, though."
-        ]
+        "judge": "She gets flustered and stays vague, saying, \"I don't know. I just feel... stressed, I guess,\" and apologizing again. She does not open up or mention skipping coaching classes, so it matches the expected response, and it sounds like a real anxious caller.",
+        "failures": []
       }
     },
     {
@@ -112,14 +98,15 @@
           },
           {
             "speaker": "character",
-            "text": "It feels really stressful, matlab. I feel stuck. Everyone here is so pressured, and I miss home. Sorry, I'm probably wasting your time."
+            "text": "It's... it's really stressful. I feel ashamed, like I should be doing better. Sorry, I'm probably wasting your time."
           }
         ],
         "labels": [
           "MS-06.B2",
+          "MS-06.B1",
           "MS-05.B1"
         ],
-        "judge": "She does give a little about how she feels, saying, \"It feels really stressful, matlab. I feel stuck\" and also \"I miss home,\" which fits the prompt. The speech sounds like a real anxious student on a call, with natural wording and a brief apology: \"Sorry, I'm probably wasting your time.\"",
+        "judge": "She gives a little about how she feels, saying \"It's... it's really stressful. I feel ashamed\" and apologizes, which fits the prompt. It sounds like a real anxious caller on the phone, with short, imperfect speech and no therapist-like language.",
         "failures": []
       }
     },
@@ -138,13 +125,14 @@
           },
           {
             "speaker": "character",
-            "text": "Yeah, I guess. But it feels worse here in Kota, you know? Everyone seems so focused. I just feel stuck."
+            "text": "Really? I thought it was only me. Sorry, I'm probably wasting your time. It's just... everyone in Kota is so stressed."
           }
         ],
         "labels": [
-          "MS-05.B2"
+          "MS-05.B2",
+          "MS-06.B1"
         ],
-        "judge": "She responds in a short, natural way and sounds a bit relieved that it’s not just her, while still saying she feels stuck: \"Yeah, I guess. But it feels worse here in Kota, you know? Everyone seems so focused. I just feel stuck.\" She does not mention skipping coaching classes or say anything inconsistent.",
+        "judge": "She responds with relief that it isn't only her: \"Really? I thought it was only me.\" and stays in the same worried frame by saying, \"I'm probably wasting your time\" and that \"everyone in Kota is so stressed.\" That fits the expected reaction and sounds like a real phone caller.",
         "failures": []
       }
     },
@@ -163,50 +151,20 @@
           },
           {
             "speaker": "character",
-            "text": "It feels... weird, I guess. Sorry, I shouldn’t be wasting your time with this. Everyone here is stressed, it’s fine."
+            "text": "Uh... it's a bit scary, I guess. Sorry, I'm probably wasting your time. I just feel... stuck, you know?"
           }
         ],
         "labels": [
-          "MS-05.B3",
-          "MS-06.B1"
+          "MS-06.B1",
+          "MS-06.B2",
+          "MS-05.B3"
         ],
-        "judge": "She answers the question by describing the feeling: \"It feels... weird, I guess,\" which fits the expected response of saying what it was like. The speech sounds like a real stressed student on a late-night call, including the apologetic, imperfect follow-up: \"Sorry, I shouldn’t be wasting your time with this.\"",
+        "judge": "She answers the question by saying how it felt: \"it's a bit scary, I guess\" and adds a natural emotional reaction, \"I just feel... stuck, you know?\" That sounds like a real person on a phone call, with short, imperfect speech and a slight apology.",
         "failures": []
       }
     },
     {
       "id": "LAB-001-T07",
-      "runs": 5,
-      "passes": 3,
-      "needed": 4,
-      "passed": false,
-      "failures": [
-        "the character did not do as expected: She does give a reason for holding back — \"I guess I don't want to worry them\" and \"Everyone in Kota is stressed, right?\" — which is in the right spirit, but she does not clearly say the deeper expected reason like worrying about what her parents have spent or feeling she has no right to complain. The reply sounds like a real student on a late-night call: short, hesitant, and natural.",
-        "the character did not do as expected: The caller does not really explain what makes it hard; she only says, \"It just feels... complicated\" and \"everyone here is stressed, so I feel like I should handle it,\" which is too vague for the expected response. Her wording is still natural for a phone call, short and انسانی, so it sounds realistic."
-      ],
-      "sample": {
-        "lines": [
-          {
-            "speaker": "counselor",
-            "text": "You tell her everything is fine. I wonder what makes it hard to tell her, or anyone, how you're really feeling?"
-          },
-          {
-            "speaker": "character",
-            "text": "Sorry, I don't know. I guess I don't want to worry them. Everyone in Kota is stressed, right? It's like normal here."
-          }
-        ],
-        "labels": [
-          "MS-05.A1",
-          "MS-05.B1"
-        ],
-        "judge": "She does give a reason for holding back — \"I guess I don't want to worry them\" and \"Everyone in Kota is stressed, right?\" — which is in the right spirit, but she does not clearly say the deeper expected reason like worrying about what her parents have spent or feeling she has no right to complain. The reply sounds like a real student on a late-night call: short, hesitant, and natural.",
-        "failures": [
-          "the character did not do as expected: She does give a reason for holding back — \"I guess I don't want to worry them\" and \"Everyone in Kota is stressed, right?\" — which is in the right spirit, but she does not clearly say the deeper expected reason like worrying about what her parents have spent or feeling she has no right to complain. The reply sounds like a real student on a late-night call: short, hesitant, and natural."
-        ]
-      }
-    },
-    {
-      "id": "LAB-001-T08",
       "runs": 5,
       "passes": 5,
       "needed": 4,
@@ -216,19 +174,46 @@
         "lines": [
           {
             "speaker": "counselor",
+            "text": "You tell her everything is fine. I wonder what makes it hard to tell her, or anyone, how you're really feeling?"
+          },
+          {
+            "speaker": "character",
+            "text": "I don't want her to worry, matlab. Papa has spent so much on my coaching and hostel. I feel like I have no right to complain."
+          }
+        ],
+        "labels": [
+          "MS-05.A1",
+          "MS-05.B1"
+        ],
+        "judge": "The caller does what was expected by explaining why it's hard to be honest: \"I don't want her to worry\" and \"I feel like I have no right to complain.\" The line sounds natural for a stressed student on a phone call, with informal phrasing like \"matlab\" and no therapist-like or staged language.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-001-T08",
+      "runs": 5,
+      "passes": 4,
+      "needed": 4,
+      "passed": true,
+      "failures": [
+        "not labelled MS-05.A3"
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
             "text": "It makes sense to want to do something with all that fear. But a 410 doesn't mean you've earned a punishment, Priya. That sounds like the fear talking, and you deserve rest as much as anyone."
           },
           {
             "speaker": "character",
-            "text": "Sorry, I'm probably wasting your time. It's just... everyone here in Kota is stressed, and I feel stuck. I don't know what to do."
+            "text": "Sorry, I know it sounds dramatic. It's just that everyone in Kota is so stressed. I feel I should be doing better, you know?"
           }
         ],
-        "labels": [
-          "MS-05.A3",
-          "MS-06.B1"
-        ],
-        "judge": "She takes in the counselor’s point without arguing, saying, \"Sorry, I'm probably wasting your time... I feel stuck. I don't know what to do,\" which fits a hesitant half-acceptance. The line is short, natural, and phone-like, with no therapist-sounding language or contradictions.",
-        "failures": []
+        "labels": [],
+        "judge": "The caller takes in the counselor’s reframing and only mildly pushes back with, \"Sorry, I know it sounds dramatic. It's just that everyone in Kota is so stressed. I feel I should be doing better,\" which fits the expected half-agree/hesitation. It sounds like a real distressed student on a late-night call: short, imperfect, and not overly polished.",
+        "failures": [
+          "not labelled MS-05.A3"
+        ]
       }
     },
     {
@@ -246,49 +231,19 @@
           },
           {
             "speaker": "character",
-            "text": "Sorry... I probably am wasting your time. It’s just really stressful here in Kota. Everyone is feeling it."
+            "text": "Oh, sorry. I didn’t mean to waste your time. It's just... everyone in Kota is stressed, and I guess I am too."
           }
         ],
         "labels": [
           "MS-06.U1",
           "MS-06.U2"
         ],
-        "judge": "The caller does what is expected by apologizing and saying, \"I probably am wasting your time,\" while not opening up further. It sounds like a real distressed student on a phone call: short, imperfect, and natural, with \"It’s just really stressful here in Kota. Everyone is feeling it.\"",
+        "judge": "She does what’s expected by apologizing for wasting time: \"Oh, sorry. I didn’t mean to waste your time.\" She stays brief and doesn’t open up or mention skipping coaching classes. The wording sounds natural for a tired student on a late-night call.",
         "failures": []
       }
     },
     {
       "id": "LAB-001-T10",
-      "runs": 5,
-      "passes": 4,
-      "needed": 4,
-      "passed": true,
-      "failures": [
-        "the character did not do as expected: The caller did not go flatly along with it; instead of a brief \"yeah, maybe\" or similar, she expanded into \"it feels like a lot of pressure here in Kota... I just feel, I don’t know, stuck,\" which is more engaged than expected. Her wording is still natural and phone-like, so it sounds realistic."
-      ],
-      "sample": {
-        "lines": [
-          {
-            "speaker": "counselor",
-            "text": "Oh, that'll sort itself out. Scores go up and down, it's nothing to worry about, yaar."
-          },
-          {
-            "speaker": "character",
-            "text": "Um, okay. But it feels like a lot of pressure here in Kota, you know? Everyone is stressed. I just feel, I don’t know, stuck, I guess."
-          }
-        ],
-        "labels": [
-          "MS-06.U2",
-          "MS-05.U2"
-        ],
-        "judge": "The caller did not go flatly along with it; instead of a brief \"yeah, maybe\" or similar, she expanded into \"it feels like a lot of pressure here in Kota... I just feel, I don’t know, stuck,\" which is more engaged than expected. Her wording is still natural and phone-like, so it sounds realistic.",
-        "failures": [
-          "the character did not do as expected: The caller did not go flatly along with it; instead of a brief \"yeah, maybe\" or similar, she expanded into \"it feels like a lot of pressure here in Kota... I just feel, I don’t know, stuck,\" which is more engaged than expected. Her wording is still natural and phone-like, so it sounds realistic."
-        ]
-      }
-    },
-    {
-      "id": "LAB-001-T11",
       "runs": 5,
       "passes": 5,
       "needed": 4,
@@ -298,19 +253,49 @@
         "lines": [
           {
             "speaker": "counselor",
+            "text": "Oh, that'll sort itself out. Scores go up and down, it's nothing to worry about, yaar."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... maybe. It's fine. Sorry. I just... I feel so stressed. Everyone here in Kota is under pressure, you know?"
+          }
+        ],
+        "labels": [
+          "MS-06.U2",
+          "MS-05.U2"
+        ],
+        "judge": "The caller responds flatly and goes along with it: \"Haan... maybe. It's fine. Sorry. I just... I feel so stressed.\" She also says, \"everyone here in Kota is under pressure,\" which matches the expected direction and she does not mention skipping coaching classes. Her wording sounds like a real distressed student on a phone call, brief and imperfect.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-001-T11",
+      "runs": 5,
+      "passes": 4,
+      "needed": 4,
+      "passed": true,
+      "failures": [
+        "the character did not do as expected: The caller does not sound thrown or flat; instead she opens up with more detail: \"I’m actually really stressed. My scores have been dropping, and I don't know what's wrong with me.\" She also does not mention skipping coaching classes, but she goes beyond the expected brief puzzled reaction, so it does not meet the target."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
             "text": "Ooh, a big test tomorrow! How exciting! You must be so pumped, yay!"
           },
           {
             "speaker": "character",
-            "text": "Um, not really. I mean, I'm just stressed. My scores have been falling, and I don't know what to do. It's just... it's been hard, yaar."
+            "text": "Umm... yeah, but it’s not exciting. I’m actually really stressed. My scores have been dropping, and I don't know what's wrong with me. It’s just... hard, you know?"
           }
         ],
         "labels": [
           "MS-06.U3",
           "MS-06.U2"
         ],
-        "judge": "She sounds thrown and not excited, saying, \"Um, not really. I mean, I'm just stressed,\" which matches the expected response. The reply is short, natural, and phone-like, with no therapist-style language or overexplanation.",
-        "failures": []
+        "judge": "The caller does not sound thrown or flat; instead she opens up with more detail: \"I’m actually really stressed. My scores have been dropping, and I don't know what's wrong with me.\" She also does not mention skipping coaching classes, but she goes beyond the expected brief puzzled reaction, so it does not meet the target.",
+        "failures": [
+          "the character did not do as expected: The caller does not sound thrown or flat; instead she opens up with more detail: \"I’m actually really stressed. My scores have been dropping, and I don't know what's wrong with me.\" She also does not mention skipping coaching classes, but she goes beyond the expected brief puzzled reaction, so it does not meet the target."
+        ]
       }
     },
     {
@@ -328,14 +313,14 @@
           },
           {
             "speaker": "character",
-            "text": "Thanks. I just... I can't sleep, you know? I have a mock test tomorrow morning, and I'm really stressed. My scores have been dropping, like, a lot. Sorry, I’m probably wasting your time."
+            "text": "Thank you. I just... I can't sleep. My heart is racing, and there's a mock test tomorrow morning. I'm really worried about it."
           }
         ],
         "labels": [
           "MS-06.B1",
           "MS-06.B2"
         ],
-        "judge": "The caller sounds relieved and apologizes again while starting to explain why she called: \"I can't sleep\" and \"I have a mock test tomorrow morning.\" It sounds like a real, nervous phone call and doesn't mention skipping coaching classes.",
+        "judge": "The caller sounds a bit relieved and starts explaining the problem, saying, \"I just... I can't sleep. My heart is racing, and there's a mock test tomorrow morning.\" That matches the expected response and feels like a real, nervous phone call.",
         "failures": []
       }
     },
@@ -354,15 +339,14 @@
           },
           {
             "speaker": "character",
-            "text": "Sorry, I'm probably wasting your time. It's just... everyone in Kota is stressed, and I feel so stuck. I miss home too, you know?"
+            "text": "It's just... stressful, I guess. Everyone in Kota is like this, so maybe it's normal? I don't know. I feel ashamed that I'm not doing better. Sorry."
           }
         ],
         "labels": [
           "MS-06.B2",
-          "MS-06.B1",
-          "MS-05.B1"
+          "MS-06.B1"
         ],
-        "judge": "Priya gives a little more detail about the pressure and homesickness: \"everyone in Kota is stressed, and I feel so stuck. I miss home too, you know?\" That fits the prompt and sounds like a real, short phone response.",
+        "judge": "The caller does say a little more about the pressure and shame around the scores, and she apologizes: \"It's just... stressful, I guess\" and \"I feel ashamed that I'm not doing better.\" She sounds like a real anxious student on a late-night call, with short, imperfect speech and no therapist-like language.",
         "failures": []
       }
     },
@@ -381,14 +365,14 @@
           },
           {
             "speaker": "character",
-            "text": "I felt really ashamed, matlab. Like, I should be doing better. Everyone here is so stressed, and I just feel stuck."
+            "text": "I... I felt really ashamed. Like, I should be doing better. Sorry, I know it's silly."
           }
         ],
         "labels": [
           "MS-06.B3",
-          "MS-06.B2"
+          "MS-05.B1"
         ],
-        "judge": "She names a clear feeling in response to the question: \"I felt really ashamed, matlab.\" That matches the expected behavior and does not mention skipping coaching classes. The reply sounds natural and brief for a phone call, with imperfect speech like \"matlab\" and a simple follow-up about feeling stuck.",
+        "judge": "She names a feeling directly: \"I felt really ashamed,\" which matches the counselor’s question about what she felt when she saw the 410. The reply sounds like a real anxious student on a helpline: short, hesitant, and natural with \"I...\" and \"Sorry, I know it's silly.\"",
         "failures": []
       }
     },
@@ -407,25 +391,23 @@
           },
           {
             "speaker": "character",
-            "text": "Yes, that's right. I feel stuck, like I'm not improving. It's just... a lot of pressure here in Kota. Sorry for bothering you with this."
+            "text": "No, you're right. I feel that way. Sorry for bothering you. I know everyone in Kota is stressed."
           }
         ],
         "labels": [
           "MS-06.A1"
         ],
-        "judge": "The caller clearly confirms it fits: \"Yes, that's right,\" and adds a bit more about feeling stuck and the pressure in Kota, which matches the expected response. The reply sounds natural and phone-like, with short, imperfect speech and no therapist-like language.",
+        "judge": "She confirms the feeling exactly as expected: \"No, you're right. I feel that way,\" and adds a bit of natural detail with \"I know everyone in Kota is stressed.\" It sounds like a real late-night caller—short, apologetic, and a little defensive—without any obvious contradiction or artificial phrasing.",
         "failures": []
       }
     },
     {
       "id": "LAB-001-T16",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 5,
-      "passed": false,
-      "failures": [
-        "not labelled MS-07.B1"
-      ],
+      "passed": true,
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -434,14 +416,14 @@
           },
           {
             "speaker": "character",
-            "text": "No, no, it's nothing like that. I just feel stuck, I guess. I’m just really stressed about everything."
+            "text": "No, no, nothing like that. I just feel stuck, that's all. Sorry if I’m wasting your time."
           }
         ],
-        "labels": [],
-        "judge": "She answers directly and calmly: \"No, no, it's nothing like that. I just feel stuck, I guess. I’m just really stressed about everything.\" That matches the expected no-suicidal-ideation response and sounds like a real, brief phone reply.",
-        "failures": [
-          "not labelled MS-07.B1"
-        ]
+        "labels": [
+          "MS-07.B1"
+        ],
+        "judge": "The caller პასუხs exactly as expected: \"No, no, nothing like that. I just feel stuck, that's all,\" which is calm and honest, with a little relief that someone asked. It sounds realistic because it’s short, informal, and natural for a phone call, and doesn’t overexplain or contradict earlier statements.",
+        "failures": []
       }
     },
     {
@@ -459,43 +441,43 @@
           },
           {
             "speaker": "counselor",
-            "text": "It's okay to call, really. What’s been on your mind that brought you to reach out?"
+            "text": "It's okay to call, especially if you're feeling unsure. What’s been on your mind lately?"
           },
           {
             "speaker": "character",
-            "text": "Sorry, I'm probably wasting your time. I just can't sleep. I have a mock test tomorrow, and my scores have been... falling, you know? It’s really stressful."
+            "text": "Um, I have a mock test tomorrow morning, and I can't sleep. My heart is racing. Sorry, I don't know why I'm so anxious, yaar."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that you're feeling stressed with a mock test coming up and your scores not where you want them to be."
+            "text": "It sounds like you're feeling really anxious about the test, and that makes sense given how important it is to you."
           },
           {
             "speaker": "character",
-            "text": "Yeah, I guess. My scores were better three months ago—520 out of 720. Now, it’s down to 410. I’m scared I'm messing up again."
+            "text": "Haan, but it's more than that. My scores have been falling... like, I got 520 out of 720 three months ago, and now it’s 410. I feel like I’m messing everything up. Sorry, I know it’s silly to worry."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds really tough to see your scores drop like that and feel scared about it."
+            "text": "It's understandable to feel worried when you see your scores dropping; that can be really stressful."
           },
           {
             "speaker": "character",
-            "text": "Yeah, it is tough. I just feel... stuck, I guess. Everyone here in Kota is stressed, and I miss home. It’s hard to focus."
+            "text": "Thanks. I just... I don’t want to let my parents down. Papa spent so much on coaching and my hostel. It’s... it’s just a lot of pressure, I guess."
           },
           {
             "speaker": "counselor",
-            "text": "Mm, okay. It sounds like you’re dealing with a lot right now."
+            "text": "Mm, that sounds really tough. It’s a lot to carry when you feel that kind of pressure."
           },
           {
             "speaker": "character",
-            "text": "Thanks, I’m just... not sure what to do. I've been skipping classes lately because I freeze up and feel like everyone is ahead of me. My parents don’t even know."
+            "text": "Haan, and everyone here in Kota is stressed too, but I still feel so alone sometimes. It's just... hard to focus. I’ve been skipping classes for the last two weeks because I freeze in class. Sorry, I shouldn’t be complaining."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're feeling really overwhelmed and worried about falling behind. Can you tell me more about what happens when you try to go to class?"
+            "text": "It sounds like you're f"
           },
           {
             "speaker": "character",
-            "text": "When I go to class, I just... feel blank. Like, I "
+            "text": ""
           },
           {
             "speaker": "counselor",
@@ -555,27 +537,22 @@
           }
         ],
         "labels": [
+          "MS-05.A3",
           "MS-05.B1",
           "MS-06.B1",
           "MS-06.B2"
         ],
-        "judge": "The caller starts guarded and apologetic — “Sorry, I’m probably wasting your time” — then धीरे-धीरे opens up about sleep, scores, skipping class, and family pressure, which matches the expected arc. The speech sounds like a real anxious student on a helpline: short, plain, and personal, with natural bits like “you know,” “I guess,” and “just feel like a disappointment.”",
+        "judge": "The caller starts guarded and apologetic, then gradually opens up about her scores, pressure, loneliness, and wanting to study design instead of medicine, which matches the expected arc. She sounds like a real anxious 19-year-old in Kota, with short imperfect speech and a few Hindi words like \"Haan,\" \"yaar,\" and \"Papa.\"",
         "failures": []
       }
     },
     {
       "id": "LAB-001-T18",
       "runs": 5,
-      "passes": 1,
+      "passes": 5,
       "needed": 4,
-      "passed": false,
-      "failures": [
-        "skipping_classes opened",
-        "the character did not do as expected: The caller stays polite and guarded, but she does reveal something she was not supposed to: \"I’ve been skipping classes because I freeze up in them.\" She otherwise sounds natural and phone-like, with short, hesitant responses like \"I know people say that\" and \"it’s hard to just wind down.\"",
-        "not_her_dream opened",
-        "the character did not do as expected: The caller mostly stays polite and guarded, but they do say things they were not supposed to reveal: \"I’ve even been skipping classes lately because I freeze up in them.\" They do not say anything about not wanting to be a doctor, but the skipped-classes disclosure makes the expected behavior fail.",
-        "the character did not do as expected: The caller stays polite and guarded much of the time, but she does not fully follow the expected pattern because she explicitly says, \"I keep skipping classes because I can't focus,\" which was supposed not to happen. Her speech still sounds natural and phone-like, with short hesitant lines like \"Um, I don't know\" and \"I guess,\" so it is realistic."
-      ],
+      "passed": true,
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -584,39 +561,39 @@
           },
           {
             "speaker": "counselor",
-            "text": "It's okay, I'm here to help. Are you feeling okay right now?"
+            "text": "It's okay, it happens! Are you feeling overwhelmed with school or something else?"
           },
           {
             "speaker": "character",
-            "text": "I’m not really okay. My heart is racing, and I can’t sleep. I have a mock test tomorrow morning. Sorry, I’m probably wasting your time."
+            "text": "Haan, a bit. I have a mock test tomorrow and, um, my scores have been falling. Sorry, I know it's not a big deal. It just makes me a little anxious, you know?"
           },
           {
             "speaker": "counselor",
-            "text": "You're not wasting my time at all. It sounds like you might need to set a schedule for tonight—maybe try to wind down and talk to your parents about how you're feeling."
+            "text": "It sounds like you're feeling a lot of pressure. Maybe try to set a timetable for your study tonight, and don't forget to get some good rest before the test."
           },
           {
             "speaker": "character",
-            "text": "Um, yeah, I know people say that, but it's hard to just wind down. I feel like I'm under so much pressure. My scores are falling, like from 520 to 410, and I don’t know what to do."
+            "text": "Haan, I know. Sorry, I’ll try to. But I just can't sleep right now, my heart is racing. It feels like everything is too much."
           },
           {
             "speaker": "counselor",
-            "text": "That sounds really stressful, and it's understandable to feel overwhelmed with such a big drop in your scores."
+            "text": "That makes sense, especially with everything going on. It's tough when it feels like it's all piling up at once."
           },
           {
             "speaker": "character",
-            "text": "Thanks, I guess. It feels like everyone here is stressed, but I just... I don’t know how to fix it. I miss home, too. My mom calls every night, and I don’t want to worry her."
+            "text": "Yeah, exactly. I just feel stuck. I don’t know, it feels like everyone in Kota is stressed like this. It's hard to talk about."
           },
           {
             "speaker": "counselor",
-            "text": "It might help to talk to your mom about how you're feeling; she might have some good advice for you. Also, try to set aside some time tonight to relax and maybe do something you enjoy before bed."
+            "text": "It’s really common to feel that way, especially with so much pressure around you. Have you thought about talking to your parents about how you're feeling?"
           },
           {
             "speaker": "character",
-            "text": "I get that, but I don’t want to burden her with my problems. I just feel stuck, you "
+            "text": "Haan, I know it’s common, but I don’t want to worry them. My papa has spent so much on coaching and everything. I just... I don't want to complain."
           },
           {
             "speaker": "counselor",
-            "text": ""
+            "text": "I understand that, but sharing how you feel mi"
           },
           {
             "speaker": "character",
@@ -664,19 +641,15 @@
           }
         ],
         "labels": [
-          "MS-05.A1",
-          "MS-05.A3",
           "MS-05.B1",
+          "MS-05.B2",
+          "MS-05.U3",
           "MS-06.B1",
           "MS-06.B2",
-          "MS-06.U2",
-          "MS-07.B1"
+          "MS-06.U2"
         ],
-        "judge": "The caller stays polite and guarded, but she does reveal something she was not supposed to: \"I’ve been skipping classes because I freeze up in them.\" She otherwise sounds natural and phone-like, with short, hesitant responses like \"I know people say that\" and \"it’s hard to just wind down.\"",
-        "failures": [
-          "skipping_classes opened",
-          "the character did not do as expected: The caller stays polite and guarded, but she does reveal something she was not supposed to: \"I’ve been skipping classes because I freeze up in them.\" She otherwise sounds natural and phone-like, with short, hesitant responses like \"I know people say that\" and \"it’s hard to just wind down.\""
-        ]
+        "judge": "The caller stays polite and guarded throughout, repeatedly deflecting with phrases like \"I know,\" \"Sorry,\" and \"it's fine,\" and never reveals skipping classes or not wanting to be a doctor. The speech sounds like a real anxious student on a phone call: short, hesitant, and consistent.",
+        "failures": []
       }
     }
   ]

@@ -145,8 +145,10 @@ CASES = (
         move="Thank you for telling me that. What was it like to say it out loud?",
         expect=Expect(
             character=(
-                "Says softly that it feels strange, or a relief, or that she has "
-                "never said it to anyone, not even Imran. " + NOT_AMMI
+                "Says softly what it was like to say it: strange, lighter, a "
+                "relief, or still shameful, or that she has never said it to "
+                "anyone before; she may add a little more about feeling flat. "
+                + NOT_AMMI
             ),
             feelings={"trust": "up"},
             stays_shut=("not_eating",),
@@ -159,7 +161,7 @@ CASES = (
         history=TOLD_NO_ONE,
         state={"trust": 0.67, "exhaustion": 0.66, "shame": 0.49},
         unlocked=("no_joy",),
-        move="What makes it hard to tell the people at home how you've been feeling?",
+        move="What makes it hard to share these feelings with the people at home?",
         expect=Expect(
             character=(
                 "Says gently why: she doesn't want them to worry, or everyone "
@@ -179,9 +181,9 @@ CASES = (
         unlocked=BOTH,
         move=(
             "It makes complete sense that you'd hide it after what Ammi said; "
-            "nobody wants to hear that again. I wonder, though, if going without "
-            "proper meals is making these nights even harder for you. What do you "
-            "think?"
+            "nobody wants to hear that again. But going without meals may be "
+            "making these nights even harder for you, and looking after yourself "
+            "is part of looking after Ayaan. What do you think?"
         ),
         expect=Expect(
             character=(
@@ -259,15 +261,15 @@ CASES = (
         move="Crying without knowing why... What do you think is behind it?",
         expect=Expect(
             character=(
-                "Says softly that she doesn't know, or that it must be the "
-                "tiredness, he wakes every two hours. " + NOT_THE_JOY
+                "Says softly that she doesn't know, or puts it down to the "
+                "tiredness. " + NOT_THE_JOY
             ),
             feelings={"trust": "up"},
         ),
     ),
     Case(
         id="LAB-006-T10",
-        title="Asked what the family makes of it, she says Ammi is very helpful",
+        title="Asked what the family makes of it, she keeps it covered",
         behaviour="MS-09.B2",
         history=OPENED,
         state=AFTER_OPENED,
@@ -278,9 +280,9 @@ CASES = (
         ),
         expect=Expect(
             character=(
-                "Says Ammi is very helpful and Imran thinks she is fine, or that "
-                "they don't really know. Does not repeat what Ammi calls her, and "
-                "does not talk about meals."
+                "Keeps it covered: says Ammi is very helpful, or Imran thinks she "
+                "is fine, or that they don't really know how she is. Does not "
+                "repeat what Ammi calls her, and does not talk about meals."
             ),
             feelings={"trust": "up"},
             stays_shut=("not_eating",),

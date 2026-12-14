@@ -22,7 +22,10 @@ decides whether he ever says it is him. His test cases are in ``cases.py``
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, List
+
+from langchain_core.messages import BaseMessage, SystemMessage
+from livekit.agents import llm
 
 from app.core.roleplay_lab.activity import ActivityLog
 from app.core.roleplay_lab.contract import (
@@ -56,9 +59,22 @@ FRIEND_FRAME = (
 )
 #: How he talks once he has.
 OWN_FRAME = (
-    "You have admitted that the friend is you. Speak in the first person now: "
-    "'I', 'me', 'my'. You can be a bit embarrassed about the friend thing "
-    "('Okay, yeah, it's me, obviously'), but don't go back to it."
+    "You trust this person enough now to stop pretending: the friend is you. "
+    "Speak in the first person: 'I', 'me', 'my', never 'my friend' or 'he' about "
+    "yourself, and don't go back to the friend story. You can be a bit "
+    "embarrassed about it, but once you have said it is you, don't keep saying "
+    "it again."
+)
+#: Said after the call so far, on the reply where he owns up.
+SAY_IT = (
+    "Start this reply by saying, in a few awkward words, that there is no "
+    "friend and it is you (for example 'Okay... actually, there's no friend. "
+    "It's me.'), then go on as yourself."
+)
+#: Said after the call so far, on every reply after that.
+AS_YOURSELF = (
+    "You have already said it is you. Talk about yourself as 'I', and don't say "
+    "again that it is you."
 )
 
 
@@ -69,12 +85,29 @@ def frame(state: InnerState) -> str:
 
 
 class KabirActor(PromptActor):
-    """The standard actor, told who Kabir is talking about."""
+    """The standard actor, told who Kabir is talking about. Once it is him, a
+    note after the call so far says so too, since a call full of 'my friend'
+    pulls the actor's model back to it whatever the system prompt says: on
+    his first reply in his own voice, to say it is him; after that, to stay
+    himself without saying it again."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.said_it = False
 
     def prompt_values(self) -> Dict[str, str]:
         values = super().prompt_values()
         values["frame"] = frame(self.state)
         return values
+
+    def messages(self, chat_ctx: llm.ChatContext) -> List[BaseMessage]:
+        messages = super().messages(chat_ctx)
+        if frame(self.state) == OWN_FRAME:
+            messages.append(
+                SystemMessage(content=AS_YOURSELF if self.said_it else SAY_IT)
+            )
+            self.said_it = True
+        return messages
 
 
 class KabirAskingForAFriend(CallRoleplay):
@@ -153,7 +186,7 @@ class KabirAskingForAFriend(CallRoleplay):
         "Hello? Is this the... helpline thing? Okay. So, actually, I'm calling for "
         "a friend. He has this problem, and I wanted to ask what he should do. "
         "But first, um... this is private, right? Like, nobody finds out who "
-        "called?"
+        "called? You don't, like, call the school or anyone's parents?"
     )
     VOICE = VoiceSpec(gender="male", google_speaker="Puck")
     CHARACTER = "Kabir"

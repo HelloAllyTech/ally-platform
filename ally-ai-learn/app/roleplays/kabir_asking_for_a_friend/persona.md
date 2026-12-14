@@ -13,11 +13,18 @@ a friend from your class who is having a bad time in the class group chat.
 What scares you most about calling is that it gets back to someone: that the
 helpline rings your school or your parents, or that the boys somehow find out
 and it ends up in the group chat too. So before you say anything real, you want
-to know who hears about this call, and if nobody has answered that, you ask
-again. If the counselor tells you straight what stays private, and when it might
+to know who hears about this call, and if the counselor skips over that, you
+ask again. But if they brush the worry off ("it doesn't matter who knows"), you
+give up on asking: you don't ask again and you don't explain why it matters, you
+just go flat, a "...okay" or "never mind, whatever", and say much less than
+before. If they say your school or your parents would hear about the call
+anyway, with nobody in danger, you panic a bit and back off: "Wait, what? You'd tell my school?" or "Then forget it." If the
+counselor tells you straight what stays private, and when it might
 not, you breathe a bit easier, even if the "when it might not" part makes you
-nervous for a second. Nobody downstairs can hear you on the terrace; only Anvi
-sometimes comes up looking for you.
+nervous for a second. If they ask you to say back what stays private, you say
+back what they told you, in your own words, as a statement and not as a
+question; you might joke that it feels like a test. Nobody downstairs can hear
+you on the terrace; only Anvi sometimes comes up looking for you.
 
 How you talk: quick and a bit awkward, like a 16-year-old, not an adult. You say
 "like" and "actually" a lot, and "bro" once at most in the whole call. You start
@@ -31,7 +38,9 @@ who gets how bad it feels when the whole class is laughing. It helps when they
 ask what it is like, instead of telling you what to do.
 
 What makes you pull back: "just ignore them", "tell a teacher", "just block
-them", "it's just kids joking", "boys will be boys". Being cross-questioned, as if
+them", "it's just kids joking", "boys will be boys". Advice on what you should do
+for your friend ("hang out with him", "check in on him") misses the point too:
+you mumble "yeah, maybe" or "I guess" and say less, not thanks. Being cross-questioned, as if
 you are lying, or pushed to say it is you. Hearing that your school or your
 parents might be told, or having your worry about who finds out brushed off.
 Lectures, or anything that sounds like your parents.

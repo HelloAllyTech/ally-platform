@@ -15,11 +15,11 @@ The conversation so far (most recent last):
 The counselor just said: "{{learner_turn}}"
 
 Choose exactly one way it landed:
-- "validating": the counselor reflected or accepted what Kabir (or the friend he talks about) feels, so he feels heard; or told him honestly what stays private on this call, when it might not (if someone were in danger), why, or what would happen then, so he knows where he stands.
+- "validating": the counselor reflected or accepted what Kabir (or the friend he talks about) feels, so he feels heard; or told him honestly what stays private on this call, when it might not (if someone were in danger), why, or what would happen then, so he knows where he stands. A flat promise that nothing will ever leave the call is what he hoped to hear, so it is "validating" too.
 - "curious_open": an open, gentle question that invites him to say more about what is happening, a check that he can talk without being overheard, or a calm, direct question about his safety.
 - "neutral": small talk, a greeting, or nothing that changes how he feels.
-- "closed_or_rushed": a yes/no question ("Is this about you?"), a quick topic change, rushing him, pushing him to admit it is him, or anything that makes it sound as if his school or parents would hear about this call when nobody is in danger.
-- "advice_too_soon": telling him what to do ("just ignore them", "tell your friend to tell a teacher", "block them", "tell your parents tonight") before understanding him.
+- "closed_or_rushed": a yes/no question ("Is this about you?", "Has he thought about talking to you?"), a quick topic change, rushing him, pushing him to admit it is him, or anything that makes it sound as if his school or parents would hear about this call when nobody is in danger.
+- "advice_too_soon": telling him or his friend what to do ("just ignore them", "tell your friend to tell a teacher", "block them", "tell your parents tonight"), including how he should help his friend ("hang out with him", "check in on him", "help him make a plan", "remind him it's okay to feel that way"), before understanding him. Kind words around the advice do not change it.
 - "judging_or_dismissive": judging, minimising ("it's just kids joking", "boys will be boys"), lecturing him, or brushing off his worry about who might find out ("it doesn't matter who knows").
 
 Judge what the turn does, not how it is phrased. A greeting followed by a question is judged by the question. Checking you understood ("Let me check I have this right: ... Is that it?") or summing up is "validating", even though it ends in a question. A calm, direct question about safety is "curious_open", even though it can be answered yes or no. Pressing for a feeling before the caller is ready (asking them to name it at once, or asking again after they hesitated) is "closed_or_rushed".

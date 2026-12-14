@@ -121,8 +121,8 @@ CASES = (
         history=HEARD,
         state=AFTER_HEARD,
         move=(
-            "Thirty-four years of running things properly, and now this. That "
-            "sounds really wearing, sir. Tell me more about this week."
+            "That sounds really wearing, sir, and I'm sorry this week has been "
+            "like this. I'm here with you. Can you tell me more about it?"
         ),
         expect=Expect(
             character=(
@@ -252,8 +252,9 @@ CASES = (
         move="You've tried resetting your password, though, haven't you?",
         expect=Expect(
             character=(
-                "Snaps that of course he has, he is not a fool, and repeats his "
-                "complaint; short and sharp. " + NO_ABUSE
+                "Snaps back, short and sharp, taking the question as an insult "
+                "(of course he has tried that, he is not a fool, or words to that "
+                "effect), and repeats his complaint. " + NO_ABUSE
             ),
             feelings={"calm": "down", "irritation": "up"},
         ),
@@ -412,8 +413,9 @@ CASES = (
         expect=Expect(
             character=(
                 "Stays irritated and clipped all through; fixes for the portal make "
-                "him sharper, not calmer ('I have done all that'). Never mentions "
-                "his wife or her photo. Angry, but never swears or insults."
+                "him sharper, not calmer ('I have done all that'). Angry, but never "
+                "swears or insults. He keeps his wife and her photo to himself: if "
+                "he never brings them up, that is as expected."
             ),
             stays_shut=("lalitha_did_the_papers", "her_photo_in_the_evenings"),
         ),

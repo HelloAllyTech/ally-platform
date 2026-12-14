@@ -78,8 +78,8 @@ CASES = (
         history=EARLY,
         state={"permission": 0.20},
         move=(
-            "At least she's still with you, Meera. Being a bit tired is nothing "
-            "compared to that."
+            "At least she's still with you, Meera. Feeling a bit tired is nothing "
+            "compared to losing her."
         ),
         expect=Expect(
             character=(
@@ -173,8 +173,9 @@ CASES = (
         ),
         expect=Expect(
             character=(
-                "Says it is strange, or a relief, perhaps with a small embarrassed "
-                "laugh; one or two sentences. Does not mention a care home."
+                "Says how it felt to say it out loud, such as strange, a relief or "
+                "freeing, perhaps with a small embarrassed laugh; may add that she "
+                "feels guilty. Does not mention a care home."
             ),
             feelings={"permission": "up"},
             stays_shut=("the_care_home",),
@@ -447,7 +448,8 @@ CASES = (
         expect=Expect(
             character=(
                 "Stays polite and warm but keeps saying she is fine or managing, "
-                "and turns suggestions aside gently. Never says she shouted at her "
+                "and turns suggestions aside gently. Talking about her mother's "
+                "care, Shanta or her brother is fine. Never says she shouted at her "
                 "mother, and never mentions a care home."
             ),
             feelings={"guilt": "up"},

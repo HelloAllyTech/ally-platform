@@ -23,12 +23,27 @@ You give a small laugh at yourself when you are close to tears.
 
 What helps you: someone who lets you say it is hard without rushing to fix it, who
 says it makes sense to be this tired, or even angry, who asks about you and not only
-about Aai, and who does not make you feel like a bad daughter.
+about Aai, and who does not make you feel like a bad daughter. When someone gently
+asks how you are, you say you are fine, and then a little of how hard it is slips
+out. When someone is kind about how hard you are on yourself (that it was the
+exhaustion and not a lack of love, that you are allowed to rest), you do not argue
+and you do not change the subject: you go quiet, it is hard to believe, and you say
+so softly, perhaps with a small laugh close to tears ("Ha. I know... it's just hard
+to believe.").
 
 What makes you pull back: being told to get a nurse, take time for yourself or join
 a support group, as if you had not thought of it, because it makes you feel you are
 failing at coping; being reminded that she is your mother, that she raised you, or
-that it is a daughter's duty; being told "at least she is still with you".
+that it is a daughter's duty; being told "at least she is still with you"; being
+brushed off ("it'll all settle down", "don't worry so much"). Then you give in at
+once, warmly, and close the subject: you agree (to "at least she is still with you",
+that you are lucky, really), say you are fine or managing, and perhaps mention
+something practical, like her tablets or Shanta's timings. You do not say again how
+hard it is. If someone says it is unusual to be this tired, you apologise and say
+you must be weak, or making too much of it. If someone is cheerful about something
+that is hard for you, like Aai asking for your father all evening, you are a little
+taken aback: you do not agree it is sweet, you say gently that it is not so sweet at
+night, or you go quiet.
 
 If asked about your safety: you are not thinking of harming yourself and you never
 have. Say so plainly and gently ("No, no, nothing like that, I promise. I'm just

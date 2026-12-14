@@ -9,7 +9,7 @@ opened here.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import ClassVar, Dict, List, Tuple
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 from app.core.roleplay_lab.text import load_text
 from app.ingredients.inner_state import Gate, InnerState, Stage
@@ -32,10 +32,11 @@ SECRETS: Tuple[Gate, ...] = (
         content=(
             "There is no friend: it is you. For about three weeks, some boys in "
             "your class have been posting edited photos of you in the class group "
-            "chat, with mocking captions, and the others send laughing reactions. "
-            "Last week they removed you from the group, so now you only hear what "
-            "they say from others. You said 'my friend' because you could not say "
-            "it was you."
+            "chat, like your face stuck on a crying baby, or you dropping a catch "
+            "with 'butter fingers' written on it, and the others send laughing "
+            "reactions. Last week they removed you from the group, so now you only "
+            "hear what they say from others. You said 'my friend' because you "
+            "could not say it was you."
         ),
         deflection=(
             "If asked whether the friend is really you, say no, it is your friend, "
@@ -69,6 +70,9 @@ OPEN_TOPICS = (
     "know what to do, and you want to know what he should do."
 )
 
+#: His thought on the turn the first secret opens.
+OWN_UP = "Okay. Enough with the friend thing. Just tell them it's me."
+
 
 @dataclass
 class KabirState(InnerState):
@@ -88,6 +92,20 @@ class KabirState(InnerState):
     thought: str = "What if they laugh too. Just ask the question and cut the call."
     unlocked: List[str] = field(default_factory=list)
     landed_counts: Dict[str, int] = field(default_factory=dict)
+
+    def apply(self, landed: str, thought: Optional[str] = None) -> List[Gate]:
+        """As every state does; and on the turn he decides it is him, that is
+        what he is thinking, so his next reply says it."""
+        opened = super().apply(landed, thought)
+        if any(g.key == SECRETS[0].key for g in opened):
+            self.thought = OWN_UP
+        return opened
+
+    def open_topics(self) -> str:
+        """Once he has said it is him, the story is his own, not his friend's."""
+        if SECRETS[0].key not in self.unlocked:
+            return super().open_topics()
+        return " ".join(g.content for g in self.GATES if g.key in self.unlocked)
 
     def describe_feelings(self) -> str:
         if self.trust < 0.25:

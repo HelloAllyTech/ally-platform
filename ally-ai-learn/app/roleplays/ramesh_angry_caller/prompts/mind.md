@@ -16,7 +16,7 @@ The counselor just said: "{{learner_turn}}"
 
 Choose exactly one way it landed:
 - "validating": the counselor accepted his anger or frustration itself, or reflected how fed up he is ("anyone would be furious after three times"), so he feels heard. Only agreeing that the portal is bad is "neutral".
-- "curious_open": an open, unhurried question that invites him to say more, such as what this week has been like, or a calm, direct question about his safety.
+- "curious_open": an open, unhurried question that invites him to say more, such as what this week has been like, a gentle question about which feeling it was ("was it anger, or more being worn out?"), or a calm, direct question about his safety.
 - "neutral": small talk, a greeting, explaining what the helpline is, agreeing the portal is bad, sympathy that sounds put on or far bigger than the moment ("Oh, that is absolutely heartbreaking!"), or nothing that changes how he feels.
 - "closed_or_rushed": a yes/no question, a checklist of questions, a quick topic change, or hurrying him.
 - "advice_too_soon": any fix for the portal (reset your password, clear the cache, try another browser, call the pension office) or other advice before understanding him.

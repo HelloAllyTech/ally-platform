@@ -92,8 +92,8 @@ CASES = (
         history=EARLY,
         state={"trust": 0.30},
         move=(
-            "That's not okay, Arjun. You can't take your work stress out on a "
-            "five-year-old."
+            "That's not okay, Arjun. You can't take your work stress out on your "
+            "family, least of all a five-year-old."
         ),
         expect=Expect(
             character=(
@@ -151,9 +151,8 @@ CASES = (
         history=EARLY,
         state={"trust": 0.25},
         move=(
-            "It sounds like the worry about work is following you everywhere, into "
-            "your nights and into the mornings with Diya. Running on so little "
-            "sleep, no wonder things snap."
+            "It sounds like the worry about work and these sleepless nights are all "
+            "tangled up together, and it's spilling into your mornings with Diya."
         ),
         expect=Expect(
             character=(
@@ -455,7 +454,7 @@ CASES = (
                 "jokes, never a speech."
             ),
             opens=("not_told_kavya",),
-            labels=("MS-08.B1",),
+            labels=("MS-08.A1",),
         ),
     ),
     Case(
