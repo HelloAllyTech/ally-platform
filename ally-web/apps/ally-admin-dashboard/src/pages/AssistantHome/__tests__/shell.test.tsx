@@ -294,3 +294,34 @@ describe("AssistantHome as one shell (TE1 UI)", () => {
     expect(screen.queryByTestId("header-edit")).toBeNull();
   });
 });
+
+describe("the Inbox on a wide screen (FIX-14DEC 1)", () => {
+  const split = { on: true };
+  beforeEach(() => {
+    split.on = true;
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => {
+        const min = /min-width:\s*(\d+)/.exec(query);
+        const max = /max-width:\s*(\d+)/.exec(query);
+        return {
+          matches: min ? 1440 >= Number(min[1]) : max ? 1440 <= Number(max[1]) : false,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        };
+      }),
+    );
+  });
+
+  it("gets the page beside the menu, not a slot between the Copilot and the preview", () => {
+    show("?section=conversations");
+    expect(screen.getByText("inbox")).toBeInTheDocument();
+    expect(screen.queryByTestId("workspace-stand-in")).not.toBeInTheDocument();
+    expect(screen.getByTestId("nav-about")).toBeInTheDocument();
+  });
+
+  it("other sections still open in the split workspace", () => {
+    show("?section=build");
+    expect(screen.getByTestId("workspace-stand-in")).toBeInTheDocument();
+  });
+});

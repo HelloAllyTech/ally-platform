@@ -333,7 +333,10 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // TE1 UI: with the copilot on, an editor's page is one shell: one header with Try it, Copilot and
   // ···, one menu on the left, one section and one side panel. Everyone else keeps the tabs.
   const shellOn = copilotOn && canEdit && !access.responderOnly;
-  const split = shellOn && wantSplit;
+  // FIX-14DEC 1: the inbox is three columns of its own (chats, the chat, the person). In the split
+  // it went into the form's slot between the Copilot and the preview, a third of the width, and
+  // read one word a line; with the form hidden it didn't show at all. It gets the page instead.
+  const split = shellOn && wantSplit && section !== "conversations";
   // The workspace carries the panel on Edit; elsewhere (and before it is drawn) the page does.
   const panelInWorkspace = shellOn && section === "build" && workspaceDrawn > 0;
   // The inbox is two columns of its own: the panel never docks beside it. Without the shell, Build
