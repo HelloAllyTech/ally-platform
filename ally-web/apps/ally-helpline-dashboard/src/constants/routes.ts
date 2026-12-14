@@ -24,6 +24,8 @@ export const ROUTES = {
   SIGNUP: "/signup",
   HEALTH: "/health",
   MAGIC_VERIFY: "/auth/verify",
+  /** Partner sign-on lands here (code or error). Also the mobile app link. */
+  PARTNER_SSO_COMPLETE: "/auth/partner-sso/complete",
   SUSPENDED_USER: "/suspended-user",
   IMPERSONATE: "/impersonate",
   TERMS: "/terms",

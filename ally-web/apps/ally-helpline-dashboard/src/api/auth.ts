@@ -127,6 +127,28 @@ const authAPI = baseAPI.injectEndpoints({
       }),
     }),
 
+    /**
+     * Partner sign-on: swap the single-use code (60 seconds) from the partner
+     * redirect for Ally session tokens, plus the in-app page to open.
+     */
+    exchangePartnerSsoCode: builder.mutation<
+      VerifyOTPResponse & { returnTo?: string },
+      { code: string }
+    >({
+      query: ({ code }) => ({
+        url: ApiEndpoints.AUTH.PARTNER_SSO_EXCHANGE,
+        method: HttpMethod.POST,
+        body: { code },
+      }),
+    }),
+    /** Partner sign-on: the org's own login page, when the org uses one; else null. */
+    getPartnerSsoLoginStart: builder.query<{ loginStartUrl: string | null }, string>({
+      query: org => ({
+        url: ApiEndpoints.AUTH.PARTNER_SSO_LOGIN_START,
+        params: { org },
+      }),
+    }),
+
     getProfileImageUrl: builder.mutation<GetProfileUrlResponse, GetProfileUrlRequest>({
       query: body => ({
         url: ApiEndpoints.AUTH.PROFILE_IMAGE_URL,
@@ -226,4 +248,7 @@ export const {
   useGetPublicBrandingQuery,
   useVerifyMagicLinkMutation,
   useCompleteProfileMutation,
+  useExchangePartnerSsoCodeMutation,
+  useGetPartnerSsoLoginStartQuery,
+  useLazyGetPartnerSsoLoginStartQuery,
 } = authAPI;

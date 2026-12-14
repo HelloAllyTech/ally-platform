@@ -248,6 +248,25 @@
     }
   },
   "auth": {
+    "partnerSso": {
+      "signingIn": "Signing you in…",
+      "pleaseWait": "This only takes a moment.",
+      "redirecting": "Taking you to your organisation's sign-in…",
+      "errorTitle": "We couldn't sign you in",
+      "tryAgain": "Try again",
+      "goToLogin": "Go to the Ally sign-in page",
+      "errors": {
+        "not_enabled": "Sign-in from your organisation isn't set up yet. Please contact your organisation's administrator.",
+        "invalid_token": "This sign-in link isn't valid. Please go back and try again.",
+        "expired_token": "This sign-in link has expired. Please go back and try again.",
+        "replayed_token": "This sign-in link was already used. Please go back and try again.",
+        "account_in_other_org": "This email is already used by an Ally account in another organisation. Please contact Ally support and we'll help you.",
+        "external_id_conflict": "This Ally account is linked to a different person in your organisation. Please contact your organisation's administrator.",
+        "no_account": "You don't have an Ally account yet. Please ask your organisation's administrator to add you.",
+        "role_not_allowed": "This account can't sign in this way. Please use the Ally sign-in page.",
+        "server_error": "Something went wrong while signing you in. Please try again."
+      }
+    },
     "login": {
       "greetingLine1": "Hey,",
       "greetingLine2": "Welcome to {{app}}",

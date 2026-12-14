@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
 import {
   useGenerateOTPMutation,
+  useGetPartnerSsoLoginStartQuery,
   useGoogleSignInMutation,
   usePutTermsAndAgreementMutation,
   useVerifyOTPMutation,
@@ -28,7 +29,7 @@ import {
 } from "@constants";
 import { useUser } from "@hooks";
 import { RootState } from "@store";
-import { openLinkInNewTab, validateEmail } from "@utils";
+import { buildPartnerLoginUrl, openLinkInNewTab, readLoginOrgCode, validateEmail } from "@utils";
 
 import { useBranding } from "../../branding";
 
@@ -87,6 +88,25 @@ export const Login: FunctionComponent = () => {
   const { isAuthenticated, checkAuth } = useUser();
 
   const [putCheckTermsAndAgreement] = usePutTermsAndAgreementMutation();
+
+  // Partner sign-on: an org whose partner runs its own login (`?org=<code>`,
+  // kept for the tab) signs in there, not here. `?direct=1` keeps Ally's login.
+  const [partnerOrgCode] = useState(() =>
+    searchParams.get("direct") === "1" ? null : readLoginOrgCode(),
+  );
+  const { data: partnerSso, isLoading: isCheckingPartnerSso } = useGetPartnerSsoLoginStartQuery(
+    partnerOrgCode ?? "",
+    {
+      skip: !partnerOrgCode || isAuthenticated,
+    },
+  );
+  const partnerLoginUrl =
+    !isAuthenticated && partnerSso?.loginStartUrl
+      ? buildPartnerLoginUrl(partnerSso.loginStartUrl, returnTo ?? "/")
+      : null;
+  useEffect(() => {
+    if (partnerLoginUrl) window.location.replace(partnerLoginUrl);
+  }, [partnerLoginUrl]);
 
   const isLoading = isGeneratingOTP || isVerifyingOTP;
   const otpExpiryMinutes = generateOTPData?.expiresIn
@@ -442,6 +462,21 @@ export const Login: FunctionComponent = () => {
 
   const isSubmitDisabled =
     loginSection === LoginSection.EMAIL ? !email || !!emailError : !otp || otp.length < 4;
+
+  if (partnerLoginUrl || isCheckingPartnerSso) {
+    return (
+      <div className="flex items-center justify-center min-h-dvh bg-background p-4">
+        <div className="flex flex-col items-center gap-4 text-center" aria-live="polite">
+          <div
+            className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"
+            role="status"
+            aria-label={t("auth.partnerSso.redirecting")}
+          />
+          <p className="text-typography-700">{t("auth.partnerSso.redirecting")}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col font-primary md:flex-row h-dvh overflow-y-auto lg:p-8">

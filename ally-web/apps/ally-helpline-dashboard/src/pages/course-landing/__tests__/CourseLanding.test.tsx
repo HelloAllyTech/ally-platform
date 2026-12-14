@@ -29,7 +29,12 @@ const {
   mockTrack: vi.fn(),
 }));
 
+const mockUsePartnerSsoLoginStart = vi.fn((..._args: unknown[]) => ({
+  data: undefined as { loginStartUrl: string | null } | undefined,
+}));
+
 vi.mock("@api", () => ({
+  useGetPartnerSsoLoginStartQuery: (...args: unknown[]) => mockUsePartnerSsoLoginStart(...args),
   useGetPublicTrackOutlineQuery: (args: unknown, opts: unknown) =>
     mockUseGetPublicTrackOutlineQuery(args, opts),
   useLazyGetTrackAccessQuery: () => [mockCheckAccess],
@@ -197,6 +202,33 @@ describe("CourseLanding", () => {
     fireEvent.click(screen.getByRole("button", { name: "courseLanding.start" }));
 
     expect(screen.getByTestId("login-dialog").getAttribute("data-require-terms")).toBe("true");
+  });
+
+  it("sends a logged-out visitor of a partner org to the partner's own login", () => {
+    window.history.replaceState(null, "", "/?org=imha");
+    const assign = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...original, search: "?org=imha", assign },
+    });
+    mockUsePartnerSsoLoginStart.mockReturnValue({
+      data: { loginStartUrl: "https://portal.example.org/sso" },
+    });
+    try {
+      renderLanding();
+      fireEvent.click(screen.getByRole("button", { name: "courseLanding.start" }));
+
+      expect(mockUsePartnerSsoLoginStart).toHaveBeenCalledWith("imha", expect.anything());
+      expect(assign).toHaveBeenCalledWith(
+        `https://portal.example.org/sso?return_to=${encodeURIComponent(`/course/${TRACK_ID}`)}`,
+      );
+      expect(screen.queryByTestId("login-dialog")).toBeNull();
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: original });
+      window.history.replaceState(null, "", "/");
+      mockUsePartnerSsoLoginStart.mockReturnValue({ data: undefined });
+    }
   });
 
   it("enrols a learner with access after login and opens the first step", async () => {

@@ -4,6 +4,7 @@ export * from "./analytics/Analytics";
 export * from "./audio-call/AudioCall";
 export * from "./auth/Login";
 export * from "./magic-link-verify/MagicLinkVerify";
+export * from "./partner-sso-complete/PartnerSsoComplete";
 export * from "./calls/Calls";
 export * from "./calls/Archives";
 export * from "./calendar/Calendar";
