@@ -1463,6 +1463,25 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'lab runs',
     ],
   },
+  {
+    id: 'partner-sso',
+    name: 'Partner single sign-on',
+    whatItIs:
+      "Signs a partner organisation's users into Ally from the partner's own login, with a JWT " +
+      'the partner signs. A platform admin switches it on and configures it per organisation.',
+    reuseWhen:
+      'A partner wants its people to reach Ally without a separate Ally password, or a new ' +
+      'way for an outside system to log its users in.',
+    modules: ['ally-be:src/partner-sso'],
+    docs: ['ally-be:docs/partner-sso.md'],
+    keywords: [
+      'partner sso',
+      'single sign-on',
+      'sso',
+      'partner login',
+      'signed jwt login',
+    ],
+  },
 ];
 
 /**
