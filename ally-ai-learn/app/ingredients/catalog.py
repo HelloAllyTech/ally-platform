@@ -372,7 +372,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "The steps Claude Code follows to build a new roleplay from these "
             "ingredients. It built LAB-002 to LAB-010."
@@ -386,7 +386,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.2.0",
+        version="1.3.0",
         summary=(
             "The steps Claude Code follows to improve a roleplay from its runs, "
             "feedback and comments, starting from its journal of what was tried."
@@ -512,7 +512,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "The steps Claude Code follows to improve the shared layer from "
             "every roleplay's runs: fix an ingredient, move the pins, write a "
@@ -549,6 +549,26 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
             "roleplay's own twist. Plus the standard prompt-driven mind and actor."
         ),
         source=("ally-ai-learn/app/ingredients/call.py",),
+    ),
+    Ingredient(
+        code="ING-027",
+        id="practice-players",
+        name="Practice players",
+        group="testing",
+        status="ready",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "AI counselors that play any roleplay by text, each following a "
+            "synthetic learner's style turn by turn, so a roleplay gets runs "
+            "before people play it, and the mind's judgement is checked."
+        ),
+        source=(
+            "ally-ai-learn/app/ingredients/practice.py",
+            "ally-ai-learn/app/ingredients/prompts/practice_player.md",
+            "ally-ai-learn/app/core/roleplay_lab/practice.py",
+        ),
+        reference="app.ingredients.practice:reference",
     ),
 )
 

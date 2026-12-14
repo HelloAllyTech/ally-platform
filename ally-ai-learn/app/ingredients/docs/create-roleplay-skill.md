@@ -24,6 +24,14 @@ Every roleplay after the first: LAB-002 to LAB-010 were built with it, starting 
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-015-REV5 · 1.1.0 · unmeasured
+
+- **Tried:** Before shipping, play the new roleplay by text with practice players (ING-027): a listener, a fixer and a judge, read in the terminal.
+- **Because:** The synthetic learners test a roleplay's promises on numbers only; a practice run shows them in a conversation, with the real prompts, before any person plays it.
+- **Expected:** A new roleplay's first people's runs show no mechanical surprise the practice runs could have caught (a listener shut out, a fixer let in, a twist that never fires).
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
+- **Learned:** Nothing yet.
+
 ### ING-015-REV4 · 1.0.0 · unmeasured
 
 - **Tried:** Built nine roleplays (LAB-002 to LAB-010) with it, and fixed the steps that were wrong or missing. Start from Arjun on the call loop (ING-026), not from Priya. The gate feeling need not be trust. Curveballs are an ingredient. The shared promises are tested once, in `test_every_call.py`, so a roleplay's own tests cover its twist. Several roleplays can be built at once.

@@ -92,8 +92,10 @@ class LLMTask(str, Enum):
     # code-authored roleplays played from the admin Roleplay Lab tab. Each
     # roleplay has its own cast, so labels are by lane, not by agent; every row
     # carries metadata.roleplayId, and model rows metadata.agent. Recorded
-    # against the lab- room.
+    # against the lab- room, or the practice- run of a practice player, whose
+    # own counselor lines are ROLEPLAY_LAB_PRACTICE.
     ROLEPLAY_LAB_TURN = "roleplay_lab_turn"
     ROLEPLAY_LAB_AGENT = "roleplay_lab_agent"
     ROLEPLAY_LAB_STT = "roleplay_lab_stt"
     ROLEPLAY_LAB_TTS = "roleplay_lab_tts"
+    ROLEPLAY_LAB_PRACTICE = "roleplay_lab_practice"

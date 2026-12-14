@@ -58,6 +58,15 @@ Find a roleplay's package by its code: `grep -rn 'code="LAB-001"' app/roleplays`
 | `read_lab_run {ref}` | One run: the conversation (player and character, seconds from the start), every agent's activity (with the ingredient that did it), the report, its signals, how it ended, its feedback, and its comments (each anchored to transcript `seq` values and character offsets). If it is too long to answer whole, it leaves out activity first (`activityDataOmitted`, `activityOmitted`), then the conversation (`transcriptOmitted`), and says how to read what it left out |
 | `lab_overview`, `lab_ingredient_stats` | Across all roleplays and ingredients: see the improve-ingredients skill |
 
+**People and practice players.** Some runs are played by practice players (ING-027): AI
+counselors that play a roleplay by text, started by staff from its card. Their room names start
+`practice-`, and their runs carry `practicePlayer` (`listener`, `warms-up`, `fixer`, `rusher`,
+`judge`). Every tool above counts and returns only people's runs unless you pass
+`players: "practice"` (or `"all"`). Practice runs show whether the mechanics work in a real
+conversation, and where the mind misjudges a turn (`practice.agreement`: how often the mind's
+label matched what the player meant). They are never evidence of how people play or how they
+rate it.
+
 No tool returns who played a run or wrote feedback or comments, and nothing here can change the Lab.
 Every answer is compact JSON, and none is bigger than about 50,000 characters, because Claude Code
 silently drops the end of a longer one. If a tool says an answer would be too big, ask for less
@@ -84,7 +93,10 @@ Decide what to change from what they show.
    (`lab_roleplay_stats`). For example: runs that end early; a character who rarely opens a secret
    (`progress.anySecretShare`), or opens everything too easily; turns that mostly land badly
    (`progress.landedShare`); a behaviour counselors almost never show; replies over budget; an
-   ingredient event that should be rare, such as `ING-006.fallback` or `ING-005.missed`.
+   ingredient event that should be rare, such as `ING-006.fallback` or `ING-005.missed`. With
+   few people's runs, look at the practice runs (`players: "practice"`): a listener that never
+   opens a secret, a fixer that does, or low agreement on one kind of turn (the mind's prompt
+   misreads it).
 4. **Read the feedback and comments.** `list_lab_feedback` for the code. Group them: what several
    people say matters more than one remark. Comments are the most precise signal: they name the
    exact words that worked or didn't, and whether the character or the player said them. Note
@@ -106,9 +118,16 @@ Decide what to change from what they show.
    code passes). A new kind of model call needs its usage label and AI task registry row.
    **If the fix would help other roleplays, make it in the ingredient** (`app/ingredients/`, see
    `app/ingredients/catalog.py` and the improve-ingredients skill), not in this roleplay.
-9. **Bump the manifest `version`** (patch for a fix that changes nothing a player would notice,
+9. **Play it by text before shipping.** With the worker's `.env`,
+   `poetry run python -m app.core.roleplay_lab.practice LAB-001 --player listener --player fixer`
+   plays your working copy with practice players and prints each conversation, what each counselor
+   line meant, how the mind judged it, and the agreement (`--turns`, `--runs`, `--json`). Check
+   the change does what you meant, and that a listener still opens a secret and a fixer does not.
+   It saves nothing; say what you saw in the commit or PR. It is a check, not a result: the
+   journal's **Result** still comes from people's runs.
+10. **Bump the manifest `version`** (patch for a fix that changes nothing a player would notice,
    minor otherwise), so new feedback and numbers are about the new version.
-10. **Write the journal entry** at the top of `JOURNAL.md`, the next revision number:
+11. **Write the journal entry** at the top of `JOURNAL.md`, the next revision number:
     `## LAB-001-REV4 · <version> · shipped`, then **Tried** (what changed), **Because** (the
     numbers, run references and feedback), **Expected** (which numbers should move, which way and
     roughly how far, e.g. "`progress.anySecretShare` from 0.2 to 0.4"), **Result** ("Waiting for
@@ -116,20 +135,22 @@ Decide what to change from what they show.
     test or a synthetic learner showed it would not work, also gets an entry:
     `## LAB-001-REV5 · not shipped · abandoned`, with why in **Result**. The tests check every
     journal.
-11. **Write the lesson.** When a settled revision teaches something about an ingredient, add a
+12. **Write the lesson.** When a settled revision teaches something about an ingredient, add a
     `###` lesson to that ingredient's **Lessons** (Do, Because, From, Seen in; **From** cites the
     revision and runs). When the same lesson shows in two roleplays, write it in the cookbook
     (with **Ingredients**). Rewrite or remove a lesson that later runs contradict, and say so in
     the revision that showed it. Point to the lesson from the revision's **Learned**.
-12. **Test**: `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays tests/unit/ingredients`,
+13. **Test**: `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays tests/unit/ingredients`,
     then `make lint`.
-13. **Say what you acted on.** In the commit or PR, cite the revisions you settled, the numbers,
+14. **Say what you acted on.** In the commit or PR, cite the revisions you settled, the numbers,
     run references and the feedback and comments you addressed (`LAB-001-R12: "opens up too
     fast"`, or a comment on `LAB-001-R12` line 5), and what you chose not to change and why. Quote
     briefly; it is staff text, but keep it to what the change needs.
 
 ## When there is nothing to go on
 
-If a code has no runs or feedback yet, say so and stop: don't invent problems. Runs from before
+If a code has no runs or feedback yet, say so and stop: don't invent problems. You can play it
+by text yourself (step 9), or suggest staff start practice players from its card, but practice
+runs alone are not a reason to change how it feels to people. Runs from before
 signals existed have no numbers; read them from feedback and whole conversations. If the MCP is
 unreachable or refuses the key, say which (the tool's error says), and point to the setup above.

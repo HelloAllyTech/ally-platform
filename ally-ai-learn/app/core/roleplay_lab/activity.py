@@ -43,9 +43,11 @@ MAX_ENTRIES = 2_000
 #: Distinct agent.kind pairs counted; a runaway roleplay cannot grow it further.
 MAX_COUNTED_KINDS = 60
 #: The signals a run reports, each from the ingredient that knows it:
-#: ``progress`` (ING-005: how far the character got, how turns landed) and
-#: ``behaviours`` (ING-002: what the counselor did).
-SIGNAL_NAMES = frozenset({"progress", "behaviours"})
+#: ``progress`` (ING-005: how far the character got, how turns landed),
+#: ``behaviours`` (ING-002: what the counselor did) and, in a practice run,
+#: ``practice`` (ING-027: what the AI counselor meant each turn to do, and how
+#: often the mind agreed).
+SIGNAL_NAMES = frozenset({"progress", "behaviours", "practice"})
 
 Publish = Callable[[bytes], Awaitable[None]]
 Spawn = Callable[[Awaitable[Any], str], None]

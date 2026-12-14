@@ -6,8 +6,9 @@ fallback behave exactly as everywhere else in this worker, and records every
 call to ``llm_usage`` with the roleplay and the agent that made it.
 
 Two lanes, two labels: the reply the learner waits on is
-``roleplay_lab_turn``; every off-path agent call is ``roleplay_lab_agent``.
-Both have rows in ally-be's AI task registry.
+``roleplay_lab_turn``; every off-path agent call is ``roleplay_lab_agent``. A
+practice player, the AI counselor of a practice run (ING-027), is
+``roleplay_lab_practice``. All three have rows in ally-be's AI task registry.
 """
 
 from __future__ import annotations
@@ -46,6 +47,7 @@ class LabModel:
         language_code: str = "en-IN",
         client: Any = None,
         emit: Any = _default_emit,
+        task: Optional[LLMTask] = None,
     ) -> None:
         if client is None:
             from app.llms import create_llm_client
@@ -57,7 +59,9 @@ class LabModel:
         self.room = room
         self.roleplay_id = roleplay_id
         self.agent = agent
-        self.task = LLMTask.ROLEPLAY_LAB_TURN if hot else LLMTask.ROLEPLAY_LAB_AGENT
+        self.task = task or (
+            LLMTask.ROLEPLAY_LAB_TURN if hot else LLMTask.ROLEPLAY_LAB_AGENT
+        )
         self._emit = emit
 
     def _record(self, response: Any) -> None:

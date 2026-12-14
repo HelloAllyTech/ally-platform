@@ -189,6 +189,47 @@ version bump and a journal entry. The `improve-ingredients` skill
 ingredient's numbers across every roleplay that pins it, fixes a shared problem in the ingredient
 rather than in one roleplay, and writes what it learned as a lesson.
 
+## Practice players
+
+A practice player (ING-027, `app/ingredients/practice.py`, doc
+`app/ingredients/docs/practice-players.md`) is an AI counselor that plays a roleplay by text, so
+a roleplay gets runs before, and between, people playing it. There are five, one per synthetic
+learner (ING-013): **Listener**, **Warms up**, **Fixer**, **Rusher** and **Judge**. Each turn the
+player is told how its line should land, following its learner's pattern (curious and open,
+validating, advice…), and a model writes one or two spoken sentences. It knows only what was said
+on the call, never the persona, feelings or secrets.
+
+The whole roleplay runs for real (`app/core/roleplay_lab/practice.py`): a text Lab gives it the
+same `lab` a voice call does, the actor answers while the warm lane runs, and the next line waits
+for the warm lane, as on a call. A run ends after its turns (`practice_done`) or on an error or
+its ten-minute limit (`practice_failed`), and its log is an ordinary run log with:
+
+| Field | What |
+|---|---|
+| `player` | `{kind: "practice", key, name}` |
+| `activity` | a `player/turn` entry per counselor line: what it was meant to do (`data.intended`) |
+| `signals.practice` | `player`, `turns`, `intended` and `landed` counts per landing, `matched`, and `agreement`: the share of judged turns where the mind's label matched what the player meant |
+| `signals.replies` | empty: there is no audio, so practice runs never move reply times |
+
+**Who starts them.**
+
+- **Staff**, from a roleplay card's **Practice players** button in the Lab tab: up to five
+  players, one to three runs each. ally-be (`POST /v1/roleplay-lab/practice-runs`) records the
+  runs in rooms named `practice-<roleplay>-<id>`, with a daily limit across the Lab, and asks the
+  worker (`POST /api/v1/roleplay-lab/practice-runs`, service key). The worker queues them (two
+  at a time, at most 30 waiting, else 503) and posts each log to the usual run-log route.
+- **Claude Code**, locally, before shipping a change:
+  `poetry run python -m app.core.roleplay_lab.practice LAB-002 --player listener --player fixer`
+  plays the working copy and prints each conversation, what each line meant and how it landed,
+  and the agreement (`--turns`, `--runs`, `--json`). It needs the worker's `.env` for the models
+  and saves nothing.
+
+**Kept apart.** ally-be stores the player on the run (`roleplay_lab_runs.practice_player`). The
+MCP's stats and search tools count only people's runs unless asked (`players: "practice"` or
+`"all"`), and the Runs view has People, Practice and All, with a badge on each practice run.
+Practice runs show whether a roleplay's mechanics work in a conversation and where the mind
+misjudges a turn; they say nothing about how real people play it.
+
 ## The revision journal
 
 Claude Code keeps the Lab's memory in the repository, so every attempt starts from what earlier
@@ -237,8 +278,9 @@ records usage with `metadata.roleplayId` and `metadata.agent`:
 | `roleplay_lab_turn` | the hot reply |
 | `roleplay_lab_agent` | any warm/cold agent call |
 | `roleplay_lab_stt` / `roleplay_lab_tts` | speech, per audio ms / per character |
+| `roleplay_lab_practice` | a practice player's line (ING-027) |
 
-These four have rows in ally-be's AI task registry and in both `LLMTask` enums.
+These five have rows in ally-be's AI task registry and in both `LLMTask` enums.
 
 ## Prompts live in the roleplay package
 
@@ -328,7 +370,8 @@ through it. In short:
    learners (`app/ingredients/synthetic.py`): who should reach each secret, and who never should.
 6. Pass `lab.log` to the ingredients that take it, so their events and signals are counted, and
    start a `JOURNAL.md` with its first revision (`## LAB-011-REV1 · 0.1.0 · shipped`).
-7. Run `make test` and `make lint`.
+7. Run `make test` and `make lint`, then play it by text with practice players (**Practice
+   players** above): a listener should open its secrets, a fixer should not.
 
 ## Running it locally
 

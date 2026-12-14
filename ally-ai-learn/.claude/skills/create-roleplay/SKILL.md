@@ -89,7 +89,11 @@ A call test that reads the turn number drains the spawner after each turn
   (the catalog tests check every pin, and that a ready ingredient has a user), then `make lint`.
 - A Draft ingredient you used is now used: change its status to ready in the catalog in the
   same change, and pin it.
-- Play it in the Lab once before asking staff to.
+- Play it by text with practice players (ING-027), with the worker's `.env`:
+  `poetry run python -m app.core.roleplay_lab.practice LAB-0NN --player listener --player fixer --player judge`.
+  Read the conversations: the listener should open its secrets, the fixer and the judge should
+  not, and the twist should fire. Fix what doesn't, then say what you saw in the PR.
+- Play it in the Lab once yourself before asking staff to.
 
 Several roleplays can be built at once, by different people or sessions: each one touches only
 its own package, its own test file and one line in the registry.

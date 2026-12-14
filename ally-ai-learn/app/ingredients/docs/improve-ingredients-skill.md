@@ -28,6 +28,14 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-024-REV3 · 1.2.0 · unmeasured
+
+- **Tried:** Counts only people's runs unless it asks for practice runs, and reads practice runs' agreement across roleplays: the mind misjudging the same kind of turn in several roleplays points at a shared ingredient.
+- **Because:** Practice players (ING-027) make runs that are not people's; mixed in, they would skew every number.
+- **Expected:** No ingredient change justified by practice runs alone as evidence of how people play.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
+- **Learned:** Nothing yet.
+
 ### ING-024-REV2 · 1.1.0 · unmeasured
 
 - **Tried:** Starts from the journals: settles ingredient revisions with lab_compare_versions (inside each roleplay that ran both pins), reads whole conversations from several roleplays, records every revision in the ingredient's journal, shipped or not, and writes lessons into the ingredient's Lessons or the cookbook.
