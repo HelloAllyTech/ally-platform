@@ -18,9 +18,6 @@ export enum PrivacyLevel {
   OPEN = 'open',
 }
 
-export const PRIVACY_LEVELS: readonly PrivacyLevel[] =
-  Object.values(PrivacyLevel);
-
 /** How a bot picks its models. */
 export interface ModelChoice {
   /** `standard`: Ally's model per job. `own`: the builder's, per job, from the allowlist. */

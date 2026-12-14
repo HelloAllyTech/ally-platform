@@ -9,14 +9,6 @@ export type RouterStage =
   | 'after'
   | 'testing';
 
-export const ROUTER_STAGE_ORDER: readonly RouterStage[] = [
-  'building',
-  'answering',
-  'safety',
-  'after',
-  'testing',
-];
-
 const EXPLICIT: Record<string, RouterStage> = {
   'whatsapp-agent-step': 'answering',
   'whatsapp-answer': 'answering',

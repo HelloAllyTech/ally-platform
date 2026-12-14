@@ -27,7 +27,9 @@ CACHE_SECONDS = 300
 KEY_PATH = "/api/v1/internal/model-router/key"
 
 _cached: Optional[str] = None
-_fetched_at: float = 0.0
+# None until the first fetch: monotonic time starts near 0 on a freshly booted host,
+# so 0.0 would read as "fetched just now" for the first 5 minutes.
+_fetched_at: Optional[float] = None
 _fetching = False
 
 
@@ -37,6 +39,8 @@ def current() -> Optional[str]:
 
 
 def is_stale(now: Optional[float] = None) -> bool:
+    if _fetched_at is None:
+        return True
     return ((now or time.monotonic()) - _fetched_at) >= CACHE_SECONDS
 
 
@@ -81,4 +85,4 @@ async def refresh(client: Optional[httpx.AsyncClient] = None) -> Optional[str]:
 def reset() -> None:
     """Tests only."""
     global _cached, _fetched_at, _fetching
-    _cached, _fetched_at, _fetching = None, 0.0, False
+    _cached, _fetched_at, _fetching = None, None, False

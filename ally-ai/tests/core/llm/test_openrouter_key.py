@@ -54,9 +54,9 @@ async def test_falls_back_to_the_env_key_when_none_is_set_on_the_screen():
 
 async def test_keeps_the_last_key_when_ally_be_fails_and_never_logs_the_body(caplog):
     await openrouter_key.refresh(client(body={"apiKey": SCREEN_KEY}))
-    openrouter_key._fetched_at = 0.0
+    openrouter_key._fetched_at = None
     assert await openrouter_key.refresh(client(error=OSError("down"))) == SCREEN_KEY
-    openrouter_key._fetched_at = 0.0
+    openrouter_key._fetched_at = None
     assert (
         await openrouter_key.refresh(client(status=500, body={"apiKey": SCREEN_KEY}))
         == SCREEN_KEY
@@ -66,3 +66,12 @@ async def test_keeps_the_last_key_when_ally_be_fails_and_never_logs_the_body(cap
 
 async def test_no_key_anywhere_means_none():
     assert await openrouter_key.refresh(client(body={})) is None
+
+
+async def test_fetches_at_once_on_a_freshly_booted_host():
+    # Monotonic time starts near 0 after boot: the first refresh must still fetch.
+    with patch.object(openrouter_key.time, "monotonic", return_value=1.0):
+        assert openrouter_key.is_stale()
+        http = client(body={"apiKey": SCREEN_KEY})
+        assert await openrouter_key.refresh(http) == SCREEN_KEY
+        assert http.get.await_count == 1
