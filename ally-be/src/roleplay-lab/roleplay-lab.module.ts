@@ -4,6 +4,7 @@ import { AiModule } from 'src/ai/ai.module';
 import { Languages } from 'src/language/entity/languages.entity';
 import { ScenarioVoices } from 'src/learn/entity/scenario-voices.entity';
 import { LiveKitModule } from 'src/livekit/livekit.module';
+import { Tenant } from 'src/tenant/entity/tenant.entity';
 import { User } from 'src/user/entity/user.entity';
 import { VoicePreviewModule } from 'src/voice-preview/voice-preview.module';
 import { RoleplayLabMcpController } from './controller/roleplay-lab-mcp.controller';
@@ -66,6 +67,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
       ScenarioVoices,
       Languages,
       User,
+      Tenant,
     ]),
   ],
   controllers: [
@@ -87,5 +89,8 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
     RoleplayLabWisdomMcp,
     RoleplayLabVoiceService,
   ],
+  // RoleplayLabReleaseModule records counselor runs and reads their logs, plays
+  // the roleplay in the voice staff chose, and relays its portrait.
+  exports: [RoleplayLabRunService, RoleplayLabService, RoleplayLabVoiceService],
 })
 export class RoleplayLabModule {}

@@ -124,6 +124,7 @@ export const TAG_TYPES = {
   CALL_LOGS: "CallLogs",
   SIMULATION_LOGS: "SimulationLogs",
   SCENARIOS: "Scenarios",
+  LAB_ROLEPLAY_RESULT: "LabRoleplayResult",
   SIMULATION_SUMMARY: "SimulationSummary",
   SCENARIO_PATHWAY_DETAILS: "ScenarioPathwayDetails",
   SCENARIO_CASE_DETAILS: "ScenarioCaseDetails",

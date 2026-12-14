@@ -4735,4 +4735,140 @@ describe('ScenarioSessionService', () => {
       );
     });
   });
+
+  describe('finishLabRoleplaySession (released Roleplay Lab roleplays)', () => {
+    const startedAt = new Date('2026-12-01T10:00:00Z');
+    const endedAt = new Date('2026-12-01T10:05:00Z');
+    const labRow = (over: Record<string, unknown> = {}) =>
+      ({
+        ...mockScenarioSession,
+        startedAt,
+        status: ScenarioSessionStatus.ACTIVE,
+        eventStatus: ScenarioSessionEventStatus.IN_PROGRESS,
+        trackItemProgressId: 'tip-1',
+        metadata: { labRoleplay: { roleplayId: 'exam_stress' } },
+        ...over,
+      }) as any;
+    const updateAgainst = (row: Record<string, unknown>) =>
+      scenarioSessionRepository.update.mockImplementation(
+        (criteria: any) =>
+          Promise.resolve({
+            affected:
+              typeof criteria === 'object' &&
+              Object.entries(criteria).every(([column, value]) =>
+                column === 'id' ? value === row.id : row[column] === value,
+              )
+                ? 1
+                : 0,
+          }) as any,
+      );
+    const finish = (over: Record<string, unknown> = {}) =>
+      service.finishLabRoleplaySession({
+        scenarioSessionId: mockScenarioSessionId,
+        tenantId: mockScenarioSession.tenantId,
+        score: 75,
+        endedAt,
+        activeMs: 240_000,
+        joined: true,
+        technical: false,
+        labResult: { runId: 'run-1', capped: false },
+        ...over,
+      } as any);
+
+    it('writes the score, completes the session and drives Courses/Tracks like a Simulation', async () => {
+      const row = labRow();
+      scenarioSessionRepository.findOne.mockResolvedValue(row);
+      updateAgainst(row);
+
+      await expect(finish()).resolves.toBe(true);
+
+      expect(scenarioSessionRepository.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: mockScenarioSessionId,
+          status: ScenarioSessionStatus.ACTIVE,
+          eventStatus: ScenarioSessionEventStatus.IN_PROGRESS,
+        }),
+        expect.objectContaining({
+          status: ScenarioSessionStatus.ENDED,
+          eventStatus: ScenarioSessionEventStatus.COMPLETED,
+          score: 75,
+          endedAt,
+        }),
+      );
+      expect(
+        (service as any).trackProgressService.handleRoleplayEnd,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          trackItemProgressId: 'tip-1',
+          scenarioSessionId: row.id,
+          score: 75,
+          callDuration: 240_000,
+        }),
+      );
+      expect(simulationCreditsService.consumeCredits).toHaveBeenCalledWith(
+        row.counselorId,
+        4,
+      );
+      expect((service as any).eventEmitter.emit).toHaveBeenCalledWith(
+        ScenarioSessionCompletionEvent.SCENARIO_SESSION_COMPLETED,
+        expect.objectContaining({ scenarioSessionId: row.id }),
+      );
+    });
+
+    it('does nothing the second time (a repeated log)', async () => {
+      const row = labRow({
+        status: ScenarioSessionStatus.ENDED,
+        eventStatus: ScenarioSessionEventStatus.COMPLETED,
+      });
+      scenarioSessionRepository.findOne.mockResolvedValue(row);
+      updateAgainst(row);
+
+      await expect(finish()).resolves.toBe(false);
+      expect(
+        (service as any).trackProgressService.handleRoleplayEnd,
+      ).not.toHaveBeenCalled();
+      expect(simulationCreditsService.consumeCredits).not.toHaveBeenCalled();
+    });
+
+    it('marks a call nobody joined abandoned: no credits, no progression', async () => {
+      const row = labRow();
+      scenarioSessionRepository.findOne.mockResolvedValue(row);
+      updateAgainst(row);
+
+      await finish({ joined: false, score: null });
+
+      expect(scenarioSessionRepository.update).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          status: ScenarioSessionStatus.ABANDONED,
+          eventStatus: ScenarioSessionEventStatus.ABANDONED,
+        }),
+      );
+      expect(
+        (service as any).trackProgressService.handleRoleplayEnd,
+      ).not.toHaveBeenCalled();
+      expect(simulationCreditsService.consumeCredits).not.toHaveBeenCalled();
+    });
+
+    it('reads the session only within its own organization', async () => {
+      scenarioSessionRepository.findOne.mockResolvedValue(null);
+      await expect(finish({ tenantId: 'other-tenant' })).resolves.toBe(false);
+      expect(scenarioSessionRepository.findOne).toHaveBeenCalledWith({
+        where: { id: mockScenarioSessionId, tenantId: 'other-tenant' },
+      });
+    });
+  });
+
+  describe('startScenarioSession — Lab roleplays', () => {
+    it('refuses a released Lab roleplay (it plays on its own call screen)', async () => {
+      jest
+        .spyOn((service as any).scenarioService, 'getAdminScenario')
+        .mockResolvedValue({ id: 42, engine: 'ROLEPLAY_LAB' });
+      await expect(
+        service.startScenarioSession(mockCounselorId, {
+          scenarioId: 42,
+        } as any),
+      ).rejects.toThrow('new call screen');
+    });
+  });
 });

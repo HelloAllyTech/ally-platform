@@ -94,6 +94,17 @@ class _RoleplayCasePlayerState extends ConsumerState<RoleplayCasePlayer> {
     final scenarioId = payload.scenarioId;
     if (scenarioId == null) return;
     widget.onLaunched();
+    // A released Roleplay Lab roleplay plays on the Lab call screen, still as
+    // this course item.
+    if (scenario?.isLabRoleplay ?? false) {
+      context.push(
+        Uri(
+          path: '/lab-roleplay/$scenarioId',
+          queryParameters: {'trackItemProgressId': payload.trackItemProgressId},
+        ).toString(),
+      );
+      return;
+    }
     await _start.start(
       context,
       StartSimulationParams(

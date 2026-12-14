@@ -588,3 +588,9 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 - `platform/concepts.md`: the Roleplay Lab card adds `read_lab_conversations` (whole conversations, paged, answers capped at 50,000 characters), `lab_compare_versions`, and the revision journal (`ING-025`): roleplay `JOURNAL.md` files and ingredient Journal and Lessons sections replace changelogs and Changes sections.
 - `repos/ally-be.md`: the conversation service, `lab_compare_versions`, and the size cap on every MCP answer.
 - `repos/ally-ai-learn.md`: the revision journal, its tests and its summary command.
+
+## [2026-12-14] update | Roleplay Lab roleplays released to organizations and counselors.
+- `platform/concepts.md`: the Roleplay Lab card adds releasing (gate, hidden on arrival, counselor runs, the score and its safety cap); the Scenario card the `ROLEPLAY_LAB` engine; the Roleplay session card the Lab start and end.
+- `repos/ally-be.md`: the `roleplay-lab-release/` module.
+- `platform/concepts.md` and `repos/ally-web.md`: the Lab's join and call screens are shared in `ui-shared` and played by counselors on the web helpline (`pages/lab-roleplay/`) and from courses.
+

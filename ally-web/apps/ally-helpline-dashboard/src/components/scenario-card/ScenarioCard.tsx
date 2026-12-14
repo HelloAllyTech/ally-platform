@@ -22,6 +22,7 @@ const ScenarioCard: FC<ScenarioCardProps> = ({
   attemptCount = 0,
   isPathway,
   simulationCount,
+  badge,
 }) => {
   const { t } = useTranslation();
   // Tracked per URL rather than as a sticky boolean: the course player renders
@@ -58,6 +59,11 @@ const ScenarioCard: FC<ScenarioCardProps> = ({
         <div className="w-full h-full flex items-center justify-center text-typography-800 bg-gray-100">
           <span className="text-sm">{t("learn.card.imageUnavailable")}</span>
         </div>
+      )}
+      {badge && (
+        <span className="py-1 px-2 rounded-[4px] absolute top-2 left-2 text-xs font-primary text-primary-800 bg-white border-[0.5px] border-primary-300">
+          {badge}
+        </span>
       )}
       {isComingSoon && (
         <span className="py-1 px-2 rounded-[4px] absolute top-2 right-2 text-xs font-primary text-typography-800 bg-white border-[0.5px] border-secondary-700">

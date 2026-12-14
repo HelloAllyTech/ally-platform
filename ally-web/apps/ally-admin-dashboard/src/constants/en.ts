@@ -1,3 +1,5 @@
+import { LAB_CALL_STRINGS } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call/strings";
+
 import { displayCode, displayCodesIn } from "./ideaCode";
 import { IDEA_STAGE_WORDS } from "./ideaStages";
 import ORGANISATION_USE_CASES from "./organisationUseCases.json";
@@ -18680,6 +18682,68 @@ export const en = {
   },
   // Roleplay Lab (`/roleplay-lab`, `roleplay_lab` toggle): play roleplays written as code by voice.
   // COPY: needs approval (every string in this block)
+  // Releasing Lab roleplays to organizations (pages/RoleplayLab/ReleasesView.tsx and the
+  // organization page's Simulations tab). Staff only.
+  roleplayLabRelease: {
+    intro:
+      "Send a roleplay to organizations so counselors can play it from Learn → Simulations, marked as a Lab roleplay. A roleplay can be sent only while every test case passes on the current code. It arrives hidden: nobody in an organization sees it until you pick its groups, or everyone.",
+    loading: "Loading roleplays…",
+    loadFailed: "Couldn't load the roleplays. The roleplay worker may be unreachable.",
+    columns: {
+      roleplay: "Roleplay",
+      tests: "Tests",
+      counselors: "For counselors",
+      sent: "Sent to",
+    },
+    playState: {
+      available: "Playable",
+      updating: "Paused: being updated",
+      unavailable: "Unknown",
+    } as Record<"available" | "updating" | "unavailable", string>,
+    send: "Send to organizations",
+    sendAgain: "Send again",
+    change: "Change organizations",
+    withdraw: "Withdraw",
+    withdrawConfirm:
+      "Withdraw this roleplay? Counselors can't start it any more, everywhere. Past calls stay in their history.",
+    history: "History",
+    hideHistory: "Hide history",
+    noHistory: "No changes yet.",
+    allOrganizations: "All organizations, including ones created later",
+    pickOrganizations: "Or pick organizations",
+    searchOrganizations: "Search organizations",
+    noOrganizationsPicked: "Pick at least one organization, or all of them.",
+    save: "Save",
+    cancel: "Cancel",
+    saving: "Saving…",
+    blocked: (message: string) => `Can't be sent yet: ${message}`,
+    pausedNote:
+      "Its tests are not passing on the code now deployed, so counselors can't start it. It stays listed so Courses don't break.",
+    organizations: "Organizations",
+    whoSees: "Who sees it",
+    noOrganizations: "Not in any organization.",
+    by: (name: string) => `by ${name}`,
+    audience: {
+      label: "Who in this organization sees it",
+      help: "A Lab roleplay arrives hidden. Pick everyone, or the groups who should see it; people in no group are the Unassigned group.",
+      hidden: "Nobody yet",
+      everyone: "Everyone",
+      groups: "Some groups",
+      noGroups:
+        "This organization has no groups yet. Choose Everyone, or make groups on its Groups tab.",
+      saved: "Saved",
+      failed: "Couldn't save. Try again.",
+      labBadge: "Lab roleplay",
+      fromLab: "Sent from the Roleplay Lab: send or withdraw it there.",
+    },
+    runs: {
+      audienceFilter: "Played by",
+      all: "Everyone",
+      staff: "Staff (the Lab)",
+      counselor: "Counselors",
+      counselorAt: (org: string) => `Counselor · ${org}`,
+    },
+  },
   roleplayLab: {
     pageTitle: "Roleplay Lab",
     intro:
@@ -18690,7 +18754,8 @@ export const en = {
       ingredients: "Ingredients",
       wisdom: "Wisdom",
       connect: "Connect Claude Code",
-    } as Record<"roleplays" | "runs" | "ingredients" | "wisdom" | "connect", string>,
+      releases: "Release to organizations",
+    } as Record<"roleplays" | "runs" | "ingredients" | "wisdom" | "connect" | "releases", string>,
     codeHelp: (code: string) =>
       `This roleplay's code. Use it with Claude Code, for example: “Read the feedback on ${code} and improve it.”`,
     runHelp: "This run's reference. Claude Code can open it by this name.",
@@ -19042,71 +19107,12 @@ export const en = {
     budget: (seconds: number, calls: number) =>
       `Aims to reply within ${seconds}s, with up to ${calls} model calls a turn.`,
     play: "Play",
-    status: {
-      idle: "Not started",
-      starting: "Starting…",
-      connecting: "Connecting…",
-      waiting: "Waiting for the roleplay to join…",
-      live: "Live",
-      ended: "Ended",
-    } as Record<"idle" | "starting" | "connecting" | "waiting" | "live" | "ended", string>,
-    portraitOf: (name: string) => `${name}'s portrait`,
-    overview: {
-      whoIsCalling: "Who is calling",
-      noBrief: (name: string) => `${name} is calling.`,
-      focusTitle: "What to practise",
-      aimFor: "Aim to",
-      safetyTitle: "Safety",
-      safety: "Ask about safety if you sense risk.",
-      voice: (name: string, provider: string) =>
-        provider ? `Voice: ${name} (${provider})` : `Voice: ${name}`,
-    },
-    join: {
-      heading: "Ready to join?",
-      microphone: "Microphone",
-      micDefault: "Default microphone",
-      /** A microphone the browser lists without a name. */
-      micNumber: (n: number) => `Microphone ${n}`,
-      micLevel: "Microphone level",
-      micBlocked: "Allow microphone access in your browser, then join.",
-      micUnavailable: "No microphone found. Plug one in, or check your browser's settings.",
-      hint: "Use headphones, so the character doesn't hear its own voice. The character speaks only once you join.",
-      joinCall: "Join call",
-      cancel: "Cancel",
-    },
-    call: {
-      label: (name: string) => `Call with ${name}`,
-      timer: (time: string) => `Call time ${time}`,
-      you: "You",
-      micOff: "Microphone off",
-      paused: "Paused",
-      controls: "Call controls",
-      mute: "Mute",
-      pause: "Pause",
-      resume: "Resume",
-      transcript: "Transcript",
-      coach: "Coach",
-      coachUnread: "new notes",
-      overview: "Overview",
-      behind: "Behind the scenes",
-      end: "End call",
-      keys: "Keys: M mute · P pause · T transcript",
-      endTitle: "End the call?",
-      endBody: "It can't be picked up again, but you can play the roleplay again from the results.",
-      endConfirm: "End call",
-      keepTalking: "Keep talking",
-      closePanel: "Close panel",
-      coachEmpty:
-        "The coach is listening. Now and then it leaves a short note about your focus skills.",
-      coachLabel: "AI coach",
-      coachTooltip:
-        "An AI coach, not a person. It hears only what you say and knows only the focus skills, never the character's private matters.",
-      coachHidden: "Coach hidden. It makes no notes until you show it again.",
-      behindHelp:
-        "What each agent does as you talk: feelings, secrets, labels. Never a level or a score.",
-      coachMark: "Coach",
-      coachNoteLabel: "Coach note",
-    },
+    // The call screens' words are shared with the helpline's Lab roleplays (ui-shared).
+    status: LAB_CALL_STRINGS.status,
+    portraitOf: LAB_CALL_STRINGS.portraitOf,
+    overview: LAB_CALL_STRINGS.overview,
+    join: LAB_CALL_STRINGS.join,
+    call: LAB_CALL_STRINGS.call,
     results: {
       heading: "How it went",
       length: (time: string) => `Call length ${time}`,
@@ -19163,29 +19169,10 @@ export const en = {
     seconds: (t: number) => `${t.toFixed(1)}s`,
     reportTitle: "Skills report",
     reportEmpty: "The report fills in after your first turn.",
-    report: {
-      level: (level: number, name: string) => `Level ${level} of 4 · ${name}`,
-      levels: {
-        1: "Unhelpful",
-        2: "Some basic skills",
-        3: "All basic skills",
-        4: "Basic and advanced skills",
-      } as Record<number, string>,
-      noLevel: "No level yet",
-      shown: "Shown",
-      missing: "Basic skills still missing",
-      unhelpful: "Unhelpful",
-      quote: (words: string) => `You said: “${words}”`,
-      safety: "Safety",
-    },
+    report: LAB_CALL_STRINGS.report,
     strengths: "Went well",
     watch: "Watch for",
     none: "None",
-    errors: {
-      start: "The session didn't start. Try again.",
-      microphone: "Allow microphone access in your browser, then try again.",
-      noShow: "The roleplay didn't join. Try again in a minute.",
-      connection: "Couldn't connect to the session. Try again.",
-    } as Record<"start" | "microphone" | "noShow" | "connection", string>,
+    errors: LAB_CALL_STRINGS.errors,
   },
 };

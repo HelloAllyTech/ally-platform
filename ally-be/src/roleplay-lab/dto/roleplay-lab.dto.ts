@@ -187,6 +187,15 @@ export class ListRoleplayLabRunsDto {
   @IsBoolean()
   mine?: boolean;
 
+  @ApiPropertyOptional({
+    enum: ['staff', 'counselor'],
+    description:
+      'Only staff runs (the Lab tab) or counselor runs (released roleplays)',
+  })
+  @IsOptional()
+  @IsIn(['staff', 'counselor'])
+  audience?: 'staff' | 'counselor';
+
   @ApiPropertyOptional({ description: 'Runs numbered below this' })
   @IsOptional()
   @Type(() => Number)

@@ -54,7 +54,8 @@ const learnAPI = baseAPI.injectEndpoints({
           ? ApiEndpoints.LEARN.GET_SCENARIOS_PRIVATE
           : ApiEndpoints.LEARN.GET_SCENARIOS,
         method: HttpMethod.GET,
-        params: { languageCode },
+        // The learner catalog lists released Lab roleplays too: this app plays them.
+        params: isPrivate ? { languageCode, labRoleplays: true } : { languageCode },
       }),
       providesTags: [TAG_TYPES.SCENARIOS],
     }),

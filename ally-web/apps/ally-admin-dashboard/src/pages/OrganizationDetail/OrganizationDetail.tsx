@@ -1,4 +1,4 @@
-import { useState, useEffect, FC, useMemo } from "react";
+import { useState, useEffect, FC, useMemo, useCallback } from "react";
 
 import { useSelector } from "react-redux";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
@@ -43,6 +43,10 @@ import { RootState } from "@store";
 import { AssignmentStatus, SimulationStatus, Tenant } from "@types";
 import { hasFeature } from "@utils";
 
+import { LabReleasesLoader } from "../../components/organization-access-details/LabReleasesLoader";
+
+import type { RoleplayLabOrgReleaseItem } from "../../api/roleplayLabReleases";
+
 enum TAB_IDS {
   SIMULATIONS = "simulations",
   PATH = "path",
@@ -79,6 +83,13 @@ export const OrganizationDetail: FC = () => {
   const navigate = useNavigate();
   const features = useSelector((state: RootState) => state.user.features);
   const hasOrgDetailContentAccess = hasFeature(features, FeatureToggleKey.ORG_DETAIL_CONTENT_TABS);
+  // Released Roleplay Lab roleplays get their own control on the Simulations tab (staff only).
+  const hasRoleplayLab = hasFeature(features, FeatureToggleKey.ROLEPLAY_LAB);
+  const [labReleases, setLabReleases] = useState<Map<number, RoleplayLabOrgReleaseItem>>();
+  const onLabReleases = useCallback(
+    (next: Map<number, RoleplayLabOrgReleaseItem>) => setLabReleases(next),
+    [],
+  );
   // The Ally tab is its own gate: the ally_guide_org toggle AND the Ally guide view permission, the
   // pair ally-be checks on every org-profile route. Not part of the content-tabs toggle above.
   const { canViewOrg: canViewAllyTab } = useAllyGuideAccess();
@@ -294,12 +305,18 @@ export const OrganizationDetail: FC = () => {
     switch (activeTab) {
       case TAB_IDS.SIMULATIONS:
         return (
-          <SimulationsTab
-            organizationId={id}
-            searchValue={searchValue}
-            onSearchChange={setSearchValue}
-            onToggleAccess={handleToggleAccess}
-          />
+          <>
+            {hasRoleplayLab && id ? (
+              <LabReleasesLoader tenantId={id} onChange={onLabReleases} />
+            ) : null}
+            <SimulationsTab
+              organizationId={id}
+              searchValue={searchValue}
+              onSearchChange={setSearchValue}
+              onToggleAccess={handleToggleAccess}
+              labReleases={hasRoleplayLab ? labReleases : undefined}
+            />
+          </>
         );
       // TODO: Create new Tab Component which will be used to manage the cases and path access together
       case TAB_IDS.PATH:

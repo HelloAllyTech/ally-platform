@@ -274,6 +274,15 @@ export interface RoleplayLabRunSummary {
   language: string;
   /** Null in the MCP (no names leave the admin) and once the user is deleted. */
   playedBy: RoleplayLabPerson | null;
+  /** `staff`: played in the Lab tab. `counselor`: a released roleplay played from Learn. */
+  audience: 'staff' | 'counselor';
+  /** The counselor's organization; null for a staff run. */
+  organization: { id: string; name: string } | null;
+  /**
+   * An opaque, stable reference to the counselor (`C-3f9a…`), never their name
+   * or email: the MCP's way to tell counselors apart. Null for a staff run.
+   */
+  counselorRef: string | null;
   startedAt: string;
   endedAt: string | null;
   durationS: number | null;

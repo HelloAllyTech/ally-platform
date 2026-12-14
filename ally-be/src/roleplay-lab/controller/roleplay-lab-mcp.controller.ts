@@ -289,13 +289,19 @@ export const LAB_MCP_TOOLS = [
       'Runs of the Roleplay Lab, newest first: reference (LAB-001-R12), version, when, how long, ' +
       'how it ended, whether its log arrived, the voice the character spoke with ("voice": source ' +
       '"default" for the roleplay\'s code default or "override" for one staff chose, with its name and ' +
-      'provider), its feedback count and average rating, and how many comments it has. Page back ' +
+      'provider), its feedback count and average rating, and how many comments it has. audience says who played it: staff (the Lab tab) or counselor (a roleplay ' +
+      'released to organizations, with its organization and an opaque counselorRef, never a name). Page back ' +
       'with "before" (the nextBefore value).',
     inputSchema: {
       type: 'object',
       properties: {
         code: CODE_ARG,
         version: { type: 'string', description: 'Only runs of this version' },
+        audience: {
+          type: 'string',
+          enum: ['staff', 'counselor'],
+          description: 'Only staff runs or only counselor runs',
+        },
         before: { type: 'number', description: 'Runs numbered below this' },
         limit: { type: 'number', description: 'At most this many (max 100)' },
       },
@@ -684,6 +690,10 @@ export class RoleplayLabMcpController {
             {
               code: roleplayCode,
               version: version(args?.version),
+              audience:
+                args?.audience === 'staff' || args?.audience === 'counselor'
+                  ? args.audience
+                  : undefined,
               before: positive(args?.before),
               limit: Math.min(
                 positive(args?.limit) ?? ROLEPLAY_LAB_LIMITS.RUNS_PAGE_DEFAULT,

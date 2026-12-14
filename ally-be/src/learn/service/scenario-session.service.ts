@@ -1,3 +1,4 @@
+import { ScenarioEngine } from '../enum/scenario-engine.enum';
 import { CohortVisibilityService } from 'src/cohort/service/cohort-visibility.service';
 import { CohortContentType } from 'src/cohort/constants/cohort.constants';
 import {
@@ -717,6 +718,13 @@ export class ScenarioSessionService {
     if (!scenario) {
       throw new BadRequestException('Scenario not found');
     }
+    // A released Roleplay Lab roleplay has no prompt or voices here: it is
+    // played on the Lab call screen (POST /v1/learn/lab-roleplays/:id/sessions).
+    if (scenario.engine === ScenarioEngine.ROLEPLAY_LAB) {
+      throw new BadRequestException(
+        'This simulation plays on the new call screen. Update the app to play it.',
+      );
+    }
 
     const interactionMode =
       startScenarioSessionDto.interactionMode ?? ScenarioInteractionMode.VOICE;
@@ -1323,6 +1331,186 @@ export class ScenarioSessionService {
         'You have insufficient credits to start a new scenario session',
       );
     }
+  }
+
+  /**
+   * The start checks for a released Roleplay Lab roleplay
+   * (src/roleplay-lab-release/): exactly a Simulation's — global capacity, the
+   * course/path/case it is played in or the organization and cohort, one
+   * active session, credits. The Lab's own "offered, not yet visible" rule and
+   * release gate are checked by the caller.
+   */
+  async validateLabRoleplayStart(
+    counselorId: number,
+    scenarioId: number,
+    dto: StartScenarioSessionRequestDto,
+  ): Promise<void> {
+    await this.validateStartScenarioSession(counselorId, scenarioId, dto);
+  }
+
+  /**
+   * The `scenario_sessions` row of a Lab roleplay call. Its `roomId` is the
+   * Lab room (`lab-…`), which LiveKit webhooks skip: the session is ended only
+   * by `finishLabRoleplaySession`, from the worker's run log (or the stuck
+   * sweep). A "participation only" course item completes on launch, as for a
+   * Simulation.
+   */
+  async createLabRoleplaySession(
+    counselorId: number,
+    input: {
+      scenarioId: number;
+      roomName: string;
+      roleplayId: string;
+      roleplayVersion: string;
+      trackItemProgressId?: string;
+      caseSessionItemId?: string;
+      scenarioPathSessionItemId?: string;
+      platform?: string;
+    },
+  ): Promise<ScenarioSessions> {
+    const session = await this.scenarioSessionRepository.createScenarioSession(
+      counselorId,
+      {
+        scenarioId: input.scenarioId,
+        trackItemProgressId: input.trackItemProgressId,
+        caseSessionItemId: input.caseSessionItemId,
+        scenarioPathSessionItemId: input.scenarioPathSessionItemId,
+        platform: input.platform,
+      } as StartScenarioSessionRequestDto,
+    );
+    session.roomId = input.roomName;
+    session.startedAt = new Date();
+    session.metadata = {
+      ...(session.metadata ?? {}),
+      labRoleplay: {
+        roleplayId: input.roleplayId,
+        version: input.roleplayVersion,
+      },
+    };
+    await this.scenarioSessionRepository.save(session);
+    if (input.trackItemProgressId) {
+      try {
+        await this.trackProgressService.handleRoleplayLaunch(
+          input.trackItemProgressId,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Track participation completion failed for ${input.trackItemProgressId}: ${error}`,
+        );
+      }
+    }
+    return session;
+  }
+
+  /** Forget a Lab roleplay session whose room never opened. */
+  async discardLabRoleplaySession(scenarioSessionId: string): Promise<void> {
+    await this.scenarioSessionRepository
+      .delete(scenarioSessionId)
+      .catch(() => undefined);
+  }
+
+  /**
+   * End a Lab roleplay call from its run log, once. The score (worked out from
+   * the skills report by the caller) is the learner's `scenario_sessions.score`,
+   * and the rest is what a Simulation's end-of-session does: duration, credits
+   * for active (unpaused) time, the session-ended event, Courses/Tracks
+   * progression, the completion event and leaderboard minutes. A call nobody
+   * joined is marked abandoned: no credits, no progression.
+   *
+   * The ACTIVE/IN_PROGRESS -> ENDED/COMPLETED compare-and-set licenses the side
+   * effects, so a repeated log does nothing. Returns whether this call won it.
+   */
+  async finishLabRoleplaySession(input: {
+    scenarioSessionId: string;
+    tenantId: string;
+    score: number | null;
+    endedAt: Date;
+    activeMs: number;
+    joined: boolean;
+    technical: boolean;
+    labResult: Record<string, unknown>;
+  }): Promise<boolean> {
+    const session = await this.scenarioSessionRepository.findOne({
+      where: { id: input.scenarioSessionId, tenantId: input.tenantId },
+    });
+    if (!session) return false;
+    if (!ExecutionManager.getTenantId()) {
+      ExecutionManager.setAuthContext(
+        session.counselorId.toString(),
+        session.tenantId,
+      );
+    }
+    const startedAt = session.startedAt ?? input.endedAt;
+    const metadata: Record<string, any> = {
+      ...(session.metadata ?? {}),
+      labResult: input.labResult,
+    };
+    const token = {
+      id: session.id,
+      tenantId: session.tenantId,
+      status: ScenarioSessionStatus.ACTIVE,
+      eventStatus: ScenarioSessionEventStatus.IN_PROGRESS,
+    };
+
+    if (!input.joined) {
+      const abandoned = await this.scenarioSessionRepository.update(token, {
+        status: ScenarioSessionStatus.ABANDONED,
+        eventStatus: ScenarioSessionEventStatus.ABANDONED,
+        abandonedReason: ScenarioSessionAbandonReason.ROOM_FINISHED_WITHOUT_END,
+        endedAt: input.endedAt,
+        metadata,
+      });
+      return !!abandoned.affected;
+    }
+
+    const won = await this.scenarioSessionRepository.update(token, {
+      status: ScenarioSessionStatus.ENDED,
+      eventStatus: ScenarioSessionEventStatus.COMPLETED,
+      startedAt,
+      endedAt: input.endedAt,
+      ...(input.score === null ? {} : { score: input.score }),
+      endReason: input.technical
+        ? ScenarioSessionEndReason.TECHNICAL_INTERRUPTION
+        : null,
+      metadata,
+    });
+    if (!won.affected) return false;
+
+    const activeMs = Math.max(0, Math.round(input.activeMs));
+    await this.persistCallDuration(session.id, session.tenantId, activeMs);
+    let creditsCharged = 0;
+    try {
+      creditsCharged = await this.consumeSimulationCredits(
+        session.counselorId,
+        activeMs,
+      );
+    } catch (err) {
+      this.logger.error(
+        `consumeSimulationCredits failed for Lab session ${session.id}: ${(err as Error)?.message}`,
+      );
+    }
+    await this.scenarioSessionRepository.update(
+      { id: session.id, tenantId: session.tenantId },
+      {
+        metadata: { ...metadata, creditsUsed: creditsCharged } as Record<
+          string,
+          any
+        >,
+      },
+    );
+    await this.captureRoleplaySessionEnded(session, {
+      durationMs: activeMs,
+      sessionPoints: input.score,
+      creditsCharged,
+      status: RoleplaySessionEndStatus.COMPLETED,
+    });
+    await this.applyRoleplayProgression(
+      session,
+      input.score ?? undefined,
+      activeMs,
+    );
+    this.emitLeaderboardPracticeMinutes(session, activeMs, input.endedAt);
+    return true;
   }
 
   private getEgressRecordingStartedAt(egressInfo?: EgressInfo) {

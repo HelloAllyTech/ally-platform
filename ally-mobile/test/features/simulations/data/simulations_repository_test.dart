@@ -49,7 +49,13 @@ void main() {
 
   group('getScenarios', () {
     test('GETs /learn/scenarios and maps every entry in the data envelope', () async {
-      when(() => dio.get<Map<String, dynamic>>('/learn/scenarios')).thenAnswer(
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          '/learn/scenarios',
+          // This build plays Lab roleplays, so it asks for them.
+          queryParameters: {'labRoleplays': 'true'},
+        ),
+      ).thenAnswer(
         (_) async => _response({
           'data': [
             {'id': 1, 'title': 'First'},
@@ -66,7 +72,13 @@ void main() {
     });
 
     test('returns an empty list when the data field is absent', () async {
-      when(() => dio.get<Map<String, dynamic>>('/learn/scenarios')).thenAnswer(
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          '/learn/scenarios',
+          // This build plays Lab roleplays, so it asks for them.
+          queryParameters: {'labRoleplays': 'true'},
+        ),
+      ).thenAnswer(
         (_) async => _response(<String, dynamic>{}),
       );
 

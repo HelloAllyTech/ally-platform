@@ -1586,6 +1586,30 @@ describe('ScenarioService', () => {
   });
 
   describe('getScenariosV2', () => {
+    it('lists Lab roleplays only for clients that ask for them', async () => {
+      sharedLanguageService.getActiveScenarioVoices.mockResolvedValue(
+        new Map(),
+      );
+      sharedLanguageService.getLanguagesByIds.mockResolvedValue([] as any);
+      scenariosRepository.getScenarios.mockResolvedValue({
+        data: [
+          { id: 1, title: 'Sim', metadata: {}, engine: 'SIMULATION' },
+          { id: 42, title: 'Lab', metadata: {}, engine: 'ROLEPLAY_LAB' },
+        ] as any,
+        count: 2,
+      });
+
+      const older = await service.getScenariosV2();
+      expect(older.data.map((s: any) => s.id)).toEqual([1]);
+      expect(older.count).toBe(1);
+
+      const withLab = await service.getScenariosV2(undefined, {
+        labRoleplays: true,
+      });
+      expect(withLab.data.map((s: any) => s.id)).toEqual([1, 42]);
+      expect(withLab.count).toBe(2);
+    });
+
     it('should return paginated scenarios filtered by tenant', async () => {
       const mockScenarios = [
         {
@@ -1880,6 +1904,31 @@ describe('ScenarioService', () => {
   });
 
   describe('getScenario', () => {
+    it('tells the learner detail that a released Lab roleplay is one', async () => {
+      scenariosRepository.getScenarioById.mockResolvedValue({
+        ...mockScenario,
+        id: 42,
+      });
+      (service as any).labAvailability = {
+        releasesFor: jest
+          .fn()
+          .mockResolvedValue(
+            new Map([[42, { roleplayCode: 'LAB-001', status: 'released' }]]),
+          ),
+      };
+      jest
+        .spyOn(service as any, 'getCompletionsForCurrentUser')
+        .mockResolvedValue(new Map());
+
+      const result: any = await service.getScenario(42, {
+        includeCompletion: true,
+      });
+
+      expect(result.engine).toBe('ROLEPLAY_LAB');
+      expect(result.labRoleplay).toEqual({ code: 'LAB-001', released: true });
+      (service as any).labAvailability = undefined;
+    });
+
     it('should return scenario when found', async () => {
       scenariosRepository.getScenarioById.mockResolvedValue(mockScenario);
 

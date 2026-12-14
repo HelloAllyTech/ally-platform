@@ -1785,6 +1785,16 @@ export const ApiEndpoints = {
     AGENT_KEY: (id: string) => `/v1/roleplay-lab/agent-keys/${encodeURIComponent(id)}`,
     // The Lab's read-only MCP for Claude Code (`rlk_` keys, never the admin's session).
     MCP: "/v1/roleplay-lab/mcp",
+    // Releasing Lab roleplays to organizations (staff only; ally-be src/roleplay-lab-release).
+    RELEASES: "/v1/roleplay-lab/releases",
+    RELEASES_FOR_ORG: (tenantId: string) =>
+      `/v1/roleplay-lab/releases/organizations/${encodeURIComponent(tenantId)}`,
+    RELEASE_HISTORY: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/history`,
+    RELEASE_ORGANIZATIONS: (scenarioId: number) =>
+      `/v1/roleplay-lab/releases/${scenarioId}/organizations`,
+    RELEASE_AUDIENCE: (scenarioId: number, tenantId: string) =>
+      `/v1/roleplay-lab/releases/${scenarioId}/organizations/${encodeURIComponent(tenantId)}/audience`,
+    RELEASE_WITHDRAW: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/withdraw`,
     // A roleplay's picture, and the voice staff chose for it over the catalog of voices.
     ROLEPLAY_PORTRAIT: (id: string) =>
       `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/portrait`,
@@ -2354,6 +2364,7 @@ export const TAG_TYPES = {
   ROLEPLAY_LAB_ROLEPLAYS: "roleplayLabRoleplays",
   ROLEPLAY_LAB_RUNS: "roleplayLabRuns",
   ROLEPLAY_LAB_KEYS: "roleplayLabKeys",
+  ROLEPLAY_LAB_RELEASES: "roleplayLabReleases",
   ROLEPLAY_LAB_VOICE: "roleplayLabVoice",
   // The Product Hub's Settings. Also registered in baseApi.ts's `tagTypes`.
   PRODUCT_HUB_SETTINGS: "productHubSettings",

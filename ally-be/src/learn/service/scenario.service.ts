@@ -1,3 +1,5 @@
+import { ScenarioEngine } from '../enum/scenario-engine.enum';
+import { RoleplayLabAvailabilityService } from 'src/roleplay-lab-release/service/roleplay-lab-availability.service';
 import { lastStateStart } from 'src/track/util/roleplay-pass-score.util';
 import { ImageAssetService } from 'src/image-studio/service/image-asset.service';
 import {
@@ -311,6 +313,8 @@ export class ScenarioService {
     @Optional() private readonly imageAssetService?: ImageAssetService,
     @Optional()
     private readonly descriptionAudioService?: ScenarioDescriptionAudioService,
+    @Optional()
+    private readonly labAvailability?: RoleplayLabAvailabilityService,
   ) {}
 
   async getScenarios(): Promise<GetScenarioDto[]> {
@@ -328,6 +332,7 @@ export class ScenarioService {
 
   async getScenariosV2(
     languageCode?: string,
+    options: { labRoleplays?: boolean } = {},
   ): Promise<GetScenarioDtoWithPagination> {
     const tenantId = ExecutionManager.getTenantId();
     if (!tenantId) {
@@ -350,7 +355,13 @@ export class ScenarioService {
         cohortScope: { cohortId },
         ...(languageCode && { languageCode }),
       });
-    let data = fetchedData;
+    // A client without the Lab call screen never lists a Lab roleplay.
+    let data = options.labRoleplays
+      ? fetchedData
+      : fetchedData.filter(
+          (scenario: any) => scenario.engine !== ScenarioEngine.ROLEPLAY_LAB,
+        );
+    const hiddenLab = fetchedData.length - data.length;
 
     // Only languages whose voice Studio still shows as configured.
     const activeVoices =
@@ -408,7 +419,14 @@ export class ScenarioService {
       scenario.completion = completions.get(scenario.id) ?? null;
     });
 
-    return { data, count };
+    // Released Lab roleplays carry whether they can be played now (their test
+    // cases may be stale after a deploy: listed, but paused) and their focus
+    // skills; nothing else of the Lab reaches the list.
+    if (this.labAvailability) {
+      data = (await this.labAvailability.decorate(data as any)) as any;
+    }
+
+    return { data, count: count - hiddenLab };
   }
 
   /**
@@ -599,6 +617,23 @@ export class ScenarioService {
         }
         delete triggerWarning.translations;
       });
+    }
+
+    // A released Roleplay Lab roleplay plays on the Lab call screen: the
+    // learner detail (a course's roleplay item reads it) says so.
+    if (options?.includeCompletion && this.labAvailability) {
+      const release = (
+        await this.labAvailability.releasesFor([scenario.id]).catch(() => null)
+      )?.get(scenario.id);
+      if (release) {
+        Object.assign(scenario, {
+          engine: ScenarioEngine.ROLEPLAY_LAB,
+          labRoleplay: {
+            code: release.roleplayCode,
+            released: release.status === 'released',
+          },
+        });
+      }
     }
 
     if (options?.includeCompletion) {

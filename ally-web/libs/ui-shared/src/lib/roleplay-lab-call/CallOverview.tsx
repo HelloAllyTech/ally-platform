@@ -1,12 +1,11 @@
 import React from "react";
 
-import type { RoleplayLabRoleplay } from "@api";
-import { en } from "@constants";
-
 import { characterName, overviewSkills } from "./labCall";
+import { LAB_CALL_STRINGS } from "./strings";
 
-import type { LabTone } from "./LabPanels";
+import type { LabTone } from "./LabCallPanels";
 import type { LabVoiceInfo } from "./labProtocol";
+import type { LabCallRoleplay } from "./types";
 
 const TONE: Record<LabTone, { heading: string; body: string; meta: string }> = {
   light: {
@@ -24,11 +23,11 @@ const TONE: Record<LabTone, { heading: string; body: string; meta: string }> = {
  * brief is written to leave them out, and nothing else of the roleplay's design is shown.
  */
 export const CallOverview: React.FC<{
-  roleplay: RoleplayLabRoleplay;
+  roleplay: LabCallRoleplay;
   voice?: LabVoiceInfo | null;
   tone?: LabTone;
 }> = ({ roleplay, voice, tone = "light" }) => {
-  const t = en.roleplayLab.overview;
+  const t = LAB_CALL_STRINGS.overview;
   const c = TONE[tone];
   const skills = overviewSkills(roleplay);
   return (

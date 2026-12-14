@@ -1,3 +1,5 @@
+import '../../lab_roleplay/data/lab_roleplay_models.dart';
+
 /// A selectable simulation-language option — RN's `LanguageOption`
 /// (`src/types/simulations.ts`). Only `language_id`/`label` are modeled;
 /// the original also carries an `active` flag and translation metadata the
@@ -40,9 +42,17 @@ class Scenario {
     this.timerMode = false,
     this.stateNames = const [],
     this.difficultyLevel,
+    this.labRoleplay,
   });
 
   factory Scenario.fromJson(Map<String, dynamic> json) => Scenario(
+    // A released Roleplay Lab roleplay (engine ROLEPLAY_LAB) plays on the
+    // Lab call screen, not this app's roleplay screen.
+    labRoleplay: json['engine'] == 'ROLEPLAY_LAB'
+        ? LabRoleplayListInfo.fromJson(
+            (json['labRoleplay'] as Map?)?.cast<String, dynamic>() ?? const {},
+          )
+        : null,
     id: (json['id'] as num).toInt(),
     title: json['title'] as String,
     description: json['description'] as String?,
@@ -83,6 +93,11 @@ class Scenario {
         .toList(),
     difficultyLevel: json['difficultyLevel'] as String?,
   );
+
+  /// Set for a released Roleplay Lab roleplay (`lab_roleplay/`).
+  final LabRoleplayListInfo? labRoleplay;
+
+  bool get isLabRoleplay => labRoleplay != null;
 
   final int id;
   final String title;

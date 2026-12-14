@@ -32,6 +32,14 @@ export interface ScenarioCompletion {
 
 export interface Scenario {
   id?: number;
+  /** `ROLEPLAY_LAB` for a released Roleplay Lab roleplay (it plays on the Lab call screen). */
+  engine?: string;
+  /** A Lab roleplay's code and whether it can be started now (`updating`: paused). */
+  labRoleplay?: {
+    code: string | null;
+    playState: "available" | "updating" | "unavailable";
+    focusSkills: { code: string; name: string; definition: string }[];
+  };
   title?: string;
   scenario?: string;
   description?: string;
