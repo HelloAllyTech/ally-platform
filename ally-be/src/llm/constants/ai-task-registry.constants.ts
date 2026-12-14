@@ -637,8 +637,8 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       'one call per counselor turn, through app/ingredients/practice.py. Practice players play only ' +
       "inside a roleplay's test cases (the whole-call ones, ING-028) and on the command line, run by " +
       'an engineer from a working copy: python -m app.core.roleplay_lab.case_runner LAB-009, or ' +
-      'python -m app.core.roleplay_lab.practice. No staff button and no daily limit; nothing is sent ' +
-      'to ally-be. Text only, never on a voice path. The character answers with its usual ' +
+      'python -m app.core.roleplay_lab.practice. No staff button and no daily limit; no run or result ' +
+      'goes to ally-be, only the token usage every model call reports. Text only, never on a voice path. The character answers with its usual ' +
       'roleplay-lab-turn and roleplay-lab-agent calls, so a practice run costs those too.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
@@ -655,7 +655,8 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       'After each run of a test case, one call reads the call and says whether the character did ' +
       'what the case expects and sounded like a real caller (app/ingredients/cases.py, prompt ' +
       'app/ingredients/prompts/case_judge.md). Each case runs 5 times, so one judge call per run. ' +
-      "Run from an engineer's machine, never on a voice path; nothing is sent to ally-be. " +
+      "Run from an engineer's machine, never on a voice path; no run or result goes to ally-be, " +
+      'only its token usage. ' +
       'Asks for temperature 0 where the model takes one.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
