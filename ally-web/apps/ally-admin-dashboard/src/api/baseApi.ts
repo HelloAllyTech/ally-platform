@@ -176,6 +176,7 @@ export const baseAPI = createApi({
   reducerPath: "baseAPI",
   baseQuery: baseQueryWithReauth,
   tagTypes: [
+    TAG_TYPES.PARTNER_SSO,
     TAG_TYPES.NOTIFICATIONS,
     TAG_TYPES.GOOD_BOTS_DEMOS,
     TAG_TYPES.ROADMAP_PAIR_NEXT,

@@ -1368,6 +1368,10 @@ export const ApiEndpoints = {
   CUSTOM_LOGINS: {
     CREATE: "/v1/custom-logins/users",
   },
+  /** Organisation → Partner sign-on (platform admins only). ally-be docs/partner-sso.md. */
+  PARTNER_SSO: {
+    TENANT: (tenantId: string) => `/v1/admin/partner-sso/tenants/${tenantId}`,
+  },
   INBOX: {
     CONVERSATIONS: "/v1/inbox/conversations",
     COUNTS: "/v1/inbox/counts",
@@ -2106,6 +2110,7 @@ export const TAG_TYPES = {
   DIRECTORY_ENTRIES: "directoryEntries",
   DIRECTORY_COLLECTIONS: "directoryCollections",
   CUSTOM_LOGINS: "customLogins",
+  PARTNER_SSO: "partnerSso",
   LLM_MODELS: "llmModels",
   SCENARIO_LANGUAGES: "scenarioLanguages",
   LANGUAGE_GLOSSARY: "languageGlossary",

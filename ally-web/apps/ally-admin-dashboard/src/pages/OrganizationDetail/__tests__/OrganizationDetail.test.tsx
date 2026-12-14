@@ -8,19 +8,27 @@ import OrganizationDetail from "../OrganizationDetail";
 
 // Stable references on purpose: the page re-runs effects when `data` or the lazy trigger change
 // identity, so a mock that builds fresh ones each render would loop forever.
-const { mockFeatures, mockAllyOrgAccess, mockTenantQuery } = vi.hoisted(() => ({
-  mockFeatures: { current: [] as string[] },
-  // Whether this viewer holds the ally_guide_org toggle AND the view permission (see useAllyGuideAccess).
-  mockAllyOrgAccess: { current: false },
-  mockTenantQuery: [
-    () => undefined,
-    { data: { id: "tenant-uuid", name: "Acme", code: "acme", userCount: 3 }, isLoading: false },
-  ] as const,
-}));
+const { mockFeatures, mockAllyOrgAccess, mockTenantQuery, mockPlatformAdmin, mockRestricted } =
+  vi.hoisted(() => ({
+    mockPlatformAdmin: { current: false },
+    mockRestricted: { current: null as string[] | null },
+    mockFeatures: { current: [] as string[] },
+    // Whether this viewer holds the ally_guide_org toggle AND the view permission (see useAllyGuideAccess).
+    mockAllyOrgAccess: { current: false },
+    mockTenantQuery: [
+      () => undefined,
+      { data: { id: "tenant-uuid", name: "Acme", code: "acme", userCount: 3 }, isLoading: false },
+    ] as const,
+  }));
 
 vi.mock("react-redux", () => ({
   useSelector: (select: (state: unknown) => unknown) =>
-    select({ user: { features: mockFeatures.current } }),
+    select({
+      user: {
+        features: mockFeatures.current,
+        user: { restrictedTenantIds: mockRestricted.current },
+      },
+    }),
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
@@ -70,6 +78,7 @@ vi.mock("@api", () => {
 
 vi.mock("@hooks", () => ({
   useAllyGuideAccess: () => ({ canViewOrg: mockAllyOrgAccess.current }),
+  useIsPlatformAdmin: () => mockPlatformAdmin.current,
 }));
 
 vi.mock("@assets", () => ({ ArrowDown: () => <svg />, Dot: () => <svg /> }));
@@ -98,6 +107,9 @@ vi.mock("@components", () => {
     ),
     BrandingSettings: ({ tenantId }: { tenantId: string }) => (
       <div data-testid="branding-settings">{tenantId}</div>
+    ),
+    PartnerSsoSettings: ({ tenantId }: { tenantId: string }) => (
+      <div data-testid="partner-sso-settings">{tenantId}</div>
     ),
   };
 });
@@ -228,5 +240,37 @@ describe("OrganizationDetail — Ally tab", () => {
     // The link falls back to the first tab the viewer has, never to someone else's Ally profile.
     expect(screen.queryByTestId("ally-org-tab")).not.toBeInTheDocument();
     expect(screen.getByTestId("tab-simulations")).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("OrganizationDetail — Partner sign-on tab", () => {
+  beforeEach(() => {
+    mockPlatformAdmin.current = false;
+    mockRestricted.current = null;
+  });
+
+  it("is not offered to an admin who is not a platform admin", () => {
+    renderAt();
+    expect(screen.queryByTestId("tab-partnerSso")).toBeNull();
+  });
+
+  it("is not offered to a platform admin restricted to some organizations", () => {
+    mockPlatformAdmin.current = true;
+    mockRestricted.current = ["tenant-uuid"];
+    renderAt("?tab=partnerSso");
+    expect(screen.queryByTestId("tab-partnerSso")).toBeNull();
+    expect(screen.queryByTestId("partner-sso-settings")).toBeNull();
+  });
+
+  it("is offered to an unrestricted platform admin, labelled from the admin copy", () => {
+    mockPlatformAdmin.current = true;
+    renderAt();
+    expect(screen.getByTestId("tab-partnerSso").textContent).toBe(en.partnerSso.tabLabel);
+  });
+
+  it("opens from ?tab=partnerSso with the organisation id from the route", () => {
+    mockPlatformAdmin.current = true;
+    renderAt("?tab=partnerSso");
+    expect(screen.getByTestId("partner-sso-settings").textContent).toBe("acme");
   });
 });
