@@ -62,6 +62,7 @@ describe('RoleplaySessionLogsService', () => {
       // [] rather than null: a session that predates the monologue and one that
       // stayed silent should read the same to the panel.
       findInternalMonologue: jest.fn().mockResolvedValue([]),
+      findScoringV2: jest.fn().mockResolvedValue(null),
       getGlossaryActivity: jest.fn().mockResolvedValue({
         glossaryMeta: null,
         totalTurns: 0,
@@ -209,6 +210,77 @@ describe('RoleplaySessionLogsService', () => {
       await expect(service.getById('nope')).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+
+    it('shows the scoring v2 trial judgement with each behaviour and the lines it cited', async () => {
+      repo.findOne.mockResolvedValue(baseRow);
+      repo.findScoringV2.mockResolvedValue({
+        judgment: {
+          status: 'scored',
+          score: 40,
+          percent: 57,
+          v1Score: 90,
+          behaviourPoints: 40,
+          eventsScore: 0,
+          shouldDoAvailable: 70,
+          judgeModel: 'gpt-5.4-mini',
+          judgeRuns: 3,
+          error: null,
+          createdAt: new Date('2026-12-14T09:46:00Z'),
+          verdicts: [
+            {
+              category: 'SHOULD_NOT_DO',
+              verdict: 'yes',
+              points: -10,
+              items: [
+                {
+                  name: 'Gives advice',
+                  verdict: 'yes',
+                  reason: 'Told her to put her mother in a home.',
+                  lines: [4],
+                  votes: { yes: 2, no: 1, unclear: 0 },
+                },
+              ],
+            },
+          ],
+        },
+        lines: {
+          4: { speaker: 'helper', text: 'You should find a care home.' },
+        },
+      });
+      const detail = await service.getById('s1');
+      expect(detail.scoringV2).toEqual(
+        expect.objectContaining({
+          status: 'scored',
+          score: 40,
+          percent: 57,
+          v1Score: 90,
+          judgeRuns: 3,
+          judgedAt: '2026-12-14T09:46:00.000Z',
+          lines: {
+            4: { speaker: 'helper', text: 'You should find a care home.' },
+          },
+        }),
+      );
+      expect(detail.scoringV2?.rows[0]).toEqual({
+        category: 'SHOULD_NOT_DO',
+        verdict: 'yes',
+        points: -10,
+        behaviours: [
+          {
+            name: 'Gives advice',
+            verdict: 'yes',
+            reason: 'Told her to put her mother in a home.',
+            lines: [4],
+            votes: { yes: 2, no: 1, unclear: 0 },
+          },
+        ],
+      });
+    });
+
+    it('has no scoring v2 block for a session the trial has not judged', async () => {
+      repo.findOne.mockResolvedValue(baseRow);
+      expect((await service.getById('s1')).scoringV2).toBeNull();
     });
 
     it('assembles core + summary + events + transcript', async () => {
