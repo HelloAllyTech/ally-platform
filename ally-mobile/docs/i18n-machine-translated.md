@@ -166,6 +166,39 @@ Added 2026-11-16 for the learner Debrief fixes (back to the course, Ally's flag 
 
 Written for this app (no RN source). Needs a native speaker's read. Keys: `postSim.debriefCards.workOnThis` (retitled "What to strengthen"), `postSim.debriefCards.practiseNext` and `postSim.debriefCards.practise.next` (retitled "Try this in your next practice"), `postSim.debriefCards.working.breatheStart`, `.breatheStop`, `.breatheCalm`, and `simulationPage.fromLastDebrief`.
 
+## Marking exercise player — ANNOTATED_ARTIFACT (2026-12-14)
+
+`courses.meta.annotatedArtifact` and the new `courses.annotation.*` keys, added for the Flutter
+course player's first support for the `ANNOTATED_ARTIFACT` item type (tap a label, then tap each
+transcript/document line it applies to). This item type has no RN source — it never shipped in
+the archived React Native app — so there was no existing translation to copy; these were written
+for this app only, reusing the words `courses.bucketSort.*`/`courses.quiz.*` already use for the
+same ideas ("Not quite", "Unlimited attempts", "Continue", a failed-submit notice). Needs a native
+speaker's read.
+
+| Key | English | Hindi | Kannada | Marathi | Tamil |
+|---|---|---|---|---|---|
+| `courses.meta.annotatedArtifact` | Marking exercise | मार्किंग अभ्यास | ಗುರುತು ಹಾಕುವ ಅಭ್ಯಾಸ | खुणा करण्याचा सराव | குறியிடும் பயிற்சி |
+| `courses.annotation.instructions` | Tap a label, then tap each line it applies to. | एक लेबल पर टैप करें, फिर जिन पंक्तियों पर यह लागू होता है उन पर टैप करें। | ಒಂದು ಲೇಬಲ್ ಅನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ನಂತರ ಅದು ಅನ್ವಯವಾಗುವ ಪ್ರತಿಯೊಂದು ಸಾಲಿನ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ. | एक लेबल टॅप करा, नंतर ते लागू होणाऱ्या प्रत्येक ओळीवर टॅप करा. | ஒரு லேபிளைத் தட்டவும், பிறகு அது பொருந்தும் ஒவ்வொரு வரியையும் தட்டவும். |
+| `courses.annotation.instructionsPenalty` | Marking a line that doesn't apply costs points, so mark only where you're confident. | ऐसी पंक्ति को चिह्नित करना जहाँ यह लागू नहीं होता, अंक घटाता है, इसलिए केवल वहीं चिह्नित करें जहाँ आपको भरोसा हो। | ಅನ್ವಯಿಸದ ಸಾಲನ್ನು ಗುರುತಿಸುವುದರಿಂದ ಅಂಕಗಳು ಕಡಿಮೆಯಾಗುತ್ತವೆ, ಆದ್ದರಿಂದ ನಿಮಗೆ ಖಚಿತವಿರುವ ಕಡೆ ಮಾತ್ರ ಗುರುತಿಸಿ. | लागू न होणारी ओळ चिन्हांकित केल्याने गुण कमी होतात, त्यामुळे खात्री असेल तिथेच चिन्हांकित करा. | பொருந்தாத வரியைக் குறிப்பது மதிப்பெண்களைக் குறைக்கும், எனவே நீங்கள் உறுதியாக இருக்கும் இடத்தில் மட்டும் குறிக்கவும். |
+| `courses.annotation.labelsHeading` | Labels | लेबल | ಲೇಬಲ್‌ಗಳು | लेबल्स | லேபிள்கள் |
+| `courses.annotation.markedCount` | {{count}} marked | {{count}} चिह्नित | {{count}} ಗುರುತಿಸಲಾಗಿದೆ | {{count}} चिन्हांकित | {{count}} குறிக்கப்பட்டது |
+| `courses.annotation.submit` | Submit | सबमिट करें | ಸಲ್ಲಿಸಿ | सबमिट करा | சமர்ப்பிக்கவும் |
+| `courses.annotation.submitFailed` | Something went wrong. Please try again. | कुछ गलत हो गया। कृपया फिर कोशिश करें। | ಏನೋ ತಪ್ಪಾಯಿತು. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. | काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा. | ஏதோ தவறு நடந்தது. மீண்டும் முயலவும். |
+| `courses.annotation.unlimitedAttempts` | Unlimited attempts | असीमित प्रयास | ಅಪರಿಮಿತ ಪ್ರಯತ್ನಗಳು | अमर्याद प्रयत्न | வரம்பற்ற முயற்சிகள் |
+| `courses.annotation.attemptsUsed` | Attempt {{used}} of {{max}} | प्रयास {{used}} / {{max}} | ಪ್ರಯತ್ನ {{used}} / {{max}} | प्रयत्न {{used}} / {{max}} | முயற்சி {{used}} / {{max}} |
+| `courses.annotation.passed` | Passed | पास | ಪಾಸ್ ಆಗಿದೆ | पास | தேர்ச்சி |
+| `courses.annotation.notPassed` | Not quite | बिल्कुल सही नहीं | ಸರಿಯಾಗಿಲ್ಲ | अगदी बरोबर नाही | சரியாக இல்லை |
+| `courses.annotation.tallyFound` | Found: {{count}} | मिले: {{count}} | ಸಿಕ್ಕಿದ್ದು: {{count}} | सापडले: {{count}} | கண்டறியப்பட்டது: {{count}} |
+| `courses.annotation.tallyMissed` | Missed: {{count}} | छूटे: {{count}} | ತಪ್ಪಿಸಿದ್ದು: {{count}} | चुकले: {{count}} | தவறவிடப்பட்டது: {{count}} |
+| `courses.annotation.tallyNotHere` | Not here: {{count}} | यहाँ नहीं: {{count}} | ಇಲ್ಲಿಲ್ಲ: {{count}} | इथे नाही: {{count}} | இங்கு இல்லை: {{count}} |
+| `courses.annotation.verdictFound` | Found | मिला | ಸಿಕ್ಕಿದೆ | सापडले | கண்டறியப்பட்டது |
+| `courses.annotation.verdictMissed` | Missed | छूटा | ತಪ್ಪಿಸಲಾಗಿದೆ | चुकले | தவறவிடப்பட்டது |
+| `courses.annotation.verdictNotHere` | Not here | यहाँ नहीं | ಇಲ್ಲಿಲ್ಲ | इथे नाही | இங்கு இல்லை |
+| `courses.annotation.keyHidden` | The answer key stays hidden until you pass or run out of attempts. | जब तक आप पास नहीं हो जाते या आपके प्रयास खत्म नहीं हो जाते, तब तक सही उत्तर छिपे रहेंगे। | ನೀವು ಪಾಸ್ ಆಗುವವರೆಗೆ ಅಥವಾ ನಿಮ್ಮ ಪ್ರಯತ್ನಗಳು ಮುಗಿಯುವವರೆಗೆ ಸರಿಯಾದ ಉತ್ತರ ಗುಪ್ತವಾಗಿರುತ್ತದೆ. | तुम्ही पास होईपर्यंत किंवा तुमचे प्रयत्न संपेपर्यंत योग्य उत्तर लपलेले राहील. | நீங்கள் தேர்ச்சி பெறும் வரை அல்லது உங்கள் முயற்சிகள் முடியும் வரை சரியான பதில் மறைக்கப்பட்டிருக்கும். |
+| `courses.annotation.retry` | Try again | फिर कोशिश करें | ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ | पुन्हा प्रयत्न करा | மீண்டும் முயலவும் |
+| `courses.annotation.continue` | Continue | आगे बढ़ें | ಮುಂದುವರಿಸಿ | पुढे जा | தொடரவும் |
+
 ## Debrief: "we're taking a closer look" notice (2026-11-18)
 
 Shown when a clear risk cue is still left out of a debrief (the debrief itself is shown as before). Written by Claude for this app and the web helpline (`ally-web/apps/ally-helpline-dashboard/src/i18n/locales`, same keys, same text); there is no separate machine-translation note for the web helpline, so this is the record for both. It deliberately promises no contact: it says someone from the team is checking the debrief, in the same words the `onItsWay` string uses for "the Ally team". Needs a native speaker's read.

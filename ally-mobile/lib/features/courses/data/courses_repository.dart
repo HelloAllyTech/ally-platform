@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import 'annotation_models.dart';
 import 'course_models.dart';
 import 'quiz_models.dart';
 import 'start_item_payload.dart';
@@ -16,7 +17,7 @@ import '../../../core/providers/cache_for.dart';
 /// progress only once they complete the item).
 ///
 /// Scope: ARTICLE, VIDEO, QUIZ (all 8 question types), JOURNAL, GAME,
-/// BRANCHING_SCENARIO, and BUCKET_SORT items end-to-end.
+/// BRANCHING_SCENARIO, BUCKET_SORT and ANNOTATED_ARTIFACT items end-to-end.
 class CoursesRepository {
   CoursesRepository(this._dio, {void Function()? onInvalidateTracks})
       : _onInvalidateTracks = onInvalidateTracks;
@@ -279,6 +280,21 @@ class CoursesRepository {
   /// Another round of a finished bucket sort.
   Future<void> restartBucketSort(String itemId) async {
     await _dio.post<void>('/learn/tracks/items/$itemId/bucket-sort/restart');
+  }
+
+  /// Submits every (unitId, labelId) mark for grading. Synchronous — no
+  /// PENDING_GRADING status and no regrade endpoint, unlike quiz; the
+  /// server grades the whole set in one round trip.
+  Future<AnnotationAttemptResult> submitAnnotationAttempt({
+    required String itemId,
+    required List<AnnotationMark> marks,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/learn/tracks/items/$itemId/annotation-attempts',
+      data: {'marks': marks.map((m) => m.toJson()).toList()},
+    );
+    _invalidateTracks();
+    return AnnotationAttemptResult.fromJson(response.data!);
   }
 }
 

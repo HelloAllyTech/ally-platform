@@ -12,6 +12,7 @@ enum TrackItemType {
   game,
   branchingScenario,
   bucketSort,
+  annotatedArtifact,
   unknown,
 }
 
@@ -35,6 +36,8 @@ TrackItemType trackItemTypeFromString(String? value) {
       return TrackItemType.branchingScenario;
     case 'BUCKET_SORT':
       return TrackItemType.bucketSort;
+    case 'ANNOTATED_ARTIFACT':
+      return TrackItemType.annotatedArtifact;
     default:
       return TrackItemType.unknown;
   }
@@ -655,6 +658,8 @@ String trackItemMetaText(
       return t('courses.meta.branchingScenario');
     case TrackItemType.bucketSort:
       return t('courses.meta.bucketSort');
+    case TrackItemType.annotatedArtifact:
+      return t('courses.meta.annotatedArtifact');
     case TrackItemType.unknown:
       return '';
   }
@@ -998,5 +1003,6 @@ bool isPlayableTrackItemType(TrackItemType type) =>
     type == TrackItemType.game ||
     type == TrackItemType.branchingScenario ||
     type == TrackItemType.bucketSort ||
+    type == TrackItemType.annotatedArtifact ||
     type == TrackItemType.roleplay ||
     type == TrackItemType.caseItem;

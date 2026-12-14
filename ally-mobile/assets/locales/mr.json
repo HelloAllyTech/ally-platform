@@ -1969,7 +1969,8 @@
       "case": "केस",
       "game": "गेम · फक्त मौजेसाठी",
       "branchingScenario": "प्रसंग प्रश्नमंजुषा",
-      "bucketSort": "बकेट सॉर्ट"
+      "bucketSort": "बकेट सॉर्ट",
+      "annotatedArtifact": "खुणा करण्याचा सराव"
     },
     "player": {
       "exit": "बाहेर पडा",
@@ -2307,6 +2308,27 @@
       "practiceAgain": "पुन्हा वर्गीकरण करा",
       "continue": "पुढे जा",
       "placeFailed": "काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा."
+    },
+    "annotation": {
+      "instructions": "एक लेबल टॅप करा, नंतर ते लागू होणाऱ्या प्रत्येक ओळीवर टॅप करा.",
+      "instructionsPenalty": "लागू न होणारी ओळ चिन्हांकित केल्याने गुण कमी होतात, त्यामुळे खात्री असेल तिथेच चिन्हांकित करा.",
+      "labelsHeading": "लेबल्स",
+      "markedCount": "{{count}} चिन्हांकित",
+      "submit": "सबमिट करा",
+      "submitFailed": "काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.",
+      "unlimitedAttempts": "अमर्याद प्रयत्न",
+      "attemptsUsed": "प्रयत्न {{used}} / {{max}}",
+      "passed": "पास",
+      "notPassed": "अगदी बरोबर नाही",
+      "tallyFound": "सापडले: {{count}}",
+      "tallyMissed": "चुकले: {{count}}",
+      "tallyNotHere": "इथे नाही: {{count}}",
+      "verdictFound": "सापडले",
+      "verdictMissed": "चुकले",
+      "verdictNotHere": "इथे नाही",
+      "keyHidden": "तुम्ही पास होईपर्यंत किंवा तुमचे प्रयत्न संपेपर्यंत योग्य उत्तर लपलेले राहील.",
+      "retry": "पुन्हा प्रयत्न करा",
+      "continue": "पुढे जा"
     },
     "notAvailable": {
       "title": "हा कोर्स तुमच्या खात्यासाठी उपलब्ध नाही",
