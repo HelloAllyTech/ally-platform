@@ -2,11 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { computeCostUsd } from 'src/analytics/constants/llm-pricing.constants';
 import { LoggerService } from 'src/logger/logger.service';
-import {
-  ModelCall,
-  ModelCallOutcome,
-  ModelCallThumbs,
-} from '../entity/model-call.entity';
+import { ModelCall } from '../entity/model-call.entity';
 import { ROUTER_VERSION } from '../router/router-table.constants';
 
 /** One call, as a caller reports it. No text field exists, on purpose. */
@@ -156,43 +152,9 @@ export class ModelCallService {
     };
   }
 
-  // ── Outcome links. Each lands on the run's answering call (the agent step). ──
+  // ── Outcome links: `ModelCallLinkerService` fills the rest from what the engine stores. ──
 
-  /** The run ended with an answer, or with "I don't know". */
-  async markOutcome(
-    runId: string,
-    outcome: ModelCallOutcome,
-    messageId?: string | null,
-  ): Promise<void> {
-    await this.updateAnswering(runId, {
-      outcome,
-      ...(uuidOrNull(messageId) ? { message_id: messageId } : {}),
-    });
-  }
-
-  async markHandedOver(conversationId: string): Promise<void> {
-    await this.updateLatestInConversation(conversationId, {
-      handed_over: true,
-    });
-  }
-
-  async markAskedAgain(conversationId: string): Promise<void> {
-    await this.updateLatestInConversation(conversationId, {
-      asked_again: true,
-    });
-  }
-
-  async markThumbs(
-    messageId: string,
-    thumbs: ModelCallThumbs | null,
-  ): Promise<void> {
-    if (!uuidOrNull(messageId)) return;
-    await this.safeQuery(
-      `UPDATE model_calls SET thumbs = $2 WHERE message_id = $1`,
-      [messageId, thumbs],
-    );
-  }
-
+  /** The test bench's score for a run, on its answering call. */
   async markTestScore(runId: string, score: number): Promise<void> {
     await this.updateAnswering(runId, { test_score: clamp01(score) });
   }
@@ -228,22 +190,6 @@ export class ModelCallService {
                      WHERE run_id = $1 AND job = 'whatsapp-agent-step' AND ok
                      ORDER BY occurred_at DESC LIMIT 1)`,
       [runId, ...keys.map((key) => fields[key])],
-    );
-  }
-
-  private async updateLatestInConversation(
-    conversationId: string,
-    fields: Record<string, unknown>,
-  ): Promise<void> {
-    if (!uuidOrNull(conversationId)) return;
-    const keys = Object.keys(fields);
-    const sets = keys.map((key, i) => `${key} = $${i + 2}`).join(', ');
-    await this.safeQuery(
-      `UPDATE model_calls SET ${sets}
-        WHERE id = (SELECT id FROM model_calls
-                     WHERE conversation_id = $1 AND job = 'whatsapp-agent-step' AND ok
-                     ORDER BY occurred_at DESC LIMIT 1)`,
-      [conversationId, ...keys.map((key) => fields[key])],
     );
   }
 

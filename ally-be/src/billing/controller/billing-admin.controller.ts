@@ -27,6 +27,7 @@ import {
   CostSettingsDto,
   EditModelDto,
   FixedCostDto,
+  ModelCallsQueryDto,
   ModelStatusDto,
   NoteDto,
   PriceDto,
@@ -177,6 +178,12 @@ export class BillingAdminController {
   @Get('costs/breakdown')
   breakdown(@Query() query: BreakdownQueryDto) {
     return this.reports.breakdown(query.by, parsePeriod(query.from, query.to));
+  }
+
+  /** MESH1: the Good Bots model-call log by job, model, provider, privacy level or route. */
+  @Get('costs/model-calls')
+  modelCalls(@Query() query: ModelCallsQueryDto) {
+    return this.reports.modelCalls(query.by, parsePeriod(query.from, query.to));
   }
 
   @Get('costs/assistants/:chatbotId')

@@ -1,5 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { GlobalSettingsRepository } from 'src/settings/repository/global-settings.repository';
+import { ModelCallProcessor } from '../processor/model-call.processor';
+import { ModelCallLinkerService } from '../service/model-call-linker.service';
 import { ModelCallService } from '../service/model-call.service';
 import { ModelRouterSettingsService } from './model-router-settings.service';
 import { RouteTicketService } from './route-ticket.service';
@@ -17,7 +19,14 @@ import { RouteTicketService } from './route-ticket.service';
     ModelRouterSettingsService,
     ModelCallService,
     RouteTicketService,
+    ModelCallProcessor,
+    ModelCallLinkerService,
   ],
-  exports: [ModelRouterSettingsService, ModelCallService, RouteTicketService],
+  exports: [
+    ModelRouterSettingsService,
+    ModelCallService,
+    RouteTicketService,
+    ModelCallProcessor,
+  ],
 })
 export class ModelRouterModule {}

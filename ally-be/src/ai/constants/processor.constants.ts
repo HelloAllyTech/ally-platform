@@ -6,6 +6,8 @@ export const PROCESSOR_EVENT_TYPES = {
   TURN_METRICS: 'turn_metrics',
   START_METRICS: 'start_metrics',
   LLM_USAGE: 'llm_usage',
+  // MESH1: one model call-log row from ally-ai.
+  MODEL_CALL: 'model_call',
   SESSION_MEMORY: 'session_memory',
   SUPERVISOR_NOTE: 'supervisor_note',
   RETRIEVAL_LOG: 'retrieval_log',
