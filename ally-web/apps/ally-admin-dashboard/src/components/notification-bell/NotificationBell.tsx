@@ -29,7 +29,7 @@ export const notificationHref = (n: AppNotification): string | null => {
   if (typeof d.releaseId === "string") {
     return ROUTES.DEBRIEFS_CHANGES;
   }
-  return ROUTES.DEBRIEFS;
+  return `${ROUTES.DEBRIEFS}?cat=escalated`;
 };
 
 /**
