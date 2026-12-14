@@ -1500,8 +1500,6 @@ export const BUILDER_CAPABILITY_EXEMPT_MODULES: ReadonlySet<string> = new Set([
   'health',
   'logs',
   'message-broker',
-  // Sign-in plumbing like `auth`: a partner portal signs its people into Ally.
-  'partner-sso',
   'queue',
   'rate-limit',
   'redis',
