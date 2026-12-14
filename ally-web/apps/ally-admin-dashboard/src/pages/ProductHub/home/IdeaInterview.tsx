@@ -681,14 +681,24 @@ const ReadyToAccept: React.FC<{ ideaId: string; mine: boolean }> = ({ ideaId, mi
     >
       <p className="m-0">{c.ready.ask}</p>
       <div className="flex flex-col items-start gap-1.5">
-        <button
-          type="button"
-          className={`${cardPrimary} min-h-10`}
-          disabled={accepting.isLoading}
-          onClick={() => void onAccept()}
-        >
-          {accepting.isLoading ? c.ready.accepting : c.ready.accept}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* 12-14: the draft opens beside the chat (a link, so it works from Home too). */}
+          <Link
+            to={`${hubPath.idea(ideaId)}?draft=1`}
+            data-testid="idea-ready-review"
+            className="inline-flex min-h-10 items-center border border-solid border-border-medium bg-white px-3.5 text-sm text-typography-900 no-underline hover:bg-background-secondary"
+          >
+            {c.ready.reviewDraft}
+          </Link>
+          <button
+            type="button"
+            className={`${cardPrimary} min-h-10`}
+            disabled={accepting.isLoading}
+            onClick={() => void onAccept()}
+          >
+            {accepting.isLoading ? c.ready.accepting : c.ready.accept}
+          </button>
+        </div>
         <p className="m-0 text-sm text-typography-700">{c.ready.whatHappens}</p>
       </div>
     </section>

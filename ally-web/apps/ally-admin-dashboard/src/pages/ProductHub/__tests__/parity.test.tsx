@@ -333,6 +333,20 @@ describe("A Hub-born Opportunity", () => {
     expect((within(details).getByLabelText("Size") as HTMLSelectElement).value).toBe("m");
   });
 
+  it("offers the next step: a new one is accepted for building, not released (12-14)", async () => {
+    api.opportunity.current = hubBorn({ stage: "to_build" });
+    renderPage("OPP-0995");
+    expect(screen.queryByRole("button", { name: "Mark released" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Accept for building" }));
+    await waitFor(() =>
+      expect(api.action).toHaveBeenCalledWith({
+        code: "OPP-0995",
+        action: "stage",
+        body: { stage: "accepted" },
+      }),
+    );
+  });
+
   it("marks it released only on a second, deliberate click", async () => {
     renderPage("OPP-0995");
     fireEvent.click(screen.getByRole("button", { name: "Mark released" }));

@@ -19,8 +19,8 @@ import { hubPath } from "../hubRoutes";
 import { InterviewMeasure } from "./AnswerFirst";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
 import { ChecksChip } from "./ChecksChip";
-import { DRAFT_PANEL_PARAM, DraftPanel, DraftReadyCard, draftReady } from "./DraftPanel";
-import { IdeaDraft, MakeOpportunity, draftSections, hasDraft } from "./IdeaDraft";
+import { DRAFT_PANEL_PARAM, DraftPanel, draftReady } from "./DraftPanel";
+import { IdeaDraft, hasDraft } from "./IdeaDraft";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
@@ -58,7 +58,6 @@ export const IdeaPage: React.FC = () => {
       },
       { replace: true },
     );
-  const [making, setMaking] = useState(false);
   const { data, isLoading, isError, error, refetch } = useGetHubIdeaQuery(id, { skip: !id });
   // Only my own ideas open for me: another owner's linked idea is plain text, not a dead end
   // (audit #24). The same list the Roadmap panel reads, so no extra request.
@@ -436,21 +435,7 @@ export const IdeaPage: React.FC = () => {
         </div>
       </div>
     </>,
-    <>
-      {!code && draft && !panelOpen && draftReady(interview.data) && (
-        <div className="mb-3">
-          <DraftReadyCard onOpen={() => setPanel(true)} onMake={() => setMaking(true)} />
-        </div>
-      )}
-      <InterviewComposer ideaId={idea.id} opportunityCode={code} idea={idea} />
-      {making && interview.data && (
-        <MakeOpportunity
-          ideaId={idea.id}
-          sections={draftSections(interview.data).length}
-          onClose={() => setMaking(false)}
-        />
-      )}
-    </>,
+    <InterviewComposer ideaId={idea.id} opportunityCode={code} idea={idea} />,
     !code && draft && panelOpen && interview.data ? (
       <DraftPanel data={interview.data} onClose={() => setPanel(false)} />
     ) : undefined,

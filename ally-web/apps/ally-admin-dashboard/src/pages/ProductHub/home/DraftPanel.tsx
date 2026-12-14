@@ -158,35 +158,3 @@ export const DraftPanel: React.FC<{ data: HubInterview; onClose: () => void }> =
     </aside>
   );
 };
-
-/**
- * In the chat, once every section is settled: the one next step, with the draft a click away.
- * Shown above the composer while the panel is closed.
- */
-export const DraftReadyCard: React.FC<{ onOpen: () => void; onMake: () => void }> = ({
-  onOpen,
-  onMake,
-}) => (
-  <div
-    data-testid="idea-draft-ready"
-    className="flex flex-wrap items-center gap-3 border border-solid border-success-300 bg-success-50 px-4 py-3"
-  >
-    <span className="min-w-0 flex-1 text-sm text-typography-900">
-      <strong className="font-semibold">{c.panel.readyCardTitle}</strong> {c.panel.readyCardBody}
-    </span>
-    <button
-      type="button"
-      onClick={onOpen}
-      className="min-h-9 cursor-pointer border border-solid border-border-medium bg-white px-3.5 text-sm text-typography-900 hover:bg-background-secondary"
-    >
-      {c.panel.review}
-    </button>
-    <button
-      type="button"
-      onClick={onMake}
-      className="min-h-9 cursor-pointer border-0 bg-primary-500 px-3.5 text-sm text-white hover:bg-primary-600"
-    >
-      {c.make}
-    </button>
-  </div>
-);

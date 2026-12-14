@@ -519,9 +519,11 @@ describe("the owner accepts making it an Opportunity (chunk 10s)", () => {
     renderPage();
     const ready = screen.getByTestId("idea-ready");
     expect(
-      within(ready).getByText("Everything this idea needs is agreed. Make it an Opportunity?"),
+      within(ready).getByText(
+        "Every section is settled. Read the draft, then make it an Opportunity.",
+      ),
     ).toBeTruthy();
-    expect(within(ready).getByRole("button", { name: "Accept" })).toBeTruthy();
+    expect(within(ready).getByRole("button", { name: "Make it an Opportunity" })).toBeTruthy();
     expect(within(ready).getByText(/goes on the Roadmap with an OPP code/)).toBeTruthy();
     expect(screen.queryByTestId("idea-becoming")).toBeNull();
     expect(api.refresh).not.toHaveBeenCalled();
@@ -533,7 +535,7 @@ describe("the owner accepts making it an Opportunity (chunk 10s)", () => {
       unwrap: () => Promise.resolve({ code: "OPP-0777", created: true, ownerChoosesLeader: true }),
     });
     const { rerender } = renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make it an Opportunity" }));
     expect(api.accept).toHaveBeenCalledWith("i1");
     const card = await screen.findByTestId("idea-opportunity-closing");
     expect(within(card).getByText("OPP-0777")).toBeTruthy();
@@ -550,7 +552,7 @@ describe("the owner accepts making it an Opportunity (chunk 10s)", () => {
     expect(screen.getByTestId("idea-ready-waiting").textContent).toBe(
       "Everything this idea needs is agreed. Waiting for its owner to make it an Opportunity.",
     );
-    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Make it an Opportunity" })).toBeNull();
   });
 
   it("a piece changed meanwhile (409): re-reads and says so", async () => {
@@ -558,7 +560,7 @@ describe("the owner accepts making it an Opportunity (chunk 10s)", () => {
     api.view.current = readyView();
     api.accept.mockReturnValue({ unwrap: () => Promise.reject({ status: 409 }) });
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make it an Opportunity" }));
     await waitFor(() => expect(api.refresh).toHaveBeenCalled());
     expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/changed since you looked/));
     expect(screen.queryByTestId("idea-opportunity-closing")).toBeNull();
@@ -569,12 +571,12 @@ describe("the owner accepts making it an Opportunity (chunk 10s)", () => {
     api.view.current = readyView();
     api.accept.mockReturnValue({ unwrap: () => Promise.reject({ status: 500 }) });
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make it an Opportunity" }));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("That didn't go through. Try again."),
     );
     expect(api.refresh).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Accept" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Make it an Opportunity" })).toBeTruthy();
   });
 
   it("the owner can keep talking instead: the composer stays open and says what the message became", async () => {
@@ -646,19 +648,19 @@ describe("an idea in interview opens as its chat; its draft opens beside it (12-
       ...over,
     });
 
-  it("opens the chat, offers the draft in the header and, when ready, a card above the composer", () => {
+  it("opens the chat; when ready, the chat's one card opens the draft beside it", () => {
     api.view.current = drafted();
     renderPage();
     expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
     expect(screen.queryByTestId("idea-draft-panel")).toBeNull();
     expect(screen.getByTestId("idea-open-draft").textContent).toMatch(/Opportunity draft/);
-    const card = screen.getByTestId("idea-draft-ready");
-    expect(card.textContent).toMatch(/The draft is ready/);
-    fireEvent.click(within(card).getByRole("button", { name: "Review the draft" }));
+    // 12-14: one ready moment, in the chat; no second card above the composer.
+    const ready = screen.getByTestId("idea-ready");
+    expect(screen.getAllByRole("button", { name: "Make it an Opportunity" })).toHaveLength(1);
+    fireEvent.click(within(ready).getByRole("link", { name: "Review the draft" }));
     const panel = screen.getByTestId("idea-draft-panel");
-    // The chat stays beside it, and the ready card gives way to the panel.
+    // The chat stays beside it.
     expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
-    expect(screen.queryByTestId("idea-draft-ready")).toBeNull();
     // The same sentence settled two checks: printed once, under both plain headings.
     const lines = within(panel).getAllByTestId("idea-draft-line");
     expect(lines).toHaveLength(1);
@@ -694,7 +696,7 @@ describe("an idea in interview opens as its chat; its draft opens beside it (12-
       },
     });
     renderPage();
-    expect(screen.queryByTestId("idea-draft-ready")).toBeNull();
+    expect(screen.queryByTestId("idea-ready")).toBeNull();
     expect(screen.getByTestId("idea-open-draft").textContent).toMatch(/2 of 3/);
     fireEvent.click(screen.getByTestId("idea-open-draft"));
     const panel = screen.getByTestId("idea-draft-panel");

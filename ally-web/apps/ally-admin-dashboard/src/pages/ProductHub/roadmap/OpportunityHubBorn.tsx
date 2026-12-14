@@ -16,6 +16,7 @@ import {
 } from "@api/productHubRoadmap";
 
 import {
+  boardCopy,
   decisionCardCopy as dc,
   liveCopy,
   parityCopy as p,
@@ -133,7 +134,20 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           ))}
         </div>
       )}
-      {canEdit && open && stage !== "released" && (
+      {/* 12-14: the button is the next step. A new Opportunity is accepted for building first
+          (as on the board's card); Mark released once it is accepted or building. */}
+      {canEdit && open && stage === "to_build" && (
+        <button
+          type="button"
+          disabled={busy}
+          data-testid="stage-accept"
+          className={`${primaryButton} cursor-pointer self-start`}
+          onClick={() => void act("stage", { stage: "accepted" }, boardCopy.panel.accepted)}
+        >
+          {boardCopy.panel.accept}
+        </button>
+      )}
+      {canEdit && open && stage !== "released" && stage !== "to_build" && (
         <button
           type="button"
           disabled={busy}

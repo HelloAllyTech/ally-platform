@@ -1111,8 +1111,10 @@ export const interviewCopy = {
    * Opportunity" in the chat.
    */
   ready: {
-    ask: "Everything this idea needs is agreed. Make it an Opportunity?",
-    accept: "Accept",
+    // 12-14: one ready moment, in the chat: read the draft beside it, or make it now.
+    ask: "Every section is settled. Read the draft, then make it an Opportunity.",
+    reviewDraft: "Review the draft",
+    accept: "Make it an Opportunity",
     accepting: "Making it an Opportunity…",
     /** Feedforward under the button: what accepting does [FP-2214]. */
     whatHappens:
@@ -2043,8 +2045,6 @@ export const draftCopy = {
     settledLead: "Every section is settled.",
     openLead: "What the Hub has written so far. It fills in as you answer in the chat.",
     answerInChat: (q: string) => `Waiting on you in the chat: ${q}`,
-    readyCardTitle: "The draft is ready.",
-    readyCardBody: "Every section is settled.",
     review: "Review the draft",
   },
 };

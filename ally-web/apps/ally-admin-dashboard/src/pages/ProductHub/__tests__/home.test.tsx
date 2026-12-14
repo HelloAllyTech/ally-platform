@@ -424,11 +424,13 @@ describe("Hub Home", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     const ready = await screen.findByTestId("idea-ready");
     expect(
-      within(ready).getByText("Everything this idea needs is agreed. Make it an Opportunity?"),
+      within(ready).getByText(
+        "Every section is settled. Read the draft, then make it an Opportunity.",
+      ),
     ).toBeTruthy();
     // Not replying to anything: Home's composer takes new ideas, questions and requests.
     expect(box().disabled).toBe(false);
-    fireEvent.click(within(ready).getByRole("button", { name: "Accept" }));
+    fireEvent.click(within(ready).getByRole("button", { name: "Make it an Opportunity" }));
     expect(api.accept.fn).toHaveBeenCalledWith("i-1");
     const card = await screen.findByTestId("idea-opportunity-closing");
     expect(within(card).getByText("OPP-0321")).toBeTruthy();
