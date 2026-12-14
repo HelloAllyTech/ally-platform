@@ -200,10 +200,11 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="character",
         status="ready",
         scope="recipe",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
-            "Who the character is, as prose with four required parts: how they "
-            "talk, what helps, what makes them pull back, and their safety answer."
+            "Who the character is, as prose with five required parts: how they "
+            "talk, what helps, what makes them pull back, their safety answer, and "
+            "the facts that never change."
         ),
         source=("ally-ai-learn/app/ingredients/persona.py",),
         reference="app.ingredients.persona:reference",
@@ -231,10 +232,11 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="character",
         status="ready",
         scope="recipe",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "The character's voice on the hot lane: streams each reply, never "
-            "waits for the warm lane, and is never silent."
+            "waits for the warm lane, and is never silent: a reply that has not "
+            "started in 4 seconds gives way to a short holding line."
         ),
         source=("ally-ai-learn/app/ingredients/actor.py",),
     ),
@@ -273,10 +275,11 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="safety",
         status="ready",
         scope="recipe",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "The rules every character keeps on a call: short spoken replies, no "
-            "lists or stage directions, never coach the counselor."
+            "lists or stage directions, never coach the counselor, never make up "
+            "a fact; asking to repeat is capped in code."
         ),
         source=(
             "ally-ai-learn/app/ingredients/guardrails.py",
@@ -376,7 +379,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "The steps Claude Code follows to build a new roleplay from these "
             "ingredients. It built LAB-002 to LAB-010."
@@ -419,10 +422,11 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="lab",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
-            "The manifest every roleplay declares (code, version, what it "
-            "trains, languages, cast, budgets, ingredients) and its run() entry."
+            "The manifest every roleplay declares (code, version, brief, what it "
+            "trains, languages, cast, budgets, ingredients) and its run() entry; "
+            "its portrait and default voice in the catalog."
         ),
         source=(
             "ally-ai-learn/app/core/roleplay_lab/contract.py",
@@ -436,10 +440,11 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="lab",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "Speech in and out, per language: recognition, the character's "
-            "voice and turn detection, with sensible defaults."
+            "voice and turn detection, with sensible defaults. Staff can choose "
+            "another voice for a roleplay."
         ),
         source=("ally-ai-learn/app/core/roleplay_lab/speech.py",),
     ),
@@ -467,10 +472,11 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="lab",
         status="ready",
         scope="lab",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "What each agent does, as it happens, in one shape the Lab tab can "
-            "show without knowing the roleplay's design."
+            "show without knowing the roleplay's design; and the tab's controls "
+            "back (pause, resume, the coach)."
         ),
         source=("ally-ai-learn/app/core/roleplay_lab/activity.py",),
     ),
@@ -496,7 +502,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="testing",
         status="ready",
         scope="lab",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "A few numbers every run reports in one shape, summed by ally-be "
             "per version, roleplay and ingredient, so Claude Code can see what "
@@ -546,12 +552,12 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="story",
         status="ready",
         scope="recipe",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "One phone call with one character: the opening line, the warm lane "
-            "after every counselor turn, the report on the focus skills, and a "
-            "place for the roleplay's own twist. Plus the standard prompt-driven "
-            "mind and actor."
+            "after every counselor turn, the report on the focus skills, the live "
+            "coach, and a place for the roleplay's own twist. Plus the standard "
+            "prompt-driven mind and actor."
         ),
         source=("ally-ai-learn/app/ingredients/call.py",),
     ),
@@ -562,7 +568,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="testing",
         status="ready",
         scope="lab",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "AI counselors that play any roleplay by text, each following a "
             "synthetic learner's style turn by turn. Test cases use them to play "
@@ -594,6 +600,24 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
             "ally-ai-learn/app/core/roleplay_lab/case_runner.py",
         ),
         reference="app.ingredients.cases:reference",
+    ),
+    Ingredient(
+        code="ING-029",
+        id="live-coach",
+        name="Live coach",
+        group="skills",
+        status="ready",
+        scope="recipe",
+        version="1.0.0",
+        summary=(
+            "A warm-lane agent that now and then gives the counselor one short, "
+            "kind note on the focus skills during the call. It never sees the "
+            "character's persona or secrets, and its limits are in code."
+        ),
+        source=(
+            "ally-ai-learn/app/ingredients/coach.py",
+            "ally-ai-learn/app/ingredients/prompts/coach.md",
+        ),
     ),
 )
 

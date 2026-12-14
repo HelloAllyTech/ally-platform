@@ -23,6 +23,7 @@ def _manifest(**overrides):
         version="1.0.0",
         title="A test",
         summary="For tests.",
+        brief="A caller for tests.",
         focus=[FocusSkill(skill="MS-02")],
         languages=["en", "hi"],
         cast=[CastMember(name="Actor", role="Speaks.", lane="hot")],
@@ -75,6 +76,8 @@ class TestManifest:
                 ]
                 * 2
             },
+            {"brief": ""},
+            {"brief": "x" * 401},
             {"languages": []},
             {"languages": ["en-IN"]},
             {"cast": []},
@@ -193,6 +196,23 @@ class TestRegistry:
         codes = {m["id"]: m["code"] for m in registry.catalog()}
         assert codes["priya-exam-anxiety"] == "LAB-001"
 
+    def test_the_catalog_gives_the_brief_portrait_and_voice(self):
+        priya = next(m for m in registry.catalog() if m["id"] == "priya-exam-anxiety")
+        assert priya["brief"].startswith("A 19-year-old student")
+        assert priya["portrait"] is True
+        assert priya["voice"] == {
+            "name": "en-IN-Chirp3-HD-Leda",
+            "provider": "google",
+        }
+
+    def test_a_roleplay_without_a_portrait_or_voice_says_so(self, monkeypatch):
+        monkeypatch.setattr(
+            registry, "ROLEPLAYS", {"test-roleplay": f"{__name__}:_Good"}
+        )
+        [entry] = registry.catalog()
+        assert entry["portrait"] is False and entry["voice"] is None
+        assert entry["brief"] == "A caller for tests."
+
     def test_no_two_roleplays_share_a_code(self):
         codes = [
             registry.load_roleplay(roleplay_id).manifest.code
@@ -221,3 +241,35 @@ class TestCatalogEndpoint:
         priya = next(r for r in roleplays if r["id"] == "priya-exam-anxiety")
         assert priya["languages"] == ["en"]
         assert {c["lane"] for c in priya["cast"]} <= {"hot", "warm", "cold"}
+
+
+class TestPortraitEndpoint:
+    URL = "/api/v1/roleplay-lab/roleplays/{}/portrait"
+
+    @pytest.fixture
+    def client(self):
+        from app.main import app
+
+        return TestClient(app)
+
+    def test_it_needs_the_api_key(self, client):
+        url = self.URL.format("priya-exam-anxiety")
+        assert client.get(url).status_code == 422
+        assert client.get(url, headers={"x-api-key": "wrong"}).status_code == 401
+
+    def test_it_serves_the_portrait(self, client):
+        response = client.get(
+            self.URL.format("priya-exam-anxiety"),
+            headers={"x-api-key": settings.X_API_KEY},
+        )
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "image/webp"
+        assert response.content[:4] == b"RIFF" and response.content[8:12] == b"WEBP"
+
+    @pytest.mark.parametrize("roleplay_id", ["nobody", "test-roleplay"])
+    def test_no_portrait_is_a_404(self, client, monkeypatch, roleplay_id):
+        monkeypatch.setitem(registry.ROLEPLAYS, "test-roleplay", f"{__name__}:_Good")
+        response = client.get(
+            self.URL.format(roleplay_id), headers={"x-api-key": settings.X_API_KEY}
+        )
+        assert response.status_code == 404

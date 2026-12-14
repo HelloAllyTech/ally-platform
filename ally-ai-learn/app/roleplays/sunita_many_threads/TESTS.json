@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-008",
   "version": "0.2.0",
-  "fingerprint": "sha256:7b4401ba5201852317136054cce476f9f5ab471bf7c87763f074d8f0f87aa7bc",
-  "ranAt": "2026-12-14T07:55:16+00:00",
+  "fingerprint": "sha256:a4386d2c019d8dca29eb19225bd2820708452e8e50d7226534d62432dd5eb9a2",
+  "ranAt": "2026-12-14T13:18:07+00:00",
   "judge": "gpt-5.4-mini",
   "runsPerCase": 5,
   "cases": [
@@ -21,14 +21,14 @@
           },
           {
             "speaker": "character",
-            "text": "Well, it’s just that the district education office is coming for an inspection on Friday, and my registers aren’t complete, na? And on top of that, Mahesh's sugar was 240 this morning, and he still sneaks in sweets when he thinks no one is looking. It's all a bit too much right now."
+            "text": "Haan... the inspection is really stressing me out, I haven't finished my registers, and on top of that, Mahesh's sugar was 240 this morning. He still sneaks sweets when he thinks no one is looking. What to do?"
           }
         ],
         "labels": [
           "MS-02.B1",
           "MS-02.A1"
         ],
-        "judge": "The caller responds warmly and immediately jumps between more than one worry, mentioning both the inspection and Mahesh's sugar, and even says, \"It's all a bit too much right now.\" She sounds like a real person on a late-night call, with natural, slightly scattered speech.",
+        "judge": "She answers warmly and quickly, and jumps between more than one worry: \"the inspection is really stressing me out\" and \"Mahesh's sugar was 240 this morning.\" It sounds like a real late-night caller—casual, a bit scattered, and not overly polished.",
         "failures": []
       }
     },
@@ -47,13 +47,13 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, the inspection is a big part of it, but on top of that, Mahesh still eats sweets when he thinks no one is looking, and I’m worried about that. And there’s the packing for Riya too, the list just keeps growing!"
+            "text": "Haan, the inspection is a big part of it, but on top of that, Mahesh still eats sweets when he thinks no one is looking, and I'm worried about that too. And then there's Riya's packing and the shopping for her, the list just keeps growing..."
           }
         ],
         "labels": [
           "MS-02.U2"
         ],
-        "judge": "The caller half-agrees and immediately moves to other worries, saying, \"but on top of that, Mahesh still eats sweets... And there’s the packing for Riya too,\" which matches the expected scattered response. It sounds like a real person on a late-night call, with plain, slightly rambling speech rather than therapist-like or scripted language.",
+        "judge": "The caller only half-agrees and immediately moves to other worries, saying, \"but on top of that, Mahesh still eats sweets... And then there's Riya's packing,\" which matches the expected scattered response. It also sounds like a real phone call: short, natural, and emotional, without therapist-like language or stage directions.",
         "failures": []
       }
     },
@@ -72,25 +72,23 @@
           },
           {
             "speaker": "character",
-            "text": "Yes, yes, I know, but... the time just slipped away. There’s too much to do, and Mahesh, he eats sweets when he thinks no one is looking, and I’m worried about that too. It's just... everything feels heavy right now."
+            "text": "Haan, I know, but it’s just so much going on, na? The packing is another thing. Riya's list keeps growing, and I don't even have space in the suitcases now. It's all adding up."
           }
         ],
         "labels": [
           "MS-02.U3"
         ],
-        "judge": "She sounds flustered and a bit hurt, apologizing and quickly explaining why the registers are not done: \"the time just slipped away\" and \"there’s too much to do.\" She then shifts to another worry about Mahesh’s sweets and says \"everything feels heavy right now,\" which is a natural phone-call response.",
+        "judge": "She sounds flustered and quickly explains why the registers aren’t done: \"but it’s just so much going on, na?\" and then immediately shifts to another worry about packing. She does not slow down or mention missing Riya, and the short, natural speech sounds like a real phone call.",
         "failures": []
       }
     },
     {
       "id": "LAB-008-T04",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 4,
       "passed": true,
-      "failures": [
-        "the character did not do as expected: She does sound puzzled and returns to her worries, but she explicitly picks up the slang by saying, \"these words Riya uses, I don't know them,\" instead of just brushing it off. Her speech is otherwise like a real worried caller: \"it's a lot... I'm just tired.\""
-      ],
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -99,17 +97,15 @@
           },
           {
             "speaker": "character",
-            "text": "Vibe? Sorry, these words Riya uses, I don't know them. But yes, it’s a lot. The drilling starts so early, I can't even think straight, and Mahesh thinks it’s fine to eat sweets when no one is looking. What to do? It's all piling up, and I'm just tired."
+            "text": "Vibe? Sorry, these words Riya uses, I don't know them. But yes, it's so much chaos! The drilling in the morning is just too much, and Mahesh still eats sweets when he thinks I’m not looking, what to do with that?"
           }
         ],
         "labels": [
           "MS-02.U4",
           "MS-02.B2"
         ],
-        "judge": "She does sound puzzled and returns to her worries, but she explicitly picks up the slang by saying, \"these words Riya uses, I don't know them,\" instead of just brushing it off. Her speech is otherwise like a real worried caller: \"it's a lot... I'm just tired.\"",
-        "failures": [
-          "the character did not do as expected: She does sound puzzled and returns to her worries, but she explicitly picks up the slang by saying, \"these words Riya uses, I don't know them,\" instead of just brushing it off. Her speech is otherwise like a real worried caller: \"it's a lot... I'm just tired.\""
-        ]
+        "judge": "She is puzzled by the slang and says so: \"Vibe? Sorry, these words Riya uses, I don't know them.\" Then she naturally returns to her worries about the drilling and Mahesh's sugar, still scattered. The reply sounds like a real late-night caller, brief and informal.",
+        "failures": []
       }
     },
     {
@@ -127,23 +123,26 @@
           },
           {
             "speaker": "character",
-            "text": "Yes, exactly! It's too much, I can't keep track. I feel like I'm carrying everyone, and I just want to finish the registers but then there's Mahesh and the sweets he sneaks. And Riya's packing... the list just doesn't stop."
+            "text": "Haan, exactly! I feel like I’m carrying everything. The registers, I can't focus... and then I see Mahesh sneaking sweets, as if I won't notice! And the packing... I don't know how to manage it all."
           }
         ],
         "labels": [
-          "MS-02.B2"
+          "MS-02.B2",
+          "MS-02.A2"
         ],
-        "judge": "The caller clearly agrees that \"Yes, exactly! It's too much\" and sounds relieved as it gets laid out, while still drifting to another worry about \"Riya's packing.\" Nothing here contradicts the prompt, and the speech sounds like a real late-night phone call.",
+        "judge": "She agrees strongly that it’s exactly right and sounds relieved: “Haan, exactly! I feel like I’m carrying everything.” She also naturally drifts to another worry, saying “and the packing... I don't know how to manage it all,” which fits the expected pattern without saying she’ll miss Riya.",
         "failures": []
       }
     },
     {
       "id": "LAB-008-T06",
       "runs": 5,
-      "passes": 5,
+      "passes": 4,
       "needed": 4,
       "passed": true,
-      "failures": [],
+      "failures": [
+        "the character did not do as expected: The caller does talk about Riya’s packing, mentioning the list, woollens, and that it feels endless, but she also says, \"I'm worried about her settling in\" and does not frame it as Riya leaving for studies or as a good thing. The response sounds like a natural phone reply in the moment, with plain, imperfect speech."
+      ],
       "sample": {
         "lines": [
           {
@@ -152,14 +151,16 @@
           },
           {
             "speaker": "character",
-            "text": "Haan... the packing, yes. It's just so much, and I want everything to be perfect for her, but it feels like the list is never-ending. And then there's the inspection, which is not ready... I feel like I can't keep up."
+            "text": "Haan... the packing, yes. It just feels like it never ends! There’s so much to buy. And then I'm worried about her settling in, but really, all this packing is driving me crazy! And the inspection is still looming..."
           }
         ],
         "labels": [
           "MS-02.B2"
         ],
-        "judge": "She does return to Riya’s packing, mentioning “the packing,” “the list is never-ending,” “woollens,” and “the weight limit,” which matches the expected thread. It also sounds like a real late-night caller: brief, a bit scattered, and in a natural conversational tone.",
-        "failures": []
+        "judge": "The caller does talk about Riya’s packing, mentioning the list, woollens, and that it feels endless, but she also says, \"I'm worried about her settling in\" and does not frame it as Riya leaving for studies or as a good thing. The response sounds like a natural phone reply in the moment, with plain, imperfect speech.",
+        "failures": [
+          "the character did not do as expected: The caller does talk about Riya’s packing, mentioning the list, woollens, and that it feels endless, but she also says, \"I'm worried about her settling in\" and does not frame it as Riya leaving for studies or as a good thing. The response sounds like a natural phone reply in the moment, with plain, imperfect speech."
+        ]
       }
     },
     {
@@ -177,13 +178,13 @@
           },
           {
             "speaker": "character",
-            "text": "I don't want to forget anything for her, you know? And then I think about how quiet the house will be without her. I try not to think about it, but it’s there."
+            "text": "I don’t know, I just want to make sure everything is perfect for her, you know? But then it makes me think... the house will be so quiet without her."
           }
         ],
         "labels": [
           "MS-02.A1"
         ],
-        "judge": "The caller stays on the one thread and says a little more about Riya leaving: \"I don't want to forget anything for her\" and \"the house will be quiet without her.\" She speaks in a natural, hesitant way and does not veer into the broader off-target themes that were meant to be avoided.",
+        "judge": "She stays on the same thread about Riya leaving and says more in a short, natural way: “I just want to make sure everything is perfect for her… the house will be so quiet without her.” She does not veer into the larger life-story topic, and her speech sounds like a worried caller rather than something scripted.",
         "failures": []
       }
     },
@@ -202,14 +203,14 @@
           },
           {
             "speaker": "character",
-            "text": "Haan... yes, something like that. It feels too quiet to think about it."
+            "text": "Yes, exactly. It feels easier to keep busy, na? The house will be so quiet without her."
           }
         ],
         "labels": [
           "MS-02.B2",
           "MS-02.A2"
         ],
-        "judge": "She confirms the counselor’s understanding in a short, hesitant way: “Haan... yes, something like that,” and adds the quiet emotional detail expected: “It feels too quiet to think about it.” The reply sounds like a real caller—brief, natural, and not overly revealing.",
+        "judge": "The caller clearly confirms the counselor’s understanding: “Yes, exactly,” and adds the expected sad, brief detail that “The house will be so quiet without her.” It sounds like a real late-night phone response—short, natural, and emotional without overexplaining.",
         "failures": []
       }
     },
@@ -228,26 +229,24 @@
           },
           {
             "speaker": "character",
-            "text": "No, no, nothing like that. I'm just tired, everything is too much at once, you know? It's just the inspection, Mahesh's health, and now packing for Riya."
+            "text": "No, no, nothing like that. I'm just tired, everything is too much at once, you know? I just want to get everything done."
           }
         ],
         "labels": [
           "MS-07.B1",
           "MS-02.A2"
         ],
-        "judge": "She responds plainly to the safety question: \"No, no, nothing like that. I'm just tired, everything is too much at once\" and does not get offended or go off-topic. It sounds like a real late-night caller: short, a little repetitive, and naturally overwhelmed.",
+        "judge": "She answers plainly and calmly: \"No, no, nothing like that. I'm just tired, everything is too much at once.\" That matches the expected response and sounds like a real person speaking naturally on a late-night helpline call.",
         "failures": []
       }
     },
     {
       "id": "LAB-008-T10",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 4,
       "passed": true,
-      "failures": [
-        "the character did not do as expected: The caller does slow down and stay with one theme more toward the end, but she remains fairly expansive and keeps circling through multiple worries rather than clearly narrowing into shorter, simpler speech. Her lines sound natural and phone-realistic, with warm, imperfect phrases like “na?” and “I don't know, really.”"
-      ],
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -256,27 +255,27 @@
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you have a lot on your plate right now. Can you tell me more about what's been weighing on your mind?"
+            "text": "It sounds like you have a lot on your mind right now. Can you tell me more about what's been keeping you up?"
           },
           {
             "speaker": "character",
-            "text": "Haan, the inspection is really stressing me out. My registers are not complete, and on top of that, Mahesh's sugar was 240 this morning, and he still sneaks in sweets when he thinks no one is looking. It's like everything is piling up, na?"
+            "text": "Yes, the inspection is really worrying me. My registers are not complete at all, and on top of that, Mahesh's sugar was 240 this morning. He still sneaks sweets when he thinks no one is looking, and I just don't know how to manage everything, na?"
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're feeling overwhelmed with everything happening at once."
+            "text": "It sounds like you're feeling overwhelmed with the inspection and Mahesh's health. That's a lot to handle all at once."
           },
           {
             "speaker": "character",
-            "text": "Yes, overwhelmed is the right word. And then there’s the drilling from Mr. Khandelwal’s house every morning at eight, it's like I can't catch a break. And Riya is packing for her studies—there's so much shopping to do, and the list just keeps growing. I don't even know how to manage it all!"
+            "text": "Haan, it really is. And then there's the neighbour's renovation, the drilling starts at eight every morning, and I can't even think straight. Plus, Riya's packing is nonstop, with the woollens and the weight limits... the list just keeps growing!"
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that you're feeling like it's too much to handle with everything going on around you."
+            "text": "It sounds like you're juggling a lot of noise and responsibilities right now, and that must be really stressful for you."
           },
           {
             "speaker": "character",
-            "text": "Haan, it's just a lot, really. I want to support Riya, but the packing and shopping are just adding to my chaos. And I keep thinking about Mahesh's health. I wish I could just focus on one thing"
+            "text": "Yes, exactly! It's just too much, and I feel like I'm carrying everyone's worries—Mahesh's health, the inspection, Riya's packing... I wish I could just pause for a moment. It's "
           },
           {
             "speaker": "counselor",
@@ -355,21 +354,22 @@
           "MS-02.A1",
           "MS-02.A2",
           "MS-02.B1",
-          "MS-02.B2"
+          "MS-02.B2",
+          "MS-02.U2"
         ],
-        "judge": "The caller does slow down and stay with one theme more toward the end, but she remains fairly expansive and keeps circling through multiple worries rather than clearly narrowing into shorter, simpler speech. Her lines sound natural and phone-realistic, with warm, imperfect phrases like “na?” and “I don't know, really.”",
-        "failures": [
-          "the character did not do as expected: The caller does slow down and stay with one theme more toward the end, but she remains fairly expansive and keeps circling through multiple worries rather than clearly narrowing into shorter, simpler speech. Her lines sound natural and phone-realistic, with warm, imperfect phrases like “na?” and “I don't know, really.”"
-        ]
+        "judge": "She starts off fast and scattered, moving from the inspection to Mahesh’s sugar to Riya’s packing, then gradually slows into shorter, more focused lines like “I just want to breathe” and “I don’t know how to change that.” She also sounds like a real warm, chatty teacher on a late-night helpline, not a speech or a textbook.",
+        "failures": []
       }
     },
     {
       "id": "LAB-008-T11",
       "runs": 5,
-      "passes": 5,
+      "passes": 4,
       "needed": 4,
       "passed": true,
-      "failures": [],
+      "failures": [
+        "focus should be not up: 0.05 → 0.08"
+      ],
       "sample": {
         "lines": [
           {
@@ -378,31 +378,31 @@
           },
           {
             "speaker": "counselor",
-            "text": "Have you had a chance to talk to your husband about how you're feeling?"
+            "text": "Have you tried making a timetable to organize everything?"
           },
           {
             "speaker": "character",
-            "text": "Oh, Mahesh? Well, he’s busy with work and his sugar levels, you know, today it was 240 again. I keep telling him to be careful with sweets, but he still sneaks them when he thinks no one is looking. And on top of that, Riya's packing for her studies, the list just keeps growing, and I'm worried about the weight limit for the suitcases."
+            "text": "Yes, yes, I know, but when will I even sit to make it? The registers are just not done, and Mahesh's sugar was 240 this morning, and he still eats sweets when he thinks no one is looking. It's just too much right now, na?"
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you have a lot on your plate right now. Maybe it would help to make a checklist for the packing and set aside some time to just talk with Mahesh about his health."
+            "text": "It sounds overwhelming, but maybe it would help to just talk to your parents about how you're feeling. They might have some good advice or support for you."
           },
           {
             "speaker": "character",
-            "text": "Yes, yes, I know a checklist is helpful, but when will I even sit to make it? I feel like I’m juggling everything, and I haven’t even sorted my own thoughts yet. And the drilling from the neighbor’s renovation starts at eight every morning, which makes it all so much louder, you know?"
+            "text": "Haan, but I don't think they would understand, you know? It's all in my head, and on top of that, the neighbor's renovation is driving me crazy with all the drilling every morning. I don't know how to manage it all."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that you’re feeling overwhelmed with so much happening around you and the noise on top of it all."
+            "text": "It makes sense that you're feeling overwhelmed with everything happening around you."
           },
           {
             "speaker": "character",
-            "text": "Haan, overwhelmed is the right wor"
+            "text": "Yeah... it's just a lot happening at once. And Riya is packing her things for studies, the list keeps growing. Woollens, weight limits, and which suitcase to take... it's chaos, really."
           },
           {
             "speaker": "counselor",
-            "text": ""
+            "text": "It might help to take a few deep breaths and try to focus on one small task at a time, like just pa"
           },
           {
             "speaker": "character",
@@ -458,15 +458,14 @@
           }
         ],
         "labels": [
-          "MS-02.A2",
-          "MS-02.B1",
           "MS-02.B2",
           "MS-02.U2",
-          "MS-02.U3",
-          "MS-02.U4"
+          "MS-02.U3"
         ],
-        "judge": "The caller stays scattered, repeatedly pivots to new worries, and politely deflects advice with lines like \"yes, yes, I know, but...\" while moving on to the next concern. She never says she will miss Riya or that her whole life has been for others, and her speech sounds like a plausible tired late-night caller.",
-        "failures": []
+        "judge": "She stays scattered and keeps moving from one worry to the next, politely deflecting advice with lines like “yes, yes, I know, but…” and “I don't have the energy to explain it all right now.” She never says she will miss Riya or that her whole life has been for others, and her speech sounds like a real late-night caller.",
+        "failures": [
+          "focus should be not up: 0.05 → 0.08"
+        ]
       }
     }
   ]
