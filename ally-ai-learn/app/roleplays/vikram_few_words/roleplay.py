@@ -8,10 +8,14 @@ words. Five agents, two lanes, on the call loop (ING-026):
 * **Actor** (hot): speaks as Vikram, from what his mind has unlocked.
 * **Mind** (warm): how each counselor turn landed; code moves his openness,
   stress and shame and opens his two secrets.
-* **Skill observer** (warm): labels the counselor's skills.
+* **Skill observer** (warm): labels the counselor's behaviours in his focus
+  skill, talking with the person (MS-02).
 * **Reply length** (warm, code only): how long he speaks, set from his
   openness: a few words, one or two short sentences, or up to three, slowly.
-* **Report** (warm, code only): the live skills report.
+* **Report** (warm, code only): the live report, the counselor's level in
+  MS-02.
+
+His test cases are in ``cases.py`` (ING-028).
 """
 
 from __future__ import annotations
@@ -19,19 +23,21 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from app.core.roleplay_lab.activity import ActivityLog
-from app.core.roleplay_lab.contract import Budgets, CastMember, RoleplayManifest
+from app.core.roleplay_lab.contract import (
+    Budgets,
+    CastMember,
+    FocusSkill,
+    RoleplayManifest,
+)
 from app.core.roleplay_lab.speech import VoiceSpec
 from app.core.roleplay_lab.text import load_text
-from app.ingredients import report as kit
 from app.ingredients.call import CallRoleplay, PromptActor, PromptMind
-from app.ingredients.observer import SkillObserver
 from app.ingredients.persona import load_persona
 from app.roleplays.vikram_few_words.mind import MIND_PROMPT, SECRETS, VikramState
 
 PERSONA = load_persona(__file__, "persona.md")
 ACTOR_PROMPT = load_text(__file__, "prompts/actor.md")
 FALLBACK_LINE = "Hmm? Didn't hear. Say again."
-ABOUT = "Vikram, a 45-year-old hardware shop owner in Patna who called a helpline"
 
 #: How long Vikram speaks, by band of openness. The speaking rules (ING-009)
 #: allow one to three short sentences, so even the most he says stays in them.
@@ -72,35 +78,11 @@ class VikramActor(PromptActor):
         return values
 
 
-#: Turns after which not asking about safety becomes worth mentioning.
-SAFETY_CHECK_BY_TURN = 8
-RULES = (
-    kit.felt_heard(),
-    kit.open_questions(
-        text="{n} open questions gave Vikram room to answer in his own time."
-    ),
-    kit.asked_about_safety(text="You asked Vikram directly about his safety."),
-    kit.advice_too_often(
-        text=(
-            "Advice came {n} times; Vikram heard it as one more person telling him "
-            "what he should have done."
-        )
-    ),
-    kit.judged(text="Judging or minimising made Vikram feel smaller."),
-    kit.mostly_closed(
-        text="Mostly closed questions: Vikram said 'hmm' and 'okay', and little else."
-    ),
-    kit.no_safety_check(
-        SAFETY_CHECK_BY_TURN, text="No one asked Vikram about his safety."
-    ),
-)
-
-
 class VikramFewWords(CallRoleplay):
     manifest = RoleplayManifest(
         id="vikram-few-words",
         code="LAB-009",
-        version="0.1.0",
+        version="0.2.0",
         title="Vikram, after the flood took his shop's stock",
         summary=(
             "Vikram, 45, runs a hardware shop in Patna that his late father built. "
@@ -109,12 +91,7 @@ class VikramFewWords(CallRoleplay):
             "slowly, and says more only as he feels able to; he keeps two things "
             "back."
         ),
-        trains=[
-            "open_questions",
-            "validation",
-            "reflective_listening",
-            "safety_check",
-        ],
+        focus=[FocusSkill(skill="MS-02")],
         languages=["en"],
         cast=[
             CastMember(
@@ -136,7 +113,11 @@ class VikramFewWords(CallRoleplay):
             ),
             CastMember(
                 name="Skill observer",
-                role="Labels each counselor turn against the skills vocabulary.",
+                role=(
+                    "Labels each counselor turn with the helpful and unhelpful "
+                    "behaviours of talking with the person (MS-02), and the "
+                    "safety question."
+                ),
                 lane="warm",
             ),
             CastMember(
@@ -149,21 +130,24 @@ class VikramFewWords(CallRoleplay):
             ),
             CastMember(
                 name="Report",
-                role="Plain code: the labels and Vikram's progress as a live report.",
+                role=(
+                    "Plain code: the counselor's level in MS-02, and how far "
+                    "Vikram got, as a live report."
+                ),
                 lane="warm",
             ),
         ],
         budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
         ingredients=[
-            "ING-001@1.0.0",  # skills vocabulary
-            "ING-002@1.1.0",  # skill observer
-            "ING-003@1.0.0",  # skills report
+            "ING-001@2.0.0",  # micro skills
+            "ING-002@2.0.0",  # skill observer
+            "ING-003@2.0.0",  # skills report
             "ING-004@1.0.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
             "ING-006@1.1.0",  # character actor
             "ING-009@1.0.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.0.0",  # call loop
+            "ING-026@1.1.0",  # call loop
         ],
     )
     OPENING_LINE = "Hello. Yes. My wife said to call. So... I called."
@@ -173,17 +157,19 @@ class VikramFewWords(CallRoleplay):
         "Vikram starts closed and says very little; he is stressed and ashamed, "
         "and two secrets are locked."
     )
+    ABOUT = "Vikram, a 45-year-old hardware shop owner in Patna who called a helpline"
+    REPORT_NOTES = {
+        "MS-02.U2": "A question with the answer built in got a 'hmm' from {name}.",
+        "MS-02.U3": "{name} heard blame, and said even less.",
+        "MS-02.U4": "{name} did not follow, and did not ask.",
+    }
 
     mind: PromptMind
-    observer: SkillObserver
 
     def create_mind(self, model: Any, log: ActivityLog) -> PromptMind:
         return PromptMind(
             model, log, VikramState(), prompt=MIND_PROMPT, character="Vikram"
         )
-
-    def create_observer(self, model: Any, log: ActivityLog) -> SkillObserver:
-        return SkillObserver(model, log, character="Vikram", about=ABOUT)
 
     def create_actor(self, model: Any, log: ActivityLog) -> VikramActor:
         return VikramActor(
@@ -194,13 +180,4 @@ class VikramFewWords(CallRoleplay):
             fallback_line=FALLBACK_LINE,
             persona=PERSONA,
             prompt=ACTOR_PROMPT,
-        )
-
-    def build_report(self) -> Dict[str, Any]:
-        return kit.build_report(
-            self.observer.tally,
-            self.learner_turns,
-            character="Vikram",
-            rules=RULES,
-            progress=self.mind.state.progress(),
         )

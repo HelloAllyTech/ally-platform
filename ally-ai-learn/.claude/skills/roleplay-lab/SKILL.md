@@ -58,14 +58,11 @@ Find a roleplay's package by its code: `grep -rn 'code="LAB-001"' app/roleplays`
 | `read_lab_run {ref}` | One run: the conversation (player and character, seconds from the start), every agent's activity (with the ingredient that did it), the report, its signals, how it ended, its feedback, and its comments (each anchored to transcript `seq` values and character offsets). If it is too long to answer whole, it leaves out activity first (`activityDataOmitted`, `activityOmitted`), then the conversation (`transcriptOmitted`), and says how to read what it left out |
 | `lab_overview`, `lab_ingredient_stats` | Across all roleplays and ingredients: see the improve-ingredients skill |
 
-**People and practice players.** Some runs are played by practice players (ING-027): AI
-counselors that play a roleplay by text, started by staff from its card. Their room names start
-`practice-`, and their runs carry `practicePlayer` (`listener`, `warms-up`, `fixer`, `rusher`,
-`judge`). Every tool above counts and returns only people's runs unless you pass
-`players: "practice"` (or `"all"`). Practice runs show whether the mechanics work in a real
-conversation, and where the mind misjudges a turn (`practice.agreement`: how often the mind's
-label matched what the player meant). They are never evidence of how people play or how they
-rate it.
+**Focus skills and test cases.** Every roleplay practises named micro skills (its manifest's
+`focus`, ING-001), and its report gives the counselor a level per focus skill (the run's `focus`
+signal). Its test cases (`cases.py`, ING-028) say how it must respond to every behaviour of those
+skills, and its `TESTS.json` holds their latest results. CI refuses a change until its cases pass
+on the changed code.
 
 No tool returns who played a run or wrote feedback or comments, and nothing here can change the Lab.
 Every answer is compact JSON, and none is bigger than about 50,000 characters, because Claude Code
@@ -93,10 +90,8 @@ Decide what to change from what they show.
    (`lab_roleplay_stats`). For example: runs that end early; a character who rarely opens a secret
    (`progress.anySecretShare`), or opens everything too easily; turns that mostly land badly
    (`progress.landedShare`); a behaviour counselors almost never show; replies over budget; an
-   ingredient event that should be rare, such as `ING-006.fallback` or `ING-005.missed`. With
-   few people's runs, look at the practice runs (`players: "practice"`): a listener that never
-   opens a secret, a fixer that does, or low agreement on one kind of turn (the mind's prompt
-   misreads it).
+   ingredient event that should be rare, such as `ING-006.fallback` or `ING-005.missed`; a
+   focus skill whose levels look wrong for what counselors did.
 4. **Read the feedback and comments.** `list_lab_feedback` for the code. Group them: what several
    people say matters more than one remark. Comments are the most precise signal: they name the
    exact words that worked or didn't, and whether the character or the player said them. Note
@@ -118,13 +113,16 @@ Decide what to change from what they show.
    code passes). A new kind of model call needs its usage label and AI task registry row.
    **If the fix would help other roleplays, make it in the ingredient** (`app/ingredients/`, see
    `app/ingredients/catalog.py` and the improve-ingredients skill), not in this roleplay.
-9. **Play it by text before shipping.** With the worker's `.env`,
-   `poetry run python -m app.core.roleplay_lab.practice LAB-001 --player listener --player fixer`
-   plays your working copy with practice players and prints each conversation, what each counselor
-   line meant, how the mind judged it, and the agreement (`--turns`, `--runs`, `--json`). Check
-   the change does what you meant, and that a listener still opens a secret and a fixer does not.
-   It saves nothing; say what you saw in the commit or PR. It is a check, not a result: the
-   journal's **Result** still comes from people's runs.
+9. **Turn the problem into a test case, then run them all.** When feedback or a run shows the
+   roleplay responding wrongly at a moment a case could catch (a secret told too early, no
+   reaction to blame), add a scripted case for it to `cases.py` first, built from the real
+   conversation, so the fix is proved and stays fixed; you decide whether a moment is worth one.
+   Then, with the worker's `.env`, `poetry run python -m app.core.roleplay_lab.case_runner
+   LAB-001` runs every case with real models (`--case LAB-001-T07` to try a fix; only a full run
+   writes `TESTS.json`). All must pass before you ship: commit the new `TESTS.json`. To watch a
+   whole conversation, `poetry run python -m app.core.roleplay_lab.practice LAB-001 --player
+   listener` plays it with a practice player. Cases are a check, not a result: the journal's
+   **Result** still comes from people's runs.
 10. **Bump the manifest `version`** (patch for a fix that changes nothing a player would notice,
    minor otherwise), so new feedback and numbers are about the new version.
 11. **Write the journal entry** at the top of `JOURNAL.md`, the next revision number:
@@ -149,8 +147,8 @@ Decide what to change from what they show.
 
 ## When there is nothing to go on
 
-If a code has no runs or feedback yet, say so and stop: don't invent problems. You can play it
-by text yourself (step 9), or suggest staff start practice players from its card, but practice
-runs alone are not a reason to change how it feels to people. Runs from before
+If a code has no runs or feedback yet, say so and stop: don't invent problems. Its test cases
+(step 9) show what it does, but passing or failing cases alone are not a reason to change how it
+feels to people, unless a case shows it breaking a promise of its brief. Runs from before
 signals existed have no numbers; read them from feedback and whole conversations. If the MCP is
 unreachable or refuses the key, say which (the tool's error says), and point to the setup above.

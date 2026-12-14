@@ -5,8 +5,9 @@ write with Claude Code. Inside it, anything goes: its own agents, graph,
 prompts, tools and knowledge. The runtime fixes only the edges:
 
 * a **manifest** — who it is (including its **code**, e.g. ``LAB-001``, the
-  name people use for it in the Lab tab and with Claude Code), what it trains,
-  which languages it speaks, its cast (shown in the admin Roleplay Lab tab),
+  name people use for it in the Lab tab and with Claude Code), the micro skills
+  it is for (its **focus**, from the shared library, ING-001), which languages
+  it speaks, its cast (shown in the admin Roleplay Lab tab),
   its budgets and the shared ingredients it is built from;
 * ``run(lab)`` — given a :class:`LabSession`, take the learner's voice and
   answer with a voice, however the roleplay likes;
@@ -22,9 +23,9 @@ from __future__ import annotations
 
 import re
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, ClassVar, List, Literal, Optional
+from typing import TYPE_CHECKING, ClassVar, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle guard
     from app.core.roleplay_lab.session import LabSession
@@ -56,6 +57,37 @@ class CastMember(BaseModel):
     lane: Lane
 
 
+#: Where the conversation happens; it decides which behaviours of a skill can
+#: happen (see ``app/ingredients/skills.py``). Every Lab roleplay so far is a
+#: phone call.
+Setting = Literal["in_person", "video", "phone"]
+
+
+class FocusSkill(BaseModel):
+    """A micro skill the roleplay exists to practise (``MS-02``)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    skill: str = Field(pattern=r"^MS-\d{2}$")
+    #: Behaviours of the skill that cannot happen in this story, each with why
+    #: (``{"MS-10.U4": "No one else is on the call."}``). They are not
+    #: assessed, and need no test case.
+    skip: Dict[str, str] = Field(default_factory=dict)
+
+
+class ExtraBehaviour(BaseModel):
+    """A roleplay's own behaviour for a skill it focuses on, beside the
+    library's: ``LAB-009-X1``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(pattern=r"^LAB-\d{3}-X\d+$")
+    skill: str = Field(pattern=r"^MS-\d{2}$")
+    kind: Literal["unhelpful", "basic", "advanced"]
+    text: str = Field(min_length=1, max_length=160)
+    example: str = Field(default="", max_length=200)
+
+
 class Budgets(BaseModel):
     """Limits a roleplay promises to stay within. Recorded, not yet enforced."""
 
@@ -78,8 +110,11 @@ class RoleplayManifest(BaseModel):
     version: str = Field(pattern=r"^\d+\.\d+\.\d+$")
     title: str = Field(min_length=1, max_length=80)
     summary: str = Field(min_length=1, max_length=400)
-    #: Skills it trains, in the shared skills vocabulary (snake_case).
-    trains: List[str] = Field(min_length=1)
+    #: The micro skills it exists to practise, from the shared library.
+    focus: List[FocusSkill] = Field(min_length=1)
+    setting: Setting = "phone"
+    #: Its own behaviours for skills in ``focus`` (``LAB-009-X1``).
+    extra_behaviours: List[ExtraBehaviour] = Field(default_factory=list)
     #: Base language codes it speaks (``en``, ``hi``…); the first is the default.
     languages: List[str] = Field(min_length=1)
     cast: List[CastMember] = Field(min_length=1)
@@ -102,13 +137,31 @@ class RoleplayManifest(BaseModel):
             raise ValueError("code must be LAB- and three digits, e.g. 'LAB-001'")
         return value
 
-    @field_validator("trains")
+    @field_validator("focus")
     @classmethod
-    def _skill_names(cls, value: List[str]) -> List[str]:
-        for skill in value:
-            if not re.match(r"^[a-z][a-z0-9_]*$", skill):
-                raise ValueError(f"skill {skill!r} must be snake_case")
+    def _focus_once(cls, value: List[FocusSkill]) -> List[FocusSkill]:
+        codes = [f.skill for f in value]
+        if len(codes) != len(set(codes)):
+            raise ValueError("a skill is in focus twice")
         return value
+
+    @model_validator(mode="after")
+    def _own_behaviours(self) -> "RoleplayManifest":
+        focus = {f.skill for f in self.focus}
+        seen = set()
+        for extra in self.extra_behaviours:
+            if not extra.id.startswith(self.code + "-"):
+                raise ValueError(f"{extra.id} must start with the code {self.code}")
+            if extra.skill not in focus:
+                raise ValueError(f"{extra.id} is for {extra.skill}, not in focus")
+            if extra.id in seen:
+                raise ValueError(f"{extra.id} is listed twice")
+            seen.add(extra.id)
+        for f in self.focus:
+            for skipped in f.skip:
+                if not skipped.startswith(f.skill + "."):
+                    raise ValueError(f"{skipped} is not a behaviour of {f.skill}")
+        return self
 
     @field_validator("ingredients")
     @classmethod

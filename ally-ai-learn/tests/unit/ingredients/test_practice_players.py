@@ -30,11 +30,7 @@ class _Lines:
 def test_there_is_one_player_per_synthetic_learner():
     assert [pl.key for pl in p.PLAYERS] == [lr.key for lr in LEARNERS]
     assert set(p.BY_KEY) == {"listener", "warms-up", "fixer", "rusher", "judge"}
-    assert p.catalog()[0] == {
-        "key": "listener",
-        "name": "The listener",
-        "style": p.BY_KEY["listener"].style,
-    }
+    assert p.BY_KEY["listener"].name == "The listener"
 
 
 def test_each_turn_follows_the_learners_pattern():

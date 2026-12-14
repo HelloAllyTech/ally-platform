@@ -29,9 +29,9 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-016-REV4 · 1.3.0 · unmeasured
 
-- **Tried:** Plays a changed roleplay by text with practice players (ING-027) before shipping it, and reads practice runs (`players: "practice"`) when people's runs are few, kept apart from people's.
-- **Because:** A change could only be tried on the synthetic learners' numbers or on staff's time; a practice run shows it in a conversation in a minute.
-- **Expected:** Fewer shipped revisions reverted for a mechanical mistake a practice run would have shown.
+- **Tried:** Before fixing what feedback or a run shows, turns the moment into a test case (ING-028) when a case could catch it, then runs every case and ships only when they pass, committing the results.
+- **Because:** A fix proved by a case stays fixed; a change that breaks another promise is caught before staff play it.
+- **Expected:** Fewer shipped revisions reverted for a mistake a case would have shown, and no problem fixed twice.
 - **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
 - **Learned:** Nothing yet.
 

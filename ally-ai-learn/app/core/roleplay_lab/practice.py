@@ -11,14 +11,11 @@ Each turn goes as it would on a call: the counselor's line arrives, the warm
 lane starts, and the actor replies at the same time from what it knows so far.
 The next turn waits for the warm lane, as a person would wait for the reply.
 
-Two ways in:
-
-* ``POST /api/v1/roleplay-lab/practice-runs`` (``router.py``): ally-be asks for
-  runs it has recorded; each plays in the background and its log goes to
-  ally-be like a voice run's, marked with its player.
-* ``python -m app.core.roleplay_lab.practice LAB-002 --player listener``:
-  Claude Code plays a roleplay from its working copy and reads the
-  conversation in the terminal, before shipping a change. Nothing is saved.
+The same text Lab runs a roleplay's test cases (ING-028,
+``app/core/roleplay_lab/case_runner.py``), whose whole-call cases are practice
+runs. On its own, ``python -m app.core.roleplay_lab.practice LAB-002 --player
+listener`` lets Claude Code play a roleplay from its working copy and read the
+conversation in the terminal. Nothing is saved, and nothing is sent to ally-be.
 """
 
 from __future__ import annotations
@@ -44,12 +41,7 @@ from app.core.roleplay_lab import registry
 from app.core.roleplay_lab.activity import ActivityLog
 from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.models import LabModel
-from app.core.roleplay_lab.runlog import (
-    Transcript,
-    build_run_log,
-    build_signals,
-    send_run_log,
-)
+from app.core.roleplay_lab.runlog import Transcript, build_run_log, build_signals
 from app.core.tasks import spawn_background_task
 from app.ingredients.practice import (
     BY_KEY,
@@ -67,9 +59,6 @@ DEFAULT_TURNS = 12
 MAX_RUN_S = 600.0
 #: The practice player writes like a person, not like a judge.
 PLAYER_TEMPERATURE = 0.7
-#: How many runs play at once, and how many may wait, in one worker process.
-CONCURRENT_RUNS = 2
-QUEUE_LIMIT = 30
 
 
 def practice_room(roleplay_id: str) -> str:
@@ -90,6 +79,13 @@ class TextCall:
 
     def say(self, text: str, **_: Any) -> None:
         self.add("assistant", text)
+
+    def seed(self, lines: Sequence[Tuple[str, str]]) -> None:
+        """Put a conversation so far into the call without anyone hearing it:
+        ``(role, text)`` with role ``user`` (the counselor) or ``assistant``
+        (the character). A test case starts from here."""
+        for role, text in lines:
+            self.chat_ctx.add_message(role=role, content=text)
 
     def add(self, role: str, text: str) -> None:
         item = self.chat_ctx.add_message(role=role, content=text)
@@ -305,85 +301,6 @@ async def play_practice_run(
     return run
 
 
-# -- runs ally-be asked for ------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class PracticeJob:
-    run_id: str
-    room_name: str
-    roleplay_id: str
-    player: str
-    turns: int = DEFAULT_TURNS
-    language: Optional[str] = None
-
-
-async def play_and_send(job: PracticeJob) -> bool:
-    """Play one run ally-be recorded, then send it its log."""
-    roleplay_cls = registry.load_roleplay(job.roleplay_id)
-    if roleplay_cls is None:
-        logger.error("[ROLEPLAY_LAB] practice run of unknown %r", job.roleplay_id)
-        return False
-    run = await play_practice_run(
-        roleplay_cls,
-        BY_KEY[job.player],
-        turns=job.turns,
-        room_name=job.room_name,
-        language=job.language,
-    )
-    return await send_run_log(job.run_id, run.log)
-
-
-class PracticeQueue:
-    """Runs ally-be asked for, played in the background a few at a time."""
-
-    def __init__(
-        self,
-        *,
-        play: Callable[[PracticeJob], Any] = play_and_send,
-        concurrency: int = CONCURRENT_RUNS,
-        limit: int = QUEUE_LIMIT,
-    ) -> None:
-        self._play = play
-        self._concurrency = concurrency
-        self._semaphore: Optional[asyncio.Semaphore] = None
-        self._tasks: Set[asyncio.Task] = set()
-        self.limit = limit
-        #: Runs waiting or playing.
-        self.pending = 0
-
-    def has_room_for(self, n: int) -> bool:
-        return self.pending + n <= self.limit
-
-    def submit(self, jobs: Sequence[PracticeJob]) -> None:
-        if self._semaphore is None:
-            self._semaphore = asyncio.Semaphore(self._concurrency)
-        for job in jobs:
-            self.pending += 1
-            spawn_background_task(
-                self._run(job),
-                name="roleplay-lab-practice",
-                background_tasks=self._tasks,
-            )
-
-    async def _run(self, job: PracticeJob) -> None:
-        assert self._semaphore is not None
-        try:
-            async with self._semaphore:
-                await self._play(job)
-        except Exception:  # noqa: BLE001 - one run must not stop the queue
-            logger.exception("[ROLEPLAY_LAB] practice run %s failed", job.run_id)
-        finally:
-            self.pending -= 1
-
-    async def drain(self) -> None:
-        while self._tasks:
-            await asyncio.gather(*list(self._tasks), return_exceptions=True)
-
-
-QUEUE = PracticeQueue()
-
-
 # -- Claude Code's command -----------------------------------------------------
 
 
@@ -429,10 +346,26 @@ def describe(run: PracticeRun) -> str:
         f"/{progress.get('secretsTotal', '?')} · "
         f"agreement with the mind: {practice.get('agreement')}",
     ]
-    for key in ("strengths", "watch"):
-        for item in report.get(key) or []:
-            lines.append(f"{key[:-1] if key == 'strengths' else key}: {item}")
+    lines += describe_report(report)
     return "\n".join(lines)
+
+
+def describe_report(report: Dict[str, Any]) -> List[str]:
+    """A report's focus skills, one line each, then its safety line."""
+    lines = []
+    for entry in report.get("focus") or []:
+        lines.append(
+            f"{entry['skill']} {entry['name']}: level {entry['level']} "
+            f"({entry['levelName']})"
+        )
+        for item in entry.get("unhelpful") or []:
+            quote = f' "{item["quote"]}"' if item.get("quote") else ""
+            lines.append(f"    unhelpful: {item['behaviour']}{quote}")
+        for item in entry.get("missing") or []:
+            lines.append(f"    missing: {item}")
+    if report.get("safety"):
+        lines.append(report["safety"])
+    return lines
 
 
 async def _cli(args: argparse.Namespace) -> int:

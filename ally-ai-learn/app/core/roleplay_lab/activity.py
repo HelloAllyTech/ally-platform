@@ -44,10 +44,11 @@ MAX_ENTRIES = 2_000
 MAX_COUNTED_KINDS = 60
 #: The signals a run reports, each from the ingredient that knows it:
 #: ``progress`` (ING-005: how far the character got, how turns landed),
-#: ``behaviours`` (ING-002: what the counselor did) and, in a practice run,
-#: ``practice`` (ING-027: what the AI counselor meant each turn to do, and how
-#: often the mind agreed).
-SIGNAL_NAMES = frozenset({"progress", "behaviours", "practice"})
+#: ``behaviours`` (ING-002: what the counselor did), ``focus`` (ING-003: the
+#: level, 1 to 4, of each micro skill the roleplay focuses on) and, when a
+#: practice player plays, ``practice`` (ING-027: what the AI counselor meant
+#: each turn to do, and how often the mind agreed).
+SIGNAL_NAMES = frozenset({"progress", "behaviours", "focus", "practice"})
 
 Publish = Callable[[bytes], Awaitable[None]]
 Spawn = Callable[[Awaitable[Any], str], None]

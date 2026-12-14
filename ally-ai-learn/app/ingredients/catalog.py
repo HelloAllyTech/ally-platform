@@ -142,17 +142,18 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
     # -- skills -------------------------------------------------------------
     Ingredient(
         code="ING-001",
-        id="skills-vocabulary",
-        name="Skills vocabulary",
+        id="micro-skills",
+        name="Micro skills",
         group="skills",
         status="ready",
         scope="recipe",
-        version="1.0.0",
+        version="2.0.0",
         summary=(
-            "The one list of counselling skills roleplays train, and of the "
-            "behaviours an observer can label in a single turn."
+            "Fifteen micro skills a roleplay can focus on, one per ENACT "
+            "competency, each with helpful and unhelpful behaviours in our "
+            "words, and the four levels a counselor reaches in each."
         ),
-        review="the training team, to sign off its definitions.",
+        review="the training team, to sign off the wording against ENACT.",
         source=("ally-ai-learn/app/ingredients/skills.py",),
         reference="app.ingredients.skills:reference",
     ),
@@ -163,10 +164,12 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="skills",
         status="ready",
         scope="recipe",
-        version="1.1.0",
+        version="2.0.0",
         summary=(
-            "A warm-lane agent that labels each counselor turn with behaviours "
-            "from the vocabulary, with the counselor's words as evidence."
+            "A warm-lane agent that labels each counselor turn with the helpful "
+            "and unhelpful behaviours of the roleplay's focus skills, with the "
+            "counselor's words as evidence. It always watches for the safety "
+            "question."
         ),
         source=(
             "ally-ai-learn/app/ingredients/observer.py",
@@ -180,10 +183,11 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="skills",
         status="ready",
         scope="recipe",
-        version="1.0.0",
+        version="2.0.0",
         summary=(
-            "The live report: counts, how far the character got, and rules in "
-            "code for strengths and things to watch. No model writes it."
+            "The live report: a level from 1 to 4 for each focus skill, with "
+            "what was shown, what was missing and the unhelpful moments; how far "
+            "the character got; and a safety line. No model writes it."
         ),
         source=("ally-ai-learn/app/ingredients/report.py",),
         reference="app.ingredients.report:reference",
@@ -542,11 +546,12 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="story",
         status="ready",
         scope="recipe",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "One phone call with one character: the opening line, the warm lane "
-            "after every counselor turn, the report, and a place for the "
-            "roleplay's own twist. Plus the standard prompt-driven mind and actor."
+            "after every counselor turn, the report on the focus skills, and a "
+            "place for the roleplay's own twist. Plus the standard prompt-driven "
+            "mind and actor."
         ),
         source=("ally-ai-learn/app/ingredients/call.py",),
     ),
@@ -557,11 +562,11 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="testing",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "AI counselors that play any roleplay by text, each following a "
-            "synthetic learner's style turn by turn, so a roleplay gets runs "
-            "before people play it, and the mind's judgement is checked."
+            "synthetic learner's style turn by turn. Test cases use them to play "
+            "whole calls; Claude Code can also play a roleplay with them."
         ),
         source=(
             "ally-ai-learn/app/ingredients/practice.py",
@@ -569,6 +574,26 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
             "ally-ai-learn/app/core/roleplay_lab/practice.py",
         ),
         reference="app.ingredients.practice:reference",
+    ),
+    Ingredient(
+        code="ING-028",
+        id="test-cases",
+        name="Test cases",
+        group="testing",
+        status="ready",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "What a roleplay must do: a situation the counselor puts it in, and "
+            "how it must respond, for every behaviour of its focus skills. Run "
+            "with real models before it ships; CI checks the results."
+        ),
+        source=(
+            "ally-ai-learn/app/ingredients/cases.py",
+            "ally-ai-learn/app/ingredients/prompts/case_judge.md",
+            "ally-ai-learn/app/core/roleplay_lab/case_runner.py",
+        ),
+        reference="app.ingredients.cases:reference",
     ),
 )
 

@@ -6,8 +6,11 @@ observer (ING-002) and a live report (ING-003). They all run the same loop:
 start the voice, say the opening line, and after every counselor turn run the
 **warm lane** (the mind and the observer side by side, never in front of the
 reply), then refresh the report. :class:`CallRoleplay` is that loop. A roleplay
-subclasses it and writes only what is its own: its agents, its report, and its
-twist (:meth:`CallRoleplay.after_turn`, e.g. a curveball, ING-007).
+subclasses it and writes only what is its own: its mind and actor, and its
+twist (:meth:`CallRoleplay.after_turn`, e.g. a curveball, ING-007). The
+observer and the report come from its manifest's ``focus`` (the micro skills,
+ING-001): it says who the character is (``ABOUT``) and, if it likes, a line in
+the character's terms for a behaviour (``REPORT_NOTES``).
 
 :class:`PromptMind` and :class:`PromptActor` are the mind and actor most
 characters need: one appraisal prompt and one actor prompt, kept as files in
@@ -31,10 +34,12 @@ from app.core.roleplay_lab.activity import ActivityLog
 from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.speech import VoiceSpec
 from app.core.roleplay_lab.text import render
+from app.ingredients import report as skills_report
 from app.ingredients.actor import HISTORY_LIMIT, CharacterActor
 from app.ingredients.guardrails import SPEAKING_RULES
 from app.ingredients.inner_state import InnerState, MindAgent, format_transcript
 from app.ingredients.observer import SkillObserver
+from app.ingredients.skills import assessed, observed
 
 logger = get_logger(__name__)
 
@@ -141,6 +146,14 @@ class CallRoleplay(Roleplay):
     #: The first activity entry: where the character starts.
     START_NOTE: ClassVar[str] = ""
     ACTOR_TEMPERATURE: ClassVar[float] = 0.8
+    #: Who the character is, for the observer: "Vikram, a 45-year-old shop
+    #: owner in Patna who called a helpline".
+    ABOUT: ClassVar[str] = ""
+    #: A line in the character's terms for a behaviour, shown in the report
+    #: when it happens (``{name}`` is the character): ``{"MS-15.U1": "..."}``.
+    REPORT_NOTES: ClassVar[Dict[str, str]] = {}
+    #: Turns after which the report says nobody asked about safety.
+    SAFETY_BY_TURN: ClassVar[int] = skills_report.SAFETY_BY_TURN
 
     def __init__(self) -> None:
         self.lab: Any = None
@@ -156,14 +169,32 @@ class CallRoleplay(Roleplay):
         raise NotImplementedError
 
     def create_observer(self, model: Any, log: ActivityLog) -> SkillObserver:
-        raise NotImplementedError
+        """Watches for the behaviours of the manifest's focus skills."""
+        return SkillObserver(
+            model,
+            log,
+            character=self.CHARACTER,
+            about=self.ABOUT,
+            behaviours=observed(self.manifest),
+        )
 
     def create_actor(self, model: Any, log: ActivityLog) -> CharacterActor:
         """Called after :meth:`create_mind`, so ``self.mind`` is there."""
         raise NotImplementedError
 
     def build_report(self) -> Dict[str, Any]:
-        raise NotImplementedError
+        """The focus skills' levels, and what the character reached."""
+        assert self.observer is not None and self.mind is not None
+        return skills_report.build_report(
+            self.observer.tally,
+            self.learner_turns,
+            character=self.CHARACTER,
+            focus=assessed(self.manifest),
+            evidence=self.observer.evidence,
+            notes=self.REPORT_NOTES,
+            progress=self.mind.state.progress(),
+            safety_by_turn=self.SAFETY_BY_TURN,
+        )
 
     async def after_turn(self) -> None:
         """Runs after each turn's warm lane, before the report: the place for a
@@ -250,4 +281,6 @@ class CallRoleplay(Roleplay):
         self.publish_report()
 
     def publish_report(self) -> None:
-        self.lab.log.report(self.build_report())
+        report = self.build_report()
+        self.lab.log.report(report)
+        self.lab.log.signal("focus", skills_report.levels(report))

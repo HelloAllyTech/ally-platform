@@ -25,9 +25,12 @@ skill's journal (ING-015, `app/ingredients/docs/create-roleplay-skill.md`).
 Before writing code, write down with the person asking, in a few lines each:
 
 - **Who** the character is, and why they are calling now.
-- **What it trains**: two to five skills, every one from the skills vocabulary (ING-001,
-  `app/ingredients/skills.py`). If a skill is missing, add it there first, with a definition the
-  training team would sign.
+- **Its focus**: the one or two micro skills it exists to practise (ING-001,
+  `app/ingredients/skills.py`, MS-01 to MS-15), chosen by the trainer asking. Read each skill's
+  behaviours and `occasion`: the story must give the counselor the chance to show every one of
+  them, helpful and unhelpful, or skip it with a reason. A phone roleplay cannot focus on
+  listening presence (MS-01): a transcript shows none of its basic behaviours. A behaviour the
+  story needs that the library lacks goes in `extra_behaviours`.
 - **What they keep back**: one to three things that open only when the counselor earns it.
 - **Risk**: the character's rung on the risk ladder (ING-010). Anything above "not at risk" needs
   the clinical team's review first; the code refuses an unreviewed rung. Do not work around that.
@@ -45,10 +48,9 @@ ingredient already provides:
 | Persona | ING-004 persona card: `persona.md` with the four labelled parts, loaded with `load_persona` |
 | Feelings and secrets | ING-005 inner state: subclass `InnerState` as a dataclass, give effects for the six landings, gates and stages; the gate feeling need not be trust (`GATE_FEELING`) |
 | The voice | ING-006 character actor (through `PromptActor`) and ING-009 speaking guardrails (`{{speaking_rules}}` in the actor prompt) |
-| Skill labels | ING-002 skill observer, with the behaviours worth watching in this story |
-| The report | ING-003 skills report: pick and order the standard rules, reword them for the character |
+| Skill labels and the report | ING-002 skill observer and ING-003 skills report, built by the call loop from the manifest's `focus`. Give `ABOUT` (who the character is, in a few words) and `REPORT_NOTES` (a line in the character's terms for the unhelpful behaviours they would feel) |
 | Something that happens during the call | ING-007 curveballs: a `CurveballDeck`, played in `after_turn()` with the activity log |
-| Promises as tests | ING-013 synthetic learners |
+| Promises as tests | ING-013 synthetic learners (numbers), ING-028 test cases (real models) |
 
 What is new about this roleplay (its own agent, a tool, its own rule) belongs in its package. If
 something you build would be the second or third copy of the same idea in two roleplays, propose
@@ -58,7 +60,8 @@ extracting it as an ingredient instead (rule of three: extract, don't invent).
 
 1. Give it the next free code: the highest `LAB-` in `app/roleplays/` plus one. Codes are never
    reused.
-2. The manifest: `trains` from the vocabulary; `cast` with honest lanes (only the reply is `hot`);
+2. The manifest: `focus` (`FocusSkill(skill="MS-02")`, with `skip` for what cannot happen in
+   the story, each with why); `cast` with honest lanes (only the reply is `hot`);
    `budgets`; `ingredients` pinned to the versions in the catalog (`"ING-005@1.1.0"`). Pass the
    activity log to the ingredients that take it (`lab.log`), so its runs report signals.
 3. Prompts as files beside the code, `{{placeholders}}` only; nothing new on the hot path.
@@ -83,16 +86,32 @@ its numbers, its twist, and promises only it makes, for example "a fixer never h
 A call test that reads the turn number drains the spawner after each turn
 (`await lab.spawner.drain()`), because the count moves before the warm lane runs.
 
-## 5. Check
+## 5. Write its test cases
+
+Copy Vikram's `cases.py` (`app/roleplays/vikram_few_words/`). One scripted case for every
+behaviour it assesses (`skills.assessed(manifest)`, less the "never does X" ones), a safety case
+for MS-07.B1, and whole calls played by a listener and by a fixer or judge. For each scripted
+case: the call so far, the feelings and open secrets at that moment, the counselor's line, and
+what must follow. The character replies from where they were before the line, so a secret the
+line opens shows in the state (`opens`), not in this reply. Feelings must move as the inner
+state's effects say for the landing the line will most likely get. Write what the character
+should do in plain words a judge can check, not so tight that a good reply fails.
+`cases.case_problems` and `cases.coverage_problems` must both be empty.
+
+## 6. Check
 
 - `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays tests/unit/ingredients`
   (the catalog tests check every pin, and that a ready ingredient has a user), then `make lint`.
 - A Draft ingredient you used is now used: change its status to ready in the catalog in the
   same change, and pin it.
-- Play it by text with practice players (ING-027), with the worker's `.env`:
-  `poetry run python -m app.core.roleplay_lab.practice LAB-0NN --player listener --player fixer --player judge`.
-  Read the conversations: the listener should open its secrets, the fixer and the judge should
-  not, and the twist should fire. Fix what doesn't, then say what you saw in the PR.
+- Run its test cases with the worker's `.env`:
+  `poetry run python -m app.core.roleplay_lab.case_runner LAB-0NN`. Every case must pass 4 of 5
+  runs, and the safety case all 5. When one fails, read its sample and the judge's reason: fix
+  the roleplay when it responded wrongly, and the case only when the case asked for something
+  the brief does not (say which in the PR). Rerun with `--case` while fixing; then a full run
+  writes `TESTS.json`. Commit it: CI fails without passing results for this code.
+- To watch whole conversations, play it by text with practice players (ING-027):
+  `poetry run python -m app.core.roleplay_lab.practice LAB-0NN --player listener --player fixer`.
 - Play it in the Lab once yourself before asking staff to.
 
 Several roleplays can be built at once, by different people or sessions: each one touches only

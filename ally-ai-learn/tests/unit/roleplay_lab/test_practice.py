@@ -1,18 +1,14 @@
 """Practice runs (ING-027): a roleplay played by text with a practice player,
-the queue for runs ally-be asks for, the route, and Claude Code's command."""
-
-import asyncio
+as test cases play whole calls (ING-028), and Claude Code's command."""
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app.core.config import settings
 from app.core.llm_usage.tasks import LLMTask
 from app.core.roleplay_lab import practice, registry
 from app.core.roleplay_lab.contract import Roleplay
 from app.ingredients.practice import BY_KEY
-from app.roleplays.arjun_laid_off import ArjunLaidOff
-from app.roleplays.arjun_laid_off.roleplay import FALLBACK_LINE
+from app.roleplays.vikram_few_words import VikramFewWords
+from app.roleplays.vikram_few_words.roleplay import FALLBACK_LINE
 
 from .fakes import FakeStructuredModel
 
@@ -54,7 +50,7 @@ class FakeModels:
         return FakeStructuredModel(*self.answers.get(agent, []))
 
 
-async def _play(cls=ArjunLaidOff, player="listener", turns=4, **models):
+async def _play(cls=VikramFewWords, player="listener", turns=4, **models):
     fakes = FakeModels(**models)
     run = await practice.play_practice_run(
         cls, BY_KEY[player], turns=turns, make_model=fakes
@@ -73,12 +69,12 @@ async def test_a_practice_run_plays_the_whole_roleplay_by_text():
             {"landed": "validating"},
             {"landed": "neutral"},
         ],
-        observer=[{"skills": [{"skill": "open_question"}]}],
+        observer=[{"behaviours": [{"behaviour": "MS-02.B1"}]}],
         lines=["What's been going on?"],
     )
     log = run.log
     assert log["endReason"] == practice.DONE
-    assert log["roomName"].startswith("practice-arjun-laid-off-")
+    assert log["roomName"].startswith("practice-vikram-few-words-")
     assert log["player"] == {
         "kind": "practice",
         "key": "listener",
@@ -87,7 +83,7 @@ async def test_a_practice_run_plays_the_whole_roleplay_by_text():
 
     speakers = [ln["speaker"] for ln in log["transcript"]]
     assert speakers == ["character"] + ["player", "character"] * 4
-    assert log["transcript"][0]["text"] == ArjunLaidOff.OPENING_LINE
+    assert log["transcript"][0]["text"] == VikramFewWords.OPENING_LINE
     assert log["transcript"][1]["text"] == "What's been going on?"
     assert log["transcript"][2]["text"] == "Reply 1"
 
@@ -101,9 +97,10 @@ async def test_a_practice_run_plays_the_whole_roleplay_by_text():
     assert signals["practice"]["agreement"] == 0.75
     assert signals["practice"]["matched"] == 3
     assert signals["replies"]["count"] == 0  # no reply times from a text run
-    assert signals["progress"]["stage"] == "guarded"
+    assert signals["progress"]["stage"] == "few words"
     assert log["report"]["learnerTurns"] == 4
-    assert log["report"]["skills"] == {"open_question": 1}
+    assert log["report"]["focus"][0]["shown"] == ["Asks open questions"]
+    assert signals["focus"] == {"MS-02": 2}
     assert sum(1 for e in log["activity"] if e["agent"] == "player") == 4
 
 
@@ -123,8 +120,8 @@ async def test_each_agent_gets_its_own_model_and_the_player_its_own_task():
 async def test_the_player_hears_the_character_and_the_character_the_player():
     _, fakes = await _play(turns=2, lines=["First.", "Second."])
     second_prompt = fakes.player.calls[1][0].content
-    assert f"Arjun: {ArjunLaidOff.OPENING_LINE}" in second_prompt
-    assert "Counselor: First.\nArjun: Reply 1" in second_prompt
+    assert f"Vikram: {VikramFewWords.OPENING_LINE}" in second_prompt
+    assert "Counselor: First.\nVikram: Reply 1" in second_prompt
     # The actor answers from the whole call so far.
     actor_messages = fakes.actor.calls[1]
     assert [m.content for m in actor_messages[-3:]] == ["First.", "Reply 1", "Second."]
@@ -152,7 +149,7 @@ async def test_every_roleplay_can_be_played_by_text(cls):
 
 
 class _Broken(Roleplay):
-    manifest = ArjunLaidOff.manifest
+    manifest = VikramFewWords.manifest
 
     async def run(self, lab):
         raise RuntimeError("broken roleplay")
@@ -167,161 +164,30 @@ async def test_a_broken_roleplay_still_sends_a_failed_log():
 
 async def test_a_run_stops_at_its_time_limit():
     run = await practice.play_practice_run(
-        ArjunLaidOff, BY_KEY["listener"], turns=5, make_model=FakeModels(), max_run_s=0
+        VikramFewWords,
+        BY_KEY["listener"],
+        turns=5,
+        make_model=FakeModels(),
+        max_run_s=0,
     )
     assert run.log["endReason"] == practice.FAILED and run.turns == []
-
-
-async def test_a_run_ally_be_asked_for_keeps_its_room_and_is_sent(monkeypatch):
-    sent = []
-
-    async def fake_send(run_id, log):
-        sent.append((run_id, log))
-        return True
-
-    real_play = practice.play_practice_run
-
-    async def fake_play(cls, player, **kwargs):
-        return await real_play(cls, player, make_model=FakeModels(), **kwargs)
-
-    monkeypatch.setattr(practice, "send_run_log", fake_send)
-    monkeypatch.setattr(practice, "play_practice_run", fake_play)
-    job = practice.PracticeJob(
-        run_id="run-1",
-        room_name="practice-arjun-laid-off-1a2b3c4d",
-        roleplay_id="arjun-laid-off",
-        player="judge",
-        turns=2,
-    )
-    assert await practice.play_and_send(job) is True
-    ((run_id, log),) = sent
-    assert run_id == "run-1" and log["roomName"] == job.room_name
-    assert log["player"]["key"] == "judge" and log["signals"]["practice"]["turns"] == 2
-
-
-# -- the queue -----------------------------------------------------------------
-
-
-def _job(n):
-    return practice.PracticeJob(
-        run_id=f"run-{n}",
-        room_name=f"practice-x-{n}",
-        roleplay_id="arjun-laid-off",
-        player="listener",
-    )
-
-
-async def test_the_queue_plays_a_few_at_a_time_and_survives_a_failure():
-    playing, most, done = 0, 0, []
-
-    async def play(job):
-        nonlocal playing, most
-        playing += 1
-        most = max(most, playing)
-        await asyncio.sleep(0.01)
-        playing -= 1
-        if job.run_id == "run-2":
-            raise RuntimeError("one bad run")
-        done.append(job.run_id)
-
-    queue = practice.PracticeQueue(play=play, concurrency=2, limit=5)
-    assert queue.has_room_for(5) and not queue.has_room_for(6)
-    queue.submit([_job(n) for n in range(5)])
-    assert queue.pending == 5 and not queue.has_room_for(1)
-    await queue.drain()
-    assert most == 2 and queue.pending == 0
-    assert sorted(done) == ["run-0", "run-1", "run-3", "run-4"]
-
-
-# -- the route -----------------------------------------------------------------
-
-
-class TestPracticeRoute:
-    URL = "/api/v1/roleplay-lab/practice-runs"
-    HEADERS = {"x-api-key": settings.X_API_KEY}
-
-    @pytest.fixture
-    def client(self, monkeypatch):
-        from app.main import app
-
-        self.submitted = []
-        queue = practice.PracticeQueue(play=None, limit=3)
-        monkeypatch.setattr(queue, "submit", self.submitted.extend)
-        monkeypatch.setattr(practice, "QUEUE", queue)
-        return TestClient(app)
-
-    def _run(self, **over):
-        run = {
-            "runId": "6f1c",
-            "roomName": "practice-arjun-laid-off-1a2b3c4d",
-            "roleplayId": "arjun-laid-off",
-            "player": "listener",
-        }
-        return {**run, **over}
-
-    def test_it_queues_the_runs(self, client):
-        response = client.post(
-            self.URL,
-            json={"runs": [self._run(), self._run(player="judge", turns=6)]},
-            headers=self.HEADERS,
-        )
-        assert response.status_code == 202 and response.json() == {"accepted": 2}
-        first, second = self.submitted
-        assert (first.player, first.turns) == ("listener", practice.DEFAULT_TURNS)
-        assert (second.player, second.turns) == ("judge", 6)
-        assert first.room_name == "practice-arjun-laid-off-1a2b3c4d"
-
-    def test_it_needs_the_key(self, client):
-        response = client.post(
-            self.URL, json={"runs": [self._run()]}, headers={"x-api-key": "wrong"}
-        )
-        assert response.status_code == 401 and self.submitted == []
-
-    @pytest.mark.parametrize(
-        "run, status",
-        [
-            ({"player": "coach"}, 422),
-            ({"roleplayId": "no-such-roleplay"}, 404),
-            ({"roomName": "lab-arjun-1234"}, 422),
-            ({"turns": 40}, 422),
-        ],
-    )
-    def test_nothing_is_queued_when_one_run_is_wrong(self, client, run, status):
-        response = client.post(
-            self.URL,
-            json={"runs": [self._run(), self._run(**run)]},
-            headers=self.HEADERS,
-        )
-        assert response.status_code == status and self.submitted == []
-
-    def test_it_says_when_it_is_busy(self, client):
-        response = client.post(
-            self.URL, json={"runs": [self._run()] * 4}, headers=self.HEADERS
-        )
-        assert response.status_code == 503
-        assert "busy" in response.json()["detail"] and self.submitted == []
-
-    def test_the_catalog_lists_the_players(self, client):
-        response = client.get("/api/v1/roleplay-lab/roleplays", headers=self.HEADERS)
-        keys = [pl["key"] for pl in response.json()["practicePlayers"]]
-        assert keys == ["listener", "warms-up", "fixer", "rusher", "judge"]
 
 
 # -- Claude Code's command -----------------------------------------------------
 
 
 def test_a_roleplay_is_found_by_code_or_id():
-    assert practice.find_roleplay("LAB-002") is ArjunLaidOff
-    assert practice.find_roleplay("lab-002") is ArjunLaidOff
-    assert practice.find_roleplay("arjun-laid-off") is ArjunLaidOff
+    assert practice.find_roleplay("LAB-009") is VikramFewWords
+    assert practice.find_roleplay("lab-009") is VikramFewWords
+    assert practice.find_roleplay("vikram-few-words") is VikramFewWords
     assert practice.find_roleplay("LAB-999") is None
 
 
 async def test_the_command_prints_each_turn_with_what_it_meant():
     run, _ = await _play(turns=2, mind=[{"landed": "curious_open"}, None])
     text = practice.describe(run)
-    assert text.startswith("LAB-002 ") and "The listener" in text
-    assert f"Arjun: {ArjunLaidOff.OPENING_LINE}" in text
+    assert text.startswith("LAB-009 ") and "The listener" in text
+    assert f"Vikram: {VikramFewWords.OPENING_LINE}" in text
     assert "[1] Counselor (meant curious_open = landed curious_open)" in text
     assert "[2] Counselor (meant validating ? landed not judged)" in text
     assert "agreement with the mind: 1.0" in text
@@ -329,4 +195,4 @@ async def test_the_command_prints_each_turn_with_what_it_meant():
 
 def test_the_command_refuses_bad_numbers():
     with pytest.raises(SystemExit):
-        practice.main(["LAB-002", "--turns", "0"])
+        practice.main(["LAB-009", "--turns", "0"])

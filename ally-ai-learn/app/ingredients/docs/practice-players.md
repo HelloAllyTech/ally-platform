@@ -1,29 +1,18 @@
-AI counselors that play a roleplay by text, so a roleplay gets runs before people play it. Each practice player is a synthetic learner (ING-013) that speaks: the same name and style, and the same pattern of landings, turn by turn. A model writes each counselor line, and the whole roleplay runs for real: its mind, its skill observer, its actor and its report.
+AI counselors that play a roleplay by text. Each practice player is a synthetic learner (ING-013) that speaks: the same name and style, and the same pattern of landings, turn by turn. A model writes each counselor line, and the whole roleplay runs for real: its mind, its skill observer, its actor and its report.
 
 ## What a practice run is
 
-A normal Lab run with an AI counselor instead of a person, and text instead of a voice:
+A roleplay played with an AI counselor instead of a person, and text instead of a voice. It has the conversation, every agent's activity and the report, like a voice run. Its signals add `practice`: what the player meant each turn to do, how the character's mind judged it, and how often the two agree (`agreement`). The player only knows what is said on the call, like a real counselor: never the persona, the feelings or the secrets.
 
-- **No room and no audio.** Its room name starts `practice-`, and it has no reply times, so it never moves reply-time stats.
-- **Marked with its player** (`practice_player` in ally-be), and kept apart from people's runs. Every stat and search counts only people's runs unless asked for practice runs (`players: "practice"` or `"all"` on the MCP tools).
-- **The same log as a voice run.** It has the conversation, every agent's activity and the report. Its signals add `practice`: what the player meant each turn to do, how the character's mind judged it, and how often the two agree (`agreement`).
+## What it is for
 
-The player only knows what is said on the call, like a real counselor: never the persona, the feelings or the secrets.
-
-## What it is good for
-
-- **A roleplay's mechanics, before people play it.** Does a listener open the secrets in a real conversation, not only in the numbers? Does a fixer stay shut out? Does the twist fire?
+- **Whole-call test cases.** A roleplay's played test cases (ING-028) are practice runs: a listener should open a secret, a fixer should never hear one.
 - **The mind's judgement.** The player means its line to land one way; the mind says how it landed. Low agreement on one landing (a reflection judged as neutral, say) shows where the mind's prompt is unclear.
-- **Trying a change before shipping it.** Claude Code plays the working copy with `poetry run python -m app.core.roleplay_lab.practice LAB-002 --player listener --player fixer` and reads the conversations in the terminal. Nothing is saved.
+- **Trying a change.** Claude Code plays the working copy with `poetry run python -m app.core.roleplay_lab.practice LAB-002 --player listener --player fixer` and reads the conversations in the terminal.
+
+Practice runs are run from an engineer's machine: nothing is saved, and nothing is sent to ally-be. Each counselor line is one model call under the AI task `roleplay-lab-practice`; the character's own calls keep their usual tasks.
 
 What it is not good for: judging how real people play a roleplay, or how hard it is. The players follow a fixed pattern, and they are models talking to a model.
-
-## How runs start
-
-- **Staff**, from a roleplay card in the Lab tab (**Practice players**). ally-be records the runs, and the worker plays them in the background, two at a time, and sends each log back. There is a daily limit across the Lab.
-- **Claude Code**, locally, as above.
-
-Each counselor line is one model call under the AI task `roleplay-lab-practice`. The character's own calls keep their usual tasks.
 
 ## Lessons
 
@@ -32,6 +21,14 @@ None yet.
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-027-REV2 · 1.1.0 · unmeasured
+
+- **Tried:** Removed staff-started practice runs (the Lab button, ally-be's endpoint and daily limit, the worker's queue). Practice players now play a roleplay's whole-call test cases (ING-028), and Claude Code can still play one locally.
+- **Because:** What a roleplay must do is now written as test cases that must pass before it ships; practice runs are how a case plays a whole call, not a separate kind of run staff start.
+- **Expected:** Every roleplay's listener case opens its first secret in at least 4 of 5 runs.
+- **Result:** Unmeasured until the cases run.
+- **Learned:** Nothing yet.
 
 ### ING-027-REV1 · 1.0.0 · unmeasured
 

@@ -6,9 +6,10 @@ fallback behave exactly as everywhere else in this worker, and records every
 call to ``llm_usage`` with the roleplay and the agent that made it.
 
 Two lanes, two labels: the reply the learner waits on is
-``roleplay_lab_turn``; every off-path agent call is ``roleplay_lab_agent``. A
-practice player, the AI counselor of a practice run (ING-027), is
-``roleplay_lab_practice``. All three have rows in ally-be's AI task registry.
+``roleplay_lab_turn``; every off-path agent call is ``roleplay_lab_agent``.
+When Claude Code runs a roleplay's test cases (ING-028), a practice player's
+counselor lines (ING-027) are ``roleplay_lab_practice`` and the judge's verdicts
+``roleplay_lab_judge``. All four have rows in ally-be's AI task registry.
 """
 
 from __future__ import annotations

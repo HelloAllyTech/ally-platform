@@ -63,10 +63,22 @@ def load_roleplay(roleplay_id: str) -> Optional[Type[Roleplay]]:
 
 
 def catalog() -> List[Dict[str, Any]]:
-    """Every playable roleplay's manifest, in registry order."""
-    manifests = []
+    """Every playable roleplay's manifest, in registry order, with its focus
+    skills spelled out (``focusSkills``) and its test cases with their latest
+    results (``tests``, ING-028), for the Lab's read-only Tests view."""
+    from app.ingredients import cases  # the ingredients import this module
+
+    entries = []
     for roleplay_id in ROLEPLAYS:
         cls = load_roleplay(roleplay_id)
-        if cls is not None:
-            manifests.append(cls.manifest.model_dump())
-    return manifests
+        if cls is None:
+            continue
+        entry = cls.manifest.model_dump()
+        try:
+            entry["focusSkills"] = cases.focus_summary(cls.manifest)
+            entry["tests"] = cases.summary(cls)
+        except Exception:  # noqa: BLE001 - the Lab still lists a roleplay
+            logger.exception("[ROLEPLAY_LAB] %s: tests unreadable", roleplay_id)
+            entry["focusSkills"], entry["tests"] = [], None
+        entries.append(entry)
+    return entries

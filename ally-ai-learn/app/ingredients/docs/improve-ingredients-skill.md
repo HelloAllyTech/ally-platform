@@ -30,9 +30,9 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-024-REV3 · 1.2.0 · unmeasured
 
-- **Tried:** Counts only people's runs unless it asks for practice runs, and reads practice runs' agreement across roleplays: the mind misjudging the same kind of turn in several roleplays points at a shared ingredient.
-- **Because:** Practice players (ING-027) make runs that are not people's; mixed in, they would skew every number.
-- **Expected:** No ingredient change justified by practice runs alone as evidence of how people play.
+- **Tried:** Reads the test cases of every roleplay (their results files) for the same failure in several roleplays, and reruns the cases of every roleplay that pins an ingredient it changes.
+- **Because:** Test cases (ING-028) now say what every roleplay must do, and their results are stamped with the ingredients' code: a shared change must be proved against every roleplay that uses it.
+- **Expected:** No ingredient change ships with a roleplay's cases stale or failing.
 - **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
 - **Learned:** Nothing yet.
 

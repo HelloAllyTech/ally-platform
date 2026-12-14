@@ -99,17 +99,9 @@ class PracticePlayer:
         pattern = self.learner.pattern
         return pattern[(turn - 1) % len(pattern)]
 
-    def describe(self) -> Dict[str, str]:
-        return {"key": self.key, "name": self.name, "style": self.style}
-
 
 PLAYERS: Tuple[PracticePlayer, ...] = tuple(PracticePlayer(lr) for lr in LEARNERS)
 BY_KEY: Dict[str, PracticePlayer] = {p.key: p for p in PLAYERS}
-
-
-def catalog() -> List[Dict[str, str]]:
-    """The players, as the Lab's catalog shows them."""
-    return [p.describe() for p in PLAYERS]
 
 
 def clean_line(text: str, intended: str) -> str:

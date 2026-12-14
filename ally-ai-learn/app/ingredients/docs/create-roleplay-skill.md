@@ -26,9 +26,9 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-015-REV5 · 1.1.0 · unmeasured
 
-- **Tried:** Before shipping, play the new roleplay by text with practice players (ING-027): a listener, a fixer and a judge, read in the terminal.
-- **Because:** The synthetic learners test a roleplay's promises on numbers only; a practice run shows them in a conversation, with the real prompts, before any person plays it.
-- **Expected:** A new roleplay's first people's runs show no mechanical surprise the practice runs could have caught (a listener shut out, a fixer let in, a twist that never fires).
+- **Tried:** The brief names the roleplay's focus skills (micro skills, ING-001) instead of skills it "trains"; the observer and report come from the focus; a new step writes its test cases (ING-028), and the check runs them with real models and commits the results.
+- **Because:** Every roleplay is for practising specific micro skills, and must show it responds to each of their behaviours as it should before anyone practises on it.
+- **Expected:** A new roleplay ships with a case for every behaviour of its focus, all passing, and its first people's runs show no surprise a case could have caught.
 - **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
 - **Learned:** Nothing yet.
 

@@ -5,7 +5,9 @@ The plumbing every one-character phone call shares. Most Lab roleplays are one c
 1. Starts the voice and says the character's opening line.
 2. After every counselor turn, runs the **warm lane**: the mind (ING-005) and the skill observer (ING-002) side by side, beside the reply and never in front of it, so the learner never waits on them.
 3. Runs the roleplay's own **twist**, if it has one: a curveball (ING-007), a change in how long the character speaks, a story that shifts.
-4. Refreshes the live report (ING-003).
+4. Refreshes the live report (ING-003) and the run's `focus` signal.
+
+The skill observer and the report come from the roleplay's manifest: they watch for, and report on, its focus skills (ING-001). A roleplay gives who the character is in a few words (`ABOUT`) and, if it likes, a line in the character's terms for an unhelpful behaviour (`REPORT_NOTES`).
 
 If one warm agent or the twist fails, the others still run and the report still updates.
 
@@ -24,6 +26,14 @@ None yet.
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-026-REV2 · 1.1.0 · unmeasured
+
+- **Tried:** Builds the skill observer and the report from the manifest's focus skills, so a roleplay no longer writes either; adds `ABOUT` and `REPORT_NOTES`, and publishes the `focus` signal with each report.
+- **Because:** Ten roleplays each built the same observer and report by hand; with focus skills there is one right way to do it.
+- **Expected:** Every roleplay's report gives levels for its focus skills; nothing else about how they play changes.
+- **Result:** Unmeasured: it changes where code lives, not how a roleplay plays.
+- **Learned:** Nothing yet.
 
 ### ING-026-REV1 · 1.0.0 · unmeasured
 
