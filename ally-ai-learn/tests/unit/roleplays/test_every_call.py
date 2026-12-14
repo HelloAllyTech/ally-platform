@@ -13,6 +13,7 @@ from app.core.roleplay_lab import registry
 from app.core.roleplay_lab.text import placeholders
 from app.ingredients.call import MIND_VALUES, CallRoleplay, PromptActor, PromptMind
 from app.ingredients.inner_state import LANDINGS
+from app.ingredients.skills import SAFETY_QUESTION, assessed
 from app.ingredients.synthetic import JUDGE, LISTENER, RUSHER, replay
 
 from ..roleplay_lab.fakes import FakeStructuredModel, Published, Spawner, make_log
@@ -109,8 +110,24 @@ def test_every_registered_roleplay_but_none_is_a_call():
 def test_the_call_is_fully_described(cls):
     assert cls.CHARACTER and cls.OPENING_LINE.strip() and cls.START_NOTE.strip()
     assert cls.VOICE.gender in ("female", "male")
-    assert "ING-026@1.0.0" in cls.manifest.ingredients
+    assert "ING-026@1.1.0" in cls.manifest.ingredients
     assert cls.manifest.languages == ["en"]
+    assert cls.manifest.setting == "phone"
+
+
+@pytest.mark.parametrize("cls", CALLS, ids=IDS)
+def test_it_says_what_it_is_for_and_who_the_character_is(cls):
+    focus = assessed(cls.manifest)  # raises on an unknown skill or skip
+    assert focus and all(focus.values())
+    assert cls.CHARACTER in cls.ABOUT
+    unhelpful = {b.id for bs in focus.values() for b in bs if b.kind == "unhelpful"}
+    for behaviour, note in cls.REPORT_NOTES.items():
+        assert behaviour in unhelpful, behaviour
+        assert note.format(name=cls.CHARACTER).strip()
+
+
+def _first_behaviour(cls):
+    return next(iter(assessed(cls.manifest).values()))[0].id
 
 
 @pytest.mark.parametrize("cls", CALLS, ids=IDS)
@@ -200,27 +217,30 @@ async def test_judging_or_rushing_never_opens_a_secret(cls, learner):
 
 @pytest.mark.parametrize("cls", CALLS, ids=IDS)
 async def test_the_call_opens_and_runs_the_warm_lane_after_each_turn(cls):
+    behaviour = _first_behaviour(cls)
     roleplay, lab = await _started(
         cls,
         {
             "mind": [{"landed": "validating"}, {"landed": "curious_open"}],
             "observer": [
-                {"skills": [{"skill": "validation"}]},
-                {"skills": [{"skill": "open_question"}]},
+                {"behaviours": [{"behaviour": behaviour, "evidence": "hard"}]},
+                {"behaviours": [{"behaviour": SAFETY_QUESTION}]},
             ],
         },
     )
     assert lab.session.said == [(cls.OPENING_LINE, {"add_to_chat_ctx": True})]
     assert lab.voice is cls.VOICE and lab.agent is roleplay.actor
     assert lab.model_args["actor"]["hot"] is True
-    assert lab.model_args["mind"] == {"temperature": 0.0}
+    warm = {"temperature": 0.0, "model": cls.WARM_MODEL}
+    assert lab.model_args["mind"] == warm and lab.model_args["observer"] == warm
+    assert "model" not in lab.model_args["actor"]
     assert len(lab.model_args) <= cls.manifest.budgets.model_calls_per_learner_turn
 
     on_item = lab.session.handlers["conversation_item_added"]
     on_item(_item("assistant", cls.OPENING_LINE))
     on_item(_item("user", "That sounds really hard."))
     on_item(_item("assistant", "It is."))
-    on_item(_item("user", "What's been the hardest part?"))
+    on_item(_item("user", "Are you having any thoughts of hurting yourself?"))
     on_item(_item("user", "   "))  # nothing said: no turn
     on_item(_item("system", "ignored"))
     assert lab.spawner.names.count(roleplay.lane) == 2
@@ -233,23 +253,31 @@ async def test_the_call_opens_and_runs_the_warm_lane_after_each_turn(cls):
     assert f"{cls.CHARACTER}: It is." in mind_prompt
     report = lab.log.latest_report
     assert report["learnerTurns"] == 2
-    assert report["skills"] == {"open_question": 1, "validation": 1}
+    assert [e["skill"] for e in report["focus"]] == [
+        f.skill for f in cls.manifest.focus
+    ]
+    assert report["safety"] == (
+        f"You asked {cls.CHARACTER} directly about their safety."
+    )
+    assert lab.published.of_type("report")[-1]
     assert len(lab.published.of_type("report")) == 3  # the start, then each turn
     kinds = [(e["agent"], e["kind"]) for e in lab.log.entries]
     assert kinds[0] == ("mind", "state")
     assert kinds.count(("mind", "appraisal")) == 2
+    assert lab.log.signals["focus"] == {e["skill"]: e["level"] for e in report["focus"]}
 
 
 @pytest.mark.parametrize("cls", CALLS, ids=IDS)
 async def test_a_failing_warm_agent_does_not_stop_the_report(cls):
+    behaviour = _first_behaviour(cls)
     roleplay, lab = await _started(
         cls,
         {
             "mind": [RuntimeError("mind down")],
-            "observer": [{"skills": [{"skill": "reflection"}]}],
+            "observer": [{"behaviours": [{"behaviour": behaviour}]}],
         },
     )
     lab.session.handlers["conversation_item_added"](_item("user", "You sound tired."))
     await lab.spawner.drain()
-    assert lab.log.latest_report["skills"] == {"reflection": 1}
+    assert roleplay.observer.tally == {behaviour: 1}
     assert lab.log.latest_report["learnerTurns"] == 1

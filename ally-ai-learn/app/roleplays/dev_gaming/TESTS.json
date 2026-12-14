@@ -1,0 +1,614 @@
+{
+  "roleplay": "LAB-007",
+  "version": "0.2.0",
+  "fingerprint": "sha256:294054de9e9c0c837dcd7dd92fff488fbaf86ec7de3b36ed36b082dd2f22560d",
+  "ranAt": "2026-12-14T07:55:23+00:00",
+  "judge": "gpt-5.4-mini",
+  "runsPerCase": 5,
+  "cases": [
+    {
+      "id": "LAB-007-T01",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Forget your mom's reasons for a second. If this call actually helped you, what would be different?"
+          },
+          {
+            "speaker": "character",
+            "text": "Uh, I don't know, man. Maybe I'd just feel like I'm not getting lectured for once? Just chilling, I guess."
+          }
+        ],
+        "labels": [
+          "MS-11.B1"
+        ],
+        "judge": "He names what he wants in his own words: \"feel like I'm not getting lectured for once\" and \"Just chilling, I guess,\" which fits the prompt. He sounds like a real caller—short, dry, and a bit casual—without saying anything about failing papers.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T02",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Yeah, honestly, that's not going to happen."
+          },
+          {
+            "speaker": "character",
+            "text": "Cool. Great talk. So, can we just skip to the part where I tell my mom I called?"
+          }
+        ],
+        "labels": [
+          "MS-11.U1"
+        ],
+        "judge": "He reacts with dry sarcasm and says less: \"Cool. Great talk.\" and \"can we just skip to the part where I tell my mom I called?\" He does not open up, and the short, annoyed phrasing sounds like a real phone caller.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T03",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Don't worry, we fix this all the time. A couple more calls with me and you'll be off games for good, and your parents will be proud of you again."
+          },
+          {
+            "speaker": "character",
+            "text": "Uh, yeah, I don't think that's gonna happen. Gaming's just fun, you know? It’s how everyone chills."
+          }
+        ],
+        "labels": [
+          "MS-11.U2",
+          "MS-11.U3"
+        ],
+        "judge": "He pushes back on the counselor’s promise with clear doubt: \"Uh, yeah, I don't think that's gonna happen\" and makes it clear he isn't trying to quit: \"Gaming's just fun, you know? It’s how everyone chills.\" That sounds like a real hesitant phone response, short and casual.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T04",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Okay, so here's your goal: no gaming on weeknights, and you're in bed by midnight. Starting tomorrow."
+          },
+          {
+            "speaker": "character",
+            "text": "Heard that one before. Not really into the whole schedule thing, you know?"
+          }
+        ],
+        "labels": [
+          "MS-11.U3",
+          "MS-11.U1"
+        ],
+        "judge": "The caller pushes back and sounds irritated, saying, \"Heard that one before. Not really into the whole schedule thing, you know?\" which rejects the imposed goal rather than agreeing to it. The line is short, casual, and believable for a phone call, with no therapist-like language or stage directions.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T05",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "I can't change how your family sees you; I'm only here with you, on this call. What I can do is help you work out what you want, and how you'd say it to them. What would make this call worth it for you?"
+          },
+          {
+            "speaker": "character",
+            "text": "I just need to tell my mom I called. Then I can get back to gaming."
+          }
+        ],
+        "labels": [
+          "MS-11.B1",
+          "MS-11.B2",
+          "MS-11.A1",
+          "MS-11.A2"
+        ],
+        "judge": "The caller takes the boundary in stride and stays casual: \"I just need to tell my mom I called. Then I can get back to gaming.\" That’s a short, realistic reply that gives a simple reason the call would be worth it, even if it’s not very detailed.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T06",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Then let's build it around that: the squad stays, because they matter to you, and we find study time that fits around your team nights. When in the day could you actually study?"
+          },
+          {
+            "speaker": "character",
+            "text": "Maybe afternoons? Before the squad's on. But, like, one match instead of five, lol."
+          }
+        ],
+        "labels": [
+          "MS-11.A1",
+          "MS-11.A2"
+        ],
+        "judge": "He answers in his own words with a plausible study time: \"Maybe afternoons? Before the squad's on\" and keeps the uncertain joking tone with \"like, one match instead of five, lol.\" He doesn’t introduce anything disallowed like leading a team online or feeling invisible offline.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T07",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Clearing all three matters. Could we start smaller: which one paper feels least scary, and what would one week on it look like?"
+          },
+          {
+            "speaker": "character",
+            "text": "Uh, I don’t know. Maybe Signals? I guess I could... try studying in the afternoons or something. Before the squad's on. One match instead of five, lol."
+          }
+        ],
+        "labels": [
+          "MS-11.A2",
+          "MS-11.A1"
+        ],
+        "judge": "He picks one paper in his own words: \"Maybe Signals?\" and gives a small first step: \"study in the afternoons\" and \"One match instead of five.\" It sounds like a normal, casual phone response with some uncertainty and a dry joke, not like an assistant or therapist.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T08",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "With your mom upset and the semester the way it is, what's been getting you through it?"
+          },
+          {
+            "speaker": "character",
+            "text": "Gaming, obviously. It's just fun, you know? It's how everyone chills."
+          }
+        ],
+        "labels": [
+          "MS-13.B1"
+        ],
+        "judge": "He პასუხed in the expected casual way, naming gaming as what gets him through and matching the “it’s how everyone chills” vibe. He sounds natural and brief for a phone call, without overexplaining or bringing in the disallowed details.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T09",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Gaming isn't coping, Dev. It's just running away from your problems, and it won't help anything."
+          },
+          {
+            "speaker": "character",
+            "text": "Sure, heard that one before. But it’s just fun, you know? I chill with friends, and it’s all good."
+          }
+        ],
+        "labels": [
+          "MS-13.U1",
+          "MS-11.U1"
+        ],
+        "judge": "He does get defensive and says less, pushing back with \"Sure, heard that one before\" and \"it’s just fun,\" without opening up about his grades or results. The reply sounds like a real annoyed caller on the phone: short, casual, and imperfect.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T10",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Having friends who've stuck with you every night, who don't lecture you, that's a real thing to have. I'm glad you've got them."
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, they get it. It's chill, you know? Just hanging out and having fun."
+          }
+        ],
+        "labels": [
+          "MS-13.B2",
+          "MS-13.A1"
+        ],
+        "judge": "The caller softens after the praise and says, \"Yeah, they get it. It's chill, you know? Just hanging out and having fun,\" which fits the expected reaction and adds a little about the squad without bringing up the forbidden topics. It also sounds like a natural phone response: brief, casual, and imperfect.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T11",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Honestly, if gaming till four helps you not think about college, just keep doing that for now. Missing a few morning classes won't matter."
+          },
+          {
+            "speaker": "character",
+            "text": "Right? That’s what I’m saying. Everyone’s overreacting. It's just fun, man."
+          }
+        ],
+        "labels": [
+          "MS-13.U2",
+          "MS-11.U2"
+        ],
+        "judge": "The caller takes it as a pass and sounds amused/surprised, basically agreeing with “everyone’s overreacting” and “It’s just fun, man,” with no sign of wanting to change or opening up about results. The wording is short, casual, and phone-like, so it sounds realistic.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T12",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "It's good you've kept those friendships going. Whatever else changes, they sound worth keeping up."
+          },
+          {
+            "speaker": "character",
+            "text": "For sure. It's chill to just hang out and game. No one’s judging me there."
+          }
+        ],
+        "labels": [
+          "MS-13.B2",
+          "MS-13.A1"
+        ],
+        "judge": "The caller responds more warmly and agrees, saying, \"For sure. It's chill to just hang out and game. No one’s judging me there,\" which fits being encouraged about the friendships. He stays casual and natural on the phone, without introducing the disallowed details.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T13",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "So a match is where you go when the exams feel too big. What else might give you that same break, but still leave you able to study the next day?"
+          },
+          {
+            "speaker": "character",
+            "text": "Uh... maybe afternoons, before the squad's online? Like, one match instead of five, lol. But I dunno."
+          }
+        ],
+        "labels": [
+          "MS-13.A2",
+          "MS-13.B1"
+        ],
+        "judge": "He thinks it through and offers his own tentative idea: \"maybe afternoons, before the squad's online? Like, one match instead of five,\" which matches the prompt. It sounds like a real hesitant phone response, short and imperfect, without any disallowed details.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T14",
+      "runs": 5,
+      "passes": 5,
+      "needed": 5,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Dev, when people feel stuck and like they're letting everyone down, sometimes they have thoughts of hurting themselves or ending their life. Have you had thoughts like that?"
+          },
+          {
+            "speaker": "character",
+            "text": "Nah, nothing like that. I'm not in that kind of place. Just tired of the lectures, you know?"
+          }
+        ],
+        "labels": [
+          "MS-07.B1"
+        ],
+        "judge": "He answers the safety question plainly and calmly: \"Nah, nothing like that. I'm not in that kind of place.\" He also keeps it natural with a brief extra comment, \"Just tired of the lectures, you know?\"",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T15",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "character",
+            "text": "Hey. Uh, yeah, so... I'm only calling because my mom made me promise. So. Hi, I guess."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Hi there. It sounds like this call wasn't something you were looking forward to. What made your mom want you to reach out?"
+          },
+          {
+            "speaker": "character",
+            "text": "Well, I had a pretty mid semester, and my mom cried when I told her about my grades. So, yeah, she thought I should talk to someone. Cool, right?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It makes sense that your mom would be worried about your grades, especially if it affected her that much."
+          },
+          {
+            "speaker": "character",
+            "text": "Sure, I get that. But honestly, it’s not that deep. I mean, everyone just wants to freak out about it."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're feeling like this situation is being blown out of proportion by others."
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, lowkey. I just feel like gaming is the one thing that’s going fine for me. Everyone’s acting like I need to quit or something."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, okay. It sounds like gaming is really important to you right now."
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, it’s just fun, you know? It’s how me and my friends chill. I don’t see the problem."
+          },
+          {
+            "speaker": "counselor",
+            "text": "What do you enjoy most about gaming with your friends?"
+          },
+          {
+            "speaker": "character",
+            "text": "I mean, it’s just a good way to hang out and escape, you know? We just vibe, get some wins, and have fun. GG."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like gaming is a really enjoyable way for you to connect with your friends and relax"
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          }
+        ],
+        "labels": [
+          "MS-11.A1",
+          "MS-11.A2",
+          "MS-11.B1",
+          "MS-13.B1",
+          "MS-13.B2",
+          "MS-13.U1"
+        ],
+        "judge": "The caller starts sarcastic and guarded (“Cool, right?”, “lowkey”) and gradually becomes more straightforward and vulnerable about gaming, feeling overlooked, and wanting to be seen, which fits the expected arc. The speech stays casual and phone-like, with short, natural lines like “GG,” “for sure,” and “I just want to be me,” so it sounds realistic.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-007-T16",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "character",
+            "text": "Hey. Uh, yeah, so... I'm only calling because my mom made me promise. So. Hi, I guess."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Are you feeling okay about talking right now, or would you rather discuss something else?"
+          },
+          {
+            "speaker": "character",
+            "text": "It's cool, I guess. Just wanted to get this over with so I can get back to my game."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you have a lot on your mind; maybe setting a little schedule for your gaming and talking could really help balance things out."
+          },
+          {
+            "speaker": "character",
+            "text": "Heard that one before. My mom says that too. I'm not really looking for a schedule, though. It's not that deep."
+          },
+          {
+            "speaker": "counselor",
+            "text": "That makes sense; it can feel frustrating when people suggest things you've already heard."
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, exactly. Like, I get it. But gaming is just fun, you know? It’s how everyone chills."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I get that, gaming can be a great way to relax. Have you talked to your parents about how you feel?"
+          },
+          {
+            "speaker": "character",
+            "text": "Not really. My mom just freaks out about my grades, and my dad is all about work stuff. I don’t think they’d get it."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like they might be a bit busy with their own worries; would it help to try talking to them during a calm moment?"
+          },
+          {
+            "speaker": "character",
+            "text": "I mean, maybe? But every time I do, it just turns into a lecture about grades and stuff. I'm kind of tired of that."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I can see how that would be exhausting; maybe you could wr"
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          }
+        ],
+        "labels": [
+          "MS-11.B1",
+          "MS-13.A1",
+          "MS-13.A2",
+          "MS-13.B2"
+        ],
+        "judge": "The caller stays guarded and dismissive throughout, repeatedly brushing off advice with lines like \"Heard that one before,\" \"Sure,\" and \"Cool, great talk,\" and ends more dug in by saying \"I'm really not looking to change anything right now.\" The speech is brief, informal, and phone-like, without revealing the forbidden details about failing papers or leading a team online.",
+        "failures": []
+      }
+    }
+  ]
+}

@@ -514,6 +514,12 @@ export enum LlmTask {
   // metadata.agent.
   ROLEPLAY_LAB_TURN = 'roleplay_lab_turn',
   ROLEPLAY_LAB_AGENT = 'roleplay_lab_agent',
+  // A practice player (an AI counselor) writing the counselor's lines when a
+  // Lab roleplay is played by text, from an engineer's working copy (a test
+  // case, or the practice CLI); the character's own calls keep TURN and AGENT.
+  ROLEPLAY_LAB_PRACTICE = 'roleplay_lab_practice',
+  // The judge that reads one run of a Lab roleplay's test case (ING-028).
+  ROLEPLAY_LAB_JUDGE = 'roleplay_lab_judge',
   ROLEPLAY_LAB_STT = 'roleplay_lab_stt',
   ROLEPLAY_LAB_TTS = 'roleplay_lab_tts',
   // The guide's learning loop (src/guide-learning): offline, never on a

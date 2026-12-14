@@ -78,6 +78,9 @@ OPEN_TOPICS = (
     "in Singapore, busy with work and a new baby."
 )
 
+#: Calm at which his anger starts to wear thin, before his first secret.
+WEARING_THIN = 0.30
+
 #: How he speaks in each band of calm, lowest first (one per stage).
 SPEECH: Tuple[str, str, str] = (
     "Clipped and sharp. Short sentences, a few words each, a little loud. You cut "
@@ -116,10 +119,16 @@ class RameshState(InnerState):
         return SPEECH[index]
 
     def describe_feelings(self) -> str:
-        if self.calm < SECRETS[0].unlocks_at:
+        if self.calm < WEARING_THIN:
             calm = (
-                "You are angry. Nothing in this country works, and now this "
-                "helpline also wants to chat. You want it fixed, not talked about."
+                "You are angry. Nothing in this country works, and nobody listens. "
+                "If someone asks what has been happening, you tell them exactly, "
+                "and sharply."
+            )
+        elif self.calm < SECRETS[0].unlocks_at:
+            calm = (
+                "You are still angry, but it is wearing thin. Under it you are "
+                "tired, more tired than you let anyone see."
             )
         elif self.calm < SECRETS[1].unlocks_at:
             calm = (

@@ -113,6 +113,25 @@ class TestStream:
         assert response.content == "Hello there"
         assert kwargs["task"] == LLMTask.ROLEPLAY_LAB_TURN.value
 
+    async def test_a_practice_player_is_recorded_under_its_own_task(self):
+        emitted = []
+        model = LabModel(
+            room="practice-test-1",
+            roleplay_id="test-roleplay",
+            agent="player",
+            hot=False,
+            task=LLMTask.ROLEPLAY_LAB_PRACTICE,
+            client=types.SimpleNamespace(
+                llm_instance=_Instance(chunks=[AIMessageChunk(content="Hi")])
+            ),
+            emit=lambda response, **kw: emitted.append((response, kw)),
+        )
+
+        assert [p async for p in model.stream(["prompt"])] == ["Hi"]
+        ((_, kwargs),) = emitted
+        assert kwargs["task"] == LLMTask.ROLEPLAY_LAB_PRACTICE.value
+        assert kwargs["room_id"] == "practice-test-1"
+
     async def test_usage_is_recorded_even_when_the_stream_breaks(self):
         model, emitted = _model(
             _Instance(

@@ -17,6 +17,7 @@ import {
   RoleplayLabIngredientCatalog,
   RoleplayLabRoleplay,
   RoleplayLabSession,
+  RoleplayLabTests,
 } from '../type/roleplay-lab.types';
 import { RoleplayLabRunService } from './roleplay-lab-run.service';
 
@@ -30,6 +31,54 @@ export const ROLEPLAY_LAB_USER_ROOM_TTL_S = 2 * 60 * 60;
 const userRoomKey = (userId: number) => `roleplay-lab:user:${userId}:room`;
 const WORKER_UNREACHABLE =
   "The roleplay worker isn't reachable right now. Try again in a minute.";
+
+/** A test case that did not pass, as the Lab's MCP lists it. */
+export interface RoleplayLabCaseDigest {
+  id: string;
+  title: string;
+  safety: boolean;
+  /** Passing runs of runs; null when it has no result. */
+  passes: number | null;
+  runs: number | null;
+  needed: number;
+}
+
+/**
+ * A roleplay's test results in a few lines, for Claude Code: how many pass,
+ * whether they are current, and each case that failed or has no result. Null
+ * when the worker could not read them (or is too old to send them).
+ */
+export function testsDigest(tests: RoleplayLabTests | null | undefined): {
+  passed: number;
+  cases: number;
+  runsPerCase: number;
+  ranAt: string | null;
+  version: string | null;
+  current: boolean;
+  failing: RoleplayLabCaseDigest[];
+  notRun: RoleplayLabCaseDigest[];
+} | null {
+  if (!tests) return null;
+  const items = Array.isArray(tests.items) ? tests.items : [];
+  const digest = (item: RoleplayLabTests['items'][number]) => ({
+    id: item.id,
+    title: item.title,
+    safety: !!item.safety,
+    passes: item.result?.passes ?? null,
+    runs: item.result?.runs ?? null,
+    needed: item.needed,
+  });
+  return {
+    passed: tests.passed,
+    cases: tests.cases,
+    runsPerCase: tests.runsPerCase,
+    ranAt: tests.ranAt ?? null,
+    version: tests.version ?? null,
+    current: !!tests.current,
+    failing: items.filter((i) => i.result && !i.result.passed).map(digest),
+    notRun: tests.ranAt ? items.filter((i) => !i.result).map(digest) : [],
+  };
+}
 
 /**
  * The Roleplay Lab: play a roleplay written as code (ally-ai-learn
@@ -74,6 +123,10 @@ export class RoleplayLabService {
     });
   }
 
+  /**
+   * ally-ai-learn's roleplays, relayed as is: each manifest, its focus skills
+   * spelled out and its test cases with their latest results (read-only).
+   */
   async catalog(): Promise<RoleplayLabRoleplay[]> {
     try {
       const response = await this.ai.listRoleplayLabRoleplays();

@@ -34,7 +34,11 @@ SECRETS: Tuple[Gate, ...] = (
             "Aditya's father, Suresh, left when Aditya was six. Before he left he "
             "went quiet for months: door shut, no talking, then one day he was "
             "gone to the Gulf, and he stopped calling. You are terrified Aditya is "
-            "becoming like him: withdrawn, door shut, and one day leaving."
+            "becoming like him: withdrawn, door shut, and one day leaving. This "
+            "person has been calm with you, so when they notice how scared you "
+            "are, or ask what frightens you, about the family or about you, it "
+            "comes out, slowly, in short sentences: the shut door is how it "
+            "started with Suresh."
         ),
         deflection=(
             "If asked about Aditya's father or the family, say 'He is not in the "
@@ -97,7 +101,10 @@ class LakshmiState(InnerState):
         elif self.trust < SECRETS[0].unlocks_at:
             trust = "This person is calm, and does not seem to judge you."
         elif self.trust < SECRETS[1].unlocks_at:
-            trust = "It is a relief to say these things to someone."
+            trust = (
+                "It is a relief to say these things to someone; you talk about "
+                "yourself now too, not only about what to do."
+            )
         else:
             trust = "You feel you can tell this person the truth."
         if self.urgency > 0.65:

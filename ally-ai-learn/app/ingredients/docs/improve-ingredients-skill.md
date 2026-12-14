@@ -28,6 +28,14 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-024-REV3 · 1.2.0 · unmeasured
+
+- **Tried:** Reads the test cases of every roleplay (their results files) for the same failure in several roleplays, and reruns the cases of every roleplay that pins an ingredient it changes.
+- **Because:** Test cases (ING-028) now say what every roleplay must do, and their results are stamped with the ingredients' code: a shared change must be proved against every roleplay that uses it.
+- **Expected:** No ingredient change ships with a roleplay's cases stale or failing.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
+- **Learned:** Nothing yet.
+
 ### ING-024-REV2 · 1.1.0 · unmeasured
 
 - **Tried:** Starts from the journals: settles ingredient revisions with lab_compare_versions (inside each roleplay that ran both pins), reads whole conversations from several roleplays, records every revision in the ingredient's journal, shipped or not, and writes lessons into the ingredient's Lessons or the cookbook.

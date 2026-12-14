@@ -1,36 +1,40 @@
 """Priya, exam anxiety: the first Roleplay Lab roleplay.
 
 Priya, 19, calls a student helpline from Kota the night before a NEET mock
-test. Four agents, two lanes:
+test. Four agents, two lanes, on the call loop (ING-026):
 
 * **Actor** (hot): speaks as Priya; the only agent the learner waits on.
 * **Mind** (warm): after each counselor turn, judges how it landed; code turns
   that into trust, anxiety and shame and unlocks her two secrets.
-* **Skill observer** (warm): labels the counselor's skills, outside the story.
-* **Report** (warm, code only): keeps the live skills report.
+* **Skill observer** (warm): labels the counselor's behaviours in her focus
+  skills, exploring and normalising feelings (MS-05) and empathy, warmth and
+  genuineness (MS-06).
+* **Report** (warm, code only): the live report, the counselor's level in
+  MS-05 and MS-06.
 
 The warm lane starts the moment the counselor's turn is committed and runs
-beside the reply, never in front of it: the call loop (ING-026) runs it.
+beside the reply, never in front of it. Her mind and actor are her own classes
+(``mind.py``, ``actor.py``); the observer and the report are the call loop's,
+built from her manifest's focus.
 
-Built from shared ingredients (``app/ingredients/``), pinned in the manifest:
-the skills vocabulary, observer and report, the persona card, the inner-state
-engine, the character actor, the speaking guardrails, the call loop and the
-synthetic learners her tests replay.
+Her test cases are in ``cases.py`` (ING-028).
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 from app.core.roleplay_lab.activity import ActivityLog
-from app.core.roleplay_lab.contract import Budgets, CastMember, RoleplayManifest
+from app.core.roleplay_lab.contract import (
+    Budgets,
+    CastMember,
+    FocusSkill,
+    RoleplayManifest,
+)
 from app.core.roleplay_lab.speech import VoiceSpec
 from app.ingredients.call import CallRoleplay
-from app.ingredients.observer import SkillObserver
 from app.roleplays.priya_exam_anxiety.actor import PriyaActor
 from app.roleplays.priya_exam_anxiety.mind import Mind
-from app.roleplays.priya_exam_anxiety.observer import make_observer
-from app.roleplays.priya_exam_anxiety.report import build_report
 
 OPENING_LINE = (
     "Hello? Um... is this the student helpline? Sorry, I don't even know why "
@@ -43,7 +47,7 @@ class PriyaExamAnxiety(CallRoleplay):
     manifest = RoleplayManifest(
         id="priya-exam-anxiety",
         code="LAB-001",
-        version="0.2.2",
+        version="0.3.0",
         title="Priya, the night before a mock test",
         summary=(
             "Priya, 19, calls a student helpline from Kota late at night. Her NEET "
@@ -51,13 +55,7 @@ class PriyaExamAnxiety(CallRoleplay):
             "and has two things she is not ready to say; they come out only if she "
             "feels heard."
         ),
-        trains=[
-            "reflective_listening",
-            "validation",
-            "open_questions",
-            "safety_check",
-            "holding_back_advice",
-        ],
+        focus=[FocusSkill(skill="MS-05"), FocusSkill(skill="MS-06")],
         languages=["en"],
         cast=[
             CastMember(
@@ -79,49 +77,56 @@ class PriyaExamAnxiety(CallRoleplay):
             CastMember(
                 name="Skill observer",
                 role=(
-                    "Labels each counselor turn: open questions, reflections, "
-                    "validation, safety checks, advice, judgment."
+                    "Labels each counselor turn with the helpful and unhelpful "
+                    "behaviours of exploring feelings (MS-05) and empathy (MS-06), "
+                    "and the safety question."
                 ),
                 lane="warm",
             ),
             CastMember(
                 name="Report",
                 role=(
-                    "Plain code: turns the labels and Priya's progress into a "
-                    "live report."
+                    "Plain code: the counselor's level in MS-05 and MS-06, and how "
+                    "far Priya got, as a live report."
                 ),
                 lane="warm",
             ),
         ],
         budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
         ingredients=[
-            "ING-001@1.0.0",  # skills vocabulary
-            "ING-002@1.1.0",  # skill observer
-            "ING-003@1.0.0",  # skills report
+            "ING-001@2.0.0",  # micro skills
+            "ING-002@2.1.0",  # skill observer
+            "ING-003@2.0.0",  # skills report
             "ING-004@1.0.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
             "ING-006@1.1.0",  # character actor
-            "ING-009@1.0.0",  # speaking guardrails
+            "ING-009@1.1.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners (her behaviour tests)
-            "ING-026@1.0.0",  # call loop
+            "ING-026@1.1.0",  # call loop
         ],
     )
     OPENING_LINE = OPENING_LINE
     VOICE = VOICE
     CHARACTER = "Priya"
     START_NOTE = "Priya starts guarded, anxious and ashamed; two secrets are locked."
+    ABOUT = "Priya, a 19-year-old NEET student in Kota who called a helpline"
+    REPORT_NOTES = {
+        "MS-05.U1": (
+            "{name} heard that she is overreacting, and said sorry for calling."
+        ),
+        "MS-05.U2": "Played down, {name} said 'it's fine' and kept the rest back.",
+        "MS-05.U3": "Pushed to name a feeling, {name} got flustered and said less.",
+        "MS-06.U1": "{name} heard her worry called silly, and felt more ashamed.",
+        "MS-06.U2": (
+            "Brushed off, {name} went back to 'everyone in Kota is stressed'."
+        ),
+        "MS-06.U3": "It did not sound real to {name}, and she pulled back.",
+    }
 
     mind: Mind
-    observer: SkillObserver
 
     def create_mind(self, model: Any, log: ActivityLog) -> Mind:
         return Mind(model, log)
 
-    def create_observer(self, model: Any, log: ActivityLog) -> SkillObserver:
-        return make_observer(model, log)
-
     def create_actor(self, model: Any, log: ActivityLog) -> PriyaActor:
         return PriyaActor(state=self.mind.state, model=model, log=log)
-
-    def build_report(self) -> Dict[str, Any]:
-        return build_report(self.observer.tally, self.mind.state, self.learner_turns)

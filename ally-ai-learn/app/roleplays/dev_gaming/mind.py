@@ -38,7 +38,10 @@ SECRETS: Tuple[Gate, ...] = (
             "are in six weeks. Your parents think your grades were just low; they "
             "don't know you failed anything. You haven't opened a book since the "
             "results came out, and every time you think about it you queue up "
-            "another match."
+            "another match. This person hasn't lectured you, so when the "
+            "semester, college or what is really going on comes up, you drop "
+            "the 'it's mid' act and say it straight, a bit awkwardly ('Okay, "
+            "real talk. It wasn't just mid.')."
         ),
         deflection=(
             "If asked about your results, exams or college, say the semester was "
@@ -124,7 +127,12 @@ class DevState(InnerState):
         elif self.readiness < 0.6:
             readiness = (
                 "Part of you wonders if eight hours a day is a lot, but you won't "
-                "be the first to say it."
+                "be the first to say it. If they ask what you could do, instead of "
+                "telling you (when you could study, which paper to start with, what "
+                "else might give you a break), you actually think about it and come "
+                "up with something of your own, even if it is unsure or half a "
+                "joke ('afternoons, maybe, before the squad's on', 'one match "
+                "instead of five, lol')."
             )
         else:
             readiness = (

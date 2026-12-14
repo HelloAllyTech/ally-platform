@@ -2025,7 +2025,10 @@ export class AiService {
     );
   }
 
-  /** The roleplays the admin Roleplay Lab can play (ally-ai-learn's registry). */
+  /**
+   * The roleplays the admin Roleplay Lab can play (ally-ai-learn's registry),
+   * each with its focus skills and its test cases' latest results.
+   */
   async listRoleplayLabRoleplays(): Promise<RoleplayLabCatalog> {
     return this.makeRequest<RoleplayLabCatalog, undefined>(
       'api/v1/roleplay-lab/roleplays',

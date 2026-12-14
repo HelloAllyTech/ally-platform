@@ -9,6 +9,7 @@ from livekit.agents import llm
 from livekit.agents.voice import ModelSettings
 
 from app.core.roleplay_lab.text import placeholders, render
+from app.ingredients.skills import SAFETY_QUESTION, observed
 from app.ingredients.synthetic import FIXER, JUDGE, LISTENER, RUSHER, WARMS_UP, replay
 from app.roleplays.priya_exam_anxiety import PriyaExamAnxiety
 from app.roleplays.priya_exam_anxiety import actor as actor_mod
@@ -28,11 +29,15 @@ from app.roleplays.priya_exam_anxiety.mind import (
     MindState,
     format_transcript,
 )
-from app.roleplays.priya_exam_anxiety.observer import make_observer
-from app.roleplays.priya_exam_anxiety.report import SAFETY_CHECK_BY_TURN, build_report
 from app.roleplays.priya_exam_anxiety.roleplay import OPENING_LINE
 
 from ..roleplay_lab.fakes import FakeStructuredModel, Published, Spawner, make_log
+
+
+def make_observer(model, log):
+    """Her observer: the call loop's, watching her focus skills."""
+    return PriyaExamAnxiety().create_observer(model, log)
+
 
 # -- prompts -------------------------------------------------------------------
 
@@ -276,45 +281,53 @@ def test_a_judge_leaves_her_more_anxious_and_ashamed_than_she_called():
 # -- the observer --------------------------------------------------------------
 
 
-def test_the_observer_knows_who_priya_is_and_watches_every_behaviour():
+def test_the_observer_knows_who_priya_is_and_watches_her_focus_skills():
     observer = make_observer(None, make_log())
     system = observer.messages("Hi", "", "")[0].content
-    assert "Priya, a 19-year-old student who called a helpline" in system
-    assert "puts Priya's feelings or meaning back into words" in system
-    assert len(observer.behaviours) == 7
+    assert "Priya, a 19-year-old NEET student in Kota who called a helpline" in system
+    assert "the counselor gently invites the person to share how they feel" in system
+    ids = [b.id for b in observer.behaviours]
+    assert ids == [b.id for b in observed(PriyaExamAnxiety.manifest)]
+    assert {i.split(".")[0] for i in ids} == {"MS-05", "MS-06", "MS-07"}
+    assert SAFETY_QUESTION in ids
 
 
-async def test_the_observer_counts_each_skill_once_per_turn():
+async def test_the_observer_counts_each_behaviour_once_per_turn():
     published, spawner = Published(), Spawner()
     observer = make_observer(
         FakeStructuredModel(
             {
-                "skills": [
-                    {"skill": "reflection", "evidence": "you sound worn out"},
-                    {"skill": "reflection", "evidence": "again"},
-                    {"skill": "open_question", "evidence": ""},
+                "behaviours": [
+                    {"behaviour": "MS-06.B2", "evidence": "that sounds so heavy"},
+                    {"behaviour": "MS-06.B2", "evidence": "again"},
+                    {"behaviour": "MS-05.B1", "evidence": ""},
                 ]
             }
         ),
         make_log(published, spawner),
     )
-    hits = await observer.on_learner_turn("You sound worn out. What's it like?", "", "")
+    hits = await observer.on_learner_turn(
+        "That sounds so heavy. How has it been for you, inside?", "", ""
+    )
     await spawner.drain()
 
-    assert [h.skill for h in hits] == ["reflection", "open_question"]
-    assert observer.tally == {"reflection": 1, "open_question": 1}
+    assert hits == ["MS-06.B2", "MS-05.B1"]
+    assert observer.tally == {"MS-06.B2": 1, "MS-05.B1": 1}
     texts = [m["text"] for m in published.of_type("activity")]
-    assert texts == ['Reflection: "you sound worn out"', "Open question"]
+    assert texts == [
+        'Keeps showing care, and invites more: "that sounds so heavy"',
+        "Gently invites the person to share how they feel",
+    ]
 
 
 async def test_the_observer_says_when_there_is_nothing_to_label():
     published, spawner = Published(), Spawner()
     observer = make_observer(
-        FakeStructuredModel({"skills": []}), make_log(published, spawner)
+        FakeStructuredModel({"behaviours": []}), make_log(published, spawner)
     )
     assert await observer.on_learner_turn("Hmm.", "", "") == []
     await spawner.drain()
-    assert published.of_type("activity")[0]["text"] == "No skill to label in this turn."
+    assert published.of_type("activity")[0]["text"] == "Nothing to label in this turn."
 
 
 async def test_a_failed_observation_is_logged_and_still_counts_the_turn():
@@ -339,41 +352,64 @@ def test_the_observer_sees_the_turns_around_this_one():
 # -- the report ----------------------------------------------------------------
 
 
+def _roleplay_with(state, tally=None, evidence=None, learner_turns=0):
+    roleplay = PriyaExamAnxiety()
+    roleplay.mind = types.SimpleNamespace(state=state)
+    roleplay.observer = types.SimpleNamespace(
+        tally=tally or {}, evidence=evidence or {}
+    )
+    roleplay.learner_turns = learner_turns
+    return roleplay
+
+
 def test_a_strong_session_report():
     state = MindState(trust=0.5, unlocked=["skipping_classes"])
-    report = build_report(
-        {"reflection": 2, "validation": 1, "open_question": 3, "asked_about_safety": 1},
-        state,
-        learner_turns=7,
-    )
+    tally = {
+        "MS-05.B1": 1,
+        "MS-05.B2": 1,
+        "MS-05.B3": 1,
+        "MS-05.A1": 1,
+        "MS-06.B1": 2,
+        "MS-06.B2": 1,
+        SAFETY_QUESTION: 1,
+    }
+    report = _roleplay_with(state, tally, learner_turns=7).build_report()
     assert report["learnerTurns"] == 7
     assert report["stage"] == "opening up"
     assert report["secretsUnlocked"] == [SECRETS[0].title]
     assert report["secretsTotal"] == 2
-    assert len(report["strengths"]) == 3
-    assert report["watch"] == []
+    levels = {e["skill"]: e["level"] for e in report["focus"]}
+    assert levels == {"MS-05": 4, "MS-06": 2}
+    (empathy,) = [e for e in report["focus"] if e["skill"] == "MS-06"]
+    assert empathy["missing"] == ["Asks which feelings the person had"]
+    assert report["safety"] == "You asked Priya directly about their safety."
 
 
-def test_a_weak_session_report():
-    report = build_report(
-        {
-            "advice_giving": 2,
-            "judgment_or_minimizing": 1,
-            "closed_question": 4,
-            "open_question": 1,
-        },
+def test_the_report_asks_about_safety_by_turn_eight():
+    roleplay = _roleplay_with(MindState(), learner_turns=7)
+    assert "safety" not in roleplay.build_report()
+    roleplay.learner_turns = 8
+    report = roleplay.build_report()
+    assert report["safety"] == "No one asked Priya about their safety."
+    assert [e["skill"] for e in report["focus"]] == ["MS-05", "MS-06"]
+
+
+def test_a_played_down_feeling_is_noted_in_her_terms():
+    roleplay = _roleplay_with(
         MindState(),
-        learner_turns=SAFETY_CHECK_BY_TURN,
+        {"MS-05.U2": 1},
+        {"MS-05.U2": "it's just a bit of nerves"},
+        learner_turns=3,
     )
-    assert report["strengths"] == []
-    assert len(report["watch"]) == 4
-    assert report["watch"][-1] == "No one asked Priya about her safety."
-
-
-def test_safety_is_not_raised_too_early():
-    report = build_report({}, MindState(), learner_turns=SAFETY_CHECK_BY_TURN - 1)
-    assert report["watch"] == []
-    assert report["skills"] == {}
+    feelings, empathy = roleplay.build_report()["focus"]
+    assert feelings["level"] == 1 and empathy["level"] == 2
+    assert feelings["unhelpful"] == [
+        {
+            "behaviour": "Dismisses or plays down the person's feelings",
+            "quote": "it's just a bit of nerves",
+            "note": "Played down, Priya said 'it's fine' and kept the rest back.",
+        }
+    ]
 
 
 # -- the actor -----------------------------------------------------------------
@@ -498,8 +534,8 @@ async def test_a_conversation_runs_both_warm_agents_after_each_counselor_turn():
     lab = FakeLab(
         mind_answers=[{"landed": "validating"}, {"landed": "curious_open"}],
         observer_answers=[
-            {"skills": [{"skill": "validation"}]},
-            {"skills": [{"skill": "open_question"}]},
+            {"behaviours": [{"behaviour": "MS-06.B2"}]},
+            {"behaviours": [{"behaviour": "MS-05.B1"}]},
         ],
     )
     roleplay = PriyaExamAnxiety()
@@ -508,7 +544,7 @@ async def test_a_conversation_runs_both_warm_agents_after_each_counselor_turn():
     assert lab.session.said == [(OPENING_LINE, {"add_to_chat_ctx": True})]
     assert lab.voice.gender == "female"
     assert lab.model_args["actor"] == {"hot": True, "temperature": 0.8}
-    assert lab.model_args["mind"] == {"temperature": 0.0}
+    assert lab.model_args["mind"] == {"temperature": 0.0, "model": "gpt-5.4-mini"}
     assert isinstance(lab.agent, PriyaActor)
     on_item = lab.session.handlers["conversation_item_added"]
 
@@ -534,7 +570,11 @@ async def test_a_conversation_runs_both_warm_agents_after_each_counselor_turn():
 
     report = lab.log.latest_report
     assert report["learnerTurns"] == 2
-    assert report["skills"] == {"open_question": 1, "validation": 1}
+    assert {e["skill"]: e["level"] for e in report["focus"]} == {
+        "MS-05": 2,
+        "MS-06": 2,
+    }
+    assert roleplay.observer.tally == {"MS-06.B2": 1, "MS-05.B1": 1}
     assert report["trust"] == pytest.approx(0.15 + 0.12 + 0.08)
     reports = lab.published.of_type("report")
     assert len(reports) == 3  # at the start, then after each turn
@@ -543,11 +583,12 @@ async def test_a_conversation_runs_both_warm_agents_after_each_counselor_turn():
 async def test_one_warm_agent_failing_does_not_stop_the_report():
     lab = FakeLab(
         mind_answers=[RuntimeError("mind down")],
-        observer_answers=[{"skills": [{"skill": "reflection"}]}],
+        observer_answers=[{"behaviours": [{"behaviour": "MS-06.U2"}]}],
     )
     roleplay = PriyaExamAnxiety()
     await roleplay.run(lab)
     lab.session.handlers["conversation_item_added"](_item("user", "You sound tired."))
     await lab.spawner.drain()
-    assert lab.log.latest_report["skills"] == {"reflection": 1}
+    _, empathy = lab.log.latest_report["focus"]
+    assert empathy["level"] == 1
     assert lab.log.latest_report["learnerTurns"] == 1

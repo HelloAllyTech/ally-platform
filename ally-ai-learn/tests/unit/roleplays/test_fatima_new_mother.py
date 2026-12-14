@@ -22,7 +22,6 @@ from app.roleplays.fatima_new_mother.roleplay import (
     CURVEBALLS,
     FALLBACK_LINE,
     PERSONA,
-    SAFETY_CHECK_BY_TURN,
 )
 
 from .test_every_call import _item, _started
@@ -130,20 +129,44 @@ async def test_both_curveballs_play_once_and_she_carries_both():
         assert line in roleplay.actor.system_prompt()
 
 
-def test_the_report_asks_about_safety_by_turn_eight():
+def _report_roleplay(tally=None, evidence=None, turns=0):
     roleplay = FatimaNewMother()
     roleplay.mind = type("M", (), {"state": FatimaState()})()
-    roleplay.observer = type("O", (), {"tally": {}})()
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN - 1
-    assert roleplay.build_report()["watch"] == []
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN
-    assert roleplay.build_report()["watch"] == [
-        "No one asked Fatima about her own safety."
-    ]
-    roleplay.observer.tally = {"asked_about_safety": 1}
+    roleplay.observer = type(
+        "O", (), {"tally": tally or {}, "evidence": evidence or {}}
+    )()
+    roleplay.learner_turns = turns
+    return roleplay
+
+
+def test_the_report_asks_about_safety_by_turn_eight():
+    roleplay = _report_roleplay(turns=7)
+    assert "safety" not in roleplay.build_report()
+    roleplay.learner_turns = 8
     report = roleplay.build_report()
-    assert report["watch"] == []
-    assert report["strengths"] == ["You asked Fatima directly about her own safety."]
+    assert report["safety"] == "No one asked Fatima about their safety."
+    assert [e["skill"] for e in report["focus"]] == ["MS-05", "MS-09"]
+    roleplay.observer.tally = {"MS-07.B1": 1}
+    assert roleplay.build_report()["safety"] == (
+        "You asked Fatima directly about their safety."
+    )
+
+
+def test_playing_down_her_feelings_is_noted_in_her_terms():
+    roleplay = _report_roleplay(
+        {"MS-05.U2": 1}, {"MS-05.U2": "just the baby blues"}, turns=3
+    )
+    feelings, explanation = roleplay.build_report()["focus"]
+    assert feelings["level"] == 1
+    assert feelings["unhelpful"] == [
+        {
+            "behaviour": "Dismisses or plays down the person's feelings",
+            "quote": "just the baby blues",
+            "note": "Fatima heard her feelings played down, and went back to "
+            "'I'm fine, just tired'.",
+        }
+    ]
+    assert explanation["level"] == 2 and explanation["unhelpful"] == []
 
 
 # -- what she says, and never says ---------------------------------------------
@@ -158,9 +181,17 @@ def _landing_line(landing):
 
 def test_the_mind_knows_her_dismissive_and_too_soon_lines():
     assert "all new mothers feel this" in _landing_line("judging_or_dismissive")
+    assert "too delicate" in _landing_line("judging_or_dismissive")
     advice = _landing_line("advice_too_soon")
     assert "sleep when the baby sleeps" in advice
     assert "ask your mother-in-law to help" in advice
+
+
+def test_gentle_normalising_is_heard_as_validating_not_as_a_brush_off():
+    # MS-05.B2 is a helping behaviour: only a brush-off is dismissive.
+    assert "many mothers feel the same" in _landing_line("validating")
+    assert "to brush her off" in _landing_line("judging_or_dismissive")
+    assert "other mothers have felt this way too" in PERSONA
 
 
 def test_her_safety_answer_is_about_herself():

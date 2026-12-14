@@ -9,6 +9,8 @@ from app.core.roleplay_lab import registry
 from app.core.roleplay_lab.contract import (
     Budgets,
     CastMember,
+    ExtraBehaviour,
+    FocusSkill,
     Roleplay,
     RoleplayManifest,
 )
@@ -21,7 +23,7 @@ def _manifest(**overrides):
         version="1.0.0",
         title="A test",
         summary="For tests.",
-        trains=["validation"],
+        focus=[FocusSkill(skill="MS-02")],
         languages=["en", "hi"],
         cast=[CastMember(name="Actor", role="Speaks.", lane="hot")],
         budgets=Budgets(first_audio_p95_s=2.0, model_calls_per_learner_turn=2),
@@ -46,8 +48,33 @@ class TestManifest:
             {"code": "RP-001"},
             {"version": "1.0"},
             {"title": ""},
-            {"trains": []},
-            {"trains": ["Reflective Listening"]},
+            {"focus": []},
+            {"focus": [FocusSkill(skill="MS-02"), FocusSkill(skill="MS-02")]},
+            {"focus": [{"skill": "reflective_listening"}]},
+            {"focus": [FocusSkill(skill="MS-02", skip={"MS-05.B1": "Not his."})]},
+            {"setting": "chat"},
+            {
+                "extra_behaviours": [
+                    ExtraBehaviour(
+                        id="LAB-998-X1", skill="MS-02", kind="basic", text="x"
+                    )
+                ]
+            },
+            {
+                "extra_behaviours": [
+                    ExtraBehaviour(
+                        id="LAB-999-X1", skill="MS-05", kind="basic", text="x"
+                    )
+                ]
+            },
+            {
+                "extra_behaviours": [
+                    ExtraBehaviour(
+                        id="LAB-999-X1", skill="MS-02", kind="basic", text="x"
+                    )
+                ]
+                * 2
+            },
             {"languages": []},
             {"languages": ["en-IN"]},
             {"cast": []},
@@ -60,6 +87,19 @@ class TestManifest:
     def test_invalid_manifests_are_refused(self, overrides):
         with pytest.raises(ValidationError):
             _manifest(**overrides)
+
+    def test_a_focus_with_skips_and_its_own_behaviours(self):
+        manifest = _manifest(
+            focus=[FocusSkill(skill="MS-02", skip={"MS-02.U4": "Same town."})],
+            extra_behaviours=[
+                ExtraBehaviour(
+                    id="LAB-999-X1", skill="MS-02", kind="advanced", text="Uses Hindi"
+                )
+            ],
+        )
+        assert manifest.setting == "phone"
+        assert manifest.focus[0].skip == {"MS-02.U4": "Same town."}
+        assert manifest.extra_behaviours[0].id == "LAB-999-X1"
 
     def test_ingredients_are_pinned_and_optional(self):
         assert _manifest().ingredients == []

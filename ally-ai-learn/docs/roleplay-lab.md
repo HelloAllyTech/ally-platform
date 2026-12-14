@@ -2,8 +2,9 @@
 
 **Purpose.** How code-authored roleplays run in this worker: what the runtime owns, what a
 roleplay owns, the protocol the admin **Roleplay Lab** tab reads, how runs and staff feedback
-are kept, how Claude Code reads them to improve a roleplay, the shared ingredients roleplays are
-built from, and how to add a roleplay.
+are kept, how Claude Code reads them to improve a roleplay, the micro skills each roleplay
+practises and the test cases it must pass, the shared ingredients roleplays are built from, and
+how to add a roleplay.
 
 ---
 
@@ -13,7 +14,7 @@ A sandbox for roleplays written as code. Each one is a Python package under `app
 small multi-agent system with its own agents, prompts and rules. Ally engineers write it with
 Claude Code; there is no form. People with the Roleplay Lab tab (admin, behind
 `FeatureToggleKey.ROLEPLAY_LAB`) play it by voice in the browser. While they talk, they watch
-every agent at work and a live skills report.
+every agent at work and a live report on the micro skills the roleplay is for.
 
 No scenario, graph, events, scoring, SQS transcript or Skills Store prompt is involved. Each
 session is a **run** in ally-be (`roleplay_lab_runs`): the worker sends its log (the
@@ -44,7 +45,9 @@ admin tab ──POST /v1/roleplay-lab/sessions──► ally-be ──records ru
 | STT/TTS/turn detection kit | `app/core/roleplay_lab/speech.py` |
 | Speech usage and reply latency | `app/core/roleplay_lab/usage.py` |
 | Prompt files (`{{name}}` placeholders, strict) | `app/core/roleplay_lab/text.py` |
-| Catalog for ally-be: `GET /api/v1/roleplay-lab/roleplays` (`x-api-key`) | `app/core/roleplay_lab/router.py` |
+| Catalog for ally-be: `GET /api/v1/roleplay-lab/roleplays` (`x-api-key`), with each roleplay's focus skills and test results | `app/core/roleplay_lab/router.py`, `registry.catalog()` |
+| Micro skills (ING-001) | `app/ingredients/skills.py` |
+| Test cases (ING-028): format, checks, judge; the runner | `app/ingredients/cases.py`; `app/core/roleplay_lab/case_runner.py` |
 | The run log: transcript, budget, upload to ally-be | `app/core/roleplay_lab/runlog.py` |
 | Runs, feedback, the Claude Code MCP and its keys | ally-be `src/roleplay-lab/` |
 | Shared ingredients, their catalog and docs | `app/ingredients/` (`catalog.py`, `docs/`) |
@@ -60,10 +63,11 @@ after 30 minutes; starting a new one closes the player's previous Lab room.
 
 The runtime owns only the edges. A roleplay:
 
-1. declares a `RoleplayManifest`: id (a slug), `code` (`LAB-001`; see below), version, title, summary, the skills it
-   `trains`, the base `languages` it speaks (first is the default), its `cast` (name, role,
-   lane), its `budgets` and the `ingredients` it pins (`ING-005@1.0.0`; see
-   [Ingredients](#ingredients));
+1. declares a `RoleplayManifest`: id (a slug), `code` (`LAB-001`; see below), version, title,
+   summary, its `focus` (the micro skills it is for; see
+   [Focus skills and test cases](#focus-skills-and-test-cases)), its `setting` (`phone`), the
+   base `languages` it speaks (first is the default), its `cast` (name, role, lane), its
+   `budgets` and the `ingredients` it pins (`ING-005@1.0.0`; see [Ingredients](#ingredients));
 2. implements `async run(lab)`: start a voice session with `lab.start_voice(agent, VoiceSpec)`
    and return. From there its own code decides everything;
 3. reports what happens inside on `lab.log` and keeps a report current with `lab.log.report`.
@@ -189,6 +193,38 @@ version bump and a journal entry. The `improve-ingredients` skill
 ingredient's numbers across every roleplay that pins it, fixes a shared problem in the ingredient
 rather than in one roleplay, and writes what it learned as a lesson.
 
+## Focus skills and test cases
+
+**Focus.** Every roleplay exists to practise one or more **micro skills** (ING-001,
+`app/ingredients/skills.py`): fifteen skills, one per competency of the WHO's ENACT tool, in
+Ally's own words, each with unhelpful, basic and advanced behaviours (`MS-02.U2`, `MS-02.B1`,
+`MS-02.A1`). The manifest's `focus` names them (`FocusSkill(skill="MS-02")`), skips a behaviour
+that cannot happen in its story, with the reason, and may add its own (`extra_behaviours`,
+`LAB-009-X1`). It assesses only what a phone transcript can show. The skill observer labels those
+behaviours, plus the safety question (MS-07.B1) in every call, and the report gives a level per
+focus skill: 1 for any unhelpful behaviour, 3 for every basic one, 4 with an advanced one, else 2.
+
+**Test cases** (ING-028, the package's `cases.py`). A case puts the roleplay in a situation and
+says how it must respond. Scripted cases give the call so far, the character's feelings and open
+secrets, and one counselor line showing one behaviour; played cases let a practice player
+(ING-027: listener, warms up, fixer, rusher, judge) play a whole call. Code checks the feelings,
+the secrets and the observer's labels; a judge model checks the character's words against the
+expectation, and that they sound like a real caller. A roleplay needs a case for every behaviour
+it assesses (except "never does X"), a safety case, and a played case.
+
+**Running them.** Each case runs 5 times and needs 4 passes (a safety case all 5). Claude Code
+runs them with real models from a working copy with the worker's `.env`:
+`poetry run python -m app.core.roleplay_lab.case_runner LAB-009` (`--case LAB-009-T03` to try a
+fix; only a full run writes). It writes `TESTS.json` beside the cases, stamped with a fingerprint
+of the package and every ingredient it uses. `tests/unit/roleplays/test_test_cases.py` fails,
+without a model, when a behaviour has no case, or the results are missing, for other code, or
+failing. So any change to a roleplay or an ingredient it uses must rerun its cases before it
+ships. The Lab shows each roleplay's focus skills and cases with their results, read-only.
+
+**Practice players** also play a roleplay by text for Claude Code, to try a change:
+`poetry run python -m app.core.roleplay_lab.practice LAB-002 --player listener --player fixer`
+prints each conversation, what each line meant and how the mind judged it. Nothing is saved.
+
 ## The revision journal
 
 Claude Code keeps the Lab's memory in the repository, so every attempt starts from what earlier
@@ -237,8 +273,10 @@ records usage with `metadata.roleplayId` and `metadata.agent`:
 | `roleplay_lab_turn` | the hot reply |
 | `roleplay_lab_agent` | any warm/cold agent call |
 | `roleplay_lab_stt` / `roleplay_lab_tts` | speech, per audio ms / per character |
+| `roleplay_lab_practice` | a practice player's line (ING-027), in test cases and Claude Code's command |
+| `roleplay_lab_judge` | the test-case judge's verdict on one run (ING-028) |
 
-These four have rows in ally-be's AI task registry and in both `LLMTask` enums.
+These six have rows in ally-be's AI task registry and in both `LLMTask` enums.
 
 ## Prompts live in the roleplay package
 
@@ -277,28 +315,28 @@ doc in `app/ingredients/docs/` and tests in `tests/unit/ingredients/`.
 ## The roleplays
 
 Ten roleplays, all in English and all at the lowest risk rung ("not at risk"). Each is one
-character on a phone call, built on the call loop (ING-026). Each trains two to five skills from
-the shared vocabulary and keeps two secrets that open as one feeling rises. What sets each one
-apart is its twist:
+character on a phone call, built on the call loop (ING-026). Each practises one or two micro
+skills, has test cases for them, and keeps two secrets that open as one feeling rises. What sets
+each one apart is its twist:
 
-| Code | Package | Who | Twist |
-|---|---|---|---|
-| LAB-001 | `priya_exam_anxiety` | Priya, 19, Kota, the night before a NEET mock test | Her own mind and actor classes: the worked example of the first ingredients |
-| LAB-002 | `arjun_laid_off` | Arjun, 34, Bengaluru, laid off and hiding it from his wife | A curveball (ING-007): his wife messages him partway through the call |
-| LAB-003 | `meera_caregiver` | Meera, 47, Pune, caring for her mother with dementia | She opens up as she feels allowed to have hard feelings (`permission`), not as trust grows |
-| LAB-004 | `kabir_asking_for_a_friend` | Kabir, 16, Lucknow, bullied in a class group chat | He calls "for a friend": the actor speaks in the third person until he admits it is him |
-| LAB-005 | `ramesh_angry_caller` | Ramesh, 63, Chennai, angry about the pension portal | Gated on `calm`; rushing or fixing makes him angrier. As he calms he sounds clipped, then gruff, then quiet, and grief comes up |
-| LAB-006 | `fatima_new_mother` | Fatima, 28, Mumbai, at 3am with her 11-week-old son | Two curveballs: the baby cries, then her mother-in-law's door opens |
-| LAB-007 | `dev_gaming` | Dev, 21, Delhi, gaming eight hours a day | An extra feeling, readiness to change, shown in the report: it rises only when he is not pushed |
-| LAB-008 | `sunita_many_threads` | Sunita, 44, Jaipur, rambling across many topics | Gated on `focus`; how much she rambles is set in code from it |
-| LAB-009 | `vikram_few_words` | Vikram, 45, Patna, his shop flooded and the claim rejected | Gated on `openness`; how many words he may say is set in code from it |
-| LAB-010 | `lakshmi_just_tell_me` | Lakshmi, 38, Kochi, her son has stopped talking to her | She demands to be told what to do; how hard she presses is set in code from her urgency |
+| Code | Package | Who | Focus | Twist |
+|---|---|---|---|---|
+| LAB-001 | `priya_exam_anxiety` | Priya, 19, Kota, the night before a NEET mock test | MS-05, MS-06 | Her own mind and actor classes: the worked example of the first ingredients |
+| LAB-002 | `arjun_laid_off` | Arjun, 34, Bengaluru, laid off and hiding it from his wife | MS-08, MS-10 | A curveball (ING-007): his wife messages him partway through the call |
+| LAB-003 | `meera_caregiver` | Meera, 47, Pune, caring for her mother with dementia | MS-05, MS-06 | She opens up as she feels allowed to have hard feelings (`permission`), not as trust grows |
+| LAB-004 | `kabir_asking_for_a_friend` | Kabir, 16, Lucknow, bullied in a class group chat | MS-03 | He calls "for a friend": the actor speaks in the third person until he admits it is him |
+| LAB-005 | `ramesh_angry_caller` | Ramesh, 63, Chennai, angry about the pension portal | MS-06, MS-02 | Gated on `calm`; rushing or fixing makes him angrier. As he calms he sounds clipped, then gruff, then quiet, and grief comes up |
+| LAB-006 | `fatima_new_mother` | Fatima, 28, Mumbai, at 3am with her 11-week-old son | MS-05, MS-09 | Two curveballs: the baby cries, then her mother-in-law's door opens |
+| LAB-007 | `dev_gaming` | Dev, 21, Delhi, gaming eight hours a day | MS-11, MS-13 | An extra feeling, readiness to change, shown in the report: it rises only when he is not pushed |
+| LAB-008 | `sunita_many_threads` | Sunita, 44, Jaipur, rambling across many topics | MS-02 | Gated on `focus`; how much she rambles is set in code from it |
+| LAB-009 | `vikram_few_words` | Vikram, 45, Patna, his shop flooded and the claim rejected | MS-02 | Gated on `openness`; how many words he may say is set in code from it |
+| LAB-010 | `lakshmi_just_tell_me` | Lakshmi, 38, Kochi, her son has stopped talking to her | MS-15, MS-11 | She demands to be told what to do; how hard she presses is set in code from her urgency |
 
 Every one has the same agents. The **Actor** (hot) speaks as the character and never sees a
 locked secret, so it cannot leak one. The **Mind** (warm) makes one model call per counselor
 turn to label how the turn landed; plain code turns the label into feelings and opens the
-secrets. The **Skill observer** (warm) labels the counselor's skills, outside the story. The
-**Report** is code only, so the same labels always give the same report. A twist that happens
+secrets. The **Skill observer** (warm) labels the behaviours of its focus skills, outside the
+story. The **Report** is code only, so the same labels always give the same levels. A twist that happens
 between turns, such as a curveball, is plain code in the warm lane (`after_turn`).
 
 What every call promises is tested once, for every registered roleplay, in
@@ -324,11 +362,13 @@ through it. In short:
    `registry.py`. That line publishes it to the Lab tab.
 4. Use `lab.model(...)` for every model call, so usage is labelled. A new **kind** of call (not
    just a new agent) needs a new label and its AI task registry row.
-5. Registering it adds it to `test_every_call.py`. Test its own promises with the synthetic
-   learners (`app/ingredients/synthetic.py`): who should reach each secret, and who never should.
-6. Pass `lab.log` to the ingredients that take it, so their events and signals are counted, and
+5. Name its `focus` skills and give `ABOUT`. Registering it adds it to `test_every_call.py`.
+   Test its own promises with the synthetic learners (`app/ingredients/synthetic.py`): who
+   should reach each secret, and who never should.
+6. Write its `cases.py` (see [Focus skills and test cases](#focus-skills-and-test-cases)), and
    start a `JOURNAL.md` with its first revision (`## LAB-011-REV1 · 0.1.0 · shipped`).
-7. Run `make test` and `make lint`.
+7. Run `make test` and `make lint`, then run its cases with the case runner, fix what fails,
+   and commit its `TESTS.json`.
 
 ## Running it locally
 
