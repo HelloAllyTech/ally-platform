@@ -10,6 +10,10 @@
 
 export const ROLEPLAY_LAB_CODE_PATTERN = /^LAB-\d{3}$/;
 
+/** A roleplay's id in the worker's registry (`priya-exam-anxiety`): its package name. */
+export const ROLEPLAY_LAB_ROLEPLAY_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const ROLEPLAY_LAB_ROLEPLAY_ID_MAX = 80;
+
 /** `LAB-001-R12`, `R12` or `12`: what a person might type for a run. */
 const RUN_REF_PATTERN = /^(?:(LAB-\d{3})-)?R?(\d{1,9})$/i;
 
@@ -55,7 +59,26 @@ export const ROLEPLAY_LAB_LIMITS = {
   CONVERSATIONS_PAGE_DEFAULT: 10,
   CONVERSATIONS_PAGE_MAX: 25,
   CONVERSATION_REFS_MAX: 50,
+  /** Voice changes a roleplay's voice panel shows, newest first. */
+  VOICE_HISTORY_MAX: 20,
+  /** What a staff member may have a voice preview say. */
+  VOICE_PREVIEW_TEXT_MAX: 300,
+  /**
+   * The most a voice's provider config may take in the dispatch. The dispatch
+   * and the room's metadata stay small: oversized dispatch metadata has broken
+   * worker joins before, so a bigger config plays the code default instead.
+   */
+  VOICE_CONFIG_CHARS_MAX: 2_000,
+  /** The largest portrait relayed from the worker (a 512x512 webp is ~50 KB). */
+  PORTRAIT_BYTES_MAX: 2_000_000,
 } as const;
+
+/** What a voice preview says when the staff member gives no text. */
+export const ROLEPLAY_LAB_VOICE_PREVIEW_TEXT =
+  "Hello... sorry, is this the helpline? I wasn't sure whether to call.";
+
+/** Portraits change only with a deploy; the admin keeps one per roleplay for an hour. */
+export const ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL = 'private, max-age=3600';
 
 /** Keys a coding agent uses on the Lab's MCP. Only the sha256 is stored. */
 export const ROLEPLAY_LAB_KEY_PREFIX = 'rlk_';

@@ -486,6 +486,28 @@ describe('RoleplayLabMcpController', () => {
     expect(JSON.stringify(data)).not.toContain('Asha');
   });
 
+  it('says which voice a run spoke with', async () => {
+    const { call, runs } = setup();
+    const voice = { source: 'default', name: 'Aoede', provider: 'google' };
+    runs.list.mockResolvedValue({
+      runs: [{ ref: 'LAB-001-R12', playedBy: person, voice }],
+      nextBefore: null,
+    });
+    runs.detail.mockResolvedValue({
+      ref: 'LAB-001-R12',
+      playedBy: person,
+      voice,
+      transcript: [],
+      activity: [],
+      feedback: [],
+      comments: [],
+    });
+    const listed = await call('list_lab_runs', {});
+    expect(listed.data.runs[0].voice).toEqual(voice);
+    const { data } = await call('read_lab_run', { ref: 'LAB-001-R12' });
+    expect(data.voice).toEqual(voice);
+  });
+
   it("drops activity data from a run that's too big to read", async () => {
     const { call, runs } = setup();
     runs.detail.mockResolvedValue({
