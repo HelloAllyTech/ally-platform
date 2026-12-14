@@ -100,7 +100,7 @@ class LabSession:
         self.finished = asyncio.Event()
         self.finish_reason = "roleplay_lab_over"
         self._tasks: Set[asyncio.Task] = set()
-        self.log = ActivityLog(self._publish, self.spawn)
+        self.log = ActivityLog(self._publish, self.spawn, counselor=dispatch.counselor)
         #: The run ally-be recorded for this session; None: not recorded.
         self.run_id: Optional[str] = dispatch.run_id
         self.started_at = datetime.now(timezone.utc)

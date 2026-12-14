@@ -2,8 +2,11 @@
 
 ally-be starts a Lab session in a ``lab-`` room and dispatches the roleplay
 worker into it with ``{"kind": "roleplay_lab", "roleplayId", "language",
-"runId"}``. ``runId`` names the run ally-be recorded for it; the worker sends the
-run's log there at the end (``runlog.py``).
+"runId", "audience"}``. ``runId`` names the run ally-be recorded for it; the
+worker sends the run's log there at the end (``runlog.py``). ``audience`` is
+``staff`` (the admin Lab tab; the default when absent) or ``counselor`` (a
+roleplay released to counselors, played from Learn → Simulations): a counselor
+room never receives the character's inner state (``activity.counselor_view``).
 Locally the worker auto-joins every room with an empty job payload, so the
 room's own metadata (which carries the same fields) is the fallback.
 
@@ -37,6 +40,22 @@ class LabDispatch(BaseModel):
     #: The run ally-be recorded for this session. None (an older backend, or a
     #: malformed id) means the run is played but not recorded.
     run_id: Optional[str] = Field(default=None, alias="runId")
+    #: Who is in the room. Absent (staff Lab tab, or an older backend): staff.
+    #: Any other value is taken as counselor, the view that shows less.
+    audience: Literal["staff", "counselor"] = "staff"
+
+    @field_validator("audience", mode="before")
+    @classmethod
+    def _audience(cls, value: Any) -> str:
+        if value is None or value == "staff":
+            return "staff"
+        if value != "counselor":
+            logger.warning("[ROLEPLAY_LAB] unknown dispatch audience; using counselor")
+        return "counselor"
+
+    @property
+    def counselor(self) -> bool:
+        return self.audience == "counselor"
 
     @field_validator("run_id", mode="before")
     @classmethod
