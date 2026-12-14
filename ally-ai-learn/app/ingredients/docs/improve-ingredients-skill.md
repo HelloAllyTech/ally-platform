@@ -28,6 +28,14 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-024-REV4 · 1.3.0 · unmeasured
+
+- **Tried:** The skill starts from the store's failure summary and shared-case proposals (ING-032), lessons flagged for re-check, and the observer's agreement with the staff gold set, and writes lessons and counter-evidence there.
+- **Because:** Lessons had no confidence and nothing flagged an old or contradicted one; recurring failures across roleplays were found by hand.
+- **Expected:** Recurring failures become shared cases, and stale lessons are re-checked or retired.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces.
+- **Learned:** Nothing yet.
+
 ### ING-024-REV3 · 1.2.0 · unmeasured
 
 - **Tried:** Reads the test cases of every roleplay (their results files) for the same failure in several roleplays, and reruns the cases of every roleplay that pins an ingredient it changes.

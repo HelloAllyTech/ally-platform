@@ -376,7 +376,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.1.0",
+        version="1.2.0",
         summary=(
             "The steps Claude Code follows to build a new roleplay from these "
             "ingredients. It built LAB-002 to LAB-010."
@@ -390,7 +390,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.3.0",
+        version="1.4.0",
         summary=(
             "The steps Claude Code follows to improve a roleplay from its runs, "
             "feedback and comments, starting from its journal of what was tried."
@@ -516,7 +516,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.2.0",
+        version="1.3.0",
         summary=(
             "The steps Claude Code follows to improve the shared layer from "
             "every roleplay's runs: fix an ingredient, move the pins, write a "
@@ -531,7 +531,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "Every revision Claude Code tries, kept or not, with what it expected "
             "and what the runs showed; what each taught becomes a lesson in the "
@@ -594,6 +594,127 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
             "ally-ai-learn/app/core/roleplay_lab/case_runner.py",
         ),
         reference="app.ingredients.cases:reference",
+    ),
+    # ING-029 and ING-030 are taken by changes still in review (the live coach
+    # and the tuning tools); these placeholders keep the codes in order until
+    # they merge, and are replaced by them.
+    Ingredient(
+        code="ING-029",
+        id="reserved-029",
+        name="Reserved (live coach)",
+        group="skills",
+        status="planned",
+        scope="recipe",
+        summary="Reserved for the live coach, which is being added in another change.",
+    ),
+    Ingredient(
+        code="ING-030",
+        id="reserved-030",
+        name="Reserved (tuning tools)",
+        group="testing",
+        status="planned",
+        scope="lab",
+        summary="Reserved for the roleplay tuning tools, added in another change.",
+    ),
+    # -- the wisdom store -----------------------------------------------------
+    Ingredient(
+        code="ING-031",
+        id="realism-judge",
+        name="Realism judge",
+        group="testing",
+        status="draft",
+        scope="lab",
+        version="1.0.0",
+        review=(
+            "staff ratings: it is uncalibrated until enough staff-rated lines are "
+            "compared (lab_judge_calibration)"
+        ),
+        summary=(
+            "A model call that says whether a character line is what a real caller "
+            "would say, and if not why, in the reasons staff use. Calibrated "
+            "against staff ratings; never on a call."
+        ),
+        source=(
+            "ally-ai-learn/app/ingredients/realism.py",
+            "ally-ai-learn/app/ingredients/prompts/realism_judge.md",
+            "ally-ai-learn/app/core/roleplay_lab/wisdom/calibrate.py",
+        ),
+        reference="app.ingredients.realism:reference",
+    ),
+    Ingredient(
+        code="ING-032",
+        id="shared-cases",
+        name="Shared cases",
+        group="testing",
+        status="draft",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "A test case an ingredient gives every roleplay that pins it, written "
+            "when the same kind of failure keeps coming back across roleplays."
+        ),
+        source=(
+            "ally-ai-learn/app/ingredients/shared_cases.py",
+            "ally-ai-learn/app/core/roleplay_lab/wisdom/shared_runner.py",
+            "ally-ai-learn/app/core/roleplay_lab/wisdom/failures.py",
+        ),
+        reference="app.ingredients.shared_cases:reference",
+    ),
+    Ingredient(
+        code="ING-033",
+        id="wisdom-store",
+        name="Wisdom store",
+        group="authoring",
+        status="draft",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "Where the Lab keeps what only Ally collects: staff ratings and labels, "
+            "the evidence ledger, failures, variants and benchmark rounds. Private, "
+            "in ally-be, read and written through the Lab's MCP."
+        ),
+        source=(
+            "ally-be/src/roleplay-lab/wisdom/wisdom.ts",
+            "ally-ai-learn/app/core/roleplay_lab/wisdom/client.py",
+            "ally-ai-learn/app/core/roleplay_lab/wisdom/export.py",
+            "ally-ai-learn/app/core/roleplay_lab/wisdom/goldset.py",
+        ),
+    ),
+    Ingredient(
+        code="ING-034",
+        id="variants",
+        name="Side-by-side variants",
+        group="testing",
+        status="draft",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "Two versions of a roleplay or an ingredient played against each other "
+            "by AI practice players only, with a plain statement of whether the "
+            "difference is real for the run count."
+        ),
+        source=(
+            "ally-ai-learn/app/core/roleplay_lab/wisdom/variants.py",
+            "ally-ai-learn/app/core/roleplay_lab/wisdom/stats.py",
+        ),
+    ),
+    Ingredient(
+        code="ING-035",
+        id="builder-benchmark",
+        name="Builder benchmark",
+        group="testing",
+        status="draft",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "On demand: private held-out briefs built twice, with the full system "
+            "and as plain Claude Code, and both scored with no human. The trend "
+            "over rounds measures the moat."
+        ),
+        source=(
+            "ally-ai-learn/app/core/roleplay_lab/wisdom/benchmark.py",
+            "ally-ai-learn/.claude/skills/builder-benchmark/SKILL.md",
+        ),
     ),
 )
 

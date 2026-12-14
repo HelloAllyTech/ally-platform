@@ -4,7 +4,10 @@
   the code that defines a roleplay is the only place its title, summary, cast,
   languages, focus skills and test cases (with their latest results) live;
 * ``GET /api/v1/roleplay-lab/ingredients`` — the shared ingredients roleplays
-  are built from (``app/ingredients/``), with their docs and who uses them.
+  are built from (``app/ingredients/``), with their docs and who uses them;
+* ``GET /api/v1/roleplay-lab/wisdom`` — the revision journals and lessons, for
+  the one-time import into ally-be's private wisdom store
+  (``app/core/roleplay_lab/wisdom/export.py``).
 """
 
 from typing import Any, Dict, List
@@ -14,6 +17,7 @@ from pydantic import BaseModel
 
 from app.api.dependencies import verify_api_key
 from app.core.roleplay_lab.registry import catalog
+from app.core.roleplay_lab.wisdom.export import wisdom_export
 from app.ingredients import catalog as ingredients
 
 router = APIRouter(prefix="/roleplay-lab", tags=["roleplay-lab"])
@@ -36,3 +40,13 @@ async def list_roleplays(_: None = Depends(verify_api_key)) -> RoleplayCatalog:
 @router.get("/ingredients", response_model=IngredientCatalog)
 async def list_ingredients(_: None = Depends(verify_api_key)) -> IngredientCatalog:
     return IngredientCatalog(**ingredients.catalog())
+
+
+class WisdomExport(BaseModel):
+    revisions: List[Dict[str, Any]]
+    lessons: List[Dict[str, Any]]
+
+
+@router.get("/wisdom", response_model=WisdomExport)
+async def export_wisdom(_: None = Depends(verify_api_key)) -> WisdomExport:
+    return WisdomExport(**wisdom_export())

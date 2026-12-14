@@ -17,6 +17,16 @@ the twists tried so far (`docs/roleplay-lab.md` lists them). Then read the lesso
 roleplays before this one, each citing the revisions that taught it (the revision journal,
 ING-025). Each roleplay's `JOURNAL.md` shows what was tried on it.
 
+**Retrieve from the wisdom store** (ING-033, private, through the `roleplay-lab` MCP) once the
+brief is agreed, for the ingredients, skills and feelings you will use, instead of reading whole
+docs: `find_lab_lessons {ingredient, skill, feeling}` (lessons with their confidence; check one
+flagged `recheck` before relying on it), `find_lab_failures {ingredient, kind}` (what went wrong
+in roleplays built from the same ingredients), and `find_golden_lines {feeling, stage, landed,
+behaviour}` (lines staff rated real at a similar moment: examples of how a real caller sounds,
+never text to paste into a prompt). Cite the lessons you applied in the first revision's
+**Because**, and record that revision with `record_lab_revision` (a write-scoped key) as well as
+in `JOURNAL.md`.
+
 When a step here was wrong or missing, fix the step in the same change, and add a revision to this
 skill's journal (ING-015, `app/ingredients/docs/create-roleplay-skill.md`).
 

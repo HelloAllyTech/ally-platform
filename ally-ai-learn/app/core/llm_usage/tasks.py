@@ -101,3 +101,7 @@ class LLMTask(str, Enum):
     ROLEPLAY_LAB_TTS = "roleplay_lab_tts"
     ROLEPLAY_LAB_PRACTICE = "roleplay_lab_practice"
     ROLEPLAY_LAB_JUDGE = "roleplay_lab_judge"
+    # The realism judge (ING-031): is a character line what a real caller
+    # would say? Off any call path: variants, the builder benchmark and its
+    # calibration against staff ratings.
+    ROLEPLAY_LAB_REALISM = "roleplay_lab_realism"

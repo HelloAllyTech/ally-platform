@@ -18,6 +18,16 @@ them, and add to them (the revision journal, ING-025: `app/ingredients/docs/revi
 
 Setup is the same as the `roleplay-lab` skill's: the `roleplay-lab` MCP with an `rlk_` key.
 
+**The wisdom store** (ING-033, private, through the same MCP) is where lessons, failures and
+evidence now live with their confidence: start from `lab_failure_summary` (failures by kind, and
+the shared cases recurring ones propose, ING-032), `find_lab_lessons {ingredient, recheckOnly:
+true}` (lessons whose evidence is old or contradicted), and `lab_gold_set` (how the observer agrees
+with staff labels, per behaviour; `python -m app.core.roleplay_lab.wisdom.goldset LAB-002`
+re-runs the current observer on them). Write a lesson with `record_lab_lesson`, citing its
+evidence, and counter-evidence with `add_lab_evidence {supports: false}`. A shared case proposal
+you accept becomes code in `app/ingredients/shared_cases.py`, run for every roleplay pinning its
+ingredient (`python -m app.core.roleplay_lab.wisdom.shared_runner LAB-002`).
+
 ## The tools for this
 
 | Tool | Use |

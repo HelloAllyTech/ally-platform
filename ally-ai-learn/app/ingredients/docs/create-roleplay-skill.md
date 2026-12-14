@@ -24,6 +24,14 @@ Every roleplay after the first: LAB-002 to LAB-010 were built with it, starting 
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-015-REV6 · 1.2.0 · unmeasured
+
+- **Tried:** The skill retrieves lessons, failures and golden lines for the brief's ingredients, skills and feelings from the wisdom store (ING-033), and records the first revision there too.
+- **Because:** Builders read whole docs and could not see staff ratings or failure records, which now live privately in the store.
+- **Expected:** New roleplays cite the lessons they applied and pass more of their cases on the first run.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces.
+- **Learned:** Nothing yet.
+
 ### ING-015-REV5 · 1.1.0 · unmeasured
 
 - **Tried:** The brief names the roleplay's focus skills (micro skills, ING-001) instead of skills it "trains"; the observer and report come from the focus; a new step writes its test cases (ING-028), and the check runs them with real models and commits the results.

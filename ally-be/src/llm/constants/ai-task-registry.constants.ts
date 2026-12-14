@@ -667,6 +667,24 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       'JUDGE_MODEL (app/core/roleplay_lab/case_runner.py), or its --judge-model flag',
   },
   {
+    id: 'roleplay-lab-realism',
+    task: LlmTask.ROLEPLAY_LAB_REALISM,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      'Claude Code compares two versions of a Lab roleplay (variants, ING-034), scores a builder-benchmark round (ING-035), or calibrates the judge against staff ratings',
+    detail:
+      "One call reads a practice call (or the call up to one staff-rated line) and says, for each of the character's lines, " +
+      'whether a real caller would say it and, if not, why, in the reasons staff use (app/ingredients/realism.py, prompt ' +
+      "app/ingredients/prompts/realism_judge.md). Run from an engineer's machine or a Claude Code session, never on a voice " +
+      "path. Its verdicts on staff-rated lines go to ally-be's Lab wisdom store to calibrate it. " +
+      'Asks for temperature 0 where the model takes one.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      "MODEL (app/ingredients/realism.py), or the calibrate command's --model flag",
+  },
+  {
     id: 'roleplay-lab-stt',
     task: LlmTask.ROLEPLAY_LAB_STT,
     runtime: LlmRuntime.AI_LEARN,
