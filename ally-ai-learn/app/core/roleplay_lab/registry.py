@@ -9,17 +9,24 @@ others (or the worker) down.
 Each roleplay also has a code in its manifest (``LAB-001``, ``LAB-002``…): give
 a new roleplay the next free number. Codes are never reused, and a test checks
 that no two roleplays here share one.
+
+A roleplay's package may hold a ``portrait.webp`` (512x512) of its character,
+shown in the Lab's call; the router serves it (:func:`portrait_file`).
 """
 
 from __future__ import annotations
 
 import importlib
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Type
 
 from app.core.logger import get_logger
 from app.core.roleplay_lab.contract import Roleplay
 
 logger = get_logger(__name__)
+
+#: The character's portrait, beside the roleplay's code in its package.
+PORTRAIT_FILE = "portrait.webp"
 
 ROLEPLAYS: Dict[str, str] = {
     "priya-exam-anxiety": "app.roleplays.priya_exam_anxiety:PriyaExamAnxiety",
@@ -62,10 +69,29 @@ def load_roleplay(roleplay_id: str) -> Optional[Type[Roleplay]]:
     return cls
 
 
+def portrait_file(roleplay_cls: Type[Roleplay]) -> Optional[Path]:
+    """The roleplay's portrait, or None if its package has none."""
+    module = importlib.import_module(roleplay_cls.__module__)
+    path = Path(module.__file__ or "").resolve().parent / PORTRAIT_FILE
+    return path if path.is_file() else None
+
+
+def default_voice(roleplay_cls: Type[Roleplay]) -> Optional[Dict[str, str]]:
+    """``{"name", "provider"}`` of the voice the roleplay speaks in when staff
+    have chosen none, in its default language; None if it names no voice."""
+    from app.core.roleplay_lab.speech import VoiceSpec, describe_voice
+
+    voice = getattr(roleplay_cls, "VOICE", None)
+    if not isinstance(voice, VoiceSpec):
+        return None
+    return describe_voice(voice, roleplay_cls.manifest.languages[0])
+
+
 def catalog() -> List[Dict[str, Any]]:
     """Every playable roleplay's manifest, in registry order, with its focus
-    skills spelled out (``focusSkills``) and its test cases with their latest
-    results (``tests``, ING-028), for the Lab's read-only Tests view."""
+    skills spelled out (``focusSkills``), its test cases with their latest
+    results (``tests``, ING-028), whether it has a portrait (``portrait``)
+    and its default ``voice``, for the Lab."""
     from app.ingredients import cases  # the ingredients import this module
 
     entries = []
@@ -74,6 +100,8 @@ def catalog() -> List[Dict[str, Any]]:
         if cls is None:
             continue
         entry = cls.manifest.model_dump()
+        entry["portrait"] = portrait_file(cls) is not None
+        entry["voice"] = default_voice(cls)
         try:
             entry["focusSkills"] = cases.focus_summary(cls.manifest)
             entry["tests"] = cases.summary(cls)

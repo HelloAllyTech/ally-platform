@@ -11,15 +11,25 @@ import { ROLEPLAY_LAB_ROOM_PREFIX } from 'src/livekit/constants/livekit.constant
 import { LiveKitService } from 'src/livekit/service/livekit.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { RedisService } from 'src/redis/service/redis.service';
-import { runRef } from '../constants/roleplay-lab.constants';
-import { StartRoleplayLabSessionDto } from '../dto/roleplay-lab.dto';
 import {
+  ROLEPLAY_LAB_LIMITS,
+  runRef,
+} from '../constants/roleplay-lab.constants';
+import { StartRoleplayLabSessionDto } from '../dto/roleplay-lab.dto';
+import { RoleplayLabRunVoice } from '../entity/roleplay-lab-run.entity';
+import {
+  RoleplayLabDispatchVoice,
   RoleplayLabIngredientCatalog,
   RoleplayLabRoleplay,
+  RoleplayLabRoleplayVoice,
   RoleplayLabSession,
   RoleplayLabTests,
 } from '../type/roleplay-lab.types';
 import { RoleplayLabRunService } from './roleplay-lab-run.service';
+import {
+  RoleplayLabVoiceService,
+  checkedRoleplayId,
+} from './roleplay-lab-voice.service';
 
 /** The dispatch kind the roleplay worker routes on (app/worker.py). */
 export const ROLEPLAY_LAB_KIND = 'roleplay_lab';
@@ -27,6 +37,8 @@ export const ROLEPLAY_LAB_KIND = 'roleplay_lab';
 export const ROLEPLAY_LAB_ROOM_EMPTY_TIMEOUT_S = 600;
 /** One live Lab room per person: the newest replaces the last. */
 export const ROLEPLAY_LAB_USER_ROOM_TTL_S = 2 * 60 * 60;
+/** The language the voice catalog's Lab voices speak: a chosen voice is used only for it. */
+export const ROLEPLAY_LAB_VOICE_LANGUAGE = 'en';
 
 const userRoomKey = (userId: number) => `roleplay-lab:user:${userId}:room`;
 const WORKER_UNREACHABLE =
@@ -90,6 +102,10 @@ export function testsDigest(tests: RoleplayLabTests | null | undefined): {
  * session itself — agents, activity log, report — runs in the worker and
  * reaches the tab over LiveKit; the worker sends the run's log back when it
  * ends (RoleplayLabRunService). Staff feedback is stored on the run.
+ *
+ * A roleplay speaks with its code default voice unless staff chose another
+ * (RoleplayLabVoiceService): then the dispatch carries that voice, and the run
+ * records which one it spoke with either way.
  */
 @Injectable()
 export class RoleplayLabService {
@@ -101,6 +117,7 @@ export class RoleplayLabService {
     private readonly redis: RedisService,
     private readonly config: AppConfigService,
     private readonly runs: RoleplayLabRunService,
+    private readonly voices: RoleplayLabVoiceService,
   ) {}
 
   /** The catalog with each roleplay's run and feedback counts. */
@@ -157,32 +174,75 @@ export class RoleplayLabService {
     }
   }
 
+  /** A roleplay the worker serves, or a 404 (a 503 when the worker can't be reached). */
+  async roleplay(roleplayId: string): Promise<RoleplayLabRoleplay> {
+    const roleplay = (await this.catalog()).find((r) => r.id === roleplayId);
+    if (!roleplay) {
+      throw new NotFoundException(
+        `No roleplay called '${roleplayId}' in the Lab`,
+      );
+    }
+    return roleplay;
+  }
+
+  /**
+   * Give a roleplay a voice from the catalog, or put it back to its code
+   * default (null). The roleplay must be one the worker serves.
+   */
+  async setVoice(
+    roleplayId: string,
+    voiceId: string | null,
+    userId: number,
+  ): Promise<RoleplayLabRoleplayVoice> {
+    await this.roleplay(checkedRoleplayId(roleplayId));
+    return this.voices.set(roleplayId, voiceId, userId);
+  }
+
+  /** A roleplay's portrait, relayed from the worker; a 404 when it has none. */
+  async portrait(
+    roleplayId: string,
+  ): Promise<{ bytes: Buffer; contentType: string }> {
+    const id = checkedRoleplayId(roleplayId);
+    let image: { bytes: Buffer; contentType: string } | null;
+    try {
+      image = await this.ai.getRoleplayLabPortrait(
+        id,
+        ROLEPLAY_LAB_LIMITS.PORTRAIT_BYTES_MAX,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Roleplay Lab portrait unavailable for ${id}: ${(error as Error).message}`,
+      );
+      throw new ServiceUnavailableException(WORKER_UNREACHABLE);
+    }
+    if (!image) throw new NotFoundException('This roleplay has no portrait.');
+    return image;
+  }
+
   async startSession(
     user: TokenUser,
     input: StartRoleplayLabSessionDto,
   ): Promise<RoleplayLabSession> {
-    const roleplay = (await this.catalog()).find(
-      (r) => r.id === input.roleplayId,
-    );
-    if (!roleplay) {
-      throw new NotFoundException(
-        `No roleplay called '${input.roleplayId}' in the Lab`,
-      );
-    }
+    const roleplay = await this.roleplay(input.roleplayId);
     const language = this.languageFor(roleplay, input.language);
+    const chosen = await this.chosenVoice(roleplay, language);
     const roomName = `${ROLEPLAY_LAB_ROOM_PREFIX}${roleplay.id}-${randomBytes(4).toString('hex')}`;
     const run = await this.runs.begin({
       roleplay,
       userId: user.id,
       language,
       roomName,
+      voice: runVoice(roleplay, chosen),
     });
     const ref = runRef(run.roleplayCode, run.runNumber);
+    // Kept small: oversized dispatch metadata has broken worker joins before,
+    // so the voice is only {id, name, provider, config}.
     const dispatch = {
       kind: ROLEPLAY_LAB_KIND,
       roleplayId: roleplay.id,
       language,
       runId: run.id,
+      ...(chosen ? { voice: chosen } : {}),
     };
 
     try {
@@ -232,6 +292,26 @@ export class RoleplayLabService {
     }
   }
 
+  /**
+   * The voice staff chose for the roleplay, when the session plays in the
+   * catalog voices' language; null for the code default. Best effort: a voice
+   * that can't be read never stops a session starting.
+   */
+  private async chosenVoice(
+    roleplay: RoleplayLabRoleplay,
+    language: string,
+  ): Promise<RoleplayLabDispatchVoice | null> {
+    if (language !== ROLEPLAY_LAB_VOICE_LANGUAGE) return null;
+    try {
+      return await this.voices.overrideFor(roleplay.id);
+    } catch (error) {
+      this.logger.warn(
+        `Roleplay Lab: ${roleplay.id}'s chosen voice unavailable, playing the code default: ${(error as Error).message}`,
+      );
+      return null;
+    }
+  }
+
   /** The asked language if the roleplay speaks it, else its default. */
   private languageFor(roleplay: RoleplayLabRoleplay, asked?: string): string {
     const base = (asked ?? '').split('-')[0].toLowerCase();
@@ -249,4 +329,29 @@ export class RoleplayLabService {
       // Already gone (the usual case) or LiveKit refused: nothing to do.
     }
   }
+}
+
+/**
+ * What a run records of its voice: the chosen one, or the code default as the
+ * catalog names it; null when the catalog names none (an older worker).
+ */
+export function runVoice(
+  roleplay: RoleplayLabRoleplay,
+  chosen: RoleplayLabDispatchVoice | null,
+): RoleplayLabRunVoice | null {
+  if (chosen) {
+    return {
+      source: 'override',
+      id: chosen.id,
+      name: chosen.name,
+      provider: chosen.provider,
+    };
+  }
+  const fallback = roleplay.voice;
+  if (!fallback?.name) return null;
+  return {
+    source: 'default',
+    name: String(fallback.name).slice(0, 120),
+    provider: String(fallback.provider ?? '').slice(0, 40),
+  };
 }

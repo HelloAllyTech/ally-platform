@@ -145,6 +145,22 @@ Decide what to change from what they show.
     fast"`, or a comment on `LAB-001-R12` line 5), and what you chose not to change and why. Quote
     briefly; it is staff text, but keep it to what the change needs.
 
+## Feedback about the call itself
+
+Some feedback is about the call, not the character: check what the run recorded before changing
+the roleplay.
+
+- **The voice** ("sounds wrong", "too old"): the run's `voice` says whether it was staff's choice
+  (`source: "override"`) or the roleplay's own default. A staff choice is changed in the Lab's
+  Voice panel, not in code; a default is the roleplay's `voice` in its manifest (ING-019).
+- **The coach** ("too many notes", "the note gave it away"): its notes are `coach`/`note` entries
+  in the run's activity, and the `coach` signal counts notes, skipped and missed turns. Its limits
+  live in code and its prompt in `app/ingredients/prompts/coach.md` (ING-029): a fix there
+  changes every roleplay, so take it through the `improve-ingredients` skill.
+- **Slow or stuck replies**: `actor`/`fallback` entries mean the first words took over 4 seconds
+  and a holding line played (ING-006); `actor`/`repeat_limit` means the character asked the
+  counselor to repeat too often (ING-009). Pauses are `session`/`paused` and `resumed`.
+
 ## When there is nothing to go on
 
 If a code has no runs or feedback yet, say so and stop: don't invent problems. Its test cases

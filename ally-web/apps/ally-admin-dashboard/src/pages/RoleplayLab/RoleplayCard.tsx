@@ -1,11 +1,13 @@
-import React from "react";
+import React, { useState } from "react";
 
 import { Button, Tag } from "@ally-ui-mono/ui-shared";
 import type { RoleplayLabRoleplay } from "@api";
 import { en } from "@constants";
 
 import { CopyRef } from "./CopyRef";
+import { LabPortrait } from "./LabPortrait";
 import { failingSafetyCases, testsStatus } from "./labTests";
+import { VoicePicker } from "./VoicePicker";
 
 interface RoleplayCardProps {
   roleplay: RoleplayLabRoleplay;
@@ -29,8 +31,9 @@ const testsLine = (roleplay: RoleplayLabRoleplay): string => {
 };
 
 /**
- * One roleplay in the catalog: its code, what it is, the micro skills it focuses on and how its
- * test cases did, its agents, the ingredients it is built from, and Play.
+ * One roleplay in the catalog: its portrait and code, what it is, the micro skills it focuses on
+ * and how its test cases did, its agents, the ingredients it is built from, its voice (open to
+ * change), and Play.
  */
 export const RoleplayCard: React.FC<RoleplayCardProps> = ({
   roleplay,
@@ -41,6 +44,7 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
   onSeeTests,
 }) => {
   const t = en.roleplayLab;
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const status = testsStatus(roleplay.tests);
   const safetyFailing = failingSafetyCases(roleplay.tests).length;
   // An older worker names the skills only by code.
@@ -53,17 +57,31 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
       aria-label={roleplay.title}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg text-typography-900 font-secondary">{roleplay.title}</h2>
-            {roleplay.code && <CopyRef value={roleplay.code} help={t.codeHelp(roleplay.code)} />}
+        <div className="flex items-center gap-3">
+          <LabPortrait roleplay={roleplay} size="sm" decorative />
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg text-typography-900 font-secondary">{roleplay.title}</h2>
+              {roleplay.code && <CopyRef value={roleplay.code} help={t.codeHelp(roleplay.code)} />}
+            </div>
+            <p className="text-xs text-typography-500">{t.version(roleplay.version)}</p>
           </div>
-          <p className="text-xs text-typography-500">{t.version(roleplay.version)}</p>
         </div>
-        <Button kind="primary" size="md" disabled={disabled} onClick={() => onPlay(roleplay)}>
-          {t.play}
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            kind="ghost"
+            size="md"
+            aria-label={t.voice.openLabel(roleplay.title)}
+            onClick={() => setVoiceOpen(true)}
+          >
+            {t.voice.open}
+          </Button>
+          <Button kind="primary" size="md" disabled={disabled} onClick={() => onPlay(roleplay)}>
+            {t.play}
+          </Button>
+        </div>
       </div>
+      {voiceOpen && <VoicePicker roleplay={roleplay} onClose={() => setVoiceOpen(false)} />}
       <p className="text-sm text-typography-700 max-w-[80ch]">{roleplay.summary}</p>
       {skills.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">

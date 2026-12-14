@@ -55,6 +55,11 @@ class DevGaming(CallRoleplay):
             "sarcastic, and keeps two things back. His readiness to change rises "
             "only when he is not pushed, and the report shows it."
         ),
+        brief=(
+            "A 21-year-old engineering student is calling from his hostel in Delhi "
+            "late on a Sunday night. His semester grades came in low, and his mother "
+            "made him promise to call."
+        ),
         focus=[FocusSkill(skill="MS-11"), FocusSkill(skill="MS-13")],
         languages=["en"],
         cast=[
@@ -99,25 +104,35 @@ class DevGaming(CallRoleplay):
                 ),
                 lane="warm",
             ),
+            CastMember(
+                name="Coach",
+                role=(
+                    "Now and then gives the counselor one short note on the focus "
+                    "skills. Reads only the brief and the call, never Dev's "
+                    "persona or secrets."
+                ),
+                lane="warm",
+            ),
         ],
-        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
+        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=4),
         ingredients=[
             "ING-001@2.0.0",  # micro skills
             "ING-002@2.1.0",  # skill observer
             "ING-003@2.0.0",  # skills report
-            "ING-004@1.0.0",  # persona card
+            "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
-            "ING-006@1.1.0",  # character actor
-            "ING-009@1.1.0",  # speaking guardrails
+            "ING-006@1.2.0",  # character actor
+            "ING-009@1.2.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.1.0",  # call loop
+            "ING-026@1.2.0",  # call loop
+            "ING-029@1.0.0",  # live coach
         ],
     )
     OPENING_LINE = (
         "Hey. Uh, yeah, so... I'm only calling because my mom made me promise. "
         "So. Hi, I guess."
     )
-    VOICE = VoiceSpec(gender="male", google_speaker="Fenrir")
+    VOICE = VoiceSpec(gender="male", google_speaker="Zubenelgenubi")
     CHARACTER = "Dev"
     START_NOTE = (
         "Dev starts defensive and sarcastic, with little readiness to change; two "

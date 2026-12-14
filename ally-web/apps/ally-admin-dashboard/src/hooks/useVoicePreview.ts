@@ -31,8 +31,15 @@ export interface UseVoicePreviewResult {
 
 const cacheKey = (voiceId: string, text?: string) => `${voiceId}::${text?.trim() ?? ""}`;
 
-export const useVoicePreview = (): UseVoicePreviewResult => {
+/** Fetches a voice's audio. The default asks ally-be's AI voice preview. */
+export type VoicePreviewLoader = (voiceId: string, text?: string) => Promise<ArrayBuffer>;
+
+export const useVoicePreview = (load?: VoicePreviewLoader): UseVoicePreviewResult => {
   const [getPreviewVoice] = useLazyGetPreviewVoiceQuery();
+  // A surface with its own preview route (the Roleplay Lab's) passes its loader; kept in a ref so
+  // an inline function doesn't rebuild `play` on every render.
+  const loadRef = useRef(load);
+  loadRef.current = load;
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -75,7 +82,9 @@ export const useVoicePreview = (): UseVoicePreviewResult => {
         let url = urlCacheRef.current[key];
         if (!url) {
           setIsLoading(true);
-          const buffer = await getPreviewVoice({ voiceId, text }).unwrap();
+          const buffer = loadRef.current
+            ? await loadRef.current(voiceId, text)
+            : await getPreviewVoice({ voiceId, text }).unwrap();
           url = URL.createObjectURL(new Blob([buffer], { type: "audio/mpeg" }));
           urlCacheRef.current[key] = url;
         }
