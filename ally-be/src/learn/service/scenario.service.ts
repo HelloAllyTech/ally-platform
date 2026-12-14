@@ -1,3 +1,4 @@
+import { RoleplayLabAvailabilityService } from 'src/roleplay-lab-release/service/roleplay-lab-availability.service';
 import { lastStateStart } from 'src/track/util/roleplay-pass-score.util';
 import { ImageAssetService } from 'src/image-studio/service/image-asset.service';
 import {
@@ -311,6 +312,8 @@ export class ScenarioService {
     @Optional() private readonly imageAssetService?: ImageAssetService,
     @Optional()
     private readonly descriptionAudioService?: ScenarioDescriptionAudioService,
+    @Optional()
+    private readonly labAvailability?: RoleplayLabAvailabilityService,
   ) {}
 
   async getScenarios(): Promise<GetScenarioDto[]> {
@@ -407,6 +410,13 @@ export class ScenarioService {
     data.forEach((scenario) => {
       scenario.completion = completions.get(scenario.id) ?? null;
     });
+
+    // Released Lab roleplays carry whether they can be played now (their test
+    // cases may be stale after a deploy: listed, but paused) and their focus
+    // skills; nothing else of the Lab reaches the list.
+    if (this.labAvailability) {
+      data = (await this.labAvailability.decorate(data as any)) as any;
+    }
 
     return { data, count };
   }

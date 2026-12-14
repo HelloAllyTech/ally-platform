@@ -28,6 +28,7 @@ import { ProductManualAgentModule } from './product-manual/product-manual-agent.
 import { ProductManualModule } from './product-manual/product-manual.module';
 import { HandbookModule } from './handbook/handbook.module';
 import { RoleplayLabModule } from './roleplay-lab/roleplay-lab.module';
+import { RoleplayLabReleaseModule } from './roleplay-lab-release/roleplay-lab-release.module';
 import { BugHunterApprovalsModule } from './bug-hunter-approvals/bug-hunter-approvals.module';
 import { BuilderModule } from './builder/builder.module';
 import { ContextLibraryModule } from './context-library/context-library.module';
@@ -191,6 +192,7 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     ProductManualModule,
     HandbookModule,
     RoleplayLabModule,
+    RoleplayLabReleaseModule,
     ProductManualAgentModule,
     ProductPlanningModule,
     LogsModule,

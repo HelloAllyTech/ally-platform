@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AiModule } from 'src/ai/ai.module';
 import { LiveKitModule } from 'src/livekit/livekit.module';
+import { Tenant } from 'src/tenant/entity/tenant.entity';
 import { User } from 'src/user/entity/user.entity';
 import { RoleplayLabMcpController } from './controller/roleplay-lab-mcp.controller';
 import { RoleplayLabWorkerController } from './controller/roleplay-lab-worker.controller';
@@ -32,6 +33,7 @@ import { RoleplayLabService } from './service/roleplay-lab.service';
       RoleplayLabComment,
       RoleplayLabAgentKey,
       User,
+      Tenant,
     ]),
   ],
   controllers: [
@@ -46,5 +48,7 @@ import { RoleplayLabService } from './service/roleplay-lab.service';
     RoleplayLabConversationService,
     RoleplayLabAgentKeyService,
   ],
+  // RoleplayLabReleaseModule records counselor runs and reads their logs.
+  exports: [RoleplayLabRunService],
 })
 export class RoleplayLabModule {}
