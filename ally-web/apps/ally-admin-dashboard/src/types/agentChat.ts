@@ -49,6 +49,8 @@ export interface AgentStructuredAnswer {
   characterId?: string;
   /** Roleplay agent: the competency picked with "Browse the competency library". */
   competencyId?: string;
+  /** Roleplay agent: every competency picked with "Browse the competency library". */
+  competencyIds?: string[];
 }
 
 /**

@@ -931,6 +931,9 @@ export class RoleplayInterviewToolsService {
             ...(fields.client ?? {}),
             characterId: character.id,
             characterName: character.name,
+            ...(character.profileText?.trim()
+              ? { characterStory: character.profileText.trim() }
+              : {}),
           };
           fields.characterChoice = {
             ...(current.characterChoice ?? { searched: true, matches: 1 }),
@@ -1006,10 +1009,12 @@ export class RoleplayInterviewToolsService {
 
     const brief = applyBriefPatch(current, fields, shaped.clear);
     const update: Partial<RoleplayInterviewSession> = { brief };
-    // A plan drafted from the earlier brief can no longer be approved as is.
+    // A plan drafted from the earlier brief can no longer be approved as is. A note alone (often
+    // a change the trainer wants in the plan itself) leaves it approvable until a new one comes.
     const planStale =
       Boolean(context.session.plan) &&
-      context.session.status !== RoleplayInterviewStatus.INTERVIEWING;
+      context.session.status !== RoleplayInterviewStatus.INTERVIEWING &&
+      changedKeys.some((key) => key !== 'notes');
     if (planStale) update.status = RoleplayInterviewStatus.INTERVIEWING;
     await this.sessionRepository.update(
       { id: context.session.id },
@@ -1036,7 +1041,18 @@ export class RoleplayInterviewToolsService {
           : {}),
       },
       summary: `Brief updated: ${changedKeys.join(', ')}`,
-      events: [{ event: 'brief', data: { brief, stillNeeded: needed } }],
+      events: [
+        {
+          event: 'brief',
+          data: {
+            brief,
+            stillNeeded: needed,
+            planStale:
+              Boolean(context.session.plan) &&
+              context.session.status === RoleplayInterviewStatus.INTERVIEWING,
+          },
+        },
+      ],
     };
   }
 
@@ -1080,6 +1096,22 @@ export class RoleplayInterviewToolsService {
         summary: 'Plan not proposed: the character is not chosen yet',
       };
     }
+    const storyMissing = await this.recordMissingCharacterStory(context);
+    if (storyMissing) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'read_character_story',
+          message:
+            `Not proposed yet: here is ${storyMissing.name}'s story from the Character Library. ` +
+            'Write the character sheet from these facts (who they care for, their family, ' +
+            'their situation) and do not contradict or blur any of them, then call ' +
+            'propose_plan again.',
+          characterStory: storyMissing.story,
+        },
+        summary: 'Plan not proposed: read the library character story first',
+      };
+    }
     const version = (context.session.planVersion ?? 0) + 1;
     const result = validatePlan(input ?? {}, brief, version);
     if (!result.ok) {
@@ -1088,7 +1120,13 @@ export class RoleplayInterviewToolsService {
           ok: false,
           error: 'invalid_plan',
           message:
-            'The plan was not saved. Fix these and call propose_plan again.',
+            'The plan was not saved. Fix these and call propose_plan again. Some rules are ' +
+            'fixed and no plan can break them: the first state is "Rupture" (below 0, ending ' +
+            'at 0), the state after it is where sessions start (from 0), the last is "Ready to ' +
+            'end", ranges meet, every state is at least 50 wide, at most 8 states. If the ' +
+            'trainer asked for something a fixed rule forbids, do not retry: tell them which ' +
+            'rule and why in one line, and that they can edit the states themselves on the plan ' +
+            'card. When you rename or remove a state, change the learning moments that name it.',
           errors: result.errors,
         },
         summary: `Plan rejected: ${result.errors.length} problem(s)`,
@@ -1133,6 +1171,32 @@ export class RoleplayInterviewToolsService {
    * trainer is never shown the critique (the "silent revise" the trainer chose). One critique per
    * turn, so a revision is never sent back twice, and a failed critic never blocks the plan.
    */
+  /**
+   * A chat that picked its library character before the story was kept in the brief: copy the
+   * story in now. Returns it when it was missing (the model has not read it), else null.
+   */
+  private async recordMissingCharacterStory(
+    context: RoleplayInterviewToolContext,
+  ): Promise<{ name: string; story: string } | null> {
+    const brief = context.session.brief ?? {};
+    const characterId = brief.client?.characterId;
+    if (!characterId || brief.client?.characterStory) return null;
+    const [profile] = await this.library
+      .characterProfiles([characterId])
+      .catch(() => []);
+    const story = profile?.profileText?.trim();
+    if (!story) return null;
+    const updated = {
+      ...brief,
+      client: { ...brief.client, characterStory: story },
+    };
+    await this.sessionRepository.update({ id: context.session.id }, {
+      brief: updated,
+    } as any);
+    context.session.brief = updated;
+    return { name: profile!.name, story };
+  }
+
   private async critiquePlan(
     plan: RoleplayInterviewPlan,
     context: RoleplayInterviewToolContext,

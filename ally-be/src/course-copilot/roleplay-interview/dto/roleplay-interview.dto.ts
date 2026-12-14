@@ -59,6 +59,19 @@ export class RoleplayInterviewAnswerDto {
   @IsString()
   @MaxLength(100)
   competencyId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The competency question answered with "Browse the competency library": every competency ' +
+      'picked there (several may be picked at once). Each is checked like any competency id.',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  competencyIds?: string[];
 }
 
 export class RoleplayInterviewMessageDto {
@@ -85,6 +98,54 @@ export class ApproveRoleplayInterviewPlanDto {
   @IsInt()
   @Min(1)
   planVersion!: number;
+}
+
+export class RoleplayPlanStateEditDto {
+  @ApiProperty({ description: 'The state name' })
+  @IsString()
+  @MaxLength(80)
+  name!: string;
+
+  @ApiProperty({ description: 'How the client behaves in this state' })
+  @IsString()
+  @MaxLength(2000)
+  guidelines!: string;
+
+  @ApiProperty({ description: 'Where the state starts (inclusive)' })
+  @IsInt()
+  scoreLower!: number;
+
+  @ApiProperty({
+    description: 'Where the state ends (the next one starts here)',
+  })
+  @IsInt()
+  scoreUpper!: number;
+
+  @ApiPropertyOptional({
+    description:
+      "The state's name before this edit, so learning moments follow a rename. Omit for a new state.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  from?: string;
+}
+
+export class EditRoleplayInterviewPlanStatesDto {
+  @ApiProperty({ description: 'The plan version the trainer edited' })
+  @IsInt()
+  @Min(1)
+  planVersion!: number;
+
+  @ApiProperty({
+    type: [RoleplayPlanStateEditDto],
+    description: 'Every state, in order: Rupture first, Ready to end last',
+  })
+  @IsArray()
+  @ArrayMaxSize(8)
+  @ValidateNested({ each: true })
+  @Type(() => RoleplayPlanStateEditDto)
+  states!: RoleplayPlanStateEditDto[];
 }
 
 export class LinkRoleplayInterviewScenarioDto {

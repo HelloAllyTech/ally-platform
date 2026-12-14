@@ -17044,7 +17044,15 @@ export const en = {
       failed:
         "The competency library could not load. Try again, or pick another option on the card.",
       empty: "No competencies match. Try another word.",
-      use: "Use this competency",
+      pick: "Add",
+      picked: "Added ✓",
+      pickHint: (limit: number) =>
+        `Add up to ${limit} ${limit === 1 ? "competency" : "competencies"}, then use them.`,
+      pickedSummary: (count: number, limit: number) => `${count} of ${limit} added`,
+      limitReached: (limit: number) =>
+        `A roleplay can be scored on ${limit === 1 ? "one more competency" : `${limit} more competencies`} at most. Remove one to add another.`,
+      useSelected: (count: number) =>
+        count > 1 ? `Use these ${count} competencies` : "Use this competency",
       close: "Close",
       noCluster: "Not in a cluster",
       yours: "Yours",
@@ -17054,7 +17062,8 @@ export const en = {
       helpful: "Helpful",
       unhelpful: "Unhelpful",
       noBehaviours: "No behaviours mapped yet.",
-      chose: (name: string) => `${name} (from the competency library)`,
+      chose: (names: string | string[]) =>
+        `${Array.isArray(names) ? names.join(", ") : names} (from the competency library)`,
       createOpened:
         "The Competencies page opened in a new tab. Create the competency there, then choose Browse the competency library to pick it.",
     },
@@ -17151,6 +17160,37 @@ export const en = {
       opening: "Opening line:",
       supports: "Supports:",
       changeHint: "Want something different? Say it in the chat.",
+      outOfDate:
+        "The brief changed after this plan was drafted. The agent will propose an updated plan, or you can edit the states yourself.",
+      editStatesButton: "Edit states",
+      editStates: {
+        help: "Rename states, change their guidelines or where each one ends, or add and remove states.",
+        rulesLabel: "The rules every plan follows",
+        rules: (min: number) =>
+          `Every plan starts with Rupture (below 0, up to 0) and ends with Ready to end. Sessions start in the state after Rupture, at 0. Each state starts where the one before ends and is at least ${min} points wide. A plan has 3 to 8 states.`,
+        name: "State",
+        guidelines: "How the client behaves in this state",
+        from: "From",
+        to: "To",
+        width: (width: number) => `${width} wide`,
+        fixedName: "Every plan has this state. Its name can't change.",
+        fromLinked: "Starts where the state before it ends.",
+        ruptureEnds: "Rupture always ends at 0, where sessions start.",
+        untitled: (position: number) => `State ${position}`,
+        needsName: (position: number) => `State ${position} needs a name.`,
+        needsGuidelines: (name: string) => `"${name}" needs guidelines.`,
+        tooNarrow: (name: string, width: number, min: number) =>
+          `"${name}" is ${width} wide. Every state needs at least ${min}.`,
+        duplicate: (name: string) => `Two states are called "${name}".`,
+        add: "+ Add a state before Ready to end",
+        remove: "Remove",
+        removeLabel: (name: string) => `Remove ${name}`,
+        cancel: "Cancel",
+        save: "Save states",
+        saving: "Saving…",
+        saved: "States saved. The plan is ready to approve.",
+        saveFailed: "The states could not be saved. Try again.",
+      },
       approve: "Approve and build",
       approving: "Starting…",
       approved: "Approved: building the roleplay on the left",
