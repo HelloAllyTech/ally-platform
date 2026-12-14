@@ -4,7 +4,8 @@
 (`app/roleplays/`, codes like `LAB-001`): try one counselor line, pre-check the test cases in
 seconds, chat with a character and watch its inner state, run the cases in CI, check long calls,
 and make a new roleplay's portrait. How the Lab works is in [Roleplay Lab](roleplay-lab.md); the
-method that uses these tools is the [`tune-roleplay` skill](../.claude/skills/tune-roleplay/SKILL.md).
+method that uses these tools is the [`tune-roleplay` skill](../.claude/skills/tune-roleplay/SKILL.md)
+(ING-030 in the ingredients catalog).
 
 ---
 
@@ -42,7 +43,7 @@ agent: a throwaway probe that did gave a misleading 0/20. The shared model meter
 |---|---|---|---|
 | Probe one move | `python -m app.core.roleplay_lab.devtools.probe LAB-001 --case LAB-001-T05 --line "…"` | The mind's reading over `--n` runs (default 20: landing, each feeling before → after, secrets opened, a sample thought), the observer's labels as a tally (`MS-05.B2 20/20`), 3 replies, and with `--case` whether each expectation reaches 19 of 20 | $0.03, 15 s |
 | Pre-check the cases | `python -m app.core.roleplay_lab.devtools.precheck LAB-001` | Every scripted case's move labelled 20 times by the roleplay's own observer (19 needed; an unwanted label more than once fails), and a lint of each case's wording. Exit 1 on any failure | $0.26, 30 s |
-| Chat | `python -m app.core.roleplay_lab.devtools.chat LAB-001` | You type as the counselor; after each reply, every activity entry of that turn as `[agent.kind ING-…] text {data}`, whatever agent wrote it. `/state`, `/save <path>`, `/help`, `/quit`; `--script FILE` plays lines from a file | under $0.01 a turn |
+| Chat | `python -m app.core.roleplay_lab.devtools.chat LAB-001` | You type as the counselor; after each reply, every activity entry of that turn as `[agent.kind ING-…] text {data}`, whatever agent wrote it, the live coach's notes (`coach.note`, ING-029) included: a practice run keeps the coach quiet, chat lets it speak (`--no-coach` or `/coach off` to quiet it). `/state`, `/save <path>`, `/help`, `/quit`; `--script FILE` plays lines from a file | under $0.01 a turn |
 | Long calls | `python -m app.core.roleplay_lab.devtools.longcall LAB-001 --turns 16 --runs 3 [--player fixer] --out longcall.json` | A table by turn band (1-4, 5-8, 9-12, 13+) of role slips, repetition and early insight over practice runs, the findings under it, and the JSON | $0.10, 40 s |
 | Cases in CI | Actions → **Roleplay Lab cases**, or the PR label `run-roleplay-cases` | The case runner with the repo's key; results as artifacts and a job summary table | as a full case run |
 | Portrait | `python scripts/make_portrait.py <package> "<one line describing the person>"` | `app/roleplays/<package>/portrait.webp`, 512x512, from `gpt-image-2` at 1024x1024 quality medium in the house style. `--out FILE` tries a description elsewhere; `--print-prompt` shows the prompt | one image |

@@ -5,12 +5,14 @@ counselor; after each reply it prints every activity entry of that turn
 (feelings moving, secrets opening, the observer's labels, and anything any
 other agent logs) by agent and kind, so an agent added later shows up with no
 change here. Built on :class:`TextLab`, so the roleplay runs exactly as in a
-practice run, on its own models.
+practice run, on its own models. The live coach (ING-029), which a practice
+run keeps quiet, may speak here as on a real call (``--no-coach`` or
+``/coach off`` keeps it quiet).
 
 Commands: ``/state`` (the character's inner state and the latest report's
 levels), ``/save <path>`` (the conversation and every activity entry as JSON),
-``/help``, ``/quit``. ``--script FILE`` plays the lines of a file, one per
-line, and then stops (``--save`` writes the JSON at the end).
+``/coach on|off``, ``/help``, ``/quit``. ``--script FILE`` plays the lines of
+a file, one per line, and then stops (``--save`` writes the JSON at the end).
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ from app.core.roleplay_lab.devtools.common import ModelMeter
 from app.core.roleplay_lab.practice import TextLab
 from app.core.roleplay_lab.runlog import build_run_log, build_signals
 
-HELP = "Type as the counselor. /state · /save <path> · /help · /quit"
+HELP = "Type as the counselor. /state · /save <path> · /coach on|off · /help · /quit"
 #: Data keys left out of an entry's line: they repeat what the line says.
 QUIET_KEYS = {"thought"}
 
@@ -51,7 +53,11 @@ class Chat:
     activity of that turn."""
 
     def __init__(
-        self, roleplay_cls: Type[Roleplay], *, make_model: Callable[..., Any]
+        self,
+        roleplay_cls: Type[Roleplay],
+        *,
+        make_model: Callable[..., Any],
+        coach: bool = True,
     ) -> None:
         self.roleplay_cls = roleplay_cls
         self.meter = make_model
@@ -60,6 +66,9 @@ class Chat:
             room_name=common.room("chat", roleplay_cls),
             make_model=make_model,
         )
+        # A practice run keeps the live coach (ING-029) quiet; a chat is for
+        # watching every agent, so the coach may speak as on a real call.
+        self.lab.coach_enabled = coach
         self.roleplay: Any = roleplay_cls()
         self.seen = 0
 
@@ -175,6 +184,9 @@ async def run_chat(
             break
         if line == "/help":
             write(HELP)
+        elif line in ("/coach on", "/coach off"):
+            chat.lab.coach_enabled = line.endswith("on")
+            write(f"  coach {'on' if chat.lab.coach_enabled else 'off'}")
         elif line == "/state":
             for text in chat.state():
                 write(text)
@@ -199,7 +211,7 @@ def _typed() -> Iterable[Optional[str]]:
 async def _cli(args: argparse.Namespace) -> int:
     roleplay_cls = common.roleplay_or_exit(args.roleplay)
     meter = ModelMeter()
-    chat = Chat(roleplay_cls, make_model=meter)
+    chat = Chat(roleplay_cls, make_model=meter, coach=not args.no_coach)
     manifest = roleplay_cls.manifest
     print(f"Chat {manifest.code} {manifest.version} · {manifest.title}")
     if args.script:
@@ -238,6 +250,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--script", help="play these lines (one per line), then stop")
     parser.add_argument(
         "--save", help="write the transcript and activity here at the end"
+    )
+    parser.add_argument(
+        "--no-coach", action="store_true", help="keep the live coach quiet"
     )
     parser.add_argument(
         "--verbose-logs", action="store_true", help="the worker's INFO logs, on stderr"

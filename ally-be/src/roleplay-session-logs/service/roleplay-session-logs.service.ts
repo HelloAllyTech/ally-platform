@@ -6,6 +6,7 @@ import {
   RoleplaySessionGlossaryDto,
   RoleplaySessionLatencyDto,
   RoleplaySessionLogDetailDto,
+  RoleplaySessionScoringV2Dto,
   RoleplaySessionLogRowDto,
   RoleplaySessionModelsDto,
   RoleplaySessionOutcome,
@@ -118,6 +119,7 @@ export class RoleplaySessionLogsService {
       runConfig,
       glossaryActivity,
       glossaryAdherence,
+      scoringV2Raw,
       internalMonologue,
     ] = await Promise.all([
       withReportingQuerySlot(() =>
@@ -171,6 +173,9 @@ export class RoleplaySessionLogsService {
       ),
       // Read-only preview (no upsert) — see GlossaryAdherenceService.previewAdherence.
       this.glossaryAdherenceService.previewAdherence(id),
+      withReportingQuerySlot(() =>
+        this.roleplaySessionLogsRepository.findScoringV2(id),
+      ),
       withReportingQuerySlot(() =>
         this.roleplaySessionLogsRepository.findInternalMonologue(id),
       ),
@@ -265,6 +270,7 @@ export class RoleplaySessionLogsService {
         endSeconds: this.toNumberOrNull(m.endSeconds),
         createdAt: m.createdAt,
       })),
+      scoringV2: this.buildScoringV2(scoringV2Raw),
       languageGlossary: this.buildLanguageGlossary(
         glossaryActivity,
         glossaryAdherence,
@@ -364,6 +370,9 @@ export class RoleplaySessionLogsService {
       endedAt: r.endedAt ?? null,
       durationSeconds: this.resolveDurationSeconds(r),
       score: this.clampScore(this.toNumberOrNull(r.score)),
+      ...(r.v2Percent !== undefined
+        ? { v2Percent: this.toNumberOrNull(r.v2Percent) }
+        : {}),
       platform: r.platform ?? null,
       language: r.language ?? null,
       createdAt: r.createdAt,
@@ -881,5 +890,47 @@ export class RoleplaySessionLogsService {
   private clampScore(score: number | null): number | null {
     if (score === null) return null;
     return Math.min(100, Math.max(0, score));
+  }
+
+  /** Scoring v2 (shadow) for the detail page: each rubric row with its behaviours' verdicts. */
+  private buildScoringV2(
+    raw: Awaited<ReturnType<RoleplaySessionLogsRepository['findScoringV2']>>,
+  ): RoleplaySessionScoringV2Dto | null {
+    if (!raw) return null;
+    const j = raw.judgment;
+    const num = (value: unknown): number | null =>
+      value === null || value === undefined || !Number.isFinite(Number(value))
+        ? null
+        : Number(value);
+    return {
+      status: String(j.status),
+      score: num(j.score),
+      percent: num(j.percent),
+      v1Score: num(j.v1Score),
+      behaviourPoints: num(j.behaviourPoints) ?? 0,
+      eventsScore: num(j.eventsScore) ?? 0,
+      shouldDoAvailable: num(j.shouldDoAvailable) ?? 0,
+      judgeModel: String(j.judgeModel ?? ''),
+      judgeRuns: num(j.judgeRuns) ?? 1,
+      error: j.error ?? null,
+      judgedAt: new Date(j.createdAt).toISOString(),
+      rows: (Array.isArray(j.verdicts) ? j.verdicts : []).map((row: any) => ({
+        category: String(row?.category ?? ''),
+        verdict: String(row?.verdict ?? 'unclear'),
+        points: num(row?.points) ?? 0,
+        behaviours: (Array.isArray(row?.items) ? row.items : []).map(
+          (item: any) => ({
+            name: String(item?.name ?? ''),
+            verdict: String(item?.verdict ?? 'unclear'),
+            reason: String(item?.reason ?? ''),
+            lines: Array.isArray(item?.lines)
+              ? item.lines.filter((l: unknown) => Number.isInteger(l))
+              : [],
+            ...(item?.votes ? { votes: item.votes } : {}),
+          }),
+        ),
+      })),
+      lines: raw.lines,
+    };
   }
 }

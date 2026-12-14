@@ -15,6 +15,8 @@ export interface RoleplaySessionLogRow {
   endedAt: string | null;
   durationSeconds: number | null;
   score: number | null;
+  /** Scoring v2 (shadow trial) percent, list rows only; null when not judged. */
+  v2Percent?: number | null;
   platform: string | null;
   /** Display label of the session's language (e.g. "English"), null if unresolved. */
   language: string | null;
@@ -171,7 +173,44 @@ export interface RoleplaySessionLifecycleEvent {
   detail: Record<string, unknown> | null;
 }
 
+export type ScoringV2Verdict = "yes" | "no" | "unclear";
+
+/** One behaviour the scoring v2 judge decided. */
+export interface ScoringV2Behaviour {
+  name: string;
+  verdict: ScoringV2Verdict;
+  reason: string;
+  /** Transcript lines the judge cited (see ScoringV2.lines). */
+  lines: number[];
+  votes?: { yes: number; no: number; unclear: number };
+}
+
+/** Scoring v2 (shadow trial): a second judge's reading of the whole conversation. */
+export interface ScoringV2 {
+  status: "scored" | "failed" | "skipped";
+  score: number | null;
+  percent: number | null;
+  /** The learner's score when it was judged. */
+  v1Score: number | null;
+  behaviourPoints: number;
+  eventsScore: number;
+  shouldDoAvailable: number;
+  judgeModel: string;
+  judgeRuns: number;
+  error: string | null;
+  judgedAt: string;
+  rows: {
+    category: "SHOULD_DO" | "SHOULD_NOT_DO" | string;
+    verdict: ScoringV2Verdict;
+    points: number;
+    behaviours: ScoringV2Behaviour[];
+  }[];
+  lines: Record<number, { speaker: "helper" | "client"; text: string }>;
+}
+
 export interface RoleplaySessionLogDetail extends RoleplaySessionLogRow {
+  /** Scoring v2 (shadow trial); null when the session has not been judged. */
+  scoringV2?: ScoringV2 | null;
   summary: Record<string, unknown> | null;
   scenarioVersionId: string | null;
   voiceId: string | null;

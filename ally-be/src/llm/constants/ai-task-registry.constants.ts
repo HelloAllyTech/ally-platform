@@ -621,14 +621,36 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       '(its manifest budgets model calls per turn). On the call loop (ING-026), which every Lab ' +
       "roleplay uses, they are the character's mind and the skill observer, both at temperature 0 " +
       "where the model takes one, on a stronger model than the reply's: they run beside it, so it " +
-      "costs no waiting. metadata.agent names the agent. Claude Code's probe, pre-check and chat tools " +
-      '(app/core/roleplay_lab/devtools) build the same agents the same way and call them from a working copy: ' +
-      'the pre-check calls only the observer, 20 times per scripted case.',
+      'costs no waiting. metadata.agent names the agent. The live coach is metered under this ' +
+      "label too and has its own row (roleplay-lab-coach). Claude Code's probe, pre-check and chat " +
+      'tools (app/core/roleplay_lab/devtools) build the same agents the same way and call them from a ' +
+      'working copy: the pre-check calls only the observer, 20 times per scripted case.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',
     configuredBy:
       'WARM_MODEL on the call loop (ally-ai-learn app/ingredients/call.py), which a roleplay can override',
+  },
+  {
+    id: 'roleplay-lab-coach',
+    task: LlmTask.ROLEPLAY_LAB_AGENT,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      'Staff play a roleplay in the admin Roleplay Lab with the coach shown, and the counselor finishes a turn',
+    detail:
+      'The live coach (ING-029, app/ingredients/coach.py): after the skill observer, off the reply ' +
+      "path, one call writes a short suggestion about the roleplay's focus skills, or nothing. It " +
+      'sees the focus skills, the behaviours the observer labelled and the last few lines, never the ' +
+      "character's persona or secrets. Limits in code: at most one note per counselor turn, at " +
+      'least 2 turns apart, at most 10 a call, none while the coach is hidden or the call paused ' +
+      '(no model call then). Temperature 0.2 where the model takes one. Staff-only, dark behind ' +
+      'FeatureToggleKey.ROLEPLAY_LAB. Metered as roleplay-lab-agent (the warm lane) with ' +
+      'metadata.agent "coach".',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      'WARM_MODEL on the call loop (ally-ai-learn app/ingredients/call.py)',
   },
   {
     id: 'roleplay-lab-practice',
@@ -1300,6 +1322,23 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     provider: 'sarvam',
     defaultModel: 'bulbul:v3',
     configuredBy: 'DEBRIEF_READ_ALOUD_VOICE in debrief-audio.service.ts',
+  },
+  {
+    id: 'scenario-voice-preview',
+    task: null,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'Staff press Preview on a voice: the voice catalog admin page, or the Roleplay Lab voice picker',
+    detail:
+      'One short line spoken in the chosen scenario voice (src/voice-preview), not stored or ' +
+      'cached. The Roleplay Lab route (GET /v1/roleplay-lab/voices/:voiceId/preview) reaches it ' +
+      'behind FeatureToggleKey.ROLEPLAY_LAB, English voices only, at most 300 characters. Records ' +
+      'no usage: it predates the task labels.',
+    kind: AiTaskKind.SPEECH,
+    provider: 'multiple',
+    defaultModel: "the voice's own provider and model",
+    configuredBy:
+      "The scenario_voices row's provider and config (src/voice-preview/providers)",
   },
   {
     id: 'scenario-description-narration',

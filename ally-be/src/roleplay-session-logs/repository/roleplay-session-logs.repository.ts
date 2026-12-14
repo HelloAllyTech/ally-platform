@@ -22,6 +22,8 @@ export interface RoleplaySessionLogRawRow {
   startedAt: Date | null;
   endedAt: Date | null;
   score: number | string | null;
+  /** Scoring v2 (shadow) percent; only the list query selects it. */
+  v2Percent?: number | string | null;
   platform: string | null;
   /** Display label of the session's language (e.g. 'English'), resolved via `languages`. */
   language: string | null;
@@ -233,6 +235,13 @@ export class RoleplaySessionLogsRepository {
       .addSelect('ss."startedAt"', 'startedAt')
       .addSelect('ss."endedAt"', 'endedAt')
       .addSelect('ss."score"', 'score')
+      // Scoring v2 (shadow), beside the learner's score: the latest scored judgement.
+      .addSelect(
+        `(SELECT j."percent" FROM roleplay_score_judgments j
+           WHERE j."scenarioSessionId" = ss.id AND j."status" = 'scored'
+           ORDER BY j."createdAt" DESC LIMIT 1)`,
+        'v2Percent',
+      )
       .addSelect(`ss.metadata->>'platform'`, 'platform')
       .addSelect(`COALESCE(lang."label", lang."value")`, 'language')
       .addSelect('d."callDuration"', 'callDuration')
@@ -294,6 +303,68 @@ export class RoleplaySessionLogsRepository {
     const countRow = await countQb.getRawOne<{ count: number }>();
 
     return { rows, total: Number(countRow?.count) || 0 };
+  }
+
+  /**
+   * Scoring v2 (shadow): the latest whole-conversation judgement of this session, and the
+   * transcript lines it cited, numbered as the judge saw them (non-empty messages in
+   * "startSeconds", id order, from 1). Null when the session has not been judged.
+   */
+  async findScoringV2(id: string): Promise<{
+    judgment: Record<string, any>;
+    lines: Record<number, { speaker: 'helper' | 'client'; text: string }>;
+  } | null> {
+    const [judgment] = await this.dataSource.query(
+      `SELECT "status", "score", "percent", "v1Score", "behaviourPoints", "eventsScore",
+              "shouldDoAvailable", "verdicts", "judgeModel", "judgeRuns", "error",
+              "createdAt"
+         FROM roleplay_score_judgments
+        WHERE "scenarioSessionId" = $1
+        ORDER BY "createdAt" DESC
+        LIMIT 1`,
+      [id],
+    );
+    if (!judgment) return null;
+    const cited = new Set<number>();
+    for (const row of Array.isArray(judgment.verdicts)
+      ? judgment.verdicts
+      : []) {
+      for (const item of Array.isArray(row?.items) ? row.items : []) {
+        for (const line of Array.isArray(item?.lines) ? item.lines : []) {
+          if (Number.isInteger(line)) cited.add(line);
+        }
+      }
+    }
+    const lines: Record<
+      number,
+      { speaker: 'helper' | 'client'; text: string }
+    > = {};
+    if (cited.size) {
+      const messages: Array<{ content: string | null; helper: boolean }> =
+        await this.dataSource.query(
+          `SELECT m."content", (m."senderId" = ss."counselorId") AS "helper"
+             FROM scenario_session_messages m
+             JOIN scenario_sessions ss ON ss.id = m."scenarioSessionId"
+            WHERE m."scenarioSessionId" = $1
+            ORDER BY m."startSeconds" ASC NULLS LAST, m."id" ASC`,
+          [id],
+        );
+      messages
+        .map((m) => ({
+          helper: m.helper === true,
+          text: (m.content ?? '').replace(/\s+/g, ' ').trim(),
+        }))
+        .filter((m) => m.text)
+        .forEach((m, index) => {
+          if (cited.has(index + 1)) {
+            lines[index + 1] = {
+              speaker: m.helper ? 'helper' : 'client',
+              text: m.text,
+            };
+          }
+        });
+    }
+    return { judgment, lines };
   }
 
   /** Single session core row (cross-tenant), or null when not found. */

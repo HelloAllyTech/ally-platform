@@ -8,6 +8,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-14] update | Roleplay Lab call screen and live coach (`ING-029`): `platform/concepts.md` (Roleplay Lab card), `repos/ally-ai-learn.md` and `repos/ally-be.md` describe the join, call and results screens, pause, the live coach, portraits and per-roleplay voices.
+
 ## [2026-12-14] update | Roleplay Lab focus skills and test cases (`ING-001` 2.0, `ING-028`): `platform/concepts.md` (Roleplay Lab card), `repos/ally-ai-learn.md` and `repos/ally-be.md` describe the micro skills each roleplay practises, the levels its report gives, and the test cases it must pass before it ships, played in part by practice players (`ING-027`).
 
 ## [2026-12-14] update | Roleplay Lab has ten roleplays: `platform/concepts.md` (Roleplay Lab card) and `repos/ally-ai-learn.md` name `LAB-001` to `LAB-010`, the call loop ingredient (`ING-026`) they are built on, and the shared promises test. Curveballs (`ING-007`) and the create-roleplay skill (`ING-015`) are now ready.

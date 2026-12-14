@@ -5,10 +5,12 @@ The character's voice: the agent that writes each reply and streams it to speech
 - Each reply is written from a system prompt the roleplay builds (persona, current inner state, speaking guardrails) and the conversation so far, trimmed to the most recent turns.
 - It never waits for the warm lane. A reply reflects how the call felt up to the previous turn; the mind catches up in the background.
 - If the model fails or says nothing, the character says a fallback line ("Sorry… I lost my train of thought"), so there is never silence on the line. If a reply is cut off midway, what was said is kept.
+- If no words have come 4 seconds after the reply was asked for, the character says a holding line ("Sorry, one moment.") and the late reply is dropped. The holding lines come from the call loop and are never the same twice in a row. Text practice runs have no limit.
+- Each reply is cleaned as it streams: no quotation marks, and no "um", "uh" or "so," at its start.
 
 ## When to use it
 
-For every character who speaks. A roleplay gives the character's name, fallback line and system prompt.
+For every character who speaks. A roleplay gives the character's name, fallback line and system prompt; the call loop gives the holding lines (`FALLBACK_LINES`, which a roleplay may override) and the ask-to-repeat count.
 
 ## Lessons
 
@@ -17,6 +19,14 @@ None yet.
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-006-REV3 · 1.2.0 · shipped
+
+- **Tried:** A reply time limit: if no words have come 4 seconds (`REPLY_TIMEOUT_S`) after the reply was asked for, the character says a holding line ("Sorry... give me a second.") and the late reply is dropped. The holding lines come from the call loop (`FALLBACK_LINES`) and never repeat twice in a row; each is an `actor`/`fallback` activity entry with `reason: slow` (a failed reply is `reason: failed`). Every reply is also cleaned as it streams: quotation marks out, and a leading "um", "uh" or "so," dropped. The actor's speaking rules now carry the call's ask-to-repeat note (ING-009 1.2.0). Text practice runs have no time limit.
+- **Because:** A slow model left the counselor in silence with no idea whether the line had dropped. Quotation marks made a voice provider reject the closing mark and fall back (the old engine's lesson in `docs/stage-director-and-memories.md`), and replies that all started with "Um," sounded scripted (`docs/turn-openers.md`).
+- **Expected:** Fewer than 1 in 100 replies hit the time limit; no reply is spoken with quotation marks or a stacked hesitation at the start; time to first audio is unchanged.
+- **Result:** Waiting for runs: check that each roleplay's runs on its new pins match the runs before them on turns and endings (lab_compare_versions); the `ING-006` `fallback` count by reason shows how often the limit is hit.
+- **Learned:** Nothing yet.
 
 ### ING-006-REV2 · 1.1.0 · shipped
 

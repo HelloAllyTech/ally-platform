@@ -257,6 +257,12 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
                 <TableHeader className="py-3 pr-4 font-medium">Tokens</TableHeader>
                 <TableHeader className="py-3 pr-4 font-medium">Cost</TableHeader>
                 <TableHeader className="py-3 pr-4 font-medium">Score</TableHeader>
+                <TableHeader
+                  className="py-3 pr-4 font-medium"
+                  title="Scoring v2 trial: a second judge's percentage for the same session. Never shown to the learner."
+                >
+                  v2 (trial)
+                </TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -297,6 +303,11 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
                   </TableCell>
                   <TableCell className="py-3 pr-4">
                     {row.score === null ? "—" : Math.min(100, Math.round(row.score))}
+                  </TableCell>
+                  <TableCell className="py-3 pr-4 whitespace-nowrap" data-testid="v2-percent">
+                    {row.v2Percent === null || row.v2Percent === undefined
+                      ? "—"
+                      : `${row.v2Percent}%`}
                   </TableCell>
                 </TableRow>
               ))}

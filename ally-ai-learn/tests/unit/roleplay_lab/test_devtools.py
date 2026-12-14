@@ -41,7 +41,8 @@ async def test_the_meter_builds_each_agent_on_the_roleplays_own_model():
     lab = TextLab(Priya.manifest, room_name="meter-test", make_model=meter)
     await Priya().run(lab)
     served = meter.served
-    assert set(served) == {"mind", "observer", "actor"}
+    # Every agent the roleplay builds is listed, the live coach (ING-029) too.
+    assert {"mind", "observer", "actor", "coach"} <= set(served)
     assert served["mind"].model == Priya.WARM_MODEL
     assert served["observer"].model == Priya.WARM_MODEL
     assert served["actor"].task == LLMTask.ROLEPLAY_LAB_TURN.value
@@ -305,6 +306,12 @@ async def test_chat_prints_every_activity_entry_of_the_turn_generically(tmp_path
     ]
     assert any(e["agent"] == "coach" for e in saved["activity"])
     assert saved["endReason"] == "chat"
+
+
+def test_chat_lets_the_live_coach_speak_unless_asked_not_to():
+    assert chat_tool.Chat(Vikram, make_model=Models()).lab.coach_enabled is True
+    quiet = chat_tool.Chat(Vikram, make_model=Models(), coach=False)
+    assert quiet.lab.coach_enabled is False
 
 
 def test_an_entry_line_is_generic_and_short():
