@@ -287,7 +287,7 @@ apart is its twist:
 | LAB-002 | `arjun_laid_off` | Arjun, 34, Bengaluru, laid off and hiding it from his wife | A curveball (ING-007): his wife messages him partway through the call |
 | LAB-003 | `meera_caregiver` | Meera, 47, Pune, caring for her mother with dementia | She opens up as she feels allowed to have hard feelings (`permission`), not as trust grows |
 | LAB-004 | `kabir_asking_for_a_friend` | Kabir, 16, Lucknow, bullied in a class group chat | He calls "for a friend": the actor speaks in the third person until he admits it is him |
-| LAB-005 | `ramesh_angry_caller` | Ramesh, 63, Chennai, angry about the pension portal | Gated on `calm`; rushing or fixing makes him angrier, and grief surfaces as he softens |
+| LAB-005 | `ramesh_angry_caller` | Ramesh, 63, Chennai, angry about the pension portal | Gated on `calm`; rushing or fixing makes him angrier. As he calms he sounds clipped, then gruff, then quiet, and grief comes up |
 | LAB-006 | `fatima_new_mother` | Fatima, 28, Mumbai, at 3am with her 11-week-old son | Two curveballs: the baby cries, then her mother-in-law's door opens |
 | LAB-007 | `dev_gaming` | Dev, 21, Delhi, gaming eight hours a day | An extra feeling, readiness to change, shown in the report: it rises only when he is not pushed |
 | LAB-008 | `sunita_many_threads` | Sunita, 44, Jaipur, rambling across many topics | Gated on `focus`; how much she rambles is set in code from it |

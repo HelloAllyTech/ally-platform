@@ -24,6 +24,16 @@ logger = get_logger(__name__)
 ROLEPLAYS: Dict[str, str] = {
     "priya-exam-anxiety": "app.roleplays.priya_exam_anxiety:PriyaExamAnxiety",
     "arjun-laid-off": "app.roleplays.arjun_laid_off:ArjunLaidOff",
+    "meera-caregiver": "app.roleplays.meera_caregiver:MeeraCaregiver",
+    "kabir-asking-for-a-friend": (
+        "app.roleplays.kabir_asking_for_a_friend:KabirAskingForAFriend"
+    ),
+    "ramesh-angry-caller": "app.roleplays.ramesh_angry_caller:RameshAngryCaller",
+    "fatima-new-mother": "app.roleplays.fatima_new_mother:FatimaNewMother",
+    "dev-gaming": "app.roleplays.dev_gaming:DevGaming",
+    "sunita-many-threads": "app.roleplays.sunita_many_threads:SunitaManyThreads",
+    "vikram-few-words": "app.roleplays.vikram_few_words:VikramFewWords",
+    "lakshmi-just-tell-me": "app.roleplays.lakshmi_just_tell_me:LakshmiJustTellMe",
 }
 
 
