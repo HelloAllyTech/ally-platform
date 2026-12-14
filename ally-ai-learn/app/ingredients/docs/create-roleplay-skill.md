@@ -24,6 +24,14 @@ Every roleplay after the first: LAB-002 to LAB-010 were built with it, starting 
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-015-REV6 · 1.2.0 · unmeasured
+
+- **Tried:** The steps add the manifest's `brief`, a portrait, a default voice no other roleplay uses, and the persona's fifth part, "Facts that never change".
+- **Because:** The Lab's call screen shows each roleplay's brief, portrait and voice, and the persona card (ING-004 1.1.0) and manifest (ING-018 1.1.0) now refuse a roleplay without the facts or the brief.
+- **Expected:** A new roleplay passes its contract tests the first time.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
+- **Learned:** Nothing yet.
+
 ### ING-015-REV5 · 1.1.0 · unmeasured
 
 - **Tried:** The brief names the roleplay's focus skills (micro skills, ING-001) instead of skills it "trains"; the observer and report come from the focus; a new step writes its test cases (ING-028), and the check runs them with real models and commits the results.

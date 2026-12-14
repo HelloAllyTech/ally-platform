@@ -29,7 +29,7 @@ HISTORY_LIMIT = 24
 FALLBACK_LINE = "Sorry... I lost my train of thought. Can you say that again?"
 
 
-def system_prompt(state: MindState) -> str:
+def system_prompt(state: MindState, speaking_rules: str = SPEAKING_RULES) -> str:
     return render(
         ACTOR_PROMPT,
         persona=PERSONA.strip(),
@@ -37,7 +37,7 @@ def system_prompt(state: MindState) -> str:
         thought=state.thought,
         open_topics=state.open_topics(),
         guarded_topics=state.guarded_topics(),
-        speaking_rules=SPEAKING_RULES,
+        speaking_rules=speaking_rules,
     )
 
 
@@ -57,4 +57,4 @@ class PriyaActor(CharacterActor):
         self._state = state
 
     def system_prompt(self) -> str:
-        return system_prompt(self._state)
+        return system_prompt(self._state, self.speaking_rules())

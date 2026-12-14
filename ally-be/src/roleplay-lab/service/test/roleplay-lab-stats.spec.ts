@@ -159,6 +159,19 @@ describe('cleanSignals', () => {
     expect(cleaned).toMatchObject({ 'LAB-009-X1': 2, 'MS-07.B1': 1 });
   });
 
+  it("keeps the live coach's counts, as whole numbers", () => {
+    const cleaned = cleanSignals({
+      v: 1,
+      coach: { notes: 3, skipped: 2.7, silent: -1, missed: 'x', extra: 9 },
+    });
+    expect(cleaned?.coach).toEqual({
+      notes: 3,
+      skipped: 2,
+      silent: 0,
+      missed: 0,
+    });
+  });
+
   it('caps how many kinds of activity it keeps', () => {
     const activity = Object.fromEntries(
       Array.from({ length: 100 }, (_, i) => [`agent.kind-${i}`, 1]),

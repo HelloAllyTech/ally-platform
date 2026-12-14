@@ -5,15 +5,19 @@ Each roleplay's own test file covers what is its own: its numbers, its twist,
 and promises only it makes.
 """
 
+import inspect
+import re
 import types
+from pathlib import Path
 
 import pytest
 
 from app.core.roleplay_lab import registry
 from app.core.roleplay_lab.text import placeholders
 from app.ingredients.call import MIND_VALUES, CallRoleplay, PromptActor, PromptMind
+from app.ingredients.guardrails import REPEAT_NOTE
 from app.ingredients.inner_state import LANDINGS
-from app.ingredients.skills import SAFETY_QUESTION, assessed
+from app.ingredients.skills import SAFETY_QUESTION, SKILL_BY_CODE, assessed
 from app.ingredients.synthetic import JUDGE, LISTENER, RUSHER, replay
 
 from ..roleplay_lab.fakes import FakeStructuredModel, Published, Spawner, make_log
@@ -110,7 +114,8 @@ def test_every_registered_roleplay_but_none_is_a_call():
 def test_the_call_is_fully_described(cls):
     assert cls.CHARACTER and cls.OPENING_LINE.strip() and cls.START_NOTE.strip()
     assert cls.VOICE.gender in ("female", "male")
-    assert "ING-026@1.1.0" in cls.manifest.ingredients
+    assert "ING-026@1.2.0" in cls.manifest.ingredients
+    assert "ING-029@1.0.0" in cls.manifest.ingredients
     assert cls.manifest.languages == ["en"]
     assert cls.manifest.setting == "phone"
 
@@ -233,6 +238,7 @@ async def test_the_call_opens_and_runs_the_warm_lane_after_each_turn(cls):
     assert lab.model_args["actor"]["hot"] is True
     warm = {"temperature": 0.0, "model": cls.WARM_MODEL}
     assert lab.model_args["mind"] == warm and lab.model_args["observer"] == warm
+    assert lab.model_args["coach"] == {"temperature": 0.2, "model": cls.WARM_MODEL}
     assert "model" not in lab.model_args["actor"]
     assert len(lab.model_args) <= cls.manifest.budgets.model_calls_per_learner_turn
 
@@ -281,3 +287,124 @@ async def test_a_failing_warm_agent_does_not_stop_the_report(cls):
     await lab.spawner.drain()
     assert roleplay.observer.tally == {behaviour: 1}
     assert lab.log.latest_report["learnerTurns"] == 1
+
+
+@pytest.mark.parametrize("cls", CALLS, ids=IDS)
+async def test_a_turn_said_while_paused_reaches_no_warm_agent(cls):
+    roleplay, lab = await _started(cls)
+    lab.paused = True
+    lab.session.handlers["conversation_item_added"](_item("user", "Hello?"))
+    await lab.spawner.drain()
+    assert roleplay.lane not in lab.spawner.names
+    assert roleplay.transcript[-1] == ("counselor", "Hello?")
+    assert lab.models["mind"].calls == lab.models["observer"].calls == []
+    assert lab.models["coach"].calls == []
+
+
+# -- the call screen -------------------------------------------------------------
+
+
+def _package(cls):
+    return Path(inspect.getfile(cls)).parent
+
+
+@pytest.mark.parametrize("cls", CALLS, ids=IDS)
+async def test_its_brief_says_who_is_calling_and_nothing_more(cls):
+    brief = cls.manifest.brief
+    assert 1 <= len(re.findall(r"[.!?](?:\s|$)", brief)) <= 3, brief
+    assert "MS-" not in brief
+    for code in assessed(cls.manifest):
+        assert SKILL_BY_CODE[code].name.lower() not in brief.lower()
+    roleplay, _ = await _started(cls)
+    for gate in roleplay.mind.state.GATES:
+        assert gate.content not in brief and gate.deflection not in brief
+
+
+def test_no_two_roleplays_share_a_voice():
+    speakers = [cls.VOICE.google_speaker for cls in CALLS]
+    assert all(speakers) and len(set(speakers)) == len(speakers)
+
+
+@pytest.mark.parametrize("cls", CALLS, ids=IDS)
+def test_it_has_a_portrait(cls):
+    image = pytest.importorskip("PIL.Image")
+    assert registry.portrait_file(cls) == _package(cls) / "portrait.webp"
+    with image.open(registry.portrait_file(cls)) as portrait:
+        assert portrait.format == "WEBP" and portrait.size == (512, 512)
+
+
+@pytest.mark.parametrize("cls", CALLS, ids=IDS)
+def test_its_persona_has_facts_that_never_change(cls):
+    persona = (_package(cls) / "persona.md").read_text()
+    facts = persona.split("Facts that never change:", 1)[1].strip().split("\n\n")[0]
+    lines = [line for line in facts.splitlines() if line.strip()]
+    assert 4 <= len(lines) <= 8 and all(line.startswith("- ") for line in lines)
+
+
+@pytest.mark.parametrize("cls", CALLS, ids=IDS)
+async def test_the_coach_never_sees_the_persona_or_the_secrets(cls):
+    roleplay, lab = await _started(cls)
+    focus = assessed(cls.manifest)
+    behaviours = [b.id for bs in focus.values() for b in bs]
+    roleplay.transcript += [
+        ("counselor", "That sounds hard."),
+        (roleplay.speaker, "Yes."),
+    ]
+    messages = roleplay.coach.messages(
+        turn=1,
+        labels=behaviours,
+        tally={b: 1 for b in behaviours},
+        transcript=roleplay.transcript,
+    )
+    seen = "\n".join(m.content for m in messages)
+    assert cls.manifest.brief in seen and "That sounds hard." in seen
+    for gate in roleplay.mind.state.GATES:
+        assert gate.content not in seen and gate.deflection not in seen
+    persona = (_package(cls) / "persona.md").read_text()
+    for line in persona.splitlines():
+        if len(line.strip()) > 25:
+            assert line.strip() not in seen, line
+    assert roleplay.mind.state.thought not in seen
+
+
+@pytest.mark.parametrize("cls", CALLS, ids=IDS)
+async def test_the_coach_can_note_a_turn_and_is_quiet_when_hidden(cls):
+    behaviour = _first_behaviour(cls)
+    roleplay, lab = await _started(
+        cls,
+        {
+            "observer": [{"behaviours": [{"behaviour": behaviour}]}],
+            "coach": [{"note": "Say back what you heard before you ask more."}],
+        },
+    )
+    on_item = lab.session.handlers["conversation_item_added"]
+    on_item(_item("user", "That sounds really hard."))
+    await lab.spawner.drain()
+    [note] = [e for e in lab.log.entries if e["agent"] == "coach"]
+    assert note["kind"] == "note" and note["data"] == {"turn": 1}
+    assert note["text"] == "Say back what you heard before you ask more."
+    assert lab.log.signals["coach"]["notes"] == 1
+
+    lab.coach_enabled = False
+    on_item(_item("user", "Tell me more."))
+    on_item(_item("user", "And then?"))
+    await lab.spawner.drain()
+    assert len(lab.models["coach"].calls) == 1  # hidden: no model call
+    assert lab.log.signals["coach"]["skipped"] == 2
+
+
+@pytest.mark.parametrize("cls", CALLS, ids=IDS)
+async def test_the_actor_is_told_to_stop_asking_to_repeat(cls):
+    roleplay, lab = await _started(cls)
+    on_item = lab.session.handlers["conversation_item_added"]
+    assert REPEAT_NOTE.strip() not in roleplay.actor.speaking_rules()
+    on_item(_item("assistant", "Sorry, can you say that again?"))
+    on_item(_item("assistant", "Sorry, I didn't catch that."))
+    assert REPEAT_NOTE.strip() in roleplay.actor.speaking_rules()
+    if isinstance(roleplay.actor, PromptActor):
+        assert REPEAT_NOTE.strip() in roleplay.actor.system_prompt()
+    assert roleplay.actor.slow_lines == tuple(cls.FALLBACK_LINES)
+    await lab.spawner.drain()  # the repeat_limit entry
+    assert ("actor", "repeat_limit") in [
+        (e["agent"], e["kind"]) for e in lab.log.entries
+    ]

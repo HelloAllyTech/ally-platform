@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Room, RoomEvent } from "livekit-client";
+import { Room, RoomEvent, Track } from "livekit-client";
 
 import { useStartRoleplayLabSessionMutation, type RoleplayLabRoleplay } from "@api";
 import { LIVEKIT_CONFIG } from "@constants";
 
 import {
+  clockEnd,
+  clockLive,
+  clockPause,
+  clockResume,
+  IDLE_CLOCK,
+  type CallClock,
+} from "./labCall";
+import {
   addActivity,
+  encodeControl,
   parseLabPacket,
   ROLEPLAY_LAB_TOPIC,
   SEGMENT_ID_ATTRIBUTE,
@@ -14,10 +23,13 @@ import {
   upsertCaption,
   type CaptionLine,
   type LabActivity,
+  type LabCoachInfo,
+  type LabControl,
+  type LabVoiceInfo,
   type Speaker,
 } from "./labProtocol";
 
-import type { TextStreamReader } from "livekit-client";
+import type { Participant, TextStreamReader } from "livekit-client";
 
 /**
  * idle: choosing a roleplay. starting: ally-be is opening the room. connecting: joining it.
@@ -29,7 +41,16 @@ export type LabError = "start" | "microphone" | "noShow" | "connection";
 /** How long the tab waits for the roleplay worker to join before giving up. */
 export const AGENT_JOIN_TIMEOUT_MS = 30_000;
 
+/** The attribute a LiveKit agent sets to `listening`, `thinking` or `speaking`. */
+export const AGENT_STATE_ATTRIBUTE = "lk.agent.state";
+
 const ACTIVE: LabPhase[] = ["starting", "connecting", "waiting", "live"];
+
+export interface LabStartOptions {
+  language?: string;
+  /** The microphone picked on the join screen; the browser's default when missing. */
+  microphoneId?: string;
+}
 
 export interface UseRoleplayLabSession {
   phase: LabPhase;
@@ -44,19 +65,59 @@ export interface UseRoleplayLabSession {
   activity: LabActivity[];
   report: Record<string, unknown> | null;
   micEnabled: boolean;
-  start: (roleplay: RoleplayLabRoleplay, language?: string) => Promise<void>;
+  /** The microphone being sent, for a level meter; null while off or not yet on. */
+  micTrack: MediaStreamTrack | null;
+  /** The character is talking (its agent state, else LiveKit's active speakers). */
+  characterSpeaking: boolean;
+  /** The call is paused: the microphone is off and the character waits. */
+  paused: boolean;
+  /** The coach is on: hidden, it makes no notes until it is shown again. */
+  coachEnabled: boolean;
+  /** The coach as the worker offers it for this call; null until it says (or an older worker). */
+  coach: LabCoachInfo | null;
+  /** The voice the character speaks in, as the worker says; null until it does. */
+  voice: LabVoiceInfo | null;
+  /** The call's clock: counts up from when the character joined, stopped while paused. */
+  clock: CallClock;
+  start: (roleplay: RoleplayLabRoleplay, options?: LabStartOptions) => Promise<void>;
   stop: () => Promise<void>;
   toggleMic: () => Promise<void>;
+  togglePause: () => Promise<void>;
+  setCoachEnabled: (enabled: boolean) => void;
   /** Back to the catalog, once a session has ended. */
   reset: () => void;
 }
 
+/** Tell the worker something on the Lab's topic. A lost packet is never worth an error. */
+const sendControl = (room: Room, control: LabControl) => {
+  try {
+    void room.localParticipant
+      .publishData(encodeControl(control), { reliable: true, topic: ROLEPLAY_LAB_TOPIC })
+      .catch(() => undefined);
+  } catch {
+    // The room is closing.
+  }
+};
+
+/** The microphone track the room is sending, if any. */
+const microphoneTrack = (room: Room): MediaStreamTrack | null => {
+  try {
+    return (
+      room.localParticipant.getTrackPublication?.(Track.Source.Microphone)?.track
+        ?.mediaStreamTrack ?? null
+    );
+  } catch {
+    return null;
+  }
+};
+
 /**
  * One Roleplay Lab session in the tab: ask ally-be for a room, join it with the microphone on,
- * and fold what the worker sends (captions, activity, report) into state.
+ * and fold what the worker sends (captions, activity, report) into state. The tab can pause and
+ * resume the call and hide or show the coach; each sends the worker a control packet.
  *
- * The room is joined from `start`, which runs on a click: never from an effect, so StrictMode's
- * double mount cannot open or abort a connection (see hooks/useLiveKitRoom.ts for that history).
+ * The room is joined from `start`, which runs on a click (Join call): never from an effect, so
+ * StrictMode's double mount cannot open or abort a connection (see hooks/useLiveKitRoom.ts).
  */
 export const useRoleplayLabSession = ({
   createRoom = () => new Room(LIVEKIT_CONFIG),
@@ -72,15 +133,37 @@ export const useRoleplayLabSession = ({
   const [activity, setActivity] = useState<LabActivity[]>([]);
   const [report, setReport] = useState<Record<string, unknown> | null>(null);
   const [micEnabled, setMicEnabled] = useState(false);
+  const [micTrack, setMicTrack] = useState<MediaStreamTrack | null>(null);
+  const [agentState, setAgentState] = useState<string | null>(null);
+  const [remoteTalking, setRemoteTalking] = useState(false);
+  const [paused, setPausedState] = useState(false);
+  const [coachEnabled, setCoachEnabledState] = useState(true);
+  const [coach, setCoach] = useState<LabCoachInfo | null>(null);
+  const [voice, setVoice] = useState<LabVoiceInfo | null>(null);
+  const [clock, setClock] = useState<CallClock>(IDLE_CLOCK);
 
   const roomRef = useRef<Room | null>(null);
   const phaseRef = useRef<LabPhase>("idle");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pausedRef = useRef(false);
+  const coachEnabledRef = useRef(true);
+  /** Whether the microphone was on when the call was paused, so Resume can put it back. */
+  const micBeforePauseRef = useRef(true);
 
   const setPhase = useCallback((next: LabPhase) => {
     phaseRef.current = next;
     setPhaseState(next);
   }, []);
+
+  const setPaused = useCallback((next: boolean) => {
+    pausedRef.current = next;
+    setPausedState(next);
+  }, []);
+
+  const goLive = useCallback(() => {
+    setPhase("live");
+    setClock(clockLive(Date.now()));
+  }, [setPhase]);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -97,7 +180,7 @@ export const useRoleplayLabSession = ({
   );
 
   const start = useCallback(
-    async (chosen: RoleplayLabRoleplay, language?: string) => {
+    async (chosen: RoleplayLabRoleplay, options: LabStartOptions = {}) => {
       if (ACTIVE.includes(phaseRef.current)) return;
       setError(null);
       setEndedByRoleplay(false);
@@ -106,23 +189,37 @@ export const useRoleplayLabSession = ({
       setReport(null);
       setRoleplay(chosen);
       setRun(null);
+      setAgentState(null);
+      setRemoteTalking(false);
+      setPaused(false);
+      coachEnabledRef.current = true;
+      setCoachEnabledState(true);
+      setCoach(null);
+      setVoice(null);
+      setClock(IDLE_CLOCK);
       setPhase("starting");
 
       let session;
       try {
-        session = await startSession({ roleplayId: chosen.id, language }).unwrap();
+        session = await startSession({
+          roleplayId: chosen.id,
+          language: options.language,
+        }).unwrap();
       } catch {
         setError("start");
         setPhase("idle");
         return;
       }
-      setRoleplay(session.roleplay);
+      // ally-be's copy is the catalog's; keep anything the tab already had that it lacks.
+      setRoleplay(prev => ({ ...(prev ?? chosen), ...session.roleplay }));
       setRun(session.runId ? { id: session.runId, ref: session.runRef } : null);
 
       const lab = createRoom();
       roomRef.current = lab;
       setRoom(lab);
       const isCurrent = () => roomRef.current === lab;
+      const isCharacter = (participant?: Participant) =>
+        !!participant && participant.identity !== lab.localParticipant.identity;
 
       const readCaption = async (reader: TextStreamReader, speaker: Speaker) => {
         const id = reader.info.attributes?.[SEGMENT_ID_ATTRIBUTE] ?? reader.info.id;
@@ -145,12 +242,24 @@ export const useRoleplayLabSession = ({
         }
       };
 
+      const readAgentState = (participant?: Participant) => {
+        const value = participant?.attributes?.[AGENT_STATE_ATTRIBUTE];
+        if (isCurrent() && isCharacter(participant) && value) setAgentState(value);
+      };
+
       lab.on(RoomEvent.DataReceived, (payload, _participant, _kind, topic) => {
         if (topic !== ROLEPLAY_LAB_TOPIC || !isCurrent()) return;
         const packet = parseLabPacket(payload);
         if (!packet) return;
         if (packet.type === "hello") {
-          setRoleplay(packet.roleplay);
+          // The worker's manifest, over the catalog's richer copy (focus skills, portrait…).
+          setRoleplay(prev => ({
+            ...(prev ?? packet.roleplay),
+            ...packet.roleplay,
+            ...(packet.brief ? { brief: packet.brief } : {}),
+          }));
+          setVoice(packet.voice ?? null);
+          setCoach(packet.coach ?? null);
         } else if (packet.type === "activity") {
           const { seq, t, agent, kind, text, data } = packet;
           setActivity(prev => addActivity(prev, { seq, t, agent, kind, text, data }));
@@ -163,10 +272,20 @@ export const useRoleplayLabSession = ({
           participant.identity === lab.localParticipant.identity ? "you" : "character";
         void readCaption(reader, speaker);
       });
-      lab.on(RoomEvent.ParticipantConnected, () => {
-        if (!isCurrent() || phaseRef.current !== "waiting") return;
+      lab.on(RoomEvent.ParticipantConnected, participant => {
+        if (!isCurrent()) return;
+        readAgentState(participant);
+        // The coach was hidden before the character joined: tell it now.
+        if (!coachEnabledRef.current) sendControl(lab, { action: "coach", enabled: false });
+        if (phaseRef.current !== "waiting") return;
         clearTimer();
-        setPhase("live");
+        goLive();
+      });
+      lab.on(RoomEvent.ParticipantAttributesChanged, (_changed, participant) =>
+        readAgentState(participant),
+      );
+      lab.on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
+        if (isCurrent()) setRemoteTalking(speakers.some(isCharacter));
       });
       lab.on(RoomEvent.ParticipantDisconnected, () => {
         // The worker leaves when the roleplay ends the session (or its time is up).
@@ -178,6 +297,11 @@ export const useRoleplayLabSession = ({
         if (!isCurrent()) return;
         clearTimer();
         setMicEnabled(false);
+        setMicTrack(null);
+        setPaused(false);
+        setAgentState(null);
+        setRemoteTalking(false);
+        setClock(prev => clockEnd(prev, Date.now()));
         setPhase("ended");
       });
 
@@ -198,8 +322,15 @@ export const useRoleplayLabSession = ({
         // Audio unlocks on the next click instead.
       }
       try {
-        await lab.localParticipant.setMicrophoneEnabled(true);
+        if (options.microphoneId) {
+          await lab.localParticipant.setMicrophoneEnabled(true, {
+            deviceId: options.microphoneId,
+          });
+        } else {
+          await lab.localParticipant.setMicrophoneEnabled(true);
+        }
         setMicEnabled(true);
+        setMicTrack(microphoneTrack(lab));
       } catch {
         setError("microphone");
         await lab.disconnect();
@@ -207,7 +338,8 @@ export const useRoleplayLabSession = ({
       }
       if (!isCurrent() || phaseRef.current === "ended") return;
       if (lab.remoteParticipants.size > 0) {
-        setPhase("live");
+        lab.remoteParticipants.forEach(participant => readAgentState(participant));
+        goLive();
         return;
       }
       setPhase("waiting");
@@ -217,7 +349,7 @@ export const useRoleplayLabSession = ({
         void lab.disconnect();
       }, AGENT_JOIN_TIMEOUT_MS);
     },
-    [clearTimer, createRoom, setPhase, startSession],
+    [clearTimer, createRoom, goLive, setPaused, setPhase, startSession],
   );
 
   const stop = useCallback(async () => {
@@ -227,14 +359,47 @@ export const useRoleplayLabSession = ({
 
   const toggleMic = useCallback(async () => {
     const lab = roomRef.current;
-    if (!lab) return;
+    // Paused, the microphone stays off until Resume.
+    if (!lab || pausedRef.current) return;
     const next = !lab.localParticipant.isMicrophoneEnabled;
     try {
       await lab.localParticipant.setMicrophoneEnabled(next);
       setMicEnabled(next);
+      setMicTrack(next ? microphoneTrack(lab) : null);
     } catch {
       setError("microphone");
     }
+  }, []);
+
+  const togglePause = useCallback(async () => {
+    const lab = roomRef.current;
+    if (!lab || phaseRef.current !== "live") return;
+    const next = !pausedRef.current;
+    setPaused(next);
+    setClock(prev => (next ? clockPause(prev, Date.now()) : clockResume(prev, Date.now())));
+    sendControl(lab, { action: next ? "pause" : "resume" });
+    try {
+      if (next) {
+        micBeforePauseRef.current = lab.localParticipant.isMicrophoneEnabled;
+        if (micBeforePauseRef.current) await lab.localParticipant.setMicrophoneEnabled(false);
+        setMicEnabled(false);
+        setMicTrack(null);
+      } else if (micBeforePauseRef.current) {
+        await lab.localParticipant.setMicrophoneEnabled(true);
+        setMicEnabled(true);
+        setMicTrack(microphoneTrack(lab));
+      }
+    } catch {
+      setError("microphone");
+    }
+  }, [setPaused]);
+
+  const setCoachEnabled = useCallback((enabled: boolean) => {
+    if (coachEnabledRef.current === enabled) return;
+    coachEnabledRef.current = enabled;
+    setCoachEnabledState(enabled);
+    const lab = roomRef.current;
+    if (lab && ACTIVE.includes(phaseRef.current)) sendControl(lab, { action: "coach", enabled });
   }, []);
 
   const reset = useCallback(() => {
@@ -248,6 +413,9 @@ export const useRoleplayLabSession = ({
     setCaptions([]);
     setActivity([]);
     setReport(null);
+    setCoach(null);
+    setVoice(null);
+    setClock(IDLE_CLOCK);
     setPhase("idle");
   }, [setPhase]);
 
@@ -262,9 +430,18 @@ export const useRoleplayLabSession = ({
     activity,
     report,
     micEnabled,
+    micTrack,
+    characterSpeaking: agentState ? agentState === "speaking" : remoteTalking,
+    paused,
+    coachEnabled,
+    coach,
+    voice,
+    clock,
     start,
     stop,
     toggleMic,
+    togglePause,
+    setCoachEnabled,
     reset,
   };
 };

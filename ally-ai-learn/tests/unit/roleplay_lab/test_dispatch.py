@@ -61,6 +61,35 @@ def test_a_bad_run_id_is_dropped_and_the_job_stays_a_lab_job(run_id):
     assert dispatch.run_id is None
 
 
+def _with_voice(voice):
+    return json.dumps(
+        {"kind": "roleplay_lab", "roleplayId": "priya-exam-anxiety", "voice": voice}
+    )
+
+
+def test_the_voice_staff_chose_is_read():
+    voice = {
+        "id": "a1b2",
+        "name": "Leda",
+        "provider": "GOOGLE",
+        "config": {"voice_name": "en-IN-Chirp3-HD-Leda", "languageCode": "en-IN"},
+        "gender": "female",  # extra fields are ignored
+    }
+    dispatch = parse_lab_dispatch(_with_voice(voice))
+    assert dispatch.voice.provider == "GOOGLE" and dispatch.voice.name == "Leda"
+    assert dispatch.voice.config["voice_name"] == "en-IN-Chirp3-HD-Leda"
+    assert parse_lab_dispatch(LAB).voice is None
+
+
+@pytest.mark.parametrize(
+    "voice",
+    ["Leda", 42, ["google"], {"config": {}}, {"provider": ""}, {"provider": "x" * 41}],
+)
+def test_a_bad_voice_is_dropped_and_the_job_stays_a_lab_job(voice):
+    dispatch = parse_lab_dispatch(_with_voice(voice))
+    assert dispatch is not None and dispatch.voice is None
+
+
 def test_language_defaults_to_english():
     dispatch = parse_lab_dispatch(
         json.dumps({"kind": "roleplay_lab", "roleplayId": "priya-exam-anxiety"})

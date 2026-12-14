@@ -83,6 +83,7 @@ MANIFEST = RoleplayManifest(
     version="1.0.0",
     title="A test",
     summary="For tests.",
+    brief="A caller for tests.",
     focus=[FocusSkill(skill="MS-02")],
     languages=["en", "hi"],
     cast=[CastMember(name="Actor", role="Speaks.", lane="hot")],
@@ -372,3 +373,237 @@ async def test_start_voice_wires_speech_metrics_and_closing(monkeypatch):
 
     session.fire("close", types.SimpleNamespace(reason="user_initiated", error=None))
     assert lab.finish_reason == "roleplay_lab_closed_user_initiated"
+
+
+def _patch_voice(monkeypatch, tts=None):
+    FakeAgentSession.made.clear()
+    monkeypatch.setattr(session_mod, "AgentSession", FakeAgentSession)
+    monkeypatch.setattr(
+        session_mod,
+        "build_stt_client",
+        lambda voice: types.SimpleNamespace(stt_instance="stt"),
+    )
+    monkeypatch.setattr(
+        session_mod,
+        "build_tts_client",
+        tts
+        or (
+            lambda voice: types.SimpleNamespace(tts_instance=("tts", voice.tts_config))
+        ),
+    )
+    monkeypatch.setattr(
+        session_mod, "resolve_turn_detection", lambda language, vad: ("eou", {})
+    )
+
+
+async def test_a_word_or_two_does_not_interrupt_the_character(monkeypatch):
+    _patch_voice(monkeypatch)
+    monkeypatch.setattr(session_mod.settings, "AGENT_MIN_INTERRUPTION_WORDS", 2)
+    lab = LabSession(FakeCtx(), _roleplay(lambda lab: None)(), DISPATCH)
+    session = await lab.start_voice("agent", VoiceSpec(gender="male"))
+    assert session.kwargs["min_interruption_words"] == 2
+
+
+CHOSEN = {
+    "id": "voice-1",
+    "name": "Puck (en-IN)",
+    "provider": "GOOGLE",
+    "config": {"voice_name": "en-IN-Chirp3-HD-Puck", "languageCode": "en-IN"},
+}
+
+
+async def test_a_voice_staff_chose_replaces_the_roleplays_own(monkeypatch):
+    _patch_voice(monkeypatch)
+    dispatch = LabDispatch(
+        kind="roleplay_lab", roleplayId="test-roleplay", language="en", voice=CHOSEN
+    )
+    lab = LabSession(FakeCtx(), _roleplay(lambda lab: None)(), dispatch)
+    session = await lab.start_voice(
+        "agent", VoiceSpec(gender="female", google_speaker="Kore")
+    )
+    assert session.kwargs["tts"][1] == {
+        "provider": "google",
+        "config": {"voice_name": "en-IN-Chirp3-HD-Puck", "languageCode": "en-IN"},
+    }
+    assert lab.describe_voice(VoiceSpec(gender="female")) == {
+        "name": "Puck (en-IN)",
+        "provider": "google",
+        "source": "override",
+    }
+
+
+async def test_a_chosen_voice_that_fails_falls_back_to_the_default(monkeypatch):
+    def tts(voice):
+        if voice.tts_config["config"].get("voice_name") == "broken":
+            raise RuntimeError("unknown voice")
+        return types.SimpleNamespace(tts_instance=("tts", voice.tts_config))
+
+    _patch_voice(monkeypatch, tts)
+    choice = {"provider": "google", "config": {"voice_name": "broken"}}
+    dispatch = LabDispatch(
+        kind="roleplay_lab", roleplayId="test-roleplay", language="en", voice=choice
+    )
+    lab = LabSession(FakeCtx(), _roleplay(lambda lab: None)(), dispatch)
+    session = await lab.start_voice(
+        "agent", VoiceSpec(gender="female", google_speaker="Kore")
+    )
+    assert session.kwargs["tts"][1]["config"]["voice_name"] == "en-IN-Chirp3-HD-Kore"
+    assert lab.voice_source == "default"
+    assert [(e["agent"], e["kind"]) for e in lab.log.entries] == [("session", "voice")]
+
+
+async def test_the_hello_gives_the_brief_the_voice_and_the_coach():
+    ctx = FakeCtx()
+    roleplay = _roleplay(lambda lab: lab.finish("done"))
+    roleplay.VOICE = VoiceSpec(gender="female", google_speaker="Kore")
+    await _run(ctx, roleplay)
+    await _settle()
+    (hello,) = ctx.room.local_participant.packets
+    data = hello["data"]
+    assert data["brief"] == "A caller for tests." == data["roleplay"]["brief"]
+    assert data["voice"] == {
+        "name": "hi-IN-Chirp3-HD-Kore",
+        "provider": "google",
+        "source": "default",
+    }
+    assert data["coach"] == {"enabled": True, "maxNotes": 10}
+
+
+async def test_a_roleplay_with_no_voice_says_so():
+    ctx = FakeCtx()
+    await _run(ctx, _roleplay(lambda lab: lab.finish("done")))
+    await _settle()
+    (hello,) = ctx.room.local_participant.packets
+    assert hello["data"]["voice"] is None
+
+
+# -- the Lab tab's controls ------------------------------------------------------
+
+
+class FakeInput:
+    def __init__(self) -> None:
+        self.audio: List[bool] = []
+
+    def set_audio_enabled(self, enabled: bool) -> None:
+        self.audio.append(enabled)
+
+
+class FakeLiveSession:
+    def __init__(self) -> None:
+        self.input = FakeInput()
+        self.interrupted: List[bool] = []
+        self.cleared = 0
+
+    def interrupt(self, *, force: bool = False):
+        self.interrupted.append(force)
+        future = asyncio.get_running_loop().create_future()
+        future.set_exception(RuntimeError("nothing to interrupt"))
+        return future
+
+    def clear_user_turn(self) -> None:
+        self.cleared += 1
+
+
+def _packet(message: Any, topic: str = ACTIVITY_TOPIC):
+    data = message if isinstance(message, bytes) else json.dumps(message).encode()
+    return types.SimpleNamespace(data=data, topic=topic)
+
+
+def _controlled_lab():
+    lab = LabSession(FakeCtx(), _roleplay(lambda lab: None)(), DISPATCH)
+    lab.session = FakeLiveSession()
+    return lab
+
+
+def _kinds(lab):
+    return [(e["agent"], e["kind"]) for e in lab.log.entries]
+
+
+async def test_pause_freezes_the_call_and_resume_carries_on():
+    lab = _controlled_lab()
+    lab.on_data_received(_packet({"type": "control", "action": "pause"}))
+    await _settle()
+    assert lab.paused is True
+    assert lab.session.interrupted == [True] and lab.session.cleared == 1
+    assert lab.session.input.audio == [False]
+    lab.on_data_received(_packet({"type": "control", "action": "pause"}))  # again
+    assert lab.session.interrupted == [True]
+
+    lab.on_data_received(_packet({"type": "control", "action": "resume"}))
+    assert lab.paused is False and lab.session.input.audio == [False, True]
+    assert _kinds(lab) == [("session", "paused"), ("session", "resumed")]
+    paused, resumed = lab.log.entries
+    assert set(paused["data"]) == {"t"} and resumed["data"]["t"] >= paused["data"]["t"]
+
+
+async def test_pause_works_before_the_voice_has_started():
+    lab = LabSession(FakeCtx(), _roleplay(lambda lab: None)(), DISPATCH)
+    lab.pause()
+    assert lab.paused and _kinds(lab) == [("session", "paused")]
+
+
+def test_the_coach_can_be_hidden_and_shown():
+    lab = _controlled_lab()
+    lab.on_data_received(
+        _packet({"type": "control", "action": "coach", "enabled": False})
+    )
+    assert lab.coach_enabled is False
+    lab.on_data_received(
+        _packet({"type": "control", "action": "coach", "enabled": True})
+    )
+    assert lab.coach_enabled is True
+
+
+@pytest.mark.parametrize(
+    "packet",
+    [
+        _packet({"type": "control", "action": "pause"}, topic="lk.chat"),
+        _packet(b"not json"),
+        _packet(b"\xff\xfe"),
+        _packet(["control", "pause"]),
+        _packet({"type": "hello", "action": "pause"}),
+        _packet({"type": "control", "action": "stop"}),
+        _packet({"type": "control", "action": "coach", "enabled": "false"}),
+        _packet({"type": "control", "action": "pause", "pad": "x" * 2000}),
+        types.SimpleNamespace(data=None, topic=ACTIVITY_TOPIC),
+        object(),
+    ],
+)
+def test_a_packet_that_is_not_a_control_is_ignored(packet):
+    lab = _controlled_lab()
+    lab.on_data_received(packet)
+    assert lab.paused is False and lab.coach_enabled is True
+    assert lab.log.entries == []
+
+
+async def test_the_clock_stops_while_the_call_is_paused():
+    lab = _controlled_lab()
+    clock = asyncio.ensure_future(lab.run_clock(0.2))
+    await asyncio.sleep(0.05)
+    lab.pause()
+    await asyncio.sleep(0.4)  # longer than the whole limit
+    assert not clock.done()
+    lab.resume()
+    await asyncio.wait_for(clock, 1.0)  # what was left, about 0.15 s
+    assert lab.finish_reason == "roleplay_lab_time_limit"
+
+
+async def test_the_clock_ends_with_the_session_even_while_paused():
+    lab = _controlled_lab()
+    clock = asyncio.ensure_future(lab.run_clock(10))
+    lab.pause()
+    await _settle()
+    lab.finish("roleplay_lab_room_disconnected")
+    await asyncio.wait_for(clock, 1.0)
+    assert lab.finish_reason == "roleplay_lab_room_disconnected"
+
+
+async def test_the_session_listens_for_controls_from_the_tab():
+    ctx = FakeCtx()
+    labs: List[LabSession] = []
+    task = asyncio.ensure_future(_run(ctx, _roleplay(labs.append)))
+    await _settle()
+    ctx.room.fire("data_received", _packet({"type": "control", "action": "pause"}))
+    assert labs[0].paused is True
+    labs[0].finish("done")
+    await asyncio.wait_for(task, 1)

@@ -134,6 +134,30 @@ describe('RoleplayLabRunService', () => {
       });
       expect(runs.findOneByOrFail).toHaveBeenCalledWith({ id: RUN_ID });
     });
+
+    it('records the voice the run will speak with, when known', async () => {
+      const { service, runs } = build();
+      const voice = {
+        source: 'default' as const,
+        name: 'en-IN-Chirp3-HD-Aoede',
+        provider: 'google',
+      };
+      await service.begin({
+        roleplay: {
+          id: 'priya-exam-anxiety',
+          code: 'LAB-001',
+          version: '0.1.0',
+          title: 'Priya',
+        } as never,
+        userId: 7,
+        language: 'en',
+        roomName: 'lab-x',
+        voice,
+      });
+      expect(runs.insert).toHaveBeenCalledWith(
+        expect.objectContaining({ voice }),
+      );
+    });
   });
 
   describe('recordLog', () => {
@@ -408,6 +432,25 @@ describe('RoleplayLabRunService', () => {
       expect(page.runs[0].playedBy).toBeNull();
       expect(page.nextBefore).toBeNull();
       expect(users.find).not.toHaveBeenCalled();
+    });
+
+    it("gives each run's voice, null for runs from before voices were recorded", async () => {
+      const { service, runs } = build();
+      const voice = {
+        source: 'override',
+        id: '5c2f8a10-1b2c-4d3e-8f90-a1b2c3d4e5f6',
+        name: 'Kavya',
+        provider: 'google',
+      };
+      runs.find.mockResolvedValue([
+        aRun({ id: 'a', runNumber: 14, voice }),
+        aRun({ id: 'b', runNumber: 13 }),
+      ]);
+      const page = await service.list({}, {}, { names: false });
+      expect(runs.find).toHaveBeenCalledWith(
+        expect.objectContaining({ select: expect.arrayContaining(['voice']) }),
+      );
+      expect(page.runs.map((r) => r.voice)).toEqual([voice, null]);
     });
   });
 

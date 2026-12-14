@@ -114,7 +114,7 @@ class KabirAskingForAFriend(CallRoleplay):
     manifest = RoleplayManifest(
         id="kabir-asking-for-a-friend",
         code="LAB-004",
-        version="0.2.0",
+        version="0.2.1",
         title="Kabir, asking for a friend",
         summary=(
             "Kabir, 16, calls at night from his terrace in Lucknow to ask what a "
@@ -122,6 +122,11 @@ class KabirAskingForAFriend(CallRoleplay):
             "quick, awkward and ashamed, and asks first whether the call is "
             "private. He keeps two things back; until he knows what stays private "
             "and trusts the counselor, it is all about 'my friend'."
+        ),
+        brief=(
+            "A 16-year-old boy is calling a helpline at night from Lucknow. He says "
+            "he is calling about a friend from his class who is having a bad time in "
+            "the class group chat."
         ),
         focus=[FocusSkill(skill="MS-03")],
         languages=["en"],
@@ -168,18 +173,28 @@ class KabirAskingForAFriend(CallRoleplay):
                 ),
                 lane="warm",
             ),
+            CastMember(
+                name="Coach",
+                role=(
+                    "Now and then gives the counselor one short note on the focus "
+                    "skills. Reads only the brief and the call, never Kabir's "
+                    "persona or secrets."
+                ),
+                lane="warm",
+            ),
         ],
-        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
+        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=4),
         ingredients=[
             "ING-001@2.0.0",  # micro skills
             "ING-002@2.1.0",  # skill observer
             "ING-003@2.0.0",  # skills report
-            "ING-004@1.0.0",  # persona card
+            "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
-            "ING-006@1.1.0",  # character actor
-            "ING-009@1.1.0",  # speaking guardrails
+            "ING-006@1.2.0",  # character actor
+            "ING-009@1.2.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.1.0",  # call loop
+            "ING-026@1.2.0",  # call loop
+            "ING-029@1.0.0",  # live coach
         ],
     )
     OPENING_LINE = (

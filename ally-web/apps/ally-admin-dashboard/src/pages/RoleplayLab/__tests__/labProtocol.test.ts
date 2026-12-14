@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   addActivity,
+  behindTheScenes,
+  coachNotes,
+  encodeControl,
   humanize,
   MAX_ACTIVITY,
   parseLabPacket,
+  placeCoachNotes,
+  quotesForBehaviours,
   reportView,
   upsertCaption,
   type LabActivity,
@@ -76,6 +81,140 @@ describe("parseLabPacket", () => {
       text: "",
       data: {},
     });
+  });
+});
+
+describe("hello", () => {
+  it("reads the brief, the voice and the coach a newer worker sends", () => {
+    expect(
+      parseLabPacket(
+        bytes({
+          type: "hello",
+          roleplay: { id: "p" },
+          language: "en",
+          brief: "A student calls the night before a test.",
+          voice: { name: "Asha", provider: "elevenlabs", source: "override" },
+          coach: { enabled: true, maxNotes: 10 },
+        }),
+      ),
+    ).toEqual({
+      type: "hello",
+      roleplay: { id: "p" },
+      language: "en",
+      brief: "A student calls the night before a test.",
+      voice: { name: "Asha", provider: "elevenlabs", source: "override" },
+      coach: { enabled: true, maxNotes: 10 },
+    });
+  });
+
+  it("finds a brief inside the roleplay, and leaves out what it can't read", () => {
+    expect(
+      parseLabPacket(
+        bytes({
+          type: "hello",
+          roleplay: { id: "p", brief: "She calls." },
+          language: "en",
+          voice: { provider: "deepgram" },
+          coach: "on",
+        }),
+      ),
+    ).toEqual({
+      type: "hello",
+      roleplay: { id: "p", brief: "She calls." },
+      language: "en",
+      brief: "She calls.",
+    });
+    expect(
+      parseLabPacket(bytes({ type: "hello", roleplay: { id: "p" }, coach: { enabled: false } })),
+    ).toMatchObject({ coach: { enabled: false, maxNotes: 0 } });
+  });
+});
+
+describe("encodeControl", () => {
+  const decode = (payload: Uint8Array) => JSON.parse(new TextDecoder().decode(payload));
+
+  it("pauses, resumes, and hides or shows the coach", () => {
+    expect(decode(encodeControl({ action: "pause" }))).toEqual({
+      type: "control",
+      action: "pause",
+    });
+    expect(decode(encodeControl({ action: "resume" }))).toEqual({
+      type: "control",
+      action: "resume",
+    });
+    expect(decode(encodeControl({ action: "coach", enabled: false }))).toEqual({
+      type: "control",
+      action: "coach",
+      enabled: false,
+    });
+  });
+});
+
+describe("coachNotes and behindTheScenes", () => {
+  const feed = [
+    entry(1, { agent: "mind", kind: "appraisal", text: "Felt heard" }),
+    entry(2, {
+      agent: "coach",
+      kind: "note",
+      text: "Ask what tonight is like.",
+      data: { turn: 2 },
+    }),
+    entry(3, { agent: "coach", kind: "note", text: "Slow down.", data: { turn: "two" } }),
+    entry(4, { agent: "session", kind: "paused", text: "Paused", data: { t: 4 } }),
+    entry(5, { agent: "observer", kind: "level", text: "Level 2" }),
+    entry(6, { agent: "coach", kind: "started", text: "Coach is listening" }),
+  ];
+
+  it("reads each coach note with the turn it followed", () => {
+    expect(coachNotes(feed)).toEqual([
+      { seq: 2, t: 2, turn: 2, text: "Ask what tonight is like." },
+      { seq: 3, t: 3, turn: null, text: "Slow down." },
+    ]);
+  });
+
+  it("keeps the coach's notes, levels and scores out of the agents' feed", () => {
+    expect(behindTheScenes(feed).map(e => e.seq)).toEqual([1, 4, 6]);
+  });
+});
+
+describe("placeCoachNotes", () => {
+  const lines = [
+    { speaker: "character", t: 1 },
+    { speaker: "player", t: 3 },
+    { speaker: "character", t: 5 },
+    { speaker: "player", t: 8 },
+    { speaker: "character", t: 9 },
+  ];
+  const note = (seq: number, turn: number | null, t: number) => ({ seq, t, turn, text: `n${seq}` });
+
+  it("puts each note after the counselor's turn it followed", () => {
+    const placed = placeCoachNotes(lines, [note(1, 1, 4), note(2, 2, 8.5), note(3, 2, 8.6)]);
+    expect(placed.after.get(1)?.map(n => n.seq)).toEqual([1]);
+    expect(placed.after.get(3)?.map(n => n.seq)).toEqual([2, 3]);
+    expect(placed.end).toEqual([]);
+  });
+
+  it("places a note without a known turn by time, or at the end", () => {
+    const placed = placeCoachNotes(lines, [note(1, null, 6), note(2, 9, 0.5)]);
+    expect(placed.after.get(2)?.map(n => n.seq)).toEqual([1]);
+    expect(placed.end.map(n => n.seq)).toEqual([2]);
+    // Live captions have no times: past the counselor's last turn, a note waits at the end.
+    expect(placeCoachNotes([{ speaker: "you" }], [note(3, 2, 1)]).end).toHaveLength(1);
+    expect(placeCoachNotes([{ speaker: "you" }], [note(4, 1, 1)]).after.get(0)).toHaveLength(1);
+  });
+});
+
+describe("quotesForBehaviours", () => {
+  it("finds the counselor's words the observer quoted for each behaviour shown", () => {
+    const feed = [
+      entry(1, { agent: "observer", kind: "skill", text: 'Asks open questions: "What happened?"' }),
+      entry(2, { agent: "observer", kind: "skill", text: 'Asks open questions: "And then?"' }),
+      entry(3, { agent: "mind", kind: "appraisal", text: 'Reflects feelings: "You sound tired"' }),
+      entry(4, { agent: "observer", kind: "skill", text: "Reflects feelings, no quote" }),
+    ];
+    expect(
+      quotesForBehaviours(feed, ["Asks open questions", "Reflects feelings", "Names a plan"]),
+    ).toEqual({ "Asks open questions": "What happened?" });
   });
 });
 

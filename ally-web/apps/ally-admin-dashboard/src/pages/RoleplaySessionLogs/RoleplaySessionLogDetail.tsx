@@ -21,6 +21,7 @@ import { RoleplaySessionWeakMetric } from "@types";
 import { formatDate } from "@utils";
 
 import { SectionNav, SessionPager } from "./DetailNav";
+import { ScoringV2Panel } from "./ScoringV2Panel";
 
 /** Seconds offset -> "m:ss" for transcript turn timestamps. */
 const formatOffset = (seconds: number | null): string => {
@@ -382,6 +383,9 @@ export const RoleplaySessionLogDetail: FC = () => {
           </p>
         </div>
       )}
+
+      {/* Scoring v2 (shadow trial) beside the learner's real score */}
+      <ScoringV2Panel scoringV2={data.scoringV2} learnerScore={data.score} />
 
       {/* Roleplay actor performance vs agent test cases */}
       {(data.actorEvaluation || data.agentTestCases.length > 0) && (

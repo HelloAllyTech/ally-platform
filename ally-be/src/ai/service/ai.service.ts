@@ -2127,6 +2127,41 @@ export class AiService {
       15_000,
     );
   }
+
+  /**
+   * A Lab roleplay's portrait from its package in ally-ai-learn (image bytes),
+   * or null when it has none (the worker answers 404). Binary, so not through
+   * makeRequest, which reads and logs JSON. Other failures throw, classified.
+   */
+  async getRoleplayLabPortrait(
+    roleplayId: string,
+    maxBytes: number,
+  ): Promise<{ bytes: Buffer; contentType: string } | null> {
+    const endpoint = `api/v1/roleplay-lab/roleplays/${encodeURIComponent(roleplayId)}/portrait`;
+    try {
+      const response = await axios({
+        method: 'get',
+        url: `${this.config.ai.learnApiUrl}/${endpoint}`,
+        headers: { 'x-api-key': this.config.ai.learnOutboundApiKey },
+        responseType: 'arraybuffer',
+        timeout: 10_000,
+        maxContentLength: maxBytes,
+      });
+      const type = String(response.headers?.['content-type'] ?? '');
+      return {
+        bytes: Buffer.from(response.data as ArrayBuffer),
+        contentType: type.startsWith('image/') ? type : 'image/webp',
+      };
+    } catch (error) {
+      if ((error as AxiosError).response?.status === 404) return null;
+      const failure = classifyAiFailure(error);
+      this.logger.warn(
+        `AI Request FAIL | endpoint=${endpoint} | code=${failure.errorCode} | ` +
+          `status=${failure.upstreamStatus ?? '-'}`,
+      );
+      throw failure;
+    }
+  }
 }
 
 /** WA-A: what ally-ai's voice-note route answers. */

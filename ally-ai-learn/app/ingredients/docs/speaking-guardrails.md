@@ -1,4 +1,4 @@
-The few rules every character keeps on a call: reply in one to three short spoken sentences; no lists, emojis or stage directions; say little when guarded and more when understood; never coach the counselor; ask them to repeat when the words did not make sense.
+The few rules every character keeps on a call: reply in one to three short spoken sentences; no lists, emojis or stage directions; say little when guarded and more when understood; never coach the counselor; never make up a fact the persona does not give; answer a bare "okay" briefly; no quotation marks or leading "um"; ask them to repeat when the words did not make sense, but not over and over (the call counts the asks and tells the character to stop).
 
 ## Why it is shared
 
@@ -6,7 +6,7 @@ These rules fix the habits models fall into on a voice call. Kept once, a fix (a
 
 ## How to change it
 
-Edit `app/ingredients/prompts/speaking_rules.md`. Every character's prompt changes, so bump the version and replay the roleplays that pin it.
+Edit `app/ingredients/prompts/speaking_rules.md`. Every character's prompt changes, so bump the version and replay the roleplays that pin it. Its one placeholder, `{{repeat_note}}`, is filled by the code (`app/ingredients/guardrails.py`), never by a roleplay.
 
 ## Lessons
 
@@ -20,6 +20,14 @@ Edit `app/ingredients/prompts/speaking_rules.md`. Every character's prompt chang
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-009-REV3 · 1.2.0 · shipped
+
+- **Tried:** Four new rules and a limit in code. Never make up a fact beyond the persona and its "Facts that never change" (ING-004 1.1.0); a bare acknowledgement ("okay", "mm") gets a few words, not a new topic; write only the spoken words, with no quotation marks and no "um", "uh" or "so" at the start (the actor also strips them, ING-006 1.2.0); ask once to repeat. The ask-to-repeat is counted in code (`RepeatAsks`): after two in a row the rules gain "You have asked them to repeat twice. Do not ask again; answer what you think they meant." (`{{repeat_note}}`), which clears after a reply that does not ask; after four in a call it stays on.
+- **Because:** Each rule is a lesson the old engine already learned. Its actor prompt (`app/prompts/system/main_agent_prompt_stage_director.txt`) answers a bare acknowledgement briefly and never invents specifics; `docs/stage-director-and-memories.md` records quotation marks making a voice provider fail, and `docs/turn-openers.md` replies that all started with the same hesitation. Characters on a bad line asked to repeat turn after turn, and the counselor could not get past it.
+- **Expected:** No character asks to repeat more than twice in a row, or more than four times in a call; fewer invented details; bare acknowledgements get short replies; no roleplay's cases get worse.
+- **Result:** Waiting for runs: check that each roleplay's runs on its new pins match the runs before them on turns and endings (lab_compare_versions); the `ING-009` `repeat_limit` count shows how often the note is needed.
+- **Learned:** Nothing yet.
 
 ### ING-009-REV2 · 1.1.0 · mixed
 
