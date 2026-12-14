@@ -529,6 +529,8 @@ describe("Hub Home", () => {
     expect(within(card).getByText(/I saved it, but couldn't read it just now/)).toBeTruthy();
     expect((within(card).getByLabelText("Type") as HTMLSelectElement).value).toBe("");
     expect(within(card).getByText("No area yet")).toBeTruthy();
+    // 12-14: the title reads once (the link at the top), not again above the type.
+    expect(within(card).getAllByTestId("idea-title")).toHaveLength(1);
     // Nothing was found: no empty "What I found" heading (audit #15).
     expect(screen.queryByText("What I found")).toBeNull();
 
