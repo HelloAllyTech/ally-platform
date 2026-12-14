@@ -366,6 +366,8 @@ export interface HubLeaderOption {
   name: string | null;
   suggested: boolean;
   why: string | null;
+  /** 12-14: sent only when two people share a name, to tell them apart. */
+  email?: string | null;
   current: boolean;
 }
 

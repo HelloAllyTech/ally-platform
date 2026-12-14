@@ -125,6 +125,15 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
     >
       {stale}
       {answeredLines}
+      {/* 12-14: an empty Questions tab says so, instead of only an empty Updates box. */}
+      {open.length === 0 && (
+        <p
+          data-testid="needs-no-questions"
+          className="m-0 border border-solid border-border-light bg-white px-4 py-3 text-sm text-typography-700"
+        >
+          {c.noQuestions}
+        </p>
+      )}
       {open.length > 0 && (
         <>
           <div className="flex items-center gap-3">
@@ -299,6 +308,8 @@ const NeedsUpdates: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
   const [readAll, readingAll] = useReadHubUpdatesMutation();
   const { updates } = splitNeeds(data);
   const shownUpdates = updates.filter(u => !readIds.has(u.id));
+  // 12-14: no box at all when nothing is new ("Updates · 0 · No updates yet" read as the page).
+  if (shownUpdates.length === 0) return null;
   return (
     <section
       aria-label={c.updates}

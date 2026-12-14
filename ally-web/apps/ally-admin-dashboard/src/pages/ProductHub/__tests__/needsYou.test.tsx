@@ -430,7 +430,8 @@ describe("NeedsYouPage", () => {
       "Who leads OPP-0150?",
     ]);
     expect(all.textContent).toMatch(/Shubham sent back the question you passed them/);
-    expect(screen.getByText("Updates · 0")).toBeTruthy();
+    // 12-14: nothing new, no Updates box.
+    expect(screen.queryByTestId("needs-updates")).toBeNull();
   });
 
   it("folds an update that only asks for a leader into the decision (board B)", () => {

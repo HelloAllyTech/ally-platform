@@ -1359,6 +1359,8 @@ export const needsYouCopy = {
   related: "From the interview, about this",
   updates: "Updates",
   noUpdates: "No updates yet.",
+  noQuestions:
+    "No questions wait on you. When the Hub can't settle something by research, or someone passes you a question, it lands here.",
   markRead: "Mark all read",
   dailyEmail: "A daily email lists what's waiting, on days something is.",
   loadFailed: "Needs you didn't load.",
@@ -1961,6 +1963,90 @@ export const draftCopy = {
   },
   research: "What the Hub looked at",
   researched: (n: number) => `✓ Hub · looked at ${n} ${n === 1 ? "source" : "sources"}`,
+  /**
+   * 12-14: each check as a reader names it: a heading over what settled it, and the question it
+   * still asks when open. The check's own label ("Names a real pain or a real gain") is how the
+   * Hub grades a draft, not how a person reads one.
+   */
+  checks: {
+    who_it_affects: { heading: "Who it's for", ask: "Who is this for?" },
+    pain_or_gain: {
+      heading: "The problem",
+      ask: "What pain does it take away, or what does it make possible?",
+    },
+    clear_why: { heading: "Why it matters", ask: "Why does it matter, and why now?" },
+    goal_before_solution: {
+      heading: "The goal",
+      ask: "What should change for people, before we pick a solution?",
+    },
+    outcome: { heading: "What changes for them", ask: "What will be different for them?" },
+    strategic_fit: {
+      heading: "Ally goal it serves",
+      ask: "Which Ally goal or bet does it serve?",
+    },
+    names_bet: {
+      heading: "Strategy bet",
+      ask: "Which strategy bet is it, or why is it worth doing outside them?",
+    },
+    wont_do_check: {
+      heading: "Checked against what Ally won't do",
+      ask: "Does it clash with anything Ally has decided not to do?",
+    },
+    success_signal: { heading: "How we'd know it worked", ask: "How would we know it worked?" },
+    success_measure: {
+      heading: "How success is measured",
+      ask: "Which number tells us it worked?",
+    },
+    scope_boundary: { heading: "Scope", ask: "Where does the scope stop?" },
+    non_goals: { heading: "Not part of this", ask: "What is it not going to do?" },
+    independent_evidence: {
+      heading: "Evidence",
+      ask: "What backs this up, or how would we find out?",
+    },
+    user_story: { heading: "User story", ask: "Who does what, and to get what?" },
+    acceptance_criteria: {
+      heading: "How we test it's done",
+      ask: "How do we test that it's done?",
+    },
+    before_after: { heading: "Before and after", ask: "What does it look like before and after?" },
+    options_considered: {
+      heading: "Options considered",
+      ask: "What else did we consider, and why not that?",
+    },
+    effort: { heading: "Effort", ask: "Roughly how big is it?" },
+    held_paths: {
+      heading: "What must not change",
+      ask: "What must keep working exactly as it does?",
+    },
+    migrations_rollout: {
+      heading: "Rollout",
+      ask: "How does it roll out, and is there data to move?",
+    },
+    screen_states: {
+      heading: "Screen states",
+      ask: "What does each screen show when empty, loading, failed, partial and full?",
+    },
+    copy_checked: { heading: "Wording", ask: "Do the words match what people see in Ally?" },
+  } as Record<string, { heading: string; ask: string }>,
+  stillNeeded: (ask: string) => `Still needed: ${ask}`,
+  /** 12-14: the draft beside the chat. */
+  panel: {
+    title: "Opportunity draft",
+    button: "Opportunity draft",
+    buttonProgress: (n: number, of: number) => `${n} of ${of}`,
+    close: "Close the draft",
+    openPage: "Open as page",
+    openPageHint: "The draft on its own page, where you can comment or ask the Hub about any line.",
+    pageView: "draft",
+    allSettled: "Every section settled",
+    readyLead: "Every section is settled. Read it through, then make it an Opportunity.",
+    settledLead: "Every section is settled.",
+    openLead: "What the Hub has written so far. It fills in as you answer in the chat.",
+    answerInChat: (q: string) => `Waiting on you in the chat: ${q}`,
+    readyCardTitle: "The draft is ready.",
+    readyCardBody: "Every section is settled.",
+    review: "Review the draft",
+  },
 };
 
 export const listCopy = {

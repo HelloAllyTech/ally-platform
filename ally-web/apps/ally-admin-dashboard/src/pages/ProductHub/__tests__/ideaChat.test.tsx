@@ -604,3 +604,103 @@ describe("the owner accepts making it an Opportunity (chunk 10s)", () => {
     expect(api.accept).not.toHaveBeenCalled();
   });
 });
+
+describe("an idea in interview opens as its chat; its draft opens beside it (12-14)", () => {
+  const drafted = (over: Record<string, unknown> = {}) =>
+    view({
+      current: null,
+      pieces: [{ id: "p1", key: "opportunity_case", name: "Problem & evidence", state: "open" }],
+      checks: {
+        rows: [
+          {
+            pieceId: "p1",
+            piece: "Problem & evidence",
+            key: "pain_or_gain",
+            label: "Names a real pain or a real gain",
+            also: null,
+            status: "settled",
+            quote: "Trainers chase people one by one.",
+            chips: ["Your words, 11 Dec"],
+            canReopen: true,
+          },
+          {
+            pieceId: "p1",
+            piece: "Problem & evidence",
+            key: "clear_why",
+            label: "Clear about why it matters",
+            also: null,
+            status: "settled",
+            quote: "Trainers chase people one by one.",
+            chips: ["Your words, 11 Dec"],
+            canReopen: true,
+          },
+        ],
+        settled: 2,
+        total: 2,
+        toConfirm: 0,
+        needYou: 0,
+      },
+      batch: [],
+      opportunityReady: true,
+      canAcceptOpportunity: true,
+      ...over,
+    });
+
+  it("opens the chat, offers the draft in the header and, when ready, a card above the composer", () => {
+    api.view.current = drafted();
+    renderPage();
+    expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
+    expect(screen.queryByTestId("idea-draft-panel")).toBeNull();
+    expect(screen.getByTestId("idea-open-draft").textContent).toMatch(/Opportunity draft/);
+    const card = screen.getByTestId("idea-draft-ready");
+    expect(card.textContent).toMatch(/The draft is ready/);
+    fireEvent.click(within(card).getByRole("button", { name: "Review the draft" }));
+    const panel = screen.getByTestId("idea-draft-panel");
+    // The chat stays beside it, and the ready card gives way to the panel.
+    expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
+    expect(screen.queryByTestId("idea-draft-ready")).toBeNull();
+    // The same sentence settled two checks: printed once, under both plain headings.
+    const lines = within(panel).getAllByTestId("idea-draft-line");
+    expect(lines).toHaveLength(1);
+    expect(lines[0].textContent).toMatch(/^The problem · Why it mattersTrainers chase/);
+    expect(panel.textContent).not.toMatch(/Names a real pain/);
+    const make = within(panel).getByTestId("idea-draft-make") as HTMLButtonElement;
+    expect(make.disabled).toBe(false);
+    fireEvent.click(within(panel).getByRole("button", { name: "Close the draft" }));
+    expect(screen.queryByTestId("idea-draft-panel")).toBeNull();
+  });
+
+  it("not ready yet: the panel says what is still needed and Make waits", () => {
+    api.view.current = drafted({
+      opportunityReady: false,
+      checks: {
+        ...drafted().checks,
+        rows: [
+          ...(drafted().checks as { rows: unknown[] }).rows,
+          {
+            pieceId: "p1",
+            piece: "Problem & evidence",
+            key: "success_signal",
+            label: "Says how we would know it worked",
+            also: null,
+            status: "open",
+            quote: null,
+            chips: [],
+            canReopen: false,
+          },
+        ],
+        settled: 2,
+        total: 3,
+      },
+    });
+    renderPage();
+    expect(screen.queryByTestId("idea-draft-ready")).toBeNull();
+    expect(screen.getByTestId("idea-open-draft").textContent).toMatch(/2 of 3/);
+    fireEvent.click(screen.getByTestId("idea-open-draft"));
+    const panel = screen.getByTestId("idea-draft-panel");
+    expect(within(panel).getByTestId("idea-draft-open").textContent).toBe(
+      "Still needed: How would we know it worked?",
+    );
+    expect((within(panel).getByTestId("idea-draft-make") as HTMLButtonElement).disabled).toBe(true);
+  });
+});

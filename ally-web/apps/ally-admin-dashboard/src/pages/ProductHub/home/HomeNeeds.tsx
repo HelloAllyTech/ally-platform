@@ -131,7 +131,7 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
         quick: null,
         leader: null,
         readyIdea: r.ideaId,
-        to: hubPath.idea(r.ideaId),
+        to: `${hubPath.idea(r.ideaId)}?draft=1`,
       }),
     ),
     ...(data.stuck ?? []).map(
@@ -312,8 +312,6 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
     );
   };
 
-  // Everything that needs me, each bug counted (they share one row).
-  const total = rows.filter(r => r.kind !== "bug").length + (bugsAllowed ? bugsWaiting : 0);
   if (!rows.length && !Object.keys(answered).length) return null;
   return (
     <section
@@ -325,10 +323,9 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
         <h2 id="home-needs-title" className="m-0 flex-1 text-sm font-semibold text-typography-900">
           {c.listTitle}
         </h2>
+        {/* 12-14: no "See all N": the list already holds every row, and the link landed on the
+            Questions tab, empty when nothing but bugs and a ready idea waited. */}
         <span className="text-xs text-typography-700">{c.quickestFirst}</span>
-        <Link to={hubPath.needsYou()} className="text-sm text-primary-500">
-          {c.seeAll(total)}
-        </Link>
       </div>
       <ul className="m-0 list-none p-0">
         {rows.map(row =>

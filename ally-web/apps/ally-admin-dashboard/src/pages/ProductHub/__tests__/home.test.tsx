@@ -997,9 +997,7 @@ describe("Hub Home", () => {
         "Question 5?",
       ]);
       const list = screen.getByTestId("home-needs");
-      expect(within(list).getByRole("link", { name: "See all 5" }).getAttribute("href")).toBe(
-        "/product-hub/needs-you",
-      );
+      expect(within(list).queryByRole("link", { name: /See all/ })).toBeNull();
       // Updates are not rows here, and the slim line isn't repeated while the list shows.
       expect(home.textContent).not.toContain("An update, never a card");
       expect(screen.queryByTestId("hub-waiting-line")).toBeNull();

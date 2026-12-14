@@ -139,9 +139,8 @@ describe("HomeNeeds", () => {
     const list = screen.getByTestId("home-needs");
     expect(within(list).getByRole("heading", { name: "Needs you" })).toBeTruthy();
     expect(list.textContent).toContain("Quickest first");
-    expect(within(list).getByRole("link", { name: "See all 1" }).getAttribute("href")).toBe(
-      "/product-hub/needs-you",
-    );
+    // 12-14: no "See all": the list already holds every row.
+    expect(within(list).queryByRole("link", { name: /See all/ })).toBeNull();
     const row = screen.getByTestId("home-need");
     expect(row.textContent).toContain("Question");
     expect(row.textContent).toContain("Question q?");

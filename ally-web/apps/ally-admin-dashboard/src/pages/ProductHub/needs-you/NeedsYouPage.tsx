@@ -58,8 +58,16 @@ export const NeedsYouPage: React.FC = () => {
     !!asked &&
     !decisions.some(u => u.id === asked) &&
     !(data.betDecisions ?? []).some(b => b.id === asked);
+  // 12-14: "all clear" only when nothing at all waits (a ready idea or a stuck Opportunity counts).
   const any =
-    data.items.length || decisions.length || data.updates.length || data.betDecisions?.length;
+    data.items.length ||
+    decisions.length ||
+    data.updates.length ||
+    data.betDecisions?.length ||
+    data.ready?.length ||
+    data.stuck?.length ||
+    data.edits?.length ||
+    data.replies?.length;
 
   return (
     <div data-testid="product-hub-needs-you" className="flex min-h-full bg-background-secondary">
