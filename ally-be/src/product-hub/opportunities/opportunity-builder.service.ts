@@ -252,6 +252,9 @@ export class OpportunityBuilderService {
       `${facts.code} "${facts.title}" was accepted and sent to Builder. It plans and designs ` +
       `from the PRD, then builds once a person approves the design.`;
     for (const userId of to) {
+      // Rule 9: only people who hold the Hub get a Hub update.
+      if (!(await this.opportunities.holdsHub(userId).catch(() => false)))
+        continue;
       await this.store
         .notify({
           userId,

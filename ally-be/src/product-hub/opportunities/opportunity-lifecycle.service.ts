@@ -207,7 +207,10 @@ export class OpportunityLifecycleService {
       { from: bornStage(facts), reason: text },
     );
     // 12-15: the idea's owner hears that it was set aside, and why.
-    if (facts.ownerUserId !== userId) {
+    if (
+      facts.ownerUserId !== userId &&
+      (await this.opportunities.holdsHub(facts.ownerUserId).catch(() => false))
+    ) {
       await this.store
         .notify({
           userId: facts.ownerUserId,

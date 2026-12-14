@@ -1533,6 +1533,17 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           expect(opened).toEqual([]);
         });
 
+        it('tells only watchers who hold the Hub (rule 9)', async () => {
+          oppStore.leader = {
+            ...oppStore.leader!,
+            buildWatcherUserIds: [PO, 4242],
+          };
+          await life.setStage(ME, 'OPP-0142', 'accepted');
+          await sender.send(ME, 'OPP-0142', ['ally-be']);
+          const told = w.notifications.filter((n) => n.kind === 'building');
+          expect(told.map((n) => n.userId)).toEqual([PO]);
+        });
+
         it('opens one Builder session with the PRD and repos, links it, tells the people Settings names, and is idempotent', async () => {
           await life.setStage(ME, 'OPP-0142', 'accepted');
           const sent = await sender.send(ME, 'OPP-0142', [
