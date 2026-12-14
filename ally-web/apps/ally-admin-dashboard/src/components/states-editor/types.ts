@@ -15,4 +15,6 @@ export interface SimulationStateFormValue {
   scoreUpper: number | null;
   ragEnabled: boolean;
   dialogueLength?: "short" | "medium" | "long";
+  /** Behaviour library ids that count in this state (IDEA-0930). Empty or absent: all count. */
+  countedBehaviorIds?: string[];
 }

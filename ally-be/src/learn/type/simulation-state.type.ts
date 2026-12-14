@@ -52,4 +52,17 @@ export interface SimulationState {
    * phases without touching the runtime.
    */
   ragEnabled: boolean;
+  /**
+   * Behaviours that count towards the score while this state is active
+   * (IDEA-0930): ids from the `behaviors` library, not behaviour-instruction
+   * rows, whose ids change on every Studio save. A behaviour instruction
+   * counts when any of its behaviours is listed; any other detection is still
+   * recorded, with 0 points, as "not scored in this state". Empty or absent:
+   * every behaviour counts, as before. Ids no longer used by the roleplay are
+   * ignored at runtime.
+   */
+  countedBehaviorIds?: string[];
 }
+
+/** Upper bound on a state's `countedBehaviorIds`, against pathological payloads. */
+export const MAX_COUNTED_BEHAVIORS_PER_STATE = 200;

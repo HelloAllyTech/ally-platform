@@ -9,6 +9,8 @@ export type ScenarioBehaviorInstructionRequest = {
 export interface FormattedBehaviorInstructionForLivekit {
   category: BehaviorInstructionCategory;
   behaviors: string[];
+  /** Library ids of `behaviors`, same order; matched against a state's countedBehaviorIds. */
+  behaviorIds: string[];
   score: number;
   actorsResponses?: string[];
   behaviorInstructionId: string;

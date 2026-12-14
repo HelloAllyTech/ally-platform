@@ -63,6 +63,7 @@ from app.core.scenario.base import (
     SimulationStateInstruction,
 )
 from app.core.scoring.score_keeper import ScoreKeeper
+from app.core.scoring.state_behaviors import apply_state_counting, scored_only
 from app.core.time_utils import TimingContext, time_operation
 from app.llms import create_llm_client
 from app.prompts.resolver import load_template
@@ -1167,6 +1168,9 @@ async def detect_behaviors(
         )
         behavior_feedback = []
 
+    # IDEA-0930: zero the detections the learner's current state does not count.
+    behavior_feedback = _apply_state_counting(behavior_feedback, scenario, score_keeper)
+
     # Accumulate behavior scores in ScoreKeeper
     if score_keeper and behavior_feedback:
         log_side_effect(
@@ -1182,6 +1186,22 @@ async def detect_behaviors(
         )
 
     return {"behavior_feedback_data": behavior_feedback}
+
+
+def _apply_state_counting(behavior_feedback: list, scenario, score_keeper) -> list:
+    """IDEA-0930 wrapper: resolve the learner's state from the running total and
+    zero the detections it does not count. No-op without authored states."""
+    prompt_data = getattr(scenario, "prompt_data", None)
+    states = getattr(prompt_data, "states", None)
+    if not behavior_feedback or not states:
+        return behavior_feedback
+    current_score = score_keeper.get_total_score() if score_keeper else 0
+    return apply_state_counting(
+        behavior_feedback,
+        getattr(scenario, "behavior_instructions", None),
+        states,
+        current_score,
+    )
 
 
 async def _send_behavior_feedback_to_be(behavior_feedback_data: list, room) -> None:
@@ -1211,6 +1231,7 @@ async def _send_behavior_feedback_to_be(behavior_feedback_data: list, room) -> N
             "behaviorInstructionId": bf_data.behavior_instruction_id,
             "score": bf_data.score,
             "category": bf_data.category.value,
+            "scoredInState": getattr(bf_data, "scored_in_state", True),
         }
         core_behavior_message = CoreEventMessageType.create_behavior_instruction(
             room_id=room.name,
@@ -1235,6 +1256,9 @@ async def _send_deferred_behavior_ui_feedback(
     scoped to behaviors and delivered independently. See
     BEHAVIORS_DEFER_DETECTION.
     """
+    # Detections not scored in the current state (IDEA-0930) don't move the
+    # meter, so they aren't shown on it.
+    behavior_feedback_data = scored_only(behavior_feedback_data)
     if room is None or not behavior_feedback_data:
         return
     cumulative_score = sum(bf.score for bf in behavior_feedback_data)
@@ -1312,6 +1336,8 @@ async def _run_deferred_behaviors(
 
     if not behavior_feedback:
         return
+
+    behavior_feedback = _apply_state_counting(behavior_feedback, scenario, score_keeper)
 
     if score_keeper:
         for feedback in behavior_feedback:
@@ -2095,7 +2121,8 @@ async def send_event_feedback(
             behavior_scores = []
             if state.behavior_feedback_data:
                 behavior_scores = [
-                    bf_data.score for bf_data in state.behavior_feedback_data
+                    bf_data.score
+                    for bf_data in scored_only(state.behavior_feedback_data)
                 ]
 
             # Send combined feedback if there are events OR behaviors

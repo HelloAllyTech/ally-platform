@@ -3,8 +3,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { FilterableMultiSelect, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
-import { TrashRed } from "@assets";
+import { FilterableMultiSelect, TextArea, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
+import { TooltipIcon, TrashRed } from "@assets";
 import { en, ENHANCE_TYPE, MEMORIES_PLACEHOLDER } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
 import type { ScenarioMemory } from "@types";
@@ -13,6 +13,7 @@ import { DropdownField } from "../dropdown-field";
 import { EnhanceButton } from "../enhance-button";
 import { FormLabel } from "../form-label";
 import { cascadeBoundEdit, removeStateAndStitch } from "./cascadeBoundEdit";
+import { CountedBehaviourOption, countedBehaviourOptions } from "./countedBehaviours";
 import { seedNextState, startingStateId } from "./stateSeeds";
 import { SimulationStateFormValue } from "./types";
 import {
@@ -36,6 +37,8 @@ const KNOWLEDGE_SOURCES_FIELD = "knowledgeSources";
  * `@constants` barrel break under its import cycle (see ally-web CLAUDE.md).
  */
 const MEMORIES_FIELD = "memories";
+/** RHF field holding the behaviour rows (FORM_FIELD_IDS.BEHAVIOR_INSTRUCTIONS; literal for the same reason). */
+const BEHAVIOR_INSTRUCTIONS_FIELD = "behaviorInstructions";
 
 interface MemoryOption {
   id: string;
@@ -195,6 +198,11 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
   const watchedSources =
     (formMethods.watch(KNOWLEDGE_SOURCES_FIELD) as LockableSource[] | undefined) ?? [];
   const watchedMemories = (formMethods.watch(MEMORIES_FIELD) as ScenarioMemory[] | undefined) ?? [];
+  // IDEA-0930: the behaviours a state can count are the ones its rows use.
+  const behaviourOptions = countedBehaviourOptions(
+    formMethods.watch(BEHAVIOR_INSTRUCTIONS_FIELD) as any[] | undefined,
+    en.countedBehaviours,
+  );
 
   /** Make exactly `memoryIds` unlock at `stateId`; other states' picks are left alone. */
   const pickMemoriesForState = (stateId: string, memoryIds: string[]) =>
@@ -431,6 +439,56 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                 allowDeselect
                 data-testid={`dialogue-length-dropdown`}
               />
+
+              {/*
+                Behaviours that count here (IDEA-0930). Empty: every behaviour
+                counts. Ids a row no longer uses are hidden here and dropped
+                on save.
+              */}
+              {(() => {
+                const selected = behaviourOptions.filter(option =>
+                  (state.countedBehaviorIds ?? []).includes(option.id),
+                );
+                return (
+                  <div
+                    className="flex flex-col gap-1"
+                    data-testid={`counted-behaviours-${state.id}`}
+                  >
+                    <div className="flex items-center gap-1">
+                      <p className="text-sm text-typography-700">{en.countedBehaviours.label}</p>
+                      <Tooltip label={en.countedBehaviours.tooltip} align="top">
+                        <button type="button" className="cursor-pointer inline-flex items-center">
+                          <TooltipIcon />
+                        </button>
+                      </Tooltip>
+                    </div>
+                    <FilterableMultiSelect
+                      id={`state-counted-behaviours-${state.id}`}
+                      titleText=""
+                      placeholder={
+                        behaviourOptions.length === 0
+                          ? en.countedBehaviours.noBehaviours
+                          : en.countedBehaviours.placeholder
+                      }
+                      items={behaviourOptions}
+                      itemToString={(item: CountedBehaviourOption | null) => item?.label ?? ""}
+                      initialSelectedItems={selected}
+                      selectedItems={selected}
+                      disabled={behaviourOptions.length === 0}
+                      onChange={({
+                        selectedItems,
+                      }: {
+                        selectedItems: CountedBehaviourOption[] | null;
+                      }) => {
+                        const ids = (selectedItems ?? []).map(item => item.id);
+                        updateState(state.id, {
+                          countedBehaviorIds: ids.length ? ids : undefined,
+                        });
+                      }}
+                    />
+                  </div>
+                );
+              })()}
 
               {/*
                 Memories are picked per state, and one memory may be picked

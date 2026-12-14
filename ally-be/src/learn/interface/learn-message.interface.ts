@@ -225,6 +225,11 @@ export interface LearnBehaviorInstruction {
   behaviorInstructionId: string;
   /** Points the agent applied for this detection (its ScoreKeeper delta). */
   score?: number;
+  /**
+   * False when the learner's current state does not count this behaviour
+   * (IDEA-0930), so the agent applied 0 points. Absent means scored.
+   */
+  scoredInState?: boolean;
   category?: string;
 }
 

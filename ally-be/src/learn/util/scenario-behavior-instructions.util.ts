@@ -83,6 +83,7 @@ export const formatBehaviorInstructionsForLivekitMetadata = (
     return {
       category: instruction.category,
       behaviors: instruction.behaviors.map((behavior) => behavior.name),
+      behaviorIds: instruction.behaviors.map((behavior) => behavior.id),
       score,
       behaviorInstructionId: instruction.id,
       stateMatchedInstructions: instruction.stateInstructions,

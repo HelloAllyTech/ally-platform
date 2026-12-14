@@ -69,6 +69,15 @@ class SimulationBehaviorInstruction(BaseModel):
     behaviors: List[str] = Field(
         ..., description="List of behavior labels (e.g. 'Validated experience')"
     )
+    behavior_ids: List[str] = Field(
+        default_factory=list,
+        alias="behaviorIds",
+        description=(
+            "Library ids of `behaviors`, matched against a state's "
+            "countedBehaviorIds (IDEA-0930). Empty on payloads from an older "
+            "ally-be, where every behaviour then counts."
+        ),
+    )
     score: int = Field(..., description="Score assigned to this behavior instruction")
     state_matched_instructions: Optional[List[StateMatchedInstruction]] = Field(
         default=None,

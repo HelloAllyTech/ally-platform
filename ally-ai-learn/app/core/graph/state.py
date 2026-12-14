@@ -241,6 +241,9 @@ class BehaviorInstructionFeedbackData:
     behavior_instruction_id: Optional[str]  # ID from core service
     score: int  # Score for this behavior instruction
     category: "SimulationBehaviorCategory"  # SHOULD_DO or SHOULD_NOT_DO
+    # False when the current state does not count this behaviour (IDEA-0930):
+    # score is then 0, and it is reported but not shown on the score meter.
+    scored_in_state: bool = True
 
 
 def add_behavior_feedback_data(

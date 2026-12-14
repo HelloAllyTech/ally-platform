@@ -21,6 +21,47 @@ const state = (over: Partial<SimulationState> = {}): SimulationState => ({
   ...over,
 });
 
+describe('validateSimulationStates — behaviours that count (IDEA-0930)', () => {
+  it('accepts a state with or without a list of behaviours that count', () => {
+    expect(
+      validateSimulationStates([
+        state({
+          id: 'a',
+          scoreLower: 0,
+          scoreUpper: 60,
+          countedBehaviorIds: ['b-1', 'b-2'],
+        }),
+        state({
+          id: 'b',
+          scoreLower: 60,
+          scoreUpper: 120,
+          countedBehaviorIds: [],
+        }),
+        state({ id: 'c', scoreLower: 120, scoreUpper: 200 }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('rejects a list that is not an array of non-empty ids', () => {
+    expect(
+      validateSimulationStates([
+        state({ id: 'a', name: 'Guarded', countedBehaviorIds: ['b-1', ' '] }),
+      ]),
+    ).toEqual([
+      "State 'Guarded' has an invalid list of behaviours that count.",
+    ]);
+    expect(
+      validateSimulationStates([
+        state({
+          id: 'a',
+          name: 'Guarded',
+          countedBehaviorIds: 'b-1' as unknown as string[],
+        }),
+      ]),
+    ).toHaveLength(1);
+  });
+});
+
 describe('validateSimulationStates', () => {
   it('treats empty / unset as valid (only hasStates prompts require non-empty)', () => {
     expect(validateSimulationStates(undefined)).toEqual([]);

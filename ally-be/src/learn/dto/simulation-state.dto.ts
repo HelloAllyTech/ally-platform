@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -8,6 +10,7 @@ import {
   IsString,
 } from 'class-validator';
 import { DialogueLength } from '../enum/dialogue-length.enum';
+import { MAX_COUNTED_BEHAVIORS_PER_STATE } from '../type/simulation-state.type';
 
 /**
  * Per-simulation state used by `hasStates` main-agent prompts. Persisted
@@ -86,4 +89,18 @@ export class SimulationStateDto {
   @IsOptional()
   @IsEnum(DialogueLength)
   dialogueLength?: DialogueLength;
+
+  @ApiPropertyOptional({
+    description:
+      'Ids of the behaviours (from the behaviour library) that count towards the score while ' +
+      'the learner is in this state. Empty or absent: every behaviour counts. A behaviour ' +
+      'instruction counts when any of its behaviours is listed (IDEA-0930).',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_COUNTED_BEHAVIORS_PER_STATE)
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  countedBehaviorIds?: string[];
 }

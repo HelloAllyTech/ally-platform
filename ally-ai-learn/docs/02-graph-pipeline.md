@@ -63,6 +63,7 @@ the room explicitly to its detached refresh (`KNOWLEDGE_RETRIEVAL_ASYNC`). See
 - `behavior_instruction_id`: ID from core service
 - `score`: score for this behavior instruction
 - `category`: `SHOULD_DO` or `SHOULD_NOT_DO`
+- `scored_in_state`: `False` when the learner's current authored state lists `countedBehaviorIds` and none of this instruction's `behaviorIds` is on it. `apply_state_counting` (`app/core/scoring/state_behaviors.py`) sets the score to 0 before `ScoreKeeper` adds it, in both the in-graph and deferred detection paths. The detection still goes to ally-be (`scoredInState: false`) but not to the score meter.
 
 ## Node 1: process_events
 

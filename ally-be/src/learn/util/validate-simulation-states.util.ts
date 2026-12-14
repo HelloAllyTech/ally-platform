@@ -33,6 +33,20 @@ export function validateSimulationStates(
     idSet.add(state.id);
   }
 
+  // Behaviours that count in a state (IDEA-0930): optional list of ids.
+  for (const state of states) {
+    const counted = state?.countedBehaviorIds;
+    if (counted === undefined || counted === null) continue;
+    if (
+      !Array.isArray(counted) ||
+      counted.some((id) => typeof id !== 'string' || !id.trim())
+    ) {
+      errors.push(
+        `State '${state?.name ?? state?.id}' has an invalid list of behaviours that count.`,
+      );
+    }
+  }
+
   // No starting-state flag: the starting state is emergent. With the
   // contiguity + finite-bounds rules below, score 0 always resolves to
   // exactly one state (or clamps to the first), so the state opening the

@@ -2697,6 +2697,8 @@ export class ScenarioSessionService {
         behaviorInstruction.behavior_instruction_data.behaviorInstructionId,
       occurredAt: behaviorInstruction.timestamp,
       score,
+      scoredInState:
+        behaviorInstruction.behavior_instruction_data.scoredInState !== false,
     });
     await this.scenarioSessionBehaviorInstructionsRepository.save(record);
   }

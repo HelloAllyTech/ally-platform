@@ -26,4 +26,13 @@ export class ScenarioSessionBehaviorInstructions extends BaseWithoutTenantEntity
    */
   @Column({ type: 'int', nullable: true })
   score?: number | null;
+
+  /**
+   * False when the behaviour was detected but not scored, because the state the
+   * learner was in counts only some behaviours (IDEA-0930: the state's
+   * `countedBehaviorIds`). Such rows carry score 0 and are still shown, marked
+   * "not scored in this state". True on every other row, including old ones.
+   */
+  @Column({ type: 'boolean', default: true })
+  scoredInState!: boolean;
 }

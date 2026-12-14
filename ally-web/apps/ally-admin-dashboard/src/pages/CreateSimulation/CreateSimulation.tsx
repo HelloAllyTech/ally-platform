@@ -85,6 +85,7 @@ import {
 import { assessmentEventEntries, mergeMappedEvents } from "@utils/agentBuilderAssessment";
 
 import { useIsMappingMemories } from "../../components/memories/memoriesMappingStatus";
+import { pruneCountedBehaviourIds } from "../../components/states-editor/countedBehaviours";
 
 const stepIds: any = SIMULATION_CREATOR_STEP_IDS;
 
@@ -916,7 +917,10 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
       // skips validation against the prompt variant's {state_x_guidelines}.
       // Send undefined (not null) when empty so ally-be's merge logic excludes
       // the field and preserves any states already stored in metadata.
-      (simulationData as any).states = filledStates.length > 0 ? filledStates : undefined;
+      // IDEA-0930: drop "counts in this state" picks for behaviours no row uses any more.
+      filledStates = pruneCountedBehaviourIds(filledStates, behaviorInstructions as any[]);
+      (simulationData as any).states =
+        filledStates && filledStates.length > 0 ? filledStates : undefined;
     }
 
     // A knowledge-source lock pointing at a state that was just filtered out

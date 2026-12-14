@@ -1387,6 +1387,15 @@ export const en = {
     locksClearedOnLastStateRemoval: (count: number) =>
       `${count} locked ${count === 1 ? "memory is" : "memories are"} now always available — there are no states left to unlock at`,
   },
+  countedBehaviours: {
+    label: "Behaviours that count in this state",
+    tooltip:
+      'While the learner is in this state, only the behaviours picked here change the score. Others are still detected and shown in the report as "not scored in this state". Leave it empty for every behaviour to count.',
+    placeholder: "All behaviours count",
+    noBehaviours: 'Add behaviours in "Behaviours and states instruction" first',
+    shouldDo: "should do",
+    shouldNotDo: "should not do",
+  },
   memories: {
     label: "Memories",
     help: "The backstory says who this person is. Memories are the events and things they can reveal, one per row.",
