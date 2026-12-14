@@ -424,3 +424,71 @@ def emit_embedding_usage(
         )
     except Exception:  # noqa: BLE001
         logger.debug("emit_embedding_usage skipped (best-effort)", exc_info=True)
+
+
+# ── MESH1: the model call log ──────────────────────────────────────────────
+
+#: The fields a call-log row may carry. Anything else is dropped before sending,
+#: so no prompt or reply text can reach the log, whatever a caller passes.
+MODEL_CALL_FIELDS = frozenset(
+    {
+        "job",
+        "kind",
+        "route",
+        "privacy_level",
+        "model_requested",
+        "model_served",
+        "provider_served",
+        "own_model",
+        "own_model_overridden",
+        "input_tokens",
+        "output_tokens",
+        "cached_tokens",
+        "reasoning_tokens",
+        "cost_usd",
+        "latency_ms",
+        "ok",
+        "error_code",
+        "fallback_used",
+        "router_version",
+        "bot_language",
+        "template_type",
+        # From the usage scope (X-Ally-Usage): ids only.
+        "run_id",
+        "chatbot_id",
+        "conversation_id",
+        "creator_user_id",
+    }
+)
+
+
+def _build_model_call_body(record: Dict[str, Any]) -> str:
+    env = None
+    try:
+        env = settings.ENV.ENV
+    except Exception:
+        env = None
+    attribution = usage_attribution() or {}
+    row = {
+        **{k: v for k, v in attribution.items() if k in MODEL_CALL_FIELDS},
+        **{k: v for k, v in record.items() if k in MODEL_CALL_FIELDS},
+    }
+    return json.dumps(
+        {
+            "message_type": "model_call",
+            "timestamp": int(time.time()),
+            "data": {"model_call": {**row, "env": env}},
+        }
+    )
+
+
+def emit_model_call(record: Dict[str, Any]) -> None:
+    """Send one call-log row (MESH1) to ally-be. Best effort, off the event loop;
+    a no-op where usage rows are off. Never raises."""
+    try:
+        if not _enabled():
+            return
+        body = _build_model_call_body(record)
+        _submit(_send_blocking, body)
+    except Exception:  # noqa: BLE001
+        logger.debug("model_call emission skipped", exc_info=True)

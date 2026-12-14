@@ -22,6 +22,11 @@ OPENAI__ORGANIZATION_ID=<openai-org-id>
 OPENAI__RATE_LIMIT=100
 OPENAI__WINDOW_SECONDS=30
 
+# MESH1 model router: off unless both this and ally-be's MODEL_ROUTER_ENABLED are on.
+MODEL_ROUTER__ENABLED=false
+OPENROUTER__API_KEY=
+# OPENROUTER__BASE_URL=https://openrouter.ai/api/v1
+
 LANGSMITH__TRACING=true
 LANGSMITH__ENDPOINT=https://api.smith.langchain.com
 LANGSMITH__API_KEY=<langsmith-key>

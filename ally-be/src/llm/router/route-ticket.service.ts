@@ -24,6 +24,7 @@ export class RouteTicketService {
   constructor(private readonly settings: ModelRouterSettingsService) {}
 
   async ticket(chatbotId?: string | null): Promise<RouteTicket | null> {
+    if (!this.settings.enabled()) return null;
     const jobsOn = this.settings.jobsOn();
     const aiJobs = ROUTER_TABLE.filter(
       (job) =>

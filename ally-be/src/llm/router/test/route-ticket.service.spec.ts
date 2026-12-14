@@ -1,0 +1,78 @@
+import { PrivacyLevel } from '../router.types';
+import {
+  ROUTE_TICKET_HEADER,
+  RouteTicketService,
+} from '../route-ticket.service';
+
+describe('MESH1 route ticket', () => {
+  const build = (opts: {
+    enabled?: boolean;
+    jobsOn?: string[];
+    direct?: boolean;
+    modelChoice?: any;
+    botFails?: boolean;
+  }) => {
+    const settings = {
+      enabled: () => opts.enabled ?? true,
+      jobsOn: () => new Set(opts.jobsOn ?? ['whatsapp-agent-step']),
+      sendAllDirect: async () => opts.direct ?? false,
+      bot: jest.fn(async () => {
+        if (opts.botFails) throw new Error('db down');
+        return {
+          chatbotId: '11111111-1111-4111-8111-111111111111',
+          accountId: 3,
+          privacy: PrivacyLevel.STRICT,
+          modelChoice: opts.modelChoice ?? { mode: 'standard' },
+          language: 'hi',
+          template: 'ngo',
+        };
+      }),
+    };
+    return new RouteTicketService(settings as any);
+  };
+
+  it('sends nothing while the router is off', async () => {
+    expect(await build({ enabled: false }).headers('x')).toEqual({});
+  });
+
+  it('sends nothing when no ally-ai job is switched on', async () => {
+    expect(
+      await build({ jobsOn: ['assistant-copilot-turn'] }).headers('x'),
+    ).toEqual({});
+  });
+
+  it('carries the privacy level, the jobs on, language and template, and no key', async () => {
+    const headers = await build({}).headers('x');
+    const ticket = JSON.parse(headers[ROUTE_TICKET_HEADER]);
+    expect(ticket).toEqual({
+      v: 1,
+      privacy: 'strict',
+      jobs: ['whatsapp-agent-step'],
+      language: 'hi',
+      template: 'ngo',
+    });
+    expect(headers[ROUTE_TICKET_HEADER]).not.toMatch(/key|sk-/i);
+  });
+
+  it('carries only allowlisted own models for jobs a builder may choose', async () => {
+    const ticket = await build({
+      jobsOn: ['whatsapp-agent-step', 'whatsapp-crisis-classify'],
+      modelChoice: {
+        mode: 'own',
+        jobs: {
+          'whatsapp-agent-step': 'openai/gpt-5.4',
+          'whatsapp-crisis-classify': 'openai/gpt-5.4',
+        },
+      },
+    }).ticket('x');
+    expect(ticket?.models).toEqual({ 'whatsapp-agent-step': 'openai/gpt-5.4' });
+  });
+
+  it('marks the emergency switch', async () => {
+    expect((await build({ direct: true }).ticket('x'))?.direct).toBe(true);
+  });
+
+  it('sends nothing (today’s path) when the bot lookup fails', async () => {
+    expect(await build({ botFails: true }).headers('x')).toEqual({});
+  });
+});
