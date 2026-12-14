@@ -74,9 +74,15 @@ These are small, and I'm listing them so they can be overruled:
 - **The Whisper fallback for voice notes stays direct in MESH1**, like Sarvam. Speech isn't text, and moving it would add a second path with no gain this block.
 - **The call log is written for direct calls too** (`route = direct`), so before and after can be compared.
 
+### 14 Dec 2026: answers to the four open questions (Shehbaz: "Yes to all"), plan approved
+
+1. **Crisis fallback for Strict bots:** during an OpenRouter outage, the crisis check falls back to OpenAI direct for Strict bots too. Safety comes before the privacy level. Every such call is marked `crisis_direct_fallback` in the log.
+2. **`higher_quality` bots** move to "Choose my own" with `openai/gpt-5.4` for the answer job (`whatsapp-agent-step`), so they behave exactly as today. From then on the lever writes `model_choice`.
+3. **`care_team_internal` gets Strict.**
+4. **Emergency switch on:** a builder's own model that no vendor serves directly falls back to the job's standard model. Each one is logged (`route = emergency_direct`, `own_model_overridden = true`), so the builder can be told afterwards.
+
+**Plan approved.** Build in the listed order with `MODEL_ROUTER_ENABLED` off, and stop at Stop 2 with the comparison table for the default model per job, including Azure's speed and quality at Strict.
+
 ## Open questions (for Shehbaz)
 
-1. **Strict bots and the crisis direct fallback.** OpenAI direct is the "Safety Retention" tier, not zero retention. Today every crisis check already goes there. My reading of decision 3 is that the crisis fallback goes to OpenAI direct **even for Strict bots**: safety comes before the privacy level, and it's the same as today. The call log marks those rows `crisis_direct_fallback`. Agree?
-2. **Today's `chatbots.model` lever** (`higher_quality` stores `openai/gpt-5.4` for the answer). Proposal: the migration turns it into `model_choice = { mode: 'own', jobs: { 'whatsapp-agent-step': 'openai/gpt-5.4' } }`, so those bots behave exactly as today, and the lever then writes `model_choice` instead. Agree?
-3. **The `care_team_internal` pack** (an organisation's own staff, talking about clients) isn't in your Strict list. Strict or Standard? I'd suggest Strict, because the conversations are about clients' mental health.
-4. **The emergency switch also overrides "Choose my own".** A builder model with no direct vendor (for example a model only OpenRouter serves) falls back to the job's standard model while the switch is on. Agree?
+None open.

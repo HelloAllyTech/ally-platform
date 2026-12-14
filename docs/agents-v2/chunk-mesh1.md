@@ -37,18 +37,18 @@ Nobody outside Ally sees anything change. This block is the foundation that MESH
 - **Privacy levels per bot**, enforced by the router on every call (§2b).
 - **Model choice per bot, per job** (§2c).
 - **Fallback:** on a timeout or error, try the job's fallback model once, inside the job's time limit, at the **same privacy level**. OpenRouter's own model fallback (`models: [...]`) is never sent, so our fallback is the only one and it is logged. `neverFallback` jobs (the checkup judge) fail instead.
-- **A call that can't be served at the bot's privacy level fails; it never loosens.** The one exception is the crisis direct fallback (see the notes, open question 1).
+- **A call that can't be served at the bot's privacy level fails; it never loosens.** The one exception is the crisis direct fallback, which applies to Strict bots too: safety comes before the privacy level. Every such call is logged as `crisis_direct_fallback`.
 - **Effort and temperature** are passed exactly as today, so outputs match.
 - **Two switches:**
   - **`MODEL_ROUTER_ENABLED`** (env, off) plus **`MODEL_ROUTER_JOBS`** (comma list). These are the **rollout** switches, used job by job. With them off, every call takes today's path, byte for byte.
-  - **Ally admin emergency switch, "Send all Good Bots calls direct"**: a `global_settings` row (`model_router`), set from the Ally admin. While it is on, every routed call goes straight to its vendor (OpenAI, Anthropic, Gemini) on Ally's keys, whatever the bot's model choice. A choice that has no direct vendor falls back to the job's standard model. It is **off by default once MESH1 is live**. Every change is audited (who, when), and ally-ai learns it per request from ally-be (§2d), within 60 s.
+  - **Ally admin emergency switch, "Send all Good Bots calls direct"**: a `global_settings` row (`model_router`), set from the Ally admin. While it is on, every routed call goes straight to its vendor (OpenAI, Anthropic, Gemini) on Ally's keys, whatever the bot's model choice. A builder's own model that no vendor serves directly falls back to the job's standard model, and each one is logged so the builder can be told afterwards. It is **off by default once MESH1 is live**. Every change is audited (who, when), and ally-ai learns it per request from ally-be (§2d), within 60 s.
 - **Kinds of model:** only text goes through OpenRouter in MESH1. Embeddings, speech, voice and images stay with their current vendor behind the same router interface. Step 0 §3c lists what OpenRouter serves for each.
 
 ### 2b. Privacy levels (per bot)
 
 | Level | What the router sends to OpenRouter | Who gets it by default |
 |---|---|---|
-| **Strict** | `provider: { zdr: true, data_collection: "deny" }`: zero data retention only. OpenAI models are served by Azure | Bots with the **Mental health**, **Young people** (`minors`) or **Medical** safety pack (`medical`, and `pharmacy`, whose pack is also named "Medical safety") |
+| **Strict** | `provider: { zdr: true, data_collection: "deny" }`: zero data retention only. OpenAI models are served by Azure | Bots with the **Mental health**, **Young people** (`minors`), **Medical** (`medical`, and `pharmacy`, whose pack is also named "Medical safety") or **Care team** (`care_team_internal`) safety pack |
 | **Standard** | `provider: { data_collection: "deny" }`: providers may keep data briefly for abuse checks, never train on it | Every other bot |
 | **Open** | No provider restriction | Only after the builder accepts a warning. The screen comes in MESH2, so no bot can be Open in MESH1 |
 
@@ -81,7 +81,7 @@ Nobody outside Ally sees anything change. This block is the foundation that MESH
   4. Skills Store prompt row;
   5. router table.
 
-  Today's `chatbots.model` lever values are handled as the notes describe (open question 2).
+  Today's `chatbots.model` lever: the migration turns `higher_quality` into `{ mode: 'own', jobs: { 'whatsapp-agent-step': 'openai/gpt-5.4' } }`, and from then on the lever writes `model_choice`.
 - **`openrouter/auto` is never used for a live bot.** The router refuses it outside the test bench, and a test pins that.
 
 ### 2d. How ally-ai learns the bot's settings
