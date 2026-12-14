@@ -16,9 +16,10 @@ import { SessionReview } from "./RunReview";
 import { RunDetail, RunsList } from "./RunsView";
 import { TestsView } from "./TestsView";
 import { useRoleplayLabSession, type UseRoleplayLabSession } from "./useRoleplayLabSession";
+import { WisdomView } from "./WisdomView";
 
-type LabView = "roleplays" | "runs" | "ingredients" | "connect";
-const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "connect"];
+type LabView = "roleplays" | "runs" | "ingredients" | "wisdom" | "connect";
+const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "wisdom", "connect"];
 
 /**
  * Roleplay Lab: play a roleplay written as code (ally-ai-learn `app/roleplays/`) by voice, watch
@@ -132,6 +133,7 @@ export const RoleplayLab: React.FC = () => {
               onShowAll={() => go({ view: "ingredients" })}
             />
           )}
+          {view === "wisdom" && <WisdomView />}
           {view === "connect" && <ConnectClaudeCode />}
         </>
       )}

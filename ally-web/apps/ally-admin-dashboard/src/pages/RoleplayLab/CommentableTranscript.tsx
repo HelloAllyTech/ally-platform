@@ -53,6 +53,8 @@ interface Props {
   /** What the player's lines are labelled: "You" right after a session, "Player" later. */
   youLabel: string;
   className?: string;
+  /** Rendered under each line: the run review's rating and labelling controls (LineRating.tsx). */
+  lineExtra?: (line: RoleplayLabTranscriptLine) => React.ReactNode;
 }
 
 /**
@@ -66,6 +68,7 @@ export const CommentableTranscript: React.FC<Props> = ({
   comments: saved,
   youLabel,
   className = "",
+  lineExtra,
 }) => {
   const t = en.roleplayLab;
   const c = t.comments;
@@ -213,6 +216,7 @@ export const CommentableTranscript: React.FC<Props> = ({
                       );
                     })}
                   </p>
+                  {lineExtra?.(line)}
                   {cardsByLine.has(index) && (
                     <ul className="mt-2 ml-3 flex flex-col gap-2">
                       {(cardsByLine.get(index) ?? []).map(card)}

@@ -15,6 +15,10 @@ const mockIngredients = vi.fn();
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  // The run review's rating controls (LineRating.tsx): no ratings yet.
+  useGetRoleplayLabRunRatingsQuery: () => ({ data: { ref: "", lines: [], turns: [] } }),
+  useRateRoleplayLabLineMutation: () => [vi.fn(), { isLoading: false }],
+  useLabelRoleplayLabTurnMutation: () => [vi.fn(), { isLoading: false }],
   useGetRoleplayLabRoleplaysQuery: () => mockCatalog(),
   useGetRoleplayLabIngredientsQuery: () => mockIngredients(),
   useGetRoleplayLabRunsQuery: (filter: unknown) => mockRuns(filter),

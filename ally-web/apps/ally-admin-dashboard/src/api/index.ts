@@ -93,4 +93,5 @@ export * from "./assistantWorkspace";
 export * from "./assistantPlan";
 export * from "./handbook";
 export * from "./roleplayLab";
+export * from "./roleplayLabWisdom";
 export * from "./productHub";
