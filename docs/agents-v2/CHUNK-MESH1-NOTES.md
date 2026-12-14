@@ -83,6 +83,28 @@ These are small, and I'm listing them so they can be overruled:
 
 **Plan approved.** Build in the listed order with `MODEL_ROUTER_ENABLED` off, and stop at Stop 2 with the comparison table for the default model per job, including Azure's speed and quality at Strict.
 
+### 14 Dec 2026: defaults I took while building (steps 1–6)
+
+- **The call log travels as its own SQS message type (`model_call`)**, not as extra fields on `llm_usage` as the brief said. A failed call has no usage row, and zero-token usage rows would distort `llm_usage` and `usage_events`. An older ally-be logs and drops the unknown type, so the deploy order doesn't matter.
+- **Outcome links are made by SQL afterwards** (hourly `model-call-outcomes`), from `chatbot_messages`, handovers and feedback. The v1 engine is untouched. "Asked again" is word overlap (exact, or Jaccard ≥ 0.8 with 3+ words within 10 min), not embeddings, so it costs no model call.
+- **The model check lives in ally-be only.** It covers every model the router may send: the router table, the allowlist, and models the call log saw in 7 days. The ticket carries the results to ally-ai, so `model_shutdown.py` isn't extended. Standard's "has a provider" check can only test that a model has any endpoint: OpenRouter doesn't publish a training policy per endpoint.
+- **An unavailable model:** a standard model past its date moves to the job's fallback, and the call keeps it when no usable fallback exists. An own model past its date, or with no zero-retention provider for a Strict bot, is dropped for the standard model. A retry never goes to an unavailable model.
+- **`openrouter/auto` is reachable from the bench only** (`router.bench_model`, set only by `scripts/model_bench.py`). A ticket can never carry it.
+- **Flake seen once:** `rate-limited-routes.spec.ts` failed in a commit hook (401/400). It passes alone, with and without MESH1's changes, and the retried commit passed.
+
+## Code map (so far)
+
+| Where | What |
+|---|---|
+| `ally-be/src/llm/router/` | Router table, `decideRoute` (pure), settings (switches, bot level and choice, unavailable models), route ticket, `ModelRouterService`, model check |
+| `ally-be/src/llm/service/model-call*.ts`, `llm/processor/model-call.processor.ts` | Call log writes, the `model_call` SQS consumer, outcome linker and retention |
+| `ally-be/src/llm-agent/service/llm-completion.service.ts` | One-shot Good Bots calls through the router |
+| `ally-be/src/billing/service/cost-report.service.ts` | Costs: `costs/model-calls`, in-process Good Bots cost |
+| `ally-be/src/settings/controller/model-router-settings.controller.ts` | Emergency switch API |
+| `ally-ai/app/core/llm/router.py`, `dispatch.py` | Ticket, decision, OpenRouter path, crisis direct hedge, call log |
+| `ally-ai/scripts/model_bench.py` | Test bench (crisis job in-process; the answer sets through `evals/usecases/run.mjs`) |
+| `ally-web/.../Billing/Costs/ModelCalls.tsx`, `Settings/ModelRouterSection.tsx` | Costs table, emergency switch |
+
 ## Open questions (for Shehbaz)
 
-None open.
+Stop 2 is waiting on: an OpenRouter key, permission to use Ally's OpenAI key for the bench runs, and the prod query result.
