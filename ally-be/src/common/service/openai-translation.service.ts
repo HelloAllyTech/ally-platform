@@ -48,6 +48,9 @@ export interface KeyedTranslationEntry {
   context?: string;
 }
 
+/** Fields per request when a failed batch is tried again in small groups. */
+const RETRY_GROUP_SIZE = 5;
+
 interface KeyedBatchContext {
   languageName: string;
   toneGuidance: string;
@@ -77,6 +80,7 @@ import {
 import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { splitHtmlForTranslation } from 'src/common/util/html-translation-split.util';
+import { parseJsonObjectLoosely } from 'src/common/util/loose-json.util';
 import { LlmProviderFactory } from 'src/ai-chat/provider/llm-provider.factory';
 import {
   LlmMessage,
@@ -829,6 +833,32 @@ IMPORTANT:
       pending = stillPending;
     }
 
+    // A whole batch can fail on one bad reply (unreadable JSON, a dropped
+    // field). Try what is left again in small groups before giving up on it.
+    if (pending.length > RETRY_GROUP_SIZE / 2 && depth === 0) {
+      const stillPending: string[] = [];
+      for (let i = 0; i < pending.length; i += RETRY_GROUP_SIZE) {
+        const group = pending.slice(i, i + RETRY_GROUP_SIZE);
+        try {
+          Object.assign(
+            collected,
+            await this.translateKeyedBatch(
+              group.map((alias) => byAlias.get(alias)!),
+              context,
+              1,
+            ),
+          );
+        } catch (error) {
+          lastError = (error as Error).message.replace(
+            /^.*\(last error: (.*)\)$/s,
+            '$1',
+          );
+          stillPending.push(...group);
+        }
+      }
+      pending = stillPending;
+    }
+
     // A long article can keep losing a tag on the way back (94 in, 93 out).
     // Last try: send it again in smaller pieces, which rarely lose one.
     if (pending.length && depth === 0) {
@@ -929,7 +959,7 @@ IMPORTANT:
     ).trim();
     if (!content) throw new Error('empty response from the model');
 
-    const parsed = JSON.parse(content) as unknown;
+    const parsed = parseJsonObjectLoosely(content);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new Error('response was not a JSON object');
     }

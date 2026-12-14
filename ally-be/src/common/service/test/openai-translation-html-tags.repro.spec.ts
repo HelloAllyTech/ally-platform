@@ -131,3 +131,61 @@ describe('OpenAITranslationsService long article that keeps losing a tag', () =>
     ).rejects.toThrow('HTML tag sequence changed (4 tags in, 2 out)');
   });
 });
+
+describe('OpenAITranslationsService replies that are not clean JSON', () => {
+  const fields = Array.from({ length: 6 }, (_, i) => ({
+    key: `q::rubric.criteria[${i}].name`,
+    text: `Criterion ${i}`,
+  }));
+  const fieldsIn = (messages: any[]) =>
+    JSON.parse(messages[0].content.replace(/^Translate to [^:]+: /, '')) as {
+      key: string;
+      text: string;
+    }[];
+  const answerFor = (input: { key: string; text: string }[]) =>
+    Object.fromEntries(
+      input.map((f) => [f.key, f.text.replace('Criterion', 'அளவுகோல்')]),
+    );
+
+  beforeEach(() => {
+    jest
+      .spyOn(promptTemplateUtil, 'loadPromptTemplate')
+      .mockResolvedValue('Translate to {{languageName}}: {{inputJson}}');
+  });
+
+  it('reads the object when text follows it', async () => {
+    completionMock = jest
+      .fn()
+      .mockImplementation((messages: any[]) =>
+        Promise.resolve(
+          `${JSON.stringify(answerFor(fieldsIn(messages)))}\n}\nAll 6 translated.`,
+        ),
+      );
+    const result = await createService({}).translateKeyedStrings(
+      fields,
+      'ta-IN',
+    );
+    expect(result['q::rubric.criteria[3].name']).toBe('அளவுகோல் 3');
+    expect(completionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries a batch whose replies cannot be read again in small groups', async () => {
+    completionMock = jest.fn().mockImplementation((messages: any[]) => {
+      const input = fieldsIn(messages);
+      // The whole batch always comes back broken; groups of five or fewer read fine.
+      return Promise.resolve(
+        input.length > 5
+          ? '{"f1": "அளவுகோல் 0", "f2": '
+          : JSON.stringify(answerFor(input)),
+      );
+    });
+    const result = await createService({}).translateKeyedStrings(
+      fields,
+      'ta-IN',
+    );
+    expect(Object.keys(result)).toHaveLength(6);
+    expect(result['q::rubric.criteria[5].name']).toBe('அளவுகோல் 5');
+    // Two whole-batch attempts, then a group of five and a group of one.
+    expect(completionMock).toHaveBeenCalledTimes(4);
+  });
+});
