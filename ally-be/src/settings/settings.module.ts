@@ -2,7 +2,6 @@ import { forwardRef, Module } from '@nestjs/common';
 import { SettingsService } from './service/settings.service';
 import { SettingsController } from './controller/settings.controller';
 import { AgentTurnSettingsController } from './controller/agent-turn-settings.controller';
-import { ModelRouterSettingsController } from './controller/model-router-settings.controller';
 import { AgentTurnSettingsService } from 'src/llm-agent/runtime/agent-turn-settings.service';
 import { RedisModule } from 'src/redis/redis.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -30,11 +29,7 @@ import { UserModule } from 'src/user/user.module';
     SettingsShared,
     AgentTurnSettingsService,
   ],
-  controllers: [
-    SettingsController,
-    AgentTurnSettingsController,
-    ModelRouterSettingsController,
-  ],
+  controllers: [SettingsController, AgentTurnSettingsController],
   exports: [SettingsService, PreferenceService, SettingsShared],
 })
 export class SettingsModule {}

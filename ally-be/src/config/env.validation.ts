@@ -168,6 +168,12 @@ export const validationSchema = Joi.object({
   OPENROUTER_BASE_URL: Joi.string().optional().allow(''),
   MODEL_ROUTER_ENABLED: Joi.string().optional().allow(''),
   MODEL_ROUTER_JOBS: Joi.string().optional().allow(''),
+  // Encrypts the OpenRouter key set in Assistants admin (falls back to the WhatsApp key).
+  MODEL_ROUTER_CREDENTIALS_ENCRYPTION_KEY: Joi.string()
+    .length(64)
+    .pattern(/^[a-f0-9]+$/i)
+    .optional()
+    .allow(''),
   OPENAI_TRANSLATION_MODEL: Joi.string().default('gpt-4o-mini'),
 
   // AI Chat

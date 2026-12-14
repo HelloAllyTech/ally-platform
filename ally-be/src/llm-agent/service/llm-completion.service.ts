@@ -175,7 +175,10 @@ export class LlmCompletionService {
       (request.usageMetadata?.chatbotId as string | undefined) ??
       usageContext.current()?.chatbotId ??
       null;
-    const bot = await routerSettings.bot(chatbotId);
+    const [bot, state] = await Promise.all([
+      routerSettings.bot(chatbotId),
+      routerSettings.routing(),
+    ]);
     const decision = decideRoute({
       jobId: job.id,
       resolvedModel: target.model,
@@ -184,13 +187,13 @@ export class LlmCompletionService {
       modelChoice: bot?.modelChoice,
       accountId: bot?.accountId,
       chatbotId,
-      routerEnabled: routerSettings.enabled(),
-      jobsOn: routerSettings.jobsOn(),
-      sendAllDirect: await routerSettings.sendAllDirect(),
-      // Read only when the router may route: off, nothing new is read per call.
-      unavailable: routerSettings.enabled()
-        ? await routerSettings.unavailableModels()
-        : undefined,
+      routerEnabled: state.routerEnabled,
+      jobsOn: state.jobsOn,
+      sendAllDirect: state.sendAllDirect,
+      unavailable: state.unavailable,
+      job: state.table?.get(job.id),
+      mapped: state.mapped?.has(job.id),
+      allowlist: state.allowlist,
       canGoDirect: (model) => {
         const vendor = providerForModel(model);
         return !!vendor && this.factory.isConfigured(vendor);
@@ -475,7 +478,11 @@ export class LlmCompletionService {
     const routed = decision.route === RouteTaken.OPENROUTER;
     const model = routed ? decision.model : target.model;
     const provider = routed
-      ? this.factory.createForRoute(decision, target.provider)
+      ? this.factory.createForRoute(
+          decision,
+          target.provider,
+          await this.routerSettings!.openRouter(),
+        )
       : this.factory.create(target.provider, model);
     const ctx = usageContext.current();
     const started = Date.now();

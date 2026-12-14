@@ -41,6 +41,7 @@ from pydantic import BaseModel
 
 from app.core.agent_runtime import stages
 from app.core.config import settings
+from app.core.llm import openrouter_key
 from app.core.llm import router as model_router
 from app.core.llm.capture import call_started, reply_of, usage_reported
 from app.exceptions.custom_exceptions import LLMInvocationFailedException
@@ -219,6 +220,7 @@ _anthropic_client = None
 _gemini_client = None
 _openai_client = None
 _openrouter_client = None
+_openrouter_client_key: Optional[str] = None
 
 #: MESH1: the route of the attempt running, set per attempt by `generate_structured`.
 #: `_generate_openai` reads it to send the call through OpenRouter.
@@ -429,18 +431,23 @@ def _get_openai_client():
 
 def _get_openrouter_client():
     """MESH1: the async OpenAI SDK pointed at OpenRouter. Only reached when the
-    router routed a call, which needs the key; the key never leaves this client."""
-    global _openrouter_client
-    if _openrouter_client is None:
-        if not settings.OPENROUTER.API_KEY:
-            raise LLMInvocationFailedException(
-                "OPENROUTER__API_KEY is not configured — cannot route a model call."
-            )
+    router routed a call, which needs the key; the key never leaves this client.
+    The key is the one Ally admins set in Assistants admin (fetched from ally-be),
+    else ``OPENROUTER__API_KEY``; the client is rebuilt when it changes."""
+    global _openrouter_client, _openrouter_client_key
+    api_key = openrouter_key.current()
+    if not api_key:
+        raise LLMInvocationFailedException(
+            "No OpenRouter key is set (Assistants admin or OPENROUTER__API_KEY) "
+            "— cannot route a model call."
+        )
+    if _openrouter_client is None or _openrouter_client_key != api_key:
         from openai import AsyncOpenAI
 
         _openrouter_client = AsyncOpenAI(
-            api_key=settings.OPENROUTER.API_KEY, base_url=settings.OPENROUTER.BASE_URL
+            api_key=api_key, base_url=settings.OPENROUTER.BASE_URL
         )
+        _openrouter_client_key = api_key
     return _openrouter_client
 
 
@@ -1147,6 +1154,10 @@ async def generate_structured(
     # MESH1: a Good Bots call goes through the model router. None (router off, no
     # ticket, not switched on, not a Good Bots job) is today's path, unchanged.
     job = model_router.job_for_task(task)
+    if job is not None and model_router.current_ticket() is not None:
+        # ally-be routes this request: make sure the key set on the screen is known.
+        # Cached for 5 minutes; a failure keeps the last key, so today's path stays.
+        await openrouter_key.refresh()
     decision = (
         model_router.decide(
             task,

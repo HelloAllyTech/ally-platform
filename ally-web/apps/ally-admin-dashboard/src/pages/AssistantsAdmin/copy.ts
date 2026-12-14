@@ -46,6 +46,40 @@ export const ASSISTANTS_ADMIN_COPY = {
         },
       },
     },
+    // MESH1. COPY: needs approval.
+    models: {
+      label: "Models & routing",
+      purpose:
+        "Which AI model each Assistant job uses, which jobs go through OpenRouter, and how those calls are going.",
+      tasks: [
+        "See calls, failures, time and cost per job",
+        "Change a job's model",
+        "Set or replace the OpenRouter key",
+        "Send every call direct in an emergency",
+      ],
+      views: {
+        live: {
+          label: "Live",
+          hint: "Every Assistant model call from the call log, by job: how many, how many failed, how long they took and what they cost.",
+        },
+        map: {
+          label: "Model map",
+          hint: "The model each job uses and the one it falls back to. Crisis and safety jobs are shown but change only in code.",
+        },
+        list: {
+          label: "Model list",
+          hint: "The models you can map to a job, and the ones builders can pick for their own Assistant.",
+        },
+        key: {
+          label: "OpenRouter key",
+          hint: "The key every call through OpenRouter uses. Stored encrypted; only its last 4 characters are ever shown.",
+        },
+        emergency: {
+          label: "Emergency switch",
+          hint: "Send every Assistant call straight to its vendor, if OpenRouter is down or a key leaks.",
+        },
+      },
+    },
     safety: {
       label: "Safety",
       purpose:

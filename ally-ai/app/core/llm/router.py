@@ -23,12 +23,13 @@ import json
 import re
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Iterator, Optional
 
 from app.core.config import settings
+from app.core.llm import openrouter_key
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -86,6 +87,9 @@ class RouteTicket:
     expired: frozenset = frozenset()
     #: OpenRouter ids with no zero-retention provider (sent only for a Strict bot).
     no_strict: frozenset = frozenset()
+    #: Models Assistants admin set per job: ``{job_id: (model, fallback_model)}``.
+    #: Never a crisis or safety job (``decide`` ignores one if sent).
+    table: Dict[str, tuple] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -251,10 +255,32 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
             ),
             expired=model_list("expired"),
             no_strict=model_list("noStrict"),
+            table=_screen_table(body.get("table")),
         )
     except Exception:  # noqa: BLE001 — a bad ticket means today's path
         logger.warning("route ticket ignored: malformed")
         return None
+
+
+def _screen_table(raw: Any) -> Dict[str, tuple]:
+    """The ticket's ``table``, read defensively: anything malformed is left out."""
+    if not isinstance(raw, dict):
+        return {}
+
+    def model(value: Any) -> Optional[str]:
+        if isinstance(value, str) and value.strip():
+            name = value.strip()
+            return None if name.lower().startswith("openrouter/") else name
+        return None
+
+    out: Dict[str, tuple] = {}
+    for job_id, row in raw.items():
+        if isinstance(row, dict):
+            out[str(job_id)] = (
+                model(row.get("model")),
+                model(row.get("fallbackModel")),
+            )
+    return out
 
 
 def current_ticket() -> Optional[RouteTicket]:
@@ -296,7 +322,8 @@ def bench_model(model: Optional[str]) -> Iterator[None]:
 
 
 def router_on() -> bool:
-    return bool(settings.MODEL_ROUTER.ENABLED and settings.OPENROUTER.API_KEY)
+    """This service's switch is on and an OpenRouter key is known (screen or env)."""
+    return bool(settings.MODEL_ROUTER.ENABLED and openrouter_key.current())
 
 
 def decide(
@@ -330,6 +357,20 @@ def decide(
     ):
         return None
 
+    # Assistants admin's models for this job (crisis and safety: only in code).
+    screen = ticket.table.get(job.id) if not (job.crisis or job.safety) else None
+    mapped = False
+    if screen is not None:
+        model_set, fallback_set = screen
+        mapped = bool(model_set)
+        job = replace(
+            job,
+            model=model_set if model_set is not None else job.model,
+            fallback_model=(
+                fallback_set if fallback_set is not None else job.fallback_model
+            ),
+        )
+
     def expired(m: str) -> bool:
         return to_openrouter_model(m) in ticket.expired
 
@@ -342,8 +383,11 @@ def decide(
             and to_openrouter_model(m) in ticket.no_strict
         )
 
-    table_wins = bool(job.model) and (job.crisis or job.safety or not explicit)
-    standard = job.model if table_wins else resolved_model
+    # A model set on the screen wins over a named one (the prompt row) too.
+    table_wins = bool(job.model) and (
+        job.crisis or job.safety or mapped or not explicit
+    )
+    standard = bare_model_id(job.model) if table_wins else resolved_model
     replaced = None
     if not usable(standard):
         fallback = job.fallback_model or fallback_model

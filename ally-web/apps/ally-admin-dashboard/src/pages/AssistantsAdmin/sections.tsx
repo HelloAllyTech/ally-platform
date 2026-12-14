@@ -17,6 +17,7 @@ export type SectionId =
   | "overview"
   | "credits"
   | "pricing"
+  | "models"
   | "safety"
   | "content"
   | "support"
@@ -37,6 +38,21 @@ const ModelPrices = lazy(() =>
 );
 const WhatsAppRates = lazy(() =>
   import("./panels/embedded").then(m => ({ default: m.WhatsAppRatesPanel })),
+);
+const ModelsLive = lazy(() =>
+  import("./panels/ModelsRouting").then(m => ({ default: m.ModelsLivePanel })),
+);
+const ModelMap = lazy(() =>
+  import("./panels/ModelsRouting").then(m => ({ default: m.ModelMapPanel })),
+);
+const ModelList = lazy(() =>
+  import("./panels/ModelsRouting").then(m => ({ default: m.ModelListPanel })),
+);
+const ModelKey = lazy(() =>
+  import("./panels/ModelsRouting").then(m => ({ default: m.ModelKeyPanel })),
+);
+const ModelEmergency = lazy(() =>
+  import("./panels/ModelsRouting").then(m => ({ default: m.ModelEmergencyPanel })),
 );
 const Packs = lazy(() => import("./panels/embedded").then(m => ({ default: m.SafetyPacksPanel })));
 const StartingSettings = lazy(() =>
@@ -96,6 +112,21 @@ export const buildSections = (): AdminSection[] => [
       { id: "costs", ...S.pricing.views.costs, Panel: Costs },
       { id: "models", ...S.pricing.views.models, Panel: ModelPrices },
       { id: "whatsapp", ...S.pricing.views.whatsapp, Panel: WhatsAppRates },
+    ],
+  },
+  {
+    // MESH1: the model router for Assistants. Costs toggle and system access, as its API needs.
+    id: "models",
+    label: S.models.label,
+    purpose: S.models.purpose,
+    tasks: S.models.tasks,
+    allowed: a => a.costs && a.system,
+    views: [
+      { id: "live", ...S.models.views.live, Panel: ModelsLive },
+      { id: "map", ...S.models.views.map, Panel: ModelMap },
+      { id: "list", ...S.models.views.list, Panel: ModelList },
+      { id: "key", ...S.models.views.key, Panel: ModelKey },
+      { id: "emergency", ...S.models.views.emergency, Panel: ModelEmergency },
     ],
   },
   {

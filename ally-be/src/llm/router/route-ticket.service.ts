@@ -7,7 +7,11 @@ import {
   isAllowedOwnModel,
   toOpenRouterModel,
 } from './openrouter-model';
-import { builderMayChoose, ROUTER_TABLE } from './router-table.constants';
+import {
+  builderMayChoose,
+  ROUTER_TABLE,
+  routerJob,
+} from './router-table.constants';
 import { PrivacyLevel, RouteTicket } from './router.types';
 
 /** The header ally-ai's router reads. */
@@ -29,7 +33,9 @@ export class RouteTicketService {
 
   async ticket(chatbotId?: string | null): Promise<RouteTicket | null> {
     if (!this.settings.enabled()) return null;
-    const jobsOn = this.settings.jobsOn();
+    const state = await this.settings.routing();
+    if (!state.routerEnabled) return null;
+    const jobsOn = state.jobsOn;
     const aiJobs = ROUTER_TABLE.filter(
       (job) =>
         job.runtime === 'ally-ai' &&
@@ -42,8 +48,11 @@ export class RouteTicketService {
       chatbotId ?? usageContext.current()?.chatbotId ?? null,
     );
     const privacy = bot?.privacy ?? PrivacyLevel.STANDARD;
-    const direct = await this.settings.sendAllDirect();
-    const unavailable = await this.settings.unavailableModels();
+    const direct = state.sendAllDirect;
+    const unavailable = state.unavailable ?? {
+      expired: new Set<string>(),
+      noStrictProvider: new Set<string>(),
+    };
     const expired = [...unavailable.expired];
     const noStrict =
       privacy === PrivacyLevel.STRICT && !direct
@@ -55,7 +64,8 @@ export class RouteTicketService {
     };
     const models: Record<string, string> = {};
     if (bot?.modelChoice.mode === 'own') {
-      const allowlist = allowedModelsFor(bot.accountId, bot.chatbotId);
+      const allowlist =
+        state.allowlist ?? allowedModelsFor(bot.accountId, bot.chatbotId);
       for (const job of aiJobs) {
         const own = bot.modelChoice.jobs?.[job.id];
         if (
@@ -68,6 +78,22 @@ export class RouteTicketService {
         }
       }
     }
+    // The screen's models for these jobs; crisis and safety rows never differ from code.
+    const table: NonNullable<RouteTicket['table']> = {};
+    for (const job of aiJobs) {
+      const code = routerJob(job.id);
+      const live = state.table?.get(job.id);
+      if (!code || !live || job.crisis || job.safety) continue;
+      if (
+        live.model !== code.model ||
+        live.fallbackModel !== code.fallbackModel
+      ) {
+        table[job.id] = {
+          model: live.model,
+          fallbackModel: live.fallbackModel,
+        };
+      }
+    }
     return {
       v: 1,
       privacy,
@@ -76,6 +102,7 @@ export class RouteTicketService {
       jobs: aiJobs.map((job) => job.id),
       ...(expired.length ? { expired } : {}),
       ...(noStrict.length ? { noStrict } : {}),
+      ...(Object.keys(table).length ? { table } : {}),
       language: bot?.language ?? null,
       template: bot?.template ?? null,
     };

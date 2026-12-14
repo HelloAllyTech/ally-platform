@@ -1517,7 +1517,17 @@ export const ApiEndpoints = {
     PRIVACY: "/v1/settings/privacy",
     TURN_ENDPOINTING: "/v1/settings/turn-endpointing",
     VALIDATED_AGENT_TURNS: "/v1/settings/validated-agent-turns",
-    MODEL_ROUTER: "/v1/settings/model-router",
+  },
+  // MESH1: Assistants admin → Models & routing. Costs toggle + system access, like Pricing & costs.
+  MODEL_ROUTER: {
+    OVERVIEW: "/v1/admin/model-router",
+    LIVE: "/v1/admin/model-router/live",
+    JOB_MODELS: (id: string) => `/v1/admin/model-router/jobs/${encodeURIComponent(id)}/models`,
+    JOB_ROUTE: (id: string) => `/v1/admin/model-router/jobs/${encodeURIComponent(id)}/route`,
+    MODELS: "/v1/admin/model-router/models",
+    KEY: "/v1/admin/model-router/key",
+    KEY_TEST: "/v1/admin/model-router/key/test",
+    EMERGENCY: "/v1/admin/model-router/emergency",
   },
   // Cards on the public product roadmap (app.helloally.ai/blog/roadmap), edited
   // from Settings → Roadmap. Same gate as Terms/Privacy: Settings toggle + system access.
@@ -2218,7 +2228,7 @@ export const TAG_TYPES = {
   // Course Copilot's and the character interview's validated-turn switches. Also registered in
   // baseApi.ts's `tagTypes`.
   VALIDATED_AGENT_TURNS: "validatedAgentTurns",
-  // MESH1: the model router's emergency switch. Also registered in baseApi.ts's `tagTypes`.
+  // MESH1: Assistants admin → Models & routing. Also registered in baseApi.ts's `tagTypes`.
   MODEL_ROUTER: "modelRouter",
   BUG_HUNTER_RUNS: "bugHunterRuns",
   BUG_HUNTER_FINDINGS: "bugHunterFindings",

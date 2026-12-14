@@ -1,3 +1,4 @@
+import { routerJob } from '../router-table.constants';
 import { PrivacyLevel } from '../router.types';
 import {
   ROUTE_TICKET_HEADER,
@@ -13,14 +14,22 @@ describe('MESH1 route ticket', () => {
     botFails?: boolean;
     expired?: string[];
     noStrict?: string[];
+    key?: boolean;
+    table?: Map<string, any>;
+    allowlist?: string[];
   }) => {
     const settings = {
       enabled: () => opts.enabled ?? true,
-      jobsOn: () => new Set(opts.jobsOn ?? ['whatsapp-agent-step']),
-      sendAllDirect: async () => opts.direct ?? false,
-      unavailableModels: async () => ({
-        expired: new Set(opts.expired ?? []),
-        noStrictProvider: new Set(opts.noStrict ?? []),
+      routing: async () => ({
+        routerEnabled: opts.key ?? true,
+        jobsOn: new Set(opts.jobsOn ?? ['whatsapp-agent-step']),
+        sendAllDirect: opts.direct ?? false,
+        unavailable: {
+          expired: new Set(opts.expired ?? []),
+          noStrictProvider: new Set(opts.noStrict ?? []),
+        },
+        table: opts.table,
+        allowlist: opts.allowlist,
       }),
       bot: jest.fn(async () => {
         if (opts.botFails) throw new Error('db down');
@@ -103,5 +112,35 @@ describe('MESH1 route ticket', () => {
 
   it('sends nothing (today’s path) when the bot lookup fails', async () => {
     expect(await build({ botFails: true }).headers('x')).toEqual({});
+  });
+
+  it('sends nothing while no OpenRouter key is set (today’s path)', async () => {
+    expect(await build({ key: false }).ticket('x')).toBeNull();
+  });
+
+  it('carries the models Assistants admin set for ally-ai jobs, never a crisis job', async () => {
+    const agent = routerJob('whatsapp-agent-step')!;
+    const crisis = routerJob('whatsapp-crisis-classify')!;
+    const ticket = await build({
+      jobsOn: ['whatsapp-agent-step', 'whatsapp-crisis-classify'],
+      table: new Map([
+        [agent.id, { ...agent, model: 'openai/gpt-5.4', fallbackModel: null }],
+        [crisis.id, crisis],
+      ]),
+    }).ticket('x');
+    expect(ticket?.table).toEqual({
+      'whatsapp-agent-step': { model: 'openai/gpt-5.4', fallbackModel: null },
+    });
+  });
+
+  it('checks a builder’s own model against the screen’s model list', async () => {
+    const ticket = await build({
+      allowlist: ['openai/gpt-5.4-mini'],
+      modelChoice: {
+        mode: 'own',
+        jobs: { 'whatsapp-agent-step': 'openai/gpt-5.4' },
+      },
+    }).ticket('x');
+    expect(ticket?.models).toBeUndefined();
   });
 });

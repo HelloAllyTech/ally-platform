@@ -126,15 +126,18 @@ export class AgentLlmProviderFactory {
   createForRoute(
     decision: RouteDecision,
     directProvider: string,
+    // The key Assistants admin set (else the env key), read by the router settings.
+    openRouter: { apiKey?: string; baseUrl: string } = this.configService
+      .openRouter,
   ): IAgentLlmProvider {
     if (decision.route !== RouteTaken.OPENROUTER) {
       return this.create(directProvider, decision.model);
     }
-    const { apiKey, baseUrl } = this.configService.openRouter;
+    const { apiKey, baseUrl } = openRouter;
     if (!apiKey) {
       throw new BadRequestException(
         'OpenRouter is not configured on this environment (no API key), so a ' +
-          'routed call cannot run. Take the job out of MODEL_ROUTER_JOBS.',
+          'routed call cannot run. Set the key in Assistants admin → Models & routing.',
       );
     }
     return new OpenAiAgentProvider(apiKey, undefined, {

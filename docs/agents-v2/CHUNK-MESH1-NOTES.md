@@ -92,18 +92,32 @@ These are small, and I'm listing them so they can be overruled:
 - **`openrouter/auto` is reachable from the bench only** (`router.bench_model`, set only by `scripts/model_bench.py`). A ticket can never carry it.
 - **Flake seen once:** `rate-limited-routes.spec.ts` failed in a commit hook (401/400). It passes alone, with and without MESH1's changes, and the retried commit passed.
 
+### 14 Dec 2026: Models & routing in Good Bots admin (scope added by Shehbaz)
+
+Asked for: configure and reconfigure the router from Ally admin inside Good Bots admin, see what is going on, and set the OpenRouter key later. Brief: `chunk-mesh1-admin.md`. Decisions:
+
+- **Where:** Good Bots admin → Models & routing, five views (Live, Model map, Model list, OpenRouter key, Emergency switch). It needs the costs toggle and system access, like Pricing & costs. The switch on Settings → AI models is removed, along with its endpoint (`/v1/settings/model-router`); both were MESH1-only and never released.
+- **Settings live in `global_settings`** (`model_router_map`, `model_router_jobs`, `model_router_allowlist`, `model_router_key`), read at most once a minute. The code's table, list and `MODEL_ROUTER_JOBS` stay the defaults and the reset point. `MODEL_ROUTER_ENABLED` stays an env switch: the screen can't turn the router on.
+- **A model set on the screen wins over the prompt row** (a code default doesn't). Choosing "Code default" clears the override. Crisis and safety rows are shown but never change from the screen; an override stored for one is ignored. `openrouter/*` can't be on the list.
+- **The key:** encrypted with AES-256-GCM (`MODEL_ROUTER_CREDENTIALS_ENCRYPTION_KEY`, else the WhatsApp credentials key), write-only, only its last 4 characters shown. Order: the screen's key, then `OPENROUTER_API_KEY`, then none. **With the router on but no key, calls take today's path** instead of failing. ally-ai fetches the key from `GET /api/v1/internal/model-router/key` (service key, `no-store`) only when a request carries a route ticket, keeps it 5 minutes and keeps the last one if ally-be fails. The OpenRouter client is rebuilt when the key changes. The bench gets the key the same way.
+- **The ticket carries the screen's models** for switched-on ally-ai jobs (`table`), never for crisis or safety jobs.
+- **Live** reads `model_calls` per job for 1 h, 24 h or 7 d: calls, failures, fallbacks, routed, p50 and p95, cost, top model and provider, top 20 errors.
+- **Copy** on the five views is marked `COPY: needs approval`.
+- **The merge commit passed the full hook** on the fourth try. The first three stopped on Nx Cloud's 401 (fixed with `NX_NO_CLOUD=true`) and on two load flakes (`HandbookUpdate.test.tsx`, `rate-limited-routes.spec.ts`), each passing alone.
+
 ## Code map (so far)
 
 | Where | What |
 |---|---|
 | `ally-be/src/llm/router/` | Router table, `decideRoute` (pure), settings (switches, bot level and choice, unavailable models), route ticket, `ModelRouterService`, model check |
+| `ally-be/src/llm/router/model-router-{config,key}.service.ts`, `model-router-{admin,internal}.controller.ts` | Models & routing: screen settings, the encrypted key, the admin API, ally-ai's key endpoint |
 | `ally-be/src/llm/service/model-call*.ts`, `llm/processor/model-call.processor.ts` | Call log writes, the `model_call` SQS consumer, outcome linker and retention |
 | `ally-be/src/llm-agent/service/llm-completion.service.ts` | One-shot Good Bots calls through the router |
 | `ally-be/src/billing/service/cost-report.service.ts` | Costs: `costs/model-calls`, in-process Good Bots cost |
-| `ally-be/src/settings/controller/model-router-settings.controller.ts` | Emergency switch API |
-| `ally-ai/app/core/llm/router.py`, `dispatch.py` | Ticket, decision, OpenRouter path, crisis direct hedge, call log |
+| `ally-ai/app/core/llm/router.py`, `dispatch.py`, `openrouter_key.py` | Ticket (with the screen's models), decision, OpenRouter path, crisis direct hedge, call log, the key from ally-be |
 | `ally-ai/scripts/model_bench.py` | Test bench (crisis job in-process; the answer sets through `evals/usecases/run.mjs`) |
-| `ally-web/.../Billing/Costs/ModelCalls.tsx`, `Settings/ModelRouterSection.tsx` | Costs table, emergency switch |
+| `ally-web/.../Billing/Costs/ModelCalls.tsx` | Costs table |
+| `ally-web/.../AssistantsAdmin/panels/ModelsRouting.tsx`, `api/modelRouter.ts` | Good Bots admin → Models & routing |
 
 ## Open questions (for Shehbaz)
 

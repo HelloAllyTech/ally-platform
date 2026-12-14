@@ -1,3 +1,4 @@
+import { routerJob } from '../router-table.constants';
 import { decideRoute, RouteInput } from '../route-decision';
 import { PrivacyLevel, RouteTaken } from '../router.types';
 
@@ -319,5 +320,65 @@ describe('MESH1 decideRoute: models the daily check found unavailable', () => {
     );
     expect(decision.route).toBe(RouteTaken.DIRECT);
     expect(decision.model).toBe('gpt-5.4-mini');
+  });
+
+  describe('Assistants admin → Models & routing', () => {
+    const mappedJob = {
+      ...routerJob('whatsapp-agent-step')!,
+      model: 'openai/gpt-5.4',
+      fallbackModel: 'openai/gpt-5.4-mini',
+    };
+
+    it('a model set on the screen wins over the prompt row, sent in our spelling', () => {
+      const decision = decideRoute(
+        input({ ...on('whatsapp-agent-step'), job: mappedJob, mapped: true }),
+      );
+      expect(decision.route).toBe(RouteTaken.OPENROUTER);
+      expect(decision.model).toBe('gpt-5.4');
+      expect(decision.openRouterModel).toBe('openai/gpt-5.4');
+    });
+
+    it('a code default still leaves the prompt row alone', () => {
+      const decision = decideRoute(
+        input({ ...on('whatsapp-agent-step'), job: mappedJob, mapped: false }),
+      );
+      expect(decision.model).toBe('gpt-5.4-mini');
+    });
+
+    it('the screen map changes nothing while the router is off', () => {
+      const decision = decideRoute(
+        input({
+          jobsOn: new Set(['whatsapp-agent-step']),
+          job: mappedJob,
+          mapped: true,
+        }),
+      );
+      expect(decision.route).toBe(RouteTaken.DIRECT);
+      expect(decision.model).toBe('gpt-5.4-mini');
+    });
+
+    it('a builder may choose only from the screen’s model list once saved', () => {
+      const own = {
+        mode: 'own' as const,
+        jobs: { 'whatsapp-agent-step': 'anthropic/claude-haiku-5.5' },
+      };
+      const refused = decideRoute(
+        input({
+          ...on('whatsapp-agent-step'),
+          modelChoice: own,
+          allowlist: ['openai/gpt-5.4'],
+        }),
+      );
+      expect(refused.ownModel).toBeUndefined();
+      expect(refused.ownModelRefused).toBe('anthropic/claude-haiku-5.5');
+      const allowed = decideRoute(
+        input({
+          ...on('whatsapp-agent-step'),
+          modelChoice: own,
+          allowlist: ['anthropic/claude-haiku-5.5'],
+        }),
+      );
+      expect(allowed.ownModel).toBe(true);
+    });
   });
 });

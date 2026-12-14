@@ -49,6 +49,15 @@ export interface RouteInput {
   unavailable?: UnavailableModels;
   /** The model to move to when the standard one is unavailable and the job names none. */
   fallbackModel?: string | null;
+  /**
+   * The job as Assistants admin left it (code row plus the screen's models). Default: the
+   * code row. Crisis and safety rows are never changed by the screen.
+   */
+  job?: RouterJob;
+  /** The job's standard model was set on the screen: it wins over the prompt row too. */
+  mapped?: boolean;
+  /** The model list builders may choose from (OpenRouter ids). Default: the code's. */
+  allowlist?: readonly string[];
 }
 
 export interface RouteDecision {
@@ -87,7 +96,7 @@ export interface RouteDecision {
  * - otherwise: OPENROUTER, with the privacy level's provider preferences.
  */
 export const decideRoute = (input: RouteInput): RouteDecision => {
-  const job = routerJob(input.jobId);
+  const job = input.job ?? routerJob(input.jobId);
   const base = { privacy: input.privacy };
 
   const switchedOn =
@@ -105,15 +114,19 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
   }
 
   // The job's standard model: the router table wins over the tier default, and
-  // for crisis and safety jobs over the prompt row too. Null keeps today's.
+  // for crisis and safety jobs, or a model set on the screen, over the prompt row
+  // too. Null keeps today's. The screen stores OpenRouter ids: used in our spelling.
   const tableWins =
     !!job.model &&
     (job.crisis ||
       job.safety ||
+      (!!input.mapped && input.resolvedSource === 'prompt') ||
       input.resolvedSource === 'tier' ||
       input.resolvedSource === 'floor' ||
       input.resolvedSource === 'settings');
-  const standard = tableWins ? (job.model as string) : input.resolvedModel;
+  const standard = tableWins
+    ? bareModelId(job.model as string)
+    : input.resolvedModel;
 
   // Past its date: never sent on any route. No Strict provider: never sent at Strict
   // through OpenRouter (the emergency switch goes to the vendor, where it doesn't apply).
@@ -148,7 +161,7 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
     if (
       isAllowedOwnModel(
         own,
-        allowedModelsFor(input.accountId, input.chatbotId),
+        input.allowlist ?? allowedModelsFor(input.accountId, input.chatbotId),
       ) &&
       usable(own)
     ) {

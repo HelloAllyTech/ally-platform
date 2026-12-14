@@ -4,6 +4,8 @@
 > Brief for Claude Code. Read `CONTEXT.md`, `MODEL-MESH-PLAN.md`, `MESH1-STEP0.md`, `chunk-cm1.md` and `CHUNK-CM1-NOTES.md` (the model shutdown check), the AI task registry (`ally-be/src/llm/constants/ai-task-registry.constants.ts`), then this file. (`Ally Assistants Design.md`, named earlier, isn't in the repo; the registry and the code give the budgets.)
 > **When:** Step 0 is approved (14 Dec). Building may start now with `MODEL_ROUTER_ENABLED` **off**. Nothing is switched on, and no real conversation goes through OpenRouter, until Shehbaz confirms (a) CM1 is deployed to production and (b) OpenRouter's DPDP data processing agreement is in place. CM1's 10 Jan deadline must never wait on this block.
 > **Where:** own worktree from up-to-date master, branch `feat/agents-v2-mesh1`, own database and ports, off Docker. ally-ai and ally-be; one Ally-admin switch in ally-web. Tag commits `[MESH1]`.
+>
+> **Added 14 Dec 2026:** the Ally-admin switch grew into Good Bots admin → Models & routing (live calls per job, the job map, the model list, the OpenRouter key, the emergency switch). Brief: [`chunk-mesh1-admin.md`](chunk-mesh1-admin.md). It replaces the switch on Settings → AI models.
 > **Stops:** (1) Step 0 — done, approved 14 Dec; (2) the router's default model per job, with a comparison table (today direct vs OpenRouter, Azure at the Strict level), before any default changes; (3) the eval baseline on every job before and after the switch.
 > **Never relaxed:**
 > - Crisis replies and the keyword backstop work exactly as today, including when OpenRouter is down. The 6 s budget and the 3 s hedge are unchanged.

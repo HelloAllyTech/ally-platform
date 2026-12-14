@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
@@ -12,6 +12,7 @@ import {
   RouterModelFinding,
   RouterModelUse,
 } from './model-router-check.util';
+import { ModelRouterConfigService } from './model-router-config.service';
 import { ModelRouterSettingsService } from './model-router-settings.service';
 import { BUILDER_MODEL_ALLOWLIST, toOpenRouterModel } from './openrouter-model';
 import { asPrivacyLevel } from './privacy';
@@ -50,6 +51,8 @@ export class ModelRouterCheckService implements OnModuleInit {
     private readonly dataSource: DataSource,
     private readonly settings: ModelRouterSettingsService,
     private readonly events: EventEmitter2,
+    // The screen's model list and job map; optional so a spec can leave it out.
+    @Optional() private readonly routerConfig?: ModelRouterConfigService,
   ) {}
 
   onModuleInit(): void {
@@ -62,7 +65,7 @@ export class ModelRouterCheckService implements OnModuleInit {
   }
 
   async checkModels(now = new Date()): Promise<RouterModelFinding[]> {
-    const openRouter = this.settings.openRouter();
+    const openRouter = await this.settings.openRouter();
     if (!openRouter.apiKey) return [];
     let catalogue;
     try {
@@ -139,10 +142,13 @@ export class ModelRouterCheckService implements OnModuleInit {
       use.where.add(where);
       byModel.set(id, use);
     };
-    for (const model of BUILDER_MODEL_ALLOWLIST) {
+    const allowlist =
+      (await this.routerConfig?.allowlist()) ?? BUILDER_MODEL_ALLOWLIST;
+    for (const model of allowlist) {
       add(model, ALL_LEVELS, 'builder allowlist');
     }
-    for (const job of ROUTER_TABLE) {
+    const table = (await this.routerConfig?.table()) ?? ROUTER_TABLE;
+    for (const job of table) {
       if (job.path !== 'openrouter') continue;
       if (job.model) add(job.model, ALL_LEVELS, `job ${job.id}`);
       if (job.fallbackModel) {

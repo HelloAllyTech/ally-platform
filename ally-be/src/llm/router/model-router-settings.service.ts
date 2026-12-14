@@ -1,12 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 import { GlobalSettingsRepository } from 'src/settings/repository/global-settings.repository';
 import { LoggerService } from 'src/logger/logger.service';
+import { ModelRouterConfigService } from './model-router-config.service';
+import { ModelRouterKeyService } from './model-router-key.service';
 import { asPrivacyLevel } from './privacy';
 import {
   ModelChoice,
   PrivacyLevel,
+  RouterJob,
   STANDARD_MODEL_CHOICE,
 } from './router.types';
 
@@ -52,6 +55,30 @@ export interface BotRouteSettings {
   template: string | null;
 }
 
+/**
+ * Everything a routing decision reads besides the bot, in one read per call. While the router
+ * is off nothing past the env switch is read, so today's path does no new work.
+ */
+export interface RouterState {
+  /** `MODEL_ROUTER_ENABLED` is on and an OpenRouter key is set (screen or env). */
+  routerEnabled: boolean;
+  jobsOn: ReadonlySet<string>;
+  sendAllDirect: boolean;
+  unavailable?: UnavailableModels;
+  /** The effective router table (code rows with Assistants admin's overrides), by job id. */
+  table?: ReadonlyMap<string, RouterJob>;
+  /** Jobs whose standard model was set on the screen: it then wins over the prompt row. */
+  mapped?: ReadonlySet<string>;
+  /** The model list admins may map and builders may choose (OpenRouter ids). */
+  allowlist?: readonly string[];
+}
+
+const ROUTER_OFF: RouterState = {
+  routerEnabled: false,
+  jobsOn: new Set(),
+  sendAllDirect: false,
+};
+
 const CACHE_MS = 60_000;
 
 /**
@@ -83,6 +110,9 @@ export class ModelRouterSettingsService {
     private readonly config: ConfigService,
     private readonly globalSettings: GlobalSettingsRepository,
     private readonly dataSource: DataSource,
+    // Optional so a spec can build this service alone; the module always provides both.
+    @Optional() private readonly routerConfig?: ModelRouterConfigService,
+    @Optional() private readonly keys?: ModelRouterKeyService,
   ) {}
 
   /** Whether the router may route anything at all (the rollout switch). */
@@ -94,9 +124,13 @@ export class ModelRouterSettingsService {
     return text === 'true' || text === '1' || text === 'on';
   }
 
-  /** The jobs switched on for OpenRouter. Empty when the router is off. */
-  jobsOn(): Set<string> {
+  /**
+   * The jobs switched on for OpenRouter: Assistants admin's list once saved, else
+   * `MODEL_ROUTER_JOBS`. Empty when the router is off.
+   */
+  async jobsOn(): Promise<Set<string>> {
     if (!this.enabled()) return new Set();
+    if (this.routerConfig) return this.routerConfig.jobsOn();
     const raw = String(this.config.get<string>('MODEL_ROUTER_JOBS') ?? '');
     return new Set(
       raw
@@ -106,13 +140,52 @@ export class ModelRouterSettingsService {
     );
   }
 
-  /** The OpenRouter key and base URL. Never logged. */
-  openRouter(): { apiKey?: string; baseUrl: string } {
+  /**
+   * The OpenRouter key (Assistants admin's, else `OPENROUTER_API_KEY`) and base URL.
+   * Never logged, never returned by an endpoint, never put in a ticket.
+   */
+  async openRouter(): Promise<{ apiKey?: string; baseUrl: string }> {
+    const baseUrl =
+      this.config.get<string>('OPENROUTER_BASE_URL') ||
+      'https://openrouter.ai/api/v1';
+    if (this.keys) return { apiKey: await this.keys.apiKey(), baseUrl };
     return {
       apiKey: this.config.get<string>('OPENROUTER_API_KEY') || undefined,
-      baseUrl:
-        this.config.get<string>('OPENROUTER_BASE_URL') ||
-        'https://openrouter.ai/api/v1',
+      baseUrl,
+    };
+  }
+
+  /** Everything a routing decision reads besides the bot. Off: nothing past the env switch. */
+  async routing(): Promise<RouterState> {
+    if (!this.enabled()) return ROUTER_OFF;
+    const [key, jobsOn, sendAllDirect, unavailable, config, allowlist] =
+      await Promise.all([
+        this.openRouter().then((o) => o.apiKey),
+        this.jobsOn(),
+        this.sendAllDirect(),
+        this.unavailableModels(),
+        this.routerConfig?.config(),
+        this.routerConfig?.allowlist(),
+      ]);
+    const table = config
+      ? new Map((await this.routerConfig!.table()).map((job) => [job.id, job]))
+      : undefined;
+    const mapped = config
+      ? new Set(
+          [...config.overrides.entries()]
+            .filter(([, o]) => !!o.model)
+            .map(([id]) => id),
+        )
+      : undefined;
+    return {
+      // No key: today's path rather than a call that can only fail.
+      routerEnabled: !!key,
+      jobsOn,
+      sendAllDirect,
+      unavailable,
+      table,
+      mapped,
+      allowlist,
     };
   }
 

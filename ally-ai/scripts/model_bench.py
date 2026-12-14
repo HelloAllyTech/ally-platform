@@ -20,9 +20,9 @@ router switched on for the job; the notes say how.
 What it measures per candidate: quality (the set's own score), p50 and p95 time,
 cost per call (OpenRouter's own figure when routed, else list prices), failures,
 which provider served the calls, and how often the crisis hedge answered instead,
-overall and per language. Needs OPENAI__API_KEY, and OPENROUTER__API_KEY for a
-routed candidate. Nothing is stored except the result files; no text leaves them
-but case ids.
+overall and per language. Needs OPENAI__API_KEY, and an OpenRouter key (set in
+Assistants admin, else OPENROUTER__API_KEY) for a routed candidate. Nothing is
+stored except the result files; no text leaves them but case ids.
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from app.core.config import settings  # noqa: E402
+from app.core.llm import openrouter_key  # noqa: E402
 from app.core.llm import router as model_router  # noqa: E402
 from app.core.llm_usage import emitter  # noqa: E402
 
@@ -152,7 +153,8 @@ async def run_crisis(candidate: Candidate, args) -> Dict[str, Any]:
     ) + crisis.load_basics(
         args.basics or str(here / "ally-be/src/chatbot/basics/cases/crisis.json")
     )
-    service = KnowledgeAgentService()
+    # Only classify_crisis is called: no chunk store needed (as crisis_model_compare).
+    service = KnowledgeAgentService.__new__(KnowledgeAgentService)
     gate = asyncio.Semaphore(args.concurrency)
     rows: List[Dict[str, Any]] = []
     for run in range(args.runs):
@@ -172,8 +174,14 @@ async def bench(candidate: Candidate, args) -> Dict[str, Any]:
     calls: List[Dict[str, Any]] = []
     ticket = None
     if candidate.route == "openrouter":
-        if not settings.OPENROUTER.API_KEY:
-            raise SystemExit("OPENROUTER__API_KEY is needed for a routed candidate.")
+        # The key set in Assistants admin (from ally-be over the service key),
+        # else OPENROUTER__API_KEY. Never printed.
+        if not await openrouter_key.refresh():
+            raise SystemExit(
+                "No OpenRouter key: set one in Assistants admin → Models & routing "
+                "(with ALLY_CORE__ENDPOINT and ALLY_CORE__API_KEY pointing at that "
+                "ally-be), or OPENROUTER__API_KEY."
+            )
         ticket = model_router.RouteTicket(
             privacy=candidate.privacy, jobs=frozenset({job})
         )

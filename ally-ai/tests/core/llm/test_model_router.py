@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.core.llm import dispatch
+from app.core.llm import dispatch, openrouter_key
 from app.core.llm import router as model_router
 from app.core.llm_usage import emitter
 from app.core.llm_usage.tasks import LLMTask
@@ -85,7 +85,14 @@ def ticket(**overrides):
 @pytest.fixture(autouse=True)
 def clean():
     dispatch.reset_clients()
-    yield
+    openrouter_key.reset()
+    # No call to ally-be for the key: the env key (patched per test) stands in.
+    with patch.object(
+        openrouter_key, "refresh", AsyncMock(side_effect=openrouter_key.current)
+    ) as refresh:
+        clean.refresh = refresh
+        yield
+    openrouter_key.reset()
     dispatch.reset_clients()
 
 
@@ -470,3 +477,69 @@ class TestBenchOnly:
         )
         kwargs = openrouter.chat.completions.create.await_args.kwargs
         assert kwargs["model"] == "openai/gpt-5.4-mini"
+
+
+class TestFromAssistantsAdmin:
+    """MESH1: the job map and the key Ally admins set in Assistants admin."""
+
+    async def test_the_screen_model_wins_over_the_prompt_row(self, logged):
+        the_ticket = ticket(table={"whatsapp-agent-step": {"model": "openai/gpt-5.4"}})
+        _, meta, _, openrouter = await run(AGENT_STEP, the_ticket=the_ticket)
+        sent = openrouter.chat.completions.create.await_args.kwargs
+        assert sent["model"] == "openai/gpt-5.4"
+        assert meta["model"] == "gpt-5.4"
+
+    async def test_a_crisis_row_on_the_ticket_is_ignored(self, logged):
+        the_ticket = ticket(
+            table={"whatsapp-crisis-classify": {"model": "openai/gpt-5.4-nano"}}
+        )
+        decision = None
+        with (
+            model_router.use_ticket(the_ticket),
+            patch.object(dispatch.settings.MODEL_ROUTER, "ENABLED", True),
+            patch.object(dispatch.settings.OPENROUTER, "API_KEY", "or-key"),
+        ):
+            decision = model_router.decide(CRISIS, "gpt-5.4-mini")
+        assert decision is not None
+        assert decision.model == "gpt-5.4-mini"
+
+    async def test_openrouter_own_picks_never_come_from_the_ticket_table(self):
+        parsed = ticket(
+            table={"whatsapp-agent-step": {"model": "openrouter/auto"}, "x": 3}
+        )
+        assert parsed.table == {"whatsapp-agent-step": (None, None)}
+
+    async def test_the_key_set_on_the_screen_switches_the_router_on(self):
+        with (
+            patch.object(dispatch.settings.MODEL_ROUTER, "ENABLED", True),
+            patch.object(dispatch.settings.OPENROUTER, "API_KEY", None),
+        ):
+            assert not model_router.router_on()
+            openrouter_key._cached = "sk-or-v1-from-the-screen"
+            assert model_router.router_on()
+
+    async def test_the_key_is_fetched_only_when_ally_be_routes_the_request(
+        self, logged
+    ):
+        await run(AGENT_STEP, the_ticket=None)
+        assert clean.refresh.await_count == 0
+        await run(AGENT_STEP, the_ticket=ticket())
+        assert clean.refresh.await_count == 1
+
+    async def test_the_client_is_rebuilt_when_the_key_changes(self):
+        built = []
+
+        class FakeClient:
+            def __init__(self, api_key, base_url):
+                built.append(api_key)
+
+        with (
+            patch("openai.AsyncOpenAI", FakeClient),
+            patch.object(dispatch.settings.OPENROUTER, "API_KEY", None),
+        ):
+            openrouter_key._cached = "sk-or-v1-first"
+            first = dispatch._get_openrouter_client()
+            assert dispatch._get_openrouter_client() is first
+            openrouter_key._cached = "sk-or-v1-second"
+            assert dispatch._get_openrouter_client() is not first
+        assert built == ["sk-or-v1-first", "sk-or-v1-second"]

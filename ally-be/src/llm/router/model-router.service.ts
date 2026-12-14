@@ -51,7 +51,10 @@ export class ModelRouterService {
   async decide(
     request: RoutedProviderRequest,
   ): Promise<{ decision: RouteDecision; bot: BotRouteSettings | null }> {
-    const bot = await this.settings.bot(request.chatbotId);
+    const [bot, state] = await Promise.all([
+      this.settings.bot(request.chatbotId),
+      this.settings.routing(),
+    ]);
     const decision = decideRoute({
       jobId: request.jobId,
       resolvedModel: request.model,
@@ -60,13 +63,13 @@ export class ModelRouterService {
       modelChoice: bot?.modelChoice,
       accountId: bot?.accountId,
       chatbotId: request.chatbotId,
-      routerEnabled: this.settings.enabled(),
-      jobsOn: this.settings.jobsOn(),
-      sendAllDirect: await this.settings.sendAllDirect(),
-      // Read only when the router may route: off, nothing new is read per call.
-      unavailable: this.settings.enabled()
-        ? await this.settings.unavailableModels()
-        : undefined,
+      routerEnabled: state.routerEnabled,
+      jobsOn: state.jobsOn,
+      sendAllDirect: state.sendAllDirect,
+      unavailable: state.unavailable,
+      job: state.table?.get(request.jobId),
+      mapped: state.mapped?.has(request.jobId),
+      allowlist: state.allowlist,
       canGoDirect: (model) => {
         const vendor = providerForModel(model);
         return !!vendor && this.factory.isConfigured(vendor);
@@ -79,7 +82,11 @@ export class ModelRouterService {
     const { decision, bot } = await this.decide(request);
     let inner: IAgentLlmProvider;
     if (decision.route === RouteTaken.OPENROUTER) {
-      inner = this.factory.createForRoute(decision, request.provider);
+      inner = this.factory.createForRoute(
+        decision,
+        request.provider,
+        await this.settings.openRouter(),
+      );
     } else {
       const directProvider =
         decision.route === RouteTaken.EMERGENCY_DIRECT

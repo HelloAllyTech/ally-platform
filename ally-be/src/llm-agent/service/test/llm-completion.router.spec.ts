@@ -27,12 +27,15 @@ describe('LlmCompletionService with the model router', () => {
     openRouterFails?: any[];
     anthropicKey?: boolean;
     modelChoice?: any;
+    table?: Map<string, any>;
+    mapped?: Set<string>;
+    source?: LlmTargetSource;
   }) => {
     const target = {
       provider: 'openai',
       model: 'gpt-5.4-mini',
       temperature: undefined,
-      source: LlmTargetSource.TIER,
+      source: opts.source ?? LlmTargetSource.TIER,
       fallbackEnabled: true,
       tierModel: 'gpt-5.4',
     };
@@ -67,12 +70,20 @@ describe('LlmCompletionService with the model router', () => {
       ),
     };
     const settings = {
-      enabled: () => opts.enabled ?? false,
-      jobsOn: () => new Set(opts.jobsOn ?? []),
-      sendAllDirect: async () => opts.sendAllDirect ?? false,
-      unavailableModels: async () => ({
-        expired: new Set<string>(),
-        noStrictProvider: new Set<string>(),
+      routing: async () => ({
+        routerEnabled: opts.enabled ?? false,
+        jobsOn: new Set(opts.jobsOn ?? []),
+        sendAllDirect: opts.sendAllDirect ?? false,
+        unavailable: {
+          expired: new Set<string>(),
+          noStrictProvider: new Set<string>(),
+        },
+        table: opts.table,
+        mapped: opts.mapped,
+      }),
+      openRouter: async () => ({
+        apiKey: 'sk-or-v1-screen-key',
+        baseUrl: 'https://openrouter.ai/api/v1',
       }),
       bot: jest.fn(async () => ({
         chatbotId: '11111111-1111-4111-8111-111111111111',
@@ -189,6 +200,31 @@ describe('LlmCompletionService with the model router', () => {
     expect(calls).toEqual([{ via: 'openai', model: 'gpt-5.4-mini' }]);
     expect(modelCalls.record).toHaveBeenCalledWith(
       expect.objectContaining({ route: RouteTaken.EMERGENCY_DIRECT }),
+    );
+  });
+
+  it('routes with the key from Assistants admin and the model mapped there', async () => {
+    const { routerJob } = await import('src/llm/router/router-table.constants');
+    const job = routerJob('whatsapp-campaign-draft')!;
+    const { service, calls, factory } = build({
+      enabled: true,
+      jobsOn: ['whatsapp-campaign-draft'],
+      source: LlmTargetSource.PROMPT,
+      table: new Map([[job.id, { ...job, model: 'openai/gpt-5.4' }]]),
+      mapped: new Set([job.id]),
+    });
+    await service.complete(request);
+    expect(calls[0]).toMatchObject({
+      via: 'openrouter',
+      model: 'openai/gpt-5.4',
+    });
+    expect(factory.createForRoute).toHaveBeenCalledWith(
+      expect.objectContaining({ model: 'gpt-5.4' }),
+      'openai',
+      {
+        apiKey: 'sk-or-v1-screen-key',
+        baseUrl: 'https://openrouter.ai/api/v1',
+      },
     );
   });
 });

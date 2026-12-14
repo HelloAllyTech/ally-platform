@@ -101,6 +101,14 @@ export interface RouteTicket {
   expired?: string[];
   /** For a Strict bot: models with no zero-retention provider left. */
   noStrict?: string[];
+  /**
+   * Models Assistants admin set for switched-on ally-ai jobs (OpenRouter ids). A job left
+   * out keeps the code's row. Never crisis or safety jobs.
+   */
+  table?: Record<
+    string,
+    { model?: string | null; fallbackModel?: string | null }
+  >;
   language?: string | null;
   template?: string | null;
 }
