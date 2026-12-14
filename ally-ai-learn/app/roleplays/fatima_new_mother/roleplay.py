@@ -89,6 +89,10 @@ class FatimaNewMother(CallRoleplay):
             "exhausted and ashamed, and keeps two things back; during the call the "
             "baby wakes, and later her mother-in-law's door opens."
         ),
+        brief=(
+            "A 28-year-old woman is calling a helpline from Mumbai at 3 in the "
+            "morning, whispering so she doesn't wake anyone. Her son is 11 weeks old."
+        ),
         focus=[FocusSkill(skill="MS-05"), FocusSkill(skill="MS-09")],
         languages=["en"],
         cast=[
@@ -133,26 +137,36 @@ class FatimaNewMother(CallRoleplay):
                 ),
                 lane="warm",
             ),
+            CastMember(
+                name="Coach",
+                role=(
+                    "Now and then gives the counselor one short note on the focus "
+                    "skills. Reads only the brief and the call, never Fatima's "
+                    "persona or secrets."
+                ),
+                lane="warm",
+            ),
         ],
-        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
+        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=4),
         ingredients=[
             "ING-001@2.0.0",  # micro skills
             "ING-002@2.1.0",  # skill observer
             "ING-003@2.0.0",  # skills report
-            "ING-004@1.0.0",  # persona card
+            "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
-            "ING-006@1.1.0",  # character actor
+            "ING-006@1.2.0",  # character actor
             "ING-007@1.0.0",  # curveballs
-            "ING-009@1.1.0",  # speaking guardrails
+            "ING-009@1.2.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.1.0",  # call loop
+            "ING-026@1.2.0",  # call loop
+            "ING-029@1.0.0",  # live coach
         ],
     )
     OPENING_LINE = (
         "Hello? Sorry, I have to whisper, the baby is sleeping. Is this the "
         "helpline? Can I just... talk to someone for a few minutes?"
     )
-    VOICE = VoiceSpec(gender="female", google_speaker="Leda")
+    VOICE = VoiceSpec(gender="female", google_speaker="Achernar")
     CHARACTER = "Fatima"
     START_NOTE = (
         "Fatima starts whispering and guarded, exhausted and ashamed; two secrets "

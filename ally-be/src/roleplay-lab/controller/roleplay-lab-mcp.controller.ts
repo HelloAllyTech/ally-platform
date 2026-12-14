@@ -287,8 +287,9 @@ export const LAB_MCP_TOOLS = [
     name: 'list_lab_runs',
     description:
       'Runs of the Roleplay Lab, newest first: reference (LAB-001-R12), version, when, how long, ' +
-      'how it ended, whether its log arrived, its feedback count and average rating, and how many ' +
-      'comments it has. Page back ' +
+      'how it ended, whether its log arrived, the voice the character spoke with ("voice": source ' +
+      '"default" for the roleplay\'s code default or "override" for one staff chose, with its name and ' +
+      'provider), its feedback count and average rating, and how many comments it has. Page back ' +
       'with "before" (the nextBefore value).',
     inputSchema: {
       type: 'object',
@@ -305,7 +306,7 @@ export const LAB_MCP_TOOLS = [
     description:
       'One run in full: the conversation (player and character, with seconds from the start), ' +
       "every agent's activity in order (with the ingredient that made it), the final skills report, " +
-      'its signals, how it ended, all feedback on it, ' +
+      'its signals, how it ended, the voice the character spoke with, all feedback on it, ' +
       'and every comment staff left on words in the conversation (startSeq/startOffset to ' +
       'endSeq/endOffset into the transcript lines, with the quote). Pass its reference, e.g. LAB-001-R12. ' +
       'A long run leaves out its activity (or, if still too long, its conversation) and says so: ' +

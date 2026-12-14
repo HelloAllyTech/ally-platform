@@ -8,27 +8,35 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiProduces,
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL } from '../constants/roleplay-lab.constants';
 import {
   AddRoleplayLabCommentDto,
   AddRoleplayLabFeedbackDto,
   CreateRoleplayLabAgentKeyDto,
   ListRoleplayLabRunsDto,
+  PreviewRoleplayLabVoiceDto,
+  SetRoleplayLabVoiceDto,
   StartRoleplayLabSessionDto,
 } from '../dto/roleplay-lab.dto';
 import { RoleplayLabAgentKeyService } from '../service/roleplay-lab-agent-key.service';
 import { RoleplayLabRunService } from '../service/roleplay-lab-run.service';
+import { RoleplayLabVoiceService } from '../service/roleplay-lab-voice.service';
 import { RoleplayLabService } from '../service/roleplay-lab.service';
 import {
   RoleplayLabAgentKeyRow,
@@ -36,9 +44,11 @@ import {
   RoleplayLabCommentItem,
   RoleplayLabFeedbackItem,
   RoleplayLabIngredientCatalog,
+  RoleplayLabRoleplayVoice,
   RoleplayLabRunDetail,
   RoleplayLabRunPage,
   RoleplayLabSession,
+  RoleplayLabVoiceOption,
 } from '../type/roleplay-lab.types';
 
 /**
@@ -54,6 +64,7 @@ export class RoleplayLabController {
     private readonly lab: RoleplayLabService,
     private readonly runs: RoleplayLabRunService,
     private readonly keys: RoleplayLabAgentKeyService,
+    private readonly voices: RoleplayLabVoiceService,
   ) {}
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -63,6 +74,75 @@ export class RoleplayLabController {
   })
   async roleplays(): Promise<RoleplayLabCatalog> {
     return { roleplays: await this.lab.catalogWithStats() };
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('roleplays/:id/portrait')
+  @ApiProduces('image/webp')
+  @ApiOperation({
+    summary:
+      "A roleplay's portrait (image/webp), relayed from the roleplay worker; 404 when it has none",
+  })
+  async portrait(@Param('id') id: string, @Res() res: Response): Promise<void> {
+    const image = await this.lab.portrait(id);
+    res.set({
+      'Content-Type': image.contentType,
+      'Cache-Control': ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL,
+    });
+    res.send(image.bytes);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('roleplays/:id/voice')
+  @ApiOperation({
+    summary:
+      "A roleplay's chosen voice (null: its code default) and the last changes, newest first",
+  })
+  voice(@Param('id') id: string): Promise<RoleplayLabRoleplayVoice> {
+    return this.voices.forRoleplay(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Put('roleplays/:id/voice')
+  @ApiOperation({
+    summary:
+      'Give a roleplay a voice from the catalog, or null for its code default. Used from the next call; every change is recorded.',
+  })
+  setVoice(
+    @Param('id') id: string,
+    @Body() dto: SetRoleplayLabVoiceDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<RoleplayLabRoleplayVoice> {
+    return this.lab.setVoice(id, dto.voiceId, user.id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('voices')
+  @ApiOperation({
+    summary:
+      'The English voices a Lab roleplay can be given (active voice catalog rows), Indian English first',
+  })
+  async listVoices(): Promise<{ voices: RoleplayLabVoiceOption[] }> {
+    return { voices: await this.voices.list() };
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('voices/:voiceId/preview')
+  @ApiProduces('audio/mpeg')
+  @ApiOperation({
+    summary: 'Hear a voice the Lab can use say a short line (audio/mpeg)',
+  })
+  async previewVoice(
+    @Param('voiceId', ParseUUIDPipe) voiceId: string,
+    @Query() query: PreviewRoleplayLabVoiceDto,
+    @Res() res: Response,
+  ): Promise<void> {
+    const audio = await this.voices.previewAudio(voiceId, query.text);
+    res.set({
+      'Content-Type': 'audio/mpeg',
+      'Content-Disposition': 'inline; filename=preview.mp3',
+    });
+    res.send(audio);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)

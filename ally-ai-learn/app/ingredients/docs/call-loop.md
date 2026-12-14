@@ -6,6 +6,9 @@ The plumbing every one-character phone call shares. Most Lab roleplays are one c
 2. After every counselor turn, runs the **warm lane**: the mind (ING-005) and the skill observer (ING-002) side by side, beside the reply and never in front of it, so the learner never waits on them.
 3. Runs the roleplay's own **twist**, if it has one: a curveball (ING-007), a change in how long the character speaks, a story that shifts.
 4. Refreshes the live report (ING-003) and the run's `focus` signal.
+5. Gives the live coach (ING-029) the observer's labels; it may add a short note for the counselor.
+
+While the call is paused, a counselor turn is kept in the transcript but reaches none of these. The loop also gives the actor its holding lines (`FALLBACK_LINES`) and counts the character's asks to repeat (ING-009).
 
 The skill observer and the report come from the roleplay's manifest: they watch for, and report on, its focus skills (ING-001). A roleplay gives who the character is in a few words (`ABOUT`) and, if it likes, a line in the character's terms for an unhelpful behaviour (`REPORT_NOTES`).
 
@@ -31,6 +34,14 @@ Taken from Priya (LAB-001) when nine more roleplays needed the same loop: extrac
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-026-REV3 · 1.2.0 · shipped
+
+- **Tried:** Runs the live coach (ING-029) last in the warm lane, after the report, with the observer's labels for the turn; gives the actor its holding lines (`FALLBACK_LINES`, three defaults a roleplay may override) and counts the character's asks to repeat (ING-009 1.2.0). While the call is paused, a counselor turn reaches no warm agent: not the mind, the observer, the twist or the coach.
+- **Because:** The Lab's call screen shows a coach beside the call and lets the counselor pause; the reply time limit (ING-006 1.2.0) and the ask-to-repeat limit each need a value only the call has.
+- **Expected:** The report and the reply are as fast as before; a paused call's turns change nothing.
+- **Result:** Waiting for runs: check that each roleplay's runs on its new pins match the runs before them on turns and endings (lab_compare_versions).
+- **Learned:** Nothing yet.
 
 ### ING-026-REV2 · 1.1.0 · kept
 

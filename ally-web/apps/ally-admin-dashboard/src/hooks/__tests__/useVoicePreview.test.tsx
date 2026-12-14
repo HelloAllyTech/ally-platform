@@ -127,4 +127,16 @@ describe("useVoicePreview", () => {
     // the backend keeps choosing its per-language default sample.
     expect(mocks.trigger).toHaveBeenCalledWith({ voiceId: "voice-1", text: "   " });
   });
+
+  it("fetches through a surface's own loader when given one", async () => {
+    const load = vi.fn(async () => new ArrayBuffer(4));
+    const { result } = renderHook(() => useVoicePreview(load));
+
+    await act(() => result.current.play("voice-1", "Hello."));
+
+    // The Roleplay Lab previews from its own route, not the AI voice preview.
+    expect(load).toHaveBeenCalledWith("voice-1", "Hello.");
+    expect(mocks.trigger).not.toHaveBeenCalled();
+    expect(played).toEqual(["blob:preview-1"]);
+  });
 });

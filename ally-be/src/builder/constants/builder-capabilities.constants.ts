@@ -1391,6 +1391,34 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'staff-todo',
+    name: "To-do (the team's shared task list)",
+    whatItIs:
+      "The Ally team's own internal to-do list in the admin console at /todo: tasks with a title, " +
+      'an owner, a due date, a status (to do, in progress, blocked, done), tags, notes and ' +
+      'sub-tasks; the done date is stamped when a task is marked done, and every task has its own ' +
+      'address to share (/todo/<id>). One platform-wide list that ' +
+      'everyone holding the To-do toggle reads and edits, switched on per admin and off by default.',
+    reuseWhen:
+      'A request to track internal work for the team: assign a task to someone, give it a due ' +
+      'date, tag it or break it into sub-tasks. Not for learners or counsellors, and not for ' +
+      'product roadmap items, which live in the Roadmap.',
+    extendVia:
+      'StaffTodoService for the rules (who may own a task, how the done date and tags behave); a ' +
+      'new field is a column on staff_todos plus the To-do side panel.',
+    modules: ['ally-be:src/staff-todo'],
+    adminRoute: '/todo',
+    keywords: [
+      'to-do',
+      'todo',
+      'tasks',
+      'task list',
+      'action items',
+      'assign a task',
+      'sub-tasks',
+    ],
+  },
+  {
     id: 'roleplay-lab',
     name: 'Roleplay Lab (roleplays written as code)',
     whatItIs:

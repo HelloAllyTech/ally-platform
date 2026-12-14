@@ -24,12 +24,28 @@ Every roleplay after the first: LAB-002 to LAB-010 were built with it, starting 
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
-### ING-015-REV6 · 1.2.0 · unmeasured
+### ING-015-REV8 · 1.4.0 · unmeasured
 
 - **Tried:** The skill retrieves lessons, failures and golden lines for the brief's ingredients, skills and feelings from the wisdom store (ING-033), and records the first revision there too.
 - **Because:** Builders read whole docs and could not see staff ratings or failure records, which now live privately in the store.
 - **Expected:** New roleplays cite the lessons they applied and pass more of their cases on the first run.
 - **Result:** Unmeasured: a way of working, judged by the revisions it produces.
+- **Learned:** Nothing yet.
+
+### ING-015-REV7 · 1.3.0 · unmeasured
+
+- **Tried:** The portrait step runs `scripts/make_portrait.py` (one line about the person, then a fixed studio-headshot style; `--out` to try a line first), and the check pre-checks the cases before their full run (`app/core/roleplay_lab/devtools/precheck.py`) and points at the `tune-roleplay` skill (ING-030) when cases keep failing.
+- **Because:** A portrait made by hand drifts from the set; one command in one house style keeps every character alike. The last case runs found most problems only after a full ten-minute run that a 30-second pre-check would have caught.
+- **Expected:** The next new roleplay ships with its portrait in the house style, and its first full case run fails no case for a move the observer does not label.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
+- **Learned:** Nothing yet.
+
+### ING-015-REV6 · 1.2.0 · unmeasured
+
+- **Tried:** The steps add the manifest's `brief`, a portrait, a default voice no other roleplay uses, and the persona's fifth part, "Facts that never change".
+- **Because:** The Lab's call screen shows each roleplay's brief, portrait and voice, and the persona card (ING-004 1.1.0) and manifest (ING-018 1.1.0) now refuse a roleplay without the facts or the brief.
+- **Expected:** A new roleplay passes its contract tests the first time.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
 - **Learned:** Nothing yet.
 
 ### ING-015-REV5 · 1.1.0 · unmeasured

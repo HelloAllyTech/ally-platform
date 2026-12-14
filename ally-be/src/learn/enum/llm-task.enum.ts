@@ -523,6 +523,9 @@ export enum LlmTask {
   // The realism judge (ING-031): is a character line what a real caller would
   // say? Variants, the builder benchmark and its calibration; never on a call.
   ROLEPLAY_LAB_REALISM = 'roleplay_lab_realism',
+  // A Lab roleplay's portrait, made once by an engineer from a working copy
+  // (ally-ai-learn scripts/make_portrait.py).
+  ROLEPLAY_LAB_PORTRAIT = 'roleplay_lab_portrait',
   ROLEPLAY_LAB_STT = 'roleplay_lab_stt',
   ROLEPLAY_LAB_TTS = 'roleplay_lab_tts',
   // The guide's learning loop (src/guide-learning): offline, never on a

@@ -10,6 +10,7 @@ import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
 import { LAB_PANEL } from "./LabPanels";
+import { placeCoachNotes, type CoachNote } from "./labProtocol";
 import {
   LINE_TEXT_ATTR,
   marksByLine,
@@ -52,10 +53,24 @@ interface Props {
   comments: RoleplayLabComment[];
   /** What the player's lines are labelled: "You" right after a session, "Player" later. */
   youLabel: string;
+  /** The live coach's notes, each shown after the counselor's turn it followed. */
+  coachNotes?: CoachNote[];
   className?: string;
   /** Rendered under each line: the run review's rating and labelling controls (LineRating.tsx). */
   lineExtra?: (line: RoleplayLabTranscriptLine) => React.ReactNode;
 }
+
+/** A coach note in the conversation: set apart, never part of a selection to comment on. */
+export const CoachNoteCard: React.FC<{ note: CoachNote }> = ({ note }) => (
+  <div
+    role="note"
+    aria-label={en.roleplayLab.call.coachNoteLabel}
+    className="mt-2 ml-3 select-none rounded-md border-l-2 border-primary-400 bg-primary-50 px-3 py-2"
+  >
+    <p className="text-xs text-primary-700">{en.roleplayLab.call.coachMark}</p>
+    <p className="text-sm text-typography-900">{note.text}</p>
+  </div>
+);
 
 /**
  * A run's saved conversation that staff can comment on, like a shared doc: select any words, press
@@ -67,6 +82,7 @@ export const CommentableTranscript: React.FC<Props> = ({
   lines,
   comments: saved,
   youLabel,
+  coachNotes = [],
   className = "",
   lineExtra,
 }) => {
@@ -135,6 +151,8 @@ export const CommentableTranscript: React.FC<Props> = ({
     }
     return { cardsByLine: byLine, unplaced: rest };
   }, [lines, comments]);
+
+  const placedNotes = useMemo(() => placeCoachNotes(lines, coachNotes), [lines, coachNotes]);
 
   const showComment = (id: string) => {
     setActive(id);
@@ -217,6 +235,9 @@ export const CommentableTranscript: React.FC<Props> = ({
                     })}
                   </p>
                   {lineExtra?.(line)}
+                  {(placedNotes.after.get(index) ?? []).map(note => (
+                    <CoachNoteCard key={`coach-${note.seq}`} note={note} />
+                  ))}
                   {cardsByLine.has(index) && (
                     <ul className="mt-2 ml-3 flex flex-col gap-2">
                       {(cardsByLine.get(index) ?? []).map(card)}
@@ -238,6 +259,9 @@ export const CommentableTranscript: React.FC<Props> = ({
                 </li>
               ))}
             </ol>
+            {placedNotes.end.map(note => (
+              <CoachNoteCard key={`coach-${note.seq}`} note={note} />
+            ))}
             {unplaced.length > 0 && (
               <ul className="mt-3 flex flex-col gap-2">{unplaced.map(card)}</ul>
             )}

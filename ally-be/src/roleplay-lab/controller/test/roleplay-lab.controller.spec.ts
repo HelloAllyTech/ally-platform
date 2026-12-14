@@ -17,6 +17,11 @@ const build = () => {
     ingredients: jest
       .fn()
       .mockResolvedValue({ groups: [], ingredients: [{ code: 'ING-001' }] }),
+    setVoice: jest.fn().mockResolvedValue({ override: null, history: [] }),
+    portrait: jest.fn().mockResolvedValue({
+      bytes: Buffer.from('webp'),
+      contentType: 'image/webp',
+    }),
   };
   const runs = {
     list: jest.fn().mockResolvedValue({ runs: [], nextBefore: null }),
@@ -29,12 +34,26 @@ const build = () => {
     create: jest.fn().mockResolvedValue({ id: 'k1', key: 'rlk_x' }),
     revoke: jest.fn().mockResolvedValue(undefined),
   };
+  const voices = {
+    list: jest.fn().mockResolvedValue([
+      {
+        id: 'v1',
+        name: 'Asha',
+        provider: 'google',
+        language: 'en-IN',
+        gender: 'female',
+      },
+    ]),
+    forRoleplay: jest.fn().mockResolvedValue({ override: null, history: [] }),
+    previewAudio: jest.fn().mockResolvedValue(Buffer.from('mp3')),
+  };
   const controller = new RoleplayLabController(
     lab as never,
     runs as never,
     keys as never,
+    voices as never,
   );
-  return { controller, lab, runs, keys };
+  return { controller, lab, runs, keys, voices };
 };
 
 describe('RoleplayLabController', () => {
@@ -49,6 +68,11 @@ describe('RoleplayLabController', () => {
     'listKeys',
     'createKey',
     'revokeKey',
+    'portrait',
+    'voice',
+    'setVoice',
+    'listVoices',
+    'previewVoice',
   ] as const)('%s is gated by the Roleplay Lab toggle', (handler) => {
     expect(featureKeyOf(handler)).toBe(FeatureToggleKey.ROLEPLAY_LAB);
   });
@@ -124,5 +148,74 @@ describe('RoleplayLabController', () => {
     } as never);
     expect(keys.create).toHaveBeenCalledWith(7, 'Ledger', 'write');
     await expect(controller.listKeys()).resolves.toEqual({ keys: [] });
+  });
+
+  describe('voices and portraits', () => {
+    const fakeRes = () => {
+      const res = { set: jest.fn(), send: jest.fn() };
+      res.set.mockReturnValue(res);
+      return res;
+    };
+
+    it('wraps the voice list', async () => {
+      const { controller } = build();
+      await expect(controller.listVoices()).resolves.toEqual({
+        voices: [
+          {
+            id: 'v1',
+            name: 'Asha',
+            provider: 'google',
+            language: 'en-IN',
+            gender: 'female',
+          },
+        ],
+      });
+    });
+
+    it("reads a roleplay's voice, and sets it as the caller", async () => {
+      const { controller, lab, voices } = build();
+      await controller.voice('priya-exam-anxiety');
+      expect(voices.forRoleplay).toHaveBeenCalledWith('priya-exam-anxiety');
+      const voiceId = '0b8c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d';
+      await controller.setVoice('priya-exam-anxiety', { voiceId }, {
+        id: 7,
+      } as never);
+      expect(lab.setVoice).toHaveBeenCalledWith(
+        'priya-exam-anxiety',
+        voiceId,
+        7,
+      );
+      await controller.setVoice('priya-exam-anxiety', { voiceId: null }, {
+        id: 7,
+      } as never);
+      expect(lab.setVoice).toHaveBeenLastCalledWith(
+        'priya-exam-anxiety',
+        null,
+        7,
+      );
+    });
+
+    it('sends a preview as mp3', async () => {
+      const { controller, voices } = build();
+      const res = fakeRes();
+      await controller.previewVoice('v1', { text: 'Hi there' }, res as never);
+      expect(voices.previewAudio).toHaveBeenCalledWith('v1', 'Hi there');
+      expect(res.set).toHaveBeenCalledWith(
+        expect.objectContaining({ 'Content-Type': 'audio/mpeg' }),
+      );
+      expect(res.send).toHaveBeenCalledWith(Buffer.from('mp3'));
+    });
+
+    it('relays a portrait, cached privately for an hour', async () => {
+      const { controller, lab } = build();
+      const res = fakeRes();
+      await controller.portrait('priya-exam-anxiety', res as never);
+      expect(lab.portrait).toHaveBeenCalledWith('priya-exam-anxiety');
+      expect(res.set).toHaveBeenCalledWith({
+        'Content-Type': 'image/webp',
+        'Cache-Control': 'private, max-age=3600',
+      });
+      expect(res.send).toHaveBeenCalledWith(Buffer.from('webp'));
+    });
   });
 });

@@ -8,7 +8,8 @@ import { baseAPI } from "./baseApi";
  * session itself runs over LiveKit (pages/RoleplayLab/useRoleplayLabSession.ts). The worker sends
  * the run's log to ally-be when it ends, and staff add feedback on the run, and comments on words
  * in its conversation, here. The ingredients catalog (shared building blocks roleplays are made
- * from) is relayed from the worker too.
+ * from) is relayed from the worker too, as is each roleplay's portrait. Staff may give a roleplay
+ * another voice from the catalog of voices; ally-be keeps that choice and every change to it.
  */
 
 /** When an agent runs. hot: the player waits on it. warm: after each turn. cold: outside the call. */
@@ -100,6 +101,36 @@ export interface RoleplayLabTests {
   items: RoleplayLabTestCase[];
 }
 
+/** A voice staff can give a roleplay's character (ally-be `scenario_voices`, English only). */
+export interface RoleplayLabVoice {
+  id: string;
+  name: string;
+  provider: string;
+}
+
+/** One change to a roleplay's voice. A null voice is the one its code gives it. */
+export interface RoleplayLabVoiceChange {
+  oldVoice: RoleplayLabVoice | null;
+  newVoice: RoleplayLabVoice | null;
+  changedBy: RoleplayLabPerson | null;
+  at: string;
+}
+
+/** The voice staff chose for a roleplay, if any, and the latest changes, newest first. */
+export interface RoleplayLabVoiceSetting {
+  /** Null: the roleplay speaks in the voice its code gives it. */
+  override: RoleplayLabVoice | null;
+  history: RoleplayLabVoiceChange[];
+}
+
+/** The voice a run used: staff's choice for the roleplay, or its code's own. */
+export interface RoleplayLabRunVoice {
+  source: "override" | "default";
+  id?: string;
+  name: string;
+  provider: string;
+}
+
 /** A roleplay's manifest, as its code declares it (ally-ai-learn app/core/roleplay_lab/contract.py). */
 export interface RoleplayLabRoleplay {
   id: string;
@@ -108,6 +139,15 @@ export interface RoleplayLabRoleplay {
   version: string;
   title: string;
   summary: string;
+  /**
+   * What a counselor knows before picking up the call, in a sentence or three. Never a secret,
+   * never how to open one. Missing from a roleplay saved before briefs.
+   */
+  brief?: string;
+  /** It has a portrait (`GET .../roleplays/:id/portrait`). */
+  portrait?: boolean;
+  /** The voice its code gives the character, for display. Staff may choose another. */
+  voice?: { name: string; provider: string };
   /** The micro skills it exists to practise, with the behaviours that can't happen in its story. */
   focus?: { skill: string; skip: Record<string, string> }[];
   setting?: "phone" | "video" | "in_person";
@@ -167,6 +207,8 @@ export interface RoleplayLabRunSummary {
   endReason: string | null;
   /** False until the worker's log arrives. */
   hasLog: boolean;
+  /** The voice the character spoke in; missing for a run saved before voices were recorded. */
+  voice?: RoleplayLabRunVoice | null;
   feedbackCount: number;
   averageRating: number | null;
   /** Comments on words in its conversation. */
@@ -307,6 +349,22 @@ export interface RoleplayLabIngredientCatalog {
   ingredients: RoleplayLabIngredient[];
 }
 
+/** ally-be's voice list, whether it comes bare or as `{ voices }`. */
+const voiceList = (raw: unknown): RoleplayLabVoice[] => {
+  const items = Array.isArray(raw)
+    ? raw
+    : Array.isArray((raw as { voices?: unknown } | null)?.voices)
+      ? (raw as { voices: unknown[] }).voices
+      : [];
+  return items.filter(
+    (item): item is RoleplayLabVoice =>
+      typeof item === "object" &&
+      item !== null &&
+      typeof (item as RoleplayLabVoice).id === "string" &&
+      typeof (item as RoleplayLabVoice).name === "string",
+  );
+};
+
 export const roleplayLabApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getRoleplayLabRoleplays: builder.query<{ roleplays: RoleplayLabRoleplay[] }, void>({
@@ -378,6 +436,63 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       query: id => ({ url: ApiEndpoints.ROLEPLAY_LAB.AGENT_KEY(id), method: HttpMethod.DELETE }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_KEYS],
     }),
+    /**
+     * A roleplay's portrait as an object URL for an `<img>`, which can't send the bearer token
+     * the route needs. One per roleplay, kept an hour (ally-be lets the browser cache it as long)
+     * and freed when the cache drops it. A 404 (no portrait) is an error: show initials instead.
+     */
+    getRoleplayLabPortrait: builder.query<string, string>({
+      query: id => ({
+        url: ApiEndpoints.ROLEPLAY_LAB.ROLEPLAY_PORTRAIT(id),
+        method: HttpMethod.GET,
+        responseHandler: async (response: Response) =>
+          response.ok ? URL.createObjectURL(await response.blob()) : null,
+      }),
+      keepUnusedDataFor: 3600,
+      async onCacheEntryAdded(_id, { cacheDataLoaded, cacheEntryRemoved }) {
+        try {
+          const { data } = await cacheDataLoaded;
+          await cacheEntryRemoved;
+          URL.revokeObjectURL(data);
+        } catch {
+          // It never loaded: nothing to free.
+        }
+      },
+    }),
+    /** Every voice staff can give a roleplay. */
+    getRoleplayLabVoices: builder.query<RoleplayLabVoice[], void>({
+      query: () => ({ url: ApiEndpoints.ROLEPLAY_LAB.VOICES, method: HttpMethod.GET }),
+      transformResponse: voiceList,
+      keepUnusedDataFor: 600,
+    }),
+    getRoleplayLabRoleplayVoice: builder.query<RoleplayLabVoiceSetting, string>({
+      query: id => ({ url: ApiEndpoints.ROLEPLAY_LAB.ROLEPLAY_VOICE(id), method: HttpMethod.GET }),
+      providesTags: (_result, _error, id) => [{ type: TAG_TYPES.ROLEPLAY_LAB_VOICE, id }],
+    }),
+    /** `voiceId: null` goes back to the voice the roleplay's code gives it. Used from the next call. */
+    setRoleplayLabRoleplayVoice: builder.mutation<
+      unknown,
+      { roleplayId: string; voiceId: string | null }
+    >({
+      query: ({ roleplayId, voiceId }) => ({
+        url: ApiEndpoints.ROLEPLAY_LAB.ROLEPLAY_VOICE(roleplayId),
+        method: HttpMethod.PUT,
+        body: { voiceId },
+      }),
+      invalidatesTags: (_result, _error, { roleplayId }) => [
+        { type: TAG_TYPES.ROLEPLAY_LAB_VOICE, id: roleplayId },
+      ],
+    }),
+    /** A voice saying a short line, as audio bytes (see hooks/useVoicePreview.ts). */
+    getRoleplayLabVoicePreview: builder.query<ArrayBuffer, { voiceId: string; text?: string }>({
+      query: ({ voiceId, text }) => ({
+        url: ApiEndpoints.ROLEPLAY_LAB.VOICE_PREVIEW(voiceId),
+        method: HttpMethod.GET,
+        // Omitted when blank, so ally-be says its own default line.
+        ...(text?.trim() ? { params: { text: text.trim() } } : {}),
+        responseHandler: async (response: Response) => response.arrayBuffer(),
+      }),
+    }),
   }),
 });
 
@@ -392,4 +507,9 @@ export const {
   useGetRoleplayLabAgentKeysQuery,
   useCreateRoleplayLabAgentKeyMutation,
   useRevokeRoleplayLabAgentKeyMutation,
+  useGetRoleplayLabPortraitQuery,
+  useGetRoleplayLabVoicesQuery,
+  useGetRoleplayLabRoleplayVoiceQuery,
+  useSetRoleplayLabRoleplayVoiceMutation,
+  useLazyGetRoleplayLabVoicePreviewQuery,
 } = roleplayLabApi;

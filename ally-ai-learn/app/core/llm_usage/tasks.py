@@ -105,3 +105,6 @@ class LLMTask(str, Enum):
     # would say? Off any call path: variants, the builder benchmark and its
     # calibration against staff ratings.
     ROLEPLAY_LAB_REALISM = "roleplay_lab_realism"
+    # A roleplay's portrait (scripts/make_portrait.py), made once by an
+    # engineer from a working copy; no room.
+    ROLEPLAY_LAB_PORTRAIT = "roleplay_lab_portrait"

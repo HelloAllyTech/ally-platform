@@ -331,6 +331,7 @@ def checkout(ref: str, into: Path) -> Path:
 #: differ between the sides.
 TOOLS = (
     "app/core/roleplay_lab/wisdom",
+    "app/core/roleplay_lab/devtools",
     "app/ingredients/realism.py",
     "app/ingredients/prompts/realism_judge.md",
     "app/core/llm_usage/tasks.py",

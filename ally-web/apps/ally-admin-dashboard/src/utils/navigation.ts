@@ -173,6 +173,8 @@ const buildNavigationItems = (): NavigationItem[] => {
     },
     // No PM Agent or Builder entry: both live inside Roadmap (Suggested drafts, Builder agent), and
     // their old addresses redirect there (US-41).
+    // To-do: the `staff_todo` toggle alone (buildSidebarItemFeatureKeyMap). Dark, per user.
+    { id: S.STAFF_TODO, label: l.todo, path: ROUTES.STAFF_TODO, section: "product" },
     {
       id: S.MOBILE_RELEASES,
       label: l.mobileReleases,

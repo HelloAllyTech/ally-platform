@@ -8,6 +8,7 @@ Every run reports a few numbers in the same shape, whatever the roleplay: how ma
 | `replies` | Time from the end of the player's speech to the character's first audio: the middle, the 95th percentile, the slowest, the roleplay's budget and how many replies went over it | the Lab runtime |
 | `progress` | How far the character got: the level of the feeling that opens secrets, the stage, secrets opened out of all, and how each counselor turn landed | inner state (ING-005) |
 | `behaviours` | What the counselor did: each behaviour's count, the turns read, and the turns that could not be read | skill observer (ING-002) |
+| `coach` | Notes the live coach gave, and the turns it skipped (its limits, hidden or paused), kept quiet on, or missed | live coach (ING-029) |
 | `ingredients` | What each shared ingredient did, by kind, e.g. ING-006 `fallback` | the activity log (ING-021) |
 | `activity` | Every activity entry, by agent and kind | the activity log |
 | `pins` | The ingredients the roleplay is built from, as pinned | the roleplay's manifest |
@@ -33,6 +34,14 @@ None yet.
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-023-REV3 · 1.2.0 · shipped
+
+- **Tried:** A `coach` signal from the live coach (ING-029): notes given, and turns it skipped (its limits, hidden or paused), kept quiet on, or missed (a failed call).
+- **Because:** So a run shows how much the coach spoke, and versions of the coach can be compared.
+- **Expected:** Every new run's log carries it.
+- **Result:** Waiting for runs: check that new runs carry it (lab_roleplay_stats).
+- **Learned:** Nothing yet.
 
 ### ING-023-REV2 · 1.1.0 · unmeasured
 

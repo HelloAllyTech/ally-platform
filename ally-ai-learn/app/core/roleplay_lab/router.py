@@ -1,8 +1,11 @@
 """FastAPI router: the Roleplay Lab's catalogs, read by ally-be.
 
 * ``GET /api/v1/roleplay-lab/roleplays`` — the roleplays the Lab can play, so
-  the code that defines a roleplay is the only place its title, summary, cast,
-  languages, focus skills and test cases (with their latest results) live;
+  the code that defines a roleplay is the only place its title, summary, brief,
+  cast, languages, focus skills, test cases (with their latest results) and
+  default voice live;
+* ``GET /api/v1/roleplay-lab/roleplays/{roleplay_id}/portrait`` — the
+  character's portrait (``image/webp``), 404 when it has none;
 * ``GET /api/v1/roleplay-lab/ingredients`` — the shared ingredients roleplays
   are built from (``app/ingredients/``), with their docs and who uses them;
 * ``GET /api/v1/roleplay-lab/wisdom`` — the revision journals and lessons, for
@@ -12,11 +15,12 @@
 
 from typing import Any, Dict, List
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.api.dependencies import verify_api_key
-from app.core.roleplay_lab.registry import catalog
+from app.core.roleplay_lab.registry import catalog, load_roleplay, portrait_file
 from app.core.roleplay_lab.wisdom.export import wisdom_export
 from app.ingredients import catalog as ingredients
 
@@ -35,6 +39,17 @@ class IngredientCatalog(BaseModel):
 @router.get("/roleplays", response_model=RoleplayCatalog)
 async def list_roleplays(_: None = Depends(verify_api_key)) -> RoleplayCatalog:
     return RoleplayCatalog(roleplays=catalog())
+
+
+@router.get("/roleplays/{roleplay_id}/portrait")
+async def roleplay_portrait(
+    roleplay_id: str, _: None = Depends(verify_api_key)
+) -> FileResponse:
+    cls = load_roleplay(roleplay_id)
+    path = portrait_file(cls) if cls is not None else None
+    if path is None:
+        raise HTTPException(status_code=404, detail="No portrait for this roleplay")
+    return FileResponse(path, media_type="image/webp")
 
 
 @router.get("/ingredients", response_model=IngredientCatalog)
