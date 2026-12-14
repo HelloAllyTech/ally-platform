@@ -618,13 +618,15 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     detail:
       'Every model call a Lab roleplay makes off the reply path: after each player turn, ' +
       'beside the reply, never in front of it. How many depends on the roleplay ' +
-      '(its manifest budgets model calls per turn; the first roleplay, priya-exam-anxiety, ' +
-      'makes two, both at temperature 0). metadata.agent names the agent.',
+      '(its manifest budgets model calls per turn). On the call loop (ING-026), which every Lab ' +
+      "roleplay uses, they are the character's mind and the skill observer, both at temperature 0 " +
+      "where the model takes one, on a stronger model than the reply's: they run beside it, so it " +
+      'costs no waiting. metadata.agent names the agent.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-5.4-mini',
     configuredBy:
-      'DEFAULT_LLM_CONFIG (ally-ai-learn), or the model the roleplay names',
+      'WARM_MODEL on the call loop (ally-ai-learn app/ingredients/call.py), which a roleplay can override',
   },
   {
     id: 'roleplay-lab-practice',
