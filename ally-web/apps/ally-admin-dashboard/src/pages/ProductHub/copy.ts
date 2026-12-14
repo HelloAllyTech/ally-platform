@@ -2473,3 +2473,7 @@ export const researchLiveCopy = {
   longRun:
     "Still working — you can leave; it carries on and Home will show the questions when you're back.",
 };
+
+/** 12-14: a check as a reader names it ("The problem"), wherever a check heads a section. */
+export const checkHeading = (key: string, label: string): string =>
+  (draftCopy.checks as Record<string, { heading: string } | undefined>)[key]?.heading ?? label;

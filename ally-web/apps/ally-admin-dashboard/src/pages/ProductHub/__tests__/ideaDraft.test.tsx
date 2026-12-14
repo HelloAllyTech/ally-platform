@@ -240,6 +240,12 @@ describe("the draft PRD (revamp R5)", () => {
     expect(open).toEqual(["How would we know it worked?"]);
   });
 
+  it("names a check the way a reader would wherever it heads a section (12-14)", async () => {
+    const { checkHeading } = await import("../copy");
+    expect(checkHeading("pain_or_gain", "Names a real pain or a real gain")).toBe("The problem");
+    expect(checkHeading("new_check", "Some new check")).toBe("Some new check");
+  });
+
   it("makes it an Opportunity once every section is settled, after a check", async () => {
     s.accept.mockReturnValue({ code: "OPP-0201" });
     draw(interview({ opportunityReady: true, canAcceptOpportunity: true, batch: [] }));
