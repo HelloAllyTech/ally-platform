@@ -148,6 +148,8 @@ export const SIDEBAR_ITEMS = {
   BUILDER: "builder",
   CONTEXT_LIBRARY: "context-library",
   CRM_CONTACTS: "crm-contacts",
+  /** To-do (`staff_todo` toggle): the team's shared task list. */
+  STAFF_TODO: "staff-todo",
   COURSE_COPILOT: "course-copilot",
   ALLY_GUIDE: "ally-guide",
   COMPONENT_LIBRARY: "component-library",

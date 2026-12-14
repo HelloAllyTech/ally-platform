@@ -24,8 +24,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * in step with chatbots.model from then on, whichever path writes it (the lever
  * now writes the new model choice too); other jobs' choices are never touched.
  */
-export class AddPrivacyLevelAndModelChoiceToChatbots1995710000000 implements MigrationInterface {
-  name = 'AddPrivacyLevelAndModelChoiceToChatbots1995710000000';
+export class AddPrivacyLevelAndModelChoiceToChatbots1995740000000 implements MigrationInterface {
+  name = 'AddPrivacyLevelAndModelChoiceToChatbots1995740000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

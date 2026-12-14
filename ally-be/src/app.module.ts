@@ -93,6 +93,7 @@ import { LogsModule } from './logs/logs.module';
 import { PostHogModule } from './posthog/posthog.module';
 import { ChangelogModule } from './changelog/changelog.module';
 import { CrmModule } from './crm/crm.module';
+import { StaffTodoModule } from './staff-todo/staff-todo.module';
 import { ProductUpdatesModule } from './product-updates/product-updates.module';
 import { PublicRoadmapModule } from './public-roadmap/public-roadmap.module';
 import { UxSignalsModule } from './ux-signals/ux-signals.module';
@@ -200,6 +201,7 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     ChangelogModule,
     ProductUpdatesModule,
     CrmModule,
+    StaffTodoModule,
     PublicRoadmapModule,
     UxSignalsModule,
     FoundationalSkillsModule,

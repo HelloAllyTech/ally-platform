@@ -74,7 +74,7 @@ describe('MESH1 router table', () => {
     const migration = readFileSync(
       join(
         __dirname,
-        '../../../database/migrations/1995710000000-AddPrivacyLevelAndModelChoiceToChatbots.ts',
+        '../../../database/migrations/1995740000000-AddPrivacyLevelAndModelChoiceToChatbots.ts',
       ),
       'utf8',
     );

@@ -261,6 +261,13 @@ const buildTable = (): RouteMetaEntry[] => {
     { path: ROUTES.MOBILE_RELEASES, title: i.mobileReleases, section: "product" },
     { path: ROUTES.CONTEXT_LIBRARY, title: i.contextLibrary, section: "product" },
     { path: ROUTES.HANDBOOK, title: i.handbook, section: "product" },
+    { path: ROUTES.STAFF_TODO, title: i.todo, section: "product" },
+    {
+      path: ROUTES.STAFF_TODO_TASK(":todoId"),
+      title: p.todoTask,
+      section: "product",
+      parent: ROUTES.STAFF_TODO,
+    },
     // The Product Hub's pages are edge to edge so its panel runs to the edges; it draws the admin's
     // own page top itself (PageBreadcrumbs and the Serif title, board K), with its trail. Its own
     // routes are in pages/ProductHub/hubRoutes.ts; these patterns cover every one of them.

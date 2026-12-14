@@ -11,8 +11,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * month", "cost by job this week" and the nightly judge's sample. A test bench
  * run's calls carry its id (`bench_run_id`), so live traffic never mixes in.
  */
-export class CreateModelCalls1995720000000 implements MigrationInterface {
-  name = 'CreateModelCalls1995720000000';
+export class CreateModelCalls1995750000000 implements MigrationInterface {
+  name = 'CreateModelCalls1995750000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

@@ -43,6 +43,7 @@ import {
   LayoutTemplate,
   LibraryBig,
   Lightbulb,
+  ListTodo,
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
@@ -403,6 +404,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       // A person on a card: the team's list of people it knows, distinct from Users (accounts).
       case SIDEBAR_ITEMS.CRM_CONTACTS:
         return <ContactRound size={20} strokeWidth={1.5} aria-hidden />;
+      // A checklist: the team's shared to-do list.
+      case SIDEBAR_ITEMS.STAFF_TODO:
+        return <ListTodo size={20} strokeWidth={1.5} aria-hidden />;
       // An open book with text: the handbook readers follow. Not Context Library's shelved volumes,
       // which sit beside it in the nav, nor the Book glyph Roleplays use.
       case SIDEBAR_ITEMS.HANDBOOK:

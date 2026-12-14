@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * kept so they can be compared. Ids and numbers only. Each route a run measured has its own id
  * in `model_calls.bench_run_id`, so its calls never mix with live traffic.
  */
-export class CreateModelBenchRuns1995730000000 implements MigrationInterface {
-  name = 'CreateModelBenchRuns1995730000000';
+export class CreateModelBenchRuns1995760000000 implements MigrationInterface {
+  name = 'CreateModelBenchRuns1995760000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

@@ -407,6 +407,15 @@ export const ApiEndpoints = {
     LOG: (id: string, logId: string) =>
       `/v1/crm/contacts/${encodeURIComponent(id)}/logs/${encodeURIComponent(logId)}`,
   },
+  // To-do: the team's shared internal task list (ally-be `src/staff-todo`).
+  STAFF_TODO: {
+    TODOS: "/v1/staff-todos",
+    TODO: (id: string) => `/v1/staff-todos/${encodeURIComponent(id)}`,
+    OWNERS: "/v1/staff-todos/owners",
+    SUBTASKS: (id: string) => `/v1/staff-todos/${encodeURIComponent(id)}/subtasks`,
+    SUBTASK: (id: string, subtaskId: string) =>
+      `/v1/staff-todos/${encodeURIComponent(id)}/subtasks/${encodeURIComponent(subtaskId)}`,
+  },
   PRODUCT_UPDATES: {
     /** Open to everyone: the live, public updates. The corner drawer's Change log reads it. */
     PUBLIC: "/v1/product-updates/public",
@@ -1941,6 +1950,10 @@ export const ROUTES = {
   LANDING_PAGE: "/landing-pages/:id",
   PRODUCT_UPDATES: "/product-updates",
   CRM_CONTACTS: "/contacts",
+  /** To-do: the team's shared internal task list. */
+  STAFF_TODO: "/todo",
+  /** One task's own address: the list with that task open. */
+  STAFF_TODO_TASK: (id: string) => `/todo/${id}`,
   AI_LAB: "/ai-lab",
   PRODUCT_ROADMAP: "/product-roadmap",
   /** Roadmap v2's Queue. */
@@ -2184,6 +2197,8 @@ export const TAG_TYPES = {
   PRODUCT_UPDATES: "productUpdates",
   // Contacts. Also registered in baseApi.ts's `tagTypes`.
   CRM_CONTACTS: "crmContacts",
+  // To-do. Also registered in baseApi.ts's `tagTypes`.
+  STAFF_TODOS: "staffTodos",
   SUPER_DUPER_ADMINS: "superDuperAdmins",
   // Feature toggles (PLATFORM_ADMIN collapse). Kept apart from USERS/permissions
   // so a toggle-editor save doesn't force an unrelated re-render elsewhere.
