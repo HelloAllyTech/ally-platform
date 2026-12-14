@@ -60,6 +60,29 @@ export function hubHandoff(input: {
     : body;
 }
 
+/**
+ * The repos the dialog ticks first, read from the PRD: a repo it names, or words that only
+ * one repo's work uses. ally-be is ticked whenever anything is, since every Hub feature stores
+ * something. The leader confirms or changes the ticks; nothing is sent on a guess.
+ */
+const REPO_SIGNALS: Record<string, RegExp> = {
+  'ally-be': /\bally-be\b|\b(api|endpoint|backend|database|migration|table)\b/i,
+  'ally-web':
+    /\bally-web\b|\b(admin|dashboard|helpline|web page|screen|panel|console)\b/i,
+  'ally-mobile':
+    /\bally-mobile\b|\b(mobile app|ios|android|phone app|flutter)\b/i,
+  'ally-ai-learn':
+    /\bally-ai-learn\b|\b(voice agent|roleplay agent|livekit|simulated client)\b/i,
+  'ally-ai': /\bally-ai\b(?!-)|\b(transcription|nudges?|weaviate)\b/i,
+};
+
+export function proposeRepos(prd: string, known: string[]): string[] {
+  const hits = known.filter((r) => REPO_SIGNALS[r]?.test(prd));
+  if (hits.length && known.includes('ally-be') && !hits.includes('ally-be'))
+    hits.unshift('ally-be');
+  return hits;
+}
+
 /** The first message Builder's interview gets: the person sends it from Builder's page. */
 export const hubOpeningMessage = (code: string, title: string) =>
   `Build ${code} "${title}" from the Product Hub PRD in the hand-off. Start with the plan.`;
@@ -86,8 +109,15 @@ export class OpportunityBuilderService {
   /** What the Send to Builder dialog offers: Builder's repos, and whether I may send. */
   async options(userId: number, code: string) {
     const { facts, mayAct } = await this.opportunities.actor(userId, code);
+    const repos = this.builder.repos();
+    const prd = await this.prdMarkdown(userId, code).catch(() => '');
     return {
-      repos: this.builder.repos(),
+      repos,
+      /** Ticked first: what the PRD's text points at. */
+      proposed: proposeRepos(
+        prd,
+        repos.map((r) => r.repo),
+      ),
       mayBuild: mayAct && (await this.builder.mayBuild(userId)),
       linked: facts.builderSessionId ?? null,
     };

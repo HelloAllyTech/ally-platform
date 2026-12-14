@@ -39,7 +39,10 @@ import {
   needsLeader,
 } from '../opportunities/opportunity-stage.rules';
 import { OpportunityLifecycleService } from '../opportunities/opportunity-lifecycle.service';
-import { OpportunityBuilderService } from '../opportunities/opportunity-builder.service';
+import {
+  OpportunityBuilderService,
+  proposeRepos,
+} from '../opportunities/opportunity-builder.service';
 import type {
   HubBuildState,
   HubBuilderPort,
@@ -1411,6 +1414,28 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           (service as unknown as { builder: HubBuilderPort }).builder = port;
           oppStore.leader = { ...oppStore.leader!, buildWatcherUserIds: [PO] };
           sender = new OpportunityBuilderService(service, oppStore, port);
+        });
+
+        it('proposes repos from what the PRD names, with ally-be whenever anything is', () => {
+          const known = [
+            'ally-be',
+            'ally-web',
+            'ally-mobile',
+            'ally-ai-learn',
+            'ally-ai',
+          ];
+          expect(
+            proposeRepos('A new admin dashboard panel for leaders.', known),
+          ).toEqual(['ally-be', 'ally-web']);
+          expect(
+            proposeRepos(
+              'Counsellors see it in the mobile app on Android.',
+              known,
+            ),
+          ).toEqual(['ally-be', 'ally-mobile']);
+          expect(proposeRepos('Nothing here names a surface.', known)).toEqual(
+            [],
+          );
         });
 
         it('is refused until the Opportunity is accepted for building', async () => {
