@@ -1318,6 +1318,7 @@ export const ApiEndpoints = {
     COSTS: "/v1/admin/billing/costs",
     COSTS_TREND: "/v1/admin/billing/costs/trend",
     COSTS_BREAKDOWN: "/v1/admin/billing/costs/breakdown",
+    COSTS_MODEL_CALLS: "/v1/admin/billing/costs/model-calls",
     COSTS_ASSISTANT: (chatbotId: string) => `/v1/admin/billing/costs/assistants/${chatbotId}`,
     COSTS_EXPORT: "/v1/admin/billing/costs/export",
     COSTS_SETTINGS: "/v1/admin/billing/costs/settings",
