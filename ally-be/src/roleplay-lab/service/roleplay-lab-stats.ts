@@ -10,6 +10,10 @@
  * ingredient, they let Claude Code see what changed without reading every
  * conversation. Plain functions: the service only loads the rows.
  *
+ * A practice run (an AI counselor playing by text) also reports `practice`:
+ * how its player meant each line to land, how the character's mind judged it,
+ * and how often the two agreed.
+ *
  * No names and no words from a conversation are in the signals or the stats.
  */
 
@@ -37,6 +41,8 @@ const SIGNAL_LIMITS = {
   INGREDIENT_KINDS_MAX: 20,
   ACTIVITY_KINDS_MAX: 60,
   PINS_MAX: 40,
+  /** A practice player's key (`warms-up`). */
+  PLAYER_KEY_CHARS: 32,
 } as const;
 
 export const INGREDIENT_CODE_PATTERN = /^ING-\d{3}$/;
@@ -71,6 +77,17 @@ export interface RoleplayLabSignals {
   ingredients?: Record<string, Counts>;
   activity?: Counts;
   pins?: string[];
+  /** Practice runs only: how the player meant its lines to land, and how they did. */
+  practice?: {
+    player: string;
+    turns: number;
+    intended: Counts;
+    landed: Counts;
+    /** Turns the mind labelled as the player meant. */
+    matched: number;
+    /** matched / turns the mind labelled; null when it labelled none. */
+    agreement: number | null;
+  };
 }
 
 // -- cleaning -----------------------------------------------------------------
@@ -177,6 +194,20 @@ export function cleanSignals(raw: unknown): RoleplayLabSignals | null {
       SIGNAL_LIMITS.ACTIVITY_KEY_CHARS,
     );
   }
+  if (isRecord(raw.practice)) {
+    const p = raw.practice;
+    signals.practice = {
+      player: text(p.player, SIGNAL_LIMITS.PLAYER_KEY_CHARS),
+      turns: count(p.turns),
+      intended: counts(p.intended, SIGNAL_LIMITS.LANDINGS_MAX),
+      landed: counts(p.landed, SIGNAL_LIMITS.LANDINGS_MAX),
+      matched: count(p.matched),
+      agreement:
+        typeof p.agreement === 'number' && p.agreement >= 0 && p.agreement <= 1
+          ? round(p.agreement)
+          : null,
+    };
+  }
   if (Array.isArray(raw.pins)) {
     signals.pins = [
       ...new Set(
@@ -204,6 +235,8 @@ export interface StatsRun {
   durationS: number | null;
   logReceivedAt: Date | null;
   signals: RoleplayLabSignals | null;
+  /** The practice player that played it; null (or absent) when a person did. */
+  practicePlayer?: string | null;
 }
 
 /** Feedback and comments on one run. */
@@ -467,10 +500,83 @@ function groupBy<K>(runs: StatsRun[], key: (run: StatsRun) => K) {
   return groups;
 }
 
-/** One roleplay, version by version, newest version first. */
-export function roleplayStats(runs: StatsRun[], feedback: FeedbackByRun) {
-  return [...groupBy(runs, (r) => r.roleplayVersion)].map(([version, group]) =>
-    summarise(version, group, feedback),
+/** How one practice player did, over its runs in a group. */
+export interface RoleplayLabPlayerStats {
+  runs: number;
+  /** Runs where the character opened at least one secret, out of runs that had secrets. */
+  anySecretShare: number | null;
+  /** Secrets opened per run, and the level the character reached (0-1), over runs that reported them. */
+  secretsMean: number | null;
+  levelMean: number | null;
+  /** How often the mind judged a line as the player meant it to land. */
+  agreementMean: number | null;
+}
+
+const mean = (values: number[]) =>
+  values.length
+    ? round(values.reduce((a, b) => a + b, 0) / values.length)
+    : null;
+
+/**
+ * Practice runs per player key, in key order. A player follows a fixed pattern,
+ * so this says what a roleplay does with each pattern: whether a listener opens
+ * more secrets than a fixer, and how often the mind agrees with what each meant.
+ * People's runs have no key and are left out.
+ */
+export function byPlayer(
+  runs: StatsRun[],
+): Record<string, RoleplayLabPlayerStats> {
+  const groups = groupBy(
+    runs.filter((r) => r.practicePlayer),
+    (r) => r.practicePlayer as string,
+  );
+  const out: Record<string, RoleplayLabPlayerStats> = {};
+  for (const key of [...groups.keys()].sort()) {
+    const group = groups.get(key) ?? [];
+    const progress = group
+      .map((r) => r.signals?.progress)
+      .filter((p): p is NonNullable<typeof p> => !!p);
+    const withSecrets = progress.filter((p) => p.secretsTotal > 0);
+    out[key] = {
+      runs: group.length,
+      anySecretShare: share(
+        withSecrets.filter((p) => p.secretsUnlocked > 0).length,
+        withSecrets.length,
+      ),
+      secretsMean: mean(progress.map((p) => p.secretsUnlocked)),
+      levelMean: mean(
+        progress
+          .map((p) => p.level)
+          .filter((l): l is number => typeof l === 'number'),
+      ),
+      agreementMean: mean(
+        group
+          .map((r) => r.signals?.practice?.agreement)
+          .filter((a): a is number => typeof a === 'number'),
+      ),
+    };
+  }
+  return out;
+}
+
+/**
+ * One roleplay, version by version, newest version first. With `byPlayer`,
+ * each version also says how each practice player did.
+ */
+export function roleplayStats(
+  runs: StatsRun[],
+  feedback: FeedbackByRun,
+  opts: { byPlayer?: boolean } = {},
+): Array<
+  RoleplayLabVersionStats & {
+    byPlayer?: Record<string, RoleplayLabPlayerStats>;
+  }
+> {
+  return [...groupBy(runs, (r) => r.roleplayVersion)].map(
+    ([version, group]) => ({
+      ...summarise(version, group, feedback),
+      ...(opts.byPlayer ? { byPlayer: byPlayer(group) } : {}),
+    }),
   );
 }
 
@@ -629,6 +735,8 @@ export interface RoleplayLabRunFilter {
   maxRating?: number;
   /** Has feedback or comments. */
   hasFeedback?: boolean;
+  /** Played by this practice player, e.g. `listener`. */
+  practicePlayer?: string;
 }
 
 /** Whether a run matches every filter given. */
@@ -639,6 +747,12 @@ export function matches(
 ): boolean {
   const s = run.signals;
   if (filter.version && run.roleplayVersion !== filter.version) return false;
+  if (
+    filter.practicePlayer &&
+    (run.practicePlayer ?? null) !== filter.practicePlayer
+  ) {
+    return false;
+  }
   if (filter.ingredient) {
     const pin = INGREDIENT_PIN_PATTERN.exec(filter.ingredient);
     if (pin) {
@@ -699,6 +813,9 @@ export interface RoleplayLabRunDigest {
   averageRating: number | null;
   feedback: number;
   comments: number;
+  /** Practice runs only: the player, and how often the mind agreed with it. */
+  practicePlayer?: string;
+  agreement?: number | null;
 }
 
 /** One line about a run, from its signals: enough to choose which to read. */
@@ -732,6 +849,12 @@ export function digest(
       : null,
     feedback: f?.feedback ?? 0,
     comments: f?.comments ?? 0,
+    ...(run.practicePlayer
+      ? {
+          practicePlayer: run.practicePlayer,
+          agreement: s?.practice?.agreement ?? null,
+        }
+      : {}),
   };
 }
 

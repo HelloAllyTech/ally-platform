@@ -4,10 +4,12 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { FindOperator, IsNull, MoreThanOrEqual, Not } from 'typeorm';
 import {
   RoleplayLabRunService,
   cleanActivity,
   cleanTranscript,
+  playedBy,
   selectionIn,
 } from '../roleplay-lab-run.service';
 
@@ -44,6 +46,7 @@ const build = () => {
     delete: jest.fn().mockResolvedValue(undefined),
     update: jest.fn().mockResolvedValue(undefined),
     find: jest.fn().mockResolvedValue([]),
+    count: jest.fn().mockResolvedValue(0),
     createQueryBuilder: jest.fn(),
   };
   const feedback = {
@@ -134,6 +137,44 @@ describe('RoleplayLabRunService', () => {
       });
       expect(runs.findOneByOrFail).toHaveBeenCalledWith({ id: RUN_ID });
     });
+
+    it('records the practice player of a practice run', async () => {
+      const { service, runs } = build();
+      await service.begin({
+        roleplay: {
+          id: 'priya-exam-anxiety',
+          code: 'LAB-001',
+          version: '0.1.0',
+          title: 'Priya',
+        } as never,
+        userId: 7,
+        language: 'en',
+        roomName: 'practice-priya-exam-anxiety-0000abcd',
+        practicePlayer: 'listener',
+      });
+      expect(runs.insert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 7,
+          roomName: 'practice-priya-exam-anxiety-0000abcd',
+          practicePlayer: 'listener',
+        }),
+      );
+    });
+  });
+
+  describe('practiceRunsStartedSince', () => {
+    it('counts the practice runs started since then, across the Lab', async () => {
+      const { service, runs } = build();
+      runs.count.mockResolvedValue(9);
+      const since = new Date('2026-12-14T00:00:00Z');
+      await expect(service.practiceRunsStartedSince(since)).resolves.toBe(9);
+      expect(runs.count).toHaveBeenCalledWith({
+        where: {
+          practicePlayer: Not(IsNull()),
+          startedAt: MoreThanOrEqual(since),
+        },
+      });
+    });
   });
 
   describe('recordLog', () => {
@@ -179,6 +220,45 @@ describe('RoleplayLabRunService', () => {
       expect(patch.logReceivedAt).toBeInstanceOf(Date);
       // An older worker sends no signals.
       expect(patch.signals).toBeNull();
+    });
+
+    it("keeps a practice run's signals.practice, cleaned", async () => {
+      const { service, runs } = build();
+      runs.findOneBy.mockResolvedValue(
+        aRun({
+          roomName: 'practice-priya-exam-anxiety-1a2b3c4d',
+          practicePlayer: 'listener',
+        }),
+      );
+      await service.recordLog(RUN_ID, {
+        ...log,
+        roomName: 'practice-priya-exam-anxiety-1a2b3c4d',
+        endReason: 'practice_done',
+        signals: {
+          v: 1,
+          replies: { count: 0, overBudget: 0 },
+          practice: {
+            player: 'listener',
+            turns: 12,
+            intended: { curious_open: 3, validating: 6, neutral: 3 },
+            landed: { curious_open: 2, validating: 7, neutral: 3 },
+            matched: 10,
+            agreement: 0.8333,
+            transcript: 'never kept',
+          },
+        },
+      });
+      const [, patch] = runs.update.mock.calls[0];
+      expect(patch.endReason).toBe('practice_done');
+      expect(patch.signals.practice).toEqual({
+        player: 'listener',
+        turns: 12,
+        intended: { curious_open: 3, validating: 6, neutral: 3 },
+        landed: { curious_open: 2, validating: 7, neutral: 3 },
+        matched: 10,
+        agreement: 0.83,
+      });
+      expect(patch.signals.replies.count).toBe(0);
     });
 
     it("keeps the run's signals, cleaned", async () => {
@@ -401,6 +481,28 @@ describe('RoleplayLabRunService', () => {
       });
     });
 
+    it.each([
+      ['people', { practicePlayer: IsNull() }],
+      ['practice', { practicePlayer: Not(IsNull()) }],
+      ['all', {}],
+      [undefined, {}],
+    ] as const)('lists %s runs', async (players, where) => {
+      const { service, runs } = build();
+      await service.list({ players }, {}, { names: false });
+      expect(runs.find.mock.calls[0][0].where).toEqual(where);
+    });
+
+    it("names each run's practice player, or null when a person played", async () => {
+      const { service, runs } = build();
+      runs.find.mockResolvedValue([
+        aRun({ id: 'a', runNumber: 14, practicePlayer: 'fixer' }),
+        aRun({ id: 'b', runNumber: 13, practicePlayer: null }),
+      ]);
+      const page = await service.list({}, {}, { names: false });
+      expect(page.runs.map((r) => r.practicePlayer)).toEqual(['fixer', null]);
+      expect(runs.find.mock.calls[0][0].select).toContain('practicePlayer');
+    });
+
     it('leaves out names for the MCP', async () => {
       const { service, runs, users } = build();
       runs.find.mockResolvedValue([aRun()]);
@@ -474,6 +576,14 @@ describe('RoleplayLabRunService', () => {
       ]);
     });
 
+    it('names the practice player of a practice run', async () => {
+      const { service, runs } = build();
+      runs.findOneBy.mockResolvedValue(aRun({ practicePlayer: 'judge' }));
+      await expect(
+        service.detail(RUN_ID, { names: false }),
+      ).resolves.toMatchObject({ practicePlayer: 'judge' });
+    });
+
     it('is a 404 for nonsense', async () => {
       const { service } = build();
       await expect(
@@ -522,6 +632,44 @@ describe('RoleplayLabRunService', () => {
           by: null,
         }),
       ]);
+    });
+
+    it('marks feedback on a practice run with its player, and only that', async () => {
+      const { service, feedback } = build();
+      const note = (id: string) => ({
+        id,
+        runId: RUN_ID,
+        userId: 7,
+        rating: 3,
+        whatWorked: '',
+        whatToChange: '',
+        createdAt: new Date(),
+      });
+      const qb = chainable({
+        entities: [note('f1'), note('f2')],
+        raw: [
+          {
+            run_number: 14,
+            roleplay_code: 'LAB-001',
+            roleplay_version: '0.1.0',
+            practice_player: 'fixer',
+          },
+          {
+            run_number: 12,
+            roleplay_code: 'LAB-001',
+            roleplay_version: '0.1.0',
+            practice_player: null,
+          },
+        ],
+      });
+      feedback.createQueryBuilder.mockReturnValue(qb);
+      const items = await service.feedbackFor('LAB-001', {});
+      expect(qb.addSelect).toHaveBeenCalledWith(
+        'r.practicePlayer',
+        'practice_player',
+      );
+      expect(items[0].practicePlayer).toBe('fixer');
+      expect(items[1]).not.toHaveProperty('practicePlayer');
     });
 
     it('reads across every roleplay when no code is given', async () => {
@@ -691,5 +839,44 @@ describe('cleaning a run log', () => {
     ]);
     expect(made.ingredient).toBe('ING-005');
     expect(odd).not.toHaveProperty('ingredient');
+  });
+});
+
+describe('RoleplayLabRunService.statsByCode', () => {
+  it('counts practice runs beside all runs, per code', async () => {
+    const { service, runs } = build();
+    const qb: Record<string, jest.Mock> = {};
+    for (const m of ['select', 'addSelect', 'leftJoin', 'where', 'groupBy'])
+      qb[m] = jest.fn(() => qb);
+    qb.getRawMany = jest.fn().mockResolvedValue([
+      {
+        code: 'LAB-001',
+        runs: '7',
+        practice_runs: '4',
+        feedback: '2',
+        comments: '1',
+        last_played_at: '2026-12-14T10:00:00Z',
+        latest_version: '0.2.0',
+        roleplay_id: 'priya-exam-anxiety',
+        title: 'Priya',
+      },
+    ]);
+    runs.createQueryBuilder.mockReturnValue(qb);
+    const stats = await service.statsByCode();
+    expect(stats.get('LAB-001')).toMatchObject({ runs: 7, practiceRuns: 4 });
+    expect(qb.addSelect).toHaveBeenCalledWith(
+      'COUNT(DISTINCT r.id) FILTER (WHERE r.practice_player IS NOT NULL)',
+      'practice_runs',
+    );
+  });
+});
+
+describe('playedBy', () => {
+  it("reads people's runs, practice runs, or both", () => {
+    expect(playedBy('people')).toEqual(IsNull());
+    expect(playedBy('practice')).toEqual(Not(IsNull()));
+    expect(playedBy('practice')).toBeInstanceOf(FindOperator);
+    expect(playedBy('all')).toBeUndefined();
+    expect(playedBy(undefined)).toBeUndefined();
   });
 });

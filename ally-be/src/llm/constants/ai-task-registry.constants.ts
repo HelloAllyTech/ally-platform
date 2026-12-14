@@ -627,6 +627,25 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       'DEFAULT_LLM_CONFIG (ally-ai-learn), or the model the roleplay names',
   },
   {
+    id: 'roleplay-lab-practice',
+    task: LlmTask.ROLEPLAY_LAB_PRACTICE,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      'Staff start practice players on a Roleplay Lab roleplay, or Claude Code plays one locally',
+    detail:
+      "A practice player (an AI counselor in one of five set styles) writes the counselor's line, " +
+      'one call per counselor turn (4 to 20 turns a run, 12 by default), through ' +
+      'app/ingredients/practice.py. Text only, never on a voice reply path; runs play in the ' +
+      'background, two at a time. The character answers with its usual roleplay-lab-turn and ' +
+      'roleplay-lab-agent calls, so a practice run costs those too. ally-be caps how many start ' +
+      '(ROLEPLAY_LAB_LIMITS: 60 a day across the Lab, 15 a request). Lab only: dark behind FeatureToggleKey.ROLEPLAY_LAB.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'DEFAULT_LLM_CONFIG (ally-ai-learn), at the practice temperature',
+  },
+  {
     id: 'roleplay-lab-stt',
     task: LlmTask.ROLEPLAY_LAB_STT,
     runtime: LlmRuntime.AI_LEARN,

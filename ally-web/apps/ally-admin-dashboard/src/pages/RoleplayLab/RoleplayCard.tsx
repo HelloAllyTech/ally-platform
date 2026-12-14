@@ -1,15 +1,18 @@
-import React from "react";
+import React, { useState } from "react";
 
 import { Button, Tag } from "@ally-ui-mono/ui-shared";
-import type { RoleplayLabRoleplay } from "@api";
+import type { RoleplayLabPracticePlayer, RoleplayLabRoleplay } from "@api";
 import { en } from "@constants";
 
 import { CopyRef } from "./CopyRef";
 import { humanize } from "./labProtocol";
+import { PracticePlayersDialog } from "./PracticePlayersDialog";
 
 interface RoleplayCardProps {
   roleplay: RoleplayLabRoleplay;
   disabled: boolean;
+  /** The catalog's practice players; none (an older worker) hides the button. */
+  practicePlayers?: RoleplayLabPracticePlayer[];
   onPlay: (roleplay: RoleplayLabRoleplay) => void;
   /** Open this roleplay's runs and feedback. */
   onSeeRuns: (code: string) => void;
@@ -19,16 +22,18 @@ interface RoleplayCardProps {
 
 /**
  * One roleplay in the catalog: its code, what it is, what it trains, its agents, the ingredients
- * it is built from, and Play.
+ * it is built from, and Play, or Practice players to have AI counselors play it by text first.
  */
 export const RoleplayCard: React.FC<RoleplayCardProps> = ({
   roleplay,
   disabled,
+  practicePlayers = [],
   onPlay,
   onSeeRuns,
   onSeeIngredients,
 }) => {
   const t = en.roleplayLab;
+  const [practiceOpen, setPracticeOpen] = useState(false);
   return (
     <article
       className="flex flex-col gap-3 rounded-lg border border-border-light p-4"
@@ -42,9 +47,16 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
           </div>
           <p className="text-xs text-typography-500">{t.version(roleplay.version)}</p>
         </div>
-        <Button kind="primary" size="md" disabled={disabled} onClick={() => onPlay(roleplay)}>
-          {t.play}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {practicePlayers.length > 0 && (
+            <Button kind="secondary" size="md" onClick={() => setPracticeOpen(true)}>
+              {t.practice.open}
+            </Button>
+          )}
+          <Button kind="primary" size="md" disabled={disabled} onClick={() => onPlay(roleplay)}>
+            {t.play}
+          </Button>
+        </div>
       </div>
       <p className="text-sm text-typography-700 max-w-[80ch]">{roleplay.summary}</p>
       <div className="flex flex-wrap items-center gap-2">
@@ -99,6 +111,13 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
             </>
           ) : null}
         </div>
+      )}
+      {practiceOpen && (
+        <PracticePlayersDialog
+          roleplay={roleplay}
+          players={practicePlayers}
+          onClose={() => setPracticeOpen(false)}
+        />
       )}
     </article>
   );

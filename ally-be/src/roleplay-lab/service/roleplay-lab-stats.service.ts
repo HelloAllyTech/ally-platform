@@ -8,10 +8,14 @@ import {
   Not,
   Repository,
 } from 'typeorm';
-import { runRef } from '../constants/roleplay-lab.constants';
+import {
+  type RoleplayLabPlayers,
+  runRef,
+} from '../constants/roleplay-lab.constants';
 import { RoleplayLabComment } from '../entity/roleplay-lab-comment.entity';
 import { RoleplayLabFeedback } from '../entity/roleplay-lab-feedback.entity';
 import { RoleplayLabRun } from '../entity/roleplay-lab-run.entity';
+import { playedBy } from './roleplay-lab-run.service';
 import {
   FeedbackByRun,
   RoleplayLabRunFilter,
@@ -36,6 +40,13 @@ export interface StatsWindow {
   since: string | null;
 }
 
+/** Which runs a stats call reads: one roleplay's, from a date, whose. */
+export interface StatsScope {
+  since?: string;
+  /** People's runs unless asked: practice runs never move a number by default. */
+  players?: RoleplayLabPlayers;
+}
+
 /** The columns stats need: never the transcript, activity or report. */
 const STATS_COLUMNS: (keyof RoleplayLabRun)[] = [
   'id',
@@ -48,6 +59,7 @@ const STATS_COLUMNS: (keyof RoleplayLabRun)[] = [
   'durationS',
   'logReceivedAt',
   'signals',
+  'practicePlayer',
 ];
 
 /** Run ids per query when fetching feedback: well under Postgres' parameter limit. */
@@ -58,7 +70,8 @@ const IDS_PER_QUERY = 1_000;
  * roleplay version by version, one ingredient across the roleplays that use
  * it, an overview of both, and runs found by their signals. Reads at most the
  * newest `STATS_LIMITS.RUNS_MAX` runs that match and says when it hit that.
- * Returns no names.
+ * Reads people's runs unless asked for practice runs (or all), and says which
+ * in `players`. Returns no names.
  */
 @Injectable()
 export class RoleplayLabStatsService {
@@ -71,35 +84,58 @@ export class RoleplayLabStatsService {
     private readonly comments: Repository<RoleplayLabComment>,
   ) {}
 
-  async roleplay(code: string, opts: { since?: string } = {}) {
+  /** With practice runs in it, each version also says how each practice player did. */
+  async roleplay(code: string, opts: StatsScope = {}) {
+    const players = opts.players ?? 'people';
     const { runs, window, feedback } = await this.load({
       code,
       since: opts.since,
+      players,
     });
     return {
       code,
       title: runs[0]?.roleplayTitle ?? null,
+      players,
       window,
-      versions: roleplayStats(runs, feedback),
+      versions: roleplayStats(runs, feedback, {
+        byPlayer: players !== 'people',
+      }),
     };
   }
 
-  async ingredient(code: string, opts: { since?: string } = {}) {
-    const { runs, window, feedback } = await this.load({ since: opts.since });
+  async ingredient(code: string, opts: StatsScope = {}) {
+    const players = opts.players ?? 'people';
+    const { runs, window, feedback } = await this.load({
+      since: opts.since,
+      players,
+    });
     return {
       ingredient: code,
+      players,
       window,
       groups: ingredientStats(code, runs, feedback),
     };
   }
 
+  /**
+   * Every roleplay and ingredient, from people's runs; practice runs are only
+   * counted, per roleplay, so the numbers stay people's.
+   */
   async overview(opts: { since?: string } = {}) {
     const { runs, window, feedback } = await this.load({ since: opts.since });
-    return { window, ...overview(runs, feedback) };
+    return {
+      window,
+      practice: await this.practiceCounts(opts.since),
+      ...overview(runs, feedback),
+    };
   }
 
   async find(
-    filter: RoleplayLabRunFilter & { code?: string; since?: string },
+    filter: RoleplayLabRunFilter & {
+      code?: string;
+      since?: string;
+      players?: RoleplayLabPlayers;
+    },
     limit: number = STATS_LIMITS.FIND_DEFAULT,
   ) {
     const { runs: found, window, feedback } = await this.matching(filter);
@@ -117,7 +153,11 @@ export class RoleplayLabStatsService {
 
   /** The runs that match a filter, newest first, within the stats window. */
   async matching(
-    filter: RoleplayLabRunFilter & { code?: string; since?: string },
+    filter: RoleplayLabRunFilter & {
+      code?: string;
+      since?: string;
+      players?: RoleplayLabPlayers;
+    },
   ): Promise<{
     runs: StatsRun[];
     window: StatsWindow;
@@ -127,6 +167,8 @@ export class RoleplayLabStatsService {
       code: filter.code,
       version: filter.version,
       since: filter.since,
+      players: filter.players,
+      practicePlayer: filter.practicePlayer,
     });
     return {
       runs: runs.filter((run) => matches(run, feedback, filter)),
@@ -140,14 +182,17 @@ export class RoleplayLabStatsService {
     code: string,
     from: string,
     to: string,
-    opts: { since?: string } = {},
+    opts: StatsScope = {},
   ) {
+    const players = opts.players ?? 'people';
     const { runs, window, feedback } = await this.load({
       code,
       since: opts.since,
+      players,
     });
     return {
       code,
+      players,
       window,
       ...compareRoleplayVersions(runs, feedback, from, to),
     };
@@ -158,13 +203,18 @@ export class RoleplayLabStatsService {
     code: string,
     from: string,
     to: string,
-    opts: { since?: string } = {},
+    opts: StatsScope = {},
   ) {
-    const { runs, window, feedback } = await this.load({ since: opts.since });
+    const players = opts.players ?? 'people';
+    const { runs, window, feedback } = await this.load({
+      since: opts.since,
+      players,
+    });
     return {
       ingredient: code,
       from,
       to,
+      players,
       window,
       roleplays: compareIngredientPins(code, runs, feedback, from, to),
     };
@@ -176,6 +226,9 @@ export class RoleplayLabStatsService {
     code?: string;
     version?: string;
     since?: string;
+    players?: RoleplayLabPlayers;
+    /** One practice player's runs: that implies practice runs, whatever `players` says. */
+    practicePlayer?: string;
   }): Promise<{
     runs: StatsRun[];
     window: StatsWindow;
@@ -187,6 +240,8 @@ export class RoleplayLabStatsService {
     };
     if (scope.version) where.roleplayVersion = scope.version;
     if (since) where.startedAt = MoreThanOrEqual(since);
+    const who = scope.practicePlayer ?? playedBy(scope.players ?? 'people');
+    if (who) where.practicePlayer = who;
     const rows = await this.runs.find({
       where,
       select: STATS_COLUMNS,
@@ -204,6 +259,38 @@ export class RoleplayLabStatsService {
         since: since ? since.toISOString().slice(0, 10) : null,
       },
       feedback: await this.feedbackOn(runs.map((r) => r.id)),
+    };
+  }
+
+  /**
+   * Practice runs per roleplay in the same window as the overview. Only their
+   * codes are read; capped like every stats read.
+   */
+  private async practiceCounts(
+    sinceInput?: string,
+  ): Promise<{ runs: number; byRoleplay: Record<string, number> }> {
+    const since = parseSince(sinceInput);
+    const where: FindOptionsWhere<RoleplayLabRun> = {
+      roleplayCode: Not(IsNull()),
+      practicePlayer: playedBy('practice'),
+    };
+    if (since) where.startedAt = MoreThanOrEqual(since);
+    const rows = await this.runs.find({
+      where,
+      select: ['roleplayCode'],
+      order: { runNumber: 'DESC' },
+      take: STATS_LIMITS.RUNS_MAX,
+    });
+    const byRoleplay: Record<string, number> = {};
+    for (const row of rows) {
+      const code = String(row.roleplayCode);
+      byRoleplay[code] = (byRoleplay[code] ?? 0) + 1;
+    }
+    return {
+      runs: rows.length,
+      byRoleplay: Object.fromEntries(
+        Object.entries(byRoleplay).sort((a, b) => a[0].localeCompare(b[0])),
+      ),
     };
   }
 

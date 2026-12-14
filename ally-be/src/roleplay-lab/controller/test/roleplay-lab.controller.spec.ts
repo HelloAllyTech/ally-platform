@@ -10,10 +10,14 @@ const featureKeyOf = (handler: keyof RoleplayLabController) =>
 
 const build = () => {
   const lab = {
-    catalogWithStats: jest
-      .fn()
-      .mockResolvedValue([{ id: 'priya-exam-anxiety', code: 'LAB-001' }]),
+    catalogWithStats: jest.fn().mockResolvedValue({
+      roleplays: [{ id: 'priya-exam-anxiety', code: 'LAB-001' }],
+      practicePlayers: [],
+    }),
     startSession: jest.fn().mockResolvedValue({ token: 'jwt' }),
+    startPracticeRuns: jest
+      .fn()
+      .mockResolvedValue({ runs: [], usedToday: 2, dailyLimit: 60 }),
     ingredients: jest
       .fn()
       .mockResolvedValue({ groups: [], ingredients: [{ code: 'ING-001' }] }),
@@ -59,11 +63,38 @@ describe('RoleplayLabController', () => {
 
     await expect(controller.roleplays()).resolves.toEqual({
       roleplays: [{ id: 'priya-exam-anxiety', code: 'LAB-001' }],
+      practicePlayers: [],
     });
     await controller.startSession({ roleplayId: 'priya-exam-anxiety' }, user);
     expect(lab.startSession).toHaveBeenCalledWith(user, {
       roleplayId: 'priya-exam-anxiety',
     });
+  });
+
+  it('gates practice runs like sessions, and starts them as the caller', async () => {
+    expect(featureKeyOf('startPracticeRuns')).toBe(
+      FeatureToggleKey.ROLEPLAY_LAB,
+    );
+    const { controller, lab } = build();
+    const dto = {
+      roleplayId: 'priya-exam-anxiety',
+      players: ['listener'],
+      runsEach: 1,
+    };
+    await expect(
+      controller.startPracticeRuns(dto, { id: 7 } as never),
+    ).resolves.toEqual({ runs: [], usedToday: 2, dailyLimit: 60 });
+    expect(lab.startPracticeRuns).toHaveBeenCalledWith({ id: 7 }, dto);
+  });
+
+  it('lists people, practice or all runs, as asked', async () => {
+    const { controller, runs } = build();
+    await controller.listRuns({ players: 'practice' }, { id: 7 } as never);
+    expect(runs.list).toHaveBeenCalledWith(
+      { players: 'practice' },
+      { userId: 7 },
+      { names: true },
+    );
   });
 
   it('relays the ingredients catalog', async () => {

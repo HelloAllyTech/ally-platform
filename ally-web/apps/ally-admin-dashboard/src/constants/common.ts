@@ -1766,6 +1766,7 @@ export const ApiEndpoints = {
     ROLEPLAYS: "/v1/roleplay-lab/roleplays",
     INGREDIENTS: "/v1/roleplay-lab/ingredients",
     SESSIONS: "/v1/roleplay-lab/sessions",
+    PRACTICE_RUNS: "/v1/roleplay-lab/practice-runs",
     RUNS: "/v1/roleplay-lab/runs",
     RUN: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}`,
     RUN_FEEDBACK: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}/feedback`,

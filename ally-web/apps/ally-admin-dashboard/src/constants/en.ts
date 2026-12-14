@@ -18631,6 +18631,15 @@ export const en = {
         average === null ? `${count}` : `${count} · ${average}/5`,
       formerUser: "A former user",
       open: (ref: string) => `Open ${ref}`,
+      playersFilter: "Played by",
+      players: {
+        people: "People",
+        practice: "Practice",
+        all: "All",
+      } as Record<"people" | "practice" | "all", string>,
+      emptyPractice: "No practice runs yet. Start practice players from a roleplay's card.",
+      practiceBadge: (name: string) => `Practice · ${name}`,
+      startedBy: (name: string) => `Started by ${name}`,
     },
     run: {
       back: "All runs",
@@ -18713,6 +18722,22 @@ export const en = {
     budget: (seconds: number, calls: number) =>
       `Aims to reply within ${seconds}s, with up to ${calls} model calls a turn.`,
     play: "Play",
+    practice: {
+      open: "Practice players",
+      title: "Run practice players",
+      intro:
+        "AI counselors play this roleplay by text, each in a set style, so you can see how it behaves before people play it.",
+      players: "Players",
+      runsEach: "Runs each",
+      start: "Start",
+      starting: "Starting…",
+      cancel: "Cancel",
+      done: "Done",
+      needsPlayer: "Tick at least one player.",
+      started: (refs: string[]) =>
+        `Started ${refs.length} practice ${refs.length === 1 ? "run" : "runs"} (${refs.join(", ")}). They appear under Runs as they finish, marked Practice.`,
+      failed: "The practice runs didn't start. Try again.",
+    },
     status: {
       idle: "Not started",
       starting: "Starting…",

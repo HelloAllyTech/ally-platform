@@ -8,7 +8,8 @@ import { baseAPI } from "./baseApi";
  * session itself runs over LiveKit (pages/RoleplayLab/useRoleplayLabSession.ts). The worker sends
  * the run's log to ally-be when it ends, and staff add feedback on the run, and comments on words
  * in its conversation, here. The ingredients catalog (shared building blocks roleplays are made
- * from) is relayed from the worker too.
+ * from) is relayed from the worker too. Practice runs are runs an AI counselor (a practice player)
+ * plays by text, with no room; they are listed with people's runs and marked.
  */
 
 /** When an agent runs. hot: the player waits on it. warm: after each turn. cold: outside the call. */
@@ -32,6 +33,39 @@ export interface RoleplayLabRoleplay {
   runCount?: number;
   feedbackCount?: number;
   commentCount?: number;
+}
+
+/**
+ * An AI counselor that plays a roleplay by text in a set style (ally-ai-learn
+ * app/ingredients/practice.py), so a roleplay gets runs before people play it.
+ */
+export interface RoleplayLabPracticePlayer {
+  /** `listener`, `warms-up`, `fixer`, `rusher` or `judge`. */
+  key: string;
+  name: string;
+  style: string;
+}
+
+export interface RoleplayLabCatalog {
+  roleplays: RoleplayLabRoleplay[];
+  /** Empty or absent when the roleplay worker is too old to have practice players. */
+  practicePlayers?: RoleplayLabPracticePlayer[];
+}
+
+export interface RoleplayLabPracticeRunsInput {
+  roleplayId: string;
+  /** Player keys, 1 to 5, each once. */
+  players: string[];
+  /** 1 to 3. */
+  runsEach: number;
+  /** 4 to 20; ally-be's default is 12. */
+  turns?: number;
+}
+
+export interface RoleplayLabPracticeRuns {
+  runs: { runId: string; runRef: string; player: string }[];
+  usedToday: number;
+  dailyLimit: number;
 }
 
 export interface RoleplayLabSession {
@@ -71,6 +105,11 @@ export interface RoleplayLabRunSummary {
   averageRating: number | null;
   /** Comments on words in its conversation. */
   commentCount: number;
+  /**
+   * The practice player's key when an AI counselor played it by text; null (or absent, from an
+   * older ally-be) when a person played. `playedBy` is then the staff member who started it.
+   */
+  practicePlayer?: string | null;
 }
 
 export interface RoleplayLabTranscriptLine {
@@ -140,10 +179,14 @@ export interface RoleplayLabRunPage {
   nextBefore: number | null;
 }
 
+/** Whose runs to list: people's, practice players', or both (ally-be's default). */
+export type RoleplayLabRunPlayers = "people" | "practice" | "all";
+
 export interface RoleplayLabRunsFilter {
   code?: string;
   mine?: boolean;
   before?: number;
+  players?: RoleplayLabRunPlayers;
 }
 
 export interface RoleplayLabFeedbackInput {
@@ -207,7 +250,7 @@ export interface RoleplayLabIngredientCatalog {
 
 export const roleplayLabApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
-    getRoleplayLabRoleplays: builder.query<{ roleplays: RoleplayLabRoleplay[] }, void>({
+    getRoleplayLabRoleplays: builder.query<RoleplayLabCatalog, void>({
       query: () => ({ url: ApiEndpoints.ROLEPLAY_LAB.ROLEPLAYS, method: HttpMethod.GET }),
       providesTags: [TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
     }),
@@ -223,14 +266,28 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       query: body => ({ url: ApiEndpoints.ROLEPLAY_LAB.SESSIONS, method: HttpMethod.POST, body }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
     }),
+    // Records one run per player per `runsEach` and queues them on the worker; they play by text
+    // in the background and appear under Runs as their logs arrive.
+    startRoleplayLabPracticeRuns: builder.mutation<
+      RoleplayLabPracticeRuns,
+      RoleplayLabPracticeRunsInput
+    >({
+      query: body => ({
+        url: ApiEndpoints.ROLEPLAY_LAB.PRACTICE_RUNS,
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
+    }),
     getRoleplayLabRuns: builder.query<RoleplayLabRunPage, RoleplayLabRunsFilter>({
-      query: ({ code, mine, before }) => ({
+      query: ({ code, mine, before, players }) => ({
         url: ApiEndpoints.ROLEPLAY_LAB.RUNS,
         method: HttpMethod.GET,
         params: {
           ...(code ? { code } : {}),
           ...(mine ? { mine: true } : {}),
           ...(before ? { before } : {}),
+          ...(players ? { players } : {}),
         },
       }),
       providesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS],
@@ -280,6 +337,7 @@ export const {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabIngredientsQuery,
   useStartRoleplayLabSessionMutation,
+  useStartRoleplayLabPracticeRunsMutation,
   useGetRoleplayLabRunsQuery,
   useGetRoleplayLabRunQuery,
   useAddRoleplayLabFeedbackMutation,

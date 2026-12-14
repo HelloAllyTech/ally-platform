@@ -4,7 +4,7 @@ import { RoomAudioRenderer, RoomContext } from "@livekit/components-react";
 import { useSearchParams } from "react-router-dom";
 
 import { Button, Tag } from "@ally-ui-mono/ui-shared";
-import { useGetRoleplayLabRoleplaysQuery } from "@api";
+import { useGetRoleplayLabRoleplaysQuery, type RoleplayLabRunPlayers } from "@api";
 import { en } from "@constants";
 
 import { ConnectClaudeCode } from "./ConnectClaudeCode";
@@ -13,11 +13,22 @@ import { IngredientsView } from "./IngredientsView";
 import { ActivityPanel, ConversationPanel, ReportPanel } from "./LabPanels";
 import { RoleplayCard } from "./RoleplayCard";
 import { SessionReview } from "./RunReview";
-import { RunDetail, RunsList } from "./RunsView";
+import { RUN_PLAYERS, RunDetail, RunsList } from "./RunsView";
 import { useRoleplayLabSession, type UseRoleplayLabSession } from "./useRoleplayLabSession";
 
 type LabView = "roleplays" | "runs" | "ingredients" | "connect";
 const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "connect"];
+
+/** The runs view's filters as URL params, leaving out the defaults. */
+const runFilterParams = (filter: {
+  code: string;
+  mine: boolean;
+  players: RoleplayLabRunPlayers;
+}): Record<string, string> => ({
+  ...(filter.code ? { code: filter.code } : {}),
+  ...(filter.mine ? { mine: "1" } : {}),
+  ...(filter.players !== "all" ? { players: filter.players } : {}),
+});
 
 /**
  * Roleplay Lab: play a roleplay written as code (ally-ai-learn `app/roleplays/`) by voice, watch
@@ -27,11 +38,12 @@ const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "connect"];
  * the Lab's MCP. Ingredients lists the shared building blocks roleplays are made from (ally-ai-learn
  * `app/ingredients/`), each with a doc to read. Behind the `roleplay_lab` toggle.
  *
- * Which view is open lives in the URL (`?view=runs&code=LAB-001`, `?view=runs&run=LAB-001-R12`,
- * `?view=ingredients&ingredient=ING-005`, `?view=ingredients&for=LAB-001`), so a run or an
- * ingredient can be linked to. The tab knows nothing about any roleplay's design: it shows the
- * manifest the roleplay declares, the captions, and the activity log and report the worker sends
- * (labProtocol.ts).
+ * Which view is open lives in the URL (`?view=runs&code=LAB-001&players=practice`,
+ * `?view=runs&run=LAB-001-R12`, `?view=ingredients&ingredient=ING-005`,
+ * `?view=ingredients&for=LAB-001`), so a run or an ingredient can be linked to. The tab knows
+ * nothing about any roleplay's design: it shows the manifest the roleplay declares, the captions,
+ * and the activity log and report the worker sends (labProtocol.ts). Practice players (AI
+ * counselors) can play a roleplay by text first; their runs are listed with people's, marked.
  */
 export const RoleplayLab: React.FC = () => {
   const t = en.roleplayLab;
@@ -42,6 +54,10 @@ export const RoleplayLab: React.FC = () => {
   const view: LabView = asked && VIEWS.includes(asked) ? asked : "roleplays";
   const code = params.get("code") ?? "";
   const mine = params.get("mine") === "1";
+  const askedPlayers = params.get("players") as RoleplayLabRunPlayers | null;
+  const players: RoleplayLabRunPlayers =
+    askedPlayers && RUN_PLAYERS.includes(askedPlayers) ? askedPlayers : "all";
+  const runFilters = runFilterParams({ code, mine, players });
   const runRef = params.get("run");
   const ingredient = params.get("ingredient");
   const forRoleplay = params.get("for") ?? "";
@@ -81,31 +97,14 @@ export const RoleplayLab: React.FC = () => {
           )}
           {view === "runs" &&
             (runRef ? (
-              <RunDetail
-                runRef={runRef}
-                onBack={() =>
-                  go({ view: "runs", ...(code ? { code } : {}), ...(mine ? { mine: "1" } : {}) })
-                }
-              />
+              <RunDetail runRef={runRef} onBack={() => go({ view: "runs", ...runFilters })} />
             ) : (
               <RunsList
                 code={code}
                 mine={mine}
-                onFilter={next =>
-                  go({
-                    view: "runs",
-                    ...(next.code ? { code: next.code } : {}),
-                    ...(next.mine ? { mine: "1" } : {}),
-                  })
-                }
-                onOpen={ref =>
-                  go({
-                    view: "runs",
-                    run: ref,
-                    ...(code ? { code } : {}),
-                    ...(mine ? { mine: "1" } : {}),
-                  })
-                }
+                players={players}
+                onFilter={next => go({ view: "runs", ...runFilterParams(next) })}
+                onOpen={ref => go({ view: "runs", run: ref, ...runFilters })}
               />
             ))}
           {view === "ingredients" && (
@@ -172,6 +171,7 @@ const Catalog: React.FC<{
             key={roleplay.id}
             roleplay={roleplay}
             disabled={lab.phase !== "idle"}
+            practicePlayers={data?.practicePlayers ?? []}
             onPlay={chosen => void lab.start(chosen)}
             onSeeRuns={onSeeRuns}
             onSeeIngredients={onSeeIngredients}

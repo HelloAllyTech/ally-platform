@@ -24,6 +24,7 @@ vi.mock("@api", async importOriginal => ({
   useGetRoleplayLabAgentKeysQuery: () => ({ data: { keys: [] }, isLoading: false }),
   useCreateRoleplayLabAgentKeyMutation: () => [vi.fn(), { isLoading: false }],
   useRevokeRoleplayLabAgentKeyMutation: () => [vi.fn()],
+  useStartRoleplayLabPracticeRunsMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("../useRoleplayLabSession", () => ({
   useRoleplayLabSession: () => mockLab(),
@@ -229,6 +230,52 @@ describe("RoleplayLab", () => {
     expect(await screen.findByText(/never who played or wrote them/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Roleplays" }));
     await waitFor(() => expect(location).toBe("/roleplay-lab"));
+  });
+
+  it("offers practice players only when the catalog has them", async () => {
+    const { unmount } = render(<RoleplayLab />);
+    expect(screen.queryByRole("button", { name: "Practice players" })).not.toBeInTheDocument();
+    unmount();
+
+    mockCatalog.mockReturnValue({
+      data: {
+        roleplays: [roleplay],
+        practicePlayers: [
+          { key: "listener", name: "The listener", style: "Asks open questions." },
+          { key: "fixer", name: "The fixer", style: "Jumps to solutions." },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(<RoleplayLab />);
+    await userEvent.click(screen.getByRole("button", { name: "Practice players" }));
+    expect(screen.getByRole("dialog", { name: "Run practice players" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "The listener" })).toBeChecked();
+  });
+
+  it("keeps the Played by filter in the URL and passes it to the runs", async () => {
+    render(<RoleplayLab />, "/roleplay-lab?view=runs&code=LAB-001&players=practice");
+    expect(mockRuns).toHaveBeenLastCalledWith({
+      code: "LAB-001",
+      mine: false,
+      before: undefined,
+      players: "practice",
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "People" }));
+    await waitFor(() =>
+      expect(location).toBe("/roleplay-lab?view=runs&code=LAB-001&players=people"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "All" }));
+    await waitFor(() => expect(location).toBe("/roleplay-lab?view=runs&code=LAB-001"));
+    expect(mockRuns).toHaveBeenLastCalledWith({
+      code: "LAB-001",
+      mine: false,
+      before: undefined,
+      players: undefined,
+    });
   });
 
   it("shows the run's reference while playing", () => {

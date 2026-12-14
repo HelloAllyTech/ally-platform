@@ -43,6 +43,14 @@ export class AiUpstreamError extends Error {
   }
 
   /**
+   * The service's own reason, when it answered with one as a string (a FastAPI
+   * `detail`), for a caller that shows it to staff. `makeRequest` sets it only
+   * for requests whose body is not redacted: a rejected request's detail can
+   * echo what was sent.
+   */
+  upstreamDetail?: string;
+
+  /**
    * Whether repeating the SAME request could plausibly succeed.
    *
    * This is the distinction worth preserving through the layers: a caller that

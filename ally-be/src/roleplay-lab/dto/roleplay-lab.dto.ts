@@ -1,8 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsISO8601,
   IsNumber,
@@ -16,16 +20,22 @@ import {
   MinLength,
 } from 'class-validator';
 import {
+  PRACTICE_PLAYER_KEY_PATTERN,
   ROLEPLAY_LAB_CODE_PATTERN,
   ROLEPLAY_LAB_LIMITS,
+  ROLEPLAY_LAB_PLAYERS,
+  type RoleplayLabPlayers,
 } from '../constants/roleplay-lab.constants';
+
+/** A roleplay's id in the worker's registry, e.g. `priya-exam-anxiety`. */
+const ROLEPLAY_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** POST /v1/roleplay-lab/sessions. */
 export class StartRoleplayLabSessionDto {
   @ApiProperty({ example: 'priya-exam-anxiety' })
   @IsString()
   @MaxLength(80)
-  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  @Matches(ROLEPLAY_ID_PATTERN)
   roleplayId!: string;
 
   @ApiPropertyOptional({
@@ -37,6 +47,55 @@ export class StartRoleplayLabSessionDto {
   @IsString()
   @MaxLength(16)
   language?: string;
+}
+
+/**
+ * POST /v1/roleplay-lab/practice-runs — AI counselors play a roleplay by text.
+ * RoleplayLabService checks the players against the worker's catalog and the
+ * Lab's daily limit.
+ */
+export class StartRoleplayLabPracticeRunsDto {
+  @ApiProperty({ example: 'priya-exam-anxiety' })
+  @IsString()
+  @MaxLength(80)
+  @Matches(ROLEPLAY_ID_PATTERN)
+  roleplayId!: string;
+
+  @ApiProperty({
+    type: [String],
+    example: ['listener', 'fixer'],
+    description: "Keys from the catalog's practicePlayers, each at most once",
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(ROLEPLAY_LAB_LIMITS.PRACTICE_PLAYERS_MAX)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @Matches(PRACTICE_PLAYER_KEY_PATTERN, { each: true })
+  players!: string[];
+
+  @ApiProperty({
+    description: 'Runs for each player',
+    minimum: 1,
+    maximum: ROLEPLAY_LAB_LIMITS.PRACTICE_RUNS_EACH_MAX,
+    example: 1,
+  })
+  @IsInt()
+  @Min(1)
+  @Max(ROLEPLAY_LAB_LIMITS.PRACTICE_RUNS_EACH_MAX)
+  runsEach!: number;
+
+  @ApiPropertyOptional({
+    description: 'Counselor turns in each run',
+    minimum: ROLEPLAY_LAB_LIMITS.PRACTICE_TURNS_MIN,
+    maximum: ROLEPLAY_LAB_LIMITS.PRACTICE_TURNS_MAX,
+    default: ROLEPLAY_LAB_LIMITS.PRACTICE_TURNS_DEFAULT,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(ROLEPLAY_LAB_LIMITS.PRACTICE_TURNS_MIN)
+  @Max(ROLEPLAY_LAB_LIMITS.PRACTICE_TURNS_MAX)
+  turns?: number;
 }
 
 /**
@@ -180,6 +239,16 @@ export class ListRoleplayLabRunsDto {
   @Transform(({ value }) => value === true || value === 'true')
   @IsBoolean()
   mine?: boolean;
+
+  @ApiPropertyOptional({
+    enum: ROLEPLAY_LAB_PLAYERS,
+    default: 'all',
+    description:
+      'Whose runs: people (staff played them), practice (practice players did) or all',
+  })
+  @IsOptional()
+  @IsIn(ROLEPLAY_LAB_PLAYERS)
+  players?: RoleplayLabPlayers;
 
   @ApiPropertyOptional({ description: 'Runs numbered below this' })
   @IsOptional()

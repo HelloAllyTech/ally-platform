@@ -40,8 +40,48 @@ export interface RoleplayLabRoleplay {
   commentCount?: number;
 }
 
+/**
+ * An AI counselor that can play any Lab roleplay by text, in a set style
+ * (ally-ai-learn ING-027; the same five as the synthetic learners). Relayed as
+ * the worker's catalog describes it.
+ */
+export interface RoleplayLabPracticePlayer {
+  /** `listener`: what a practice run records as its `practicePlayer`. */
+  key: string;
+  name: string;
+  /** How it plays, in a sentence or two, for the tab's dialog. */
+  style: string;
+}
+
 export interface RoleplayLabCatalog {
   roleplays: RoleplayLabRoleplay[];
+  /** Who can play them by text; [] when an older worker names none. */
+  practicePlayers: RoleplayLabPracticePlayer[];
+}
+
+/** What the worker's catalog answers; an older worker sends no practice players. */
+export type RoleplayLabWorkerCatalog = Partial<RoleplayLabCatalog>;
+
+/**
+ * One run the worker is asked to play by text
+ * (`POST /api/v1/roleplay-lab/practice-runs`); ally-be has recorded it already.
+ */
+export interface RoleplayLabPracticeRunRequest {
+  runId: string;
+  /** `practice-<roleplayId>-<8 hex>`: the worker sends it back with the log. */
+  roomName: string;
+  roleplayId: string;
+  player: string;
+  turns: number;
+  language: string;
+}
+
+/** What `POST /v1/roleplay-lab/practice-runs` answers. */
+export interface RoleplayLabPracticeRunsStarted {
+  runs: Array<{ runId: string; runRef: string; player: string }>;
+  /** Practice runs started today (UTC) across the Lab, these included. */
+  usedToday: number;
+  dailyLimit: number;
 }
 
 /**
@@ -122,6 +162,8 @@ export interface RoleplayLabRunSummary {
   language: string;
   /** Null in the MCP (no names leave the admin) and once the user is deleted. */
   playedBy: RoleplayLabPerson | null;
+  /** The practice player that played it (`listener`); null when a person did. */
+  practicePlayer: string | null;
   startedAt: string;
   endedAt: string | null;
   durationS: number | null;

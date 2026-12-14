@@ -70,6 +70,18 @@ const notes = (over: Partial<ConversationNotes> = {}): ConversationNotes => ({
 });
 
 describe('conversationOf', () => {
+  it("names a practice run's player, and says nothing of it for a person's run", () => {
+    expect(
+      conversationOf(aRun({ practicePlayer: 'warms-up' }), notes()),
+    ).toMatchObject({ ref: 'LAB-001-R12', practicePlayer: 'warms-up' });
+    expect(conversationOf(aRun(), notes())).not.toHaveProperty(
+      'practicePlayer',
+    );
+    expect(
+      conversationOf(aRun({ practicePlayer: null }), notes()),
+    ).not.toHaveProperty('practicePlayer');
+  });
+
   it('keeps every line, with comments on the line they start on and the feedback', () => {
     const c = conversationOf(aRun(), notes());
     expect(c).toMatchObject({

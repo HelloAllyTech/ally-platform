@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { FindOperator } from 'typeorm';
+import { FindOperator, IsNull, Not } from 'typeorm';
 import { STATS_LIMITS } from '../roleplay-lab-stats';
 import {
   RoleplayLabStatsService,
@@ -57,7 +57,10 @@ describe('RoleplayLabStatsService', () => {
     const { service, runs } = build();
     const result = await service.roleplay('LAB-001');
     const query = runs.find.mock.calls[0][0];
-    expect(query.where).toEqual({ roleplayCode: 'LAB-001' });
+    expect(query.where).toEqual({
+      roleplayCode: 'LAB-001',
+      practicePlayer: IsNull(),
+    });
     expect(query.select).toContain('signals');
     expect(query.select).not.toContain('transcript');
     expect(query.select).not.toContain('activity');
@@ -116,6 +119,7 @@ describe('RoleplayLabStatsService', () => {
     expect(runs.find.mock.calls[0][0].where).toEqual({
       roleplayCode: 'LAB-001',
       roleplayVersion: '0.2.1',
+      practicePlayer: IsNull(),
     });
     // The version is checked again on each run, whatever the query returned.
     expect(result.matched).toBe(2);
@@ -139,6 +143,7 @@ describe('RoleplayLabStatsService', () => {
     const result = await service.compareVersions('LAB-001', '0.2.0', '0.2.1');
     expect(runs.find.mock.calls[0][0].where).toEqual({
       roleplayCode: 'LAB-001',
+      practicePlayer: IsNull(),
     });
     expect(result).toMatchObject({
       code: 'LAB-001',
@@ -159,12 +164,120 @@ describe('RoleplayLabStatsService', () => {
     const result = await service.compareIngredient('ING-005', '1.0.0', '1.1.0');
     expect(runs.find.mock.calls[0][0].where).toEqual({
       roleplayCode: expect.any(FindOperator),
+      practicePlayer: IsNull(),
     });
     expect(result.roleplays).toHaveLength(1);
     expect(result.roleplays[0].roleplayVersions).toEqual({
       before: ['0.2.0'],
       after: ['0.2.1'],
     });
+  });
+});
+
+describe('RoleplayLabStatsService: whose runs', () => {
+  it("reads people's runs unless asked, and says whose it read", async () => {
+    const { service, runs } = build();
+    const people = await service.roleplay('LAB-001');
+    expect(runs.find.mock.calls[0][0].where.practicePlayer).toEqual(IsNull());
+    expect(people.players).toBe('people');
+    expect(people.versions[0]).not.toHaveProperty('byPlayer');
+
+    const practice = await service.roleplay('LAB-001', {
+      players: 'practice',
+    });
+    expect(runs.find.mock.calls[1][0].where.practicePlayer).toEqual(
+      Not(IsNull()),
+    );
+    expect(practice.players).toBe('practice');
+
+    const all = await service.roleplay('LAB-001', { players: 'all' });
+    expect(runs.find.mock.calls[2][0].where).not.toHaveProperty(
+      'practicePlayer',
+    );
+    expect(all.players).toBe('all');
+    expect(runs.find.mock.calls[0][0].select).toContain('practicePlayer');
+  });
+
+  it('adds byPlayer to each version once practice runs are in it', async () => {
+    const { service } = build([
+      aRow(3, {
+        practicePlayer: 'listener',
+        signals: {
+          v: 1,
+          practice: {
+            player: 'listener',
+            turns: 12,
+            intended: {},
+            landed: {},
+            matched: 9,
+            agreement: 0.75,
+          },
+        },
+      }),
+      aRow(2),
+    ]);
+    const result = await service.roleplay('LAB-001', { players: 'all' });
+    expect(result.versions[0].byPlayer).toEqual({
+      listener: {
+        runs: 1,
+        anySecretShare: null,
+        secretsMean: null,
+        levelMean: null,
+        agreementMean: 0.75,
+      },
+    });
+  });
+
+  it('applies the same choice to ingredients, comparisons and searches', async () => {
+    const { service, runs } = build();
+    await service.ingredient('ING-005', { players: 'practice' });
+    await service.compareVersions('LAB-001', '0.2.0', '0.2.1', {
+      players: 'all',
+    });
+    await service.compareIngredient('ING-005', '1.0.0', '1.1.0');
+    await service.find({ code: 'LAB-001', players: 'practice' });
+    const where = runs.find.mock.calls.map((call) => call[0].where);
+    expect(where[0].practicePlayer).toEqual(Not(IsNull()));
+    expect(where[1]).not.toHaveProperty('practicePlayer');
+    expect(where[2].practicePlayer).toEqual(IsNull());
+    expect(where[3].practicePlayer).toEqual(Not(IsNull()));
+  });
+
+  it("reads one practice player's runs when asked for it, whatever players says", async () => {
+    const { service, runs } = build([
+      aRow(3, { practicePlayer: 'listener' }),
+      aRow(2, { practicePlayer: 'fixer' }),
+    ]);
+    const result = await service.find({ practicePlayer: 'listener' });
+    expect(runs.find.mock.calls[0][0].where.practicePlayer).toBe('listener');
+    // Checked again on each run, whatever the query returned.
+    expect(result.runs.map((r) => r.ref)).toEqual(['LAB-001-R3']);
+    expect(result.runs[0]).toMatchObject({ practicePlayer: 'listener' });
+  });
+
+  it("sums people's runs in the overview and only counts practice runs, per roleplay", async () => {
+    const { service, runs } = build();
+    runs.find
+      .mockResolvedValueOnce([aRow(2), aRow(1)])
+      .mockResolvedValueOnce([
+        { roleplayCode: 'LAB-002' },
+        { roleplayCode: 'LAB-001' },
+        { roleplayCode: 'LAB-002' },
+      ]);
+    const result = await service.overview({ since: '2026-12-01' });
+    const [people, practice] = runs.find.mock.calls.map((call) => call[0]);
+    expect(people.where.practicePlayer).toEqual(IsNull());
+    expect(practice.where).toMatchObject({
+      practicePlayer: Not(IsNull()),
+      startedAt: expect.any(FindOperator),
+    });
+    expect(practice.select).toEqual(['roleplayCode']);
+    expect(practice.take).toBe(STATS_LIMITS.RUNS_MAX);
+    expect(result.practice).toEqual({
+      runs: 3,
+      byRoleplay: { 'LAB-001': 1, 'LAB-002': 2 },
+    });
+    expect(result.roleplays[0]).toMatchObject({ code: 'LAB-001', runs: 2 });
   });
 });
 

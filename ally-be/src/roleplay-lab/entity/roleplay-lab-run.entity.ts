@@ -38,6 +38,7 @@ export interface RoleplayLabActivityEntry {
 @Entity('roleplay_lab_runs')
 @Index('idx_roleplay_lab_runs_code', ['roleplayCode', 'runNumber'])
 @Index('idx_roleplay_lab_runs_user', ['userId', 'runNumber'])
+@Index('idx_roleplay_lab_runs_code_player', ['roleplayCode', 'practicePlayer'])
 export class RoleplayLabRun {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -64,9 +65,22 @@ export class RoleplayLabRun {
   @Column({ name: 'roleplay_title', type: 'varchar', length: 200 })
   roleplayTitle!: string;
 
-  /** Who played it. Null once that user is deleted. */
+  /** Who played it, or started its practice player. Null once that user is deleted. */
   @Column({ name: 'user_id', type: 'int', nullable: true })
   userId!: number | null;
+
+  /**
+   * The practice player (an AI counselor, e.g. `listener`) that played this
+   * run by text; null when a person played. Stats and searches count only
+   * people's runs unless asked for practice runs.
+   */
+  @Column({
+    name: 'practice_player',
+    type: 'varchar',
+    length: 32,
+    nullable: true,
+  })
+  practicePlayer!: string | null;
 
   @Column({ type: 'varchar', length: 16 })
   language!: string;

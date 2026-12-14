@@ -1,6 +1,7 @@
 import type {
-  RoleplayLabCatalog,
   RoleplayLabIngredientCatalog,
+  RoleplayLabPracticeRunRequest,
+  RoleplayLabWorkerCatalog,
 } from 'src/roleplay-lab/type/roleplay-lab.types';
 import { usageHeaders } from 'src/billing/context/usage-context';
 import {
@@ -1851,7 +1852,13 @@ export class AiService {
         // are unaffected; what is new is that `errorCode`/`upstreamStatus`
         // survive, which is what lets a caller tell a transient outage from a
         // request ally-ai will never accept.
-        throw classifyAiFailure(error);
+        const failure = classifyAiFailure(error);
+        // Its own reason rides along for a caller that relays it, unless the
+        // request is redacted: a refused request's detail can echo its body.
+        if (!redactBody && typeof upstreamDetail === 'string') {
+          failure.upstreamDetail = upstreamDetail.slice(0, 300);
+        }
+        throw failure;
       }
       return {} as R;
     } finally {
@@ -2025,9 +2032,12 @@ export class AiService {
     );
   }
 
-  /** The roleplays the admin Roleplay Lab can play (ally-ai-learn's registry). */
-  async listRoleplayLabRoleplays(): Promise<RoleplayLabCatalog> {
-    return this.makeRequest<RoleplayLabCatalog, undefined>(
+  /**
+   * The roleplays the admin Roleplay Lab can play (ally-ai-learn's registry),
+   * and the practice players that can play them by text.
+   */
+  async listRoleplayLabRoleplays(): Promise<RoleplayLabWorkerCatalog> {
+    return this.makeRequest<RoleplayLabWorkerCatalog, undefined>(
       'api/v1/roleplay-lab/roleplays',
       undefined,
       true,
@@ -2045,6 +2055,28 @@ export class AiService {
       undefined,
       true,
       'get',
+      undefined,
+      true, // isLearnService — routes to ally-ai-learn
+      15_000,
+    );
+  }
+
+  /**
+   * Ask the roleplay worker to play Lab runs ally-be has recorded, with
+   * practice players, by text. It queues them and answers 202 at once, or
+   * refuses them all (unknown roleplay or player, or too busy: its `detail`
+   * says which, on the thrown AiUpstreamError). Each run's log comes back on
+   * the usual log route when it ends. No retry: a lost answer would queue
+   * the same runs twice.
+   */
+  async startRoleplayLabPracticeRuns(body: {
+    runs: RoleplayLabPracticeRunRequest[];
+  }): Promise<{ accepted: number }> {
+    return this.makeRequest<{ accepted: number }, typeof body>(
+      'api/v1/roleplay-lab/practice-runs',
+      body,
+      true,
+      'post',
       undefined,
       true, // isLearnService — routes to ally-ai-learn
       15_000,

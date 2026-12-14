@@ -3,6 +3,7 @@ import {
   RoleplayLabSignals,
   STATS_LIMITS,
   StatsRun,
+  byPlayer,
   cleanSignals,
   compare,
   compareIngredientPins,
@@ -135,6 +136,56 @@ describe('cleanSignals', () => {
   });
 });
 
+describe('cleanSignals: a practice run', () => {
+  const practice = {
+    player: 'listener',
+    turns: 12,
+    intended: { curious_open: 3, validating: 6, neutral: 3 },
+    landed: { curious_open: 2, validating: 7, neutral: 3 },
+    matched: 10,
+    agreement: 0.83,
+  };
+
+  it('keeps signals.practice as the worker sent it', () => {
+    expect(cleanSignals({ v: 1, practice })).toEqual({ v: 1, practice });
+  });
+
+  it('keeps it small and well-formed: a short key, counts, 12 labels, agreement 0-1 or null', () => {
+    const labels = Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [`label_${i}`, 1]),
+    );
+    const cleaned = cleanSignals({
+      v: 1,
+      practice: {
+        player: `  ${'x'.repeat(50)} `,
+        turns: -2,
+        intended: labels,
+        landed: { validating: '3', neutral: 2.7 },
+        matched: 'ten',
+        agreement: 1.4,
+        lines: ['never kept'],
+      },
+    })!.practice!;
+    expect(cleaned).toEqual({
+      player: 'x'.repeat(32),
+      turns: 0,
+      intended: expect.any(Object),
+      landed: { neutral: 2 },
+      matched: 0,
+      agreement: null,
+    });
+    expect(Object.keys(cleaned.intended)).toHaveLength(12);
+    expect(
+      cleanSignals({ v: 1, practice: { agreement: null } })!.practice,
+    ).toMatchObject({ player: '', agreement: null, intended: {} });
+    expect(
+      cleanSignals({ v: 1, practice: { agreement: 0.83333 } })!.practice!
+        .agreement,
+    ).toBe(0.83);
+    expect(cleanSignals({ v: 1, practice: 'listener' })).toEqual({ v: 1 });
+  });
+});
+
 describe('percentile', () => {
   it('is nearest-rank, and null when there is nothing', () => {
     expect(percentile([], 50)).toBeNull();
@@ -260,6 +311,103 @@ describe('roleplayStats', () => {
       ['0.2.1', 2],
       ['0.2.0', 1],
     ]);
+  });
+});
+
+describe('byPlayer', () => {
+  const played = (
+    player: string | null,
+    secretsUnlocked: number,
+    level: number | null,
+    agreement: number | null,
+  ) =>
+    aRun(
+      { practicePlayer: player },
+      {
+        replies: {
+          count: 0,
+          p50S: null,
+          p95S: null,
+          maxS: null,
+          budgetS: 2.5,
+          overBudget: 0,
+        },
+        progress: {
+          gateFeeling: 'trust',
+          level,
+          stage: 'guarded',
+          stageIndex: 0,
+          stagesTotal: 3,
+          secretsUnlocked,
+          secretsTotal: 2,
+          landed: {},
+        },
+        ...(player
+          ? {
+              practice: {
+                player,
+                turns: 12,
+                intended: {},
+                landed: {},
+                matched: 0,
+                agreement,
+              },
+            }
+          : {}),
+      },
+    );
+
+  it("sums each practice player's runs, in key order, leaving people's out", () => {
+    const result = byPlayer([
+      played('listener', 2, 0.8, 0.9),
+      played('fixer', 0, 0.2, 0.5),
+      played('listener', 0, 0.4, 0.7),
+      played(null, 2, 0.9, null),
+      played('fixer', 1, null, null),
+    ]);
+    expect(Object.keys(result)).toEqual(['fixer', 'listener']);
+    expect(result.listener).toEqual({
+      runs: 2,
+      anySecretShare: 0.5,
+      secretsMean: 1,
+      levelMean: 0.6,
+      agreementMean: 0.8,
+    });
+    // Means are over the runs that reported each number.
+    expect(result.fixer).toEqual({
+      runs: 2,
+      anySecretShare: 0.5,
+      secretsMean: 0.5,
+      levelMean: 0.2,
+      agreementMean: 0.5,
+    });
+  });
+
+  it("is nothing for people's runs alone, and nulls for a player with no signals", () => {
+    expect(byPlayer([played(null, 1, 0.5, null)])).toEqual({});
+    expect(byPlayer([aRun({ practicePlayer: 'judge' }, null)])).toEqual({
+      judge: {
+        runs: 1,
+        anySecretShare: null,
+        secretsMean: null,
+        levelMean: null,
+        agreementMean: null,
+      },
+    });
+  });
+
+  it('rides on each version of a roleplay only when asked', () => {
+    const runs = [
+      played('listener', 1, 0.5, 0.75),
+      aRun({ roleplayVersion: '0.2.0', practicePlayer: 'rusher' }),
+    ];
+    expect(roleplayStats(runs, none)[0]).not.toHaveProperty('byPlayer');
+    const versions = roleplayStats(runs, none, { byPlayer: true });
+    expect(versions.map((v) => [v.version, Object.keys(v.byPlayer!)])).toEqual([
+      ['0.2.1', ['listener']],
+      ['0.2.0', ['rusher']],
+    ]);
+    expect(versions[0].byPlayer!.listener.agreementMean).toBe(0.75);
   });
 });
 
@@ -396,6 +544,41 @@ describe('finding runs', () => {
     expect(find({ maxRating: 1 })).toEqual([]);
     expect(find({ hasFeedback: true })).toEqual([stuck.id]);
     expect(find({})).toEqual([quiet.id, stuck.id, fine.id]);
+  });
+
+  it('matches one practice player, never a person', () => {
+    const listener = aRun({ practicePlayer: 'listener' });
+    const person = aRun({ practicePlayer: null });
+    expect(matches(listener, none, { practicePlayer: 'listener' })).toBe(true);
+    expect(matches(listener, none, { practicePlayer: 'fixer' })).toBe(false);
+    expect(matches(person, none, { practicePlayer: 'listener' })).toBe(false);
+    expect(matches(person, none, {})).toBe(true);
+  });
+
+  it("names the player and its agreement in a practice run's digest", () => {
+    const run = aRun(
+      { practicePlayer: 'listener' },
+      {
+        practice: {
+          player: 'listener',
+          turns: 12,
+          intended: {},
+          landed: {},
+          matched: 10,
+          agreement: 0.83,
+        },
+      },
+    );
+    expect(digest(run, 'LAB-001-R20', none)).toMatchObject({
+      practicePlayer: 'listener',
+      agreement: 0.83,
+    });
+    expect(
+      digest(aRun({ practicePlayer: 'fixer' }), 'LAB-001-R21', none),
+    ).toMatchObject({ practicePlayer: 'fixer', agreement: null });
+    expect(digest(aRun(), 'LAB-001-R22', none)).not.toHaveProperty(
+      'practicePlayer',
+    );
   });
 
   it('matches an ingredient by any pin, or by one exact pin', () => {
