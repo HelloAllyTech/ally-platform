@@ -8,6 +8,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-14] update | Roleplay Lab has ten roleplays: `platform/concepts.md` (Roleplay Lab card) and `repos/ally-ai-learn.md` name `LAB-001` to `LAB-010`, the call loop ingredient (`ING-026`) they are built on, and the shared promises test. Curveballs (`ING-007`) and the create-roleplay skill (`ING-015`) are now ready.
+
 ## [2026-12-08] update | Assistants are now **Ally Good Bots**: `platform/concepts.md` (card heading Good Bots, anchor `#good-bots`; its slug stays `assistants`), the three `platform/assistants-*.md` pages (titles, prose, a `good-bots` tag), `repos/ally-be.md`, `repos/ally-ai.md` and `index.md` say good bot where they mean the product. Code names, routes, file names and header fields keep "assistant". The naming rules are in `docs/good-bots-design/README.md` ("Words").
 
 ## [2026-12-08] update | `contributing/dead-code.md`: new "How the Python scan is tuned" section (`usage_paths`: `scripts/` counts as callers, tests do not); "When a finding is wrong" now prefers making a use visible (an explicit handler table, a usage path) over an `ignore` entry.

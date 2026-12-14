@@ -1,16 +1,36 @@
 The steps Claude Code follows to build a new roleplay from these ingredients: agree the brief, pick a code and the skills it trains, read the cookbook (ING-017) and the Lessons of each ingredient it picks, write the persona card, design the inner state and its gates, pin the ingredients, write the promises as synthetic-learner tests, register it, start its journal (`JOURNAL.md`, the revision journal, ING-025) and check it in the Lab.
 
-## Status
+## Used by
 
-Draft until it has been used to build the second roleplay. What that teaches goes back into the skill, and into the cookbook and the ingredients' Lessons.
+Every roleplay after the first: LAB-002 to LAB-010 were built with it, starting from Arjun (LAB-002), the smallest roleplay on the call loop (ING-026).
 
 ## Lessons
 
-None yet.
+### Start a call from Arjun, on the call loop
+
+- **Do:** For one character on a call, subclass `CallRoleplay` (ING-026) with `PromptMind` and `PromptActor`, and copy the shape of Arjun's package. Put what is new in a twist: a value added in `prompt_values()`, or code in `after_turn()`.
+- **Because:** Nine roleplays were built this way in one change, each touching only its own package, its own test file and one registry line. The shared promises are tested once for all of them (`test_every_call.py`), so each roleplay's own tests are about its twist.
+- **From:** ING-026-REV1, LAB-002-REV1.
+- **Seen in:** LAB-002 0.1.0.
+
+### In a call test, drain after each turn
+
+- **Do:** When a test reads the turn number a warm-lane step saw, await `lab.spawner.drain()` after each conversation item, not once at the end.
+- **Because:** The turn count moves as soon as the counselor's turn arrives, and the warm lane runs later, so five turns sent at once all see turn 5. Arjun's curveball test saw turn 5 where the call would have seen 4.
+- **From:** LAB-002-REV1.
+- **Seen in:** LAB-002 0.1.0.
 
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-015-REV4 · 1.0.0 · unmeasured
+
+- **Tried:** Built nine roleplays (LAB-002 to LAB-010) with it, and fixed the steps that were wrong or missing. Start from Arjun on the call loop (ING-026), not from Priya. The gate feeling need not be trust. Curveballs are an ingredient. The shared promises are tested once, in `test_every_call.py`, so a roleplay's own tests cover its twist. Several roleplays can be built at once.
+- **Because:** It was a draft until it had built the second roleplay.
+- **Expected:** The next roleplay is mostly its twist: a package of seven files, a test file and one registry line.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
+- **Learned:** Two lessons, above.
 
 ### ING-015-REV3 · 0.3.0 · unmeasured
 

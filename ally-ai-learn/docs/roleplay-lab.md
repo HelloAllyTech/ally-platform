@@ -274,20 +274,38 @@ wording or a language carries a `review`, and its code refuses unreviewed conten
 ladder's rungs, the language packs). A new ingredient takes the next free code and gets its own
 doc in `app/ingredients/docs/` and tests in `tests/unit/ingredients/`.
 
-## The first roleplay: `priya-exam-anxiety`
+## The roleplays
 
-Priya, 19, calls a student helpline from Kota the night before a NEET mock test. She is built
-from eight ingredients (her manifest pins them) and four agents:
+Ten roleplays, all in English and all at the lowest risk rung ("not at risk"). Each is one
+character on a phone call, built on the call loop (ING-026). Each trains two to five skills from
+the shared vocabulary and keeps two secrets that open as one feeling rises. What sets each one
+apart is its twist:
 
-- **Actor** (hot): speaks as Priya, from the persona, her current feelings and what she is
-  ready to share. It never sees a locked secret, so it cannot leak one.
-- **Mind** (warm): one model call per counselor turn labels how the turn landed (six labels).
-  Plain code (`MindState.apply`, from the inner-state ingredient) turns that into trust,
-  anxiety and shame, and unlocks two secrets at trust 0.45 and 0.70. Once unlocked, a secret
-  stays unlocked.
-- **Skill observer** (warm): labels the counselor's skills; outside the story.
-- **Report** (code only): counts and rules, never a model, so the same labels always give the
-  same report.
+| Code | Package | Who | Twist |
+|---|---|---|---|
+| LAB-001 | `priya_exam_anxiety` | Priya, 19, Kota, the night before a NEET mock test | Her own mind and actor classes: the worked example of the first ingredients |
+| LAB-002 | `arjun_laid_off` | Arjun, 34, Bengaluru, laid off and hiding it from his wife | A curveball (ING-007): his wife messages him partway through the call |
+| LAB-003 | `meera_caregiver` | Meera, 47, Pune, caring for her mother with dementia | She opens up as she feels allowed to have hard feelings (`permission`), not as trust grows |
+| LAB-004 | `kabir_asking_for_a_friend` | Kabir, 16, Lucknow, bullied in a class group chat | He calls "for a friend": the actor speaks in the third person until he admits it is him |
+| LAB-005 | `ramesh_angry_caller` | Ramesh, 63, Chennai, angry about the pension portal | Gated on `calm`; rushing or fixing makes him angrier, and grief surfaces as he softens |
+| LAB-006 | `fatima_new_mother` | Fatima, 28, Mumbai, at 3am with her 11-week-old son | Two curveballs: the baby cries, then her mother-in-law's door opens |
+| LAB-007 | `dev_gaming` | Dev, 21, Delhi, gaming eight hours a day | An extra feeling, readiness to change, shown in the report: it rises only when he is not pushed |
+| LAB-008 | `sunita_many_threads` | Sunita, 44, Jaipur, rambling across many topics | Gated on `focus`; how much she rambles is set in code from it |
+| LAB-009 | `vikram_few_words` | Vikram, 45, Patna, his shop flooded and the claim rejected | Gated on `openness`; how many words he may say is set in code from it |
+| LAB-010 | `lakshmi_just_tell_me` | Lakshmi, 38, Kochi, her son has stopped talking to her | She demands to be told what to do; how hard she presses is set in code from her urgency |
+
+Every one has the same agents. The **Actor** (hot) speaks as the character and never sees a
+locked secret, so it cannot leak one. The **Mind** (warm) makes one model call per counselor
+turn to label how the turn landed; plain code turns the label into feelings and opens the
+secrets. The **Skill observer** (warm) labels the counselor's skills, outside the story. The
+**Report** is code only, so the same labels always give the same report. A twist that happens
+between turns, such as a curveball, is plain code in the warm lane (`after_turn`).
+
+What every call promises is tested once, for every registered roleplay, in
+`tests/unit/roleplays/test_every_call.py`: the prompts take exactly the values the code passes,
+the actor never hears a locked secret, a listener reaches every secret within 14 turns, and a
+judge or a rusher never opens one. Each roleplay's own test file covers its numbers and its
+twist.
 
 ## Adding a roleplay
 
@@ -295,20 +313,21 @@ The `create-roleplay` skill (`.claude/skills/create-roleplay/SKILL.md`) walks Cl
 through it. In short:
 
 1. Start from the ingredients: read `app/ingredients/catalog.py` and pick the ready ones that
-   fit. `app/roleplays/priya_exam_anxiety/` shows them put together: a package with
-   `roleplay.py` (the `Roleplay` subclass), its agents, `prompts/` and tests in
-   `tests/unit/roleplays/`. Write your own code only for what makes this roleplay different.
+   fit. `app/roleplays/arjun_laid_off/` shows them put together on the call loop: a package with
+   `roleplay.py` (a `CallRoleplay` subclass), `mind.py`, `persona.md`, `prompts/`, a journal and
+   tests in `tests/unit/roleplays/`. Write your own code only for what makes this roleplay
+   different.
 2. Pin each ingredient you use in the manifest's `ingredients`, at its current version, and read
    the cookbook (`app/ingredients/docs/cookbook.md`) and each ingredient's Lessons for what
    earlier roleplays taught.
-3. Give it the next free `code` (`LAB-002`, …) and add one line to `ROLEPLAYS` in
+3. Give it the next free `code` (`LAB-011`, …) and add one line to `ROLEPLAYS` in
    `registry.py`. That line publishes it to the Lab tab.
 4. Use `lab.model(...)` for every model call, so usage is labelled. A new **kind** of call (not
    just a new agent) needs a new label and its AI task registry row.
-5. Test its promises with the synthetic learners (`app/ingredients/synthetic.py`): who should
-   reach each secret, and who never should.
+5. Registering it adds it to `test_every_call.py`. Test its own promises with the synthetic
+   learners (`app/ingredients/synthetic.py`): who should reach each secret, and who never should.
 6. Pass `lab.log` to the ingredients that take it, so their events and signals are counted, and
-   start a `JOURNAL.md` with its first revision (`## LAB-002-REV1 · 0.1.0 · shipped`).
+   start a `JOURNAL.md` with its first revision (`## LAB-011-REV1 · 0.1.0 · shipped`).
 7. Run `make test` and `make lint`.
 
 ## Running it locally

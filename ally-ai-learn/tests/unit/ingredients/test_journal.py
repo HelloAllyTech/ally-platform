@@ -293,10 +293,23 @@ class TestEveryJournalInTheRepo:
     def test_the_summary_lists_what_waits_and_the_next_ids(self):
         summary = j.summary()
         assert "LAB-001-REV3 · 0.2.1" in summary
-        assert "LAB-001-REV4 (now " in summary
-        assert "ING-025-REV2 (now 1.0.0)" in summary
+        for target, (version, revisions) in j.journals().items():
+            number = max(r.number for r in revisions) + 1
+            assert f"{target}-REV{number} (now {version})" in summary
         assert "Lessons:" in summary
         assert all(r.status == "shipped" for r in j.to_settle())
+
+    def test_the_summary_keeps_an_ingredients_lessons_in_order(self, monkeypatch):
+        def lesson(title):
+            return j.Lesson(title=title, fields={})
+
+        monkeypatch.setattr(
+            j,
+            "lessons",
+            lambda: {"ING-015": [lesson("Start here"), lesson("Also")], "ING-005": []},
+        )
+        summary = j.summary()
+        assert summary.index("ING-015 · Start here") < summary.index("ING-015 · Also")
 
     def test_a_broken_journal_stops_the_summary(self, monkeypatch):
         cls = registry.load_roleplay(next(iter(registry.ROLEPLAYS)))

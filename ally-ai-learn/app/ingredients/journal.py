@@ -311,7 +311,9 @@ def summary() -> str:
         lines.append(f"  {target}-REV{number} (now {version})")
     lines.append("Lessons:")
     found = [(code, lesson) for code, ls in lessons().items() for lesson in ls]
-    lines += [f"  {code} · {lesson.title}" for code, lesson in sorted(found)]
+    # By ingredient; an ingredient's own lessons keep the order of its doc.
+    found.sort(key=lambda pair: pair[0])
+    lines += [f"  {code} · {lesson.title}" for code, lesson in found]
     if not found:
         lines.append("  none yet")
     return "\n".join(lines)

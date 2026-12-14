@@ -2,7 +2,7 @@ One shared ladder of risk. A roleplay says which rung its character is on, so th
 
 ## Status
 
-Draft, and **needs clinical review**. The wording of every rung must be reviewed by Ally's clinical team before any roleplay may use it, and the code enforces this: asking for an unreviewed rung is an error. Today's only roleplay is not at risk and writes that into her persona instead.
+Draft, and **needs clinical review**. The wording of every rung must be reviewed by Ally's clinical team before any roleplay may use it, and the code enforces this: asking for an unreviewed rung is an error. Every roleplay today is not at risk and writes that into its persona instead.
 
 ## How to change it
 

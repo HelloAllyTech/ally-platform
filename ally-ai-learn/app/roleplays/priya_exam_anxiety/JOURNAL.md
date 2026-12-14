@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Priya, newest first, shipped or not (the
 
 Read this before changing Priya, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-001-REV4 · 0.2.2 · unmeasured
+
+- **Tried:** Her call plumbing (the opening line, the warm lane after every counselor turn, the report) moves to the call loop ingredient (ING-026), pinned at 1.0.0. Her agents, prompts, rules and report are unchanged.
+- **Because:** Nine new roleplays needed the same loop, so it was extracted from hers.
+- **Expected:** Nothing a player or a number would notice; her tests are unchanged and pass.
+- **Result:** Unmeasured: it changes where code lives, not how she plays. 0.2.1's revision (REV3) is still settled by comparing 0.2.0 with 0.2.1, or 0.2.2, which plays the same.
+- **Learned:** Nothing yet.
+
 ## LAB-001-REV3 · 0.2.1 · shipped
 
 - **Tried:** Her pins move to the skill observer 1.1.0, inner state 1.1.0 and character actor 1.1.0, so her runs report signals: how far she got, what the counselor did, and any fallback replies. What she says and does is unchanged.

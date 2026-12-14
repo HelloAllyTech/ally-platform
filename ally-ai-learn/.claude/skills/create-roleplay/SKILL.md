@@ -8,15 +8,17 @@ description: Build a new Roleplay Lab roleplay (the next LAB code) from the shar
 A roleplay is a recipe: a package under `app/roleplays/` with its own agents, prompts and rules,
 built from shared **ingredients** (`app/ingredients/`, listed with codes in
 `app/ingredients/catalog.py`; staff read the same list in the admin Roleplay Lab, **Ingredients**).
-Read `docs/roleplay-lab.md` first, then Priya (`app/roleplays/priya_exam_anxiety/`, LAB-001): she
-is the worked example of every ready ingredient. Then read the lessons: the cookbook's
+Read `docs/roleplay-lab.md` first. Then read Arjun (`app/roleplays/arjun_laid_off/`, LAB-002), the
+smallest complete roleplay: one character on a call, built on the call loop (ING-026) with one
+twist, a curveball. Most new roleplays are his shape with a different twist; the Lab's ten show
+the twists tried so far (`docs/roleplay-lab.md` lists them). Then read the lessons: the cookbook's
 (`app/ingredients/docs/cookbook.md`, ING-017), and the **Lessons** of every ingredient you pick
 (the end of its doc in `app/ingredients/docs/`). They are what worked, and what didn't, in the
 roleplays before this one, each citing the revisions that taught it (the revision journal,
-ING-025). Priya's `JOURNAL.md` shows what was tried on her.
+ING-025). Each roleplay's `JOURNAL.md` shows what was tried on it.
 
-This skill is a draft (ING-015) until it has built the second roleplay. When a step here was wrong
-or missing, fix the step in the same change.
+When a step here was wrong or missing, fix the step in the same change, and add a revision to this
+skill's journal (ING-015, `app/ingredients/docs/create-roleplay-skill.md`).
 
 ## 1. Agree the brief
 
@@ -34,16 +36,18 @@ Before writing code, write down with the person asking, in a few lines each:
 
 ## 2. Pick ingredients, don't copy them
 
-For every part, use the ingredient if there is one; copy nothing from Priya that an ingredient
-already provides:
+For every part, use the ingredient if there is one; copy nothing from another roleplay that an
+ingredient already provides:
 
 | Need | Ingredient |
 |---|---|
+| The call: opening line, voice, a turn at a time, the warm lane, the live report | ING-026 call loop: subclass `CallRoleplay`, and use its `PromptMind` and `PromptActor` with prompts as files. To give the actor a value of its own (a frame, a reply length), subclass `PromptActor` and add it in `prompt_values()`. A twist that happens between turns goes in `after_turn()` |
 | Persona | ING-004 persona card: `persona.md` with the four labelled parts, loaded with `load_persona` |
-| Feelings and secrets | ING-005 inner state: subclass `InnerState` as a dataclass, give effects for the six landings, gates and stages; subclass `MindAgent` for the appraisal prompt |
-| The voice | ING-006 character actor (subclass `CharacterActor`) and ING-009 speaking guardrails (`{{speaking_rules}}` in the actor prompt) |
+| Feelings and secrets | ING-005 inner state: subclass `InnerState` as a dataclass, give effects for the six landings, gates and stages; the gate feeling need not be trust (`GATE_FEELING`) |
+| The voice | ING-006 character actor (through `PromptActor`) and ING-009 speaking guardrails (`{{speaking_rules}}` in the actor prompt) |
 | Skill labels | ING-002 skill observer, with the behaviours worth watching in this story |
 | The report | ING-003 skills report: pick and order the standard rules, reword them for the character |
+| Something that happens during the call | ING-007 curveballs: a `CurveballDeck`, played in `after_turn()` with the activity log |
 | Promises as tests | ING-013 synthetic learners |
 
 What is new about this roleplay (its own agent, a tool, its own rule) belongs in its package. If
@@ -67,10 +71,17 @@ extracting it as an ingredient instead (rule of three: extract, don't invent).
 
 ## 4. Write its promises as tests
 
-Copy the shape of `tests/unit/roleplays/test_priya_exam_anxiety.py`: every prompt takes exactly
-the values the code passes; the inner state's rules; the actor never hears a shut gate; and the
-character's promises replayed with synthetic learners, for example "a listener reaches the last
-secret within N turns", "a fixer never hears a secret".
+What every call roleplay promises is tested once, for every registered roleplay, in
+`tests/unit/roleplays/test_every_call.py`. It checks that every prompt takes exactly the values
+the code passes, and that the actor never hears a shut gate. It checks that a listener reaches
+every secret and the last stage within 14 turns, and that a judge or a rusher never opens one.
+It also runs the call loop. Registering the roleplay is what adds it there: work its numbers out
+so these hold, and do not copy the checks.
+
+Its own test file (copy `tests/unit/roleplays/test_arjun_laid_off.py`) covers what is its own:
+its numbers, its twist, and promises only it makes, for example "a fixer never hears a secret".
+A call test that reads the turn number drains the spawner after each turn
+(`await lab.spawner.drain()`), because the count moves before the warm lane runs.
 
 ## 5. Check
 
@@ -79,3 +90,6 @@ secret within N turns", "a fixer never hears a secret".
 - A Draft ingredient you used is now used: change its status to ready in the catalog in the
   same change, and pin it.
 - Play it in the Lab once before asking staff to.
+
+Several roleplays can be built at once, by different people or sessions: each one touches only
+its own package, its own test file and one line in the registry.

@@ -100,9 +100,9 @@ class TestStatusesStayHonest:
     def test_a_stale_pin_is_shown_to_staff(self, monkeypatch):
         bumped = BY_CODE["ING-005"].model_copy(update={"version": "2.0.0"})
         monkeypatch.setitem(BY_CODE, "ING-005", bumped)
-        [priya] = cat.used_by()["ING-005"]
+        [priya] = [u for u in cat.used_by()["ING-005"] if u["code"] == "LAB-001"]
         assert priya["pinned"] == "1.1.0" and "Replay" in priya["problem"]
-        assert cat.used_by()["ING-004"][0]["problem"] is None
+        assert all(u["problem"] is None for u in cat.used_by()["ING-004"])
 
     def test_priya_is_built_from_the_character_kit(self):
         pinned = cat.used_by()
@@ -111,8 +111,8 @@ class TestStatusesStayHonest:
             ("ING-005", "1.1.0"),
             ("ING-006", "1.1.0"),
         ):
-            assert [u["code"] for u in pinned[code]] == ["LAB-001"]
-            assert pinned[code][0]["pinned"] == version
+            [priya] = [u for u in pinned[code] if u["code"] == "LAB-001"]
+            assert priya["pinned"] == version
 
 
 class TestPins:

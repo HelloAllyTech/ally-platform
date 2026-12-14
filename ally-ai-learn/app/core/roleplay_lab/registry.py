@@ -23,6 +23,7 @@ logger = get_logger(__name__)
 
 ROLEPLAYS: Dict[str, str] = {
     "priya-exam-anxiety": "app.roleplays.priya_exam_anxiety:PriyaExamAnxiety",
+    "arjun-laid-off": "app.roleplays.arjun_laid_off:ArjunLaidOff",
 }
 
 
