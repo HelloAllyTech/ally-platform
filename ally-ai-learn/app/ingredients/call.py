@@ -2,15 +2,23 @@
 
 Most Lab roleplays are one phone call with one character: an actor on the hot
 lane (ING-006), a mind that judges each counselor turn (ING-005), a skill
-observer (ING-002) and a live report (ING-003). They all run the same loop:
-start the voice, say the opening line, and after every counselor turn run the
-**warm lane** (the mind and the observer side by side, never in front of the
-reply), then refresh the report. :class:`CallRoleplay` is that loop. A roleplay
+observer (ING-002), a live report (ING-003) and a live coach (ING-029). They
+all run the same loop: start the voice, say the opening line, and after every
+counselor turn run the **warm lane** (the mind and the observer side by side,
+never in front of the reply), then refresh the report and let the coach
+decide whether the counselor needs a note. :class:`CallRoleplay` is that
+loop. A roleplay
 subclasses it and writes only what is its own: its mind and actor, and its
 twist (:meth:`CallRoleplay.after_turn`, e.g. a curveball, ING-007). The
 observer and the report come from its manifest's ``focus`` (the micro skills,
 ING-001): it says who the character is (``ABOUT``) and, if it likes, a line in
 the character's terms for a behaviour (``REPORT_NOTES``).
+
+The loop also keeps two speaking guardrails (ING-009) for every character: it
+counts the character's requests to say it again (:class:`RepeatAsks`) and
+tells the actor to stop asking when there were too many; and it gives the
+actor the lines to say when a reply runs late (``FALLBACK_LINES``). While the
+call is paused (``lab.paused``) a counselor turn reaches no warm agent.
 
 :class:`PromptMind` and :class:`PromptActor` are the mind and actor most
 characters need: one appraisal prompt and one actor prompt, kept as files in
@@ -36,7 +44,8 @@ from app.core.roleplay_lab.speech import VoiceSpec
 from app.core.roleplay_lab.text import render
 from app.ingredients import report as skills_report
 from app.ingredients.actor import HISTORY_LIMIT, CharacterActor
-from app.ingredients.guardrails import SPEAKING_RULES
+from app.ingredients.coach import LiveCoach
+from app.ingredients.guardrails import RepeatAsks
 from app.ingredients.inner_state import InnerState, MindAgent, format_transcript
 from app.ingredients.observer import SkillObserver
 from app.ingredients.skills import assessed, observed
@@ -44,6 +53,15 @@ from app.ingredients.skills import assessed, observed
 logger = get_logger(__name__)
 
 CODE = "ING-026"
+
+#: What a character says when its reply has not started in time (ING-006's
+#: REPLY_TIMEOUT_S), in turn, so never the same twice in a row. Gender-neutral
+#: and in no one's voice in particular; a roleplay may give its own.
+FALLBACK_LINES: Tuple[str, ...] = (
+    "Sorry... give me a second.",
+    "Hmm... sorry, I lost my thought.",
+    "Sorry, one moment.",
+)
 
 #: The values every mind prompt takes.
 MIND_VALUES = ("feelings", "transcript", "learner_turn")
@@ -126,7 +144,7 @@ class PromptActor(CharacterActor):
             "thought": self.state.thought,
             "open_topics": self.state.open_topics(),
             "guarded_topics": self.state.guarded_topics(),
-            "speaking_rules": SPEAKING_RULES,
+            "speaking_rules": self.speaking_rules(),
         }
 
     def system_prompt(self) -> str:
@@ -159,12 +177,16 @@ class CallRoleplay(Roleplay):
     REPORT_NOTES: ClassVar[Dict[str, str]] = {}
     #: Turns after which the report says nobody asked about safety.
     SAFETY_BY_TURN: ClassVar[int] = skills_report.SAFETY_BY_TURN
+    #: Said when a reply runs late; see the module's FALLBACK_LINES.
+    FALLBACK_LINES: ClassVar[Tuple[str, ...]] = FALLBACK_LINES
 
     def __init__(self) -> None:
         self.lab: Any = None
         self.mind: Optional[MindAgent] = None
         self.observer: Optional[SkillObserver] = None
         self.actor: Optional[CharacterActor] = None
+        self.coach: Optional[LiveCoach] = None
+        self.repeats = RepeatAsks()
         self.transcript: List[Tuple[str, str]] = []
         self.learner_turns = 0
 
@@ -186,6 +208,18 @@ class CallRoleplay(Roleplay):
     def create_actor(self, model: Any, log: ActivityLog) -> CharacterActor:
         """Called after :meth:`create_mind`, so ``self.mind`` is there."""
         raise NotImplementedError
+
+    def create_coach(self, model: Any, log: ActivityLog) -> LiveCoach:
+        """Notes for the counselor on the manifest's focus skills; it reads
+        the brief, never the persona or the secrets."""
+        return LiveCoach(
+            model,
+            log,
+            character=self.CHARACTER,
+            brief=self.manifest.brief,
+            focus=assessed(self.manifest),
+            active=self.coach_wanted,
+        )
 
     def build_report(self) -> Dict[str, Any]:
         """The focus skills' levels, and what the character reached."""
@@ -216,6 +250,14 @@ class CallRoleplay(Roleplay):
     def lane(self) -> str:
         return f"{self.speaker}-warm-lane"
 
+    @property
+    def paused(self) -> bool:
+        return bool(getattr(self.lab, "paused", False))
+
+    def coach_wanted(self) -> bool:
+        """Whether the coach may speak: shown in the call, and not paused."""
+        return bool(getattr(self.lab, "coach_enabled", True)) and not self.paused
+
     async def run(self, lab: Any) -> None:
         self.lab = lab
         self.mind = self.create_mind(
@@ -226,6 +268,12 @@ class CallRoleplay(Roleplay):
         )
         self.actor = self.create_actor(
             lab.model("actor", hot=True, temperature=self.ACTOR_TEMPERATURE), lab.log
+        )
+        self.actor.slow_lines = tuple(self.FALLBACK_LINES)
+        self.repeats.log = lab.log
+        self.actor.repeats = self.repeats
+        self.coach = self.create_coach(
+            lab.model("coach", temperature=0.2, model=self.WARM_MODEL), lab.log
         )
         session = await lab.start_voice(self.actor, self.VOICE)
         session.on("conversation_item_added", self.on_conversation_item)
@@ -242,6 +290,7 @@ class CallRoleplay(Roleplay):
         role = getattr(item, "role", None)
         if role == "assistant":
             self.transcript.append((self.speaker, text))
+            self.repeats.heard(text)
             return
         if role != "user":
             return
@@ -253,6 +302,8 @@ class CallRoleplay(Roleplay):
         )
         self.transcript.append(("counselor", text))
         self.learner_turns += 1
+        if self.paused:
+            return  # said as the call was paused: nothing reaches the warm lane
         self.lab.spawn(
             self.after_learner_turn(
                 text, previous_learner, client_turn, list(self.transcript)
@@ -286,6 +337,26 @@ class CallRoleplay(Roleplay):
         except Exception:  # noqa: BLE001 - a twist failing must not stop the report
             logger.exception("[ROLEPLAY_LAB] %s's twist failed", self.CHARACTER)
         self.publish_report()
+        labels = results[1] if isinstance(results[1], list) else []
+        await self.coach_turn(labels, transcript)
+
+    async def coach_turn(
+        self, labels: List[str], transcript: List[Tuple[str, str]]
+    ) -> None:
+        """The coach's look at the turn, last in the warm lane: it reads what
+        the observer labelled, and nothing waits for it."""
+        if self.coach is None or self.observer is None:
+            return
+        turn = sum(1 for role, _ in transcript if role == "counselor")
+        try:
+            await self.coach.on_learner_turn(
+                turn=turn,
+                labels=labels,
+                tally=self.observer.tally,
+                transcript=transcript,
+            )
+        except Exception:  # noqa: BLE001 - a lost note is never fatal
+            logger.exception("[ROLEPLAY_LAB] %s's coach failed", self.CHARACTER)
 
     def publish_report(self) -> None:
         report = self.build_report()

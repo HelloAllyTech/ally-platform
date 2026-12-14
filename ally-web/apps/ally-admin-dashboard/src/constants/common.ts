@@ -1785,6 +1785,13 @@ export const ApiEndpoints = {
     AGENT_KEY: (id: string) => `/v1/roleplay-lab/agent-keys/${encodeURIComponent(id)}`,
     // The Lab's read-only MCP for Claude Code (`rlk_` keys, never the admin's session).
     MCP: "/v1/roleplay-lab/mcp",
+    // A roleplay's picture, and the voice staff chose for it over the catalog of voices.
+    ROLEPLAY_PORTRAIT: (id: string) =>
+      `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/portrait`,
+    ROLEPLAY_VOICE: (id: string) => `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/voice`,
+    VOICES: "/v1/roleplay-lab/voices",
+    VOICE_PREVIEW: (voiceId: string) =>
+      `/v1/roleplay-lab/voices/${encodeURIComponent(voiceId)}/preview`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
@@ -2342,10 +2349,12 @@ export const TAG_TYPES = {
   HANDBOOK_OUTLINE: "handbookOutline",
   HANDBOOK_FLAGS: "handbookFlags",
   HANDBOOK_SETTINGS: "handbookSettings",
-  // Roleplay Lab's catalog, runs and Claude Code keys. Also registered in baseApi.ts's `tagTypes`.
+  // Roleplay Lab's catalog, runs, Claude Code keys and each roleplay's voice. Also registered in
+  // baseApi.ts's `tagTypes`.
   ROLEPLAY_LAB_ROLEPLAYS: "roleplayLabRoleplays",
   ROLEPLAY_LAB_RUNS: "roleplayLabRuns",
   ROLEPLAY_LAB_KEYS: "roleplayLabKeys",
+  ROLEPLAY_LAB_VOICE: "roleplayLabVoice",
   // The Product Hub's Settings. Also registered in baseApi.ts's `tagTypes`.
   PRODUCT_HUB_SETTINGS: "productHubSettings",
   // The Old Roadmap dry run (chunk 03). Also registered in baseApi.ts's `tagTypes`.

@@ -74,6 +74,10 @@ class ArjunLaidOff(CallRoleplay):
             "ashamed, and keeps two things back; partway through, his wife "
             "messages him."
         ),
+        brief=(
+            "A 34-year-old man is calling a helpline from a park in Bengaluru in the "
+            "middle of a working day. He says he just wanted to talk to someone."
+        ),
         focus=[
             FocusSkill(skill="MS-08"),
             FocusSkill(
@@ -129,26 +133,36 @@ class ArjunLaidOff(CallRoleplay):
                 ),
                 lane="warm",
             ),
+            CastMember(
+                name="Coach",
+                role=(
+                    "Now and then gives the counselor one short note on the focus "
+                    "skills. Reads only the brief and the call, never Arjun's "
+                    "persona or secrets."
+                ),
+                lane="warm",
+            ),
         ],
-        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
+        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=4),
         ingredients=[
             "ING-001@2.0.0",  # micro skills
             "ING-002@2.1.0",  # skill observer
             "ING-003@2.0.0",  # skills report
-            "ING-004@1.0.0",  # persona card
+            "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
-            "ING-006@1.1.0",  # character actor
+            "ING-006@1.2.0",  # character actor
             "ING-007@1.0.0",  # curveballs
-            "ING-009@1.1.0",  # speaking guardrails
+            "ING-009@1.2.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.1.0",  # call loop
+            "ING-026@1.2.0",  # call loop
+            "ING-029@1.0.0",  # live coach
         ],
     )
     OPENING_LINE = (
         "Hi... is this the helpline? Okay. Sorry, I'm in a park, there might be "
         "some noise. I just wanted to talk to someone, I guess."
     )
-    VOICE = VoiceSpec(gender="male", google_speaker="Orus")
+    VOICE = VoiceSpec(gender="male", google_speaker="Schedar")
     CHARACTER = "Arjun"
     START_NOTE = (
         "Arjun starts polite and guarded, anxious and ashamed; two secrets are "

@@ -15,6 +15,8 @@ What you are ready to talk about: {{open_topics}}
 
 ## How to speak
 
-How hard you push for an answer: {{pressure}}
-
 {{speaking_rules}}
+
+## How hard you push for an answer
+
+{{pressure}}

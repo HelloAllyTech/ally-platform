@@ -1,4 +1,4 @@
-AI counselors that play a roleplay by text. Each practice player is a synthetic learner (ING-013) that speaks: the same name and style, and the same pattern of landings, turn by turn. A model writes each counselor line, and the whole roleplay runs for real: its mind, its skill observer, its actor and its report.
+AI counselors that play a roleplay by text. Each practice player is a synthetic learner (ING-013) that speaks: the same name and style, and the same pattern of landings, turn by turn. A model writes each counselor line, and the whole roleplay runs for real: its mind, its skill observer, its actor and its report. The reply time limit and the live coach are off.
 
 ## What a practice run is
 
@@ -21,6 +21,14 @@ None yet.
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-027-REV3 · 1.2.0 · shipped
+
+- **Tried:** A practice run turns off the actor's reply time limit (ING-006 1.2.0) and the live coach (ING-029).
+- **Because:** A text run waits on the model, not on a person: a slow reply there is not a silence on the line, and a holding line would fail a case for nothing. Nobody reads a coach's notes in a practice run, so they would only cost model calls.
+- **Expected:** Test cases pass and cost as they did before.
+- **Result:** Waiting for the next case run.
+- **Learned:** Nothing yet.
 
 ### ING-027-REV2 · 1.1.0 · unmeasured
 

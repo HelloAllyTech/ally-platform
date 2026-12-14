@@ -121,6 +121,7 @@ describe("RunDetail", () => {
           { seq: 1, t: 2, agent: "mind", kind: "appraisal", text: "Felt heard", data: {} },
         ],
         report: null,
+        voice: { source: "override", id: "v1", name: "Maya", provider: "deepgram" },
         trimmed: { transcript: 3 },
         feedback: [
           {
@@ -156,7 +157,9 @@ describe("RunDetail", () => {
 
     expect(mockRun).toHaveBeenCalledWith("LAB-001-R12");
     expect(screen.getByRole("button", { name: "Copy LAB-001-R12" })).toBeInTheDocument();
-    expect(screen.getByText(/Played by Asha/)).toBeInTheDocument();
+    expect(screen.getByText(/Played by Asha/)).toHaveTextContent(
+      "Voice Maya (deepgram), chosen by staff",
+    );
     expect(screen.getByText("Player")).toBeInTheDocument();
     expect(screen.getByText("I'm here.")).toBeInTheDocument();
     expect(
@@ -188,6 +191,8 @@ describe("RunDetail", () => {
     });
     render(<RunDetail runRef="LAB-001-R12" onBack={vi.fn()} />);
     expect(screen.getByText(/This run has no log/)).toBeInTheDocument();
+    // A run from before voices were recorded says nothing about its voice.
+    expect(screen.getByText(/Played by Asha/)).not.toHaveTextContent("Voice");
     expect(screen.getByText("No feedback on this run yet.")).toBeInTheDocument();
   });
 

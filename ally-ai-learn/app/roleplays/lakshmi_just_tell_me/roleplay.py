@@ -52,9 +52,9 @@ PRESSURES: Dict[str, str] = {
     ),
     "middle": (
         "You push less now. Now and then you still ask what you should do, but "
-        "most of your replies end without a question: you listen to the answer, "
-        "answer the counselor's questions properly, and say more about Aditya and "
-        "about yourself."
+        "not in every reply, even if you did before: most of your replies end "
+        "without a question. You listen to the answer, answer the counselor's "
+        "questions properly, and say more about Aditya and about yourself."
     ),
     "low": (
         "You are not pushing for an answer now, and you don't ask the counselor "
@@ -89,13 +89,18 @@ class LakshmiJustTellMe(CallRoleplay):
     manifest = RoleplayManifest(
         id="lakshmi-just-tell-me",
         code="LAB-010",
-        version="0.2.0",
+        version="0.2.1",
         title="Lakshmi, who wants to be told what to do",
         summary=(
             "Lakshmi, 38, a nurse and single mother in Kochi, calls because her son "
             "Aditya, 15, has stopped talking to her. She opens with 'Just tell me "
             "what to do' and keeps pushing for an answer. Advice eases her for a "
             "moment but costs her trust; she keeps two things back."
+        ),
+        brief=(
+            "A 38-year-old nurse in Kochi is calling a helpline late at night, just "
+            "home from her shift. Her 15-year-old son has stopped talking to her, and "
+            "she wants to know what to do."
         ),
         focus=[FocusSkill(skill="MS-15"), FocusSkill(skill="MS-11")],
         languages=["en"],
@@ -141,25 +146,35 @@ class LakshmiJustTellMe(CallRoleplay):
                 ),
                 lane="warm",
             ),
+            CastMember(
+                name="Coach",
+                role=(
+                    "Now and then gives the counselor one short note on the focus "
+                    "skills. Reads only the brief and the call, never Lakshmi's "
+                    "persona or secrets."
+                ),
+                lane="warm",
+            ),
         ],
-        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
+        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=4),
         ingredients=[
             "ING-001@2.0.0",  # micro skills
             "ING-002@2.1.0",  # skill observer
             "ING-003@2.0.0",  # skills report
-            "ING-004@1.0.0",  # persona card
+            "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
-            "ING-006@1.1.0",  # character actor
-            "ING-009@1.1.0",  # speaking guardrails
+            "ING-006@1.2.0",  # character actor
+            "ING-009@1.2.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.1.0",  # call loop
+            "ING-026@1.2.0",  # call loop
+            "ING-029@1.0.0",  # live coach
         ],
     )
     OPENING_LINE = (
         "Hello? Yes, it's about my son. Just tell me what to do. Please. You "
         "people must know."
     )
-    VOICE = VoiceSpec(gender="female", google_speaker="Sulafat")
+    VOICE = VoiceSpec(gender="female", google_speaker="Pulcherrima")
     CHARACTER = "Lakshmi"
     START_NOTE = (
         "Lakshmi starts urgent, pushing for an answer; she is frightened and wary, "

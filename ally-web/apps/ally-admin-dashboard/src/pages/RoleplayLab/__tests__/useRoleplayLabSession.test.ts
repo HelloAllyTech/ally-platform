@@ -22,9 +22,10 @@ class FakeRoom {
   localParticipant = {
     identity: "lab-42",
     isMicrophoneEnabled: false,
-    setMicrophoneEnabled: vi.fn(async (on: boolean) => {
+    setMicrophoneEnabled: vi.fn(async (on: boolean, _options?: unknown) => {
       this.localParticipant.isMicrophoneEnabled = on;
     }),
+    publishData: vi.fn(async (_payload: Uint8Array, _options: unknown) => undefined),
   };
   connect = vi.fn(async (_url: string, _token: string) => undefined);
   startAudio = vi.fn(async () => undefined);
@@ -46,8 +47,16 @@ class FakeRoom {
   }
 
   agentJoins() {
-    this.remoteParticipants.set("agent", {});
-    this.emit(RoomEvent.ParticipantConnected, {});
+    this.remoteParticipants.set("agent", { identity: "agent-1" });
+    this.emit(RoomEvent.ParticipantConnected, { identity: "agent-1" });
+  }
+
+  /** What the tab told the worker, decoded. */
+  controls() {
+    return this.localParticipant.publishData.mock.calls.map(([payload, options]) => ({
+      ...JSON.parse(new TextDecoder().decode(payload)),
+      topic: (options as { topic: string }).topic,
+    }));
   }
 
   agentLeaves() {
@@ -256,6 +265,179 @@ describe("useRoleplayLabSession", () => {
     expect(hook.result.current.phase).toBe("idle");
     expect(hook.result.current.roleplay).toBeNull();
     expect(hook.result.current.run).toBeNull();
+  });
+
+  it("joins with the microphone picked on the join screen", async () => {
+    const { room, hook } = setup();
+    await act(() => hook.result.current.start(roleplay, { microphoneId: "usb-mic" }));
+    expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenCalledWith(true, {
+      deviceId: "usb-mic",
+    });
+  });
+
+  it("reads the brief, the voice and the coach from the worker's hello", async () => {
+    const { room, hook } = setup();
+    await act(() => hook.result.current.start({ ...roleplay, portrait: true }));
+    act(() => room.agentJoins());
+
+    act(() =>
+      room.send({
+        type: "hello",
+        roleplay: { ...roleplay, title: "Priya" },
+        language: "en",
+        brief: "A student calls late at night.",
+        voice: { name: "Asha", provider: "elevenlabs", source: "override" },
+        coach: { enabled: true, maxNotes: 10 },
+      }),
+    );
+
+    const state = hook.result.current;
+    // The manifest over the catalog's copy, which knows about the portrait.
+    expect(state.roleplay).toMatchObject({
+      title: "Priya",
+      portrait: true,
+      brief: "A student calls late at night.",
+    });
+    expect(state.voice).toEqual({ name: "Asha", provider: "elevenlabs", source: "override" });
+    expect(state.coach).toEqual({ enabled: true, maxNotes: 10 });
+  });
+
+  it("pauses: tells the worker, turns the microphone off and stops the clock", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(10_000);
+    const { room, hook } = setup();
+    await act(() => hook.result.current.start(roleplay));
+    act(() => room.agentJoins());
+    expect(hook.result.current.clock.liveSince).toBe(10_000);
+
+    vi.setSystemTime(15_000);
+    await act(() => hook.result.current.togglePause());
+    expect(hook.result.current.paused).toBe(true);
+    expect(hook.result.current.micEnabled).toBe(false);
+    expect(room.localParticipant.isMicrophoneEnabled).toBe(false);
+    expect(hook.result.current.clock.pausedAt).toBe(15_000);
+    expect(room.controls()).toEqual([{ type: "control", action: "pause", topic: "roleplay-lab" }]);
+
+    // Paused, the microphone stays off.
+    await act(() => hook.result.current.toggleMic());
+    expect(room.localParticipant.isMicrophoneEnabled).toBe(false);
+
+    vi.setSystemTime(45_000);
+    await act(() => hook.result.current.togglePause());
+    expect(hook.result.current.paused).toBe(false);
+    expect(hook.result.current.micEnabled).toBe(true);
+    expect(hook.result.current.clock).toMatchObject({ pausedAt: null, pausedMs: 30_000 });
+    expect(room.controls().map(c => c.action)).toEqual(["pause", "resume"]);
+  });
+
+  it("resumes with the microphone still off when it was muted before the pause", async () => {
+    const { room, hook } = setup();
+    await act(() => hook.result.current.start(roleplay));
+    act(() => room.agentJoins());
+    await act(() => hook.result.current.toggleMic());
+
+    await act(() => hook.result.current.togglePause());
+    await act(() => hook.result.current.togglePause());
+
+    expect(hook.result.current.micEnabled).toBe(false);
+    expect(room.localParticipant.isMicrophoneEnabled).toBe(false);
+  });
+
+  it("does not pause before the character has joined", async () => {
+    const { room, hook } = setup();
+    await act(() => hook.result.current.start(roleplay));
+    await act(() => hook.result.current.togglePause());
+    expect(hook.result.current.paused).toBe(false);
+    expect(room.controls()).toEqual([]);
+  });
+
+  it("hides and shows the coach, telling the worker each time", async () => {
+    const { room, hook } = setup();
+    await act(() => hook.result.current.start(roleplay));
+    act(() => room.agentJoins());
+
+    act(() => hook.result.current.setCoachEnabled(false));
+    expect(hook.result.current.coachEnabled).toBe(false);
+    // Hiding it again changes nothing.
+    act(() => hook.result.current.setCoachEnabled(false));
+    act(() => hook.result.current.setCoachEnabled(true));
+
+    expect(room.controls()).toEqual([
+      { type: "control", action: "coach", enabled: false, topic: "roleplay-lab" },
+      { type: "control", action: "coach", enabled: true, topic: "roleplay-lab" },
+    ]);
+  });
+
+  it("tells a character that joins late that the coach is hidden", async () => {
+    const { room, hook } = setup();
+    await act(() => hook.result.current.start(roleplay));
+    act(() => hook.result.current.setCoachEnabled(false));
+    room.localParticipant.publishData.mockClear();
+
+    act(() => room.agentJoins());
+    expect(room.controls()).toEqual([
+      { type: "control", action: "coach", enabled: false, topic: "roleplay-lab" },
+    ]);
+  });
+
+  it("knows when the character is speaking", async () => {
+    const { room, hook } = setup();
+    await act(() => hook.result.current.start(roleplay));
+    act(() => room.agentJoins());
+    expect(hook.result.current.characterSpeaking).toBe(false);
+
+    act(() =>
+      room.emit(
+        RoomEvent.ParticipantAttributesChanged,
+        {},
+        {
+          identity: "agent-1",
+          attributes: { "lk.agent.state": "speaking" },
+        },
+      ),
+    );
+    expect(hook.result.current.characterSpeaking).toBe(true);
+
+    act(() =>
+      room.emit(
+        RoomEvent.ParticipantAttributesChanged,
+        {},
+        {
+          identity: "agent-1",
+          attributes: { "lk.agent.state": "listening" },
+        },
+      ),
+    );
+    expect(hook.result.current.characterSpeaking).toBe(false);
+    // The counselor's own attributes are never the character's.
+    act(() =>
+      room.emit(
+        RoomEvent.ParticipantAttributesChanged,
+        {},
+        {
+          identity: "lab-42",
+          attributes: { "lk.agent.state": "speaking" },
+        },
+      ),
+    );
+    expect(hook.result.current.characterSpeaking).toBe(false);
+  });
+
+  it("stops the clock when the call ends", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(1_000);
+    const { room, hook } = setup();
+    await act(() => hook.result.current.start(roleplay));
+    act(() => room.agentJoins());
+    vi.setSystemTime(61_000);
+
+    await act(() => hook.result.current.stop());
+    expect(hook.result.current.clock).toMatchObject({ liveSince: 1_000, endedAt: 61_000 });
+    expect(hook.result.current.paused).toBe(false);
+
+    act(() => hook.result.current.reset());
+    expect(hook.result.current.clock.liveSince).toBeNull();
+    expect(hook.result.current.voice).toBeNull();
   });
 
   it("leaves the room when the page closes", async () => {
