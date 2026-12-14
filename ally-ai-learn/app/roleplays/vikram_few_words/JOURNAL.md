@@ -1,0 +1,13 @@
+# Journal: LAB-009, Vikram, after the flood took his shop's stock
+
+Every revision Claude Code has tried on Vikram, newest first, shipped or not (the revision journal, ING-025). An entry says what was tried, the runs, feedback and numbers that led to it, what should move and by how much, what the runs then showed (`lab_compare_versions`), and what it taught.
+
+Read this before changing Vikram, together with the Lessons of the ingredients he uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
+
+## LAB-009-REV1 · 0.1.0 · shipped
+
+- **Tried:** First version: a shopkeeper whose stock the flood ruined, who answers in very few words, on the call loop (ING-026), with openness, stress and shame, and two secrets at openness 0.45 and 0.70. Openness is the gate feeling, and it also sets how long he speaks (`{{reply_length}}` in the actor prompt): a few words below 0.45, one or two short sentences up to 0.70, then up to three short sentences, slowly, within the speaking guardrails (ING-009).
+- **Because:** The Lab needed a caller who says almost nothing, so a learner has to practise patience: one open question at a time, and validation instead of filling his silences, with a safety check that matters because he sits alone in the shop at night. Built with the create-roleplay skill from Arjun's shape. The Lessons of the cookbook, inner state, character actor, persona card and skills report all said "None yet", so there were no lessons to follow.
+- **Expected:** He is a slow opener: a listener opens the first secret around turn 6 and the second around turn 11, and his replies grow longer as he opens. Runs where advice or many closed questions come early end with no secret opened and short replies throughout. Most runs that last 8 turns include a safety question.
+- **Result:** Waiting for runs: settle once 0.1.0 has 10 runs (`lab_roleplay_stats` LAB-009).
+- **Learned:** Nothing yet.

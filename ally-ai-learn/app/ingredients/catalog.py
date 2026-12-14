@@ -240,9 +240,9 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         id="curveballs",
         name="Curveballs",
         group="story",
-        status="draft",
+        status="ready",
         scope="recipe",
-        version="0.1.0",
+        version="1.0.0",
         summary=(
             "Something that happens mid-call (a parent walks in, a message "
             "arrives), declared in code with when it may happen."
@@ -370,12 +370,12 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         id="create-roleplay-skill",
         name="Create-roleplay skill",
         group="authoring",
-        status="draft",
+        status="ready",
         scope="lab",
-        version="0.3.0",
+        version="1.0.0",
         summary=(
             "The steps Claude Code follows to build a new roleplay from these "
-            "ingredients. Draft until it has built the second roleplay."
+            "ingredients. It built LAB-002 to LAB-010."
         ),
         source=("ally-ai-learn/.claude/skills/create-roleplay/SKILL.md",),
     ),
@@ -534,6 +534,21 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
             "ingredient it concerns."
         ),
         source=("ally-ai-learn/app/ingredients/journal.py",),
+    ),
+    Ingredient(
+        code="ING-026",
+        id="call-loop",
+        name="Call loop",
+        group="story",
+        status="ready",
+        scope="recipe",
+        version="1.0.0",
+        summary=(
+            "One phone call with one character: the opening line, the warm lane "
+            "after every counselor turn, the report, and a place for the "
+            "roleplay's own twist. Plus the standard prompt-driven mind and actor."
+        ),
+        source=("ally-ai-learn/app/ingredients/call.py",),
     ),
 )
 

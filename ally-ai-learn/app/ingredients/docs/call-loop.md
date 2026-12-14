@@ -1,0 +1,34 @@
+The plumbing every one-character phone call shares. Most Lab roleplays are one call with one character: an actor who speaks, a mind that judges each counselor turn, a skill observer and a live report. They all run the same loop, so it lives here once and each roleplay writes only what is its own.
+
+## What it does
+
+1. Starts the voice and says the character's opening line.
+2. After every counselor turn, runs the **warm lane**: the mind (ING-005) and the skill observer (ING-002) side by side, beside the reply and never in front of it, so the learner never waits on them.
+3. Runs the roleplay's own **twist**, if it has one: a curveball (ING-007), a change in how long the character speaks, a story that shifts.
+4. Refreshes the live report (ING-003).
+
+If one warm agent or the twist fails, the others still run and the report still updates.
+
+## The standard mind and actor
+
+Most characters need one appraisal prompt for the mind and one prompt for the actor, kept as files in the roleplay's package. The call loop fills them with the same values every time: the persona, the character's feelings, their private thought, what they will and won't talk about yet, and the shared speaking rules. A character with more to tell its actor (who it is pretending to be, how short its answers are, how hard it is pushing) adds its own values.
+
+## Where it came from
+
+Taken from Priya (LAB-001) when nine more roleplays needed the same loop: extracted, not invented.
+
+## Lessons
+
+None yet.
+
+## Journal
+
+Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-026-REV1 · 1.0.0 · unmeasured
+
+- **Tried:** First version, taken from Priya's own loop, with a prompt-driven mind and actor. Priya (LAB-001 0.2.2) and the nine new roleplays (LAB-002 to LAB-010) run on it.
+- **Because:** Ten roleplays would otherwise carry ten copies of the same plumbing.
+- **Expected:** Priya plays exactly as before (her tests are unchanged), and every new roleplay runs the same warm lane.
+- **Result:** Unmeasured: it changes where code lives, not how a roleplay plays.
+- **Learned:** Nothing yet.

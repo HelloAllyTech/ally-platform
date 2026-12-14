@@ -4,9 +4,11 @@ Something that happens during the call: a parent walks into the room, a message 
 
 A curveball is declared in code: a title, when it may happen (not before a given turn, and only once the character reaches a stage) and what changes (the character's next private thought, which the actor speaks from). A deck plays each curveball at most once, one per turn, in order.
 
-## Status
+Each curveball it plays is recorded in the activity log (`story` / `curveball`, tagged ING-007), so a run's signals say how often curveballs came up, and Claude Code can find the runs where one did (`find_lab_runs` with `event: "ING-007.curveball"`).
 
-Draft. It is built and tested, but no roleplay uses it yet. The first roleplay that needs a curveball should use this one, and so make it ready.
+## Used by
+
+Arjun (LAB-002), whose wife messages him mid-call, and Fatima (LAB-006), whose baby wakes and whose mother-in-law gets up.
 
 ## Lessons
 
@@ -15,6 +17,14 @@ None yet.
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-007-REV2 · 1.0.0 · shipped
+
+- **Tried:** Ready: Arjun (LAB-002) and Fatima (LAB-006) use it. Given the activity log, a deck records each curveball it plays under ING-007, so runs count them.
+- **Because:** Real calls change direction, and two of the new roleplays needed something to happen mid-call.
+- **Expected:** Most runs of LAB-002 and LAB-006 that reach the right stage show one curveball (`ING-007.curveball` in their signals), and the character's next lines follow it.
+- **Result:** Waiting for runs: settle once LAB-002 and LAB-006 each have 10 runs (`lab_ingredient_stats` ING-007).
+- **Learned:** Nothing yet.
 
 ### ING-007-REV1 · 0.1.0 · unmeasured
 
