@@ -379,7 +379,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.2.0",
+        version="1.3.0",
         summary=(
             "The steps Claude Code follows to build a new roleplay from these "
             "ingredients. It built LAB-002 to LAB-010."
@@ -618,6 +618,22 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
             "ally-ai-learn/app/ingredients/coach.py",
             "ally-ai-learn/app/ingredients/prompts/coach.md",
         ),
+    ),
+    Ingredient(
+        code="ING-030",
+        id="tune-roleplay-skill",
+        name="Tune-roleplay skill",
+        group="authoring",
+        status="ready",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "The steps Claude Code follows to make every test case of one or "
+            "more roleplays pass: pre-check, probe, fix the right thing, never "
+            "weaken safety, journal every change. It took the ten roleplays "
+            "from 116 to 158 passing cases."
+        ),
+        source=("ally-ai-learn/.claude/skills/tune-roleplay/SKILL.md",),
     ),
 )
 
