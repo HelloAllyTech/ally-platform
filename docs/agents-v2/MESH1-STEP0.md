@@ -201,8 +201,8 @@ ally-be (in-process call)            ally-ai (GS / embeddings / voice)
 
 - **One router table, in code.** The jobs are registry ids, marked Good Bots by a new `router` field on each registry row.
 - **Each runtime has its own copy, with a test that keeps them equal:**
-  - ally-be: `src/llm/router/router-table.ts`
-  - ally-ai: `app/core/llm/router_table.py`
+  - ally-be: `src/llm/router/router-table.ts` <!-- docs-path-lint: planned -->
+  - ally-ai: `app/core/llm/router_table.py` <!-- docs-path-lint: planned -->
   - The test: the ally-ai copy is generated from the ally-be one into a checked-in JSON file, and CI fails if they differ.
 - **Each row holds:** job id, kind, model, fallback model, time limit, the provider rules (`zdr: true`, `data_collection: "deny"`, provider allowlist), `neverFallback`, and per-environment overrides.
 - **Model order is unchanged:** request or `chatbots.model` → Skills Store prompt row → router table default. The router turns the chosen model into an OpenRouter id (`openai/…`) and applies the account and bot **allowlist hook**, which is empty for now (`allowedModels(accountId, botId)` returns "anything").
@@ -211,7 +211,7 @@ ally-be (in-process call)            ally-ai (GS / embeddings / voice)
 
 **ally-ai**
 - `app/core/llm/router.py`: `route(job, model)` returns the target: OpenRouter or today's vendor.
-- `app/core/llm/router_table.py` and `router_table.json`.
+- `app/core/llm/router_table.py` and `router_table.json`. <!-- docs-path-lint: planned -->
 - `dispatch.py`:
   - add an `openrouter` target in `resolve_target`, using the OpenAI SDK with a `base_url` and Ally's OpenRouter key;
   - pass `provider` preferences;
@@ -223,7 +223,7 @@ ally-be (in-process call)            ally-ai (GS / embeddings / voice)
 
 **ally-be**
 - `src/llm/router/` (router, table, allowlist hook).
-- `llm-agent/provider/openrouter-agent.provider.ts`: an OpenAI-compatible adapter with a base URL and provider preferences.
+- `llm-agent/provider/openrouter-agent.provider.ts`: an OpenAI-compatible adapter with a base URL and provider preferences. <!-- docs-path-lint: planned -->
 - `agent-llm.factory.ts`: when the job is routed, return it.
 - `LlmCompletionService`: pass the job, and write the call log.
 - `src/llm/call-log/` (entity, service, retention task), plus the SQS processor writing the ally-ai rows.
