@@ -64,7 +64,7 @@ Run on the merge with origin/master (commit hook, no test skipped):
 
 - **ally-be:** 629 suites, 10,358 tests passed. The 31 skipped suites are the Postgres-only ones plus the crisis measurement harness. Typecheck and eslint are clean. MESH1's own tests include the router, route ticket, bench (12), judge (7), call log and Models & routing.
 - **ally-web:** 961 files, 14,144 tests passed, including the Test bench (5) and Good Bots admin (16). The admin typecheck, eslint and prettier are clean.
-- **ally-ai:** the full pytest passed in the hook of the bench commit (the merge brought no ally-ai changes), including the router (257), reply judge (4) and prompt contracts. black, isort and flake8 are clean.
+- **ally-ai:** 3,945 passed, 71 skipped on the merge (master changed only two ally-ai docs), including the router (257), reply judge (4) and prompt contracts. black, isort and flake8 are clean.
 - **ally-web, other projects:** 53 files, 438 tests passed.
 - concepts-lint ok.
 - **Crisis end to end on today's direct path:** 4 runs, see above. They used about $0.10 of Ally's OpenAI key.
