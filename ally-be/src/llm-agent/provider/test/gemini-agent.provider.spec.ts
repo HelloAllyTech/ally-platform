@@ -410,6 +410,26 @@ describe('GeminiAgentProvider', () => {
       expect(captured[1].config.thinkingConfig).toBeUndefined();
       expect(captured[2].config.thinkingConfig).toBeUndefined();
     });
+
+    it("sets Gemini 3's thinking level, and leaves Gemini 2.x without one (12-14)", async () => {
+      const captured: any[] = [];
+      const provider = new GeminiAgentProvider(
+        'key',
+        fakeClient([chunk([{ text: '{}' }], 'STOP')], captured),
+      );
+      await drain(
+        provider,
+        request({ model: 'gemini-3-flash-preview', thinkingLevel: 'low' }),
+      );
+      await drain(
+        provider,
+        request({ model: 'gemini-2.5-flash', thinkingLevel: 'low' }),
+      );
+      expect(captured[0].config.thinkingConfig).toEqual({
+        thinkingLevel: 'LOW',
+      });
+      expect(captured[1].config.thinkingConfig).toBeUndefined();
+    });
   });
 
   describe('thought signatures', () => {

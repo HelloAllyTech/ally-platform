@@ -279,6 +279,12 @@ export interface AgentStreamRequest {
    * and other providers have no such dial: both ignore it.
    */
   thinkingBudget?: number;
+  /**
+   * Gemini 3+'s thinking level, its replacement for the budget. Thinking counts against
+   * `maxTokens`, so a short JSON reply under a small cap needs "low" (12-14: the Hub's idea
+   * understander, 300 tokens, came back as "Here is the JSON requested:"). Other models ignore it.
+   */
+  thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high';
 }
 
 /**

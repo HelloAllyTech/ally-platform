@@ -1,5 +1,9 @@
 import { randomUUID } from 'crypto';
-import { FunctionCallingConfigMode, GoogleGenAI } from '@google/genai';
+import {
+  FunctionCallingConfigMode,
+  GoogleGenAI,
+  ThinkingLevel,
+} from '@google/genai';
 import {
   isGemini3OrLater,
   modelSupportsTemperature,
@@ -18,6 +22,15 @@ import { IAgentLlmProvider } from './agent-llm-provider.interface';
  * Google's documented stand-in for a function call's thought signature when the real one isn't
  * available (history from another provider, or from before signatures were kept).
  */
+
+/** The request's thinking level, as the Gemini SDK names it (Gemini 3+ only). */
+const GEMINI_THINKING_LEVELS = {
+  minimal: ThinkingLevel.MINIMAL,
+  low: ThinkingLevel.LOW,
+  medium: ThinkingLevel.MEDIUM,
+  high: ThinkingLevel.HIGH,
+} as const;
+
 export const SKIP_THOUGHT_SIGNATURE = 'skip_thought_signature_validator';
 
 const STOP_REASONS: Record<string, AgentStopReason> = {
@@ -104,6 +117,13 @@ export class GeminiAgentProvider implements IAgentLlmProvider {
         ...(request.thinkingBudget !== undefined &&
         !isGemini3OrLater(request.model)
           ? { thinkingConfig: { thinkingBudget: request.thinkingBudget } }
+          : {}),
+        ...(request.thinkingLevel && isGemini3OrLater(request.model)
+          ? {
+              thinkingConfig: {
+                thinkingLevel: GEMINI_THINKING_LEVELS[request.thinkingLevel],
+              },
+            }
           : {}),
         ...(request.temperature !== undefined &&
         modelSupportsTemperature(request.model)
