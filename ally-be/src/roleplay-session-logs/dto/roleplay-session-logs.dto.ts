@@ -171,6 +171,13 @@ export class RoleplaySessionLogRowDto {
   @ApiProperty({ nullable: true, description: 'Effective duration in seconds' })
   durationSeconds!: number | null;
   @ApiProperty({ nullable: true }) score!: number | null;
+  @ApiProperty({
+    nullable: true,
+    required: false,
+    description:
+      "Scoring v2 (shadow trial) percent, 0–100; null when not judged. Never the learner's score.",
+  })
+  v2Percent?: number | null;
   @ApiProperty({ nullable: true }) platform!: string | null;
   @ApiProperty({
     nullable: true,
@@ -711,6 +718,58 @@ export class RoleplaySessionRunConfigDto {
   @ApiProperty({ nullable: true }) sttModel!: string | null;
 }
 
+export class RoleplaySessionScoringV2BehaviourDto {
+  @ApiProperty() name!: string;
+  @ApiProperty({ enum: ['yes', 'no', 'unclear'] }) verdict!: string;
+  @ApiProperty() reason!: string;
+  @ApiProperty({
+    type: [Number],
+    description: 'Transcript lines the judge cited',
+  })
+  lines!: number[];
+  @ApiProperty({ required: false, description: 'How each judge run answered' })
+  votes?: { yes: number; no: number; unclear: number };
+}
+
+export class RoleplaySessionScoringV2RowDto {
+  @ApiProperty({ enum: ['SHOULD_DO', 'SHOULD_NOT_DO'] }) category!: string;
+  @ApiProperty({ enum: ['yes', 'no', 'unclear'] }) verdict!: string;
+  @ApiProperty({ description: 'What this rubric row adds to the v2 score' })
+  points!: number;
+  @ApiProperty({ type: [RoleplaySessionScoringV2BehaviourDto] })
+  behaviours!: RoleplaySessionScoringV2BehaviourDto[];
+}
+
+export class RoleplaySessionScoringV2Dto {
+  @ApiProperty({ enum: ['scored', 'failed', 'skipped'] }) status!: string;
+  @ApiProperty({ nullable: true }) score!: number | null;
+  @ApiProperty({
+    nullable: true,
+    description: 'Behaviour points over SHOULD_DO points, 0–100',
+  })
+  percent!: number | null;
+  @ApiProperty({
+    nullable: true,
+    description: "The learner's score when judged",
+  })
+  v1Score!: number | null;
+  @ApiProperty() behaviourPoints!: number;
+  @ApiProperty() eventsScore!: number;
+  @ApiProperty() shouldDoAvailable!: number;
+  @ApiProperty() judgeModel!: string;
+  @ApiProperty() judgeRuns!: number;
+  @ApiProperty({ nullable: true }) error!: string | null;
+  @ApiProperty() judgedAt!: string;
+  @ApiProperty({ type: [RoleplaySessionScoringV2RowDto] })
+  rows!: RoleplaySessionScoringV2RowDto[];
+  @ApiProperty({
+    description: 'The cited transcript lines, by line number',
+    type: 'object',
+    additionalProperties: true,
+  })
+  lines!: Record<number, { speaker: 'helper' | 'client'; text: string }>;
+}
+
 export class RoleplaySessionLogDetailDto extends RoleplaySessionLogRowDto {
   @ApiProperty({
     type: RoleplaySessionRunConfigDto,
@@ -835,6 +894,15 @@ export class RoleplaySessionLogDetailDto extends RoleplaySessionLogRowDto {
 
   @ApiProperty({ type: [RoleplaySessionLogMessageDto] })
   transcript!: RoleplaySessionLogMessageDto[];
+
+  @ApiProperty({
+    type: RoleplaySessionScoringV2Dto,
+    nullable: true,
+    description:
+      'Scoring v2 (shadow trial): a second judge reads the whole conversation and decides each ' +
+      "behaviour once. Never the learner's score. Null when the session has not been judged.",
+  })
+  scoringV2!: RoleplaySessionScoringV2Dto | null;
 
   @ApiProperty({
     type: RoleplaySessionGlossaryDto,
