@@ -27,6 +27,14 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-016-REV5 · 1.4.0 · unmeasured
+
+- **Tried:** A first step retrieves the roleplay's revisions, lessons, failures, unclassified feedback and golden lines from the wisdom store (ING-033); a side-by-side variant (ING-034) is evidence before shipping; revisions are recorded in the store too.
+- **Because:** The journal's prose, the failures and staff ratings now live in the private store, and a revision could only be judged after people played it.
+- **Expected:** Revisions arrive with a variant as evidence and with the failures they address cited.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces.
+- **Learned:** Nothing yet.
+
 ### ING-016-REV4 · 1.3.0 · unmeasured
 
 - **Tried:** Before fixing what feedback or a run shows, turns the moment into a test case (ING-028) when a case could catch it, then runs every case and ships only when they pass, committing the results.

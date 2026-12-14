@@ -31,6 +31,7 @@ import {
   type CaptionLine,
   type LabActivity,
 } from "./labProtocol";
+import { LineRatingControls, RunRatingsProvider } from "./LineRating";
 import { LOG_POLL_MS, LOG_WAIT_MS } from "./RunReview";
 
 import type { UseRoleplayLabSession } from "./useRoleplayLabSession";
@@ -140,14 +141,17 @@ export const SessionResults: React.FC<{
               {item === tab && item === "transcript" && (
                 <div className="flex flex-col gap-2">
                   {hasLog && run ? (
-                    <CommentableTranscript
-                      runRef={run.ref}
-                      lines={run.transcript}
-                      comments={run.comments ?? []}
-                      coachNotes={notes}
-                      youLabel={t.you}
-                      className="max-h-[70dvh]"
-                    />
+                    <RunRatingsProvider runRef={run.ref} roleplayCode={run.roleplayCode}>
+                      <CommentableTranscript
+                        runRef={run.ref}
+                        lines={run.transcript}
+                        comments={run.comments ?? []}
+                        coachNotes={notes}
+                        youLabel={t.you}
+                        className="max-h-[70dvh]"
+                        lineExtra={line => <LineRatingControls line={line} />}
+                      />
+                    </RunRatingsProvider>
                   ) : (
                     <>
                       <p role="status" className="text-sm text-typography-500">

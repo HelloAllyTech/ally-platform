@@ -8,6 +8,7 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-14] update | Roleplay Lab wisdom store: `platform/concepts.md` (Roleplay Lab card) describes the private store in ally-be (staff line ratings and turn labels, golden lines, the evidence ledger, failures and shared cases, side-by-side variants, the builder benchmark, the realism judge; `ING-031` to `ING-035`), write-scoped `rlk_` keys, and journals moving to pointers. Mechanism only: nothing the store holds is written here.
 ## [2026-12-14] update | Roleplay Lab call screen and live coach (`ING-029`): `platform/concepts.md` (Roleplay Lab card), `repos/ally-ai-learn.md` and `repos/ally-be.md` describe the join, call and results screens, pause, the live coach, portraits and per-roleplay voices.
 
 ## [2026-12-14] update | Roleplay Lab focus skills and test cases (`ING-001` 2.0, `ING-028`): `platform/concepts.md` (Roleplay Lab card), `repos/ally-ai-learn.md` and `repos/ally-be.md` describe the micro skills each roleplay practises, the levels its report gives, and the test cases it must pass before it ships, played in part by practice players (`ING-027`).

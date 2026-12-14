@@ -46,6 +46,17 @@ describe("ConnectClaudeCode", () => {
     expect(screen.queryByText(/rlk_secret/)).not.toBeInTheDocument();
   });
 
+  it("makes a key that can write to the wisdom store only when asked", async () => {
+    mockCreate.mockReturnValue({
+      unwrap: () => Promise.resolve({ id: "k1", key: "rlk_w", scope: "write" }),
+    });
+    render(<ConnectClaudeCode />);
+    await userEvent.type(screen.getByLabelText("Key name"), "Ledger");
+    await userEvent.click(screen.getByLabelText("Can also write to the wisdom store"));
+    await userEvent.click(screen.getByRole("button", { name: "Create key" }));
+    expect(mockCreate).toHaveBeenCalledWith({ label: "Ledger", scope: "write" });
+  });
+
   it("lists keys and revokes a live one", async () => {
     mockRevoke.mockReturnValue({ unwrap: () => Promise.resolve() });
     mockKeys.mockReturnValue({

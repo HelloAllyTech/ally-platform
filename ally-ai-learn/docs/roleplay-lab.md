@@ -231,6 +231,12 @@ prints each conversation, what each line meant and how the mind judged it. Nothi
 
 ## The revision journal
 
+The prose of revisions and lessons is moving to the Lab's **private wisdom store**, with staff
+line ratings, golden lines, failures, variants and the builder benchmark, because this repository
+is public: see [Roleplay Lab: the wisdom store](roleplay-lab-wisdom.md). Until the import is
+confirmed, journals keep their prose here too; after it, an entry here is a pointer (its heading
+alone) and the checks below still apply.
+
 Claude Code keeps the Lab's memory in the repository, so every attempt starts from what earlier
 ones taught (the revision journal ingredient, ING-025: `app/ingredients/journal.py` and
 `app/ingredients/docs/revision-journal.md`).
@@ -303,8 +309,9 @@ records usage with `metadata.roleplayId` and `metadata.agent`:
 | `roleplay_lab_stt` / `roleplay_lab_tts` | speech, per audio ms / per character |
 | `roleplay_lab_practice` | a practice player's line (ING-027), in test cases and Claude Code's command |
 | `roleplay_lab_judge` | the test-case judge's verdict on one run (ING-028) |
+| `roleplay_lab_realism` | the realism judge's verdicts on character lines (ING-031): variants, the builder benchmark and its calibration |
 
-These six have rows in ally-be's AI task registry and in both `LLMTask` enums.
+These seven have rows in ally-be's AI task registry and in both `LLMTask` enums.
 
 ## Prompts live in the roleplay package
 
