@@ -64,8 +64,10 @@ export const ScoringV2Panel: FC<{
     "A trial of a new way to score: a second AI judge reads the whole conversation and decides once whether each behaviour happened. It runs quietly beside the real score and never changes what the learner sees.";
   return (
     <section className="mt-6" data-testid="scoring-v2">
-      <h2 className="mb-2 flex items-center gap-1 text-lg font-secondary text-typography-900">
-        Scoring v2 (trial)
+      {/* The tooltip sits beside the heading, not inside it: DetailNav names its jump link
+          from the h2's text, which would otherwise include the tooltip's hidden label. */}
+      <div className="mb-2 flex items-center gap-1">
+        <h2 className="text-lg font-secondary text-typography-900">Scoring v2 (trial)</h2>
         <Tooltip label={help} align="top">
           <button
             type="button"
@@ -75,7 +77,7 @@ export const ScoringV2Panel: FC<{
             <TooltipIcon />
           </button>
         </Tooltip>
-      </h2>
+      </div>
       {!scoringV2 ? (
         <p className="text-sm text-typography-600">
           Not judged yet. Sessions are judged a few minutes after they end; sessions that ended
