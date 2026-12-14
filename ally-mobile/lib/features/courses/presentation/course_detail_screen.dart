@@ -370,6 +370,7 @@ String _typeBadge(TrackItemType type) => switch (type) {
   TrackItemType.game => 'G',
   TrackItemType.branchingScenario => 'B',
   TrackItemType.bucketSort => 'S',
+  TrackItemType.annotatedArtifact => 'M',
   TrackItemType.unknown => '',
 };
 
@@ -429,6 +430,8 @@ String trackItemMeta(TrackDetailItem item, String Function(String, [Map<String, 
       return t('courses.meta.branchingScenario');
     case TrackItemType.bucketSort:
       return t('courses.meta.bucketSort');
+    case TrackItemType.annotatedArtifact:
+      return t('courses.meta.annotatedArtifact');
     case TrackItemType.unknown:
       return '';
   }

@@ -1969,7 +1969,8 @@
       "case": "केस",
       "game": "गेम · बस मनोरंजन के लिए",
       "branchingScenario": "परिदृश्य प्रश्नोत्तरी",
-      "bucketSort": "बकेट सॉर्ट"
+      "bucketSort": "बकेट सॉर्ट",
+      "annotatedArtifact": "मार्किंग अभ्यास"
     },
     "player": {
       "exit": "बाहर जाएं",
@@ -2307,6 +2308,27 @@
       "practiceAgain": "फिर से छाँटें",
       "continue": "आगे बढ़ें",
       "placeFailed": "कुछ गलत हो गया। कृपया फिर कोशिश करें।"
+    },
+    "annotation": {
+      "instructions": "एक लेबल पर टैप करें, फिर जिन पंक्तियों पर यह लागू होता है उन पर टैप करें।",
+      "instructionsPenalty": "ऐसी पंक्ति को चिह्नित करना जहाँ यह लागू नहीं होता, अंक घटाता है, इसलिए केवल वहीं चिह्नित करें जहाँ आपको भरोसा हो।",
+      "labelsHeading": "लेबल",
+      "markedCount": "{{count}} चिह्नित",
+      "submit": "सबमिट करें",
+      "submitFailed": "कुछ गलत हो गया। कृपया फिर कोशिश करें।",
+      "unlimitedAttempts": "असीमित प्रयास",
+      "attemptsUsed": "प्रयास {{used}} / {{max}}",
+      "passed": "पास",
+      "notPassed": "बिल्कुल सही नहीं",
+      "tallyFound": "मिले: {{count}}",
+      "tallyMissed": "छूटे: {{count}}",
+      "tallyNotHere": "यहाँ नहीं: {{count}}",
+      "verdictFound": "मिला",
+      "verdictMissed": "छूटा",
+      "verdictNotHere": "यहाँ नहीं",
+      "keyHidden": "जब तक आप पास नहीं हो जाते या आपके प्रयास खत्म नहीं हो जाते, तब तक सही उत्तर छिपे रहेंगे।",
+      "retry": "फिर कोशिश करें",
+      "continue": "आगे बढ़ें"
     },
     "notAvailable": {
       "title": "यह कोर्स आपके खाते के लिए उपलब्ध नहीं है",

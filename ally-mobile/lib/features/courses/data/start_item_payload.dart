@@ -1,9 +1,13 @@
+import 'annotation_models.dart';
 import 'course_models.dart';
 import 'quiz_models.dart';
 
-/// Covers the ARTICLE, VIDEO, QUIZ, JOURNAL, GAME, BRANCHING_SCENARIO, and
-/// BUCKET_SORT variants of ally-mobile (React Native)'s
-/// `StartTrackItemResponse` discriminated union (`src/types/courses.ts`).
+/// Covers the ARTICLE, VIDEO, QUIZ, JOURNAL, GAME, BRANCHING_SCENARIO,
+/// BUCKET_SORT and ANNOTATED_ARTIFACT variants of ally-mobile (React
+/// Native)'s `StartTrackItemResponse` discriminated union
+/// (`src/types/courses.ts`). ANNOTATED_ARTIFACT has no RN source (it never
+/// shipped in the archived RN app) — its shape instead mirrors ally-be's
+/// `track-enrollment.service.ts` and ally-web's `types/tracks.ts`.
 /// ROLEPLAY/CASE items are opened via the existing Simulations/Cases
 /// screens instead (same as the RN app routes them elsewhere).
 class JournalPrompt {
@@ -564,6 +568,8 @@ class StartItemPayload {
     this.bucketSortAnswered,
     this.bucketSortRounds,
     this.bucketSortBestFirstTryPct,
+    this.annotation,
+    this.annotationLastResult,
     this.scenarioId,
     this.roleplayAssessmentMode = false,
     this.roleplayGate,
@@ -693,6 +699,12 @@ class StartItemPayload {
       bucketSortBestFirstTryPct: type == 'BUCKET_SORT'
           ? (json['bestFirstTryPct'] as num?)?.toInt()
           : null,
+      annotation: type == 'ANNOTATED_ARTIFACT'
+          ? SanitizedAnnotation.fromJson(json['annotation'] as Map<String, dynamic>? ?? const {})
+          : null,
+      annotationLastResult: type == 'ANNOTATED_ARTIFACT' && json['lastResult'] != null
+          ? AnnotationAttemptResult.fromJson(json['lastResult'] as Map<String, dynamic>)
+          : null,
       scenarioId: type == 'ROLEPLAY' ? (json['scenarioId'] as num?)?.toInt() : null,
       roleplayAssessmentMode:
           type == 'ROLEPLAY' &&
@@ -812,4 +824,11 @@ class StartItemPayload {
   final Map<String, BucketSortFeedback>? bucketSortAnswered;
   final int? bucketSortRounds;
   final int? bucketSortBestFirstTryPct;
+
+  // ANNOTATED_ARTIFACT
+  final SanitizedAnnotation? annotation;
+
+  /// Set when a previous attempt exists, so reopening the item shows that
+  /// result immediately instead of a blank marking view.
+  final AnnotationAttemptResult? annotationLastResult;
 }
