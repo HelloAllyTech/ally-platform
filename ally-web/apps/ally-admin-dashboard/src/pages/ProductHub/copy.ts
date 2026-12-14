@@ -2040,8 +2040,6 @@ export const draftCopy = {
     button: "Opportunity draft",
     buttonProgress: (n: number, of: number) => `${n} of ${of}`,
     close: "Close the draft",
-    openPage: "Open as page",
-    openPageHint: "The draft on its own page, where you can comment or ask the Hub about any line.",
     pageView: "draft",
     allSettled: "Every section settled",
     readyLead: "Every section is settled. Read it through, then make it an Opportunity.",
@@ -2154,7 +2152,7 @@ export const prdDocCopy = {
   situation: "Their situation",
   searched: "What the Hub searched",
   foundNothing:
-    "Research found nothing about this in the places below. That is not proof nothing is there: check before building.",
+    "Research found nothing about this in the places it searched (ⓘ). That is not proof nothing is there: check before building.",
   notSearched:
     "The Hub hasn't searched the code, the wiki, the catalogue or the Product Manual for this yet.",
   requirementN: (n: number) => `Requirement ${n}`,

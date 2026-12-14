@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 
-import { Link } from "react-router-dom";
-
 import type { HubInterview } from "@api/productHubInterview";
 
+import { InfoDetails } from "../components/InfoDetails";
 import { draftCopy as c } from "../copy";
 import { MakeOpportunity, SectionBody, draftSections, lookedAt } from "./IdeaDraft";
 
@@ -60,13 +59,6 @@ export const DraftPanel: React.FC<{ data: HubInterview; onClose: () => void }> =
             </span>
           )}
         </div>
-        <Link
-          to={`?view=${c.panel.pageView}`}
-          className="shrink-0 text-sm text-primary-500 underline"
-          title={c.panel.openPageHint}
-        >
-          {c.panel.openPage}
-        </Link>
         <button
           type="button"
           onClick={onClose}
@@ -114,22 +106,14 @@ export const DraftPanel: React.FC<{ data: HubInterview; onClose: () => void }> =
           ))}
         </article>
         {looked.length > 0 && (
-          <div
-            aria-label={c.research}
-            className="flex flex-col gap-1.5 border border-solid border-border-light bg-white px-3.5 py-3"
-          >
-            <span className="text-xs font-semibold text-success-700">
-              {c.researched(looked.length)}
-            </span>
-            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs text-typography-700">
-              {looked.map(l => (
-                <li key={l.id}>
-                  {l.label}
-                  {l.detail ? ` · ${l.detail}` : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <p className="m-0 flex items-center gap-1 text-xs text-success-700">
+            {c.researched(looked.length)}
+            <InfoDetails
+              label={c.research}
+              items={looked.map(l => (l.detail ? `${l.label} · ${l.detail}` : l.label))}
+              testId="idea-draft-looked"
+            />
+          </p>
         )}
       </div>
 

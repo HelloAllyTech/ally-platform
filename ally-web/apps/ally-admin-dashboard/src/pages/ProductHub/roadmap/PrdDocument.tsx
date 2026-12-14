@@ -17,7 +17,9 @@ import {
   useWriteHubPrdDocumentMutation,
 } from "@api/productHubRoadmap";
 
+import { AddSection, Lock, download, prdSections } from "./Prd";
 import { DecisionCard } from "../components/DecisionCard";
+import { InfoDetails } from "../components/InfoDetails";
 import {
   decisionCardCopy as dc,
   liveCopy,
@@ -29,7 +31,6 @@ import { useInterview } from "../home/IdeaInterview";
 import { SuggestionCard } from "../home/OpportunityChat";
 import { HubLoadingLine, HubQueryState, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
-import { AddSection, Lock, download, prdSections } from "./Prd";
 
 /**
  * Chunk 10p: the PRD as a written document, on the Opportunity page (boards "Opportunity PRD ·
@@ -207,15 +208,11 @@ const Existing: React.FC<{ e: NonNullable<Version["content"]["existing"]> }> = (
           {e.searched.length ? d.foundNothing : d.notSearched}
         </p>
       )}
+      {/* 12-14: what it searched is background: behind an ⓘ, not a list in the PRD. */}
       {e.searched.length > 0 && (
-        <div className="flex flex-col gap-1" data-testid="prd-existing-searched">
-          <h3 className={h3}>{d.searched}</h3>
-          <ul className="m-0 flex list-disc flex-col gap-0.5 pl-[18px] text-sm text-typography-700">
-            {e.searched.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ul>
-        </div>
+        <span className="self-start">
+          <InfoDetails label={d.searched} items={e.searched} testId="prd-existing-searched" />
+        </span>
       )}
     </>
   );

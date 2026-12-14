@@ -1119,9 +1119,14 @@ describe("The PRD's new sections (chunk 10t)", () => {
     expect(assumption.textContent).toContain("How to check: Watch five counsellors save a note.");
     const existing = screen.getByTestId("prd-section-existing");
     expect(within(existing).getByText(/already records a transcript/)).toBeTruthy();
-    expect(
-      within(screen.getByTestId("prd-existing-searched")).getByText("Searched the code: 3 files"),
-    ).toBeTruthy();
+    // 12-14: what it searched sits behind an ⓘ; clicking it shows the list.
+    expect(screen.queryByText("Searched the code: 3 files")).toBeNull();
+    fireEvent.click(
+      within(screen.getByTestId("prd-existing-searched")).getByRole("button", {
+        name: "What the Hub searched",
+      }),
+    );
+    expect(screen.getByText("Searched the code: 3 files")).toBeTruthy();
     expect(screen.queryByTestId("prd-existing-none")).toBeNull();
     // Section links name the new sections.
     const nav = screen.getByRole("navigation", { name: "PRD sections" });
@@ -1143,8 +1148,9 @@ describe("The PRD's new sections (chunk 10t)", () => {
     renderAt("/product-hub/roadmap/OPP-0142");
     const existing = screen.getByTestId("prd-section-existing");
     expect(within(existing).getByTestId("prd-existing-none").textContent).toBe(
-      "Research found nothing about this in the places below. That is not proof nothing is there: check before building.",
+      "Research found nothing about this in the places it searched (ⓘ). That is not proof nothing is there: check before building.",
     );
+    fireEvent.click(within(existing).getByRole("button", { name: "What the Hub searched" }));
     expect(within(existing).getByText("Searched the code: nothing found")).toBeTruthy();
     expect(existing.textContent).not.toMatch(/nothing exists/i);
   });
