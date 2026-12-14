@@ -4,7 +4,7 @@ import { In, MoreThanOrEqual, Not, Repository } from 'typeorm';
 import { RoleplayLabComment } from '../../entity/roleplay-lab-comment.entity';
 import { RoleplayLabFeedback } from '../../entity/roleplay-lab-feedback.entity';
 import { RoleplayLabRun } from '../../entity/roleplay-lab-run.entity';
-import { RoleplayLabFailure } from '../entity/roleplay-lab-failure.entity';
+import { RoleplayLabFailure } from '../../entity/roleplay-lab-failure.entity';
 import {
   FAILURE_KINDS,
   FAILURE_SOURCES,

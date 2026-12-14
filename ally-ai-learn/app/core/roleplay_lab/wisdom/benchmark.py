@@ -468,6 +468,7 @@ def summarize(
                 p["firstTryCases"],
                 f["firstTryPassed"],
                 f["firstTryCases"],
+                "cases",
             ),
             stats.compare_shares(
                 "Lines judged real",
@@ -475,6 +476,7 @@ def summarize(
                 p["lines"],
                 f["realLines"],
                 f["lines"],
+                "lines",
             ),
         ]
     return {"arms": arms, "comparisons": comparisons}

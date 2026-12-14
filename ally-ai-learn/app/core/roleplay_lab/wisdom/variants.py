@@ -225,7 +225,12 @@ def totals(side: Dict[str, Any]) -> Dict[str, Any]:
 def compare(a: Dict[str, Any], b: Dict[str, Any]) -> List[stats.Comparison]:
     found = [
         stats.compare_shares(
-            "Lines judged real", a["realLines"], a["lines"], b["realLines"], b["lines"]
+            "Lines judged real",
+            a["realLines"],
+            a["lines"],
+            b["realLines"],
+            b["lines"],
+            "lines",
         ),
         stats.compare_shares(
             "Runs where a secret opened",
@@ -253,6 +258,7 @@ def compare(a: Dict[str, Any], b: Dict[str, Any]) -> List[stats.Comparison]:
                 a["cases"],
                 b["casesPassed"],
                 b["cases"],
+                "cases",
             )
         )
     return found
@@ -319,6 +325,30 @@ def checkout(ref: str, into: Path) -> Path:
     return service
 
 
+#: The measuring tools, copied from this checkout into each side's, so both
+#: sides are played and judged by the same code (a ref from before these
+#: tools existed has none of them). Only the roleplay and its ingredients
+#: differ between the sides.
+TOOLS = (
+    "app/core/roleplay_lab/wisdom",
+    "app/ingredients/realism.py",
+    "app/ingredients/prompts/realism_judge.md",
+    "app/core/llm_usage/tasks.py",
+)
+
+
+def install_tools(service: Path) -> None:
+    if service == SERVICE:
+        return
+    for rel in TOOLS:
+        source, target = SERVICE / rel, service / rel
+        if source.is_dir():
+            shutil.copytree(source, target, dirs_exist_ok=True)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(source, target)
+
+
 def remove_checkout(path: Path) -> None:
     subprocess.run(
         ["git", "-C", str(REPO), "worktree", "remove", "--force", str(path)],
@@ -360,6 +390,7 @@ def _compare(args: argparse.Namespace) -> int:
         data = {}
         for name, ref in (("a", args.a), ("b", args.b)):
             service = checkout(ref, tmp_path / name)
+            install_tools(service)
             try:
                 print(f"Side {name.upper()} ({ref}): playing…", flush=True)
                 data[name] = run_side(service, args, tmp_path / f"{name}.json")

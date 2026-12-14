@@ -5,7 +5,7 @@ import {
   Index,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import type { LineSituation } from '../wisdom';
+import type { LineSituation } from '../wisdom/wisdom';
 
 /**
  * A classified failure (`FAIL-12`), whatever found it: a "not real" rating, a

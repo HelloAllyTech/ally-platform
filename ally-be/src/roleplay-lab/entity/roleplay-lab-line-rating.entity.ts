@@ -6,7 +6,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { LineSituation } from '../wisdom';
+import type { LineSituation } from '../wisdom/wisdom';
 
 /**
  * A staff member's verdict on one character line of a Lab run: does it sound

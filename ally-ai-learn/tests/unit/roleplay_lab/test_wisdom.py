@@ -451,6 +451,12 @@ class TestVariants:
             and results["comparisons"][0]["real"]
         )
 
+    def test_both_sides_get_this_checkouts_measuring_tools(self, tmp_path):
+        variants.install_tools(tmp_path)
+        assert (tmp_path / "app/core/roleplay_lab/wisdom/variants.py").exists()
+        assert (tmp_path / "app/ingredients/realism.py").exists()
+        assert (tmp_path / "app/ingredients/prompts/realism_judge.md").exists()
+
     def test_an_ingredient_side_plays_every_roleplay_pinning_it(self):
         found = [r.manifest.code for r in variants.roleplays_for("ING-026", [])]
         assert len(found) == 10

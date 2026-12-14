@@ -34,6 +34,8 @@ class Comparison:
     p: Optional[float]
     #: Runs per side that would likely show a difference this size, when not yet real.
     runs_needed: Optional[int]
+    #: What n counts: runs, lines, cases.
+    unit: str = "runs"
 
     @property
     def real(self) -> bool:
@@ -47,7 +49,10 @@ class Comparison:
         if self.a is None or self.b is None:
             return f"{self.name}: not measured on both sides."
         fmt = (lambda v: f"{v * 100:.0f}%") if percent else (lambda v: f"{v:.2f}")
-        sides = f"A {fmt(self.a)} vs B {fmt(self.b)} ({self.n_a} vs {self.n_b} runs)"
+        sides = (
+            f"A {fmt(self.a)} vs B {fmt(self.b)} "
+            f"({self.n_a} vs {self.n_b} {self.unit})"
+        )
         if self.delta == 0:
             return f"{self.name}: the same, {sides}."
         better = "B" if (self.delta > 0) == higher_is_better else "A"
@@ -57,7 +62,8 @@ class Comparison:
                 f"(p={self.p:.3f})."
             )
         need = (
-            f"; about {self.runs_needed} runs each would settle a difference this size"
+            f"; about {self.runs_needed} {self.unit} each would settle a difference "
+            "this size"
             if self.runs_needed
             else ""
         )
@@ -78,19 +84,19 @@ def _runs_needed(effect: float, spread: float) -> Optional[int]:
 
 
 def compare_shares(
-    name: str, hits_a: int, n_a: int, hits_b: int, n_b: int
+    name: str, hits_a: int, n_a: int, hits_b: int, n_b: int, unit: str = "runs"
 ) -> Comparison:
     """Two proportions (a two-proportion z-test)."""
     if n_a == 0 or n_b == 0:
-        return Comparison(name, None, None, n_a, n_b, None, None)
+        return Comparison(name, None, None, n_a, n_b, None, None, unit)
     pa, pb = hits_a / n_a, hits_b / n_b
     pooled = (hits_a + hits_b) / (n_a + n_b)
     se = math.sqrt(pooled * (1 - pooled) * (1 / n_a + 1 / n_b))
     if se == 0:
-        return Comparison(name, pa, pb, n_a, n_b, 1.0 if pa == pb else 0.0, None)
+        return Comparison(name, pa, pb, n_a, n_b, 1.0 if pa == pb else 0.0, None, unit)
     p = 2 * _normal_sf(abs(pb - pa) / se)
     spread = math.sqrt(pooled * (1 - pooled))
-    return Comparison(name, pa, pb, n_a, n_b, p, _runs_needed(pb - pa, spread))
+    return Comparison(name, pa, pb, n_a, n_b, p, _runs_needed(pb - pa, spread), unit)
 
 
 def compare_means(name: str, a: Sequence[float], b: Sequence[float]) -> Comparison:

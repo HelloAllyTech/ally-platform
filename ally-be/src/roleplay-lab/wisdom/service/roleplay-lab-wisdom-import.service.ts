@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AiService } from 'src/ai/service/ai.service';
 import { LoggerService } from 'src/logger/logger.service';
-import { RoleplayLabLedgerEntry } from '../entity/roleplay-lab-ledger-entry.entity';
+import { RoleplayLabLedgerEntry } from '../../entity/roleplay-lab-ledger-entry.entity';
 import {
   EvidenceInput,
   RoleplayLabLedgerService,

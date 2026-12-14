@@ -7,10 +7,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { parseRunRef } from '../../constants/roleplay-lab.constants';
 import { RoleplayLabRun } from '../../entity/roleplay-lab-run.entity';
-import { RoleplayLabBenchmarkBrief } from '../entity/roleplay-lab-benchmark-brief.entity';
-import { RoleplayLabEvidence } from '../entity/roleplay-lab-evidence.entity';
-import { RoleplayLabExperiment } from '../entity/roleplay-lab-experiment.entity';
-import { RoleplayLabLedgerEntry } from '../entity/roleplay-lab-ledger-entry.entity';
+import { RoleplayLabBenchmarkBrief } from '../../entity/roleplay-lab-benchmark-brief.entity';
+import { RoleplayLabEvidence } from '../../entity/roleplay-lab-evidence.entity';
+import { RoleplayLabExperiment } from '../../entity/roleplay-lab-experiment.entity';
+import { RoleplayLabLedgerEntry } from '../../entity/roleplay-lab-ledger-entry.entity';
 import {
   EVIDENCE_KINDS,
   LESSON_REF_PATTERN,

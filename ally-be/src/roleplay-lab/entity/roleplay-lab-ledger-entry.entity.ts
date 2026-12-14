@@ -6,7 +6,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { WisdomTags } from '../wisdom';
+import type { WisdomTags } from '../wisdom/wisdom';
 
 /**
  * One record of the evidence ledger: a **revision** (one attempt to improve a
