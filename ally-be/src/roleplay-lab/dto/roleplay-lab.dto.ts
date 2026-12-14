@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsISO8601,
   IsNumber,
@@ -204,4 +205,14 @@ export class CreateRoleplayLabAgentKeyDto {
   @IsString()
   @MaxLength(80)
   label?: string;
+
+  @ApiPropertyOptional({
+    enum: ['read', 'write'],
+    default: 'read',
+    description:
+      "write: may also record revisions, lessons, failures and experiments in the Lab's wisdom store",
+  })
+  @IsOptional()
+  @IsIn(['read', 'write'])
+  scope?: 'read' | 'write';
 }

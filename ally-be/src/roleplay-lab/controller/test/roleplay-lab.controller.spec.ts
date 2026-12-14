@@ -118,7 +118,11 @@ describe('RoleplayLabController', () => {
     await expect(
       controller.createKey({ label: 'Laptop' }, { id: 7 } as never),
     ).resolves.toEqual({ id: 'k1', key: 'rlk_x' });
-    expect(keys.create).toHaveBeenCalledWith(7, 'Laptop');
+    expect(keys.create).toHaveBeenCalledWith(7, 'Laptop', undefined);
+    await controller.createKey({ label: 'Ledger', scope: 'write' }, {
+      id: 7,
+    } as never);
+    expect(keys.create).toHaveBeenCalledWith(7, 'Ledger', 'write');
     await expect(controller.listKeys()).resolves.toEqual({ keys: [] });
   });
 });

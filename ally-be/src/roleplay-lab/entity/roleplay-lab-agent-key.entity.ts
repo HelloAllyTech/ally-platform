@@ -1,8 +1,10 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
 /**
- * A read-only key a coding agent (Claude Code) uses on the Lab's MCP to read
- * runs and feedback. Only the sha256 hash is stored; the key (`rlk_…`) is shown
+ * A key a coding agent (Claude Code) uses on the Lab's MCP to read runs,
+ * feedback and the wisdom store; a `write` key may also record revisions,
+ * lessons, failures and experiments in the store, each write naming the key's
+ * owner. Only the sha256 hash is stored; the key (`rlk_…`) is shown
  * once. It stops working when revoked, or when its owner no longer holds the
  * Roleplay Lab toggle. Modelled on `manual_agent_keys`.
  */
@@ -20,6 +22,10 @@ export class RoleplayLabAgentKey {
   @Index('uq_roleplay_lab_agent_keys_hash', { unique: true })
   @Column({ name: 'key_hash', type: 'varchar', length: 64 })
   keyHash!: string;
+
+  /** `read` (the MCP's read tools) or `write` (also its write tools). */
+  @Column({ type: 'varchar', length: 8, default: 'read' })
+  scope!: 'read' | 'write';
 
   @Column({ name: 'key_prefix', type: 'varchar', length: 12 })
   keyPrefix!: string;
