@@ -8,6 +8,9 @@ import { AnthropicAgentProvider } from '../provider/anthropic-agent.provider';
 import { GeminiAgentProvider } from '../provider/gemini-agent.provider';
 import { IAgentLlmProvider } from '../provider/agent-llm-provider.interface';
 import { OpenAiAgentProvider } from '../provider/openai-agent.provider';
+import { toOpenRouterModel } from 'src/llm/router/openrouter-model';
+import { RouteDecision } from 'src/llm/router/route-decision';
+import { RouteTaken } from 'src/llm/router/router.types';
 
 /**
  * Providers that can run a streamed tool-use loop from ally-be.
@@ -113,6 +116,39 @@ export class AgentLlmProviderFactory {
         throw new BadRequestException(`Unsupported provider: ${exhaustive}`);
       }
     }
+  }
+
+  /**
+   * MESH1: the adapter for a routing decision. OpenRouter when the router says
+   * so (Ally's key, the privacy level's provider preferences); otherwise the
+   * vendor directly, exactly as `create` builds it today.
+   */
+  createForRoute(
+    decision: RouteDecision,
+    directProvider: string,
+  ): IAgentLlmProvider {
+    if (decision.route !== RouteTaken.OPENROUTER) {
+      return this.create(directProvider, decision.model);
+    }
+    const { apiKey, baseUrl } = this.configService.openRouter;
+    if (!apiKey) {
+      throw new BadRequestException(
+        'OpenRouter is not configured on this environment (no API key), so a ' +
+          'routed call cannot run. Take the job out of MODEL_ROUTER_JOBS.',
+      );
+    }
+    return new OpenAiAgentProvider(apiKey, undefined, {
+      name: 'openrouter',
+      baseURL: baseUrl,
+      wireModel: toOpenRouterModel,
+      extraBody: {
+        provider: {
+          ...(decision.providerPrefs ?? {}),
+          // Our own fallback is the only model fallback, so it is logged.
+          allow_fallbacks: true,
+        },
+      },
+    });
   }
 
   /** Whether a provider is usable here — for callers picking a fallback. */

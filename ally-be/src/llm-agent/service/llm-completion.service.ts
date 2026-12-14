@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { callConfigForAiTask } from 'src/llm/constants/ai-task-registry.constants';
@@ -12,7 +12,21 @@ import {
   AgentStopReason,
   AgentUsage,
 } from '../type/agent-llm.type';
-import { AgentLlmProviderFactory } from './agent-llm.factory';
+import { AgentLlmProviderFactory, providerForModel } from './agent-llm.factory';
+import { usageContext } from 'src/billing/context/usage-context';
+import { routerJob } from 'src/llm/router/router-table.constants';
+import { decideRoute, RouteDecision } from 'src/llm/router/route-decision';
+import { PrivacyLevel, RouteTaken } from 'src/llm/router/router.types';
+import {
+  BotRouteSettings,
+  ModelRouterSettingsService,
+} from 'src/llm/router/model-router-settings.service';
+import { openRouterProviderPrefs } from 'src/llm/router/privacy';
+import { toOpenRouterModel } from 'src/llm/router/openrouter-model';
+import {
+  errorCodeOf,
+  ModelCallService,
+} from 'src/llm/service/model-call.service';
 
 export interface LlmCompletionRequest {
   /** AI-task-registry row id. Identifies the call for config and for the screen. */
@@ -41,6 +55,12 @@ export interface LlmCompletionRequest {
   /** Passed through to the usage row for cost attribution. */
   usageMetadata?: Record<string, any>;
   scenarioSessionId?: string;
+  /**
+   * MESH1: the bot this call works for, so the router applies its privacy level
+   * and model choice. Read from `usageMetadata.chatbotId` or the usage context
+   * when absent.
+   */
+  chatbotId?: string | null;
 }
 
 export interface LlmCompletionResult {
@@ -65,6 +85,15 @@ export interface LlmCompletionResult {
    * it — a score or a summary is not comparable across models.
    */
   fellBackFrom?: { provider: string; model: string; reason: string };
+  /** MESH1: how the call was reached (`openrouter`, `direct`…). */
+  route?: RouteTaken;
+}
+
+/** MESH1: what a Good Bots call carries into the call log. */
+interface RoutingContext {
+  decision: RouteDecision;
+  bot: BotRouteSettings | null;
+  fallbackUsed: boolean;
 }
 
 /** Errors worth retrying elsewhere: the provider is unusable, not the request. */
@@ -115,9 +144,136 @@ export class LlmCompletionService {
     private readonly resolver: LlmTargetResolverService,
     private readonly factory: AgentLlmProviderFactory,
     private readonly llmUsage: LlmUsageService,
+    // Optional so the eval sandboxes and specs that build this by hand keep
+    // today's path: without them the router never runs.
+    @Optional() private readonly routerSettings?: ModelRouterSettingsService,
+    @Optional() private readonly modelCalls?: ModelCallService,
   ) {}
 
   async complete(request: LlmCompletionRequest): Promise<LlmCompletionResult> {
+    const job = routerJob(request.taskId);
+    if (!job || !this.routerSettings || !this.modelCalls) {
+      return this.completeToday(request);
+    }
+    const routerSettings = this.routerSettings;
+
+    // MESH1: a Good Bots call goes through the router.
+    const { tier, neverFallback } = callConfigForAiTask(request.taskId, {
+      modelIsExplicit: Boolean(request.model),
+    });
+    const target = await this.resolver.resolve({
+      taskId: request.taskId,
+      tier,
+      neverFallback,
+      promptCode: request.promptCode,
+      model: request.model,
+      provider: request.provider,
+      temperature: request.temperature,
+    });
+    const chatbotId =
+      request.chatbotId ??
+      (request.usageMetadata?.chatbotId as string | undefined) ??
+      usageContext.current()?.chatbotId ??
+      null;
+    const bot = await routerSettings.bot(chatbotId);
+    const decision = decideRoute({
+      jobId: job.id,
+      resolvedModel: target.model,
+      resolvedSource: target.source,
+      privacy: bot?.privacy ?? PrivacyLevel.STANDARD,
+      modelChoice: bot?.modelChoice,
+      accountId: bot?.accountId,
+      chatbotId,
+      routerEnabled: routerSettings.enabled(),
+      jobsOn: routerSettings.jobsOn(),
+      sendAllDirect: await routerSettings.sendAllDirect(),
+      canGoDirect: (model) => {
+        const vendor = providerForModel(model);
+        return !!vendor && this.factory.isConfigured(vendor);
+      },
+    });
+
+    if (decision.route === RouteTaken.DIRECT) {
+      // Today's path, byte for byte; only the call log is new.
+      return this.completeToday(request, {
+        decision,
+        bot,
+        fallbackUsed: false,
+      });
+    }
+
+    if (decision.route === RouteTaken.EMERGENCY_DIRECT) {
+      const direct: ResolvedLlmTarget = {
+        ...target,
+        model: decision.model,
+        provider: providerForModel(decision.model) ?? target.provider,
+      };
+      try {
+        return await this.run(request, direct, {
+          decision,
+          bot,
+          fallbackUsed: false,
+        });
+      } catch (error) {
+        const fallback = this.fallbackTarget(direct);
+        if (!fallback || !isRetryableProviderFailure(error)) throw error;
+        return this.fallback(request, direct, errorCodeOf(error), {
+          decision,
+          bot,
+          fallbackUsed: true,
+        });
+      }
+    }
+
+    // OpenRouter: the standard path. One fallback, at the same privacy level.
+    try {
+      return await this.run(request, target, {
+        decision,
+        bot,
+        fallbackUsed: false,
+      });
+    } catch (error) {
+      const fallbackModel = job.fallbackModel ?? target.tierModel;
+      if (
+        job.neverFallback ||
+        !target.fallbackEnabled ||
+        !fallbackModel ||
+        fallbackModel === decision.model ||
+        !isRetryableProviderFailure(error)
+      ) {
+        throw error;
+      }
+      this.logger.warn(
+        `[ROUTER-FALLBACK] ${request.taskId}: ${decision.model} failed on OpenRouter ` +
+          `(${errorCodeOf(error)}); retrying on ${fallbackModel} at ${decision.privacy}`,
+      );
+      const retryDecision: RouteDecision = {
+        ...decision,
+        model: fallbackModel,
+        openRouterModel: toOpenRouterModel(fallbackModel),
+        providerPrefs: openRouterProviderPrefs(decision.privacy),
+      };
+      const result = await this.run(
+        request,
+        { ...target, model: fallbackModel, temperature: undefined },
+        { decision: retryDecision, bot, fallbackUsed: true },
+      );
+      return {
+        ...result,
+        fellBackFrom: {
+          provider: 'openrouter',
+          model: decision.model,
+          reason: errorCodeOf(error),
+        },
+      };
+    }
+  }
+
+  /** Today's resolution and fallback, unchanged. `routing` only adds the call log. */
+  private async completeToday(
+    request: LlmCompletionRequest,
+    routing?: RoutingContext,
+  ): Promise<LlmCompletionResult> {
     const { tier, neverFallback } = callConfigForAiTask(request.taskId, {
       modelIsExplicit: Boolean(request.model),
     });
@@ -135,11 +291,16 @@ export class LlmCompletionService {
     const now = new Date();
     const deadUntil = this.deadProviders.get(target.provider);
     if (deadUntil && now < deadUntil) {
-      return this.fallback(request, target, 'provider is cached as dead');
+      return this.fallback(
+        request,
+        target,
+        'provider is cached as dead',
+        routing && { ...routing, fallbackUsed: true },
+      );
     }
 
     try {
-      return await this.run(request, target);
+      return await this.run(request, target, routing);
     } catch (error) {
       const fallback = this.fallbackTarget(target);
       if (!fallback || !isRetryableProviderFailure(error)) {
@@ -158,6 +319,7 @@ export class LlmCompletionService {
         request,
         target,
         (error as Error)?.message ?? String(error),
+        routing && { ...routing, fallbackUsed: true },
       );
     }
   }
@@ -166,6 +328,7 @@ export class LlmCompletionService {
     request: LlmCompletionRequest,
     target: ResolvedLlmTarget,
     reason: string,
+    routing?: RoutingContext,
   ): Promise<LlmCompletionResult> {
     const fallback = this.fallbackTarget(target);
     if (!fallback) {
@@ -192,7 +355,7 @@ export class LlmCompletionService {
       this.logger.warn(logMessage);
     }
 
-    const result = await this.run(request, fallback);
+    const result = await this.run(request, fallback, routing);
     return {
       ...result,
       fellBackFrom: {
@@ -234,7 +397,9 @@ export class LlmCompletionService {
   private async run(
     request: LlmCompletionRequest,
     target: ResolvedLlmTarget,
+    routing?: RoutingContext,
   ): Promise<LlmCompletionResult> {
+    if (routing) return this.runLogged(request, target, routing);
     const provider = this.factory.create(target.provider, target.model);
 
     const stream = provider.stream({
@@ -289,6 +454,122 @@ export class LlmCompletionService {
       source: target.source,
       usage,
       stopReason,
+    };
+  }
+
+  /**
+   * MESH1: one attempt of a Good Bots call, through the router's choice of
+   * adapter, with its call-log row (ok or failed). The usage row is written as
+   * today, so nothing that reads `llm_usage` changes.
+   */
+  private async runLogged(
+    request: LlmCompletionRequest,
+    target: ResolvedLlmTarget,
+    routing: RoutingContext,
+  ): Promise<LlmCompletionResult> {
+    const { decision, bot, fallbackUsed } = routing;
+    const routed = decision.route === RouteTaken.OPENROUTER;
+    const model = routed ? decision.model : target.model;
+    const provider = routed
+      ? this.factory.createForRoute(decision, target.provider)
+      : this.factory.create(target.provider, model);
+    const ctx = usageContext.current();
+    const started = Date.now();
+    const base = {
+      job: request.taskId,
+      kind: 'completion' as const,
+      route: decision.route,
+      privacyLevel: decision.privacy,
+      accountId: bot?.accountId ?? null,
+      chatbotId: bot?.chatbotId ?? null,
+      conversationId:
+        (request.usageMetadata?.conversationId as string | undefined) ??
+        ctx?.conversationId ??
+        null,
+      runId: ctx?.runId ?? null,
+      modelRequested: decision.model,
+      ownModel: Boolean(decision.ownModel),
+      ownModelOverridden: decision.ownModelOverridden ?? null,
+      fallbackUsed,
+      botLanguage: bot?.language ?? null,
+      templateType: bot?.template ?? null,
+    };
+
+    let text = '';
+    let usage: AgentUsage = { inputTokens: 0, outputTokens: 0 };
+    let stopReason: AgentStopReason = 'other';
+    try {
+      const stream = provider.stream({
+        model,
+        system: request.system ?? '',
+        messages: this.toMessages(request),
+        maxTokens: request.maxTokens,
+        ...(target.temperature !== undefined
+          ? { temperature: target.temperature }
+          : {}),
+        ...(request.jsonMode ? { jsonMode: true } : {}),
+        ...(request.timeoutMs !== undefined
+          ? { timeoutMs: request.timeoutMs }
+          : {}),
+      });
+      for await (const event of stream) {
+        if (event.type === 'final') {
+          text = event.message.content
+            .filter((block) => block.type === 'text')
+            .map((block) => (block as { text: string }).text)
+            .join('');
+          usage = event.message.usage;
+          stopReason = event.message.stopReason;
+        }
+      }
+    } catch (error) {
+      void this.modelCalls?.record({
+        ...base,
+        modelServed: model,
+        providerServed: routed ? null : provider.name,
+        latencyMs: Date.now() - started,
+        ok: false,
+        errorCode: errorCodeOf(error),
+      });
+      throw error;
+    }
+
+    void this.modelCalls?.record({
+      ...base,
+      modelServed: model,
+      providerServed: usage.providerServed ?? provider.name,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      cachedTokens: usage.cachedTokens ?? null,
+      reasoningTokens: usage.reasoningTokens ?? null,
+      costUsd: usage.costUsd ?? null,
+      latencyMs: Date.now() - started,
+      ok: true,
+    });
+    void this.llmUsage.record({
+      provider: provider.name,
+      model,
+      task: request.task ?? LlmTask.UNKNOWN,
+      promptTokens: usage.inputTokens,
+      completionTokens: usage.outputTokens,
+      cachedTokens: usage.cachedTokens,
+      scenarioSessionId: request.scenarioSessionId,
+      metadata: {
+        ...(request.usageMetadata ?? {}),
+        aiTaskId: request.taskId,
+        modelSource: target.source,
+        route: decision.route,
+      },
+    });
+
+    return {
+      text: text.trim(),
+      provider: provider.name,
+      model,
+      source: target.source,
+      usage,
+      stopReason,
+      route: decision.route,
     };
   }
 

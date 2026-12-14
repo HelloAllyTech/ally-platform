@@ -1,0 +1,231 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { DataSource } from 'typeorm';
+import { GlobalSettingsRepository } from 'src/settings/repository/global-settings.repository';
+import { LoggerService } from 'src/logger/logger.service';
+import { asPrivacyLevel } from './privacy';
+import {
+  ModelChoice,
+  PrivacyLevel,
+  STANDARD_MODEL_CHOICE,
+} from './router.types';
+
+/** The `global_settings` row holding the emergency switch. */
+export const MODEL_ROUTER_SETTING = 'model_router';
+
+export interface ModelRouterGlobalSettings {
+  /** Emergency: every routed Good Bots call goes straight to its vendor. Off by default. */
+  sendAllDirect: boolean;
+  /** Who last changed it, and when (audit). */
+  updatedBy?: number | null;
+  updatedAt?: string | null;
+}
+
+/** What the router needs to know about one bot. */
+export interface BotRouteSettings {
+  chatbotId: string;
+  /** The bot's publisher (its creator), as the Costs page counts accounts. */
+  accountId: number | null;
+  privacy: PrivacyLevel;
+  modelChoice: ModelChoice;
+  language: string | null;
+  template: string | null;
+}
+
+const CACHE_MS = 60_000;
+
+/**
+ * MESH1: the switches and the per-bot settings the router obeys.
+ *
+ * - `MODEL_ROUTER_ENABLED` (env, off) and `MODEL_ROUTER_JOBS` (env, comma list):
+ *   the rollout switches. Off, every call takes today's path.
+ * - The emergency switch: a `global_settings` row the Ally admin sets. Read at
+ *   most once a minute per process, so a change reaches every call within 60 s.
+ * - A bot's privacy level, model choice, language and template: read at most
+ *   once a minute per bot.
+ *
+ * A read that fails keeps the safe answer: the router stays as configured, and
+ * an unknown bot is treated as Strict.
+ */
+@Injectable()
+export class ModelRouterSettingsService {
+  private readonly logger = LoggerService.getInstance(
+    ModelRouterSettingsService.name,
+  );
+  private globalCache?: { at: number; value: ModelRouterGlobalSettings };
+  private readonly botCache = new Map<
+    string,
+    { at: number; value: BotRouteSettings | null }
+  >();
+
+  constructor(
+    private readonly config: ConfigService,
+    private readonly globalSettings: GlobalSettingsRepository,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  /** Whether the router may route anything at all (the rollout switch). */
+  enabled(): boolean {
+    const raw = this.config.get<string | boolean>('MODEL_ROUTER_ENABLED');
+    const text = String(raw ?? '')
+      .trim()
+      .toLowerCase();
+    return text === 'true' || text === '1' || text === 'on';
+  }
+
+  /** The jobs switched on for OpenRouter. Empty when the router is off. */
+  jobsOn(): Set<string> {
+    if (!this.enabled()) return new Set();
+    const raw = String(this.config.get<string>('MODEL_ROUTER_JOBS') ?? '');
+    return new Set(
+      raw
+        .split(',')
+        .map((job) => job.trim())
+        .filter(Boolean),
+    );
+  }
+
+  /** The OpenRouter key and base URL. Never logged. */
+  openRouter(): { apiKey?: string; baseUrl: string } {
+    return {
+      apiKey: this.config.get<string>('OPENROUTER_API_KEY') || undefined,
+      baseUrl:
+        this.config.get<string>('OPENROUTER_BASE_URL') ||
+        'https://openrouter.ai/api/v1',
+    };
+  }
+
+  async global(): Promise<ModelRouterGlobalSettings> {
+    const now = Date.now();
+    if (this.globalCache && now - this.globalCache.at < CACHE_MS) {
+      return this.globalCache.value;
+    }
+    try {
+      const row = await this.globalSettings.findOne({
+        where: { name: MODEL_ROUTER_SETTING },
+      });
+      const value = this.mergeGlobal(row?.value);
+      this.globalCache = { at: now, value };
+      return value;
+    } catch (error) {
+      this.logger.warn(
+        `Model router settings unavailable; keeping the last known: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return this.globalCache?.value ?? { sendAllDirect: false };
+    }
+  }
+
+  async sendAllDirect(): Promise<boolean> {
+    return (await this.global()).sendAllDirect;
+  }
+
+  async setSendAllDirect(
+    on: boolean,
+    userId: number,
+  ): Promise<ModelRouterGlobalSettings> {
+    const value: ModelRouterGlobalSettings = {
+      sendAllDirect: on,
+      updatedBy: userId,
+      updatedAt: new Date().toISOString(),
+    };
+    const existing = await this.globalSettings.findOne({
+      where: { name: MODEL_ROUTER_SETTING },
+    });
+    if (existing) {
+      await this.globalSettings.update(
+        { id: existing.id },
+        { value: value as unknown as Record<string, any>, updatedBy: userId },
+      );
+    } else {
+      await this.globalSettings.save(
+        this.globalSettings.create({
+          name: MODEL_ROUTER_SETTING,
+          value: value as unknown as Record<string, any>,
+          createdBy: userId,
+          updatedBy: userId,
+        }),
+      );
+    }
+    this.globalCache = { at: Date.now(), value };
+    this.logger.warn(
+      `Model router emergency switch turned ${on ? 'ON: every Good Bots call goes direct' : 'off'} (user ${userId})`,
+    );
+    return value;
+  }
+
+  /** A bot's route settings, or null when the bot doesn't exist. */
+  async bot(
+    chatbotId: string | null | undefined,
+  ): Promise<BotRouteSettings | null> {
+    if (!chatbotId) return null;
+    const now = Date.now();
+    const hit = this.botCache.get(chatbotId);
+    if (hit && now - hit.at < CACHE_MS) return hit.value;
+    try {
+      const rows: Array<Record<string, any>> = await this.dataSource.query(
+        `SELECT c.id, c.created_by, c.privacy_level, c.model_choice, c.persona,
+                (SELECT i.template_id FROM chatbot_template_installs i
+                  WHERE i.chatbot_id = c.id ORDER BY i.installed_at DESC LIMIT 1) AS template_id
+           FROM chatbots c WHERE c.id = $1`,
+        [chatbotId],
+      );
+      const row = rows[0];
+      const value: BotRouteSettings | null = row
+        ? {
+            chatbotId: row.id,
+            accountId: row.created_by ?? null,
+            privacy: asPrivacyLevel(row.privacy_level),
+            modelChoice: asModelChoice(row.model_choice),
+            language: (row.persona?.languages?.[0] as string) ?? null,
+            template: row.template_id ?? null,
+          }
+        : null;
+      this.botCache.set(chatbotId, { at: now, value });
+      return value;
+    } catch (error) {
+      this.logger.warn(
+        `Bot route settings unavailable for ${chatbotId}; treating it as Strict: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return {
+        chatbotId,
+        accountId: null,
+        privacy: PrivacyLevel.STRICT,
+        modelChoice: STANDARD_MODEL_CHOICE,
+        language: null,
+        template: null,
+      };
+    }
+  }
+
+  /** Drop a bot's cached settings, after its privacy level or model choice changes. */
+  forget(chatbotId: string): void {
+    this.botCache.delete(chatbotId);
+  }
+
+  private mergeGlobal(
+    stored: Record<string, any> | null | undefined,
+  ): ModelRouterGlobalSettings {
+    return {
+      sendAllDirect: stored?.sendAllDirect === true,
+      updatedBy:
+        typeof stored?.updatedBy === 'number' ? stored.updatedBy : null,
+      updatedAt:
+        typeof stored?.updatedAt === 'string' ? stored.updatedAt : null,
+    };
+  }
+}
+
+/** A stored model choice, read defensively: anything malformed is Standard. */
+export const asModelChoice = (value: unknown): ModelChoice => {
+  const v = value as Partial<ModelChoice> | null | undefined;
+  if (!v || v.mode !== 'own') return STANDARD_MODEL_CHOICE;
+  const jobs: Record<string, string> = {};
+  for (const [job, model] of Object.entries(v.jobs ?? {})) {
+    if (typeof model === 'string' && model.trim()) jobs[job] = model.trim();
+  }
+  return { mode: 'own', jobs };
+};

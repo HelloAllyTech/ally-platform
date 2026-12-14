@@ -1,3 +1,4 @@
+import { RouteTicketService } from 'src/llm/router/route-ticket.service';
 import type {
   RoleplayLabCatalog,
   RoleplayLabIngredientCatalog,
@@ -200,7 +201,14 @@ export class AiService {
     private promptSharedService: PromptSharedService,
     private skillExperiments: SkillExperimentRouterService,
     @Optional() private readonly dataSource?: DataSource,
+    // MESH1: the route ticket for ally-ai's router. Optional for specs (no ticket: today's path).
+    @Optional() private readonly routeTicket?: RouteTicketService,
   ) {}
+
+  /** MESH1: the route ticket header, or nothing (today's path in ally-ai). */
+  private async routeHeaders(): Promise<Record<string, string>> {
+    return this.routeTicket ? this.routeTicket.headers() : {};
+  }
 
   async transcribeAudioFromBuffer(audioBuffer: Buffer): Promise<string> {
     try {
@@ -1350,6 +1358,8 @@ export class AiService {
           'x-api-key': this.config.ai.outboundApiKey,
           // CR1: who this run's model calls are for (absent outside a usage context).
           ...usageHeaders(endpoint),
+          // MESH1: how ally-ai routes them (absent while the router is off).
+          ...(await this.routeHeaders()),
         },
         data: request,
         responseType: 'stream',
@@ -1763,6 +1773,8 @@ export class AiService {
             : this.config.ai.outboundApiKey,
           // CR1: who these model calls are for (absent outside a usage context).
           ...(isLearnService ? {} : usageHeaders(endpoint)),
+          // MESH1: how ally-ai routes them (absent while the router is off).
+          ...(isLearnService ? {} : await this.routeHeaders()),
           ...(headers || {}),
         },
         timeout: requestTimeout,

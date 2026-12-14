@@ -163,6 +163,11 @@ export const validationSchema = Joi.object({
 
   // OpenAI
   OPENAI_API_KEY: Joi.string().optional().allow(''),
+  // MESH1: the model router (off until Shehbaz confirms CM1's deploy and the DPDP agreement).
+  OPENROUTER_API_KEY: Joi.string().optional().allow(''),
+  OPENROUTER_BASE_URL: Joi.string().optional().allow(''),
+  MODEL_ROUTER_ENABLED: Joi.string().optional().allow(''),
+  MODEL_ROUTER_JOBS: Joi.string().optional().allow(''),
   OPENAI_TRANSLATION_MODEL: Joi.string().default('gpt-4o-mini'),
 
   // AI Chat

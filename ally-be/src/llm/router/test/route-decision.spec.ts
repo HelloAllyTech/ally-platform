@@ -1,0 +1,224 @@
+import { decideRoute, RouteInput } from '../route-decision';
+import { PrivacyLevel, RouteTaken } from '../router.types';
+
+const on = (...jobs: string[]): Partial<RouteInput> => ({
+  routerEnabled: true,
+  jobsOn: new Set(jobs),
+});
+
+const input = (overrides: Partial<RouteInput> = {}): RouteInput => ({
+  jobId: 'whatsapp-agent-step',
+  resolvedModel: 'gpt-5.4-mini',
+  resolvedSource: 'prompt',
+  privacy: PrivacyLevel.STANDARD,
+  modelChoice: { mode: 'standard' },
+  routerEnabled: false,
+  jobsOn: new Set(),
+  sendAllDirect: false,
+  ...overrides,
+});
+
+describe('MESH1 decideRoute', () => {
+  describe('the router off: today, unchanged', () => {
+    it('takes the direct path with today’s model when the switch is off', () => {
+      const decision = decideRoute(
+        input({ jobsOn: new Set(['whatsapp-agent-step']) }),
+      );
+      expect(decision.route).toBe(RouteTaken.DIRECT);
+      expect(decision.model).toBe('gpt-5.4-mini');
+      expect(decision.providerPrefs).toBeUndefined();
+    });
+
+    it('stays direct for a job not switched on yet', () => {
+      const decision = decideRoute(input(on('checkup-judge')));
+      expect(decision.route).toBe(RouteTaken.DIRECT);
+    });
+
+    it('stays direct for a job that is not a Good Bots call', () => {
+      const decision = decideRoute(
+        input({ jobId: 'agent-turn', ...on('agent-turn') }),
+      );
+      expect(decision.route).toBe(RouteTaken.DIRECT);
+      expect(decision.job).toBeUndefined();
+    });
+
+    it('never routes embeddings or voice notes (they stay with their vendor in MESH1)', () => {
+      for (const jobId of [
+        'knowledge-search-embedding',
+        'knowledge-index-embedding',
+        'whatsapp-voice-note-transcribe',
+      ]) {
+        expect(decideRoute(input({ jobId, ...on(jobId) })).route).toBe(
+          RouteTaken.DIRECT,
+        );
+      }
+    });
+
+    it('ignores a builder’s own model while the router is off (the engine still reads chatbots.model)', () => {
+      const decision = decideRoute(
+        input({
+          modelChoice: {
+            mode: 'own',
+            jobs: { 'whatsapp-agent-step': 'openai/gpt-5.4' },
+          },
+        }),
+      );
+      expect(decision.model).toBe('gpt-5.4-mini');
+    });
+  });
+
+  describe('OpenRouter, the standard path', () => {
+    it('routes a switched-on job with the privacy level’s provider rules', () => {
+      const strict = decideRoute(
+        input({ privacy: PrivacyLevel.STRICT, ...on('whatsapp-agent-step') }),
+      );
+      expect(strict.route).toBe(RouteTaken.OPENROUTER);
+      expect(strict.openRouterModel).toBe('openai/gpt-5.4-mini');
+      expect(strict.providerPrefs).toEqual({
+        zdr: true,
+        data_collection: 'deny',
+      });
+
+      const standard = decideRoute(input(on('whatsapp-agent-step')));
+      expect(standard.providerPrefs).toEqual({ data_collection: 'deny' });
+
+      const open = decideRoute(
+        input({ privacy: PrivacyLevel.OPEN, ...on('whatsapp-agent-step') }),
+      );
+      expect(open.providerPrefs).toEqual({});
+    });
+
+    it('uses the builder’s own model for that job only, from the allowlist', () => {
+      const choice = {
+        mode: 'own' as const,
+        jobs: { 'whatsapp-agent-step': 'openai/gpt-5.4' },
+      };
+      const answer = decideRoute(
+        input({
+          modelChoice: choice,
+          ...on('whatsapp-agent-step', 'chatbot-memory-check'),
+        }),
+      );
+      expect(answer.model).toBe('gpt-5.4');
+      expect(answer.openRouterModel).toBe('openai/gpt-5.4');
+      expect(answer.ownModel).toBe(true);
+
+      const memory = decideRoute(
+        input({
+          jobId: 'chatbot-memory-check',
+          modelChoice: choice,
+          ...on('whatsapp-agent-step', 'chatbot-memory-check'),
+        }),
+      );
+      expect(memory.model).toBe('gpt-5.4-mini');
+      expect(memory.ownModel).toBeUndefined();
+    });
+
+    it('refuses an own model off the allowlist and keeps the standard one, noting it', () => {
+      const decision = decideRoute(
+        input({
+          modelChoice: {
+            mode: 'own',
+            jobs: { 'whatsapp-agent-step': 'some-vendor/unknown-model' },
+          },
+          ...on('whatsapp-agent-step'),
+        }),
+      );
+      expect(decision.model).toBe('gpt-5.4-mini');
+      expect(decision.ownModelRefused).toBe('some-vendor/unknown-model');
+    });
+
+    it('never uses openrouter/auto for a live bot', () => {
+      const decision = decideRoute(
+        input({
+          modelChoice: {
+            mode: 'own',
+            jobs: { 'whatsapp-agent-step': 'openrouter/auto' },
+          },
+          ...on('whatsapp-agent-step'),
+        }),
+      );
+      expect(decision.model).toBe('gpt-5.4-mini');
+      expect(decision.openRouterModel).toBe('openai/gpt-5.4-mini');
+      expect(decision.ownModelRefused).toBe('openrouter/auto');
+    });
+
+    it('ignores a builder’s choice for crisis and safety jobs', () => {
+      for (const jobId of [
+        'whatsapp-crisis-classify',
+        'whatsapp-crisis-describe',
+        'whatsapp-crisis-subject',
+        'apply-safety-judge',
+        'safety-rule-judge',
+        'output-screen',
+      ]) {
+        const decision = decideRoute(
+          input({
+            jobId,
+            resolvedModel: 'gpt-6-luna',
+            modelChoice: { mode: 'own', jobs: { [jobId]: 'openai/gpt-5.4' } },
+            ...on(jobId),
+          }),
+        );
+        expect(decision.model).toBe('gpt-6-luna');
+        expect(decision.ownModel).toBeUndefined();
+      }
+    });
+
+    it('keeps today’s model while the router table has no default (before Stop 2)', () => {
+      const decision = decideRoute(
+        input({ resolvedSource: 'tier', ...on('whatsapp-agent-step') }),
+      );
+      expect(decision.model).toBe('gpt-5.4-mini');
+    });
+  });
+
+  describe('the emergency switch', () => {
+    it('sends a switched-on job straight to its vendor', () => {
+      const decision = decideRoute(
+        input({ sendAllDirect: true, ...on('whatsapp-agent-step') }),
+      );
+      expect(decision.route).toBe(RouteTaken.EMERGENCY_DIRECT);
+      expect(decision.model).toBe('gpt-5.4-mini');
+      expect(decision.providerPrefs).toBeUndefined();
+    });
+
+    it('keeps a builder’s own model that a vendor serves directly', () => {
+      const decision = decideRoute(
+        input({
+          sendAllDirect: true,
+          modelChoice: {
+            mode: 'own',
+            jobs: { 'whatsapp-agent-step': 'anthropic/claude-sonnet-5.5' },
+          },
+          ...on('whatsapp-agent-step'),
+        }),
+      );
+      expect(decision.model).toBe('claude-sonnet-5-5');
+      expect(decision.ownModelOverridden).toBeUndefined();
+    });
+  });
+});
+
+describe('MESH1 decideRoute: the emergency switch and own models no vendor serves directly', () => {
+  it('falls back to the job’s standard model and records which own model it replaced', () => {
+    const decision = decideRoute({
+      jobId: 'whatsapp-agent-step',
+      resolvedModel: 'gpt-5.4-mini',
+      resolvedSource: 'prompt',
+      privacy: PrivacyLevel.STANDARD,
+      modelChoice: {
+        mode: 'own',
+        jobs: { 'whatsapp-agent-step': 'anthropic/claude-sonnet-5.5' },
+      },
+      routerEnabled: true,
+      jobsOn: new Set(['whatsapp-agent-step']),
+      sendAllDirect: true,
+      // This environment holds no Anthropic key.
+      canGoDirect: (model) => model.startsWith('gpt-'),
+    });
+    expect(decision.route).toBe(RouteTaken.EMERGENCY_DIRECT);
+    expect(decision.model).toBe('gpt-5.4-mini');
+    expect(decision.ownModelOverridden).toBe('claude-sonnet-5-5');
+  });
+});

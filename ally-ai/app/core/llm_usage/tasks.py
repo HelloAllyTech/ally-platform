@@ -138,6 +138,9 @@ class LLMTask(str, Enum):
     ONBOARDING_CHANGE = "onboarding_change"
     # Writes an assistant's checkup questions from its learned details.
     CHECKUP_QUESTIONS = "checkup_questions"
+    # MESH1 nightly judge: samples yesterday's Good Bots model calls per job and
+    # scores grounded, language/script and safe on the call-log row.
+    MODEL_CALL_JUDGE = "model_call_judge"
     HELPLINE_RISK_CLASSIFY = "helpline_risk_classify"
     HELPLINE_COPILOT_TURN = "helpline_copilot_turn"
     # Knowledge embeddings (CR1): the query embedded on each knowledge search, and

@@ -849,6 +849,16 @@ export class AppConfigService {
     return { bundleIds };
   }
 
+  /** MESH1: OpenRouter, the model router's standard path for Good Bots. The key is never logged. */
+  get openRouter() {
+    return {
+      apiKey: this.configService.get<string>('OPENROUTER_API_KEY') || undefined,
+      baseUrl:
+        this.configService.get<string>('OPENROUTER_BASE_URL') ||
+        'https://openrouter.ai/api/v1',
+    };
+  }
+
   get openai() {
     return {
       apiKey: this.configService.get<string>('OPENAI_API_KEY'),

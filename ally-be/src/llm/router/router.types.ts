@@ -1,0 +1,102 @@
+/**
+ * MESH1: the model router's shared vocabulary.
+ *
+ * The router decides HOW a Good Bots model call is reached: on OpenRouter (the
+ * standard path), or straight to the vendor (the emergency switch, the crisis
+ * fallback, and the kinds OpenRouter doesn't carry for us yet). It never changes
+ * WHAT the call asks; effort, temperature and the prompt pass through as today.
+ * See `docs/agents-v2/chunk-mesh1.md`.
+ */
+
+/** A bot's privacy level: which providers may see its calls. */
+export enum PrivacyLevel {
+  /** Zero data retention only. OpenAI models are served by Azure. */
+  STRICT = 'strict',
+  /** Providers may keep data briefly for abuse checks, never train on it. */
+  STANDARD = 'standard',
+  /** Any provider, after the builder accepts a warning (MESH2's screen). */
+  OPEN = 'open',
+}
+
+export const PRIVACY_LEVELS: readonly PrivacyLevel[] =
+  Object.values(PrivacyLevel);
+
+/** How a bot picks its models. */
+export interface ModelChoice {
+  /** `standard`: Ally's model per job. `own`: the builder's, per job, from the allowlist. */
+  mode: 'standard' | 'own';
+  /** For `own`: model id per job id. A job left out uses the standard model. */
+  jobs?: Record<string, string>;
+}
+
+export const STANDARD_MODEL_CHOICE: ModelChoice = { mode: 'standard' };
+
+/** How a call was actually reached; written to the call log. */
+export enum RouteTaken {
+  /** OpenRouter, Ally's key. The standard path once a job is switched on. */
+  OPENROUTER = 'openrouter',
+  /** Today's vendor path: the router is off, or the job isn't switched on yet. */
+  DIRECT = 'direct',
+  /** The Ally admin emergency switch sent it straight to the vendor. */
+  EMERGENCY_DIRECT = 'emergency_direct',
+  /** A crisis job whose OpenRouter attempt failed or was slow went to OpenAI direct. */
+  CRISIS_DIRECT_FALLBACK = 'crisis_direct_fallback',
+}
+
+export type RouterJobKind = 'completion' | 'embedding' | 'transcription';
+
+/** Where the job's call is made. */
+export type RouterRuntime = 'ally-be' | 'ally-ai';
+
+/** One row of the router table. `id` is the AI task registry row id. */
+export interface RouterJob {
+  id: string;
+  runtime: RouterRuntime;
+  kind: RouterJobKind;
+  /**
+   * The usage label the runtime records (`llm_usage.task`). ally-ai finds a
+   * call's job by it, so it must be unique among the ally-ai rows.
+   */
+  task: string | null;
+  /**
+   * `openrouter` once switched on; `direct` for the kinds that stay with their
+   * vendor in MESH1 (embeddings, Sarvam voice notes).
+   */
+  path: 'openrouter' | 'direct';
+  /**
+   * Ally's standard model for the job, or null to keep today's resolution
+   * (request, prompt row, tier or settings). Null everywhere until Stop 2
+   * approves a default per job: no default changes before then.
+   */
+  model: string | null;
+  /** The model tried once after a failure, at the same privacy level. Null: today's fallback. */
+  fallbackModel: string | null;
+  /** A crisis job: keyword rules, the 6 s budget and the hedge stay in ally-be. */
+  crisis?: boolean;
+  /** A safety job: a builder can never choose its model (plan rule 2). */
+  safety?: boolean;
+  /** Its output is stored and compared over time, so it fails instead of falling back. */
+  neverFallback?: boolean;
+  /**
+   * Crisis jobs only: start OpenAI direct alongside OpenRouter if OpenRouter
+   * hasn't answered after this long, and take the first good answer.
+   */
+  directHedgeAfterMs?: number;
+  /** How many of yesterday's calls the nightly judge grades. 0: never judged. */
+  judgeSample: number;
+}
+
+/** The bot settings the router obeys, as ally-be sends them to ally-ai. */
+export interface RouteTicket {
+  /** Ticket format version, so ally-ai can refuse one it doesn't understand. */
+  v: 1;
+  privacy: PrivacyLevel;
+  /** Resolved own models, by job id. Only the builder's own choices; never crisis or safety jobs. */
+  models?: Record<string, string>;
+  /** The emergency switch: everything direct. */
+  direct?: boolean;
+  /** Jobs switched on for OpenRouter (empty when the router is off). */
+  jobs: string[];
+  language?: string | null;
+  template?: string | null;
+}

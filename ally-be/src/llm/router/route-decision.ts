@@ -1,0 +1,156 @@
+import { builderMayChoose, routerJob } from './router-table.constants';
+import {
+  allowedModelsFor,
+  bareModelId,
+  directVendorFor,
+  isAllowedOwnModel,
+  toOpenRouterModel,
+} from './openrouter-model';
+import { openRouterProviderPrefs } from './privacy';
+import {
+  ModelChoice,
+  PrivacyLevel,
+  RouterJob,
+  RouteTaken,
+  STANDARD_MODEL_CHOICE,
+} from './router.types';
+
+/** Where today's resolution got its model. Mirrors `LlmTargetSource`. */
+export type ResolvedSource =
+  | 'request'
+  | 'prompt'
+  | 'tier'
+  | 'floor'
+  | 'settings';
+
+export interface RouteInput {
+  jobId: string;
+  /** The model today's resolution picked (request, prompt row, tier, or settings). */
+  resolvedModel: string;
+  resolvedSource: ResolvedSource;
+  privacy: PrivacyLevel;
+  modelChoice?: ModelChoice | null;
+  accountId?: number | string | null;
+  chatbotId?: string | null;
+  routerEnabled: boolean;
+  jobsOn: ReadonlySet<string>;
+  sendAllDirect: boolean;
+  /**
+   * Whether a model can be reached straight at its vendor with Ally's own key.
+   * Default: the vendor is one we call directly. The services pass a check that
+   * also asks whether this environment holds that vendor's key.
+   */
+  canGoDirect?: (model: string) => boolean;
+}
+
+export interface RouteDecision {
+  route: RouteTaken;
+  job?: RouterJob;
+  privacy: PrivacyLevel;
+  /** The model id in our spelling (`gpt-5.4-mini`), for every per-model rule. */
+  model: string;
+  /** The id sent to OpenRouter (`openai/gpt-5.4-mini`), when routed there. */
+  openRouterModel?: string;
+  /** OpenRouter provider preferences for the privacy level, when routed there. */
+  providerPrefs?: Record<string, unknown>;
+  /** The builder's own model was used. */
+  ownModel?: boolean;
+  /** A builder's own model refused (not on the allowlist), kept for the log. */
+  ownModelRefused?: string;
+  /** The emergency switch replaced a builder's own model that has no direct vendor. */
+  ownModelOverridden?: string;
+}
+
+/**
+ * MESH1: decide how one Good Bots call is reached. Pure: the caller reads the
+ * switches and the bot's settings, so every rule here is unit-tested.
+ *
+ * Model order (brief §2c): emergency switch → crisis and safety jobs use the
+ * router table → the bot's own model for the job → the Skills Store prompt row →
+ * the router table → today's tier or settings default.
+ *
+ * Route:
+ * - not a Good Bots job, or the router off, or the job not switched on, or the
+ *   job stays with its vendor (embeddings, voice notes): DIRECT, today's path,
+ *   today's model. Nothing about the call changes.
+ * - the emergency switch on: EMERGENCY_DIRECT.
+ * - otherwise: OPENROUTER, with the privacy level's provider preferences.
+ */
+export const decideRoute = (input: RouteInput): RouteDecision => {
+  const job = routerJob(input.jobId);
+  const base = { privacy: input.privacy };
+
+  const switchedOn =
+    !!job &&
+    job.path === 'openrouter' &&
+    input.routerEnabled &&
+    input.jobsOn.has(job.id);
+  if (!switchedOn) {
+    return {
+      ...base,
+      route: RouteTaken.DIRECT,
+      job,
+      model: input.resolvedModel,
+    };
+  }
+
+  // The job's standard model: the router table wins over the tier default, and
+  // for crisis and safety jobs over the prompt row too. Null keeps today's.
+  const tableWins =
+    !!job.model &&
+    (job.crisis ||
+      job.safety ||
+      input.resolvedSource === 'tier' ||
+      input.resolvedSource === 'floor' ||
+      input.resolvedSource === 'settings');
+  const standard = tableWins ? (job.model as string) : input.resolvedModel;
+
+  let model = standard;
+  let ownModel = false;
+  let ownModelRefused: string | undefined;
+  const choice = input.modelChoice ?? STANDARD_MODEL_CHOICE;
+  const own = choice.mode === 'own' ? choice.jobs?.[job.id] : undefined;
+  if (own && builderMayChoose(job)) {
+    if (
+      isAllowedOwnModel(own, allowedModelsFor(input.accountId, input.chatbotId))
+    ) {
+      model = bareModelId(own);
+      ownModel = true;
+    } else {
+      ownModelRefused = own;
+    }
+  }
+
+  if (input.sendAllDirect) {
+    const direct = input.canGoDirect ?? ((m: string) => !!directVendorFor(m));
+    if (ownModel && !direct(model)) {
+      return {
+        ...base,
+        route: RouteTaken.EMERGENCY_DIRECT,
+        job,
+        model: standard,
+        ownModelOverridden: model,
+        ownModelRefused,
+      };
+    }
+    return {
+      ...base,
+      route: RouteTaken.EMERGENCY_DIRECT,
+      job,
+      model,
+      ownModel: ownModel || undefined,
+      ownModelRefused,
+    };
+  }
+
+  return {
+    ...base,
+    route: RouteTaken.OPENROUTER,
+    job,
+    model,
+    openRouterModel: toOpenRouterModel(model),
+    providerPrefs: openRouterProviderPrefs(input.privacy),
+    ownModel: ownModel || undefined,
+    ownModelRefused,
+  };
+};
