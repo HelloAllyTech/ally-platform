@@ -1362,6 +1362,8 @@ export const needsYouCopy = {
   related: "From the interview, about this",
   updates: "Updates",
   noUpdates: "No updates yet.",
+  /** 12-14: the idea a passed question is about, opened for context. */
+  seeIdea: "See the idea",
   noQuestions:
     "No questions wait on you. When the Hub can't settle something by research, or someone passes you a question, it lands here.",
   markRead: "Mark all read",

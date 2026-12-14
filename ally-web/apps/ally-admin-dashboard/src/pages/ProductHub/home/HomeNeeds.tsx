@@ -24,8 +24,9 @@ import { AnsweredLine, useUndoableSend } from "../components/DecisionCard";
 import { decisionCardCopy, homeCopy, needsYouCopy, roadmapCopy, workCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { decisionTitle, splitNeeds } from "../needs-you/needsModel";
-import { queueHref } from "../needs-you/NeedsOverview";
+import { queueHref, questionHref } from "../needs-you/NeedsOverview";
 import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
+import { useHubSignedIn } from "../useHubSignedIn";
 
 const c = homeCopy.act;
 
@@ -81,7 +82,11 @@ const TAG_TONE: Record<HomeNeedKind, string> = {
  */
 const oneClick = (r: HomeNeed) => !!(r.quick || r.leader || r.edit || r.readyIdea || r.stuck);
 
-export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] => {
+export const homeNeeds = (
+  data: HubNeedsYou,
+  bugsWaiting: number,
+  me: number | null = null,
+): HomeNeed[] => {
   const rows: HomeNeed[] = [
     ...data.items.map(
       (i): HomeNeed => ({
@@ -92,7 +97,7 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
         at: i.heldSince,
         quick: i.question.options.find(o => o.recommended)?.label ?? null,
         leader: null,
-        to: queueHref({ id: i.id, type: "question" }),
+        to: questionHref(i, me),
       }),
     ),
     ...(data.betDecisions ?? []).map(
@@ -226,7 +231,8 @@ const LeaderQuick: React.FC<{ code: string; onPick: (p: HubLeaderOption) => void
 export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
   const bugsAllowed = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
-  const rows = homeNeeds(data, bugsAllowed ? bugsWaiting : 0);
+  const { userId: me } = useHubSignedIn();
+  const rows = homeNeeds(data, bugsAllowed ? bugsWaiting : 0, me);
   const [answer] = useAnswerHeldQuestionMutation();
   const { schedule, undo, waiting } = useUndoableSend();
   const [answered, setAnswered] = useState<Record<string, string>>({});
