@@ -15,6 +15,7 @@ import {
 import { AgentLlmProviderFactory, providerForModel } from './agent-llm.factory';
 import { usageContext } from 'src/billing/context/usage-context';
 import { routerJob } from 'src/llm/router/router-table.constants';
+import { benchRouteFor } from 'src/llm/router/bench-route.context';
 import { decideRoute, RouteDecision } from 'src/llm/router/route-decision';
 import { PrivacyLevel, RouteTaken } from 'src/llm/router/router.types';
 import {
@@ -194,6 +195,7 @@ export class LlmCompletionService {
       job: state.table?.get(job.id),
       mapped: state.mapped?.has(job.id),
       allowlist: state.allowlist,
+      bench: benchRouteFor(job.id),
       canGoDirect: (model) => {
         const vendor = providerForModel(model);
         return !!vendor && this.factory.isConfigured(vendor);

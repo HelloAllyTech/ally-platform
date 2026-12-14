@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { computeCostUsd } from 'src/analytics/constants/llm-pricing.constants';
 import { LoggerService } from 'src/logger/logger.service';
 import { ModelCall } from '../entity/model-call.entity';
+import { currentBenchRoute } from '../router/bench-route.context';
 import { ROUTER_VERSION } from '../router/router-table.constants';
 
 /** One call, as a caller reports it. No text field exists, on purpose. */
@@ -36,6 +37,8 @@ export interface ModelCallRecord {
   templateType?: string | null;
   routerVersion?: string;
   occurredAt?: Date;
+  /** The test bench run; read from the bench context when not given. */
+  benchRunId?: string | null;
 }
 
 /** Thirteen months, the brief's retention. */
@@ -149,6 +152,11 @@ export class ModelCallService {
       routerVersion: call.routerVersion ?? ROUTER_VERSION,
       botLanguage: short(call.botLanguage, 16),
       templateType: short(call.templateType, 40),
+      benchRunId: uuidOrNull(
+        call.benchRunId === undefined
+          ? currentBenchRoute()?.runId
+          : call.benchRunId,
+      ),
     };
   }
 

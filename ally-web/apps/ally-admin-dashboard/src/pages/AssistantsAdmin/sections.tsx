@@ -51,6 +51,9 @@ const ModelList = lazy(() =>
 const ModelKey = lazy(() =>
   import("./panels/ModelsRouting").then(m => ({ default: m.ModelKeyPanel })),
 );
+const ModelBench = lazy(() =>
+  import("./panels/ModelBench").then(m => ({ default: m.ModelBenchPanel })),
+);
 const ModelEmergency = lazy(() =>
   import("./panels/ModelsRouting").then(m => ({ default: m.ModelEmergencyPanel })),
 );
@@ -126,6 +129,7 @@ export const buildSections = (): AdminSection[] => [
       { id: "map", ...S.models.views.map, Panel: ModelMap },
       { id: "list", ...S.models.views.list, Panel: ModelList },
       { id: "key", ...S.models.views.key, Panel: ModelKey },
+      { id: "bench", ...S.models.views.bench, Panel: ModelBench },
       { id: "emergency", ...S.models.views.emergency, Panel: ModelEmergency },
     ],
   },

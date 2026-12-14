@@ -1516,6 +1516,12 @@ def _model_call_error_code(error: BaseException) -> str:
     return name[:40] or "error"
 
 
+def _bench_run_id() -> Optional[str]:
+    """The test bench run this call belongs to, when a bench ticket came with it."""
+    ticket = model_router.current_ticket()
+    return ticket.bench_run if ticket is not None and ticket.bench else None
+
+
 def _log_model_call(
     *,
     job: model_router.RouterJob,
@@ -1567,6 +1573,7 @@ def _log_model_call(
                 "router_version": model_router.router_version(),
                 "bot_language": decision.language if decision is not None else None,
                 "template_type": decision.template if decision is not None else None,
+                "bench_run_id": _bench_run_id(),
             }
         )
     except Exception:  # noqa: BLE001 — the log never fails a call

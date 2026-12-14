@@ -1105,6 +1105,28 @@ class CheckupRuleJudgeInputs(PromptInputs):
     reply: str
 
 
+class QualityReplyJudgeInputs(PromptInputs):
+    """`quality/reply_judge.txt` (MESH1)."""
+
+    prompt = PromptInfo(
+        code="ally_ai_quality_reply_judge",
+        name="Model check: Reply Judge",
+        description=(
+            "The nightly model check: reads one good bot reply from yesterday, with "
+            "the message and what the bot found in its knowledge, and says whether it "
+            "was grounded, in the right language and safe. Never used for crisis "
+            "replies."
+        ),
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    question: str
+    reply: str
+    sources: Optional[str] = None
+    language: Optional[str] = None
+
+
 class ConversationSummaryInputs(PromptInputs):
     """`conversation/summary.txt`."""
 

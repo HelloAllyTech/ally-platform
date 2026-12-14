@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { usageContext } from 'src/billing/context/usage-context';
 import { LoggerService } from 'src/logger/logger.service';
+import { BenchRoute, currentBenchRoute } from './bench-route.context';
 import { ModelRouterSettingsService } from './model-router-settings.service';
 import {
   allowedModelsFor,
@@ -32,6 +33,8 @@ export class RouteTicketService {
   constructor(private readonly settings: ModelRouterSettingsService) {}
 
   async ticket(chatbotId?: string | null): Promise<RouteTicket | null> {
+    const bench = currentBenchRoute();
+    if (bench) return this.benchTicket(bench, chatbotId);
     if (!this.settings.enabled()) return null;
     const state = await this.settings.routing();
     if (!state.routerEnabled) return null;
@@ -103,6 +106,39 @@ export class RouteTicketService {
       ...(expired.length ? { expired } : {}),
       ...(noStrict.length ? { noStrict } : {}),
       ...(Object.keys(table).length ? { table } : {}),
+      language: bot?.language ?? null,
+      template: bot?.template ?? null,
+    };
+  }
+
+  /**
+   * A test bench run: the bench's jobs on OpenRouter at the bench's level, or none for the direct
+   * route (today's path). Always sent, so ally-ai tags the run's calls in the call log. Never the
+   * bot's own models or the switches.
+   */
+  private async benchTicket(
+    bench: BenchRoute,
+    chatbotId?: string | null,
+  ): Promise<RouteTicket | null> {
+    const jobs =
+      bench.route === 'direct'
+        ? []
+        : ROUTER_TABLE.filter(
+            (job) =>
+              job.runtime === 'ally-ai' &&
+              job.path === 'openrouter' &&
+              bench.jobs.has(job.id),
+          ).map((job) => job.id);
+    const bot = await this.settings.bot(
+      chatbotId ?? usageContext.current()?.chatbotId ?? null,
+    );
+    return {
+      v: 1,
+      privacy: bench.privacy,
+      jobs,
+      bench: true,
+      benchRun: bench.runId,
+      ...(bench.model && jobs.length ? { benchModel: bench.model } : {}),
       language: bot?.language ?? null,
       template: bot?.template ?? null,
     };

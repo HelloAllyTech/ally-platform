@@ -91,6 +91,8 @@ export const ENDPOINTS = {
   AGENT_INSTRUCTIONS_JUDGE: 'api/v1/agent/instructions/judge',
   /** GR1: whether a reply followed one safety rule. Fails closed (not followed). */
   AGENT_RULES_JUDGE: 'api/v1/agent/rules/judge',
+  /** MESH1: the nightly model check grades one sampled reply. */
+  AGENT_REPLIES_JUDGE: 'api/v1/agent/replies/judge',
   /** The same run as Server-Sent Events (Preview): status and steps live, then `final`. */
   AGENT_RUN_STREAM: 'api/v1/agent/run/stream',
   /** Onboarding builder (chunk 20a). 404 while ally-ai's BUILDER__ENABLED is off. */

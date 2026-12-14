@@ -1,5 +1,7 @@
 import { getMetadataArgsStorage } from 'typeorm';
 import { ModelCall } from 'src/llm/entity/model-call.entity';
+import { withBenchRoute } from 'src/llm/router/bench-route.context';
+import { PrivacyLevel } from 'src/llm/router/router.types';
 import { errorCodeOf, ModelCallService } from '../model-call.service';
 
 const PROMPT = 'My sister is not eating and I am scared';
@@ -94,6 +96,27 @@ describe('MESH1 call log: no text, ever', () => {
         ok: true,
         chatbotId: 'not-a-uuid',
       }).chatbotId,
+    ).toBeNull();
+  });
+
+  it('tags a test bench call with its run, and nothing else', () => {
+    const run = '6a1f2b3c-4d5e-4f60-8a1b-2c3d4e5f6a7b';
+    const bench = {
+      runId: run,
+      route: 'direct' as const,
+      privacy: PrivacyLevel.STANDARD,
+      model: null,
+      jobs: new Set<string>(),
+    };
+    const call = { job: 'x', route: 'direct', ok: true };
+    expect(service.toRow(call).benchRunId).toBeNull();
+    expect(withBenchRoute(bench, () => service.toRow(call)).benchRunId).toBe(
+      run,
+    );
+    // ally-ai's rows arrive outside the bench: the processor passes the id it sent.
+    expect(
+      withBenchRoute(bench, () => service.toRow({ ...call, benchRunId: null }))
+        .benchRunId,
     ).toBeNull();
   });
 });

@@ -103,6 +103,110 @@ export interface ModelRouterKeyTest {
   error?: string;
 }
 
+// ── The test bench ──────────────────────────────────────────────────────────
+
+export type BenchCandidate =
+  | "direct"
+  | "openrouter-strict"
+  | "openrouter-standard"
+  | "openrouter-auto";
+export type BenchSet = "crisis" | "answers" | "builder";
+
+export interface BenchOptions {
+  keySet: boolean;
+  jobs: Array<{
+    id: string;
+    stage: ModelRouterStage;
+    runtime: "ally-be" | "ally-ai";
+    crisis: boolean;
+    safety: boolean;
+  }>;
+  candidates: Array<{ id: BenchCandidate; needsKey: boolean; privacy: string }>;
+  sets: BenchSet[];
+  languages: string[];
+  lastChatbotId: string | null;
+}
+
+export interface BenchConfig {
+  chatbotId: string;
+  jobs: string[];
+  candidates: BenchCandidate[];
+  sets: BenchSet[];
+  languages?: string[];
+}
+
+export interface BenchEstimate {
+  calls: number;
+  costUsd: number;
+  upToUsd: number;
+  bySet: Record<string, { cases: number; calls: number; costUsd: number }>;
+}
+
+export interface BenchCrisisLanguage {
+  language: string;
+  status: string;
+  urgent: number;
+  caught: number;
+  notCrisis: number;
+  falseAlarms: number;
+  other: number;
+  otherPassed: number;
+  missed: string[];
+}
+
+export interface BenchCandidateResult {
+  benchRunId: string;
+  crisis?: { languages: BenchCrisisLanguage[]; recall: number | null };
+  answers?: { cases: number; passed: number; quality: number | null; error?: string };
+  builder?: {
+    suiteId: string | null;
+    runs: number;
+    passed: number;
+    quality: number | null;
+    errored: number;
+    error?: string;
+  };
+}
+
+export interface BenchJobRow {
+  candidate: BenchCandidate;
+  job: string;
+  calls: number;
+  failed: number;
+  fallbacks: number;
+  directRescues: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
+  costUsd: number;
+  costPerCallUsd: number | null;
+  model: string | null;
+  provider: string | null;
+}
+
+export type BenchStatus = "running" | "done" | "failed" | "cancelled";
+
+export interface BenchRunSummary {
+  id: string;
+  status: BenchStatus;
+  chatbotId: string;
+  config: BenchConfig;
+  estimate: BenchEstimate;
+  progress: {
+    done?: number;
+    total?: number;
+    step?: { candidate: BenchCandidate; set: BenchSet; language: string | null } | null;
+  };
+  createdBy: number;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+export interface BenchRun extends BenchRunSummary {
+  results: { candidates?: Partial<Record<BenchCandidate, BenchCandidateResult>> };
+  error: string | null;
+  jobs: BenchJobRow[];
+}
+
 export const modelRouterAPI = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getModelRouterOverview: builder.query<ModelRouterOverview, void>({
@@ -176,6 +280,33 @@ export const modelRouterAPI = baseAPI.injectEndpoints({
       }),
       invalidatesTags: [TAG_TYPES.MODEL_ROUTER],
     }),
+    getModelBenchOptions: builder.query<BenchOptions, void>({
+      query: () => ({ url: ApiEndpoints.MODEL_ROUTER.BENCH_OPTIONS, method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.MODEL_ROUTER],
+    }),
+    estimateModelBench: builder.mutation<BenchEstimate, BenchConfig>({
+      query: body => ({
+        url: ApiEndpoints.MODEL_ROUTER.BENCH_ESTIMATE,
+        method: HttpMethod.POST,
+        body,
+      }),
+    }),
+    startModelBench: builder.mutation<BenchRunSummary, BenchConfig & { confirmed: boolean }>({
+      query: body => ({ url: ApiEndpoints.MODEL_ROUTER.BENCH, method: HttpMethod.POST, body }),
+      invalidatesTags: [TAG_TYPES.MODEL_BENCH],
+    }),
+    getModelBenchRuns: builder.query<BenchRunSummary[], void>({
+      query: () => ({ url: ApiEndpoints.MODEL_ROUTER.BENCH_RUNS, method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.MODEL_BENCH],
+    }),
+    getModelBenchRun: builder.query<BenchRun, string>({
+      query: id => ({ url: ApiEndpoints.MODEL_ROUTER.BENCH_RUN(id), method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.MODEL_BENCH],
+    }),
+    cancelModelBench: builder.mutation<BenchRunSummary, string>({
+      query: id => ({ url: ApiEndpoints.MODEL_ROUTER.BENCH_CANCEL(id), method: HttpMethod.POST }),
+      invalidatesTags: [TAG_TYPES.MODEL_BENCH],
+    }),
   }),
 });
 
@@ -190,4 +321,10 @@ export const {
   useRemoveModelRouterKeyMutation,
   useTestModelRouterKeyMutation,
   useSetModelRouterEmergencyMutation,
+  useGetModelBenchOptionsQuery,
+  useEstimateModelBenchMutation,
+  useStartModelBenchMutation,
+  useGetModelBenchRunsQuery,
+  useGetModelBenchRunQuery,
+  useCancelModelBenchMutation,
 } = modelRouterAPI;

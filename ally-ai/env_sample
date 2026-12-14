@@ -23,8 +23,8 @@ OPENAI__RATE_LIMIT=100
 OPENAI__WINDOW_SECONDS=30
 
 # MESH1 model router: off unless both this and ally-be's MODEL_ROUTER_ENABLED are on.
+# The OpenRouter key is set in Good Bots admin -> Models & routing; ally-ai fetches it from ally-be.
 MODEL_ROUTER__ENABLED=false
-OPENROUTER__API_KEY=
 # OPENROUTER__BASE_URL=https://openrouter.ai/api/v1
 
 LANGSMITH__TRACING=true

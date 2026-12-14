@@ -27,6 +27,9 @@ export enum ModelCallThumbs {
 @Index('idx_model_calls_chatbot_occurred', ['chatbotId', 'occurredAt'])
 @Index('idx_model_calls_job_occurred', ['job', 'occurredAt'])
 @Index('idx_model_calls_run', ['runId'])
+@Index('idx_model_calls_bench_run', ['benchRunId'], {
+  where: '"bench_run_id" IS NOT NULL',
+})
 export class ModelCall {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -197,4 +200,8 @@ export class ModelCall {
 
   @Column({ name: 'judged_at', type: 'timestamptz', nullable: true })
   judgedAt?: Date | null;
+
+  /** The test bench run that made this call (Models & routing → Test bench); null for live. */
+  @Column({ name: 'bench_run_id', type: 'uuid', nullable: true })
+  benchRunId?: string | null;
 }

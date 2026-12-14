@@ -1,3 +1,4 @@
+import { withBenchRoute } from '../bench-route.context';
 import { routerJob } from '../router-table.constants';
 import { PrivacyLevel } from '../router.types';
 import {
@@ -142,5 +143,45 @@ describe('MESH1 route ticket', () => {
       },
     }).ticket('x');
     expect(ticket?.models).toBeUndefined();
+  });
+
+  describe('the test bench', () => {
+    const bench = (over: Record<string, unknown> = {}) => ({
+      runId: 'run-1',
+      route: 'openrouter' as const,
+      privacy: PrivacyLevel.STANDARD,
+      model: null,
+      jobs: new Set(['whatsapp-crisis-classify', 'whatsapp-campaign-draft']),
+      ...over,
+    });
+
+    it('sends a bench ticket for the measured ally-ai jobs, router off or not', async () => {
+      const ticket = await withBenchRoute(
+        bench({ model: 'openrouter/auto' }),
+        () => build({ enabled: false }).ticket('x'),
+      );
+      expect(ticket).toMatchObject({
+        v: 1,
+        bench: true,
+        privacy: PrivacyLevel.STANDARD,
+        jobs: ['whatsapp-crisis-classify'],
+        benchModel: 'openrouter/auto',
+        benchRun: 'run-1',
+      });
+      expect(ticket?.models).toBeUndefined();
+    });
+
+    it('the direct route routes nothing, but still tags the run’s calls', async () => {
+      const ticket = await withBenchRoute(
+        bench({ route: 'direct', model: 'openrouter/auto' }),
+        () => build({}).ticket('x'),
+      );
+      expect(ticket).toMatchObject({
+        bench: true,
+        jobs: [],
+        benchRun: 'run-1',
+      });
+      expect(ticket?.benchModel).toBeUndefined();
+    });
   });
 });

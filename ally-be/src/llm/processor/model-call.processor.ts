@@ -30,6 +30,8 @@ export interface ModelCallMessageData {
   run_id?: string | null;
   chatbot_id?: string | null;
   conversation_id?: string | null;
+  /** Test bench only. */
+  bench_run_id?: string | null;
 }
 
 export interface ModelCallMessage {
@@ -88,6 +90,7 @@ export class ModelCallProcessor extends BaseEventProcessor {
         routerVersion: row.router_version,
         botLanguage: row.bot_language ?? bot?.language ?? null,
         templateType: row.template_type ?? bot?.template ?? null,
+        benchRunId: row.bench_run_id ?? null,
         occurredAt: message.timestamp
           ? new Date(message.timestamp * 1000)
           : undefined,

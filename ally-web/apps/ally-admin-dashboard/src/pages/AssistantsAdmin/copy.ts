@@ -56,6 +56,7 @@ export const ASSISTANTS_ADMIN_COPY = {
         "Change a job's model",
         "Set or replace the OpenRouter key",
         "Send every call direct in an emergency",
+        "Compare routes on the test bench",
       ],
       views: {
         live: {
@@ -77,6 +78,10 @@ export const ASSISTANTS_ADMIN_COPY = {
         emergency: {
           label: "Emergency switch",
           hint: "Send every Assistant call straight to its vendor, if OpenRouter is down or a key leaks.",
+        },
+        bench: {
+          label: "Test bench",
+          hint: "Run the crisis suite, answer checks and building checks through each route and compare them: crisis first, then quality, time and cost per job.",
         },
       },
     },

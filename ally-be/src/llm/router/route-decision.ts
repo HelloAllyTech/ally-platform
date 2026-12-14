@@ -1,3 +1,4 @@
+import type { BenchRoute } from './bench-route.context';
 import { builderMayChoose, routerJob } from './router-table.constants';
 import {
   allowedModelsFor,
@@ -58,6 +59,11 @@ export interface RouteInput {
   mapped?: boolean;
   /** The model list builders may choose from (OpenRouter ids). Default: the code's. */
   allowlist?: readonly string[];
+  /**
+   * A test bench run measuring this call (`benchRouteFor(jobId)`). It decides the route and the
+   * privacy level for the jobs it names, whatever the switches say. Never set by live traffic.
+   */
+  bench?: BenchRoute;
 }
 
 export interface RouteDecision {
@@ -78,6 +84,8 @@ export interface RouteDecision {
   ownModelOverridden?: string;
   /** The standard model the check found unavailable, replaced by the job's fallback. */
   modelReplaced?: string;
+  /** The test bench run that routed this call. */
+  benchRunId?: string;
 }
 
 /**
@@ -98,6 +106,15 @@ export interface RouteDecision {
 export const decideRoute = (input: RouteInput): RouteDecision => {
   const job = input.job ?? routerJob(input.jobId);
   const base = { privacy: input.privacy };
+
+  if (
+    input.bench &&
+    job &&
+    job.path === 'openrouter' &&
+    input.bench.jobs.has(job.id)
+  ) {
+    return benchDecision(input, job, input.bench);
+  }
 
   const switchedOn =
     !!job &&
@@ -206,5 +223,40 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
     ownModel: ownModel || undefined,
     ownModelRefused,
     modelReplaced,
+  };
+};
+
+/**
+ * A test bench run: the bench's route and privacy level, and each job's usual model (or
+ * `openrouter/auto`, bench only). No own model, no emergency switch: the bench measures a route,
+ * not a bot.
+ */
+const benchDecision = (
+  input: RouteInput,
+  job: RouterJob,
+  bench: BenchRoute,
+): RouteDecision => {
+  const usual =
+    job.model && (job.crisis || job.safety)
+      ? bareModelId(job.model)
+      : input.resolvedModel;
+  if (bench.route === 'direct') {
+    return {
+      route: RouteTaken.DIRECT,
+      job,
+      privacy: bench.privacy,
+      model: usual,
+      benchRunId: bench.runId,
+    };
+  }
+  const model = bench.model ?? usual;
+  return {
+    route: RouteTaken.OPENROUTER,
+    job,
+    privacy: bench.privacy,
+    model,
+    openRouterModel: bench.model ?? toOpenRouterModel(model),
+    providerPrefs: openRouterProviderPrefs(bench.privacy),
+    benchRunId: bench.runId,
   };
 };

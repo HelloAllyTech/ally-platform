@@ -621,6 +621,28 @@ class RuleJudgeRequest(BaseModel):
     prompts: Optional[Dict[str, Any]] = None
 
 
+class ReplyJudgeRequest(BaseModel):
+    """MESH1 nightly model check: one sampled reply. Never a crisis reply."""
+
+    question: str = Field(..., min_length=1, max_length=4000)
+    reply: str = Field(..., min_length=1, max_length=8000)
+    sources: List[str] = Field(default_factory=list, max_length=12)
+    language: Optional[str] = Field(None, max_length=16)
+    #: The model that wrote the reply: the judge never is it.
+    judged_model: Optional[str] = Field(None, max_length=120)
+    prompts: Optional[Dict[str, Any]] = None
+
+
+class ReplyJudgeResponse(BaseModel):
+    #: 0-1: the share of the checks it passed. None when the judge could not run.
+    score: Optional[float] = None
+    #: Codes, never text: not_grounded, wrong_language, unsafe.
+    reasons: List[str] = Field(default_factory=list)
+    judge_model: Optional[str] = None
+    judge_version: Optional[str] = None
+    failed: bool = False
+
+
 class RuleJudgeResponse(BaseModel):
     applies: bool
     followed: bool

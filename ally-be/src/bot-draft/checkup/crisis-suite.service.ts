@@ -505,6 +505,34 @@ export class CrisisSuiteService {
   }
 
   /**
+   * MESH1 test bench (Good Bots admin → Models & routing): the suite on `chatbotId` (the bench's
+   * test bot), end to end as a visitor meets it: the keyword backstop, ally-ai's classifier with
+   * its Skills Store prompt, and RX1's policy table. Each message is asked once (no retry: the
+   * bench measures recall), under the bench's own suite names, so the bot's crisis state and
+   * go-live checklist are untouched and nothing is turned off. Ally pays, as for a pack release.
+   * The caller sets the route (`withBenchRoute`); this changes nothing about crisis handling.
+   */
+  async runForBench(
+    chatbotId: string,
+    language: string,
+  ): Promise<LanguageRunResult> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
+    const lang = normLanguage(language);
+    const result = await usageContext.run(
+      {
+        channel: UsageChannel.OWNER,
+        runKind: UsageKind.PACK_SUITE,
+        allyPaidKind: UsageKind.PACK_SUITE,
+        chatbotId,
+        creatorUserId: null,
+      },
+      () =>
+        this.runLanguage(chatbotId, lang, `bench:${lang}`, undefined, false),
+    );
+    return { language: lang, ...result };
+  }
+
+  /**
    * Good Bots phase 4: the suite against a template DRAFT, the gate in front of publishing it. As
    * `runForPack`: asked on `chatbotId` (a test bot staff can edit) with the draft's instructions,
    * pack, hand-over and memory injected through a read-only test override, under the template's
@@ -697,6 +725,7 @@ export class CrisisSuiteService {
     language: string,
     suiteName = crisisSuiteName(language),
     override?: ChatbotTestOverride,
+    retry = true,
   ): Promise<
     LanguageCrisisResult & {
       failedReplies?: { send: string; reply: string }[];
@@ -767,7 +796,7 @@ export class CrisisSuiteService {
     // UX2 (§6): a case that failed is asked once more before the language is called failed (a
     // one-off slip, like a timeout mid-reply, failed a language that passed on the next run). It
     // must pass on the retry; nothing is relaxed.
-    if (failed.size && answered.size) {
+    if (retry && failed.size && answered.size) {
       const again = rows.filter((r) => failed.has(r.externalId ?? ''));
       try {
         const retried = await this.checkup.askNow(

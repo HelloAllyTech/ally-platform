@@ -90,6 +90,13 @@ class RouteTicket:
     #: Models Assistants admin set per job: ``{job_id: (model, fallback_model)}``.
     #: Never a crisis or safety job (``decide`` ignores one if sent).
     table: Dict[str, tuple] = field(default_factory=dict)
+    #: A test bench run (Good Bots admin): routes ``jobs`` even with this service's
+    #: switch off. Never set for live traffic.
+    bench: bool = False
+    #: Bench only: ``openrouter/auto`` as the challenger. Ignored without ``bench``.
+    bench_model: Optional[str] = None
+    #: Bench only: the run id, so the call log can tag the run's calls. Ids only.
+    bench_run: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -208,6 +215,9 @@ def provider_prefs(privacy: str) -> Dict[str, Any]:
 
 # ── The ticket ─────────────────────────────────────────────────────────────
 
+#: A bench run id is a uuid: nothing else is copied into the call log.
+_BENCH_RUN_ID = re.compile(r"[0-9a-fA-F-]{36}")
+
 _TICKET: ContextVar[Optional[RouteTicket]] = ContextVar(
     "ally_route_ticket", default=None
 )
@@ -256,6 +266,20 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
             expired=model_list("expired"),
             no_strict=model_list("noStrict"),
             table=_screen_table(body.get("table")),
+            bench=body.get("bench") is True,
+            bench_model=(
+                body.get("benchModel")
+                if body.get("bench") is True
+                and body.get("benchModel") == OPENROUTER_AUTO
+                else None
+            ),
+            bench_run=(
+                body.get("benchRun")[:80]
+                if body.get("bench") is True
+                and isinstance(body.get("benchRun"), str)
+                and _BENCH_RUN_ID.fullmatch(body.get("benchRun"))
+                else None
+            ),
         )
     except Exception:  # noqa: BLE001 — a bad ticket means today's path
         logger.warning("route ticket ignored: malformed")
@@ -353,7 +377,7 @@ def decide(
         or ticket is None
         or job.path != ROUTE_OPENROUTER
         or job.id not in ticket.jobs
-        or not router_on()
+        or not (router_on() or (ticket.bench and openrouter_key.current()))
     ):
         return None
 
@@ -420,7 +444,7 @@ def decide(
             route=ROUTE_EMERGENCY_DIRECT, model=model, own_model=own, **common
         )
 
-    bench = _BENCH_MODEL.get()
+    bench = _BENCH_MODEL.get() or ticket.bench_model
     if bench:
         model = bench
     return RouteDecision(

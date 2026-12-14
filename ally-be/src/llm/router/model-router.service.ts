@@ -14,6 +14,7 @@ import {
   BotRouteSettings,
   ModelRouterSettingsService,
 } from './model-router-settings.service';
+import { benchRouteFor } from './bench-route.context';
 import { decideRoute, ResolvedSource, RouteDecision } from './route-decision';
 import { routerJob } from './router-table.constants';
 import { PrivacyLevel, RouteTaken } from './router.types';
@@ -70,6 +71,7 @@ export class ModelRouterService {
       job: state.table?.get(request.jobId),
       mapped: state.mapped?.has(request.jobId),
       allowlist: state.allowlist,
+      bench: benchRouteFor(request.jobId),
       canGoDirect: (model) => {
         const vendor = providerForModel(model);
         return !!vendor && this.factory.isConfigured(vendor);

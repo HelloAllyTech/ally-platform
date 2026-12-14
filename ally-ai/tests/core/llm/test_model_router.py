@@ -543,3 +543,53 @@ class TestFromAssistantsAdmin:
             openrouter_key._cached = "sk-or-v1-second"
             assert dispatch._get_openrouter_client() is not first
         assert built == ["sk-or-v1-first", "sk-or-v1-second"]
+
+
+class TestBenchTicket:
+    """MESH1: a bench run from Good Bots admin routes even with the switch off."""
+
+    async def test_a_bench_ticket_routes_with_the_switch_off(self, logged):
+        the_ticket = ticket(bench=True)
+        _, meta, openai, openrouter = await run(
+            AGENT_STEP, the_ticket=the_ticket, router_on=False
+        )
+        assert meta["provider"] == "openrouter"
+        assert openrouter.chat.completions.create.await_count == 1
+
+    async def test_a_bench_ticket_can_carry_openrouter_auto(self, logged):
+        the_ticket = ticket(bench=True, benchModel="openrouter/auto")
+        _, _, _, openrouter = await run(AGENT_STEP, the_ticket=the_ticket)
+        sent = openrouter.chat.completions.create.await_args.kwargs
+        assert sent["model"] == "openrouter/auto"
+
+    async def test_a_live_ticket_cannot_carry_a_bench_model(self):
+        assert ticket(benchModel="openrouter/auto").bench_model is None
+        assert ticket(bench=True, benchModel="openai/gpt-5.4").bench_model is None
+
+    async def test_the_call_log_tags_the_bench_run(self, logged):
+        run_id = "3f1c2a9e-1b2c-4d5e-8f90-123456789abc"
+        await run(AGENT_STEP, the_ticket=ticket(bench=True, benchRun=run_id))
+        assert [r["bench_run_id"] for r in logged] == [run_id]
+
+    async def test_the_direct_bench_route_is_todays_call_tagged(self, logged):
+        run_id = "3f1c2a9e-1b2c-4d5e-8f90-123456789abc"
+        the_ticket = ticket(bench=True, benchRun=run_id, jobs=[])
+        _, meta, openai, openrouter = await run(
+            AGENT_STEP, the_ticket=the_ticket, router_on=False
+        )
+        assert meta["provider"] != "openrouter"
+        assert openrouter.chat.completions.create.await_count == 0
+        assert [(r["route"], r["bench_run_id"]) for r in logged] == [("direct", run_id)]
+
+    async def test_only_a_bench_ticket_carries_a_run_id(self):
+        run_id = "3f1c2a9e-1b2c-4d5e-8f90-123456789abc"
+        assert ticket(benchRun=run_id).bench_run is None
+        assert ticket(bench=True, benchRun="not a uuid at all").bench_run is None
+
+    async def test_a_bench_ticket_still_needs_a_key(self, logged):
+        with patch.object(dispatch.settings.OPENROUTER, "API_KEY", None):
+            with (
+                model_router.use_ticket(ticket(bench=True)),
+                patch.object(dispatch.settings.MODEL_ROUTER, "ENABLED", False),
+            ):
+                assert model_router.decide(AGENT_STEP, "gpt-5.4-mini") is None

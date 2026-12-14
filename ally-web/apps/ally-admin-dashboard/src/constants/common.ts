@@ -1528,6 +1528,13 @@ export const ApiEndpoints = {
     KEY: "/v1/admin/model-router/key",
     KEY_TEST: "/v1/admin/model-router/key/test",
     EMERGENCY: "/v1/admin/model-router/emergency",
+    BENCH_OPTIONS: "/v1/admin/model-router/bench/options",
+    BENCH_ESTIMATE: "/v1/admin/model-router/bench/estimate",
+    BENCH: "/v1/admin/model-router/bench",
+    BENCH_RUNS: "/v1/admin/model-router/bench/runs",
+    BENCH_RUN: (id: string) => `/v1/admin/model-router/bench/runs/${encodeURIComponent(id)}`,
+    BENCH_CANCEL: (id: string) =>
+      `/v1/admin/model-router/bench/runs/${encodeURIComponent(id)}/cancel`,
   },
   // Cards on the public product roadmap (app.helloally.ai/blog/roadmap), edited
   // from Settings → Roadmap. Same gate as Terms/Privacy: Settings toggle + system access.
@@ -2230,6 +2237,7 @@ export const TAG_TYPES = {
   VALIDATED_AGENT_TURNS: "validatedAgentTurns",
   // MESH1: Assistants admin → Models & routing. Also registered in baseApi.ts's `tagTypes`.
   MODEL_ROUTER: "modelRouter",
+  MODEL_BENCH: "modelBench",
   BUG_HUNTER_RUNS: "bugHunterRuns",
   BUG_HUNTER_FINDINGS: "bugHunterFindings",
   BUG_HUNTER_NOTIFICATIONS: "bugHunterNotifications",

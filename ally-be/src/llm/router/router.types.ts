@@ -111,4 +111,13 @@ export interface RouteTicket {
   >;
   language?: string | null;
   template?: string | null;
+  /**
+   * A test bench run (Good Bots admin → Models & routing → Test bench). ally-ai routes `jobs`
+   * even with its switch off, and tags the run's calls with `benchRun`. Never live traffic.
+   */
+  bench?: true;
+  /** Bench only: `openrouter/auto` as the challenger. */
+  benchModel?: string;
+  /** Bench only: the run id, for the call log. */
+  benchRun?: string;
 }

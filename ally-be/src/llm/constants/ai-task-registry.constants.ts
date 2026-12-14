@@ -1863,6 +1863,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',
     neverFallback: true,
+    promptOverride: 'ally_ai_quality_reply_judge',
     configuredBy:
       'KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER; per prompt: the Skills Store',
   },

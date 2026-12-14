@@ -381,4 +381,67 @@ describe('MESH1 decideRoute: models the daily check found unavailable', () => {
       expect(allowed.ownModel).toBe(true);
     });
   });
+
+  describe('the test bench', () => {
+    const bench = (over: Record<string, unknown> = {}) => ({
+      runId: 'run-1',
+      route: 'openrouter' as const,
+      privacy: PrivacyLevel.STRICT,
+      model: null,
+      jobs: new Set(['whatsapp-agent-step']),
+      ...over,
+    });
+
+    it('routes the jobs it measures even with the router off, at the bench level', () => {
+      const decision = decideRoute(input({ bench: bench() }));
+      expect(decision.route).toBe(RouteTaken.OPENROUTER);
+      expect(decision.privacy).toBe(PrivacyLevel.STRICT);
+      expect(decision.model).toBe('gpt-5.4-mini');
+      expect(decision.providerPrefs).toEqual({
+        zdr: true,
+        data_collection: 'deny',
+      });
+      expect(decision.benchRunId).toBe('run-1');
+    });
+
+    it('sends openrouter/auto only as the bench challenger', () => {
+      const decision = decideRoute(
+        input({ bench: bench({ model: 'openrouter/auto' }) }),
+      );
+      expect(decision.openRouterModel).toBe('openrouter/auto');
+    });
+
+    it('measures the direct route on today’s model', () => {
+      const decision = decideRoute(
+        input({
+          ...on('whatsapp-agent-step'),
+          bench: bench({ route: 'direct' }),
+        }),
+      );
+      expect(decision.route).toBe(RouteTaken.DIRECT);
+      expect(decision.model).toBe('gpt-5.4-mini');
+    });
+
+    it('leaves a job it doesn’t measure (the judge grading it) on its usual path', () => {
+      const decision = decideRoute(
+        input({ jobId: 'checkup-judge', bench: bench() }),
+      );
+      expect(decision.route).toBe(RouteTaken.DIRECT);
+      expect(decision.benchRunId).toBeUndefined();
+    });
+
+    it('never uses a builder’s own model', () => {
+      const decision = decideRoute(
+        input({
+          bench: bench(),
+          modelChoice: {
+            mode: 'own',
+            jobs: { 'whatsapp-agent-step': 'openai/gpt-5.4' },
+          },
+        }),
+      );
+      expect(decision.model).toBe('gpt-5.4-mini');
+      expect(decision.ownModel).toBeUndefined();
+    });
+  });
 });

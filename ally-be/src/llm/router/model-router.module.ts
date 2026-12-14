@@ -1,8 +1,11 @@
 import { Global, Module } from '@nestjs/common';
 import { GlobalSettingsRepository } from 'src/settings/repository/global-settings.repository';
 import { ModelCallProcessor } from '../processor/model-call.processor';
+import { ModelCallJudgeService } from '../service/model-call-judge.service';
 import { ModelCallLinkerService } from '../service/model-call-linker.service';
 import { ModelCallService } from '../service/model-call.service';
+import { ModelBenchController } from './bench/model-bench.controller';
+import { ModelBenchService } from './bench/model-bench.service';
 import { ModelRouterAdminController } from './model-router-admin.controller';
 import { ModelRouterCheckService } from './model-router-check.service';
 import { ModelRouterConfigService } from './model-router-config.service';
@@ -21,7 +24,12 @@ import { RouteTicketService } from './route-ticket.service';
 @Global()
 @Module({
   // Assistants admin → Models & routing, and the key ally-ai fetches (service key).
-  controllers: [ModelRouterAdminController, ModelRouterInternalController],
+  // The test bench: Models & routing → Test bench.
+  controllers: [
+    ModelRouterAdminController,
+    ModelRouterInternalController,
+    ModelBenchController,
+  ],
   providers: [
     GlobalSettingsRepository,
     ModelRouterConfigService,
@@ -31,7 +39,10 @@ import { RouteTicketService } from './route-ticket.service';
     RouteTicketService,
     ModelCallProcessor,
     ModelCallLinkerService,
+    // The nightly model check (daily).
+    ModelCallJudgeService,
     ModelRouterCheckService,
+    ModelBenchService,
   ],
   exports: [
     ModelRouterConfigService,

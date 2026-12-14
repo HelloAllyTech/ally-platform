@@ -453,6 +453,8 @@ MODEL_CALL_FIELDS = frozenset(
         "router_version",
         "bot_language",
         "template_type",
+        # Test bench only: the run that made the call (a uuid).
+        "bench_run_id",
         # From the usage scope (X-Ally-Usage): ids only.
         "run_id",
         "chatbot_id",

@@ -8,7 +8,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * No prompt text, reply text or key, ever: ids and numbers only. Kept 13 months
  * by the daily `model-call-log-retention` task. Indexed for "cost by bot this
- * month", "cost by job this week" and the nightly judge's sample.
+ * month", "cost by job this week" and the nightly judge's sample. A test bench
+ * run's calls carry its id (`bench_run_id`), so live traffic never mixes in.
  */
 export class CreateModelCalls1995720000000 implements MigrationInterface {
   name = 'CreateModelCalls1995720000000';
@@ -56,6 +57,7 @@ export class CreateModelCalls1995720000000 implements MigrationInterface {
         "judge_model" varchar(120) NULL,
         "judge_version" varchar(20) NULL,
         "judged_at" timestamptz NULL,
+        "bench_run_id" uuid NULL,
         CONSTRAINT "PK_model_calls" PRIMARY KEY ("id"),
         CONSTRAINT "CHK_model_calls_route" CHECK ("route" IN ('openrouter', 'direct', 'emergency_direct', 'crisis_direct_fallback')),
         CONSTRAINT "CHK_model_calls_privacy_level" CHECK ("privacy_level" IS NULL OR "privacy_level" IN ('strict', 'standard', 'open')),
@@ -73,6 +75,9 @@ export class CreateModelCalls1995720000000 implements MigrationInterface {
     );
     await queryRunner.query(
       `CREATE INDEX IF NOT EXISTS "idx_model_calls_run" ON "model_calls" ("run_id")`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX IF NOT EXISTS "idx_model_calls_bench_run" ON "model_calls" ("bench_run_id") WHERE "bench_run_id" IS NOT NULL`,
     );
   }
 
