@@ -38,7 +38,7 @@ from __future__ import annotations
 import json
 import time
 from collections import Counter
-from typing import Any, Awaitable, Callable, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from app.core.logger import get_logger
 
@@ -63,9 +63,15 @@ MAX_COUNTED_KINDS = 60
 #: each turn to do, and how often the mind agreed).
 SIGNAL_NAMES = frozenset({"progress", "behaviours", "focus", "coach", "practice"})
 
-#: The agents whose activity a counselor sees: the live coach and the session
-#: itself (paused / resumed). Everything else is the character's inside view.
-COUNSELOR_AGENTS = frozenset({"coach", "session"})
+#: The activity a counselor sees, as (agent, kind) with the data keys kept: the
+#: live coach's notes and the call's pause and resume. Everything else (the
+#: mind, observer, director, actor fallbacks and repeat limits, curveballs,
+#: latency, voice fallbacks) is the inside view and stays staff-only.
+COUNSELOR_ACTIVITY: Dict[Tuple[str, str], Tuple[str, ...]] = {
+    ("coach", "note"): ("turn",),
+    ("session", "paused"): ("t",),
+    ("session", "resumed"): ("t",),
+}
 #: The report keys a counselor sees.
 COUNSELOR_REPORT_KEYS = ("learnerTurns", "focus", "safety", "safetyAsked")
 #: The manifest keys a counselor's ``hello`` keeps (no cast, budgets or pins).
@@ -91,7 +97,19 @@ def counselor_view(message: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     here on purpose."""
     kind = message.get("type")
     if kind == "activity":
-        return message if message.get("agent") in COUNSELOR_AGENTS else None
+        keep = COUNSELOR_ACTIVITY.get((message.get("agent"), message.get("kind")))
+        if keep is None:
+            return None
+        data = message.get("data") or {}
+        return {
+            "type": "activity",
+            "seq": message.get("seq"),
+            "t": message.get("t"),
+            "agent": message.get("agent"),
+            "kind": message.get("kind"),
+            "text": message.get("text", ""),
+            "data": {k: data[k] for k in keep if k in data},
+        }
     if kind == "report":
         data = message.get("data") or {}
         return {

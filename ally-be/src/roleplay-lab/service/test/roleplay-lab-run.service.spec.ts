@@ -1,3 +1,4 @@
+import { createHmac } from 'crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -8,6 +9,7 @@ import {
   RoleplayLabRunService,
   ROLEPLAY_LAB_RUN_LOGGED,
   counselorRef,
+  counselorRefKey,
   cleanActivity,
   cleanTranscript,
   selectionIn,
@@ -827,6 +829,27 @@ describe('RoleplayLabRunService — counselor runs', () => {
     expect(counselorRef(7)).toBe(counselorRef(7));
     expect(counselorRef(7)).not.toBe(counselorRef(8));
     expect(counselorRef(null)).toBeNull();
+  });
+
+  it('never signs with the raw JWT key: a dedicated secret, else a derived sub-key', () => {
+    const saved = { ...process.env };
+    try {
+      delete process.env.ROLEPLAY_LAB_REF_SECRET;
+      process.env.JWT_ACCESS_SECRET = 'jwt-secret';
+      const derived = counselorRefKey();
+      expect(derived).not.toBe('jwt-secret');
+      expect(derived).toBe(
+        createHmac('sha256', 'jwt-secret')
+          .update('roleplay-lab-counselor-ref-v1')
+          .digest('hex'),
+      );
+      const withDerived = counselorRef(7);
+      process.env.ROLEPLAY_LAB_REF_SECRET = 'own-secret';
+      expect(counselorRefKey()).toBe('own-secret');
+      expect(counselorRef(7)).not.toBe(withDerived);
+    } finally {
+      process.env = saved;
+    }
   });
 
   it('announces a stored log so a counselor run is scored', async () => {

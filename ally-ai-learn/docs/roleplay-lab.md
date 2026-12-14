@@ -295,9 +295,12 @@ cut the character off.
 
 A roleplay released to counselors (below) is dispatched with `"audience": "counselor"` (absent
 means `staff`; any other value counts as counselor, the view that shows less). The activity log
-then publishes only an allowlisted view (`activity.counselor_view`): captions, `coach` and
-`session` activity (coach notes, paused/resumed), the report's `learnerTurns`, `focus`, `safety`
-and `safetyAsked`, and a `hello` whose manifest has no cast, budgets or pins. The character's inner
+then publishes only an allowlisted view (`activity.counselor_view`): captions, three activity
+kinds with only the data a counselor needs (`coach`/`note` with its turn, `session`/`paused` and
+`session`/`resumed`), the report's `learnerTurns`, `focus`, `safety` and `safetyAsked`, and a
+`hello` with the brief, voice and coach but a manifest without cast, budgets or pins. Voice
+fallbacks, actor fallbacks and repeat limits, curveballs and latency stay staff-only, and a test
+fails if anything in the Lab, its ingredients or its roleplays publishes to the room another way. The character's inner
 state — every other agent's activity and the report's progress keys — never reaches the
 counselor's device. The log in memory, and the run log ally-be keeps for staff, stay whole. A new
 message type stays staff-only until it is added to the allowlist on purpose.

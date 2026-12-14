@@ -65,17 +65,27 @@ const str = (value: unknown, max: number) =>
 export const ROLEPLAY_LAB_RUN_LOGGED = 'roleplay-lab.run.logged';
 
 /**
+ * The key `counselorRef` is signed with: `ROLEPLAY_LAB_REF_SECRET` when set,
+ * else a sub-key derived from the JWT key for this purpose only
+ * (HMAC(JWT_ACCESS_SECRET, "roleplay-lab-counselor-ref-v1")), so the JWT key
+ * never signs anything else directly. Read when used, never at load.
+ */
+export function counselorRefKey(): string {
+  const own = process.env.ROLEPLAY_LAB_REF_SECRET;
+  if (own) return own;
+  return createHmac('sha256', process.env.JWT_ACCESS_SECRET || 'roleplay-lab')
+    .update('roleplay-lab-counselor-ref-v1')
+    .digest('hex');
+}
+
+/**
  * An opaque, stable reference to the counselor who played a run (`C-3f9a…`),
- * for the MCP, which never names anyone: an HMAC of the user id, so it cannot
- * be reversed by counting through ids. The key is read when used.
+ * for the MCP, which never names anyone: an HMAC of the user id under
+ * `counselorRefKey()`, so it cannot be reversed by counting through ids.
  */
 export function counselorRef(userId: number | null): string | null {
   if (!userId) return null;
-  const key =
-    process.env.ROLEPLAY_LAB_REF_SECRET ||
-    process.env.JWT_ACCESS_SECRET ||
-    'roleplay-lab-counselor-ref';
-  return `C-${createHmac('sha256', key)
+  return `C-${createHmac('sha256', counselorRefKey())
     .update(`roleplay-lab-counselor:${userId}`)
     .digest('hex')
     .slice(0, 12)}`;
