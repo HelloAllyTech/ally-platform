@@ -11,6 +11,7 @@ import { RefreshToken } from './entity/refresh-token.entity';
 import { User } from '../user/entity/user.entity';
 import { WebSocketAuthMiddleware } from './middlewares/ws-auth.middleware';
 import { LastActiveService } from './service/last-active.service';
+import { SessionRevocationService } from './service/session-revocation.service';
 import { AccountRequestController } from './controller/account-request.controller';
 import { AccountRequestService } from './service/account-request.service';
 import { AwsModule } from '../aws/aws.module';
@@ -31,8 +32,14 @@ import { AwsModule } from '../aws/aws.module';
     WebSocketAuthMiddleware,
     LastActiveService,
     AccountRequestService,
+    SessionRevocationService,
   ],
   controllers: [AuthController, AccountRequestController],
-  exports: [AuthService, PermissionsGuard, WebSocketAuthMiddleware],
+  exports: [
+    AuthService,
+    PermissionsGuard,
+    WebSocketAuthMiddleware,
+    SessionRevocationService,
+  ],
 })
 export class AuthModule {}

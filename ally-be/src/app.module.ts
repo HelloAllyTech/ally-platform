@@ -2,6 +2,7 @@ import { BillingModule } from './billing/billing.module';
 import { Module, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
+import { PartnerSsoModule } from './partner-sso/partner-sso.module';
 import { validationSchema } from './config/env.validation';
 import authConfig from './config/auth.config';
 import { AppConfigModule } from './config/config.module';
@@ -113,6 +114,7 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     DatabaseModule,
     PostHogModule,
     AuthModule,
+    PartnerSsoModule,
     ChatModule,
     HealthModule,
     EventEmitterModule.forRoot(),
