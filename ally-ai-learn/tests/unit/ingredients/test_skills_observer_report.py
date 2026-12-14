@@ -334,6 +334,12 @@ def test_never_asking_about_harm_counts_as_unhelpful_for_a_harm_focus():
     assert late["focus"][0]["unhelpful"][0]["behaviour"] == "Never asks about self-harm"
 
 
+@pytest.mark.parametrize("key", report.RESERVED_KEYS)
+def test_a_progress_key_may_not_hide_the_reports_own(key):
+    with pytest.raises(ValueError, match=key):
+        _report({}, progress={key: 0.5})
+
+
 def test_the_same_labels_always_give_the_same_report():
     tally = {"MS-02.B2": 1, "MS-02.B1": 3}
     assert _report(dict(tally)) == _report(dict(reversed(list(tally.items()))))

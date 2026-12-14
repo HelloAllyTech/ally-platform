@@ -72,6 +72,10 @@ def skill_entry(
     }
 
 
+#: The report's own keys; a character's ``progress`` may not use them.
+RESERVED_KEYS = ("learnerTurns", "focus", "safety")
+
+
 def build_report(
     tally: Tally,
     learner_turns: int,
@@ -87,6 +91,11 @@ def build_report(
     """The report the Lab tab shows. ``focus`` is what the roleplay assesses
     per skill (:func:`skills.assessed`); ``progress`` is what the character
     reached, e.g. :meth:`InnerState.progress`."""
+    clash = sorted(set(progress or {}) & set(RESERVED_KEYS))
+    if clash:
+        raise ValueError(
+            f"progress keys {clash} clash with the report's own keys; rename them"
+        )
     evidence = evidence or {}
     notes = notes or {}
     seen = {key for key, n in tally.items() if n > 0}

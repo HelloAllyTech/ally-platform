@@ -11,7 +11,7 @@ sadness, and it comes up as she slows down. How much she rambles (the actor's
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import ClassVar, Dict, List, Tuple
+from typing import Any, ClassVar, Dict, List, Tuple
 
 from app.core.roleplay_lab.text import load_text
 from app.ingredients.inner_state import Gate, InnerState, Stage
@@ -115,6 +115,13 @@ class SunitaState(InnerState):
             else "Under all the busyness there is a heaviness you don't look at."
         )
         return f"{focus} {overwhelm} {sadness}"
+
+    def progress(self) -> Dict[str, Any]:
+        """What the report shows of Sunita (ING-003). The report's ``focus`` is
+        the counselor's focus skills, so her focus is shown as how settled
+        she is on one thread."""
+        shown = super().progress()
+        return {"focusOnOneThread": shown.pop(self.GATE_FEELING), **shown}
 
 
 MIND_PROMPT = load_text(__file__, "prompts/mind.md")

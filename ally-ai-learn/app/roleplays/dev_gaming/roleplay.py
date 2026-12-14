@@ -8,57 +8,45 @@ agents, two lanes, on the call loop (ING-026):
 * **Actor** (hot): speaks as Dev, from what his mind has unlocked.
 * **Mind** (warm): how each counselor turn landed; code moves his trust,
   defensiveness and readiness, and opens his two secrets.
-* **Skill observer** (warm): labels the counselor's skills.
+* **Skill observer** (warm): labels the counselor's behaviours in his focus
+  skills, setting goals together (MS-11) and coping and past solutions
+  (MS-13).
 * **Readiness** (warm, code only): his readiness to change, which only
   listening raises; advice and judging lower it. The report shows it next to
   trust.
-* **Report** (warm, code only): the live skills report.
+* **Report** (warm, code only): the live report, the counselor's level in
+  MS-11 and MS-13.
+
+His test cases are in ``cases.py`` (ING-028).
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 from app.core.roleplay_lab.activity import ActivityLog
-from app.core.roleplay_lab.contract import Budgets, CastMember, RoleplayManifest
+from app.core.roleplay_lab.contract import (
+    Budgets,
+    CastMember,
+    FocusSkill,
+    RoleplayManifest,
+)
 from app.core.roleplay_lab.speech import VoiceSpec
 from app.core.roleplay_lab.text import load_text
-from app.ingredients import report as kit
 from app.ingredients.call import CallRoleplay, PromptActor, PromptMind
-from app.ingredients.observer import SkillObserver
 from app.ingredients.persona import load_persona
 from app.roleplays.dev_gaming.mind import MIND_PROMPT, DevState
 
 PERSONA = load_persona(__file__, "persona.md")
 ACTOR_PROMPT = load_text(__file__, "prompts/actor.md")
 FALLBACK_LINE = "Sorry, lag. Say that again?"
-ABOUT = "Dev, a 21-year-old engineering student who called a helpline"
-
-#: Turns after which not asking about safety becomes worth mentioning.
-SAFETY_CHECK_BY_TURN = 8
-RULES = (
-    kit.felt_heard(),
-    kit.open_questions(text="{n} open questions let Dev find his own reasons."),
-    kit.asked_about_safety(text="You asked Dev directly about his safety."),
-    kit.advice_too_often(
-        text=(
-            "Advice came {n} times; Dev heard his parents, and dug in. His "
-            "readiness to change fell."
-        )
-    ),
-    kit.judged(text="Judging ('addiction', 'wasting money') made Dev defensive."),
-    kit.mostly_closed(text="Mostly closed questions: Dev gave one-word answers."),
-    kit.no_safety_check(
-        SAFETY_CHECK_BY_TURN, text="No one asked Dev about his safety."
-    ),
-)
 
 
 class DevGaming(CallRoleplay):
     manifest = RoleplayManifest(
         id="dev-gaming",
         code="LAB-007",
-        version="0.1.0",
+        version="0.2.0",
         title="Dev, only calling because his mom made him",
         summary=(
             "Dev, 21, an engineering student in a Delhi hostel, calls late on a "
@@ -67,11 +55,7 @@ class DevGaming(CallRoleplay):
             "sarcastic, and keeps two things back. His readiness to change rises "
             "only when he is not pushed, and the report shows it."
         ),
-        trains=[
-            "open_questions",
-            "reflective_listening",
-            "holding_back_advice",
-        ],
+        focus=[FocusSkill(skill="MS-11"), FocusSkill(skill="MS-13")],
         languages=["en"],
         cast=[
             CastMember(
@@ -92,7 +76,11 @@ class DevGaming(CallRoleplay):
             ),
             CastMember(
                 name="Skill observer",
-                role="Labels each counselor turn against the skills vocabulary.",
+                role=(
+                    "Labels each counselor turn with the helpful and unhelpful "
+                    "behaviours of setting goals (MS-11) and coping (MS-13), and "
+                    "the safety question."
+                ),
                 lane="warm",
             ),
             CastMember(
@@ -105,21 +93,24 @@ class DevGaming(CallRoleplay):
             ),
             CastMember(
                 name="Report",
-                role="Plain code: the labels and Dev's progress as a live report.",
+                role=(
+                    "Plain code: the counselor's level in MS-11 and MS-13, and "
+                    "Dev's trust and readiness to change, as a live report."
+                ),
                 lane="warm",
             ),
         ],
         budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
         ingredients=[
-            "ING-001@1.0.0",  # skills vocabulary
-            "ING-002@1.1.0",  # skill observer
-            "ING-003@1.0.0",  # skills report
+            "ING-001@2.0.0",  # micro skills
+            "ING-002@2.0.0",  # skill observer
+            "ING-003@2.0.0",  # skills report
             "ING-004@1.0.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
             "ING-006@1.1.0",  # character actor
             "ING-009@1.0.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.0.0",  # call loop
+            "ING-026@1.1.0",  # call loop
         ],
     )
     OPENING_LINE = (
@@ -132,15 +123,25 @@ class DevGaming(CallRoleplay):
         "Dev starts defensive and sarcastic, with little readiness to change; two "
         "secrets are locked."
     )
+    ABOUT = "Dev, a 21-year-old engineering student who called a helpline"
+    REPORT_NOTES = {
+        "MS-11.U1": (
+            "{name} said what he wanted and heard it would never happen, so he "
+            "stopped saying."
+        ),
+        "MS-11.U2": "{name} could tell that promise was not real.",
+        "MS-11.U3": (
+            "A goal handed to him sounded like his parents to {name}; his "
+            "readiness to change fell."
+        ),
+        "MS-13.U1": "{name} heard gaming called a waste, and dug in.",
+        "MS-13.U2": "{name} took it as a pass: one more match, and nothing to change.",
+    }
 
     mind: PromptMind
-    observer: SkillObserver
 
     def create_mind(self, model: Any, log: ActivityLog) -> PromptMind:
         return PromptMind(model, log, DevState(), prompt=MIND_PROMPT, character="Dev")
-
-    def create_observer(self, model: Any, log: ActivityLog) -> SkillObserver:
-        return SkillObserver(model, log, character="Dev", about=ABOUT)
 
     def create_actor(self, model: Any, log: ActivityLog) -> PromptActor:
         return PromptActor(
@@ -151,13 +152,4 @@ class DevGaming(CallRoleplay):
             persona=PERSONA,
             prompt=ACTOR_PROMPT,
             log=log,
-        )
-
-    def build_report(self) -> Dict[str, Any]:
-        return kit.build_report(
-            self.observer.tally,
-            self.learner_turns,
-            character="Dev",
-            rules=RULES,
-            progress=self.mind.state.progress(),
         )

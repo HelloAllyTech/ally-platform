@@ -8,7 +8,6 @@ from app.ingredients.inner_state import LANDINGS
 from app.ingredients.synthetic import FIXER, JUDGE, LISTENER, WARMS_UP, replay
 from app.roleplays.dev_gaming import DevGaming
 from app.roleplays.dev_gaming.mind import EFFECTS, MIND_PROMPT, SECRETS, DevState
-from app.roleplays.dev_gaming.roleplay import SAFETY_CHECK_BY_TURN
 
 from .test_every_call import _item, _started
 
@@ -97,7 +96,7 @@ def test_a_fixer_ends_less_ready_while_his_trust_holds():
 def test_readiness_is_in_the_report_next_to_trust():
     roleplay = DevGaming()
     roleplay.mind = type("M", (), {"state": DevState()})()
-    roleplay.observer = type("O", (), {"tally": {}})()
+    roleplay.observer = type("O", (), {"tally": {}, "evidence": {}})()
     report = roleplay.build_report()
     keys = list(report)
     assert report["readiness"] == DevState().readiness
@@ -127,11 +126,36 @@ async def test_the_report_follows_his_readiness_through_the_call():
 def test_the_report_asks_about_safety_by_turn_eight():
     roleplay = DevGaming()
     roleplay.mind = type("M", (), {"state": DevState()})()
-    roleplay.observer = type("O", (), {"tally": {}})()
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN - 1
-    assert roleplay.build_report()["watch"] == []
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN
-    assert roleplay.build_report()["watch"] == ["No one asked Dev about his safety."]
+    roleplay.observer = type("O", (), {"tally": {}, "evidence": {}})()
+    roleplay.learner_turns = 7
+    assert "safety" not in roleplay.build_report()
+    roleplay.learner_turns = 8
+    report = roleplay.build_report()
+    assert report["safety"] == "No one asked Dev about their safety."
+    assert [e["skill"] for e in report["focus"]] == ["MS-11", "MS-13"]
+
+
+def test_a_goal_handed_to_him_is_noted_in_his_terms():
+    roleplay = DevGaming()
+    roleplay.mind = type("M", (), {"state": DevState()})()
+    roleplay.observer = type(
+        "O",
+        (),
+        {"tally": {"MS-11.U3": 1}, "evidence": {"MS-11.U3": "here's your goal"}},
+    )()
+    roleplay.learner_turns = 3
+    goals, coping = roleplay.build_report()["focus"]
+    assert goals["level"] == 1 and coping["level"] == 2
+    assert goals["unhelpful"] == [
+        {
+            "behaviour": "Decides the goal for the person",
+            "quote": "here's your goal",
+            "note": (
+                "A goal handed to him sounded like his parents to Dev; his "
+                "readiness to change fell."
+            ),
+        }
+    ]
 
 
 # -- what he hears ---------------------------------------------------------------

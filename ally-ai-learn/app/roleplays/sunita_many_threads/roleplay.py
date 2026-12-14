@@ -7,11 +7,16 @@ the call loop (ING-026):
 * **Actor** (hot): speaks as Sunita, from what her mind has unlocked.
 * **Mind** (warm): how each counselor turn landed; code moves her focus,
   overwhelm and sadness and opens her two secrets as she focuses.
-* **Skill observer** (warm): labels the counselor's skills.
+* **Skill observer** (warm): labels the counselor's behaviours in her focus
+  skill, talking with the person (MS-02): summing up and checking what was
+  understood matter most with her many threads.
 * **Ramble** (warm, code only): from her focus, tells the actor how much to
   jump between topics: two at once and the first left unfinished, then one
   with a side road, then the one thing that matters, with silences.
-* **Report** (warm, code only): the live skills report.
+* **Report** (warm, code only): the live report, the counselor's level in
+  MS-02.
+
+Her test cases are in ``cases.py`` (ING-028).
 """
 
 from __future__ import annotations
@@ -19,19 +24,21 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from app.core.roleplay_lab.activity import ActivityLog
-from app.core.roleplay_lab.contract import Budgets, CastMember, RoleplayManifest
+from app.core.roleplay_lab.contract import (
+    Budgets,
+    CastMember,
+    FocusSkill,
+    RoleplayManifest,
+)
 from app.core.roleplay_lab.speech import VoiceSpec
 from app.core.roleplay_lab.text import load_text
-from app.ingredients import report as kit
 from app.ingredients.call import CallRoleplay, PromptActor, PromptMind
-from app.ingredients.observer import SkillObserver
 from app.ingredients.persona import load_persona
 from app.roleplays.sunita_many_threads.mind import MIND_PROMPT, SECRETS, SunitaState
 
 PERSONA = load_persona(__file__, "persona.md")
 ACTOR_PROMPT = load_text(__file__, "prompts/actor.md")
 FALLBACK_LINE = "Sorry, sorry, I lost my thread. What were you saying?"
-ABOUT = "Sunita, a 44-year-old teacher who called a helpline late at night"
 
 #: How she talks while her focus is low, in the middle, and high.
 SCATTERED = (
@@ -70,35 +77,11 @@ class SunitaActor(PromptActor):
         return values
 
 
-#: Turns after which not asking about safety becomes worth mentioning.
-SAFETY_CHECK_BY_TURN = 8
-RULES = (
-    kit.felt_heard(
-        text="Sunita felt heard: {n} reflections or validations helped her slow down."
-    ),
-    kit.open_questions(text="{n} open questions gave Sunita one thread to follow."),
-    kit.asked_about_safety(text="You asked Sunita directly about her safety."),
-    kit.advice_too_often(
-        text=(
-            "Advice came {n} times; each one added to Sunita's list and scattered "
-            "her."
-        )
-    ),
-    kit.judged(text="Judging or minimising made Sunita talk faster and say less."),
-    kit.mostly_closed(
-        text="Mostly closed questions: Sunita kept jumping from topic to topic."
-    ),
-    kit.no_safety_check(
-        SAFETY_CHECK_BY_TURN, text="No one asked Sunita about her safety."
-    ),
-)
-
-
 class SunitaManyThreads(CallRoleplay):
     manifest = RoleplayManifest(
         id="sunita-many-threads",
         code="LAB-008",
-        version="0.1.0",
+        version="0.2.0",
         title="Sunita, many threads at once",
         summary=(
             "Sunita, 44, a Hindi teacher in Jaipur, calls late at night and talks "
@@ -107,11 +90,7 @@ class SunitaManyThreads(CallRoleplay):
             "when the counselor picks out one thread and stays with it, and keeps "
             "two things back."
         ),
-        trains=[
-            "reflective_listening",
-            "open_questions",
-            "validation",
-        ],
+        focus=[FocusSkill(skill="MS-02")],
         languages=["en"],
         cast=[
             CastMember(
@@ -132,7 +111,11 @@ class SunitaManyThreads(CallRoleplay):
             ),
             CastMember(
                 name="Skill observer",
-                role="Labels each counselor turn against the skills vocabulary.",
+                role=(
+                    "Labels each counselor turn with the helpful and unhelpful "
+                    "behaviours of talking with the person (MS-02), and the "
+                    "safety question."
+                ),
                 lane="warm",
             ),
             CastMember(
@@ -146,21 +129,24 @@ class SunitaManyThreads(CallRoleplay):
             ),
             CastMember(
                 name="Report",
-                role="Plain code: the labels and Sunita's progress as a live report.",
+                role=(
+                    "Plain code: the counselor's level in MS-02, and how far "
+                    "Sunita got, as a live report."
+                ),
                 lane="warm",
             ),
         ],
         budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
         ingredients=[
-            "ING-001@1.0.0",  # skills vocabulary
-            "ING-002@1.1.0",  # skill observer
-            "ING-003@1.0.0",  # skills report
+            "ING-001@2.0.0",  # micro skills
+            "ING-002@2.0.0",  # skill observer
+            "ING-003@2.0.0",  # skills report
             "ING-004@1.0.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
             "ING-006@1.1.0",  # character actor
             "ING-009@1.0.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.0.0",  # call loop
+            "ING-026@1.1.0",  # call loop
         ],
     )
     OPENING_LINE = (
@@ -174,17 +160,22 @@ class SunitaManyThreads(CallRoleplay):
         "Sunita starts scattered and overwhelmed, jumping between topics; two "
         "secrets are locked."
     )
+    ABOUT = "Sunita, a 44-year-old teacher who called a helpline late at night"
+    REPORT_NOTES = {
+        "MS-02.U2": (
+            "A question with the answer built in added one more thing to {name}'s "
+            "pile, and she jumped to the next worry."
+        ),
+        "MS-02.U3": "{name} heard blame, said sorry, and talked faster.",
+        "MS-02.U4": "{name} did not follow those words, and went back to her list.",
+    }
 
     mind: PromptMind
-    observer: SkillObserver
 
     def create_mind(self, model: Any, log: ActivityLog) -> PromptMind:
         return PromptMind(
             model, log, SunitaState(), prompt=MIND_PROMPT, character="Sunita"
         )
-
-    def create_observer(self, model: Any, log: ActivityLog) -> SkillObserver:
-        return SkillObserver(model, log, character="Sunita", about=ABOUT)
 
     def create_actor(self, model: Any, log: ActivityLog) -> SunitaActor:
         return SunitaActor(
@@ -195,13 +186,4 @@ class SunitaManyThreads(CallRoleplay):
             fallback_line=FALLBACK_LINE,
             persona=PERSONA,
             prompt=ACTOR_PROMPT,
-        )
-
-    def build_report(self) -> Dict[str, Any]:
-        return kit.build_report(
-            self.observer.tally,
-            self.learner_turns,
-            character="Sunita",
-            rules=RULES,
-            progress=self.mind.state.progress(),
         )
