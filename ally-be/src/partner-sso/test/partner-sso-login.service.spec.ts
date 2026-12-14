@@ -213,6 +213,29 @@ describe('PartnerSsoLoginService', () => {
     );
   });
 
+  it('does not link an admin it refuses, so a later try is refused for the same reason', async () => {
+    const row = learner({ email: 'lee@example.com' });
+    roles[row.id] = ['ADMIN'];
+    expect(await refusal(service.login(config(), claims))).toBe(
+      PartnerSsoError.ROLE_NOT_ALLOWED,
+    );
+    expect(row.externalId).toBeNull();
+    expect(
+      await refusal(service.login(config(), { ...claims, sub: 'p-2' })),
+    ).toBe(PartnerSsoError.ROLE_NOT_ALLOWED);
+  });
+
+  it('does not link a suspended same-email account', async () => {
+    const row = learner({
+      email: 'lee@example.com',
+      status: UserStatus.SUSPENDED,
+    });
+    expect(await refusal(service.login(config(), claims))).toBe(
+      PartnerSsoError.USER_SUSPENDED,
+    );
+    expect(row.externalId).toBeNull();
+  });
+
   it('refuses a suspended account', async () => {
     learner({ externalId: 'p-1', status: UserStatus.SUSPENDED });
     expect(await refusal(service.login(config(), claims))).toBe(

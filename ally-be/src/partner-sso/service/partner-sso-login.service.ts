@@ -202,6 +202,9 @@ export class PartnerSsoLoginService {
           `Account ${byEmail.id} is linked to a different partner user id`,
         );
       }
+      // Refuse before linking: a refused account (an admin, a suspended
+      // learner) must not be left linked to the partner's user id.
+      await this.assertAllowed(byEmail);
       await this.userRepository.update(
         { id: byEmail.id, tenantId: config.tenantId },
         { externalId: claims.sub },
