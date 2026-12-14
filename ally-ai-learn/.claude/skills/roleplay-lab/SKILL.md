@@ -48,8 +48,8 @@ Find a roleplay's package by its code: `grep -rn 'code="LAB-001"' app/roleplays`
 
 | Tool | Use |
 |---|---|
-| `list_lab_roleplays` | Codes, latest version played, run, feedback and comment counts |
-| `lab_roleplay_stats {code, since?}` | One roleplay, **version by version**, newest first: runs, how they ended, length, player turns, reply times against the budget, how far the character got (`progress`: a secret opened, all opened, stages, how turns landed), what counselors did (`behaviours`, per turn), each ingredient's events per run, and feedback (count, average rating, comments). `tooFew` marks a version with fewer than 10 runs. **Start here**, after the journal |
+| `list_lab_roleplays` | Every roleplay: its code, the version deployed and the latest played, run, feedback and comment counts, its focus skills, and its tests (how many pass, whether the results are current, and the cases that fail or have no result, safety ones marked) |
+| `lab_roleplay_stats {code, since?}` | One roleplay, **version by version**, newest first: runs, how they ended, length, player turns, reply times against the budget, how far the character got (`progress`: a secret opened, all opened, stages, how turns landed), what counselors did (`behaviours`, per turn, by behaviour id such as `MS-02.U2`), the counselors' level in each focus skill (`focus`: the middle level and the share at each), each ingredient's events per run, and feedback (count, average rating, comments). `tooFew` marks a version with fewer than 10 runs. **Start here**, after the journal |
 | `lab_compare_versions {code, from, to, since?}` | Two versions side by side: every number before and after, with its change (`metrics`: `ended.*`, `durationS.median`, `progress.anySecretShare`, `behaviours.*`, `ING-006.fallback`, `feedback.averageRating`…). `enough` is false while either side has under 10 runs. **Settles a revision**: compare the version before it with the version it shipped as |
 | `find_lab_runs {code?, version?, ingredient?, secrets?, ended?, event?, slow?, maxRating?, hasFeedback?, since?, limit?}` | Runs that match on their numbers, each with a one-line digest: `secrets: "none"`, `event: "ING-006.fallback"` (or `agent.kind`), `slow: true` (a reply over budget), `ended: "time_limit"` (part of the end reason) |
 | `list_lab_feedback {code?, version?, limit?}` | Two lists, newest first, each item with its run reference and version. `feedback`: overall notes on a run (rating, what worked, what should change). `comments`: remarks on exact words staff selected in a conversation (`quote`, `speaker`, `body`, and the lines it covers, `startSeq` to `endSeq`) |
@@ -57,6 +57,12 @@ Find a roleplay's package by its code: `grep -rn 'code="LAB-001"' app/roleplays`
 | `read_lab_conversations {refs? \| code?, version?, …the find_lab_runs filters, withActivity?, limit?, cursor?}` | **Whole conversations**, every line, each with the comments staff left on it, and the run's overall feedback on its first part. `withActivity: true` adds each agent's notes after the line they followed (`then`), such as what the character felt and what the observer saw. Name runs (`refs`, up to 50) or filter them, as `find_lab_runs` does. Answers stop at about 50,000 characters: when there is more, `next` is the `cursor` to ask with, and a very long conversation comes in parts (`part`). Keep asking until `next` is absent to read everything |
 | `read_lab_run {ref}` | One run: the conversation (player and character, seconds from the start), every agent's activity (with the ingredient that did it), the report, its signals, how it ended, its feedback, and its comments (each anchored to transcript `seq` values and character offsets). If it is too long to answer whole, it leaves out activity first (`activityDataOmitted`, `activityOmitted`), then the conversation (`transcriptOmitted`), and says how to read what it left out |
 | `lab_overview`, `lab_ingredient_stats` | Across all roleplays and ingredients: see the improve-ingredients skill |
+
+**Focus skills and test cases.** Every roleplay practises named micro skills (its manifest's
+`focus`, ING-001), and its report gives the counselor a level per focus skill (the run's `focus`
+signal). Its test cases (`cases.py`, ING-028) say how it must respond to every behaviour of those
+skills, and its `TESTS.json` holds their latest results. CI refuses a change until its cases pass
+on the changed code.
 
 No tool returns who played a run or wrote feedback or comments, and nothing here can change the Lab.
 Every answer is compact JSON, and none is bigger than about 50,000 characters, because Claude Code
@@ -84,7 +90,8 @@ Decide what to change from what they show.
    (`lab_roleplay_stats`). For example: runs that end early; a character who rarely opens a secret
    (`progress.anySecretShare`), or opens everything too easily; turns that mostly land badly
    (`progress.landedShare`); a behaviour counselors almost never show; replies over budget; an
-   ingredient event that should be rare, such as `ING-006.fallback` or `ING-005.missed`.
+   ingredient event that should be rare, such as `ING-006.fallback` or `ING-005.missed`; a
+   focus skill whose levels look wrong for what counselors did.
 4. **Read the feedback and comments.** `list_lab_feedback` for the code. Group them: what several
    people say matters more than one remark. Comments are the most precise signal: they name the
    exact words that worked or didn't, and whether the character or the player said them. Note
@@ -106,9 +113,19 @@ Decide what to change from what they show.
    code passes). A new kind of model call needs its usage label and AI task registry row.
    **If the fix would help other roleplays, make it in the ingredient** (`app/ingredients/`, see
    `app/ingredients/catalog.py` and the improve-ingredients skill), not in this roleplay.
-9. **Bump the manifest `version`** (patch for a fix that changes nothing a player would notice,
+9. **Turn the problem into a test case, then run them all.** When feedback or a run shows the
+   roleplay responding wrongly at a moment a case could catch (a secret told too early, no
+   reaction to blame), add a scripted case for it to `cases.py` first, built from the real
+   conversation, so the fix is proved and stays fixed; you decide whether a moment is worth one.
+   Then, with the worker's `.env`, `poetry run python -m app.core.roleplay_lab.case_runner
+   LAB-001` runs every case with real models (`--case LAB-001-T07` to try a fix; only a full run
+   writes `TESTS.json`). All must pass before you ship: commit the new `TESTS.json`. To watch a
+   whole conversation, `poetry run python -m app.core.roleplay_lab.practice LAB-001 --player
+   listener` plays it with a practice player. Cases are a check, not a result: the journal's
+   **Result** still comes from people's runs.
+10. **Bump the manifest `version`** (patch for a fix that changes nothing a player would notice,
    minor otherwise), so new feedback and numbers are about the new version.
-10. **Write the journal entry** at the top of `JOURNAL.md`, the next revision number:
+11. **Write the journal entry** at the top of `JOURNAL.md`, the next revision number:
     `## LAB-001-REV4 · <version> · shipped`, then **Tried** (what changed), **Because** (the
     numbers, run references and feedback), **Expected** (which numbers should move, which way and
     roughly how far, e.g. "`progress.anySecretShare` from 0.2 to 0.4"), **Result** ("Waiting for
@@ -116,20 +133,22 @@ Decide what to change from what they show.
     test or a synthetic learner showed it would not work, also gets an entry:
     `## LAB-001-REV5 · not shipped · abandoned`, with why in **Result**. The tests check every
     journal.
-11. **Write the lesson.** When a settled revision teaches something about an ingredient, add a
+12. **Write the lesson.** When a settled revision teaches something about an ingredient, add a
     `###` lesson to that ingredient's **Lessons** (Do, Because, From, Seen in; **From** cites the
     revision and runs). When the same lesson shows in two roleplays, write it in the cookbook
     (with **Ingredients**). Rewrite or remove a lesson that later runs contradict, and say so in
     the revision that showed it. Point to the lesson from the revision's **Learned**.
-12. **Test**: `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays tests/unit/ingredients`,
+13. **Test**: `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays tests/unit/ingredients`,
     then `make lint`.
-13. **Say what you acted on.** In the commit or PR, cite the revisions you settled, the numbers,
+14. **Say what you acted on.** In the commit or PR, cite the revisions you settled, the numbers,
     run references and the feedback and comments you addressed (`LAB-001-R12: "opens up too
     fast"`, or a comment on `LAB-001-R12` line 5), and what you chose not to change and why. Quote
     briefly; it is staff text, but keep it to what the change needs.
 
 ## When there is nothing to go on
 
-If a code has no runs or feedback yet, say so and stop: don't invent problems. Runs from before
+If a code has no runs or feedback yet, say so and stop: don't invent problems. Its test cases
+(step 9) show what it does, but passing or failing cases alone are not a reason to change how it
+feels to people, unless a case shows it breaking a promise of its brief. Runs from before
 signals existed have no numbers; read them from feedback and whole conversations. If the MCP is
 unreachable or refuses the key, say which (the tool's error says), and point to the setup above.

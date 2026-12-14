@@ -113,11 +113,66 @@ function setup(
   const conversations = {
     read: jest.fn().mockResolvedValue({ conversations: [], next: null }),
   };
+  const lab = {
+    catalog: jest.fn().mockResolvedValue([
+      {
+        id: 'priya-exam-anxiety',
+        code: 'LAB-001',
+        version: '0.2.0',
+        title: 'Priya',
+        setting: 'phone',
+        focusSkills: [
+          {
+            code: 'MS-02',
+            name: 'Talking with the person',
+            definition: 'd',
+            source: 's',
+            behaviours: [],
+            skipped: [],
+          },
+        ],
+        tests: {
+          cases: 2,
+          passed: 1,
+          runsPerCase: 5,
+          ranAt: '2026-12-14T10:00:00+00:00',
+          version: '0.2.0',
+          current: true,
+          items: [
+            {
+              id: 'LAB-001-T01',
+              title: 'Blame makes her quieter',
+              safety: false,
+              needed: 4,
+              result: { runs: 5, passes: 5, passed: true, failures: [] },
+            },
+            {
+              id: 'LAB-001-T02',
+              title: 'Asked about safety, she answers',
+              safety: true,
+              needed: 5,
+              result: { runs: 5, passes: 3, passed: false, failures: ['x'] },
+            },
+          ],
+        },
+      },
+      {
+        id: 'vikram-few-words',
+        code: 'LAB-009',
+        version: '0.1.0',
+        title: 'Vikram',
+        setting: 'phone',
+        focusSkills: [],
+        tests: null,
+      },
+    ]),
+  };
   const controller = new RoleplayLabMcpController(
     keys as never,
     runs as never,
     stats as never,
     conversations as never,
+    lab as never,
   );
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const res = fakeRes();
@@ -139,7 +194,7 @@ function setup(
         text.startsWith('{') || text.startsWith('[') ? JSON.parse(text) : text,
     };
   };
-  return { controller, keys, runs, stats, conversations, call };
+  return { controller, keys, runs, stats, conversations, lab, call };
 }
 
 describe('RoleplayLabMcpController', () => {
@@ -308,17 +363,61 @@ describe('RoleplayLabMcpController', () => {
     expect(res.ended).toBe(true);
   });
 
-  it('lists roleplays by code', async () => {
+  it('lists roleplays by code, with their focus skills and test results', async () => {
     const { call } = setup();
     const { data } = await call('list_lab_roleplays');
-    expect(data).toEqual([
+    expect(data.catalog).toBeUndefined();
+    expect(data.roleplays).toEqual([
       expect.objectContaining({
         code: 'LAB-001',
+        deployedVersion: '0.2.0',
+        latestVersion: '0.1.0',
         runs: 3,
         feedback: 2,
         comments: 4,
+        focus: [{ skill: 'MS-02', name: 'Talking with the person' }],
+        tests: expect.objectContaining({
+          passed: 1,
+          cases: 2,
+          current: true,
+          failing: [
+            {
+              id: 'LAB-001-T02',
+              title: 'Asked about safety, she answers',
+              safety: true,
+              passes: 3,
+              runs: 5,
+              needed: 5,
+            },
+          ],
+          notRun: [],
+        }),
+      }),
+      // Served but never played: listed, with no runs and no tests.
+      expect.objectContaining({
+        code: 'LAB-009',
+        latestVersion: null,
+        runs: 0,
+        focus: [],
+        tests: null,
       }),
     ]);
+  });
+
+  it('still lists the played roleplays when the worker cannot be reached', async () => {
+    const { call, lab } = setup();
+    lab.catalog.mockRejectedValue(new Error('unreachable'));
+    const { data } = await call('list_lab_roleplays');
+    expect(data.catalog).toMatch(/could not be reached/);
+    expect(data.roleplays).toEqual([
+      expect.objectContaining({
+        code: 'LAB-001',
+        deployedVersion: null,
+        latestVersion: '0.1.0',
+        runs: 3,
+      }),
+    ]);
+    expect(data.roleplays[0]).not.toHaveProperty('tests');
   });
 
   it('lists feedback and comments by code without names', async () => {

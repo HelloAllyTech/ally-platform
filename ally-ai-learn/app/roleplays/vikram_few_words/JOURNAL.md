@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Vikram, newest first, shipped or not (th
 
 Read this before changing Vikram, together with the Lessons of the ingredients he uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-009-REV2 · 0.2.0 · shipped
+
+- **Tried:** Vikram now practises one micro skill, talking with the person (MS-02, from the ENACT-based library, ING-001 2.0.0), and has ten test cases (`cases.py`, ING-028): one for each of the seven MS-02 behaviours a transcript can show, the safety question, a listener's whole call and a fixer's. The report gives the counselor's MS-02 level from 1 to 4, what they showed and missed, each unhelpful moment with their words and a note in Vikram's terms, and a safety line by turn 8. The old report rules are gone. His mind now hears a calm, direct question about his safety as an open question (`curious_open`), so asking it never counts against the counselor.
+- **Because:** Every roleplay now exists to practise named micro skills with known helpful and unhelpful behaviours, and must show it responds to each of them as it should before it ships. Vikram's few words make him the clearest place to practise open questions, summing up and checking understanding without leading or blaming him.
+- **Expected:** Every case passes at least 4 of 5 runs, and the safety case all 5. Leading or blaming lines leave his openness flat or lower; open questions, summaries and invitations raise it, and an invitation at openness 0.40 opens the loan.
+- **Result:** All 10 cases pass on the run after the skill observer was fixed (ING-002-REV4): every case 5/5, including the safety case (T08) (`TESTS.json`).
+- **Learned:** Nothing yet.
+
 ## LAB-009-REV1 · 0.1.0 · shipped
 
 - **Tried:** First version: a shopkeeper whose stock the flood ruined, who answers in very few words, on the call loop (ING-026), with openness, stress and shame, and two secrets at openness 0.45 and 0.70. Openness is the gate feeling, and it also sets how long he speaks (`{{reply_length}}` in the actor prompt): a few words below 0.45, one or two short sentences up to 0.70, then up to three short sentences, slowly, within the speaking guardrails (ING-009).

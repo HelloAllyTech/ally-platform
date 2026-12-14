@@ -1,8 +1,15 @@
 import React, { useEffect, useRef } from "react";
 
+import { Tag } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
 
-import { humanize, reportView, type CaptionLine, type LabActivity } from "./labProtocol";
+import {
+  humanize,
+  reportView,
+  type CaptionLine,
+  type LabActivity,
+  type ReportFocusSkill,
+} from "./labProtocol";
 
 const panel = "flex flex-col min-h-0 rounded-lg border border-border-light";
 const panelTitle = "px-4 py-3 border-b border-border-light text-sm text-typography-900";
@@ -86,10 +93,79 @@ export const ActivityPanel: React.FC<{ entries: LabActivity[] }> = ({ entries })
   );
 };
 
+const LEVEL_TAG: Record<number, "red" | "warm-gray" | "green"> = {
+  1: "red",
+  2: "warm-gray",
+  3: "green",
+  4: "green",
+};
+
+const ReportList: React.FC<{ title: string; items: string[] }> = ({ title, items }) =>
+  items.length > 0 ? (
+    <div>
+      <h4 className="text-xs text-typography-500">{title}</h4>
+      <ul className="flex flex-col gap-1 list-disc pl-4">
+        {items.map(item => (
+          <li key={item} className="text-sm text-typography-900">
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
+
+/** One focus skill: its level, what was shown, the basic behaviours missing, each unhelpful moment. */
+const FocusSkillReport: React.FC<{ skill: ReportFocusSkill }> = ({ skill }) => {
+  const t = en.roleplayLab.report;
+  const levelName = skill.levelName || (skill.level ? t.levels[skill.level] : "");
+  return (
+    <section aria-label={skill.name || skill.skill} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm text-typography-900">{skill.name || skill.skill}</h3>
+        <span className="font-mono text-xs text-typography-500">{skill.skill}</span>
+      </div>
+      <div>
+        {skill.level ? (
+          <Tag type={LEVEL_TAG[skill.level]} size="sm" className="!m-0">
+            {t.level(skill.level, levelName)}
+          </Tag>
+        ) : (
+          <span className="text-xs text-typography-500">{t.noLevel}</span>
+        )}
+      </div>
+      <ReportList title={t.shown} items={skill.shown} />
+      <ReportList title={t.missing} items={skill.missing} />
+      {skill.unhelpful.length > 0 && (
+        <div>
+          <h4 className="text-xs text-destructive-700">{t.unhelpful}</h4>
+          <ul className="flex flex-col gap-2 list-disc pl-4">
+            {skill.unhelpful.map((moment, index) => (
+              <li key={`${moment.behaviour}-${index}`} className="text-sm text-typography-900">
+                {moment.behaviour}
+                {moment.quote && (
+                  <span className="block text-typography-700">{t.quote(moment.quote)}</span>
+                )}
+                {moment.note && (
+                  <span className="block text-xs text-typography-500">{moment.note}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+};
+
 export const ReportPanel: React.FC<{ report: Record<string, unknown> | null }> = ({ report }) => {
   const t = en.roleplayLab;
   const view = reportView(report, t.none);
-  const empty = !view.facts.length && !view.strengths.length && !view.watch.length;
+  const empty =
+    !view.focus.length &&
+    !view.safety &&
+    !view.facts.length &&
+    !view.strengths.length &&
+    !view.watch.length;
   return (
     <section className={panel} aria-label={t.reportTitle}>
       <h2 className={panelTitle}>{t.reportTitle}</h2>
@@ -98,6 +174,15 @@ export const ReportPanel: React.FC<{ report: Record<string, unknown> | null }> =
           <p className="text-sm text-typography-500">{t.reportEmpty}</p>
         ) : (
           <div className="flex flex-col gap-4">
+            {view.focus.map(skill => (
+              <FocusSkillReport key={skill.skill} skill={skill} />
+            ))}
+            {view.safety && (
+              <p className="text-sm text-typography-900">
+                <span className="text-xs text-typography-500">{t.report.safety}: </span>
+                {view.safety}
+              </p>
+            )}
             {view.strengths.length > 0 && (
               <div>
                 <h3 className="text-xs text-green-700 pb-1">{t.strengths}</h3>

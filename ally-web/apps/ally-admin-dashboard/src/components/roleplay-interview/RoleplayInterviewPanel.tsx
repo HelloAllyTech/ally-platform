@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   useAbandonRoleplayInterviewMutation,
   useApproveRoleplayInterviewMutation,
+  useEditRoleplayInterviewPlanStatesMutation,
   useGetRoleplayInterviewMutation,
   useLinkRoleplayInterviewMutation,
   useOpenRoleplayInterviewMutation,
@@ -14,6 +15,7 @@ import {
   RoleplayInterviewBrief,
   RoleplayInterviewGeneration,
   RoleplayInterviewPlan,
+  RoleplayInterviewPlanStateEdit,
   RoleplayInterviewSession,
 } from "@types";
 
@@ -26,6 +28,7 @@ import {
   BROWSE_COMPETENCY_VALUE,
   CompetencyLibraryPicker,
   CREATE_COMPETENCY_VALUE,
+  MAX_ROLEPLAY_COMPETENCIES,
 } from "./CompetencyLibraryPicker";
 import { LanguageVoiceChoice, LanguageVoicePicker } from "./LanguageVoicePicker";
 import { LanguageVoiceQuestion } from "./LanguageVoiceQuestion";
@@ -67,11 +70,17 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
   const [session, setSession] = useState<RoleplayInterviewSession | null>(null);
   const [brief, setBrief] = useState<RoleplayInterviewBrief>({});
   const [stillNeeded, setStillNeeded] = useState<string[]>([]);
-  const [plan, setPlan] = useState<{ plan: RoleplayInterviewPlan; version: number } | null>(null);
+  // `stale`: the brief changed after the plan was drafted — still shown, not approvable as is.
+  const [plan, setPlan] = useState<{
+    plan: RoleplayInterviewPlan;
+    version: number;
+    stale?: boolean;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [openSession] = useOpenRoleplayInterviewMutation();
   const [getSession] = useGetRoleplayInterviewMutation();
   const [approve, { isLoading: approving }] = useApproveRoleplayInterviewMutation();
+  const [editPlanStates] = useEditRoleplayInterviewPlanStatesMutation();
   const [link] = useLinkRoleplayInterviewMutation();
   const [abandon] = useAbandonRoleplayInterviewMutation();
   const feedEndRef = useRef<HTMLDivElement>(null);
@@ -104,17 +113,26 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
     setSession(next);
     setBrief(next.brief ?? {});
     setStillNeeded(next.stillNeeded ?? []);
-    setPlan(next.plan ? { plan: next.plan, version: next.planVersion } : null);
+    setPlan(
+      next.plan
+        ? {
+            plan: next.plan,
+            version: next.planVersion,
+            stale: next.status === "INTERVIEWING",
+          }
+        : null,
+    );
   }, []);
 
   const { messages, isStreaming, send, stop, hydrate, reset } = useRoleplayInterviewStream({
     sessionId: session?.id ?? null,
-    onBrief: (nextBrief, nextStillNeeded) => {
+    onBrief: (nextBrief, nextStillNeeded, planStale) => {
       setBrief(nextBrief);
       setStillNeeded(nextStillNeeded);
       setBriefUnseen(true);
-      // A changed brief retires the plan it was made from.
-      setPlan(previous => (previous ? null : previous));
+      // A changed brief retires the plan it was made from — it stays in view, marked out of date,
+      // until the agent proposes a new one or the trainer edits it.
+      if (planStale) setPlan(previous => (previous ? { ...previous, stale: true } : previous));
     },
     onPlan: (nextPlan, version) => {
       setPlan({ plan: nextPlan, version });
@@ -187,21 +205,35 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
   };
   const handleBrowsePick = (picked: { id: string; name: string }) => {
     if (!browsing) return;
-    const { kind, questionId, optionIds } = browsing;
+    const { questionId, optionIds } = browsing;
     setBrowsing(null);
-    void send(
-      kind === "character"
-        ? strings.library.chose(picked.name)
-        : strings.competencies.chose(picked.name),
-      {
-        questionId,
-        answer: {
-          selectedOptionIds: optionIds,
-          ...(kind === "character" ? { characterId: picked.id } : { competencyId: picked.id }),
-        },
-      },
-    );
+    void send(strings.library.chose(picked.name), {
+      questionId,
+      answer: { selectedOptionIds: optionIds, characterId: picked.id },
+    });
   };
+  // Several competencies may be picked at once; they go back together with the card's ticks.
+  const handleCompetencyPicks = (picked: { id: string; name: string }[]) => {
+    if (!browsing || !picked.length) return;
+    const { questionId, optionIds } = browsing;
+    setBrowsing(null);
+    void send(strings.competencies.chose(picked.map(p => p.name)), {
+      questionId,
+      answer: { selectedOptionIds: optionIds, competencyIds: picked.map(p => p.id) },
+    });
+  };
+  // The card's own competency ticks count towards the five a roleplay can be scored on.
+  const competencyPicksLeft = (() => {
+    if (browsing?.kind !== "competency") return MAX_ROLEPLAY_COMPETENCIES;
+    const question = messages.find(m => m.question?.id === browsing.questionId)?.question;
+    const ticked = (question?.options ?? []).filter(
+      o =>
+        browsing.optionIds.includes(o.id) &&
+        o.value !== BROWSE_COMPETENCY_VALUE &&
+        o.value !== CREATE_COMPETENCY_VALUE,
+    ).length;
+    return Math.max(1, MAX_ROLEPLAY_COMPETENCIES - ticked);
+  })();
 
   /**
    * The language question answered with the picker: the languages go back as the question's
@@ -241,6 +273,31 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
     } catch (caught) {
       const status = (caught as { status?: number })?.status;
       toast.error(status === 409 ? strings.planChanged : strings.approveFailed);
+    }
+  };
+
+  // The trainer's own edit of the states: a new plan version, ready to approve; the chat shows it.
+  const handleSaveStates = async (
+    states: RoleplayInterviewPlanStateEdit[],
+  ): Promise<string[] | null> => {
+    if (!session || !plan) return null;
+    try {
+      const saved = await editPlanStates({
+        id: session.id,
+        planVersion: plan.version,
+        states,
+      }).unwrap();
+      adopt(saved.session);
+      const detail = await getSession(session.id).unwrap();
+      hydrate(detail.messages ?? []);
+      toast.success(strings.plan.editStates.saved);
+      return null;
+    } catch (caught) {
+      const failure = caught as { status?: number; data?: { errors?: string[]; message?: string } };
+      if (failure?.status === 400 && failure.data?.errors?.length) return failure.data.errors;
+      if (failure?.status === 409) return [failure.data?.message ?? strings.planChanged];
+      toast.error(strings.plan.editStates.saveFailed);
+      return [strings.plan.editStates.saveFailed];
     }
   };
 
@@ -332,7 +389,8 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleApprove()}
-                  disabled={approving}
+                  disabled={approving || plan.stale}
+                  title={plan.stale ? strings.plan.outOfDate : undefined}
                   className="rounded bg-primary px-3 py-1.5 text-white disabled:opacity-60"
                 >
                   {approving ? strings.plan.approving : strings.plan.approve}
@@ -345,7 +403,11 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
           <CharacterLibraryPicker onPick={handleBrowsePick} onClose={() => setBrowsing(null)} />
         )}
         {browsing && !approved && browsing.kind === "competency" && (
-          <CompetencyLibraryPicker onPick={handleBrowsePick} onClose={() => setBrowsing(null)} />
+          <CompetencyLibraryPicker
+            onPick={handleCompetencyPicks}
+            onClose={() => setBrowsing(null)}
+            maxPicks={competencyPicksLeft}
+          />
         )}
         <div ref={feedEndRef} />
       </div>
@@ -482,6 +544,8 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
                 onApprove={approved ? undefined : handleApprove}
                 approving={approving}
                 approved={approved}
+                outOfDate={plan.stale}
+                onSaveStates={approved || isStreaming ? undefined : handleSaveStates}
               />
             ) : (
               <p className="text-sm text-typography-600">{strings.tabs.noPlanYet}</p>

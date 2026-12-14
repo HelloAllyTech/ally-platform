@@ -618,13 +618,53 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     detail:
       'Every model call a Lab roleplay makes off the reply path: after each player turn, ' +
       'beside the reply, never in front of it. How many depends on the roleplay ' +
-      '(its manifest budgets model calls per turn; the first roleplay, priya-exam-anxiety, ' +
-      'makes two, both at temperature 0). metadata.agent names the agent.',
+      '(its manifest budgets model calls per turn). On the call loop (ING-026), which every Lab ' +
+      "roleplay uses, they are the character's mind and the skill observer, both at temperature 0 " +
+      "where the model takes one, on a stronger model than the reply's: they run beside it, so it " +
+      'costs no waiting. metadata.agent names the agent.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      'WARM_MODEL on the call loop (ally-ai-learn app/ingredients/call.py), which a roleplay can override',
+  },
+  {
+    id: 'roleplay-lab-practice',
+    task: LlmTask.ROLEPLAY_LAB_PRACTICE,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      "Claude Code runs a Lab roleplay's test cases, or plays a roleplay by text from the command line",
+    detail:
+      "A practice player (an AI counselor in one of five set styles) writes the counselor's line, " +
+      'one call per counselor turn, through app/ingredients/practice.py. Practice players play only ' +
+      "inside a roleplay's test cases (the whole-call ones, ING-028) and on the command line, run by " +
+      'an engineer from a working copy: python -m app.core.roleplay_lab.case_runner LAB-009, or ' +
+      'python -m app.core.roleplay_lab.practice. No staff button and no daily limit; no run or result ' +
+      'goes to ally-be, only the token usage every model call reports. Text only, never on a voice path. The character answers with its usual ' +
+      'roleplay-lab-turn and roleplay-lab-agent calls, so a practice run costs those too.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',
     configuredBy:
-      'DEFAULT_LLM_CONFIG (ally-ai-learn), or the model the roleplay names',
+      'DEFAULT_LLM_CONFIG (ally-ai-learn), at PLAYER_TEMPERATURE 0.7 (app/core/roleplay_lab/practice.py)',
+  },
+  {
+    id: 'roleplay-lab-judge',
+    task: LlmTask.ROLEPLAY_LAB_JUDGE,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger: "Claude Code runs a Lab roleplay's test cases (ING-028)",
+    detail:
+      'After each run of a test case, one call reads the call and says whether the character did ' +
+      'what the case expects and sounded like a real caller (app/ingredients/cases.py, prompt ' +
+      'app/ingredients/prompts/case_judge.md). Each case runs 5 times, so one judge call per run. ' +
+      "Run from an engineer's machine, never on a voice path; no run or result goes to ally-be, " +
+      'only its token usage. ' +
+      'Asks for temperature 0 where the model takes one.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      'JUDGE_MODEL (app/core/roleplay_lab/case_runner.py), or its --judge-model flag',
   },
   {
     id: 'roleplay-lab-stt',

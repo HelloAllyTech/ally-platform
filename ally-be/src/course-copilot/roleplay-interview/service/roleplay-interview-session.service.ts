@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -23,6 +24,11 @@ import {
   composeGeneration,
   stillNeeded,
 } from '../util/roleplay-interview-brief.util';
+import {
+  applyPlanStateEdits,
+  describePlanStateEdit,
+  PlanStateEdit,
+} from '../util/roleplay-plan-state-edit.util';
 
 /**
  * Session lifecycle and the non-streaming REST around it. The streamed turn
@@ -181,6 +187,61 @@ export class RoleplayInterviewSessionService {
       session: this.view(session),
       generation: composeGeneration(session.brief ?? {}, session.plan),
     };
+  }
+
+  /**
+   * The trainer's own edit of the plan's states on the plan card. Held to the ladder rules (400
+   * with every problem, in plain words, when it breaks one); 409 when the plan is not the latest
+   * or is already approved. Saves the edited plan as a new version, ready to approve — also when
+   * the chat had marked the plan out of date — and writes the change into the chat, where the
+   * agent reads it on the next turn.
+   */
+  async editPlanStates(
+    sessionId: string,
+    userId: number,
+    planVersion: number,
+    states: PlanStateEdit[],
+  ): Promise<{
+    session: RoleplayInterviewSessionView;
+    message: RoleplayInterviewMessageView;
+  }> {
+    const session = await this.getSession(sessionId, userId);
+    if (!session.plan) {
+      throw new ConflictException('There is no plan to edit yet.');
+    }
+    if (planVersion !== session.planVersion) {
+      throw new ConflictException(
+        `This plan is out of date: the latest is version ${session.planVersion}.`,
+      );
+    }
+    if (
+      session.status !== RoleplayInterviewStatus.PLAN_READY &&
+      session.status !== RoleplayInterviewStatus.INTERVIEWING
+    ) {
+      throw new ConflictException(
+        'This plan is already approved. Edit the states in Studio instead.',
+      );
+    }
+    const result = applyPlanStateEdits(session.plan, states);
+    if (!result.ok) {
+      throw new BadRequestException({
+        message: 'These states break the plan rules.',
+        errors: result.errors,
+      });
+    }
+    const version = (session.planVersion ?? 0) + 1;
+    const plan = { ...result.plan, version };
+    session.plan = plan;
+    session.planVersion = version;
+    session.status = RoleplayInterviewStatus.PLAN_READY;
+    await this.sessionRepository.save(session);
+    const message = await this.messageRepository.appendMessage(sessionId, {
+      role: RoleplayInterviewMessageRole.ASSISTANT,
+      content: describePlanStateEdit(plan, result.movedMoments),
+      metadata: { plan, stateEdit: true },
+      createdBy: userId,
+    });
+    return { session: this.view(session), message: this.messageView(message) };
   }
 
   /** Link the session to the roleplay the trainer saved. */

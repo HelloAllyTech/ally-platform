@@ -7,7 +7,9 @@ call to ``llm_usage`` with the roleplay and the agent that made it.
 
 Two lanes, two labels: the reply the learner waits on is
 ``roleplay_lab_turn``; every off-path agent call is ``roleplay_lab_agent``.
-Both have rows in ally-be's AI task registry.
+When Claude Code runs a roleplay's test cases (ING-028), a practice player's
+counselor lines (ING-027) are ``roleplay_lab_practice`` and the judge's verdicts
+``roleplay_lab_judge``. All four have rows in ally-be's AI task registry.
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ class LabModel:
         language_code: str = "en-IN",
         client: Any = None,
         emit: Any = _default_emit,
+        task: Optional[LLMTask] = None,
     ) -> None:
         if client is None:
             from app.llms import create_llm_client
@@ -57,7 +60,9 @@ class LabModel:
         self.room = room
         self.roleplay_id = roleplay_id
         self.agent = agent
-        self.task = LLMTask.ROLEPLAY_LAB_TURN if hot else LLMTask.ROLEPLAY_LAB_AGENT
+        self.task = task or (
+            LLMTask.ROLEPLAY_LAB_TURN if hot else LLMTask.ROLEPLAY_LAB_AGENT
+        )
         self._emit = emit
 
     def _record(self, response: Any) -> None:

@@ -38,6 +38,15 @@ export interface RoleplayInterviewPlanState {
   starting?: boolean;
 }
 
+/** One state as the trainer left it on the plan card (`from`: its name before, for a rename). */
+export interface RoleplayInterviewPlanStateEdit {
+  name: string;
+  guidelines: string;
+  scoreLower: number;
+  scoreUpper: number;
+  from?: string;
+}
+
 export interface RoleplayInterviewMoment {
   opening: string;
   targetBehaviour: string;

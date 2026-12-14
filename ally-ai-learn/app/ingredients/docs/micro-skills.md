@@ -1,0 +1,48 @@
+Fifteen micro skills a roleplay can focus on. A micro skill is a small, teachable part of helping someone, with behaviours a trainer can point to in a conversation: **unhelpful** ones, which can hurt the person or the relationship; **basic** helping ones, which every counselor should show; and **advanced** ones, which build on them. Every roleplay exists to practise one or more of them (its **focus**), so a report from one roleplay reads like a report from any other.
+
+## Where it comes from
+
+The skills follow the structure of the WHO's ENACT competency tool (Kohrt et al., 2015; WHO EQUIP, 2021): one micro skill per ENACT competency, in-person and remote, with the same four levels. Every word here is Ally's own, and each skill names the ENACT competency it rests on. ENACT is shared under a non-commercial licence, so its text is never copied in.
+
+## The four levels
+
+A counselor's level in a skill, for one session, is worked out in code: **1** if they showed any unhelpful behaviour; otherwise **3** if they showed every basic one, **4** if also an advanced one, and **2** for anything less.
+
+## Settings and transcripts
+
+Each behaviour belongs to the settings it can happen in (in person, on video, on the phone), and says whether a transcript can show it at all: a nod or a comfortable silence cannot. A roleplay assesses only the behaviours its setting allows and a transcript shows. That is why listening presence (MS-01) cannot be the focus of a phone roleplay: none of its basic behaviours can be heard in words.
+
+## How a roleplay uses it
+
+- Its manifest lists its `focus`: `FocusSkill(skill="MS-02")`. A behaviour that cannot happen in its story is skipped, with the reason (`skip={"MS-10.U4": "No one else is on the call."}`).
+- If its story needs a behaviour the library lacks, it adds its own (`extra_behaviours`, ids like `LAB-009-X1`). If two roleplays add the same one, it belongs here.
+- Every call also watches for the safety question (MS-07.B1), whatever its focus, and the report always says whether it was asked.
+- "Never does X" behaviours (never asking about self-harm, never asking about daily life) count only by turn 8, or at the end of the call.
+
+## How to change it
+
+The training team reviews this library. Change a behaviour's wording and every observer labels differently: bump the version and rerun the cases of every roleplay that focuses on that skill. Ids never change once used; runs and reports are filed under them.
+
+## Lessons
+
+None yet.
+
+## Journal
+
+Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-001-REV2 · 2.0.0 · unmeasured
+
+- **Tried:** Replaced the skills vocabulary with fifteen micro skills, one per ENACT competency, each with unhelpful, basic and advanced behaviours in Ally's words, per setting, and the four ENACT levels. A roleplay names its focus skills instead of the skills it "trains".
+- **Because:** Each roleplay is designed to practise something specific, and micro skills have known helpful and unhelpful behaviours. A shared, evidence-based library lets every roleplay be tested against the behaviours it must respond to, and lets reports give levels a trainer recognises.
+- **Expected:** All ten roleplays pass their test cases (ING-028) with their focus skills, and their reports give a level per focus skill.
+- **Result:** Unmeasured: a library, judged by the cases and reports that use it.
+- **Learned:** Nothing yet.
+
+### ING-001-REV1 · 1.0.0 · unmeasured
+
+- **Tried:** First version, taken from Priya (LAB-001).
+- **Because:** Priya needed it, and the next roleplays will need the same thing.
+- **Expected:** Priya plays as she did before it was shared.
+- **Result:** Unmeasured: shipped before runs carried signals.
+- **Learned:** Nothing yet.

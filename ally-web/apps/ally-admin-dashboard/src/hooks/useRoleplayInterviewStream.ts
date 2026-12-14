@@ -89,7 +89,8 @@ export const mapInterviewMessagesToFeed = (
 
 interface Options {
   sessionId: string | null;
-  onBrief?: (brief: RoleplayInterviewBrief, stillNeeded: string[]) => void;
+  /** `planStale`: the change sent the plan back for a new one (it can't be approved as is). */
+  onBrief?: (brief: RoleplayInterviewBrief, stillNeeded: string[], planStale: boolean) => void;
   onPlan?: (plan: RoleplayInterviewPlan, planVersion: number) => void;
   onDone?: (done: { messageSeq?: number; sessionStatus?: string }) => void;
 }
@@ -172,7 +173,11 @@ export const useRoleplayInterviewStream = ({ sessionId, onBrief, onPlan, onDone 
           break;
         }
         case "brief":
-          handlers.current.onBrief?.(event.data.brief ?? {}, event.data.stillNeeded ?? []);
+          handlers.current.onBrief?.(
+            event.data.brief ?? {},
+            event.data.stillNeeded ?? [],
+            event.data.planStale === true,
+          );
           break;
         case "plan":
           handlers.current.onPlan?.(event.data.plan, Number(event.data.planVersion) || 0);
@@ -248,6 +253,9 @@ export const useRoleplayInterviewStream = ({ sessionId, onBrief, onPlan, onDone 
               : {}),
             ...(opts.answer.characterId ? { characterId: opts.answer.characterId } : {}),
             ...(opts.answer.competencyId ? { competencyId: opts.answer.competencyId } : {}),
+            ...(opts.answer.competencyIds?.length
+              ? { competencyIds: opts.answer.competencyIds }
+              : {}),
           }
         : undefined;
       try {

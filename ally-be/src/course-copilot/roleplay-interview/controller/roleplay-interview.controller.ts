@@ -27,6 +27,7 @@ import { RedisService } from 'src/redis/service/redis.service';
 import {
   ApproveRoleplayInterviewPlanDto,
   CreateRoleplayInterviewSessionDto,
+  EditRoleplayInterviewPlanStatesDto,
   LinkRoleplayInterviewScenarioDto,
   RoleplayInterviewMessageDto,
   SaveRoleplayInterviewCharacterDto,
@@ -145,6 +146,25 @@ export class RoleplayInterviewController {
     @CurrentUser() user: TokenUser,
   ) {
     return this.sessionService.approve(id, user.id, dto.planVersion);
+  }
+
+  @ApiOperation({
+    summary:
+      "Edit the plan's states on the plan card (400 with the problems when they break the ladder rules, 409 when stale)",
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_SCENARIO])
+  @Put('sessions/:id/plan/states')
+  editPlanStates(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: EditRoleplayInterviewPlanStatesDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.sessionService.editPlanStates(
+      id,
+      user.id,
+      dto.planVersion,
+      dto.states,
+    );
   }
 
   @ApiOperation({ summary: 'Start over: the chat is no longer resumed' })

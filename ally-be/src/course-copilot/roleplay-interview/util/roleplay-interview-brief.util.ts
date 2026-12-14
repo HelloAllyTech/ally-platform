@@ -229,6 +229,9 @@ export function shapeBriefPatch(
       } else if (current.client?.characterId) {
         out.fields.client.characterId = current.client.characterId;
         out.fields.client.characterName = current.client.characterName;
+        if (current.client.characterStory) {
+          out.fields.client.characterStory = current.client.characterStory;
+        }
       }
     }
   }
@@ -501,6 +504,11 @@ export function composeGeneration(
     );
   }
   if (brief.setting) lines.push(`Setting: ${brief.setting}`);
+  if (brief.client?.characterId && brief.client.characterStory) {
+    lines.push(
+      `Library story (every fact here wins over the summary below): ${brief.client.characterStory}`,
+    );
+  }
   lines.push(
     `Character: ${sheet.name} — ${sheet.summary}`,
     `What they hide: ${sheet.hides}`,

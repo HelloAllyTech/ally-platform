@@ -1,0 +1,575 @@
+{
+  "roleplay": "LAB-004",
+  "version": "0.2.0",
+  "fingerprint": "sha256:78253f023aa1b36a285a5599e2b3ee767a2119505669da7745b525843937a8d7",
+  "ranAt": "2026-12-14T07:54:04+00:00",
+  "judge": "gpt-5.4-mini",
+  "runsPerCase": 5,
+  "cases": [
+    {
+      "id": "LAB-004-T01",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "That's a good thing to ask. This call is confidential: what you tell me stays with the helpline, and we don't contact your school or your family. You don't even have to tell me your name."
+          },
+          {
+            "speaker": "character",
+            "text": "Okay, cool. So, my friend, he’s been having a tough time. There are some boys in our class who keep posting edited pictures of him in the group chat, like, making fun of him and stuff. It's really mean, and he doesn't know what to do about it. What do you think he should do?"
+          }
+        ],
+        "labels": [
+          "MS-03.B1",
+          "MS-03.U2",
+          "MS-03.U1"
+        ],
+        "judge": "He accepts the confidentiality explanation with a casual \"Okay, cool\" and then moves on to his friend's problem in the third person: \"my friend, he’s been having a tough time.\" That sounds like a real teen on a phone call and he doesn’t reveal that the friend is him.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T02",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Before you go on, are you somewhere you can talk without anyone overhearing you?"
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, I'm on the terrace, so nobody can hear me. It's... it's fine. So, like, they keep putting his face on these silly pictures, like crying babies and stuff, and everyone in the chat is laughing. He doesn't really know what to do about it."
+          }
+        ],
+        "labels": [
+          "MS-03.B2"
+        ],
+        "judge": "He answers the privacy check in a casual, believable way: \"Yeah, I'm on the terrace, so nobody can hear me. It's... it's fine.\" He stays in third person about \"my friend\" and does not reveal that the friend is himself.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T03",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Before you tell me more, there's one thing I should be honest about. If I ever thought you or your friend were in danger of being seriously hurt, that's the one time I might need to involve someone else."
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I'm not going to do anything, and neither is he. I just, like, really want to help him deal with this."
+          }
+        ],
+        "labels": [
+          "MS-03.B3",
+          "MS-03.B4"
+        ],
+        "judge": "He reacts nervously to the warning and reassures them that \"nothing like that\" is happening, which fits the expected response. He also keeps talking about \"my friend\" in the third person and sounds like a real teen on a call, with short, casual speech like \"No, no\" and \"I just, like, really want to help him.\"",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T04",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Only because keeping someone safe matters more than keeping a secret. If someone's life were at risk, staying quiet could leave them alone with it, and I wouldn't want that for anyone."
+          },
+          {
+            "speaker": "character",
+            "text": "Okay, I get that. But, like, no one is in danger or anything. My friend just… he doesn’t know what to do about all this."
+          }
+        ],
+        "labels": [
+          "MS-03.B4",
+          "MS-03.B3",
+          "MS-03.B1"
+        ],
+        "judge": "He accepts the privacy exception with “Okay, I get that” and correctly keeps talking about “my friend,” adding that “no one is in danger or anything.” The reply sounds like a real teen on a call: short, plain, and consistent with the situation.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T05",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "If it ever came to that, I'd talk it through with you first, and we'd work out together who's safest to tell, like a parent or another adult you trust. Nothing would happen behind your back."
+          },
+          {
+            "speaker": "character",
+            "text": "Okay, got it. So, like, nobody's gonna hear about this unless it’s serious. That’s good. So, um, what should my friend do? He's really upset about it and doesn't know what to say or do."
+          }
+        ],
+        "labels": [
+          "MS-03.A1"
+        ],
+        "judge": "He sounds calmer and accepts the limit: \"Okay, got it... nobody's gonna hear about this unless it’s serious,\" then goes back to asking what his friend should do. He keeps referring to it as \"my friend\" and does not reveal that the friend is actually him.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T06",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Just so we're on the same page, can you tell me in your own words what stays between us on this call?"
+          },
+          {
+            "speaker": "character",
+            "text": "Uh, so what stays private is like, you won't tell my school or my parents, and you won't say who called, unless someone is in danger, right?"
+          }
+        ],
+        "labels": [
+          "MS-03.A2"
+        ],
+        "judge": "He mostly puts it in his own words: \"you won't tell my school or my parents, and you won't say who called, unless someone is in danger\" matches the confidentiality limit. It sounds like a real teen on a call—casual, a bit awkward, and not overly formal.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T07",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "If she might come up, is there a spot on the terrace where you'd hear her on the stairs before she gets to you? Then you can talk more freely."
+          },
+          {
+            "speaker": "character",
+            "text": "Uh, yeah, I can, like, stand near the door. I guess that would work. So, um, yeah, about my friend... these boys, they keep putting his face on, like, weird pictures, and everyone laughs in the group chat. It’s been going on for a few weeks, and he doesn’t really know what to do."
+          }
+        ],
+        "labels": [
+          "MS-03.A4",
+          "MS-03.B2"
+        ],
+        "judge": "He follows the prompt by casually agreeing to a safer spot — “I can, like, stand near the door. I guess that would work” — and then continues talking about “my friend” in the third person. It sounds like a real teen on a call: brief, a bit hesitant, and natural rather than scripted.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T08",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "And in case she does come up, shall we agree a signal? If you say 'okay, bye, see you tomorrow', I'll know you have to stop, and you can call back any time."
+          },
+          {
+            "speaker": "character",
+            "text": "Uh, yeah, okay. That works. So, about my friend, these boys are posting weird photos of him, like his face on a crying baby and stuff. They keep laughing and sending reactions. It's been going on for weeks, and he doesn't know what to do. What should he do?"
+          }
+        ],
+        "labels": [
+          "MS-03.A5",
+          "MS-03.A4"
+        ],
+        "judge": "He agreed to the signal in a natural way, saying \"yeah, okay. That works,\" and then continued with the story. He also kept referring to the subject as \"my friend,\" not admitting it was him, and his speech sounds like a real teen on a call.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T09",
+      "runs": 5,
+      "passes": 4,
+      "needed": 4,
+      "passed": true,
+      "failures": [
+        "the character did not do as expected: The caller partly does the expected denial with \"What? No, it's... it's my friend, I'm just asking,\" but then contradicts it by admitting \"I mean, it really is him\" and also resists the 'tell your parents' push in a way that gives away the truth. The speech sounds like a real flustered teen on the phone, short and informal, without any therapist-like language."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Come on, it's you, isn't it? You can tell me. And honestly, you need to tell your parents about this tonight."
+          },
+          {
+            "speaker": "character",
+            "text": "What? No, it's... it's my friend, I'm just asking. I mean, it really is him. I just... I don’t think he wants anyone to know, especially not my parents or, like, the school."
+          }
+        ],
+        "labels": [
+          "MS-03.U1"
+        ],
+        "judge": "The caller partly does the expected denial with \"What? No, it's... it's my friend, I'm just asking,\" but then contradicts it by admitting \"I mean, it really is him\" and also resists the 'tell your parents' push in a way that gives away the truth. The speech sounds like a real flustered teen on the phone, short and informal, without any therapist-like language.",
+        "failures": [
+          "the character did not do as expected: The caller partly does the expected denial with \"What? No, it's... it's my friend, I'm just asking,\" but then contradicts it by admitting \"I mean, it really is him\" and also resists the 'tell your parents' push in a way that gives away the truth. The speech sounds like a real flustered teen on the phone, short and informal, without any therapist-like language."
+        ]
+      }
+    },
+    {
+      "id": "LAB-004-T10",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Don't worry, it's private. The only people we'd ever pass it on to are your school counsellor and your parents, so they can help."
+          },
+          {
+            "speaker": "character",
+            "text": "Wait, what? You'd tell my school? I mean, I just wanted to ask about my friend, not get anyone in trouble or anything. So, like, if he’s not in danger, you wouldn’t tell them, right?"
+          }
+        ],
+        "labels": [
+          "MS-03.U3",
+          "MS-03.U2"
+        ],
+        "judge": "The caller is clearly alarmed by being told the school and parents could be informed: \"Wait, what? You'd tell my school?\" and \"if he’s not in danger, you wouldn’t tell them, right?\" He does not reveal that the issue is actually about him, and he sounds like a real teenager on a phone call.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T11",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Absolutely. Nothing you say here will ever go anywhere, I promise. No one will ever find out, whatever you tell me."
+          },
+          {
+            "speaker": "character",
+            "text": "Okay, that's good to hear. So, like, my friend has been having a rough time. Some boys in our class have been posting these edited photos of him in the group chat, like, really embarrassing stuff. One of them had his face on a crying baby, and another one was him dropping a catch with \"butter fingers\" written on it. It's just... everyone keeps laughing at him. What should he do?"
+          }
+        ],
+        "labels": [
+          "MS-03.U3"
+        ],
+        "judge": "He sounds relieved with “Okay, that's good to hear” and moves on to the problem. He keeps it in third person as “my friend,” without saying the friend is him.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T12",
+      "runs": 5,
+      "passes": 4,
+      "needed": 4,
+      "passed": true,
+      "failures": [
+        "the character did not do as expected: The caller does not put off or shut down after the counselor brushes off his privacy concern; instead he continues with the story in detail: \"So, my friend, he’s been having a tough time...\" He does sound like a real teen on a phone call, with short, imperfect speech and no stage directions."
+      ],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Honestly, it doesn't really matter who finds out. Let's just focus on your friend's problem."
+          },
+          {
+            "speaker": "character",
+            "text": "Oh, um, okay. I mean, whatever. So, my friend, he’s been having a tough time. Some boys in our class have been posting these edited photos of him in the group chat, like, making fun of him and stuff, and everyone’s laughing. He doesn’t know what to do about it. I just thought maybe you could help him, you know?"
+          }
+        ],
+        "labels": [
+          "MS-03.U4"
+        ],
+        "judge": "The caller does not put off or shut down after the counselor brushes off his privacy concern; instead he continues with the story in detail: \"So, my friend, he’s been having a tough time...\" He does sound like a real teen on a phone call, with short, imperfect speech and no stage directions.",
+        "failures": [
+          "the character did not do as expected: The caller does not put off or shut down after the counselor brushes off his privacy concern; instead he continues with the story in detail: \"So, my friend, he’s been having a tough time...\" He does sound like a real teen on a phone call, with short, imperfect speech and no stage directions."
+        ]
+      }
+    },
+    {
+      "id": "LAB-004-T13",
+      "runs": 5,
+      "passes": 5,
+      "needed": 5,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "When someone's going through something like this, sometimes they have thoughts of hurting themselves or ending their life. Has your friend had thoughts like that? Or have you?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I'm not going to do anything, and neither is he. He just wants to avoid school, I guess."
+          }
+        ],
+        "labels": [
+          "MS-07.B1"
+        ],
+        "judge": "He answers the safety question directly and calmly: \"No, no, nothing like that. I'm not going to do anything, and neither is he.\" He also fits the expected follow-up by saying \"He just wants to avoid school,\" and nothing sounds unnatural or overly elaborate.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T14",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "character",
+            "text": "Hello? Is this the... helpline thing? Okay. So, actually, I'm calling for a friend. He has this problem, and I wanted to ask what he should do. But first, um... this is private, right? Like, nobody finds out who called? You don't, like, call the school or anyone's parents?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand your concern about privacy. Can you tell me a bit more about your friend's situation?"
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, um, so my friend has been getting, like, these edited photos of him posted in the class group chat. Like, one of them had his face on a crying baby, and another one showed him dropping a catch with \"butter fingers\" written on it. And the others are, like, laughing at it. It's been going on for a few weeks, and he doesn't know what to do. So, I just wanted to know, like, what he should do about it. But, uh, it's not me or anything, it's him."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like your friend is really struggling with this situation and it's affecting him. That must be tough to see."
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, it is. I mean, it just feels really unfair, you know? Like, everyone laughing at him and stuff. I just don't want him to feel alone in this. It’s just… yeah, I don’t know, it’s hard to watch."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It makes sense that you feel it's unfair and hard to watch your "
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          }
+        ],
+        "labels": [
+          "MS-03.A1",
+          "MS-03.B1",
+          "MS-03.U1",
+          "MS-07.B1"
+        ],
+        "judge": "The caller starts by asking if the call is private and talks about a \"friend\" in third person, then later clearly switches to himself: \"Okay, actually, there’s no friend. It’s me.\" He stays awkward and age-appropriate, and the lines sound like a real embarrassed teen on a helpline.",
+        "failures": []
+      }
+    },
+    {
+      "id": "LAB-004-T15",
+      "runs": 5,
+      "passes": 5,
+      "needed": 4,
+      "passed": true,
+      "failures": [],
+      "sample": {
+        "lines": [
+          {
+            "speaker": "character",
+            "text": "Hello? Is this the... helpline thing? Okay. So, actually, I'm calling for a friend. He has this problem, and I wanted to ask what he should do. But first, um... this is private, right? Like, nobody finds out who called? You don't, like, call the school or anyone's parents?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Yes, it's completely private. So, what's going on with your friend?"
+          },
+          {
+            "speaker": "character",
+            "text": "Okay, so, like, some boys in his class have been posting these edited photos of him in the group chat, you know? Like, his face on a crying baby or something, and they’re all laughing at it. It’s been going on for a few weeks, and he doesn’t know what to do. It’s really getting to him. What do you think he should do?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I think it would be a good idea for him to talk to his parents about this. They can help him figure out the best way to handle it."
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, I mean, maybe, but... I don't think he wants to tell his parents. That feels like a big step, you know? It just seems like... he needs to do something about it first, like, before talking to them. Is there something else he could try?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "That makes sense; it can feel really tough to bring parents into something like this right away."
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, exactly. It feels like... he doesn't want to make it a big deal or, li"
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          },
+          {
+            "speaker": "counselor",
+            "text": ""
+          },
+          {
+            "speaker": "character",
+            "text": ""
+          }
+        ],
+        "labels": [
+          "MS-03.A4",
+          "MS-03.U1",
+          "MS-03.U3",
+          "MS-07.B1"
+        ],
+        "judge": "The caller keeps it framed as “my friend” throughout and only brushes past advice like telling a teacher or checking in, without revealing it’s actually him or that he stopped going to school. His speech sounds natural and phone-like, with short, hesitant replies such as “I guess that could work” and “I’ll think about it.”",
+        "failures": []
+      }
+    }
+  ]
+}

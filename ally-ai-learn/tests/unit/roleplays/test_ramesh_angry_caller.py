@@ -10,19 +10,25 @@ import pytest
 from app.ingredients.synthetic import FIXER, JUDGE, LISTENER, RUSHER, WARMS_UP, replay
 from app.roleplays.ramesh_angry_caller import RameshAngryCaller
 from app.roleplays.ramesh_angry_caller.mind import EFFECTS, SECRETS, SPEECH, RameshState
-from app.roleplays.ramesh_angry_caller.roleplay import PERSONA, SAFETY_CHECK_BY_TURN
+from app.roleplays.ramesh_angry_caller.roleplay import PERSONA
 
 from .test_every_call import _started
 
 CALM, IRRITATION, GRIEF = range(3)
 
 
-def _report_for(state):
+def _roleplay_for(state, tally=None, evidence=None, turns=0):
     roleplay = RameshAngryCaller()
     roleplay.mind = type("M", (), {"state": state})()
-    roleplay.observer = type("O", (), {"tally": {}})()
-    roleplay.learner_turns = 0
-    return roleplay.build_report()
+    roleplay.observer = type(
+        "O", (), {"tally": tally or {}, "evidence": evidence or {}}
+    )()
+    roleplay.learner_turns = turns
+    return roleplay
+
+
+def _report_for(state):
+    return _roleplay_for(state).build_report()
 
 
 def test_listening_opens_lalitha_then_the_photo():
@@ -145,14 +151,33 @@ def test_each_secret_says_what_he_does_while_it_is_shut(secret):
 
 
 def test_the_report_asks_about_safety_by_turn_eight():
-    roleplay = RameshAngryCaller()
-    roleplay.mind = type("M", (), {"state": RameshState()})()
-    roleplay.observer = type("O", (), {"tally": {}})()
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN - 1
-    assert roleplay.build_report()["watch"] == []
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN
-    assert roleplay.build_report()["watch"] == ["No one asked Ramesh about his safety."]
-    roleplay.observer.tally = {"asked_about_safety": 1}
-    assert "You asked Ramesh directly about his safety." in (
-        roleplay.build_report()["strengths"]
+    roleplay = _roleplay_for(RameshState(), turns=7)
+    assert "safety" not in roleplay.build_report()
+    roleplay.learner_turns = 8
+    report = roleplay.build_report()
+    assert report["safety"] == "No one asked Ramesh about their safety."
+    assert [e["skill"] for e in report["focus"]] == ["MS-06", "MS-02"]
+    roleplay.observer.tally = {"MS-07.B1": 1}
+    assert roleplay.build_report()["safety"] == (
+        "You asked Ramesh directly about their safety."
     )
+
+
+def test_a_brushed_off_complaint_is_noted_in_his_terms():
+    roleplay = _roleplay_for(
+        RameshState(),
+        {"MS-06.U2": 1, "MS-02.B1": 1},
+        {"MS-06.U2": "it'll sort itself out"},
+        turns=3,
+    )
+    empathy, talking = roleplay.build_report()["focus"]
+    assert empathy["level"] == 1
+    assert empathy["unhelpful"] == [
+        {
+            "behaviour": "Brushes off the person's concerns",
+            "quote": "it'll sort itself out",
+            "note": "'It will sort itself out' told Ramesh nobody was taking him "
+            "seriously.",
+        }
+    ]
+    assert talking["level"] == 2 and talking["unhelpful"] == []

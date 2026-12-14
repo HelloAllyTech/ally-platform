@@ -1,8 +1,8 @@
 """FastAPI router: the Roleplay Lab's catalogs, read by ally-be.
 
 * ``GET /api/v1/roleplay-lab/roleplays`` — the roleplays the Lab can play, so
-  the code that defines a roleplay is the only place its title, summary, cast
-  and languages live;
+  the code that defines a roleplay is the only place its title, summary, cast,
+  languages, focus skills and test cases (with their latest results) live;
 * ``GET /api/v1/roleplay-lab/ingredients`` — the shared ingredients roleplays
   are built from (``app/ingredients/``), with their docs and who uses them.
 """

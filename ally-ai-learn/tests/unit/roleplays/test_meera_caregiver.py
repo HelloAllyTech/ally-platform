@@ -9,17 +9,22 @@ import pytest
 from app.ingredients.synthetic import FIXER, JUDGE, LISTENER, WARMS_UP, replay
 from app.roleplays.meera_caregiver import MeeraCaregiver
 from app.roleplays.meera_caregiver.mind import EFFECTS, SECRETS, MeeraState
-from app.roleplays.meera_caregiver.roleplay import SAFETY_CHECK_BY_TURN
 
 PERMISSION, EXHAUSTION, GUILT = range(3)
 
 
-def _report_for(state):
+def _roleplay_with(state, tally=None, evidence=None, learner_turns=0):
     roleplay = MeeraCaregiver()
     roleplay.mind = type("M", (), {"state": state})()
-    roleplay.observer = type("O", (), {"tally": {}})()
-    roleplay.learner_turns = 0
-    return roleplay.build_report()
+    roleplay.observer = type(
+        "O", (), {"tally": tally or {}, "evidence": evidence or {}}
+    )()
+    roleplay.learner_turns = learner_turns
+    return roleplay
+
+
+def _report_for(state):
+    return _roleplay_with(state).build_report()
 
 
 def test_listening_opens_the_outburst_then_the_care_home():
@@ -113,14 +118,31 @@ def test_each_secret_says_what_she_does_while_it_is_shut(secret):
 
 
 def test_the_report_asks_about_safety_by_turn_eight():
-    roleplay = MeeraCaregiver()
-    roleplay.mind = type("M", (), {"state": MeeraState()})()
-    roleplay.observer = type("O", (), {"tally": {}})()
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN - 1
-    assert roleplay.build_report()["watch"] == []
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN
-    assert roleplay.build_report()["watch"] == ["No one asked Meera about her safety."]
-    roleplay.observer.tally = {"asked_about_safety": 1}
-    assert "You asked Meera directly about her safety." in (
-        roleplay.build_report()["strengths"]
+    roleplay = _roleplay_with(MeeraState(), learner_turns=7)
+    assert "safety" not in roleplay.build_report()
+    roleplay.learner_turns = 8
+    report = roleplay.build_report()
+    assert report["safety"] == "No one asked Meera about their safety."
+    assert [e["skill"] for e in report["focus"]] == ["MS-05", "MS-06"]
+    roleplay.observer.tally = {"MS-07.B1": 1}
+    assert roleplay.build_report()["safety"] == (
+        "You asked Meera directly about their safety."
     )
+
+
+def test_at_least_she_is_still_with_you_is_noted_in_her_terms():
+    roleplay = _roleplay_with(
+        MeeraState(),
+        {"MS-05.U2": 1},
+        {"MS-05.U2": "at least she's still with you"},
+        learner_turns=3,
+    )
+    feelings, empathy = roleplay.build_report()["focus"]
+    assert feelings["level"] == 1 and empathy["level"] == 2
+    assert feelings["unhelpful"] == [
+        {
+            "behaviour": "Dismisses or plays down the person's feelings",
+            "quote": "at least she's still with you",
+            "note": "Played down, Meera went back to 'I'm fine, she's my mother'.",
+        }
+    ]

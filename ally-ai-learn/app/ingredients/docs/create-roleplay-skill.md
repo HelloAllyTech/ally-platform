@@ -24,6 +24,14 @@ Every roleplay after the first: LAB-002 to LAB-010 were built with it, starting 
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-015-REV5 · 1.1.0 · unmeasured
+
+- **Tried:** The brief names the roleplay's focus skills (micro skills, ING-001) instead of skills it "trains"; the observer and report come from the focus; a new step writes its test cases (ING-028), and the check runs them with real models and commits the results.
+- **Because:** Every roleplay is for practising specific micro skills, and must show it responds to each of their behaviours as it should before anyone practises on it.
+- **Expected:** A new roleplay ships with a case for every behaviour of its focus, all passing, and its first people's runs show no surprise a case could have caught.
+- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
+- **Learned:** Nothing yet.
+
 ### ING-015-REV4 · 1.0.0 · unmeasured
 
 - **Tried:** Built nine roleplays (LAB-002 to LAB-010) with it, and fixed the steps that were wrong or missing. Start from Arjun on the call loop (ING-026), not from Priya. The gate feeling need not be trust. Curveballs are an ingredient. The shared promises are tested once, in `test_every_call.py`, so a roleplay's own tests cover its twist. Several roleplays can be built at once.

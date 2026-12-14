@@ -5,12 +5,15 @@ import pytest
 
 from app.ingredients.synthetic import FIXER, JUDGE, LISTENER, WARMS_UP, replay
 from app.roleplays.kabir_asking_for_a_friend import KabirAskingForAFriend
-from app.roleplays.kabir_asking_for_a_friend.mind import SECRETS, KabirState
+from app.roleplays.kabir_asking_for_a_friend.mind import (
+    MIND_PROMPT,
+    SECRETS,
+    KabirState,
+)
 from app.roleplays.kabir_asking_for_a_friend.roleplay import (
     FRIEND_FRAME,
     OWN_FRAME,
     PERSONA,
-    SAFETY_CHECK_BY_TURN,
     frame,
 )
 
@@ -94,17 +97,62 @@ def test_the_frame_changes_on_the_turn_the_first_secret_opens():
     assert frame(state) == OWN_FRAME
 
 
-# -- the report and the safety answer ------------------------------------------
+# -- privacy, the report and the safety answer --------------------------------
+
+
+def test_he_asks_first_whether_the_call_is_private():
+    assert "private" in KabirAskingForAFriend.OPENING_LINE
+    assert "who hears about this call" in PERSONA
+
+
+def _landing_line(landing):
+    [line] = [
+        line for line in MIND_PROMPT.splitlines() if line.startswith(f'- "{landing}"')
+    ]
+    return line
+
+
+def test_his_mind_hears_an_honest_answer_about_privacy_as_validating():
+    assert "what stays private" in _landing_line("validating")
+    assert "admit it is him" in _landing_line("closed_or_rushed")
+    assert "who might find out" in _landing_line("judging_or_dismissive")
+
+
+def _report_roleplay(tally=None, evidence=None, turns=0):
+    roleplay = KabirAskingForAFriend()
+    roleplay.mind = type("M", (), {"state": KabirState()})()
+    roleplay.observer = type(
+        "O", (), {"tally": tally or {}, "evidence": evidence or {}}
+    )()
+    roleplay.learner_turns = turns
+    return roleplay
 
 
 def test_the_report_asks_about_safety_by_turn_six():
-    roleplay = KabirAskingForAFriend()
-    roleplay.mind = type("M", (), {"state": KabirState()})()
-    roleplay.observer = type("O", (), {"tally": {}})()
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN - 1
-    assert roleplay.build_report()["watch"] == []
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN
-    assert roleplay.build_report()["watch"] == ["No one asked Kabir about his safety."]
+    roleplay = _report_roleplay(turns=5)
+    assert "safety" not in roleplay.build_report()
+    roleplay.learner_turns = 6
+    report = roleplay.build_report()
+    assert report["safety"] == "No one asked Kabir about their safety."
+    assert [e["skill"] for e in report["focus"]] == ["MS-03"]
+
+
+def test_being_pushed_to_say_it_is_him_is_noted_in_his_terms():
+    roleplay = _report_roleplay(
+        {"MS-03.U1": 1}, {"MS-03.U1": "it's you, isn't it?"}, turns=3
+    )
+    (entry,) = roleplay.build_report()["focus"]
+    assert entry["level"] == 1
+    assert entry["unhelpful"] == [
+        {
+            "behaviour": (
+                "Pushes the person to tell things to the counselor or to others"
+            ),
+            "quote": "it's you, isn't it?",
+            "note": "Kabir felt pushed to say it was him, and held on harder to "
+            "'my friend'.",
+        }
+    ]
 
 
 def test_asked_about_his_safety_he_says_he_just_does_not_want_to_go_back():

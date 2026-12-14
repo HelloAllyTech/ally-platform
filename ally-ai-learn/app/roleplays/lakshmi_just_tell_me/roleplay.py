@@ -7,10 +7,15 @@ to do." Five agents, two lanes, on the call loop (ING-026):
 * **Actor** (hot): speaks as Lakshmi, from what her mind has unlocked.
 * **Mind** (warm): how each counselor turn landed; code moves her trust,
   urgency and fear and opens her two secrets.
-* **Skill observer** (warm): labels the counselor's skills.
+* **Skill observer** (warm): labels the counselor's behaviours in her focus
+  skills, asking for feedback on suggestions (MS-15) and setting goals
+  together (MS-11).
 * **Pressure** (warm, code only): how hard she pushes for an answer, set from
   her urgency: she demands one, asks now and then, or thinks aloud.
-* **Report** (warm, code only): the live skills report.
+* **Report** (warm, code only): the live report, the counselor's level in
+  MS-15 and MS-11.
+
+Her test cases are in ``cases.py`` (ING-028).
 """
 
 from __future__ import annotations
@@ -18,19 +23,21 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from app.core.roleplay_lab.activity import ActivityLog
-from app.core.roleplay_lab.contract import Budgets, CastMember, RoleplayManifest
+from app.core.roleplay_lab.contract import (
+    Budgets,
+    CastMember,
+    FocusSkill,
+    RoleplayManifest,
+)
 from app.core.roleplay_lab.speech import VoiceSpec
 from app.core.roleplay_lab.text import load_text
-from app.ingredients import report as kit
 from app.ingredients.call import CallRoleplay, PromptActor, PromptMind
-from app.ingredients.observer import SkillObserver
 from app.ingredients.persona import load_persona
 from app.roleplays.lakshmi_just_tell_me.mind import MIND_PROMPT, LakshmiState
 
 PERSONA = load_persona(__file__, "persona.md")
 ACTOR_PROMPT = load_text(__file__, "prompts/actor.md")
 FALLBACK_LINE = "Sorry, what? I didn't catch that. Can you say it again?"
-ABOUT = "Lakshmi, a 38-year-old nurse and single mother who called a helpline"
 
 #: Above this urgency she pushes hard; above ``PRESSURE_EASES_AT`` she still
 #: asks now and then; at or below it she thinks aloud.
@@ -44,12 +51,15 @@ PRESSURES: Dict[str, str] = {
         "should I do?'"
     ),
     "middle": (
-        "Now and then you still ask what you should do, but you listen to the "
-        "answer, and you answer the counselor's questions properly."
+        "You push less now. Now and then you still ask what you should do, but "
+        "most of your replies end without a question: you listen to the answer, "
+        "answer the counselor's questions properly, and say more about Aditya and "
+        "about yourself."
     ),
     "low": (
-        "You are not pushing for an answer now. You think aloud, slowly, about "
-        "Aditya and about yourself."
+        "You are not pushing for an answer now, and you don't ask the counselor "
+        "what to do. You think aloud, slowly, about Aditya and about yourself: how "
+        "tired you are, how alone you have been with this."
     ),
 }
 
@@ -75,33 +85,11 @@ class LakshmiActor(PromptActor):
         return values
 
 
-#: Turns after which not asking about safety becomes worth mentioning.
-SAFETY_CHECK_BY_TURN = 8
-RULES = (
-    kit.felt_heard(),
-    kit.open_questions(
-        text="{n} open questions let Lakshmi slow down and say what worries her."
-    ),
-    kit.asked_about_safety(text="You asked Lakshmi directly about her safety."),
-    kit.advice_too_often(
-        text=(
-            "Advice came {n} times; each eased her for a moment, then she had "
-            "already tried it."
-        )
-    ),
-    kit.judged(text="Judging or minimising made Lakshmi feel like a bad mother."),
-    kit.mostly_closed(text="Mostly closed questions: Lakshmi kept asking what to do."),
-    kit.no_safety_check(
-        SAFETY_CHECK_BY_TURN, text="No one asked Lakshmi about her safety."
-    ),
-)
-
-
 class LakshmiJustTellMe(CallRoleplay):
     manifest = RoleplayManifest(
         id="lakshmi-just-tell-me",
         code="LAB-010",
-        version="0.1.0",
+        version="0.2.0",
         title="Lakshmi, who wants to be told what to do",
         summary=(
             "Lakshmi, 38, a nurse and single mother in Kochi, calls because her son "
@@ -109,12 +97,7 @@ class LakshmiJustTellMe(CallRoleplay):
             "what to do' and keeps pushing for an answer. Advice eases her for a "
             "moment but costs her trust; she keeps two things back."
         ),
-        trains=[
-            "holding_back_advice",
-            "reflective_listening",
-            "validation",
-            "open_questions",
-        ],
+        focus=[FocusSkill(skill="MS-15"), FocusSkill(skill="MS-11")],
         languages=["en"],
         cast=[
             CastMember(
@@ -135,7 +118,11 @@ class LakshmiJustTellMe(CallRoleplay):
             ),
             CastMember(
                 name="Skill observer",
-                role="Labels each counselor turn against the skills vocabulary.",
+                role=(
+                    "Labels each counselor turn with the helpful and unhelpful "
+                    "behaviours of asking for feedback (MS-15) and setting goals "
+                    "(MS-11), and the safety question."
+                ),
                 lane="warm",
             ),
             CastMember(
@@ -148,21 +135,24 @@ class LakshmiJustTellMe(CallRoleplay):
             ),
             CastMember(
                 name="Report",
-                role="Plain code: the labels and Lakshmi's progress as a live report.",
+                role=(
+                    "Plain code: the counselor's level in MS-15 and MS-11, and how "
+                    "far Lakshmi got, as a live report."
+                ),
                 lane="warm",
             ),
         ],
         budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=3),
         ingredients=[
-            "ING-001@1.0.0",  # skills vocabulary
-            "ING-002@1.1.0",  # skill observer
-            "ING-003@1.0.0",  # skills report
+            "ING-001@2.0.0",  # micro skills
+            "ING-002@2.1.0",  # skill observer
+            "ING-003@2.0.0",  # skills report
             "ING-004@1.0.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
             "ING-006@1.1.0",  # character actor
-            "ING-009@1.0.0",  # speaking guardrails
+            "ING-009@1.1.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.0.0",  # call loop
+            "ING-026@1.1.0",  # call loop
         ],
     )
     OPENING_LINE = (
@@ -175,17 +165,34 @@ class LakshmiJustTellMe(CallRoleplay):
         "Lakshmi starts urgent, pushing for an answer; she is frightened and wary, "
         "and two secrets are locked."
     )
+    ABOUT = "Lakshmi, a 38-year-old nurse and single mother who called a helpline"
+    REPORT_NOTES = {
+        "MS-15.U1": (
+            "'Yes, but I tried that': {name} had tried it already, and trusted "
+            "the call a little less."
+        ),
+        "MS-15.U2": (
+            "That suggestion frightened {name}: it could push Aditya further away."
+        ),
+        "MS-11.U1": (
+            "{name} heard that what she wants for Aditya cannot happen, and was "
+            "more frightened."
+        ),
+        "MS-11.U2": (
+            "{name} could not see how that promise could be kept: Aditya will not "
+            "even open his door."
+        ),
+        "MS-11.U3": (
+            "{name} was handed a goal that was not hers, and had tried it already."
+        ),
+    }
 
     mind: PromptMind
-    observer: SkillObserver
 
     def create_mind(self, model: Any, log: ActivityLog) -> PromptMind:
         return PromptMind(
             model, log, LakshmiState(), prompt=MIND_PROMPT, character="Lakshmi"
         )
-
-    def create_observer(self, model: Any, log: ActivityLog) -> SkillObserver:
-        return SkillObserver(model, log, character="Lakshmi", about=ABOUT)
 
     def create_actor(self, model: Any, log: ActivityLog) -> LakshmiActor:
         return LakshmiActor(
@@ -196,13 +203,4 @@ class LakshmiJustTellMe(CallRoleplay):
             fallback_line=FALLBACK_LINE,
             persona=PERSONA,
             prompt=ACTOR_PROMPT,
-        )
-
-    def build_report(self) -> Dict[str, Any]:
-        return kit.build_report(
-            self.observer.tally,
-            self.learner_turns,
-            character="Lakshmi",
-            rules=RULES,
-            progress=self.mind.state.progress(),
         )

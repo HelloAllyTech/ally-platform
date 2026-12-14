@@ -19,6 +19,10 @@ import { RoleplayLabAgentKeyService } from '../service/roleplay-lab-agent-key.se
 import { RoleplayLabConversationService } from '../service/roleplay-lab-conversation.service';
 import { RoleplayLabRunService } from '../service/roleplay-lab-run.service';
 import {
+  RoleplayLabService,
+  testsDigest,
+} from '../service/roleplay-lab.service';
+import {
   INGREDIENT_CODE_PATTERN,
   INGREDIENT_PIN_PATTERN,
   RoleplayLabRunFilter,
@@ -107,9 +111,16 @@ export const LAB_MCP_TOOLS = [
   {
     name: 'list_lab_roleplays',
     description:
-      'List the Roleplay Lab roleplays that have been played: code (LAB-001), id, title, latest ' +
-      'version played, and how many runs, pieces of feedback and comments each has. A roleplay is code in ' +
-      'ally-ai-learn/app/roleplays/; search the repo for its code to find the package.',
+      'List the Roleplay Lab roleplays: code (LAB-001), id, title, the version deployed and the ' +
+      'latest version played, how many runs, pieces of feedback and comments each has, its focus ' +
+      'skills (micro skills such as MS-02, with names) and its test cases as the deployed worker ' +
+      'reports them: "tests" has how many pass of how many, when they last ran, whether the results ' +
+      'are current for the deployed code, and the cases that fail or have no result (safety cases ' +
+      'marked). "ranAt" is null when they never ran; "tests" is null when the worker could not ' +
+      'read them. "catalog" says when the worker could not be reached: then only played roleplays ' +
+      'are listed, without focus or tests. A roleplay is code in ' +
+      'ally-ai-learn/app/roleplays/; search the repo for its code to find the package, and run its ' +
+      'cases there (python -m app.core.roleplay_lab.case_runner LAB-009) for results from your copy.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -129,7 +140,8 @@ export const LAB_MCP_TOOLS = [
       "One roleplay's numbers, version by version, newest first: runs, how they ended, length, " +
       'player turns, reply times against the budget, progress (share of runs where the character ' +
       'opened a secret / every secret, final stages, how counselor turns landed), behaviours (share ' +
-      "of turns showing each), each ingredient's events per run, and feedback (count, average " +
+      'of turns showing each, by behaviour id such as MS-02.U2), focus (per focus skill such as ' +
+      "MS-02: the middle level its skills report gave, 1-4, and the share of runs at each level), each ingredient's events per run, and feedback (count, average " +
       'rating, comments). Use it to see how a roleplay is doing and whether a new version did ' +
       'better than the last. ' +
       STATS_NOTE,
@@ -333,6 +345,7 @@ export class RoleplayLabMcpController {
     private readonly runs: RoleplayLabRunService,
     private readonly stats: RoleplayLabStatsService,
     private readonly conversations: RoleplayLabConversationService,
+    private readonly lab: RoleplayLabService,
   ) {}
 
   @Public()
@@ -401,6 +414,60 @@ export class RoleplayLabMcpController {
       default:
         return fail(-32601, `Method not found: ${request?.method}`);
     }
+  }
+
+  /**
+   * Every roleplay the worker serves, with its focus skills and its test
+   * cases' results, and how often it was played and reviewed; then any played
+   * roleplay the worker no longer serves. Without the worker, the played ones.
+   */
+  private async listRoleplays() {
+    const [stats, catalog] = await Promise.all([
+      this.runs.statsByCode(),
+      this.lab.catalog().catch(() => null),
+    ]);
+    const played = (roleplayCode: string | undefined) => {
+      const s = roleplayCode ? stats.get(roleplayCode) : undefined;
+      return {
+        latestVersion: s?.latestVersion ?? null,
+        runs: s?.runs ?? 0,
+        feedback: s?.feedback ?? 0,
+        comments: s?.comments ?? 0,
+        lastPlayedAt: s?.lastPlayedAt ?? null,
+      };
+    };
+    const served = (catalog ?? []).map((roleplay) => ({
+      code: roleplay.code ?? null,
+      roleplayId: roleplay.id,
+      title: roleplay.title,
+      deployedVersion: roleplay.version,
+      ...played(roleplay.code),
+      setting: roleplay.setting ?? null,
+      focus: (roleplay.focusSkills ?? []).map((skill) => ({
+        skill: skill.code,
+        name: skill.name,
+      })),
+      tests: testsDigest(roleplay.tests),
+    }));
+    const servedCodes = new Set(served.map((r) => r.code));
+    const onlyPlayed = [...stats]
+      .filter(([roleplayCode]) => !servedCodes.has(roleplayCode))
+      .map(([roleplayCode, s]) => ({
+        code: roleplayCode,
+        roleplayId: s.roleplayId,
+        title: s.title,
+        deployedVersion: null,
+        ...played(roleplayCode),
+      }));
+    return {
+      roleplays: [...served, ...onlyPlayed],
+      ...(catalog
+        ? {}
+        : {
+            catalog:
+              'The roleplay worker could not be reached: these are the roleplays that were played, without focus skills or tests.',
+          }),
+    };
   }
 
   private async callTool(name: string, args: Record<string, any>) {
@@ -480,21 +547,8 @@ export class RoleplayLabMcpController {
     };
     try {
       switch (name) {
-        case 'list_lab_roleplays': {
-          const stats = await this.runs.statsByCode();
-          return text(
-            [...stats].map(([roleplayCode, s]) => ({
-              code: roleplayCode,
-              roleplayId: s.roleplayId,
-              title: s.title,
-              latestVersion: s.latestVersion,
-              runs: s.runs,
-              feedback: s.feedback,
-              comments: s.comments,
-              lastPlayedAt: s.lastPlayedAt,
-            })),
-          );
-        }
+        case 'list_lab_roleplays':
+          return text(await this.listRoleplays());
         case 'lab_overview':
           return text(await this.stats.overview({ since: since(args?.since) }));
         case 'lab_roleplay_stats': {

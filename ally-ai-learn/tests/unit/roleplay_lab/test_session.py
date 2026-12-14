@@ -13,6 +13,7 @@ from app.core.roleplay_lab.activity import ACTIVITY_TOPIC
 from app.core.roleplay_lab.contract import (
     Budgets,
     CastMember,
+    FocusSkill,
     Roleplay,
     RoleplayManifest,
 )
@@ -82,7 +83,7 @@ MANIFEST = RoleplayManifest(
     version="1.0.0",
     title="A test",
     summary="For tests.",
-    trains=["validation"],
+    focus=[FocusSkill(skill="MS-02")],
     languages=["en", "hi"],
     cast=[CastMember(name="Actor", role="Speaks.", lane="hot")],
     budgets=Budgets(first_audio_p95_s=2.0, model_calls_per_learner_turn=1),

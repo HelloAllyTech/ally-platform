@@ -5,7 +5,9 @@ The plumbing every one-character phone call shares. Most Lab roleplays are one c
 1. Starts the voice and says the character's opening line.
 2. After every counselor turn, runs the **warm lane**: the mind (ING-005) and the skill observer (ING-002) side by side, beside the reply and never in front of it, so the learner never waits on them.
 3. Runs the roleplay's own **twist**, if it has one: a curveball (ING-007), a change in how long the character speaks, a story that shifts.
-4. Refreshes the live report (ING-003).
+4. Refreshes the live report (ING-003) and the run's `focus` signal.
+
+The skill observer and the report come from the roleplay's manifest: they watch for, and report on, its focus skills (ING-001). A roleplay gives who the character is in a few words (`ABOUT`) and, if it likes, a line in the character's terms for an unhelpful behaviour (`REPORT_NOTES`).
 
 If one warm agent or the twist fails, the others still run and the report still updates.
 
@@ -19,11 +21,24 @@ Taken from Priya (LAB-001) when nine more roleplays needed the same loop: extrac
 
 ## Lessons
 
-None yet.
+### Give the warm lane a stronger model than the reply
+
+- **Do:** Run the mind and the observer on `WARM_MODEL`, a stronger model than the actor's, at temperature 0. Keep the actor on its fast model.
+- **Because:** On eight probe turns the actor's model labelled none right and the warm model 29 of 32; with it, the mind stopped reading a calm safety question or a check of understanding as closed. A stronger actor model was no better at the cases (38 of 56 against 37 of 56) and slower to its first word, which the caller hears.
+- **From:** ING-026-REV2, LAB-001-REV5, LAB-009-REV2.
+- **Seen in:** LAB-001 0.3.0 and LAB-009 0.2.0, and every roleplay's second case run.
 
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-026-REV2 · 1.1.0 · kept
+
+- **Tried:** Builds the skill observer and the report from the manifest's focus skills, so a roleplay no longer writes either; adds `ABOUT` and `REPORT_NOTES`, and publishes the `focus` signal with each report. The mind and the observer now use `WARM_MODEL` (gpt-5.4-mini) instead of the actor's model.
+- **Because:** Ten roleplays each built the same observer and report by hand; with focus skills there is one right way to do it. On the first run of the test cases (ING-028), the actor's model (gpt-4o-mini) read a calm safety question and checking understanding as closed questions, and mislabelled most behaviours: probed on eight such turns, it labelled none right and gpt-5.4-mini 29 of 32. The mind and observer run beside the reply, so a stronger model costs no waiting.
+- **Expected:** Every roleplay's report gives levels for its focus skills, and the test cases that failed on a misread turn or a missing label pass in at least 4 of 5 runs.
+- **Result:** Kept. The second run, the first with it, passed 116 of 158 cases (the first 104), and the mind's misreads of safety questions and of checking understanding were gone. Missing labels went on failing cases until the observer stopped throwing away a whole answer for one wrong id (ING-002-REV4); after that, every case of all ten roleplays passes.
+- **Learned:** The warm lane can afford a stronger model than the hot path: it runs beside the reply, so no one waits for it.
 
 ### ING-026-REV1 · 1.0.0 · unmeasured
 

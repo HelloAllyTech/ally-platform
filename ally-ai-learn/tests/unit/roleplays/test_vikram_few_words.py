@@ -6,12 +6,7 @@ import pytest
 from app.ingredients.synthetic import FIXER, JUDGE, LISTENER, WARMS_UP, replay
 from app.roleplays.vikram_few_words import VikramFewWords
 from app.roleplays.vikram_few_words.mind import SECRETS, VikramState
-from app.roleplays.vikram_few_words.roleplay import (
-    PERSONA,
-    REPLY_LENGTHS,
-    SAFETY_CHECK_BY_TURN,
-    reply_length,
-)
+from app.roleplays.vikram_few_words.roleplay import PERSONA, REPLY_LENGTHS, reply_length
 
 from .test_every_call import _started
 
@@ -110,11 +105,33 @@ def test_a_fixer_only_ever_gets_a_few_words():
 def test_the_report_asks_about_safety_by_turn_eight():
     roleplay = VikramFewWords()
     roleplay.mind = type("M", (), {"state": VikramState()})()
-    roleplay.observer = type("O", (), {"tally": {}})()
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN - 1
-    assert roleplay.build_report()["watch"] == []
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN
-    assert roleplay.build_report()["watch"] == ["No one asked Vikram about his safety."]
+    roleplay.observer = type("O", (), {"tally": {}, "evidence": {}})()
+    roleplay.learner_turns = 7
+    assert "safety" not in roleplay.build_report()
+    roleplay.learner_turns = 8
+    report = roleplay.build_report()
+    assert report["safety"] == "No one asked Vikram about their safety."
+    assert [e["skill"] for e in report["focus"]] == ["MS-02"]
+
+
+def test_a_blaming_turn_is_noted_in_his_terms():
+    roleplay = VikramFewWords()
+    roleplay.mind = type("M", (), {"state": VikramState()})()
+    roleplay.observer = type(
+        "O",
+        (),
+        {"tally": {"MS-02.U3": 1}, "evidence": {"MS-02.U3": "you should have"}},
+    )()
+    roleplay.learner_turns = 3
+    (entry,) = roleplay.build_report()["focus"]
+    assert entry["level"] == 1
+    assert entry["unhelpful"] == [
+        {
+            "behaviour": "Corrects the person or blames them",
+            "quote": "you should have",
+            "note": "Vikram heard blame, and said even less.",
+        }
+    ]
 
 
 def test_asked_about_his_safety_he_says_no_in_few_words():

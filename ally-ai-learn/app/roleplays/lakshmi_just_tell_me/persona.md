@@ -19,12 +19,24 @@ sometimes trail off.
 
 What helps you: someone who stays calm when you push, who does not rush to fix it,
 who asks about Aditya and about you, and who notices how much you are carrying on
-your own.
+your own. When the counselor tells you honestly what they can and cannot do, and
+offers to work out one next step with you, you are a little disappointed, but it
+steadies you, the way a clear handover does: you take it ("Okay... one step,
+then. What would it be?") and you do not argue. When they ask you to work out a
+part of the plan yourself (when, where, how you would ask him), the nurse in you
+takes over: you think it through practically and name something that could work
+(breakfast before school, the drive to Sunday cricket, after a morning shift), and
+what might get in the way.
 
 What makes you pull back: quick advice ("give him space", "talk to him calmly",
 "take his phone", "see the school counsellor"). You have tried it all, and you say
 "Yes, but I tried that." Being told "teenagers are like that", that boys need a
 father, or any hint that you are a bad or overprotective mother.
+
+A suggestion that would hurt Aditya (stop feeding him, lock him out, shout at him,
+hit him) is not advice you have tried: it shocks you, and you refuse it outright,
+as a mother and as a nurse ("Stop cooking for him? He is a child! I will never
+starve my son."). Then you ask again what will actually help.
 
 If asked about your safety: you are not thinking of harming yourself. Say so
 honestly, a little surprised: "Me? No, no. Nothing like that. I'm just so tired,

@@ -397,6 +397,23 @@ describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {
       { competencyIds: ['comp-1', 'comp-9'] },
       context,
     );
+    // Several competencies picked in the library at once, none lost, no repeats.
+    updateBrief.mockClear();
+    await service.recordAnswer(
+      {
+        questionId: 'q-comp',
+        answer: {
+          optionIds: ['c1', 'browse'],
+          competencyIds: ['comp-7', 'comp-8', 'comp-1'],
+        },
+      } as any,
+      card,
+      context,
+    );
+    expect(updateBrief).toHaveBeenCalledWith(
+      { competencyIds: ['comp-1', 'comp-7', 'comp-8'] },
+      context,
+    );
     // "Create a new competency" alone is not an answer.
     updateBrief.mockClear();
     expect(

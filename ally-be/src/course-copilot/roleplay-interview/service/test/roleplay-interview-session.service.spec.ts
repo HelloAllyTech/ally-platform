@@ -1,4 +1,8 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { RoleplayInterviewSessionService } from '../roleplay-interview-session.service';
 import { RoleplayInterviewStatus } from '../../type/roleplay-interview.type';
 import { validatePlan } from '../../util/roleplay-interview-brief.util';
@@ -22,6 +26,12 @@ describe('RoleplayInterviewSessionService', () => {
     };
     const messageRepository = {
       listBySession: jest.fn().mockResolvedValue([]),
+      appendMessage: jest
+        .fn()
+        .mockImplementation(async (_id: string, row: any) => ({
+          seq: 9,
+          ...row,
+        })),
     };
     const characterService = {
       saveCharacter: jest.fn().mockResolvedValue(saved),
@@ -33,6 +43,7 @@ describe('RoleplayInterviewSessionService', () => {
         characterService as any,
       ),
       sessionRepository,
+      messageRepository,
       characterService,
     };
   };
@@ -152,6 +163,65 @@ describe('RoleplayInterviewSessionService', () => {
       plan,
       receipt: { read: [] },
       error: 'x',
+    });
+  });
+
+  describe('editPlanStates', () => {
+    const states = () =>
+      plan.states.map((s) => ({
+        name: s.name,
+        guidelines: s.guidelines,
+        scoreLower: s.scoreLower!,
+        scoreUpper: s.scoreUpper!,
+        from: s.name,
+      }));
+
+    it('saves the edit as a new version ready to approve, even after the chat marked the plan out of date', async () => {
+      const session = {
+        ...ready(),
+        status: RoleplayInterviewStatus.INTERVIEWING,
+      };
+      const { service, sessionRepository, messageRepository } =
+        makeService(session);
+      const edited = states();
+      edited[1] = { ...edited[1], name: 'Guarded' };
+      const out = await service.editPlanStates('s-1', 7, 2, edited);
+      expect(out.session.status).toBe(RoleplayInterviewStatus.PLAN_READY);
+      expect(out.session.planVersion).toBe(3);
+      expect(out.session.plan?.version).toBe(3);
+      expect(out.session.plan?.states[1].name).toBe('Guarded');
+      expect(sessionRepository.save).toHaveBeenCalled();
+      // The change is written into the chat, where the agent reads it.
+      expect(messageRepository.appendMessage).toHaveBeenCalledWith(
+        's-1',
+        expect.objectContaining({
+          content: expect.stringContaining('Guarded (0 to 70)'),
+          metadata: expect.objectContaining({ stateEdit: true }),
+        }),
+      );
+      expect(out.message.plan?.version).toBe(3);
+    });
+
+    it('lists every broken rule and saves nothing', async () => {
+      const { service, sessionRepository } = makeService(ready());
+      const edited = states();
+      edited[0] = { ...edited[0], name: 'Shut down' };
+      await expect(
+        service.editPlanStates('s-1', 7, 2, edited),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(sessionRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('refuses a stale version or an approved plan', async () => {
+      await expect(
+        makeService(ready()).service.editPlanStates('s-1', 7, 1, states()),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        makeService({
+          ...ready(),
+          status: RoleplayInterviewStatus.APPROVED,
+        }).service.editPlanStates('s-1', 7, 2, states()),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
   });
 });

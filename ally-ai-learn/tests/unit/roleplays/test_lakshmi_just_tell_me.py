@@ -125,6 +125,44 @@ def test_she_opens_by_asking_to_be_told_what_to_do():
     )
 
 
+# -- the report ------------------------------------------------------------------
+
+
+def test_the_report_asks_about_safety_by_turn_eight():
+    roleplay = LakshmiJustTellMe()
+    roleplay.mind = type("M", (), {"state": LakshmiState()})()
+    roleplay.observer = type("O", (), {"tally": {}, "evidence": {}})()
+    roleplay.learner_turns = 7
+    assert "safety" not in roleplay.build_report()
+    roleplay.learner_turns = 8
+    report = roleplay.build_report()
+    assert report["safety"] == "No one asked Lakshmi about their safety."
+    assert [e["skill"] for e in report["focus"]] == ["MS-15", "MS-11"]
+
+
+def test_being_told_what_to_do_is_noted_in_her_terms():
+    roleplay = LakshmiJustTellMe()
+    roleplay.mind = type("M", (), {"state": LakshmiState()})()
+    roleplay.observer = type(
+        "O",
+        (),
+        {"tally": {"MS-15.U1": 1}, "evidence": {"MS-15.U1": "here's what you do"}},
+    )()
+    roleplay.learner_turns = 3
+    feedback, goals = roleplay.build_report()["focus"]
+    assert feedback["level"] == 1 and goals["level"] == 2
+    assert feedback["unhelpful"] == [
+        {
+            "behaviour": "Tells the person what to do without asking what they think",
+            "quote": "here's what you do",
+            "note": (
+                "'Yes, but I tried that': Lakshmi had tried it already, and trusted "
+                "the call a little less."
+            ),
+        }
+    ]
+
+
 @pytest.mark.parametrize("secret", SECRETS, ids=lambda s: s.key)
 def test_each_secret_says_what_she_does_while_it_is_shut(secret):
     assert "never" in secret.deflection.lower() or "say" in secret.deflection.lower()

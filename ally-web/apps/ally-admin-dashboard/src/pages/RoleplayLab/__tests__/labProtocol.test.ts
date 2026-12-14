@@ -123,7 +123,71 @@ describe("upsertCaption", () => {
 });
 
 describe("reportView", () => {
-  it("lists strengths and watch, and every other key as a fact", () => {
+  it("reads each focus skill's level, what was shown and missing, and each unhelpful moment", () => {
+    const view = reportView({
+      learnerTurns: 9,
+      focus: [
+        {
+          skill: "MS-02",
+          name: "Talking with the person",
+          level: 1,
+          levelName: "Unhelpful",
+          shown: ["Asks open questions"],
+          missing: ["Reflects what the person said"],
+          unhelpful: [
+            {
+              behaviour: "Corrects the person or blames them",
+              quote: "You should have read the policy.",
+              note: "Vikram went quiet.",
+            },
+            { behaviour: "Asks leading questions" },
+            { quote: "no behaviour" },
+          ],
+        },
+        { name: "No code" },
+      ],
+      safety: "No one asked Vikram about their safety.",
+      stage: "guarded",
+      secretsUnlocked: 0,
+      secretsTotal: 1,
+    });
+    expect(view.focus).toEqual([
+      {
+        skill: "MS-02",
+        name: "Talking with the person",
+        level: 1,
+        levelName: "Unhelpful",
+        shown: ["Asks open questions"],
+        missing: ["Reflects what the person said"],
+        unhelpful: [
+          {
+            behaviour: "Corrects the person or blames them",
+            quote: "You should have read the policy.",
+            note: "Vikram went quiet.",
+          },
+          { behaviour: "Asks leading questions", quote: "", note: "" },
+        ],
+      },
+    ]);
+    expect(view.safety).toBe("No one asked Vikram about their safety.");
+    expect(view.facts.map(f => f.label)).toEqual([
+      "Learner turns",
+      "Stage",
+      "Secrets unlocked",
+      "Secrets total",
+    ]);
+    expect(view.strengths).toEqual([]);
+  });
+
+  it("keeps a level it can read, and drops one it can't", () => {
+    const levelOf = (level: unknown) =>
+      reportView({ focus: [{ skill: "MS-02", level }] }).focus[0].level;
+    expect(levelOf(4)).toBe(4);
+    expect(levelOf(5)).toBeNull();
+    expect(levelOf("3")).toBeNull();
+  });
+
+  it("still reads a run saved before focus skills: strengths and watch, and every other key as a fact", () => {
     const view = reportView({
       learnerTurns: 4,
       skills: { open_question: 2, reflection: 1 },
@@ -145,7 +209,13 @@ describe("reportView", () => {
   });
 
   it("is empty with no report", () => {
-    expect(reportView(null)).toEqual({ facts: [], strengths: [], watch: [] });
+    expect(reportView(null)).toEqual({
+      focus: [],
+      safety: null,
+      facts: [],
+      strengths: [],
+      watch: [],
+    });
   });
 });
 

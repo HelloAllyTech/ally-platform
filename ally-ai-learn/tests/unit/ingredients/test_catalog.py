@@ -208,8 +208,8 @@ class TestCatalogEndpoint:
         # The doc, the reference generated from the code, then its Lessons
         # and Journal.
         doc = vocabulary["doc"]
-        assert "## Skills" in doc and "`reflective_listening`" in doc
+        assert "## Levels" in doc and "`MS-07.B1`" in doc
         assert (
-            doc.index("## Skills") < doc.index("## Lessons") < doc.index("## Journal")
+            doc.index("## Levels") < doc.index("## Lessons") < doc.index("## Journal")
         )
         assert {i["group"] for i in body["ingredients"]} == set(cat.GROUP_KEYS)

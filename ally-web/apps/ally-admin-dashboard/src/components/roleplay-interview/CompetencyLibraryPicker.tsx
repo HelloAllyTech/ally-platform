@@ -14,9 +14,15 @@ export interface PickedCompetency {
 }
 
 interface CompetencyLibraryPickerProps {
-  onPick: (competency: PickedCompetency) => void;
+  /** Every competency ticked, in the order the trainer ticked them. */
+  onPick: (competencies: PickedCompetency[]) => void;
   onClose: () => void;
+  /** How many more the roleplay can take (5 in all, less the ones already ticked on the card). */
+  maxPicks?: number;
 }
+
+/** A roleplay is scored on at most five competencies (ally-be MAX_COMPETENCIES). */
+export const MAX_ROLEPLAY_COMPETENCIES = 5;
 
 /** One competency's helpful and unhelpful behaviours, loaded when the trainer opens it. */
 const Behaviours: React.FC<{ id: string }> = ({ id }) => {
@@ -55,8 +61,20 @@ const Behaviours: React.FC<{ id: string }> = ({ id }) => {
 export const CompetencyLibraryPicker: React.FC<CompetencyLibraryPickerProps> = ({
   onPick,
   onClose,
+  maxPicks = MAX_ROLEPLAY_COMPETENCIES,
 }) => {
   const strings = en.roleplayInterview.competencies;
+  const limit = Math.max(1, maxPicks);
+  const [picked, setPicked] = useState<PickedCompetency[]>([]);
+  const isPicked = (id: string) => picked.some(p => p.id === id);
+  const toggle = (competency: PickedCompetency) =>
+    setPicked(previous =>
+      previous.some(p => p.id === competency.id)
+        ? previous.filter(p => p.id !== competency.id)
+        : previous.length >= limit
+          ? previous
+          : [...previous, competency],
+    );
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -145,10 +163,21 @@ export const CompetencyLibraryPicker: React.FC<CompetencyLibraryPickerProps> = (
                           </button>
                           <button
                             type="button"
-                            onClick={() => onPick({ id: competency.id, name: competency.name })}
-                            className="rounded bg-primary px-3 py-1.5 text-white"
+                            onClick={() => toggle({ id: competency.id, name: competency.name })}
+                            aria-pressed={isPicked(competency.id)}
+                            disabled={!isPicked(competency.id) && picked.length >= limit}
+                            title={
+                              !isPicked(competency.id) && picked.length >= limit
+                                ? strings.limitReached(limit)
+                                : undefined
+                            }
+                            className={
+                              isPicked(competency.id)
+                                ? "rounded border border-primary bg-primary-50 px-3 py-1.5 text-primary-700"
+                                : "rounded bg-primary px-3 py-1.5 text-white disabled:cursor-not-allowed disabled:opacity-50"
+                            }
                           >
-                            {strings.use}
+                            {isPicked(competency.id) ? strings.picked : strings.pick}
                           </button>
                         </span>
                       </div>
@@ -161,6 +190,19 @@ export const CompetencyLibraryPicker: React.FC<CompetencyLibraryPickerProps> = (
           ))}
         </div>
       )}
+      <div className="flex items-center justify-between gap-3 border-t border-border-light pt-3">
+        <p className="text-xs text-typography-600" aria-live="polite">
+          {picked.length ? strings.pickedSummary(picked.length, limit) : strings.pickHint(limit)}
+        </p>
+        <button
+          type="button"
+          onClick={() => onPick(picked)}
+          disabled={!picked.length}
+          className="rounded bg-primary px-3 py-1.5 text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {strings.useSelected(picked.length)}
+        </button>
+      </div>
     </section>
   );
 };

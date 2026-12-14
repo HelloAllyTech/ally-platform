@@ -5,7 +5,9 @@
  * Every Lab run reports a few numbers in one shape, whatever the roleplay:
  * turns, reply times against its budget, how far the character got
  * (`progress`, from the inner-state ingredient), what the counselor did
- * (`behaviours`, from the skill observer), what each shared ingredient did,
+ * (`behaviours`, from the skill observer: counts by behaviour id, `MS-02.U2`
+ * or a roleplay's own `LAB-009-X1`), the level the skills report gave each
+ * focus skill (`focus`, `{ "MS-02": 3 }`), what each shared ingredient did,
  * and the ingredients it pins. Summed here per version, per roleplay and per
  * ingredient, they let Claude Code see what changed without reading every
  * conversation. Plain functions: the service only loads the rows.
@@ -32,7 +34,14 @@ const SIGNAL_LIMITS = {
   KEY_CHARS: 40,
   ACTIVITY_KEY_CHARS: 121,
   LANDINGS_MAX: 12,
-  BEHAVIOURS_MAX: 30,
+  /**
+   * Behaviour ids one run counted. A focus skill has up to 13 behaviours in
+   * the library, plus the roleplay's own and the safety question, and a
+   * roleplay can focus on several skills.
+   */
+  BEHAVIOURS_MAX: 60,
+  /** Focus skills one run reported a level for (the library has 15). */
+  FOCUS_MAX: 15,
   INGREDIENTS_MAX: 40,
   INGREDIENT_KINDS_MAX: 20,
   ACTIVITY_KINDS_MAX: 60,
@@ -41,6 +50,11 @@ const SIGNAL_LIMITS = {
 
 export const INGREDIENT_CODE_PATTERN = /^ING-\d{3}$/;
 export const INGREDIENT_PIN_PATTERN = /^(ING-\d{3})@(\d+\.\d+\.\d+)$/;
+/** A micro skill's code, e.g. `MS-02`. */
+export const MICRO_SKILL_CODE_PATTERN = /^MS-\d{2}$/;
+/** A skills report's levels: 1 Unhelpful … 4 Basic and advanced skills. */
+const FOCUS_LEVEL_MIN = 1;
+const FOCUS_LEVEL_MAX = 4;
 /** `ING-006.fallback` (an ingredient's event) or `mind.missed` (agent.kind). */
 const EVENT_PATTERN = /^(ING-\d{3})\.(.+)$/;
 
@@ -67,7 +81,10 @@ export interface RoleplayLabSignals {
     secretsTotal: number;
     landed: Counts;
   };
+  /** Counts by behaviour id (`MS-02.U2`, `LAB-009-X1`; older runs: `reflection`). */
   behaviours?: { counts: Counts; turns: number; missed: number };
+  /** Each focus skill's level (1-4) in the run's skills report: `{ "MS-02": 3 }`. */
+  focus?: Record<string, number>;
   ingredients?: Record<string, Counts>;
   activity?: Counts;
   pins?: string[];
@@ -158,6 +175,21 @@ export function cleanSignals(raw: unknown): RoleplayLabSignals | null {
       turns: count(raw.behaviours.turns),
       missed: count(raw.behaviours.missed),
     };
+  }
+  if (isRecord(raw.focus)) {
+    const focus: Record<string, number> = {};
+    for (const [skill, level] of Object.entries(raw.focus)) {
+      if (Object.keys(focus).length >= SIGNAL_LIMITS.FOCUS_MAX) break;
+      if (!MICRO_SKILL_CODE_PATTERN.test(skill)) continue;
+      if (
+        Number.isInteger(level) &&
+        (level as number) >= FOCUS_LEVEL_MIN &&
+        (level as number) <= FOCUS_LEVEL_MAX
+      ) {
+        focus[skill] = level as number;
+      }
+    }
+    signals.focus = focus;
   }
   if (isRecord(raw.ingredients)) {
     const ingredients: Record<string, Counts> = {};
@@ -257,6 +289,15 @@ export interface RoleplayLabVersionStats {
     /** Turns it could not read, out of all turns. */
     missedShare: number | null;
   } | null;
+  /**
+   * From the skills report: per focus skill (`MS-02`), the runs that gave it a
+   * level, the middle level (1-4), and the share of those runs at each level.
+   * Null when no run reported it.
+   */
+  focus: Record<
+    string,
+    { runs: number; levelMedian: number | null; levels: Record<string, number> }
+  > | null;
   /** What each shared ingredient did, per run with signals. */
   ingredients: Record<string, Record<string, number>>;
   feedback: {
@@ -396,6 +437,29 @@ export function summarise(
     };
   }
 
+  let focus: RoleplayLabVersionStats['focus'] = null;
+  const levelsBySkill: Record<string, number[]> = {};
+  for (const run of signalled) {
+    for (const [skill, level] of Object.entries(run.signals?.focus ?? {})) {
+      (levelsBySkill[skill] ??= []).push(level);
+    }
+  }
+  if (Object.keys(levelsBySkill).length) {
+    focus = {};
+    for (const skill of Object.keys(levelsBySkill).sort()) {
+      const levels = levelsBySkill[skill];
+      const atLevel: Counts = {};
+      for (const level of levels) {
+        atLevel[String(level)] = (atLevel[String(level)] ?? 0) + 1;
+      }
+      focus[skill] = {
+        runs: levels.length,
+        levelMedian: percentile(levels, 50),
+        levels: perEach(atLevel, levels.length),
+      };
+    }
+  }
+
   const ingredientSums: Record<string, Counts> = {};
   for (const run of signalled) {
     for (const [code, kinds] of Object.entries(
@@ -443,6 +507,7 @@ export function summarise(
     },
     progress,
     behaviours,
+    focus,
     ingredients,
     feedback: {
       count: feedbackCount,
@@ -763,6 +828,9 @@ export function metricsOf(
       m[`behaviours.${name}`] = value;
     }
     m['behaviours.missedShare'] = stats.behaviours.missedShare;
+  }
+  for (const [skill, f] of Object.entries(stats.focus ?? {})) {
+    m[`focus.${skill}.levelMedian`] = f.levelMedian;
   }
   for (const [code, kinds] of Object.entries(stats.ingredients)) {
     for (const [kind, perRun] of Object.entries(kinds)) {

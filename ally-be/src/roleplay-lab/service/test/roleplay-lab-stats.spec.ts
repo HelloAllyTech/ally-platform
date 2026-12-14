@@ -125,6 +125,40 @@ describe('cleanSignals', () => {
     });
   });
 
+  it("keeps each focus skill's level from 1 to 4, and only micro skill codes", () => {
+    expect(
+      cleanSignals({
+        v: 2,
+        focus: {
+          'MS-02': 3,
+          'MS-07': 1,
+          'MS-03': 5,
+          'MS-04': 0,
+          'MS-05': 2.5,
+          'MS-06': '4',
+          reflection: 2,
+        },
+      })!.focus,
+    ).toEqual({ 'MS-02': 3, 'MS-07': 1 });
+    expect(cleanSignals({ v: 2, focus: [3] })!.focus).toBeUndefined();
+  });
+
+  it('keeps behaviour counts by behaviour id, for a roleplay with several focus skills', () => {
+    const counts = Object.fromEntries([
+      ...Array.from({ length: 13 }, (_, i) => [`MS-01.B${i + 1}`, 1]),
+      ...Array.from({ length: 13 }, (_, i) => [`MS-03.U${i + 1}`, 1]),
+      ...Array.from({ length: 10 }, (_, i) => [`MS-02.A${i + 1}`, 1]),
+      ['LAB-009-X1', 2],
+      ['MS-07.B1', 1],
+    ]);
+    const cleaned = cleanSignals({
+      v: 2,
+      behaviours: { counts, turns: 12, missed: 0 },
+    })!.behaviours!.counts;
+    expect(Object.keys(cleaned)).toHaveLength(38);
+    expect(cleaned).toMatchObject({ 'LAB-009-X1': 2, 'MS-07.B1': 1 });
+  });
+
   it('caps how many kinds of activity it keeps', () => {
     const activity = Object.fromEntries(
       Array.from({ length: 100 }, (_, i) => [`agent.kind-${i}`, 1]),
@@ -239,10 +273,28 @@ describe('summarise', () => {
     expect(summarise('0.2.1', runs, none).tooFew).toBe(false);
   });
 
+  it("sums each focus skill's level across the runs that reported it", () => {
+    const runs = [
+      aRun({}, { focus: { 'MS-02': 3, 'MS-07': 1 } }),
+      aRun({}, { focus: { 'MS-02': 1 } }),
+      aRun({}, { focus: { 'MS-02': 3 } }),
+      aRun(),
+    ];
+    expect(summarise('0.2.1', runs, none).focus).toEqual({
+      'MS-02': { runs: 3, levelMedian: 3, levels: { '1': 0.33, '3': 0.67 } },
+      'MS-07': { runs: 1, levelMedian: 1, levels: { '1': 1 } },
+    });
+    expect(metricsOf(summarise('0.2.1', runs, none))).toMatchObject({
+      'focus.MS-02.levelMedian': 3,
+      'focus.MS-07.levelMedian': 1,
+    });
+  });
+
   it('has no progress or behaviours for runs that never reported them', () => {
     const stats = summarise('0.1.0', [aRun({}, null)], none);
     expect(stats.progress).toBeNull();
     expect(stats.behaviours).toBeNull();
+    expect(stats.focus).toBeNull();
     expect(stats.ingredients).toEqual({});
     expect(stats.replies.overBudgetShare).toBeNull();
   });

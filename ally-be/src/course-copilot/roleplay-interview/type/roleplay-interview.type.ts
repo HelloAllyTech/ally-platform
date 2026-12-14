@@ -53,6 +53,11 @@ export interface RoleplayInterviewBrief {
     description?: string;
     characterId?: string;
     characterName?: string;
+    /**
+     * The library character's own story (its profile text), copied by the server when the
+     * character is recorded — never from the model. The plan's character sheet keeps to it.
+     */
+    characterStory?: string;
   };
   /**
    * How the client was chosen, kept by the server (never from the model's update_brief): the

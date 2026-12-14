@@ -184,7 +184,12 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
         <div className="ally-home__list-block" data-testid="wa-setup-resume">
           <p className="ally-small">{WA_G_ADDED.screens.resumeTitle}</p>
           <div>
-            <Button variant="secondary" type="button" onClick={() => setSettingUp(true)}>
+            <Button
+              aria-label={t.numbers.connect}
+              variant="secondary"
+              type="button"
+              onClick={() => setSettingUp(true)}
+            >
               {WA_G_ADDED.screens.resume}
             </Button>
           </div>

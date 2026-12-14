@@ -147,7 +147,10 @@ describe('RoleplayInterviewToolsService', () => {
       expect(out.modelResult.ignoredKeys).toEqual(['competencyNames']);
       expect(out.modelResult.stillNeeded).toEqual(['the mode']);
       expect(out.events).toEqual([
-        { event: 'brief', data: { brief, stillNeeded: ['the mode'] } },
+        {
+          event: 'brief',
+          data: { brief, stillNeeded: ['the mode'], planStale: false },
+        },
       ]);
       expect(update).toHaveBeenCalledWith({ id: 's-1' }, { brief });
       expect(ctx.session.brief).toBe(brief);
@@ -188,6 +191,25 @@ describe('RoleplayInterviewToolsService', () => {
       );
       expect(out.modelResult.planStale).toEqual(expect.any(String));
       expect(ctx.session.status).toBe(RoleplayInterviewStatus.INTERVIEWING);
+      // The chat is told, so the plan stays in view marked out of date.
+      expect((out.events?.[0]?.data as any).planStale).toBe(true);
+    });
+
+    it('keeps a ready plan approvable when only a note is added', async () => {
+      const ctx = context({
+        brief: COMPLETE_BRIEF,
+        plan: { version: 1 },
+        planVersion: 1,
+        status: RoleplayInterviewStatus.PLAN_READY,
+      });
+      const out = await service.execute(
+        'update_brief',
+        { notes: ['Trainer wants the guarded state renamed'] },
+        ctx,
+      );
+      expect(out.modelResult.ok).toBe(true);
+      expect(out.modelResult.planStale).toBeUndefined();
+      expect(ctx.session.status).toBe(RoleplayInterviewStatus.PLAN_READY);
     });
   });
 
@@ -367,6 +389,54 @@ describe('RoleplayInterviewToolsService', () => {
       expect(ctx.session.brief.client.description).toBe(
         COMPLETE_BRIEF.client!.description,
       );
+    });
+
+    it("keeps a library character's whole story in the brief, and the plan waits until the model has read it", async () => {
+      const story =
+        'Kamakshi, 45, cares for her mother, who has dementia, in a peri-urban home near Madurai.';
+      library.characterProfiles.mockImplementation(async () => [
+        {
+          id: 'ch-1',
+          name: 'Kamakshi',
+          summary: '45, female, caregiver',
+          profileText: story,
+          hasVoices: true,
+        },
+      ]);
+      const picked = context({
+        brief: withChoice({ searched: true, matches: 2 }),
+      });
+      const recorded = await service.updateBrief(
+        { client: { characterId: 'ch-1' } },
+        picked,
+      );
+      expect(picked.session.brief.client.characterStory).toBe(story);
+      expect(recorded.modelResult.brief.client.characterStory).toBe(story);
+      // The story survives a later change to the client description.
+      await service.updateBrief(
+        { client: { description: 'A tired caregiver' } },
+        picked,
+      );
+      expect(picked.session.brief.client.characterStory).toBe(story);
+
+      // A chat that picked its character before the story was kept: shown once, then planned.
+      const older = context({
+        brief: {
+          ...withChoice(undefined),
+          client: { characterId: 'ch-1', characterName: 'Kamakshi' },
+        },
+      });
+      const first = await service.proposePlan(PLAN_INPUT, older);
+      expect(first.modelResult).toEqual(
+        expect.objectContaining({
+          ok: false,
+          error: 'read_character_story',
+          characterStory: story,
+        }),
+      );
+      expect(older.session.brief.client.characterStory).toBe(story);
+      const second = await service.proposePlan(PLAN_INPUT, older);
+      expect(second.modelResult.ok).toBe(true);
     });
 
     it('records a library pick as the choice', async () => {

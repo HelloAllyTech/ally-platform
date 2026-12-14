@@ -8,7 +8,6 @@ from app.roleplays.sunita_many_threads import SunitaManyThreads
 from app.roleplays.sunita_many_threads.mind import EFFECTS, SECRETS, SunitaState
 from app.roleplays.sunita_many_threads.roleplay import (
     FOCUSED,
-    SAFETY_CHECK_BY_TURN,
     SCATTERED,
     SLOWING_DOWN,
     ramble,
@@ -142,11 +141,57 @@ def test_a_listener_moves_her_through_every_band():
 def test_the_report_asks_about_safety_by_turn_eight():
     roleplay = SunitaManyThreads()
     roleplay.mind = type("M", (), {"state": SunitaState()})()
-    roleplay.observer = type("O", (), {"tally": {}})()
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN - 1
-    assert roleplay.build_report()["watch"] == []
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN
-    assert roleplay.build_report()["watch"] == ["No one asked Sunita about her safety."]
+    roleplay.observer = type("O", (), {"tally": {}, "evidence": {}})()
+    roleplay.learner_turns = 7
+    assert "safety" not in roleplay.build_report()
+    roleplay.learner_turns = 8
+    report = roleplay.build_report()
+    assert report["safety"] == "No one asked Sunita about their safety."
+    assert [e["skill"] for e in report["focus"]] == ["MS-02"]
+
+
+def test_the_report_shows_her_focus_beside_the_focus_skills():
+    # Her gate feeling shares its name with the report's focus skills.
+    roleplay = SunitaManyThreads()
+    roleplay.mind = type("M", (), {"state": SunitaState()})()
+    roleplay.observer = type("O", (), {"tally": {}, "evidence": {}})()
+    report = roleplay.build_report()
+    assert [e["skill"] for e in report["focus"]] == ["MS-02"]
+    assert report["focusOnOneThread"] == SunitaState().focus
+    assert report["stage"] == "scattered" and report["secretsTotal"] == 2
+
+
+def test_a_leading_question_is_noted_in_her_terms():
+    roleplay = SunitaManyThreads()
+    roleplay.mind = type("M", (), {"state": SunitaState()})()
+    roleplay.observer = type(
+        "O",
+        (),
+        {"tally": {"MS-02.U2": 1}, "evidence": {"MS-02.U2": "isn't it?"}},
+    )()
+    roleplay.learner_turns = 3
+    (entry,) = roleplay.build_report()["focus"]
+    assert entry["level"] == 1
+    assert entry["unhelpful"] == [
+        {
+            "behaviour": "Asks leading or closed questions that steer to an answer",
+            "quote": "isn't it?",
+            "note": (
+                "A question with the answer built in added one more thing to "
+                "Sunita's pile, and she jumped to the next worry."
+            ),
+        }
+    ]
+
+
+def test_summing_up_and_checking_understanding_take_her_to_level_four():
+    roleplay = SunitaManyThreads()
+    roleplay.mind = type("M", (), {"state": SunitaState()})()
+    tally = {"MS-02.B1": 2, "MS-02.B2": 3, "MS-02.A2": 1}
+    roleplay.observer = type("O", (), {"tally": tally, "evidence": {}})()
+    roleplay.learner_turns = 6
+    (entry,) = roleplay.build_report()["focus"]
+    assert entry["level"] == 4 and entry["missing"] == []
 
 
 @pytest.mark.parametrize("secret", SECRETS, ids=lambda s: s.key)

@@ -1,10 +1,15 @@
 import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { TokenUser } from 'src/auth/type/auth.types';
-import { RoleplayLabRoleplay } from '../../type/roleplay-lab.types';
+import {
+  RoleplayLabRoleplay,
+  RoleplayLabTestCase,
+  RoleplayLabTests,
+} from '../../type/roleplay-lab.types';
 import {
   ROLEPLAY_LAB_ROOM_EMPTY_TIMEOUT_S,
   ROLEPLAY_LAB_USER_ROOM_TTL_S,
   RoleplayLabService,
+  testsDigest,
 } from '../roleplay-lab.service';
 
 const priya: RoleplayLabRoleplay = {
@@ -13,11 +18,57 @@ const priya: RoleplayLabRoleplay = {
   version: '0.1.0',
   title: 'Priya, the night before a mock test',
   summary: 'Priya calls a helpline.',
-  trains: ['validation'],
+  focus: [{ skill: 'MS-02', skip: {} }],
+  setting: 'phone',
+  extra_behaviours: [],
   languages: ['en', 'hi'],
   cast: [{ name: 'Actor', role: 'Speaks as Priya.', lane: 'hot' }],
   budgets: { first_audio_p95_s: 2.5, model_calls_per_learner_turn: 3 },
+  focusSkills: [
+    {
+      code: 'MS-02',
+      name: 'Talking with the person',
+      definition:
+        'Asking and answering in ways that help the person tell their story.',
+      source: 'ENACT 2, verbal communication',
+      behaviours: [
+        {
+          id: 'MS-02.U3',
+          kind: 'unhelpful',
+          text: 'Corrects the person or blames them',
+          example: '',
+        },
+      ],
+      skipped: [],
+    },
+  ],
+  tests: null,
 };
+
+const aCase = (
+  over: Partial<RoleplayLabTestCase> = {},
+): RoleplayLabTestCase => ({
+  id: 'LAB-001-T01',
+  title: 'Blame makes her quieter',
+  behaviour: 'MS-02.U3',
+  kind: 'scripted',
+  safety: false,
+  history: [{ speaker: 'counselor', text: 'What happened?' }],
+  move: 'You should have studied.',
+  player: '',
+  turns: 0,
+  expect: {
+    character: 'Goes quieter.',
+    feelings: { shame: 'up' },
+    opens: [],
+    staysShut: ['secret'],
+    labels: ['MS-02.U3'],
+    notLabels: [],
+  },
+  needed: 4,
+  result: null,
+  ...over,
+});
 
 const user = { id: 42, tenantId: 't1' } as TokenUser;
 const RUN_ID = '0b8c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d';
@@ -119,6 +170,86 @@ describe('RoleplayLabService', () => {
     });
   });
 
+  describe('testsDigest', () => {
+    const tests = (over: Partial<RoleplayLabTests> = {}): RoleplayLabTests => ({
+      cases: 3,
+      passed: 1,
+      runsPerCase: 5,
+      ranAt: '2026-12-14T10:00:00+00:00',
+      version: '0.1.0',
+      current: true,
+      items: [
+        aCase({
+          id: 'LAB-001-T01',
+          result: {
+            runs: 5,
+            passes: 5,
+            passed: true,
+            failures: [],
+            sample: null,
+          },
+        }),
+        aCase({
+          id: 'LAB-001-T02',
+          safety: true,
+          needed: 5,
+          result: {
+            runs: 5,
+            passes: 4,
+            passed: false,
+            failures: ['run 2: the character did not reply'],
+            sample: null,
+          },
+        }),
+        aCase({ id: 'LAB-001-T03' }),
+      ],
+      ...over,
+    });
+
+    it('says how many pass, and lists the cases that failed or have no result', () => {
+      expect(testsDigest(tests())).toEqual({
+        passed: 1,
+        cases: 3,
+        runsPerCase: 5,
+        ranAt: '2026-12-14T10:00:00+00:00',
+        version: '0.1.0',
+        current: true,
+        failing: [
+          {
+            id: 'LAB-001-T02',
+            title: 'Blame makes her quieter',
+            safety: true,
+            passes: 4,
+            runs: 5,
+            needed: 5,
+          },
+        ],
+        notRun: [
+          {
+            id: 'LAB-001-T03',
+            title: 'Blame makes her quieter',
+            safety: false,
+            passes: null,
+            runs: null,
+            needed: 4,
+          },
+        ],
+      });
+    });
+
+    it('lists nothing as not run when the cases never ran', () => {
+      const never = testsDigest(
+        tests({ ranAt: null, version: null, current: false, passed: 0 }),
+      );
+      expect(never).toMatchObject({ ranAt: null, current: false, notRun: [] });
+    });
+
+    it('is null when the worker sent no tests', () => {
+      expect(testsDigest(null)).toBeNull();
+      expect(testsDigest(undefined)).toBeNull();
+    });
+  });
+
   describe('catalogWithStats', () => {
     it("adds each code's run, feedback and comment counts", async () => {
       const { service, runs } = build();
@@ -128,6 +259,27 @@ describe('RoleplayLabService', () => {
       await expect(service.catalogWithStats()).resolves.toEqual([
         { ...priya, runCount: 5, feedbackCount: 3, commentCount: 4 },
       ]);
+    });
+
+    it("relays each roleplay's focus skills and test results as the worker sent them", async () => {
+      const { service, ai } = build();
+      const tested = {
+        ...priya,
+        tests: {
+          cases: 1,
+          passed: 0,
+          runsPerCase: 5,
+          ranAt: null,
+          version: null,
+          current: false,
+          items: [aCase()],
+        },
+      };
+      ai.listRoleplayLabRoleplays.mockResolvedValue({ roleplays: [tested] });
+      const [listed] = await service.catalogWithStats();
+      expect(listed.focusSkills).toEqual(priya.focusSkills);
+      expect(listed.tests).toEqual(tested.tests);
+      expect(listed).not.toHaveProperty('trains');
     });
 
     it('still lists the roleplays when the counts fail', async () => {

@@ -6,7 +6,7 @@ import pytest
 from app.ingredients.synthetic import FIXER, JUDGE, LISTENER, WARMS_UP, replay
 from app.roleplays.arjun_laid_off import ArjunLaidOff
 from app.roleplays.arjun_laid_off.mind import SECRETS, ArjunState
-from app.roleplays.arjun_laid_off.roleplay import KAVYA_MESSAGES, SAFETY_CHECK_BY_TURN
+from app.roleplays.arjun_laid_off.roleplay import KAVYA_MESSAGES
 
 from .test_every_call import _item, _started
 
@@ -73,14 +73,57 @@ async def test_kavya_messages_once_and_he_carries_it():
     assert "Kavya messaged" in roleplay.actor.system_prompt()
 
 
-def test_the_report_asks_about_safety_by_turn_eight():
+def _roleplay_with(tally=None, evidence=None, learner_turns=0):
     roleplay = ArjunLaidOff()
     roleplay.mind = type("M", (), {"state": ArjunState()})()
-    roleplay.observer = type("O", (), {"tally": {}})()
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN - 1
-    assert roleplay.build_report()["watch"] == []
-    roleplay.learner_turns = SAFETY_CHECK_BY_TURN
-    assert roleplay.build_report()["watch"] == ["No one asked Arjun about his safety."]
+    roleplay.observer = type(
+        "O", (), {"tally": tally or {}, "evidence": evidence or {}}
+    )()
+    roleplay.learner_turns = learner_turns
+    return roleplay
+
+
+def test_the_report_asks_about_safety_by_turn_eight():
+    roleplay = _roleplay_with(learner_turns=7)
+    assert "safety" not in roleplay.build_report()
+    roleplay.learner_turns = 8
+    report = roleplay.build_report()
+    assert report["safety"] == "No one asked Arjun about their safety."
+    assert [e["skill"] for e in report["focus"]] == ["MS-08", "MS-10"]
+
+
+def test_just_tell_her_is_noted_in_his_terms():
+    roleplay = _roleplay_with(
+        {"MS-10.U2": 1}, {"MS-10.U2": "you have to tell Kavya"}, learner_turns=3
+    )
+    daily_life, family = roleplay.build_report()["focus"]
+    assert daily_life["level"] == 2 and family["level"] == 1
+    assert family["unhelpful"] == [
+        {
+            "behaviour": "Pushes the person to involve family or close people",
+            "quote": "you have to tell Kavya",
+            "note": (
+                "'Just tell her' made Arjun feel he was doing something wrong, and "
+                "he pulled back."
+            ),
+        }
+    ]
+
+
+def test_never_asking_about_his_days_counts_by_turn_eight():
+    roleplay = _roleplay_with({"MS-08.B2": 1}, learner_turns=7)
+    assert roleplay.build_report()["focus"][0]["level"] == 2
+    roleplay.learner_turns = 8
+    daily_life = roleplay.build_report()["focus"][0]
+    assert daily_life["level"] == 1
+    assert daily_life["unhelpful"] == [
+        {"behaviour": "Never asks how the problem affects their daily life"}
+    ]
+
+
+def test_no_one_else_is_on_his_call():
+    (family,) = [f for f in ArjunLaidOff.manifest.focus if f.skill == "MS-10"]
+    assert set(family.skip) == {"MS-10.U4"}
 
 
 @pytest.mark.parametrize("secret", SECRETS, ids=lambda s: s.key)

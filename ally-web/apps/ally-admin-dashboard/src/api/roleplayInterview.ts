@@ -2,6 +2,7 @@ import { ApiEndpoints, HttpMethod } from "@constants";
 import {
   CoursePilotStagesReport,
   RoleplayInterviewGeneration,
+  RoleplayInterviewPlanStateEdit,
   RoleplayInterviewServerMessage,
   RoleplayInterviewSession,
 } from "@types";
@@ -39,6 +40,17 @@ export const roleplayInterviewAPI = baseAPI.injectEndpoints({
         url: ApiEndpoints.SIMULATION_STUDIO.ROLEPLAY_INTERVIEW_APPROVE(id),
         method: HttpMethod.POST,
         body: { planVersion },
+      }),
+    }),
+    /** The trainer's own edit of the plan's states on the plan card (400 lists broken rules). */
+    editRoleplayInterviewPlanStates: builder.mutation<
+      { session: RoleplayInterviewSession; message: RoleplayInterviewServerMessage },
+      { id: string; planVersion: number; states: RoleplayInterviewPlanStateEdit[] }
+    >({
+      query: ({ id, planVersion, states }) => ({
+        url: ApiEndpoints.SIMULATION_STUDIO.ROLEPLAY_INTERVIEW_PLAN_STATES(id),
+        method: HttpMethod.PUT,
+        body: { planVersion, states },
       }),
     }),
     linkRoleplayInterview: builder.mutation<
@@ -82,6 +94,7 @@ export const {
   useOpenRoleplayInterviewMutation,
   useGetRoleplayInterviewMutation,
   useApproveRoleplayInterviewMutation,
+  useEditRoleplayInterviewPlanStatesMutation,
   useLinkRoleplayInterviewMutation,
   useSaveRoleplayInterviewCharacterMutation,
   useAbandonRoleplayInterviewMutation,

@@ -34,7 +34,12 @@ SECRETS: Tuple[Gate, ...] = (
             "one month's pay. You have not told Kavya. Every morning at 8:30 you "
             "leave with your laptop bag as if going to office, and spend the day in "
             "the park, a cafe or the library applying for jobs. You hate lying to "
-            "her, and every day it gets harder to stop."
+            "her, and every day it gets harder to stop. If the counselor gently asks "
+            "what makes it hard to tell her, you try to say why, such as not wanting "
+            "to worry her or hating the lying. If the counselor offers to "
+            "let you practise telling her, it makes you nervous, but you try, in "
+            "plain words with no stage directions: 'Okay... ha. Kavya, I... "
+            "there's something I should have told you.'"
         ),
         deflection=(
             "If asked what exactly happened at work, or whether you still have the "

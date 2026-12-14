@@ -102,11 +102,42 @@ export const upsertCaption = (
   return next;
 };
 
+/** An unhelpful moment in a focus skill: what the counselor did, their words, the roleplay's note. */
+export interface ReportUnhelpful {
+  behaviour: string;
+  quote: string;
+  note: string;
+}
+
+/** One focus skill in a skills report (ally-ai-learn app/ingredients/report.py). */
+export interface ReportFocusSkill {
+  /** `MS-02`. */
+  skill: string;
+  name: string;
+  /** 1 to 4; null when the report sent none we can read. */
+  level: number | null;
+  /** The report's own name for the level; "" when it sent none. */
+  levelName: string;
+  /** Helpful behaviours shown. */
+  shown: string[];
+  /** Basic behaviours not shown yet. */
+  missing: string[];
+  unhelpful: ReportUnhelpful[];
+}
+
 export interface ReportView {
+  /** Per focus skill. Empty for a run saved before reports had them. */
+  focus: ReportFocusSkill[];
+  /** Whether anyone asked about safety, once it is worth saying. */
+  safety: string | null;
   facts: { key: string; label: string; value: string }[];
+  /** A run saved before focus skills: its strengths and things to watch. */
   strengths: string[];
   watch: string[];
 }
+
+/** Keys the report panel shows in their own sections, not as facts. */
+const SECTION_KEYS = new Set(["focus", "safety", "strengths", "watch"]);
 
 /** `learnerTurns` / `first_audio` → "Learner turns" / "First audio". */
 export const humanize = (key: string): string => {
@@ -136,16 +167,54 @@ const formatValue = (value: unknown, none: string): string => {
   return String(value);
 };
 
+const list = (value: unknown) =>
+  Array.isArray(value) ? value.map(item => String(item)).filter(Boolean) : [];
+
+const text = (value: unknown) => (typeof value === "string" ? value : "");
+
+const focusSkill = (raw: unknown): ReportFocusSkill | null => {
+  if (!isRecord(raw) || typeof raw.skill !== "string") return null;
+  const level =
+    typeof raw.level === "number" && Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= 4
+      ? raw.level
+      : null;
+  return {
+    skill: raw.skill,
+    name: text(raw.name),
+    level,
+    levelName: text(raw.levelName),
+    shown: list(raw.shown),
+    missing: list(raw.missing),
+    unhelpful: (Array.isArray(raw.unhelpful) ? raw.unhelpful : [])
+      .filter(isRecord)
+      .map(item => ({
+        behaviour: text(item.behaviour),
+        quote: text(item.quote),
+        note: text(item.note),
+      }))
+      .filter(item => item.behaviour),
+  };
+};
+
 /**
- * A roleplay's report, shown without knowing its design: `strengths` and `watch` (lists of
- * sentences) are the two shared keys; every other key is shown as a labelled fact, in order.
+ * A roleplay's skills report, shown without knowing its design. `focus` (each focus skill's level,
+ * what was shown, what is still missing and each unhelpful moment) and `safety` are the shared
+ * keys; a run saved before them has `strengths` and `watch` (lists of sentences) instead. Every
+ * other key, such as how far the character got, is shown as a labelled fact, in order.
  */
 export const reportView = (data: Record<string, unknown> | null, none = "None"): ReportView => {
-  if (!data) return { facts: [], strengths: [], watch: [] };
-  const list = (value: unknown) =>
-    Array.isArray(value) ? value.map(item => String(item)).filter(Boolean) : [];
+  if (!data) return { focus: [], safety: null, facts: [], strengths: [], watch: [] };
+  const focus = (Array.isArray(data.focus) ? data.focus : [])
+    .map(focusSkill)
+    .filter((skill): skill is ReportFocusSkill => skill !== null);
   const facts = Object.entries(data)
-    .filter(([key]) => key !== "strengths" && key !== "watch")
+    .filter(([key]) => !SECTION_KEYS.has(key))
     .map(([key, value]) => ({ key, label: humanize(key), value: formatValue(value, none) }));
-  return { facts, strengths: list(data.strengths), watch: list(data.watch) };
+  return {
+    focus,
+    safety: text(data.safety) || null,
+    facts,
+    strengths: list(data.strengths),
+    watch: list(data.watch),
+  };
 };

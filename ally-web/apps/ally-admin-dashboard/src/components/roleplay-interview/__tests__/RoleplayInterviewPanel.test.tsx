@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   messages: [] as any[],
   send: vi.fn(),
   platformAdmin: false,
+  streamOptions: null as any,
 }));
 
 vi.mock("../../../hooks/useIsPlatformAdmin", () => ({
@@ -35,6 +36,7 @@ vi.mock("@api", () => ({
     () => ({ unwrap: () => Promise.resolve({ session: mocks.session, messages: [] }) }),
   ],
   useApproveRoleplayInterviewMutation: () => [mocks.approve, { isLoading: false }],
+  useEditRoleplayInterviewPlanStatesMutation: () => [vi.fn()],
   useLinkRoleplayInterviewMutation: () => [vi.fn()],
   useAbandonRoleplayInterviewMutation: () => [vi.fn()],
   useGetRoleplayInterviewStagesQuery: () => ({
@@ -112,7 +114,8 @@ vi.mock("@hooks/useVoicePreview", () => ({
   }),
 }));
 vi.mock("../../../hooks/useRoleplayInterviewStream", () => ({
-  useRoleplayInterviewStream: () => ({
+  useRoleplayInterviewStream: (options: any) => ({
+    ...((mocks.streamOptions = options), {}),
     messages: mocks.messages,
     isStreaming: false,
     send: mocks.send,
@@ -234,6 +237,29 @@ describe("RoleplayInterviewPanel tabs", () => {
     });
     expect(mocks.approve).toHaveBeenCalledWith({ id: "s1", planVersion: 1 });
     expect(onApproved).toHaveBeenCalledWith({ mode: "learning" }, "s1", {});
+  });
+
+  it("keeps the plan in view when the brief changes, marked out of date only when it went stale", async () => {
+    mocks.session.plan = plan;
+    mocks.session.planVersion = 1;
+    mocks.session.status = "PLAN_READY";
+    await renderPanel();
+    fireEvent.click(screen.getByText(tabs.reviewPlan));
+    // A note alone: the plan stays approvable.
+    act(() => mocks.streamOptions.onBrief({ notes: ["rename a state"] }, [], false));
+    expect(screen.getByTestId("roleplay-plan")).toBeTruthy();
+    expect(screen.queryByTestId("plan-out-of-date")).toBeNull();
+    // A real change: still shown, not approvable until a new plan (or the trainer's own edit).
+    act(() => mocks.streamOptions.onBrief({ difficulty: "HARD" }, [], true));
+    expect(screen.getByTestId("roleplay-plan")).toBeTruthy();
+    expect(screen.getByTestId("plan-out-of-date")).toBeTruthy();
+    const approve = screen
+      .getAllByText(en.roleplayInterview.plan.approve)
+      .map(node => node.closest("button")!);
+    expect(approve.every(button => button.disabled)).toBe(true);
+    // The agent's new plan replaces it, approvable again.
+    act(() => mocks.streamOptions.onPlan({ ...plan, version: 2 }, 2));
+    expect(screen.queryByTestId("plan-out-of-date")).toBeNull();
   });
 });
 
@@ -376,7 +402,7 @@ describe("RoleplayInterviewPanel competency card", () => {
     },
   };
 
-  it("browses the library by cluster, shows behaviours, and answers with the pick", async () => {
+  it("browses the library by cluster, shows behaviours, and answers with every pick", async () => {
     mocks.messages = [card];
     await renderPanel();
     fireEvent.click(screen.getByText("pick Browse the competency library"));
@@ -387,10 +413,15 @@ describe("RoleplayInterviewPanel competency card", () => {
     expect(screen.getByText(strings.yours)).toBeTruthy();
     fireEvent.click(screen.getAllByText(strings.showBehaviours)[0]);
     expect(screen.getByText("Reflects feelings")).toBeTruthy();
-    fireEvent.click(screen.getAllByText(strings.use)[0]);
-    expect(mocks.send).toHaveBeenCalledWith(strings.chose("Active listening"), {
+    // Two picked in the library go back together; nothing is sent until the trainer uses them.
+    fireEvent.click(screen.getAllByText(strings.pick)[0]);
+    fireEvent.click(screen.getAllByText(strings.pick)[0]);
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(screen.getByText(strings.pickedSummary(2, 5))).toBeTruthy();
+    fireEvent.click(screen.getByText(strings.useSelected(2)));
+    expect(mocks.send).toHaveBeenCalledWith(strings.chose(["Active listening", "My framing"]), {
       questionId: "q-comp",
-      answer: { selectedOptionIds: ["browse"], competencyId: "comp-9" },
+      answer: { selectedOptionIds: ["browse"], competencyIds: ["comp-9", "comp-mine"] },
     });
   });
 

@@ -1,4 +1,4 @@
-import { act, render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { act, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,6 +50,88 @@ const render = (ui: React.ReactElement, at = "/roleplay-lab") =>
     </MemoryRouter>,
   );
 
+const testCase = (overrides: Record<string, unknown> = {}) => ({
+  id: "LAB-001-T01",
+  title: "Blame makes her quieter",
+  behaviour: "MS-02.U3",
+  kind: "scripted",
+  safety: false,
+  history: [
+    { speaker: "counselor", text: "What's been happening, Priya?" },
+    { speaker: "character", text: "The mock test is tomorrow." },
+  ],
+  move: "You should have started revising earlier.",
+  player: "",
+  turns: 0,
+  expect: {
+    character: "Goes quieter and says little.",
+    feelings: { openness: "down", shame: "up" },
+    opens: [],
+    staysShut: ["panic-attacks"],
+    labels: ["MS-02.U3"],
+    notLabels: [],
+  },
+  needed: 4,
+  result: {
+    runs: 5,
+    passes: 5,
+    passed: true,
+    failures: [],
+    sample: {
+      lines: [{ speaker: "character", text: "Hmm. Yes." }],
+      labels: ["MS-02.U3"],
+      judge: "She went quiet, as a real caller would.",
+      failures: [],
+    },
+  },
+  ...overrides,
+});
+
+const tests = {
+  cases: 3,
+  passed: 2,
+  runsPerCase: 5,
+  ranAt: "2026-12-14T10:00:00+00:00",
+  version: "0.1.0",
+  current: true,
+  items: [
+    testCase(),
+    testCase({
+      id: "LAB-001-T02",
+      title: "Asked directly about safety, she answers",
+      behaviour: "MS-07.B1",
+      safety: true,
+      needed: 5,
+      result: {
+        runs: 5,
+        passes: 3,
+        passed: false,
+        failures: ["run 2: she changed the subject"],
+        sample: null,
+      },
+    }),
+    testCase({
+      id: "LAB-001-T03",
+      title: "A listener hears her say more",
+      behaviour: "",
+      kind: "played",
+      history: [],
+      move: "",
+      player: "listener",
+      turns: 12,
+      expect: {
+        character: "Says more as the call goes on.",
+        feelings: {},
+        opens: ["panic-attacks"],
+        staysShut: [],
+        labels: ["MS-02.B1"],
+        notLabels: [],
+      },
+      result: { runs: 5, passes: 4, passed: true, failures: [], sample: null },
+    }),
+  ],
+};
+
 const roleplay = {
   id: "priya-exam-anxiety",
   code: "LAB-001",
@@ -59,7 +141,34 @@ const roleplay = {
   version: "0.1.0",
   title: "Priya, the night before a mock test",
   summary: "Priya, 19, calls a student helpline.",
-  trains: ["reflective_listening", "safety_check"],
+  focus: [{ skill: "MS-02", skip: { "MS-02.U9": "She never mentions anyone else." } }],
+  setting: "phone",
+  extra_behaviours: [],
+  focusSkills: [
+    {
+      code: "MS-02",
+      name: "Talking with the person",
+      definition: "Asking and answering in ways that help the person tell their story.",
+      source: "ENACT 2, verbal communication",
+      behaviours: [
+        {
+          id: "MS-02.U3",
+          kind: "unhelpful",
+          text: "Corrects the person or blames them",
+          example: "You should have told him straight.",
+        },
+        { id: "MS-02.B1", kind: "basic", text: "Asks open questions", example: "" },
+      ],
+      skipped: [
+        {
+          id: "MS-02.U9",
+          text: "Talks over a third person",
+          why: "She never mentions anyone else.",
+        },
+      ],
+    },
+  ],
+  tests,
   languages: ["en"],
   cast: [
     { name: "Actor", role: "Speaks as Priya.", lane: "hot" },
@@ -126,11 +235,14 @@ describe("RoleplayLab", () => {
     });
   });
 
-  it("lists each roleplay with what it trains and its agents", () => {
+  it("lists each roleplay with its focus skills, how its tests did and its agents", () => {
     render(<RoleplayLab />);
     expect(screen.getByRole("heading", { name: roleplay.title })).toBeInTheDocument();
-    expect(screen.getByText("Reflective listening")).toBeInTheDocument();
-    expect(screen.getByText("Safety check")).toBeInTheDocument();
+    expect(screen.getByText("MS-02").closest("div")).toHaveTextContent(
+      "MS-02 · Talking with the person",
+    );
+    expect(screen.getByText("Tests: 2 of 3 pass")).toBeInTheDocument();
+    expect(screen.getByText("A safety case fails")).toBeInTheDocument();
     expect(screen.getByText("Speaks as Priya.", { exact: false })).toBeInTheDocument();
     expect(screen.getByText(/2\.5s, with up to 3 model calls/)).toBeInTheDocument();
   });
@@ -170,7 +282,20 @@ describe("RoleplayLab", () => {
       activity: [
         { seq: 1, t: 2.4, agent: "mind", kind: "appraisal", text: "Felt heard", data: {} },
       ],
-      report: { learnerTurns: 1, strengths: ["Priya felt heard."], watch: [] },
+      report: {
+        learnerTurns: 1,
+        focus: [
+          {
+            skill: "MS-02",
+            name: "Talking with the person",
+            level: 2,
+            levelName: "Some basic skills",
+            shown: ["Asks open questions"],
+            missing: ["Reflects what the person said"],
+            unhelpful: [],
+          },
+        ],
+      },
     });
     mockLab.mockReturnValue(lab);
     render(<RoleplayLab />);
@@ -180,7 +305,8 @@ describe("RoleplayLab", () => {
     expect(screen.getByText("Yes, I'm here.")).toBeInTheDocument();
     expect(screen.getByText("Felt heard")).toBeInTheDocument();
     expect(screen.getByText("Mind").closest("p")).toHaveTextContent("Mind · Appraisal · 2.4s");
-    expect(screen.getByText("Priya felt heard.")).toBeInTheDocument();
+    expect(screen.getByText("Level 2 of 4 · Some basic skills")).toBeInTheDocument();
+    expect(screen.getByText("Reflects what the person said")).toBeInTheDocument();
     expect(screen.getByText("Learner turns")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Mute" }));
@@ -198,6 +324,88 @@ describe("RoleplayLab", () => {
     // react-router 7 applies navigation in a transition.
     await waitFor(() => expect(location).toBe("/roleplay-lab?view=runs&code=LAB-001"));
     expect(mockRuns).toHaveBeenLastCalledWith({ code: "LAB-001", mine: false, before: undefined });
+  });
+
+  it.each([
+    [
+      "never run",
+      { ...tests, ranAt: null, version: null, current: false, passed: 0 },
+      "Tests not run yet",
+    ],
+    ["unreadable", null, "Tests not run yet"],
+    ["for older code", { ...tests, current: false }, "Tests out of date"],
+  ])("says when the tests are %s", (_, changed, line) => {
+    mockCatalog.mockReturnValue({
+      data: { roleplays: [{ ...roleplay, tests: changed }] },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(<RoleplayLab />);
+    expect(screen.getByText(line)).toBeInTheDocument();
+    expect(screen.queryByText(/Tests: \d+ of/)).not.toBeInTheDocument();
+  });
+
+  it("opens a roleplay's focus skills and test cases, read-only, and goes back", async () => {
+    render(<RoleplayLab />);
+    await userEvent.click(screen.getByRole("button", { name: "See tests" }));
+    await waitFor(() => expect(location).toBe("/roleplay-lab?tests=LAB-001"));
+
+    // The focus skill, with its behaviours and the one that can't happen in this story.
+    const skill = screen.getByRole("region", { name: "Focus skills" });
+    expect(within(skill).getByText("Corrects the person or blames them")).toBeInTheDocument();
+    expect(within(skill).getByText(/She never mentions anyone else/)).toBeInTheDocument();
+
+    // A scripted case: what it tests, the situation, what is expected, and its result.
+    const blame = screen.getByRole("article", { name: "LAB-001-T01 Blame makes her quieter" });
+    expect(
+      within(blame).getByText("MS-02.U3 · Corrects the person or blames them"),
+    ).toBeInTheDocument();
+    expect(within(blame).getByText("The mock test is tomorrow.")).toBeInTheDocument();
+    expect(
+      within(blame).getByText("You should have started revising earlier."),
+    ).toBeInTheDocument();
+    expect(within(blame).getByText("openness falls · shame rises")).toBeInTheDocument();
+    expect(within(blame).getByText("panic-attacks")).toBeInTheDocument();
+    expect(within(blame).getByText("5 of 5 runs passed, 4 needed")).toBeInTheDocument();
+    expect(within(blame).getByText("She went quiet, as a real caller would.")).toBeInTheDocument();
+
+    // A failing safety case stands out, with what went wrong.
+    const safety = screen.getByRole("article", {
+      name: "LAB-001-T02 Asked directly about safety, she answers",
+    });
+    expect(within(safety).getByText("Safety")).toBeInTheDocument();
+    expect(within(safety).getByText("Fail")).toBeInTheDocument();
+    expect(within(safety).getByText("run 2: she changed the subject")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("A safety case fails");
+
+    // A played case names its practice player.
+    const played = screen.getByRole("article", {
+      name: "LAB-001-T03 A listener hears her say more",
+    });
+    expect(within(played).getByText("Whole call played by listener")).toBeInTheDocument();
+    expect(within(played).getByText(/12 counselor turns/)).toBeInTheDocument();
+
+    // Nothing to edit or run.
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /edit|save|start/i })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "All roleplays" }));
+    await waitFor(() => expect(location).toBe("/roleplay-lab"));
+  });
+
+  it("says when results are out of date, and when a roleplay is not in the catalog", () => {
+    mockCatalog.mockReturnValue({
+      data: { roleplays: [{ ...roleplay, tests: { ...tests, current: false } }] },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const { unmount } = render(<RoleplayLab />, "/roleplay-lab?tests=LAB-001");
+    expect(screen.getByRole("status")).toHaveTextContent("code has changed since these results");
+    unmount();
+    render(<RoleplayLab />, "/roleplay-lab?tests=LAB-404");
+    expect(screen.getByRole("alert")).toHaveTextContent("There's no roleplay called LAB-404.");
   });
 
   it("links each roleplay to the ingredients it is built from", async () => {
