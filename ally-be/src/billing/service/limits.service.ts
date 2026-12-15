@@ -1,3 +1,4 @@
+import { OWNER_WALLET_MESSAGES } from '../constants/wallet.copy';
 import {
   HttpException,
   HttpStatus,
@@ -372,7 +373,9 @@ export class LimitsService {
         errorCode: 'credits_required',
         reason,
         // Never "out of credits" for a reason that isn't (a stopped feed, no billing account).
-        message: OWNER_CREDITS_MESSAGES[creditPauseKind(reason)],
+        message:
+          OWNER_WALLET_MESSAGES[reason] ??
+          OWNER_CREDITS_MESSAGES[creditPauseKind(reason)],
       },
       HttpStatus.PAYMENT_REQUIRED,
     );

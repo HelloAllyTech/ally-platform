@@ -3,10 +3,13 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  NotFoundException,
+  Optional,
   Param,
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
@@ -24,6 +27,14 @@ import { ChatbotCapability } from 'src/chatbot/enum/chatbot.enum';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
 import { SetBudgetDto, SharingDto, TopUpBudgetDto } from '../dto/credits.dto';
 import { LedgerService } from '../service/ledger.service';
+import { WalletService } from '../service/wallet.service';
+import {
+  SetAccountLimitDto,
+  SetAiSettingsDto,
+  SetBotLimitsDto,
+} from '../dto/wallet.dto';
+import { BotAiSettingsService } from 'src/llm/router/bot-ai-settings.service';
+import { PrivacyLevel } from 'src/llm/router/router.types';
 import { MONEY_COPY } from '../constants/money.copy';
 
 /**
@@ -47,7 +58,36 @@ export class MyCreditsController {
     private readonly ledger: LedgerService,
     private readonly moduleRef: ModuleRef,
     private readonly dataSource: DataSource,
+    @Optional() private readonly walletService?: WalletService,
   ) {}
+
+  private get wallet(): WalletService {
+    if (!this.walletService) throw new NotFoundException();
+    return this.walletService;
+  }
+
+  /** MESH2: resolved lazily, like the chatbot module (the router module reads billing). */
+  private aiSettings(): BotAiSettingsService {
+    return this.moduleRef.get(BotAiSettingsService, { strict: false });
+  }
+
+  /** MESH2: every wallet route is 404 while `MESH_WALLET_ENABLED` is off (off = today). */
+  private assertWallet(): void {
+    if (!this.walletService?.enabled()) throw new NotFoundException();
+  }
+
+  /** The caller's own billing account, for the account's limits and usage (payers only). */
+  private async payerAccount(userId: number): Promise<string> {
+    const existing = await this.ledger.findAccount(userId);
+    if (existing) return existing;
+    if (await this.ledger.isCreator(userId)) {
+      return this.ledger.accountFor(userId);
+    }
+    throw new ForbiddenException({
+      errorCode: 'not_a_payer',
+      message: MONEY_COPY.notAPayer,
+    });
+  }
 
   /** Resolved lazily: billing is global and must not import the chatbot module. */
   private access(): ChatbotAccessService {
@@ -199,5 +239,150 @@ export class MyCreditsController {
         user.id,
       ),
     };
+  }
+
+  // ── MESH2: limits, usage, AI settings (behind MESH_WALLET_ENABLED) ──────
+
+  @ApiOperation({
+    summary:
+      "MESH2: the account's monthly and quarterly limits, with what's used (the account that pays only)",
+  })
+  @Get('limits')
+  async accountLimits(@CurrentUser() user: TokenUser) {
+    this.assertWallet();
+    return this.wallet.accountCaps(await this.payerAccount(user.id));
+  }
+
+  @ApiOperation({
+    summary: 'MESH2: set or clear an account limit (null clears)',
+  })
+  @Put('limits')
+  async setAccountLimit(
+    @Body() dto: SetAccountLimitDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    this.assertWallet();
+    const account = await this.payerAccount(user.id);
+    await this.wallet.setCap('account', account, dto.period, dto.usd, user.id);
+    return this.wallet.accountCaps(account);
+  }
+
+  @ApiOperation({
+    summary:
+      'MESH2: spend by bot, job group and day, and the biggest bot and group (the account that pays only)',
+  })
+  @Get('usage')
+  async usage(
+    @CurrentUser() user: TokenUser,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    this.assertWallet();
+    return this.wallet.usageReport(await this.payerAccount(user.id), {
+      from,
+      to,
+    });
+  }
+
+  @ApiOperation({
+    summary:
+      "MESH2: a bot's AI and costs card: limits, usage, privacy and models. Prices and amounts for its creator; statuses for its other owners",
+  })
+  @Get('chatbots/:chatbotId/ai-costs')
+  async aiCosts(
+    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    this.assertWallet();
+    const { role, creatorName } = await this.moneyRole(chatbotId, user.id);
+    const ai = await this.aiSettings().view(chatbotId);
+    const caps = await this.wallet.botCaps(chatbotId);
+    if (role !== 'creator') {
+      const cap = caps.month.capMicros;
+      const used = caps.month.usedMicros;
+      return {
+        readOnly: true,
+        creatorName,
+        askCreator: MONEY_COPY.askCreator(creatorName),
+        monthLimit:
+          cap === null
+            ? null
+            : used >= cap
+              ? 'used_up'
+              : used >= cap * 0.8
+                ? 'running_low'
+                : 'enough',
+        privacy: ai.privacy,
+        packDefault: ai.packDefault,
+        modelChoice: ai.modelChoice,
+      };
+    }
+    const prices: Record<string, number | null> = {};
+    for (const model of ai.models) {
+      prices[model] = await this.wallet.pricePerReplyMicros(model);
+    }
+    return {
+      readOnly: false,
+      limits: caps,
+      usage: await this.wallet.botUsage(chatbotId),
+      ...ai,
+      pricePerReplyMicros: prices,
+    };
+  }
+
+  @ApiOperation({
+    summary:
+      "MESH2: set or clear a bot's monthly limit and conversation ceiling (null clears). Creator only",
+  })
+  @Put('chatbots/:chatbotId/limits')
+  async setBotLimits(
+    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Body() dto: SetBotLimitsDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    this.assertWallet();
+    await this.assertCreator(chatbotId, user.id);
+    if (dto.monthUsd !== undefined) {
+      await this.wallet.setCap(
+        'bot',
+        chatbotId,
+        'month',
+        dto.monthUsd,
+        user.id,
+      );
+    }
+    if (dto.conversationUsd !== undefined) {
+      await this.wallet.setCap(
+        'bot',
+        chatbotId,
+        'conversation',
+        dto.conversationUsd,
+        user.id,
+      );
+    }
+    return this.wallet.botCaps(chatbotId);
+  }
+
+  @ApiOperation({
+    summary:
+      "MESH2: a bot's privacy level (Open needs the warning ticked) and models (Standard, or one per job group from the allowed list). Creator only",
+  })
+  @Put('chatbots/:chatbotId/ai-settings')
+  async setAiSettings(
+    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Body() dto: SetAiSettingsDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    this.assertWallet();
+    await this.assertCreator(chatbotId, user.id);
+    return this.aiSettings().set(
+      chatbotId,
+      {
+        privacyLevel: dto.privacyLevel as PrivacyLevel | undefined,
+        acceptOpenWarning: dto.acceptOpenWarning,
+        modelChoice: dto.modelChoice,
+      },
+      user.id,
+    );
   }
 }

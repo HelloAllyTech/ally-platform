@@ -37,6 +37,7 @@ import { EndPersonSpend } from './entity/end-person-spend.entity';
 import { SpendCap } from './entity/spend-cap.entity';
 import { CapSpend } from './entity/cap-spend.entity';
 import { AccountModelKey } from './entity/account-model-key.entity';
+import { WalletService } from './service/wallet.service';
 import { InProcessUsageListener } from './service/in-process-usage.listener';
 import { CapAlertService } from './service/cap-alert.service';
 import { EndPerson, EndPersonIdentity } from './entity/end-person.entity';
@@ -129,6 +130,7 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     CreditWarningService,
     CapAlertService,
     InProcessUsageListener,
+    WalletService,
     CreditsCutoverService,
     BlockedCrisisService,
     LedgerCreditsStateService,
@@ -151,6 +153,8 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     EndPersonService,
     BlockedCrisisService,
     LedgerCreditsStateService,
+    CapAlertService,
+    WalletService,
     CREDITS_STATE,
     CREDITS_GATE,
   ],

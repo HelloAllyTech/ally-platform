@@ -190,6 +190,11 @@ export const OWNER_CREDITS_TEXTS = {
     'This chatbot has no billing account yet, so the test chatbot cannot answer.',
   ledger_unavailable:
     'Credits could not be checked just now, so the test chatbot cannot answer. Try again in a few minutes.',
+  // MESH2 W12, W13 (TEXTS-MESH2.md). COPY: needs approval.
+  account_cap:
+    'Your account has reached its spending limit for this period. Raise it in Credits → Account limits to keep testing.',
+  own_key_failing:
+    'OpenRouter refused your own key, so the test chatbot cannot answer. Check the key in Credits → Your own OpenRouter key.',
 } as const;
 
 export function ownerCreditsText(reason: string | null | undefined): string {
@@ -197,6 +202,8 @@ export function ownerCreditsText(reason: string | null | undefined): string {
     case 'feed_off':
     case 'no_payer':
     case 'ledger_unavailable':
+    case 'account_cap':
+    case 'own_key_failing':
       return OWNER_CREDITS_TEXTS[reason];
     default:
       return OWNER_CREDITS_TEXT;
