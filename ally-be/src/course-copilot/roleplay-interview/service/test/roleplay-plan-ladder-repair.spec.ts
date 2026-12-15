@@ -134,3 +134,29 @@ describe('library character needs the trainer (Ankita, 2026-12-15)', () => {
     expect(trainerNamedCharacter('Ravi', undefined)).toBe(false);
   });
 });
+
+describe('repairPlanLadder: Rupture under another name', () => {
+  it('renames a below-zero first state to Rupture', () => {
+    const { states, repairs } = repairPlanLadder([
+      { name: 'Pulling back', scoreLower: -100, scoreUpper: 0 },
+      {
+        name: 'Telling only the basics',
+        scoreLower: 0,
+        scoreUpper: 100,
+        starting: true,
+      },
+      { name: 'Ready to end', scoreLower: 100, scoreUpper: 200 },
+    ]);
+    expect(states[0].name).toBe('Rupture');
+    expect(repairs.join(' ')).toContain('renamed "Pulling back"');
+  });
+
+  it('leaves a first state at or above zero alone', () => {
+    const { states } = repairPlanLadder([
+      { name: 'Guarded', scoreLower: 0, scoreUpper: 100 },
+      { name: 'Open', scoreLower: 100, scoreUpper: 200 },
+      { name: 'Ready to end', scoreLower: 200, scoreUpper: 300 },
+    ]);
+    expect(states[0].name).toBe('Guarded');
+  });
+});

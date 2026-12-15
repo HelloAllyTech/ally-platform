@@ -759,7 +759,10 @@ describe('RoleplayInterviewToolsService', () => {
         reason: 'The trainer asked for Kamakshi by name.',
       });
       expect(out.modelResult.next).toContain('client.characterId = "ch-9"');
-      expect(out.modelResult.next).toContain('Do not ask again');
+      expect(out.modelResult.next).toContain(
+        'do not ask again which character',
+      );
+      expect(out.modelResult.next).toContain('create a new character');
       expect(ctx.session.brief.characterChoice).toMatchObject({
         searched: true,
         matches: 1,

@@ -200,6 +200,16 @@ export function repairPlanLadder<
   const isNamed = (s: { name: string }, name: string) =>
     s.name.trim().toLowerCase() === name.toLowerCase();
   let ladder = [...states];
+  // A below-zero first state under another name ("Pulling back") is the Rupture state:
+  // the name is fixed, so code renames it rather than refusing the plan.
+  if (
+    !ladder.some((s) => isNamed(s, RUPTURE_STATE)) &&
+    Number(ladder[0].scoreUpper) <= 0 &&
+    Number(ladder[0].scoreLower) < 0
+  ) {
+    repairs.push(`renamed "${ladder[0].name}" to "${RUPTURE_STATE}"`);
+    ladder[0] = { ...ladder[0], name: RUPTURE_STATE };
+  }
   const ruptureAt = ladder.findIndex((s) => isNamed(s, RUPTURE_STATE));
   if (ruptureAt > 0) {
     const [rupture] = ladder.splice(ruptureAt, 1);

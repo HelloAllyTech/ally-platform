@@ -52,9 +52,6 @@ const STATE_NAMES_ROW_ID = "state-names-row";
 // Narrower category column on phones so the behaviour name keeps some room.
 const RUBRIC_GRID =
   "grid grid-cols-[minmax(0,1fr)_9.5rem_4.75rem_40px] md:grid-cols-[1fr_248px_110px_40px]";
-// With named states the rubric also says where each behaviour counts (Ankita, 2026-12-15).
-const RUBRIC_GRID_WITH_STATES =
-  "grid grid-cols-[minmax(0,1fr)_9.5rem_4.75rem_10rem_40px] md:grid-cols-[1fr_220px_110px_240px_40px]";
 /** RHF field holding the states (FORM_FIELD_IDS.STATES); literal, as in StatesEditor. */
 const STATES_FIELD = "states";
 
@@ -360,7 +357,7 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
     .filter(state => state?.id && state.name?.trim())
     .map(state => ({ id: state.id, label: state.name.trim() }));
   const showStates = stateOptions.length > 0;
-  const grid = showStates ? RUBRIC_GRID_WITH_STATES : RUBRIC_GRID;
+  const grid = RUBRIC_GRID;
   const allBehaviourIds = rubricRows.map(row => row.tag.id);
 
   const handleBehaviourStatesChange = (
@@ -493,8 +490,19 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
         <div
           className={`${grid} border-l-[3px] border-l-transparent bg-white border-b border-border-light`}
         >
-          <div className="px-4 py-2.5 text-xs font-medium text-typography-600 tracking-wide">
+          <div className="px-4 py-2.5 text-xs font-medium text-typography-600 tracking-wide flex items-center gap-1">
             Helper Behaviour Class
+            {showStates && (
+              <>
+                <span aria-hidden>·</span>
+                {en.countedBehaviours.rubricColumn}
+                <Tooltip label={en.countedBehaviours.rubricTooltip} align="top">
+                  <button type="button" className="cursor-pointer inline-flex items-center">
+                    <TooltipIcon />
+                  </button>
+                </Tooltip>
+              </>
+            )}
           </div>
           <div className="px-4 py-2.5 text-xs font-medium text-typography-600 tracking-wide border-l border-border-light">
             Category
@@ -502,16 +510,6 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
           <div className="px-4 py-2.5 text-xs font-medium text-typography-600 tracking-wide border-l border-border-light">
             Score
           </div>
-          {showStates && (
-            <div className="px-4 py-2.5 text-xs font-medium text-typography-600 tracking-wide border-l border-border-light flex items-center gap-1">
-              {en.countedBehaviours.rubricColumn}
-              <Tooltip label={en.countedBehaviours.rubricTooltip} align="top">
-                <button type="button" className="cursor-pointer inline-flex items-center">
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
-            </div>
-          )}
           <div />
         </div>
 
@@ -528,7 +526,56 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
               key={tag.id}
               className={`${grid} items-center border-b border-border-light last:border-b-0 border-l-[3px] ${rubricAccent(isShould)} ${i % 2 === 0 ? "bg-white" : "bg-background-secondary/40"} group`}
             >
-              <div className="px-4 py-2.5 text-sm text-typography-900">{tag.name}</div>
+              <div className="px-4 py-2.5 text-sm text-typography-900 min-w-0">
+                {tag.name}
+                {showStates &&
+                  (() => {
+                    const countedIn = statesCountingBehaviour(watchedStates, tag.id);
+                    const selected = stateOptions.filter(option => countedIn.includes(option.id));
+                    const summary =
+                      selected.length === stateOptions.length
+                        ? en.countedBehaviours.allStates
+                        : selected.length === 0
+                          ? en.countedBehaviours.noStates
+                          : selected.map(option => option.label).join(", ");
+                    return (
+                      <div
+                        className="mt-1.5 flex items-center gap-2 min-w-0"
+                        data-testid={`rubric-states-${tag.id}`}
+                        title={summary}
+                      >
+                        <span className="text-xs text-typography-600 shrink-0">
+                          {en.countedBehaviours.rubricColumn}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <FilterableMultiSelect
+                            id={`rubric-states-${rowId}-${tag.id}`}
+                            titleText=""
+                            aria-label={`States where ${tag.name} counts`}
+                            placeholder={summary}
+                            items={stateOptions}
+                            itemToString={(item: StateOption | null) => item?.label ?? ""}
+                            // The ladder's order (Rupture … Ready to end), not alphabetical.
+                            sortItems={(items: StateOption[]) => items}
+                            initialSelectedItems={selected}
+                            selectedItems={selected}
+                            onChange={({
+                              selectedItems,
+                            }: {
+                              selectedItems: StateOption[] | null;
+                            }) =>
+                              handleBehaviourStatesChange(
+                                tag.id,
+                                tag.name,
+                                (selectedItems ?? []).map(item => item.id),
+                              )
+                            }
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
+              </div>
               <div className="px-3 py-2 border-l border-border-light">
                 <Select
                   id={`rubric-category-${rowId}-${tag.id}`}
@@ -551,42 +598,6 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
                   onCommit={next => handleRubricRowScoreChange(rowId, tag.id, category ?? "", next)}
                 />
               </div>
-              {showStates &&
-                (() => {
-                  const countedIn = statesCountingBehaviour(watchedStates, tag.id);
-                  const selected = stateOptions.filter(option => countedIn.includes(option.id));
-                  const summary =
-                    selected.length === stateOptions.length
-                      ? en.countedBehaviours.allStates
-                      : selected.length === 0
-                        ? en.countedBehaviours.noStates
-                        : selected.map(option => option.label).join(", ");
-                  return (
-                    <div
-                      className="px-3 py-2 border-l border-border-light min-w-0"
-                      data-testid={`rubric-states-${tag.id}`}
-                      title={summary}
-                    >
-                      <FilterableMultiSelect
-                        id={`rubric-states-${rowId}-${tag.id}`}
-                        titleText=""
-                        aria-label={`States where ${tag.name} counts`}
-                        placeholder={summary}
-                        items={stateOptions}
-                        itemToString={(item: StateOption | null) => item?.label ?? ""}
-                        initialSelectedItems={selected}
-                        selectedItems={selected}
-                        onChange={({ selectedItems }: { selectedItems: StateOption[] | null }) =>
-                          handleBehaviourStatesChange(
-                            tag.id,
-                            tag.name,
-                            (selectedItems ?? []).map(item => item.id),
-                          )
-                        }
-                      />
-                    </div>
-                  );
-                })()}
               <div className="flex items-center justify-center">
                 <button
                   type="button"
@@ -647,7 +658,6 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
                 onCommit={next => setPendingRow(prev => (prev ? { ...prev, score: next } : null))}
               />
             </div>
-            {showStates && <div className="border-l border-border-light self-stretch" />}
             <div />
           </div>
         )}

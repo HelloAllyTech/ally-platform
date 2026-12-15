@@ -1498,7 +1498,12 @@ export class RoleplayInterviewToolsService {
         reason: chosen ? `The trainer asked for ${chosen.name} by name.` : null,
         next: chosen
           ? `The trainer chose ${chosen.name} by name: record client.characterId = "${chosen.id}" ` +
-            'with update_brief and carry on. Do not ask again which character to use.'
+            'with update_brief. Then compare their library story (profileExcerpt above) with how ' +
+            'the trainer described the client: if they disagree on who this person is (their ' +
+            'job, age, family or situation, e.g. a teacher in the request but a software ' +
+            'engineer in the library), ask the trainer one question before anything else: use ' +
+            `${chosen.name} as the library has them, or create a new character who fits the ` +
+            'description. Otherwise carry on, and do not ask again which character to use.'
           : found.length
             ? 'Several library characters match that name. Do not ask which yet, and do not tell ' +
               'the trainer there is a choice to make: the interview is not at the client. When it ' +

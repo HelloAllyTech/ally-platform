@@ -118,6 +118,26 @@ describe('roleplay interview brief', () => {
       }
     });
 
+    it('refuses a name that opens with its position, like "Middle check-in"', () => {
+      const states = PLAN_INPUT.states.map((state, index) =>
+        index === 1 ? { ...state, name: 'Middle check-in' } : state,
+      );
+      const moments = PLAN_INPUT.moments.map((m: any) =>
+        m.state === 'Hinting' ? { ...m, state: 'Middle check-in' } : m,
+      );
+      const result = validatePlan(
+        { ...PLAN_INPUT, states, moments },
+        COMPLETE_BRIEF,
+        3,
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errors.join(' ')).toContain(
+          'state names "Middle check-in" are placeholders',
+        );
+      }
+    });
+
     it('lays out a ladder whose ranges were left out, instead of refusing it', () => {
       const states = PLAN_INPUT.states.map((state) => ({
         name: state.name,

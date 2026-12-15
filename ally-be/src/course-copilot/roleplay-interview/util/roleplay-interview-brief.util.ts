@@ -393,10 +393,12 @@ export function validatePlan(
   const states = laidOut.states;
   repairs.push(...laidOut.repairs);
   // "Starting", "Middle", "State 3": placeholders, not how the client is (Ankita, 2026-12-15).
-  const placeholder = states.filter((state) =>
-    /^(start(ing)?|middle|mid|state|stage|level)(\s*(state|stage)?\s*\d*)?$/i.test(
-      state.name.trim(),
-    ),
+  const placeholder = states.filter(
+    (state) =>
+      // "Middle check-in" too: a name that opens with its position says where, not how.
+      /^(start(ing)?|middle|mid|state|stage|level)(\s*(state|stage)?\s*\d*)?$/i.test(
+        state.name.trim(),
+      ) || /^(middle|mid|midway|halfway)\b/i.test(state.name.trim()),
   );
   if (placeholder.length) {
     errors.push(
@@ -482,7 +484,11 @@ export function validatePlan(
         moment.state.toLowerCase() === RUPTURE_STATE.toLowerCase())
     ) {
       errors.push(
-        `moments[${index}].state "${moment.state}" must name one of the plan's states other than ${RUPTURE_STATE}`,
+        `moments[${index}].state "${moment.state}" must name one of the plan's states other than ${RUPTURE_STATE}: ` +
+          states
+            .filter((s) => s.name.toLowerCase() !== RUPTURE_STATE.toLowerCase())
+            .map((s) => `"${s.name}"`)
+            .join(', '),
       );
     }
     learningMoments.push(moment);
