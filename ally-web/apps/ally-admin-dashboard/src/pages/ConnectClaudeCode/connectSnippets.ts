@@ -7,15 +7,19 @@ import { FeatureToggleKey } from "../../constants/featureToggles";
  * setup line is someone stuck at step 2.
  */
 
-/** The MCP server's name in Claude Code, and in ally-platform's root `.mcp.json`. */
+/**
+ * The MCP server's name in Claude Code on a laptop (user scope). ally-platform's root `.mcp.json`
+ * calls its cloud-session copy `ally-cloud`: a repo's server overrides a user-scope one of the same
+ * name, even with its variables unset, which would break this one at the monorepo root.
+ */
 export const ALLY_MCP_SERVER_NAME = "ally";
 
 /** Shown in every snippet until a key has been created in this visit. */
 export const KEY_PLACEHOLDER = "<your key>";
 
-export type AllyConnectTarget = "claude-code" | "repo" | "cloud";
+export type AllyConnectTarget = "claude-code" | "cloud";
 
-export const ALLY_CONNECT_TARGETS: AllyConnectTarget[] = ["claude-code", "repo", "cloud"];
+export const ALLY_CONNECT_TARGETS: AllyConnectTarget[] = ["claude-code", "cloud"];
 
 /**
  * The toggles that open this page: any one of the tool sets' own. ally-be decides, per tool set,
@@ -32,16 +36,14 @@ export const ALLY_MCP_FEATURES: string[] = [
 export const claudeCodeCommand = (url: string, key: string): string =>
   `claude mcp add --scope user --transport http ${ALLY_MCP_SERVER_NAME} ${url} --header "Authorization: Bearer ${key}"`;
 
-/** For a shell profile: ally-platform's `.mcp.json` reads these two variables. */
-export const shellLines = (url: string, key: string): string =>
-  [`export ALLY_MCP_URL=${url}`, `export ALLY_MCP_KEY=${key}`].join("\n");
-
-/** For a cloud environment's Environment variables box (no `export`, one per line). */
+/**
+ * For a cloud environment's Environment variables box (no `export`, one per line); the root
+ * `.mcp.json`'s `ally-cloud` server reads them.
+ */
 export const cloudLines = (url: string, key: string): string =>
   [`ALLY_MCP_URL=${url}`, `ALLY_MCP_KEY=${key}`].join("\n");
 
 export const connectSnippet = (target: AllyConnectTarget, url: string, key: string): string => {
   if (target === "claude-code") return claudeCodeCommand(url, key);
-  if (target === "repo") return shellLines(url, key);
   return cloudLines(url, key);
 };

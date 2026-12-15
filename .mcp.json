@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "ally": {
+    "ally-cloud": {
       "type": "http",
       "url": "${ALLY_MCP_URL}",
       "headers": {

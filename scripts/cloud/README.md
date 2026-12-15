@@ -29,7 +29,7 @@ Do this on a computer at **claude.ai/code**; the phone app uses the environment 
 
    | Variables | Key from |
    |---|---|
-   | `ALLY_MCP_URL`, `ALLY_MCP_KEY` | profile menu → Connect Claude Code (the `ally` server: Context Library, Product Manual, Roleplay Lab and Blog tools, whichever the key carries) |
+   | `ALLY_MCP_URL`, `ALLY_MCP_KEY` | profile menu → Connect Claude Code (the `ally-cloud` server: Context Library, Product Manual, Roleplay Lab and Blog tools, whichever the key carries) |
 
    The older one-key-per-tool pairs still work, if you already have them. Use them **or** the one
    key, not both, or every tool is listed twice:

@@ -99,16 +99,22 @@ Never commit either value or paste it into a page, issue or PR. The repos only e
 variable names.
 
 **Or use one key for all of Ally's tools.** The same three tools and the `planning_context`
-prompt also come through the **Ally MCP**: one server, named `ally`, that carries the Context
-Library, Product Manual, Roleplay Lab and Blog tools behind a single key. It is the quicker setup
-for a new laptop or a cloud session (two variables instead of eight):
+prompt also come through the **Ally MCP**: one server that carries the Context Library, Product
+Manual, Roleplay Lab and Blog tools behind a single key. It is the quicker setup for a new laptop
+or a cloud session:
 
 1. In Ally's admin dashboard, open your **profile menu → Connect Claude Code**. Tick the tools you
    want (only the ones you have access to can be ticked), name the key and create it. The key is
    shown once, with **Test connection** beside it.
-2. Either run the `claude mcp add --scope user … ally …` line the page shows, or export
-   `ALLY_MCP_URL` and `ALLY_MCP_KEY` (the monorepo root's `.mcp.json` reads them), or paste the same
-   two into a cloud environment's variables.
+2. **On a laptop**, run the one `claude mcp add --scope user … ally …` command the page shows
+   (tab **This computer**). It adds a server named `ally` for every folder, in the terminal and in
+   the desktop app, with no variables to export. **For cloud sessions**, paste the two lines from
+   the **Cloud sessions** tab (`ALLY_MCP_URL`, `ALLY_MCP_KEY`) into the cloud environment's
+   variables; the monorepo root's `.mcp.json` reads them as the `ally-cloud` server.
+
+The two have different names on purpose: a server in a repo's `.mcp.json` overrides a user-scope
+server of the same name in that repo, even when its variables are unset, which would break the
+laptop setup at the monorepo root.
 
 Through the Ally MCP the Context Library tools have the same read-only grants as a reader key, and
 each call checks that the key's owner still has the Context Library. A key made before you had

@@ -19282,22 +19282,18 @@ export const en = {
     stepAddNoKey: "Create a key first; the lines below then include it.",
     targets: {
       "claude-code": "This computer",
-      repo: "In ally-platform",
       cloud: "Cloud sessions",
-    } as Record<"claude-code" | "repo" | "cloud", string>,
+    } as Record<"claude-code" | "cloud", string>,
     targetHelp: {
       "claude-code": [
-        "Run this once in a terminal. Claude Code then has the tools in every folder.",
-      ],
-      repo: [
-        "Add these to your shell profile. ally-platform's .mcp.json reads them.",
-        "Use this or the command above, not both, or Claude Code lists each tool twice.",
+        "Run this once in a terminal. Claude Code then has the tools in every folder, in the terminal and in the desktop app.",
+        "Already connected the Context Library, Product Manual, Roleplay Lab or Blog with their own keys? Remove those servers, or Claude Code lists each tool twice.",
       ],
       cloud: [
         "For coding from the Claude app with your computer off. At claude.ai/code, open your cloud environment's settings and paste these into Environment variables.",
         "Sessions in ally-platform then have the tools. Start a new session to pick them up.",
       ],
-    } as Record<"claude-code" | "repo" | "cloud", string[]>,
+    } as Record<"claude-code" | "cloud", string[]>,
     test: "Test connection",
     testing: "Testing…",
     outcomes: {
