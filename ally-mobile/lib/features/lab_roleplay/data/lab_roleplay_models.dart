@@ -74,6 +74,7 @@ class LabRoleplayBrief {
     required this.setting,
     this.focusSkills = const [],
     required this.playState,
+    this.hasPortrait = false,
     this.coachOnAtStart = true,
   });
 
@@ -85,6 +86,7 @@ class LabRoleplayBrief {
         setting: _str(json['setting'], 'phone'),
         focusSkills: _maps(json['focusSkills']).map(LabFocusSkill.fromJson).toList(),
         playState: labPlayStateFrom(json['playState']),
+        hasPortrait: json['portrait'] == true,
         coachOnAtStart: (json['coach'] is Map ? (json['coach'] as Map)['onAtStart'] : null) != false,
       );
 
@@ -95,6 +97,9 @@ class LabRoleplayBrief {
   final String setting;
   final List<LabFocusSkill> focusSkills;
   final LabPlayState playState;
+
+  /// Whether `GET /learn/lab-roleplays/:scenarioId/portrait` has a picture.
+  final bool hasPortrait;
   final bool coachOnAtStart;
 }
 

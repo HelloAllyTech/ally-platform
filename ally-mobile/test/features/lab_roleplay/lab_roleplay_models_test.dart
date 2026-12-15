@@ -36,6 +36,13 @@ void main() {
     expect(brief.focusSkills.single.name, 'Reflecting feelings');
   });
 
+  test('the brief says whether there is a portrait, and defaults to none', () {
+    expect(LabRoleplayBrief.fromJson({'title': 'Priya', 'portrait': true}).hasPortrait, isTrue);
+    expect(LabRoleplayBrief.fromJson({'title': 'Priya', 'portrait': false}).hasPortrait, isFalse);
+    expect(LabRoleplayBrief.fromJson({'title': 'Priya'}).hasPortrait, isFalse);
+    expect(LabRoleplayBrief.fromJson({'title': 'Priya', 'portrait': 'yes'}).hasPortrait, isFalse);
+  });
+
   test('results carry the score, the cap and why, levels and coach notes', () {
     final result = LabResult.fromJson({
       'scenarioSessionId': 'ss-1',

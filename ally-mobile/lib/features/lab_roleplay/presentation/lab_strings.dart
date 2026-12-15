@@ -4,6 +4,7 @@ class LabStrings {
   LabStrings._();
 
   static const labBadge = 'Lab roleplay';
+  static String portraitOf(String name) => "$name's portrait";
   static const updating = 'Being updated';
   static const updatingLong = 'This roleplay is being updated. Try again later.';
   static const focusSkills = 'What you will practise';

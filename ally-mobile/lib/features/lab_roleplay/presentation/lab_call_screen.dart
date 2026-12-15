@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:livekit_client/livekit_client.dart' show DataStreamRoomMethods, TextStreamReader;
+import 'package:livekit_client/livekit_client.dart'
+    show DataStreamRoomMethods, Participant, TextStreamReader;
 
 import '../../../core/realtime/keep_awake.dart';
 import '../../../core/realtime/livekit_room_service.dart';
@@ -14,13 +16,15 @@ import '../../../core/theme/app_colors.dart';
 import '../data/lab_protocol.dart';
 import '../data/lab_roleplay_models.dart';
 import '../data/lab_roleplay_repository.dart';
+import 'lab_portrait.dart';
 import 'lab_strings.dart';
 
 enum _Phase { join, connecting, live, ending }
 
 /// A released Roleplay Lab roleplay's call, on the phone: a join screen (the
-/// brief and focus skills), the call (captions, mute, pause/resume, the live
-/// coach with an unread dot and an off switch, end with confirm, elapsed
+/// character's portrait, the brief and focus skills), the call (captions, mute, pause/resume, the live
+/// coach with an unread dot and an off switch, the portrait with a ring while
+/// the character speaks, end with confirm, elapsed
 /// time), then the results screen.
 ///
 /// The worker publishes only the counselor view in this room (captions,
@@ -48,14 +52,19 @@ class _LabCallScreenState extends ConsumerState<LabCallScreen> {
   LabCallState _call = const LabCallState();
   bool _micOn = true;
   bool _agentJoined = false;
+  bool _characterSpeaking = false;
   bool _coachOpen = false;
   bool _leaving = false;
   final Stopwatch _clock = Stopwatch();
   Timer? _ticker;
   StreamSubscription<LiveKitDataMessage>? _dataSub;
   StreamSubscription<void>? _joinedSub;
+  StreamSubscription<List<Participant>>? _speakersSub;
   StreamSubscription<void>? _disconnectedSub;
   final ScrollController _scroll = ScrollController();
+
+  /// The portrait's bytes once fetched (null: none, or still loading).
+  Uint8List? _portrait;
 
   @override
   void initState() {
@@ -69,6 +78,7 @@ class _LabCallScreenState extends ConsumerState<LabCallScreen> {
     _ticker?.cancel();
     _dataSub?.cancel();
     _joinedSub?.cancel();
+    _speakersSub?.cancel();
     _disconnectedSub?.cancel();
     _scroll.dispose();
     unawaited(_keepAwake.deactivate());
@@ -144,6 +154,14 @@ class _LabCallScreenState extends ConsumerState<LabCallScreen> {
     _joinedSub = _liveKit.participantConnected.listen((_) {
       if (!mounted) return;
       setState(() => _agentJoined = true);
+    });
+    _speakersSub = _liveKit.activeSpeakers.listen((speakers) {
+      final speaking = characterIsSpeaking(
+        speakers.map((p) => p.identity),
+        room.localParticipant?.identity,
+      );
+      if (!mounted || speaking == _characterSpeaking) return;
+      setState(() => _characterSpeaking = speaking);
     });
     _disconnectedSub = _liveKit.disconnected.listen((_) => _finish());
     await _liveKit.connect(liveKitServerUrl: session.serverUrl, accessToken: session.token);
@@ -268,8 +286,10 @@ class _LabCallScreenState extends ConsumerState<LabCallScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_phase == _Phase.live || _phase == _Phase.ending) return _buildCall(context);
     final briefAsync = ref.watch(labRoleplayBriefProvider(widget.scenarioId));
+    final hasPortrait = _session?.brief.hasPortrait ?? briefAsync.value?.hasPortrait ?? false;
+    _portrait = hasPortrait ? ref.watch(labRoleplayPortraitProvider(widget.scenarioId)).value : null;
+    if (_phase == _Phase.live || _phase == _Phase.ending) return _buildCall(context);
     return Scaffold(
       appBar: AppBar(title: const Text(LabStrings.labBadge)),
       body: briefAsync.when(
@@ -292,6 +312,8 @@ class _LabCallScreenState extends ConsumerState<LabCallScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          Center(child: LabPortrait(title: brief.title, bytes: _portrait, size: 128)),
+          const SizedBox(height: 16),
           Text(brief.title, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 12),
           Text(brief.summary, style: Theme.of(context).textTheme.bodyLarge),
@@ -357,6 +379,15 @@ class _LabCallScreenState extends ConsumerState<LabCallScreen> {
                   padding: const EdgeInsets.all(8),
                   child: const Text(LabStrings.paused, textAlign: TextAlign.center),
                 ),
+              Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 4),
+                child: LabPortrait(
+                  title: title,
+                  bytes: _portrait,
+                  size: 112,
+                  speaking: _agentJoined && !_call.paused && _characterSpeaking,
+                ),
+              ),
               Expanded(
                 child: ListView.builder(
                   controller: _scroll,
