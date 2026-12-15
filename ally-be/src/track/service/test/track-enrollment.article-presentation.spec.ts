@@ -32,12 +32,13 @@ describe('TrackEnrollmentService — article presentation', () => {
     {} as any, // cohortVisibilityService
   );
 
-  const start = async (content: Record<string, unknown>) => {
+  const start = async (content: Record<string, unknown> | null) => {
     jest.spyOn(service, 'getPermittedItemProgress').mockResolvedValue({
       item: {
         id: 'item-1',
         type: TrackItemType.ARTICLE,
-        content: { html: '<p>Say it back.</p>', ...content },
+        content:
+          content === null ? null : { html: '<p>Say it back.</p>', ...content },
         completionCriteria: {},
       } as any,
       sourceItem: {} as any,
@@ -71,5 +72,15 @@ describe('TrackEnrollmentService — article presentation', () => {
     expect(result.experience).toBe(ArticleExperience.CARDS);
     expect(result.cover).toEqual(cover);
     expect(result.takeaways).toEqual(['Name the feeling first.']);
+  });
+
+  it('opens as an empty article instead of throwing when content is null', async () => {
+    const result = await start(null);
+    expect(result.html).toBe('');
+    expect(result.questions).toEqual([]);
+    expect(result.resources).toEqual([]);
+    expect(result.experience).toBe(ArticleExperience.CLASSIC);
+    expect(result.cover).toBeNull();
+    expect(result.takeaways).toEqual([]);
   });
 });
