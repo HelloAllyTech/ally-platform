@@ -6501,6 +6501,14 @@ export const en = {
       removes: "Removes",
       // COPY: needs approval (RX1 C1: a value with no plain words; never shown as raw data)
       details: "Details in History",
+      // COPY: needs approval (FIX-14DEC UI10: the setting a change card is about, in Settings)
+      openSetting: "Open this setting",
+      // COPY: needs approval (FIX-14DEC UI10: a saved setup answer; it lives in Your answers)
+      openAnswers: "Open Your answers",
+      // COPY: needs approval (FIX-14DEC UI10: a setup answer card's state)
+      saved: "Saved",
+      // COPY: needs approval (FIX-14DEC UI10)
+      answer: "Your answer",
     },
     confirm: {
       heading: (label: string) => `Change ${label.toLowerCase()}?`,

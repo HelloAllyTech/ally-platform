@@ -28,7 +28,7 @@ import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState
 
 import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
-import { groupInfoOf, toLeverGroup } from "./formGroups";
+import { groupInfoOf, leverGroupOf, toLeverGroup } from "./formGroups";
 import { Essential, WorkingIndicator } from "./FormStrip";
 import { nextPanes, PANE_ORDER, wholePanes, type WorkspacePaneId } from "./panes";
 import { ProgressStrip, STRIP_STEPS, type StripStepId } from "./ProgressStrip";
@@ -643,6 +643,13 @@ export const AssistantWorkspace: React.FC<{
       onOpenScreen={screen => {
         const target = sectionForGuideScreen(screen);
         if (target) openSection(target);
+      }}
+      // FIX-14DEC (UI10): a change card links to its setting, in the group that holds it; a
+      // setup answer to Your answers.
+      onOpenSetting={name => {
+        if (name === "answers") return openSection("answers");
+        const field = config.data?.fields.find(f => f.name === name);
+        openSection(field ? leverGroupOf(field) : "about", field ? name : null);
       }}
       onConfigChanged={refresh}
       // Good Bots phase 2: at zero credits the copilot says what still works; the form opens.
