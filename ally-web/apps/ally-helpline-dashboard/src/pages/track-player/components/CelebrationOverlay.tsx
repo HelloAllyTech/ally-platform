@@ -69,7 +69,7 @@ export const CelebrationOverlay: FC<CelebrationOverlayProps> = ({
           aria-modal="true"
         >
           <motion.div
-            className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-[20px] bg-white p-6 text-center shadow-xl"
+            className="max-h-[90dvh] w-full max-w-sm touch-pan-y overflow-y-auto rounded-[20px] bg-white p-6 text-center shadow-xl"
             initial={{ scale: 0.85, y: 20, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}

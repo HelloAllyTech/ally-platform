@@ -201,7 +201,7 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
   const primaryLabel = isCase ? t("tracks2.roleplay.openCase") : t("tracks2.roleplay.start");
 
   return (
-    <div className="flex h-full min-h-0 flex-col items-center overflow-y-auto px-4 py-6 text-center sm:px-6 sm:py-10">
+    <div className="flex h-full min-h-0 flex-col items-center touch-pan-y overflow-y-auto px-4 py-6 text-center sm:px-6 sm:py-10">
       {/* Centred with auto margins, not justify-center: justify-center pushes
           overflow above the scroll origin where it can't be scrolled to, so a
           screen taller than the viewport (a long brief, the taller header)

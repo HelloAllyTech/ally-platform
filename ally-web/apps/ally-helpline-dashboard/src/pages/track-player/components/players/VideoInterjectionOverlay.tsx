@@ -100,7 +100,7 @@ export const VideoInterjectionOverlay: FC<VideoInterjectionOverlayProps> = ({
 
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-md overflow-y-auto rounded-[16px] bg-white p-5 shadow-xl max-h-full">
+      <div className="w-full max-w-md touch-pan-y overflow-y-auto rounded-[16px] bg-white p-5 shadow-xl max-h-full">
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-typography-600">
           {t("tracks2.video.interjection.title")}
         </p>

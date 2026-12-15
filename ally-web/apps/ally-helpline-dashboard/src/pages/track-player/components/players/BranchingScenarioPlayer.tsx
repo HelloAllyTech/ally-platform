@@ -228,7 +228,7 @@ export const BranchingScenarioPlayer: FC<BranchingScenarioPlayerProps> = ({
     const ready = !!paused.nextRoundAt && !wait;
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+        <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto px-4 py-6 sm:px-6">
           <div className="mx-auto flex max-w-[68ch] flex-col gap-4">
             <section className="flex flex-col gap-3 rounded-xl border border-border-light bg-white p-4 sm:p-6">
               <h2
@@ -530,7 +530,7 @@ export const BranchingScenarioPlayer: FC<BranchingScenarioPlayerProps> = ({
 
         <section
           aria-labelledby="branching-scene-heading"
-          className="relative z-10 -mt-6 flex min-h-0 shrink flex-col gap-4 overflow-y-auto rounded-t-3xl bg-white px-5 pb-6 pt-6 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] md:mt-0 md:w-[39%] md:flex-none md:rounded-none md:px-11 md:pb-9 md:pt-11 md:shadow-none"
+          className="relative z-10 -mt-6 flex min-h-0 shrink flex-col gap-4 touch-pan-y overflow-y-auto rounded-t-3xl bg-white px-5 pb-6 pt-6 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] md:mt-0 md:w-[39%] md:flex-none md:rounded-none md:px-11 md:pb-9 md:pt-11 md:shadow-none"
         >
           {startNotes}
 
@@ -568,7 +568,7 @@ export const BranchingScenarioPlayer: FC<BranchingScenarioPlayerProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+      <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto px-4 py-6 sm:px-6">
         <div className="mx-auto flex max-w-[68ch] flex-col gap-4">
           {startNotes}
 
