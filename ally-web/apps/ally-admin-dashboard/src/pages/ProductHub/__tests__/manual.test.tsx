@@ -382,10 +382,19 @@ describe("Hub Settings › Manual", () => {
     s.features = [...s.features, "product_roadmap_manage"];
     s.canAdminister = true;
     renderHub("/product-hub/settings/manual");
+    // 12-15: the Manual is a Settings tab, and its settings are a switch away on that tab.
     const tabs = screen.getByRole("navigation", { name: "Settings" });
-    expect(within(tabs).getByRole("link", { name: "Manual" })).toHaveAttribute(
+    const tab = within(tabs).getByTestId("hub-settings-tab-manual");
+    expect(tab).toHaveAttribute("href", "/product-hub/manual");
+    expect(tab).toHaveAttribute("aria-current", "page");
+    const pair = within(tabs).getByRole("group", { name: "The Manual or its settings" });
+    expect(within(pair).getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(pair).getByRole("link", { name: "Manual" })).toHaveAttribute(
       "href",
-      "/product-hub/settings/manual",
+      "/product-hub/manual",
     );
     expect(await screen.findByText("manual settings sections")).toBeInTheDocument();
   });
@@ -405,8 +414,13 @@ describe("Hub Settings › Manual", () => {
 
   it("is not there for anyone else, and its address goes back to People", async () => {
     renderHub("/product-hub/settings/manual");
+    // The Manual itself is still a tab for them (they can read it); its settings are not.
     const tabs = screen.getByRole("navigation", { name: "Settings" });
-    expect(within(tabs).queryByRole("link", { name: "Manual" })).toBeNull();
+    expect(within(tabs).getByTestId("hub-settings-tab-manual")).toHaveAttribute(
+      "href",
+      "/product-hub/manual",
+    );
+    expect(within(tabs).queryByTestId("hub-settings-switch")).toBeNull();
     await waitFor(() =>
       expect(screen.getByTestId("where").textContent).toBe("/product-hub/settings/people"),
     );

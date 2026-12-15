@@ -1,5 +1,12 @@
 {
   "mcpServers": {
+    "ally-cloud": {
+      "type": "http",
+      "url": "${ALLY_MCP_URL}",
+      "headers": {
+        "Authorization": "Bearer ${ALLY_MCP_KEY}"
+      }
+    },
     "context-library": {
       "type": "http",
       "url": "${ALLY_CONTEXT_LIBRARY_URL}",

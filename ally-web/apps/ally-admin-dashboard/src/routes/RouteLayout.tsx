@@ -98,6 +98,7 @@ import { AssistantHome } from "../pages/AssistantHome";
 import { AssistantInvite } from "../pages/AssistantInvite";
 import { CreateGate } from "../pages/BuilderHome/CreateGate";
 import { CHATBOT_SUPPORT_ROUTE, ChatbotSupport } from "../pages/ChatbotSupport/ChatbotSupport";
+import { ALLY_MCP_FEATURES } from "../pages/ConnectClaudeCode/connectSnippets";
 import { Demos } from "../pages/Demos";
 import { OrLearning } from "../pages/Learning/OrLearning";
 import { NewAssistantSession, OnboardingStart } from "../pages/Onboarding";
@@ -183,6 +184,12 @@ const ContextLibrary = lazy(() =>
   })),
 );
 
+// Lazy-loaded: Connect Claude Code (profile menu), opened once per laptop or cloud environment.
+const ConnectClaudeCode = lazy(() =>
+  import("../pages/ConnectClaudeCode/ConnectClaudeCode").then(module => ({
+    default: module.ConnectClaudeCode,
+  })),
+);
 // Lazy-loaded: the Roleplay Lab (`roleplay_lab` toggle) brings in a LiveKit room for a few people.
 const RoleplayLab = lazy(() =>
   import("../pages/RoleplayLab/RoleplayLab").then(module => ({ default: module.RoleplayLab })),
@@ -1012,6 +1019,15 @@ export const RouteLayout: React.FC = () => {
             element={
               <PrivateLayout requiredFeature={FeatureToggleKey.AI_LAB}>
                 <AILab />
+              </PrivateLayout>
+            }
+          />
+          {/* Connect Claude Code: any one of the tool sets an Ally MCP key can carry opens it. */}
+          <Route
+            path={ROUTES.CONNECT_CLAUDE_CODE}
+            element={
+              <PrivateLayout requiredFeature={ALLY_MCP_FEATURES}>
+                <ConnectClaudeCode />
               </PrivateLayout>
             }
           />
