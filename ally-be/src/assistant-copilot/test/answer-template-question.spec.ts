@@ -17,6 +17,10 @@ function setup(withTemplates = true) {
       exact_answers: 0,
       staged: false,
     })),
+    setupQuestionOf: jest.fn(async () => ({
+      ask: 'Can people book a session with you?',
+      yes: "I'll add Free times and Booked sessions.",
+    })),
   };
   const none = {} as never;
   const service = new AssistantCopilotToolsService(
@@ -133,5 +137,36 @@ describe('answer_template_question', () => {
       message: 'Only an Editor can.',
     });
     expect(interview.markAnswered).not.toHaveBeenCalled();
+  });
+
+  // FIX-14DEC (UI10): the answer gets a card in the panel, like a changed setting.
+  it('shows the saved answer as a card: the question, the answer, what a yes adds, no Undo', async () => {
+    const { service } = setup();
+    const out = await service.execute(
+      'answer_template_question',
+      { key: 'books', answer: true },
+      ctx,
+    );
+    expect(out.events).toEqual([
+      {
+        event: 'change',
+        data: expect.objectContaining({
+          field: 'template:books',
+          label: 'Can people book a session with you?',
+          after: 'Yes',
+          area: 'answer',
+          summary: 'Saved your answer: Can people book a session with you?',
+          note: "I'll add Free times and Booked sessions.",
+          undoable: false,
+        }),
+      },
+    ]);
+    const text = await service.execute(
+      'answer_template_question',
+      { key: 'books', answer: ['Mon', 'Wed'] },
+      ctx,
+    );
+    expect(text.events?.[0].data).toMatchObject({ after: 'Mon, Wed' });
+    expect(text.events?.[0].data).not.toHaveProperty('note');
   });
 });

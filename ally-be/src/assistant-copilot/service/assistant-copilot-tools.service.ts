@@ -1617,9 +1617,36 @@ export class AssistantCopilotToolsService {
         ctx.userId,
         `template:${key}`,
       );
+      // FIX-14DEC (UI10): the answer gets a card like any change, with where it now lives.
+      const question = await this.templates.setupQuestionOf(ctx.chatbotId, key);
+      const said =
+        typeof answer === 'boolean'
+          ? answer
+            ? 'Yes'
+            : 'No'
+          : Array.isArray(answer)
+            ? answer.join(', ')
+            : answer;
+      const change = {
+        eventId: `template:${key}`,
+        field: `template:${key}`,
+        label: question?.ask ?? key,
+        before: null,
+        after: said,
+        afterText: said,
+        staged: applied.staged,
+        costNote: null,
+        tryIt: false,
+        area: 'answer' as const,
+        // COPY: needs approval (FIX-14DEC UI10)
+        summary: `Saved your answer: ${question?.ask ?? key}`,
+        ...(answer === true && question?.yes ? { note: question.yes } : {}),
+        undoable: false,
+      };
       return {
         modelResult: { ok: true, key, ...applied },
         summary: `Answered: ${key}`,
+        events: [{ event: 'change', data: change }],
       };
     } catch (error) {
       const message =
