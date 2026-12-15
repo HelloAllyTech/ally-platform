@@ -23,6 +23,10 @@ export const SAFETY_PRIVACY_COPY = {
     adults: "Adults only",
     includes_minors: "People who may be under 18",
   } as Record<string, string>,
+  aboutChildren: {
+    label: "It is about children",
+    hint: "For parents, carers or teachers. In India, the support box on the chat page also gives Childline 1098.",
+  },
   contact: {
     label: "How people reach a person",
     hint: "Add at least one: a phone number, an email or a web page.",

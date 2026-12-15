@@ -18,6 +18,8 @@ export interface AlertPolicy {
 /** The safety keys a chatbot stores on its settings (ally-be `chatbot/safety/safety-settings.ts`). */
 export interface SafetyValues {
   audienceAge?: "unstated" | "adults" | "includes_minors";
+  /** FX15 B-C16: about children (for parents, carers, teachers): the support box adds Childline 1098. */
+  aboutChildren?: boolean;
   retentionDays?: number;
   noAnswerMode?: string;
   alertPolicy?: AlertPolicy;
@@ -39,6 +41,7 @@ export interface SafeguardingContact {
 /** The defaults ally-be fills in for a key nobody has set. */
 export const SAFETY_DEFAULTS = {
   audienceAge: "unstated",
+  aboutChildren: false,
   retentionDays: 90,
   noAnswerMode: "say_unknown_offer_person",
   alertPolicy: { mode: "immediate" } as AlertPolicy,

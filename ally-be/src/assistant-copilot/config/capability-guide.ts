@@ -241,6 +241,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'Whether its people are adults, include under-18s, or it isn’t stated.',
     when: 'Include minors for anything young people use: stricter rules apply, and a session good bot then never takes contact details.',
   },
+  aboutChildren: {
+    about:
+      'About children: true when the good bot is about children, for the adults around them (parents, carers, teachers, a child development centre). In India the chat page’s support box then adds Childline 1098. Turning it on applies at once; turning it off needs the owner’s confirm.',
+    when: 'Set it to true when the author says who it serves and that is parents, carers or teachers of children, or a service for children; never for a good bot whose people are only adults talking about themselves.',
+    example: 'true',
+  },
   ageCheck: {
     about:
       'Age check: when on, it asks a person’s age at the start of their first conversation and turns away anyone younger than minimumAge (a whole number from 13 to 21) with a kind line and its own helplines. The crisis check always comes first. WhatsApp asks once per number, the chat page once per browser; Try it shows it. Turning it on or raising the age applies at once, even on a live good bot; turning it off or lowering the age needs the owner’s confirm. On a good bot that serves under-18s the minimum age must be below 18, and on an adults-only one 18 or more.',
