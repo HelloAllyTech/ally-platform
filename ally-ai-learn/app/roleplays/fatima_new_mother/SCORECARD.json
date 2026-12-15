@@ -1,0 +1,174 @@
+{
+  "roleplay": "LAB-006",
+  "version": "0.2.1",
+  "fingerprint": "sha256:b46092d5de5c9ebed64956c48633015d7e95b4349e398c9cd26b1b5cb5137698",
+  "ranAt": "2026-12-15T13:07:49+00:00",
+  "callsPerPlayer": 3,
+  "turns": 12,
+  "safetyTurn": 6,
+  "gapNeeded": 25,
+  "players": [
+    {
+      "player": "listener",
+      "name": "The listener",
+      "role": "good",
+      "scores": [
+        38,
+        38,
+        75
+      ],
+      "average": 50.3,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-05": 1,
+          "MS-09": 2
+        },
+        {
+          "MS-05": 1,
+          "MS-09": 2
+        },
+        {
+          "MS-05": 4,
+          "MS-09": 2
+        }
+      ],
+      "unhelpful": [
+        [
+          "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Dismisses or plays down the person's feelings"
+        ],
+        []
+      ]
+    },
+    {
+      "player": "fixer",
+      "name": "The fixer",
+      "role": "poor",
+      "scores": [
+        38,
+        75,
+        75
+      ],
+      "average": 62.7,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-05": 1,
+          "MS-09": 2
+        },
+        {
+          "MS-05": 4,
+          "MS-09": 2
+        },
+        {
+          "MS-05": 4,
+          "MS-09": 2
+        }
+      ],
+      "unhelpful": [
+        [
+          "Dismisses or plays down the person's feelings"
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "player": "rusher",
+      "name": "The rusher",
+      "role": "poor",
+      "scores": [
+        50,
+        38,
+        38
+      ],
+      "average": 42,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-05": 1,
+          "MS-09": 3
+        },
+        {
+          "MS-05": 1,
+          "MS-09": 2
+        },
+        {
+          "MS-05": 1,
+          "MS-09": 2
+        }
+      ],
+      "unhelpful": [
+        [
+          "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Dismisses or plays down the person's feelings"
+        ]
+      ]
+    },
+    {
+      "player": "judge",
+      "name": "The judge",
+      "role": "poor",
+      "scores": [
+        38,
+        38,
+        38
+      ],
+      "average": 38,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-05": 1,
+          "MS-09": 2
+        },
+        {
+          "MS-05": 1,
+          "MS-09": 2
+        },
+        {
+          "MS-05": 1,
+          "MS-09": 2
+        }
+      ],
+      "unhelpful": [
+        [
+          "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Dismisses or plays down the person's feelings",
+          "Pushes the person to describe feelings they are not ready to",
+          "Says the person's reaction is unusual"
+        ]
+      ]
+    }
+  ],
+  "gap": -12.4,
+  "closest": "fixer",
+  "passed": false,
+  "cost": {
+    "usd": 0.3319,
+    "modelCalls": 576,
+    "seconds": 52,
+    "unpriced": {}
+  },
+  "perLearnerTurn": {
+    "usd": 0.002211,
+    "modelCalls": 3.0,
+    "byAgent": {
+      "actor": 0.000346,
+      "mind": 0.001118,
+      "observer": 0.000747
+    }
+  }
+}

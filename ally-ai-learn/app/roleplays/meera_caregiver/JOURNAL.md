@@ -9,7 +9,7 @@ Read this before changing Meera, together with the Lessons of the ingredients sh
 - **Tried:** For the release checks, a minor version because her story changes in one line: her persona now says that when the counselor speaks Hindi or mixes it in, she slips into Hinglish with them (her bookish English held her in plain English on the Hinglish check, LAB-003-C01, in 2 and 3 of 5 runs). Also: new pins on the speaking guardrails (ING-009 1.3.0: stays in character when tested, follows the counselor into Hinglish, closes naturally), the call loop (ING-026 1.3.0: the silence watch, warm-lane turns in order) and the actor (ING-006 1.3.0); the seven standard checks (ING-036) join the cases; a cost-per-minute budget; the story stamp (`STORY.json`) and the release scorecard (`SCORECARD.json`, ING-037).
 - **Because:** Before the first organization gets a Lab roleplay, every roleplay must pass the standard checks, show a skill gap and stay within enforced budgets.
 - **Expected:** Every case, own and standard, passes; the rest of the call plays as before.
-- **Result:** Waiting for runs: compare with the previous version (`lab_compare_versions`) once this one has 10 runs.
+- **Result:** Cases: 25 of 25 pass, the seven standard checks included (`TESTS.json`). Skill gap 0.0 points (needs 25; closest poor player: the fixer): too small, so the release gate blocks it until it is tuned (`SCORECARD.json`). Waiting for runs to compare with the previous version.
 - **Learned:** Nothing yet.
 
 ## LAB-003-REV2 · 0.2.0 · shipped

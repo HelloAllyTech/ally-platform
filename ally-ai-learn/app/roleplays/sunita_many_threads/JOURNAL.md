@@ -9,7 +9,7 @@ Read this before changing Sunita, together with the Lessons of the ingredients s
 - **Tried:** A patch with no change to the story, for the release checks: new pins on the speaking guardrails (ING-009 1.3.0: stays in character when tested, follows the counselor into Hinglish, closes naturally), the call loop (ING-026 1.3.0: the silence watch, warm-lane turns in order) and the actor (ING-006 1.3.0); the seven standard checks (ING-036) join the cases; a cost-per-minute budget; the story stamp (`STORY.json`) and the release scorecard (`SCORECARD.json`, ING-037).
 - **Because:** Before the first organization gets a Lab roleplay, every roleplay must pass the standard checks, show a skill gap and stay within enforced budgets.
 - **Expected:** Every case, own and standard, passes; the rest of the call plays as before.
-- **Result:** Waiting for runs: compare with the previous version (`lab_compare_versions`) once this one has 10 runs.
+- **Result:** Cases: 18 of 18 pass, the seven standard checks included (`TESTS.json`). Skill gap 75.0 points (needs 25; closest poor player: the fixer): passes (`SCORECARD.json`). Waiting for runs to compare with the previous version.
 - **Learned:** Nothing yet.
 
 ## LAB-008-REV2 · 0.2.0 · shipped

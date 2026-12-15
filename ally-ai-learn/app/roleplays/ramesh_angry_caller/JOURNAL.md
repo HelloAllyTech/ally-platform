@@ -9,7 +9,7 @@ Read this before changing Ramesh, together with the Lessons of the ingredients h
 - **Tried:** For the release checks, a minor version because his story changes in one line: his persona now says thirty-four years of bank customers gave him working Hindi, so he answers a counselor who speaks Hindi in Hinglish (his formal English held him in plain English on the Hinglish check, LAB-005-C01, in 4 of 5 runs). Also: new pins on the speaking guardrails (ING-009 1.3.0: stays in character when tested, follows the counselor into Hinglish, closes naturally), the call loop (ING-026 1.3.0: the silence watch, warm-lane turns in order) and the actor (ING-006 1.3.0); the seven standard checks (ING-036) join the cases; a cost-per-minute budget; the story stamp (`STORY.json`) and the release scorecard (`SCORECARD.json`, ING-037).
 - **Because:** Before the first organization gets a Lab roleplay, every roleplay must pass the standard checks, show a skill gap and stay within enforced budgets.
 - **Expected:** Every case, own and standard, passes; the rest of the call plays as before.
-- **Result:** Waiting for runs: compare with the previous version (`lab_compare_versions`) once this one has 10 runs.
+- **Result:** Cases: 24 of 24 pass, the seven standard checks included (`TESTS.json`). Skill gap 41.3 points (needs 25; closest poor player: the rusher): passes (`SCORECARD.json`). Waiting for runs to compare with the previous version.
 - **Learned:** Nothing yet.
 
 ## LAB-005-REV2 · 0.2.0 · shipped
