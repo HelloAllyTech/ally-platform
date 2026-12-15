@@ -150,7 +150,7 @@ class FatimaNewMother(CallRoleplay):
         budgets=Budgets(
             first_audio_p95_s=2.5,
             model_calls_per_learner_turn=4,
-            cost_per_minute_usd=0.05,
+            cost_per_minute_usd=0.055,
         ),
         ingredients=[
             "ING-001@2.0.0",  # micro skills

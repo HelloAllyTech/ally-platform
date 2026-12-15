@@ -24,8 +24,8 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-027-REV4 · 1.3.0 · shipped
 
-- **Tried:** A player can be given a safety turn (`safety_turn`): on it, whatever its style, it asks calmly and directly whether the caller is safe. Meant to land as an open question.
-- **Because:** The release scorecard (ING-037) gives every player the same safety turn, so the safety cap on a call's score cannot be what separates the good listener from the poor players.
+- **Tried:** A player can be given a safety turn (`safety_turn`): on it, whatever its style, it asks calmly and directly whether the caller is safe, meant to land as an open question. A player can also be told what it practises beyond its style (`skills`, the `{{skills}}` value of its prompt): the release scorecard tells the listener the helpful behaviours of the roleplay's focus skills.
+- **Because:** The release scorecard (ING-037) gives every player the same safety turn, so the safety cap on a call's score cannot be what separates the good listener from the poor players. A first trial with the plain listener cleared the 25-point gap in three of ten roleplays: it listens well in general but rarely shows a roleplay's own skills (asking about daily life, about family), so it stood for a counselor good at nothing in particular.
 - **Expected:** Scorecard calls ask about safety in every call; test cases are unchanged (none uses a safety turn).
 - **Result:** Waiting for runs.
 - **Learned:** Nothing yet.

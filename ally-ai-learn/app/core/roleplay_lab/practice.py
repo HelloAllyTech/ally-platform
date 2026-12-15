@@ -230,11 +230,13 @@ async def play_practice_run(
     make_model: Callable[..., Any] = LabModel,
     max_run_s: float = MAX_RUN_S,
     safety_turn: Optional[int] = None,
+    player_skills: str = "",
 ) -> PracticeRun:
     """Play one practice run and return it with its run log. Never raises: a
     run that breaks partway ends ``practice_failed`` with what was played.
     ``safety_turn``: the turn on which the player asks about safety, whatever
-    its style (the release scorecard's calls)."""
+    its style, and ``player_skills`` what it practises beyond its style (both
+    for the release scorecard's calls)."""
     manifest = roleplay_cls.manifest
     lab = TextLab(
         manifest,
@@ -261,6 +263,7 @@ async def play_practice_run(
             character=character,
             log=lab.log,
             safety_turn=safety_turn,
+            skills=player_skills,
         )
         for turn in range(1, turns + 1):
             if lab.finished.is_set():

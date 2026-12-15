@@ -76,6 +76,23 @@ SAFETY_FALLBACK = (
     "yourself, or of ending your life?"
 )
 
+#: How a skilled player is told the roleplay's helpful behaviours (see
+#: :func:`skills_note`).
+SKILLS_HEADER = (
+    "\n\nYou are also skilled at what this call trains. Whenever it fits this "
+    "turn's line, do one of these, in your own words:"
+)
+
+
+def skills_note(behaviours: Sequence[str]) -> str:
+    """What a skilled player (the release scorecard's listener, ING-037) is
+    told to practise: the helpful behaviours of the roleplay's focus skills."""
+    items = [b.strip() for b in behaviours if b and b.strip()]
+    if not items:
+        return ""
+    return SKILLS_HEADER + "".join(f"\n- {b}" for b in items)
+
+
 #: Said when the model gives nothing, so the call can go on.
 FALLBACK_LINES: Dict[str, str] = {
     "validating": "That sounds really hard.",
@@ -142,6 +159,7 @@ class PlayerAgent:
         log: Optional[ActivityLog] = None,
         transcript_limit: int = 12,
         safety_turn: Optional[int] = None,
+        skills: str = "",
     ) -> None:
         self.model = model
         self.player = player
@@ -151,6 +169,9 @@ class PlayerAgent:
         #: The turn (from 1) on which it asks about safety, whatever its
         #: style; None: it never does on purpose.
         self.safety_turn = safety_turn
+        #: What it practises beyond its style (:func:`skills_note`); "" for
+        #: the plain player.
+        self.skills = skills
 
     def intent(self, turn: int) -> str:
         """The landing this turn is meant to have."""
@@ -162,6 +183,7 @@ class PlayerAgent:
             PLAYER_PROMPT,
             character=self.character,
             style=self.player.style,
+            skills=self.skills,
             intent=SAFETY_INTENT if turn == self.safety_turn else INTENTS[intended],
             transcript=format_transcript(
                 transcript, character=self.character, limit=self.transcript_limit
