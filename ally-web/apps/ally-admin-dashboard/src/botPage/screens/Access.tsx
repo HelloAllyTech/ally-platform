@@ -24,6 +24,31 @@ const RESEND_AFTER_SECONDS = 30;
 /** The national numbers on the compact line (UX2 stop 2): emergency, and Tele-MANAS. */
 const URGENT_NUMBERS = ["112", "14416"];
 
+/**
+ * FIX-14DEC 3 (UI6): the numbers in "You can call 112, Tele-MANAS 14416, +91 …" are links that
+ * dial on a phone. The words are kept as they are; only a run of digits (with spaces, dashes or a
+ * leading +) of three or more becomes a `tel:` link.
+ */
+const PHONE = /\+?\d[\d\s-]*\d/g;
+export function callable(text: string): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(PHONE)) {
+    const digits = m[0].replace(/[^\d+]/g, "");
+    if (digits.replace("+", "").length < 3) continue;
+    const at = m.index ?? 0;
+    if (at > last) out.push(text.slice(last, at));
+    out.push(
+      <a key={at} href={`tel:${digits}`} className="bp-tel">
+        {m[0]}
+      </a>,
+    );
+    last = at + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 export function CrisisInfo({
   copy,
   crisis,
@@ -52,13 +77,13 @@ export function CrisisInfo({
       </p>
       {numbers ? (
         <p className="ally-body" style={{ margin: 0 }} data-testid="bp-crisis-numbers">
-          {fill(copy.crisis.numbers, { numbers })}
+          {callable(fill(copy.crisis.numbers, { numbers }))}
         </p>
       ) : (
         // TF1 round 2 (Saathi B-9): with no assistant to name (a link that doesn't exist), the
         // general line, so no screen is ever without a number to call.
         <p className="ally-body" style={{ margin: 0 }} data-testid="bp-crisis-emergency">
-          {copy.crisis.emergency}
+          {callable(copy.crisis.emergency)}
         </p>
       )}
       <p className="ally-body" style={{ margin: 0 }}>

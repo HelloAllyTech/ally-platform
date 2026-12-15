@@ -110,6 +110,24 @@ body {
 .bp-cover-title {
   margin-top: 40px;
 }
+/* FIX-14DEC 3 (UI6): with no cover photo the orb was a square placeholder half a phone high, and
+   Start fell below the fold. Without a photo the cover is a short band; a real photo keeps its
+   frame but no more than a third of the screen. */
+.bp-cover-image {
+  max-height: 32vh;
+}
+.bp-cover-image--plain {
+  aspect-ratio: auto;
+  height: 112px;
+}
+/* Tap-to-call numbers in the crisis box: underlined like the helpline link, a finger-sized target. */
+.bp-tel {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  white-space: nowrap;
+  padding: 4px 0;
+}
 .bp-cta {
   width: 100%;
 }
