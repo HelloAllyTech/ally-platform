@@ -235,9 +235,11 @@ export class OpportunitiesService {
         /**
          * Revamp R4b, the board: since when it has been in its stage (null for an imported one,
          * whose stage history is the old Roadmap's), when it was released, and its goal.
+         * 12-15: an imported one's release date is its old item's, so the board's Released
+         * column can order every release, old Roadmap ones included, newest first.
          */
         stageSince: o ? null : stageSince(r),
-        releasedAt: o ? null : (r.releasedAt ?? null),
+        releasedAt: o ? o.releasedAt : (r.releasedAt ?? null),
         goalId: o ? null : (r.goalId ?? null),
         /** 12-15: its Builder session, once sent: status, PRs, and whether to offer Mark released. */
         build: o ? null : this.buildView(stage, build),

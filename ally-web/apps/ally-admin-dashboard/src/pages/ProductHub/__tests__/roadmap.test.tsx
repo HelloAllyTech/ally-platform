@@ -629,8 +629,74 @@ describe("Roadmap feed", () => {
     // Over 7 days in its column: amber.
     expect(within(accepted).getByTestId("hub-board-days").className).toContain("warning");
     expect(screen.getByTestId("hub-board-to_build").textContent).toMatch(/Export reports.*2d/);
-    // Released over 30 days ago sits with Closed.
-    expect(screen.getByTestId("hub-board-released").textContent).not.toMatch(/Shipped long ago/);
+    // 12-15: every release sits in Released, however long ago, dated by its release.
+    expect(screen.getByTestId("hub-board-released").textContent).toMatch(/Shipped long ago/);
+  });
+
+  it("12-15: Released holds every release, newest release first; Closed only the rest", () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    api.roadmap.current = {
+      items: [
+        // An imported old-Roadmap release: no stage history, only its release date.
+        row({ code: "OPP-0001", title: "Old import", stage: "released", releasedAt: daysAgo(400) }),
+        row({ code: "OPP-0002", title: "Last week", stage: "released", releasedAt: daysAgo(7) }),
+        row({ code: "OPP-0003", title: "Undated", stage: "released" }),
+        row({ code: "OPP-0004", title: "Yesterday", stage: "released", releasedAt: daysAgo(1) }),
+        row({ code: "OPP-0005", title: "Last year", stage: "released", releasedAt: daysAgo(300) }),
+        row({ code: "OPP-0006", title: "Dropped", stage: "not_pursuing" }),
+        row({ code: "OPP-0007", title: "Shelved", stage: "archived" }),
+        row({ code: "OPP-0008", title: "Moving", stageSince: daysAgo(3) }),
+      ],
+      counts: { all: 8, needsLeader: 1, revisiting: 0 },
+    };
+    renderAt("/product-hub/roadmap");
+    const released = screen.getByTestId("hub-board-released");
+    const titles = () =>
+      within(released)
+        .getAllByTestId("hub-board-card")
+        .map(c => c.textContent?.match(/^(Old import|Last week|Undated|Yesterday|Last year)/)?.[1]);
+    expect(titles()).toEqual(["Yesterday", "Last week", "Last year"]);
+    fireEvent.click(within(released).getByRole("button", { name: "+ 2 more" }));
+    expect(titles()).toEqual(["Yesterday", "Last week", "Last year", "Old import", "Undated"]);
+    expect(released.textContent).toMatch(/Live, newest first/);
+    // An old release carries its year; a released item without a leader is not flagged red.
+    const old = within(released).getAllByTestId("hub-board-card")[3];
+    expect(old.textContent).toMatch(
+      new RegExp(String(new Date(Date.now() - 400 * 86_400_000).getFullYear())),
+    );
+    expect(within(released).getAllByText("No leader yet")[0].className).not.toContain(
+      "destructive",
+    );
+    // Closed is only Not pursuing and Archived.
+    fireEvent.click(screen.getByLabelText("Show closed"));
+    const closed = screen.getByTestId("hub-board-closed");
+    expect(within(closed).getAllByTestId("hub-board-card")).toHaveLength(2);
+    expect(closed.textContent).toMatch(/Not pursuing or archived/);
+  });
+
+  it("12-15: the list puts work in flight first, then releases newest first", () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    api.roadmap.current = {
+      items: [
+        row({ code: "OPP-0001", title: "Old import", stage: "released", releasedAt: daysAgo(400) }),
+        row({
+          code: "OPP-0002",
+          title: "Fresh release",
+          stage: "released",
+          releasedAt: daysAgo(2),
+        }),
+        row({ code: "OPP-0003", title: "Moving", stageSince: daysAgo(3) }),
+        row({ code: "OPP-0004", title: "Dropped", stage: "archived" }),
+      ],
+      counts: { all: 4, needsLeader: 1, revisiting: 0 },
+    };
+    renderAt("/product-hub/roadmap?view=list");
+    const rows = screen.getAllByTestId("hub-roadmap-row").map(r => r.textContent);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toMatch(/^Moving.*3/);
+    expect(rows[1]).toMatch(/^Fresh release/);
+    expect(rows[2]).toMatch(/^Old import/);
+    expect(screen.getByText("3 of 4 · Closed hidden")).toBeTruthy();
   });
 
   it("revamp R4b: the leader accepts it for building from the panel", async () => {

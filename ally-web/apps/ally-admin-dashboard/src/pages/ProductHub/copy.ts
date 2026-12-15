@@ -1984,8 +1984,8 @@ export const boardCopy = {
     to_build: { name: "Opportunity", about: "PRD settled, waiting to be accepted" },
     accepted: { name: "Accepted for building", about: "Leader picked who builds it" },
     building: { name: "Building", about: "Being built now" },
-    released: { name: "Released", about: "Live · last 30 days" },
-    closed: { name: "Closed", about: "Not pursuing, archived, or released earlier" },
+    released: { name: "Released", about: "Live, newest first" },
+    closed: { name: "Closed", about: "Not pursuing or archived" },
   },
   step: {
     to_build: "Opportunity",

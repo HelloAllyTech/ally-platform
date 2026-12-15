@@ -32,7 +32,9 @@ export const stageOf = (o: Pick<HubOpportunityRow, "stage">): HubStage => o.stag
  * an idea's card opens its chat.
  *
  * Not started is one collapsed strip with its count. A card is amber after 7 days in its column.
- * Released shows the last 30 days; older releases sit with Closed, behind "Show closed".
+ * Released holds every release, newest release first, three shown and "+ N more" for the rest
+ * (12-15: the 482 old-Roadmap releases were hidden under Closed by a 30-day window). Closed holds
+ * only Not pursuing and Archived, behind "Show closed".
  */
 export type Column = "in_interview" | "to_build" | "accepted" | "building" | "released" | "closed";
 const OPEN_COLUMNS: Column[] = ["to_build", "accepted", "building", "released"];
@@ -40,7 +42,6 @@ const CLOSED: HubStage[] = ["not_pursuing", "archived"];
 const SHOWN = 3;
 const DAY = 86_400_000;
 const STALE_DAYS = 7;
-const RELEASED_DAYS = 30;
 
 /** One card or row: an idea in interview or an Opportunity. */
 export interface BoardItem {
@@ -62,18 +63,28 @@ const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
 export const daysIn = (since: string | null, now = Date.now()) =>
   since ? Math.max(0, Math.floor((now - ms(since)) / DAY)) : null;
 
-const columnOf = (o: HubOpportunityRow, now: number): Column => {
+const columnOf = (o: HubOpportunityRow): Column => {
   const s = stageOf(o);
-  if (CLOSED.includes(s)) return "closed";
-  if (s === "released") {
-    const at = ms(o.releasedAt ?? o.stageSince);
-    return at && now - at <= RELEASED_DAYS * DAY ? "released" : "closed";
-  }
-  return s as Column;
+  return CLOSED.includes(s) ? "closed" : (s as Column);
+};
+
+/** A released item is dated by its release (an imported one has no stage history of its own). */
+const sinceOf = (o: HubOpportunityRow) =>
+  (stageOf(o) === "released" ? (o.releasedAt ?? o.stageSince) : o.stageSince) ?? null;
+
+/** Released and Closed are where items end up: they never go amber and show a date, not days. */
+const settled = (col: Column) => col === "released" || col === "closed";
+
+/** "13 Dec", or "15 Dec 2024" when it is not this year: old-Roadmap releases go back years. */
+export const settledDate = (iso: string | null, now = new Date()): string => {
+  const day = shortDate(iso);
+  if (!day || !iso) return "";
+  const year = new Date(iso).getFullYear();
+  return year === now.getFullYear() ? day : `${day} ${year}`;
 };
 
 /** The board's cards, from the Roadmap feed (Opportunities) and its ideas in interview. */
-export const boardItems = (data: HubRoadmap | undefined, now = Date.now()): BoardItem[] => [
+export const boardItems = (data: HubRoadmap | undefined): BoardItem[] => [
   ...(data?.ideas?.inInterview ?? []).map(i => ({
     key: `idea-${i.id}`,
     kind: "idea" as const,
@@ -89,9 +100,9 @@ export const boardItems = (data: HubRoadmap | undefined, now = Date.now()): Boar
     kind: "opp" as const,
     code: o.code,
     title: o.title,
-    col: columnOf(o, now),
+    col: columnOf(o),
     person: o.leader,
-    since: o.stageSince ?? null,
+    since: sinceOf(o),
     goalId: o.goalId ?? null,
     build: o.build ? parityCopy.buildCard.chip(o.build.prs.length, o.build.releaseReady) : null,
   })),
@@ -308,7 +319,15 @@ export const RoadmapBoard: React.FC = () => {
             </thead>
             <tbody>
               {[...listed]
-                .sort((a, b) => (daysIn(b.since) ?? -1) - (daysIn(a.since) ?? -1))
+                // Work still moving first, longest in its stage first; then Released and Closed,
+                // newest first, so hundreds of old releases never bury what is in flight.
+                .sort(
+                  (a, b) =>
+                    Number(settled(a.col)) - Number(settled(b.col)) ||
+                    (settled(a.col)
+                      ? ms(b.since) - ms(a.since)
+                      : (daysIn(b.since) ?? -1) - (daysIn(a.since) ?? -1)),
+                )
                 .map(i => {
                   const days = daysIn(i.since);
                   return (
@@ -335,7 +354,7 @@ export const RoadmapBoard: React.FC = () => {
                           stale(i, days) ? "font-semibold text-warning-600" : "text-typography-900"
                         }`}
                       >
-                        {days ?? ""}
+                        {settled(i.col) ? settledDate(i.since) : (days ?? "")}
                       </td>
                       <td className="px-3 py-2 text-typography-900">
                         {personName(i) ?? c.noLeader}
@@ -442,7 +461,7 @@ const PhoneColumns: React.FC<{
 
 /** Amber after 7 days in a column that should move on (not Released or Closed). */
 const stale = (i: BoardItem, days: number | null) =>
-  days !== null && days > STALE_DAYS && i.col !== "released" && i.col !== "closed";
+  days !== null && days > STALE_DAYS && !settled(i.col);
 
 /** An Opportunity opens the panel; an idea opens its chat. */
 const ItemLink: React.FC<{
@@ -556,7 +575,12 @@ const BoardColumn: React.FC<{
                     <span className="min-w-0 flex-1 truncate text-typography-900">{who}</span>
                   </>
                 ) : (
-                  <span className="flex-1 text-destructive-600">{c.noLeader}</span>
+                  // A released or closed item needs no leader any more: grey, not red.
+                  <span
+                    className={`flex-1 ${settled(col) ? "text-typography-700" : "text-destructive-600"}`}
+                  >
+                    {c.noLeader}
+                  </span>
                 )}
                 {days !== null && (
                   <span
@@ -567,9 +591,7 @@ const BoardColumn: React.FC<{
                         : "bg-gray-100 text-typography-700"
                     }`}
                   >
-                    {col === "released" || col === "closed"
-                      ? (shortDate(i.since) ?? "")
-                      : c.days(days)}
+                    {settled(col) ? settledDate(i.since) : c.days(days)}
                   </span>
                 )}
               </span>

@@ -1186,6 +1186,9 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
               imported: true,
               leader: { userId: OTHER, name: `P${OTHER}` },
               youChoose: false,
+              // 12-15: its old item's release date, so the board's Released column can order it.
+              releasedAt: '2026-06-01T00:00:00.000Z',
+              stageSince: null,
             }),
           );
           expect(feed.counts).toEqual(
