@@ -98,6 +98,120 @@ describe('layoutPage (RX1 B1)', () => {
     ]);
   });
 
+  it('keeps a row whole when its cells wrap (FIX-14DEC P10)', () => {
+    // The items pdfjs gave for pustak-pitara-winter-programme-2027.pdf (14 Dec test): a wrapped
+    // cell comes as its own line, after the row's other cells, in drawing order.
+    const at = (str: string, ax: number, y: number): TextItem => ({
+      ...item(str, y, 8.8, ax, false),
+      width: str.length * 3.9,
+    });
+    const [c1, c2, c3, c4, c5] = [57, 187.4, 261.1, 408.5, 510.6];
+    const page = layoutPage([
+      item('Programmes', 651, 12.5, 57, false),
+      at('Programme', c1, 630.7),
+      at('Who', c2, 630.7),
+      at('When', c3, 630.7),
+      at('Fee', c4, 630.7),
+      at('Seats', c5, 630.7),
+      at('Kahani Ghar: Hindi story hour', c1, 613.7),
+      at('Children 5-8', c2, 613.7),
+      at('Every Saturday, 11 am-12 noon', c3, 613.7),
+      at('Free', c4, 613.7),
+      at('30', c5, 613.7),
+      at('Comic-making workshop', c1, 596.7),
+      at('Children 9-13', c2, 596.7),
+      at('Sun 18 Jan and Sun 25 Jan, 2-5', c3, 596.7),
+      at('pm', c3, 585.7),
+      at('Rs 400 (materials', c4, 596.7),
+      at('included)', c4, 585.7),
+      at('20', c5, 596.7),
+      at('Spoken English circle', c1, 568.7),
+      at('Adults', c2, 568.7),
+      at('Every Wednesday, 6-7:30 pm', c3, 568.7),
+      at('Rs 200 a month', c4, 568.7),
+      at('15', c5, 568.7),
+      at('Garhwali folk tales evening', c1, 551.7),
+      at('Everyone', c2, 551.7),
+      at('Sat 14 Feb, 5-7 pm', c3, 551.7),
+      at('Free', c4, 551.7),
+      at('60', c5, 551.7),
+      at('Book doctor: repair old books', c1, 534.7),
+      at('Teens and', c2, 534.7),
+      at('adults', c2, 523.7),
+      at('Sun 8 Mar, 10 am-1 pm', c3, 534.7),
+      at('Free', c4, 534.7),
+      at('12', c5, 534.7),
+      item('Membership and borrowing', 498, 12.5, 57, false),
+      item('Children: Rs 100 a year.', 480, 8.8, 57, false),
+    ])!;
+    const rows = page.text
+      .split('\n\n')
+      .filter((p) => p.startsWith('Programme:'));
+    expect(rows).toEqual([
+      'Programme: Kahani Ghar: Hindi story hour; Who: Children 5-8; When: Every Saturday, 11 am-12 noon; Fee: Free; Seats: 30',
+      'Programme: Comic-making workshop; Who: Children 9-13; When: Sun 18 Jan and Sun 25 Jan, 2-5 pm; Fee: Rs 400 (materials included); Seats: 20',
+      'Programme: Spoken English circle; Who: Adults; When: Every Wednesday, 6-7:30 pm; Fee: Rs 200 a month; Seats: 15',
+      'Programme: Garhwali folk tales evening; Who: Everyone; When: Sat 14 Feb, 5-7 pm; Fee: Free; Seats: 60',
+      'Programme: Book doctor: repair old books; Who: Teens and adults; When: Sun 8 Mar, 10 am-1 pm; Fee: Free; Seats: 12',
+    ]);
+    expect(page.headings.map((h) => h.title)).toEqual([
+      'Programmes',
+      'Membership and borrowing',
+    ]);
+    expect(page.text).toContain('Membership and borrowing\n\nChildren: Rs 100');
+  });
+
+  it('reads a table whose every row wraps, first cell first (FIX-14DEC P10)', () => {
+    // brahmaputra-mann-directory-2027.pdf: pdfjs gives each wrapped cell whole, one after another.
+    const at = (str: string, ax: number, y: number): TextItem => ({
+      ...item(str, y, 8.8, ax, false),
+      width: str.length * 3.9,
+    });
+    const [c1, c2, c3, c4] = [57, 164.7, 272.5, 329.1];
+    const page = layoutPage([
+      at('Name', c1, 534.7),
+      at('Helps with', c2, 534.7),
+      at('Area', c3, 534.7),
+      at('Phone', c4, 534.7),
+      at('Mann Kendra', c1, 517.7),
+      at('counselling room', c1, 506.7),
+      at('Stress, sadness,', c2, 517.7),
+      at('relationships', c2, 506.7),
+      at('Chandmari', c3, 517.7),
+      at('+91 361 245', c4, 517.7),
+      at('7801', c4, 506.7),
+      at('Dispur Psychiatry OPD', c1, 489.7),
+      at('(district hospital)', c1, 478.7),
+      at("Medicines, a doctor's", c2, 489.7),
+      at('diagnosis', c2, 478.7),
+      at('Dispur', c3, 489.7),
+      at('+91 361 223', c4, 489.7),
+      at('4100', c4, 478.7),
+      at('We check every entry twice a year.', c1, 461.7),
+    ])!;
+    expect(page.text).toBe(
+      'Name: Mann Kendra counselling room; Helps with: Stress, sadness, relationships; Area: Chandmari; Phone: +91 361 245 7801\n\n' +
+        "Name: Dispur Psychiatry OPD (district hospital); Helps with: Medicines, a doctor's diagnosis; Area: Dispur; Phone: +91 361 223 4100\n\n" +
+        'We check every entry twice a year.',
+    );
+  });
+
+  it('a paragraph at the first column right after a table is not a row', () => {
+    const cols = [57, 200, 400];
+    const page = layoutPage([
+      item('Workshop', 700, 9, cols[0], false),
+      item('Dates', 700, 9, cols[1], false),
+      item('Fee', 700, 9, cols[2], false),
+      item('Gond painting', 683, 9, cols[0], false),
+      item('Sat 9 Jan', 683, 9, cols[1], false),
+      item('Rs 800', 683, 9, cols[2], false),
+      item('Register on WhatsApp at 98260 41177.', 655, 9, cols[0], false),
+    ])!;
+    expect(page.text).toBe(
+      'Workshop: Gond painting; Dates: Sat 9 Jan; Fee: Rs 800\n\nRegister on WhatsApp at 98260 41177.',
+    );
+  });
+
   it('keeps the lines of an evenly, widely spaced page together', () => {
     const page = layoutPage([
       item('Widow pension: Aadhaar, death certificate,', 764, 13, 78),

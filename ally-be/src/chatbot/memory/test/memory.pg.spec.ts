@@ -562,6 +562,32 @@ describePg('Memory, light (Postgres)', () => {
       expect(await nameOf(contactId)).toBe('रमेश');
     });
 
+    it('a correction replaces the name it corrects, and only that one (FIX-14DEC P18)', async () => {
+      const { contactId } = await person();
+      await dataSource.query(
+        `UPDATE chatbot_contacts SET display_name = 'Anaya', display_name_source = 'chat' WHERE id = $1`,
+        [contactId],
+      );
+      // Corrects a name that isn't theirs: nothing changes.
+      expect(
+        await memory.nameNow({
+          chatbot: chatbot() as never,
+          contactId,
+          text: "it's Priya not Pooja",
+        }),
+      ).toBeNull();
+      expect(await nameOf(contactId)).toBe('Anaya');
+      expect(
+        await memory.nameNow({
+          chatbot: chatbot() as never,
+          contactId,
+          pending: { writes: [{ op: 'name', text: 'Ananya' }], refs: {} },
+          text: 'oops its Ananya not anaya 😅',
+        }),
+      ).toBe('Ananya');
+      expect(await nameOf(contactId)).toBe('Ananya');
+    });
+
     /** A saved entry this run made, as the agent's list tool records it (Q4 G6). */
     const saved = async (
       list: string,

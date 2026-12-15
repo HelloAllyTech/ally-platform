@@ -163,9 +163,35 @@ describe("Inbox", () => {
     expect(screen.getByTestId("inbox-empty").textContent).toContain(INBOX.nobodyWaiting);
     fireEvent.click(screen.getByRole("button", { name: "See all 3 chats" }));
     expect((h.listArgs.at(-1) as { view: string }).view).toBe("all");
-    expect(screen.getByRole("button", { name: "WhatsApp 2" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Chat page 1" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: `${INBOX.channelsLabel}: All (3)` }));
+    expect(screen.getByRole("option", { name: "WhatsApp (2)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Chat page (1)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Chatting now/ }).textContent).toContain("(1)");
+  });
+
+  // FIX-14DEC 9: one row, Waiting · Chatting · All; Waiting counts people (one row each), not
+  // their chats; one tag on a row.
+  it("one row of filters, a channel dropdown, people counted, one tag a row", () => {
+    h.counts.current = {
+      unread: 0,
+      needsPerson: 14,
+      safety: 0,
+      people: { all: 3, whatsapp: 2, web: 1, widget: 0, live: 1, needsPerson: 1 },
+    };
+    h.items.current = [item({ safety: true, chats: 14 })];
+    open("/inbox?view=all");
+    const views = screen.getByRole("group", { name: INBOX.nav });
+    expect(Array.from(views.querySelectorAll("button")).map(b => b.textContent)).toEqual([
+      `${INBOX.filters.needs_person} (1)`,
+      `${INBOX.filters.live} (1)`,
+      INBOX.filters.all,
+    ]);
+    expect(screen.queryByRole("group", { name: INBOX.channelsLabel })).toBeNull();
+    expect(screen.getByTestId("inbox-channel")).toBeTruthy();
+    const row = screen.getByTestId("inbox-list");
+    expect(row.querySelectorAll(".ally-badge")).toHaveLength(1);
+    expect(row.querySelector(".ally-badge")?.textContent).toBe(INBOX.safety);
+    expect(screen.getByTestId("inbox-chats").textContent).toBe(" · 14 chats");
   });
 
   it("words every line as the deck does", () => {
@@ -246,7 +272,7 @@ describe("Inbox", () => {
       newerChatId: "c9",
     });
     open("/inbox?conversation=c1&bot=b1");
-    expect(screen.getByTestId("inbox-chats").textContent).toBe("2 chats");
+    expect(screen.getByTestId("inbox-chats").textContent).toBe(" · 2 chats");
     expect(screen.getByText(`Waiting for you · ${TF1_COPY.inbox.crisisReason}`)).toBeTruthy();
     expect(screen.getByTestId("inbox-other-chats")).toBeTruthy();
     expect(screen.getByTestId("inbox-newer-chat").textContent).toContain(TF1_COPY.inbox.newerChat);
@@ -281,7 +307,7 @@ describe("Inbox", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByLabelText(INBOX.allAssistants)).toBeNull();
-    expect(screen.getByRole("group", { name: INBOX.channelsLabel })).toBeTruthy();
+    expect(screen.getByTestId("inbox-channel")).toBeTruthy();
   });
 
   it("an open chat has a way back to the list (for phones)", () => {
@@ -297,7 +323,9 @@ describe("Inbox", () => {
     ];
     open();
     expect(screen.getAllByText(/· Website$/).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: INBOX.channels.widget })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${INBOX.channelsLabel}:`) }));
+    fireEvent.click(screen.getByRole("option", { name: new RegExp(`^${INBOX.channels.widget}`) }));
+    expect((h.listArgs.at(-1) as { channel?: string }).channel).toBe("widget");
   });
 
   it("shows the date once a day and groups one sender's messages within 2 minutes (20d-2)", () => {

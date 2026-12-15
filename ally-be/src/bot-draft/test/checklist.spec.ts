@@ -190,6 +190,11 @@ describe('buildChecklist', () => {
     expect(state({ commonQuestionsRun: true }, 'try_it')).toBe('todo');
   });
 
+  it('FIX-14DEC 4: Try it ticks once real people have chatted, not only on the owner trying', () => {
+    expect(state({ conversations: 7 }, 'try_it')).toBe('done');
+    expect(state({ conversations: 0 }, 'try_it')).toBe('todo');
+  });
+
   it('U5: sharing the link ticks on the owner sharing it, not only on a chat', () => {
     expect(state({ shared: true }, 'share')).toBe('done');
     expect(state({ shared: true }, 'first_chat')).toBe('todo');

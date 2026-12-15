@@ -144,22 +144,28 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("AssistantHome as one shell (TE1 UI)", () => {
-  it("has one menu instead of the tabs: Edit your bot's sections, Go live, then More", () => {
+  it("has four header tabs and one menu: Edit your bot's sections, Go live, then More", () => {
     show("?section=build");
-    // The tab row is gone: hidden, with no tabs in it.
-    expect(screen.getByTestId("home-nav")).toHaveAttribute("hidden");
-    expect(within(screen.getByTestId("home-nav")).queryAllByRole("button")).toHaveLength(0);
+    // FIX-14DEC 2 (UI2): Home, Inbox (with its count), Edit and Settings are tabs in the header.
+    const tabs = screen.getByTestId("home-nav");
+    expect(tabs).not.toHaveAttribute("hidden");
+    expect(
+      within(tabs)
+        .getAllByRole("button")
+        .map(b => b.textContent),
+    ).toEqual(["Home", "Inbox2", "Edit", "Settings"]);
+    expect(within(tabs).getByTestId("unread-count")).toHaveTextContent("2");
+    expect(within(tabs).getByText("Edit")).toHaveAttribute("aria-current", "page");
     const menu = screen.getByTestId("home-menu");
     expect(within(menu).getByTestId("setup-navigator")).toBeInTheDocument();
     expect(within(menu).getByTestId("nav-goLive")).toBeInTheDocument();
-    // Every other section stays reachable, under More, with its count.
-    for (const id of ["overview", "checkup", "conversations", "channels", "knowledge"]) {
+    // The rest stay under More; the tabs' pages aren't repeated there.
+    for (const id of ["checkup", "channels", "knowledge", "history"]) {
       expect(within(menu).getByTestId(`menu-${id}`)).toBeInTheDocument();
     }
-    expect(within(menu).getByTestId("menu-history")).toBeInTheDocument();
-    expect(within(menu).getByTestId("menu-settings")).toBeInTheDocument();
-    expect(within(menu).getByTestId("unread-count")).toHaveTextContent("2");
-    expect(within(menu).queryByTestId("menu-build")).toBeNull();
+    for (const id of ["overview", "conversations", "settings", "build"]) {
+      expect(within(menu).queryByTestId(`menu-${id}`)).toBeNull();
+    }
   });
 
   it("opens a setup section in the address and hands it to the workspace", () => {
@@ -193,11 +199,13 @@ describe("AssistantHome as one shell (TE1 UI)", () => {
     }
   });
 
-  it("More's pages open the page's own sections", () => {
+  it("More's pages and the header's tabs open the page's own sections", () => {
     show("?section=build");
-    fireEvent.click(screen.getByTestId("menu-conversations"));
+    fireEvent.click(screen.getByTestId("menu-channels"));
+    expect(screen.getByText("share")).toBeInTheDocument();
+    expect(screen.getByTestId("menu-channels")).toHaveAttribute("aria-current", "page");
+    fireEvent.click(within(screen.getByTestId("home-nav")).getByText("Inbox"));
     expect(screen.getByText("inbox")).toBeInTheDocument();
-    expect(screen.getByTestId("menu-conversations")).toHaveAttribute("aria-current", "page");
   });
 
   it("on Edit the header's Try it and Copilot open the workspace's one panel", () => {
@@ -240,18 +248,12 @@ describe("AssistantHome as one shell (TE1 UI)", () => {
     expect(within(menu).queryByText("Setup")).toBeNull();
   });
 
-  it("the header's Edit, before Try it, opens About the bot", () => {
+  it("the header's Edit tab opens the setup (no second Edit button beside Try it)", () => {
     show("?section=conversations");
-    const edit = screen.getByTestId("header-edit");
-    expect(edit).toHaveTextContent("Edit");
-    // Edit comes first, then Try it.
-    expect(
-      edit.compareDocumentPosition(screen.getByTestId("header-try")) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    fireEvent.click(edit);
-    expect(screen.getByTestId("where")).toHaveTextContent("section=build&screen=about");
-    expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("screen=about");
+    expect(screen.queryByTestId("header-edit")).toBeNull();
+    fireEvent.click(within(screen.getByTestId("home-nav")).getByText("Edit"));
+    expect(screen.getByTestId("where")).toHaveTextContent("section=build");
+    expect(screen.getByTestId("workspace-stand-in")).toBeInTheDocument();
   });
 
   it("What it can send, right after What it knows, opens the media part and marks itself", () => {
@@ -292,5 +294,72 @@ describe("AssistantHome as one shell (TE1 UI)", () => {
     expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("no shell");
     // The tabs already hold Edit: no second one in the header.
     expect(screen.queryByTestId("header-edit")).toBeNull();
+  });
+});
+
+describe("the Inbox on a wide screen (FIX-14DEC 1)", () => {
+  const split = { on: true };
+  beforeEach(() => {
+    split.on = true;
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => {
+        const min = /min-width:\s*(\d+)/.exec(query);
+        const max = /max-width:\s*(\d+)/.exec(query);
+        return {
+          matches: min ? 1440 >= Number(min[1]) : max ? 1440 <= Number(max[1]) : false,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        };
+      }),
+    );
+  });
+
+  it("gets the page beside the menu, not a slot between the Copilot and the preview", () => {
+    show("?section=conversations");
+    expect(screen.getByText("inbox")).toBeInTheDocument();
+    expect(screen.queryByTestId("workspace-stand-in")).not.toBeInTheDocument();
+    expect(screen.getByTestId("nav-about")).toBeInTheDocument();
+  });
+
+  it("Edit keeps the split workspace; Home gets the page like the Inbox (FIX-14DEC 2)", () => {
+    show("?section=build");
+    expect(screen.getByTestId("workspace-stand-in")).toBeInTheDocument();
+  });
+
+  // FIX-14DEC 12 (UI5): the middle is never empty.
+  it("hiding the Copilot with the settings hidden opens the settings, and back", () => {
+    show("?section=build");
+    const copilot = screen.getByTestId("header-copilot");
+    const settings = screen.getByTestId("header-form");
+    expect(copilot).toHaveAttribute("aria-expanded", "true");
+    expect(settings).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(copilot);
+    expect(copilot).toHaveAttribute("aria-expanded", "false");
+    expect(settings).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(settings);
+    expect(copilot).toHaveAttribute("aria-expanded", "true");
+    expect(settings).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // FIX-14DEC 11: a live bot opens on Home, where people waiting are; a draft on the Copilot.
+  it("a live bot opens on Home, a draft on Edit", () => {
+    const view = show();
+    expect(screen.getByTestId("workspace-stand-in")).toBeInTheDocument();
+    view.unmount();
+    mockBot.status = ChatbotStatus.LIVE;
+    try {
+      show();
+      expect(screen.getByText("overview")).toBeInTheDocument();
+      expect(screen.queryByTestId("workspace-stand-in")).not.toBeInTheDocument();
+    } finally {
+      mockBot.status = ChatbotStatus.DRAFT;
+    }
+  });
+
+  it("Home shows on its tab even when the workspace's form is hidden", () => {
+    show("?section=overview");
+    expect(screen.getByText("overview")).toBeInTheDocument();
+    expect(screen.queryByTestId("workspace-stand-in")).not.toBeInTheDocument();
   });
 });

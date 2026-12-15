@@ -38,6 +38,7 @@ describe('ChatPrivacyService', () => {
     const memory = {
       forgetName: jest.fn().mockResolvedValue(true),
       nameNow: jest.fn().mockResolvedValue(null),
+      releaseHeld: jest.fn().mockResolvedValue(null),
     };
     const service = new ChatPrivacyService(
       erasure as never,
@@ -169,6 +170,57 @@ describe('ChatPrivacyService', () => {
       'v-test',
     );
     expect(reply?.body).toBe(CONSENT_RECORDED_COPY.granted.en);
+    // FIX-14DEC (P1): what they asked it to remember before the question is saved now.
+    expect(h.memory.releaseHeld).toHaveBeenCalledWith(
+      'bot-1',
+      CONTACT,
+      'granted',
+    );
+  });
+
+  it('a NO drops what was waiting for the answer (FIX-14DEC P1)', async () => {
+    const h = setup({ consent: 'asked' });
+    await h.service.beforeTurn(h.turn('No'));
+    expect(h.memory.releaseHeld).toHaveBeenCalledWith(
+      'bot-1',
+      CONTACT,
+      'declined',
+    );
+  });
+
+  it('an unanswered question is asked again once, in a new chat (FIX-14DEC P2)', async () => {
+    const h = setup({ consent: 'asked' });
+    const askedIn = jest.fn();
+    (h.consent as Record<string, unknown>).askedIn = askedIn;
+    const line = (conversationId?: string) =>
+      h.service.consentQuestion({
+        chatbot: h.chatbot,
+        contactId: CONTACT,
+        decision: { handledBy: WaHandledBy.RAG },
+        text: 'hours?',
+        conversationId,
+      });
+    askedIn.mockResolvedValueOnce(false);
+    expect(await line('new-chat')).toBe('Can I remember?');
+    askedIn.mockResolvedValueOnce(true);
+    expect(await line('same-chat')).toBeNull();
+    // Without a chat to check (WhatsApp's one thread), never again.
+    expect(await line(undefined)).toBeNull();
+    for (const state of ['granted', 'declined']) {
+      const done = setup({ consent: state });
+      (done.consent as Record<string, unknown>).askedIn = jest
+        .fn()
+        .mockResolvedValue(false);
+      expect(
+        await done.service.consentQuestion({
+          chatbot: done.chatbot,
+          contactId: CONTACT,
+          decision: { handledBy: WaHandledBy.RAG },
+          text: 'hours?',
+          conversationId: 'new-chat',
+        }),
+      ).toBeNull();
+    }
   });
 
   // TF1: Kiran's yes to "Shall I book you…?" was taken as the answer to an old consent question.

@@ -219,7 +219,9 @@ export function buildChecklist(input: ChecklistInput): Checklist {
           : 'todo',
     { passed, failed, untested },
   );
-  add('try_it', input.tested ? 'done' : 'todo');
+  // FIX-14DEC 4 (P21): real people chatting is more than a try; the item stayed "Try it" after
+  // seven real chats because only the owner's Try it panel counted.
+  add('try_it', input.tested || input.conversations > 0 ? 'done' : 'todo');
   add('common_questions', input.commonQuestionsRun ? 'done' : 'todo');
   add('turn_on', input.live ? 'done' : input.paused ? 'needs' : 'todo');
   add('who', input.people > 0 ? 'done' : 'todo', { people: input.people });

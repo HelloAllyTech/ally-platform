@@ -83,8 +83,11 @@ export const formGroups = (
   const only = filter.groups
     ?.map(toLeverGroup)
     .filter((id): id is AssistantLeverGroup => Boolean(id));
+  // FIX-14DEC 6 (UI11): a field only Ally changes isn't the owner's to see locked in their form.
   const shown = (f: AssistantConfigField) =>
-    (!filter.fields || filter.fields.includes(f.name)) && !(filter.omit ?? []).includes(f.name);
+    !f.allyOnly &&
+    (!filter.fields || filter.fields.includes(f.name)) &&
+    !(filter.omit ?? []).includes(f.name);
   return groupInfoOf(snapshot)
     .filter(info => !only || only.includes(info.id))
     .map(info => ({

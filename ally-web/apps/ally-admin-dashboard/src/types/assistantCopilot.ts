@@ -25,7 +25,9 @@ export interface AssistantCopilotChange {
    * Book plan P8 (K10): a knowledge change. It is undone by its operation (its History row may not
    * have arrived yet), and is always live at once.
    */
-  area?: "setting" | "knowledge";
+  area?: "setting" | "knowledge" | "answer";
+  /** FIX-14DEC (UI10): on a setup answer's card, what a yes adds (the template's own words). */
+  note?: string;
   operationId?: string;
   /** False when this card has no Undo (an archived source is restored from the Sources list). */
   undoable?: boolean;

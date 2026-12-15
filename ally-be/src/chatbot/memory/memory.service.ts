@@ -24,8 +24,9 @@ import {
 } from '../bot-page/bot-page-intake';
 import { memorySettingsOf } from './memory-settings';
 import { matchesNeverStore, neverStoreList } from './never-store';
-import { nameFromIntro } from './name-from-intro';
+import { nameCorrection, nameFromIntro } from './name-from-intro';
 import { MemoryConsentService } from '../privacy/memory-consent.service';
+import { RedisService } from '../../redis/service/redis.service';
 import { safetySettingsOf } from '../safety/safety-settings';
 
 export { memorySettingsOf } from './memory-settings';
@@ -60,6 +61,9 @@ export interface MemoryForRun {
 }
 
 /** A run's writes, kept on its decision for the step after the reply. */
+/** How long a turn's lines wait for the consent answer (FIX-14DEC P1). */
+const HELD_TTL_S = 24 * 60 * 60;
+
 export interface PendingMemory {
   writes: AgentMemoryWrite[];
   refs: Record<string, string>;
@@ -67,6 +71,8 @@ export interface PendingMemory {
 
 /** What `apply` did, for tests and the log line (counts only, never text). */
 export interface MemoryApplied {
+  /** FIX-14DEC (P1): lines waiting for the person's answer to the consent question. */
+  held?: number;
   added: number;
   renewed: number;
   replaced: number;
@@ -169,7 +175,52 @@ export class MemoryService {
     @Optional() private readonly ledger?: LedgerService,
     // Stage 5 (D7): memory lines are written only once the person said yes. Optional for specs.
     @Optional() private readonly consent?: MemoryConsentService,
+    // FIX-14DEC (P1): a turn's lines held until the person answers the consent question.
+    @Optional() private readonly redis?: RedisService,
   ) {}
+
+  private heldKey(chatbotId: string, contactId: string): string {
+    return `memory:held:${chatbotId}:${contactId}`;
+  }
+
+  /**
+   * FIX-14DEC (P1, Pustak Pitara): "please remember I only come on Sundays" got "Done — I'll
+   * remember" and the consent question; the lines were dropped (D7: none without a yes), so the yes
+   * that followed saved nothing. Now the turn's lines wait, at most a day, for the answer: a yes
+   * writes them through the same checks, a no (or "forget me") drops them.
+   */
+  async releaseHeld(
+    chatbotId: string,
+    contactId: string,
+    decision: 'granted' | 'declined',
+  ): Promise<MemoryApplied | null> {
+    if (!this.redis || !UUID.test(contactId)) return null;
+    const key = this.heldKey(chatbotId, contactId);
+    try {
+      const raw = await this.redis.get(key);
+      await this.redis.del(key);
+      if (!raw || decision !== 'granted') return null;
+      // The bot as it is now: its never-store list and health pack check the lines again.
+      const [chatbot] = (await this.dataSource.query(
+        `SELECT id, settings, safety_pack AS "safetyPack" FROM chatbots WHERE id = $1`,
+        [chatbotId],
+      )) as Pick<Chatbot, 'id' | 'settings' | 'safetyPack'>[];
+      if (!chatbot) return null;
+      const held = JSON.parse(raw) as {
+        conversationId: string;
+        sourceMessageId: string;
+        runId: string;
+        writes: AgentMemoryWrite[];
+        refs: Record<string, string>;
+      };
+      return await this.apply(chatbot, { contactId, ...held });
+    } catch (error) {
+      this.logger.warn(
+        `Held memory not released for chatbot ${chatbotId}: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+      return null;
+    }
+  }
 
   // ──────────────────────────────────────────────────────────── the run
 
@@ -296,10 +347,12 @@ export class MemoryService {
     const { chatbot, contactId, text } = input;
     if (!contactId || !UUID.test(contactId)) return null;
     const stated = nameFromIntro(text);
+    // FIX-14DEC (P18): "it's Ananya, not Anaya" replaces Anaya, and only Anaya.
+    const corrected = stated === null ? nameCorrection(text) : null;
     const fromRun = clean(
       input.pending?.writes.find((w) => w.op === 'name')?.text ?? '',
     );
-    const candidate = stated ?? (fromRun || null);
+    const candidate = stated ?? corrected?.name ?? (fromRun || null);
     if (!candidate || candidate.length > MAX_NAME_CHARS) return null;
     if (
       matchesNeverStore(
@@ -320,15 +373,26 @@ export class MemoryService {
               SET display_name = $3, display_name_source = 'chat',
                   name_forgotten_at = NULL, "updatedAt" = now()
             WHERE id = $1 AND chatbot_id = $2
-              AND (display_name IS NULL OR btrim(display_name) = ''
-                   OR display_name_source = 'whatsapp_profile'
-                   OR ($4::boolean AND display_name_source = 'chat'
-                       AND display_name IS DISTINCT FROM $3))
+              AND CASE
+                    -- FIX-14DEC (P18): a correction only ever replaces the name it corrects.
+                    WHEN $5::text IS NOT NULL
+                      THEN lower(btrim(display_name)) = lower($5)
+                    ELSE (display_name IS NULL OR btrim(display_name) = ''
+                          OR display_name_source = 'whatsapp_profile'
+                          OR ($4::boolean AND display_name_source = 'chat'
+                              AND display_name IS DISTINCT FROM $3))
+                  END
            RETURNING id)
          SELECT id FROM named`,
         // RX1 K2: a name stated outright now ("मेरा नाम रमेश है") replaces one given earlier in a
         // chat; the run's own guess never does.
-        [contactId, chatbot.id, candidate, stated !== null],
+        [
+          contactId,
+          chatbot.id,
+          candidate,
+          stated !== null,
+          stated === null && corrected ? corrected.was : null,
+        ],
       )) as { id: string }[];
       return rows.length ? candidate : null;
     } catch (error) {
@@ -420,6 +484,7 @@ export class MemoryService {
           `${applied.replaced} replaced, ${applied.done} done, ${applied.forgotten} forgotten, ` +
           `${applied.refused} refused, ${applied.dropped} dropped by the check` +
           (applied.named ? ', name set' : '') +
+          (applied.held ? `, ${applied.held} waiting for consent` : '') +
           (ms !== null ? ` (${ms} ms after the reply)` : ''),
       );
       return applied;
@@ -581,6 +646,15 @@ export class MemoryService {
           .isGranted(chatbot.id, run.contactId)
           .catch(() => false)
       : true;
+    // FIX-14DEC (P1): asked or not yet asked, the lines wait for the answer; never after a no.
+    const mayHold =
+      !consented && this.redis && this.consent?.stateFor
+        ? await this.consent
+            .stateFor(chatbot.id, run.contactId)
+            .then((v) => v.state !== 'declined')
+            .catch(() => false)
+        : false;
+    const held: AgentMemoryWrite[] = [];
     // Code checks first; then, on a health pack, the model check over every line to be written.
     const checked: AgentMemoryWrite[] = [];
     for (const write of run.writes) {
@@ -598,6 +672,10 @@ export class MemoryService {
         continue;
       }
       if (write.op === 'add' || write.op === 'replace') {
+        if (mayHold && text && text.length <= MAX_LINE_CHARS && !refuse(text)) {
+          held.push({ ...write, text });
+          continue;
+        }
         if (
           !consented ||
           !text ||
@@ -620,6 +698,22 @@ export class MemoryService {
         continue;
       }
       out.refused++;
+    }
+    if (held.length && this.redis) {
+      out.held = held.length;
+      await this.redis
+        .set(
+          this.heldKey(chatbot.id, run.contactId),
+          JSON.stringify({
+            conversationId: run.conversationId,
+            sourceMessageId: run.sourceMessageId,
+            runId: run.runId,
+            writes: held,
+            refs: run.refs,
+          }),
+          HELD_TTL_S,
+        )
+        .catch(() => undefined);
     }
     const lines = checked.filter((w) => w.op === 'add' || w.op === 'replace');
     let keep = lines.map(() => true);
@@ -946,6 +1040,7 @@ export class MemoryService {
    * stay (erasure is a separate step). Returns how many lines went.
    */
   async forgetPerson(chatbotId: string, contactId: string): Promise<number> {
+    await this.redis?.del(this.heldKey(chatbotId, contactId)).catch(() => 0);
     const rows = returned(
       await this.dataSource.query(
         `DELETE FROM memory_entries WHERE chatbot_id = $1 AND contact_id = $2 RETURNING id`,

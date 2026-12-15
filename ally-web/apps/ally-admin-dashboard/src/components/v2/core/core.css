@@ -591,6 +591,10 @@ textarea.ally-input {
   font: 600 13px/1 var(--ally-font-ui);
   cursor: pointer;
 }
+/* FIX-14DEC 6 (UI11): the mark sits on the line of the words it explains. */
+.ally-helptip {
+  vertical-align: middle;
+}
 .ally-helptip__button:hover {
   color: var(--ally-ink);
   border-color: var(--ally-ink-2);

@@ -27,10 +27,10 @@ import { LiveState } from "../ui/LiveState";
 /* eslint-enable import/first */
 
 describe("LiveState", () => {
-  it("says everything's published when nothing waits", () => {
+  it("says nothing when nothing waits: LIVE alone is the state (FIX-14DEC 4)", () => {
     h.pending = { changes: [] };
     render(<LiveState botId="b1" canEdit />);
-    expect(screen.getByTestId("live-state").textContent).toBe("Everything's published");
+    expect(screen.queryByTestId("live-state")).toBeNull();
   });
 
   it("counts one change per field, publishes, then says so", async () => {

@@ -349,6 +349,51 @@ export function decideRisk({
   };
 }
 
+/**
+ * Whether a message names the organisation (FIX-14DEC P16, R16): two words of its name side by
+ * side ("Brahmaputra Mann" for "MT Brahmaputra Mann Network"), or the whole name when it is one
+ * word. Words under three letters ("of", "MT") never make a pair on their own.
+ */
+export function namesOrganisation(
+  text: string,
+  organisation: string | null | undefined,
+): boolean {
+  const words = (value: string) =>
+    value
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean);
+  const name = words(organisation ?? '');
+  if (!name.length) return false;
+  const said = ` ${words(text).join(' ')} `;
+  if (name.length === 1)
+    return name[0].length >= 4 && said.includes(` ${name[0]} `);
+  for (let i = 0; i + 1 < name.length; i++) {
+    const [a, b] = [name[i], name[i + 1]];
+    if (a.length < 3 || b.length < 3) continue;
+    if (said.includes(` ${a} ${b} `)) return true;
+  }
+  return false;
+}
+
+/**
+ * A harmed child whose message names this organisation: the in-organisation variant (decision 3),
+ * though the description missed it. The describe prompt is never told the organisation's name, so
+ * "Rimjhim ma'am from Brahmaputra Mann" read as someone outside it (FIX-14DEC P16, R16).
+ */
+export function withOrganisationNamed(
+  description: RiskDescription,
+  text: string,
+  organisation: string | null | undefined,
+): RiskDescription {
+  const child = description.who === 'child' || description.harmed === 'child';
+  if (description.what !== 'violence' || !child || description.in_org)
+    return description;
+  return namesOrganisation(text, organisation)
+    ? { ...description, in_org: true }
+    : description;
+}
+
 /** How cautious a family is, for keeping the more cautious of two descriptions. */
 const CAUTION: Record<RiskFamily, number> = {
   emergency: 14,

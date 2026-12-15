@@ -198,6 +198,13 @@
   background: var(--ally-surface);
   font-size: 14px;
 }
+/* FIX-14DEC (UI10): Open this setting beside Undo. */
+.ally-copilot__card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
 .ally-copilot__card--confirm {
   border-color: var(--ally-line-strong);
 }

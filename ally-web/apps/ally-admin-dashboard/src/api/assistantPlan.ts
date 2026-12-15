@@ -24,6 +24,8 @@ export interface AssistantPlan {
   later: string;
   /** Rules and goals are saved but not used until Ally turns them on. */
   not_on: boolean;
+  /** FIX-14DEC (UI4): on a template's preview only, the setup questions it will ask. */
+  asks?: string[];
 }
 
 export interface PutBackItem {
@@ -93,6 +95,16 @@ const promptTag = (id: string) => ({ type: TAG_TYPES.ASSISTANT_CONFIG, id: `${id
 
 export const assistantPlanAPI = baseAPI.injectEndpoints({
   endpoints: builder => ({
+    /**
+     * FIX-14DEC (UI4): "What you get", read from a template before any bot is made: the same view
+     * as Here's what I'll do, plus the setup questions it will ask.
+     */
+    getTemplatePreview: builder.query<AssistantPlan, string>({
+      query: templateId => ({
+        url: `/v1/assistant-templates/${encodeURIComponent(templateId)}/outline`,
+        method: HttpMethod.GET,
+      }),
+    }),
     getAssistantPlan: builder.query<AssistantPlan, string>({
       query: id => ({ url: `${BASE(id)}/outline`, method: HttpMethod.GET }),
       // A saved setting (instructions, a rule) changes what it says.
@@ -153,6 +165,7 @@ export const assistantPlanAPI = baseAPI.injectEndpoints({
 });
 
 export const {
+  useGetTemplatePreviewQuery,
   useGetAssistantPlanQuery,
   useGetPutBackOptionsQuery,
   usePutBackMutation,

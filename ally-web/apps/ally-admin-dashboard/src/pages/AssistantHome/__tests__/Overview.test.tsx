@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   permissions: { current: [] as string[] },
   access: { current: [{ id: "e1" }] as unknown[] | undefined },
   checklist: { current: undefined as unknown },
+  crisis: { current: 0 },
 }));
 
 vi.mock("@api", async importOriginal => ({
@@ -39,6 +40,8 @@ vi.mock("@api", async importOriginal => ({
     { isLoading: false },
   ],
   useGetAccessListQuery: () => ({ data: h.access.current }),
+  // FIX-14DEC 11: the live Home's safety replies this week.
+  useGetScorecardQuery: () => ({ data: { thisWeek: { crisis: h.crisis.current } } }),
   useGetHomeOverviewQuery: (arg: unknown) => h.overview(arg),
   useReadSourceAgainMutation: () => [
     (args: unknown) => ({ unwrap: () => Promise.resolve(h.readAgain(args)) }),
@@ -50,7 +53,12 @@ vi.mock("@hooks", async importOriginal => ({
   useUser: () => ({ permissions: h.permissions.current }),
 }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => vi.fn() }));
-vi.mock("../sections/Scorecard", () => ({ Scorecard: () => null }));
+vi.mock("../sections/Scorecard", () => ({
+  Scorecard: ({ questionsFirst }: { questionsFirst?: boolean }) => (
+    <div data-testid="scorecard" data-questions-first={String(Boolean(questionsFirst))} />
+  ),
+}));
+vi.mock("../plan/PlanCard", () => ({ PlanCard: () => <div data-testid="plan-card" /> }));
 vi.mock("../../Onboarding/Screens", () => ({ Qr: () => null }));
 vi.mock("../../Analytics/chartKit", () => ({
   Sparkline: ({ values, label }: { values: number[]; label?: string }) => (
@@ -114,6 +122,45 @@ beforeEach(() => {
   h.permissions.current = [];
   h.access.current = [{ id: "e1" }];
   h.checklist.current = undefined;
+  h.crisis.current = 0;
+});
+
+// FIX-14DEC 11: a live bot's Home leads with who needs you: people waiting, then safety replies,
+// then the NEXT card, then the questions it couldn't answer and the numbers; the plan is in Settings.
+describe("a live bot's Home", () => {
+  const order = () =>
+    Array.from(
+      document.querySelectorAll(
+        '[data-testid="overview-needs-you"], [data-testid="next"], [data-testid="scorecard"], [data-testid="plan-card"]',
+      ),
+    ).map(el => el.getAttribute("data-testid"));
+
+  it("leads with people waiting and safety replies, each opening the Inbox", () => {
+    h.crisis.current = 5;
+    const go = vi.fn();
+    view({}, { bot: { ...BOT, waitingForPerson: 3 }, go, nextCard: <div data-testid="next" /> });
+    expect(screen.getByTestId("overview-needs-waiting").textContent).toContain(
+      "3 · Waiting for you",
+    );
+    expect(screen.getByTestId("overview-needs-safety").textContent).toContain("5 · Safety replies");
+    expect(order()).toEqual(["overview-needs-you", "next", "scorecard"]);
+    expect(screen.getByTestId("scorecard").dataset.questionsFirst).toBe("true");
+    expect(screen.getAllByRole("button", { name: "Open the Inbox" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Open the Inbox" }));
+    expect(go).toHaveBeenCalledWith("conversations");
+  });
+
+  it("says nothing there when nobody waits and no safety reply went out", () => {
+    view({}, { bot: { ...BOT, waitingForPerson: 0 } });
+    expect(screen.queryByTestId("overview-needs-you")).toBeNull();
+  });
+
+  it("a draft keeps the plan, and the numbers after it", () => {
+    view({}, { bot: { ...BOT, status: "draft" } });
+    expect(screen.queryByTestId("overview-needs-you")).toBeNull();
+    expect(order()).toEqual(["plan-card", "scorecard"]);
+    expect(screen.getByTestId("scorecard").dataset.questionsFirst).toBe("false");
+  });
 });
 
 /** TE1 UI audit (W4): the problem line never repeats the NEXT card right above it. */
@@ -166,13 +213,13 @@ describe("how it's doing", () => {
     view();
     expect(screen.getByTestId("ov-conversations").textContent).toContain("120");
     expect(screen.getByTestId("ov-people").textContent).toContain("80");
-    expect(screen.getByTestId("ov-answered").textContent).toContain("82%");
-    // Handed to a person: under 5 and no wait time to quote.
-    const handed = screen.getByTestId("ov-handed").textContent ?? "";
-    expect(handed).toContain(o.lessThan);
-    expect(handed).toContain(o.handedWaitNone);
-    expect(screen.getByTestId("ov-ratings").textContent).toContain("14 thumbs up");
-    expect(screen.getByTestId("ov-ratings").textContent).toContain(`${o.lessThan} thumbs down`);
+  });
+
+  it("doesn't repeat This week's numbers, which disagreed with them (FIX-14DEC 5)", () => {
+    view();
+    for (const id of ["ov-answered", "ov-handed", "ov-ratings", "ov-unanswered"]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
   });
 
   it("draws a day under 5 at the bottom and says so", () => {
@@ -182,19 +229,11 @@ describe("how it's doing", () => {
     expect(screen.getByText(o.lowDaysNote)).toBeTruthy();
   });
 
-  it("quotes a question only when the server sent it, and shows small groups as a topic", () => {
-    view();
-    const list = screen.getByTestId("ov-unanswered").textContent ?? "";
-    expect(list).toContain("Do you open on Sunday?");
-    expect(list).toContain(`${o.themes.no_hits}: ${o.lessThan}`);
-    expect(list).toContain(o.themeNote);
-  });
-
   it("is stacked cards, laid out by the phone-first class (no fixed widths in the markup)", () => {
     view();
     const cards = screen.getByTestId("overview-cards");
     expect(cards.className).toContain("ally-overview__cards");
-    expect(cards.querySelectorAll(".ally-overview__card").length).toBe(4);
+    expect(cards.querySelectorAll(".ally-overview__card").length).toBe(1);
     expect(cards.querySelector("[style*='width']")).toBeNull();
   });
 

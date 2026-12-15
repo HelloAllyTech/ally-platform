@@ -194,7 +194,9 @@ export const Scorecard: React.FC<{
    * empty week doesn't say it a second time.
    */
   emptySaidAbove?: boolean;
-}> = ({ botId, canEdit, go, notOn = false, emptySaidAbove = false }) => {
+  /** FIX-14DEC 11: a live bot's Home puts the questions it couldn't answer before the numbers. */
+  questionsFirst?: boolean;
+}> = ({ botId, canEdit, go, notOn = false, emptySaidAbove = false, questionsFirst = false }) => {
   const { data } = useGetScorecardQuery(botId);
   const [correct, correcting] = useCorrectFeedbackMutation();
   const [fine, finishing] = useMarkFeedbackFineMutation();
@@ -228,6 +230,8 @@ export const Scorecard: React.FC<{
   return (
     <>
       {/* Good Bots phase 2: the Scorecard leads with what counts as a good conversation for it. */}
+      {questionsFirst && <UnansweredList botId={botId} canEdit={canEdit} />}
+
       {data.measure && <SuccessMeasureCard view={data.measure} />}
 
       <Group title={t.thisWeek} testId="overview-this-week">
@@ -292,7 +296,7 @@ export const Scorecard: React.FC<{
         </p>
       )}
 
-      <UnansweredList botId={botId} canEdit={canEdit} />
+      {!questionsFirst && <UnansweredList botId={botId} canEdit={canEdit} />}
       {!!data.bookingProblems?.length && (
         <Group title={t.bookingTitle} hint={t.bookingHint} testId="overview-booking-problems">
           <ul className="ally-score__list">

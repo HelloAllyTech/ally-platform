@@ -605,6 +605,9 @@ export const READY_MADE: ReadyMadeItem[] = [
             ['morning', 'afternoon', 'evening', 'any time'],
             agent,
           ),
+          // FIX-14DEC (P17): "after 2pm on weekdays" became "afternoon". On a helpline the time
+          // that is safe to call is exact, so it is kept as they said it, beside the choice.
+          text('time_note', 'When to call, in their words', agent),
           status(['requested', 'called', 'closed', 'withdrawn'], agent), // TF1 B4: the withdraw-only change sets it
         ],
         rules: [

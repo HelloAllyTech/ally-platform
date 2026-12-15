@@ -11,7 +11,11 @@ import {
 } from '../agent-tools/agent-gateway.service';
 import { ListConsentService } from '../agent-tools/list-consent.service';
 import type { WriteOffer } from '../agent-tools/list-consent';
-import { isPlainYes, questionShown } from '../agent-tools/list-consent';
+import {
+  isPlainYes,
+  offerAction,
+  questionShown,
+} from '../agent-tools/list-consent';
 import {
   isPreviewConversation,
   ListToolsService,
@@ -160,11 +164,13 @@ export class ActionsService {
    * to a message that didn't carry the card's question, goes to the agent as before.
    */
   async typedYes(turn: ChatTurn): Promise<TapDecision | null> {
-    if (turn.tap || !this.consent || !isPlainYes(turn.text)) return null;
+    if (turn.tap || !this.consent || !(turn.text ?? '').trim()) return null;
     const conversationId = turn.conversationId ?? '';
     if (!conversationId) return null;
     const offer = await this.consent.current(turn.chatbot.id, conversationId);
     if (!offer?.input || !offer.card) return null;
+    // FIX-14DEC (P9): "yes cancel" is a yes to "Shall I cancel…?".
+    if (!isPlainYes(turn.text, offerAction(offer))) return null;
     // The assistant's last message (on WhatsApp the history already ends with this one).
     const previous =
       [...(turn.history ?? [])].reverse().find((m) => m.role === 'assistant')

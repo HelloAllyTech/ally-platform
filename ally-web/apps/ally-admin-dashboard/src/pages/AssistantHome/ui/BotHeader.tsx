@@ -38,6 +38,8 @@ export const BotHeader: React.FC<{
   /** The archived banner, when it is one. */
   banner?: React.ReactNode;
   sections: readonly SectionId[];
+  /** A tab's name where it isn't the section's own (the shell's tabs say "Settings"). */
+  tabLabels?: Partial<Record<SectionId, string>>;
   current: SectionId;
   onGo: (id: SectionId) => void;
   counts: TabCounts;
@@ -56,6 +58,7 @@ export const BotHeader: React.FC<{
   saving,
   banner,
   sections,
+  tabLabels,
   current,
   onGo,
   counts,
@@ -109,7 +112,7 @@ export const BotHeader: React.FC<{
               aria-current={id === current ? "page" : undefined}
               onClick={() => onGo(id)}
             >
-              {STRUCTURE.sections[id]}
+              {tabLabels?.[id] ?? STRUCTURE.sections[id]}
               <SectionCounts id={id} counts={counts} />
             </Button>
           </li>

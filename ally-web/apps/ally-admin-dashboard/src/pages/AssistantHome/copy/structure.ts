@@ -1,5 +1,7 @@
 import { BUILDER_HOME } from "../../BuilderHome/copy";
 
+import type { SectionId } from "../sections";
+
 /**
  * Stage 2 (six sections, two-option home, corner menu). New strings live here, not in `HOME`,
  * which `copy.test.ts` holds word for word to the onboarding deck.
@@ -43,6 +45,8 @@ export const STRUCTURE = {
     more: "More",
     // COPY: needs approval (TE1 UI). The phone's one picker: "Section: About the bot ▾".
     picker: "Section",
+    // FIX-14DEC 2 (UI2): a tab's name where it differs from the menu's (there "Other settings").
+    tabs: { settings: "Settings" } as Partial<Record<SectionId, string>>,
   },
   /** UX2 (§6): what the Inbox tab shows besides its name. */
   inboxTab: {

@@ -296,7 +296,7 @@ describe("Staff read-only conversations", () => {
     show();
     const root = screen.getByTestId("staff-conversations");
     disableEditable(root);
-    // UX2: the channel filter is chips now.
-    expect(screen.getByRole("button", { name: /^WhatsApp/ })).not.toBeDisabled();
+    // FIX-14DEC 9: the channel filter is a dropdown (a button), which the frame leaves alone.
+    expect(screen.getByRole("button", { name: /^Where they chat:/ })).not.toBeDisabled();
   });
 });

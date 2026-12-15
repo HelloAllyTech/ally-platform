@@ -369,6 +369,7 @@ function toolsHarness(
     languages?: string[];
     passages?: { text: string; sourceTitle: string }[];
     draft?: jest.Mock;
+    interview?: unknown;
   } = {},
 ) {
   const registry = {
@@ -425,7 +426,7 @@ function toolsHarness(
     { complete: jest.fn() } as never,
     { getPromptByCode: jest.fn() } as never,
     undefined,
-    undefined,
+    opts.interview as never,
     undefined,
     undefined,
     undefined,
@@ -624,5 +625,55 @@ describe('RX1 C8g: propose_changes in the first draft keeps the template lines',
     expect(t.registry.write.mock.calls[0][2]).toBe(
       'Help students with exam stress.',
     );
+  });
+});
+
+// FIX-14DEC (P11): in the 14 Dec test the interview saved the helpline number as an exact answer,
+// so crisis replies never gave it; the template's own question puts it there.
+describe('a helpline number in a template interview', () => {
+  const interview = (done: boolean) => ({
+    state: jest.fn(async () => ({
+      templateQuestions: [
+        {
+          id: 'template:helpline',
+          label: 'Helpline',
+          stage: 'template',
+          done,
+          later: false,
+          skipped: false,
+        },
+      ],
+    })),
+  });
+  const run = (t: ReturnType<typeof toolsHarness>, answer: string) =>
+    t.service.execute(
+      'set_exact_answer',
+      { action: 'add', question: 'What is your helpline number?', answer },
+      { ...ctx(), interview: true } as never,
+    );
+
+  it('goes through the template’s question, not an exact answer', async () => {
+    const t = toolsHarness([], { interview: interview(false) });
+    const out = await run(t, 'Call +91 361 245 7800, Mon-Sat 9am-7pm.');
+    expect(out.modelResult).toMatchObject({
+      ok: false,
+      error: 'template_question',
+    });
+    expect(String(out.modelResult.message)).toContain(
+      'answer_template_question',
+    );
+    expect(t.registry.write).not.toHaveBeenCalled();
+  });
+
+  it('once that question is answered, an exact answer is fine', async () => {
+    const t = toolsHarness([], { interview: interview(true) });
+    await run(t, 'Call +91 361 245 7800.');
+    expect(t.registry.write).toHaveBeenCalled();
+  });
+
+  it('an answer without a number is never sent back', async () => {
+    const t = toolsHarness([], { interview: interview(false) });
+    await run(t, 'Open 10 to 6, Monday to Saturday.');
+    expect(t.registry.write).toHaveBeenCalled();
   });
 });

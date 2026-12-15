@@ -102,4 +102,19 @@ export const apiMock = () => ({
   useApplyBookRegroupMutation: mutation("regroupApply"),
   useDiscardBookRegroupMutation: mutation("regroupDiscard"),
   useUndoBookRegroupMutation: mutation("regroupUndo"),
+  // FIX-14DEC 7: the held sources' review, shown in the book.
+  useGetKnowledgeReviewQuery: () => ({
+    data: {
+      documents: [
+        {
+          id: "held-1",
+          title: "directory.pdf",
+          findings: [{ kind: "phone", count: 2, sample: "+91 361 245 7800" }],
+        },
+      ],
+    },
+    refetch: vi.fn(),
+  }),
+  useApproveKnowledgeMutation: mutation("approve"),
+  useExcludeKnowledgeMutation: mutation("exclude"),
 });

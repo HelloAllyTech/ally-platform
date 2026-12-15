@@ -121,6 +121,8 @@ export interface InboxCounts {
     widget: number;
     live: number;
     whatsappLive?: number;
+    /** FIX-14DEC 9: people with a chat waiting for a person (one row each). */
+    needsPerson?: number;
   };
 }
 

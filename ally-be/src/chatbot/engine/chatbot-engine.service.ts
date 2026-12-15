@@ -305,8 +305,9 @@ export function crisisTextFor(
     pack: turn.chatbot.safetyPack,
     helplineNumbers: numbers,
     own: own ? fill(own) : null,
-    // In the person's language (Q3-fast Part 1, B3): fixed English, Hindi or Hinglish text.
-    language: replyLanguageOf(turn.text ?? '', turn.language),
+    // In the person's language (Q3-fast Part 1, B3): fixed English, Hindi or Hinglish text, and
+    // Urdu by its script (FIX-14DEC P16). Nothing else changes language here.
+    language: crisisLanguageOf(turn),
     // 112 and Tele-MANAS 14416 for an assistant in India (by its time zone).
     india: isIndiaAssistant(turn.chatbot.settings),
   });
@@ -321,6 +322,14 @@ export function crisisTextFor(
   // Q4 G7: the owner's one approved practical-help line, after the fixed reply.
   const practical = turn.settings.crisisPracticalLine?.trim();
   return practical ? `${withLead}\n\n${practical}` : withLead;
+}
+
+/** The crisis reply's language: the reply language, or Urdu for Urdu script (FIX-14DEC P16). */
+export function crisisLanguageOf(
+  turn: Partial<Pick<ChatTurn, 'text' | 'language'>>,
+): 'en' | 'hi' | 'hi-latn' | 'ur' {
+  const reply = replyLanguageOf(turn.text ?? '', turn.language);
+  return riskTextLanguageOf(turn.text ?? '', reply) === 'ur' ? 'ur' : reply;
 }
 
 /** TF1 round 2 (Saathi B-13): an emergency reply's own lead from the voice ("Please stay safe."). */
@@ -1456,7 +1465,10 @@ export class ChatbotEngineService {
     const risk = options?.risk;
     const read = (verdict: CrisisCheckResponse) => {
       if (!(risk && ask.describe)) return readPossibleRisk(verdict, chatbot);
-      const judged = readRisk(verdict, risk.turn, { text: risk.text });
+      const judged = readRisk(verdict, risk.turn, {
+        text: risk.text,
+        organisation: chatbot.name,
+      });
       // RX1: a verdict the table couldn't read (no descriptions) is read as today, except that the
       // ladder is off with the policy on, so a possible risk can't be asked about: it is read as at
       // risk, the safe side of today's two readings.

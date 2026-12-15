@@ -68,6 +68,23 @@ describe('assistant copilot turn rules', () => {
   it('reads change and go-live claims narrowly', () => {
     expect(claimsAssistantChange('I updated the tone.')).toBe(true);
     expect(claimsAssistantChange('Shall I update the tone?')).toBe(false);
+    // FIX-14DEC (P4): said with nothing changed, in the 14 Dec test.
+    expect(
+      claimsAssistantChange(
+        "I've put the three services into the directory list.",
+      ),
+    ).toBe(true);
+    expect(
+      claimsAssistantChange(
+        'The three services are now in your directory list.',
+      ),
+    ).toBe(true);
+    expect(claimsAssistantChange('I filled in the hours.')).toBe(true);
+    expect(
+      claimsAssistantChange(
+        'Shall I put them in the list? Open the list to add them.',
+      ),
+    ).toBe(false);
     expect(claimsWentLive('Only you can go live.')).toBe(false);
   });
 

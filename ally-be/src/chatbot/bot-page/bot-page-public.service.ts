@@ -1311,7 +1311,13 @@ export class BotPagePublicService {
     const written = (
       await this.conversations.recentHistory(conversation.id)
     ).filter((m) => m.role === 'user').length;
-    const memoryInput = { chatbot, contactId: contact.id, decision, text };
+    const memoryInput = {
+      chatbot,
+      contactId: contact.id,
+      decision,
+      text,
+      conversationId: conversation.id,
+    };
     // A privacy service without `memoryLine` (an older mock) asks, as before.
     const memoryLine =
       written >= 2 && this.privacy

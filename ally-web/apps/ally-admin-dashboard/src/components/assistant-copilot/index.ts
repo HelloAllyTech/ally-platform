@@ -6,3 +6,4 @@ export * from "./UsedChips";
 
 export { TemplateWelcome } from "./TemplateWelcome";
 export { CopilotNotices } from "./CopilotNotices";
+export { CopilotExamplesContext, copilotExamples } from "./examples";
