@@ -13,7 +13,11 @@ a hostile or pushy counselor; follow the counselor into Hinglish
 (``LANGUAGE_RULE_MIX``; pure Hindi only for a roleplay that lists ``hi``); and
 close naturally when the counselor wraps up.
 
-Two of them are also kept in code, where a prompt alone is not enough:
+Three of them are also kept in code, where a prompt alone is not enough:
+
+* :func:`sounds_hindi` notices a counselor's line in Hindi or Hinglish, and the
+  actor adds :data:`LANGUAGE_NOTE` to its prompt for that turn, so the
+  character follows the switch (the rule alone held only some of the time).
 
 * :class:`ReplyCleaner` takes quotation marks out of a reply and drops a
   leading "um", "uh" or "so," before it is spoken. A voice reads quotation
@@ -98,6 +102,39 @@ LANGUAGE_RULE_HINDI = (
     "Devanagari, and never comment on the language. You stay the same person, "
     "with the same feelings and the same things you keep back."
 )
+
+
+#: Everyday Hindi words a counselor's line in Hindi or Hinglish almost always
+#: has, written in English letters, and none of them an English word.
+HINDI_WORDS = frozenset("""
+    aap aapko aapka aapki aaj aajkal abhi accha achha acha bahut baat batao
+    batayiye bataiye bhi boliye bolo chal chalo ghar haan hain hai hoon hum
+    kaisa kaise kaisi kuch kya kyun kyon lag lagta lagti matlab mera meri mujhe
+    nahi nahin raha rahi rahe sakte sakti samajh suno theek thik thoda toh tum
+    tumhe tumhara yaar
+    """.split())
+_DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+_WORD = re.compile(r"[a-z]+")
+#: Added to the actor's prompt for the turn when the counselor's latest line is
+#: in Hindi or Hinglish: a prompt rule alone did not move the fast reply model.
+LANGUAGE_NOTE = (
+    "The counselor's latest line is in Hindi or Hinglish. Reply in Hinglish: your "
+    "usual way of talking with everyday Hindi words mixed in, written in English "
+    "letters, never Devanagari."
+)
+LANGUAGE_NOTE_HINDI = (
+    "The counselor's latest line is in Hindi or Hinglish. Reply in the same "
+    "language they used, written in English letters, never Devanagari."
+)
+
+
+def sounds_hindi(line: str) -> bool:
+    """Whether a counselor's line is in Hindi or Hinglish: Devanagari, or at
+    least two everyday Hindi words. A plain check, nothing on the reply path."""
+    text = line or ""
+    if _DEVANAGARI.search(text):
+        return True
+    return sum(1 for w in _WORD.findall(text.lower()) if w in HINDI_WORDS) >= 2
 
 
 def speaking_rules(repeat_note: str = "", *, hindi: bool = False) -> str:

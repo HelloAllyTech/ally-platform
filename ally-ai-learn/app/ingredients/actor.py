@@ -26,7 +26,14 @@ from livekit.agents.voice import ModelSettings
 
 from app.core.logger import get_logger
 from app.core.roleplay_lab.activity import ActivityLog
-from app.ingredients.guardrails import RepeatAsks, ReplyCleaner, speaking_rules
+from app.ingredients.guardrails import (
+    LANGUAGE_NOTE,
+    LANGUAGE_NOTE_HINDI,
+    RepeatAsks,
+    ReplyCleaner,
+    sounds_hindi,
+    speaking_rules,
+)
 
 logger = get_logger(__name__)
 
@@ -105,10 +112,13 @@ class CharacterActor(Agent):
         )
 
     def messages(self, chat_ctx: llm.ChatContext) -> List[BaseMessage]:
-        return [
-            SystemMessage(content=self.system_prompt()),
-            *history(chat_ctx, self._history_limit),
-        ]
+        said = history(chat_ctx, self._history_limit)
+        system = self.system_prompt()
+        latest = said[-1] if said else None
+        if isinstance(latest, HumanMessage) and sounds_hindi(str(latest.content)):
+            note = LANGUAGE_NOTE_HINDI if self.speaks_hindi else LANGUAGE_NOTE
+            system = f"{system}\n\n{note}"
+        return [SystemMessage(content=system), *said]
 
     def next_slow_line(self) -> str:
         """The next slow-reply line, in turn, so never the one said last."""

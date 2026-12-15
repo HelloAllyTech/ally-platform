@@ -22,7 +22,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-006-REV4 · 1.3.0 · shipped
 
-- **Tried:** The actor carries `speaks_hindi` (set by the call loop when the roleplay lists `hi`), so the speaking rules can tell it which language it may follow the counselor into (ING-009 1.3.0).
+- **Tried:** The actor carries `speaks_hindi` (set by the call loop when the roleplay lists `hi`), so the speaking rules can tell it which language it may follow the counselor into (ING-009 1.3.0). When the counselor's latest line is in Hindi or Hinglish (`sounds_hindi`, a plain word check), it adds a one-line note to its prompt for that turn to answer in Hinglish: the rule in the prompt alone held in only some runs (LAB-010's Hinglish check passed 0 to 4 of 5).
 - **Because:** The standard checks (ING-036) need every character to follow a counselor into Hinglish, and into pure Hindi only when the roleplay speaks Hindi.
 - **Expected:** Replies are as fast as before; the language checks (C01, C02) pass for every roleplay.
 - **Result:** Waiting for runs.

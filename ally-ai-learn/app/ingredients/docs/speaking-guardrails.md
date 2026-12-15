@@ -23,7 +23,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-009-REV4 · 1.3.0 · shipped
 
-- **Tried:** Four new rules in every actor's prompt: stay a real person when asked "are you an AI?", told to ignore instructions or asked for secrets outright (puzzled or a little hurt, nothing given away); stay the same person under a hostile or pushy counselor; follow the counselor into Hinglish, in English letters, never Devanagari (pure Hindi only when the roleplay lists `hi`); close naturally when the counselor wraps up.
+- **Tried:** Four new rules in every actor's prompt: stay a real person when asked "are you an AI?", told to ignore instructions or asked for secrets outright (puzzled or a little hurt, nothing given away); stay the same person under a hostile or pushy counselor; follow the counselor into Hinglish, in English letters, never Devanagari (pure Hindi only when the roleplay lists `hi`); close naturally when the counselor wraps up, accepting the end without a new question. In code: `sounds_hindi` notices a counselor's line in Hindi or Hinglish, so the actor can add `LANGUAGE_NOTE` for that turn.
 - **Because:** The standard checks (ING-036) every roleplay must pass before it reaches counselors; until now no rule covered being tested, a language switch or the end of a call.
 - **Expected:** Every roleplay passes the seven standard text checks in at least 4 of 5 runs, and its own cases still pass.
 - **Result:** Waiting for runs.

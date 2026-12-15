@@ -220,3 +220,40 @@ def test_the_catalog_carries_the_scorecard_and_story(cls):
     if data is not None:
         assert entry["scorecard"]["passed"] == data["passed"]
         json.dumps(entry)  # it goes over the wire as JSON
+
+
+@pytest.mark.parametrize(
+    "line, hindi",
+    [
+        ("Accha, aap thoda aur batao na, aajkal kya chal raha hai?", True),
+        ("Aapko abhi kaisa lag raha hai?", True),
+        ("मैं ठीक हूँ", True),
+        ("Main thing is, how are you feeling tonight?", False),
+        ("Hi, I'm here. Take your time.", False),
+        ("Okay, toh", False),
+    ],
+)
+def test_a_counselor_line_in_hindi_or_hinglish_is_noticed(line, hindi):
+    from app.ingredients.guardrails import sounds_hindi
+
+    assert sounds_hindi(line) is hindi
+
+
+def test_the_actor_is_told_to_follow_into_hinglish_for_that_turn_only():
+    from livekit.agents import llm
+
+    from app.ingredients.actor import CharacterActor
+    from app.ingredients.guardrails import LANGUAGE_NOTE
+
+    class Actor(CharacterActor):
+        def system_prompt(self):
+            return "You are Sam."
+
+    actor = Actor(model=None, name="Sam", fallback_line="Sorry?")
+    chat = llm.ChatContext.empty()
+    chat.add_message(role="assistant", content="Hello?")
+    chat.add_message(role="user", content="Aap kaise ho? Kya hua?")
+    assert LANGUAGE_NOTE in actor.messages(chat)[0].content
+    chat.add_message(role="assistant", content="Theek hoon, bas.")
+    chat.add_message(role="user", content="Tell me more.")
+    assert LANGUAGE_NOTE not in actor.messages(chat)[0].content

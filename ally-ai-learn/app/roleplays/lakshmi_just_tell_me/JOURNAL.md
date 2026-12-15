@@ -4,9 +4,9 @@ Every revision Claude Code has tried on Lakshmi, newest first, shipped or not (t
 
 Read this before changing Lakshmi, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
-## LAB-010-REV4 · 0.2.2 · shipped
+## LAB-010-REV4 · 0.3.0 · shipped
 
-- **Tried:** A patch with no change to the story, for the release checks: new pins on the speaking guardrails (ING-009 1.3.0: stays in character when tested, follows the counselor into Hinglish, closes naturally), the call loop (ING-026 1.3.0: the silence watch, warm-lane turns in order) and the actor (ING-006 1.3.0); the seven standard checks (ING-036) join the cases; a cost-per-minute budget; the story stamp (`STORY.json`) and the release scorecard (`SCORECARD.json`, ING-037).
+- **Tried:** For the release checks, a minor version because her story changes in one line: her persona now says nursing gave her easy Hindi, so she answers a counselor who speaks Hindi in Hinglish (she stayed in plain English on the Hinglish check, LAB-010-C01, in 2 of 5 runs; the line alone was not enough, and the actor's Hinglish note, ING-006 1.3.0, did the rest). Also: new pins on the speaking guardrails (ING-009 1.3.0: stays in character when tested, follows the counselor into Hinglish, closes naturally), the call loop (ING-026 1.3.0: the silence watch, warm-lane turns in order) and the actor (ING-006 1.3.0); the seven standard checks (ING-036) join the cases; a cost-per-minute budget; the story stamp (`STORY.json`) and the release scorecard (`SCORECARD.json`, ING-037).
 - **Because:** Before the first organization gets a Lab roleplay, every roleplay must pass the standard checks, show a skill gap and stay within enforced budgets.
 - **Expected:** Every case, own and standard, passes; the rest of the call plays as before.
 - **Result:** Waiting for runs: compare with the previous version (`lab_compare_versions`) once this one has 10 runs.
