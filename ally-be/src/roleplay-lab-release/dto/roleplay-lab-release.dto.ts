@@ -33,6 +33,21 @@ export class ReleaseLabRoleplayDto {
   @ArrayMaxSize(500)
   @IsUUID('4', { each: true })
   tenantIds!: string[];
+
+  @ApiPropertyOptional({
+    description:
+      'Counselors get a debrief after their call. Default on for a first release; unchanged when sent again without it.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  debrief?: boolean;
+}
+
+/** PUT /v1/roleplay-lab/releases/:scenarioId/debrief. */
+export class SetLabReleaseDebriefDto {
+  @ApiProperty({ description: 'Counselors get a debrief after their call' })
+  @IsBoolean()
+  debrief!: boolean;
 }
 
 /** PUT /v1/roleplay-lab/releases/:scenarioId/organizations. */

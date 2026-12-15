@@ -1,4 +1,7 @@
-import { RoleplayInterviewOrchestratorService } from '../roleplay-interview-orchestrator.service';
+import {
+  characterOptionValue,
+  RoleplayInterviewOrchestratorService,
+} from '../roleplay-interview-orchestrator.service';
 import { RoleplayInterviewToolsService } from '../roleplay-interview-tools.service';
 import { RoleplayInterviewStatus } from '../../type/roleplay-interview.type';
 
@@ -230,6 +233,36 @@ describe('RoleplayInterviewOrchestratorService', () => {
     expect(frames.find((f) => f.event === 'token')?.data.delta).not.toBe(
       'Next choose the mode.',
     );
+  });
+});
+
+describe('characterOptionValue (Ankita test, 2026-12-15)', () => {
+  const brief = { client: { characterId: 'ch-9', characterName: 'Kamakshi' } };
+  it('reads an agent-written "make a new one" option as a new character', () => {
+    expect(
+      characterOptionValue(
+        {
+          label: 'Make a new 22-year-old student version',
+          value: 'new_student',
+        },
+        brief,
+      ),
+    ).toBe('new');
+  });
+  it('reads "use the library one" as keeping the recorded character', () => {
+    expect(
+      characterOptionValue(
+        { label: 'Use library Kamakshi', value: 'keep' },
+        brief,
+      ),
+    ).toBe('ch-9');
+  });
+  it('passes real values through', () => {
+    const id = '5b0f3c1e-1f7a-4b7e-9a51-2a1c3d4e5f60';
+    expect(characterOptionValue({ label: 'Asha', value: id }, brief)).toBe(id);
+    expect(
+      characterOptionValue({ label: 'Browse', value: 'browse' }, brief),
+    ).toBe('browse');
   });
 });
 

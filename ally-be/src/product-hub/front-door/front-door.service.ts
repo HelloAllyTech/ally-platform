@@ -36,14 +36,18 @@ import {
 import {
   AGENT_MODES,
   BASE_COMPOSER_LABELS,
+  COMPOSER_KINDS,
   COMPOSER_LABELS,
   FRONT_DOOR_LIMITS,
   HUB_AGENT_ACTIONS,
   HUB_AGENT_CANNOT,
   HUB_AGENT_GATEWAY,
   HUB_AGENT_READ_TOOLS,
+  KIND_READING,
+  PICKED_KIND,
   PRODUCT_HUB_AGENT_TASK_ID,
   type AgentMode,
+  type ComposerKind,
   type ComposerLabel,
 } from './front-door.constants';
 import {
@@ -72,6 +76,7 @@ import {
   type HubBugReportsPort,
 } from './hub-bug-reports';
 import { HUB_CLASSIFIER, type HubClassifier } from './hub-classifier';
+import { NotesService } from '../notes/notes.service';
 
 export interface AgentReply {
   runId: string;
@@ -157,6 +162,8 @@ export class FrontDoorService {
     private readonly bugs?: HubBugReportsPort,
     /** hub-qa 12-11: the Manual and Analytics reads. Absent (a test world) means none. */
     @Optional() private readonly sources?: HubAgentSourceAccess,
+    /** 12-15: the Note kind. Absent (a test world) means a note can't be saved. */
+    @Optional() private readonly notes?: NotesService,
   ) {}
 
   // ── The composer ────────────────────────────────────────────────────────────
@@ -170,6 +177,8 @@ export class FrontDoorService {
       context?: ReporterContextDto | null;
       /** 12-15: the question chat this was asked in (its first run's id), to carry it on. */
       chatId?: unknown;
+      /** 12-15: the kind picked on Home's capture control; given, no classifier reads it. */
+      kind?: unknown;
     },
     now: Date = new Date(),
     tenantId: string | null = null,
@@ -177,23 +186,41 @@ export class FrontDoorService {
     await this.assertHub(userId);
     const words = cleanWords(input.words);
     if (!words) throw new BadRequestException('Write or say something first.');
+    const kind = COMPOSER_KINDS.includes(input.kind as ComposerKind)
+      ? (input.kind as ComposerKind)
+      : null;
+    // 12-15: a note is saved as it is, with a one-line reply: no chat, no answer, no interview.
+    if (kind === 'note') return this.saveNote(userId, words, input.source);
+    if (kind === 'bug' && !this.bugs) {
+      throw new BadRequestException("Bugs can't be filed from here right now.");
+    }
     const chat = await this.openChat(userId, input.chatId);
     // Chunk 10l: "something's broken" is offered to the classifier only with the Hub setting on.
     const bugsOn = await this.bugKindOn();
     const labels = bugsOn ? COMPOSER_LABELS : BASE_COMPOSER_LABELS;
 
+    // 12-15: a picked kind is the reading; the classifier is asked only when none was picked.
     const overCap =
+      !kind &&
       (await this.store.classifyCallsSince(userId, istDayStart(now))) >=
-      FRONT_DOOR_LIMITS.DAILY_CLASSIFY_CAP;
-    const reading = overCap
+        FRONT_DOOR_LIMITS.DAILY_CLASSIFY_CAP;
+    const reading = kind
       ? {
-          label: 'question' as ComposerLabel,
+          label: KIND_READING[kind],
           modelLabel: null,
           confidence: null,
           model: null,
-          error: 'daily_cap',
+          error: PICKED_KIND,
         }
-      : await this.classifier.classify('composer_intent', words, { labels });
+      : overCap
+        ? {
+            label: 'question' as ComposerLabel,
+            modelLabel: null,
+            confidence: null,
+            model: null,
+            error: 'daily_cap',
+          }
+        : await this.classifier.classify('composer_intent', words, { labels });
     const decisionId = await this.store.insertDecision({
       kind: 'composer_intent',
       askerUserId: userId,
@@ -218,7 +245,9 @@ export class FrontDoorService {
       if (chat) await this.store.linkChatIdea(chat.id, capture.idea.id);
       return { ...base, capture };
     }
-    if (reading.label === 'broken' && bugsOn && this.bugs) {
+    // A picked Bug is filed whatever the "Home reports bugs" setting says: that setting gates the
+    // classifier guessing bugs, not a person choosing Bug (owner, 12-15).
+    if (reading.label === 'broken' && (bugsOn || kind === 'bug') && this.bugs) {
       // Decided by the product owner: a bug skips the idea interview and goes straight to Bug
       // Hunter, filed exactly as the sidebar's "Report a bug" files it. Never a Hub idea.
       const filed = await this.bugs.file({
@@ -244,6 +273,33 @@ export class FrontDoorService {
   }
 
   /**
+   * 12-15: Home's Note kind. The note is stored as it is (never edited), and the turn is logged
+   * as a decision labelled `note` so Home's thread keeps one key per message. Nothing answers it.
+   */
+  private async saveNote(userId: number, words: string, source: unknown) {
+    if (!this.notes) {
+      throw new BadRequestException("Notes can't be saved right now.");
+    }
+    const note = await this.notes.save(userId, { words, input: source });
+    const decisionId = await this.store.insertDecision({
+      kind: 'composer_intent',
+      askerUserId: userId,
+      inputHash: inputHash(words),
+      label: 'note',
+      modelLabel: null,
+      confidence: null,
+      model: null,
+      error: PICKED_KIND,
+    });
+    return {
+      decisionId,
+      reading: 'note' as const,
+      confidence: null,
+      note,
+    };
+  }
+
+  /**
    * One-click correction of a reading: "This was a question" (the capture is archived and the
    * question answered) or "Save as an idea" (the words are captured). Logged as a switch.
    */
@@ -257,6 +313,12 @@ export class FrontDoorService {
     const decision = await this.store.decision(decisionId);
     if (!decision || decision.askerUserId !== userId) {
       throw new NotFoundException(NOT_FOUND);
+    }
+    // 12-15: a note is kept as it was posted; another kind means posting it again as that kind.
+    if (decision.label === 'note') {
+      throw new BadRequestException(
+        'A note stays a note. Post it again as another kind.',
+      );
     }
     const to = input.to as ComposerLabel;
     if (!COMPOSER_LABELS.includes(to) || to === 'request' || to === 'broken') {
@@ -543,11 +605,28 @@ export class FrontDoorService {
   async questionChats(userId: number) {
     await this.assertHub(userId);
     const rows = await this.store.questionChats(userId, QUESTION_CHATS_MAX);
-    return rows.map((r) => ({
+    const chats: {
+      id: string;
+      title: string;
+      activityAt: Date;
+      kind: 'question' | 'note';
+    }[] = rows.map((r) => ({
       id: r.id,
       title: chatTitle(r.words),
       activityAt: r.activityAt,
+      kind: 'question',
     }));
+    // 12-15: my notes join Recent chats, tagged Note (withdrawn ones are left out).
+    const notes = this.notes ? await this.notes.mine(userId) : [];
+    return [
+      ...chats,
+      ...notes.map((n) => ({
+        id: n.id,
+        title: n.title,
+        activityAt: n.createdAt,
+        kind: 'note' as const,
+      })),
+    ].sort((a, b) => +b.activityAt - +a.activityAt);
   }
 
   /**

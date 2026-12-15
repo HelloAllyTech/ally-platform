@@ -5,9 +5,9 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The Hub's shell (board K, IdeasPane, MenuMobile): the admin's own page top (breadcrumb, Serif
- * title, search and Tools), a left panel whose middle follows where you are, and the same panel as
- * a phone drawer.
+ * The Hub's shell (12-15, canvas "Product Hub · design"): the admin's own trail ending in the page,
+ * the Hub's tabs straight under it (no title row, search or Tools: the search is on the Roadmap,
+ * the tools are Settings tabs), Recent chats beside the page, and Recent chats as a phone drawer.
  */
 const api = vi.hoisted(() => ({
   count: { current: 0 },
@@ -16,6 +16,9 @@ const api = vi.hoisted(() => ({
 
 // Chunk 10c: the top-bar search and the activity log read the front door.
 // Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("../RecentChats", () => ({
   RecentChats: () => <div data-testid="hub-recent-chats" />,
   RecentChatsRail: () => <aside data-testid="hub-recent-rail" />,
@@ -121,44 +124,39 @@ describe("Product Hub shell", () => {
       .getAllByRole("listitem")
       .map(li => li.textContent?.replace("›", ""));
 
-  it("starts like other admin pages: the admin's breadcrumb, then a Serif title (board K)", () => {
+  it("starts like other admin pages: the admin's trail, then the tabs; no title row (12-15)", () => {
     renderAt("/product-hub");
     const header = screen.getByTestId("product-hub-header");
     // The shell's own breadcrumb component, in the sidebar's words.
     expect(within(header).getByRole("navigation", { name: "Breadcrumb" })).toBeTruthy();
     expect(trail()).toEqual(["Product", "Product Hub"]);
-    // Revamp R1: the title names the page; on the landing page that is "Product Hub" (owner, 12-15).
+    // The page's name is still the h1, for screen readers; the trail shows it on screen.
     const title = within(header).getByRole("heading", { level: 1, name: "Product Hub" });
-    // The admin hubs' h1 (28px, weight 400), in Serif inside the Hub's Plex Sans.
-    expect(title.className).toMatch(/(^| )hub__title( |$)/);
-    expect(title.className).toMatch(/(^| )font-serif( |$)/);
-    // No description line (the board's wording is a placeholder), no tabs, no black bar.
+    expect(title.className).toMatch(/(^| )sr-only( |$)/);
+    // No description line, no search, no Tools, no black bar.
     expect(header.querySelector("p")).toBeNull();
-    expect(within(header).queryByRole("link")).toBeNull();
+    expect(within(header).queryByTestId("hub-search")).toBeNull();
+    expect(within(header).queryByRole("button", { name: /Tools|Search/ })).toBeNull();
     expect(header.className).not.toMatch(/bg-gray-900/);
     expect(header.textContent).not.toMatch(/Coming soon/);
-    // The search sits on the title row.
-    expect(within(header).getByTestId("hub-search")).toBeTruthy();
   });
 
   it.each([
     ["/product-hub", [], "Product Hub"],
-    ["/product-hub/roadmap", [], "Roadmap"],
-    ["/product-hub/roadmap/OPP-0001", ["Roadmap"], "OPP-0001"],
-    ["/product-hub/needs-you", ["Needs you"], "Questions"],
-    ["/product-hub/bugs", ["Needs you"], "Bugs"],
-    ["/product-hub/settings", [], "Settings"],
-  ])("on %s the trail adds %j and the title is %s (revamp R1)", (path, more, title) => {
+    ["/product-hub/roadmap", ["Roadmap"], "Roadmap"],
+    ["/product-hub/roadmap/OPP-0001", ["Roadmap", "OPP-0001"], "OPP-0001"],
+    ["/product-hub/needs-you", ["Decisions"], "Decisions"],
+    ["/product-hub/bugs", ["Decisions", "Bugs"], "Bugs"],
+    ["/product-hub/settings", ["Settings"], "Settings"],
+  ])("on %s the trail adds %j and the title is %s (12-15)", (path, more, title) => {
     renderAt(path);
     expect(trail()).toEqual(["Product", "Product Hub", ...more]);
     expect(screen.getByTestId("hub-page-title").textContent).toBe(title);
   });
 
-  it("says where the Roadmap is under its title, and nowhere else", () => {
+  it("has no line under the title on any page (12-15: the title row is gone)", () => {
     const { unmount } = renderAt("/product-hub/roadmap");
-    expect(screen.getByTestId("product-hub-header").textContent).toContain(
-      "Where every idea and Opportunity is now.",
-    );
+    expect(screen.getByTestId("product-hub-header").querySelector("p")).toBeNull();
     unmount();
     renderAt("/product-hub");
     expect(screen.getByTestId("product-hub-header").querySelector("p")).toBeNull();
@@ -166,7 +164,7 @@ describe("Product Hub shell", () => {
 
   it("titles an idea by its own title, never by the last idea I opened (audit #10)", () => {
     const { unmount } = renderAt("/product-hub/ideas/i-1");
-    expect(trail()).toEqual(["Product", "Product Hub", "Ideas"]);
+    expect(trail()).toEqual(["Product", "Product Hub", "Ideas", "Last idea I opened"]);
     expect(screen.getByTestId("hub-page-title").textContent).toBe("Last idea I opened");
     // The Hub's crumb goes back to the Hub's home.
     expect(
@@ -176,7 +174,7 @@ describe("Product Hub shell", () => {
     ).toBe("/product-hub");
     unmount();
     const opp = renderAt("/product-hub/roadmap/OPP-0001/documents/prd");
-    expect(trail()).toEqual(["Product", "Product Hub", "Roadmap"]);
+    expect(trail()).toEqual(["Product", "Product Hub", "Roadmap", "OPP-0001"]);
     expect(screen.getByTestId("hub-page-title").textContent).toBe("OPP-0001");
     opp.unmount();
     renderAt("/product-hub/needs-you");
@@ -203,7 +201,7 @@ describe("Product Hub shell", () => {
   it.each([
     ["/product-hub", ["Home"]],
     ["/product-hub/ideas/i-1", ["Home"]],
-    ["/product-hub/needs-you", ["Needs you", "Questions"]],
+    ["/product-hub/needs-you", ["Decisions"]],
     ["/product-hub/roadmap", ["Roadmap"]],
     ["/product-hub/roadmap/OPP-0001", ["Roadmap"]],
     ["/product-hub/roadmap/OPP-0001/documents/prd", ["Roadmap"]],
@@ -218,7 +216,8 @@ describe("Product Hub shell", () => {
       .filter(a => a.getAttribute("aria-current") === "page")
       .map(a => a.textContent);
     expect(current).toEqual(lit);
-    expect(screen.queryByTestId("hub-needs-tabs") !== null).toBe(path.endsWith("needs-you"));
+    // HP11: Decisions is one list with a kind filter; no second row of lists on it.
+    expect(screen.queryByTestId("hub-needs-tabs")).toBeNull();
   });
 
   it("counts what waits on you beside Needs you, and shows nothing when it is zero", () => {
@@ -238,7 +237,7 @@ describe("Product Hub shell", () => {
         within(tabs())
           .getAllByRole("link")
           .map(a => a.textContent),
-      ).toEqual(["Home", "Roadmap", "Needs you", "Settings"]);
+      ).toEqual(["Home", "Roadmap", "Decisions", "Settings"]);
       expect(tabs().querySelector("nav")?.className).toMatch(/(^| )overflow-x-auto( |$)/);
       expect(screen.queryByTestId("hub-panel")).toBeNull();
       expect(screen.queryByTestId("hub-rail")).toBeNull();
@@ -259,54 +258,19 @@ describe("Product Hub shell", () => {
     });
   });
 
-  describe("the old Roadmap's tools", () => {
-    const roadmapAccess = {
-      permissions: ["view:admin:product-roadmap"],
-      features: ["product_roadmap", "product_hub"],
-    };
-
-    // Owner, 12-10: back in the header's Tools menu; in the panel they took the lists' space.
-    it("are in the header's Tools menu, each with a line on what it is, and not in the panel", () => {
-      api.access.current = roadmapAccess;
+  describe("the tools (12-15: Settings tabs, not a Tools menu)", () => {
+    it("have no Tools button in the header and no Tools list in the phone drawer", () => {
+      api.access.current = {
+        permissions: ["view:admin:product-roadmap"],
+        features: ["product_roadmap", "product_hub"],
+      };
       renderAt("/product-hub");
       const header = screen.getByTestId("product-hub-header");
-      fireEvent.click(within(header).getByRole("button", { name: /Tools/ }));
-      const menu = within(header).getByRole("menu");
-      expect(
-        within(menu)
-          .getAllByRole("menuitem")
-          .map(a => a.textContent),
-        // Strategy, Manual and Updates are gated off in this suite (their own suites cover them).
-      ).toEqual([
-        "InterviewsUpload and read user-interview notes.",
-        "Old Roadmap↗ (Opens outside the Hub)The Roadmap from before the Hub.",
-      ]);
-      expect(within(tabs()).queryByText("Old Roadmap")).toBeNull();
-    });
-
-    it("are not shown without the old Roadmap", () => {
-      api.access.current = { permissions: [], features: [] };
-      renderAt("/product-hub");
-      expect(
-        within(screen.getByTestId("product-hub-header")).queryByRole("button", { name: /Tools/ }),
-      ).toBeNull();
+      expect(within(header).queryByRole("button", { name: /Tools/ })).toBeNull();
+      expect(screen.queryByTestId("hub-tools")).toBeNull();
       fireEvent.click(screen.getByTestId("hub-menu-button"));
       expect(screen.queryByTestId("hub-drawer-tools")).toBeNull();
-    });
-
-    it("sit on the title row on desktop, and move into the drawer on a phone (board K §4)", () => {
-      api.access.current = roadmapAccess;
-      renderAt("/product-hub");
-      const header = screen.getByTestId("product-hub-header");
-      // Desktop only: the wrapper is hidden below md.
-      const tools = within(header).getByRole("button", { name: /Tools/ });
-      expect(tools.parentElement?.parentElement?.className).toMatch(/(^| )hidden md:block( |$)/);
-      fireEvent.click(screen.getByTestId("hub-menu-button"));
-      const inDrawer = within(screen.getByTestId("hub-drawer-tools"));
-      expect(inDrawer.getByRole("link", { name: /Old Roadmap/ }).getAttribute("href")).toBe(
-        "/roadmap",
-      );
-      expect(inDrawer.queryByRole("link", { name: /Strategy/ })).toBeNull();
+      expect(within(tabs()).queryByText("Old Roadmap")).toBeNull();
     });
   });
 
@@ -315,9 +279,9 @@ describe("Product Hub shell", () => {
     renderAt("/product-hub");
     const menu = screen.getByTestId("hub-menu-button");
     expect(menu.getAttribute("aria-label")).toContain("Something is waiting on you");
-    // Board K §4: a small "Menu" button on the title row, not a second bar's ☰ (phone only).
+    // A small "Menu" button beside the trail, not a second bar's ☰ (phone only).
     expect(menu.textContent).toBe("Menu");
-    expect(menu.className).toMatch(/(^| )md:hidden( |$)/);
+    expect(menu.parentElement?.className).toMatch(/(^| )md:hidden( |$)/);
     expect(screen.getByTestId("product-hub-header").contains(menu)).toBe(true);
     expect(screen.queryByTestId("hub-drawer")).toBeNull();
 
@@ -332,15 +296,5 @@ describe("Product Hub shell", () => {
     // The dimmed page behind the drawer is the first "Close the menu" control.
     fireEvent.click(screen.getAllByRole("button", { name: "Close the menu" })[0]);
     expect(screen.queryByTestId("hub-drawer")).toBeNull();
-  });
-
-  it("opens the search under the title from the phone's search button", () => {
-    renderAt("/product-hub");
-    const button = screen.getByRole("button", { name: "Search the Hub" });
-    expect(screen.queryByTestId("hub-search-phone")).toBeNull();
-    fireEvent.click(button);
-    expect(button.getAttribute("aria-expanded")).toBe("true");
-    const field = within(screen.getByTestId("hub-search-phone")).getByRole("combobox");
-    expect(document.activeElement).toBe(field);
   });
 });

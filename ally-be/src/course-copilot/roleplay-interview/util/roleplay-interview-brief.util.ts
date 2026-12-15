@@ -815,7 +815,10 @@ export function withCharacterChoices(
     o.value === NEW_CHARACTER_VALUE ||
     o.id === BROWSE_CHARACTER_VALUE ||
     o.id === NEW_CHARACTER_VALUE ||
-    /^create a new character$/i.test(o.label.trim());
+    // "Make a new 22-year-old student version": the fixed Create option says it once.
+    /\b(create|make|write)\b[^.]{0,20}\bnew\b|\bnew\b[^.]{0,40}\b(character|client|version)\b/i.test(
+      o.label.trim(),
+    );
   // At most four characters: the rest are a Browse away.
   const picks = (question.options ?? [])
     .filter((o) => !isFixed(o))

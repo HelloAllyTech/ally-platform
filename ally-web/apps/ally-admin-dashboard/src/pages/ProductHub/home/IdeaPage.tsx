@@ -13,7 +13,15 @@ import {
 } from "@api/productHubIdeas";
 
 import { IdeaActivity } from "../ActivityLog";
-import { draftCopy, homeCopy, ideaCopy as c, liveCopy, oppChatCopy, shortDate } from "../copy";
+import {
+  draftCopy,
+  homeCopy,
+  ideaCopy as c,
+  liveCopy,
+  oppChatCopy,
+  ownerDecisionCopy as od,
+  shortDate,
+} from "../copy";
 import { isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { InterviewMeasure } from "./AnswerFirst";
@@ -24,6 +32,7 @@ import { IdeaDraft, hasDraft } from "./IdeaDraft";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
+import { IdeaDraftDocument } from "./OwnerDecision";
 import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
 
 /**
@@ -73,9 +82,32 @@ export const IdeaPage: React.FC = () => {
     openedAsOpportunity.current = !!data.opportunity?.code;
 
   // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
-  const frame = (children: React.ReactNode, composer?: React.ReactNode, side?: React.ReactNode) => (
+  // 12-15 (HP11, `split`): the draft PRD on the left, the chat on the right; a phone shows the chat
+  // and opens the draft over it.
+  const frame = (
+    children: React.ReactNode,
+    composer?: React.ReactNode,
+    side?: React.ReactNode,
+    split?: { draft: React.ReactNode; open: boolean },
+  ) => (
     <main data-testid="product-hub-idea" className="flex h-full min-h-0 w-full">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {split && (
+        <div
+          data-testid="idea-draft-pane"
+          className={`${
+            split.open ? "fixed inset-0 z-30 flex" : "hidden"
+          } min-h-0 min-w-0 flex-col overflow-y-auto bg-background-secondary md:static md:z-auto md:flex md:flex-1`}
+        >
+          {split.draft}
+        </div>
+      )}
+      <div
+        className={`flex min-h-0 min-w-0 flex-col ${
+          split
+            ? "flex-1 border-0 border-solid border-border-light md:w-[min(460px,42%)] md:flex-none md:border-l"
+            : "flex-1"
+        }`}
+      >
         <div
           data-testid="idea-scroll"
           className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
@@ -187,6 +219,9 @@ export const IdeaPage: React.FC = () => {
   if (code && (reader || openedAsOpportunity.current))
     return <Navigate to={hubPath.opportunity(code)} replace />;
   const draft = hasDraft(interview.data) || (reader && !!interview.data);
+  // 12-15 (HP11): my idea, past Not started and not yet an Opportunity, reads as its draft PRD
+  // beside the chat.
+  const split = !reader && !code && idea.state !== "not_started";
   // Don't flash the chat while a draft page is still loading.
   if (
     (draftPage || reader) &&
@@ -251,13 +286,13 @@ export const IdeaPage: React.FC = () => {
             {oppChatCopy.openPrd}
           </Link>
         ) : (
-          draft && (
+          (draft || split) && (
             <button
               type="button"
               aria-pressed={panelOpen}
               onClick={() => setPanel(!panelOpen)}
               data-testid="idea-open-draft"
-              className={`flex min-h-9 shrink-0 cursor-pointer items-center gap-2 border border-solid px-3.5 text-sm ${
+              className={`${split ? "md:hidden " : ""}flex min-h-9 shrink-0 cursor-pointer items-center gap-2 border border-solid px-3.5 text-sm ${
                 panelOpen
                   ? "border-primary-500 bg-primary-50 text-primary-600"
                   : "border-border-light bg-white text-typography-900 hover:bg-background-secondary"
@@ -395,9 +430,15 @@ export const IdeaPage: React.FC = () => {
         {/* The conversation, and the case so far beside it, wrapping under it when narrow. */}
         <div className="flex flex-wrap items-start gap-6">
           <div className="min-w-0 flex-[999_1_520px]">
-            <IdeaInterview ideaId={idea.id} idea={idea} opportunityCode={code} similar={similar} />
+            <IdeaInterview
+              ideaId={idea.id}
+              idea={idea}
+              opportunityCode={code}
+              similar={similar}
+              draftLayout={split}
+            />
           </div>
-          {!checks && (
+          {!checks && !split && (
             <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
               <CaseSoFar
                 ideaId={idea.id}
@@ -414,9 +455,29 @@ export const IdeaPage: React.FC = () => {
         </div>
       </div>
     </>,
-    <InterviewComposer ideaId={idea.id} opportunityCode={code} idea={idea} />,
-    !code && draft && panelOpen && interview.data ? (
+    <InterviewComposer ideaId={idea.id} opportunityCode={code} idea={idea} draftLayout={split} />,
+    !split && !code && draft && panelOpen && interview.data ? (
       <DraftPanel data={interview.data} onClose={() => setPanel(false)} />
     ) : undefined,
+    split
+      ? {
+          open: panelOpen,
+          draft: (
+            <div className="flex flex-col gap-3 px-4 py-4 md:px-6">
+              <div className="flex items-center justify-between md:hidden">
+                <span className="text-base font-semibold">{od.draft.title}</span>
+                <button
+                  type="button"
+                  onClick={() => setPanel(false)}
+                  className="min-h-9 border border-solid border-border-light bg-white px-3.5 text-sm"
+                >
+                  {od.draft.hide}
+                </button>
+              </div>
+              <IdeaDraftDocument ideaId={idea.id} title={idea.title} />
+            </div>
+          ),
+        }
+      : undefined,
   );
 };

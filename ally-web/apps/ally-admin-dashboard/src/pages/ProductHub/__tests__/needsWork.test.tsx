@@ -15,6 +15,11 @@ const api = vi.hoisted(() => ({
 }));
 const ok = () => ({ unwrap: () => Promise.resolve({}) });
 
+import { ownerApi } from "./ownerDecisionsMock";
+
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, fallback: string) => fallback,
@@ -138,7 +143,8 @@ describe("Needs you: Edits to review and Replies & mentions (revamp R7)", () => 
     );
   });
 
-  it("makes a ready idea an Opportunity and opens it (revamp R8)", async () => {
+  it("sends a sent-back idea to the product owner again (HP11)", async () => {
+    ownerApi.sendAgain.mockReturnValue({ unwrap: () => Promise.resolve({ id: "d2" }) });
     show(
       data({
         ready: [
@@ -147,12 +153,9 @@ describe("Needs you: Edits to review and Replies & mentions (revamp R7)", () => 
       }),
       "ready",
     );
-    expect(screen.getByText("No questions left. Make it an Opportunity?")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Make it an Opportunity" }));
-    await waitFor(() => expect(api.make).toHaveBeenCalledWith("i9"));
-    await waitFor(() =>
-      expect(api.navigate).toHaveBeenCalledWith(expect.stringContaining("OPP-0042")),
-    );
+    expect(screen.queryByRole("button", { name: "Make it an Opportunity" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Send it again" }));
+    await waitFor(() => expect(ownerApi.sendAgain).toHaveBeenCalledWith("i9"));
   });
 
   it("asks whether a stuck Opportunity is still the plan, and accepts it for building", async () => {

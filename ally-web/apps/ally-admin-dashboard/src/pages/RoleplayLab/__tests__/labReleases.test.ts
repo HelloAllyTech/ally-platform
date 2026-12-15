@@ -259,5 +259,25 @@ describe("Lab release helpers", () => {
         detail: { everyone: false, groups: [] },
       }),
     ).toBe("Changed who sees it in Sunrise → nobody");
+    expect(historyLine({ ...base, action: "debrief_changed", detail: { debrief: false } })).toBe(
+      "Turned the debrief off",
+    );
+    expect(historyLine({ ...base, action: "debrief_changed", detail: { debrief: true } })).toBe(
+      "Turned the debrief on",
+    );
+  });
+
+  it("says when counselors get no debrief, and only then", () => {
+    const release = {
+      scenarioId: 42,
+      status: "released" as const,
+      allTenants: true,
+      releasedAt: "",
+      withdrawnAt: null,
+      organizations: [],
+    };
+    expect(releaseSummary(release)).toBe("All organizations");
+    expect(releaseSummary({ ...release, debrief: true })).toBe("All organizations");
+    expect(releaseSummary({ ...release, debrief: false })).toBe("All organizations · no debrief");
   });
 });

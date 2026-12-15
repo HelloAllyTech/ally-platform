@@ -123,6 +123,28 @@ export function trainerAskedForNewCharacter(
   );
 }
 
+/**
+ * Whether the trainer described the client themselves ("she is a 22-year-old student"), beyond
+ * naming a character: a library character they named then needs their confirmation, because
+ * the agent noticed a clash and carried on without asking (Ankita's test, 2026-12-15).
+ */
+export function trainerDescribedClient(words: string | undefined): boolean {
+  if (!words) return false;
+  return /\b\d{1,2}[- ]?(year|yr)s?[- ]?old\b|\b(she|he|they)('s| is| are| has| was)\b|\bwho (is|has|was)\b/i.test(
+    words,
+  );
+}
+
+/** Whether the trainer's message this turn asks for a different client. */
+export function trainerAskedToChangeCharacter(
+  words: string | undefined,
+): boolean {
+  if (!words) return false;
+  return /\b(change|different|another|switch|swap|replace|new)\b[^.?!]{0,30}\b(character|client|person)\b/i.test(
+    words,
+  );
+}
+
 /** Whether the trainer's own words name this character (its full name or first name). */
 export function trainerNamedCharacter(
   characterName: string,
@@ -590,6 +612,34 @@ export class RoleplayInterviewToolsService {
         },
       };
     }
+    // The trainer answered the client question: asking it again (a later "use the library one
+    // or make a new one?") looped and undid their pick (Ankita's test, 2026-12-15).
+    const choice = context.session.brief?.characterChoice;
+    if (
+      resolved?.field === 'characterId' &&
+      choice?.trainerChose &&
+      !trainerAskedToChangeCharacter(context.turnWords)
+    ) {
+      const client = context.session.brief?.client;
+      return {
+        input: resolved,
+        refusal: {
+          error: 'already_answered',
+          message:
+            'Not asked: the trainer already chose the client (' +
+            (client?.characterName
+              ? `${client.characterName}, from the Character Library`
+              : 'a new character') +
+            '). Never ask about the character again unless the trainer asks to change it. ' +
+            (client?.characterName
+              ? "Their library story is the client: where the trainer's description differs, " +
+                'follow the story.'
+              : 'Write the new character from what the trainer described.') +
+            ' Carry on with the next thing the brief needs.',
+          summary: 'Question refused: the client is already chosen',
+        },
+      };
+    }
     const position = roleplayPilotPosition(context);
     const limit = position ? roleplayQuestionRefusal(position) : null;
     if (limit) {
@@ -1008,6 +1058,9 @@ export class RoleplayInterviewToolsService {
           fields.characterChoice = {
             ...(current.characterChoice ?? { searched: false, matches: 0 }),
             decision: 'new',
+            ...(opts.fromTrainer
+              ? { trainerChose: true, confirmPending: false }
+              : {}),
           };
         }
       } else {
@@ -1031,6 +1084,18 @@ export class RoleplayInterviewToolsService {
               'client description and the trainer gets the character card to choose from.',
           );
         } else {
+          // The trainer kept the library character over their own description: the story is
+          // the client now. A student description beside a software engineer's story sent the
+          // plan back as "drifted from the client" (Ankita's test, 2026-12-15).
+          const keptOverDescription =
+            opts.fromTrainer && current.characterChoice?.confirmPending;
+          if (keptOverDescription) {
+            fields.client = {
+              ...(fields.client ?? {}),
+              description: `${character.name}, as in the Character Library: ${character.summary}`,
+            };
+            shaped.clear.add('setting');
+          }
           fields.client = {
             ...(fields.client ?? {}),
             characterId: character.id,
@@ -1042,6 +1107,11 @@ export class RoleplayInterviewToolsService {
           fields.characterChoice = {
             ...(current.characterChoice ?? { searched: true, matches: 1 }),
             decision: 'library',
+            ...(opts.fromTrainer
+              ? { trainerChose: true, confirmPending: false }
+              : trainerDescribedClient(context.trainerWords)
+                ? { confirmPending: true }
+                : {}),
           };
         }
       }
@@ -1394,7 +1464,9 @@ export class RoleplayInterviewToolsService {
     context: RoleplayInterviewToolContext,
   ): Promise<RoleplayInterviewToolOutcome> {
     const b = context.session.brief ?? {};
-    const wantedName = String(input?.name ?? '').trim();
+    const wantedName =
+      String(input?.name ?? '').trim() ||
+      (await this.characterNamedByTrainer(context));
     if (wantedName) return this.searchCharactersByName(wantedName, context);
     const description =
       String(input?.description ?? '').trim() || b.client?.description || '';
@@ -1514,6 +1586,31 @@ export class RoleplayInterviewToolsService {
    * A character the trainer asked for by name. One exact match is the trainer's choice already:
    * record it, no second question. Several: ask which. None: say so plainly.
    */
+  /**
+   * "Use Kamakshi as the client" with a search by description found someone else (Ankita's
+   * test, 2026-12-15): a library character the trainer named is looked up by name, whatever the
+   * agent searched for. Null when their words name no library character.
+   */
+  private async characterNamedByTrainer(
+    context: RoleplayInterviewToolContext,
+  ): Promise<string | null> {
+    if (context.session.brief?.client?.characterId) return null;
+    const words = context.trainerWords ?? '';
+    const candidates = [
+      ...new Set(words.match(/\b\p{Lu}[\p{L}'-]{2,}\b/gu) ?? []),
+    ]
+      .filter((word) => !NOT_A_NAME.has(word.toLowerCase()))
+      .slice(0, 4);
+    for (const word of candidates) {
+      const found = await this.library
+        .characterProfilesByName(word)
+        .catch(() => []);
+      const named = found.filter((c) => trainerNamedCharacter(c.name, words));
+      if (named.length) return word;
+    }
+    return null;
+  }
+
   private async searchCharactersByName(
     name: string,
     context: RoleplayInterviewToolContext,
@@ -1715,6 +1812,16 @@ const CHARACTER_CARD_LATER =
   'the character card.';
 
 /** What search_characters asks of the agent when the library holds possible matches. */
+/** Capitalised words that open a sentence or name a language, never a character. */
+const NOT_A_NAME = new Set(
+  (
+    'i the a an she he they her his their use make create add please want need this that it ' +
+    'we our my for and but with in on at to of is are be can should would could will ' +
+    'english hindi tamil telugu marathi bengali gujarati kannada malayalam punjabi odia ' +
+    'urdu assamese india indian learning practice assessment medium easy hard'
+  ).split(' '),
+);
+
 const SEARCH_FAILED_NEXT =
   'The Character Library search could not run just now. This says nothing about what the ' +
   'library holds, and the trainer still chooses the client: ask_trainer with field ' +
@@ -1738,8 +1845,24 @@ const CHOOSE_CHARACTER_NEXT =
 export function characterChoiceProblem(
   brief: RoleplayInterviewBrief,
 ): { error: string; message: string } | null {
-  if (brief.client?.characterId) return null;
   const choice = brief.characterChoice;
+  if (
+    brief.client?.characterId &&
+    choice?.confirmPending &&
+    !choice.trainerChose
+  ) {
+    const name = brief.client.characterName ?? 'the library character';
+    return {
+      error: 'character_not_confirmed',
+      message:
+        `Not proposed: the trainer described the client and also named ${name} from the ` +
+        'Character Library. Ask them once (ask_trainer, field characterId) with two options: ' +
+        `"Use ${name} as the library has them" (value = "${brief.client.characterId}") and ` +
+        `"Create a new character" (value = "${NEW_CHARACTER_VALUE}"). In the message, say in one ` +
+        'line how their library story differs from the description, or that it matches.',
+    };
+  }
+  if (brief.client?.characterId) return null;
   if (!choice?.searched) {
     return {
       error: 'character_not_searched',

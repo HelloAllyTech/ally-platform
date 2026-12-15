@@ -22,6 +22,7 @@ import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import {
   ReleaseLabRoleplayDto,
   SetLabReleaseAudienceDto,
+  SetLabReleaseDebriefDto,
   SetLabReleaseOrganizationsDto,
   SignOffLabRoleplayDto,
 } from '../dto/roleplay-lab-release.dto';
@@ -150,6 +151,20 @@ export class RoleplayLabReleaseController {
     @CurrentUser() user: TokenUser,
   ): Promise<LabAudienceView> {
     return this.releases.setAudience(user.id, scenarioId, tenantId, dto);
+  }
+
+  @WRITE()
+  @Put(':scenarioId/debrief')
+  @ApiOperation({
+    summary:
+      'Whether counselors get a debrief after their call (the debrief engine’s own switches still apply)',
+  })
+  setDebrief(
+    @Param('scenarioId', ParseIntPipe) scenarioId: number,
+    @Body() dto: SetLabReleaseDebriefDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<LabReleaseView> {
+    return this.releases.setDebrief(user.id, scenarioId, dto.debrief);
   }
 
   @WRITE()

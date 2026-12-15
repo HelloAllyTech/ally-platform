@@ -44,6 +44,9 @@ const api = vi.hoisted(() => {
 });
 
 // Bugs waiting on a decision (chunk 10l) have their own suite; none wait here.
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("../bugs/useHubBugs", () => ({
   useHubBugs: () => ({ allowed: false }),
   useBugsWaitingCount: () => 0,
@@ -311,6 +314,8 @@ describe("Hub Home", () => {
       }),
     );
     renderHome();
+    // 12-15: the person picks the kind; an idea is an Opportunity.
+    fireEvent.click(screen.getByRole("radio", { name: "Opportunity" }));
     fireEvent.change(box(), { target: { value: "  Trainers keep asking about quiz scores " } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
@@ -319,6 +324,7 @@ describe("Hub Home", () => {
       words: "Trainers keep asking about quiz scores",
       source: "typed",
       context: expect.any(Object),
+      kind: "opportunity",
     });
     // Answering is the interview: no Start button; research starts with the send.
     await waitFor(() =>
@@ -409,31 +415,21 @@ describe("Hub Home", () => {
     );
   });
 
-  it("chunk 10s: when everything is agreed, the thread asks the owner to make it an Opportunity, and the composer stays a normal one", async () => {
+  it("HP11: when everything is agreed, the thread says it goes to the product owner, and the composer stays a normal one", async () => {
     api.interview.current = interviewView({
       piece: { id: "p1", name: "Opportunity case", state: "locked", checks: 7, met: 7 },
       opportunityReady: true,
       canAcceptOpportunity: true,
     });
     api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
-    api.accept.fn.mockReturnValue(
-      resolved({ code: "OPP-0321", created: true, ownerChoosesLeader: true }),
-    );
     renderHome();
     fireEvent.change(box(), { target: { value: "quiz scores" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    const ready = await screen.findByTestId("idea-ready");
-    expect(
-      within(ready).getByText(
-        "Every section is settled. Read the draft, then make it an Opportunity.",
-      ),
-    ).toBeTruthy();
+    const sending = await screen.findByTestId("owner-sending");
+    expect(sending.textContent).toMatch(/Sending it to the product owner/);
     // Not replying to anything: Home's composer takes new ideas, questions and requests.
     expect(box().disabled).toBe(false);
-    fireEvent.click(within(ready).getByRole("button", { name: "Make it an Opportunity" }));
-    expect(api.accept.fn).toHaveBeenCalledWith("i-1");
-    const card = await screen.findByTestId("idea-opportunity-closing");
-    expect(within(card).getByText("OPP-0321")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Make it an Opportunity" })).toBeNull();
   });
 
   it("says it is looking things up while the first pass runs", async () => {
@@ -576,6 +572,7 @@ describe("Hub Home", () => {
         words: "quiz scores for funders",
         source: "spoken",
         context: expect.any(Object),
+        kind: "note",
       }),
     );
   });
@@ -793,6 +790,8 @@ describe("Hub Home", () => {
         words: "Dark mode for the learner app",
         source: "typed",
         context: expect.any(Object),
+        // 12-15: the button names the kind: a new idea is an Opportunity.
+        kind: "opportunity",
       });
       expect(api.answer.fn).not.toHaveBeenCalled();
     });
@@ -1011,6 +1010,47 @@ describe("Hub Home", () => {
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(box().compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("12-15: the capture control sits above the line; a note is saved with one line and no chat", async () => {
+      waiting(2);
+      api.reply.current = {
+        decisionId: "d-note",
+        reading: "note",
+        note: {
+          id: "n-1",
+          title: "Learners skip the debrief",
+          body: "Learners skip the debrief",
+          source: "person",
+          input: "typed",
+          authorName: null,
+          createdAt: "2026-12-15T09:00:00Z",
+          withdrawnAt: null,
+        },
+      };
+      renderHome();
+      const kinds = screen.getByRole("radiogroup", { name: "What are you sharing?" });
+      expect(
+        kinds.compareDocumentPosition(screen.getByTestId("home-today")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(screen.getByRole("radio", { name: "Note" }).getAttribute("aria-checked")).toBe("true");
+      expect(box().placeholder).toBe("Write a note: something you saw, heard or thought");
+      fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
+      expect(box().placeholder).toBe("What's broken, and where?");
+      fireEvent.click(screen.getByRole("radio", { name: "Note" }));
+
+      fireEvent.change(box(), { target: { value: "Learners skip the debrief" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      const saved = await screen.findByTestId("note-saved");
+      expect(saved.textContent).toContain("Saved");
+      expect(api.sent).toContainEqual(
+        expect.objectContaining({ words: "Learners skip the debrief", kind: "note" }),
+      );
+      // No chat: no understood card, no interview started, and the box is ready again.
+      expect(screen.queryByTestId("understood-card")).toBeNull();
+      expect(api.action.fn).not.toHaveBeenCalled();
+      expect(box().value).toBe("");
     });
 
     it("answers a recommended answer in one click, sent after the undo window", async () => {

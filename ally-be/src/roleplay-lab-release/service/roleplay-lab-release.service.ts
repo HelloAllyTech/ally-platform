@@ -31,6 +31,7 @@ import {
   LabSignoffView,
 } from '../type/roleplay-lab-release.types';
 import { ReleaseGate } from './release-gate';
+import { labDebriefOn, withLabDebrief } from './lab-debrief-input';
 import { signoffView } from './release-scorecard';
 import {
   RoleplayLabAvailabilityService,
@@ -58,6 +59,8 @@ export interface LabReleaseView {
   releasedAt: string;
   withdrawnAt: string | null;
   organizations: LabReleaseOrganization[];
+  /** Counselors get a debrief after their call (the scenario's `metadata.feedbackTabs.debrief`). */
+  debrief: boolean;
 }
 
 export interface LabReleaseOverviewItem {
@@ -388,7 +391,13 @@ export class RoleplayLabReleaseService {
    */
   async release(
     actorId: number,
-    input: { roleplayId: string; allTenants: boolean; tenantIds: string[] },
+    input: {
+      roleplayId: string;
+      allTenants: boolean;
+      tenantIds: string[];
+      /** Counselors get a debrief after their call; on unless false. Sent again: unchanged unless given. */
+      debrief?: boolean;
+    },
   ): Promise<LabReleaseView> {
     const digests = await this.availability.digests({ fresh: true });
     if (!digests) {
@@ -421,6 +430,9 @@ export class RoleplayLabReleaseService {
           status: ScenarioStatus.ACTIVE,
           updatedBy: actorId,
         });
+        if (typeof input.debrief === 'boolean') {
+          await this.writeDebrief(manager, scenarioId, input.debrief);
+        }
         await manager.getRepository(RoleplayLabRelease).update(existing.id, {
           status: 'released',
           withdrawnAt: null,
@@ -439,8 +451,12 @@ export class RoleplayLabReleaseService {
             isPublic: false,
             createdBy: actorId,
             updatedBy: actorId,
-            // Only the link back to the Lab: no persona, prompt or voices.
-            metadata: { labRoleplay: { id: digest.id, code: digest.code } },
+            // Only the link back to the Lab (no persona, prompt or voices), and
+            // the debrief switch old roleplays use too (decision 4).
+            metadata: {
+              labRoleplay: { id: digest.id, code: digest.code },
+              feedbackTabs: { debrief: input.debrief !== false },
+            },
           }),
         );
         scenarioId = scenario.id;
@@ -466,6 +482,9 @@ export class RoleplayLabReleaseService {
           allTenants: input.allTenants,
           added: change.added,
           removed: change.removed,
+          ...(typeof input.debrief === 'boolean'
+            ? { debrief: input.debrief }
+            : {}),
         },
       });
       return scenarioId;
@@ -566,6 +585,37 @@ export class RoleplayLabReleaseService {
     );
   }
 
+  /**
+   * Whether counselors get a debrief after their call (decision 4): the
+   * scenario's `metadata.feedbackTabs.debrief`, as for old roleplays. The
+   * debrief engine's own switches (organisation, emergency stop, cap) still
+   * apply on top.
+   */
+  async setDebrief(
+    actorId: number,
+    scenarioId: number,
+    on: boolean,
+  ): Promise<LabReleaseView> {
+    const release = await this.requireRelease(scenarioId);
+    await this.dataSource.transaction(async (manager) => {
+      await this.writeDebrief(manager, scenarioId, on);
+      await manager
+        .getRepository(Scenarios)
+        .update(scenarioId, { updatedBy: actorId });
+      await this.record(manager, {
+        scenarioId,
+        roleplayId: release.roleplayId,
+        action: 'debrief_changed',
+        actorId,
+        detail: { debrief: on },
+      });
+    });
+    this.logger.info(
+      `Roleplay Lab: scenario ${scenarioId} debrief ${on ? 'on' : 'off'} by user ${actorId}`,
+    );
+    return this.view(scenarioId);
+  }
+
   /** Hide it from new plays everywhere. Past sessions stay in history. */
   async withdraw(actorId: number, scenarioId: number): Promise<LabReleaseView> {
     const release = await this.requireRelease(scenarioId);
@@ -647,6 +697,25 @@ export class RoleplayLabReleaseService {
     return { added, removed };
   }
 
+  /** Set the scenario's debrief switch, keeping the rest of its metadata. */
+  private async writeDebrief(
+    manager: EntityManager,
+    scenarioId: number,
+    on: boolean,
+  ): Promise<void> {
+    const repo = manager.getRepository(Scenarios);
+    const scenario = await repo.findOne({
+      where: { id: scenarioId },
+      select: ['id', 'metadata'],
+    });
+    await repo.update(scenarioId, {
+      metadata: withLabDebrief(
+        (scenario?.metadata as Record<string, unknown> | null) ?? null,
+        on,
+      ) as never,
+    });
+  }
+
   private async record(
     manager: EntityManager,
     row: {
@@ -701,18 +770,26 @@ export class RoleplayLabReleaseService {
       where: { scenarioId: In(scenarioIds) },
     });
     const tenantIds = [...new Set(offered.map((o) => o.tenantId))];
-    const [tenants, audienceRows, restrictionRows] = await Promise.all([
-      tenantIds.length
-        ? this.tenants.find({
-            where: { id: In(tenantIds) },
-            select: ['id', 'name'],
-          })
-        : Promise.resolve([] as Tenant[]),
-      this.audiences.find({ where: { scenarioId: In(scenarioIds) } }),
-      this.restrictions.find({ where: { scenarioId: In(scenarioIds) } }),
-    ]);
+    const [tenants, audienceRows, restrictionRows, scenarios] =
+      await Promise.all([
+        tenantIds.length
+          ? this.tenants.find({
+              where: { id: In(tenantIds) },
+              select: ['id', 'name'],
+            })
+          : Promise.resolve([] as Tenant[]),
+        this.audiences.find({ where: { scenarioId: In(scenarioIds) } }),
+        this.restrictions.find({ where: { scenarioId: In(scenarioIds) } }),
+        this.dataSource.getRepository(Scenarios).find({
+          where: { id: In(scenarioIds) },
+          select: ['id', 'metadata'],
+        }),
+      ]);
     const groupNames = await this.groupNames(restrictionRows);
     const names = new Map(tenants.map((t) => [t.id, t.name]));
+    const metadataOf = new Map(
+      (scenarios ?? []).map((s) => [s.id, s.metadata ?? null]),
+    );
     for (const release of releases) {
       const orgs = offered
         .filter((o) => o.scenarioId === release.scenarioId)
@@ -737,6 +814,7 @@ export class RoleplayLabReleaseService {
           ? new Date(release.withdrawnAt).toISOString()
           : null,
         organizations: orgs,
+        debrief: labDebriefOn(metadataOf.get(release.scenarioId)),
       });
     }
     return out;

@@ -18,7 +18,6 @@ const api = vi.hoisted(() => ({
   options: { current: undefined as unknown },
   optionsSkipped: { current: [] as boolean[] },
   act: vi.fn(),
-  create: vi.fn(),
   choose: vi.fn(),
   me: { current: null as number | null },
   interview: { current: undefined as unknown },
@@ -136,7 +135,6 @@ vi.mock("@api/productHubRoadmap", () => ({
     isLoading: false,
   }),
   useSendHubToBuilderMutation: () => [vi.fn(), { isLoading: false }],
-  useCreateHubOpportunityMutation: () => [api.create, { isLoading: false }],
 }));
 vi.mock("../../../api/roadmapV2", () => ({
   useGetRoadmapItemQuery: () => ({ data: undefined, isError: false }),
@@ -523,6 +521,17 @@ describe("Roadmap feed", () => {
     expect(building.getAttribute("aria-selected")).toBe("true");
   });
 
+  it("12-15: carries the Hub's search at the end of its filters, and a phone's under them", () => {
+    board();
+    renderAt("/product-hub/roadmap");
+    const bar = screen.getByRole("group", { name: "Show as" }).parentElement as HTMLElement;
+    expect(within(bar).getByTestId("hub-search")).toBeTruthy();
+    const phone = screen.getByTestId("hub-search-phone");
+    expect(phone.parentElement?.className).toMatch(/(^| )md:hidden( |$)/);
+    // Not focused on arrival: the phone field waits for a tap.
+    expect(document.activeElement).not.toBe(within(phone).getByRole("combobox"));
+  });
+
   it("shows each Opportunity on the board in its stage's column (revamp R4a)", () => {
     board();
     renderAt("/product-hub/roadmap");
@@ -541,29 +550,10 @@ describe("Roadmap feed", () => {
     expect(screen.getByTestId("hub-board-closed").textContent).toMatch(/Old one/);
   });
 
-  it("makes a New Opportunity that skips the interview, then opens it (12-15)", async () => {
+  it("has no New Opportunity button: every Opportunity starts as an idea (HP11)", () => {
     board();
-    api.create.mockReturnValue({ unwrap: () => Promise.resolve({ code: "OPP-0200" }) });
     renderAt("/product-hub/roadmap");
-    fireEvent.click(screen.getByTestId("hub-new-opportunity"));
-    const dialog = screen.getByTestId("new-opportunity-dialog");
-    const create = screen.getByRole("button", { name: "Create" }) as HTMLButtonElement;
-    expect(create.disabled).toBe(true);
-    fireEvent.change(within(dialog).getByLabelText("Title"), {
-      target: { value: "Export quiz scores" },
-    });
-    fireEvent.change(within(dialog).getByLabelText("The problem, and for whom"), {
-      target: { value: "Managers rebuild results by hand." },
-    });
-    expect(create.disabled).toBe(false);
-    fireEvent.click(create);
-    await waitFor(() =>
-      expect(api.create).toHaveBeenCalledWith({
-        title: "Export quiz scores",
-        problem: "Managers rebuild results by hand.",
-        scope: undefined,
-      }),
-    );
+    expect(screen.queryByTestId("hub-new-opportunity")).toBeNull();
   });
 
   it("filters by leader, and lists them as a table", () => {
@@ -629,8 +619,74 @@ describe("Roadmap feed", () => {
     // Over 7 days in its column: amber.
     expect(within(accepted).getByTestId("hub-board-days").className).toContain("warning");
     expect(screen.getByTestId("hub-board-to_build").textContent).toMatch(/Export reports.*2d/);
-    // Released over 30 days ago sits with Closed.
-    expect(screen.getByTestId("hub-board-released").textContent).not.toMatch(/Shipped long ago/);
+    // 12-15: every release sits in Released, however long ago, dated by its release.
+    expect(screen.getByTestId("hub-board-released").textContent).toMatch(/Shipped long ago/);
+  });
+
+  it("12-15: Released holds every release, newest release first; Closed only the rest", () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    api.roadmap.current = {
+      items: [
+        // An imported old-Roadmap release: no stage history, only its release date.
+        row({ code: "OPP-0001", title: "Old import", stage: "released", releasedAt: daysAgo(400) }),
+        row({ code: "OPP-0002", title: "Last week", stage: "released", releasedAt: daysAgo(7) }),
+        row({ code: "OPP-0003", title: "Undated", stage: "released" }),
+        row({ code: "OPP-0004", title: "Yesterday", stage: "released", releasedAt: daysAgo(1) }),
+        row({ code: "OPP-0005", title: "Last year", stage: "released", releasedAt: daysAgo(300) }),
+        row({ code: "OPP-0006", title: "Dropped", stage: "not_pursuing" }),
+        row({ code: "OPP-0007", title: "Shelved", stage: "archived" }),
+        row({ code: "OPP-0008", title: "Moving", stageSince: daysAgo(3) }),
+      ],
+      counts: { all: 8, needsLeader: 1, revisiting: 0 },
+    };
+    renderAt("/product-hub/roadmap");
+    const released = screen.getByTestId("hub-board-released");
+    const titles = () =>
+      within(released)
+        .getAllByTestId("hub-board-card")
+        .map(c => c.textContent?.match(/^(Old import|Last week|Undated|Yesterday|Last year)/)?.[1]);
+    expect(titles()).toEqual(["Yesterday", "Last week", "Last year"]);
+    fireEvent.click(within(released).getByRole("button", { name: "+ 2 more" }));
+    expect(titles()).toEqual(["Yesterday", "Last week", "Last year", "Old import", "Undated"]);
+    expect(released.textContent).toMatch(/Live, newest first/);
+    // An old release carries its year; a released item without a leader is not flagged red.
+    const old = within(released).getAllByTestId("hub-board-card")[3];
+    expect(old.textContent).toMatch(
+      new RegExp(String(new Date(Date.now() - 400 * 86_400_000).getFullYear())),
+    );
+    expect(within(released).getAllByText("No leader yet")[0].className).not.toContain(
+      "destructive",
+    );
+    // Closed is only Not pursuing and Archived.
+    fireEvent.click(screen.getByLabelText("Show closed"));
+    const closed = screen.getByTestId("hub-board-closed");
+    expect(within(closed).getAllByTestId("hub-board-card")).toHaveLength(2);
+    expect(closed.textContent).toMatch(/Not pursuing or archived/);
+  });
+
+  it("12-15: the list puts work in flight first, then releases newest first", () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    api.roadmap.current = {
+      items: [
+        row({ code: "OPP-0001", title: "Old import", stage: "released", releasedAt: daysAgo(400) }),
+        row({
+          code: "OPP-0002",
+          title: "Fresh release",
+          stage: "released",
+          releasedAt: daysAgo(2),
+        }),
+        row({ code: "OPP-0003", title: "Moving", stageSince: daysAgo(3) }),
+        row({ code: "OPP-0004", title: "Dropped", stage: "archived" }),
+      ],
+      counts: { all: 4, needsLeader: 1, revisiting: 0 },
+    };
+    renderAt("/product-hub/roadmap?view=list");
+    const rows = screen.getAllByTestId("hub-roadmap-row").map(r => r.textContent);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toMatch(/^Moving.*3/);
+    expect(rows[1]).toMatch(/^Fresh release/);
+    expect(rows[2]).toMatch(/^Old import/);
+    expect(screen.getByText("3 of 4 · Closed hidden")).toBeTruthy();
   });
 
   it("revamp R4b: the leader accepts it for building from the panel", async () => {
@@ -1010,12 +1066,22 @@ describe("The PRD document (chunk 10p)", () => {
       within(screen.getByTestId("prd-section-userStory")).getByTestId("prd-section-waiting")
         .textContent,
     ).toContain("Requirements & scope is still being asked");
-    expect(screen.getByTestId("prd-footer").textContent).toBe(
+    // 12-15: Download, how it was decided and the checks line sit behind the header's ⋯.
+    const more = within(doc).getByTestId("prd-more");
+    expect(within(more).getByTestId("prd-footer").textContent).toBe(
       "Written from 9 checks across 2 sections. Version 2, 10 Dec.",
     );
-    expect(within(doc).getByText("How it was decided ›").getAttribute("href")).toBe(
+    expect(within(more).getByText("How it was decided ›").getAttribute("href")).toBe(
       "/product-hub/roadmap/OPP-0142/prd",
     );
+    // Closed until ⋯ is pressed; then Download is the one in the document.
+    const dots = within(more).getByRole("button", { name: /^More/ });
+    expect(dots.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(dots);
+    expect(dots.getAttribute("aria-expanded")).toBe("true");
+    expect(within(doc).getAllByRole("button", { name: "Download" })).toHaveLength(1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(dots.getAttribute("aria-expanded")).toBe("false");
     // Copy for Claude Code carries this version's document.
     fireEvent.click(within(doc).getAllByText("Copy for Claude Code")[0]);
     await waitFor(() => expect(writeText).toHaveBeenCalled());
@@ -1083,7 +1149,10 @@ describe("The PRD document (chunk 10p)", () => {
   it("says which section is being updated while a piece is reopened", () => {
     api.prdDoc.current = writtenPrd({ beingUpdated: ["Requirements & scope"] });
     renderAt("/product-hub/roadmap/OPP-0142");
-    expect(screen.getByTestId("prd-being-updated").textContent).toBe(
+    // 12-15: a short "Updating…" in the header line; the whole sentence is its tooltip.
+    const line = screen.getByTestId("prd-being-updated");
+    expect(line.textContent).toBe("Updating Requirements & scope…");
+    expect(line.getAttribute("title")).toBe(
       "Being updated: Requirements & scope. Version 2 stays the current PRD until it locks again.",
     );
   });
@@ -1214,8 +1283,9 @@ describe("The PRD's new sections (chunk 10t)", () => {
     expect(screen.getByText("Searched the code: 3 files")).toBeTruthy();
     expect(screen.queryByTestId("prd-existing-none")).toBeNull();
     // Section links name the new sections.
-    const nav = screen.getByRole("navigation", { name: "PRD sections" });
-    expect(within(nav).getAllByText("What already exists").length).toBeGreaterThan(0);
+    // 12-15: no row of section links above the sections; the headings are the way through.
+    expect(screen.queryByRole("navigation", { name: "PRD sections" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "What already exists" })).toBeTruthy();
     // Each new section can be edited as Markdown, like the rest.
     expect(screen.getByTestId("prd-edit-requirements")).toBeTruthy();
     fireEvent.click(screen.getByTestId("prd-edit-requirements"));

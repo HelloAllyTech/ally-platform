@@ -116,8 +116,13 @@ export const ResearchLive: React.FC<{
    * `onNotAnIdea` ("Not an idea, just chat") while the words may still go back to chat.
    */
   fresh?: boolean;
+  /**
+   * HP11 draft layout: one line and a timer, no list of what it checked (the draft PRD beside
+   * the chat is where the research shows).
+   */
+  compact?: boolean;
   onNotAnIdea?: () => void;
-}> = ({ data, fresh = false, onNotAnIdea }) => {
+}> = ({ data, fresh = false, compact = false, onNotAnIdea }) => {
   const steps = data.researchSteps ?? null;
   const live = steps?.running ? steps : null;
   // Settling: the run just finished and the page waits for the questions. Its lines have
@@ -127,6 +132,30 @@ export const ResearchLive: React.FC<{
   const elapsed = useElapsed(live ? live.elapsedSec : null);
   const said = useAnnounce(lines);
   const drafting = !!finished;
+  if (compact)
+    return (
+      <div
+        role="status"
+        data-testid="research-live"
+        data-compact="true"
+        className="flex items-center gap-2 text-sm text-typography-700"
+      >
+        <Mark status="running" />
+        <span className="min-w-0">
+          {drafting ? r.writing : r.title}
+          <Dots />
+        </span>
+        {elapsed !== null && (
+          <span
+            aria-hidden="true"
+            data-testid="research-timer"
+            className="text-typography-500 [font-variant-numeric:tabular-nums]"
+          >
+            {clock(elapsed)}
+          </span>
+        )}
+      </div>
+    );
   if (fresh)
     return (
       <FreshBox

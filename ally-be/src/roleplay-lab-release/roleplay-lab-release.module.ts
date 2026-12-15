@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CohortModule } from 'src/cohort/cohort.module';
+import { DebriefIntakeModule } from 'src/debrief/debrief-intake.module';
 import { ScenarioCohortRestriction } from 'src/cohort/entity/scenario-cohort-restriction.entity';
 import { TenantCohort } from 'src/cohort/entity/tenant-cohort.entity';
 import { ScenarioSessions } from 'src/learn/entity/scenario-sessions.entity';
@@ -36,6 +37,8 @@ import { RoleplayLabReleaseService } from './service/roleplay-lab-release.servic
     LearnModule,
     LiveKitModule,
     CohortModule,
+    // The debrief engine's entry point, and nothing else of it (decision 1).
+    DebriefIntakeModule,
     TypeOrmModule.forFeature([
       RoleplayLabRelease,
       RoleplayLabReleaseAudience,

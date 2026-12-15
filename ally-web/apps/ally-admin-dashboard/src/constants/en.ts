@@ -18853,6 +18853,11 @@ export const en = {
       labBadge: "Lab roleplay",
       fromLab: "Sent from the Roleplay Lab: send or withdraw it there.",
     },
+    debrief: {
+      label: "Counselors get a debrief after their call",
+      help: "The same debrief as after other roleplays, shown under the score and skills report. It coaches on this roleplay's focus skills. The debrief's own switches still apply: the organization's debrief setting, its monthly limit and an emergency stop.",
+      failed: "Couldn't change the debrief. Try again.",
+    },
     runs: {
       audienceFilter: "Played by",
       all: "Everyone",

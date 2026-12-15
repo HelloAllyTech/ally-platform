@@ -2510,13 +2510,15 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: LlmTask.PRODUCT_HUB_OPPORTUNITY_CHAT,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      "Someone who may edit an Opportunity's PRD (its idea's owner, its leader, the product owner) writes in the Opportunity's chat",
+      "Someone who may edit an Opportunity's PRD (its idea's owner, its leader, the product owner) writes in the Opportunity's chat; " +
+      "or (12-15, HP11) an idea's creator, or a product owner it waits on, asks for a change on its draft PRD",
     detail:
       "Revamp R9. One JSON call reads the message against the PRD's sections and decides whether it changes one. If it does, " +
       "the whole new section (Markdown) is set aside on the latest version as the section's proposal, credited to who wrote " +
       'the message; nothing in the PRD changes until someone who may edit takes it (the chat, the PRD or Needs you › Edits to ' +
-      "review). If it doesn't, the Hub's usual answer (product-hub-agent) replies. Gemini only; only for people who " +
-      'hold PRODUCT_HUB.',
+      "review). If it doesn't, the Hub's usual answer (product-hub-agent) replies. On a draft PRD (HP11) the suggested " +
+      "section is applied at once as the asker's edit (product_hub_draft_changes keeps the ask and reply). Gemini only; " +
+      'only for people who hold PRODUCT_HUB.',
     kind: AiTaskKind.COMPLETION,
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',

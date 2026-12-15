@@ -18,6 +18,9 @@ import {
 
 const p = hubCopy.panel;
 
+/** The tools that are Settings tabs (12-15): their pages light Settings. */
+const SETTINGS_TOOLS: HubTab[] = ["interviews", "manual", "updates", "strategy"];
+
 /** A count beside a tab: red for what waits on you, grey for bugs; nothing when none wait. */
 const Count: React.FC<{ n: number; red?: boolean; label: string; testId?: string }> = ({
   n,
@@ -59,8 +62,9 @@ export const HubTabs: React.FC<{
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const tab = hubTabFor(pathname);
-  // Home is lit on Home itself, and on an idea's chat (Home is where chats start).
-  const lit: HubTab = tab;
+  // Home is lit on Home itself, and on an idea's chat (Home is where chats start). 12-15: the
+  // tools are Settings tabs, so Settings is lit on their pages too.
+  const lit: HubTab = SETTINGS_TOOLS.includes(tab) ? "settings" : tab;
   // Bugs (chunk 10l), for whoever could open the old Roadmap's Bugs tab.
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
@@ -140,7 +144,8 @@ export const HubTabs: React.FC<{
         </span>
         {tabLink("settings", p.settings, hubPath.settings())}
       </nav>
-      {lit === "needsYou" && (
+      {/* HP11: Decisions is one list with a kind filter; the sub-row stays only on a list it opened. */}
+      {lit === "needsYou" && shown && (
         <nav
           aria-label={p.needsYou}
           data-testid="hub-needs-tabs"

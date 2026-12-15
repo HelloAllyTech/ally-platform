@@ -555,13 +555,6 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
     >({
       query: code => ({ url: P.OPPORTUNITY_ACTION(code, "builder"), method: HttpMethod.GET }),
     }),
-    createHubOpportunity: builder.mutation<
-      HubOpportunity,
-      { title: string; problem: string; scope?: string }
-    >({
-      query: body => ({ url: P.ROADMAP, method: HttpMethod.POST, body }),
-      invalidatesTags: (_r, error) => (error ? [] : all),
-    }),
     sendHubToBuilder: builder.mutation<
       { sessionId: string; created: boolean; openingMessage: string | null },
       { code: string }
@@ -600,7 +593,6 @@ export const {
   useGetHubOpportunityQuery,
   useGetHubBuilderOptionsQuery,
   useSendHubToBuilderMutation,
-  useCreateHubOpportunityMutation,
   useGetHubOpportunityDocumentQuery,
   useGetHubOpportunityPrdQuery,
   useGetHubPrdDocumentQuery,

@@ -53,6 +53,14 @@ import {
   RoleplayLabAvailabilityService,
   playStateOf,
 } from './roleplay-lab-availability.service';
+import { DebriefSessionInputService } from 'src/debrief/service/debrief-session-input.service';
+import type { SuppliedSkill } from 'src/debrief/util/debrief-session-source.util';
+import {
+  labDebriefInput,
+  labDebriefOn,
+  labDebriefSkillsFromCatalog,
+  labDebriefSkillsFromReport,
+} from './lab-debrief-input';
 
 /** How long an unjoined counselor room lives before LiveKit closes it. */
 export const LAB_COUNSELOR_ROOM_EMPTY_TIMEOUT_S = 600;
@@ -118,6 +126,12 @@ export interface LabCounselorResult {
   }>;
   coachNotes: Array<{ t: number; turn: number | null; text: string }>;
   durationS: number | null;
+  /**
+   * Whether this roleplay gives a debrief (its `metadata.feedbackTabs.debrief`,
+   * on unless switched off). The screen reads it from
+   * `GET /v1/debriefs/sessions/:sessionId` (the debrief engine's own view).
+   */
+  debrief: boolean;
 }
 
 /**
@@ -158,6 +172,7 @@ export class RoleplayLabCounselorService {
     private readonly scenarioSessions: Repository<ScenarioSessions>,
     @InjectRepository(RoleplayLabRun)
     private readonly runs: Repository<RoleplayLabRun>,
+    private readonly debriefInput: DebriefSessionInputService,
   ) {}
 
   /** The join screen's brief. 404 for anything this counselor may not see. */
@@ -327,7 +342,7 @@ export class RoleplayLabCounselorService {
       this.runs.findOne({ where: { scenarioSessionId: session.id, tenantId } }),
       this.scenarios.findOne({
         where: { id: session.scenarioId },
-        select: ['id', 'title'],
+        select: ['id', 'title', 'metadata'],
       }),
     ]);
     const base = {
@@ -335,6 +350,7 @@ export class RoleplayLabCounselorService {
       scenarioId: session.scenarioId,
       title: scenario?.title ?? '',
       cap: LAB_SAFETY_CAP,
+      debrief: labDebriefOn(scenario?.metadata),
     };
     if (!run?.logReceivedAt) {
       return {
@@ -409,13 +425,16 @@ export class RoleplayLabCounselorService {
         durationS - pausedSeconds(run.activity, durationS),
       );
       const reason = run.endReason ?? '';
+      const joined = !NO_LEARNER_REASONS.has(reason);
+      // The debrief's input goes first, so the completion event finds it (never too short).
+      if (joined) await this.sendToDebrief(run);
       const won = await this.sessions.finishLabRoleplaySession({
         scenarioSessionId: run.scenarioSessionId,
         tenantId: run.tenantId,
         score: scored.score,
         endedAt: run.endedAt ?? new Date(),
         activeMs: activeS * 1000,
-        joined: !NO_LEARNER_REASONS.has(reason),
+        joined,
         technical: TECHNICAL_REASONS.has(reason),
         labResult: {
           runId: run.id,
@@ -437,6 +456,66 @@ export class RoleplayLabCounselorService {
         `Roleplay Lab: scoring counselor run ${payload.runId} failed: ${(error as Error).message}`,
       );
     }
+  }
+
+  /**
+   * Send the call to the debrief engine (decision 1): the transcript from the
+   * run log, the language and the focus skills, through the debrief module's
+   * entry point. Not when the roleplay's debrief is off (decision 4). Never
+   * stops the session from ending: a failure is logged (no call text) and the
+   * learner view then says the session was too short or not available.
+   */
+  async sendToDebrief(run: RoleplayLabRun): Promise<void> {
+    if (!run.scenarioSessionId || !run.tenantId) return;
+    try {
+      const session = await this.scenarioSessions.findOne({
+        where: { id: run.scenarioSessionId, tenantId: run.tenantId },
+        select: ['id', 'scenarioId'],
+      });
+      if (!session) return;
+      const scenario = await this.scenarios.findOne({
+        where: { id: session.scenarioId },
+        select: ['id', 'metadata'],
+      });
+      if (!labDebriefOn(scenario?.metadata)) return;
+      const result = await this.debriefInput.submit(
+        run.scenarioSessionId,
+        run.tenantId,
+        labDebriefInput({
+          language: run.language,
+          transcript: run.transcript,
+          skills: await this.debriefSkills(run),
+        }),
+      );
+      this.logger.info(
+        `Roleplay Lab: counselor run ${run.id} sent to the debrief (${result.stored ? 'stored' : 'already sent'}, ${result.learnerTurns} counselor turns)`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Roleplay Lab: sending counselor run ${run.id} to the debrief failed: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  /**
+   * The call's focus skills with what good and poor look like: the skill
+   * library's words from the worker's catalog, else (worker unreachable) the
+   * words the call's own report carries.
+   */
+  private async debriefSkills(run: RoleplayLabRun): Promise<SuppliedSkill[]> {
+    try {
+      const roleplay = await this.lab.roleplay(run.roleplayId);
+      const skills = labDebriefSkillsFromCatalog(
+        roleplay.focusSkills ?? [],
+        run.report,
+      );
+      if (skills.length) return skills;
+    } catch (error) {
+      this.logger.warn(
+        `Roleplay Lab: focus skills for run ${run.id} read from its report (catalog unavailable: ${(error as Error).message})`,
+      );
+    }
+    return labDebriefSkillsFromReport(run.report);
   }
 
   // -- internals ---------------------------------------------------------------

@@ -10,11 +10,13 @@ export type RoleplayLabReleaseAction =
   | 'released'
   | 'withdrawn'
   | 'organizations_changed'
-  | 'audience_changed';
+  | 'audience_changed'
+  | 'debrief_changed';
 
 /**
  * One change to a Lab roleplay's release: released, withdrawn, its
- * organizations changed, or who in one organization may see it. Append-only;
+ * organizations changed, who in one organization may see it, or whether
+ * counselors get a debrief. Append-only;
  * `tenantId` is set for a change inside one organization.
  */
 @Entity('roleplay_lab_release_events')

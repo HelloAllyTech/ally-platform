@@ -20,11 +20,16 @@ export const HUB_SEGMENTS = {
   strategy: "strategy",
   /** 12-15: a question asked on Home, as a chat of its own. */
   chats: "chats",
+  /** 12-15: a note saved from Home, read-only. */
+  notes: "notes",
 } as const;
 
 export const hubPath = {
   home: (): string => ROUTES.PRODUCT_HUB,
   needsYou: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}`,
+  /** 12-15 (HP11): a product owner's decision on a manual Opportunity, under Decisions. */
+  ownerDecision: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/decide/${encodeURIComponent(id)}`,
   roadmap: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}`,
   /** An Opportunity's full page (chunk 08). */
   opportunity: (code: string): string =>
@@ -40,6 +45,9 @@ export const hubPath = {
   /** 12-15: a question chat (a question asked on Home, until it becomes an idea). */
   chat: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.chats}/${encodeURIComponent(id)}`,
+  /** 12-15: a note (read-only; its author may withdraw it). */
+  note: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.notes}/${encodeURIComponent(id)}`,
   idea: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.ideas}/${encodeURIComponent(id)}`,
   /** User interviews (chunk 10e): the notes list, one note, a new note, editing one. */

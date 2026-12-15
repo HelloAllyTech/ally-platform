@@ -78,6 +78,16 @@ export interface CommentRow {
 }
 
 /** An Opportunity's writes inside its idea's piece transaction (HP4: one writer per idea). */
+/** 12-15 (HP11): what a product owner's accept sets on the new Opportunity. */
+export interface OpportunityAssignPatch {
+  leaderUserId: number | null;
+  leaderChosenBy: number | null;
+  leaderChosenAt: Date | null;
+  stageOverride: 'accepted' | null;
+  stageOverrideBy: number | null;
+  stageOverrideAt: Date | null;
+}
+
 export interface OpportunityTx {
   find(): Promise<OpportunityRow | null>;
   /** The next `OPP-` code from the old Roadmap's sequence (HP1; `nextval` only). */
@@ -85,7 +95,10 @@ export interface OpportunityTx {
   insert(code: string, at: Date): Promise<OpportunityRow>;
   update(
     id: string,
-    patch: Partial<Pick<OpportunityRow, 'status' | 'lockedAt' | 'revisitedAt'>>,
+    patch: Partial<
+      Pick<OpportunityRow, 'status' | 'lockedAt' | 'revisitedAt'> &
+        OpportunityAssignPatch
+    >,
   ): Promise<void>;
   event(
     opportunityId: string,
@@ -307,7 +320,10 @@ export class SqlOpportunityTx implements OpportunityTx {
 
   async update(
     id: string,
-    patch: Partial<Pick<OpportunityRow, 'status' | 'lockedAt' | 'revisitedAt'>>,
+    patch: Partial<
+      Pick<OpportunityRow, 'status' | 'lockedAt' | 'revisitedAt'> &
+        OpportunityAssignPatch
+    >,
   ): Promise<void> {
     const sets: string[] = [];
     const args: unknown[] = [id];
