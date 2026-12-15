@@ -239,6 +239,8 @@ export class ChatPrivacyService {
         language,
       ).version;
     await this.consent.record(turn.chatbot.id, turn.contactId, answer, version);
+    // FIX-14DEC (P1): what they asked it to remember before the question is saved on a yes.
+    await this.memory?.releaseHeld(turn.chatbot.id, turn.contactId, answer);
     return {
       kind: 'consent_recorded',
       body: CONSENT_RECORDED_COPY[answer][language],
@@ -272,6 +274,8 @@ export class ChatPrivacyService {
     >;
     text: string;
     language?: string | null;
+    /** This chat: an unanswered question is asked again only in a chat it wasn't asked in. */
+    conversationId?: string | null;
   }): Promise<{ text: string; asks: boolean } | null> {
     const { chatbot, contactId, decision } = input;
     if (!this.consent || !memorySettingsOf(chatbot).on) return null;
@@ -287,7 +291,20 @@ export class ChatPrivacyService {
     }
     try {
       const view = await this.consent.stateFor(chatbot.id, contactId);
-      if (view.state !== 'unasked') return null;
+      // FIX-14DEC (P2): a question left unanswered was never asked again, and memory stayed off
+      // for that person without them knowing. Still unanswered: asked again, once in a new chat.
+      if (view.state === 'asked') {
+        const conversationId = input.conversationId;
+        if (
+          !conversationId ||
+          !this.consent.askedIn ||
+          (await this.consent.askedIn(conversationId))
+        ) {
+          return null;
+        }
+      } else if (view.state !== 'unasked') {
+        return null;
+      }
       const asked = await this.consent.ask(
         chatbot.id,
         contactId,

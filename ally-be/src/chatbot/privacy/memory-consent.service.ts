@@ -126,6 +126,23 @@ export class MemoryConsentService {
     }
   }
 
+  /**
+   * FIX-14DEC (P2): whether any assistant message in this chat asked the consent question. A
+   * failed lookup reads as asked, so a database hiccup never asks twice.
+   */
+  async askedIn(conversationId: string): Promise<boolean> {
+    try {
+      const rows = (await this.dataSource.query(
+        `SELECT text FROM chatbot_messages
+          WHERE conversation_id = $1 AND role = 'assistant'`,
+        [conversationId],
+      )) as { text: string | null }[];
+      return rows.some((r) => CONSENT_QUESTION_MARK.test(r.text ?? ''));
+    } catch {
+      return true;
+    }
+  }
+
   /** Whether memory may be written for this contact. */
   async isGranted(chatbotId: string, contactId: string): Promise<boolean> {
     return (await this.stateFor(chatbotId, contactId)).state === 'granted';
