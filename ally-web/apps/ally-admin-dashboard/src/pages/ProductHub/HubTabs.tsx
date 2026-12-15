@@ -144,7 +144,8 @@ export const HubTabs: React.FC<{
         </span>
         {tabLink("settings", p.settings, hubPath.settings())}
       </nav>
-      {lit === "needsYou" && (
+      {/* HP11: Decisions is one list with a kind filter; the sub-row stays only on a list it opened. */}
+      {lit === "needsYou" && shown && (
         <nav
           aria-label={p.needsYou}
           data-testid="hub-needs-tabs"

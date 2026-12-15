@@ -14,6 +14,8 @@ import {
   changedSince,
   checkViewEvidence,
   docSectionsOf,
+  draftBasisOf,
+  draftHasMaterial,
   emptyContent,
   factLines,
   hasRawId,
@@ -2012,6 +2014,57 @@ describe('PRD document (chunk 10p)', () => {
           true,
         ).problems,
       ).toEqual(['the answer was not JSON']);
+    });
+  });
+
+  describe('the draft PRD, written from research at once (HP11)', () => {
+    const open = [
+      piece('idea', { state: 'open', lockedAt: null }),
+      piece('strategy', { state: 'open', lockedAt: null }),
+    ];
+    const research = [
+      ev({
+        grade: 'partly_met',
+        kind: 'source',
+        quote: 'Supervisors build funder reports by hand.',
+      }),
+      ev({
+        grade: 'partly_met',
+        criterionKey: 'pain_or_gain',
+        quote: 'It takes hours each month.',
+      }),
+    ];
+
+    it('counts research that partly met an open piece, so the first draft needs no answer', () => {
+      expect(draftHasMaterial(draftBasisOf(open, research))).toBe(true);
+      expect(draftHasMaterial(draftBasisOf(open, []))).toBe(false);
+      expect(
+        draftHasMaterial(
+          draftBasisOf(open, [ev({ grade: 'missing', quote: 'Nothing.' })]),
+        ),
+      ).toBe(false);
+    });
+
+    it('the draft writer gets it; a locked piece and the final PRD still take met evidence only', () => {
+      const texts = (pieces: DocPiece[], includeOpen: boolean) =>
+        writerInput({
+          title: 'Export attempt history',
+          pieces,
+          criteria,
+          evidence: research,
+          answers: [],
+          statements: [],
+          write: ['problem'],
+          includeOpen,
+        }).facts.map((f) => f.text);
+      expect(texts(open, true)).toEqual(
+        expect.arrayContaining([
+          'Supervisors build funder reports by hand.',
+          'It takes hours each month.',
+        ]),
+      );
+      expect(texts(open, false)).toEqual([]);
+      expect(texts([piece('idea'), piece('strategy')], true)).toEqual([]);
     });
   });
 });

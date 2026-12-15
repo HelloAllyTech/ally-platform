@@ -32,6 +32,7 @@ import { ProductHubOldRoadmapImport } from './product-hub-old-roadmap-import.ent
 import { ProductHubOldRoadmapRefresh } from './product-hub-old-roadmap-refresh.entity';
 import { ProductHubPrdVersion } from './product-hub-prd-version.entity';
 import { ProductHubDraftNote } from './product-hub-draft-note.entity';
+import { ProductHubOwnerDecision } from './product-hub-owner-decision.entity';
 
 export {
   ProductHubAssessmentItem,
@@ -68,6 +69,7 @@ export {
   ProductHubPrdVersion,
   ProductHubCheckReopen,
   ProductHubDraftNote,
+  ProductHubOwnerDecision,
 };
 
 export const PRODUCT_HUB_ENTITIES = [
@@ -105,4 +107,5 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubPrdVersion,
   ProductHubCheckReopen,
   ProductHubDraftNote,
+  ProductHubOwnerDecision,
 ];

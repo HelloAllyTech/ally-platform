@@ -19,6 +19,9 @@ const s = vi.hoisted(() => ({
 }));
 
 // Recent chats (revamp R1) reads ideas and the Roadmap: its own suite covers it.
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("../RecentChats", () => ({ RecentChats: () => null, RecentChatsRail: () => null }));
 vi.mock("../useHubSignedIn", () => ({
   useHubSignedIn: () => ({ name: "", initials: "", userId: s.userId }),
@@ -121,7 +124,7 @@ const lit = () =>
 describe("the Hub's tabs (12-15)", () => {
   it("is Home, Roadmap, Needs you and Bugs with their counts, then the bell and Settings", () => {
     tabsAt("/product-hub");
-    expect(names()).toEqual(["Home", "Roadmap", "Needs you4", "Bugs3", "Settings"]);
+    expect(names()).toEqual(["Home", "Roadmap", "Decisions4", "Bugs3", "Settings"]);
     expect(within(tabs()).getByLabelText("4 waiting on you").textContent).toBe("4");
     expect(screen.getByTestId("hub-bugs-waiting").textContent).toBe("3");
     // The bell sits at the right end, before Settings.
@@ -135,14 +138,14 @@ describe("the Hub's tabs (12-15)", () => {
   it("keeps Interviews, Updates, Manual and Strategy out of the tabs (they are in Tools)", () => {
     s.strategy = true;
     tabsAt("/product-hub/strategy");
-    expect(names()).toEqual(["Home", "Roadmap", "Needs you4", "Bugs3", "Settings"]);
+    expect(names()).toEqual(["Home", "Roadmap", "Decisions4", "Bugs3", "Settings"]);
     expect(screen.queryByTestId("mid-strategy")).toBeNull();
   });
 
   it("has no Bugs tab without the old Bugs tab's gate", () => {
     s.bugs = false;
     tabsAt("/product-hub");
-    expect(names()).toEqual(["Home", "Roadmap", "Needs you4", "Settings"]);
+    expect(names()).toEqual(["Home", "Roadmap", "Decisions4", "Settings"]);
   });
 
   it.each([
@@ -171,7 +174,7 @@ describe("the Hub's tabs (12-15)", () => {
         .getAllByRole("link")
         .map(a => a.textContent),
     ).toEqual(["Questions1", "Edits to review2", "Replies & mentions", "Ready for next step1"]);
-    expect(lit()).toEqual(["Needs you4", "Edits to review2"]);
+    expect(lit()).toEqual(["Decisions4", "Edits to review2"]);
     expect(
       within(row)
         .getByRole("link", { name: /Edits to review/ })
@@ -179,15 +182,10 @@ describe("the Hub's tabs (12-15)", () => {
     ).toBe("/product-hub/needs-you?show=edits");
   });
 
-  it("lights Questions on the Needs you page itself, with the whole count on an older ally-be", () => {
+  it("shows no second row on the Decisions list itself: it is one list with a kind filter (HP11)", () => {
     tabsAt("/product-hub/needs-you");
-    const row = screen.getByTestId("hub-needs-tabs");
-    expect(
-      within(row)
-        .getAllByRole("link")
-        .map(a => a.textContent),
-    ).toEqual(["Questions4"]);
-    expect(lit()).toEqual(["Needs you4", "Questions4"]);
+    expect(screen.queryByTestId("hub-needs-tabs")).toBeNull();
+    expect(lit()).toEqual(["Decisions4"]);
   });
 
   it("sits under the page top in the Hub, with no left panel", () => {

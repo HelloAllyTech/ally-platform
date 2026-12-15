@@ -44,6 +44,9 @@ const api = vi.hoisted(() => {
 });
 
 // Bugs waiting on a decision (chunk 10l) have their own suite; none wait here.
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("../bugs/useHubBugs", () => ({
   useHubBugs: () => ({ allowed: false }),
   useBugsWaitingCount: () => 0,
@@ -412,31 +415,21 @@ describe("Hub Home", () => {
     );
   });
 
-  it("chunk 10s: when everything is agreed, the thread asks the owner to make it an Opportunity, and the composer stays a normal one", async () => {
+  it("HP11: when everything is agreed, the thread says it goes to the product owner, and the composer stays a normal one", async () => {
     api.interview.current = interviewView({
       piece: { id: "p1", name: "Opportunity case", state: "locked", checks: 7, met: 7 },
       opportunityReady: true,
       canAcceptOpportunity: true,
     });
     api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
-    api.accept.fn.mockReturnValue(
-      resolved({ code: "OPP-0321", created: true, ownerChoosesLeader: true }),
-    );
     renderHome();
     fireEvent.change(box(), { target: { value: "quiz scores" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    const ready = await screen.findByTestId("idea-ready");
-    expect(
-      within(ready).getByText(
-        "Every section is settled. Read the draft, then make it an Opportunity.",
-      ),
-    ).toBeTruthy();
+    const sending = await screen.findByTestId("owner-sending");
+    expect(sending.textContent).toMatch(/Sending it to the product owner/);
     // Not replying to anything: Home's composer takes new ideas, questions and requests.
     expect(box().disabled).toBe(false);
-    fireEvent.click(within(ready).getByRole("button", { name: "Make it an Opportunity" }));
-    expect(api.accept.fn).toHaveBeenCalledWith("i-1");
-    const card = await screen.findByTestId("idea-opportunity-closing");
-    expect(within(card).getByText("OPP-0321")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Make it an Opportunity" })).toBeNull();
   });
 
   it("says it is looking things up while the first pass runs", async () => {

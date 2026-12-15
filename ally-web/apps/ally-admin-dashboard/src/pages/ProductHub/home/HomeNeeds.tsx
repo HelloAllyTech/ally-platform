@@ -4,12 +4,12 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
-import { useAcceptHubOpportunityMutation } from "@api/productHubInterview";
 import {
   type HubEditToReview,
   type HubNeedsYou,
   useAnswerHeldQuestionMutation,
 } from "@api/productHubNeedsYou";
+import { useSendHubIdeaAgainMutation } from "@api/productHubOwnerDecisions";
 import {
   type HubLeaderOption,
   type HubPrdSectionKey,
@@ -21,7 +21,14 @@ import {
 
 import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
 import { AnsweredLine, useUndoableSend } from "../components/DecisionCard";
-import { decisionCardCopy, homeCopy, needsYouCopy, roadmapCopy, workCopy } from "../copy";
+import {
+  decisionCardCopy,
+  homeCopy,
+  needsYouCopy,
+  ownerDecisionCopy,
+  roadmapCopy,
+  workCopy,
+} from "../copy";
 import { hubPath } from "../hubRoutes";
 import { decisionTitle, splitNeeds } from "../needs-you/needsModel";
 import { queueHref, questionHref } from "../needs-you/NeedsOverview";
@@ -277,13 +284,14 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
     );
   };
 
-  const [make] = useAcceptHubOpportunityMutation();
+  // HP11: a ready idea is one a product owner sent back and its creator settled again: send it.
+  const [make] = useSendHubIdeaAgainMutation();
   const quickReady = (row: HomeNeed, ideaId: string) => {
-    setAnswered(m => ({ ...m, [row.id]: workCopy.make }));
+    setAnswered(m => ({ ...m, [row.id]: ownerDecisionCopy.chat.sendAgain }));
     schedule(row.id, () =>
       make(ideaId)
         .unwrap()
-        .then(o => toast.success(workCopy.made(o.code)))
+        .then(() => toast.success(ownerDecisionCopy.chat.sentAgain))
         .catch(err => {
           toast.error(hubErrorMessage(err, workCopy.makeFailed));
           drop(row.id);

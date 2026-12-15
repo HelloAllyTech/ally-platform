@@ -27,6 +27,9 @@ export const HUB_SEGMENTS = {
 export const hubPath = {
   home: (): string => ROUTES.PRODUCT_HUB,
   needsYou: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}`,
+  /** 12-15 (HP11): a product owner's decision on a manual Opportunity, under Decisions. */
+  ownerDecision: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/decide/${encodeURIComponent(id)}`,
   roadmap: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}`,
   /** An Opportunity's full page (chunk 08). */
   opportunity: (code: string): string =>

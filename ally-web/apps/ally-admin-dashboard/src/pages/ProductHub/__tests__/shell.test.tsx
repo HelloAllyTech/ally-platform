@@ -16,6 +16,9 @@ const api = vi.hoisted(() => ({
 
 // Chunk 10c: the top-bar search and the activity log read the front door.
 // Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("../RecentChats", () => ({
   RecentChats: () => <div data-testid="hub-recent-chats" />,
   RecentChatsRail: () => <aside data-testid="hub-recent-rail" />,
@@ -142,8 +145,8 @@ describe("Product Hub shell", () => {
     ["/product-hub", [], "Product Hub"],
     ["/product-hub/roadmap", ["Roadmap"], "Roadmap"],
     ["/product-hub/roadmap/OPP-0001", ["Roadmap", "OPP-0001"], "OPP-0001"],
-    ["/product-hub/needs-you", ["Needs you", "Questions"], "Questions"],
-    ["/product-hub/bugs", ["Needs you", "Bugs"], "Bugs"],
+    ["/product-hub/needs-you", ["Decisions"], "Decisions"],
+    ["/product-hub/bugs", ["Decisions", "Bugs"], "Bugs"],
     ["/product-hub/settings", ["Settings"], "Settings"],
   ])("on %s the trail adds %j and the title is %s (12-15)", (path, more, title) => {
     renderAt(path);
@@ -198,7 +201,7 @@ describe("Product Hub shell", () => {
   it.each([
     ["/product-hub", ["Home"]],
     ["/product-hub/ideas/i-1", ["Home"]],
-    ["/product-hub/needs-you", ["Needs you", "Questions"]],
+    ["/product-hub/needs-you", ["Decisions"]],
     ["/product-hub/roadmap", ["Roadmap"]],
     ["/product-hub/roadmap/OPP-0001", ["Roadmap"]],
     ["/product-hub/roadmap/OPP-0001/documents/prd", ["Roadmap"]],
@@ -213,7 +216,8 @@ describe("Product Hub shell", () => {
       .filter(a => a.getAttribute("aria-current") === "page")
       .map(a => a.textContent);
     expect(current).toEqual(lit);
-    expect(screen.queryByTestId("hub-needs-tabs") !== null).toBe(path.endsWith("needs-you"));
+    // HP11: Decisions is one list with a kind filter; no second row of lists on it.
+    expect(screen.queryByTestId("hub-needs-tabs")).toBeNull();
   });
 
   it("counts what waits on you beside Needs you, and shows nothing when it is zero", () => {
@@ -233,7 +237,7 @@ describe("Product Hub shell", () => {
         within(tabs())
           .getAllByRole("link")
           .map(a => a.textContent),
-      ).toEqual(["Home", "Roadmap", "Needs you", "Settings"]);
+      ).toEqual(["Home", "Roadmap", "Decisions", "Settings"]);
       expect(tabs().querySelector("nav")?.className).toMatch(/(^| )overflow-x-auto( |$)/);
       expect(screen.queryByTestId("hub-panel")).toBeNull();
       expect(screen.queryByTestId("hub-rail")).toBeNull();

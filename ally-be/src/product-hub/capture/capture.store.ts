@@ -425,6 +425,9 @@ export const DELETE_CASCADE_TABLES = [
   'product_hub_draft_notes',
   // Revamp R9: an Opportunity's chat.
   'product_hub_opportunity_chat',
+  // 12-15 (HP11): the product owners' decisions and changes asked for on the draft.
+  'product_hub_owner_decisions',
+  'product_hub_draft_changes',
 ] as const;
 
 async function factsOf(

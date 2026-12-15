@@ -15,6 +15,9 @@ const LONG =
   "Need for easier access to quiz scores for funders, so programme managers can send each funder the cohort results they ask for at renewal without exporting spreadsheets by hand";
 
 // Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("../RecentChats", () => ({ RecentChats: () => null }));
 vi.mock("@api/productHubIdeas", () => ({
   useGetHubIdeasQuery: () => ({ data: [] }),

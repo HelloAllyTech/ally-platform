@@ -42,6 +42,7 @@ import {
   type MoveRow,
   type NeedsYouStorePort,
 } from './needs-you.store';
+import { OwnerDecisionsService } from '../owner-decisions/owner-decisions.service';
 
 const GONE =
   'This question is no longer with you. Refresh to see where it is now.';
@@ -139,6 +140,8 @@ export class NeedsYouService {
     @Optional() private readonly opportunities?: OpportunitiesService,
     /** Revamp R7: edits to review and replies waiting (absent in older specs). */
     @Optional() private readonly review?: ReviewWork,
+    /** 12-15 (HP11): the product owners' decisions and work assigned (absent in older specs). */
+    @Optional() private readonly ownerDecisions?: OwnerDecisionsService,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -161,6 +164,9 @@ export class NeedsYouService {
       );
     }
     const updates = await this.store.updates(userId, PASS_LIMITS.UPDATES_MAX);
+    const owner = this.ownerDecisions
+      ? await this.ownerDecisions.decisionsFor(userId)
+      : { owner: [], assigned: [] };
     return {
       items,
       /** Ideas whose owner says they're worth doing outside the strategy bets: I decide. */
@@ -179,6 +185,10 @@ export class NeedsYouService {
       ready: await this.ready(userId),
       /** Revamp R8: Opportunities I lead (or own, leaderless) sitting in To build too long. */
       stuck: this.stuck(userId, feed),
+      /** 12-15 (HP11): ideas waiting on me as a product owner. */
+      ownerDecisions: owner.owner,
+      /** 12-15 (HP11): Opportunities a product owner assigned to me, not opened yet. */
+      assigned: owner.assigned,
       secondsPerCard: PASS_LIMITS.SECONDS_PER_CARD,
       updates: updates.map((u) => ({
         id: u.id,
@@ -210,10 +220,24 @@ export class NeedsYouService {
     const stuck = this.stuck(userId, feed).length;
     const questions =
       (await this.store.heldCount(userId)) + decisions + leaders;
+    const owned = this.ownerDecisions
+      ? await this.ownerDecisions.countFor(userId)
+      : { owner: 0, assigned: 0 };
     return {
-      count: questions + edits + replies + ready + stuck,
+      count:
+        questions +
+        edits +
+        replies +
+        ready +
+        stuck +
+        owned.owner +
+        owned.assigned,
       // Revamp R7/R8: the panel's rows (only where this ally-be reads them).
       ...(this.review ? { questions, edits, replies, ready, stuck } : {}),
+      // 12-15 (HP11): the product owners' decisions and assigned work.
+      ...(this.ownerDecisions
+        ? { ownerDecisions: owned.owner, assigned: owned.assigned }
+        : {}),
     };
   }
 
@@ -241,6 +265,14 @@ export class NeedsYouService {
       const pending = await this.pieces
         .opportunityPending(i.ideaId)
         .catch(() => false);
+      // 12-15 (HP11): a settled idea goes to the product owners by itself; only one they sent
+      // back, reopened and settled again waits on me, to send again.
+      if (
+        pending &&
+        this.ownerDecisions &&
+        !(await this.ownerDecisions.readyToSendAgain(i.ideaId))
+      )
+        continue;
       if (pending)
         out.push({ ideaId: i.ideaId, title: i.title, since: i.updatedAt });
     }
