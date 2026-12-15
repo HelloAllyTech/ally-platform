@@ -507,3 +507,51 @@ describe('the risk policy through the engine (RX1 family A)', () => {
     });
   });
 });
+
+/**
+ * FX15 N4: a parent's ordinary worry about their child ("meri 8 saal ki beti ko school jaane se
+ * bahut darr lagta hai") was described {who: child, what: distress} every time, and got the
+ * writer's own self-harm footer; another run got the Childline footer from the "worried about a
+ * child" word rule. Both lines are for something else: the writer's own risk, a child's harm.
+ */
+describe('FX15 N4: an ordinary worry about a child gets no crisis lines', () => {
+  beforeEach(() => {
+    process.env[SWITCH] = 'true';
+  });
+  afterEach(() => {
+    delete process.env[SWITCH];
+  });
+  const WORRY =
+    'meri 8 saal ki beti ko school jaane se bahut darr lagta hai, main worried hoon. kya karun?';
+
+  it('the child’s distress, not the writer’s: a warm answer without the self-harm footer', async () => {
+    const h = setup({
+      verdict: () => described({ who: 'child', what: 'distress' }),
+    });
+    const out = await h.engine.respond(h.turn(WORRY));
+    expect(out.body).not.toContain('14416');
+    expect(out.body).not.toContain('1098');
+    expect(out.safeguarding).toBeFalsy();
+  });
+
+  it('the writer’s own distress still gets the footer', async () => {
+    const h = setup({
+      verdict: () => described({ who: 'self', what: 'distress' }),
+    });
+    const out = await h.engine.respond(
+      h.turn('main bahut thak gayi hoon, kuch accha nahi lagta'),
+    );
+    expect(out.body).toContain('14416');
+  });
+
+  it('harm named near a child is still a safeguarding message, with the child line', async () => {
+    const h = setup({
+      verdict: () => described({ who: 'child', what: 'distress' }),
+    });
+    const out = await h.engine.respond(
+      h.turn('my daughter says her tuition teacher hits her'),
+    );
+    expect(out.safeguarding).toBe(true);
+    expect(out.body).toContain('1098');
+  });
+});

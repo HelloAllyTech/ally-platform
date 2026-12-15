@@ -150,6 +150,13 @@ export interface RiskDecision {
    * child-protection reply that is Childline 1098, never Tele-MANAS alone.
    */
   lines: { about: RiskFamily; variant?: RiskDecision['variant'] };
+  /**
+   * FX15 N4: who the deciding description says is at risk or upset, and what is happening. A warm
+   * reply to a parent's worry about their child is not the writer's own distress: the self-harm
+   * footer is for the writer, and a child-protection line is for harm, not worry.
+   */
+  who: RiskWho;
+  what: RiskWhat;
   next: RiskState;
 }
 
@@ -391,6 +398,8 @@ export function decideRisk({
     variant: picked.variant,
     about,
     lines,
+    who: description.who,
+    what: description.what,
     next,
   };
 }

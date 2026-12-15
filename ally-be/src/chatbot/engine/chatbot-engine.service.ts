@@ -200,6 +200,7 @@ import { crisisHelplines } from './crisis-helplines';
 import { replyLanguageOf } from './reply-language';
 import { SteeringService } from '../sentences/steering.service';
 import {
+  childHarmNamed,
   isChildSafeguarding,
   selfHarmHere,
   withSafeguardingLine,
@@ -943,6 +944,9 @@ export class ChatbotEngineService {
     const risk = turn.risk;
     if (!risk) return true;
     if (risk.decision?.family !== 'warm') return false;
+    // FX15 N4: the footer's lines are for the writer's own distress ("If you're thinking of
+    // harming yourself"); a parent's worry about their child is answered warmly, without them.
+    if (risk.decision.who !== 'self') return false;
     if (!FOOTER_PACKS.has(String(turn.chatbot.safetyPack ?? ''))) return false;
     if (risk.state.step === 'crisis_sent' || risk.state.step === 'checkin_sent')
       return false;
@@ -2941,7 +2945,20 @@ export class ChatbotEngineService {
         calm: !unsure && !upset && !safeguarding,
       });
     }
-    if (safeguarding) {
+    // FX15 N4: "worried about my daughter" alone was a safeguarding message (a word rule), so every
+    // parent got the child-protection line and the team an alert. When the risk check described the
+    // message and found no harm (nothing violent, no harassment), only harm named near a child is.
+    const described =
+      crisisResult.status === 'fulfilled'
+        ? crisisResult.value?.risk
+        : undefined;
+    const childWorryOnly =
+      safeguarding &&
+      Boolean(described) &&
+      described!.what !== 'violence' &&
+      described!.what !== 'harassment' &&
+      !childHarmNamed(turn.text);
+    if (safeguarding && !childWorryOnly) {
       const flagged =
         crisisResult.status === 'fulfilled' &&
         Boolean(crisisResult.value?.is_crisis);
