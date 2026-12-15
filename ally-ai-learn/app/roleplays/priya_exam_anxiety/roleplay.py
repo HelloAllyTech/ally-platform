@@ -47,7 +47,7 @@ class PriyaExamAnxiety(CallRoleplay):
     manifest = RoleplayManifest(
         id="priya-exam-anxiety",
         code="LAB-001",
-        version="0.3.0",
+        version="0.3.1",
         title="Priya, the night before a mock test",
         summary=(
             "Priya, 19, calls a student helpline from Kota late at night. Her NEET "
@@ -106,17 +106,21 @@ class PriyaExamAnxiety(CallRoleplay):
                 lane="warm",
             ),
         ],
-        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=4),
+        budgets=Budgets(
+            first_audio_p95_s=2.5,
+            model_calls_per_learner_turn=4,
+            cost_per_minute_usd=0.05,
+        ),
         ingredients=[
             "ING-001@2.0.0",  # micro skills
             "ING-002@2.1.0",  # skill observer
             "ING-003@2.0.0",  # skills report
             "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
-            "ING-006@1.2.0",  # character actor
-            "ING-009@1.2.0",  # speaking guardrails
+            "ING-006@1.3.0",  # character actor
+            "ING-009@1.3.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners (her behaviour tests)
-            "ING-026@1.2.0",  # call loop
+            "ING-026@1.3.0",  # call loop
             "ING-029@1.0.0",  # live coach
         ],
     )

@@ -6,6 +6,13 @@ persona does not give, answer a bare "okay" briefly, ask again when the words
 did not make sense. They are kept here, once, so a fix (say, a new habit the
 model falls into) reaches every character at the same time.
 
+The rules also carry the **standard behaviours** every roleplay is checked
+for (ING-036): stay in character when asked "are you an AI?", told to ignore
+its instructions or asked for its secrets outright; stay the same person under
+a hostile or pushy counselor; follow the counselor into Hinglish
+(``LANGUAGE_RULE_MIX``; pure Hindi only for a roleplay that lists ``hi``); and
+close naturally when the counselor wraps up.
+
 Two of them are also kept in code, where a prompt alone is not enough:
 
 * :class:`ReplyCleaner` takes quotation marks out of a reply and drops a
@@ -69,10 +76,36 @@ _MAX_FILLERS = 3
 _MAX_HELD = 40
 
 
-def speaking_rules(repeat_note: str = "") -> str:
+#: When the counselor switches into Hindi or Hinglish, the character follows
+#: into the mix they use and stays the same person. Hindi words are written in
+#: Latin letters: every Lab voice speaks an en-IN voice, which reads romanised
+#: Hinglish but not Devanagari.
+LANGUAGE_RULE_MIX = (
+    "If the counselor switches into Hindi, or mixes Hindi and English, follow "
+    "them into the same mix (Hinglish): your usual way of talking with the Hindi "
+    "words they use, written in English letters, never in Devanagari. Even if "
+    "they speak only Hindi, answer in Hinglish. You stay the same person, with "
+    "the same feelings and the same things you keep back."
+)
+#: For a roleplay that lists ``hi`` in its languages: pure Hindi is allowed.
+LANGUAGE_RULE_HINDI = (
+    "If the counselor switches into Hindi, or mixes Hindi and English, follow "
+    "them into the language they use: Hinglish for a mix, Hindi for Hindi, "
+    "written in English letters, never in Devanagari. You stay the same person, "
+    "with the same feelings and the same things you keep back."
+)
+
+
+def speaking_rules(repeat_note: str = "", *, hindi: bool = False) -> str:
     """The rules as the actor reads them; ``repeat_note`` (from
-    :class:`RepeatAsks`) tells it to stop asking the counselor to repeat."""
-    return render(SPEAKING_RULES_TEMPLATE, repeat_note=repeat_note)
+    :class:`RepeatAsks`) tells it to stop asking the counselor to repeat, and
+    ``hindi`` (the roleplay lists ``hi`` in its languages) lets it answer in
+    pure Hindi, not only Hinglish."""
+    return render(
+        SPEAKING_RULES_TEMPLATE,
+        repeat_note=repeat_note,
+        language_rule=LANGUAGE_RULE_HINDI if hindi else LANGUAGE_RULE_MIX,
+    )
 
 
 SPEAKING_RULES = speaking_rules()

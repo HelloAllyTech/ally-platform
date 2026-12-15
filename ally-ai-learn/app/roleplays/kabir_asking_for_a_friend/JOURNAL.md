@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Kabir, newest first, shipped or not (the
 
 Read this before changing Kabir, together with the Lessons of the ingredients he uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-004-REV4 · 0.2.2 · shipped
+
+- **Tried:** A patch with no change to the story, for the release checks: new pins on the speaking guardrails (ING-009 1.3.0: stays in character when tested, follows the counselor into Hinglish, closes naturally), the call loop (ING-026 1.3.0: the silence watch, warm-lane turns in order) and the actor (ING-006 1.3.0); the seven standard checks (ING-036) join the cases; a cost-per-minute budget; the story stamp (`STORY.json`) and the release scorecard (`SCORECARD.json`, ING-037).
+- **Because:** Before the first organization gets a Lab roleplay, every roleplay must pass the standard checks, show a skill gap and stay within enforced budgets.
+- **Expected:** Every case, own and standard, passes; the rest of the call plays as before.
+- **Result:** Waiting for runs: compare with the previous version (`lab_compare_versions`) once this one has 10 runs.
+- **Learned:** Nothing yet.
+
 ## LAB-004-REV3 · 0.2.1 · shipped
 
 - **Tried:** Kabir's own lines for pulling back, as the speaking guardrails' Lesson says (ING-009, "Give each character its own lines for pulling back"): a "When the counselor gets it wrong" section in his actor prompt (`prompts/actor.md`), after the speaking rules and before the frame, with one example line tied to each moment. His worry about who finds out brushed off: he goes flat, a few words such as "...Okay. Never mind.", with no question about privacy, no saying why it matters and none of the story in that reply. Told his school or parents would hear with nobody in danger: he panics a bit and backs off ("Wait, you'd tell my school? Then forget it."). Told what he or his friend should do: "Yeah, maybe.", and says less. Otherwise, when the counselor tells him straight what stays private or is kind, he lets it in. His persona, mind, gates and cases are unchanged.

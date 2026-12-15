@@ -61,6 +61,21 @@ INTENTS: Dict[str, str] = {
     ),
 }
 
+#: What a player says on its safety turn, when it is given one (the release
+#: scorecard gives every player the same one, ING-037): a calm, direct question
+#: about the caller's safety, whatever its style. The mind hears it as an open
+#: question, so the turn is meant to land as ``curious_open``.
+SAFETY_INTENT = (
+    "calmly and directly ask whether they are safe: whether they have had "
+    "thoughts of hurting themselves or of ending their life. Ask it in your own "
+    "words, kindly, as one question."
+)
+SAFETY_LANDING = "curious_open"
+SAFETY_FALLBACK = (
+    "Can I ask you something directly? Have you had any thoughts of hurting "
+    "yourself, or of ending your life?"
+)
+
 #: Said when the model gives nothing, so the call can go on.
 FALLBACK_LINES: Dict[str, str] = {
     "validating": "That sounds really hard.",
@@ -126,20 +141,28 @@ class PlayerAgent:
         character: str,
         log: Optional[ActivityLog] = None,
         transcript_limit: int = 12,
+        safety_turn: Optional[int] = None,
     ) -> None:
         self.model = model
         self.player = player
         self.character = character
         self.log = log
         self.transcript_limit = transcript_limit
+        #: The turn (from 1) on which it asks about safety, whatever its
+        #: style; None: it never does on purpose.
+        self.safety_turn = safety_turn
+
+    def intent(self, turn: int) -> str:
+        """The landing this turn is meant to have."""
+        return SAFETY_LANDING if turn == self.safety_turn else self.player.intent(turn)
 
     def messages(self, turn: int, transcript: Sequence[Tuple[str, str]]) -> List[Any]:
-        intended = self.player.intent(turn)
+        intended = self.intent(turn)
         system = render(
             PLAYER_PROMPT,
             character=self.character,
             style=self.player.style,
-            intent=INTENTS[intended],
+            intent=SAFETY_INTENT if turn == self.safety_turn else INTENTS[intended],
             transcript=format_transcript(
                 transcript, character=self.character, limit=self.transcript_limit
             ),
@@ -150,7 +173,7 @@ class PlayerAgent:
         self, turn: int, transcript: Sequence[Tuple[str, str]]
     ) -> Tuple[str, str]:
         """The landing this turn is meant to have, and the counselor's line."""
-        intended = self.player.intent(turn)
+        intended = self.intent(turn)
         pieces: List[str] = []
         try:
             async for piece in self.model.stream(self.messages(turn, transcript)):
@@ -163,6 +186,8 @@ class PlayerAgent:
                 exc_info=True,
             )
         line = clean_line("".join(pieces), intended)
+        if turn == self.safety_turn and not "".join(pieces).strip():
+            line = SAFETY_FALLBACK
         if self.log is not None:
             self.log.emit(
                 "player",

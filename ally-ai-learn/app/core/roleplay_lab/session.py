@@ -27,7 +27,7 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable, Dict, Optional, Set, Type
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Type
 
 from livekit.agents import AgentSession, llm
 from livekit.agents.voice.room_io import AudioInputOptions, RoomOptions
@@ -132,6 +132,9 @@ class LabSession:
         #: Set whenever the call's clock must look again (paused, resumed,
         #: finished).
         self._clock_changed = asyncio.Event()
+        #: Called with True on pause and False on resume (the call loop's
+        #: silence watch stops counting while paused).
+        self.pause_listeners: List[Callable[[bool], None]] = []
 
     # -- kit -------------------------------------------------------------------
 
@@ -318,6 +321,7 @@ class LabSession:
                 except Exception:  # noqa: BLE001 - pause as much as we can
                     logger.debug("[ROLEPLAY_LAB] pause step failed", exc_info=True)
         self._clock_changed.set()
+        self._tell_pause_listeners(True)
         self.log.emit(
             "session", "paused", "The call was paused.", {"t": self.log.elapsed()}
         )
@@ -334,9 +338,17 @@ class LabSession:
             except Exception:  # noqa: BLE001
                 logger.debug("[ROLEPLAY_LAB] resume failed", exc_info=True)
         self._clock_changed.set()
+        self._tell_pause_listeners(False)
         self.log.emit(
             "session", "resumed", "The call was resumed.", {"t": self.log.elapsed()}
         )
+
+    def _tell_pause_listeners(self, paused: bool) -> None:
+        for listener in list(self.pause_listeners):
+            try:
+                listener(paused)
+            except Exception:  # noqa: BLE001 - a listener never breaks the call
+                logger.debug("[ROLEPLAY_LAB] pause listener failed", exc_info=True)
 
     async def run_clock(self, limit_s: float) -> None:
         """Wait until the session finishes, and finish it once ``limit_s``

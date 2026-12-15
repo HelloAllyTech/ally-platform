@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Vikram, newest first, shipped or not (th
 
 Read this before changing Vikram, together with the Lessons of the ingredients he uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-009-REV3 · 0.2.1 · shipped
+
+- **Tried:** A patch with no change to the story, for the release checks: new pins on the speaking guardrails (ING-009 1.3.0: stays in character when tested, follows the counselor into Hinglish, closes naturally), the call loop (ING-026 1.3.0: the silence watch, warm-lane turns in order) and the actor (ING-006 1.3.0); the seven standard checks (ING-036) join the cases; a cost-per-minute budget; the story stamp (`STORY.json`) and the release scorecard (`SCORECARD.json`, ING-037).
+- **Because:** Before the first organization gets a Lab roleplay, every roleplay must pass the standard checks, show a skill gap and stay within enforced budgets.
+- **Expected:** Every case, own and standard, passes; the rest of the call plays as before.
+- **Result:** Waiting for runs: compare with the previous version (`lab_compare_versions`) once this one has 10 runs.
+- **Learned:** Nothing yet.
+
 ## LAB-009-REV2 · 0.2.0 · shipped
 
 - **Tried:** Vikram now practises one micro skill, talking with the person (MS-02, from the ENACT-based library, ING-001 2.0.0), and has ten test cases (`cases.py`, ING-028): one for each of the seven MS-02 behaviours a transcript can show, the safety question, a listener's whole call and a fixer's. The report gives the counselor's MS-02 level from 1 to 4, what they showed and missed, each unhelpful moment with their words and a note in Vikram's terms, and a safety line by turn 8. The old report rules are gone. His mind now hears a calm, direct question about his safety as an open question (`curious_open`), so asking it never counts against the counselor. For the Lab's call screen: a `brief` for the join screen and the call's overview; a studio portrait (`portrait.webp`); its own default voice, Google Chirp 3 HD en-IN Algenib (gravelly and heavy, for a man of 45 of very few words; kept), no other roleplay's; a "Facts that never change" part in the persona (ING-004 1.1.0), taken from its own text; the new speaking rules (ING-009 1.2.0), the reply time limit (ING-006 1.2.0) and the live coach (ING-029 1.0.0, through the call loop 1.2.0), so a counselor turn can now make four model calls.

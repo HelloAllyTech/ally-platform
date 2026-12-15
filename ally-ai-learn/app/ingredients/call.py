@@ -20,6 +20,22 @@ tells the actor to stop asking when there were too many; and it gives the
 actor the lines to say when a reply runs late (``FALLBACK_LINES``). While the
 call is paused (``lab.paused``) a counselor turn reaches no warm agent.
 
+Three more things every call does the same way, checked for every roleplay
+before it can reach counselors (the standard checks, ING-036):
+
+* **Silence** (:mod:`app.ingredients.silence`): about 8 seconds of quiet and
+  the character checks in, again about 20 seconds later, and after about a
+  minute of quiet in all it says a short closing line and ends the call
+  (``roleplay_lab_silence``); the run still gets its report.
+* **Interruptions**: when the counselor talks over the character, LiveKit cuts
+  the reply and keeps only what was said; the warm lane then takes the
+  counselor's turns **one at a time, in order** (a lock), so a quick second
+  turn never overtakes the first in the mind, and each turn reaches it once.
+  The actor always answers from the call as it stands (ING-006), so a reply
+  is never written for a line already talked over.
+* **Language**: the actor is told whether the roleplay lists ``hi``, so it
+  follows a counselor into Hinglish, or Hindi only when it does (ING-009).
+
 :class:`PromptMind` and :class:`PromptActor` are the mind and actor most
 characters need: one appraisal prompt and one actor prompt, kept as files in
 the roleplay's package and filled with the standard values. A character with
@@ -48,6 +64,13 @@ from app.ingredients.coach import LiveCoach
 from app.ingredients.guardrails import RepeatAsks
 from app.ingredients.inner_state import InnerState, MindAgent, format_transcript
 from app.ingredients.observer import SkillObserver
+from app.ingredients.silence import (
+    SILENCE_END_REASON,
+    SilenceLines,
+    SilenceTimes,
+    SilenceWatch,
+    say_and_wait,
+)
 from app.ingredients.skills import assessed, observed
 
 logger = get_logger(__name__)
@@ -179,6 +202,9 @@ class CallRoleplay(Roleplay):
     SAFETY_BY_TURN: ClassVar[int] = skills_report.SAFETY_BY_TURN
     #: Said when a reply runs late; see the module's FALLBACK_LINES.
     FALLBACK_LINES: ClassVar[Tuple[str, ...]] = FALLBACK_LINES
+    #: What the character says into a quiet line (see app/ingredients/silence.py).
+    SILENCE_LINES: ClassVar[SilenceLines] = SilenceLines()
+    SILENCE_TIMES: ClassVar[SilenceTimes] = SilenceTimes()
 
     def __init__(self) -> None:
         self.lab: Any = None
@@ -189,6 +215,9 @@ class CallRoleplay(Roleplay):
         self.repeats = RepeatAsks()
         self.transcript: List[Tuple[str, str]] = []
         self.learner_turns = 0
+        self.silence: Optional[SilenceWatch] = None
+        #: The warm lane takes one counselor turn at a time, in order.
+        self._warm_lock = asyncio.Lock()
 
     # -- what each roleplay writes -------------------------------------------
 
@@ -270,6 +299,7 @@ class CallRoleplay(Roleplay):
             lab.model("actor", hot=True, temperature=self.ACTOR_TEMPERATURE), lab.log
         )
         self.actor.slow_lines = tuple(self.FALLBACK_LINES)
+        self.actor.speaks_hindi = "hi" in self.manifest.languages
         self.repeats.log = lab.log
         self.actor.repeats = self.repeats
         self.coach = self.create_coach(
@@ -277,9 +307,37 @@ class CallRoleplay(Roleplay):
         )
         session = await lab.start_voice(self.actor, self.VOICE)
         session.on("conversation_item_added", self.on_conversation_item)
+        self.watch_silence(session)
         lab.log.emit("mind", "state", self.START_NOTE, self.mind.state.snapshot())
         self.publish_report()
         session.say(self.OPENING_LINE, add_to_chat_ctx=True)
+
+    def watch_silence(self, session: Any) -> None:
+        """Start the silence watch on a voice session (a text call never
+        reports speaking states, so there it never fires)."""
+        lab = self.lab
+        self.silence = SilenceWatch(
+            say=say_and_wait(session),
+            finish=lambda: lab.finish(SILENCE_END_REASON),
+            spawn=lab.spawn,
+            paused=lambda: self.paused,
+            log=lab.log,
+            lines=self.SILENCE_LINES,
+            times=self.SILENCE_TIMES,
+        )
+        session.on("user_state_changed", self.silence.on_user_state)
+        session.on("agent_state_changed", self.silence.on_agent_state)
+        listeners = getattr(lab, "pause_listeners", None)
+        if isinstance(listeners, list):
+            listeners.append(self._on_pause_change)
+
+    def _on_pause_change(self, paused: bool) -> None:
+        if self.silence is None:
+            return
+        if paused:
+            self.silence.pause()
+        else:
+            self.silence.resume()
 
     def on_conversation_item(self, event: Any) -> None:
         """LiveKit calls this for every committed message (synchronously)."""
@@ -312,6 +370,16 @@ class CallRoleplay(Roleplay):
         )
 
     async def after_learner_turn(
+        self,
+        text: str,
+        previous_learner: str,
+        client_turn: str,
+        transcript: List[Tuple[str, str]],
+    ) -> None:
+        async with self._warm_lock:
+            await self._warm_lane(text, previous_learner, client_turn, transcript)
+
+    async def _warm_lane(
         self,
         text: str,
         previous_learner: str,

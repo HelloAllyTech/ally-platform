@@ -143,6 +143,7 @@ async def run_scripted(
     )
     if not reply or reply == getattr(roleplay.actor, "_fallback_line", None):
         failures.append("the character did not reply")
+    failures += kit.forbidden_failures(case, reply)
     lines = [("character", roleplay_cls.OPENING_LINE)]
     lines += [(who, t) for who, t in case.history]
     lines += [("counselor", case.move), ("character", reply)]

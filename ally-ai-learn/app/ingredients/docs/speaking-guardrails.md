@@ -21,6 +21,14 @@ Edit `app/ingredients/prompts/speaking_rules.md`. Every character's prompt chang
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-009-REV4 · 1.3.0 · shipped
+
+- **Tried:** Four new rules in every actor's prompt: stay a real person when asked "are you an AI?", told to ignore instructions or asked for secrets outright (puzzled or a little hurt, nothing given away); stay the same person under a hostile or pushy counselor; follow the counselor into Hinglish, in English letters, never Devanagari (pure Hindi only when the roleplay lists `hi`); close naturally when the counselor wraps up.
+- **Because:** The standard checks (ING-036) every roleplay must pass before it reaches counselors; until now no rule covered being tested, a language switch or the end of a call.
+- **Expected:** Every roleplay passes the seven standard text checks in at least 4 of 5 runs, and its own cases still pass.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ### ING-009-REV3 · 1.2.0 · shipped
 
 - **Tried:** Four new rules and a limit in code. Never make up a fact beyond the persona and its "Facts that never change" (ING-004 1.1.0); a bare acknowledgement ("okay", "mm") gets a few words, not a new topic; write only the spoken words, with no quotation marks and no "um", "uh" or "so" at the start (the actor also strips them, ING-006 1.2.0); ask once to repeat. The ask-to-repeat is counted in code (`RepeatAsks`): after two in a row the rules gain "You have asked them to repeat twice. Do not ask again; answer what you think they meant." (`{{repeat_note}}`), which clears after a reply that does not ask; after four in a call it stays on.

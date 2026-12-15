@@ -89,6 +89,9 @@ class CharacterActor(Agent):
         self.slow_lines: Tuple[str, ...] = (fallback_line,)
         self.repeats: Optional[RepeatAsks] = None
         self._last_slow_line: Optional[str] = None
+        #: The roleplay lists ``hi`` in its languages, so the character may
+        #: answer in pure Hindi (ING-009); set by the call loop.
+        self.speaks_hindi = False
 
     def system_prompt(self) -> str:
         raise NotImplementedError
@@ -96,7 +99,10 @@ class CharacterActor(Agent):
     def speaking_rules(self) -> str:
         """The shared speaking rules (ING-009), with the note to stop asking
         the counselor to repeat when this call has asked too often."""
-        return speaking_rules(self.repeats.note if self.repeats is not None else "")
+        return speaking_rules(
+            self.repeats.note if self.repeats is not None else "",
+            hindi=self.speaks_hindi,
+        )
 
     def messages(self, chat_ctx: llm.ChatContext) -> List[BaseMessage]:
         return [
