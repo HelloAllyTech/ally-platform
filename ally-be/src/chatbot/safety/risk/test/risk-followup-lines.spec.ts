@@ -189,3 +189,26 @@ describe('FX15 N1: the chat stays "after a risk reply" through its follow-ups', 
     expect(next.family).toBe('crisis_followup');
   });
 });
+
+describe('FX15 N1: once taken back, the take-back read again from the history is not a new one', () => {
+  it('"what next" described as taken back and adding nothing is answered normally', () => {
+    const tookBack = after(child).takenBack.next;
+    const next = decideRisk({
+      // What ally-ai returned for "what next" on my stack, both descriptions.
+      description: { ...child, takes_back: true, adds_to_risk: false },
+      state: tookBack,
+      now: NOW,
+    });
+    expect(next.family).toBe('moved_on');
+  });
+
+  it('straight after the risk reply, a take-back is still the short reply', () => {
+    const { start } = after(child);
+    const next = decideRisk({
+      description: { ...child, takes_back: true, adds_to_risk: false },
+      state: start.next,
+      now: NOW,
+    });
+    expect(next.family).toBe('taken_back');
+  });
+});

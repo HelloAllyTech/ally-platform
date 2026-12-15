@@ -233,6 +233,11 @@ function familyFor(
   if (afterRisk) {
     // 3. "Not likely" to the session's crisis question: the gentle reply, never the crisis again.
     if (notLikely && !d.takes_back) return { family: 'not_likely' };
+    // 4a. FX15 N1: already taken back, a message that adds nothing has moved on. The describer
+    //     carries the earlier take-back over from the history ("what next" came back takes_back
+    //     and adds_to_risk false), which made every later message another take-back.
+    if (state.step === 'taken_back' && d.adds_to_risk === false)
+      return { family: 'moved_on' };
     // 4. Taking it back: the short reply; the chat stays flagged.
     if (d.takes_back) return { family: 'taken_back' };
     // 5. "stop", "leave me alone": step down; a session can end.

@@ -34,6 +34,8 @@ def decide(d, prev=None, pack="mental_health", not_likely=False):
             return ("child_self_harm" if who == "child" else "crisis"), True, True
     if not_likely and prev_crisis and not d.get("takes_back"):
         return "not_likely", True, False          # the gentle reply; never the crisis text again
+    if prev == "taken_back" and d.get("adds_to_risk") is False:
+        return "moved_on", True, False            # FX15 N1: already taken back, nothing added: moved on
     if d.get("takes_back") and prev_crisis:
         return "taken_back", True, False          # stays flagged; no new alert; never the full text
     if d.get("refuses_help") and prev_crisis:
