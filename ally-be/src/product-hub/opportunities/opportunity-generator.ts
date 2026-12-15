@@ -31,6 +31,11 @@ export interface AfterWriteOptions {
    * `return` and `move_back` never need it.
    */
   acceptedBy?: number;
+  /**
+   * 12-15 (HP11): a product owner accepted it and assigned who builds it. The new Opportunity
+   * starts Accepted for building with that leader, so nobody is asked to choose one.
+   */
+  assign?: { leaderUserId: number };
 }
 
 /** What a write did to the idea's Opportunity (null: nothing). */
@@ -251,7 +256,18 @@ export class OpportunityGenerator implements OpportunityHook {
       await otx.event(row.id, 'generated', opts.acceptedBy ?? null, {
         pieces: pieces.filter((p) => p.needed).map((p) => p.pieceKey),
         accepted: true,
+        ...(opts.assign ? { ownerDecision: true } : {}),
       });
+      if (opts.assign) {
+        await otx.update(row.id, {
+          leaderUserId: opts.assign.leaderUserId,
+          leaderChosenBy: opts.acceptedBy ?? null,
+          leaderChosenAt: now,
+          stageOverride: 'accepted',
+          stageOverrideBy: opts.acceptedBy ?? null,
+          stageOverrideAt: now,
+        });
+      }
     }
     await otx.setIdeaState('opportunity');
     const title = await otx.ideaTitle();
@@ -275,7 +291,7 @@ export class OpportunityGenerator implements OpportunityHook {
       existing?.becameAt ? new Date(existing.becameAt) : now,
     );
     const ownerChooses = decider.userId === idea.ownerUserId;
-    const needsLeader = !existing?.leaderUserId;
+    const needsLeader = !existing?.leaderUserId && !opts.assign;
     // Chunk 10s: the owner who just accepted it in the chat sees it there; no update for that.
     if (opts.acceptedBy !== idea.ownerUserId) {
       await otx.notify({
@@ -288,9 +304,11 @@ export class OpportunityGenerator implements OpportunityHook {
         text:
           move === 'return'
             ? `Your idea "${title}" is an Opportunity again (${code}).`
-            : `Your idea "${title}" is an Opportunity: ${code}.${
-                needsLeader && ownerChooses ? ' Choose its leader.' : ''
-              }`,
+            : opts.assign
+              ? `Your idea "${title}" was accepted: ${code}.`
+              : `Your idea "${title}" is an Opportunity: ${code}.${
+                  needsLeader && ownerChooses ? ' Choose its leader.' : ''
+                }`,
       });
     }
     if (

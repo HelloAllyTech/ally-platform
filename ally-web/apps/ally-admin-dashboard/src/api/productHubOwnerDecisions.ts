@@ -1,0 +1,173 @@
+import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
+
+import { baseAPI } from "./baseApi";
+
+import type { HubPrdDocument } from "./productHubRoadmap";
+
+/**
+ * 12-15 (plan.md HP11): a manual Opportunity ends in the product owner's decision. An idea whose
+ * interview settles goes to Settings' product owners by itself; the first to decide settles it.
+ * Accept names a person (they lead it, Accepted for building) or Builder; Reject needs feedback,
+ * and the idea is Closed until its creator reopens it and sends it again. ally-be
+ * `src/product-hub/owner-decisions`.
+ */
+export type HubOwnerDecisionStatus = "waiting" | "accepted" | "rejected" | "withdrawn";
+/** A person's idea, or (later, the weekly generator) a draft the Hub agent wrote. */
+export type HubOwnerDecisionOrigin = "manual" | "agent";
+
+export interface HubOwnerDecisionRound {
+  id: string;
+  round: number;
+  status: HubOwnerDecisionStatus;
+  submittedAt: string;
+  decidedAt: string | null;
+  decidedBy: { userId: number; name: string | null } | null;
+  assignee: "person" | "builder" | null;
+  assigneeUser: { userId: number; name: string | null } | null;
+  feedback: string | null;
+  /** The Opportunity an accept made. */
+  code: string | null;
+}
+
+export interface HubIdeaOwnerDecision {
+  ideaId: string;
+  latest: HubOwnerDecisionRound | null;
+  rounds: HubOwnerDecisionRound[];
+  /** After a rejection and a reopen, once every section is settled again. */
+  canSendAgain: boolean;
+  owners: { userId: number; name: string | null }[];
+}
+
+export interface HubOwnerDecisionDetail extends HubOwnerDecisionRound {
+  origin: HubOwnerDecisionOrigin;
+  generatedDraftId: string | null;
+  ideaId: string;
+  title: string;
+  from: { userId: number; name: string | null };
+  canDecide: boolean;
+  earlier: HubOwnerDecisionRound[];
+}
+
+export interface HubMyDecisions {
+  /** `manual` only for now: `agent` rows arrive with the generator's own kind. */
+  owner: {
+    id: string;
+    origin: HubOwnerDecisionOrigin;
+    ideaId: string;
+    title: string;
+    round: number;
+    since: string;
+    from: { userId: number; name: string | null };
+    earlierFeedback: string | null;
+  }[];
+  assigned: {
+    id: string;
+    origin: HubOwnerDecisionOrigin;
+    /** Null on an `agent` row: it links by `code`. */
+    ideaId: string | null;
+    title: string | null;
+    code: string | null;
+    since: string | null;
+    by: { userId: number | null; name: string | null };
+  }[];
+}
+
+export interface HubDraftChange {
+  id: string;
+  body: string;
+  by: { userId: number | null; name: string | null };
+  mine: boolean;
+  at: string;
+  status: "working" | "applied" | "unchanged" | "failed";
+  reply: string | null;
+  heading: string | null;
+}
+
+const tag = TAG_TYPES.PRODUCT_HUB_IDEAS;
+const all = [tag];
+const P = ApiEndpoints.PRODUCT_HUB;
+
+export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
+  endpoints: builder => ({
+    getHubMyDecisions: builder.query<HubMyDecisions, null>({
+      query: () => ({ url: P.OWNER_DECISIONS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    getHubOwnerDecision: builder.query<HubOwnerDecisionDetail, string>({
+      query: id => ({ url: P.OWNER_DECISION(id), method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    acceptHubOwnerDecision: builder.mutation<
+      { code: string; opportunityId: string; assignee: "person" | "builder" },
+      { id: string; assignee: "person" | "builder"; assigneeUserId?: number }
+    >({
+      query: ({ id, ...body }) => ({
+        url: P.OWNER_DECISION_ACT(id, "accept"),
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    rejectHubOwnerDecision: builder.mutation<
+      { status: "rejected" },
+      { id: string; feedback: string }
+    >({
+      query: ({ id, feedback }) => ({
+        url: P.OWNER_DECISION_ACT(id, "reject"),
+        method: HttpMethod.POST,
+        body: { feedback },
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    seenHubOwnerDecision: builder.mutation<{ ok: boolean }, string>({
+      query: id => ({ url: P.OWNER_DECISION_ACT(id, "seen"), method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    getHubIdeaOwnerDecision: builder.query<HubIdeaOwnerDecision, string>({
+      query: id => ({ url: P.IDEA_OWNER_DECISION(id), method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    sendHubIdeaAgain: builder.mutation<HubIdeaOwnerDecision, string>({
+      query: id => ({ url: P.IDEA_OWNER_DECISION(id), method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    getHubIdeaDraft: builder.query<HubPrdDocument, { ideaId: string; version?: number | null }>({
+      query: ({ ideaId, version }) => ({
+        url: P.IDEA_DRAFT(ideaId),
+        method: HttpMethod.GET,
+        params: version ? { version } : undefined,
+      }),
+      providesTags: all,
+    }),
+    getHubDraftChanges: builder.query<{ changes: HubDraftChange[] }, string>({
+      query: id => ({ url: P.IDEA_DRAFT_CHANGES(id), method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [{ type: tag, id: `draft-changes:${id}` }],
+    }),
+    askHubDraftChange: builder.mutation<{ id: string }, { ideaId: string; body: string }>({
+      query: ({ ideaId, body }) => ({
+        url: P.IDEA_DRAFT_CHANGES(ideaId),
+        method: HttpMethod.POST,
+        body: { body },
+      }),
+      invalidatesTags: (_r, error, { ideaId }) =>
+        error ? [] : [{ type: tag, id: `draft-changes:${ideaId}` }],
+    }),
+  }),
+});
+
+export const {
+  useGetHubMyDecisionsQuery,
+  useGetHubOwnerDecisionQuery,
+  useAcceptHubOwnerDecisionMutation,
+  useRejectHubOwnerDecisionMutation,
+  useSeenHubOwnerDecisionMutation,
+  useGetHubIdeaOwnerDecisionQuery,
+  useSendHubIdeaAgainMutation,
+  useGetHubIdeaDraftQuery,
+  useGetHubDraftChangesQuery,
+  useAskHubDraftChangeMutation,
+} = productHubOwnerDecisionsApi;
+
+/** The draft changed (a change applied): the PRD and the rest of the Hub re-read. */
+export const hubDraftChanged = () =>
+  productHubOwnerDecisionsApi.util.invalidateTags([TAG_TYPES.PRODUCT_HUB_IDEAS]);

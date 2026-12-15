@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import { useReplyHubDraftNoteMutation } from "@api/productHubDraftNotes";
-import { useAcceptHubOpportunityMutation } from "@api/productHubInterview";
 import type {
   HubEditToReview,
   HubNeedsYou,
@@ -13,13 +12,14 @@ import type {
   HubReplyWaiting,
   HubStuckOpportunity,
 } from "@api/productHubNeedsYou";
+import { useSendHubIdeaAgainMutation } from "@api/productHubOwnerDecisions";
 import {
   type HubPrdSectionKey,
   useHubOpportunityActionMutation,
   useReviewHubPrdSectionMutation,
 } from "@api/productHubRoadmap";
 
-import { shortDate, workCopy as c } from "../copy";
+import { ownerDecisionCopy as od, shortDate, workCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
 
 /** Which list Needs you shows: `?show=edits`, `replies` (revamp R7), `ready` or `stuck` (R8). */
@@ -107,26 +107,22 @@ export const NeedsWork: React.FC<{ data: HubNeedsYou; show: NeedsShow }> = ({ da
 
 /** Revamp R8: an idea with nothing left to ask; one click makes it an Opportunity and opens it. */
 const ReadyRow: React.FC<{ idea: HubReadyIdea }> = ({ idea: r }) => {
-  const [make, making] = useAcceptHubOpportunityMutation();
-  const navigate = useNavigate();
+  // HP11: a ready idea here is one a product owner sent back, reopened and settled again.
+  const [send, sending] = useSendHubIdeaAgainMutation();
   const go = () =>
-    void make(r.ideaId)
+    void send(r.ideaId)
       .unwrap()
-      .then(o => {
-        toast.success(c.made(o.code));
-        navigate(hubPath.opportunity(o.code));
-      })
-      .catch(err => toast.error(hubErrorMessage(err, c.makeFailed)));
+      .then(() => toast.success(od.chat.sentAgain))
+      .catch(err => toast.error(hubErrorMessage(err, od.chat.failed)));
   return (
     <div data-testid="needs-ready" className={row}>
       <span className="text-sm font-semibold text-typography-900">{r.title}</span>
-      <span className="text-xs text-typography-700">{c.readyLine}</span>
+      <span className="text-xs text-typography-700">{od.decisions.kinds.ready}</span>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={primary} disabled={making.isLoading} onClick={go}>
-          {c.make}
+        <button type="button" className={primary} disabled={sending.isLoading} onClick={go}>
+          {sending.isLoading ? od.chat.sendingAgain : od.chat.sendAgain}
         </button>
-        {/* 12-14: Open reads the draft beside its chat before making it an Opportunity. */}
-        <Link to={`${hubPath.idea(r.ideaId)}?draft=1`} className={ghost}>
+        <Link to={hubPath.idea(r.ideaId)} className={ghost}>
           {c.open}
         </Link>
       </div>

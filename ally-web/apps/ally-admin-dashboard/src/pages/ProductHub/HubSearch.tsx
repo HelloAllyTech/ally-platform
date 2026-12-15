@@ -30,10 +30,15 @@ const kindLabel = (r: HubSearchResult): string =>
  * or words. Enter on an exact OPP code jumps straight to it; otherwise Enter opens the first
  * result. Arrow keys move through the list; Escape closes it.
  *
- * Board K: it sits on the page top's title row (light field, as Carbon draws one on white). On a
- * phone (`phone`) it is the full-width field the title row's search button opens, focused.
+ * 12-15 (owner, canvas "Product Hub · design"): it sits at the right end of the Roadmap's filter
+ * bar, and nowhere else. On a phone (`phone`) it is a full-width field under the filters; `focus`
+ * puts the cursor in it straight away.
  */
-export const HubSearch: React.FC<{ phone?: boolean }> = ({ phone = false }) => {
+export const HubSearch: React.FC<{ phone?: boolean; focus?: boolean; className?: string }> = ({
+  phone = false,
+  focus = phone,
+  className,
+}) => {
   const navigate = useNavigate();
   const { permissions, features } = useRoadmapAccess();
   const bugsOpen = canSeeHubBugs(permissions, features);
@@ -94,7 +99,9 @@ export const HubSearch: React.FC<{ phone?: boolean }> = ({ phone = false }) => {
 
   return (
     <div
-      className={phone ? "relative w-full" : "relative hidden w-[min(360px,32vw)] md:block"}
+      className={
+        className ?? (phone ? "relative w-full" : "relative hidden w-[min(360px,32vw)] md:block")
+      }
       data-testid={phone ? "hub-search-phone" : "hub-search"}
     >
       <label htmlFor={`${listId}-input`} className="sr-only">
@@ -110,7 +117,7 @@ export const HubSearch: React.FC<{ phone?: boolean }> = ({ phone = false }) => {
         aria-activedescendant={showList && results[active] ? `${listId}-${active}` : undefined}
         autoComplete="off"
         // Opened on purpose from the phone's search button: straight in.
-        autoFocus={phone}
+        autoFocus={focus}
         value={text}
         placeholder={c.placeholder}
         onChange={event => {

@@ -18,6 +18,9 @@ import {
 } from './capture/capture.understander';
 import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
 import { ProductHubDraftNotesController } from './controller/product-hub-draft-notes.controller';
+import { ProductHubNotesController } from './controller/product-hub-notes.controller';
+import { NotesService } from './notes/notes.service';
+import { NOTES_STORE, NotesStore } from './notes/notes.store';
 import { ProductHubOpportunityChatController } from './controller/product-hub-opportunity-chat.controller';
 import { OpportunityChatService } from './opportunity-chat/opportunity-chat.service';
 import {
@@ -36,6 +39,13 @@ import {
 } from './draft-notes/draft-notes.store';
 import { ProductHubNeedsYouController } from './controller/product-hub-needs-you.controller';
 import { ProductHubIdeasController } from './controller/product-hub-ideas.controller';
+import { ProductHubOwnerDecisionsController } from './controller/product-hub-owner-decisions.controller';
+import { OwnerDecisionsService } from './owner-decisions/owner-decisions.service';
+import {
+  OWNER_DECISION_STORE,
+  OwnerDecisionStore,
+} from './owner-decisions/owner-decisions.store';
+import { OWNER_DECISION_HOOK } from './owner-decisions/owner-decisions.hook';
 import { ProductHubPiecesController } from './controller/product-hub-pieces.controller';
 import { ProductHubRoadmapController } from './controller/product-hub-roadmap.controller';
 import { ProductHubOldRoadmapController } from './controller/product-hub-old-roadmap.controller';
@@ -183,9 +193,11 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubSettingsController,
     ProductHubOldRoadmapController,
     ProductHubIdeasController,
+    ProductHubOwnerDecisionsController,
     ProductHubPiecesController,
     ProductHubInterviewController,
     ProductHubDraftNotesController,
+    ProductHubNotesController,
     ProductHubOpportunityChatController,
     ProductHubNeedsYouController,
     ProductHubRoadmapController,
@@ -257,6 +269,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     FrontDoorService,
     { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },
     DraftNotesService,
+    { provide: NOTES_STORE, useClass: NotesStore },
+    NotesService,
     { provide: OPPORTUNITY_CHAT_STORE, useClass: OpportunityChatStore },
     { provide: CHAT_SUGGESTER, useClass: GeminiChatSuggester },
     OpportunityChatService,
@@ -271,6 +285,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: PRD_DOCUMENT_STORE, useClass: PrdDocumentStore },
     { provide: PRD_WRITER, useClass: GeminiPrdWriter },
     PrdDocumentService,
+    { provide: OWNER_DECISION_STORE, useClass: OwnerDecisionStore },
+    OwnerDecisionsService,
+    { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],

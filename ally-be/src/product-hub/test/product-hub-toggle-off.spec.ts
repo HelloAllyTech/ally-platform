@@ -19,6 +19,7 @@ import { ProductHubIdeasController } from '../controller/product-hub-ideas.contr
 import { ProductHubFrontDoorController } from '../controller/product-hub-front-door.controller';
 import { ProductHubInterviewController } from '../controller/product-hub-interview.controller';
 import { ProductHubNeedsYouController } from '../controller/product-hub-needs-you.controller';
+import { ProductHubOwnerDecisionsController } from '../controller/product-hub-owner-decisions.controller';
 import { ProductHubPiecesController } from '../controller/product-hub-pieces.controller';
 import { ProductHubOldRoadmapController } from '../controller/product-hub-old-roadmap.controller';
 import { ProductHubRoadmapController } from '../controller/product-hub-roadmap.controller';
@@ -93,6 +94,8 @@ describe('Product Hub with the toggle off', () => {
     ...routesOf(ProductHubRoadmapController),
     // The front door: composer, corrections, undo, search, activity (chunk 10c).
     ...routesOf(ProductHubFrontDoorController),
+    // 12-15 (HP11): the product owners' decisions and the draft PRD.
+    ...routesOf(ProductHubOwnerDecisionsController),
   ];
 
   it.each([
@@ -338,9 +341,8 @@ describe('Product Hub with the toggle off', () => {
         'comments',
         'comment',
         'people',
-        // 12-15: Send to Builder.
+        // 12-15: Send to Builder. (HP11: the direct New Opportunity route, createManual, is gone.)
         'builderOptions',
-        'createManual',
         'sendToBuilder',
       ].sort(),
     );

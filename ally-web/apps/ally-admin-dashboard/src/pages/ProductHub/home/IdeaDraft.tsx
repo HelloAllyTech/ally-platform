@@ -16,6 +16,7 @@ import { draftCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { RoundOneByOne } from "./AnswerFirst";
 import { DraftMargin, type DraftSelection, useDraftNotes } from "./DraftMargin";
+import { OWNER_DECIDES } from "./OwnerDecision";
 
 /**
  * An idea in interview as its draft PRD (revamp R5, canvas "Draft" and "Draft · Make it an
@@ -190,7 +191,7 @@ export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
             {c.ownersDraft(owner?.name ?? null)}
           </span>
         )}
-        {mine && (
+        {mine && !OWNER_DECIDES && (
           <button
             type="button"
             data-testid="idea-draft-make"

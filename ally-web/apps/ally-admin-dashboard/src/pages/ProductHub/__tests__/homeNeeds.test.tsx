@@ -14,6 +14,9 @@ const s = vi.hoisted(() => ({
   bugs: { allowed: false, waiting: 0 },
 }));
 
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("@api/productHubNeedsYou", () => ({
   useAnswerHeldQuestionMutation: () => [
     (args: unknown) => ({ unwrap: () => Promise.resolve(s.answer(args)) }),

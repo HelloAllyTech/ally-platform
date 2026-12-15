@@ -93,6 +93,10 @@ export interface CaptureResult {
 }
 
 import { canReadIdea } from '../draft-notes/draft-notes.rules';
+import {
+  OWNER_DECISION_HOOK,
+  type OwnerDecisionHook,
+} from '../owner-decisions/owner-decisions.hook';
 
 const NOT_FOUND = "We couldn't find that idea.";
 /** A first reply that only says to begin adds nothing to the idea's words (chunk 10f). */
@@ -119,6 +123,10 @@ export class CaptureService {
     @Optional()
     @Inject(OLD_ROADMAP_LINK)
     private readonly oldLink?: OldRoadmapLinkPort,
+    /** 12-15 (HP11): closing withdraws a waiting decision; reopen after a rejection resumes. */
+    @Optional()
+    @Inject(OWNER_DECISION_HOOK)
+    private readonly ownerDecisions?: OwnerDecisionHook,
   ) {}
 
   async options(): Promise<{ types: TypeOption[]; areas: string[] }> {
@@ -359,6 +367,7 @@ export class CaptureService {
         'This idea is an Opportunity now. Mark it Not pursuing on the Opportunity instead.',
       );
     }
+    await this.ownerDecisions?.withdraw?.(id).catch(() => undefined);
     this.logger.info(
       `[PRODUCT_HUB_IDEA] closed idea=${id} by=${userId} withdrew cards=${out.withdrawnCards} decisions=${out.withdrawnDecisions}`,
     );
@@ -404,7 +413,11 @@ export class CaptureService {
         'This idea was closed on the old Roadmap. It stays closed here.',
       );
     }
+    // 12-15 (HP11): sent back by the product owner, it reopens where the interview was.
     await this.store.update(id, { state: 'not_started' }, userId);
+    await this.ownerDecisions
+      ?.resumeAfterReject?.(userId, id)
+      .catch(() => false);
     return this.reread(userId, id);
   }
 

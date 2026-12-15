@@ -7,6 +7,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /** The product owner's "outside the strategy bets" card in Needs you, as the shared card. */
 const api = vi.hoisted(() => ({ decide: vi.fn() }));
 
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
+vi.mock("../bugs/useHubBugs", () => ({
+  useHubBugs: () => ({ allowed: false }),
+  useBugsWaitingCount: () => 0,
+}));
+vi.mock("../useHubSignedIn", () => ({
+  useHubSignedIn: () => ({ name: "Me", initials: "M", userId: 3 }),
+}));
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
@@ -95,7 +105,7 @@ describe("Outside the strategy bets", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.queryByTestId("decision-answered")).toBeNull();
     // Back in the list, where it waits again.
-    expect(screen.getByTestId("needs-row").textContent).toMatch(/Accept outside the bets\?/);
+    expect(screen.getByTestId("hub-decision-row").textContent).toMatch(/Accept outside the bets\?/);
     unmount();
     expect(api.decide).not.toHaveBeenCalled();
   });

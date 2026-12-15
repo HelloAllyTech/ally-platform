@@ -1010,7 +1010,7 @@ export class InterviewService {
       // Chunk 10s: every needed piece is agreed; it waits for its owner to accept in the chat.
       if (await this.opportunityPending(idea.id)) {
         return refuse(
-          'Everything this idea needs is agreed. Make it an Opportunity in its chat.',
+          'Everything this idea needs is agreed. It is with the product owner, who decides.',
         );
       }
       return refuse(

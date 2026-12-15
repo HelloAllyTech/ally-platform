@@ -25,8 +25,11 @@ export const PRD_WRITER_LIMITS = {
   /** One fact's text. */
   MAX_FACT_CHARS: 1200,
   TIMEOUT_MS: 90_000,
-  /** Passes one idea may start in 24 hours (locks, relocks, first opens and Retry together). */
-  MAX_PASSES_PER_DAY: 12,
+  /**
+   * Passes one idea may start in 24 hours (locks, relocks, first opens, Retry and, since 12-15
+   * HP11, the draft passes each settled answer starts, together).
+   */
+  MAX_PASSES_PER_DAY: 24,
   /** A pass still "writing" after this was cut short (a deploy restarts ally-be often). */
   STALE_WRITING_MS: 4 * 60_000,
   /** Characters a written body may have, after which it is cut at a sentence. */

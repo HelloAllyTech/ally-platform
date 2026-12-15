@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
-import { hubErrorMessage, isHubConflict } from "@api/productHub";
+import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerResult,
   type HubComposerTurn,
@@ -23,7 +23,6 @@ import {
   type HubPassedCard,
   type HubQuestionCard,
   type HubStrategyConflict,
-  useAcceptHubOpportunityMutation,
   useAnswerHubQuestionMutation,
   useGetHubInterviewQuery,
   useNotSureHubQuestionMutation,
@@ -36,6 +35,7 @@ import {
   useAnswerHeldQuestionMutation,
   useNotSureHeldQuestionMutation,
 } from "@api/productHubNeedsYou";
+import { useGetHubIdeaOwnerDecisionQuery } from "@api/productHubOwnerDecisions";
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
 import { AgentReply } from "./AgentReply";
@@ -50,23 +50,13 @@ import {
   liveCopy,
   needsYouCopy,
   roadmapCopy as rc,
+  ownerDecisionCopy as od,
   shellCopy,
   shortDate,
 } from "../copy";
 import { useHintOnce } from "./useHintOnce";
 import { HUB_WATCH_MS, HubLoadFailed, hubWatch, isNotFound, useSettling } from "../hubLive";
 import { hubPath } from "../hubRoutes";
-import { PassPanel } from "../needs-you/PassPanels";
-import { useHubSignedIn } from "../useHubSignedIn";
-import {
-  answerOf,
-  cardOptions,
-  firstDraft as firstQuestionDraft,
-  RoundAllAtOnce,
-  ResearchStrip,
-  RoundOneByOne,
-} from "./AnswerFirst";
-import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import {
   AskedLine,
@@ -80,6 +70,23 @@ import {
   WorkedOutMessage,
 } from "./InterviewHistory";
 import { OpportunityChatComposer } from "./OpportunityChat";
+import { PassPanel } from "../needs-you/PassPanels";
+import { useHubSignedIn } from "../useHubSignedIn";
+import {
+  answerOf,
+  cardOptions,
+  firstDraft as firstQuestionDraft,
+  RoundAllAtOnce,
+  ResearchStrip,
+  RoundOneByOne,
+} from "./AnswerFirst";
+import { useSendFromComposer } from "./composerSend";
+import {
+  DraftChangeTurns,
+  OwnerDecisionNext,
+  OwnerDecisionTrail,
+  useDraftChange,
+} from "./OwnerDecision";
 import { ResearchLive } from "./ResearchLive";
 
 const p = needsYouCopy.idea;
@@ -644,68 +651,6 @@ const acceptedCodes = new Map<string, string>();
 export const forgetAcceptedOpportunities = () => acceptedCodes.clear();
 
 /**
- * Chunk 10s: every needed piece is agreed. The chat ends with the Hub asking the idea's owner to
- * make it an Opportunity: one Accept, and a line saying what happens [FP-2214, FP-1022]. Anyone
- * else reads that it waits for the owner. Not accepting leaves it as it is: the composer still
- * works. A 409 (a piece changed meanwhile) re-reads and says so.
- */
-const ReadyToAccept: React.FC<{ ideaId: string; mine: boolean }> = ({ ideaId, mine }) => {
-  const [accept, accepting] = useAcceptHubOpportunityMutation();
-  const refresh = useRefreshHubIdea();
-  const [code, setCode] = useState<string | null>(null);
-  if (code) return <OpportunityClosing code={code} />;
-  if (!mine)
-    return (
-      <HubLine>
-        <span data-testid="idea-ready-waiting">{c.ready.waitingOnOwner}</span>
-      </HubLine>
-    );
-  const onAccept = () =>
-    accept(ideaId)
-      .unwrap()
-      .then(out => {
-        acceptedCodes.set(ideaId, out.code);
-        setCode(out.code);
-      })
-      .catch(e => {
-        if (isHubConflict(e)) {
-          refresh();
-          toast.error(c.ready.changed);
-        } else toast.error(hubErrorMessage(e, c.ready.failed));
-      });
-  return (
-    <section
-      data-testid="idea-ready"
-      aria-label={c.ready.ask}
-      className={`${agentBubble} flex flex-col gap-3`}
-    >
-      <p className="m-0">{c.ready.ask}</p>
-      <div className="flex flex-col items-start gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* 12-14: the draft opens beside the chat (a link, so it works from Home too). */}
-          <Link
-            to={`${hubPath.idea(ideaId)}?draft=1`}
-            data-testid="idea-ready-review"
-            className="inline-flex min-h-10 items-center border border-solid border-border-medium bg-white px-3.5 text-sm text-typography-900 no-underline hover:bg-background-secondary"
-          >
-            {c.ready.reviewDraft}
-          </Link>
-          <button
-            type="button"
-            className={`${cardPrimary} min-h-10`}
-            disabled={accepting.isLoading}
-            onClick={() => void onAccept()}
-          >
-            {accepting.isLoading ? c.ready.accepting : c.ready.accept}
-          </button>
-        </div>
-        <p className="m-0 text-sm text-typography-700">{c.ready.whatHappens}</p>
-      </div>
-    </section>
-  );
-};
-
-/**
  * Where the interview stands after its last turn (chunk 10f): the one thing the chat ends with, and
  * what the composer under it may do. Only `question` takes a reply.
  */
@@ -1047,7 +992,12 @@ const Next: React.FC<{
   oneByOne?: boolean;
   /** Revamp R9 (Chat board): "Not an idea, just chat" on the research card, while it may. */
   onNotAnIdea?: () => void;
-}> = ({ data, opportunityCode, settling = false, oneByOne = false, onNotAnIdea }) => {
+  /**
+   * HP11, the idea page beside its draft PRD: the product owner's decision says how it ended (no
+   * closing card of its own).
+   */
+  draftLayout?: boolean;
+}> = ({ data, opportunityCode, settling = false, oneByOne = false, onNotAnIdea, draftLayout }) => {
   const [start, starting] = useStartHubInterviewMutation();
   const { userId: me } = useHubSignedIn();
   const status = interviewStatus(data, opportunityCode, me, settling);
@@ -1067,11 +1017,12 @@ const Next: React.FC<{
   );
   switch (status.kind) {
     case "opportunity":
-      return <OpportunityClosing code={status.code} />;
+      return draftLayout ? null : <OpportunityClosing code={status.code} />;
     case "becoming":
       return <BecomingOpportunity piece={status.piece} />;
     case "ready":
-      return <ReadyToAccept ideaId={data.ideaId} mine={status.mine} />;
+      // 12-15 (HP11): it goes to the product owners, who decide; the creator no longer accepts.
+      return <OwnerDecisionNext ideaId={data.ideaId} mine={status.mine} />;
     case "locked":
       return (
         <p className="m-0 bg-success-50 px-4 py-3 text-sm text-success-600">
@@ -1115,7 +1066,14 @@ const Next: React.FC<{
       return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
     case "working":
       // Board I: the research as it happens, not a fixed sentence.
-      return <ResearchLive data={data} fresh={oneByOne} onNotAnIdea={onNotAnIdea} />;
+      return (
+        <ResearchLive
+          data={data}
+          fresh={oneByOne && !draftLayout}
+          compact={draftLayout}
+          onNotAnIdea={onNotAnIdea}
+        />
+      );
     case "stopped": {
       const reason = data.lastRun?.status === "failed" ? stopReason(data.lastRun.error) : null;
       return (
@@ -1147,8 +1105,11 @@ const pickedTypes = new Map<string, string>();
  * type says a reply works it out; a closed idea says so. No buttons: the composer starts it.
  */
 const NotUnderWay: React.FC<{ data: HubInterview; idea?: HubIdea }> = ({ data, idea }) => {
-  if (idea?.state === "closed")
-    return <HubLine>{idea.fromOldRoadmap ? c.closedOldRoadmap : c.youClosed}</HubLine>;
+  const closed = idea?.state === "closed";
+  // HP11: a product owner sent it back; the owner-decision trail says who and why, not "You closed".
+  const decision = useGetHubIdeaOwnerDecisionQuery(data.ideaId, { skip: !closed }).data;
+  if (closed && decision?.latest?.status === "rejected") return null;
+  if (closed) return <HubLine>{idea.fromOldRoadmap ? c.closedOldRoadmap : c.youClosed}</HubLine>;
   if (data.ideaState === "not_started")
     return (
       <div data-testid="idea-not-started" className={agentBubble}>
@@ -1198,6 +1159,12 @@ export const IdeaInterview: React.FC<{
   similar?: HubSimilar[];
   /** Home, revamp R9: turn the words back into chat while the research runs. */
   onNotAnIdea?: () => void;
+  /**
+   * 12-15 (HP11): the idea page with the draft PRD beside the chat. No narration of what was
+   * looked up (the draft says it), one question at a time, changes asked for in words, and the
+   * product owners' decisions in the thread.
+   */
+  draftLayout?: boolean;
 }> = ({
   ideaId,
   idea,
@@ -1206,6 +1173,7 @@ export const IdeaInterview: React.FC<{
   ideaTitle,
   similar,
   onNotAnIdea,
+  draftLayout = false,
 }) => {
   const { data, isLoading, isError, error, refetch, settling } = useInterview(ideaId);
   const { agentOn } = useSendFromComposer();
@@ -1366,15 +1334,16 @@ export const IdeaInterview: React.FC<{
           </div>
         </>
       )}
-      {!underFirstReply && <Lookups data={data} />}
+      {draftLayout && <div className={`${agentBubble} text-sm`}>{od.chat.intro}</div>}
+      {!underFirstReply && !draftLayout && <Lookups data={data} />}
       {/* Board I: once research is done, its steps fold into "Looked at N sources · See". */}
-      {!underFirstReply && (
+      {!underFirstReply && !draftLayout && (
         <div className="empty:hidden [&>*]:border [&>*]:border-solid [&>*]:border-border-light">
           <ResearchStrip data={data} stepsOnly />
         </div>
       )}
       {/* 12-15 (owner): what research settled is the Hub's message, open, not a link. */}
-      {!underFirstReply && (
+      {!underFirstReply && !draftLayout && (
         <WorkedOutMessage ideaId={ideaId} rail={data.checks} answered={data.history} />
       )}
       {!underFirstReply && similar?.length ? (
@@ -1382,6 +1351,7 @@ export const IdeaInterview: React.FC<{
       ) : null}
       {pickedTypes.has(ideaId) && <HubLine>{c.pickedType(pickedTypes.get(ideaId)!)}</HubLine>}
       {turns.map(t => t.el)}
+      {draftLayout && <DraftChangeTurns ideaId={ideaId} />}
       {back.map(k => (
         <SentBack key={k.id} card={k} />
       ))}
@@ -1411,8 +1381,9 @@ export const IdeaInterview: React.FC<{
             data={data}
             opportunityCode={opportunityCode}
             settling={settling}
-            oneByOne={underFirstReply}
+            oneByOne={underFirstReply || draftLayout}
             onNotAnIdea={onNotAnIdea}
+            draftLayout={draftLayout}
           />
           {asides.length > 0 && (
             <AskedMidRound
@@ -1434,6 +1405,7 @@ export const IdeaInterview: React.FC<{
       ) : underFirstReply ? null : (
         <NotUnderWay data={data} idea={idea} />
       )}
+      {draftLayout && <OwnerDecisionTrail ideaId={ideaId} closed={idea?.state === "closed"} />}
       <div ref={endRef} aria-hidden />
     </section>
   );
@@ -1470,8 +1442,11 @@ export const InterviewComposer: React.FC<{
   ideaId: string;
   opportunityCode?: string | null;
   idea?: HubIdea;
-}> = ({ ideaId, opportunityCode, idea }) => {
+  /** 12-15 (HP11): with no question waiting, a message asks for a change to the draft PRD. */
+  draftLayout?: boolean;
+}> = ({ ideaId, opportunityCode, idea, draftLayout = false }) => {
   const id = useId();
+  const draftChange = useDraftChange(ideaId);
   const [text, setText] = useState("");
   const reply = useInterviewReply(ideaId, opportunityCode, idea?.state === "closed");
   const { sendFromComposer, sending, agentOn } = useSendFromComposer();
@@ -1515,8 +1490,15 @@ export const InterviewComposer: React.FC<{
   // With the agent on, any message can be sent: it may be a new idea, a correction or a question.
   // Chunk 10s: while it waits for its owner to accept, the owner can keep talking instead.
   const readyMine = reply.status?.kind === "ready" && reply.status.mine;
-  const open = toStart || !!reply.card || agentOn || readyMine;
-  const busy = sending || starting.isLoading;
+  // HP11: on the draft page, with nothing to answer, the creator asks for changes in words.
+  const changing =
+    draftLayout &&
+    !toStart &&
+    !reply.card &&
+    reply.data.ideaState === "in_interview" &&
+    reply.status?.kind !== "working";
+  const open = toStart || !!reply.card || agentOn || readyMine || changing;
+  const busy = sending || starting.isLoading || draftChange.busy;
   // "Replying answers the question above…" explains the Hub: shown the first times, then the
   // placeholder carries it (board F §5). The reason the box is off is state, not a hint, and stays.
   const hintOrNothing = replyHint.show ? c.replyHint : undefined;
@@ -1533,6 +1515,10 @@ export const InterviewComposer: React.FC<{
       }
       return;
     }
+    if (changing) {
+      if (await draftChange.send(text)) setText("");
+      return;
+    }
     // The reply hint was on screen for this send: one of its first uses (board F §5).
     if (showsReplyHint) replyHint.used();
     const out = await sendFromComposer({ ideaId, questionId: reply.card?.id, text });
@@ -1543,22 +1529,27 @@ export const InterviewComposer: React.FC<{
   };
   const placeholder = toStart
     ? c.startPlaceholder
-    : !agentOn
-      ? replyHint.show
-        ? c.replyPlaceholder
-        : shellCopy.hints.replyPlaceholder
+    : changing
+      ? readyMine
+        ? od.change.placeholderWaiting
+        : od.change.placeholder
+      : !agentOn
+        ? replyHint.show
+          ? c.replyPlaceholder
+          : shellCopy.hints.replyPlaceholder
+        : reply.card
+          ? c.askedPlaceholder
+          : c.idlePlaceholder;
+  const note =
+    toStart || changing
+      ? undefined
       : reply.card
-        ? c.askedPlaceholder
-        : c.idlePlaceholder;
-  const note = toStart
-    ? undefined
-    : reply.card
-      ? agentOn
-        ? undefined
-        : hintOrNothing
-      : agentOn
-        ? c.nothingWaiting
-        : (reply.reason ?? hintOrNothing);
+        ? agentOn
+          ? undefined
+          : hintOrNothing
+        : agentOn
+          ? c.nothingWaiting
+          : (reply.reason ?? hintOrNothing);
   return (
     <>
       {heard && <FrontDoorOutcome result={heard} />}

@@ -23,6 +23,8 @@ import { join } from 'path';
 import { HUB_EVENT_KINDS, cleanPayload } from '../front-door/hub-events';
 import { FrontDoorService, chatTitle } from '../front-door/front-door.service';
 import { HubAgentTools } from '../front-door/hub-agent-tools.service';
+import { NotesService } from '../notes/notes.service';
+import { FakeNotesStore } from './notes.fake';
 import type {
   ActivityRow,
   AgentActionRow,
@@ -468,6 +470,7 @@ function setup(
     })),
   };
   const holders = new Set([OWNER, OTHER, PO, HOLDER]);
+  const notesStore = new FakeNotesStore();
   const toggles = {
     hasToggle: jest.fn(async (u: number) =>
       (opts.toggle ?? ((x) => holders.has(x)))(u),
@@ -581,6 +584,7 @@ function setup(
     } as never,
     bugs,
     sourceAccess as never,
+    new NotesService(notesStore, toggles as never),
   );
   tools = new HubAgentTools(
     { register: jest.fn() } as never,
@@ -617,6 +621,7 @@ function setup(
   );
   return {
     world,
+    notesStore,
     research,
     sourceAccess,
     bugs,
@@ -1446,5 +1451,131 @@ describe('hub_waiting_on_me agrees with the Needs you page', () => {
     expect(out.plainSummary).toBe(
       'Needs you: 3 things are waiting on you. No unread updates.',
     );
+  });
+});
+
+describe('the composer: a kind picked on Home (12-15)', () => {
+  it('a note is saved as it is, answered by nothing, and logged without asking a model', async () => {
+    const t = setup({ label: 'idea' });
+    const out = await t.service.composer(OWNER, {
+      words: 'Trainers want to replay just the upset part',
+      source: 'spoken',
+      kind: 'note',
+    });
+    expect(out).toMatchObject({
+      reading: 'note',
+      note: {
+        body: 'Trainers want to replay just the upset part',
+        source: 'person',
+        input: 'spoken',
+      },
+    });
+    expect(t.notesStore.rows).toHaveLength(1);
+    expect(t.classifier.classify).not.toHaveBeenCalled();
+    expect(t.captures.capture).not.toHaveBeenCalled();
+    expect(t.ai.run).not.toHaveBeenCalled();
+    expect(t.bugs.file).not.toHaveBeenCalled();
+    expect(t.world.decisions[0]).toMatchObject({
+      label: 'note',
+      model: null,
+      error: 'picked',
+    });
+  });
+
+  it('a note never switches to another reading', async () => {
+    const t = setup();
+    const out = await t.service.composer(OWNER, {
+      words: 'A note',
+      kind: 'note',
+    });
+    await expect(
+      t.service.switchReading(OWNER, out.decisionId, {
+        to: 'idea',
+        words: 'A note',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(t.captures.capture).not.toHaveBeenCalled();
+  });
+
+  it('Opportunity captures the idea (its interview starts on Home) without the classifier', async () => {
+    const t = setup({ label: 'question' });
+    const out = await t.service.composer(OWNER, {
+      words: 'Trainers retype quiz scores',
+      kind: 'opportunity',
+    });
+    expect(out.reading).toBe('idea');
+    expect(t.captures.capture).toHaveBeenCalled();
+    expect(t.classifier.classify).not.toHaveBeenCalled();
+    expect(t.world.decisions[0]).toMatchObject({
+      label: 'idea',
+      error: 'picked',
+    });
+  });
+
+  it('Question is answered (answer mode) even when the classifier would have said idea', async () => {
+    const t = setup({ label: 'idea' });
+    const out = await t.service.composer(OWNER, {
+      words: 'archive OPP-0142',
+      kind: 'question',
+    });
+    expect(out).toHaveProperty('answer');
+    expect(out).not.toHaveProperty('request');
+    expect(t.classifier.classify).not.toHaveBeenCalled();
+    expect(t.captures.capture).not.toHaveBeenCalled();
+  });
+
+  it('Bug is filed to Bug Hunter even with "Home reports bugs" off', async () => {
+    const t = setup({ label: 'idea', bugsOn: false });
+    const out = await t.service.composer(
+      OWNER,
+      { words: 'The export button does nothing', kind: 'bug' },
+      new Date(),
+      'tenant-1',
+    );
+    expect(t.bugs.file).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: OWNER, tenantId: 'tenant-1' }),
+    );
+    expect(out).toMatchObject({ reading: 'broken', bug: { id: 'report-1' } });
+    expect(t.classifier.classify).not.toHaveBeenCalled();
+    expect(t.captures.capture).not.toHaveBeenCalled();
+  });
+
+  it('a picked kind does not count against the daily classifier cap', async () => {
+    const t = setup({ label: 'idea' });
+    await t.service.composer(OWNER, { words: 'One', kind: 'opportunity' });
+    expect(t.world.decisions[0]).toMatchObject({ model: null });
+  });
+
+  it('with no kind the classifier still reads it, as before', async () => {
+    const t = setup({ label: 'idea' });
+    await t.service.composer(OWNER, { words: 'Trainers retype quiz scores' });
+    expect(t.classifier.classify).toHaveBeenCalled();
+  });
+
+  it('my notes join Recent chats, tagged note; a withdrawn one leaves', async () => {
+    const t = setup();
+    const out = await t.service.composer(OWNER, {
+      words: 'Learners skip the debrief',
+      kind: 'note',
+    });
+    const chats = await t.service.questionChats(OWNER);
+    expect(chats).toContainEqual(
+      expect.objectContaining({
+        id: (out as { note: { id: string } }).note.id,
+        title: 'Learners skip the debrief',
+        kind: 'note',
+      }),
+    );
+    expect(await t.service.questionChats(OTHER)).toEqual([]);
+    t.notesStore.rows[0].withdrawnAt = new Date();
+    expect(await t.service.questionChats(OWNER)).toEqual([]);
+  });
+
+  it('without PRODUCT_HUB a note is refused and nothing is saved', async () => {
+    const t = setup({ toggle: () => false });
+    await expect(
+      t.service.composer(OWNER, { words: 'A note', kind: 'note' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.notesStore.rows).toHaveLength(0);
   });
 });

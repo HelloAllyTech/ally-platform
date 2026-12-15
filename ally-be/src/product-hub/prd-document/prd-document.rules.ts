@@ -757,13 +757,64 @@ export function isFragmentOf(short: string, long: string): boolean {
   return ` ${l} `.includes(` ${s} `);
 }
 
-const lockedNeeded = (pieces: DocPiece[]) =>
+const lockedNeeded = (pieces: DocPiece[], includeOpen = false) =>
   pieces.filter(
     (p) =>
       p.needed === true &&
-      p.state === 'locked' &&
+      (includeOpen || p.state === 'locked') &&
       (INTERVIEW_AGENTS as readonly string[]).includes(p.pieceAgent),
   );
+
+/**
+ * 12-15 (HP11): while an idea is still being interviewed (no Opportunity yet, a needed piece
+ * open), the PRD is a draft written from every needed piece's evidence so far, so each
+ * answer can update it. True when some needed interviewed piece is still open.
+ */
+export function isDraftPhase(pieces: DocPiece[]): boolean {
+  const needed = lockedNeeded(pieces, true);
+  return needed.length > 0 && needed.some((p) => p.state !== 'locked');
+}
+
+/**
+ * HP11, "the draft PRD is written from research at once": on an open piece the draft also uses
+ * what research found only partly (`partly_met`), so the first draft shows before any answer.
+ * A locked piece, and the final PRD, use met evidence only.
+ */
+const draftMaterial = (e: DocEvidence, pieceOpen: boolean) =>
+  (e.grade === 'met' || (pieceOpen && e.grade === 'partly_met')) &&
+  e.counts &&
+  !e.withdrawnAt &&
+  !!e.quote?.trim();
+
+/**
+ * The draft's basis: a locked piece by when it locked, an open one by how much met, counting
+ * evidence it holds and the newest of it, so a new answer or a correction writes again.
+ */
+export function draftBasisOf(
+  pieces: DocPiece[],
+  evidence: DocEvidence[],
+): PrdBasis {
+  const out: PrdBasis = {};
+  for (const p of lockedNeeded(pieces, true)) {
+    if (p.state === 'locked') {
+      out[p.pieceKey] = iso(p.lockedAt) ?? '';
+      continue;
+    }
+    const met = evidence.filter(
+      (e) => e.ideaPieceId === p.id && draftMaterial(e, true),
+    );
+    const newest = met
+      .map((e) => iso(e.createdAt) ?? '')
+      .sort()
+      .pop();
+    out[p.pieceKey] = `draft:${met.length}:${newest ?? ''}`;
+  }
+  return out;
+}
+
+/** A draft basis with nothing met yet on any piece: no draft to write. */
+export const draftHasMaterial = (basis: PrdBasis) =>
+  Object.values(basis).some((v) => !v.startsWith('draft:0:'));
 
 /**
  * Everything the writer gets, from the locked pieces only: each check's met, counting evidence
@@ -787,8 +838,10 @@ export function writerInput(input: {
    * and Assumptions. Absent: neither has research to go on.
    */
   research?: { findings: DocFinding[]; steps: DocStep[] } | null;
+  /** 12-15 (HP11): a draft pass, from open pieces' met and partly met evidence too. */
+  includeOpen?: boolean;
 }): WriterInput {
-  const locked = lockedNeeded(input.pieces).sort(
+  const locked = lockedNeeded(input.pieces, !!input.includeOpen).sort(
     (a, b) => a.piecePosition - b.piecePosition,
   );
   const sources: Record<string, DocSource> = {};
@@ -806,10 +859,7 @@ export function writerInput(input: {
     const met = input.evidence.filter(
       (e) =>
         e.ideaPieceId === p.id &&
-        e.grade === 'met' &&
-        e.counts &&
-        !e.withdrawnAt &&
-        !!e.quote?.trim(),
+        draftMaterial(e, !!input.includeOpen && p.state !== 'locked'),
     );
     checks += new Set(met.map((e) => e.criterionKey)).size;
     for (const e of met) {
