@@ -1,0 +1,30 @@
+/** Notes (12-15): limits and the pure rules, defined once. */
+
+export const NOTE_LIMITS = {
+  /** How many of my notes Recent chats lists. */
+  MINE_MAX: 50,
+  /** The most notes one batch read returns (the weekly generator pages by (createdAt, id)). */
+  BATCH_MAX: 500,
+  /** A note's title in Recent chats: its first words, on one line. */
+  TITLE_CHARS: 80,
+} as const;
+
+/** Who wrote a note: a person, or (later) the product PM Agent, whose findings arrive as notes. */
+export const NOTE_SOURCES = ['person', 'pm_agent'] as const;
+export type NoteSource = (typeof NOTE_SOURCES)[number];
+
+/** How a person's words came in. */
+export const NOTE_INPUTS = ['typed', 'spoken'] as const;
+export type NoteInput = (typeof NOTE_INPUTS)[number];
+
+/** A note's title: its words on one line, cut at a word. The words themselves never change. */
+export const noteTitle = (body: string): string => {
+  const line = body.replace(/\s+/g, ' ').trim();
+  if (line.length <= NOTE_LIMITS.TITLE_CHARS) return line;
+  const cut = line.slice(0, NOTE_LIMITS.TITLE_CHARS);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 40 ? cut.slice(0, space) : cut).trimEnd()}…`;
+};
+
+export const noteInput = (input: unknown): NoteInput =>
+  input === 'spoken' ? 'spoken' : 'typed';
