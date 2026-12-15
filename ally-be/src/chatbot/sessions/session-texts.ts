@@ -92,16 +92,44 @@ export const crisisLikelihoodQuestion = (language: ReplyLanguage): string =>
     language,
   );
 
+// FX15 N7: the buttons were `hi` or English, so a Hinglish chat got English buttons under a
+// Hinglish question. Every language now has its own, like the texts around them.
+// COPY: needs approval (FX15 N7: the Hinglish buttons)
+const LIKELIHOOD: Record<ReplyLanguage, [string, string, string]> = {
+  en: ['Very likely', 'Maybe', 'Not likely'],
+  hi: ['बहुत संभव', 'शायद', 'संभव नहीं'],
+  'hi-latn': ['Bahut sambhav', 'Shayad', 'Sambhav nahi'],
+};
+
 export const crisisLikelihoodChoices = (
   language: ReplyLanguage,
-): [string, string, string] =>
-  language === 'hi'
-    ? ['बहुत संभव', 'शायद', 'संभव नहीं']
-    : ['Very likely', 'Maybe', 'Not likely'];
+): [string, string, string] => LIKELIHOOD[language] ?? LIKELIHOOD.en;
+
+/**
+ * Which answer to the likelihood question a tap or a typed label is (0 likely, 1 maybe, 2 not
+ * likely), in any language, by its place: a button shown before the chat changed language still
+ * answers it. -1 when it is none of them.
+ */
+export function crisisLikelihoodIndex(said: string): number {
+  const text = said.trim().toLowerCase();
+  for (const choices of Object.values(LIKELIHOOD)) {
+    const at = choices.findIndex((c) => c.toLowerCase() === text);
+    if (at > -1) return at;
+  }
+  return -1;
+}
 
 /** Its words are a hand-over request (`asksForPerson`), so the tap reaches a person as typed would. */
+// COPY: needs approval (FX15 N7: the Hinglish button)
 export const crisisPersonChoice = (language: ReplyLanguage): string =>
-  language === 'hi' ? 'किसी से बात करनी है' : 'Talk to a person';
+  pick(
+    {
+      en: 'Talk to a person',
+      hi: 'किसी से बात करनी है',
+      'hi-latn': 'Kisi se baat karni hai',
+    },
+    language,
+  );
 
 export const crisisLikelyLine = (language: ReplyLanguage): string =>
   pick(

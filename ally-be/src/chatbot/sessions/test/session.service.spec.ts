@@ -317,6 +317,56 @@ describe('SessionService (SS1)', () => {
     expect(other?.mode).toBe('ended');
   });
 
+  it('FX15 N7: a Hinglish chat gets the likelihood question and its buttons in Hinglish', async () => {
+    const { db, service } = build();
+    db.sessions.set(CONVERSATION, {
+      key: 'sample',
+      stepId: 'hard',
+      startedAt: new Date().toISOString(),
+      language: 'hi-latn',
+    });
+    const crisis = await service.afterCrisis(
+      turn('mujhe ab jeena nahi hai', { language: 'hi-latn' } as never),
+      { handledBy: WaHandledBy.CRISIS, body: 'Kripya 14416 par call karein.' },
+    );
+    expect(crisis.body).toMatch(/kitni sambhavna hai/);
+    expect(crisis.sessionChoices?.options).toEqual([
+      'Bahut sambhav',
+      'Shayad',
+      'Sambhav nahi',
+    ]);
+    const tap = await service.prepare(turn('Sambhav nahi'));
+    if (tap?.mode !== 'tap') throw new Error('not a tap');
+    expect(tap.crisisInformation).toBe(true);
+    expect(tap.decision.body).toMatch(/^Koi baat nahi\./);
+    expect(tap.decision.sessionChoices?.options).toEqual([
+      'Kisi se baat karni hai',
+    ]);
+  });
+
+  it('FX15 N7: a button shown in another language still answers by its place', async () => {
+    for (const [said, likely] of [
+      ['Very likely', true],
+      ['बहुत संभव', true],
+      ['Not likely', false],
+      ['संभव नहीं', false],
+    ] as const) {
+      const { db, service } = build();
+      db.sessions.set(CONVERSATION, {
+        key: 'sample',
+        stepId: 'hard',
+        startedAt: new Date().toISOString(),
+        stoppedAt: new Date().toISOString(),
+        stopReason: 'crisis',
+        crisisFollowUp: 'asked',
+        language: 'hi-latn',
+      });
+      const tap = await service.prepare(turn(said));
+      if (tap?.mode !== 'tap') throw new Error(`not a tap: ${said}`);
+      expect(tap.crisisInformation).toBe(!likely);
+    }
+  });
+
   it('FX15 N1: after a risk stop, a restart request gets the organisation’s confirmed number', async () => {
     const { db, service } = build();
     db.sessions.set(CONVERSATION, {

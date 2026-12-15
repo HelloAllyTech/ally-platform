@@ -88,6 +88,7 @@ import {
   checkInDeclinedLine,
   checkInOfferLine,
   crisisLikelihoodChoices,
+  crisisLikelihoodIndex,
   crisisLikelihoodQuestion,
   crisisLikelyLine,
   crisisPersonChoice,
@@ -346,16 +347,14 @@ export class SessionService {
 
     // S8: the answer to "How likely are you to contact one of these now?".
     if (state?.crisisFollowUp === 'asked') {
-      const [likely, maybe, unlikely] = crisisLikelihoodChoices(language).map(
-        (c) => c.toLowerCase(),
-      );
-      if ([likely, maybe, unlikely].includes(said)) {
+      const answered = crisisLikelihoodIndex(said);
+      if (answered > -1) {
         const next: StoredSessionState = {
           ...state,
           crisisFollowUp: 'answered',
         };
         await this.save(conversationId, next);
-        const isLikely = said === likely;
+        const isLikely = answered === 0;
         return {
           ...base,
           mode: 'tap',
