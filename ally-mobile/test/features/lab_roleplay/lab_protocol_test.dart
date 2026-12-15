@@ -98,4 +98,13 @@ void main() {
     expect(formatElapsed(const Duration(seconds: 245)), '4:05');
     expect(formatElapsed(Duration.zero), '0:00');
   });
+
+  group('characterIsSpeaking', () {
+    test('is the other participant speaking, not the counselor', () {
+      expect(characterIsSpeaking(['agent-1'], 'me'), isTrue);
+      expect(characterIsSpeaking(['me', 'agent-1'], 'me'), isTrue);
+      expect(characterIsSpeaking(['me'], 'me'), isFalse);
+      expect(characterIsSpeaking(const [], 'me'), isFalse);
+    });
+  });
 }
