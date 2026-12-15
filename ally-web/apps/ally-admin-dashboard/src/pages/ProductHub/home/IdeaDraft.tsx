@@ -49,6 +49,26 @@ export const hasDraft = (data: HubInterview | undefined) =>
   (data.checks.rows.some(r => r.quote) || !!data.batch?.length);
 
 /** The draft's sections, in the interview's turn order, from what the interview serves. */
+/**
+ * 12-14: what research read, each source once. Two passes both "Read your idea and what is settled
+ * so far · 4 of 5 checks settled": the check counts are the Hub's bookkeeping, not what it read.
+ */
+export const lookedAt = (data: HubInterview) => {
+  const seen = new Set<string>();
+  return (data.researchSteps?.lines ?? [])
+    .filter(l => l.source && l.status === "done")
+    .map(l => ({
+      ...l,
+      detail: l.detail && !/\bchecks? settled\b/i.test(l.detail) ? l.detail : null,
+    }))
+    .filter(l => {
+      const k = `${l.label}|${l.detail ?? ""}`.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+};
+
 export const draftSections = (data: HubInterview): DraftSection[] => {
   const rows = data.checks?.rows ?? [];
   const waiting = data.batch ?? [];
@@ -125,7 +145,7 @@ export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
   const questions = data.batch ?? [];
   const firstAsk = sections.find(s => s.questions.length);
   const ready = !!data.opportunityReady && !!data.canAcceptOpportunity;
-  const looked = (data.researchSteps?.lines ?? []).filter(l => l.source && l.status === "done");
+  const looked = lookedAt(data);
 
   return (
     <div data-testid="idea-draft" className="flex min-h-full flex-col bg-background-secondary">
@@ -160,7 +180,7 @@ export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
           </a>
         )}
         {mine && (
-          <Link to="?view=chat" className="text-primary-500 underline">
+          <Link to={`${hubPath.idea(data.ideaId)}?draft=1`} className="text-primary-500 underline">
             {c.openChat}
           </Link>
         )}
@@ -292,7 +312,6 @@ export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
   );
 };
 
-/** What a section says so far: each settled or proposed line with its sources, then what's open. */
 /** The text with every open note's quote in it marked (blue: asked the Hub; yellow: a comment). */
 export const marked = (
   text: string,
@@ -322,31 +341,74 @@ export const marked = (
   return out;
 };
 
-const SectionBody: React.FC<{
+/** One statement of a section: what it says, the checks it answers, and where it came from. */
+export interface DraftLine {
+  text: string;
+  headings: string[];
+  chips: string[];
+  confirm: boolean;
+}
+
+const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * 12-14: a section as a reader reads it. Each statement once (the idea's own sentence settled four
+ * checks and was printed four times), under the plain headings of every check it answers, with its
+ * sources; then what is still needed, asked as a question.
+ */
+export const draftLines = (rows: HubCheckRow[]): { said: DraftLine[]; open: string[] } => {
+  const said: DraftLine[] = [];
+  const byText = new Map<string, DraftLine>();
+  for (const r of rows) {
+    if (!r.quote) continue;
+    const heading = c.checks[r.key]?.heading ?? r.label;
+    const k = norm(r.quote);
+    const line = byText.get(k);
+    if (line) {
+      if (!line.headings.includes(heading)) line.headings.push(heading);
+      for (const chip of r.chips) if (!line.chips.includes(chip)) line.chips.push(chip);
+      line.confirm = line.confirm || r.status === "confirm";
+      continue;
+    }
+    const fresh = {
+      text: r.quote,
+      headings: [heading],
+      chips: [...r.chips],
+      confirm: r.status === "confirm",
+    };
+    byText.set(k, fresh);
+    said.push(fresh);
+  }
+  const open = rows
+    .filter(r => !r.quote)
+    .map(r => c.checks[r.key]?.ask ?? `${r.label.charAt(0).toUpperCase()}${r.label.slice(1)}`)
+    .filter((q, i, all) => all.indexOf(q) === i);
+  return { said, open };
+};
+
+export const SectionBody: React.FC<{
   rows: HubCheckRow[];
   marks: { quote: string; kind: "hub" | "comment" }[];
 }> = ({ rows, marks }) => {
-  const said = rows.filter(r => r.quote);
-  const open = rows.filter(r => !r.quote);
+  const { said, open } = draftLines(rows);
   return (
-    <div className="mt-1.5 flex flex-col gap-2">
-      {said.map(r => (
-        <div key={r.key}>
-          <p className="m-0 font-serif text-sm leading-relaxed text-typography-900">
-            {marked(r.quote ?? "", marks)}
+    <div className="mt-2 flex flex-col gap-3">
+      {said.map(l => (
+        <div key={norm(l.text)} data-testid="idea-draft-line">
+          <p className="m-0 text-xs font-semibold text-typography-700">{l.headings.join(" · ")}</p>
+          <p className="m-0 mt-0.5 font-serif text-sm leading-relaxed text-typography-900">
+            {marked(l.text, marks)}
           </p>
-          {(r.chips.length > 0 || r.status === "confirm") && (
+          {(l.chips.length > 0 || l.confirm) && (
             <p className="m-0 mt-0.5 text-xs text-typography-700">
-              {[...r.chips, r.status === "confirm" ? c.toConfirm : null]
-                .filter(Boolean)
-                .join(" · ")}
+              {[...l.chips, l.confirm ? c.toConfirm : null].filter(Boolean).join(" · ")}
             </p>
           )}
         </div>
       ))}
-      {open.map(r => (
-        <p key={r.key} className="m-0 text-sm text-typography-700">
-          {c.stillOpen(r.label)}
+      {open.map(q => (
+        <p key={q} data-testid="idea-draft-open" className="m-0 text-sm text-typography-700">
+          {c.stillNeeded(q)}
         </p>
       ))}
     </div>
@@ -354,11 +416,11 @@ const SectionBody: React.FC<{
 };
 
 /** "Make it an Opportunity" (canvas "Draft · Make it an Opportunity"): what the Hub checked, then accept. */
-const MakeOpportunity: React.FC<{ ideaId: string; sections: number; onClose: () => void }> = ({
-  ideaId,
-  sections,
-  onClose,
-}) => {
+export const MakeOpportunity: React.FC<{
+  ideaId: string;
+  sections: number;
+  onClose: () => void;
+}> = ({ ideaId, sections, onClose }) => {
   const [accept, accepting] = useAcceptHubOpportunityMutation();
   const navigate = useNavigate();
   const go = () =>

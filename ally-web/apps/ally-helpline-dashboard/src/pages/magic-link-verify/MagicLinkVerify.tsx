@@ -8,6 +8,7 @@ import { useVerifyMagicLinkMutation, usePutTermsAndAgreementMutation } from "@ap
 import { TermsAndAgreement } from "@components";
 import { LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 import { useUser } from "@hooks";
+import { resolveSignIn } from "@utils";
 
 export const MagicLinkVerify: React.FC = () => {
   const navigate = useNavigate();
@@ -59,8 +60,14 @@ export const MagicLinkVerify: React.FC = () => {
 
         setTimeout(() => navigate(ROUTES.LOGIN), 5000);
       } else if (isSuccess && data) {
-        accessTokenRef.current = data.accessToken;
-        refreshTokenRef.current = data.refreshToken;
+        // Several organisations: the person picks one first (OrgPickerHost).
+        const tokens = await resolveSignIn(data);
+        if (!tokens) {
+          navigate(ROUTES.LOGIN);
+          return;
+        }
+        accessTokenRef.current = tokens.accessToken;
+        refreshTokenRef.current = tokens.refreshToken;
         setIsOpenTermsAndAgreement(true);
       }
     })();

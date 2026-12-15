@@ -201,6 +201,10 @@ export interface RoleplayLabRunSummary {
   roleplayVersion: string;
   language: string;
   playedBy: RoleplayLabPerson | null;
+  /** staff: played in the Lab tab. counselor: a released roleplay played from Learn. */
+  audience?: "staff" | "counselor";
+  /** The counselor's organization; null for a staff run. */
+  organization?: { id: string; name: string } | null;
   startedAt: string;
   endedAt: string | null;
   durationS: number | null;
@@ -286,6 +290,8 @@ export interface RoleplayLabRunsFilter {
   code?: string;
   mine?: boolean;
   before?: number;
+  /** Only staff runs, or only counselor runs (released roleplays). */
+  audience?: "staff" | "counselor";
 }
 
 export interface RoleplayLabFeedbackInput {
@@ -297,6 +303,8 @@ export interface RoleplayLabFeedbackInput {
 export interface RoleplayLabAgentKey {
   id: string;
   label: string;
+  /** `write` keys may also record in the Lab's wisdom store. Absent from an older ally-be. */
+  scope?: "read" | "write";
   keyPrefix: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
@@ -382,11 +390,12 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
     }),
     getRoleplayLabRuns: builder.query<RoleplayLabRunPage, RoleplayLabRunsFilter>({
-      query: ({ code, mine, before }) => ({
+      query: ({ code, mine, before, audience }) => ({
         url: ApiEndpoints.ROLEPLAY_LAB.RUNS,
         method: HttpMethod.GET,
         params: {
           ...(code ? { code } : {}),
+          ...(audience ? { audience } : {}),
           ...(mine ? { mine: true } : {}),
           ...(before ? { before } : {}),
         },
@@ -423,7 +432,10 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       query: () => ({ url: ApiEndpoints.ROLEPLAY_LAB.AGENT_KEYS, method: HttpMethod.GET }),
       providesTags: [TAG_TYPES.ROLEPLAY_LAB_KEYS],
     }),
-    createRoleplayLabAgentKey: builder.mutation<{ id: string; key: string }, { label: string }>({
+    createRoleplayLabAgentKey: builder.mutation<
+      { id: string; key: string; scope?: "read" | "write" },
+      { label: string; scope?: "read" | "write" }
+    >({
       query: body => ({ url: ApiEndpoints.ROLEPLAY_LAB.AGENT_KEYS, method: HttpMethod.POST, body }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_KEYS],
     }),

@@ -210,10 +210,11 @@ export const HubHome: React.FC = () => {
 
   const needs = useGetHubNeedsYouQuery(undefined, hubWatch(false));
   const freshThread = !chatting && turns.length === 0;
-  // The page's line counts every bug waiting on my decision too, as the panel's Needs you does.
+  // 12-14: the line counts the rows the list below shows, so "2 things" is two rows; the bugs
+  // share one row ("4 bugs wait on your decision"). It said 5 over two rows.
   const bugsAllowed = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
-  const needN = waitingCount(needs.data) + (bugsAllowed ? bugsWaiting : 0);
+  const needN = waitingCount(needs.data) + (bugsAllowed && bugsWaiting > 0 ? 1 : 0);
 
   useEffect(() => saveTurns(userId, turns), [userId, turns]);
 

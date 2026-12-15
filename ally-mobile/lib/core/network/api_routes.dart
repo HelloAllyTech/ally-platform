@@ -10,6 +10,7 @@ class ApiRoutes {
   static const authVerifyOtp = '/auth/verify-otp';
   static const authGoogleLogin = '/auth/google';
   static const authAppleLogin = '/auth/apple';
+  static const authSelectOrganisation = '/auth/select-organisation';
   static const learnScenarios = '/learn/scenarios';
 }
 
@@ -19,5 +20,6 @@ class ApiRoutes {
 const List<String> v2Endpoints = [
   ApiRoutes.authGenerateOtp,
   ApiRoutes.authVerifyOtp,
+  ApiRoutes.authSelectOrganisation,
   ApiRoutes.learnScenarios,
 ];

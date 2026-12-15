@@ -223,13 +223,13 @@ export class RoleplayLabController {
   @Post('agent-keys')
   @ApiOperation({
     summary:
-      'Create a read-only key. The key (rlk_…) is in this response only.',
+      'Create a key: read-only, or with write scope for the wisdom store. The key (rlk_…) is in this response only.',
   })
   createKey(
     @Body() dto: CreateRoleplayLabAgentKeyDto,
     @CurrentUser() user: TokenUser,
-  ): Promise<{ id: string; key: string }> {
-    return this.keys.create(user.id, dto.label);
+  ): Promise<{ id: string; key: string; scope: 'read' | 'write' }> {
+    return this.keys.create(user.id, dto.label, dto.scope);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)

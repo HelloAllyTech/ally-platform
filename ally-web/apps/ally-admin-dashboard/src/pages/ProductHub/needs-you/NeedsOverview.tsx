@@ -32,10 +32,12 @@ export interface QueueRow {
   meta: string;
   why: string | null;
   at: string | null;
+  /** 12-14: where the row opens when not the focused queue (my own idea's question: its chat). */
+  to?: string;
 }
 
 /** What each waiting item says in the list: its question, where it comes from, and why me. */
-export const queueRows = (data: HubNeedsYou): Map<string, QueueRow> => {
+export const queueRows = (data: HubNeedsYou, me: number | null = null): Map<string, QueueRow> => {
   const rows = new Map<string, QueueRow>();
   for (const i of data.items)
     rows.set(i.id, {
@@ -47,6 +49,7 @@ export const queueRows = (data: HubNeedsYou): Map<string, QueueRow> => {
         ? c.overview.sentBackBy(i.from.name ?? c.someone)
         : q.passedBy(i.from.name ?? c.someone, i.from.note),
       at: i.heldSince,
+      to: questionHref(i, me),
     });
   for (const b of data.betDecisions ?? [])
     rows.set(b.id, {
@@ -71,6 +74,15 @@ export const queueRows = (data: HubNeedsYou): Map<string, QueueRow> => {
   return rows;
 };
 
+/**
+ * 12-14: a question on my own idea (one I passed on that came back) opens in the idea's chat,
+ * where the rest of the conversation and its draft are; one passed to me opens on its own.
+ */
+export const questionHref = (item: HubNeedsYou["items"][number], me: number | null): string =>
+  me !== null && item.owner?.userId === me
+    ? hubPath.idea(item.ideaId)
+    : queueHref({ id: item.id, type: "question" });
+
 /** The link that opens one item on its own. */
 export const queueHref = (row: Pick<QueueRow, "id" | "type">) =>
   `${hubPath.needsYou()}?${
@@ -94,7 +106,8 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const lit = params.get(NEEDS_DECISION_PARAM) ?? params.get(NEEDS_QUESTION_PARAM);
-  const rows = queueRows(data);
+  const { userId: me } = useHubSignedIn();
+  const rows = queueRows(data, me);
 
   // Answering moves on to the next one still open (or back to the list after the last).
   const openRef = useRef<WaitingCard[]>([]);
@@ -125,6 +138,15 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
     >
       {stale}
       {answeredLines}
+      {/* 12-14: an empty Questions tab says so, instead of only an empty Updates box. */}
+      {open.length === 0 && (
+        <p
+          data-testid="needs-no-questions"
+          className="m-0 border border-solid border-border-light bg-white px-4 py-3 text-sm text-typography-700"
+        >
+          {c.noQuestions}
+        </p>
+      )}
       {open.length > 0 && (
         <>
           <div className="flex items-center gap-3">
@@ -155,7 +177,7 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <Link
-                      to={queueHref(row)}
+                      to={row.to ?? queueHref(row)}
                       className="break-words text-base font-medium text-typography-900 no-underline hover:underline"
                     >
                       {row.title}
@@ -169,7 +191,7 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
                   </span>
                   <span className="w-20 shrink-0 text-xs text-typography-700">{age(row.at)}</span>
                   <Link
-                    to={queueHref(row)}
+                    to={row.to ?? queueHref(row)}
                     className="shrink-0 text-sm text-primary-500 no-underline hover:underline"
                   >
                     {q.answer}
@@ -299,6 +321,8 @@ const NeedsUpdates: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
   const [readAll, readingAll] = useReadHubUpdatesMutation();
   const { updates } = splitNeeds(data);
   const shownUpdates = updates.filter(u => !readIds.has(u.id));
+  // 12-14: no box at all when nothing is new ("Updates · 0 · No updates yet" read as the page).
+  if (shownUpdates.length === 0) return null;
   return (
     <section
       aria-label={c.updates}

@@ -61,6 +61,8 @@ vi.mock("@pages", () => ({
   Search: () => <div data-testid="search-page">Search Page</div>,
   StressBuster: () => <div data-testid="stress-buster-page">Stress Buster Page</div>,
   Simulation: () => <div data-testid="simulation-page">Simulation Page</div>,
+  LabRoleplayCall: () => <div data-testid="lab-roleplay-call-page">Lab Roleplay Call</div>,
+  LabRoleplayResults: () => <div data-testid="lab-roleplay-results-page">Lab Roleplay Results</div>,
   PostSimulationSummary: () => (
     <div data-testid="post-simulation-summary-page">Post Simulation Summary Page</div>
   ),
@@ -141,6 +143,8 @@ vi.mock("@constants", () => ({
     SEARCH: "/search",
     SIMULATION: "/simulation/:id",
     SIMULATION_SUMMARY_FULL: "/simulation-summary/:sessionId",
+    LAB_ROLEPLAY: "/lab-roleplay/:scenarioId",
+    LAB_ROLEPLAY_RESULTS: "/lab-roleplay-results/:sessionId",
     REVIEW: "/review",
     HELPLINE: "/helpline",
     HELPLINE_CHAT: "/helpline/chat/:chatId",

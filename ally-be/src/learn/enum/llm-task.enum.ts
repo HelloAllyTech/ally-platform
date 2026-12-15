@@ -523,6 +523,9 @@ export enum LlmTask {
   ROLEPLAY_LAB_PRACTICE = 'roleplay_lab_practice',
   // The judge that reads one run of a Lab roleplay's test case (ING-028).
   ROLEPLAY_LAB_JUDGE = 'roleplay_lab_judge',
+  // The realism judge (ING-031): is a character line what a real caller would
+  // say? Variants, the builder benchmark and its calibration; never on a call.
+  ROLEPLAY_LAB_REALISM = 'roleplay_lab_realism',
   // A Lab roleplay's portrait, made once by an engineer from a working copy
   // (ally-ai-learn scripts/make_portrait.py).
   ROLEPLAY_LAB_PORTRAIT = 'roleplay_lab_portrait',

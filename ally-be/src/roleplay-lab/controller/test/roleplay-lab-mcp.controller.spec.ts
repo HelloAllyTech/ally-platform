@@ -173,6 +173,7 @@ function setup(
     stats as never,
     conversations as never,
     lab as never,
+    { handles: () => false } as never,
   );
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const res = fakeRes();

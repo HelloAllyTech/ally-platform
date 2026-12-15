@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsISO8601,
   IsNumber,
@@ -186,6 +187,15 @@ export class ListRoleplayLabRunsDto {
   @IsBoolean()
   mine?: boolean;
 
+  @ApiPropertyOptional({
+    enum: ['staff', 'counselor'],
+    description:
+      'Only staff runs (the Lab tab) or counselor runs (released roleplays)',
+  })
+  @IsOptional()
+  @IsIn(['staff', 'counselor'])
+  audience?: 'staff' | 'counselor';
+
   @ApiPropertyOptional({ description: 'Runs numbered below this' })
   @IsOptional()
   @Type(() => Number)
@@ -209,6 +219,16 @@ export class CreateRoleplayLabAgentKeyDto {
   @IsString()
   @MaxLength(80)
   label?: string;
+
+  @ApiPropertyOptional({
+    enum: ['read', 'write'],
+    default: 'read',
+    description:
+      "write: may also record revisions, lessons, failures and experiments in the Lab's wisdom store",
+  })
+  @IsOptional()
+  @IsIn(['read', 'write'])
+  scope?: 'read' | 'write';
 }
 
 /**

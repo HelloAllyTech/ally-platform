@@ -4,7 +4,11 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { createHmac } from 'crypto';
+import { Tenant } from 'src/tenant/entity/tenant.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, LessThan, ObjectLiteral, Repository } from 'typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
@@ -29,6 +33,7 @@ import { RoleplayLabFeedback } from '../entity/roleplay-lab-feedback.entity';
 import {
   RoleplayLabActivityEntry,
   RoleplayLabRun,
+  RoleplayLabRunAudience,
   RoleplayLabRunVoice,
   RoleplayLabTranscriptLine,
 } from '../entity/roleplay-lab-run.entity';
@@ -52,6 +57,39 @@ const num = (value: unknown, fallback: number) =>
 
 const str = (value: unknown, max: number) =>
   typeof value === 'string' ? value.slice(0, max) : '';
+
+/**
+ * Emitted when a run's log is stored, with `{ runId }`: a counselor run is
+ * then scored and its scenario session ended (src/roleplay-lab-release/).
+ */
+export const ROLEPLAY_LAB_RUN_LOGGED = 'roleplay-lab.run.logged';
+
+/**
+ * The key `counselorRef` is signed with: `ROLEPLAY_LAB_REF_SECRET` when set,
+ * else a sub-key derived from the JWT key for this purpose only
+ * (HMAC(JWT_ACCESS_SECRET, "roleplay-lab-counselor-ref-v1")), so the JWT key
+ * never signs anything else directly. Read when used, never at load.
+ */
+export function counselorRefKey(): string {
+  const own = process.env.ROLEPLAY_LAB_REF_SECRET;
+  if (own) return own;
+  return createHmac('sha256', process.env.JWT_ACCESS_SECRET || 'roleplay-lab')
+    .update('roleplay-lab-counselor-ref-v1')
+    .digest('hex');
+}
+
+/**
+ * An opaque, stable reference to the counselor who played a run (`C-3f9a…`),
+ * for the MCP, which never names anyone: an HMAC of the user id under
+ * `counselorRefKey()`, so it cannot be reversed by counting through ids.
+ */
+export function counselorRef(userId: number | null): string | null {
+  if (!userId) return null;
+  return `C-${createHmac('sha256', counselorRefKey())
+    .update(`roleplay-lab-counselor:${userId}`)
+    .digest('hex')
+    .slice(0, 12)}`;
+}
 
 /** Options for what a list or a run shows. `names: false` is the MCP's view. */
 export interface RunViewOptions {
@@ -94,6 +132,11 @@ export class RoleplayLabRunService {
     private readonly comments: Repository<RoleplayLabComment>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
+    @Optional()
+    private readonly events?: EventEmitter2,
+    @Optional()
+    @InjectRepository(Tenant)
+    private readonly tenants?: Repository<Tenant>,
   ) {}
 
   /** Record a run as its session starts, with the voice it will speak with when known. */
@@ -102,9 +145,18 @@ export class RoleplayLabRunService {
     userId: number;
     language: string;
     roomName: string;
+    /** A counselor's play of a released roleplay: its organization and session. */
+    counselor?: { tenantId: string; scenarioSessionId: string };
     voice?: RoleplayLabRunVoice | null;
   }): Promise<RoleplayLabRun> {
     const result = await this.runs.insert({
+      ...(input.counselor
+        ? {
+            audience: 'counselor' as RoleplayLabRunAudience,
+            tenantId: input.counselor.tenantId,
+            scenarioSessionId: input.counselor.scenarioSessionId,
+          }
+        : {}),
       roleplayId: input.roleplay.id,
       roleplayCode: input.roleplay.code ?? null,
       roleplayVersion: input.roleplay.version.slice(0, 32),
@@ -166,6 +218,7 @@ export class RoleplayLabRunService {
     );
     const ref = runRef(run.roleplayCode, run.runNumber);
     this.logger.info(`Roleplay Lab: log stored for ${ref}`);
+    this.events?.emit(ROLEPLAY_LAB_RUN_LOGGED, { runId: run.id });
     return { ref };
   }
 
@@ -253,6 +306,7 @@ export class RoleplayLabRunService {
     if (filter.code) where.roleplayCode = filter.code;
     if (filter.version) where.roleplayVersion = filter.version;
     if (filter.mine && viewer.userId) where.userId = viewer.userId;
+    if (filter.audience) where.audience = filter.audience;
     if (filter.before) where.runNumber = LessThan(filter.before);
     const rows = await this.runs.find({
       where,
@@ -265,8 +319,9 @@ export class RoleplayLabRunService {
     const names = options.names
       ? await this.namesOf(page.map((r) => r.userId))
       : new Map<number, string>();
+    const orgs = await this.orgNamesOf(page.map((r) => r.tenantId));
     return {
-      runs: page.map((run) => this.summary(run, stats, names, options)),
+      runs: page.map((run) => this.summary(run, stats, names, options, orgs)),
       nextBefore: rows.length > limit ? page[page.length - 1].runNumber : null,
     };
   }
@@ -301,7 +356,13 @@ export class RoleplayLabRunService {
       [run.id, { ...statsOf(notes), comments: remarks.length }],
     ]);
     return {
-      ...this.summary(run, stats, names, options),
+      ...this.summary(
+        run,
+        stats,
+        names,
+        options,
+        await this.orgNamesOf([run.tenantId]),
+      ),
       transcript: run.transcript ?? [],
       activity: run.activity ?? [],
       report: run.report ?? null,
@@ -493,6 +554,18 @@ export class RoleplayLabRunService {
     return new Map(users.map((u) => [u.id, u.name || `User ${u.id}`]));
   }
 
+  /** Organization names by tenant id (counselor runs only). */
+  private async orgNamesOf(
+    ids: Array<string | null | undefined>,
+  ): Promise<Map<string, string>> {
+    const wanted = [...new Set(ids.filter((id): id is string => !!id))];
+    if (!wanted.length || !this.tenants) return new Map();
+    const rows = await this.tenants
+      .find({ where: { id: In(wanted) }, select: ['id', 'name'] })
+      .catch(() => [] as Tenant[]);
+    return new Map(rows.map((t) => [t.id, t.name]));
+  }
+
   private person(
     id: number | null,
     names: Map<number, string>,
@@ -507,7 +580,9 @@ export class RoleplayLabRunService {
     stats: Map<string, RunStats>,
     names: Map<number, string>,
     options: RunViewOptions,
+    orgs: Map<string, string> = new Map(),
   ): RoleplayLabRunSummary {
+    const counselor = run.audience === 'counselor';
     const counted = stats.get(run.id) ?? {
       count: 0,
       average: null,
@@ -523,6 +598,15 @@ export class RoleplayLabRunService {
       roleplayVersion: run.roleplayVersion,
       language: run.language,
       playedBy: this.person(run.userId, names, options),
+      audience: counselor ? 'counselor' : 'staff',
+      organization:
+        counselor && run.tenantId
+          ? {
+              id: run.tenantId,
+              name: orgs.get(run.tenantId) ?? 'An organization',
+            }
+          : null,
+      counselorRef: counselor ? counselorRef(run.userId) : null,
       startedAt: iso(run.startedAt) as string,
       endedAt: iso(run.endedAt),
       durationS: run.durationS ?? null,
@@ -587,6 +671,8 @@ const SUMMARY_COLUMNS: (keyof RoleplayLabRun)[] = [
   'endReason',
   'durationS',
   'logReceivedAt',
+  'audience',
+  'tenantId',
   'voice',
 ];
 

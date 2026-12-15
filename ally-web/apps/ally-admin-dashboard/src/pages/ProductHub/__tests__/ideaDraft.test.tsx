@@ -65,7 +65,7 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
     ) : null,
 }));
 
-const { IdeaDraft, draftSections, hasDraft } = await import("../home/IdeaDraft");
+const { IdeaDraft, draftLines, draftSections, hasDraft } = await import("../home/IdeaDraft");
 
 const row = (over: Record<string, unknown> = {}) => ({
   pieceId: "p1",
@@ -208,7 +208,7 @@ describe("the draft PRD (revamp R5)", () => {
     expect(screen.getByTestId("idea-draft-settled").textContent).toBe("2 of 4 settled");
     expect(screen.getByText("1 question ↓")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open in chat" }).getAttribute("href")).toBe(
-      "/product-hub/ideas/i1?view=chat",
+      "/product-hub/ideas/i1?draft=1",
     );
     const [problem, reqs] = screen.getAllByTestId("idea-draft-section");
     expect(within(problem).getByTestId("idea-draft-state").textContent).toBe("Needs you");
@@ -216,12 +216,34 @@ describe("the draft PRD (revamp R5)", () => {
     expect(problem.textContent).toMatch(
       /one by one\.Your words, 10 Dec · Proposed · confirm or edit/,
     );
-    expect(problem.textContent).toMatch(/Still open: clear about why it matters\./);
+    // 12-14: an open check reads as the question it still asks (an unknown key: its label).
+    expect(problem.textContent).toMatch(/Still needed: Clear about why it matters/);
     expect(within(problem).getByTestId("round").textContent).toBe("What counts as not started?");
     expect(within(reqs).getByTestId("idea-draft-state").textContent).toBe("Settled");
     expect(within(reqs).queryByTestId("round")).toBeNull();
     // Not every section settled: Make it an Opportunity waits.
     expect((screen.getByTestId("idea-draft-make") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("prints a statement once under every check it answers, as a reader names them (12-14)", () => {
+    const rows = [
+      row({ key: "who_it_affects", quote: "Trainers" }),
+      row({ key: "pain_or_gain", quote: "They chase people one by one." }),
+      row({ key: "clear_why", quote: "They chase people  one by one." }),
+      row({ key: "success_signal", quote: null, status: "open" }),
+    ];
+    const { said, open } = draftLines(rows as never);
+    expect(said.map(l => [l.headings.join(" · "), l.text])).toEqual([
+      ["Who it's for", "Trainers"],
+      ["The problem · Why it matters", "They chase people one by one."],
+    ]);
+    expect(open).toEqual(["How would we know it worked?"]);
+  });
+
+  it("names a check the way a reader would wherever it heads a section (12-14)", async () => {
+    const { checkHeading } = await import("../copy");
+    expect(checkHeading("pain_or_gain", "Names a real pain or a real gain")).toBe("The problem");
+    expect(checkHeading("new_check", "Some new check")).toBe("Some new check");
   });
 
   it("makes it an Opportunity once every section is settled, after a check", async () => {

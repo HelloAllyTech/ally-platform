@@ -9,13 +9,16 @@ import {
   TrackItemType,
 } from "../../../../../types/tracks";
 
-const { mockStartSimulation } = vi.hoisted(() => ({ mockStartSimulation: vi.fn() }));
+const { mockStartSimulation, mockNavigate } = vi.hoisted(() => ({
+  mockStartSimulation: vi.fn(),
+  mockNavigate: vi.fn(),
+}));
 
 const mockUseGetScenarioQuery = vi.fn();
 const mockUseGetScenariosQuery = vi.fn();
 
 vi.mock("react-router-dom", () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => mockNavigate,
 }));
 
 vi.mock("@api", () => ({
@@ -200,6 +203,18 @@ describe("RoleplayItemPlayer — language selection", () => {
         }),
       ),
     );
+  });
+
+  it("opens a Lab roleplay on the Lab call screen, still as this course item", async () => {
+    mockScenario({ engine: "ROLEPLAY_LAB" });
+    renderPlayer();
+
+    fireEvent.click(screen.getByText("Start roleplay"));
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith("/lab-roleplay/123?trackItemProgressId=progress-1"),
+    );
+    expect(mockStartSimulation).not.toHaveBeenCalled();
   });
 
   it("renders no picker when the roleplay offers no languages", () => {

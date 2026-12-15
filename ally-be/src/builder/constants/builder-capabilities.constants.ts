@@ -1427,8 +1427,10 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'Roleplay Lab tab, which shows every agent at work and a live skills report. Each roleplay ' +
       'has a code (LAB-001) and each run a reference (LAB-001-R12); a run keeps its transcript, ' +
       'agent activity and report as text (no score, no audio), staff add feedback on it, and Claude ' +
-      'Code reads runs and feedback through a read-only MCP to improve the roleplay. Dark: switched ' +
-      'on per admin, off by default.',
+      'Code reads runs and feedback through a read-only MCP to improve the roleplay. Staff can ' +
+      'release a roleplay whose test cases all pass to organizations and pick the groups who see ' +
+      'it; counselors then play it from Learn → Simulations (web and mobile) and Courses, scored ' +
+      'from its skills report. Dark: switched on per admin, off by default.',
     reuseWhen:
       'Someone wants a roleplay whose behaviour a scenario form cannot express (several agents, ' +
       'hidden information revealed by rules, a custom live report), or wants to try a new ' +
@@ -1441,9 +1443,13 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'LAB-NNN code, and bump its version when you change it so feedback stays tied to what ran.',
     modules: [
       'ally-be:src/roleplay-lab',
+      'ally-be:src/roleplay-lab-release',
       'ally-ai-learn:app/core/roleplay_lab',
       'ally-ai-learn:app/roleplays',
       'ally-web:apps/ally-admin-dashboard/src/pages/RoleplayLab',
+      'ally-web:libs/ui-shared/src/lib/roleplay-lab-call',
+      'ally-web:apps/ally-helpline-dashboard/src/pages/lab-roleplay',
+      'ally-mobile:lib/features/lab_roleplay',
     ],
     docs: ['ally-ai-learn:docs/roleplay-lab.md'],
     adminRoute: '/roleplay-lab',
@@ -1455,6 +1461,25 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'roleplay agents',
       'roleplay feedback',
       'lab runs',
+    ],
+  },
+  {
+    id: 'partner-sso',
+    name: 'Partner single sign-on',
+    whatItIs:
+      "Signs a partner organisation's users into Ally from the partner's own login, with a JWT " +
+      'the partner signs. A platform admin switches it on and configures it per organisation.',
+    reuseWhen:
+      'A partner wants its people to reach Ally without a separate Ally password, or a new ' +
+      'way for an outside system to log its users in.',
+    modules: ['ally-be:src/partner-sso'],
+    docs: ['ally-be:docs/partner-sso.md'],
+    keywords: [
+      'partner sso',
+      'single sign-on',
+      'sso',
+      'partner login',
+      'signed jwt login',
     ],
   },
 ];

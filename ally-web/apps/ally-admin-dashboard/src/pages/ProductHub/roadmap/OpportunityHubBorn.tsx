@@ -16,6 +16,7 @@ import {
 } from "@api/productHubRoadmap";
 
 import {
+  boardCopy,
   decisionCardCopy as dc,
   liveCopy,
   parityCopy as p,
@@ -41,6 +42,7 @@ import {
   monthLabel,
   monthOptions,
 } from "./OpportunityStage";
+import { HubBuildCard, SendToBuilderDialog } from "./SendToBuilder";
 
 /**
  * A Hub-born Opportunity's cards (chunk 10d): its stage, details, build note, menu and comments.
@@ -88,6 +90,7 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   const { act, busy } = useAction(o);
   const [confirming, setConfirming] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [dialog, setDialog] = useState<"builder" | "notPursuing" | null>(null);
   useEffect(() => {
     if (!confirming) return undefined;
     const t = window.setTimeout(() => setConfirming(false), 5000);
@@ -133,11 +136,55 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           ))}
         </div>
       )}
-      {canEdit && open && stage !== "released" && (
+      {/* 12-15: the button is the next step. To build: accept it, or say why not. Accepted and
+          not in Builder yet: send it to Builder (Mark released stays for work built elsewhere).
+          In Builder: Mark released leads once its pull requests have merged. */}
+      {canEdit && open && stage === "to_build" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            data-testid="stage-accept"
+            className={`${primaryButton} cursor-pointer`}
+            onClick={() => void act("stage", { stage: "accepted" }, boardCopy.panel.accepted)}
+          >
+            {boardCopy.panel.accept}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            data-testid="stage-not-pursuing"
+            className={`${secondaryButton} cursor-pointer`}
+            onClick={() => setDialog("notPursuing")}
+          >
+            {p.notPursuing.open}
+          </button>
+        </div>
+      )}
+      {canEdit && open && !o.build && (stage === "accepted" || stage === "building") && (
         <button
           type="button"
           disabled={busy}
+          data-testid="stage-send-to-builder"
           className={`${primaryButton} cursor-pointer self-start`}
+          onClick={() => setDialog("builder")}
+        >
+          {p.toBuilder.send}
+        </button>
+      )}
+      {o.build?.releaseReady && stage !== "released" && (
+        <p className="m-0 text-sm text-success-700" data-testid="stage-release-ready">
+          {p.buildCard.releaseReady}
+        </p>
+      )}
+      {canEdit && open && stage !== "released" && stage !== "to_build" && (
+        <button
+          type="button"
+          disabled={busy}
+          data-testid="stage-mark-released"
+          className={`${
+            o.build?.releaseReady ? primaryButton : o.build ? secondaryButton : linkButton
+          } cursor-pointer self-start`}
           onClick={async () => {
             if (!confirming) return setConfirming(true);
             setConfirming(false);
@@ -146,6 +193,14 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
         >
           {confirming ? p.stage.confirmRelease : p.stage.markReleased}
         </button>
+      )}
+      {dialog === "builder" && <SendToBuilderDialog o={o} open onClose={() => setDialog(null)} />}
+      {dialog === "notPursuing" && (
+        <NotPursuingDialog
+          open
+          onClose={() => setDialog(null)}
+          onConfirm={reason => act("not-pursuing", { reason }, p.notPursuing.done)}
+        />
       )}
     </section>
   );
@@ -332,14 +387,8 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
  * Build & ship for a Hub-born Opportunity (board F §4): hidden until it has a pull request or a
  * release, which a Hub-born one can't have yet, so one quiet line says when it comes back.
  */
-export const HubBornBuildCard: React.FC<{ o: HubOpportunity }> = () => (
-  <p
-    className="m-0 px-1 text-sm leading-normal text-typography-700"
-    data-testid="opportunity-build-later"
-  >
-    {dc.opportunity.buildLater}
-  </p>
-);
+/** 12-15: its Build card once it is in Builder; until then the stage card's button is the way. */
+export const HubBornBuildCard: React.FC<{ o: HubOpportunity }> = ({ o }) => <HubBuildCard o={o} />;
 
 export const NotPursuingDialog: React.FC<{
   open: boolean;

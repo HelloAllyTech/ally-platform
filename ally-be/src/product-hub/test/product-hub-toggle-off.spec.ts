@@ -338,6 +338,10 @@ describe('Product Hub with the toggle off', () => {
         'comments',
         'comment',
         'people',
+        // 12-15: Send to Builder.
+        'builderOptions',
+        'createManual',
+        'sendToBuilder',
       ].sort(),
     );
     for (const route of routes) {

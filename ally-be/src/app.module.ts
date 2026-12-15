@@ -3,6 +3,7 @@ import { BillingModule } from './billing/billing.module';
 import { Module, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
+import { PartnerSsoModule } from './partner-sso/partner-sso.module';
 import { validationSchema } from './config/env.validation';
 import authConfig from './config/auth.config';
 import { AppConfigModule } from './config/config.module';
@@ -29,6 +30,7 @@ import { ProductManualAgentModule } from './product-manual/product-manual-agent.
 import { ProductManualModule } from './product-manual/product-manual.module';
 import { HandbookModule } from './handbook/handbook.module';
 import { RoleplayLabModule } from './roleplay-lab/roleplay-lab.module';
+import { RoleplayLabReleaseModule } from './roleplay-lab-release/roleplay-lab-release.module';
 import { BugHunterApprovalsModule } from './bug-hunter-approvals/bug-hunter-approvals.module';
 import { BuilderModule } from './builder/builder.module';
 import { ContextLibraryModule } from './context-library/context-library.module';
@@ -115,6 +117,7 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     DatabaseModule,
     PostHogModule,
     AuthModule,
+    PartnerSsoModule,
     ChatModule,
     HealthModule,
     EventEmitterModule.forRoot(),
@@ -195,6 +198,7 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     ProductManualModule,
     HandbookModule,
     RoleplayLabModule,
+    RoleplayLabReleaseModule,
     ProductManualAgentModule,
     ProductPlanningModule,
     LogsModule,

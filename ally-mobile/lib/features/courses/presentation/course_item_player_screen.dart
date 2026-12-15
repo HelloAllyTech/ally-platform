@@ -13,6 +13,7 @@ import '../../../core/widgets/html_rich_text.dart';
 import '../data/course_models.dart';
 import '../data/courses_repository.dart';
 import '../data/start_item_payload.dart';
+import 'annotation/annotation_artifact_player.dart';
 import 'article/article_cards_view.dart';
 import 'article/article_player.dart';
 import 'article/article_reading.dart';
@@ -484,6 +485,15 @@ class _CourseItemPlayerScreenState
           key: key,
           payload: payload,
           itemId: _currentItemId,
+          onCompleted: _handleCompletion,
+          onRequestNext: _goNextOrOverview,
+        );
+      case 'ANNOTATED_ARTIFACT':
+        return AnnotationArtifactPlayer(
+          key: key,
+          payload: payload,
+          itemId: _currentItemId,
+          alreadyCompleted: alreadyCompleted,
           onCompleted: _handleCompletion,
           onRequestNext: _goNextOrOverview,
         );

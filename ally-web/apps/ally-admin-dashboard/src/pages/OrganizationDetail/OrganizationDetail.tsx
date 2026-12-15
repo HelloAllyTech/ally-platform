@@ -1,4 +1,4 @@
-import { useState, useEffect, FC, useMemo } from "react";
+import { useState, useEffect, FC, useMemo, useCallback } from "react";
 
 import { useSelector } from "react-redux";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
@@ -34,14 +34,19 @@ import {
   GroupsTab,
   BadgesTab,
   BrandingSettings,
+  PartnerSsoSettings,
   BulkAccessBar,
 } from "@components";
 import type { BulkAccessConfig } from "@components";
 import { en, ROUTES, FeatureToggleKey } from "@constants";
-import { useAllyGuideAccess } from "@hooks";
+import { useAllyGuideAccess, useIsPlatformAdmin } from "@hooks";
 import { RootState } from "@store";
 import { AssignmentStatus, SimulationStatus, Tenant } from "@types";
 import { hasFeature } from "@utils";
+
+import { LabReleasesLoader } from "../../components/organization-access-details/LabReleasesLoader";
+
+import type { RoleplayLabOrgReleaseItem } from "../../api/roleplayLabReleases";
 
 enum TAB_IDS {
   SIMULATIONS = "simulations",
@@ -54,6 +59,7 @@ enum TAB_IDS {
   SIMULATION_SETTINGS = "simulationSettings",
   TEXT_HELPLINE = "textHelpline",
   BRANDING = "branding",
+  PARTNER_SSO = "partnerSso",
   ALLY = "ally",
 }
 
@@ -68,6 +74,7 @@ const defaultTabs = [
   { id: TAB_IDS.SIMULATION_SETTINGS, label: en.userManagement.simulationSettings },
   { id: TAB_IDS.TEXT_HELPLINE, label: en.userManagement.textHelpline },
   { id: TAB_IDS.BRANDING, label: en.orgBranding.tabLabel },
+  { id: TAB_IDS.PARTNER_SSO, label: en.partnerSso.tabLabel },
   { id: TAB_IDS.ALLY, label: en.allyConsole.org.tabLabel },
 ];
 
@@ -79,13 +86,27 @@ export const OrganizationDetail: FC = () => {
   const navigate = useNavigate();
   const features = useSelector((state: RootState) => state.user.features);
   const hasOrgDetailContentAccess = hasFeature(features, FeatureToggleKey.ORG_DETAIL_CONTENT_TABS);
+  // Released Roleplay Lab roleplays get their own control on the Simulations tab (staff only).
+  const hasRoleplayLab = hasFeature(features, FeatureToggleKey.ROLEPLAY_LAB);
+  const [labReleases, setLabReleases] = useState<Map<number, RoleplayLabOrgReleaseItem>>();
+  const onLabReleases = useCallback(
+    (next: Map<number, RoleplayLabOrgReleaseItem>) => setLabReleases(next),
+    [],
+  );
   // The Ally tab is its own gate: the ally_guide_org toggle AND the Ally guide view permission, the
   // pair ally-be checks on every org-profile route. Not part of the content-tabs toggle above.
   const { canViewOrg: canViewAllyTab } = useAllyGuideAccess();
+  // Partner sign-on: unrestricted platform admins only, as ally-be enforces.
+  const isPlatformAdmin = useIsPlatformAdmin();
+  const restrictedTenantIds = useSelector(
+    (state: RootState) => state.user.user?.restrictedTenantIds ?? null,
+  );
+  const canViewPartnerSso = isPlatformAdmin && restrictedTenantIds === null;
 
   const filteredTabs = useMemo(() => {
     return defaultTabs.filter(tab => {
       if (tab.id === TAB_IDS.ALLY) return canViewAllyTab;
+      if (tab.id === TAB_IDS.PARTNER_SSO) return canViewPartnerSso;
       // Content-access tabs stay gated, matching Tracks and Cases.
       if (
         tab.id === TAB_IDS.PATH ||
@@ -100,7 +121,7 @@ export const OrganizationDetail: FC = () => {
       }
       return true;
     });
-  }, [hasOrgDetailContentAccess, canViewAllyTab]);
+  }, [hasOrgDetailContentAccess, canViewAllyTab, canViewPartnerSso]);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -294,12 +315,18 @@ export const OrganizationDetail: FC = () => {
     switch (activeTab) {
       case TAB_IDS.SIMULATIONS:
         return (
-          <SimulationsTab
-            organizationId={id}
-            searchValue={searchValue}
-            onSearchChange={setSearchValue}
-            onToggleAccess={handleToggleAccess}
-          />
+          <>
+            {hasRoleplayLab && id ? (
+              <LabReleasesLoader tenantId={id} onChange={onLabReleases} />
+            ) : null}
+            <SimulationsTab
+              organizationId={id}
+              searchValue={searchValue}
+              onSearchChange={setSearchValue}
+              onToggleAccess={handleToggleAccess}
+              labReleases={hasRoleplayLab ? labReleases : undefined}
+            />
+          </>
         );
       // TODO: Create new Tab Component which will be used to manage the cases and path access together
       case TAB_IDS.PATH:
@@ -347,6 +374,8 @@ export const OrganizationDetail: FC = () => {
         return <TextHelplineSettings tenantId={id} />;
       case TAB_IDS.BRANDING:
         return <BrandingSettings tenantId={id} onUpdateTenant={refetchTenant} />;
+      case TAB_IDS.PARTNER_SSO:
+        return <PartnerSsoSettings tenantId={id} />;
       case TAB_IDS.ALLY:
         return <AllyOrgTab tenantId={id} />;
       default:

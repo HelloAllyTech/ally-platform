@@ -15,7 +15,7 @@ import {
 } from "@api/productHubRoadmap";
 import { TooltipIcon } from "@assets";
 
-import { listCopy, liveCopy, prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
+import { checkHeading, listCopy, liveCopy, prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
 import { useInterview } from "../home/IdeaInterview";
 import { hubPath } from "../hubRoutes";
 import { linkButton } from "./OpportunityParts";
@@ -128,6 +128,9 @@ export const checkViewEntries = (
   const seen: { text: string; under: string }[] = [];
   for (const s of prd.sections)
     for (const k of s.sections) {
+      const heading = checkHeading(k.key, k.label);
+      // 12-14: "Same answer as under …" once per check, however many quotes repeat it.
+      const pointedTo = new Set<string>();
       const shown = k.evidence.filter(e => e.counts && e.grade !== "missing");
       shown.forEach((e, i) => {
         const id = `${s.pieceKey}:${k.key}:${i}`;
@@ -138,11 +141,13 @@ export const checkViewEntries = (
         const t = norm(e.text);
         const before = seen.find(x => x.text === t || x.text.includes(t));
         if (before) {
-          // Said again under the same check: once is enough.
-          out.set(id, { skip: before.under === k.label, sameAs: before.under });
+          // Said again under the same check, or already pointed to: once is enough.
+          const skip = before.under === heading || pointedTo.has(before.under);
+          pointedTo.add(before.under);
+          out.set(id, { skip, sameAs: before.under });
           return;
         }
-        seen.push({ text: t, under: k.label });
+        seen.push({ text: t, under: heading });
         out.set(id, { skip: false, sameAs: null });
       });
     }
@@ -205,7 +210,7 @@ export const PrdBody: React.FC<{
             return (
               <div key={k.key} className="flex flex-col gap-1.5">
                 <p className="m-0 font-sans text-base font-medium text-typography-900">
-                  {k.label}
+                  {checkHeading(k.key, k.label)}
                   {!k.required && (
                     <span className="font-normal text-typography-700"> · {c.doc.optional}</span>
                   )}

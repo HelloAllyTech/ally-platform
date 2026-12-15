@@ -9,6 +9,13 @@ import {
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import {
+  HUB_BUILDER,
+  releaseReady,
+  withBuild,
+  type HubBuildState,
+  type HubBuilderPort,
+} from './opportunity-builder.port';
 import { LoggerService } from 'src/logger/logger.service';
 import {
   pieceOutcomes,
@@ -24,7 +31,11 @@ import {
 } from '../pieces/pieces.store';
 import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import { ProductHubSettingsService } from '../service/product-hub-settings.service';
-import { CASE_PIECE_KEY, OPPORTUNITY_LIMITS } from './opportunities.constants';
+import {
+  CASE_PIECE_KEY,
+  MANUAL_LIMITS,
+  OPPORTUNITY_LIMITS,
+} from './opportunities.constants';
 import {
   addSectionLabel,
   caseParagraph,
@@ -113,7 +124,37 @@ export class OpportunitiesService {
     @Optional()
     @Inject(STRATEGY_LINK)
     private readonly strategy?: StrategyLinkPort,
+    /** 12-15: the build state of a linked Builder session (absent in older specs). */
+    @Optional()
+    @Inject(HUB_BUILDER)
+    private readonly builder?: HubBuilderPort,
   ) {}
+
+  /** Linked sessions' build state; empty when Builder can't be read (the page still renders). */
+  private async builds(ids: (string | null | undefined)[]) {
+    const wanted = ids.filter((x): x is string => !!x);
+    if (!this.builder || !wanted.length)
+      return new Map<string, HubBuildState>();
+    return this.builder.states(wanted).catch((e) => {
+      this.logger.warn(
+        `[PRODUCT_HUB_OPPORTUNITY] build state unavailable: ${(e as Error)?.message}`,
+      );
+      return new Map<string, HubBuildState>();
+    });
+  }
+
+  /** The Opportunity's build as the page and board show it (null until it is sent). */
+  private buildView(stage: HubStage, build: HubBuildState | undefined) {
+    if (!build) return null;
+    return {
+      sessionId: build.sessionId,
+      status: build.status,
+      started: build.started,
+      prs: build.prs,
+      /** Its PRs are merged: the page offers Mark released (a person's click). */
+      releaseReady: releaseReady(stage, build),
+    };
+  }
 
   // ── The feed ─────────────────────────────────────────────────────────────────
 
@@ -132,9 +173,15 @@ export class OpportunitiesService {
     );
     const now = new Date();
     const effective = this.settings.effectiveHolder.bind(this.settings);
+    const builds = await this.builds(
+      rows.filter((r) => !r.imported).map((r) => r.builderSessionId),
+    );
     const items = rows.map((r) => {
       const o = r.imported ? old.get(r.code.toUpperCase()) : undefined;
-      const stage: HubStage = o ? o.stage : bornStage(r);
+      const build = r.builderSessionId
+        ? builds.get(r.builderSessionId)
+        : undefined;
+      const stage: HubStage = o ? o.stage : withBuild(bornStage(r), build);
       const leader = o
         ? o.lead
         : r.leaderUserId
@@ -192,6 +239,8 @@ export class OpportunitiesService {
         stageSince: o ? null : stageSince(r),
         releasedAt: o ? null : (r.releasedAt ?? null),
         goalId: o ? null : (r.goalId ?? null),
+        /** 12-15: its Builder session, once sent: status, PRs, and whether to offer Mark released. */
+        build: o ? null : this.buildView(stage, build),
       };
     });
     const byStage = Object.fromEntries(
@@ -300,7 +349,14 @@ export class OpportunitiesService {
     const leaderSettings = await this.store.leaderSettings();
     const now = new Date();
     const old = facts.imported ? await this.oldItem(userId, facts.code) : null;
-    const stage: HubStage = old ? old.stage : bornStage(facts);
+    const build = old
+      ? undefined
+      : (await this.builds([facts.builderSessionId])).get(
+          facts.builderSessionId ?? '',
+        );
+    const stage: HubStage = old
+      ? old.stage
+      : withBuild(bornStage(facts), build);
     const leaderNow = old
       ? old.lead
       : facts.leaderUserId
@@ -393,10 +449,14 @@ export class OpportunitiesService {
           },
       /** What I may change on a Hub-born Opportunity: its owner, its leader and who chooses leaders. */
       can: { edit: mayAct },
+      /** 12-15: its Builder session, once sent (null before, and for an imported one). */
+      build: this.buildView(stage, build),
       becameAt: facts.becameAt,
       lockedAt: facts.lockedAt,
+      // 12-15: one made by hand has no case piece; its own words are its case.
       case:
         prdSummary ??
+        (!casePiece && facts.words?.trim() ? facts.words.trim() : null) ??
         caseParagraph(
           caseCriteria,
           caseEvidence.map((e) => ({
@@ -671,12 +731,19 @@ export class OpportunitiesService {
 
   // ── Choosing a leader ────────────────────────────────────────────────────────
 
-  /** The people the decider may pick from: the same options as passing (toggle holders while Dark). */
+  /**
+   * The people the decider may pick from: every platform admin Settings names (12-14: not only
+   * those with the Product Hub on, so a leader can be chosen before their Hub is switched on; they
+   * are told only once they have it). Two people with the same name are told apart by email.
+   */
   async leaderOptions(userId: number, code: string) {
     await this.assertHub(userId);
     const loaded = await this.load(code);
     await this.assertChooser(userId, loaded.facts);
-    const eligible = await this.eligible();
+    const [leadable, holders] = await Promise.all([
+      this.leadable(),
+      this.eligible(),
+    ]);
     const answers = await this.store.answers(loaded.facts.ideaId);
     const answeredBy = new Map<number, number>();
     for (const a of answers) {
@@ -696,28 +763,48 @@ export class OpportunitiesService {
         );
       }
     }
-    const names = await this.store.names([...eligible]);
-    const people = [...eligible].map((id) => {
+    const names = new Map(leadable.map((p) => [p.userId, p.name]));
+    const seen = new Map<string, number>();
+    for (const p of leadable) {
+      const k = (p.name ?? '').trim().toLowerCase();
+      if (k) seen.set(k, (seen.get(k) ?? 0) + 1);
+    }
+    const twins = leadable
+      .filter((p) => (seen.get((p.name ?? '').trim().toLowerCase()) ?? 0) > 1)
+      .map((p) => p.userId);
+    const emails = twins.length
+      ? await this.settings.emailsOf(twins).catch(() => new Map())
+      : new Map<number, string | null>();
+    const people = leadable.map(({ userId: id }) => {
       const n = answeredBy.get(id) ?? 0;
       const raised = id === loaded.facts.ownerUserId;
+      const hasHub = holders.has(id);
+      const why = raised
+        ? n > 0
+          ? `raised it and answered ${n}`
+          : 'raised it'
+        : n > 0
+          ? `answered ${n === 1 ? '1 question' : `${n} questions`}`
+          : null;
       return {
         userId: id,
         name: names.get(id) ?? null,
         suggested: n > 0 || raised,
-        why: raised
-          ? n > 0
-            ? `raised it and answered ${n}`
-            : 'raised it'
-          : n > 0
-            ? `answered ${n === 1 ? '1 question' : `${n} questions`}`
-            : null,
+        why: hasHub
+          ? why
+          : [why, 'Product Hub not on for them yet']
+              .filter(Boolean)
+              .join(' · '),
+        email: (emails.get(id) as string | null | undefined) ?? null,
         current: id === loaded.facts.leaderUserId,
         answered: n,
+        hasHub,
       };
     });
     people.sort(
       (a, b) =>
         Number(b.suggested) - Number(a.suggested) ||
+        Number(b.hasHub) - Number(a.hasHub) ||
         b.answered - a.answered ||
         (a.name ?? '').localeCompare(b.name ?? '') ||
         a.userId - b.userId,
@@ -728,6 +815,7 @@ export class OpportunitiesService {
         name: p.name,
         suggested: p.suggested,
         why: p.why,
+        email: p.email,
         current: p.current,
       })),
     };
@@ -744,9 +832,9 @@ export class OpportunitiesService {
     if (facts.imported) throw new BadRequestException(OLD_OWNS);
     await this.assertChooser(userId, facts);
     if (facts.leaderUserId === leader) return this.detail(userId, code);
-    if (!(await this.eligible()).has(leader)) {
+    if (!(await this.leadable()).some((p) => p.userId === leader)) {
       throw new BadRequestException(
-        "That person can't lead it: only people with the Product Hub on can, while it's in development.",
+        "That person can't lead it: only Ally's platform admins can.",
       );
     }
     const applied = await this.store.setLeader({
@@ -775,6 +863,79 @@ export class OpportunitiesService {
       });
     }
     return this.detail(userId, code);
+  }
+
+  // ── 12-15: New Opportunity, for work that's already decided ──────────────────
+
+  /**
+   * An Opportunity made by hand: a title, the problem, what's in scope and (optionally) its
+   * leader. It skips the interview and joins the flow at To build, where it is accepted for
+   * building like any other. Its idea holds the words, so the page and Builder read them.
+   */
+  async createManual(
+    userId: number,
+    body: {
+      title?: unknown;
+      problem?: unknown;
+      scope?: unknown;
+      leaderUserId?: unknown;
+    },
+  ) {
+    await this.assertHub(userId);
+    if (!this.store.createManual)
+      throw new BadRequestException('New Opportunity is not available yet.');
+    const clean = (v: unknown) =>
+      typeof v === 'string' ? v.replace(/\s+\n/g, '\n').trim() : '';
+    const title = clean(body.title).replace(/\s+/g, ' ');
+    const problem = clean(body.problem);
+    const scope = clean(body.scope);
+    if (title.length < 3)
+      throw new BadRequestException('Give it a title of a few words.');
+    if (title.length > MANUAL_LIMITS.TITLE_MAX)
+      throw new BadRequestException(
+        `Keep the title to ${MANUAL_LIMITS.TITLE_MAX} characters.`,
+      );
+    if (!problem)
+      throw new BadRequestException(
+        'Say what problem it solves, and for whom.',
+      );
+    const words = scope ? `${problem}\n\nIn scope: ${scope}` : problem;
+    if (words.length > MANUAL_LIMITS.WORDS_MAX)
+      throw new BadRequestException(
+        `Keep the problem and scope to ${MANUAL_LIMITS.WORDS_MAX} characters.`,
+      );
+    let leader: number | null = null;
+    if (body.leaderUserId != null && body.leaderUserId !== '') {
+      leader = Number(body.leaderUserId);
+      if (!(await this.leadable()).some((p) => p.userId === leader))
+        throw new BadRequestException(
+          "That person can't lead it: only Ally's platform admins can.",
+        );
+    }
+    const made = await this.store.createManual({
+      ownerUserId: userId,
+      title,
+      words,
+      leaderUserId: leader,
+    });
+    this.logger.info(
+      `[PRODUCT_HUB_OPPORTUNITY] manual code=${made.code} by=${userId} leader=${leader ?? 'none'}`,
+    );
+    if (leader != null && leader !== userId && (await this.hasHub(leader))) {
+      await this.store.notify({
+        userId: leader,
+        kind: 'leading',
+        ideaId: made.ideaId,
+        questionId: null,
+        actorUserId: userId,
+        opportunityId: made.opportunityId,
+        text: `You lead ${made.code} "${title}". You choose how it's built and own the result.`.slice(
+          0,
+          OPPORTUNITY_LIMITS.TEXT_MAX,
+        ),
+      });
+    }
+    return this.detail(userId, made.code);
   }
 
   // ── Chunk 10d: who may change a Hub-born Opportunity ─────────────────────────
@@ -883,6 +1044,11 @@ export class OpportunitiesService {
   }
 
   /** Platform admins who hold PRODUCT_HUB: the same people passing offers (chunk 07). */
+  /** Who may lead an Opportunity (12-14): every platform admin Settings names. */
+  private leadable() {
+    return this.settings.peopleOptions();
+  }
+
   private async eligible(): Promise<Set<number>> {
     const [holders, people] = await Promise.all([
       this.toggles

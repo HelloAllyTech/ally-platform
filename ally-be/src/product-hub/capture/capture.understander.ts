@@ -65,6 +65,8 @@ export class CaptureUnderstander implements CaptureUnderstanderPort {
       system,
       prompt: 'Say what you understood now.',
       maxTokens: CAPTURE_LIMITS.UNDERSTAND_MAX_TOKENS,
+      // 12-14: thinking ate the cap and the answer stopped at "Here is the JSON requested:".
+      thinkingLevel: 'low',
       jsonMode: true,
       timeoutMs: CAPTURE_LIMITS.UNDERSTAND_TIMEOUT_MS,
       usageMetadata: { ideaId: input.ideaId },

@@ -42,7 +42,12 @@ class SimulationsRepository {
   /// `_Map&lt;String, dynamic&gt;` is not a subtype of type
   /// `List&lt;dynamic&gt;?`").
   Future<List<Scenario>> getScenarios() async {
-    final response = await _dio.get<Map<String, dynamic>>('/learn/scenarios');
+    // This build has the Lab call screen, so it asks for released Roleplay
+    // Lab roleplays too (an older build never lists one it can't play).
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/learn/scenarios',
+      queryParameters: {'labRoleplays': 'true'},
+    );
     final data = response.data?['data'] as List<dynamic>? ?? [];
     return data.map((e) => Scenario.fromJson(e as Map<String, dynamic>)).toList();
   }

@@ -28,8 +28,11 @@ import {
   ProductHubOpportunityStageDto,
   ProductHubPrdSectionEditDto,
   ProductHubPrdSectionReviewDto,
+  ProductHubNewOpportunityDto,
+  ProductHubSendToBuilderDto,
 } from '../dto/product-hub-roadmap.dto';
 import { OpportunitiesService } from '../opportunities/opportunities.service';
+import { OpportunityBuilderService } from '../opportunities/opportunity-builder.service';
 import { OpportunityLifecycleService } from '../opportunities/opportunity-lifecycle.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 
@@ -54,12 +57,26 @@ export class ProductHubRoadmapController {
     private readonly opportunities: OpportunitiesService,
     private readonly lifecycle: OpportunityLifecycleService,
     private readonly prdDocument: PrdDocumentService,
+    private readonly builder: OpportunityBuilderService,
   ) {}
 
   @Get()
   @ApiOperation({ summary: 'The Roadmap feed: Opportunities, newest first' })
   feed(@Req() req: AuthedRequest) {
     return this.opportunities.feed(req.user.id);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "12-15: New Opportunity: work that's already decided, made by hand (it skips the interview)",
+  })
+  createManual(
+    @Req() req: AuthedRequest,
+    @Body() body: ProductHubNewOpportunityDto,
+  ) {
+    return this.opportunities.createManual(req.user.id, body);
   }
 
   @Get('goals')
@@ -254,6 +271,29 @@ export class ProductHubRoadmapController {
     @Body() body: ProductHubNotPursuingDto,
   ) {
     return this.lifecycle.notPursuing(req.user.id, code, body.reason);
+  }
+
+  @Get(':code/builder')
+  @ApiOperation({
+    summary:
+      "12-15: Send to Builder's choices: Builder's repos, and whether I may send it",
+  })
+  builderOptions(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.builder.options(req.user.id, code);
+  }
+
+  @Post(':code/builder')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      '12-15: Send an accepted Opportunity to Builder: a session with its PRD and the chosen repos, linked back',
+  })
+  sendToBuilder(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Body() body: ProductHubSendToBuilderDto,
+  ) {
+    return this.builder.send(req.user.id, code, body.repos);
   }
 
   @Post(':code/reopen')

@@ -84,6 +84,17 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("homeNeeds", () => {
+  it("opens a question on my own idea in its chat, and one passed to me on its own (12-14)", () => {
+    const mine = { ...question("mine", "2026-12-01T00:00:00Z"), owner: { userId: 7, name: "Me" } };
+    const theirs = {
+      ...question("theirs", "2026-12-02T00:00:00Z"),
+      owner: { userId: 9, name: "Asha" },
+    };
+    const rows = homeNeeds(needs({ items: [mine, theirs] as never }), 0, 7);
+    expect(rows.find(r => r.id === "mine")?.to).toBe("/product-hub/ideas/idea-mine");
+    expect(rows.find(r => r.id === "theirs")?.to).toMatch(/needs-you\?.*=theirs$/);
+  });
+
   it("puts one-click rows (recommended answers, leader choices) first, oldest first, bugs last", () => {
     const rows = homeNeeds(
       needs({
@@ -139,9 +150,8 @@ describe("HomeNeeds", () => {
     const list = screen.getByTestId("home-needs");
     expect(within(list).getByRole("heading", { name: "Needs you" })).toBeTruthy();
     expect(list.textContent).toContain("Quickest first");
-    expect(within(list).getByRole("link", { name: "See all 1" }).getAttribute("href")).toBe(
-      "/product-hub/needs-you",
-    );
+    // 12-14: no "See all": the list already holds every row.
+    expect(within(list).queryByRole("link", { name: /See all/ })).toBeNull();
     const row = screen.getByTestId("home-need");
     expect(row.textContent).toContain("Question");
     expect(row.textContent).toContain("Question q?");

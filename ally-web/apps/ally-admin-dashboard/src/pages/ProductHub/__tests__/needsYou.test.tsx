@@ -333,6 +333,14 @@ describe("NeedsYouPage", () => {
     expect(screen.queryByRole("button", { name: "Pass on…" })).toBeNull();
   });
 
+  it("links the idea a passed question is about, for context (12-14)", () => {
+    api.data.current = page([item()]);
+    renderPage("/product-hub/needs-you?q=q1");
+    expect(screen.getByTestId("held-question-idea").getAttribute("href")).toBe(
+      "/product-hub/ideas/i1",
+    );
+  });
+
   it("says you're all clear when nothing waits", () => {
     api.data.current = page([]);
     renderPage();
@@ -430,7 +438,8 @@ describe("NeedsYouPage", () => {
       "Who leads OPP-0150?",
     ]);
     expect(all.textContent).toMatch(/Shubham sent back the question you passed them/);
-    expect(screen.getByText("Updates · 0")).toBeTruthy();
+    // 12-14: nothing new, no Updates box.
+    expect(screen.queryByTestId("needs-updates")).toBeNull();
   });
 
   it("folds an update that only asks for a leader into the decision (board B)", () => {

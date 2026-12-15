@@ -56,6 +56,8 @@ interface Props {
   /** The live coach's notes, each shown after the counselor's turn it followed. */
   coachNotes?: CoachNote[];
   className?: string;
+  /** Rendered under each line: the run review's rating and labelling controls (LineRating.tsx). */
+  lineExtra?: (line: RoleplayLabTranscriptLine) => React.ReactNode;
 }
 
 /** A coach note in the conversation: set apart, never part of a selection to comment on. */
@@ -82,6 +84,7 @@ export const CommentableTranscript: React.FC<Props> = ({
   youLabel,
   coachNotes = [],
   className = "",
+  lineExtra,
 }) => {
   const t = en.roleplayLab;
   const c = t.comments;
@@ -231,6 +234,7 @@ export const CommentableTranscript: React.FC<Props> = ({
                       );
                     })}
                   </p>
+                  {lineExtra?.(line)}
                   {(placedNotes.after.get(index) ?? []).map(note => (
                     <CoachNoteCard key={`coach-${note.seq}`} note={note} />
                   ))}

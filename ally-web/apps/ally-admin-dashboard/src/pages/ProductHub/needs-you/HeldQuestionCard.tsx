@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -17,6 +18,7 @@ import {
   draftSummary,
 } from "../components/DecisionCard";
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
+import { hubPath } from "../hubRoutes";
 import { needsCardId } from "./needsModel";
 import { PassPanel } from "./PassPanels";
 
@@ -65,7 +67,16 @@ export const HeldQuestionCard: React.FC<{
       highlight={highlight}
       context={
         <>
-          {fromLine(item)} · <span className="text-typography-900">{item.ideaTitle}</span>
+          {fromLine(item)} ·{" "}
+          {/* 12-14: the idea it is about, for context, without leaving the question unanswered. */}
+          <Link
+            to={hubPath.idea(item.ideaId)}
+            data-testid="held-question-idea"
+            title={c.seeIdea}
+            className="text-typography-900 underline decoration-gray-300 underline-offset-[3px] hover:decoration-current"
+          >
+            {item.ideaTitle}
+          </Link>
           {item.piece ? ` · ${item.piece.name}` : ""}
         </>
       }

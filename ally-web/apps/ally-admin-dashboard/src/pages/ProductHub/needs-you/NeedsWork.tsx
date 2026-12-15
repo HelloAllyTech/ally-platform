@@ -125,7 +125,8 @@ const ReadyRow: React.FC<{ idea: HubReadyIdea }> = ({ idea: r }) => {
         <button type="button" className={primary} disabled={making.isLoading} onClick={go}>
           {c.make}
         </button>
-        <Link to={hubPath.idea(r.ideaId)} className={ghost}>
+        {/* 12-14: Open reads the draft beside its chat before making it an Opportunity. */}
+        <Link to={`${hubPath.idea(r.ideaId)}?draft=1`} className={ghost}>
           {c.open}
         </Link>
       </div>

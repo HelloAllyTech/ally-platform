@@ -14,10 +14,12 @@ import {
   useHubOpportunityActionMutation,
 } from "@api/productHubRoadmap";
 
-import { boardCopy as c, roadmapCopy, shortDate } from "../copy";
+import { boardCopy as c, parityCopy, roadmapCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
-import { linkButton } from "./OpportunityParts";
+import { NewOpportunityDialog } from "./NewOpportunity";
+import { linkButton, primaryButton } from "./OpportunityParts";
+import { SendToBuilderDialog } from "./SendToBuilder";
 
 /** An Opportunity's stage; an older ally-be sends none (read as To build). */
 export const stageOf = (o: Pick<HubOpportunityRow, "stage">): HubStage => o.stage ?? "to_build";
@@ -50,6 +52,8 @@ export interface BoardItem {
   person: { userId: number; name: string | null } | null;
   since: string | null;
   goalId: string | null;
+  /** 12-15: "In Builder · 2 PRs" once it was sent to Builder. */
+  build?: string | null;
 }
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
@@ -89,6 +93,7 @@ export const boardItems = (data: HubRoadmap | undefined, now = Date.now()): Boar
     person: o.leader,
     since: o.stageSince ?? null,
     goalId: o.goalId ?? null,
+    build: o.build ? parityCopy.buildCard.chip(o.build.prs.length, o.build.releaseReady) : null,
   })),
 ];
 
@@ -109,6 +114,7 @@ export const RoadmapBoard: React.FC = () => {
   const showClosed = params.get(CLOSED_PARAM) === "1";
   const open = params.get(OPEN_PARAM);
   const hasIdeas = !!data?.ideas;
+  const [creating, setCreating] = useState(false);
 
   const set = (key: string, value: string | null) =>
     setParams(
@@ -234,6 +240,15 @@ export const RoadmapBoard: React.FC = () => {
         </label>
         <span className="flex-1" />
         <span className="hidden text-xs text-typography-700 lg:inline">{c.amber}</span>
+        <button
+          type="button"
+          data-testid="hub-new-opportunity"
+          className={primaryButton}
+          onClick={() => setCreating(true)}
+        >
+          {parityCopy.newOpportunity.open}
+        </button>
+        {creating && <NewOpportunityDialog open onClose={() => setCreating(false)} />}
       </div>
 
       {all.length === 0 && !notStarted ? (
@@ -440,7 +455,15 @@ const BoardColumn: React.FC<{
           >
             <span data-testid="hub-board-card" className="contents">
               <span className="text-sm font-medium text-typography-900">{i.title}</span>
-              <span className="text-xs text-typography-700">{i.code ?? c.idea}</span>
+              <span className="text-xs text-typography-700">
+                {i.code ?? c.idea}
+                {i.build && (
+                  <span data-testid="hub-board-build" className="text-primary-600">
+                    {" · "}
+                    {i.build}
+                  </span>
+                )}
+              </span>
               <span className="mt-1 flex items-center gap-1.5 text-xs">
                 {who ? (
                   <>
@@ -502,6 +525,10 @@ const CardPanel: React.FC<{
   // Accept for building: the leader (or whoever may move it on) once it has one; imported ones
   // move on the old Roadmap.
   const canAccept = !!o && stage === "to_build" && !!leader && !!o.can?.edit && !o.old;
+  // 12-15: accepted and not in Builder yet: the panel's last button sends it.
+  const canSend =
+    !!o && (stage === "accepted" || stage === "building") && !o.build && !!o.can?.edit && !o.old;
+  const [sending, setSending] = useState(false);
   const shaped = o
     ? [
         o.shapedBy.people
@@ -614,6 +641,14 @@ const CardPanel: React.FC<{
                     <dd className="m-0 text-typography-900">{o.details.goal.name}</dd>
                   </>
                 )}
+                {o?.build && (
+                  <>
+                    <dt className="text-typography-700">{parityCopy.buildCard.title}</dt>
+                    <dd className="m-0 text-typography-900" data-testid="panel-build">
+                      {parityCopy.buildCard.status(o.build.status, o.build.prs.length)}
+                    </dd>
+                  </>
+                )}
                 {next && (
                   <>
                     <dt className="text-typography-700">{c.panel.next}</dt>
@@ -666,6 +701,15 @@ const CardPanel: React.FC<{
             >
               {c.panel.accept}
             </button>
+          ) : canSend ? (
+            <button
+              type="button"
+              onClick={() => setSending(true)}
+              data-testid="panel-send-to-builder"
+              className="flex-1 cursor-pointer border-0 bg-primary-500 px-3 py-3.5 text-center text-sm text-white hover:bg-primary-600"
+            >
+              {parityCopy.toBuilder.send}
+            </button>
           ) : (
             <Link
               to={hubPath.opportunity(code)}
@@ -675,6 +719,7 @@ const CardPanel: React.FC<{
             </Link>
           )}
         </div>
+        {o && sending && <SendToBuilderDialog o={o} open onClose={() => setSending(false)} />}
       </aside>
     </>
   );

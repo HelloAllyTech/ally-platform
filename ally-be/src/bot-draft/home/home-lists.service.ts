@@ -408,9 +408,15 @@ export class HomeListsService {
     }
     const anyone = await this.access.isPlatformAdmin();
     const rows: { id: number }[] = anyone
-      ? await this.dataSource.query(
-          `SELECT id FROM users WHERE lower(email) = $1 LIMIT 1`,
-          [email],
+      ? // Several organisations may have an account for the email: the
+        // caller's own organisation's, else the oldest.
+        await this.dataSource.query(
+          `SELECT u.id FROM users u
+             LEFT JOIN users me ON me.id = $2
+            WHERE lower(u.email) = $1
+            ORDER BY (u.tenant_id = me.tenant_id) DESC NULLS LAST, u.id
+            LIMIT 1`,
+          [email, Number(ExecutionManager.getUserId() ?? 0)],
         )
       : await this.dataSource.query(
           `SELECT u.id FROM users u

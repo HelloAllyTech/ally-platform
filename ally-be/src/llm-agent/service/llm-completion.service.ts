@@ -41,6 +41,8 @@ export interface LlmCompletionRequest {
   /** Full message list, for callers that need more than one turn. */
   messages?: AgentMessage[];
   maxTokens: number;
+  /** Gemini 3+ only (see `AgentStreamRequest.thinkingLevel`); every other model ignores it. */
+  thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high';
   temperature?: number;
   /**
    * Demand a bare JSON object. Each provider reaches it differently and the
@@ -420,6 +422,9 @@ export class LlmCompletionService {
         ? { temperature: target.temperature }
         : {}),
       ...(request.jsonMode ? { jsonMode: true } : {}),
+      ...(request.thinkingLevel
+        ? { thinkingLevel: request.thinkingLevel }
+        : {}),
       ...(request.timeoutMs !== undefined
         ? { timeoutMs: request.timeoutMs }
         : {}),

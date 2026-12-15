@@ -56,3 +56,14 @@ rules:
     why: >
       AGENTS.md and CLAUDE.md must stay byte-identical. `mirror` asserts equality rather
       than requiring a companion edit.
+
+  - id: roleplay-lab-wisdom
+    watch:
+      - "app/core/roleplay_lab/wisdom/**"
+      - "app/ingredients/realism.py"
+      - "app/ingredients/shared_cases.py"
+    requires: docs/roleplay-lab-wisdom.md
+    why: >
+      The wisdom store's tools (ratings, the ledger, failures, variants, the builder
+      benchmark) are described in one place; a change to them that the doc does not
+      describe leaves staff and Claude Code guessing.

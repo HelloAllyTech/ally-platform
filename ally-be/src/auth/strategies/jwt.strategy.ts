@@ -1,6 +1,6 @@
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Optional, UnauthorizedException } from '@nestjs/common';
 import { AppConfigService } from '../../config/config.service';
 import { LoggerService } from '../../logger/logger.service';
 import { ExecutionManager } from '../../common/execution/execution-manager';
@@ -8,6 +8,7 @@ import { PermissionsService } from '../../authorization/service/permissions.serv
 import { PERMISSIONS } from '../../authorization/constants/permissions.constants';
 import { LastActiveService } from '../service/last-active.service';
 import { isPlatformTokenKind } from '../util/token-kind.util';
+import { SessionRevocationService } from '../service/session-revocation.service';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -16,6 +17,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     configService: AppConfigService,
     private permissionsService: PermissionsService,
     private lastActiveService: LastActiveService,
+    @Optional()
+    private readonly sessionRevocation?: SessionRevocationService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -45,6 +48,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       username: payload.username,
       tenantId: payload.tenantId,
     };
+
+    // Sessions ended on purpose (partner back-channel logout or deactivation):
+    // a token issued before that moment no longer works, even if unexpired.
+    if (
+      this.sessionRevocation &&
+      (await this.sessionRevocation.isRevoked(user.id, payload.iat))
+    ) {
+      throw new UnauthorizedException('Session has ended');
+    }
 
     // Set the execution context with user information
     ExecutionManager.setAuthContext(user.id.toString(), user.tenantId);

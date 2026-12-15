@@ -142,7 +142,7 @@
         "log"
       ],
       "last_reconciled": "",
-      "words": 15390,
+      "words": 15529,
       "url": "https://tech.helloally.ai/#/wiki/log.md",
       "skip_reason": "append-only history — read only when auditing what changed"
     },
@@ -346,7 +346,7 @@
         "reference"
       ],
       "last_reconciled": "2026-12-04",
-      "words": 18880,
+      "words": 19790,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },
@@ -683,7 +683,7 @@
         "api"
       ],
       "last_reconciled": "2026-11-30",
-      "words": 9269,
+      "words": 9557,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-be.md",
       "skip_reason": ""
     },
@@ -714,7 +714,7 @@
         "android"
       ],
       "last_reconciled": "2026-11-10",
-      "words": 1764,
+      "words": 1797,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-mobile.md",
       "skip_reason": ""
     },
@@ -730,7 +730,7 @@
         "vite"
       ],
       "last_reconciled": "2026-11-09",
-      "words": 1750,
+      "words": 1843,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-web.md",
       "skip_reason": ""
     },

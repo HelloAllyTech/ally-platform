@@ -30,6 +30,16 @@ the ingredient it is about, or in the cookbook (ING-017) when it holds for
 roleplays in general. A lesson cites the revisions and runs it came from, so
 the wisdom in the ingredients can always be traced back to what happened.
 
+**Pointers.** The prose of revisions and lessons lives in the Lab's private
+wisdom store (ally-be, read through the Lab's MCP: ``list_lab_revisions``,
+``read_lab_ledger``, ``find_lab_lessons``), because this repository is public.
+In the repo, an entry may be a **pointer**: its heading alone, with no lines
+under it. A pointer keeps everything the checks need (the id, the version and
+the status, newest first, the newest shipped one live), so every change is
+still a recorded, versioned revision; its Tried, Because, Expected, Result and
+Learned are in the store. A lesson's pointer is ``### ING-005-L1``: its id in
+the store, no lines.
+
 Run ``python -m app.ingredients.journal`` (with the worker's ``.env``) to see what
 is waiting to be settled.
 """
@@ -54,6 +64,8 @@ COOKBOOK_FIELDS = LESSON_FIELDS + ("Ingredients",)
 TARGET_PATTERN = re.compile(r"^(?:LAB|ING)-\d{3}$")
 REVISION_ID = re.compile(r"\b((?:LAB|ING)-\d{3})-REV(\d+)\b")
 RUN_REF = re.compile(r"\bLAB-\d{3}-R\d+\b")
+#: A lesson's id in the wisdom store, the whole heading of a lesson pointer.
+LESSON_REF = re.compile(r"^(?:LAB|ING)-\d{3}-L\d+$")
 _HEADING = re.compile(
     r"^(?P<hashes>#{2,3}) (?P<target>(?:LAB|ING)-\d{3})-REV(?P<number>\d+)"
     r" · (?P<version>\d+\.\d+\.\d+|not shipped)"
@@ -73,31 +85,44 @@ class Revision:
     #: None when it never shipped.
     version: Optional[str]
     status: str
+    #: Empty for a pointer: the prose is in the wisdom store.
     fields: Mapping[str, str]
 
     @property
     def id(self) -> str:
         return f"{self.target}-REV{self.number}"
 
+    @property
+    def pointer(self) -> bool:
+        return not self.fields
+
 
 @dataclass(frozen=True)
 class Lesson:
+    #: The lesson in a few words; for a pointer, its id in the store.
     title: str
+    #: Empty for a pointer.
     fields: Mapping[str, str]
+
+    @property
+    def pointer(self) -> bool:
+        return not self.fields
 
     @property
     def revisions(self) -> List[str]:
         """The revision ids its From line cites."""
-        return [f"{t}-REV{n}" for t, n in REVISION_ID.findall(self.fields["From"])]
+        return [
+            f"{t}-REV{n}" for t, n in REVISION_ID.findall(self.fields.get("From", ""))
+        ]
 
     @property
     def runs(self) -> List[str]:
-        return RUN_REF.findall(self.fields["From"])
+        return RUN_REF.findall(self.fields.get("From", ""))
 
     @property
     def roleplays(self) -> List[str]:
         """The distinct roleplay codes its Seen in line names."""
-        return sorted(set(re.findall(r"LAB-\d{3}", self.fields["Seen in"])))
+        return sorted(set(re.findall(r"LAB-\d{3}", self.fields.get("Seen in", ""))))
 
 
 def _semver(version: str) -> Tuple[int, ...]:
@@ -171,7 +196,8 @@ def parse_revisions(text: str, *, level: int) -> List[Revision]:
                 number=int(match.group("number")),
                 version=None if version == NOT_SHIPPED else version,
                 status=status,
-                fields=_fields(body, FIELDS, where),
+                # No lines at all: a pointer, its prose in the wisdom store.
+                fields=_fields(body, FIELDS, where) if body.strip() else {},
             )
         )
     return revisions
@@ -215,6 +241,14 @@ def parse_lessons(text: str, *, cookbook: bool = False) -> List[Lesson]:
             continue
         heading, _, body = block.partition("\n")
         title = heading[4:].strip()
+        if not body.strip():
+            if not LESSON_REF.match(title):
+                raise JournalError(
+                    f"lesson {title!r}: a lesson with no lines is a pointer, "
+                    "headed by its id in the wisdom store (ING-005-L1)"
+                )
+            lessons.append(Lesson(title=title, fields={}))
+            continue
         lesson = Lesson(title=title, fields=_fields(body, names, f"lesson {title!r}"))
         if not (lesson.revisions or lesson.runs):
             raise JournalError(
@@ -302,7 +336,11 @@ def summary() -> str:
     journal, and every lesson."""
     lines = ["Waiting to be settled (lab_compare_versions, then Result and Learned):"]
     waiting = to_settle()
-    lines += [f"  {r.id} · {r.version} · {r.fields['Expected']}" for r in waiting]
+    lines += [
+        f"  {r.id} · {r.version} · "
+        + (r.fields.get("Expected") or "(in the wisdom store: read_lab_ledger)")
+        for r in waiting
+    ]
     if not waiting:
         lines.append("  nothing")
     lines.append("Next revision id:")

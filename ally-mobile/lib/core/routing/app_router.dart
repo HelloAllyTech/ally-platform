@@ -19,6 +19,8 @@ import '../../features/courses/data/start_item_payload.dart';
 import '../../features/courses/presentation/breathing_exercise_screen.dart';
 import '../../features/courses/presentation/course_item_player_screen.dart';
 import '../../features/courses/presentation/course_progress_screen.dart';
+import '../../features/lab_roleplay/presentation/lab_call_screen.dart';
+import '../../features/lab_roleplay/presentation/lab_result_screen.dart';
 import '../../features/leaderboard/presentation/leaderboard_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/progress/presentation/progress_screen.dart';
@@ -292,6 +294,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/simulations',
         builder: (context, state) => const SimulationsScreen(),
+      ),
+      // A released Roleplay Lab roleplay: its join and call screen, then its
+      // results (`lab_roleplay/`). `trackItemProgressId` when played in a course.
+      GoRoute(
+        path: '/lab-roleplay/:scenarioId',
+        builder: (context, state) => LabCallScreen(
+          scenarioId: int.parse(state.pathParameters['scenarioId']!),
+          trackItemProgressId: state.uri.queryParameters['trackItemProgressId'],
+        ),
+      ),
+      GoRoute(
+        path: '/lab-roleplay-results/:sessionId',
+        builder: (context, state) => LabResultScreen(
+          scenarioSessionId: state.pathParameters['sessionId']!,
+        ),
       ),
       GoRoute(
         path: '/simulations/:scenarioId',

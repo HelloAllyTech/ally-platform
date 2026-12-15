@@ -16,6 +16,25 @@ export function isWidgetRoute(url: string | undefined): boolean {
 }
 
 /**
+ * Partner sign-on's login (`POST /api/v1/auth/partner-sso/<issuer>/login`, docs/partner-sso.md):
+ * the partner's own portal posts an HTML form here, a top-level navigation from the partner's
+ * site, so the request carries the partner's `Origin`, which is never on ALLOWED_ORIGINS. A
+ * navigation needs no CORS headers, and the signed token, not the origin, is what is trusted, so
+ * this layer stays out of it (`origin: false`) instead of refusing it with a 500. Only this exact
+ * path: the code exchange and everything else keep the app's list.
+ */
+const PARTNER_SSO_LOGIN_ROUTE =
+  /^\/api\/v1\/auth\/partner-sso\/[^/?#]+\/login(?:\?[^#]*)?$/;
+
+export function isPartnerSsoLoginRoute(url: string | undefined): boolean {
+  const value = url ?? '';
+  return (
+    PARTNER_SSO_LOGIN_ROUTE.test(value) &&
+    !/(^|\/)\.\.?(\/|$)/.test(value.split('?')[0])
+  );
+}
+
+/**
  * The directory's public landing-page reads (`/api/v1/public/directory/collections/<slug>` and
  * `/domains/<host>`). A collection's page can be served from the owner's own domain, so any origin
  * may read these two GETs. They carry no cookies or tokens and expose only what the owner
@@ -81,6 +100,8 @@ export function appCorsDelegate(allowedOrigins: () => string[]) {
     callback: (error: Error | null, options: CorsOptions) => void,
   ): void => {
     if (isWidgetRoute(req.url)) return callback(null, { origin: false });
+    if (isPartnerSsoLoginRoute(req.url))
+      return callback(null, { origin: false });
     const origin = req.headers?.origin;
     const key = publicBotKey(req.url);
     if (
