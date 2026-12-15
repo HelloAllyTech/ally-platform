@@ -11,6 +11,7 @@ import { User } from '../../user/entity/user.entity';
 import * as bcrypt from 'bcrypt';
 import { RefreshToken } from '../entity/refresh-token.entity';
 import { AppConfigService } from '../../config/config.service';
+import { ALLY_MCP_TOKEN_KIND } from '../util/token-kind.util';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UserStatus } from '../../user/constants/user-status.constants';
 import { RedisService } from 'src/redis/service/redis.service';
@@ -228,6 +229,31 @@ export class AuthService {
       accessToken,
       refreshToken,
     };
+  }
+
+  /**
+   * A two-minute access token for one Ally MCP admin-tool call (`src/ally-mcp`), so the call
+   * runs as the key's owner through every guard the admin dashboard goes through. Access only: no
+   * refresh token, nothing stored. Marked `kind: ally_mcp` (token-kind.util) so its requests can
+   * be told apart; the Ally MCP sends it only to this server's own loopback address.
+   */
+  signAllyMcpAccessToken(
+    user: Pick<User, 'id' | 'username' | 'tenantId'>,
+    keyId: string,
+  ): Promise<string> {
+    return this.jwtService.signAsync(
+      {
+        sub: user.id,
+        username: user.username,
+        tenantId: user.tenantId,
+        kind: ALLY_MCP_TOKEN_KIND,
+        mcpKeyId: keyId,
+      },
+      {
+        expiresIn: 120,
+        secret: this.configService.jwt.accessToken.secret,
+      },
+    );
   }
 
   async refreshTokens(oldRefreshToken: string, userId: number) {

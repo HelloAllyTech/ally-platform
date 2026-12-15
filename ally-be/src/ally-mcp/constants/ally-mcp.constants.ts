@@ -17,7 +17,15 @@ export enum AllyMcpToolset {
   PRODUCT_MANUAL = 'product_manual',
   ROLEPLAY_LAB = 'roleplay_lab',
   BLOG = 'blog',
+  /** Ally admin: find, read and (with `admin_write`) change anything its owner can, as them. */
+  ADMIN = 'admin',
 }
+
+/**
+ * A key that carries the admin tools stops working this many days after it is made: it can do
+ * whatever its owner can in Ally admin, so it must not outlive the laptop it was made for.
+ */
+export const ALLY_MCP_ADMIN_KEY_DAYS = 90;
 
 export const ALLY_MCP_TOOLSET_IDS = Object.values(AllyMcpToolset);
 
@@ -61,5 +69,11 @@ export const ALLY_MCP_TOOLSET_GATES: AllyMcpToolsetGate[] = [
     name: 'Blog',
     toggle: FeatureToggleKey.BLOG,
     permissions: [PERMISSIONS.EDIT_BLOG],
+  },
+  {
+    id: AllyMcpToolset.ADMIN,
+    name: 'Ally admin',
+    toggle: FeatureToggleKey.ALLY_MCP_ADMIN,
+    permissions: [PERMISSIONS.SYSTEM_ACCESS],
   },
 ];

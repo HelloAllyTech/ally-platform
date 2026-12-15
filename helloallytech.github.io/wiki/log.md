@@ -8,6 +8,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-15] update | Ally MCP admin tools: `platform/concepts.md` (Ally MCP card, `FeatureToggleKey.ALLY_MCP_ADMIN`, Dark), `repos/ally-be.md` and `contributing/planning-with-context-library.md` describe the Ally admin tool set: find, describe, read and (with "Can make changes") change anything the key's owner can in Ally admin, as them, through the same API and guards; sign-in, keys, the raw cache and access-control changes stay out of reach; keys with it expire after 90 days.
+
 ## [2026-12-15] create | Ally MCP: new `platform/concepts.md` card, a `repos/ally-be.md` entry (`ally-mcp/` module) and a paragraph in `contributing/planning-with-context-library.md`. One server, `ally`, carries the Context Library, Product Manual, Roleplay Lab and Blog tools behind one `amk_` key made in admin → profile menu → Connect Claude Code; the four per-tool MCPs and their keys keep working.
 
 ## [2026-12-14] update | Roleplay Lab wisdom store: `platform/concepts.md` (Roleplay Lab card) describes the private store in ally-be (staff line ratings and turn labels, golden lines, the evidence ledger, failures and shared cases, side-by-side variants, the builder benchmark, the realism judge; `ING-031` to `ING-035`), write-scoped `rlk_` keys, and journals moving to pointers. Mechanism only: nothing the store holds is written here.

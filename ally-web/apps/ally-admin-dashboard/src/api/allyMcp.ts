@@ -4,11 +4,17 @@ import { baseAPI } from "./baseApi";
 
 /**
  * The one Ally MCP (ally-be `src/ally-mcp`): personal `amk_` keys that give Claude Code every tool
- * set they carry (Context Library, Product Manual, Roleplay Lab, Blog) through one server. Each
- * tool set needs the same toggle and permission as its own Connect Claude Code screen.
+ * set they carry (Context Library, Product Manual, Roleplay Lab, Blog, Ally admin) through one
+ * server. Each tool set needs the same toggle and permission as its own Connect Claude Code
+ * screen; Ally admin needs the "Ally admin in Claude Code" toggle.
  */
 
-export type AllyMcpToolsetId = "context_library" | "product_manual" | "roleplay_lab" | "blog";
+export type AllyMcpToolsetId =
+  | "context_library"
+  | "product_manual"
+  | "roleplay_lab"
+  | "blog"
+  | "admin";
 
 export interface AllyMcpToolset {
   id: AllyMcpToolsetId;
@@ -23,6 +29,10 @@ export interface AllyMcpKey {
   keyPrefix: string;
   toolsets: AllyMcpToolsetId[];
   labWrite: boolean;
+  /** With Ally admin: may also change things, not only read. */
+  adminWrite: boolean;
+  /** When the key stops working; set for keys that carry Ally admin. */
+  expiresAt: string | null;
   lastUsedAt: string | null;
   createdAt: string;
 }
@@ -31,6 +41,7 @@ export interface CreateAllyMcpKeyBody {
   label: string;
   toolsets: AllyMcpToolsetId[];
   labWrite?: boolean;
+  adminWrite?: boolean;
 }
 
 export const allyMcpApi = baseAPI.injectEndpoints({
