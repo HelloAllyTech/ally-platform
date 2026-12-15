@@ -55,7 +55,8 @@ const amountText = (micros: number | null) => {
  */
 export const AiAndCosts: React.FC<SectionProps> = ({ bot }) => {
   const { data, isError } = useGetAiCostsQuery(bot.id);
-  if (isError || !data) return null;
+  // Anything but this card's own shape (an old server, a proxy page) draws nothing.
+  if (isError || typeof data?.readOnly !== "boolean" || !data.modelChoice) return null;
   if (!isFull(data)) return <AiCostsStatusCard data={data as AiCostsStatus} />;
   return <AiCostsForm key={JSON.stringify(data.limits)} botId={bot.id} data={data} />;
 };

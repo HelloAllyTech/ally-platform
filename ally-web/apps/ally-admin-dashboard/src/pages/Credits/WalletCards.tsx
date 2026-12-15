@@ -69,7 +69,8 @@ export const WalletCards: React.FC = () => (
 
 export const AccountLimitsCard: React.FC = () => {
   const { data, isError } = useGetAccountLimitsQuery();
-  if (isError || !data) return null;
+  // Anything but the limits' own shape (an old server, a proxy page) draws nothing.
+  if (isError || !data?.month || !data.quarter) return null;
   return <AccountLimitsBody key={JSON.stringify(data)} data={data} />;
 };
 
@@ -141,7 +142,7 @@ const LimitForm: React.FC<{ period: "month" | "quarter"; label: string; cap: Cap
 
 export const UsageCard: React.FC = () => {
   const { data, isError } = useGetUsageQuery();
-  if (isError || !data) return null;
+  if (isError || !Array.isArray(data?.byGroup) || !Array.isArray(data?.byBot)) return null;
   return <UsageBody data={data} />;
 };
 

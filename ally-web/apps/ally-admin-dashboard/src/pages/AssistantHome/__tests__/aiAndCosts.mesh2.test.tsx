@@ -59,6 +59,15 @@ describe("MESH2 AI and costs card", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("draws nothing for a reply that isn't this card's (an old server, a proxy page)", () => {
+    for (const reply of [[], {}, { readOnly: true }]) {
+      h.aiCosts = reply;
+      const { container, unmount } = render(<AiAndCosts {...props} />);
+      expect(container.innerHTML).toBe("");
+      unmount();
+    }
+  });
+
   it("shows other owners statuses, never amounts", () => {
     h.aiCosts = {
       readOnly: true,
