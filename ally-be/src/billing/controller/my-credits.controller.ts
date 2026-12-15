@@ -61,7 +61,7 @@ export class MyCreditsController {
     @Optional() private readonly walletService?: WalletService,
   ) {}
 
-  private get wallet(): WalletService {
+  private wallet(): WalletService {
     if (!this.walletService) throw new NotFoundException();
     return this.walletService;
   }
@@ -250,7 +250,7 @@ export class MyCreditsController {
   @Get('limits')
   async accountLimits(@CurrentUser() user: TokenUser) {
     this.assertWallet();
-    return this.wallet.accountCaps(await this.payerAccount(user.id));
+    return this.wallet().accountCaps(await this.payerAccount(user.id));
   }
 
   @ApiOperation({
@@ -263,8 +263,14 @@ export class MyCreditsController {
   ) {
     this.assertWallet();
     const account = await this.payerAccount(user.id);
-    await this.wallet.setCap('account', account, dto.period, dto.usd, user.id);
-    return this.wallet.accountCaps(account);
+    await this.wallet().setCap(
+      'account',
+      account,
+      dto.period,
+      dto.usd,
+      user.id,
+    );
+    return this.wallet().accountCaps(account);
   }
 
   @ApiOperation({
@@ -278,7 +284,7 @@ export class MyCreditsController {
     @Query('to') to?: string,
   ) {
     this.assertWallet();
-    return this.wallet.usageReport(await this.payerAccount(user.id), {
+    return this.wallet().usageReport(await this.payerAccount(user.id), {
       from,
       to,
     });
@@ -296,7 +302,7 @@ export class MyCreditsController {
     this.assertWallet();
     const { role, creatorName } = await this.moneyRole(chatbotId, user.id);
     const ai = await this.aiSettings().view(chatbotId);
-    const caps = await this.wallet.botCaps(chatbotId);
+    const caps = await this.wallet().botCaps(chatbotId);
     if (role !== 'creator') {
       const cap = caps.month.capMicros;
       const used = caps.month.usedMicros;
@@ -319,12 +325,12 @@ export class MyCreditsController {
     }
     const prices: Record<string, number | null> = {};
     for (const model of ai.models) {
-      prices[model] = await this.wallet.pricePerReplyMicros(model);
+      prices[model] = await this.wallet().pricePerReplyMicros(model);
     }
     return {
       readOnly: false,
       limits: caps,
-      usage: await this.wallet.botUsage(chatbotId),
+      usage: await this.wallet().botUsage(chatbotId),
       ...ai,
       pricePerReplyMicros: prices,
     };
@@ -343,7 +349,7 @@ export class MyCreditsController {
     this.assertWallet();
     await this.assertCreator(chatbotId, user.id);
     if (dto.monthUsd !== undefined) {
-      await this.wallet.setCap(
+      await this.wallet().setCap(
         'bot',
         chatbotId,
         'month',
@@ -352,7 +358,7 @@ export class MyCreditsController {
       );
     }
     if (dto.conversationUsd !== undefined) {
-      await this.wallet.setCap(
+      await this.wallet().setCap(
         'bot',
         chatbotId,
         'conversation',
@@ -360,7 +366,7 @@ export class MyCreditsController {
         user.id,
       );
     }
-    return this.wallet.botCaps(chatbotId);
+    return this.wallet().botCaps(chatbotId);
   }
 
   @ApiOperation({

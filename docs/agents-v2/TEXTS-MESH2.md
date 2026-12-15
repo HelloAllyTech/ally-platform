@@ -2,7 +2,7 @@
 
 Stop 2 of `chunk-mesh2.md`. Each row gives an id, where the text shows, who sees it, and the text. Section 1 is already in code (marked `COPY: needs approval`); sections 2–4 are drafts for the screens, which are built only after this is approved.
 
-**Status: waiting for approval.**
+**Approved (Shehbaz, 15 Dec 2026) as written.** The conversation hint (S8) stays a placeholder until the production figures arrive.
 
 Words follow FX2 §6 and CR4: good bot, credits, budget, creator and owner. Two words are new:
 
