@@ -37,6 +37,12 @@ export class ProductHubComposerDto {
   @ValidateNested()
   @Type(() => ReporterContextDto)
   context?: ReporterContextDto;
+
+  /** 12-15: the question chat this was asked in, to carry it on (its first answer's `chatId`). */
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  chatId?: string;
 }
 
 /** Chunk 10f: one message from a composer, in the chat it was sent from. */

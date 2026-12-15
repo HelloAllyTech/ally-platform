@@ -52,6 +52,17 @@ export interface AgentRunRow {
   answer: Record<string, unknown> | null;
   toolCalls: Record<string, unknown>[];
   createdAt: Date;
+  /** 12-15: the chat's first run, on a later run in it; null on a chat's first run. */
+  chatId?: string | null;
+  /** 12-15: on a chat's first run, the idea the chat became. */
+  ideaId?: string | null;
+}
+
+/** 12-15: a question chat in Recent chats: its first run, and when it last moved. */
+export interface QuestionChatRow {
+  id: string;
+  words: string;
+  activityAt: Date;
 }
 
 export interface AgentActionRow {
@@ -146,8 +157,17 @@ export interface FrontDoorStorePort {
     mode: AgentMode;
     words: string;
     capUsd: number;
+    chatId?: string | null;
   }): Promise<string>;
   run(id: string): Promise<AgentRunRow | null>;
+  /** 12-15: the run a composer decision started, if any. */
+  runOfDecision(decisionId: string): Promise<AgentRunRow | null>;
+  /** 12-15: one chat's runs, oldest first: its first run, then the ones asked in it. */
+  chatRuns(chatId: string): Promise<AgentRunRow[]>;
+  /** 12-15: the asker's question chats that are not an idea yet, newest activity first. */
+  questionChats(askerUserId: number, limit: number): Promise<QuestionChatRow[]>;
+  /** 12-15: the chat became this idea (set on its first run, once). */
+  linkChatIdea(chatId: string, ideaId: string): Promise<void>;
   finishRun(
     id: string,
     patch: {
@@ -193,6 +213,15 @@ const IDEA_SIGHT = (asker: string) => `
     LEFT JOIN "product_hub_opportunities" o ON o."ideaId" = i."id"`;
 
 const num = (v: unknown) => Number(v ?? 0);
+
+const RUN_COLS = `"id", "askerUserId", "decisionId", "mode", "status", "words", "capUsd", "costUsd",
+  "answer", "toolCalls", "createdAt", "chatId", "ideaId"`;
+const runRow = (row: Record<string, unknown>): AgentRunRow =>
+  ({
+    ...row,
+    capUsd: num(row.capUsd),
+    costUsd: num(row.costUsd),
+  }) as AgentRunRow;
 
 @Injectable()
 export class FrontDoorStore implements FrontDoorStorePort {
@@ -446,22 +475,71 @@ export class FrontDoorStore implements FrontDoorStorePort {
   async insertRun(row: Parameters<FrontDoorStorePort['insertRun']>[0]) {
     const [out] = await this.db.query(
       `INSERT INTO "product_hub_agent_runs"
-         ("askerUserId", "decisionId", "mode", "words", "capUsd")
-       VALUES ($1, $2, $3, $4, $5) RETURNING "id"`,
-      [row.askerUserId, row.decisionId, row.mode, row.words, row.capUsd],
+         ("askerUserId", "decisionId", "mode", "words", "capUsd", "chatId")
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING "id"`,
+      [
+        row.askerUserId,
+        row.decisionId,
+        row.mode,
+        row.words,
+        row.capUsd,
+        row.chatId ?? null,
+      ],
     );
     return out.id as string;
   }
 
   async run(id: string): Promise<AgentRunRow | null> {
     const [row] = await this.db.query(
-      `SELECT "id", "askerUserId", "decisionId", "mode", "status", "words", "capUsd", "costUsd",
-              "answer", "toolCalls", "createdAt"
-         FROM "product_hub_agent_runs" WHERE "id" = $1`,
+      `SELECT ${RUN_COLS} FROM "product_hub_agent_runs" WHERE "id" = $1`,
       [id],
     );
-    if (!row) return null;
-    return { ...row, capUsd: num(row.capUsd), costUsd: num(row.costUsd) };
+    return row ? runRow(row) : null;
+  }
+
+  async runOfDecision(decisionId: string): Promise<AgentRunRow | null> {
+    const [row] = await this.db.query(
+      `SELECT ${RUN_COLS} FROM "product_hub_agent_runs"
+        WHERE "decisionId" = $1 ORDER BY "createdAt" DESC LIMIT 1`,
+      [decisionId],
+    );
+    return row ? runRow(row) : null;
+  }
+
+  async chatRuns(chatId: string): Promise<AgentRunRow[]> {
+    const rows = await this.db.query(
+      `SELECT ${RUN_COLS} FROM "product_hub_agent_runs"
+        WHERE "id" = $1 OR "chatId" = $1
+        ORDER BY "createdAt" ASC, "id" ASC`,
+      [chatId],
+    );
+    return rows.map(runRow);
+  }
+
+  async questionChats(
+    askerUserId: number,
+    limit: number,
+  ): Promise<QuestionChatRow[]> {
+    return this.db.query(
+      `SELECT r."id", r."words",
+              GREATEST(r."createdAt",
+                       COALESCE((SELECT max(f."createdAt") FROM "product_hub_agent_runs" f
+                                  WHERE f."chatId" = r."id"), r."createdAt")) AS "activityAt"
+         FROM "product_hub_agent_runs" r
+        WHERE r."askerUserId" = $1 AND r."chatId" IS NULL AND r."ideaId" IS NULL
+          AND r."decisionId" IS NOT NULL
+        ORDER BY "activityAt" DESC
+        LIMIT $2`,
+      [askerUserId, limit],
+    );
+  }
+
+  async linkChatIdea(chatId: string, ideaId: string): Promise<void> {
+    await this.db.query(
+      `UPDATE "product_hub_agent_runs" SET "ideaId" = $2
+        WHERE "id" = $1 AND "chatId" IS NULL AND "ideaId" IS NULL`,
+      [chatId, ideaId],
+    );
   }
 
   async finishRun(

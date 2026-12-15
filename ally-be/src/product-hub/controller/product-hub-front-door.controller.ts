@@ -104,6 +104,27 @@ export class ProductHubFrontDoorController {
     );
   }
 
+  @Get('composer/chats')
+  @ApiOperation({
+    summary:
+      '12-15: my question chats that are not an idea yet (Recent chats), newest activity first',
+  })
+  questionChats(@Req() req: AuthedRequest) {
+    return this.frontDoor.questionChats(req.user.id);
+  }
+
+  @Get('composer/chats/:id')
+  @ApiOperation({
+    summary:
+      '12-15: one of my question chats, message by message; `ideaId` once it became an idea',
+  })
+  questionChat(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.frontDoor.questionChat(req.user.id, id);
+  }
+
   @Post('composer/decisions/:id/undo-bug')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
