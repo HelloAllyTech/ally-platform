@@ -47,9 +47,7 @@
 | -- | [Thinking Fillers Perf Plan](thinking-fillers-perf-plan.md) | Proposal: measure, then 10x the thinking-filler on speed, cost, diversity, gap bridging, character and context fit |
 | -- | [Text-Chat Roleplays](text-chat.md) | Running a roleplay typed both ways: what is shared with voice, what is switched off, the persona's texting guidance |
 | -- | [Ally Guide Voice Worker](guide-voice-worker.md) | The guide's own worker (`app/guide_worker.py`): speech only, replies from ally-be, barge-in, push-to-talk, crisis pacing |
-| -- | [Roleplay Lab tools](roleplay-lab-tools.md) | Claude Code's commands for tuning Lab roleplays: probe a move, pre-check cases, chat with a character, long-call checks, the cases in CI, portraits |
-| -- | [Roleplay Lab](roleplay-lab.md) | Code-authored multi-agent roleplays played from the admin Roleplay Lab tab: routing, the roleplay contract, the activity-log protocol, codes, runs and feedback, the Claude Code MCP, adding one |
-| -- | [Roleplay Lab: the wisdom store](roleplay-lab-wisdom.md) | The Lab's private store: staff line ratings and turn labels, golden lines, the evidence ledger, failures and shared cases, side-by-side variants, the builder benchmark, the realism judge, and moving the journals' prose out of the repo |
+| -- | [Roleplay Lab: the worker's hook](roleplay-lab-hook.md) | Where the private Roleplay Lab lives, how it is linked in or laid into the image, and how the worker refuses Lab rooms and routes without it |
 | -- | [AI Video Actor](video-actor.md) | EXPERIMENTAL, off everywhere: giving a character a lip-synced face, its two gates, providers and audio-only fallback |
 | 01 | [Worker Lifecycle](01-worker-lifecycle.md) | AgentWorker 3-phase lifecycle, termination |
 | 02 | [Graph Pipeline](02-graph-pipeline.md) | SimulationState, 6 graph nodes, parallel flow, report graph |

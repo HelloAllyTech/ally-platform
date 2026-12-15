@@ -119,21 +119,6 @@
       "path": "ally-ai/app/core/product_hub/fake_gateway.py",
       "name": "t_hub_*",
       "why": "The fake Hub gateway's tool handlers are found by name, getattr(self, f\"t_{tool}\"), so nothing calls them directly."
-    },
-    {
-      "path": "ally-ai-learn/app/ingredients/curveballs.py",
-      "name": "CurveballDeck",
-      "why": "Roleplay Lab ingredient ING-007, a draft: built and tested, waiting for the first roleplay that needs a curveball. The catalog test flips it to ready when a roleplay pins it."
-    },
-    {
-      "path": "ally-ai-learn/app/ingredients/language.py",
-      "name": "prompt_block",
-      "why": "Roleplay Lab ingredient ING-012, a draft waiting for a native speaker's review; no roleplay may use an unreviewed pack yet, by design."
-    },
-    {
-      "path": "ally-ai-learn/app/ingredients/synthetic.py",
-      "name": "replay",
-      "why": "Roleplay Lab ingredient ING-013 (synthetic learners) is a test-kitchen tool: roleplays call it from their tests (tests/unit/roleplays), never at runtime."
     }
   ]
 }

@@ -48,6 +48,13 @@ Do this on a computer at **claude.ai/code**; the phone app uses the environment 
 
 The Claude GitHub App must be installed on the HelloAllyTech organisation (it is, for all repositories).
 
+**Roleplay Lab work.** The Lab's roleplays, ingredients and runtime live in the private
+`HelloAllyTech/ally-changelog` repository (folder `roleplay-lab/`), not here. If you have access,
+add that repository to the session too: the SessionStart hook finds it beside this checkout (or at
+`$ALLY_LAB_DIR`) and links it into `ally-ai-learn/` with its link script. Without
+it every other app works, the worker's tests pass, and Lab rooms and routes answer "Roleplay Lab
+not installed".
+
 ## Start a session from your phone
 
 Claude app → **Code** → repository `HelloAllyTech/ally-platform`, branch `master`, environment `Ally` →
