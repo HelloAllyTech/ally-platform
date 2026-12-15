@@ -184,13 +184,20 @@ export function planLadderProblems(states: PlanStateBand[]): string[] {
  * state starts there. Names, guidelines and how many states there are stay the agent's.
  * Returns the repaired ladder and one line per repair, for the agent to tell from.
  */
-export function repairPlanLadder<T extends PlanStateBand>(
+export function repairPlanLadder<
+  T extends {
+    name: string;
+    scoreLower?: number;
+    scoreUpper?: number;
+    starting?: boolean;
+  },
+>(
   states: T[],
   fallbackWidth = MIN_STATE_WIDTH,
 ): { states: T[]; repairs: string[] } {
   const repairs: string[] = [];
   if (states.length < 3) return { states, repairs };
-  const isNamed = (s: PlanStateBand, name: string) =>
+  const isNamed = (s: { name: string }, name: string) =>
     s.name.trim().toLowerCase() === name.toLowerCase();
   let ladder = [...states];
   const ruptureAt = ladder.findIndex((s) => isNamed(s, RUPTURE_STATE));
@@ -217,8 +224,8 @@ export function repairPlanLadder<T extends PlanStateBand>(
       return (index === 1 ? { ...rest, starting: true } : rest) as T;
     });
   }
-  const widthOf = (s: PlanStateBand) => {
-    const width = s.scoreUpper - s.scoreLower;
+  const widthOf = (s: T) => {
+    const width = Number(s.scoreUpper) - Number(s.scoreLower);
     return Number.isFinite(width) && width > 0
       ? Math.max(MIN_STATE_WIDTH, Math.round(width))
       : Math.max(MIN_STATE_WIDTH, fallbackWidth);

@@ -1,3 +1,4 @@
+import { ROLEPLAY_TYPES } from '../constants/roleplay-types.data';
 import { QUESTION_BRIEF_FIELDS } from '../type/roleplay-interview.type';
 import { normaliseAgentOptions } from 'src/llm-agent/runtime/agent-question.util';
 import { v4 as uuidv4 } from 'uuid';
@@ -361,9 +362,10 @@ export function validatePlan(
   // The roleplay type (Ankita's types library): the conversation shape and default ladder.
   const type = roleplayTypeById(input?.roleplayType?.id);
   if (!type) {
+    // The ids themselves, so the fix needs no extra lookup.
     errors.push(
-      'roleplayType.id must be one of the roleplay types: call list_roleplay_types, then ' +
-        'get_roleplay_type for the closest one',
+      `roleplayType.id must be one of: ${ROLEPLAY_TYPES.map((t) => t.id).join(', ')}. ` +
+        'get_roleplay_type gives the closest one with its ladder laid out for this roleplay',
     );
   }
   const typeReason = need(
@@ -390,6 +392,21 @@ export function validatePlan(
   const laidOut = repairPlanLadder(parsedStates, suggestedStateWidth(brief));
   const states = laidOut.states;
   repairs.push(...laidOut.repairs);
+  // "Starting", "Middle", "State 3": placeholders, not how the client is (Ankita, 2026-12-15).
+  const placeholder = states.filter((state) =>
+    /^(start(ing)?|middle|mid|state|stage|level)(\s*(state|stage)?\s*\d*)?$/i.test(
+      state.name.trim(),
+    ),
+  );
+  if (placeholder.length) {
+    errors.push(
+      `state names ${placeholder.map((s) => `"${s.name}"`).join(', ')} are placeholders: name ` +
+        'each state for how the client is in it' +
+        (type
+          ? `, as the ${type.name} ladder does (${type.ladder.join(', ')})`
+          : ' (get_roleplay_type gives the ladder)'),
+    );
+  }
   if (states.length > limits.maxStates) {
     errors.push(
       `states has at most ${limits.maxStates} entries, Rupture and Ready to end included`,
