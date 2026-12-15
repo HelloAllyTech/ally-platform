@@ -253,8 +253,15 @@
 }
 .ally-list-page__waiting {
   align-self: flex-start;
-  background: var(--ally-info-bg);
-  color: var(--ally-info);
+  /* FIX-14DEC 8 (UI12): red, so a person waiting isn't missed. */
+  background: var(--ally-danger);
+  color: var(--ally-on-danger);
+}
+.ally-list-page__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 /* UX3 (U12, U14): the card's checklist count, and the first problem in amber. */

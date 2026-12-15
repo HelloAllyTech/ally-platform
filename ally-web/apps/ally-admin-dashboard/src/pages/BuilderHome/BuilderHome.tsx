@@ -89,7 +89,9 @@ export const BuilderHome: React.FC = () => {
   const canCreate = Boolean(data?.canCreate);
   // While the list loads we do not yet know, so the full row shows rather than jumping in.
   const canSeeAll = canCreate || isLoading;
-  const tab = tabFromParams(params, canSeeAll);
+  // FIX-14DEC 8 (UI12): someone with bots comes back to act on them: Manage your bots first.
+  const hasBots = (data?.chatbots ?? []).some(bot => !isBlankDraft(bot));
+  const tab = tabFromParams(params, canSeeAll, hasBots);
   // With no `?tab=`, whether this is the Create tab or the only tab waits on the list (can they make
   // bots?), so the panel holds a skeleton rather than flashing the template gallery.
   const tabUndecided =
@@ -128,9 +130,16 @@ export const BuilderHome: React.FC = () => {
   // default tab (no param) and All the default view; a view is only ever set on the bots tab, so
   // it keeps `tab=bots`.
   const setTab = (next: BuilderTab) =>
-    setParams(next === "create" ? {} : { tab: next }, { replace: true });
+    setParams(next === defaultTab(hasBots) ? {} : { tab: next }, { replace: true });
   const setView = (next: BuilderView) =>
-    setParams(next === "all" ? { tab: "bots" } : { tab: "bots", view: next }, { replace: true });
+    setParams(
+      next === "all"
+        ? defaultTab(hasBots) === "bots"
+          ? {}
+          : { tab: "bots" }
+        : { tab: "bots", view: next },
+      { replace: true },
+    );
   const create = () => setTab("create");
   // Archived chatbots are fetched only for the views that show them (and count them).
   const archived = useGetArchivedChatbotsQuery(undefined, {
@@ -162,12 +171,16 @@ export const BuilderHome: React.FC = () => {
             Only the creator can read their credits; for anyone else the banner draws nothing. */}
         <LowBudgetBanner />
 
-        <div className="ally-gb-hero">
-          <h2 className="ally-gb-hero__headline">
-            {c.headline.before} <em>{c.headline.em}</em>
-          </h2>
-          <p className="ally-gb-hero__sub">{c.subline}</p>
-        </div>
+        {/* FIX-14DEC 8 (UI12): the pitch is for a first visit; with bots it took half the screen
+            every time. While the list loads it stays out, so it never flashes. */}
+        {!isLoading && !hasBots && (
+          <div className="ally-gb-hero">
+            <h2 className="ally-gb-hero__headline">
+              {c.headline.before} <em>{c.headline.em}</em>
+            </h2>
+            <p className="ally-gb-hero__sub">{c.subline}</p>
+          </div>
+        )}
 
         <section data-testid="choice-open">
           <div className="ally-list-page__tabbar">
@@ -181,7 +194,7 @@ export const BuilderHome: React.FC = () => {
             />
           </div>
           <div role="tabpanel" id={TAB_PANEL_ID} aria-labelledby={`${TAB_ID}-${tab}`}>
-            {tab === "create" && (tabUndecided ? <ListSkeleton /> : <CreateTab />)}
+            {tabUndecided ? <ListSkeleton /> : tab === "create" && <CreateTab />}
             {tab === "credits" && (
               <div className="ally-gb corner-drawer__plan" data-testid="builder-credits">
                 <Suspense fallback={<p className="ally-small">{c.creditsLoading}</p>}>
@@ -189,7 +202,7 @@ export const BuilderHome: React.FC = () => {
                 </Suspense>
               </div>
             )}
-            {tab === "bots" && (
+            {!tabUndecided && tab === "bots" && (
               <>
                 <Input
                   type="search"
@@ -271,15 +284,23 @@ const tabItems = (canCreate: boolean): { id: BuilderTab; label: string }[] =>
       ]
     : [{ id: "bots", label: c.tabs.bots }];
 
+/** FIX-14DEC 8: the tab with no `?tab=`: their bots once they have some, else Create new bot. */
+const defaultTab = (hasBots: boolean): BuilderTab => (hasBots ? "bots" : "create");
+
 /**
- * Opens on Create new bot. People who cannot make bots only have Manage your bots. An older link
- * with no `?tab=` but a `?view=` or `?archived=1` is a link to the list, so it stays there.
+ * Opens on Manage your bots for someone with bots, Create new bot for someone without (FIX-14DEC
+ * 8). People who cannot make bots only have Manage your bots. An older link with no `?tab=` but a
+ * `?view=` or `?archived=1` is a link to the list, so it stays there.
  */
-const tabFromParams = (params: URLSearchParams, canCreate: boolean): BuilderTab => {
+const tabFromParams = (
+  params: URLSearchParams,
+  canCreate: boolean,
+  hasBots = false,
+): BuilderTab => {
   if (!canCreate) return "bots";
   const tab = params.get("tab");
   if (tab === "create" || tab === "bots" || tab === "credits") return tab;
-  return params.has("view") || params.has("archived") ? "bots" : "create";
+  return params.has("view") || params.has("archived") ? "bots" : defaultTab(hasBots);
 };
 
 /** `?view=` picks the view; the old `?archived=1` link (from a chatbot's page) lands on Archived. */
@@ -552,17 +573,22 @@ const ArchivedCards: React.FC<{ bots: Chatbot[] }> = ({ bots }) => {
  * UX3 (U12, U14): "3 of 13 done · Open", the home's own count, and the checklist's first problem
  * in its words ("! A file couldn't be read"). Nothing until the summary arrives.
  */
-const CardProgress: React.FC<{ summary: AssistantChecklistSummary | undefined }> = ({
-  summary,
-}) => {
+const CardProgress: React.FC<{
+  summary: AssistantChecklistSummary | undefined;
+  /** FIX-14DEC 8 (UI12): a live bot's card says Live, not "8 of 13 done"; a problem still shows. */
+  live?: boolean;
+}> = ({ summary, live = false }) => {
   if (!summary) return null;
   const line = summary.problem ? itemLine(summary.problem) : null;
+  if (live && !(summary.problem && line)) return null;
   return (
     <span className="ally-list-page__progress" data-testid="card-progress">
-      <span className="ally-small">
-        {fill(UX3_COPY.card.progress, { done: summary.done, total: summary.total })} ·{" "}
-        <span className="ally-link">{UX3_COPY.card.open}</span>
-      </span>
+      {!live && (
+        <span className="ally-small">
+          {fill(UX3_COPY.card.progress, { done: summary.done, total: summary.total })} ·{" "}
+          <span className="ally-link">{UX3_COPY.card.open}</span>
+        </span>
+      )}
       {summary.problem && line && (
         <span className="ally-small ally-list-page__problem" data-testid="card-problem">
           ! {CHECKLIST_COPY.items[summary.problem.id]}: {line}
@@ -622,24 +648,28 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                     <span className="ally-small">{bot.persona.displayName}</span>
                   )}
                 </span>
-                <span
-                  className={`ally-badge ally-list-page__status ally-list-page__status--${bot.status}`}
-                >
-                  {UX3_COPY.status[bot.status]}
+                <span className="ally-list-page__badges">
+                  {/* FIX-14DEC 8 (UI12): people waiting are the first thing to see, in red,
+                      beside the one status; it was a small grey tag further down. */}
+                  {waiting > 0 && (
+                    <span
+                      className="ally-badge ally-list-page__waiting"
+                      data-testid={`waiting-${bot.id}`}
+                    >
+                      {fill(c.waiting, { count: waiting })}
+                    </span>
+                  )}
+                  <span
+                    className={`ally-badge ally-list-page__status ally-list-page__status--${bot.status}`}
+                  >
+                    {UX3_COPY.status[bot.status]}
+                  </span>
                 </span>
               </span>
               {bot.description && (
                 <span className="ally-small ally-list-page__desc">{bot.description}</span>
               )}
-              <CardProgress summary={summaryOf(bot.id)} />
-              {waiting > 0 && (
-                <span
-                  className="ally-badge ally-list-page__waiting"
-                  data-testid={`waiting-${bot.id}`}
-                >
-                  {fill(c.waiting, { count: waiting })}
-                </span>
-              )}
+              <CardProgress summary={summaryOf(bot.id)} live={bot.status === "live"} />
               <span className="ally-list-page__channels">
                 {bot.connectors.length ? (
                   bot.connectors.map(connector => (
