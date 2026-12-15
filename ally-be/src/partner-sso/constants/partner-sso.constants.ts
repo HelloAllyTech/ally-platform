@@ -47,6 +47,11 @@ export enum PartnerSsoError {
   INVALID_TOKEN = 'invalid_token',
   EXPIRED_TOKEN = 'expired_token',
   REPLAYED_TOKEN = 'replayed_token',
+  /**
+   * No longer sent: an email may now hold an account in several organisations
+   * (docs/multi-org-login.md). Kept so a web app built before that still has
+   * its message.
+   */
   ACCOUNT_IN_OTHER_ORG = 'account_in_other_org',
   EXTERNAL_ID_CONFLICT = 'external_id_conflict',
   NO_ACCOUNT = 'no_account',

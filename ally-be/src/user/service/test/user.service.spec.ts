@@ -1257,6 +1257,16 @@ describe('UserService', () => {
       expect(mockDataSource.transaction).not.toHaveBeenCalled();
     });
 
+    it('looks for a duplicate email in this organisation only', async () => {
+      mockUsersRepository.findOne.mockResolvedValue({ email: input.email });
+      await expect(service.createCustomLoginUser(input)).rejects.toThrow();
+      expect(mockUsersRepository.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { email: input.email, tenantId: input.tenantId },
+        }),
+      );
+    });
+
     it('refuses a tenant that does not exist', async () => {
       mockTenantService.findById.mockResolvedValue(null);
 
@@ -2011,6 +2021,12 @@ describe('UserService', () => {
       );
       // All-or-nothing: no transaction (and therefore no writes) attempted.
       expect(mockDataSource.transaction).not.toHaveBeenCalled();
+      // Only this organisation's accounts count: the same email may have one elsewhere.
+      expect(mockUsersRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenantId: bulkData.tenantId }),
+        }),
+      );
     });
 
     it('should reject the batch when emails are duplicated within the request', async () => {

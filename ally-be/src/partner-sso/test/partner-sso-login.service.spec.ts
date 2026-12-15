@@ -200,13 +200,25 @@ describe('PartnerSsoLoginService', () => {
     expect(row.externalId).toBe('p-1');
   });
 
-  it('refuses an email that belongs to another organisation, and moves nothing', async () => {
-    const row = learner({ email: 'lee@example.com', tenantId: 'org-other' });
-    expect(await refusal(service.login(config(), claims))).toBe(
-      PartnerSsoError.ACCOUNT_IN_OTHER_ORG,
+  it('gives an email with an account in another organisation its own account here, and leaves the other one alone', async () => {
+    const other = learner({ email: 'lee@example.com', tenantId: 'org-other' });
+    const { userId } = await service.login(config(), claims);
+    expect(userId).not.toBe(other.id);
+    expect(users.find((u) => u.id === userId)).toMatchObject({
+      email: 'lee@example.com',
+      tenantId: 'org-partner',
+      externalId: 'p-1',
+    });
+    expect(other.tenantId).toBe('org-other');
+    expect(other.externalId).toBeNull();
+  });
+
+  it('keeps an old username in the organisation and tells the new account apart', async () => {
+    learner({ email: 'changed@example.com', username: 'lee@example.com' });
+    const { userId } = await service.login(config(), claims);
+    expect(users.find((u) => u.id === userId)?.username).toBe(
+      'lee@example.com#p-1',
     );
-    expect(row.tenantId).toBe('org-other');
-    expect(row.externalId).toBeNull();
   });
 
   it('refuses a same-email account already linked to a different partner id', async () => {
@@ -261,11 +273,18 @@ describe('PartnerSsoLoginService', () => {
     expect(users).toHaveLength(0);
   });
 
-  it('does not take an email another account already uses', async () => {
+  it('does not take an email another account in the organisation already uses', async () => {
+    const row = learner({ email: 'old@example.com', externalId: 'p-1' });
+    learner({ email: 'lee@example.com' });
+    await service.login(config(), claims);
+    expect(row.email).toBe('old@example.com');
+  });
+
+  it("takes an email that only another organisation's account uses", async () => {
     const row = learner({ email: 'old@example.com', externalId: 'p-1' });
     learner({ email: 'lee@example.com', tenantId: 'org-other' });
     await service.login(config(), claims);
-    expect(row.email).toBe('old@example.com');
+    expect(row.email).toBe('lee@example.com');
   });
 
   it('refuses the exchange when the account was suspended after login', async () => {

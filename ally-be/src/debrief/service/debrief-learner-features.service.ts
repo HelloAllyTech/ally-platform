@@ -84,13 +84,20 @@ export class DebriefLearnerFeaturesService {
       .trim()
       .toLowerCase();
     if (!wanted) throw new BadRequestException('Enter an email.');
-    const [user] = await this.dataSource.query(
-      `SELECT id FROM users WHERE lower(email) = $1 LIMIT 1`,
+    const matches = await this.dataSource.query(
+      `SELECT id FROM users WHERE lower(email) = $1 ORDER BY id LIMIT 2`,
       [wanted],
     );
-    if (!user) {
+    if (!matches.length) {
       throw new BadRequestException('No account has that email.');
     }
+    // One email may hold accounts in several organisations: never guess.
+    if (matches.length > 1) {
+      throw new BadRequestException(
+        'That email has accounts in more than one organization. Ask an engineer to grant it to the right one.',
+      );
+    }
+    const [user] = matches;
     await this.dataSource.query(
       `INSERT INTO debrief_learner_feature_access (feature, "userId", "addedBy")
        VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,

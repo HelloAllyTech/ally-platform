@@ -1,3 +1,5 @@
+import { OrgSelectionRequiredDto } from '../../dto/org-selection.dto';
+import { AuthenticationResponseDto } from '../../dto/login.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { DataSource, Repository } from 'typeorm';
@@ -207,6 +209,7 @@ describe('AuthService', () => {
             get: jest.fn(),
             set: jest.fn(),
             del: jest.fn(),
+            take: jest.fn(),
             // A first hit, unless a test says otherwise: well inside every limit.
             incrWithExpiry: jest
               .fn()
@@ -245,6 +248,12 @@ describe('AuthService', () => {
     userRepository = dataSource.getRepository(User) as jest.Mocked<
       Repository<User>
     >;
+    // Sign-in looks up every account with the email (one per organisation);
+    // these specs stub a single account through findOne.
+    userRepository.find.mockImplementation((async (options: unknown) => {
+      const found = await userRepository.findOne(options as never);
+      return found ? [found] : [];
+    }) as never);
     refreshTokenRepository = dataSource.getRepository(
       RefreshToken,
     ) as jest.Mocked<Repository<RefreshToken>>;
@@ -1040,7 +1049,7 @@ describe('AuthService', () => {
       const result = await authService.verifyOtpV2(mockVerifyOtpDto as any);
 
       expect(result).toBeDefined();
-      expect(result.user.id).toBe(mockUser.id);
+      expect((result as AuthenticationResponseDto).user.id).toBe(mockUser.id);
     });
   });
 
@@ -1424,6 +1433,154 @@ describe('AuthService', () => {
     });
   });
 
+  describe('one email, accounts in several organisations', () => {
+    const inOrgA = {
+      ...mockUser,
+      id: 11,
+      tenantId: 'org-a',
+      status: UserStatus.ACTIVE,
+    } as User;
+    const inOrgB = {
+      ...mockUser,
+      id: 12,
+      tenantId: 'org-b',
+      status: UserStatus.ACTIVE,
+    } as User;
+    const tenants = [
+      { id: 'org-a', name: 'Org A', code: 'org-a' },
+      { id: 'org-b', name: 'Org B', code: 'org-b' },
+    ];
+
+    beforeEach(() => {
+      userRepository.find.mockResolvedValue([inOrgA, inOrgB]);
+      groupService.getUserGroupNames.mockResolvedValue([UserRole.CLIENT]);
+      (bcrypt.hash as jest.Mock).mockResolvedValue('hashed-refresh');
+      jwtService.signAsync.mockResolvedValue('token');
+      refreshTokenRepository.save.mockResolvedValue({} as RefreshToken);
+      const getRepository = dataSource.getRepository as jest.Mock;
+      const original = getRepository.getMockImplementation()!;
+      getRepository.mockImplementation((entity: unknown) =>
+        entity === Tenant
+          ? { find: jest.fn().mockResolvedValue(tenants) }
+          : original(entity),
+      );
+    });
+
+    it('offers the organisations to a client that can show a picker, with a ticket', async () => {
+      const result = (await authService.verifyAppleUser(
+        { email: 'testuser@example.com' },
+        [UserRole.CLIENT],
+        { supportsOrgSelection: true },
+      )) as OrgSelectionRequiredDto;
+
+      expect(result.requiresOrgSelection).toBe(true);
+      expect(result.selectionToken).toMatch(/^[0-9a-f]{64}$/);
+      expect(result.organisations).toEqual([
+        { tenantId: 'org-a', name: 'Org A', code: 'org-a' },
+        { tenantId: 'org-b', name: 'Org B', code: 'org-b' },
+      ]);
+      expect(jwtService.signAsync).not.toHaveBeenCalled();
+      const setCalls = redisService.set.mock.calls;
+      const [key, value, ttl] = setCalls[setCalls.length - 1];
+      expect(key).toMatch(/^auth:org-selection:[0-9a-f]{64}$/);
+      expect(key).not.toContain(result.selectionToken);
+      expect(JSON.parse(value as string).userIds).toEqual([11, 12]);
+      expect(ttl).toBe(300);
+    });
+
+    it('signs an older client in to the most recently used account', async () => {
+      const result = (await authService.verifyAppleUser(
+        { email: 'testuser@example.com' },
+        [UserRole.CLIENT],
+      )) as AuthenticationResponseDto;
+      expect(result.accessToken).toBe('token');
+      expect(result.user.id).toBe(11);
+    });
+
+    it('signs in to the organisation the client names', async () => {
+      const result = (await authService.verifyAppleUser(
+        { email: 'testuser@example.com' },
+        [UserRole.CLIENT],
+        { tenantId: 'org-b', supportsOrgSelection: true },
+      )) as AuthenticationResponseDto;
+      expect(result.user.id).toBe(12);
+    });
+
+    it('offers only accounts with a role this app signs in', async () => {
+      groupService.getUserGroupNames.mockImplementation(async (id: number) =>
+        id === 12 ? [UserRole.CLIENT] : [UserRole.ADMIN],
+      );
+      const result = (await authService.verifyAppleUser(
+        { email: 'testuser@example.com' },
+        [UserRole.CLIENT],
+        { supportsOrgSelection: true },
+      )) as AuthenticationResponseDto;
+      expect(result.user.id).toBe(12);
+    });
+
+    it('leaves a suspended account out of the choice', async () => {
+      userRepository.find.mockResolvedValue([
+        { ...inOrgA, status: UserStatus.SUSPENDED } as User,
+        inOrgB,
+      ]);
+      const result = (await authService.verifyAppleUser(
+        { email: 'testuser@example.com' },
+        [UserRole.CLIENT],
+        { supportsOrgSelection: true },
+      )) as AuthenticationResponseDto;
+      expect(result.user.id).toBe(12);
+    });
+
+    describe('selectOrganisation', () => {
+      const ticket = JSON.stringify({
+        userIds: [11, 12],
+        allowedRoles: [UserRole.CLIENT],
+        authProvider: 'apple',
+      });
+      const token = 'a'.repeat(64);
+
+      it('signs in to the picked organisation, once', async () => {
+        redisService.take.mockResolvedValueOnce(ticket);
+        userRepository.findOne.mockResolvedValueOnce(inOrgB);
+        const result = await authService.selectOrganisation(token, 'org-b');
+        expect(result.user.id).toBe(12);
+        expect(redisService.take).toHaveBeenCalledWith(
+          expect.stringMatching(/^auth:org-selection:[0-9a-f]{64}$/),
+        );
+        redisService.take.mockResolvedValueOnce(null);
+        await expect(
+          authService.selectOrganisation(token, 'org-b'),
+        ).rejects.toThrow(UnauthorizedException);
+      });
+
+      it('refuses an organisation the ticket did not offer', async () => {
+        redisService.take.mockResolvedValueOnce(ticket);
+        userRepository.findOne.mockResolvedValueOnce(null);
+        await expect(
+          authService.selectOrganisation(token, 'org-z'),
+        ).rejects.toThrow(ForbiddenException);
+      });
+
+      it('refuses a malformed ticket without looking it up', async () => {
+        await expect(
+          authService.selectOrganisation('not-a-ticket', 'org-a'),
+        ).rejects.toThrow(UnauthorizedException);
+        expect(redisService.take).not.toHaveBeenCalled();
+      });
+
+      it('re-checks the account: suspended since the sign-in', async () => {
+        redisService.take.mockResolvedValueOnce(ticket);
+        userRepository.findOne.mockResolvedValueOnce({
+          ...inOrgB,
+          status: UserStatus.SUSPENDED,
+        } as User);
+        await expect(
+          authService.selectOrganisation(token, 'org-b'),
+        ).rejects.toThrow(UserSuspendedException);
+      });
+    });
+  });
+
   describe('verifyAppleUser', () => {
     it('throws BadRequest when payload has no email', async () => {
       await expect(
@@ -1445,8 +1602,12 @@ describe('AuthService', () => {
         [UserRole.CLIENT],
       );
 
-      expect(result.accessToken).toBe('access-token');
-      expect(result.refreshToken).toBe('refresh-token');
+      expect((result as AuthenticationResponseDto).accessToken).toBe(
+        'access-token',
+      );
+      expect((result as AuthenticationResponseDto).refreshToken).toBe(
+        'refresh-token',
+      );
     });
 
     it('throws NotFound when email has no account', async () => {

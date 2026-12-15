@@ -195,16 +195,15 @@ export class PartnerSsoLoginService {
     if (bySub) return bySub;
 
     const email = normalizeEmail(claims.email);
-    // Same match as every other login: the stored address, normalised.
-    const byEmail = await this.userRepository.findOne({ where: { email } });
+    // Same match as every other login (the stored address, normalised), in the
+    // partner's organisation only: an account with this email in another
+    // organisation is that organisation's, and stays apart
+    // (docs/multi-org-login.md). The person gets their own account here.
+    const byEmail = await this.userRepository.findOne({
+      where: { email, tenantId: config.tenantId },
+    });
 
     if (byEmail) {
-      if (byEmail.tenantId !== config.tenantId) {
-        throw new PartnerSsoRefusal(
-          PartnerSsoError.ACCOUNT_IN_OTHER_ORG,
-          `Email belongs to an account in another organisation (user ${byEmail.id})`,
-        );
-      }
       if (byEmail.externalId && byEmail.externalId !== claims.sub) {
         throw new PartnerSsoRefusal(
           PartnerSsoError.EXTERNAL_ID_CONFLICT,
@@ -252,24 +251,20 @@ export class PartnerSsoLoginService {
       );
     }
 
-    // `username` is unique too; the email is the convention, so an old account
-    // whose username is this address (but whose email changed) is a conflict.
+    // `username` is unique in the organisation; the email is the convention.
+    // An old account here whose username is this address (its email since
+    // changed) keeps it, and the new one is told apart by the partner's id.
     const usernameTaken = await this.userRepository.exists({
-      where: { username: email },
+      where: { username: email, tenantId: config.tenantId },
     });
-    if (usernameTaken) {
-      throw new PartnerSsoRefusal(
-        PartnerSsoError.ACCOUNT_IN_OTHER_ORG,
-        'Username for this email is already in use',
-      );
-    }
+    const username = usernameTaken ? `${email}#${claims.sub}` : email;
 
     const created = await this.dataSource.transaction(async (manager) => {
       const userRepo = manager.getRepository(User);
       const user = await userRepo.save(
         userRepo.create({
           email,
-          username: email,
+          username,
           name: claims.name ?? '',
           status: UserStatus.ACTIVE,
           metadata: { createdVia: 'partner_sso', partnerIssuer: config.issuer },
@@ -327,7 +322,7 @@ export class PartnerSsoLoginService {
     const email = normalizeEmail(claims.email);
     if (email !== normalizeEmail(user.email)) {
       const taken = await this.userRepository.exists({
-        where: { email, id: Not(user.id) },
+        where: { email, tenantId: user.tenantId, id: Not(user.id) },
       });
       if (taken) {
         this.logger.warn(

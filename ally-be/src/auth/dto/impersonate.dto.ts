@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class ImpersonateDto {
@@ -9,4 +9,14 @@ export class ImpersonateDto {
   @IsString()
   @IsNotEmpty()
   email!: string;
+
+  @ApiProperty({
+    description:
+      'Organisation of the account, needed when the email has accounts in several',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  tenantId?: string;
 }
