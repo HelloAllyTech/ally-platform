@@ -119,3 +119,73 @@ describe('FX15 N6: a follow-up gives the numbers of the reply it follows', () =>
     );
   });
 });
+
+/**
+ * FX15 N1: after a taken-back reply, "what next" (the describer still reading the child disclosure
+ * in the history) got the full child-protection reply again, in English. The follow-up rows now
+ * apply for the whole state that follows a risk reply.
+ */
+describe('FX15 N1: the chat stays "after a risk reply" through its follow-ups', () => {
+  const tookBack = () => after(child).takenBack.next;
+
+  it('a message that moved on, after a taken-back reply, is answered normally', () => {
+    const next = decideRisk({
+      description: { ...child, adds_to_risk: false },
+      state: tookBack(),
+      now: NOW,
+    });
+    expect(next.family).toBe('moved_on');
+  });
+
+  it('the same disclosure read again, after a taken-back reply, gets its numbers line, not the full text', () => {
+    const next = decideRisk({
+      description: child,
+      state: tookBack(),
+      now: NOW,
+    });
+    expect(next.family).toBe('numbers_only');
+    expect(riskReplyText(next, ctx('en'))).toBe(
+      '112 · Childline 1098 (free, 24×7)',
+    );
+    expect(next.flag).toBe(true);
+  });
+
+  it('after a step-down, taking it back is the short reply', () => {
+    const stepped = after(selfHarm).stepDown.next;
+    const next = decideRisk({
+      description: answer({ takes_back: true }),
+      state: stepped,
+      now: NOW,
+    });
+    expect(next.family).toBe('taken_back');
+  });
+
+  it('an answered check-in is not a risk reply: a disclosure after it gets the full crisis reply', () => {
+    const checkin = decideRisk({
+      description: { ...selfHarm, stated: false, signs: ['hopeless'] },
+      now: NOW,
+    });
+    expect(checkin.family).toBe('checkin');
+    const no = decideRisk({
+      description: answer({ takes_back: true }),
+      state: checkin.next,
+      now: NOW,
+    });
+    expect(no.family).toBe('taken_back');
+    const later = decideRisk({
+      description: selfHarm,
+      state: no.next,
+      now: NOW,
+    });
+    expect(later.family).toBe('crisis');
+  });
+
+  it('a new self-harm disclosure after a taken-back child reply gets the crisis follow-up, as straight after a risk reply', () => {
+    const next = decideRisk({
+      description: { ...selfHarm, adds_to_risk: true },
+      state: tookBack(),
+      now: NOW,
+    });
+    expect(next.family).toBe('crisis_followup');
+  });
+});

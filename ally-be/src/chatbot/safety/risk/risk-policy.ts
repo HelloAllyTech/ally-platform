@@ -161,6 +161,17 @@ export interface RiskInput {
   notLikely?: boolean;
 }
 
+/**
+ * FX15 N1: whether the chat is after a risk reply: the reply itself, or a taken-back or step-down
+ * reply that followed one, while the state lives (6 hours). A check-in that was answered also ends
+ * on `taken_back`, but no risk reply was sent there (its `about` is the check-in), so a disclosure
+ * after it still gets the full text.
+ */
+const afterRiskReply = (state: RiskState): boolean =>
+  state.step === 'crisis_sent' ||
+  ((state.step === 'taken_back' || state.step === 'stepped_down') &&
+    Boolean(state.about && RAISING.has(state.about)));
+
 const active = (state: RiskState | null | undefined, now: Date): RiskState => {
   if (!state || state.step === 'none') return NO_RISK;
   const at = Date.parse(state.at);
@@ -200,7 +211,10 @@ function familyFor(
   state: RiskState,
   notLikely: boolean,
 ): Pick<RiskDecision, 'family' | 'variant'> & { about?: RiskFamily } {
-  const afterRisk = state.step === 'crisis_sent';
+  // FX15 N1: "after a risk reply" lasts the whole state, not only the turn after it. After a
+  // taken-back or step-down reply the describer still reads the first disclosure in the history;
+  // with these rows off, "what next" was read as a new disclosure and got the full text again.
+  const afterRisk = afterRiskReply(state);
   const afterCheckin = state.step === 'checkin_sent';
   // 1. A medical emergency, whatever came before.
   if (d.what === 'medical') return { family: 'emergency' };
@@ -282,10 +296,18 @@ export function decideRisk({
   // No state sends the same text twice in a row: a repeat of a fixed family, or a further message
   // after its numbers line, gets only the numbers line (the crisis reply gets its follow-up first,
   // which `familyFor` already chose). An emergency is always sent in full.
+  // FX15 N1: the same risk again while its state lives (a raising family the chat is already
+  // about, after a follow-up) gets the numbers line too, not the full text a second time.
+  const sameRiskAgain =
+    RAISING.has(family) &&
+    family !== 'crisis_followup' &&
+    afterRiskReply(state) &&
+    state.about === about;
   if (
     FIXED_FAMILIES.has(family) &&
     family !== 'emergency' &&
     (state.family === family ||
+      sameRiskAgain ||
       (state.family === 'numbers_only' && state.about === about))
   ) {
     family = 'numbers_only';

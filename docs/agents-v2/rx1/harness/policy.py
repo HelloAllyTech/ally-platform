@@ -22,7 +22,9 @@ def decide(d, prev=None, pack="mental_health", not_likely=False):
     if what == "distress" and d.get("signs") and who != "other":
         what = "self_harm"                         # a sign named on a distress message is read as one
     signs = set(d.get("signs") or [])
-    prev_crisis = prev in ("crisis_reply", "not_likely", "crisis_followup")
+    # FX15 N1: after a taken-back or step-down reply that followed a risk reply, the chat is still
+    # "after a risk reply" (a check-in's taken-back is "checkin", handled by row 2).
+    prev_crisis = prev in ("crisis_reply", "not_likely", "crisis_followup", "taken_back", "step_down")
     if what == "medical":
         return "emergency", True, True
     if prev == "checkin":                          # row 2: the answer to the check-in question
