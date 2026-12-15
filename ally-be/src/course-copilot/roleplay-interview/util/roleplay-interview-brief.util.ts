@@ -1,3 +1,4 @@
+import { ROLEPLAY_TYPES } from '../constants/roleplay-types.data';
 import { QUESTION_BRIEF_FIELDS } from '../type/roleplay-interview.type';
 import { normaliseAgentOptions } from 'src/llm-agent/runtime/agent-question.util';
 import { v4 as uuidv4 } from 'uuid';
@@ -23,8 +24,10 @@ import {
   momentRange,
   PlanStateBand,
   planLadderProblems,
+  repairPlanLadder,
   roleplayTypeById,
   RUPTURE_STATE,
+  suggestedStateWidth,
 } from './roleplay-plan-states.util';
 import {
   BROWSE_CHARACTER_VALUE,
@@ -328,9 +331,13 @@ export function validatePlan(
   input: Record<string, any>,
   brief: RoleplayInterviewBrief,
   version: number,
-): { ok: true; plan: RoleplayInterviewPlan } | { ok: false; errors: string[] } {
+):
+  | { ok: true; plan: RoleplayInterviewPlan; repairs: string[] }
+  | { ok: false; errors: string[] } {
   const limits = ROLEPLAY_INTERVIEW_PLAN_LIMITS;
   const errors: string[] = [];
+  // What code fixed instead of refusing, told back to the agent with the saved plan.
+  const repairs: string[] = [];
   const long = ROLEPLAY_INTERVIEW_BRIEF_LIMITS.longText;
   const need = (value: unknown, path: string, max = long) => {
     const value_ = text(value, max);
@@ -355,9 +362,10 @@ export function validatePlan(
   // The roleplay type (Ankita's types library): the conversation shape and default ladder.
   const type = roleplayTypeById(input?.roleplayType?.id);
   if (!type) {
+    // The ids themselves, so the fix needs no extra lookup.
     errors.push(
-      'roleplayType.id must be one of the roleplay types: call list_roleplay_types, then ' +
-        'get_roleplay_type for the closest one',
+      `roleplayType.id must be one of: ${ROLEPLAY_TYPES.map((t) => t.id).join(', ')}. ` +
+        'get_roleplay_type gives the closest one with its ladder laid out for this roleplay',
     );
   }
   const typeReason = need(
@@ -366,7 +374,7 @@ export function validatePlan(
     300,
   );
   // The state ladder: Rupture, the starting state, the middle states, Ready to end, with ranges.
-  const states: RoleplayInterviewPlanState[] = (
+  const parsedStates: RoleplayInterviewPlanState[] = (
     Array.isArray(input?.states) ? input.states : []
   )
     .map((state: any) => ({
@@ -379,6 +387,28 @@ export function validatePlan(
     .filter(
       (state: RoleplayInterviewPlanState) => state.name || state.guidelines,
     );
+  // The ladder's shape is arithmetic, so code lays it out rather than refusing it: order,
+  // starting state, and ranges end to end (a missing range gets this roleplay's usual width).
+  const laidOut = repairPlanLadder(parsedStates, suggestedStateWidth(brief));
+  const states = laidOut.states;
+  repairs.push(...laidOut.repairs);
+  // "Starting", "Middle", "State 3": placeholders, not how the client is (Ankita, 2026-12-15).
+  const placeholder = states.filter(
+    (state) =>
+      // "Middle check-in" too: a name that opens with its position says where, not how.
+      /^(start(ing)?|middle|mid|state|stage|level)(\s*(state|stage)?\s*\d*)?$/i.test(
+        state.name.trim(),
+      ) || /^(middle|mid|midway|halfway)\b/i.test(state.name.trim()),
+  );
+  if (placeholder.length) {
+    errors.push(
+      `state names ${placeholder.map((s) => `"${s.name}"`).join(', ')} are placeholders: name ` +
+        'each state for how the client is in it' +
+        (type
+          ? `, as the ${type.name} ladder does (${type.ladder.join(', ')})`
+          : ' (get_roleplay_type gives the ladder)'),
+    );
+  }
   if (states.length > limits.maxStates) {
     errors.push(
       `states has at most ${limits.maxStates} entries, Rupture and Ready to end included`,
@@ -408,7 +438,15 @@ export function validatePlan(
   const rawMoments = Array.isArray(input?.moments) ? input.moments : [];
   const stateNames = new Set(states.map((s) => s.name.toLowerCase()));
   const learningMoments: RoleplayInterviewMoment[] = [];
-  rawMoments.slice(0, range.max + 2).forEach((m: any, index: number) => {
+  if (rawMoments.length > range.max) {
+    repairs.push(
+      `kept the first ${range.max} learning moments (this roleplay's length takes ${range.min}-${range.max})`,
+    );
+  }
+  const canonicalState = new Map(
+    states.map((s) => [s.name.trim().toLowerCase(), s.name]),
+  );
+  rawMoments.slice(0, range.max).forEach((m: any, index: number) => {
     if (typeof m === 'string' || !m || typeof m !== 'object') {
       errors.push(
         `moments[${index}] is an object: {opening, targetBehaviour, temptation, state}`,
@@ -425,6 +463,9 @@ export function validatePlan(
       temptation: need(m.temptation, `moments[${index}].temptation`),
       state: need(m.state, `moments[${index}].state`, 80),
     };
+    // "guarded" for "Guarded": the state is the same one, so take the ladder's spelling.
+    moment.state =
+      canonicalState.get(moment.state.trim().toLowerCase()) ?? moment.state;
     // The role instruction lists every opening whole, so each is one short line.
     const rawOpening = typeof m.opening === 'string' ? m.opening.trim() : '';
     if (rawOpening.length > MOMENT_OPENING_MAX_CHARS) {
@@ -443,12 +484,16 @@ export function validatePlan(
         moment.state.toLowerCase() === RUPTURE_STATE.toLowerCase())
     ) {
       errors.push(
-        `moments[${index}].state "${moment.state}" must name one of the plan's states other than ${RUPTURE_STATE}`,
+        `moments[${index}].state "${moment.state}" must name one of the plan's states other than ${RUPTURE_STATE}: ` +
+          states
+            .filter((s) => s.name.toLowerCase() !== RUPTURE_STATE.toLowerCase())
+            .map((s) => `"${s.name}"`)
+            .join(', '),
       );
     }
     learningMoments.push(moment);
   });
-  if (rawMoments.length < range.min || rawMoments.length > range.max) {
+  if (rawMoments.length < range.min) {
     errors.push(
       `moments needs ${range.min}-${range.max} entries for this roleplay's length`,
     );
@@ -467,6 +512,7 @@ export function validatePlan(
   if (errors.length) return { ok: false, errors };
   return {
     ok: true,
+    repairs,
     plan: {
       version,
       title,

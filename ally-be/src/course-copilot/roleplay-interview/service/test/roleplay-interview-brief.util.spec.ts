@@ -98,6 +98,63 @@ describe('roleplay interview brief', () => {
   });
 
   describe('validatePlan', () => {
+    it('refuses placeholder state names, naming the type ladder (Ankita, 2026-12-15)', () => {
+      const states = PLAN_INPUT.states.map((state, index) =>
+        index === 1 ? { ...state, name: 'Starting' } : state,
+      );
+      const moments = PLAN_INPUT.moments.map((m: any) =>
+        m.state === 'Hinting' ? { ...m, state: 'Starting' } : m,
+      );
+      const result = validatePlan(
+        { ...PLAN_INPUT, states, moments },
+        COMPLETE_BRIEF,
+        3,
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errors.join(' ')).toMatch(
+          /state names "Starting" are placeholders.*Risk disclosure ladder/,
+        );
+      }
+    });
+
+    it('refuses a name that opens with its position, like "Middle check-in"', () => {
+      const states = PLAN_INPUT.states.map((state, index) =>
+        index === 1 ? { ...state, name: 'Middle check-in' } : state,
+      );
+      const moments = PLAN_INPUT.moments.map((m: any) =>
+        m.state === 'Hinting' ? { ...m, state: 'Middle check-in' } : m,
+      );
+      const result = validatePlan(
+        { ...PLAN_INPUT, states, moments },
+        COMPLETE_BRIEF,
+        3,
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errors.join(' ')).toContain(
+          'state names "Middle check-in" are placeholders',
+        );
+      }
+    });
+
+    it('lays out a ladder whose ranges were left out, instead of refusing it', () => {
+      const states = PLAN_INPUT.states.map((state) => ({
+        name: state.name,
+        guidelines: state.guidelines,
+      }));
+      const result = validatePlan({ ...PLAN_INPUT, states }, COMPLETE_BRIEF, 3);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.plan.states[0].scoreUpper).toBe(0);
+        expect(result.plan.states[1]).toMatchObject({
+          scoreLower: 0,
+          starting: true,
+        });
+        expect(result.repairs.length).toBeGreaterThan(0);
+      }
+    });
+
     it('accepts a complete plan and derives supports from the mode', () => {
       const result = validatePlan(PLAN_INPUT, COMPLETE_BRIEF, 3);
       expect(result.ok).toBe(true);

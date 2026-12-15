@@ -283,6 +283,13 @@ export class RoleplayInterviewOrchestratorService {
     const context: RoleplayInterviewToolContext = {
       session,
       userId,
+      trainerWords: [
+        ...history
+          .filter((m) => m.role === RoleplayInterviewMessageRole.USER)
+          .map((m) => String(m.metadata?.displayText ?? m.content ?? '')),
+        displayText,
+      ].join('\n'),
+      turnWords: displayText,
       changes: { briefFields: new Set(), planVersion: null },
       ...(this.configService.courseCopilot?.roleplayStages
         ? {
@@ -729,15 +736,22 @@ export class RoleplayInterviewOrchestratorService {
     if (!values.length) return none;
     const field = question.field;
     const patch: Record<string, unknown> =
-      field === 'competencyIds' || field === 'languageIds'
+      field === 'competencyIds'
         ? { [field]: values }
-        : field === 'characterId'
-          ? { client: { characterId: values[0] } }
-          : field === 'lengthMinutes'
-            ? { [field]: Number(values[0]) }
-            : { [field]: values[0] };
+        : // update_brief reads languages, not languageIds: under the card's own field name the
+          // answer was dropped while the agent was told it was recorded, so it asked again
+          // (Ankita, 2026-12-15).
+          field === 'languageIds'
+          ? { languages: values }
+          : field === 'characterId'
+            ? { client: { characterId: values[0] } }
+            : field === 'lengthMinutes'
+              ? { [field]: Number(values[0]) }
+              : { [field]: values[0] };
     try {
-      const outcome = await this.toolsService.updateBrief(patch, context);
+      const outcome = await this.toolsService.updateBrief(patch, context, {
+        fromTrainer: true,
+      });
       const frames = (outcome.events ?? []) as RoleplayInterviewSseFrame[];
       return outcome.modelResult.ok
         ? {
