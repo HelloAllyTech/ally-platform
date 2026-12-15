@@ -61,6 +61,27 @@ vi.mock("@api", async importOriginal => ({
   useGetChatbotsQuery: () => ({ data: mockList, isLoading: mockLoading, isError: false }),
   useGetMyCreditsQuery: () => ({ data: undefined }),
   useGetTemplateCatalogueQuery: () => ({ data: undefined }),
+  // FIX-14DEC (UI4): a template's "What you get".
+  useGetTemplatePreviewQuery: (id: string) => ({
+    data: {
+      template: { id, name: "Helpline and crisis support" },
+      gone: false,
+      added: {
+        lists: [{ key: "callback_requests", name: "Callback requests", line: "Offer a callback." }],
+        answers: { n: 0, names: [] },
+        checkups: { n: 7, at_risk: true },
+        pack: "Mental health safety",
+      },
+      behaves: [{ text: "It asks one question at a time.", chip: "rule" }],
+      aims: [],
+      later: "",
+      not_on: false,
+      asks: ["Who is this helpline for, in your own words?", "What number can people call?"],
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
   // UX3 (U12, U14): each card's checklist count.
   useGetChecklistSummariesQuery: () => ({ data: mockSummaries }),
   // Book plan P6: the saved copilot is off here, so the 1280px floor stays.
@@ -556,6 +577,28 @@ describe("BuilderHome", () => {
       fireEvent.click(screen.getByTestId("flow-scratch"));
       expect(screen.getByTestId("where").textContent).toBe("/assistants/new?start=scratch&go=1");
       expect(screen.queryByTestId("narrow-note")).toBeNull();
+    });
+
+    // FIX-14DEC (UI4): a template shows what it gives before any bot is made.
+    it("opens What you get on a template; Use this template starts it, Back makes nothing", () => {
+      renderHome("/assistants?tab=create");
+      fireEvent.click(screen.getByTestId("flow-template-helpline"));
+      const sheet = screen.getByTestId("template-preview");
+      expect(within(sheet).getByText("What you get")).toBeTruthy();
+      expect(within(sheet).getByText(/Callback requests/)).toBeTruthy();
+      expect(within(sheet).getByText("It asks one question at a time.")).toBeTruthy();
+      expect(
+        within(screen.getByTestId("template-preview-asks"))
+          .getAllByRole("listitem")
+          .map(li => li.textContent),
+      ).toEqual(["Who is this helpline for, in your own words?", "What number can people call?"]);
+      // Nothing is made yet.
+      expect(screen.getByTestId("where").textContent).toBe("/assistants?tab=create");
+      fireEvent.click(within(sheet).getByRole("button", { name: "Back to templates" }));
+      expect(screen.queryByTestId("template-preview")).toBeNull();
+      fireEvent.click(screen.getByTestId("flow-template-helpline"));
+      fireEvent.click(screen.getByTestId("template-preview-use"));
+      expect(screen.getByTestId("where").textContent).toBe("/assistants/new?start=helpline&go=1");
     });
 
     it("is the empty state's way in", () => {

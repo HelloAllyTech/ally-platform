@@ -19,6 +19,7 @@ import { Chatbot } from "@types";
 import { isBlankDraft } from "./blank";
 import { BUILDER_HOME } from "./copy";
 import { EmptyChatbotsArt } from "./EmptyChatbotsArt";
+import { TemplatePreview } from "./TemplatePreview";
 import { chatbotAccess } from "../AssistantHome/access";
 import { HOME } from "../AssistantHome/copy";
 import { CHECKLIST_COPY } from "../AssistantHome/copy/checklist";
@@ -30,6 +31,7 @@ import { RemoveDialog } from "../AssistantHome/ui/RemoveDialog";
 import { useRestoreAssistant } from "../AssistantHome/ui/useRestoreAssistant";
 import { LowBudgetBanner } from "../Credits/LowBudgetBanner";
 import { TemplateGallery } from "../Login/TemplateGallery";
+import { SCRATCH } from "../Onboarding/flow/groups";
 import { startPath } from "../Onboarding/flow/pendingStart";
 import { groupOf, startTemplates } from "../Onboarding/flow/startList";
 import { STATIC_TILES } from "../Onboarding/flow/staticTiles";
@@ -406,9 +408,24 @@ const CreateTab: React.FC = () => {
   const navigate = useNavigate();
   const catalogue = useGetTemplateCatalogueQuery();
   const tiles = useMemo(() => galleryTiles(catalogue.data), [catalogue.data]);
+  // FIX-14DEC (UI4): a template opens "What you get" first; Start blank goes straight in.
+  const [previewing, setPreviewing] = useState<string | null>(null);
+  const start = (id: string) => navigate(startPath(ROUTES.CHATBOT_NEW, id));
+  const shown = previewing ? tiles.find(t => t.id === previewing) : null;
   return (
     <div data-testid="builder-create">
-      <TemplateGallery tiles={tiles} onChoose={id => navigate(startPath(ROUTES.CHATBOT_NEW, id))} />
+      <TemplateGallery
+        tiles={tiles}
+        onChoose={id => (id === SCRATCH ? start(id) : setPreviewing(id))}
+      />
+      {previewing && (
+        <TemplatePreview
+          templateId={previewing}
+          name={shown?.name ?? ""}
+          onUse={() => start(previewing)}
+          onClose={() => setPreviewing(null)}
+        />
+      )}
     </div>
   );
 };

@@ -56,3 +56,19 @@ export const BUILDER_HOME = {
 
 /** Create needs room for the build screen: below this width it is not offered. */
 export const CREATE_MIN_WIDTH = 1280;
+
+/**
+ * FIX-14DEC (UI4): a template card's "What you get", before the bot is made.
+ * COPY: needs approval (every text below).
+ */
+export const TEMPLATE_PREVIEW = {
+  title: "What you get",
+  lead: "**{template}** sets up your good bot like this. Nothing is made until you choose Use this template, and you can change every part after.",
+  added: "It adds",
+  asks: "Then it asks you",
+  asksNone: "Nothing: it's ready to try as it is.",
+  use: "Use this template",
+  back: "Back to templates",
+  loadFailed: "We couldn't load what this template sets up. You can still use it, or try again.",
+  retry: "Try again",
+};
