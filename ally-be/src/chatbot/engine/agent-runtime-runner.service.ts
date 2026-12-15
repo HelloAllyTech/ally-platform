@@ -43,6 +43,7 @@ import type { AgentRunRef, ChatTurn, LiveReply } from './chatbot-engine.types';
 import { PREVIEW_CHANNEL } from './chatbot-engine.types';
 import { endedBy, stageLine } from './agent-stage-log';
 import { AGENT_RUN_LIMITS } from '../../ai/constants/knowledge-answer.constants';
+import { offerAction } from '../agent-tools/list-consent';
 import { ListConsentService } from '../agent-tools/list-consent.service';
 import {
   questionIn,
@@ -493,10 +494,15 @@ export class AgentRuntimeRunner {
     // this run may make without asking.
     if (lists.definitions.length && this.consent) {
       // What this turn's yes answers, for the gateway (chunk H1).
+      const open = await this.consent.current(
+        turn.chatbot.id,
+        run.conversationId,
+      );
       await this.consent.rememberTurn(
         run.runId,
         request.question,
         lastAssistant(request.history),
+        offerAction(open),
       );
     }
     const consent =

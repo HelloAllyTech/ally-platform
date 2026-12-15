@@ -5,7 +5,9 @@ import { RedisService } from '../../redis/service/redis.service';
 import {
   OFFER_TTL_S,
   isPlainYes,
+  offerAction,
   questionShown,
+  type OfferCard,
   type OfferQuestions,
   type WriteOffer,
 } from './list-consent';
@@ -55,9 +57,9 @@ export class ListConsentService {
     message: string,
     previousAssistant: string | null | undefined,
   ): Promise<string | null> {
-    if (!isPlainYes(message)) return null;
     const offer = await this.current(chatbotId, conversationId);
-    if (!offer || !questionShown(previousAssistant, offer.questions)) {
+    if (!offer || !isPlainYes(message, offerAction(offer))) return null;
+    if (!questionShown(previousAssistant, offer.questions)) {
       return null;
     }
     return offer.id;
@@ -72,12 +74,14 @@ export class ListConsentService {
     runId: string,
     message: string,
     previousAssistant: string | null | undefined,
+    /** FIX-14DEC (P9): what the open question does, so "yes cancel" answers a cancel. */
+    action?: OfferCard['action'],
   ): Promise<void> {
     try {
       await this.redis.set(
         `agent:turn:${runId}`,
         JSON.stringify({
-          yes: isPlainYes(message),
+          yes: isPlainYes(message, action),
           previous: (previousAssistant ?? '').slice(0, 4000),
         }),
         TURN_TTL_S,

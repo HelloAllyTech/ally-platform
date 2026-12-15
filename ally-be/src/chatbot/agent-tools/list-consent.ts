@@ -85,12 +85,43 @@ const MAX_YES_WORDS = 8;
  * "haan kar do", "हाँ, बुक कर दीजिए". A message that names a time ("OK, 1pm then for the LASIK
  * consultation."), asks something, or says no is never one.
  */
-export function isPlainYes(text: string | null | undefined): boolean {
+export function isPlainYes(
+  text: string | null | undefined,
+  /**
+   * FIX-14DEC (P9): what the open question does. To "Shall I cancel…?", "yes cancel" and
+   * "cancel it" agree with it; before, the word "cancel" made it not a yes, the model was left
+   * to answer and handed the chat over instead.
+   */
+  action?: OfferCard['action'],
+): boolean {
   const said = (text ?? '').trim();
   if (!said) return false;
   const words = said.split(/\s+/).filter(Boolean);
   if (words.length > MAX_YES_WORDS) return false;
+  if (action === 'cancel') {
+    if (CANCEL_ALONE.test(said)) return true;
+    const rest = ` ${said} `.replace(CANCEL_WORDS, ' ');
+    return YES.test(rest) && !NOT_YES.test(rest);
+  }
   return YES.test(` ${said} `) && !NOT_YES.test(` ${said} `);
+}
+
+/** The words of a cancel, which agree with a cancel question (FIX-14DEC P9). */
+const CANCEL_WORDS =
+  /(?<=^|[\s,.!])(?:cancel(?:led)?(?:\s+(?:it|that|kar))?|radd|रद्द)(?=$|[\s,.!])/giu;
+/** "Cancel it.", "please cancel": a whole reply that only says to cancel. */
+const CANCEL_ALONE =
+  /^\s*(?:please\s+)?cancel(?:\s+(?:it|that))?(?:\s+please)?[\s.!]*$/iu;
+
+/** What an open offer does: its card's action, or for an offer from before BT1, its question. */
+export function offerAction(
+  offer: Pick<WriteOffer, 'card' | 'questions'> | null | undefined,
+): OfferCard['action'] | undefined {
+  if (!offer) return undefined;
+  if (offer.card?.action) return offer.card.action;
+  return /^Shall I (?:cancel|withdraw)\b/.test(offer.questions?.en ?? '')
+    ? 'cancel'
+    : undefined;
 }
 
 // ---- the question ------------------------------------------------------------------------------
