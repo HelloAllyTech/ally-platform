@@ -96,6 +96,7 @@ export * from "./knowledgeBook";
 export * from "./assistantWorkspace";
 export * from "./assistantPlan";
 export * from "./handbook";
+export * from "./allyMcp";
 export * from "./roleplayLab";
 export * from "./roleplayLabReleases";
 export * from "./roleplayLabWisdom";

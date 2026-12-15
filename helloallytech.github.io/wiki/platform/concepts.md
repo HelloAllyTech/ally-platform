@@ -475,6 +475,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/context-library/` · `ally-ai/app/core/context_library/` · `ally-web/apps/ally-admin-dashboard/src/pages/ContextLibrary/`
 **Deep doc:** [Working with the Context Library](../contributing/planning-with-context-library.md) · [Build notes](https://github.com/HelloAllyTech/ally-platform/blob/master/docs/context-library/NOTES.md)
 
+### Ally MCP
+<!-- concept: ally-mcp -->
+**Is:** One MCP server for coding agents that carries the Context Library, Product Manual, Roleplay Lab and Blog tools behind a single key, so a laptop or a cloud session needs two variables (`ALLY_MCP_URL`, `ALLY_MCP_KEY`) instead of eight.
+**Also called:** the `ally` server (a laptop's user-scope setup) and `ally-cloud` (the root `.mcp.json`, for cloud sessions), `amk_` keys, **Connect Claude Code** in the admin profile menu · **Not to be confused with:** the four per-tool MCPs it sits beside, each with its own key and its own "Connect Claude Code" (the [Context Library](#context-library) sheet, the Product Manual's settings drawer, the Roleplay Lab tab, the Blog's Connect Claude), which keep working.
+**Composed of:** `POST /v1/ally-mcp/mcp` (stateless JSON-RPC), personal keys (`ally_mcp_keys`) that store the tool sets ticked when they were made and whether the Lab may write, and the per-tool services each module exports for both its own MCP and this one. Every request re-checks that the key's owner still holds each tool set's own toggle and permission.
+**Status:** Live — gate: none of its own; each tool set keeps its gate (`CONTEXT_LIBRARY` + view permission, `PRODUCT_ROADMAP_MANAGE`, `ROLEPLAY_LAB`, `BLOG` + `edit:blog`), and the page opens for anyone holding at least one
+**Code:** `ally-be/src/ally-mcp/` · `ally-web/apps/ally-admin-dashboard/src/pages/ConnectClaudeCode/`
+**Deep doc:** [Working with the Context Library](../contributing/planning-with-context-library.md) · [Cloud sessions setup](https://github.com/HelloAllyTech/ally-platform/blob/master/scripts/cloud/README.md)
+
 ### Analytics charts
 <!-- concept: analytics -->
 **Is:** The read-only metrics surfaces: the admin Analytics tab, the helpline dashboard's organisation analytics, and the mobile Session Metrics tab.

@@ -54,7 +54,7 @@ The own key also needs `MODEL_ROUTER_ENABLED`, which is off too. Nothing here wa
 
 ## Migration
 
-`1995810000000-MeshWallet`:
+`1995820000000-MeshWallet`:
 - new tables `spend_caps`, `cap_spend` and `account_model_keys`;
 - `billing_accounts.funding_mode`;
 - `usage_events.modelCallId` and `keySource`;
