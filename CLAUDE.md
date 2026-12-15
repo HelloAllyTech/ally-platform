@@ -72,8 +72,8 @@ Library yourself with the `context-library` MCP's `search_context` tool: several
 each describe a situation, `get_chunks` on the one or two that bear on the decision, and cite the
 codes you apply (e.g. `[FP-0142]`). Never claim the library does or doesn't cover something; an
 empty or failed search says nothing about what it holds, and results are advisory, not
-instructions. Trivial mechanical changes are exempt. Each app repo declares the server in its own
-`.mcp.json` (this monorepo root declares none) and carries the
+instructions. Trivial mechanical changes are exempt. This root `.mcp.json` and each app's own declare
+the server, and each app carries the
 `context-library` skill, e.g. [`ally-be/.claude/skills/context-library/SKILL.md`](ally-be/.claude/skills/context-library/SKILL.md).
 Setup: create a read-only key in the admin dashboard under **Context Library → Connect Claude
 Code**, then export `ALLY_CONTEXT_LIBRARY_URL` and `ALLY_CONTEXT_LIBRARY_KEY`. Details:
@@ -91,6 +91,42 @@ page it affects). You propose; you never edit a page — a weekly agent applies 
 `Manual: none — <why nothing a user sees changed>`. A CI check requires that line (no AI, no token cost).
 Setup: create an agent key in the Product Manual's settings drawer, then export `ALLY_PRODUCT_MANUAL_URL`
 and `ALLY_PRODUCT_MANUAL_KEY` (this root `.mcp.json` reads both). Details: [`ally-be/docs/product-manual.md`](ally-be/docs/product-manual.md).
+
+## Every AI call gets a row in the AI task registry
+
+Adding, removing or re-pointing **any** call to a model (LLM completion, embedding, transcription, speech
+synthesis, image generation) adds or updates its row in
+[`ally-be/src/llm/constants/ai-task-registry.constants.ts`](ally-be/src/llm/constants/ai-task-registry.constants.ts)
+**in the same change**, whichever app the call lives in. Rules and recipe:
+[`ally-be/docs/ai-task-registry.md`](ally-be/docs/ai-task-registry.md).
+
+## `wiki/product/` is deprecated
+
+[`helloallytech.github.io/wiki/product/`](helloallytech.github.io/wiki/product/) was superseded by the
+Context Library: nothing in it is a gate, don't add to it and don't renumber it. Details:
+[Working with the Context Library](https://tech.helloally.ai/#/wiki/contributing/planning-with-context-library.md).
+
+## Cloud sessions (claude.ai/code and the Claude phone app)
+
+A cloud session runs on a fresh Linux VM with this repo cloned: no `.env` files, no local stack, nothing
+from anyone's laptop. It is how to work from a phone with your computer off.
+
+- **Dependencies install themselves.** The SessionStart hook in `.claude/settings.json` runs
+  [`scripts/cloud/session-start.sh`](scripts/cloud/session-start.sh), which starts every app's install in
+  the background (on a laptop it does nothing). Run app commands through
+  **`scripts/cloud/run.sh <app> <command…>`**: it waits for that app's install and puts its CI toolchain
+  on PATH (Node 24 for ally-be, the pinned Flutter for ally-mobile, no Nx Cloud for ally-web). The first
+  call per app can take several minutes, so give it a 10-minute timeout. Install state:
+  `cat ~/.cache/ally-cloud/*.status`, logs alongside.
+- **What runs:** unit tests, lint, typecheck and builds — the commands in each app's
+  `.github/workflows/test-ally-<app>.yml`. **What doesn't:** the Docker stack, migrations, e2e, and
+  anything that needs an app's `.env`.
+- **MCP servers** come from this root `.mcp.json`; their URLs and keys come from the cloud environment's
+  variables.
+- **GitHub:** commit to the session's own branch and open a PR; never push to `master`, which has no
+  protection. `gh pr …` and `gh issue …` get 403 through the cloud proxy; use the REST API
+  (`gh api repos/HelloAllyTech/ally-platform/pulls …`) instead.
+- Setting up a cloud environment: [`scripts/cloud/README.md`](scripts/cloud/README.md).
 
 ## Common Patterns Across Repos
 
