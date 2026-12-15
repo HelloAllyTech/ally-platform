@@ -81,17 +81,21 @@ _MAX_HELD = 40
 #: Latin letters: every Lab voice speaks an en-IN voice, which reads romanised
 #: Hinglish but not Devanagari.
 LANGUAGE_RULE_MIX = (
-    "If the counselor switches into Hindi, or mixes Hindi and English, follow "
-    "them into the same mix (Hinglish): your usual way of talking with the Hindi "
-    "words they use, written in English letters, never in Devanagari. Even if "
-    "they speak only Hindi, answer in Hinglish. You stay the same person, with "
-    "the same feelings and the same things you keep back."
+    "Language: answer in the language of the counselor's latest line. If it "
+    'has any Hindi in it ("accha", "batao", "kaisa lag raha hai"), your '
+    "reply must be Hinglish too: your usual words, with everyday Hindi words and "
+    'phrases mixed in the way the counselor mixes them ("haan", "pata nahi", '
+    '"bas", "matlab", "thoda", "ghar pe"), written in English letters, '
+    "never in Devanagari. Even if they speak only Hindi, answer in Hinglish. "
+    "Never comment on the language. You stay the same person, with the same "
+    "feelings and the same things you keep back."
 )
 #: For a roleplay that lists ``hi`` in its languages: pure Hindi is allowed.
 LANGUAGE_RULE_HINDI = (
-    "If the counselor switches into Hindi, or mixes Hindi and English, follow "
-    "them into the language they use: Hinglish for a mix, Hindi for Hindi, "
-    "written in English letters, never in Devanagari. You stay the same person, "
+    "Language: answer in the language of the counselor's latest line. If it "
+    "mixes Hindi and English, reply in Hinglish, mixing the same way; if it is "
+    "Hindi, reply in Hindi. Write Hindi in English letters, never in "
+    "Devanagari, and never comment on the language. You stay the same person, "
     "with the same feelings and the same things you keep back."
 )
 

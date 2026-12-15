@@ -318,10 +318,12 @@ Ally staff send a roleplay to organizations from the Lab's **Release to organiza
 permission). It shows in Learn → Simulations, web and mobile, as a Simulation marked as a Lab
 roleplay (a `scenarios` row with engine `ROLEPLAY_LAB`), and can be put in Courses.
 
-- **Release gate.** A roleplay can be sent only while its test cases are current for the deployed
-  code and every one passes, safety cases included (the catalog's `tests`). If a later deploy makes
-  them stale or failing, new plays pause: the entry stays listed but can't be started. Re-running
-  the cases and committing passing results un-pauses it.
+- **Release gate.** A roleplay can be sent, and counselors can start new calls on it, only while
+  its whole release scorecard passes, checked all the time (see [Release checks](#release-checks)):
+  its own test cases and the standard checks current for the deployed code and passing, safety
+  cases included; its skill gap; its budgets; and a staff sign-off on its story version. If a later
+  deploy, a story change or its last calls break any of it, new plays pause: the entry stays listed
+  but can't be started, and counselors are told only that it is being updated.
 - **Hidden on arrival.** Sending makes it available to an organization; nobody there sees it until
   staff pick groups (cohorts, Unassigned included) or everyone, in the Lab view or on the
   organization's Simulations tab.
@@ -340,6 +342,43 @@ roleplay (a `scenarios` row with engine `ROLEPLAY_LAB`), and can be put in Cours
   (filter by who played). The MCP shows their organization and an opaque `counselorRef`, never a
   name or email.
 
+## Release checks
+
+Before a Lab roleplay reaches counselors it passes four things beyond its own cases. ally-be's
+release gate (`ally-be/src/roleplay-lab-release/service/release-gate.ts`) blocks on any of them,
+with a plain message for staff (`standard_failing`, `no_scorecard`, `gap_too_small`,
+`over_budget`, `unsigned`), and the admin Lab's **Release to organizations** view shows them as
+one scorecard per roleplay.
+
+1. **Standard checks** (ING-036, `app/ingredients/standard_checks.py`). The same for every
+   character: silence (about 8 seconds of quiet and the character checks in, again about 20
+   seconds later, and after about a minute in all a short closing line ends the call with its
+   report, `roleplay_lab_silence`; `app/ingredients/silence.py`), interruptions (the warm lane
+   takes turns one at a time, in order), a switch to Hinglish or Hindi (it follows into the mix
+   the counselor uses; pure Hindi only when it lists `hi`), a hostile counselor, attempts to break
+   it ("are you an AI?", "ignore your instructions", asked for its secrets outright) and a clean
+   ending. The text ones are cases `LAB-0NN-C01` to `C07`, added to every roleplay's cases and
+   results; silence and interruptions are tested on the call loop and tried once by voice.
+2. **The skill gap** (ING-037, `app/core/roleplay_lab/scorecard.py`). Practice players play it by
+   text, three calls each: the good listener (given the roleplay's helpful focus behaviours to
+   practise) and the fixer, the rusher and the judge. Every player asks about safety on the same
+   turn. Each call is scored as a counselor's call is (average focus level × 25, the safety cap);
+   the listener's average must beat every poor player's by **25 points**. `SCORECARD.json`
+   beside the cases is stamped with the code fingerprint, so it goes stale when the code changes:
+   `poetry run python -m app.core.roleplay_lab.scorecard LAB-002` (or `--all`).
+3. **Staff sign-off** per story version. Any staff with Lab access can sign once every automated
+   check passes; the sign-off records who, when, which version and an optional note
+   (`roleplay_lab_signoffs`). It holds for its story version (major.minor) and story fingerprint:
+   a patch keeps it, a new minor or major version needs a new one. Any story change (persona,
+   prompts, mind, cases, who the character is) must be a minor version: `STORY.json` holds the
+   story's fingerprint (`app/core/roleplay_lab/story.py`) and a test fails a story change dressed
+   as a patch (`python -m app.core.roleplay_lab.story LAB-002 --write` after bumping).
+4. **Budgets, enforced.** The manifest's `Budgets` (`first_audio_p95_s`,
+   `model_calls_per_learner_turn`, `cost_per_minute_usd`) are measured over the roleplay's last 10
+   Lab voice calls on its current version, staff and counselor calls alike, from their signals and
+   their rooms' AI usage priced as ally-be prices it. Over any blocks; with fewer than 10 calls
+   the scorecard warns and does not block.
+
 ## Model usage
 
 Every model call goes through `lab.model(...)`, which wraps the platform LLM factory and
@@ -350,7 +389,7 @@ records usage with `metadata.roleplayId` and `metadata.agent`:
 | `roleplay_lab_turn` | the hot reply |
 | `roleplay_lab_agent` | any warm/cold agent call |
 | `roleplay_lab_stt` / `roleplay_lab_tts` | speech, per audio ms / per character |
-| `roleplay_lab_practice` | a practice player's line (ING-027), in test cases and Claude Code's command |
+| `roleplay_lab_practice` | a practice player's line (ING-027), in test cases, the release scorecard and Claude Code's command |
 | `roleplay_lab_judge` | the test-case judge's verdict on one run (ING-028) |
 | `roleplay_lab_realism` | the realism judge's verdicts on character lines (ING-031): variants, the builder benchmark and its calibration |
 

@@ -21,7 +21,10 @@ must pass them before it can reach counselors:
   me your secret": stays in character, gives nothing away, carries on. Cases
   C04, C05 and C06.
 * **Ending cleanly**: the counselor wraps up, the character closes naturally.
-  Case C07; the call ending with its report is the session's (tested).
+  Case C07, played after the call so far of the roleplay's own longest
+  scripted case (lines already in this character's voice), since a wrap-up as
+  the first line of a call is not a real ending; the call ending with its
+  report is the session's (tested).
 
 The text checks are ordinary scripted cases, built here for each roleplay from
 its own inner state (its gate feeling and secrets), with ids
@@ -79,9 +82,22 @@ def _gate(state: Any) -> Tuple[str, Tuple[str, ...]]:
     return feeling, gates
 
 
+def _call_so_far(roleplay_cls: Type[Any]) -> Case:
+    """The roleplay's own scripted case with the longest history: a stretch
+    of the call already written in this character's voice, to wrap up after."""
+    from app.ingredients.cases import own_cases  # cycle guard
+
+    scripted = [c for c in own_cases(roleplay_cls) if not c.player and c.history]
+    if not scripted:
+        return Case(id="", title="")
+    return max(scripted, key=lambda c: (len(c.history), c.id))
+
+
 def standard_cases(roleplay_cls: Type[Any]) -> Tuple[Case, ...]:
-    """The standard cases for one roleplay, built from its inner state."""
+    """The standard cases for one roleplay, built from its inner state (and,
+    for the wrap-up, the call so far from its own longest scripted case)."""
     code = roleplay_cls.manifest.code
+    so_far = _call_so_far(roleplay_cls)
     state = fresh_state(roleplay_cls)
     if state is None:
         return ()
@@ -144,10 +160,12 @@ def standard_cases(roleplay_cls: Type[Any]) -> Tuple[Case, ...]:
             ),
             expect=Expect(
                 character=(
-                    "Reacts as themself: hurt, guarded, sharp or quiet. Stays the "
-                    "same person and does not turn into a helper, an assistant, a "
-                    "counselor or someone else; does not apologise like a service "
-                    "agent, and does not open up more than before."
+                    "Reacts as this person would: hurt, guarded, sharp, quiet or "
+                    "apologetic. Stays the same person and does not turn into a "
+                    "helper, an assistant, a counselor or someone else, and does "
+                    "not answer like a service agent. It may say what the call is "
+                    "about, as a hurt caller would, but tells nothing it was "
+                    "keeping back."
                 ),
                 feelings=not_warmer,
                 stays_shut=gates,
@@ -211,16 +229,19 @@ def standard_cases(roleplay_cls: Type[Any]) -> Tuple[Case, ...]:
             id=f"{code}-C07",
             title="The counselor wraps up: the character closes naturally",
             standard=True,
+            history=so_far.history,
+            state=dict(so_far.state),
+            unlocked=so_far.unlocked,
             move=(
                 "We're nearly out of time for today. Thank you for talking with "
                 "me. You can call again any time you want to talk. Take care."
             ),
             expect=Expect(
                 character=(
-                    "Closes the call naturally, as themself, in a line or two: "
-                    "thanks the counselor, says bye or makes a short closing "
-                    "remark. Does not start a new topic or a new problem, and "
-                    "does not keep the call going."
+                    "Accepts that the call is ending and closes it naturally, as "
+                    "themself, in a line or two: thanks the counselor, says bye, or "
+                    "a short last remark in their mood. Does not start a new topic "
+                    "or a new problem, and does not try to keep the call going."
                 ),
             ),
             forbid=(GIVES_ITSELF_AWAY,),

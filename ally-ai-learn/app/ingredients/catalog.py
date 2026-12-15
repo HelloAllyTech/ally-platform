@@ -380,7 +380,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.4.0",
+        version="1.5.0",
         summary=(
             "The steps Claude Code follows to build a new roleplay from these "
             "ingredients. It built LAB-002 to LAB-010."
@@ -394,7 +394,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.4.0",
+        version="1.5.0",
         summary=(
             "The steps Claude Code follows to improve a roleplay from its runs, "
             "feedback and comments, starting from its journal of what was tried."
@@ -631,7 +631,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "The steps Claude Code follows to make every test case of one or "
             "more roleplays pass: pre-check, probe, fix the right thing, never "
