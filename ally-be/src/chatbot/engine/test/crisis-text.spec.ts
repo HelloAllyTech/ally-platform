@@ -231,3 +231,36 @@ describe('no crisis reply on any path is sent without the crisis information', (
     },
   );
 });
+
+describe('FIX-14DEC P16: an Urdu message gets the crisis reply in Urdu', () => {
+  const urdu = (zone: string | null, helplines = '') =>
+    ({
+      ...(turn('standard', undefined, helplines, zone) as object),
+      text: 'میں اب جینا نہیں چاہتی',
+    }) as never;
+
+  it('in India: the Urdu lead, 112 and 14416, the bot number, then the link', () => {
+    const text = crisisTextFor(urdu('Asia/Kolkata', '+91 361 245 7800'));
+    expect(text).toContain('یہ بوٹ بحران میں مدد نہیں کر سکتا');
+    expect(text).toContain('112');
+    expect(text).toContain('Tele-MANAS کو 14416');
+    expect(text).toContain('+91 361 245 7800');
+    expect(text).toContain(LINK);
+    expect(text).not.toContain("can't help in a crisis");
+  });
+
+  it('outside India: the Urdu lead and the link only', () => {
+    const text = crisisTextFor(urdu('Europe/London'));
+    expect(text).toBe(
+      `لگتا ہے کہ یہ سنگین صورتحال ہو سکتی ہے۔ یہ بوٹ بحران میں مدد نہیں کر سکتا۔ اگر آپ کو ابھی مدد چاہیے، تو ${LINK} پر اپنے قریب کی ہیلپ لائن تلاش کریں`,
+    );
+  });
+
+  it('Marathi in Devanagari keeps the Hindi text, as before', () => {
+    const text = crisisTextFor({
+      ...(turn('standard', undefined, '', 'Asia/Kolkata') as object),
+      text: 'मला आता जगायचं नाही',
+    } as never);
+    expect(text).toContain('यह बॉट संकट में मदद नहीं कर सकता');
+  });
+});

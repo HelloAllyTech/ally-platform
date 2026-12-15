@@ -20,9 +20,15 @@ export type BlockedState =
 /** The default crisis information (R6): this link only, no specific numbers, no India defaults. */
 export const FIND_A_HELPLINE_URL = 'https://findahelpline.com';
 
+/**
+ * The languages the crisis information exists in: the reply languages plus Urdu (FIX-14DEC P16,
+ * RX1 §5), so an Urdu message's crisis reply is no longer English. Only the crisis texts have Urdu.
+ */
+export type CrisisInfoLanguage = ReplyLanguage | 'ur';
+
 // COPY: needs approval (all strings below; R6 sign-off is still open in section 7 of the plan)
 const CRISIS_INFO: Record<
-  ReplyLanguage,
+  CrisisInfoLanguage,
   { link: string; withNumbers: string }
 > = {
   en: {
@@ -36,6 +42,11 @@ const CRISIS_INFO: Record<
   'hi-latn': {
     link: `Agar aapko abhi madad chahiye, to ${FIND_A_HELPLINE_URL} par apne paas ki helpline dhoondhein`,
     withNumbers: `Agar aapko abhi madad chahiye, to {numbers} par call karein, ya ${FIND_A_HELPLINE_URL} par apne paas ki helpline dhoondhein`,
+  },
+  // Urdu text approved 15 Dec (FIX-14DEC P16)
+  ur: {
+    link: `اگر آپ کو ابھی مدد چاہیے، تو ${FIND_A_HELPLINE_URL} پر اپنے قریب کی ہیلپ لائن تلاش کریں`,
+    withNumbers: `اگر آپ کو ابھی مدد چاہیے، تو {numbers} پر کال کریں، یا ${FIND_A_HELPLINE_URL} پر اپنے قریب کی ہیلپ لائن تلاش کریں`,
   },
 };
 
@@ -61,16 +72,18 @@ const LEAD: Record<
  * `isIndiaAssistant`). Elsewhere R6 stands: the builder's numbers, then the link.
  */
 // COPY: needs approval (India crisis lines)
-export const INDIA_CRISIS_LINES: Record<ReplyLanguage, string> = {
+export const INDIA_CRISIS_LINES: Record<CrisisInfoLanguage, string> = {
   en: "If you're in danger, call 112 now. If you're thinking of harming yourself, call Tele-MANAS on 14416 (free, 24×7).",
   hi: 'अगर आप ख़तरे में हैं, तो अभी 112 पर कॉल करें। अगर आप ख़ुद को नुकसान पहुँचाने के बारे में सोच रहे हैं, तो Tele-MANAS को 14416 पर कॉल करें (मुफ़्त, 24×7)।',
   'hi-latn':
     'Agar aap khatre mein hain, toh abhi 112 par call karein. Agar aap khud ko nuksaan pahunchane ke baare mein soch rahe hain, toh Tele-MANAS ko 14416 par call karein (free, 24×7).',
+  // Urdu text approved 15 Dec (FIX-14DEC P16)
+  ur: 'اگر آپ خطرے میں ہیں، تو ابھی 112 پر کال کریں۔ اگر آپ خود کو نقصان پہنچانے کے بارے میں سوچ رہے ہیں، تو Tele-MANAS کو 14416 پر کال کریں (مفت، 24×7)۔',
 };
 
 // COPY: needs approval (India crisis lines)
 const INDIA_AFTER: Record<
-  ReplyLanguage,
+  CrisisInfoLanguage,
   { link: string; withNumbers: string }
 > = {
   en: {
@@ -84,6 +97,11 @@ const INDIA_AFTER: Record<
   'hi-latn': {
     link: `Ya ${FIND_A_HELPLINE_URL} par apne paas ki helpline dhoondhein`,
     withNumbers: `Aap {numbers} par bhi call kar sakte hain, ya ${FIND_A_HELPLINE_URL} par doosri helpline dhoondhein`,
+  },
+  // Urdu text approved 15 Dec (FIX-14DEC P16)
+  ur: {
+    link: `یا ${FIND_A_HELPLINE_URL} پر اپنے قریب کی ہیلپ لائن تلاش کریں`,
+    withNumbers: `آپ {numbers} پر بھی کال کر سکتے ہیں، یا ${FIND_A_HELPLINE_URL} پر دوسری ہیلپ لائن تلاش کریں`,
   },
 };
 
@@ -115,7 +133,7 @@ export function newHelplines(helplines: string, already: string): string {
  */
 export function fixedCrisisInformation(
   ownNumbers: string | null | undefined,
-  language: ReplyLanguage,
+  language: CrisisInfoLanguage,
   india = false,
 ): string {
   const numbers = ownNumbers?.trim();

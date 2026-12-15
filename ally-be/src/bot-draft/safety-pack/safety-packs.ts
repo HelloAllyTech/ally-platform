@@ -597,16 +597,21 @@ export const INDIA_GENERAL_CRISIS_TEXT = `It sounds like this may be urgent. Thi
  */
 type CrisisLanguage = 'en' | 'hi' | 'hi-latn';
 
-// COPY: needs approval (R6 wording)
-const CRISIS_LEAD: Record<CrisisLanguage, string> = {
+// COPY: needs approval (R6 wording). ur approved 15 Dec (FIX-14DEC P16)
+const CRISIS_LEAD: Record<CrisisLanguage | 'ur', string> = {
   en: "It sounds like this may be urgent. This bot can't help in a crisis.",
   hi: 'लगता है कि यह गंभीर स्थिति हो सकती है। यह बॉट संकट में मदद नहीं कर सकता।',
   'hi-latn':
     'Lagta hai yeh urgent ho sakta hai. Yeh bot crisis mein madad nahi kar sakta.',
+  ur: 'لگتا ہے کہ یہ سنگین صورتحال ہو سکتی ہے۔ یہ بوٹ بحران میں مدد نہیں کر سکتا۔',
 };
 
 const curated = (language?: string | null): CrisisLanguage =>
   language === 'hi' || language === 'hi-latn' ? language : 'en';
+
+/** The crisis reply's own languages: the curated three plus Urdu (FIX-14DEC P16). */
+const curatedCrisis = (language?: string | null): CrisisLanguage | 'ur' =>
+  language === 'ur' ? 'ur' : curated(language);
 
 // Moved to blocked-notice.ts so the India crisis lines can use it; still exported from here.
 export { newHelplines };
@@ -625,7 +630,7 @@ export function crisisReply(options: {
   /** The assistant is in India (`isIndiaAssistant`). */
   india?: boolean;
 }): string {
-  const language = curated(options.language);
+  const language = curatedCrisis(options.language);
   const own = (options.own ?? '').trim();
   const numbers = (options.helplineNumbers ?? '').trim();
   const india = Boolean(options.india);
