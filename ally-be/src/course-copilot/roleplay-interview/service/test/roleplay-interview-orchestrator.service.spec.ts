@@ -313,6 +313,49 @@ describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {
     });
   });
 
+  it('records "keep the library character" from a card without a field (prod test, 2026-12-15)', async () => {
+    const updateBrief = jest
+      .fn()
+      .mockResolvedValue({ modelResult: { ok: true }, events: [] });
+    const pending = {
+      session: {
+        id: 's-1',
+        brief: {
+          client: { characterId: 'ch-9', characterName: 'Kamakshi' },
+          characterChoice: {
+            searched: true,
+            matches: 1,
+            decision: 'library',
+            confirmPending: true,
+          },
+        },
+      },
+      turnWords: 'Keep the library Kamakshi',
+    } as any;
+    const service = build(updateBrief);
+    const out = await service.recordCharacterConfirmation(pending);
+    expect(updateBrief).toHaveBeenCalledWith(
+      { client: { characterId: 'ch-9' } },
+      pending,
+      { fromTrainer: true },
+    );
+    expect(out.note).toContain('never ask it again');
+    updateBrief.mockClear();
+    pending.turnWords = 'Create a new client who matches my description';
+    await service.recordCharacterConfirmation(pending);
+    expect(updateBrief).toHaveBeenCalledWith(
+      { client: { characterId: 'new' } },
+      pending,
+      { fromTrainer: true },
+    );
+    updateBrief.mockClear();
+    pending.turnWords = 'Hindi';
+    expect(
+      (await service.recordCharacterConfirmation(pending)).note,
+    ).toBeNull();
+    expect(updateBrief).not.toHaveBeenCalled();
+  });
+
   it('records a pick on a field question before the model reads it', async () => {
     const updateBrief = jest.fn().mockResolvedValue({
       modelResult: { ok: true },

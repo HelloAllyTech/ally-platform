@@ -145,6 +145,24 @@ export function trainerAskedToChangeCharacter(
   );
 }
 
+/**
+ * Whether the trainer's message this turn keeps the library character ("Keep the library
+ * Kamakshi", "use her as she is"): typed, or picked on a card the agent wrote without its field.
+ * The pick went unrecorded and the agent asked again until it ran out of questions (Ankita's
+ * test, 2026-12-15).
+ */
+export function trainerKeptCharacter(
+  characterName: string,
+  words: string | undefined,
+): boolean {
+  if (!words || trainerAskedForNewCharacter(words)) return false;
+  return (
+    /\b(keep|use|stick with|go with|stay with|continue with)\b/i.test(words) &&
+    (/\b(library|as (is|she|he|they))\b/i.test(words) ||
+      trainerNamedCharacter(characterName, words))
+  );
+}
+
 /** Whether the trainer's own words name this character (its full name or first name). */
 export function trainerNamedCharacter(
   characterName: string,
@@ -641,7 +659,14 @@ export class RoleplayInterviewToolsService {
       };
     }
     const position = roleplayPilotPosition(context);
-    const limit = position ? roleplayQuestionRefusal(position) : null;
+    // The confirmation the plan waits on is always allowed: refused at the question limit, the
+    // plan could never be proposed (Ankita's test, 2026-12-15).
+    const confirming =
+      resolved?.field === 'characterId' &&
+      choice?.confirmPending &&
+      !choice.trainerChose;
+    const limit =
+      position && !confirming ? roleplayQuestionRefusal(position) : null;
     if (limit) {
       return {
         input: resolved,
@@ -1028,6 +1053,14 @@ export class RoleplayInterviewToolsService {
       } else {
         fields.learnerProfileId = profile.id;
         fields.learnerProfileName = profile.name;
+        // The learners card records a profile: "who the learners are" stayed "still needed"
+        // beside a filled Learners row, and the trainer had to type it (Ankita's test, 2026-12-15).
+        if (!fields.learners?.who && !current.learners?.who?.trim()) {
+          fields.learners = {
+            ...(current.learners ?? {}),
+            who: profile.name,
+          };
+        }
       }
     }
     // "Create a new character" is the trainer's choice too: after an unanswered character card
@@ -1054,19 +1087,50 @@ export class RoleplayInterviewToolsService {
           delete fields.client.characterId;
           delete fields.client.characterName;
         }
+        if (
+          shaped.characterId === NEW_CHARACTER_VALUE &&
+          current.client?.characterId
+        ) {
+          // Notes about the library character no longer hold ("will use that character unless
+          // the trainer asks for a new one" stayed after they did; Ankita's test, 2026-12-15).
+          const notes = (fields.notes ?? current.notes ?? []).filter(
+            (note: string) => !/\blibrary\b/i.test(note),
+          );
+          if (notes.length !== (current.notes ?? []).length || fields.notes) {
+            fields.notes = notes;
+          }
+        }
         if (shaped.characterId === NEW_CHARACTER_VALUE) {
           fields.characterChoice = {
             ...(current.characterChoice ?? { searched: false, matches: 0 }),
             decision: 'new',
-            ...(opts.fromTrainer
+            setAsideDescription: undefined,
+            ...(opts.fromTrainer ||
+            (current.characterChoice?.confirmPending &&
+              trainerAskedForNewCharacter(context.turnWords))
               ? { trainerChose: true, confirmPending: false }
               : {}),
           };
         }
       } else {
-        const [character] = await this.library.characterProfiles([
+        // The agent once saved the name ("Kamakshi") as the id: one library character by that
+        // name is that character (Ankita's test, 2026-12-15).
+        let [character] = await this.library.characterProfiles([
           shaped.characterId,
         ]);
+        if (!character && !isUUID(shaped.characterId)) {
+          const byName = await Promise.resolve()
+            .then(() =>
+              this.library.characterProfilesByName(shaped.characterId!),
+            )
+            .catch(() => []);
+          const exact = byName.filter((c) =>
+            trainerNamedCharacter(c.name, shaped.characterId!),
+          );
+          if (exact.length === 1) {
+            [character] = await this.library.characterProfiles([exact[0].id]);
+          }
+        }
         if (!character) {
           errors.push(
             `unknown client.characterId "${shaped.characterId}" — ids come from search_characters`,
@@ -1087,8 +1151,15 @@ export class RoleplayInterviewToolsService {
           // The trainer kept the library character over their own description: the story is
           // the client now. A student description beside a software engineer's story sent the
           // plan back as "drifted from the client" (Ankita's test, 2026-12-15).
+          const trainerKept =
+            opts.fromTrainer ||
+            Boolean(
+              current.characterChoice?.confirmPending &&
+              character.id === current.client?.characterId &&
+              trainerKeptCharacter(character.name, context.turnWords),
+            );
           const keptOverDescription =
-            opts.fromTrainer && current.characterChoice?.confirmPending;
+            trainerKept && current.characterChoice?.confirmPending;
           if (keptOverDescription) {
             fields.client = {
               ...(fields.client ?? {}),
@@ -1107,7 +1178,10 @@ export class RoleplayInterviewToolsService {
           fields.characterChoice = {
             ...(current.characterChoice ?? { searched: true, matches: 1 }),
             decision: 'library',
-            ...(opts.fromTrainer
+            ...(keptOverDescription && current.client?.description?.trim()
+              ? { setAsideDescription: current.client.description.trim() }
+              : {}),
+            ...(trainerKept
               ? { trainerChose: true, confirmPending: false }
               : trainerDescribedClient(context.trainerWords)
                 ? { confirmPending: true }
@@ -1673,9 +1747,10 @@ export class RoleplayInterviewToolsService {
             'with update_brief. Then compare their library story (profileExcerpt above) with how ' +
             'the trainer described the client: if they disagree on who this person is (their ' +
             'job, age, family or situation, e.g. a teacher in the request but a software ' +
-            'engineer in the library), ask the trainer one question before anything else: use ' +
-            `${chosen.name} as the library has them, or create a new character who fits the ` +
-            'description. Otherwise carry on, and do not ask again which character to use.'
+            'engineer in the library), ask the trainer one question before anything else ' +
+            `(ask_trainer, field characterId): "Use ${chosen.name} as the library has them" ` +
+            `(value = "${chosen.id}") or "Create a new character" (value = "${NEW_CHARACTER_VALUE}"). ` +
+            'Do not recommend either. Otherwise carry on, and do not ask again which character to use.'
           : found.length
             ? 'Several library characters match that name. Do not ask which yet, and do not tell ' +
               'the trainer there is a choice to make: the interview is not at the client. When it ' +
@@ -1701,6 +1776,8 @@ export class RoleplayInterviewToolsService {
     context: RoleplayInterviewToolContext,
   ): Promise<Record<string, any>> {
     if (input?.field || !Array.isArray(input?.options)) return input;
+    const clientCard = this.asClientCard(input, context);
+    if (clientCard) return clientCard;
     const values = input.options
       .map((o: any) => String(o?.value ?? '').trim())
       .filter(Boolean);
@@ -1724,6 +1801,72 @@ export class RoleplayInterviewToolsService {
       return { ...input, field: 'characterId' };
     }
     return input;
+  }
+
+  /**
+   * "Use the library Kamakshi, or create a new client?" written without its field: the pick was
+   * never recorded, the card had no Browse option, and the agent asked again until it ran out of
+   * questions (Ankita's test, 2026-12-15). A question whose options are the recorded character,
+   * a new character or browsing is the client card: its field is set and each option carries the
+   * value the brief records.
+   */
+  private asClientCard(
+    input: Record<string, any>,
+    context: RoleplayInterviewToolContext,
+  ): Record<string, any> | null {
+    const brief = context.session.brief ?? {};
+    const current = brief.client?.characterId;
+    const name = brief.client?.characterName ?? '';
+    const valueOf = (o: any): string | null => {
+      const value = String(o?.value ?? o?.id ?? '').trim();
+      if (
+        value === NEW_CHARACTER_VALUE ||
+        value === BROWSE_CHARACTER_VALUE ||
+        isUUID(value)
+      ) {
+        return value;
+      }
+      const label = String(o?.label ?? '');
+      if (/\b(new|create|make|write|fresh)\b/i.test(label)) {
+        return NEW_CHARACTER_VALUE;
+      }
+      if (
+        current &&
+        (/\b(keep|use|library|as (is|she|he|they))\b/i.test(label) ||
+          (name && trainerNamedCharacter(name, label)))
+      ) {
+        return current;
+      }
+      return null;
+    };
+    const values = input.options.map(valueOf);
+    const fixedOrCurrent = values.some(
+      (v: string | null) =>
+        v === NEW_CHARACTER_VALUE ||
+        v === BROWSE_CHARACTER_VALUE ||
+        (current && v === current),
+    );
+    const explicit = input.options.some((o: any) =>
+      [NEW_CHARACTER_VALUE, BROWSE_CHARACTER_VALUE, current].includes(
+        String(o?.value ?? o?.id ?? '').trim(),
+      ),
+    );
+    // Labels alone count only while the trainer's confirmation is awaited.
+    if (
+      !explicit &&
+      !(brief.characterChoice?.confirmPending && fixedOrCurrent)
+    ) {
+      return null;
+    }
+    if (values.some((v: string | null) => v === null)) return null;
+    return {
+      ...input,
+      field: 'characterId',
+      options: input.options.map((o: any, i: number) => ({
+        ...o,
+        value: values[i],
+      })),
+    };
   }
 
   /**
@@ -1859,7 +2002,8 @@ export function characterChoiceProblem(
         'Character Library. Ask them once (ask_trainer, field characterId) with two options: ' +
         `"Use ${name} as the library has them" (value = "${brief.client.characterId}") and ` +
         `"Create a new character" (value = "${NEW_CHARACTER_VALUE}"). In the message, say in one ` +
-        'line how their library story differs from the description, or that it matches.',
+        'line how their library story differs from the description, or that it matches. Do ' +
+        'not recommend either: it is the trainer’s call.',
     };
   }
   if (brief.client?.characterId) return null;

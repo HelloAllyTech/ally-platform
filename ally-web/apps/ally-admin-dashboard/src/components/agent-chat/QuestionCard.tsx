@@ -221,7 +221,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   useEffect(() => {
     if (!focusTarget) return;
     if (focusTarget.kind === "summary") {
-      summaryRef.current?.focus();
+      // The summary sits where the click was, so it needs no scroll; scrolling here pulled the
+      // page back from a picker the answer had just opened below (Ankita's test, 2026-12-15).
+      summaryRef.current?.focus({ preventScroll: true });
       return;
     }
     const root = bodyRef.current;
