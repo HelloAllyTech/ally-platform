@@ -56,7 +56,7 @@ class RameshAngryCaller(CallRoleplay):
     manifest = RoleplayManifest(
         id="ramesh-angry-caller",
         code="LAB-005",
-        version="0.3.0",
+        version="0.3.1",
         title="Ramesh, angry about the pension portal",
         summary=(
             "Ramesh, 63, a retired bank manager in Chennai, calls angry: the "
@@ -122,8 +122,8 @@ class RameshAngryCaller(CallRoleplay):
             cost_per_minute_usd=0.055,
         ),
         ingredients=[
-            "ING-001@2.0.0",  # micro skills
-            "ING-002@2.1.0",  # skill observer
+            "ING-001@2.1.0",  # micro skills
+            "ING-002@2.2.0",  # skill observer
             "ING-003@2.0.0",  # skills report
             "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates

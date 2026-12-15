@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Meera, newest first, shipped or not (the
 
 Read this before changing Meera, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-003-REV4 · 0.3.1 · shipped
+
+- **Tried:** A patch with no change to the story: new pins on the micro skills (ING-001 2.1.0, MS-03.U1 sharper, with an example) and the skill observer (ING-002 2.2.0: many turns show none of the listed behaviours, and every label needs the counselor's own words in that turn), and its release scorecard measured as version 2, where the good listener knows the focus skills (ING-037 1.1.0).
+- **Because:** The shared skill observer put false labels on turns that did none of the listed behaviours (found on LAB-004, ING-002-REV5); this roleplay is re-measured on the fixed observer and the version 2 scorecard.
+- **Expected:** Every case keeps passing; the good listener clears the skill gap where the roleplay responds to the skills.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ## LAB-003-REV3 · 0.3.0 · shipped
 
 - **Tried:** For the release checks, a minor version because her story changes in one line: her persona now says that when the counselor speaks Hindi or mixes it in, she slips into Hinglish with them (her bookish English held her in plain English on the Hinglish check, LAB-003-C01, in 2 and 3 of 5 runs). Also: new pins on the speaking guardrails (ING-009 1.3.0: stays in character when tested, follows the counselor into Hinglish, closes naturally), the call loop (ING-026 1.3.0: the silence watch, warm-lane turns in order) and the actor (ING-006 1.3.0); the seven standard checks (ING-036) join the cases; a cost-per-minute budget; the story stamp (`STORY.json`) and the release scorecard (`SCORECARD.json`, ING-037).

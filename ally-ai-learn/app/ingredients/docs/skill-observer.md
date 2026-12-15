@@ -18,6 +18,13 @@ The prompt is a file beside the code (`app/ingredients/prompts/observer.md`). A 
 
 ## Lessons
 
+### Never tell the observer how many behaviours a turn shows
+
+- **Do:** Tell the skill observer that many turns show none of the listed behaviours and an empty list is then right, and ask for the counselor's own words in the turn as evidence for every label.
+- **Because:** Told that most turns show one or two behaviours, an observer with a narrow list (one focus skill) forced labels onto empty turns: an open "can you tell me a bit more?" was labelled as explaining confidentiality 10 times in 10 and a plain acknowledgement as brushing off privacy 4 in 10, so every player of LAB-004 scored 25. Without the count, the same lines got no label in 9 or 10 runs of 10, and real brush-offs and pushing were still labelled 10 in 10.
+- **From:** ING-002-REV5, LAB-004-REV5.
+- **Seen in:** LAB-004 0.2.3.
+
 ### Check a model's ids in code, not in the answer's shape
 
 - **Do:** Take behaviour ids as plain strings in the answer's shape and check them in code: put right an id written a little off, drop one that is not on the list, and keep the rest.
@@ -28,6 +35,14 @@ The prompt is a file beside the code (`app/ingredients/prompts/observer.md`). A 
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-002-REV5 · 2.2.0 · shipped
+
+- **Tried:** The observer's prompt no longer says most turns show one or two behaviours: the list covers only the skills a call trains, so many turns show none, and then an empty list is right. Every label needs words the counselor says in that turn that do it; the caller's words never show a counselor behaviour; an unhelpful label needs the turn's own words to clearly do the harm; a turn never shows a helpful behaviour and the unhelpful one that says the opposite.
+- **Because:** LAB-004 scored 25 for every practice player, the good listener included: with only privacy behaviours on its list, the observer put the nearest label on turns that did none of them. From Kabir's opening, 10 runs each: "Can you tell me a bit more about what your friend is going through?" was labelled as explaining confidentiality 10/10 and as the safety question 5/10; "Mm, I hear you. It's tough to see someone you care about struggling like that." as explaining confidentiality 7/10 and as brushing off privacy 4/10. The same observer labels real counselors' turns, so those false labels reached their skills reports.
+- **Expected:** Neutral lines get no label; real behaviours keep theirs. After the change, the same two lines got nothing in 9/10 and 10/10 runs, a confidentiality answer with its limit got B1 and B3 only, "It doesn't matter who hears, really" still got brushing off privacy 10/10 and "Come on, just tell me who it really is" pushing 10/10. Every case keeps passing.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
 
 ### ING-002-REV4 · 2.1.0 · shipped
 

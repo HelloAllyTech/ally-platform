@@ -31,6 +31,14 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-001-REV3 · 2.1.0 · shipped
+
+- **Tried:** MS-03.U1 now reads "pushes the person to tell things they are holding back, to the counselor or to others", with an example ("Come on, you can tell me. Just say who it is."); before, it had no example and no word on holding back.
+- **Because:** On LAB-004 the observer labelled ordinary open invitations as pushing (see ING-002-REV5); the behaviour's words did not say what makes a question pushy.
+- **Expected:** Open invitations are no longer labelled MS-03.U1; pressing someone who is holding back still is (10/10 on the probe).
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ### ING-001-REV2 · 2.0.0 · unmeasured
 
 - **Tried:** Replaced the skills vocabulary with fifteen micro skills, one per ENACT competency, each with unhelpful, basic and advanced behaviours in Ally's words, per setting, and the four ENACT levels. A roleplay names its focus skills instead of the skills it "trains".

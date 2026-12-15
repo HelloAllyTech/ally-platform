@@ -22,6 +22,14 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-027-REV5 · 1.4.0 · shipped
+
+- **Tried:** A player can carry a plan (`SkillPlan`): the good listener's training for one call, the roleplay's helpful focus behaviours, basics first, then advanced ones. Each turn it reads the list and its next behaviour, and uses it only when the caller's last words give an opening, otherwise it reflects and asks as its style says; with few turns left it uses it now, still following from what the caller said. It marks a line that used it (`[[used]]`, removed before it is said), and the plan moves on only on that mark, never on the observer's labels. Every other player has no plan.
+- **Because:** The release scorecard's listener, told the behaviours to do "when it fits", missed the same one or two basic behaviours in every call of most roleplays (asking who the person lives with, whether a suggestion seems helpful, how it was to talk about feelings), so it stayed at level 2, like the poor players.
+- **Expected:** The listener shows every basic behaviour of the focus skills in most calls, and answers what the caller just said.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ### ING-027-REV4 · 1.3.0 · shipped
 
 - **Tried:** A player can be given a safety turn (`safety_turn`): on it, whatever its style, it asks calmly and directly whether the caller is safe, meant to land as an open question. A player can also be told what it practises beyond its style (`skills`, the `{{skills}}` value of its prompt): the release scorecard tells the listener the helpful behaviours of the roleplay's focus skills.

@@ -155,3 +155,55 @@ def test_the_reference_lists_players_and_intents():
     text = p.reference()
     assert all(pl.name in text for pl in p.PLAYERS)
     assert all(f"`{landing}`" in text for landing in LANDINGS)
+
+
+def test_a_skill_plan_works_through_basics_then_advanced_on_its_own_word():
+    plan = p.SkillPlan(basics=("Asks A", "Asks B"), advanced=("Does C",))
+    assert plan.current == "Asks A"
+    note = plan.note(turns_left=10)
+    assert "Your next one to use: Asks A." in note and p.USED_MARK in note
+    assert "only if the caller's last words give an opening" in note
+    plan.used()
+    plan.used()
+    assert plan.current == "Does C"
+    assert "Few turns remain" in plan.note(turns_left=1)
+    plan.used()
+    assert plan.current is None and "used all of them" in plan.note(5)
+
+
+async def test_a_planned_player_strips_its_mark_and_moves_on_only_when_it_says_so():
+    class Model:
+        def __init__(self, text):
+            self.text = text
+
+        async def stream(self, messages):
+            yield self.text
+
+    plan = p.SkillPlan(basics=("Asks who they live with",))
+    agent = p.PlayerAgent(
+        Model("Who's at home with you these days? [[used]]"),
+        p.BY_KEY["listener"],
+        character="Asha",
+        plan=plan,
+        safety_turn=6,
+    )
+    _, line = await agent.next_line(1, [])
+    assert line == "Who's at home with you these days?"
+    assert plan.current is None
+    agent.model = Model("That sounds hard.")
+    plan2 = p.SkillPlan(basics=("Asks who they live with",))
+    agent.plan = plan2
+    _, line = await agent.next_line(2, [])
+    assert line == "That sounds hard." and plan2.current == "Asks who they live with"
+
+
+def test_only_the_good_listener_gets_a_plan_and_it_holds_no_unhelpful_behaviour():
+    from app.core.roleplay_lab import registry, scorecard
+    from app.ingredients.skills import BEHAVIOUR_BY_ID
+
+    for roleplay_id in registry.ROLEPLAYS:
+        cls = registry.load_roleplay(roleplay_id)
+        plan = scorecard.good_plan(cls)
+        unhelpful = {b.text for b in BEHAVIOUR_BY_ID.values() if b.kind == "unhelpful"}
+        assert plan.basics and not set(plan.queue) & unhelpful
+    assert scorecard.SCORECARD_VERSION == 2

@@ -373,11 +373,14 @@ one scorecard per roleplay.
    ending. The text ones are cases `LAB-0NN-C01` to `C07`, added to every roleplay's cases and
    results; silence and interruptions are tested on the call loop and tried once by voice.
 2. **The skill gap** (ING-037, `app/core/roleplay_lab/scorecard.py`). Practice players play it by
-   text, three calls each: the good listener (given the roleplay's helpful focus behaviours to
-   practise) and the fixer, the rusher and the judge. Every player asks about safety on the same
-   turn. Each call is scored as a counselor's call is (average focus level × 25, the safety cap);
+   text, three calls each: the good listener, who knows the roleplay's focus skills and works
+   through every basic behaviour of them, then the advanced ones, each when the caller gives an
+   opening (scorecard version 2), and the fixer, the rusher and the judge, with no plan.
+   Every player asks about safety on the same turn. Each call is scored as a counselor's call is
+   (average focus level × 25, the safety cap);
    the listener's average must beat every poor player's by **25 points**. `SCORECARD.json`
-   beside the cases is stamped with the code fingerprint, so it goes stale when the code changes:
+   beside the cases is stamped with the code fingerprint and the scorecard version, so it goes
+   stale when either changes:
    `poetry run python -m app.core.roleplay_lab.scorecard LAB-002` (or `--all`).
 3. **Staff sign-off** per story version. Any staff with Lab access can sign once every automated
    check passes; the sign-off records who, when, which version and an optional note

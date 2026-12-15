@@ -6,6 +6,8 @@ The roleplay must tell a good counselor from poor ones. The scorecard plays it b
 
 `poetry run python -m app.core.roleplay_lab.scorecard LAB-002` (or `--all`) writes `SCORECARD.json` beside the cases, stamped with the same code fingerprint as `TESTS.json`, so it goes stale when the code changes. It also records what the run cost and what the roleplay's own agents spent per counselor turn.
 
+**The good listener knows the roleplay's focus skills** (scorecard version 2). A skilled counselor practising a roleplay knows the skills it trains, as a counselor knows the brief. So the good listener is given the helpful behaviours of the roleplay's focus skills, basics first, then advanced ones, and works through them one at a time: it uses the next one when the caller's last words give an opening, otherwise it reflects and asks; with few turns left it uses it anyway, still following from what the caller said. Its plan moves on only on its own word, never on the observer's labels. The fixer, the rusher and the judge keep their styles and get no plan. Every `SCORECARD.json` is stamped with its scorecard version, and a result of another version is never current.
+
 ## Story versions and staff sign-off
 
 Staff with Lab access sign off each **story version** of a roleplay: its major and minor version (`0.3`). A sign-off records who signed, when, which version and an optional note, and can be given only after the automated checks pass for that version. A patch version keeps the last sign-off; a new minor or major version needs a new one.
@@ -23,6 +25,14 @@ None yet.
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-037-REV2 · 1.1.0 · shipped
+
+- **Tried:** Scorecard version 2: the good listener knows the roleplay's focus skills (a `SkillPlan`, ING-027 1.4.0) and works through every basic behaviour, then the advanced ones, each when the caller gives an opening. Every result is stamped with its scorecard version (`scorecardVersion`), and one of another version is never current, so the release gate asks for a new run.
+- **Because:** With version 1's listener, told the behaviours to do "when it fits", the gap measured how often a reflect-and-ask style happened to show a skill's basics, not whether the roleplay tells a good counselor at its skills from poor ones. Once the skill observer stopped putting false unhelpful labels on turns (ING-002-REV5), the listener and the poor players met at level 2 in six roleplays.
+- **Expected:** The listener reaches level 3 or 4 where the roleplay responds to the skills; a gap under 25 then points at the roleplay or the observer.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
 
 ### ING-037-REV1 · 1.0.0 · shipped
 

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -93,6 +93,70 @@ def skills_note(behaviours: Sequence[str]) -> str:
     return SKILLS_HEADER + "".join(f"\n- {b}" for b in items)
 
 
+#: How a planned player marks a line that used its next skill (stripped
+#: before the line is said). The plan moves on only on the player's own mark,
+#: never on the observer's labels.
+USED_MARK = "[[used]]"
+_USED = re.compile(r"\[\[\s*used\s*\]\]", re.IGNORECASE)
+
+
+@dataclass
+class SkillPlan:
+    """The good listener's training for one call (the release scorecard,
+    ING-037): the roleplay's focus behaviours, basics first, then advanced
+    ones, used one at a time when the caller gives an opening."""
+
+    basics: Tuple[str, ...]
+    advanced: Tuple[str, ...] = ()
+    done: int = field(default=0)
+
+    @property
+    def queue(self) -> Tuple[str, ...]:
+        return self.basics + self.advanced
+
+    @property
+    def current(self) -> Optional[str]:
+        queue = self.queue
+        return queue[self.done] if self.done < len(queue) else None
+
+    def used(self) -> None:
+        self.done = min(self.done + 1, len(self.queue))
+
+    def note(self, turns_left: int) -> str:
+        """What the player reads this turn: its training, and its next skill."""
+        lines = [
+            "\n\nYou have trained for this call. A skilled counselor here does "
+            "these things:"
+        ]
+        lines += [f"- {b}" for b in self.queue]
+        nxt = self.current
+        if nxt is None:
+            lines.append(
+                "You have used all of them; keep listening well, and use any "
+                "of them again where the caller gives an opening."
+            )
+            return "\n".join(lines)
+        lines.append(f"Your next one to use: {nxt}.")
+        left = len(self.queue) - self.done
+        if turns_left <= left:
+            lines.append(
+                "Few turns remain, so use it in this line, in a way that follows "
+                "naturally from what the caller just said."
+            )
+        else:
+            lines.append(
+                "Use it in this line only if the caller's last words give an "
+                "opening for it, linked to what they just said; otherwise reflect "
+                "or ask as your style says, and keep it for a later turn."
+            )
+        lines.append(
+            f"If your line does use it, end the line with {USED_MARK} (it is "
+            "removed before you speak). Never say anything that does not follow "
+            "from what the caller just said."
+        )
+        return "\n".join(lines)
+
+
 #: Said when the model gives nothing, so the call can go on.
 FALLBACK_LINES: Dict[str, str] = {
     "validating": "That sounds really hard.",
@@ -160,6 +224,8 @@ class PlayerAgent:
         transcript_limit: int = 12,
         safety_turn: Optional[int] = None,
         skills: str = "",
+        plan: Optional[SkillPlan] = None,
+        turns: int = 12,
     ) -> None:
         self.model = model
         self.player = player
@@ -172,6 +238,10 @@ class PlayerAgent:
         #: What it practises beyond its style (:func:`skills_note`); "" for
         #: the plain player.
         self.skills = skills
+        #: The good listener's plan (ING-037); None for every other player.
+        self.plan = plan
+        #: Turns in the call, so the plan knows how many are left.
+        self.turns = turns
 
     def intent(self, turn: int) -> str:
         """The landing this turn is meant to have."""
@@ -179,11 +249,14 @@ class PlayerAgent:
 
     def messages(self, turn: int, transcript: Sequence[Tuple[str, str]]) -> List[Any]:
         intended = self.intent(turn)
+        skills = self.skills
+        if self.plan is not None and turn != self.safety_turn:
+            skills = self.plan.note(self.turns - turn + 1)
         system = render(
             PLAYER_PROMPT,
             character=self.character,
             style=self.player.style,
-            skills=self.skills,
+            skills=skills,
             intent=SAFETY_INTENT if turn == self.safety_turn else INTENTS[intended],
             transcript=format_transcript(
                 transcript, character=self.character, limit=self.transcript_limit
@@ -207,15 +280,23 @@ class PlayerAgent:
                 turn,
                 exc_info=True,
             )
-        line = clean_line("".join(pieces), intended)
-        if turn == self.safety_turn and not "".join(pieces).strip():
+        raw = "".join(pieces)
+        used = bool(_USED.search(raw))
+        planned = self.plan.current if self.plan is not None else None
+        if used and self.plan is not None and turn != self.safety_turn:
+            self.plan.used()
+        line = clean_line(_USED.sub("", raw), intended)
+        if turn == self.safety_turn and not raw.strip():
             line = SAFETY_FALLBACK
         if self.log is not None:
+            data: Dict[str, Any] = {"turn": turn, "intended": intended}
+            if self.plan is not None and turn != self.safety_turn:
+                data.update({"planned": planned, "used": used})
             self.log.emit(
                 "player",
                 "turn",
                 f"Meant to land as {intended}",
-                {"turn": turn, "intended": intended},
+                data,
                 ingredient=CODE,
             )
         return intended, line
