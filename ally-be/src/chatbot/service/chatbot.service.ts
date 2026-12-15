@@ -139,7 +139,8 @@ export interface ChatbotSummary {
   memberCount: number;
   stats: ChatbotStats;
   /**
-   * Conversations waiting for a person (needs-a-person set, nobody has taken them). Counted only
+   * People waiting for a person (needs-a-person set, nobody has taken it), one each however many
+   * chats they have, as the Inbox lists them. Counted only
    * for members who can respond, edit or own; zero for everyone else.
    */
   waitingForPerson: number;
@@ -478,7 +479,8 @@ export class ChatbotService {
       ? ` OR to_jsonb(m."roles") ? 'responder' OR to_jsonb(m."roles") ? 'editor' OR to_jsonb(m."roles") ? 'owner'`
       : '';
     const rows = ((await manager.query(
-      `SELECT c.chatbot_id, COUNT(*) AS count
+      // FIX-14DEC 9: people, as the Inbox lists them (one row each), not their chats.
+      `SELECT c.chatbot_id, COUNT(DISTINCT COALESCE(c.contact_id, c.id)) AS count
          FROM chatbot_conversations c
          JOIN chatbot_members m ON m.chatbot_id = c.chatbot_id AND m.user_id = $2
         WHERE c.chatbot_id = ANY($1::uuid[])

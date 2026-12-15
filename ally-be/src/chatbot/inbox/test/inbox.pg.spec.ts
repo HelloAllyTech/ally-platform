@@ -127,11 +127,45 @@ describePg('Inbox (Postgres)', () => {
       [newest],
     );
     expect((await inbox.list()).find((c) => c.id === newest)?.unread).toBe(0);
-    expect(await inbox.counts()).toEqual({
+    expect(await inbox.counts()).toMatchObject({
       unread: 3,
       needsPerson: 1,
       safety: 1,
+      people: { all: 4, needsPerson: 1 },
     });
+  });
+
+  // FIX-14DEC 9: "Waiting for you" counts people, the rows it lists, not their chats.
+  it('counts people waiting, not their chats', async () => {
+    const first = await chat(
+      'Talk to a person',
+      '2026-11-09T09:00:00Z',
+      `needs_person_since = now(), needs_person_reason = 'asked'`,
+    );
+    const [{ contact_id }] = await dataSource.query(
+      `SELECT contact_id FROM chatbot_conversations WHERE id = $1`,
+      [first],
+    );
+    for (const at of ['2026-11-09T10:00:00Z', '2026-11-09T11:00:00Z']) {
+      await dataSource.query(
+        `INSERT INTO chatbot_conversations (chatbot_id, contact_id, channel, started_at, last_message_at, needs_person_since)
+         VALUES ($1, $2, 'web', $3, $3, now())`,
+        [bot, contact_id, at],
+      );
+    }
+    // Someone else took this one over: it isn't waiting any more, so it's under All only.
+    await chat(
+      'Taken',
+      '2026-11-09T12:00:00Z',
+      `needs_person_since = now(), handled_by_user_id = 8`,
+    );
+    const inbox = new InboxService(dataSource, {
+      accessibleChatbotIds: async () => null,
+    } as never);
+    const counts = await inbox.counts();
+    expect(counts.people.needsPerson).toBe(1);
+    expect(await inbox.list({ view: 'needs_person' })).toHaveLength(1);
+    expect(await inbox.list()).toHaveLength(2);
   });
 
   // RX1 G1: the list's one-line preview never shows an ID number, a phone or an email (an older

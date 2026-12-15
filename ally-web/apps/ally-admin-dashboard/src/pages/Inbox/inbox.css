@@ -60,27 +60,6 @@
   grid-template-columns: 1fr;
   gap: 8px;
 }
-/* UX2: where they chat, as chips at the top of the list (the shared Button, shaped as a pill). */
-.ally-inbox__channels {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-.ally-inbox__channels .ally-inbox__tab {
-  height: auto;
-  min-height: 36px;
-  border-radius: var(--ally-radius-pill);
-  border: 1px solid var(--ally-line);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  padding: 6px 12px;
-  font-size: 14px;
-}
-.ally-inbox__channels .ally-inbox__tab[aria-pressed="true"] {
-  border-color: var(--ally-accent);
-  color: var(--ally-accent);
-}
 .ally-empty .ally-inbox__see-all {
   display: inline;
   height: auto;
@@ -310,6 +289,12 @@
   display: flex;
   flex: 1 1 auto;
   gap: 6px;
+}
+/* FIX-14DEC 9: the channel and good bot dropdowns, the pills' height. */
+.ally-inbox__controls .ally-select__button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 14px;
 }
 .ally-inbox__controls .ally-input {
   min-height: 36px;
