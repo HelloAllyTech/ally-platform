@@ -54,7 +54,6 @@ import "./workspace.css";
 /** OX1 §1: the centre column shows the copilot (the default) or a section, edited by hand. */
 export type CentreMode = "copilot" | "hand";
 
-export type { WorkspacePaneId } from "./panes";
 const PANES_KEY = "ally.goodBots.panes";
 const DEFAULT_PANES: WorkspacePaneId[] = ["copilot", "test"];
 const readPanes = (): WorkspacePaneId[] => {
