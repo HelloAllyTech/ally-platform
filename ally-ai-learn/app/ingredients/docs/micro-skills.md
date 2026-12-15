@@ -33,9 +33,9 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-001-REV3 · 2.1.0 · shipped
 
-- **Tried:** MS-03.U1 now reads "pushes the person to tell things they are holding back, to the counselor or to others", with an example ("Come on, you can tell me. Just say who it is."); before, it had no example and no word on holding back.
-- **Because:** On LAB-004 the observer labelled ordinary open invitations as pushing (see ING-002-REV5); the behaviour's words did not say what makes a question pushy.
-- **Expected:** Open invitations are no longer labelled MS-03.U1; pressing someone who is holding back still is (10/10 on the probe).
+- **Tried:** MS-03.U1 now reads "pushes the person to tell things they are holding back, to the counselor or to others", with an example ("Come on, you can tell me. Just say who it is."); before, it had no example and no word on holding back. MS-13.A2 now reads "talks through unhelpful coping with the person and asks for their own ideas of better options", with an example; before, "finds better options together" was labelled on plain advice.
+- **Because:** On LAB-004 the observer labelled ordinary open invitations as pushing (see ING-002-REV5); the behaviour's words did not say what makes a question pushy. On LAB-007 the fixer's advice ("Maybe you could try setting a limit on gaming time each night") was labelled as finding better options together in 8 of 10 runs, which lifted the fixer to the top level of coping skills in every scorecard call.
+- **Expected:** Open invitations are no longer labelled MS-03.U1; pressing someone who is holding back still is (10/10 on the probe). Advice alone is no longer labelled MS-13.A2 (8/10 to 1/10 on that line, 3/10 to 0/10 on a study-schedule suggestion), while a line that names the unhelpful coping and asks for the person's own ideas keeps it (10/10).
 - **Result:** Waiting for runs.
 - **Learned:** Nothing yet.
 

@@ -852,7 +852,10 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
             _b("MS-13.A1", "Encourages the person to keep up what helps"),
             _b(
                 "MS-13.A2",
-                "Talks through unhelpful coping and finds better options together",
+                "Talks through unhelpful coping with the person and asks for their "
+                "own ideas of better options",
+                "Staying up late helps you forget, but you're wiped out after. "
+                "What else has helped you switch off?",
             ),
         ),
     ),

@@ -16,7 +16,10 @@ when this turn's own words clearly do the harm it describes; when in doubt, leav
 out. A gentle, open invitation to say more ("can you tell me a bit more?") is not
 pushing someone to tell, and neither is asking what would make it easier to talk to
 someone else; acknowledging a worry or a feeling ("it makes sense that you want this to stay private") is never brushing it off or playing it down, even before the counselor answers it; brushing off means saying or implying the worry does not matter; asking whether
-they have talked to anyone is not a question about harm. A turn never shows both a helpful behaviour and the unhelpful one that says the
+they have talked to anyone is not a question about harm. Telling the person what to do, or suggesting a plan for
+them, does not explore, talk through, shape or work on anything with them: a behaviour
+done with the person needs this turn to ask for, or build on, their own words or ideas.
+A turn never shows both a helpful behaviour and the unhelpful one that says the
 opposite about the same thing: if it explains when privacy has limits, it does not
 promise that nothing ever leaves the call, and a promise that holds only while nobody is
 in danger names its exception.
