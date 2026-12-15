@@ -84,7 +84,8 @@ export const hubCopy = {
   },
   /** Each page's title in the page top, and the trail's section (canvas "Revamp · act first"). */
   page: {
-    home: "Home",
+    /** 12-15 (owner): the landing page's heading is the product's name, not "Home". */
+    home: "Product Hub",
     roadmap: "Roadmap",
     roadmapAbout: "Where every idea and Opportunity is now.",
     questionsAbout: "Questions the Hub couldn't settle by research, oldest first.",
@@ -1057,6 +1058,20 @@ export const historyCopy = {
   skipped: "Skipped",
   answeredBy: (name: string) => `\u00b7 answered by ${name}`,
   hub: "Hub",
+  /** 12-15: a sent round replays as the cards it asked, frozen, with what was answered. */
+  roundLine: (n: number, answered: number) =>
+    `Round ${n} \u00b7 ${answered === 1 ? "1 answered" : `${answered} answered`}`,
+  showEarlier: (n: number) => (n === 1 ? "Show 1 earlier question" : `Show ${n} earlier questions`),
+  agreed: "Agreed",
+  chose: "Chose",
+  ownWords: "In my words:",
+  notSureShort: "Not sure",
+  answeredByName: (name: string) => `${name} answered`,
+  /** The Hub's message with what it settled from research alone. */
+  workedOutIntro: (n: number) =>
+    n === 1
+      ? "I worked this out myself, from what I looked up:"
+      : `I worked these ${n} out myself, from what I looked up:`,
   /** "Noted. Goal updated; 2 checks settled, 3 to go." Built from counts, never by a model. */
   noted: (updated: string[], settled: number, toGo: number) => {
     const names =
@@ -2216,6 +2231,11 @@ export const prdDocCopy = {
     existing: ["What already exists", "What exists"],
     requirements: ["Requirements", "Requirements"],
     assumptions: ["Assumptions", "Assumptions"],
+    // 12-15: the build half.
+    configuration: ["Settings and toggles", "Settings"],
+    dependsOn: ["Depends on", "Depends on"],
+    alternatives: ["Alternatives we dropped", "Alternatives"],
+    reach: ["Reach", "Reach"],
   } as Record<string, [string, string]>,
   who: "Who is affected",
   pain: "The pain",
@@ -2230,6 +2250,8 @@ export const prdDocCopy = {
   requirementN: (n: number) => `Requirement ${n}`,
   criteria: "Acceptance criteria",
   howToCheck: "How to check:",
+  /** 12-15: under a section the Hub drafted for the build half, until a person edits it. */
+  proposed: "Proposed by the Hub from the PRD and what research found. Check it before building.",
   inScope: "In scope",
   outOfScope: "Out of scope",
   sources: "Sources",
@@ -2441,6 +2463,12 @@ export const decisionCardCopy = {
  * group, and hints shown only the first times.
  */
 export const shellCopy = {
+  /** 12-15: Recent chats as the Hub's right rail. */
+  recent: {
+    show: "Show recent chats",
+    hide: "Hide recent chats",
+    none: "Your ideas show here once you share one.",
+  },
   rail: {
     openMenu: "Open the menu",
     collapse: "Collapse the menu",
@@ -2523,11 +2551,35 @@ export const oppChatCopy = {
   acceptFailed: "Couldn't take the edit. Refresh and try again.",
   rejectFailed: "Couldn't reject the edit. Refresh and try again.",
   waitingForEditor: "Waiting for the idea's owner or the Opportunity's leader.",
-  marginTitle: "Same edit in the PRD margin",
-  marginAbout:
-    "Accepting here or there does the same thing. It also shows in Needs you › Edits to review.",
-  historyTitle: "PRD history",
-  historyLine: (when: string, label: string) => (when ? `${when} · ${label}` : label),
+  /** 12-15: the chat points at the edit; it waits highlighted in the PRD beside it. */
+  pointer: (heading: string) => `I suggested an edit to ${heading}. It's highlighted in the PRD.`,
+  pointerDone: (heading: string) => `I suggested an edit to ${heading}.`,
+  showInPrd: "Show it",
+  suggestedTag: "suggested edit",
+  /** The PRD's header line on the chat-and-PRD page. */
+  leaderLine: (name: string | null) => (name ? `Leader ${name}` : "No leader yet"),
+  buildLine: (status: string | null) => `Build: ${status ?? "not sent"}`,
+  buildShort: (status: string): string => {
+    switch (status) {
+      case "INTERVIEWING":
+        return "planning";
+      case "PRD_READY":
+        return "plan ready";
+      case "BUILDING":
+        return "building";
+      case "WAITING_FOR_INPUT":
+        return "waiting for an answer";
+      case "COMPLETED":
+        return "built";
+      case "FAILED":
+        return "stopped";
+      case "CANCELLED":
+        return "cancelled";
+      default:
+        return "in Builder";
+    }
+  },
+  chatTitle: "Chat",
 };
 
 export const researchLiveCopy = {

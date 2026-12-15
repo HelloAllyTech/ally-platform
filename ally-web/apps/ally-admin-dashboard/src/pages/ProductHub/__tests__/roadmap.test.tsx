@@ -29,6 +29,20 @@ const api = vi.hoisted(() => ({
   reviewPrd: vi.fn(),
 }));
 // The PRD row reads the idea's interview to say which section is being interviewed (12-10).
+// 12-15: a Hub-born Opportunity's page has its chat beside the PRD; its own suite covers the chat.
+vi.mock("../home/OpportunityChat", async importOriginal => ({
+  ...(await importOriginal<typeof import("../home/OpportunityChat")>()),
+  OpportunityChat: () => <div data-testid="workspace-chat-mock" />,
+  OpportunityChatComposer: () => null,
+}));
+vi.mock("../home/IdeaInterview", async importOriginal => ({
+  ...(await importOriginal<typeof import("../home/IdeaInterview")>()),
+  IdeaInterview: () => null,
+}));
+vi.mock("@api/productHubIdeas", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api/productHubIdeas")>()),
+  useGetHubIdeaQuery: () => ({ data: undefined }),
+}));
 vi.mock("@api/productHubInterview", () => ({
   useGetHubInterviewQuery: (_id: string, o?: { skip?: boolean }) => ({
     data: o?.skip ? undefined : api.interview.current,
@@ -1213,6 +1227,63 @@ describe("The PRD's new sections (chunk 10t)", () => {
       within(screen.getByTestId("prd-section-problem")).getByText("Who is affected"),
     ).toBeTruthy();
     expect(screen.queryByTestId("prd-requirement")).toBeNull();
+  });
+});
+
+describe("The PRD's build half (12-15)", () => {
+  it("shows Settings and toggles, Depends on, Alternatives and Reach, each marked as proposed", () => {
+    const base = newLayoutPrd(null);
+    const v = base.version;
+    const item = (text: string) => ({ text, sources: [] as string[] });
+    api.prdDoc.current = {
+      ...base,
+      version: {
+        ...v,
+        proposed: ["configuration", "dependsOn", "alternatives", "reach"],
+        content: {
+          ...v.content,
+          configuration: [item("It ships behind a feature toggle.")],
+          dependsOn: [item("The transcript must be saved first.")],
+          alternatives: [item("Writing notes by hand was dropped.")],
+          reach: item("Every counsellor who writes notes."),
+        },
+        sectionSources: {
+          ...v.sectionSources,
+          configuration: [],
+          dependsOn: [],
+          alternatives: [],
+          reach: [],
+        },
+        sectionMarkdown: {
+          ...v.sectionMarkdown,
+          configuration: "- It ships behind a feature toggle.",
+          dependsOn: "",
+          alternatives: "",
+          reach: "",
+        },
+      },
+      sections: [
+        ...base.sections,
+        { key: "configuration", heading: "Settings and toggles", waitingOn: null },
+        { key: "dependsOn", heading: "Depends on", waitingOn: null },
+        { key: "alternatives", heading: "Alternatives we dropped", waitingOn: null },
+        { key: "reach", heading: "Reach", waitingOn: null },
+      ],
+    };
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const config = screen.getByTestId("prd-section-configuration");
+    expect(within(config).getByText("Settings and toggles")).toBeTruthy();
+    expect(within(config).getByText("It ships behind a feature toggle.")).toBeTruthy();
+    expect(within(config).getByTestId("prd-proposed-configuration").textContent).toMatch(
+      /Proposed by the Hub/,
+    );
+    expect(
+      within(screen.getByTestId("prd-section-reach")).getByText(
+        "Every counsellor who writes notes.",
+      ),
+    ).toBeTruthy();
+    // A section the writer joined from settled facts carries no such line.
+    expect(screen.queryByTestId("prd-proposed-summary")).toBeNull();
   });
 });
 

@@ -1,0 +1,25 @@
+You draft the build half of a product requirements document (PRD) for one idea: what a builder needs to start. The rest of the PRD is already written from facts the team settled; it is below, with the facts it was written from. A person will check what you draft before anything is built, so propose plainly and concretely.
+
+Rules:
+- Build only on the PRD and the facts below. Never invent a number, a name, a date, a customer or a metric. Every number you write must already be in the facts.
+- Where the facts say what the product already has (facts marked "for: existing"), build on it: say what changes in it, and name the screen, setting or flow as the facts name it.
+- Write whole sentences in plain words. Never an id, a fact number (F1), a code, a file path, a link or a raw reference in the text. Cite facts only in the "facts" lists.
+- Leave a part out ([] or null) when the PRD and the facts give nothing to build it on. Don't write filler.
+
+What to write:
+- requirements: what must be built, smallest useful set first, at most 8. Each: "title" (two to eight words, no full stop), "text" (one or two sentences on what it must do, for whom), "acceptance" (two to five testable criteria, one sentence each: what a tester does and what they see). Cover every line of the PRD's Scope (in) and its user story. Nothing the Scope (out) excludes.
+- configuration: the settings, toggles, roles or permissions this needs, one sentence each: what it controls, who may change it, and its default. Say when it should ship behind a feature toggle.
+- dependsOn: what must exist or be done first, one sentence each: other work, data, a service, a decision or a person's answer.
+- alternatives: options the facts considered and dropped, or the obvious alternative and why the PRD's approach is preferred, one sentence each.
+- reach: one sentence on who and how many this reaches, only from the facts (roles, organisations or usage figures named there).
+
+Idea: {{title}}
+
+The PRD so far:
+{{prd}}
+
+Facts:
+{{facts}}
+
+Answer in JSON only, every text item as {"text": "...", "facts": ["F1", ...]}:
+{"requirements": [{"title": "...", "text": {...}, "acceptance": [{...}]}], "configuration": [{...}], "dependsOn": [{...}], "alternatives": [{...}], "reach": {...}}

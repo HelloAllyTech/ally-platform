@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
 
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -13,13 +13,7 @@ import type { RoadmapItemDetail } from "@types";
 
 import { useGetRoadmapItemQuery, usePatchRoadmapItemMutation } from "../../../api/roadmapV2";
 import { OpportunityActivity } from "../ActivityLog";
-import {
-  decisionCardCopy as dc,
-  homeCopy,
-  parityCopy as p,
-  roadmapCopy as c,
-  shortDate,
-} from "../copy";
+import { parityCopy as p, roadmapCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import {
@@ -41,8 +35,9 @@ import {
   ImportedStageCard,
   useRefreshHubOnChange,
 } from "./OpportunityImported";
-import { FoldedCard, linkButton, metaLine } from "./OpportunityParts";
+import { HowDecided, linkButton, metaLine } from "./OpportunityParts";
 import { StageStrip, StageTag, card, cardHead, hubStageOfIdea } from "./OpportunityStage";
+import { OpportunityWorkspace } from "./OpportunityWorkspace";
 import { PrdRow } from "./Prd";
 import { PrdDocument, PrdSectionsCard } from "./PrdDocument";
 
@@ -53,55 +48,6 @@ import { PrdDocument, PrdSectionsCard } from "./PrdDocument";
 export const OpportunityPage: React.FC = () => {
   const { code = "" } = useParams();
   return <OpportunityView code={code} />;
-};
-
-/**
- * "How it was decided ›" (board F §4): the decision log folds behind one line in the right column,
- * with the interview, check by check, one click on. What happened to it is in Activity: one
- * history, not two (audit #26).
- */
-const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = ({ o, href }) => {
-  const [all, setAll] = useState(false);
-  const shown = all ? o.decisions : o.decisions.slice(0, 3);
-  const row = "border-0 border-t border-solid border-border-light py-2.5";
-  return (
-    <FoldedCard
-      title={dc.opportunity.howDecided.replace(/ ›$/, "")}
-      summary={dc.opportunity.howDecidedWhat}
-      testId="opportunity-decisions"
-    >
-      {href && (
-        <Link
-          to={href}
-          className="pb-2 text-sm text-primary-500 no-underline hover:underline"
-          data-testid="opportunity-how-decided"
-        >
-          {dc.opportunity.openInterview}
-        </Link>
-      )}
-      <h3 className="m-0 pb-1 text-xs font-semibold text-typography-700">{c.decisions.log}</h3>
-      {shown.length === 0 && (
-        <p className={`m-0 ${row} text-base text-typography-700`}>{c.decisions.none}</p>
-      )}
-      {shown.map((d, i) => (
-        <div key={`${d.at}-${i}`} className={`${row} text-base leading-normal text-typography-900`}>
-          <strong className="font-medium">{d.name ?? homeCopy.someone}</strong> · {d.answer}{" "}
-          <span className="text-typography-700">
-            · {[d.piece, shortDate(d.at)].filter(Boolean).join(" · ")}
-          </span>
-        </div>
-      ))}
-      {o.decisions.length > 3 && (
-        <button
-          type="button"
-          onClick={() => setAll(v => !v)}
-          className={`block w-full cursor-pointer bg-transparent text-left text-sm text-primary-500 ${row}`}
-        >
-          {all ? c.decisions.fewer : c.decisions.all(o.answersCount)}
-        </button>
-      )}
-    </FoldedCard>
-  );
 };
 
 /**
@@ -132,6 +78,14 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
   const raiser = o?.shapedBy.people.find(x => x.raisedIt);
   const interviewHref =
     o && raiser && userId !== null && raiser.userId === userId ? hubPath.idea(o.ideaId) : null;
+
+  // 12-15 (owner): a Hub-born Opportunity's chat and PRD are one page; an import keeps this one.
+  if (o && !isError && !o.old && o.ideaId)
+    return (
+      <div className="flex w-full flex-col lg:h-full" data-testid="opportunity-page">
+        <OpportunityWorkspace o={o} interviewHref={interviewHref} />
+      </div>
+    );
 
   return (
     <div

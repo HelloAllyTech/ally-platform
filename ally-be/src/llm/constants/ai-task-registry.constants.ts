@@ -2484,6 +2484,25 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_prd_writer',
   },
   {
+    id: 'product-hub-prd-build-plan',
+    task: LlmTask.PRODUCT_HUB_PRD_BUILD_PLAN,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'Right after a PRD writer pass in the new layout that writes the Summary, Scope, User story, What already exists or Requirements (owner, 12-15: the Hub PRD must hold what the old Roadmap PRD held)',
+    detail:
+      'One JSON call drafts the build half of the PRD from the written sections and the same facts: Requirements each with ' +
+      'testable acceptance criteria (used only when the writer wrote none), Settings and toggles, Depends on, Alternatives ' +
+      'we dropped and Reach. Each part is marked as proposed by the Hub until a person edits it. Code keeps only whole ' +
+      'sentences whose every number is in the facts and that carry no id, and never overwrites a section a person edited. ' +
+      'Gemini only; capped with the writer under $0.10 a pass; only for ideas whose owner holds PRODUCT_HUB.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'PRD_WRITER_MODEL (compiled in, src/product-hub/prd-document/prd-document.constants.ts); the prompt row wins when it names a Gemini model',
+    promptOverride: 'product_hub_prd_build_plan',
+  },
+  {
     id: 'product-hub-opportunity-chat',
     task: LlmTask.PRODUCT_HUB_OPPORTUNITY_CHAT,
     runtime: LlmRuntime.ALLY_BE,

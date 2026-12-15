@@ -215,6 +215,62 @@ export class BuilderGithubReadService {
   }
 
   /**
+   * Product Hub research (12-15): merged pull requests in the monorepo whose title or description
+   * matches `query`, merged in the last `days` days, newest first. Titles, numbers, dates and the
+   * first lines of the description only; never a reviewer or an author. The issues search has its
+   * own budget (30 a minute), apart from code search's pacer.
+   */
+  async searchMergedPulls(
+    query: string,
+    days = 120,
+  ): Promise<Record<string, any>> {
+    if (!this.isConfigured) return this.notConfigured();
+    const words = query.replace(/["\\]/g, ' ').trim();
+    if (!words) return { ok: true, totalCount: 0, results: [] };
+    const since = new Date(Date.now() - days * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const repo = `${this.org}/${this.configService.githubMonorepo}`;
+    try {
+      const response = await axios.get('https://api.github.com/search/issues', {
+        headers: this.headers,
+        params: {
+          q: `${words} repo:${repo} is:pr is:merged merged:>=${since}`,
+          sort: 'updated',
+          order: 'desc',
+          per_page: 8,
+        },
+        timeout: 20_000,
+      });
+      const items: any[] = response.data?.items ?? [];
+      return {
+        ok: true,
+        totalCount: response.data?.total_count ?? items.length,
+        results: items.map((item) => ({
+          number: Number(item?.number) || null,
+          title: String(item?.title ?? '').slice(0, 200),
+          mergedAt:
+            String(
+              item?.pull_request?.merged_at ?? item?.closed_at ?? '',
+            ).slice(0, 10) || null,
+          url: String(item?.html_url ?? ''),
+          summary: String(item?.body ?? '')
+            .replace(/<!--[\s\S]*?-->/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 400),
+        })),
+      };
+    } catch (error) {
+      if (isRateLimitError(error)) return this.rateLimited(60_000);
+      const status = (error as { response?: { status?: number } })?.response
+        ?.status;
+      if (status === 422) return this.invalidQuery(error);
+      return this.failure('search_failed', error);
+    }
+  }
+
+  /**
    * Every file path in a service at `master`, service-relative — what the PRD path check looks
    * paths up in. Null when the tree came back truncated: a partial tree cannot say a file is
    * missing. Throws on a failed call; the caller decides what a failure means.

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -24,7 +24,6 @@ import { IdeaDraft, hasDraft } from "./IdeaDraft";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
-import { OpportunityChat, OpportunityChatAside } from "./OpportunityChat";
 import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
 
 /**
@@ -68,6 +67,10 @@ export const IdeaPage: React.FC = () => {
   const [deleteIdea, { isLoading: deleting }] = useDeleteHubIdeaMutation();
   const [ideaAction, { isLoading: acting }] = useHubIdeaActionMutation();
   const navigate = useNavigate();
+  // Whether it was already an Opportunity when this visit first read it (12-15, below).
+  const openedAsOpportunity = useRef<boolean | null>(null);
+  if (data && openedAsOpportunity.current === null)
+    openedAsOpportunity.current = !!data.opportunity?.code;
 
   // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
   const frame = (children: React.ReactNode, composer?: React.ReactNode, side?: React.ReactNode) => (
@@ -179,7 +182,10 @@ export const IdeaPage: React.FC = () => {
   // Revamp R6: someone else's idea is read as its draft PRD only (no chat, no actions); once it is
   // an Opportunity, its page is where to read it.
   const reader = data.mine === false;
-  if (reader && code) return <Navigate to={hubPath.opportunity(code)} replace />;
+  // 12-15 (owner): an Opportunity's chat and its PRD are one page, the Opportunity's. An idea that
+  // becomes one while I'm in its chat ends there, with the link to it, rather than jumping away.
+  if (code && (reader || openedAsOpportunity.current))
+    return <Navigate to={hubPath.opportunity(code)} replace />;
   const draft = hasDraft(interview.data) || (reader && !!interview.data);
   // Don't flash the chat while a draft page is still loading.
   if (
@@ -389,48 +395,21 @@ export const IdeaPage: React.FC = () => {
         {/* The conversation, and the case so far beside it, wrapping under it when narrow. */}
         <div className="flex flex-wrap items-start gap-6">
           <div className="min-w-0 flex-[999_1_520px]">
-            {/* Revamp R9: an Opportunity's chat reopens; how it was decided folds above it. */}
-            {code ? (
-              <OpportunityChat
-                code={code}
-                interview={interview.data}
-                earlier={
-                  <IdeaInterview
-                    ideaId={idea.id}
-                    idea={idea}
-                    opportunityCode={code}
-                    similar={similar}
-                  />
+            <IdeaInterview ideaId={idea.id} idea={idea} opportunityCode={code} similar={similar} />
+          </div>
+          {!checks && (
+            <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
+              <CaseSoFar
+                ideaId={idea.id}
+                data={interview.data}
+                loading={interview.isLoading}
+                onRetry={
+                  interview.isError && !interview.data && !isNotFound(interview.error)
+                    ? interview.refetch
+                    : undefined
                 }
               />
-            ) : (
-              <IdeaInterview
-                ideaId={idea.id}
-                idea={idea}
-                opportunityCode={code}
-                similar={similar}
-              />
-            )}
-          </div>
-          {code ? (
-            <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
-              <OpportunityChatAside code={code} />
             </div>
-          ) : (
-            !checks && (
-              <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
-                <CaseSoFar
-                  ideaId={idea.id}
-                  data={interview.data}
-                  loading={interview.isLoading}
-                  onRetry={
-                    interview.isError && !interview.data && !isNotFound(interview.error)
-                      ? interview.refetch
-                      : undefined
-                  }
-                />
-              </div>
-            )
           )}
         </div>
       </div>

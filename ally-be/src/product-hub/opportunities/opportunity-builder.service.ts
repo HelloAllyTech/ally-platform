@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   Inject,
@@ -42,7 +41,8 @@ export const HUB_HANDOFF_MAX = 60_000;
 export function hubHandoff(input: {
   code: string;
   title: string;
-  repos: string[];
+  /** The Hub's guess from the PRD's words: a hint for Builder's plan, never saved as its repos. */
+  likelyRepos: string[];
   leader: string | null;
   prd: string;
 }): string {
@@ -52,7 +52,10 @@ export function hubHandoff(input: {
       `settled, then accepted for building${input.leader ? ` (leader: ${input.leader})` : ''}. ` +
       `The PRD below is what the team agreed. Plan and design against it; where it is silent, ` +
       `ask rather than assume.`,
-    `**Repos the leader chose:** ${input.repos.join(', ')}`,
+    input.likelyRepos.length
+      ? `**Likely repos (a guess from the PRD's words, not a decision):** ${input.likelyRepos.join(', ')}. ` +
+        `Your plan decides which repos change; read the code first.`
+      : `**Repos:** not guessed. Your plan decides which repos change; read the code first.`,
   ].join('\n\n');
   const body = `${head}\n\n---\n\n${input.prd.trim()}`;
   return body.length > HUB_HANDOFF_MAX
@@ -61,9 +64,9 @@ export function hubHandoff(input: {
 }
 
 /**
- * The repos the dialog ticks first, read from the PRD: a repo it names, or words that only
- * one repo's work uses. ally-be is ticked whenever anything is, since every Hub feature stores
- * something. The leader confirms or changes the ticks; nothing is sent on a guess.
+ * The repos the PRD's words point at: a repo it names, or words that only one repo's work uses.
+ * ally-be is added whenever anything is, since every Hub feature stores something. Since 12-15
+ * this is only a hint in the hand-off: Builder's plan picks the repos, a person confirms them.
  */
 const REPO_SIGNALS: Record<string, RegExp> = {
   'ally-be': /\bally-be\b|\b(api|endpoint|backend|database|migration|table)\b/i,
@@ -89,7 +92,7 @@ export const hubOpeningMessage = (code: string, title: string) =>
 
 /**
  * "Send to Builder" (12-15): an accepted Hub-born Opportunity becomes a Builder session that
- * carries its PRD and the repos the leader chose, linked back to the Opportunity. Builder then
+ * carries its PRD (and a guess at the repos, as a hint), linked back to the Opportunity. Builder then
  * plans, designs (a person approves the design) and builds exactly as it does for any session;
  * prod's autonomy keeps a person merging. Idempotent: a linked Opportunity returns its session.
  */
@@ -125,7 +128,7 @@ export class OpportunityBuilderService {
     };
   }
 
-  async send(userId: number, code: string, reposAsked: unknown) {
+  async send(userId: number, code: string) {
     const { facts, mayAct } = await this.opportunities.actor(userId, code);
     if (!mayAct) throw new ForbiddenException(NO_RIGHTS);
     if (facts.builderSessionId) {
@@ -141,7 +144,6 @@ export class OpportunityBuilderService {
       throw new ConflictException('Reopen it first.');
     if (!SENDABLE.includes(bornStage(facts)))
       throw new ConflictException(NOT_ACCEPTED);
-    const repos = this.cleanRepos(reposAsked);
 
     const names = await this.store.names(
       [facts.leaderUserId].filter((x): x is number => x != null),
@@ -150,17 +152,20 @@ export class OpportunityBuilderService {
       ? (names.get(facts.leaderUserId) ?? null)
       : null;
     const prd = await this.prdMarkdown(userId, code, facts.words);
+    const likelyRepos = proposeRepos(
+      prd,
+      this.builder.repos().map((r) => r.repo),
+    );
     const sessionId = await this.builder.open(userId, {
       title: `${facts.code} · ${facts.title}`.slice(0, 120),
       handoff: hubHandoff({
         code: facts.code,
         title: facts.title,
-        repos,
+        likelyRepos,
         leader,
         prd,
       }),
       ref: facts.code,
-      repos,
     });
 
     const claimed = await this.store.applyChange({
@@ -173,7 +178,10 @@ export class OpportunityBuilderService {
         builderSentBy: userId,
       },
       unlinkedBuilder: true,
-      event: { kind: 'sent_to_builder', detail: { sessionId, repos } },
+      event: {
+        kind: 'sent_to_builder',
+        detail: { sessionId, likelyRepos },
+      },
     });
     if (!claimed) {
       // Two presses raced: the winner's session stands, ours is archived (never deleted).
@@ -199,21 +207,6 @@ export class OpportunityBuilderService {
       );
       return new Map<string, HubBuildState>();
     });
-  }
-
-  private cleanRepos(asked: unknown): string[] {
-    const known = new Set(this.builder.repos().map((r) => r.repo));
-    const list = Array.isArray(asked)
-      ? [...new Set(asked.map((r) => String(r).trim()).filter(Boolean))]
-      : [];
-    if (!list.length)
-      throw new BadRequestException('Pick at least one repo to build in.');
-    const unknown = list.filter((r) => !known.has(r));
-    if (unknown.length)
-      throw new BadRequestException(
-        `Not repos Builder can work in: ${unknown.join(', ')}`,
-      );
-    return list;
   }
 
   /** The PRD's latest version as Markdown; the pieces' PRD when no version is written yet. */

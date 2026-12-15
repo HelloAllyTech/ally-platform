@@ -5,8 +5,10 @@ import { Link } from "react-router-dom";
 import type { HubComposerTurn } from "@api/productHubFrontDoor";
 import type { HubChecksRail, HubPassedCard, HubQuestionCard } from "@api/productHubInterview";
 
-import { historyCopy as h, needsYouCopy } from "../copy";
+import { DecisionCard, type DecisionDraft, type DecisionOption } from "../components/DecisionCard";
+import { historyCopy as h, interviewCopy as ic, needsYouCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { cardOptions, WorkedRow } from "./AnswerFirst";
 
 /**
  * Board J (12-11): the interview's history you can follow. Each answered card leaves one row: the
@@ -116,65 +118,6 @@ const Row: React.FC<{
   </li>
 );
 
-/** One answered card as a row; null when it has nothing to show beyond today's bubbles. */
-export const HistoryRow: React.FC<{ card: HubQuestionCard }> = ({ card }) => {
-  const o = outcomeOf(card);
-  const label = checkLabel(card);
-  const by = card.answeredBy?.name ? (
-    <span className="text-typography-700"> {h.answeredBy(card.answeredBy.name)}</span>
-  ) : null;
-  switch (o.kind) {
-    case "agreed":
-      return (
-        <Row kind="agreed" label={label} title={card.text}>
-          <em>{o.proposal}</em>{" "}
-          <span className="whitespace-nowrap text-success-600">{h.youAgreed}</span>
-          {by}
-        </Row>
-      );
-    case "changed":
-      return (
-        <Row kind="changed" label={label} title={card.text}>
-          {o.proposal && (
-            <>
-              <span className="text-typography-700">{h.proposed}</span>{" "}
-              <em className="text-typography-700 line-through decoration-gray-400">{o.proposal}</em>{" "}
-              {"→ "}
-            </>
-          )}
-          <strong className="font-semibold">{h.youChose}</strong> {o.chosen}
-          {by}
-        </Row>
-      );
-    case "own":
-      return (
-        <Row kind="own" label={label} title={card.text}>
-          <strong className="font-semibold">{h.inYourWords}</strong> {`“${o.words}”`}
-          {by}
-        </Row>
-      );
-    case "notSure":
-      return (
-        <Row kind="notSure" label={label} title={card.text}>
-          <span className="text-typography-500">{h.notSure}</span>
-        </Row>
-      );
-    case "skipped":
-      return (
-        <Row kind="skipped" label={label} title={card.text}>
-          <span className="text-typography-500">{h.skipped}</span>
-        </Row>
-      );
-    default:
-      return (
-        <Row kind="legacy" label={label} title={card.text}>
-          {card.answer ?? card.text}
-          {by}
-        </Row>
-      );
-  }
-};
-
 /** "2 h ago" → "2 h": how long something has waited. */
 const waited = (iso: string | null) => needsYouCopy.ago(iso).replace(/ ago$/, "");
 
@@ -266,50 +209,6 @@ export const roundNote = (round: SentRound, rail: HubChecksRail | undefined): st
   return h.noted(updated, settled, Math.max(0, rail.total - rail.settled));
 };
 
-/** A sent round: "Round N · M answered · See", or its rows (and the Hub line) when open. */
-export const SentRoundBlock: React.FC<{
-  round: SentRound;
-  note: string | null;
-  defaultOpen?: boolean;
-}> = ({ round, note, defaultOpen = false }) => {
-  const [open, setOpen] = useState(defaultOpen);
-  const count = round.answered.length + round.out.length;
-  return (
-    <section
-      aria-label={h.round(round.n)}
-      data-testid="history-round"
-      className="flex flex-col border border-solid border-border-light bg-white px-3.5 py-2.5"
-    >
-      <div className="flex items-baseline gap-2.5">
-        <strong className="text-sm font-semibold text-typography-900">{h.round(round.n)}</strong>
-        <span className="text-sm text-typography-700">{h.answered(count)}</span>
-        <span className="flex-1" />
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(v => !v)}
-          className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
-        >
-          {open ? h.hide : h.see}
-        </button>
-      </div>
-      {open && (
-        <>
-          <ul className="m-0 mt-1 list-none p-0">
-            {round.answered.map(c => (
-              <HistoryRow key={c.id} card={c} />
-            ))}
-            {round.out.map(c => (
-              <PassedRow key={c.id} card={c} />
-            ))}
-          </ul>
-          {note && <HubNote>{note}</HubNote>}
-        </>
-      )}
-    </section>
-  );
-};
-
 /** One compact line from the Hub: "Hub  Noted. …". */
 export const HubNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div
@@ -320,6 +219,204 @@ export const HubNote: React.FC<{ children: React.ReactNode }> = ({ children }) =
     <span>{children}</span>
   </div>
 );
+
+// ---------------------------------------------------------------------------------------------
+// 12-15 (owner): what happened, replayed in the chat's own components, frozen
+// ---------------------------------------------------------------------------------------------
+
+/** The options a stored answer picked, as the card's draft (own words show in the reply). */
+export const answeredDraft = (card: HubQuestionCard, options: DecisionOption[]): DecisionDraft => {
+  if (card.status !== "answered" || !card.answer) return { picked: [], own: "" };
+  const norm = (s: string) => s.trim().toLowerCase();
+  // A confirm's finding can hold a ";": the whole answer first.
+  const whole = options.find(o => norm(o.label) === norm(card.answer!));
+  if (whole) return { picked: [whole.key], own: "" };
+  const parts = card.answer.split(";").map(norm).filter(Boolean);
+  return { picked: options.filter(o => parts.includes(norm(o.label))).map(o => o.key), own: "" };
+};
+
+/** What was answered, as the reply bubble under the frozen card. */
+const AnsweredBubble: React.FC<{ card: HubQuestionCard }> = ({ card }) => {
+  const o = outcomeOf(card);
+  const who = card.answeredBy?.name;
+  let body: React.ReactNode;
+  switch (o.kind) {
+    case "agreed":
+      body = <>{`\u2713 ${h.agreed}`}</>;
+      break;
+    case "changed":
+      body = (
+        <>
+          {h.chose} <strong className="font-semibold">{o.chosen}</strong>
+        </>
+      );
+      break;
+    case "own":
+      body = (
+        <>
+          {h.ownWords} {`\u201c${o.words}\u201d`}
+        </>
+      );
+      break;
+    case "notSure":
+      body = h.notSureShort;
+      break;
+    case "skipped":
+      body = h.skipped;
+      break;
+    default:
+      body = card.answer ?? (ic.status as Record<string, string>)[card.status] ?? card.status;
+  }
+  return (
+    <div
+      data-testid="frozen-answer"
+      data-outcome={o.kind}
+      className="max-w-[75%] self-end whitespace-pre-wrap break-words bg-primary-500 px-3 py-[7px] text-sm leading-[1.45] text-white"
+    >
+      <span className={who ? "mb-0.5 block text-xs text-white/80" : "sr-only"}>
+        {who ? h.answeredByName(who) : `${h.you}:`}
+      </span>
+      {body}
+    </div>
+  );
+};
+
+/**
+ * An answered card, drawn as the card that asked it: the same question, options and research
+ * note, with what was picked still picked and nothing to press, then the answer as a reply.
+ */
+export const FrozenQuestion: React.FC<{ card: HubQuestionCard }> = ({ card }) => {
+  const options = cardOptions(card);
+  const draft = answeredDraft(card, options);
+  const confirm = card.format === "confirm";
+  const settles = card.checks.map(k => k.label.toLowerCase()).join(", ");
+  return (
+    <div className="flex w-full flex-col gap-1.5" data-testid="frozen-question">
+      <div className="w-full max-w-[85%] self-start">
+        <DecisionCard
+          kind={confirm ? "confirm" : "question"}
+          testId="frozen-card"
+          ariaLabel={card.text}
+          context={
+            settles ? (
+              <>
+                {ic.toSettle}{" "}
+                <strong className="font-semibold text-typography-900">{settles}</strong>
+              </>
+            ) : null
+          }
+          question={<span className="whitespace-pre-wrap">{card.text}</span>}
+          hint={
+            card.why ? (
+              <>
+                {ic.whyAsking} {card.why}
+              </>
+            ) : null
+          }
+          before={
+            card.researchNote && !confirm ? (
+              <div className="border-l-4 border-primary-500 bg-background-secondary px-3 py-2 text-sm">
+                <span className="font-semibold text-typography-900">{ic.found}: </span>
+                <span className="text-typography-900">{card.researchNote}</span>
+              </div>
+            ) : null
+          }
+          options={options}
+          multi={!!card.multi && !confirm}
+          draft={draft}
+          onDraft={() => undefined}
+          box={false}
+          busy
+        />
+      </div>
+      <AnsweredBubble card={card} />
+    </div>
+  );
+};
+
+/** Cards a replayed round shows before "Show N earlier questions". */
+export const REPLAY_SHOWN = 3;
+
+/**
+ * A sent round, replayed: its cards as they were asked (frozen, answers picked), anything out with
+ * someone, then the Hub's line. A long round shows its last REPLAY_SHOWN cards until opened.
+ */
+export const RoundReplay: React.FC<{ round: SentRound; note: string | null }> = ({
+  round,
+  note,
+}) => {
+  const [all, setAll] = useState(false);
+  const items: ({ kind: "card"; card: HubQuestionCard } | { kind: "out"; card: HubPassedCard })[] =
+    [
+      ...round.answered.map(card => ({ kind: "card" as const, card })),
+      ...round.out.map(card => ({ kind: "out" as const, card })),
+    ].sort((a, b) => a.card.createdAt.localeCompare(b.card.createdAt));
+  const hidden = all ? 0 : Math.max(0, items.length - REPLAY_SHOWN);
+  return (
+    <section
+      aria-label={h.round(round.n)}
+      data-testid="history-round"
+      className="flex flex-col gap-3"
+    >
+      <div className="flex items-center gap-3 text-xs font-semibold text-typography-500">
+        <span className="h-px flex-1 bg-border-light" aria-hidden="true" />
+        {h.roundLine(round.n, items.length)}
+        <span className="h-px flex-1 bg-border-light" aria-hidden="true" />
+      </div>
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
+        >
+          {h.showEarlier(hidden)}
+        </button>
+      )}
+      {items.slice(hidden).map(it =>
+        it.kind === "card" ? (
+          <FrozenQuestion key={it.card.id} card={it.card} />
+        ) : (
+          <ul key={it.card.id} className="m-0 list-none p-0 [&>li]:border-t-0">
+            <PassedRow card={it.card} />
+          </ul>
+        ),
+      )}
+      {note && <HubNote>{note}</HubNote>}
+    </section>
+  );
+};
+
+/**
+ * The Hub's message with what it settled by research alone (checks no answered card settled),
+ * open in the chat rather than behind "What I worked out (N)". Each row keeps Not quite.
+ */
+export const WorkedOutMessage: React.FC<{
+  ideaId: string;
+  rail: HubChecksRail | undefined;
+  answered: HubQuestionCard[];
+}> = ({ ideaId, rail, answered }) => {
+  const byPerson = new Set(
+    answered.filter(c => c.status === "answered").flatMap(c => c.checks.map(k => k.key)),
+  );
+  const rows = (rail?.rows ?? []).filter(r => r.status === "settled" && !byPerson.has(r.key));
+  if (!rows.length) return null;
+  return (
+    <div
+      data-testid="worked-out-message"
+      className="flex w-full max-w-[85%] flex-col self-start border border-solid border-border-light bg-white px-4 py-3"
+    >
+      <div className="text-sm text-typography-900">
+        <span className="mr-2 font-semibold text-primary-500">{h.hub}</span>
+        {h.workedOutIntro(rows.length)}
+      </div>
+      <ul className="m-0 mt-1 list-none p-0">
+        {rows.map(r => (
+          <WorkedRow key={`${r.pieceId}:${r.key}`} ideaId={ideaId} row={r} />
+        ))}
+      </ul>
+    </div>
+  );
+};
 
 // ---------------------------------------------------------------------------------------------
 // Asked something mid-interview

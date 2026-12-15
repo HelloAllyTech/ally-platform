@@ -1508,28 +1508,22 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         });
 
         it('is refused until the Opportunity is accepted for building', async () => {
-          await expect(
-            sender.send(ME, 'OPP-0142', ['ally-be']),
-          ).rejects.toBeInstanceOf(ConflictException);
+          await expect(sender.send(ME, 'OPP-0142')).rejects.toBeInstanceOf(
+            ConflictException,
+          );
           expect(opened).toEqual([]);
         });
 
-        it("needs Builder access, at least one known repo, and the owner, leader or chooser's rights", async () => {
+        it("needs Builder access and the owner, leader or chooser's rights; no repos are asked (12-15)", async () => {
           await life.setStage(ME, 'OPP-0142', 'accepted');
           mayBuild = false;
-          await expect(
-            sender.send(ME, 'OPP-0142', ['ally-be']),
-          ).rejects.toBeInstanceOf(ForbiddenException);
-          mayBuild = true;
-          await expect(sender.send(ME, 'OPP-0142', [])).rejects.toBeInstanceOf(
-            BadRequestException,
+          await expect(sender.send(ME, 'OPP-0142')).rejects.toBeInstanceOf(
+            ForbiddenException,
           );
-          await expect(
-            sender.send(ME, 'OPP-0142', ['ally-nope']),
-          ).rejects.toBeInstanceOf(BadRequestException);
-          await expect(
-            sender.send(4242, 'OPP-0142', ['ally-be']),
-          ).rejects.toBeInstanceOf(ForbiddenException);
+          mayBuild = true;
+          await expect(sender.send(4242, 'OPP-0142')).rejects.toBeInstanceOf(
+            ForbiddenException,
+          );
           expect(opened).toEqual([]);
         });
 
@@ -1539,18 +1533,14 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
             buildWatcherUserIds: [PO, 4242],
           };
           await life.setStage(ME, 'OPP-0142', 'accepted');
-          await sender.send(ME, 'OPP-0142', ['ally-be']);
+          await sender.send(ME, 'OPP-0142');
           const told = w.notifications.filter((n) => n.kind === 'building');
           expect(told.map((n) => n.userId)).toEqual([PO]);
         });
 
-        it('opens one Builder session with the PRD and repos, links it, tells the people Settings names, and is idempotent', async () => {
+        it('opens one Builder session with the PRD, links it, tells the people Settings names, and is idempotent', async () => {
           await life.setStage(ME, 'OPP-0142', 'accepted');
-          const sent = await sender.send(ME, 'OPP-0142', [
-            'ally-web',
-            'ally-be',
-            'ally-web',
-          ]);
+          const sent = await sender.send(ME, 'OPP-0142');
           expect(sent).toEqual({
             sessionId: 'session-1',
             created: true,
@@ -1560,18 +1550,19 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           expect(opened[0].input).toEqual(
             expect.objectContaining({
               ref: 'OPP-0142',
-              repos: ['ally-web', 'ally-be'],
               title: expect.stringContaining('OPP-0142'),
               handoff: expect.stringContaining(
-                'Repos the leader chose:** ally-web, ally-be',
+                'Your plan decides which repos change',
               ),
             }),
           );
+          // Builder's plan picks the repos: none are saved on the session (12-15).
+          expect(opened[0].input).not.toHaveProperty('repos');
           expect(w.oppEvents.map((e) => e.kind)).toContain('sent_to_builder');
           const told = w.notifications.filter((n) => n.kind === 'building');
           expect(told.map((n) => n.userId)).toEqual([PO]);
           // A second press returns the same session and opens nothing new.
-          const again = await sender.send(ME, 'OPP-0142', ['ally-be']);
+          const again = await sender.send(ME, 'OPP-0142');
           expect([again.sessionId, again.created]).toEqual([
             'session-1',
             false,
@@ -1581,7 +1572,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
 
         it('reads as Building once Builder dispatched a build, and offers Mark released when its PRs merge', async () => {
           await life.setStage(ME, 'OPP-0142', 'accepted');
-          await sender.send(ME, 'OPP-0142', ['ally-be']);
+          await sender.send(ME, 'OPP-0142');
           state = {
             sessionId: '',
             status: 'INTERVIEWING',

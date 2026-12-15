@@ -99,7 +99,7 @@ vi.mock("../strategy/access", async importOriginal => ({
 
 const { BugPage, BugReportPage, BugsHome } = await import("../bugs/BugsPages");
 const { BugsList } = await import("../bugs/BugsList");
-const { HubPanel } = await import("../HubPanel");
+const { HubTabs } = await import("../HubTabs");
 const { ToolColumn } = await import("../ToolColumn");
 const { resetBugsPane } = await import("../bugs/useHubBugs");
 const { splitReport, statusStep, bugsInHub } = await import("../bugs/bugModel");
@@ -193,23 +193,23 @@ const listAt = (path = "/product-hub/bugs") =>
     </MemoryRouter>,
   );
 
-describe("Hub panel: Bugs", () => {
+describe("Hub tabs: Bugs", () => {
   const panelAt = (path: string) =>
     render(
       <MemoryRouter initialEntries={[path]}>
-        <HubPanel needsYouCount={0} />
+        <HubTabs needsYouCount={0} />
       </MemoryRouter>,
     );
 
-  it("is a Needs you tab after Questions, lit on its pages, with the bugs beside them", () => {
+  it("is a tab after Needs you, lit on its pages, with the bugs list beside the page", () => {
     panelAt("/product-hub/bugs/v2-1");
-    const links = within(screen.getAllByRole("navigation")[0])
+    const links = within(screen.getByTestId("hub-tabs"))
       .getAllByRole("link")
       .map(l => l.textContent?.replace(/\d+$/, ""));
-    expect(links).toEqual(["Home", "Roadmap", "Questions", "Bugs"]);
+    expect(links).toEqual(["Home", "Roadmap", "Needs you", "Bugs", "Settings"]);
     expect(screen.getByRole("link", { name: /^Bugs/ }).getAttribute("aria-current")).toBe("page");
-    // The panel is the same everywhere: the bugs list sits beside the page (revamp R1).
-    expect(within(screen.getByTestId("hub-panel")).queryByTestId("hub-bugs-list")).toBeNull();
+    // The tabs hold no list: the bugs list sits beside the page (revamp R1).
+    expect(within(screen.getByTestId("hub-tabs")).queryByTestId("hub-bugs-list")).toBeNull();
     cleanup();
     render(
       <MemoryRouter initialEntries={["/product-hub/bugs/v2-1"]}>

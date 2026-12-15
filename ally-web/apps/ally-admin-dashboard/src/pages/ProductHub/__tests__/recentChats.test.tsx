@@ -1,13 +1,16 @@
 import React from "react";
 
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HubIdea } from "@api/productHubIdeas";
 import type { HubOpportunityRow } from "@api/productHubRoadmap";
 
-/** Recent chats in the left panel (revamp R1): my ideas, newest first, tagged with their stage. */
+/**
+ * Recent chats (revamp R1; 12-15 the Hub's right rail): my ideas, newest first, tagged with their
+ * stage; an Opportunity's chat opens its Opportunity's page, where the chat and the PRD are one.
+ */
 const api = vi.hoisted(() => ({
   ideas: { current: [] as unknown[] },
   feed: { current: [] as unknown[] },
@@ -19,20 +22,25 @@ vi.mock("@api/productHubIdeas", () => ({
 vi.mock("@api/productHubRoadmap", () => ({
   useGetHubRoadmapQuery: () => ({ data: { items: api.feed.current } }),
 }));
+vi.mock("../useHubSignedIn", () => ({
+  useHubSignedIn: () => ({ name: "", initials: "", userId: 7 }),
+}));
 vi.mock("@constants", async importOriginal => ({
   ...(await importOriginal<object>()),
   ROUTES: { PRODUCT_HUB: "/product-hub" },
 }));
 
-const { RecentChats, recentChats } = await import("../RecentChats");
+const { RecentChats, RecentChatsRail, recentChats } = await import("../RecentChats");
 
 const idea = (id: string, state: string, activityAt: string, title = `Idea ${id}`) =>
   ({ id, title, state, activityAt, updatedAt: activityAt }) as unknown as HubIdea;
-const opp = (ideaId: string, stage: string) => ({ ideaId, stage }) as unknown as HubOpportunityRow;
+const opp = (ideaId: string, stage: string) =>
+  ({ ideaId, stage, code: `OPP-${ideaId}` }) as unknown as HubOpportunityRow;
 
 beforeEach(() => {
   api.ideas.current = [];
   api.feed.current = [];
+  window.localStorage.clear();
 });
 
 describe("recentChats", () => {
@@ -78,6 +86,10 @@ describe("recentChats", () => {
       "opportunity",
       "closed",
     ]);
+    // An Opportunity's chat opens its Opportunity's page (12-15); without its row, the idea's.
+    expect(rows[1].href).toBe("/product-hub/roadmap/OPP-bu");
+    expect(rows[5].href).toBe("/product-hub/ideas/none");
+    expect(rows[6].href).toBe("/product-hub/ideas/cl");
   });
 });
 
@@ -89,7 +101,7 @@ describe("RecentChats", () => {
     ];
     api.feed.current = [opp("b", "building")];
     render(
-      <MemoryRouter initialEntries={["/product-hub/ideas/b"]}>
+      <MemoryRouter initialEntries={["/product-hub/roadmap/OPP-b"]}>
         <RecentChats />
       </MemoryRouter>,
     );
@@ -113,5 +125,42 @@ describe("RecentChats", () => {
     );
     expect(screen.queryByTestId("hub-recent-chats")).toBeNull();
     expect(screen.queryByText("Recent chats")).toBeNull();
+  });
+});
+
+describe("RecentChatsRail (12-15)", () => {
+  const railAt = () =>
+    render(
+      <MemoryRouter initialEntries={["/product-hub"]}>
+        <RecentChatsRail />
+      </MemoryRouter>,
+    );
+
+  it("starts open beside the page, wide screens only, and folds to a strip with »", () => {
+    api.ideas.current = [idea("a", "in_interview", "2026-12-09T00:00:00Z")];
+    const { unmount } = railAt();
+    const rail = screen.getByTestId("hub-recent-rail");
+    expect(rail.dataset.open).toBe("true");
+    expect(rail.className).toMatch(/(^| )hidden( |$)/);
+    expect(rail.className).toMatch(/(^| )lg:flex( |$)/);
+    expect(within(rail).getByRole("link", { name: /Idea a/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hide recent chats" }));
+    expect(screen.getByTestId("hub-recent-rail").dataset.open).toBe("false");
+    expect(screen.queryByRole("link", { name: /Idea a/ })).toBeNull();
+    // Kept for this person: the next visit starts folded, and « opens it again.
+    expect(window.localStorage.getItem("product-hub-panel-open:7")).toBe("false");
+    unmount();
+    railAt();
+    expect(screen.getByTestId("hub-recent-rail").dataset.open).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Show recent chats" }));
+    expect(screen.getByTestId("hub-recent-rail").dataset.open).toBe("true");
+  });
+
+  it("keeps its heading and » with a line when I have no ideas yet", () => {
+    railAt();
+    const rail = screen.getByTestId("hub-recent-rail");
+    expect(within(rail).getByRole("heading", { name: "Recent chats" })).toBeTruthy();
+    expect(within(rail).getByText("Your ideas show here once you share one.")).toBeTruthy();
+    expect(within(rail).getByRole("button", { name: "Hide recent chats" })).toBeTruthy();
   });
 });

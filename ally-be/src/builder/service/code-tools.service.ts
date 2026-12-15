@@ -52,6 +52,13 @@ export class CodeToolsService {
     return this.github.searchCode(...args);
   }
 
+  /** Merged pull requests matching a few words (BuilderGithubReadService.searchMergedPulls). */
+  searchMergedPulls(
+    ...args: Parameters<BuilderGithubReadService['searchMergedPulls']>
+  ): Promise<Record<string, any>> {
+    return this.github.searchMergedPulls(...args);
+  }
+
   /** One file, or a range of its lines (BuilderGithubReadService.readFile). */
   readFile(
     ...args: Parameters<BuilderGithubReadService['readFile']>

@@ -41,8 +41,8 @@ vi.mock("@api/productHubRoadmap", () => ({
 
 import {
   OpportunityChat,
-  OpportunityChatAside,
   OpportunityChatComposer,
+  SuggestionCard,
   wordDiff,
 } from "../home/OpportunityChat";
 
@@ -77,7 +77,14 @@ const renderChat = () =>
   render(
     <MemoryRouter>
       <OpportunityChat code="OPP-1012" earlier={<p>Earlier interview</p>} />
-      <OpportunityChatAside code="OPP-1012" />
+    </MemoryRouter>,
+  );
+
+/** 12-15: the edit waits in the PRD beside the chat, with Accept edit / Reject there. */
+const renderInPrd = (canEdit = true) =>
+  render(
+    <MemoryRouter>
+      <SuggestionCard code="OPP-1012" s={chat().turns[0].suggestion!} canEdit={canEdit} inPrd />
     </MemoryRouter>,
   );
 
@@ -101,7 +108,7 @@ describe("Opportunity chat, reopened (revamp R9)", () => {
     ]);
   });
 
-  it("folds how it was decided once there are messages, with the edit and its twin in the margin", () => {
+  it("folds how it was decided, and points at the edit waiting in the PRD (12-15)", () => {
     renderChat();
     expect(screen.getByTestId("opportunity-chat-summary").textContent).toMatch(
       /made OPP-1012 · Show earlier messages/,
@@ -109,19 +116,40 @@ describe("Opportunity chat, reopened (revamp R9)", () => {
     expect(screen.queryByText("Earlier interview")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show earlier messages" }));
     expect(screen.getByText("Earlier interview")).toBeTruthy();
-    expect(screen.getByText("Suggested edit · Users & context")).toBeTruthy();
-    expect(screen.getByText("and supervisors").tagName).toBe("INS");
-    expect(screen.getByTestId("chat-margin-note").textContent).toMatch(
-      /Accepting here or there does the same thing/,
+    // One line in the chat; no buttons and no margin twin.
+    expect(screen.getByTestId("chat-suggestion-pointer").textContent).toBe(
+      "I suggested an edit to Users & context. It's highlighted in the PRD. Show it",
     );
-    expect(screen.getByTestId("chat-prd-history").textContent).toMatch(/Made OPP-1012/);
-    expect(screen.getByRole("link", { name: "Review in the PRD" }).getAttribute("href")).toBe(
-      "/product-hub/roadmap/OPP-1012#prd-OPP-1012-users",
+    expect(screen.getByRole("link", { name: "Show it" }).getAttribute("href")).toBe(
+      "#prd-OPP-1012-users",
+    );
+    expect(screen.queryByRole("button", { name: "Accept edit" })).toBeNull();
+    expect(screen.queryByTestId("chat-margin-note")).toBeNull();
+    expect(screen.queryByTestId("chat-prd-history")).toBeNull();
+  });
+
+  it("says how a decided edit went, in the chat's line", () => {
+    const decided = chat();
+    decided.turns[0].suggestion!.state = "taken";
+    api.chat.current = decided;
+    renderChat();
+    expect(screen.getByTestId("chat-suggestion-pointer").textContent).toBe(
+      "I suggested an edit to Users & context. Accepted. The PRD has this edit now.",
     );
   });
 
-  it("Accept edit takes it on the version it was suggested on", async () => {
-    renderChat();
+  it("shows no earlier-messages link to someone who can't read the interview", () => {
+    render(
+      <MemoryRouter>
+        <OpportunityChat code="OPP-1012" earlier={null} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: "Show earlier messages" })).toBeNull();
+  });
+
+  it("in the PRD, marks what it adds, and Accept edit takes it on the version it was suggested on", async () => {
+    renderInPrd();
+    expect(screen.getByText("and supervisors").tagName).toBe("INS");
     fireEvent.click(screen.getByRole("button", { name: "Accept edit" }));
     await waitFor(() =>
       expect(api.review).toHaveBeenCalledWith({
@@ -134,8 +162,8 @@ describe("Opportunity chat, reopened (revamp R9)", () => {
     expect(await screen.findByText("Accepted. The PRD has this edit now.")).toBeTruthy();
   });
 
-  it("Reject keeps the PRD; someone who may not edit only sees who decides", async () => {
-    renderChat();
+  it("in the PRD, Reject keeps it as it was", async () => {
+    renderInPrd();
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() =>
       expect(api.review).toHaveBeenCalledWith(expect.objectContaining({ choice: "mine" })),
@@ -144,8 +172,7 @@ describe("Opportunity chat, reopened (revamp R9)", () => {
   });
 
   it("someone who may not edit sees no Accept, and shows the earlier messages before anyone writes", () => {
-    api.chat.current = chat({ canEdit: false });
-    const { unmount } = renderChat();
+    const { unmount } = renderInPrd(false);
     expect(screen.queryByRole("button", { name: "Accept edit" })).toBeNull();
     expect(screen.getAllByText(/Waiting for the idea's owner/).length).toBeGreaterThan(0);
     unmount();

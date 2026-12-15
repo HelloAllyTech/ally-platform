@@ -102,13 +102,16 @@ export class ProductHubNewOpportunityDto {
 export class ProductHubSendToBuilderDto {
   @ApiProperty({
     type: [String],
-    description: '12-15: the repos Builder builds in (from GET :code/builder)',
+    required: false,
+    description:
+      "Ignored since 12-15: Builder's own plan picks the repos. Kept so an older admin still sends.",
   })
+  @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
   @IsString({ each: true })
   @MaxLength(80, { each: true })
-  repos!: string[];
+  repos?: string[];
 }
 
 export class ProductHubHandOverDto {

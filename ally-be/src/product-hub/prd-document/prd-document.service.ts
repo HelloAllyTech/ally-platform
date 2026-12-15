@@ -31,6 +31,10 @@ import {
   PRD_EDIT_LIMITS,
   PRD_WRITE_FAILED,
   PRD_WRITER_LIMITS,
+  PRD_BUILD_INPUT_SECTIONS,
+  PRD_BUILD_PLAN_LIMITS,
+  PRD_BUILD_SECTIONS,
+  PRD_DOC_SECTIONS_V2,
   type PrdDocSectionKey,
   type PrdTrigger,
 } from './prd-document.constants';
@@ -43,6 +47,7 @@ import {
   labelFor,
   mergeContent,
   prdDocumentMarkdown,
+  readBuildPlan,
   readWriterOutput,
   sectionMarkdown,
   sectionSources,
@@ -57,6 +62,7 @@ import {
   type DocEvidence,
   type DocPiece,
   type PrdDocBody,
+  type PrdDocContent,
   type PrdHubProposal,
 } from './prd-document.rules';
 import type { PrdDocumentHook } from './prd-document.hook';
@@ -309,19 +315,56 @@ export class PrdDocumentService implements PrdDocumentHook {
       (await this.store.passes(facts.ideaId)).find(
         (p) => p.status === 'written',
       ) ?? previous;
+    // 12-15: the build half (requirements when the writer wrote none, settings and toggles,
+    // what it depends on, alternatives dropped, reach), drafted from what is written now.
+    const layout2 = best.layout === 2 || base?.body?.layout === 2;
+    const plan = layout2
+      ? await this.buildPlan({
+          facts,
+          input,
+          base,
+          written: mergeContent(
+            base?.body?.content ?? null,
+            best.content,
+            write,
+            decision,
+          ),
+          writerWrote: best.content,
+          write,
+          first,
+          model,
+          usage,
+        })
+      : null;
+    const writeAll = [
+      ...write,
+      ...(plan?.wrote ?? []).filter((k) => !write.includes(k)),
+    ];
+    const written: PrdDocContent = {
+      ...best.content,
+      ...(plan?.content ?? {}),
+    };
     const merged = mergeContent(
       base?.body?.content ?? null,
-      best.content,
-      write,
+      written,
+      writeAll,
       decision,
     );
     const guarded = guardEdits(
       base?.body ?? null,
       merged,
-      best.content,
-      write,
+      written,
+      writeAll,
       new Date().toISOString(),
     );
+    // What the writer joined from facts this pass is the writer's again; what the planner
+    // drafted is proposed.
+    const proposed = [
+      ...new Set([
+        ...(base?.body?.proposed ?? []).filter((k) => !write.includes(k)),
+        ...(plan?.wrote ?? []),
+      ]),
+    ];
     const body: PrdDocBody = {
       ...guarded,
       sources: { ...(base?.body?.sources ?? {}), ...input.sources },
@@ -329,9 +372,8 @@ export class PrdDocumentService implements PrdDocumentHook {
       checks: input.checks,
       pieces: input.pieces,
       // Chunk 10t: once the new writer answer wrote a version, the PRD reads in the new layout.
-      ...(best.layout === 2 || base?.body?.layout === 2
-        ? { layout: 2 as const }
-        : {}),
+      ...(layout2 ? { layout: 2 as const } : {}),
+      ...(proposed.length ? { proposed } : {}),
     };
     const needed = facts.pieces.filter(
       (p) =>
@@ -351,14 +393,88 @@ export class PrdDocumentService implements PrdDocumentHook {
           });
     const version = await this.store.written(id, {
       label,
-      sectionsWritten: write,
+      sectionsWritten: writeAll,
       body,
-      dropped: best.problems,
+      dropped: [...best.problems, ...(plan?.problems ?? [])],
       ...usage,
     });
     this.logger.info(
       `[PRODUCT_HUB_PRD_WRITER] written idea=${facts.ideaId} version=${version} trigger=${trigger} calls=${usage.calls} cost=${usage.costUsd.toFixed(4)} dropped=${best.problems.length}`,
     );
+  }
+
+  /**
+   * 12-15: one build-planner call after the writer, on a first pass or when a section it builds
+   * on was written. Never fails the pass: a failure, a refusal over the cap or an answer with
+   * nothing to keep leaves the PRD as the writer wrote it.
+   */
+  private async buildPlan(a: {
+    facts: IdeaFacts;
+    input: ReturnType<typeof writerInput>;
+    base: PrdVersionRow | null;
+    written: PrdDocContent;
+    writerWrote: PrdDocContent;
+    write: PrdDocSectionKey[];
+    first: boolean;
+    model: string;
+    usage: {
+      calls: number;
+      inputTokens: number;
+      outputTokens: number;
+      costUsd: number;
+    };
+  }): Promise<ReturnType<typeof readBuildPlan> | null> {
+    if (!this.writer.plan) return null;
+    if (!a.first && !a.write.some((k) => PRD_BUILD_INPUT_SECTIONS.includes(k)))
+      return null;
+    const plannedBefore = (a.base?.body?.proposed ?? []).includes(
+      'requirements',
+    );
+    const withRequirements =
+      !a.writerWrote.requirements?.length &&
+      (!a.written.requirements?.length || plannedBefore);
+    const draft: PrdDocBody = {
+      content: a.written,
+      sources: {},
+      evidenceToGather: [],
+      checks: 0,
+      pieces: 0,
+      edits: a.base?.body?.edits,
+    };
+    const prd = PRD_DOC_SECTIONS_V2.filter(
+      (k) => !PRD_BUILD_SECTIONS.includes(k) || k === 'requirements',
+    )
+      .map((k) => {
+        const md = sectionMarkdown(draft, k, null);
+        return md ? `## ${PRD_DOC_HEADINGS[k]}\n${md}` : '';
+      })
+      .filter(Boolean)
+      .join('\n\n')
+      .slice(0, PRD_BUILD_PLAN_LIMITS.MAX_PRD_CHARS);
+    const facts = factLines(a.input);
+    if (
+      worstCaseCost(a.model, prd.length + facts.length + 3000) >
+      PRD_BUILD_PLAN_LIMITS.CAP_USD
+    )
+      return null;
+    try {
+      const answer = await this.writer.plan({
+        title: a.input.title,
+        prd: prd || '(nothing written yet)',
+        facts,
+        ideaId: a.facts.ideaId,
+      });
+      a.usage.calls += 1;
+      a.usage.inputTokens += answer.inputTokens;
+      a.usage.outputTokens += answer.outputTokens;
+      a.usage.costUsd += answer.costUsd;
+      return readBuildPlan(answer.text, a.input, withRequirements);
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_PRD_WRITER] build plan failed idea=${a.facts.ideaId}: ${(e as Error)?.message ?? e}`,
+      );
+      return null;
+    }
   }
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -704,6 +820,8 @@ export class PrdDocumentService implements PrdDocumentHook {
             evidenceToGather: body!.evidenceToGather,
             checks: body!.checks,
             pieces: body!.pieces,
+            /** 12-15: sections the build planner drafted, shown as proposed by the Hub. */
+            proposed: body!.proposed ?? [],
             sectionSources: Object.fromEntries(
               PRD_ALL_SECTIONS.map((k) => [
                 k,
