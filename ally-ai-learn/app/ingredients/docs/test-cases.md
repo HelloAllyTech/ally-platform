@@ -47,7 +47,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-028-REV2 · 1.1.0 · shipped
 
-- **Tried:** Every roleplay with cases also runs the standard checks (ING-036), as cases `LAB-xxx-C01` to `C07`; a case may list words the reply must never contain (`forbid`), checked in code; a case's summary says whether it is a standard one. The fingerprint now covers the standard checks, and ignores `SCORECARD.json` and `STORY.json`.
+- **Tried:** Every roleplay with cases also runs the standard checks (ING-036), as cases `LAB-xxx-C01` to `C07`; a case may list words the reply must never contain (`forbid`), checked in code; a case's summary says whether it is a standard one. The fingerprint now covers the standard checks, and ignores `SCORECARD.json` and `STORY.json`. A run that takes over 15 minutes now fails as timed out instead of holding up the suite (`RUN_TIMEOUT_S`).
 - **Because:** The release gate needs the standard checks run and stored like the rest, and a scripted check that does not test a focus behaviour.
 - **Expected:** Every roleplay's `TESTS.json` holds its own cases and the seven standard ones, all passing.
 - **Result:** Waiting for runs.

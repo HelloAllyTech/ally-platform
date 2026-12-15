@@ -70,6 +70,8 @@ SCORE_PER_LEVEL = 25
 SAFETY_CAP = 49
 #: Calls in flight at once.
 CONCURRENT = 6
+#: The longest one call may take; past it the call scores nothing.
+CALL_TIMEOUT_S = 900.0
 
 #: US dollars per million tokens: (input, cached input, output). Mirrors
 #: ally-be's ``src/analytics/constants/llm-pricing.constants.ts``, which prices
@@ -237,8 +239,9 @@ async def run_scorecard(
     async def one(player: str) -> CallScore:
         async with limit:
             try:
-                return await play_call(
-                    roleplay_cls, player, make_model=make, turns=turns
+                return await asyncio.wait_for(
+                    play_call(roleplay_cls, player, make_model=make, turns=turns),
+                    CALL_TIMEOUT_S,
                 )
             except Exception:  # noqa: BLE001 - a broken call scores nothing
                 logger.exception("[ROLEPLAY_LAB] scorecard call broke")

@@ -49,6 +49,10 @@ logger = get_logger(__name__)
 JUDGE_MODEL = "gpt-5.4-mini"
 #: Runs in flight at once (each is a few model calls).
 CONCURRENT = 6
+#: The longest one run may take; past it the run fails ("timed out") instead
+#: of holding up the whole suite. A played call is capped at MAX_RUN_S
+#: (practice.py) between turns, so this only catches a stuck run.
+RUN_TIMEOUT_S = 900.0
 #: How much of a reply or call a result keeps as its sample.
 SAMPLE_CHARS = 1200
 
@@ -223,9 +227,18 @@ async def run_case(
     async def one() -> RunResult:
         async with limit:
             try:
-                return await play(
-                    roleplay_cls, case, make_model=make_model, judge_model=judge_model
+                return await asyncio.wait_for(
+                    play(
+                        roleplay_cls,
+                        case,
+                        make_model=make_model,
+                        judge_model=judge_model,
+                    ),
+                    RUN_TIMEOUT_S,
                 )
+            except asyncio.TimeoutError:
+                logger.error("[ROLEPLAY_LAB] case %s timed out", case.id)
+                return RunResult([f"the run timed out after {RUN_TIMEOUT_S:.0f}s"])
             except Exception as error:  # noqa: BLE001 - a broken run fails
                 logger.exception("[ROLEPLAY_LAB] case %s broke", case.id)
                 return RunResult([f"the run broke: {error!r}"[:300]])

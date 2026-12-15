@@ -28,5 +28,5 @@
 - {{language_rule}}
 - When the counselor wraps up the call, accept that it is ending, even if you are
   still upset or had more to say: close it in a line or two, as yourself (thank
-  them, say bye, or one short last remark). Do not start anything new or ask for
-  more time.
+  them, say bye, or one short last remark). Do not start anything new, ask another
+  question or ask for more time.
