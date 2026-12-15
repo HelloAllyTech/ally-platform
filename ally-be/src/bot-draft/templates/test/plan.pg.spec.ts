@@ -144,6 +144,25 @@ describePg('Plan card after a real install (Postgres)', () => {
     expect(view.added.answers.n).toBe(2);
   });
 
+  // FIX-14DEC (UI4): the draft says which template it came from, so the screen shows the
+  // template's welcome and questions, and a reload doesn't apply it again.
+  it('marks the draft as made from the template, and no longer blank', async () => {
+    await ds.query(`UPDATE bot_drafts SET blank = true WHERE id = $1`, [
+      draftId,
+    ]);
+    await templates.installOnDraft(await readDraft(), 'helpline', {});
+    const [row] = await ds.query(
+      `SELECT blank, touched_at IS NOT NULL AS touched, source->'template' AS template
+         FROM bot_drafts WHERE id = $1`,
+      [draftId],
+    );
+    expect(row).toEqual({
+      blank: false,
+      touched: true,
+      template: { id: 'helpline', version: 0, name: expect.any(String) },
+    });
+  });
+
   it('writes where each list came from, in the shape the migration used', async () => {
     await templates.installOnDraft(await readDraft(), 'helpline', {
       books: true,

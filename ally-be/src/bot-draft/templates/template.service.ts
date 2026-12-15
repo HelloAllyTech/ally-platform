@@ -383,6 +383,23 @@ export class TemplateService {
    * interview, only when it is in their own words (`personWords`); one read from a page or a
    * document waits for their confirmation (decision 1).
    */
+  /**
+   * FIX-14DEC (UI10): a setup question as the owner saw it, for the Copilot's receipt of their
+   * answer. Null when the bot wasn't made from a template or the question isn't in it.
+   */
+  async setupQuestionOf(
+    chatbotId: string,
+    key: string,
+  ): Promise<{ ask: string; yes: string | null } | null> {
+    const install = await this.dataSource
+      .getRepository(ChatbotTemplateInstall)
+      .findOne({ where: { chatbotId }, order: { installedAt: 'ASC' } });
+    if (!install) return null;
+    const found = await this.registry.byId(install.templateId);
+    const question = found?.template.setup.find((q) => q.key === key);
+    return question ? { ask: question.ask, yes: question.yes ?? null } : null;
+  }
+
   async applySetupAnswer(
     chatbotId: string,
     key: string,
@@ -689,6 +706,19 @@ export class TemplateService {
     fresh = await this.drafts.update(
       fresh,
       {
+        // FIX-14DEC (UI4): the draft says which template it came from and is no longer blank.
+        // Before, neither was written: the screen took the bot for a blank one, so the template's
+        // welcome and setup questions never showed, and a reload applied the template again.
+        blank: false,
+        touchedAt: fresh.touchedAt ?? new Date(),
+        source: {
+          ...fresh.source,
+          template: {
+            id: template.id,
+            version: version ?? 0,
+            name: template.name,
+          },
+        },
         draftConfig: {
           ...config,
           purpose: template.purpose,
