@@ -26,6 +26,7 @@ describe('RoleplayInterviewToolsService', () => {
       briefFields: new Set<string>(),
       planVersion: null as number | null,
     },
+    trainerWords: undefined as string | undefined,
   });
 
   beforeEach(() => {
@@ -284,6 +285,26 @@ describe('RoleplayInterviewToolsService', () => {
           expect.objectContaining({ ok: true }),
         );
         expect(critique).toHaveBeenCalledTimes(1);
+      });
+
+      it('leaves a revision of a proposed plan to the trainer: no hidden review (Ankita, 2026-12-15)', async () => {
+        const critique = jest.fn().mockResolvedValue([
+          {
+            severity: 'blocking',
+            problem: 'Too many states',
+            fix: 'Merge two',
+          },
+        ]);
+        const ctx = context({ brief: COMPLETE_BRIEF, planVersion: 1 });
+        const out = await withCritic(critique).execute(
+          'propose_plan',
+          PLAN_INPUT,
+          ctx,
+        );
+        expect(out.modelResult).toEqual(
+          expect.objectContaining({ ok: true, planVersion: 2 }),
+        );
+        expect(critique).not.toHaveBeenCalled();
       });
 
       it('keeps the plan when the critic finds nothing blocking or fails', async () => {
@@ -879,5 +900,42 @@ describe('RoleplayInterviewToolsService', () => {
     expect(library.competencyNames).not.toHaveBeenCalledWith([
       'risk_assessment_placeholder',
     ]);
+  });
+
+  describe('a library character needs the trainer (Ankita, 2026-12-15)', () => {
+    it('refuses a character the agent picked on its own, and records one the trainer named', async () => {
+      const unchosen = context({ brief: {} });
+      unchosen.trainerWords = 'a widow in her sixties who calls at night';
+      const refused = await service.execute(
+        'update_brief',
+        { client: { characterId: 'ch-1' } },
+        unchosen,
+      );
+      expect(refused.modelResult.ok).toBe(false);
+      expect(JSON.stringify(refused.modelResult)).toMatch(
+        /Asha is not recorded because the trainer has not chosen them/,
+      );
+      expect(unchosen.session.brief.client?.characterId).toBeUndefined();
+
+      const named = context({ brief: {} });
+      named.trainerWords = 'Use Asha for this one';
+      const recorded = await service.execute(
+        'update_brief',
+        { client: { characterId: 'ch-1' } },
+        named,
+      );
+      expect(recorded.modelResult.ok).toBe(true);
+    });
+
+    it('records a character picked on the card', async () => {
+      const ctx = context({ brief: {} });
+      ctx.trainerWords = 'a widow in her sixties';
+      const out = await service.updateBrief(
+        { client: { characterId: 'ch-1' } },
+        ctx,
+        { fromTrainer: true },
+      );
+      expect(out.modelResult.ok).toBe(true);
+    });
   });
 });

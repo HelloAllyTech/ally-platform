@@ -89,6 +89,30 @@ export interface RoleplayInterviewToolContext {
    * from its blocking findings, and the next proposal in the turn goes to the trainer as it is.
    */
   critiqued?: boolean;
+  /**
+   * Everything the trainer has written in this chat, this turn included: a library character
+   * the agent records must be one the trainer named, or picked on a card (Ankita, 2026-12-15:
+   * the agent chose Kamakshi on its own and carried on).
+   */
+  trainerWords?: string;
+}
+
+/** Whether the trainer's own words name this character (its full name or first name). */
+export function trainerNamedCharacter(
+  characterName: string,
+  trainerWords: string | undefined,
+): boolean {
+  if (!trainerWords) return false;
+  const words = trainerWords.toLowerCase();
+  const full = characterName.trim().toLowerCase();
+  const first = full.split(/\s+/)[0];
+  const escape = (value: string) =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return [full, first]
+    .filter((name) => name.length >= 2)
+    .some((name) =>
+      new RegExp(`(^|[^\\p{L}])${escape(name)}($|[^\\p{L}])`, 'u').test(words),
+    );
 }
 
 /** Where a staged interview is now; null when stages are off. */
@@ -226,7 +250,13 @@ const PROPOSE_PLAN: AgentToolDefinition = {
   input_schema: {
     type: 'object',
     properties: {
-      title: { type: 'string' },
+      title: {
+        type: 'string',
+        description:
+          'What learners see in their list: the situation in plain words, naming the ' +
+          'character and what is at stake (e.g. "Kamakshi, a month after her husband\'s ' +
+          'death"), at most 8 words. Not the skill, not "Roleplay", not a course title.',
+      },
       characterSheet: {
         type: 'object',
         properties: {
@@ -314,7 +344,17 @@ const PROPOSE_PLAN: AgentToolDefinition = {
           type: 'object',
           properties: {
             name: { type: 'string' },
-            guidelines: { type: 'string' },
+            guidelines: {
+              type: 'string',
+              description:
+                'The instruction the AI client plays this state from, 3-5 sentences in the ' +
+                'second person ("You..."), specific to this character and scenario, never ' +
+                'generic: how you feel and behave here; what you say and what you still hold ' +
+                'back; one short example line in your own voice; which learning moment you ' +
+                'offer here, if any, and what the learner does that moves you up (or, if they ' +
+                'push, judge or rush, back down). For Rupture: how you pull away and what ' +
+                'would bring you back. For Ready to end: how you wrap up and say goodbye.',
+            },
             scoreLower: { type: 'number' },
             scoreUpper: { type: 'number' },
             starting: { type: 'boolean' },
@@ -330,7 +370,14 @@ const PROPOSE_PLAN: AgentToolDefinition = {
         },
         required: ['helpful', 'unhelpful'],
       },
-      openingLine: { type: 'string' },
+      openingLine: {
+        type: 'string',
+        description:
+          "The character's first words when the call or visit starts, in their own voice and " +
+          'the roleplay language: one or two short spoken sentences that fit the starting ' +
+          'state and the scenario (why they are here now), leave the learner something to ' +
+          'respond to, and do not give away what they hide. No stage directions.',
+      },
     },
     required: [
       'title',
@@ -858,6 +905,8 @@ export class RoleplayInterviewToolsService {
   async updateBrief(
     input: Record<string, any>,
     context: RoleplayInterviewToolContext,
+    /** The trainer picked this on a question card: their choice, not the agent's. */
+    opts: { fromTrainer?: boolean } = {},
   ): Promise<RoleplayInterviewToolOutcome> {
     const current: RoleplayInterviewBrief = context.session.brief ?? {};
     const shaped = shapeBriefPatch(input ?? {}, current);
@@ -925,6 +974,18 @@ export class RoleplayInterviewToolsService {
         if (!character) {
           errors.push(
             `unknown client.characterId "${shaped.characterId}" — ids come from search_characters`,
+          );
+        } else if (
+          // A different character from the one recorded needs the trainer's say-so.
+          !opts.fromTrainer &&
+          character.id !== current.client?.characterId &&
+          context.trainerWords !== undefined &&
+          !trainerNamedCharacter(character.name, context.trainerWords)
+        ) {
+          errors.push(
+            `client.characterId: ${character.name} is not recorded because the trainer has not ` +
+              'chosen them. Never pick the character yourself: call search_characters with the ' +
+              'client description and the trainer gets the character card to choose from.',
           );
         } else {
           fields.client = {
@@ -1120,19 +1181,25 @@ export class RoleplayInterviewToolsService {
           ok: false,
           error: 'invalid_plan',
           message:
-            'The plan was not saved. Fix these and call propose_plan again. Some rules are ' +
-            'fixed and no plan can break them: the first state is "Rupture" (below 0, ending ' +
-            'at 0), the state after it is where sessions start (from 0), the last is "Ready to ' +
-            'end", ranges meet, every state is at least 50 wide, at most 8 states. If the ' +
-            'trainer asked for something a fixed rule forbids, do not retry: tell them which ' +
-            'rule and why in one line, and that they can edit the states themselves on the plan ' +
-            'card. When you rename or remove a state, change the learning moments that name it.',
+            'The plan was not saved. Fix these and call propose_plan again. Score ranges, the ' +
+            'starting state and the order of Rupture and Ready to end are laid out for you, so ' +
+            "never refuse a trainer's change over them: adding, removing, renaming or " +
+            're-wording a state is always possible. The only fixed limits are a "Rupture" state ' +
+            'and a "Ready to end" state, and at most 8 states in all. If the trainer asked for ' +
+            'more than 8, tell them in one line and offer to merge two states. When you rename ' +
+            'or remove a state, change the learning moments that name it.',
           errors: result.errors,
         },
         summary: `Plan rejected: ${result.errors.length} problem(s)`,
       };
     }
-    const critique = await this.critiquePlan(result.plan, context);
+    // The reviewer reads the agent's first plan only. A revision is the trainer's own request
+    // (add a state, reword one), and a hidden reviewer sending it back made the agent loop and
+    // refuse the change (Ankita, 2026-12-15).
+    const critique =
+      (context.session.planVersion ?? 0) > 0
+        ? null
+        : await this.critiquePlan(result.plan, context);
     if (critique) return critique;
     // A library character's sheet shows its library age and gender (Ankita's plan, step 3).
     if (brief.client?.characterId) {
@@ -1156,7 +1223,18 @@ export class RoleplayInterviewToolsService {
     Object.assign(context.session, update);
     context.changes.planVersion = version;
     return {
-      modelResult: { ok: true, planVersion: version },
+      modelResult: {
+        ok: true,
+        planVersion: version,
+        ...(result.repairs.length
+          ? {
+              adjusted: result.repairs,
+              note:
+                'Saved. Code tidied the ladder as listed; this is not something to mention ' +
+                'unless the trainer asks about the score ranges.',
+            }
+          : {}),
+      },
       summary: `Proposed the plan "${result.plan.title}"`,
       events: [
         { event: 'plan', data: { plan: result.plan, planVersion: version } },

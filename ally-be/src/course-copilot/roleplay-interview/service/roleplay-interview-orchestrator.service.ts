@@ -283,6 +283,12 @@ export class RoleplayInterviewOrchestratorService {
     const context: RoleplayInterviewToolContext = {
       session,
       userId,
+      trainerWords: [
+        ...history
+          .filter((m) => m.role === RoleplayInterviewMessageRole.USER)
+          .map((m) => String(m.metadata?.displayText ?? m.content ?? '')),
+        displayText,
+      ].join('\n'),
       changes: { briefFields: new Set(), planVersion: null },
       ...(this.configService.courseCopilot?.roleplayStages
         ? {
@@ -737,7 +743,9 @@ export class RoleplayInterviewOrchestratorService {
             ? { [field]: Number(values[0]) }
             : { [field]: values[0] };
     try {
-      const outcome = await this.toolsService.updateBrief(patch, context);
+      const outcome = await this.toolsService.updateBrief(patch, context, {
+        fromTrainer: true,
+      });
       const frames = (outcome.events ?? []) as RoleplayInterviewSseFrame[];
       return outcome.modelResult.ok
         ? {

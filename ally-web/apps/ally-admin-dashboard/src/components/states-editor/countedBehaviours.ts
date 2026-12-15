@@ -78,3 +78,52 @@ export function pruneCountedBehaviourIds<T extends { countedBehaviorIds?: string
     return next;
   });
 }
+
+/**
+ * The rubric's view of the same setting, one behaviour at a time (Ankita, 2026-12-15: a
+ * competency cluster has ~40 behaviours, so picking them per state was a very long list).
+ * The states a behaviour counts in: every state whose list is empty (all count) or names it.
+ */
+export function statesCountingBehaviour<T extends { id: string; countedBehaviorIds?: string[] }>(
+  states: T[] | undefined,
+  behaviourId: string,
+): string[] {
+  return (states ?? [])
+    .filter(
+      state => !state.countedBehaviorIds?.length || state.countedBehaviorIds.includes(behaviourId),
+    )
+    .map(state => state.id);
+}
+
+/**
+ * Make one behaviour count in exactly `stateIds`, keeping every other behaviour as it was. A
+ * state whose list would then name every behaviour goes back to empty ("all count"). A state
+ * cannot be left counting nothing (empty already means all), so that change is skipped and the
+ * state named in `blocked`.
+ */
+export function setBehaviourStates<
+  T extends { id: string; name?: string; countedBehaviorIds?: string[] },
+>(
+  states: T[],
+  behaviourId: string,
+  stateIds: string[],
+  allBehaviourIds: string[],
+): { states: T[]; blocked: string[] } {
+  const blocked: string[] = [];
+  const everyBehaviour = [...new Set([...allBehaviourIds, behaviourId])];
+  const next = states.map(state => {
+    const counted = state.countedBehaviorIds?.length ? state.countedBehaviorIds : everyBehaviour;
+    const wanted = stateIds.includes(state.id);
+    if (counted.includes(behaviourId) === wanted) return state;
+    const list = wanted ? [...counted, behaviourId] : counted.filter(id => id !== behaviourId);
+    if (!list.length) {
+      blocked.push(state.name?.trim() || state.id);
+      return state;
+    }
+    const updated = { ...state };
+    if (everyBehaviour.every(id => list.includes(id))) delete updated.countedBehaviorIds;
+    else updated.countedBehaviorIds = list;
+    return updated;
+  });
+  return { states: next, blocked };
+}

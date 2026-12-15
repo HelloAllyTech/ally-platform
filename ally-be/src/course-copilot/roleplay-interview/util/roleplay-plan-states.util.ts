@@ -79,11 +79,23 @@ export function suggestedStateWidth(
   );
 }
 
+/**
+ * The type by its id, or by its name or a spelling of either ("Psychoeducation",
+ * "psycho-education", "risk disclosure"): the agent sometimes sends the name it read, and
+ * refusing that as an unknown type cost a whole turn (Ankita, 2026-12-15).
+ */
 export function roleplayTypeById(id: unknown): RoleplayType | null {
-  const key = String(id ?? '')
-    .trim()
-    .toLowerCase();
-  return ROLEPLAY_TYPES.find((t) => t.id === key) ?? null;
+  const raw = String(id ?? '').trim();
+  const exact = ROLEPLAY_TYPES.find((t) => t.id === raw.toLowerCase());
+  if (exact || !raw) return exact ?? null;
+  const squash = (value: string) =>
+    value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const key = squash(raw);
+  return (
+    ROLEPLAY_TYPES.find(
+      (t) => squash(t.id) === key || squash(t.name) === key,
+    ) ?? null
+  );
 }
 
 /** One type's ladder laid out at a width, as the plan would carry it. */
@@ -161,4 +173,73 @@ export function planLadderProblems(states: PlanStateBand[]): string[] {
     }
   });
   return errors;
+}
+
+/**
+ * Put a ladder into the fixed shape instead of refusing it (Ankita, 2026-12-15: three refused
+ * propose_plan calls used up the turn and the plan never reached her). Only the parts code can
+ * settle without changing what the agent meant are repaired: Rupture moved first and Ready to
+ * end last, the starting state marked straight after Rupture, and the ranges laid end to end
+ * from each state's own width (never under MIN_STATE_WIDTH) so Rupture ends at 0 and the starting
+ * state starts there. Names, guidelines and how many states there are stay the agent's.
+ * Returns the repaired ladder and one line per repair, for the agent to tell from.
+ */
+export function repairPlanLadder<T extends PlanStateBand>(
+  states: T[],
+  fallbackWidth = MIN_STATE_WIDTH,
+): { states: T[]; repairs: string[] } {
+  const repairs: string[] = [];
+  if (states.length < 3) return { states, repairs };
+  const isNamed = (s: PlanStateBand, name: string) =>
+    s.name.trim().toLowerCase() === name.toLowerCase();
+  let ladder = [...states];
+  const ruptureAt = ladder.findIndex((s) => isNamed(s, RUPTURE_STATE));
+  if (ruptureAt > 0) {
+    const [rupture] = ladder.splice(ruptureAt, 1);
+    ladder.unshift(rupture);
+    repairs.push(`moved "${RUPTURE_STATE}" to the start`);
+  }
+  const endAt = ladder.findIndex((s) => isNamed(s, READY_TO_END_STATE));
+  if (endAt >= 0 && endAt !== ladder.length - 1) {
+    const [end] = ladder.splice(endAt, 1);
+    ladder.push(end);
+    repairs.push(`moved "${READY_TO_END_STATE}" to the end`);
+  }
+  // The state after Rupture is where every session starts; only Rupture first makes that so.
+  if (isNamed(ladder[0], RUPTURE_STATE)) {
+    const wasStarting = ladder.findIndex((s) => s.starting);
+    if (wasStarting !== 1 || ladder.filter((s) => s.starting).length !== 1) {
+      repairs.push(`marked "${ladder[1].name}" as the starting state`);
+    }
+    ladder = ladder.map((s, index) => {
+      const rest = { ...s };
+      delete rest.starting;
+      return (index === 1 ? { ...rest, starting: true } : rest) as T;
+    });
+  }
+  const widthOf = (s: PlanStateBand) => {
+    const width = s.scoreUpper - s.scoreLower;
+    return Number.isFinite(width) && width > 0
+      ? Math.max(MIN_STATE_WIDTH, Math.round(width))
+      : Math.max(MIN_STATE_WIDTH, fallbackWidth);
+  };
+  const before = ladder.map((s) => `${s.scoreLower}..${s.scoreUpper}`);
+  let cursor = isNamed(ladder[0], RUPTURE_STATE) ? -widthOf(ladder[0]) : 0;
+  ladder = ladder.map((s) => {
+    const width = widthOf(s);
+    const placed = { ...s, scoreLower: cursor, scoreUpper: cursor + width };
+    cursor += width;
+    return placed;
+  });
+  const changed = ladder.filter(
+    (s, index) => `${s.scoreLower}..${s.scoreUpper}` !== before[index],
+  );
+  if (changed.length) {
+    repairs.push(
+      `laid the score ranges end to end (${ladder
+        .map((s) => `${s.name} ${s.scoreLower} to ${s.scoreUpper}`)
+        .join(', ')})`,
+    );
+  }
+  return { states: ladder, repairs };
 }

@@ -1442,6 +1442,13 @@ export const en = {
     noBehaviours: 'Add behaviours in "Behaviours and states instruction" first',
     shouldDo: "should do",
     shouldNotDo: "should not do",
+    rubricColumn: "Counts in",
+    rubricTooltip:
+      'The states where this behaviour changes the score. In the other states it is still detected and shown in the report, but not scored. The same setting as "Behaviours that count in this state" on each state.',
+    allStates: "All states",
+    noStates: "No states",
+    lastInState: (behaviour: string, states: string[]) =>
+      `${behaviour} still counts in ${states.join(", ")}: it is the only behaviour that counts there, and a state needs at least one`,
   },
   memories: {
     label: "Memories",

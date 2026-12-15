@@ -2,8 +2,8 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Select, SelectItem } from "@ally-ui-mono/ui-shared";
-import { Close, Trash } from "@assets";
+import { FilterableMultiSelect, Select, SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Close, TooltipIcon, Trash } from "@assets";
 import { Button, NotionTable } from "@components";
 import {
   BEHAVIOURS_AND_STATES_INSTRUCTION_TABLE_COLUMNS,
@@ -19,6 +19,9 @@ import { effectiveBehaviourScore, sameBehaviourScore, validateBehaviourScore } f
 
 import { HelperTag } from "../helper-tag";
 import { BehaviourScoreInput } from "./BehaviourScoreInput";
+import { setBehaviourStates, statesCountingBehaviour } from "../states-editor/countedBehaviours";
+
+import type { SimulationStateFormValue } from "../states-editor/types";
 
 interface BehaviourRow {
   id?: string;
@@ -49,6 +52,16 @@ const STATE_NAMES_ROW_ID = "state-names-row";
 // Narrower category column on phones so the behaviour name keeps some room.
 const RUBRIC_GRID =
   "grid grid-cols-[minmax(0,1fr)_9.5rem_4.75rem_40px] md:grid-cols-[1fr_248px_110px_40px]";
+// With named states the rubric also says where each behaviour counts (Ankita, 2026-12-15).
+const RUBRIC_GRID_WITH_STATES =
+  "grid grid-cols-[minmax(0,1fr)_9.5rem_4.75rem_10rem_40px] md:grid-cols-[1fr_220px_110px_240px_40px]";
+/** RHF field holding the states (FORM_FIELD_IDS.STATES); literal, as in StatesEditor. */
+const STATES_FIELD = "states";
+
+interface StateOption {
+  id: string;
+  label: string;
+}
 
 const rubricAccent = (isShould: boolean) =>
   isShould ? "border-l-success-400" : "border-l-destructive-400";
@@ -340,6 +353,30 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
     return rows;
   }, [formData]);
 
+  // Behaviours that count per state (IDEA-0930), set from each behaviour's row.
+  const watchedStates =
+    (formMethods.watch(STATES_FIELD) as SimulationStateFormValue[] | undefined) ?? [];
+  const stateOptions: StateOption[] = watchedStates
+    .filter(state => state?.id && state.name?.trim())
+    .map(state => ({ id: state.id, label: state.name.trim() }));
+  const showStates = stateOptions.length > 0;
+  const grid = showStates ? RUBRIC_GRID_WITH_STATES : RUBRIC_GRID;
+  const allBehaviourIds = rubricRows.map(row => row.tag.id);
+
+  const handleBehaviourStatesChange = (
+    behaviourId: string,
+    behaviourName: string,
+    ids: string[],
+  ) => {
+    const current =
+      (formMethods.getValues(STATES_FIELD) as SimulationStateFormValue[] | undefined) ?? [];
+    const { states, blocked } = setBehaviourStates(current, behaviourId, ids, allBehaviourIds);
+    if (blocked.length) {
+      toast.error(en.countedBehaviours.lastInState(behaviourName, blocked));
+    }
+    formMethods.setValue(STATES_FIELD, states, { shouldDirty: true });
+  };
+
   const handleRemoveBehaviourFromRow = useCallback(
     (rowId: string, tagId: string) => {
       const updatedFormData = formData
@@ -454,7 +491,7 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
       <div className="w-full border border-border-light rounded overflow-hidden">
         {/* Header */}
         <div
-          className={`${RUBRIC_GRID} border-l-[3px] border-l-transparent bg-white border-b border-border-light`}
+          className={`${grid} border-l-[3px] border-l-transparent bg-white border-b border-border-light`}
         >
           <div className="px-4 py-2.5 text-xs font-medium text-typography-600 tracking-wide">
             Helper Behaviour Class
@@ -465,6 +502,16 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
           <div className="px-4 py-2.5 text-xs font-medium text-typography-600 tracking-wide border-l border-border-light">
             Score
           </div>
+          {showStates && (
+            <div className="px-4 py-2.5 text-xs font-medium text-typography-600 tracking-wide border-l border-border-light flex items-center gap-1">
+              {en.countedBehaviours.rubricColumn}
+              <Tooltip label={en.countedBehaviours.rubricTooltip} align="top">
+                <button type="button" className="cursor-pointer inline-flex items-center">
+                  <TooltipIcon />
+                </button>
+              </Tooltip>
+            </div>
+          )}
           <div />
         </div>
 
@@ -479,7 +526,7 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
               // The tag id, not row+tag: changing a score moves the behaviour to a
               // different row, and a row-based key would remount (and un-focus) it.
               key={tag.id}
-              className={`${RUBRIC_GRID} items-center border-b border-border-light last:border-b-0 border-l-[3px] ${rubricAccent(isShould)} ${i % 2 === 0 ? "bg-white" : "bg-background-secondary/40"} group`}
+              className={`${grid} items-center border-b border-border-light last:border-b-0 border-l-[3px] ${rubricAccent(isShould)} ${i % 2 === 0 ? "bg-white" : "bg-background-secondary/40"} group`}
             >
               <div className="px-4 py-2.5 text-sm text-typography-900">{tag.name}</div>
               <div className="px-3 py-2 border-l border-border-light">
@@ -504,6 +551,42 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
                   onCommit={next => handleRubricRowScoreChange(rowId, tag.id, category ?? "", next)}
                 />
               </div>
+              {showStates &&
+                (() => {
+                  const countedIn = statesCountingBehaviour(watchedStates, tag.id);
+                  const selected = stateOptions.filter(option => countedIn.includes(option.id));
+                  const summary =
+                    selected.length === stateOptions.length
+                      ? en.countedBehaviours.allStates
+                      : selected.length === 0
+                        ? en.countedBehaviours.noStates
+                        : selected.map(option => option.label).join(", ");
+                  return (
+                    <div
+                      className="px-3 py-2 border-l border-border-light min-w-0"
+                      data-testid={`rubric-states-${tag.id}`}
+                      title={summary}
+                    >
+                      <FilterableMultiSelect
+                        id={`rubric-states-${rowId}-${tag.id}`}
+                        titleText=""
+                        aria-label={`States where ${tag.name} counts`}
+                        placeholder={summary}
+                        items={stateOptions}
+                        itemToString={(item: StateOption | null) => item?.label ?? ""}
+                        initialSelectedItems={selected}
+                        selectedItems={selected}
+                        onChange={({ selectedItems }: { selectedItems: StateOption[] | null }) =>
+                          handleBehaviourStatesChange(
+                            tag.id,
+                            tag.name,
+                            (selectedItems ?? []).map(item => item.id),
+                          )
+                        }
+                      />
+                    </div>
+                  );
+                })()}
               <div className="flex items-center justify-center">
                 <button
                   type="button"
@@ -521,7 +604,7 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
         {/* Pending new row */}
         {pendingRow && (
           <div
-            className={`${RUBRIC_GRID} items-center border-t border-border-light border-l-[3px] ${rubricAccent(pendingRow.category === "SHOULD_DO")} bg-white`}
+            className={`${grid} items-center border-t border-border-light border-l-[3px] ${rubricAccent(pendingRow.category === "SHOULD_DO")} bg-white`}
           >
             <div className="px-4 py-2">
               <HelperTag
@@ -564,6 +647,7 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
                 onCommit={next => setPendingRow(prev => (prev ? { ...prev, score: next } : null))}
               />
             </div>
+            {showStates && <div className="border-l border-border-light self-stretch" />}
             <div />
           </div>
         )}
