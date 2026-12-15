@@ -95,6 +95,16 @@ export interface RoleplayInterviewToolContext {
    * the agent chose Kamakshi on its own and carried on).
    */
   trainerWords?: string;
+  /** What the trainer wrote this turn only: a request to add a state is checked against it. */
+  turnWords?: string;
+}
+
+/** Whether the trainer's message asks for one more state ("add a state between 3 and 4"). */
+export function trainerAskedToAddState(words: string | undefined): boolean {
+  if (!words) return false;
+  return /\b(add|insert|another|extra|one more|new)\b[^.?!]{0,40}\bstates?\b/i.test(
+    words,
+  );
 }
 
 /** Whether the trainer's own words name this character (its full name or first name). */
@@ -1005,11 +1015,22 @@ export class RoleplayInterviewToolsService {
     }
     if (shaped.languageIds) {
       const languages = await this.library.listLanguages();
-      const picked = shaped.languageIds.map((key) =>
-        languages.find(
-          (l) => l.id === key || l.code.toLowerCase() === key.toLowerCase(),
-        ),
-      );
+      // "en" or "English" for en-IN: the agent hears the trainer's word, not the id, and a
+      // refusal cost it a step (Ankita, 2026-12-15). Only an unambiguous match is taken.
+      const picked = shaped.languageIds.map((key) => {
+        const want = key.trim().toLowerCase();
+        const exact = languages.find(
+          (l) => l.id === key || l.code.toLowerCase() === want,
+        );
+        if (exact) return exact;
+        const loose = languages.filter(
+          (l) =>
+            l.code.toLowerCase().split('-')[0] === want ||
+            l.name.toLowerCase() === want ||
+            l.name.toLowerCase().split(' (')[0] === want,
+        );
+        return loose.length === 1 ? loose[0] : undefined;
+      });
       const unknown = shaped.languageIds.filter((_, index) => !picked[index]);
       if (unknown.length) {
         errors.push(
@@ -1191,6 +1212,30 @@ export class RoleplayInterviewToolsService {
           errors: result.errors,
         },
         summary: `Plan rejected: ${result.errors.length} problem(s)`,
+      };
+    }
+    // "Add a state between 3 and 4" once came back as the same five states, two renamed, with
+    // a reply saying the state was added (Ankita, 2026-12-15). The count settles it.
+    const previousStates = context.session.plan?.states?.length ?? 0;
+    if (
+      previousStates > 0 &&
+      trainerAskedToAddState(context.turnWords) &&
+      result.plan.states.length <= previousStates
+    ) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'invalid_plan',
+          message:
+            `The plan was not saved. The trainer asked to add a state: the last plan had ` +
+            `${previousStates} states and this one has ${result.plan.states.length}. Keep every ` +
+            'existing state as it was and add the new one where the trainer said, with its own ' +
+            'name and guidelines, then call propose_plan again. Ranges are laid out for you.',
+          errors: [
+            `${result.plan.states.length} states, expected ${previousStates + 1} or more`,
+          ],
+        },
+        summary: 'Plan rejected: the new state was missing',
       };
     }
     // The reviewer reads the agent's first plan only. A revision is the trainer's own request

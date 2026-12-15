@@ -289,6 +289,7 @@ export class RoleplayInterviewOrchestratorService {
           .map((m) => String(m.metadata?.displayText ?? m.content ?? '')),
         displayText,
       ].join('\n'),
+      turnWords: displayText,
       changes: { briefFields: new Set(), planVersion: null },
       ...(this.configService.courseCopilot?.roleplayStages
         ? {

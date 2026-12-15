@@ -27,6 +27,7 @@ describe('RoleplayInterviewToolsService', () => {
       planVersion: null as number | null,
     },
     trainerWords: undefined as string | undefined,
+    turnWords: undefined as string | undefined,
   });
 
   beforeEach(() => {
@@ -116,6 +117,23 @@ describe('RoleplayInterviewToolsService', () => {
   });
 
   describe('update_brief', () => {
+    it('takes "en" or "English" for the one English language instead of refusing', async () => {
+      for (const word of ['en', 'English']) {
+        const out = await service.execute(
+          'update_brief',
+          { languages: [word] },
+          context(),
+        );
+        expect(out.modelResult.ok).toBe(true);
+      }
+      const out = await service.execute(
+        'update_brief',
+        { languages: ['klingon'] },
+        context(),
+      );
+      expect(out.modelResult.ok).toBe(false);
+    });
+
     it('merges the patch, sets names from the library and emits a brief frame', async () => {
       const ctx = context({ brief: { goal: 'Old goal', notes: ['first'] } });
       const out = await service.execute(
@@ -305,6 +323,35 @@ describe('RoleplayInterviewToolsService', () => {
           expect.objectContaining({ ok: true, planVersion: 2 }),
         );
         expect(critique).not.toHaveBeenCalled();
+      });
+
+      it('sends back a revision that renames states when the trainer asked to add one (Ankita, 2026-12-15)', async () => {
+        const ctx = context({
+          brief: COMPLETE_BRIEF,
+          planVersion: 1,
+          plan: { states: PLAN_INPUT.states } as any,
+        });
+        ctx.turnWords =
+          'Add a state between state 3 and state 4 where she tests the helper.';
+        const out = await service.execute('propose_plan', PLAN_INPUT, ctx);
+        expect(out.modelResult).toEqual(
+          expect.objectContaining({ ok: false, error: 'invalid_plan' }),
+        );
+        expect(out.summary).toContain('new state was missing');
+        expect(ctx.session.planVersion).toBe(1);
+      });
+
+      it('saves a revision with the same states when the trainer did not ask for one more', async () => {
+        const ctx = context({
+          brief: COMPLETE_BRIEF,
+          planVersion: 1,
+          plan: { states: PLAN_INPUT.states } as any,
+        });
+        ctx.turnWords = 'Make the opening line warmer.';
+        const out = await service.execute('propose_plan', PLAN_INPUT, ctx);
+        expect(out.modelResult).toEqual(
+          expect.objectContaining({ ok: true, planVersion: 2 }),
+        );
       });
 
       it('keeps the plan when the critic finds nothing blocking or fails', async () => {
