@@ -191,7 +191,7 @@ const NUMBERS: Record<
  * Hindi reply ended in English ("(free, 24×7)"). Hinglish keeps the line as it is ("free" is how
  * Hinglish says it); Hindi and Urdu have their own, with the names as the approved texts write them.
  */
-// COPY: needs approval (FX15 F3: the Hindi and Urdu numbers lines), PENDING APPROVAL.
+// COPY: approved by Shehbaz, 15 Dec 2026 (FX15 F3: the Hindi and Urdu numbers lines).
 const NUMBERS_IN: Partial<Record<RiskLanguage, typeof NUMBERS>> = {
   hi: {
     crisis: '112 · Tele-MANAS 14416 (मुफ़्त, 24×7)',

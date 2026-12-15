@@ -94,7 +94,7 @@ export const crisisLikelihoodQuestion = (language: ReplyLanguage): string =>
 
 // FX15 N7: the buttons were `hi` or English, so a Hinglish chat got English buttons under a
 // Hinglish question. Every language now has its own, like the texts around them.
-// COPY: needs approval (FX15 N7: the Hinglish buttons)
+// COPY: approved by Shehbaz, 15 Dec 2026 (FX15 N7: the Hinglish buttons)
 const LIKELIHOOD: Record<ReplyLanguage, [string, string, string]> = {
   en: ['Very likely', 'Maybe', 'Not likely'],
   hi: ['बहुत संभव', 'शायद', 'संभव नहीं'],
@@ -120,7 +120,7 @@ export function crisisLikelihoodIndex(said: string): number {
 }
 
 /** Its words are a hand-over request (`asksForPerson`), so the tap reaches a person as typed would. */
-// COPY: needs approval (FX15 N7: the Hinglish button)
+// COPY: approved by Shehbaz, 15 Dec 2026 (FX15 N7: the Hinglish button)
 export const crisisPersonChoice = (language: ReplyLanguage): string =>
   pick(
     {
