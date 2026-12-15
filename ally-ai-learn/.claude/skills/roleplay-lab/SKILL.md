@@ -133,8 +133,30 @@ Decide what to change from what they show.
    whole conversation, `poetry run python -m app.core.roleplay_lab.practice LAB-001 --player
    listener` plays it with a practice player. Cases are a check, not a result: the journal's
    **Result** still comes from people's runs.
-10. **Bump the manifest `version`** (patch for a fix that changes nothing a player would notice,
-   minor otherwise), so new feedback and numbers are about the new version.
+10. **Bump the manifest `version`**, so new feedback and numbers are about the new version: a
+   patch only when the story is unchanged, a minor version for any story change (see below).
+
+    **Patch or minor? The story decides** (the release scorecard, ING-037). Staff sign off each
+    **story version** (major.minor, `0.3`) before counselors can play it, and a patch keeps the last
+    sign-off. So:
+
+    - **Minor (or major)** for any story change: the persona (`persona.md`), the character script or
+      the mind (`prompts/*.md`), inner state, secrets or risk (`mind.py`), what the cases mean
+      (`cases.py`), the character's own actor code, or who it is in the manifest (title, summary,
+      brief, focus, languages) with its opening line, report notes, silence lines or curveballs. Then
+      run `poetry run python -m app.core.roleplay_lab.story LAB-0NN --write`, and say in the journal
+      entry that the version needs a new staff sign-off.
+    - **Patch** only when all of those stay as they were: a new ingredient pin, a budget, a voice,
+      plain code.
+    - You cannot dress a story change as a patch: `STORY.json` holds the story's fingerprint, the
+      test `test_the_story_stamp_holds` fails when it changed and the minor version did not, and
+      ally-be honours a sign-off only for the story version and fingerprint it was given on.
+    - Before it can reach counselors its own cases and the standard checks (`LAB-0NN-C01` to `C07`)
+      must pass on the current code, and its release scorecard too:
+      `poetry run python -m app.core.roleplay_lab.scorecard LAB-0NN` (the listener must beat every
+      poor practice player by 25 points; commit `SCORECARD.json`). Then staff sign it off in the
+      Lab's **Release to organizations** view.
+
 11. **Write the journal entry** at the top of `JOURNAL.md`, the next revision number:
     `## LAB-001-REV4 · <version> · shipped`, then **Tried** (what changed), **Because** (the
     numbers, run references and feedback), **Expected** (which numbers should move, which way and

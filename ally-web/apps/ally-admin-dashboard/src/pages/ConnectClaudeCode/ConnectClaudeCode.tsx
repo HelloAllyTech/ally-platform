@@ -11,7 +11,7 @@ import {
 } from "@api";
 import type { AllyMcpKey, AllyMcpToolsetId } from "@api";
 import { ApiEndpoints, en } from "@constants";
-import { formatRelativeTime } from "@utils";
+import { formatDate, formatRelativeTime } from "@utils";
 
 import { ALLY_CONNECT_TARGETS, connectSnippet, KEY_PLACEHOLDER } from "./connectSnippets";
 import { mcpEndpoint, testConnection } from "../ContextLibrary/insightsFormat";
@@ -72,17 +72,20 @@ export const ConnectClaudeCode: React.FC = () => {
 };
 
 const ConnectSteps: React.FC<{
-  toolsets: { id: AllyMcpToolsetId; available: boolean }[];
+  toolsets: { id: AllyMcpToolsetId; name: string; available: boolean }[];
 }> = ({ toolsets }) => {
   const t = en.allyMcp;
   const [url] = useState(allyMcpUrl);
   const [label, setLabel] = useState("");
-  // Every tool set you can use starts ticked: the usual key carries them all. Set once, on
-  // mount (this renders only once the list has loaded), so a background refetch keeps your ticks.
+  // Every tool set you can use starts ticked, except Ally admin: it acts as you across the whole
+  // admin, so it is something you choose. Set once, on mount (this renders only once the list has
+  // loaded), so a background refetch keeps your ticks.
   const [chosen, setChosen] = useState<Set<AllyMcpToolsetId>>(
-    () => new Set(toolsets.filter(item => item.available).map(item => item.id)),
+    () =>
+      new Set(toolsets.filter(item => item.available && item.id !== "admin").map(item => item.id)),
   );
   const [labWrite, setLabWrite] = useState(false);
+  const [adminWrite, setAdminWrite] = useState(false);
   const [fresh, setFresh] = useState<{ label: string; key: string } | null>(null);
   const [target, setTarget] = useState<AllyConnectTarget>("claude-code");
   const [testing, setTesting] = useState(false);
@@ -98,6 +101,7 @@ const ConnectSteps: React.FC<{
     });
 
   const withLab = chosen.has("roleplay_lab");
+  const withAdmin = chosen.has("admin");
   const canCreate = label.trim().length > 0 && chosen.size > 0 && !creating;
 
   const onCreate = async (event: React.FormEvent) => {
@@ -109,9 +113,11 @@ const ConnectSteps: React.FC<{
         label: name,
         toolsets: toolsets.filter(item => chosen.has(item.id)).map(item => item.id),
         ...(withLab && labWrite ? { labWrite: true } : {}),
+        ...(withAdmin && adminWrite ? { adminWrite: true } : {}),
       }).unwrap();
       setLabel("");
       setLabWrite(false);
+      setAdminWrite(false);
       setFresh({ label: name, key: result.key });
       setOutcome(null);
     } catch {
@@ -174,7 +180,7 @@ const ConnectSteps: React.FC<{
                 <div key={item.id}>
                   <Checkbox
                     id={`ally-mcp-toolset-${item.id}`}
-                    labelText={t.toolsets[item.id].name}
+                    labelText={t.toolsets[item.id]?.name ?? item.name}
                     checked={chosen.has(item.id)}
                     disabled={!item.available}
                     onChange={(_event: unknown, { checked }: { checked: boolean }) =>
@@ -182,7 +188,7 @@ const ConnectSteps: React.FC<{
                     }
                   />
                   <p className="pl-7 text-xs text-typography-500">
-                    {item.available ? t.toolsets[item.id].help : t.unavailable}
+                    {item.available ? (t.toolsets[item.id]?.help ?? "") : t.unavailable}
                   </p>
                 </div>
               ))}
@@ -197,6 +203,27 @@ const ConnectSteps: React.FC<{
                     }
                   />
                   <p className="pl-7 text-xs text-typography-500">{t.labWriteHelp}</p>
+                </div>
+              )}
+              {withAdmin && (
+                <div className="flex flex-col gap-2 pt-1">
+                  <p
+                    role="note"
+                    className="border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800"
+                  >
+                    {t.adminWarning}
+                  </p>
+                  <div>
+                    <Checkbox
+                      id="ally-mcp-admin-write"
+                      labelText={t.adminWrite}
+                      checked={adminWrite}
+                      onChange={(_event: unknown, { checked }: { checked: boolean }) =>
+                        setAdminWrite(checked)
+                      }
+                    />
+                    <p className="pl-7 text-xs text-typography-500">{t.adminWriteHelp}</p>
+                  </div>
                 </div>
               )}
               {chosen.size === 0 && <p className="text-xs text-destructive-700">{t.pickOne}</p>}
@@ -322,9 +349,22 @@ const KeysList: React.FC = () => {
                   {key.labWrite && (
                     <span className="text-xs text-typography-500">· {t.canWriteLab}</span>
                   )}
+                  {key.adminWrite && (
+                    <span className="text-xs text-typography-500">· {t.canChangeAdmin}</span>
+                  )}
                 </div>
                 <p className="text-xs text-typography-500">
                   {key.lastUsedAt ? t.lastUsed(formatRelativeTime(key.lastUsedAt)) : t.neverUsed}
+                  {key.expiresAt && (
+                    <>
+                      {" · "}
+                      {new Date(key.expiresAt).getTime() <= Date.now() ? (
+                        <span className="text-destructive-700">{t.expired}</span>
+                      ) : (
+                        t.expires(formatDate(key.expiresAt))
+                      )}
+                    </>
+                  )}
                 </p>
               </div>
               <Button kind="danger--ghost" size="sm" onClick={() => void onRevoke(key)}>

@@ -78,6 +78,12 @@ export interface RoleplayInterviewBrief {
      * card (the library one as it is, or a new character) before the plan.
      */
     confirmPending?: boolean;
+    /**
+     * The trainer kept the library character over their own description of the client: the
+     * story wins, and this is the description they set aside (the goal still said "panicking
+     * about exams" beside a software engineer's story; Ankita's test, 2026-12-15).
+     */
+    setAsideDescription?: string;
   };
   /** The library character made from this roleplay's new character, once it was saved. */
   savedCharacter?: { id: string; name: string };

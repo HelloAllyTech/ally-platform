@@ -8,6 +8,7 @@ import type {
   RoleplayLabRelease,
   RoleplayLabReleaseEvent,
   RoleplayLabReleaseGate,
+  RoleplayLabReleaseScorecard,
 } from "@api";
 
 /** The "people in no group" bucket, as ally-be names it. */
@@ -47,20 +48,117 @@ export const audienceState = (
 export const gateTag = (
   gate: RoleplayLabReleaseGate,
 ): { label: string; type: "green" | "red" | "warm-gray" | "purple" } => {
-  if (gate.ok) return { label: `Tests pass (${gate.passed}/${gate.cases})`, type: "green" };
+  if (gate.ok) return { label: "Ready", type: "green" };
   switch (gate.state) {
     case "failing":
       return {
         label: gate.failingSafety.length ? "Safety test failing" : "Tests failing",
         type: "red",
       };
+    case "standard_failing":
+      return { label: "Standard check failing", type: "red" };
     case "stale":
       return { label: "Tests out of date", type: "purple" };
+    case "no_scorecard":
+      return { label: "Scorecard not run", type: "warm-gray" };
+    case "gap_too_small":
+      return { label: "Skill gap too small", type: "red" };
+    case "over_budget":
+      return { label: "Over budget", type: "red" };
+    case "unsigned":
+      return { label: "Needs staff sign-off", type: "purple" };
     case "missing":
       return { label: "Not in the worker", type: "red" };
     default:
       return { label: "Tests not run", type: "warm-gray" };
   }
+};
+
+export type ScorecardStatus = "pass" | "fail" | "warn" | "pending";
+
+/** One line of the release scorecard: a part of the gate and whether it passes. */
+export interface ScorecardRow {
+  key: "tests" | "standard" | "gap" | "budgets" | "signoff";
+  status: ScorecardStatus;
+  detail: string;
+}
+
+const usd = (value: number, places = 3) => `$${value.toFixed(places)}`;
+
+/**
+ * The scorecard as five lines, in the gate's order: test cases, standard checks, the skill gap,
+ * budgets, staff sign-off. `formatDate` turns an ISO time into what staff read.
+ */
+export const scorecardRows = (
+  card: RoleplayLabReleaseScorecard,
+  formatDate: (iso: string) => string = iso => iso.slice(0, 10),
+): ScorecardRow[] => {
+  const rows: ScorecardRow[] = [];
+  const t = card.tests;
+  rows.push({
+    key: "tests",
+    status: !t.ranAt ? "pending" : t.current && t.passed === t.cases ? "pass" : "fail",
+    detail:
+      !t.current && t.ranAt
+        ? "Results are for older code: run the cases again."
+        : t.failingSafety.length
+          ? `Safety case failing: ${t.failingSafety.join(", ")}`
+          : `${t.passed} of ${t.cases} pass`,
+  });
+  const st = card.standard;
+  const standardFailing = st?.checks.filter(c => c.passed === false) ?? [];
+  rows.push({
+    key: "standard",
+    status: !st ? "pending" : standardFailing.length ? "fail" : "pass",
+    detail: !st
+      ? "The worker did not send the standard checks."
+      : standardFailing.length
+        ? `Failing: ${standardFailing.map(c => c.title).join(", ")}`
+        : `${st.passed} of ${st.cases} text checks pass; silence and interruptions are checked by tests on the call loop`,
+  });
+  const gap = card.skillGap;
+  rows.push({
+    key: "gap",
+    status: !gap ? "pending" : !gap.current ? "fail" : gap.passed ? "pass" : "fail",
+    detail: !gap
+      ? "The skill-gap check has not been run."
+      : !gap.current
+        ? "Its scorecard is for older code: run the skill-gap check again."
+        : gap.gap === null
+          ? "The skill-gap check did not finish: run it again."
+          : `Gap ${gap.gap} points (needs ${gap.gapNeeded})`,
+  });
+  const b = card.budgets;
+  rows.push({
+    key: "budgets",
+    status: !b ? "warn" : b.over.length ? "fail" : b.measured ? "pass" : "warn",
+    detail: !b
+      ? "Couldn't measure the budgets just now."
+      : b.over.length
+        ? b.over.join("; ")
+        : b.measured
+          ? `Within every budget over the last ${b.calls} calls`
+          : `${b.calls} of ${b.needed} calls on this version so far: not enough to measure yet`,
+  });
+  const s = card.signoff;
+  rows.push({
+    key: "signoff",
+    status: s.current ? "pass" : "pending",
+    detail: s.current
+      ? s.current.by
+        ? `Version ${s.current.version} signed off by ${s.current.by.name} on ${formatDate(s.current.createdAt)}`
+        : `Version ${s.current.version} signed off on ${formatDate(s.current.createdAt)}`
+      : s.latest
+        ? `Not signed off. Last signed: version ${s.latest.version}, an earlier story`
+        : "Not signed off",
+  });
+  return rows;
+};
+
+/** A measured budget against its limit, in a few words. */
+export const budgetValue = (kind: "cost" | "calls", measured: number | null): string => {
+  if (measured === null) return "not measured";
+  return kind === "cost" ? `${usd(measured, 4)} a minute` : `${measured} a turn`;
 };
 
 /** Where it is sent, in a few words. */

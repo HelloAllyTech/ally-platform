@@ -6,19 +6,113 @@ import { baseAPI } from "./baseApi";
  * Releasing Roleplay Lab roleplays to organizations and counselors (ally-be
  * `src/roleplay-lab-release`; staff only: the `roleplay_lab` toggle, plus the scenario-tenant
  * permission to change anything). A released roleplay shows in Learn → Simulations as a
- * Simulation marked as a Lab roleplay. Sending one needs every test case passing on the current
- * code; it arrives in an organization hidden, until staff pick its groups or everyone.
+ * Simulation marked as a Lab roleplay. Sending one needs its release scorecard to pass: every test
+ * case and standard check on the current code, the skill gap, its budgets, and a staff sign-off on
+ * its story version. It arrives in an organization hidden, until staff pick its groups or everyone.
  */
+
+export type RoleplayLabReleaseGateState =
+  | "ok"
+  | "missing"
+  | "no_tests"
+  | "not_run"
+  | "stale"
+  | "failing"
+  | "standard_failing"
+  | "no_scorecard"
+  | "gap_too_small"
+  | "over_budget"
+  | "unsigned";
 
 /** Why a roleplay can or cannot be sent now (ally-be `release-gate.ts`). */
 export interface RoleplayLabReleaseGate {
   ok: boolean;
-  state: "ok" | "missing" | "no_tests" | "not_run" | "stale" | "failing";
+  state: RoleplayLabReleaseGateState;
   message: string;
   passed: number;
   cases: number;
   blocking: string[];
   failingSafety: string[];
+  /** Things to know that do not block (too few calls to measure budgets). */
+  warnings?: string[];
+}
+
+/** A staff sign-off on one story version. */
+export interface RoleplayLabSignoff {
+  id: string;
+  version: string;
+  storyVersion: string;
+  note: string | null;
+  by: { id: number; name: string } | null;
+  createdAt: string;
+}
+
+export interface RoleplayLabBudgetLine {
+  measured: number | null;
+  limit: number | null;
+  over: boolean;
+}
+
+/** One standard check (ING-036): how it is verified, and whether it passes (null: call-loop tests). */
+export interface RoleplayLabStandardCheck {
+  key: string;
+  title: string;
+  what: string;
+  how: string;
+  cases: string[];
+  passed: boolean | null;
+}
+
+/** Everything the release gate checks for one roleplay (ally-be `release-scorecard.ts`). */
+export interface RoleplayLabReleaseScorecard {
+  tests: {
+    passed: number;
+    cases: number;
+    current: boolean;
+    ranAt: string | null;
+    failingSafety: string[];
+  };
+  standard: { passed: number; cases: number; checks: RoleplayLabStandardCheck[] } | null;
+  skillGap: {
+    ranAt: string | null;
+    version: string | null;
+    current: boolean;
+    gap: number | null;
+    gapNeeded: number;
+    closest: string | null;
+    passed: boolean;
+    callsPerPlayer: number | null;
+    turns: number | null;
+    players: {
+      player: string;
+      name: string;
+      role: "good" | "poor";
+      average: number | null;
+      scores: (number | null)[];
+    }[];
+    costUsd: number | null;
+  } | null;
+  budgets: {
+    calls: number;
+    needed: number;
+    measured: boolean;
+    replies: RoleplayLabBudgetLine & { count: number; overCount: number };
+    modelCallsPerTurn: RoleplayLabBudgetLine;
+    costPerMinuteUsd: RoleplayLabBudgetLine;
+    over: string[];
+  } | null;
+  budgetLimits: {
+    firstAudioP95S: number | null;
+    modelCallsPerLearnerTurn: number | null;
+    costPerMinuteUsd: number | null;
+  };
+  story: { version: string; fingerprint: string; stamped: boolean } | null;
+  signoff: {
+    current: RoleplayLabSignoff | null;
+    latest: RoleplayLabSignoff | null;
+    canSign: boolean;
+    why: string | null;
+  };
 }
 
 /** For counselors: available, paused while it is being updated, or the worker can't be read. */
@@ -56,6 +150,8 @@ export interface RoleplayLabReleaseItem {
   gate: RoleplayLabReleaseGate;
   playState: RoleplayLabPlayState;
   release: RoleplayLabRelease | null;
+  /** Null when the worker no longer has it. */
+  scorecard?: RoleplayLabReleaseScorecard | null;
 }
 
 export interface RoleplayLabOrgReleaseItem {
@@ -158,6 +254,24 @@ const roleplayLabReleasesApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RELEASES],
     }),
+    getRoleplayLabSignoffs: builder.query<{ signoffs: RoleplayLabSignoff[] }, string>({
+      query: roleplayId => ({
+        url: ApiEndpoints.ROLEPLAY_LAB.RELEASE_SIGNOFF_HISTORY(roleplayId),
+        method: HttpMethod.GET,
+      }),
+      providesTags: [TAG_TYPES.ROLEPLAY_LAB_RELEASES],
+    }),
+    signOffRoleplayLabRoleplay: builder.mutation<
+      RoleplayLabSignoff,
+      { roleplayId: string; version: string; note?: string }
+    >({
+      query: body => ({
+        url: ApiEndpoints.ROLEPLAY_LAB.RELEASE_SIGNOFFS,
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RELEASES, TAG_TYPES.SIMULATION],
+    }),
     withdrawRoleplayLabRelease: builder.mutation<RoleplayLabRelease, number>({
       query: scenarioId => ({
         url: ApiEndpoints.ROLEPLAY_LAB.RELEASE_WITHDRAW(scenarioId),
@@ -177,4 +291,6 @@ export const {
   useSetRoleplayLabReleaseAudienceMutation,
   useSetRoleplayLabReleaseDebriefMutation,
   useWithdrawRoleplayLabReleaseMutation,
+  useGetRoleplayLabSignoffsQuery,
+  useSignOffRoleplayLabRoleplayMutation,
 } = roleplayLabReleasesApi;

@@ -17,7 +17,15 @@ export enum AllyMcpToolset {
   PRODUCT_MANUAL = 'product_manual',
   ROLEPLAY_LAB = 'roleplay_lab',
   BLOG = 'blog',
+  /** Ally admin: find, read and (with `admin_write`) change anything its owner can, as them. */
+  ADMIN = 'admin',
 }
+
+/**
+ * A key that carries the admin tools stops working this many days after it is made: it can do
+ * whatever its owner can in Ally admin, so it must not outlive the laptop it was made for.
+ */
+export const ALLY_MCP_ADMIN_KEY_DAYS = 90;
 
 export const ALLY_MCP_TOOLSET_IDS = Object.values(AllyMcpToolset);
 
@@ -25,8 +33,11 @@ export interface AllyMcpToolsetGate {
   id: AllyMcpToolset;
   /** As the admin dashboard names it. */
   name: string;
-  /** The feature toggle its owner must hold. */
-  toggle: FeatureToggleKey;
+  /**
+   * The feature toggle its owner must hold, or null when the permissions alone decide (the
+   * admin tools: every platform admin may carry them).
+   */
+  toggle: FeatureToggleKey | null;
   /** And every one of these permissions. */
   permissions: string[];
 }
@@ -61,5 +72,13 @@ export const ALLY_MCP_TOOLSET_GATES: AllyMcpToolsetGate[] = [
     name: 'Blog',
     toggle: FeatureToggleKey.BLOG,
     permissions: [PERMISSIONS.EDIT_BLOG],
+  },
+  {
+    id: AllyMcpToolset.ADMIN,
+    name: 'Ally admin',
+    // No toggle: every platform admin. The tools act as the key's owner, so they reach only what
+    // that admin already can in Ally admin.
+    toggle: null,
+    permissions: [PERMISSIONS.SYSTEM_ACCESS],
   },
 ];

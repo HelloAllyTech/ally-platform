@@ -22,8 +22,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * - Backfill: this month's and this quarter's account counters and this month's bot counters from
  *   `usage_events`, so a cap set mid-month counts what was already spent.
  */
-export class MeshWallet1995820000000 implements MigrationInterface {
-  name = 'MeshWallet1995820000000';
+export class MeshWallet1995830000000 implements MigrationInterface {
+  name = 'MeshWallet1995830000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

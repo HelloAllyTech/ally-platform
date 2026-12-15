@@ -24,6 +24,14 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-030-REV2 · 1.1.0 · unmeasured
+
+- **Tried:** The rule for patch versus minor versions: any story change (persona, prompts, mind, cases, who the character is) is a new minor version that needs a new staff sign-off, stamped with `python -m app.core.roleplay_lab.story`; a patch leaves the story as it was. Before a roleplay can reach counselors, its standard checks and release scorecard must pass too (ING-036, ING-037).
+- **Because:** Staff sign off each story version before counselors play it, and a patch keeps the sign-off, so a story change must never pass as a patch.
+- **Expected:** Story changes come with minor bumps; the story-stamp test never has to catch one.
+- **Result:** Unmeasured: it changes how Claude Code works, not how a roleplay plays.
+- **Learned:** Nothing yet.
+
 ### ING-030-REV1 · 1.0.0 · unmeasured
 
 - **Tried:** First version, written down from how the ten roleplays were tuned: pre-check and probe before a full run, one helper per roleplay with at most three running at a time, reword a move until it is labelled 20 of 20, never weaken safety and check the helpers' changes for it, journal every change, re-run until every case passes.

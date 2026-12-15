@@ -51,8 +51,8 @@ const rpcError = (res: Response, status: number, message: string) =>
   });
 
 /**
- * The one Ally MCP for coding agents (Claude Code): Context Library, Product Manual, Roleplay Lab
- * and Blog tools behind one server and one `amk_` key, made in Ally admin → profile menu →
+ * The one Ally MCP for coding agents (Claude Code): Context Library, Product Manual, Roleplay Lab,
+ * Blog and Ally admin tools behind one server and one `amk_` key, made in Ally admin → profile menu →
  * Connect Claude Code. The key routes need a signed-in admin; the MCP route checks its own key,
  * then which of the key's tool sets its owner may still use.
  */
@@ -156,6 +156,8 @@ export class AllyMcpController {
         keyId: key.id,
         ownerId: key.ownerId,
         labWrite: key.labWrite,
+        adminWrite: key.adminWrite ?? false,
+        keyCreatedAt: key.createdAt,
         toolsets,
         keyToolsets,
       };

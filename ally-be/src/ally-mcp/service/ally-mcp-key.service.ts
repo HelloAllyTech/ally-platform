@@ -12,6 +12,7 @@ import { createHash, randomBytes } from 'crypto';
 import { IsNull, Repository } from 'typeorm';
 import { RedisService } from 'src/redis/service/redis.service';
 import {
+  ALLY_MCP_ADMIN_KEY_DAYS,
   ALLY_MCP_KEY_PREFIX,
   ALLY_MCP_RATE_PER_MINUTE,
   ALLY_MCP_RATE_PREFIX,
@@ -42,6 +43,10 @@ export interface AllyMcpKeyRow {
   keyPrefix: string;
   toolsets: AllyMcpToolset[];
   labWrite: boolean;
+  /** With the admin tools: may change things, not only read. */
+  adminWrite: boolean;
+  /** When the key stops working; null for a key that never expires. */
+  expiresAt: Date | null;
   lastUsedAt: Date | null;
   createdAt: Date;
 }
@@ -57,6 +62,8 @@ const toRow = (row: AllyMcpKey): AllyMcpKeyRow => ({
   keyPrefix: row.keyPrefix,
   toolsets: knownToolsets(row.toolsets ?? []),
   labWrite: row.labWrite,
+  adminWrite: row.adminWrite ?? false,
+  expiresAt: row.expiresAt ?? null,
   lastUsedAt: row.lastUsedAt ?? null,
   createdAt: row.createdAt,
 });
@@ -76,7 +83,12 @@ export class AllyMcpKeyService {
 
   async create(
     ownerId: number,
-    input: { label?: string; toolsets: string[]; labWrite?: boolean },
+    input: {
+      label?: string;
+      toolsets: string[];
+      labWrite?: boolean;
+      adminWrite?: boolean;
+    },
   ): Promise<AllyMcpKeyRow & { key: string }> {
     const toolsets = knownToolsets(input.toolsets ?? []);
     if (!toolsets.length) {
@@ -94,6 +106,11 @@ export class AllyMcpKeyService {
     }
     const labWrite =
       input.labWrite === true && toolsets.includes(AllyMcpToolset.ROLEPLAY_LAB);
+    const withAdmin = toolsets.includes(AllyMcpToolset.ADMIN);
+    const adminWrite = input.adminWrite === true && withAdmin;
+    const expiresAt = withAdmin
+      ? new Date(Date.now() + ALLY_MCP_ADMIN_KEY_DAYS * 24 * 60 * 60 * 1000)
+      : null;
     const key = `${ALLY_MCP_KEY_PREFIX}${randomBytes(24).toString('base64url')}`;
     const row = await this.keys.save(
       this.keys.create({
@@ -103,6 +120,8 @@ export class AllyMcpKeyService {
         keyPrefix: key.slice(0, 10),
         toolsets,
         labWrite,
+        adminWrite,
+        expiresAt,
       }),
     );
     return { ...toRow(row), key };
@@ -142,6 +161,11 @@ export class AllyMcpKeyService {
     if (!row) {
       throw new UnauthorizedException(
         'That key is not valid or has been revoked.',
+      );
+    }
+    if (row.expiresAt && new Date(row.expiresAt).getTime() <= Date.now()) {
+      throw new UnauthorizedException(
+        'That key has expired. Make a new one in Ally admin: your profile menu → Connect Claude Code.',
       );
     }
     const minute = Math.floor(Date.now() / 60_000);

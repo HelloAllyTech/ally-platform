@@ -90,12 +90,23 @@ class ExtraBehaviour(BaseModel):
 
 
 class Budgets(BaseModel):
-    """Limits a roleplay promises to stay within. Recorded, not yet enforced."""
+    """Limits a roleplay promises to stay within. Enforced by ally-be's release
+    gate once measured: over any of them across the roleplay's last 10 Lab
+    voice calls on its current version (staff and counselor calls), it cannot
+    be sent and counselors cannot start new calls; with fewer calls, the Lab
+    shows a warning. Each reply's latency is also logged against
+    ``first_audio_p95_s`` as it happens."""
 
     model_config = ConfigDict(extra="forbid")
 
+    #: 95 in 100 replies start within this many seconds of the counselor
+    #: finishing.
     first_audio_p95_s: float = Field(gt=0, le=5)
+    #: Model calls per counselor turn, every agent counted.
     model_calls_per_learner_turn: int = Field(ge=1, le=10)
+    #: AI cost (models, speech in and out) per minute of call, in US dollars,
+    #: priced as ally-be prices usage. Set from measured numbers with headroom.
+    cost_per_minute_usd: float = Field(gt=0, le=1)
 
 
 class RoleplayManifest(BaseModel):

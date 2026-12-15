@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { FeatureToggleKey } from "../../../constants/featureToggles";
+import { Permissions } from "../../../constants/permissions";
 import {
   ALLY_CONNECT_TARGETS,
-  ALLY_MCP_FEATURES,
+  ALLY_MCP_PERMISSIONS,
   claudeCodeCommand,
   cloudLines,
   connectSnippet,
@@ -28,12 +28,7 @@ describe("connectSnippets", () => {
     expect(connectSnippet("cloud", URL, "k")).toBe(cloudLines(URL, "k"));
   });
 
-  it("opens the page for any one of the four tool sets' toggles", () => {
-    expect(ALLY_MCP_FEATURES).toEqual([
-      FeatureToggleKey.CONTEXT_LIBRARY,
-      FeatureToggleKey.PRODUCT_ROADMAP_MANAGE,
-      FeatureToggleKey.ROLEPLAY_LAB,
-      FeatureToggleKey.BLOG,
-    ]);
+  it("opens the page for every platform admin, with no toggle", () => {
+    expect(ALLY_MCP_PERMISSIONS).toEqual([Permissions.SYSTEM_ACCESS]);
   });
 });

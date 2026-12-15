@@ -164,6 +164,25 @@ describe('JwtStrategy', () => {
         strategy.validate({ sub: 101, username: 'alice', tenantId: 't-1' }),
       ).resolves.toEqual({ id: 101, username: 'alice', tenantId: 't-1' });
     });
+
+    it('accepts the Ally MCP’s short-lived token as its owner, through every usual check', async () => {
+      (
+        mockPermissionsService.getUserPermissions as jest.Mock
+      ).mockResolvedValue([]);
+
+      await expect(
+        strategy.validate({
+          sub: 101,
+          username: 'alice',
+          tenantId: 't-1',
+          kind: 'ally_mcp',
+          mcpKeyId: 'k1',
+        }),
+      ).resolves.toEqual({ id: 101, username: 'alice', tenantId: 't-1' });
+      expect(mockPermissionsService.getUserPermissions).toHaveBeenCalledWith(
+        101,
+      );
+    });
   });
 
   it("refuses a token issued before the user's sessions were revoked", async () => {

@@ -50,7 +50,7 @@ Started from `origin/master` @ `4112eb3e8` (15 Dec 2026), with MESH1 in it.
 - `llm-agent/service/llm-completion.service.ts`: own key in process, no fallback on a refusal, a call id per attempt.
 - `chatbot/engine/chatbot-engine.service.ts`, `agent-runtime.ts`, `blocked-notice.ts`: a refused own key gives T41 with the crisis lines; W12/W13 in the test pane.
 - `assistant-copilot/config/config-fields.ts` (four fields, `ownCard`, source `wallet`), `grouped-tools.ts` (`set_ai_and_costs`), `capability-guide.ts` (`wallet` feature, only while on), `levers/lever-catalogue.ts` (`ai_privacy`, `ai_models`, `spending_limits`), `history/change-sentence.ts`, `service/config-registry.service.ts`.
-- Migration `database/migrations/1995820000000-MeshWallet.ts` (dry run: `docs/agents-v2/mesh2/dry-run-migration.sql`).
+- Migration `database/migrations/1995830000000-MeshWallet.ts` (dry run: `docs/agents-v2/mesh2/dry-run-migration.sql`).
 
 **ally-ai**
 - `core/llm/router.py` (`key_ref`, `own_jobs`, `key_source`), `core/llm/openrouter_key.py` (`refresh_own`, 5-minute cache), `core/llm/dispatch.py` (own client, no fallback, call id), `exceptions/custom_exceptions.py` (`OwnKeyRefusedException`, 402), `utils/redact.py` (keys masked in every log line).

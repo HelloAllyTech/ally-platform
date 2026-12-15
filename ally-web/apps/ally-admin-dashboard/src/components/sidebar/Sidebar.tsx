@@ -96,7 +96,7 @@ import { ReportBugButton } from "./ReportBugButton";
 import { RoadmapNavBadge } from "./RoadmapNavBadge";
 import { SortableNavItem } from "./SortableNavItem";
 import { FeatureToggleKey } from "../../constants/featureToggles";
-import { ALLY_MCP_FEATURES } from "../../pages/ConnectClaudeCode/connectSnippets";
+import { ALLY_MCP_PERMISSIONS } from "../../pages/ConnectClaudeCode/connectSnippets";
 
 const EXPANDED_WIDTH = 1200;
 // Below Tailwind's `md` the sidebar is an off-canvas drawer opened from the
@@ -312,8 +312,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     setIsUserMenuOpen(false);
     setOpenSettings(true);
   };
-  // Connect Claude Code: for anyone holding at least one tool set a key can carry.
-  const canConnectClaudeCode = ALLY_MCP_FEATURES.some(key => features?.includes(key));
+  // Connect Claude Code: for every platform admin (each can carry the Ally admin tools at least).
+  const canConnectClaudeCode = ALLY_MCP_PERMISSIONS.every(p => permissions?.includes(p));
   const handleConnectClaudeCodeClick = () => {
     setIsUserMenuOpen(false);
     navigate(ROUTES.CONNECT_CLAUDE_CODE);
