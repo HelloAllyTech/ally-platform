@@ -85,11 +85,19 @@ const whyLine = (o: HubOpportunity): string => {
   return p.stage.worked;
 };
 
-export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
+/**
+ * The next step's buttons (12-15): To build, Accept for building or Not pursuing…; accepted and
+ * not in Builder yet, Send to Builder (Mark released stays for work built elsewhere); in Builder,
+ * Mark released, leading once its pull requests have merged. In the stage card, and on the title
+ * row of the Opportunity's chat-and-PRD page (`inline`).
+ */
+export const StageActions: React.FC<{ o: HubOpportunity; inline?: boolean }> = ({
+  o,
+  inline = false,
+}) => {
   const stage = stageOf(o);
   const { act, busy } = useAction(o);
   const [confirming, setConfirming] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [dialog, setDialog] = useState<"notPursuing" | null>(null);
   const toBuilder = useSendToBuilder(o);
   useEffect(() => {
@@ -97,6 +105,93 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
     const t = window.setTimeout(() => setConfirming(false), 5000);
     return () => window.clearTimeout(t);
   }, [confirming]);
+  const canEdit = !!o.can?.edit;
+  const open = stage !== "not_pursuing" && stage !== "archived";
+  const self = inline ? "" : "self-start";
+  const buttons = (
+    <>
+      {canEdit && open && stage === "to_build" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            data-testid="stage-accept"
+            className={`${primaryButton} cursor-pointer`}
+            onClick={() => void act("stage", { stage: "accepted" }, boardCopy.panel.accepted)}
+          >
+            {boardCopy.panel.accept}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            data-testid="stage-not-pursuing"
+            className={`${secondaryButton} cursor-pointer`}
+            onClick={() => setDialog("notPursuing")}
+          >
+            {p.notPursuing.open}
+          </button>
+        </div>
+      )}
+      {canEdit && open && !o.build && (stage === "accepted" || stage === "building") && (
+        <button
+          type="button"
+          disabled={busy || toBuilder.busy}
+          data-testid="stage-send-to-builder"
+          className={`${primaryButton} cursor-pointer ${self}`}
+          onClick={() => void toBuilder.send()}
+        >
+          {p.toBuilder.send}
+        </button>
+      )}
+      {!inline && o.build?.releaseReady && stage !== "released" && (
+        <p className="m-0 text-sm text-success-700" data-testid="stage-release-ready">
+          {p.buildCard.releaseReady}
+        </p>
+      )}
+      {canEdit && open && stage !== "released" && stage !== "to_build" && (
+        <button
+          type="button"
+          disabled={busy}
+          data-testid="stage-mark-released"
+          title={inline && o.build?.releaseReady ? p.buildCard.releaseReady : undefined}
+          className={`${
+            o.build?.releaseReady ? primaryButton : o.build || inline ? secondaryButton : linkButton
+          } cursor-pointer ${self}`}
+          onClick={async () => {
+            if (!confirming) return setConfirming(true);
+            setConfirming(false);
+            await act("mark-released", undefined, p.stage.released(null));
+          }}
+        >
+          {confirming ? p.stage.confirmRelease : p.stage.markReleased}
+        </button>
+      )}
+      {dialog === "notPursuing" && (
+        <NotPursuingDialog
+          open
+          onClose={() => setDialog(null)}
+          onConfirm={reason => act("not-pursuing", { reason }, p.notPursuing.done)}
+        />
+      )}
+    </>
+  );
+  return inline ? (
+    <div className="flex flex-wrap items-center gap-2" data-testid="stage-actions">
+      {buttons}
+    </div>
+  ) : (
+    buttons
+  );
+};
+
+export const HubBornStageCard: React.FC<{
+  o: HubOpportunity;
+  /** False where the page's title row already carries the next step's buttons (12-15). */
+  actions?: boolean;
+}> = ({ o, actions = true }) => {
+  const stage = stageOf(o);
+  const { act, busy } = useAction(o);
+  const [picking, setPicking] = useState(false);
   const canEdit = !!o.can?.edit;
   const open = stage !== "not_pursuing" && stage !== "archived";
   return (
@@ -137,70 +232,15 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           ))}
         </div>
       )}
-      {/* 12-15: the button is the next step. To build: accept it, or say why not. Accepted and
-          not in Builder yet: send it to Builder (Mark released stays for work built elsewhere).
-          In Builder: Mark released leads once its pull requests have merged. */}
-      {canEdit && open && stage === "to_build" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            data-testid="stage-accept"
-            className={`${primaryButton} cursor-pointer`}
-            onClick={() => void act("stage", { stage: "accepted" }, boardCopy.panel.accepted)}
-          >
-            {boardCopy.panel.accept}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            data-testid="stage-not-pursuing"
-            className={`${secondaryButton} cursor-pointer`}
-            onClick={() => setDialog("notPursuing")}
-          >
-            {p.notPursuing.open}
-          </button>
-        </div>
-      )}
-      {canEdit && open && !o.build && (stage === "accepted" || stage === "building") && (
-        <button
-          type="button"
-          disabled={busy || toBuilder.busy}
-          data-testid="stage-send-to-builder"
-          className={`${primaryButton} cursor-pointer self-start`}
-          onClick={() => void toBuilder.send()}
-        >
-          {p.toBuilder.send}
-        </button>
-      )}
-      {o.build?.releaseReady && stage !== "released" && (
-        <p className="m-0 text-sm text-success-700" data-testid="stage-release-ready">
-          {p.buildCard.releaseReady}
-        </p>
-      )}
-      {canEdit && open && stage !== "released" && stage !== "to_build" && (
-        <button
-          type="button"
-          disabled={busy}
-          data-testid="stage-mark-released"
-          className={`${
-            o.build?.releaseReady ? primaryButton : o.build ? secondaryButton : linkButton
-          } cursor-pointer self-start`}
-          onClick={async () => {
-            if (!confirming) return setConfirming(true);
-            setConfirming(false);
-            await act("mark-released", undefined, p.stage.released(null));
-          }}
-        >
-          {confirming ? p.stage.confirmRelease : p.stage.markReleased}
-        </button>
-      )}
-      {dialog === "notPursuing" && (
-        <NotPursuingDialog
-          open
-          onClose={() => setDialog(null)}
-          onConfirm={reason => act("not-pursuing", { reason }, p.notPursuing.done)}
-        />
+      {actions ? (
+        <StageActions o={o} />
+      ) : (
+        o.build?.releaseReady &&
+        stage !== "released" && (
+          <p className="m-0 text-sm text-success-700" data-testid="stage-release-ready">
+            {p.buildCard.releaseReady}
+          </p>
+        )
       )}
     </section>
   );

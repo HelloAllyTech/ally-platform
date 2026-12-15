@@ -29,6 +29,20 @@ const api = vi.hoisted(() => ({
   reviewPrd: vi.fn(),
 }));
 // The PRD row reads the idea's interview to say which section is being interviewed (12-10).
+// 12-15: a Hub-born Opportunity's page has its chat beside the PRD; its own suite covers the chat.
+vi.mock("../home/OpportunityChat", async importOriginal => ({
+  ...(await importOriginal<typeof import("../home/OpportunityChat")>()),
+  OpportunityChat: () => <div data-testid="workspace-chat-mock" />,
+  OpportunityChatComposer: () => null,
+}));
+vi.mock("../home/IdeaInterview", async importOriginal => ({
+  ...(await importOriginal<typeof import("../home/IdeaInterview")>()),
+  IdeaInterview: () => null,
+}));
+vi.mock("@api/productHubIdeas", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api/productHubIdeas")>()),
+  useGetHubIdeaQuery: () => ({ data: undefined }),
+}));
 vi.mock("@api/productHubInterview", () => ({
   useGetHubInterviewQuery: (_id: string, o?: { skip?: boolean }) => ({
     data: o?.skip ? undefined : api.interview.current,

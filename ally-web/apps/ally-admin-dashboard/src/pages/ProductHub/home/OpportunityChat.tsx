@@ -124,7 +124,11 @@ export const SuggestionCard: React.FC<{
   return (
     <div
       data-testid="chat-suggestion"
-      className="flex max-w-[600px] flex-col gap-2.5 border border-l-[3px] border-solid border-border-light border-l-primary-500 bg-white px-4 py-3"
+      className={
+        inPrd
+          ? "flex flex-col gap-2.5"
+          : "flex max-w-[600px] flex-col gap-2.5 border border-l-[3px] border-solid border-border-light border-l-primary-500 bg-white px-4 py-3"
+      }
     >
       <span className="text-xs font-semibold text-primary-500">
         {inPrd ? c.fromChat(inPrd.by) : c.suggested(s.heading)}
@@ -173,11 +177,7 @@ export const SuggestionCard: React.FC<{
   );
 };
 
-const Turn: React.FC<{ code: string; t: HubChatTurn; canEdit: boolean }> = ({
-  code,
-  t,
-  canEdit,
-}) => (
+const Turn: React.FC<{ code: string; t: HubChatTurn }> = ({ code, t }) => (
   <>
     <div className={ownBubble}>
       <span className="sr-only">{t.mine ? c.you : (t.by.name ?? c.you)}: </span>
@@ -204,9 +204,43 @@ const Turn: React.FC<{ code: string; t: HubChatTurn; canEdit: boolean }> = ({
         )}
       </div>
     )}
-    {t.suggestion && <SuggestionCard code={code} s={t.suggestion} canEdit={canEdit} />}
+    {t.suggestion && <SuggestionPointer code={code} s={t.suggestion} />}
   </>
 );
+
+/**
+ * 12-15 (owner): in the chat, a suggested edit is one line from the Hub pointing at the PRD beside
+ * it, where it waits highlighted with Accept edit and Reject. Once decided, the line says how.
+ */
+const SuggestionPointer: React.FC<{ code: string; s: HubChatSuggestion }> = ({ code, s }) => {
+  const waiting = s.state === "waiting";
+  const outcome = s.state === "taken" ? c.accepted : s.state === "closed" ? c.closed : null;
+  const target = `prd-${code}-${s.section}`;
+  return (
+    <p
+      data-testid="chat-suggestion-pointer"
+      className="m-0 max-w-[85%] text-md leading-normal text-typography-900"
+    >
+      {waiting ? c.pointer(s.heading) : c.pointerDone(s.heading)}{" "}
+      {waiting ? (
+        <a
+          href={`#${target}`}
+          onClick={e => {
+            const el = document.getElementById(target);
+            if (!el) return;
+            e.preventDefault();
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+          className="text-primary-500 underline hover:text-primary-600"
+        >
+          {c.showInPrd}
+        </a>
+      ) : (
+        outcome && <span className="text-typography-700">{outcome}</span>
+      )}
+    </p>
+  );
+};
 
 /** The chat's turns, polled while the Hub is still answering one. */
 export const useOpportunityChat = (code: string) => {
@@ -232,7 +266,8 @@ export const useOpportunityChat = (code: string) => {
 export const OpportunityChat: React.FC<{
   code: string;
   interview?: HubInterview;
-  earlier: React.ReactNode;
+  /** How it was decided, replayed; null for someone who can't read the idea's interview. */
+  earlier: React.ReactNode | null;
 }> = ({ code, interview, earlier }) => {
   const { data } = useOpportunityChat(code);
   // Until anyone writes here, how it was decided is the latest thing (its leader, its link): shown.
@@ -252,43 +287,29 @@ export const OpportunityChat: React.FC<{
         data-testid="opportunity-chat-summary"
         className="m-0 bg-success-50 px-3.5 py-2 text-sm text-success-600"
       >
-        {c.summary(shortDate(opp?.becameAt) ?? "", researched, answered, code)} ·{" "}
-        <button
-          type="button"
-          aria-expanded={showEarlier}
-          onClick={() => setShowEarlier(v => !v)}
-          className="border-0 bg-transparent p-0 text-sm text-primary-500 underline hover:text-primary-600"
-        >
-          {showEarlier ? c.hideEarlier : c.showEarlier}
-        </button>
+        {c.summary(shortDate(opp?.becameAt) ?? "", researched, answered, code)}
+        {earlier !== null && (
+          <>
+            {" · "}
+            <button
+              type="button"
+              aria-expanded={showEarlier}
+              onClick={() => setShowEarlier(v => !v)}
+              className="border-0 bg-transparent p-0 text-sm text-primary-500 underline hover:text-primary-600"
+            >
+              {showEarlier ? c.hideEarlier : c.showEarlier}
+            </button>
+          </>
+        )}
       </p>
-      {showEarlier && <div data-testid="opportunity-chat-earlier">{earlier}</div>}
+      {showEarlier && earlier !== null && (
+        <div data-testid="opportunity-chat-earlier">{earlier}</div>
+      )}
       {(data?.turns ?? []).map(t => (
-        <Turn key={t.id} code={code} t={t} canEdit={!!data?.canEdit} />
+        <Turn key={t.id} code={code} t={t} />
       ))}
       <div ref={endRef} aria-hidden />
     </section>
-  );
-};
-
-/** Beside the chat: the waiting edit's twin in the PRD margin. (12-15: the PRD history box is gone.) */
-export const OpportunityChatAside: React.FC<{ code: string }> = ({ code }) => {
-  const { data } = useOpportunityChat(code);
-  const waiting = (data?.turns ?? []).some(t => t.suggestion?.state === "waiting");
-  return (
-    <div className="flex flex-col gap-4">
-      {waiting && (
-        <div
-          data-testid="chat-margin-note"
-          className="flex flex-col gap-1 border border-solid border-border-light bg-white p-4"
-        >
-          <span className="text-xs font-semibold text-typography-900">{c.marginTitle}</span>
-          <p className="m-0 text-sm text-typography-700">
-            {data?.canEdit ? c.marginAbout : `${c.waitingForEditor} ${c.marginAbout}`}
-          </p>
-        </div>
-      )}
-    </div>
   );
 };
 

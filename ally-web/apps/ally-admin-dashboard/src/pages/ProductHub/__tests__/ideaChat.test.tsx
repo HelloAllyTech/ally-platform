@@ -364,7 +364,7 @@ describe("every idea opens as its chat, in every state (chunk 10f)", () => {
     expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
   });
 
-  it("became an Opportunity: the chat ends with it, and the composer gives way to a line", () => {
+  it("already an Opportunity: opens its Opportunity's page, where its chat and PRD are one (12-15)", () => {
     api.idea.current = { state: "opportunity" };
     api.opportunity.current = { code: "OPP-0996" };
     api.view.current = view({
@@ -373,16 +373,16 @@ describe("every idea opens as its chat, in every state (chunk 10f)", () => {
       piece: { id: "p1", name: "Problem & evidence", state: "locked", checks: 8, met: 8 },
       pieces: [],
     });
-    renderPage();
-    expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
-    expect(screen.getByTestId("idea-meta").textContent).toBe(
-      "Idea · Improvement · became OPP-0996",
+    render(
+      <MemoryRouter initialEntries={["/product-hub/ideas/i1"]}>
+        <Routes>
+          <Route path="/product-hub/ideas/:id" element={<IdeaPage />} />
+          <Route path="/product-hub/roadmap/:code" element={<p>opportunity page</p>} />
+        </Routes>
+      </MemoryRouter>,
     );
-    expect(screen.queryByLabelText("Your reply to the Hub's question")).toBeNull();
-    // Revamp R9: the chat is open again, to ask about it or tell the Hub what changed.
-    expect(
-      screen.getByPlaceholderText("Ask about this Opportunity, or tell the Hub what changed"),
-    ).toBeTruthy();
+    expect(screen.getByText("opportunity page")).toBeTruthy();
+    expect(screen.queryByTestId("product-hub-interview")).toBeNull();
   });
 });
 

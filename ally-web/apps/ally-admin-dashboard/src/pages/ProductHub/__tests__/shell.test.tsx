@@ -16,7 +16,10 @@ const api = vi.hoisted(() => ({
 
 // Chunk 10c: the top-bar search and the activity log read the front door.
 // Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
-vi.mock("../RecentChats", () => ({ RecentChats: () => <div data-testid="hub-recent-chats" /> }));
+vi.mock("../RecentChats", () => ({
+  RecentChats: () => <div data-testid="hub-recent-chats" />,
+  RecentChatsRail: () => <aside data-testid="hub-recent-rail" />,
+}));
 vi.mock("@api/productHubFrontDoor", () => ({
   useSearchHubQuery: () => ({
     data: { query: "", results: [] },
@@ -87,13 +90,7 @@ const renderAt = (path: string) =>
     </MemoryRouter>,
   );
 
-const panel = () => screen.getAllByTestId("hub-panel")[0];
-
-/** Board E: open or collapsed is kept per person; with no one signed in (a test) it is "anon". */
-const PANEL_KEY = "product-hub-panel-open:anon";
-const openPanel = () => window.localStorage.setItem(PANEL_KEY, "true");
-/** Board K: the panel starts open, so the rail needs someone who collapsed it before. */
-const collapsedBefore = () => window.localStorage.setItem(PANEL_KEY, "false");
+const tabs = () => screen.getByTestId("hub-tabs");
 
 beforeEach(() => {
   api.count.current = 0;
@@ -111,14 +108,12 @@ describe("Product Hub shell", () => {
     expect(hub.className).toMatch(/(^| )h-full( |$)/);
     expect(hub.className).toMatch(/(^| )overflow-hidden( |$)/);
     expect(hub.className).toMatch(/(^| )relative( |$)/);
-    // The page beside the panel and the panel scroll on their own, each a positioned box.
+    // The page under the tabs scrolls on its own, a positioned box; Recent chats is beside it.
     const page = screen.getByTestId("hub-page");
     expect(page.className).toMatch(/(^| )relative( |$)/);
     expect(page.className).toMatch(/(^| )overflow-y-auto( |$)/);
     expect(page.className).toMatch(/(^| )min-h-0( |$)/);
-    const column = screen.getByTestId("hub-panel-column");
-    expect(column.className).toMatch(/(^| )relative( |$)/);
-    expect(column.className).toMatch(/(^| )min-h-0( |$)/);
+    expect(page.nextElementSibling).toBe(screen.getByTestId("hub-recent-rail"));
   });
 
   const trail = () =>
@@ -203,121 +198,64 @@ describe("Product Hub shell", () => {
     expect(hub.className).not.toMatch(/f4f4f4/);
   });
 
-  // Revamp R1: the panel is the same on every page (Recent chats in the middle); only the lit
-  // item changes. The Roadmap's list sits beside its pages until the board (R4) replaces it.
+  // 12-15 (owner): the sections are tabs under the title; only the lit tab changes. Needs you's
+  // lists are a second row on its page, Questions lit on the page itself.
   it.each([
-    ["/product-hub", "Home"],
-    ["/product-hub/ideas/i-1", null],
-    // Questions carries its count, a quiet 0 here.
-    ["/product-hub/needs-you", "Questions0"],
-    ["/product-hub/roadmap", "Roadmap"],
-    ["/product-hub/roadmap/OPP-0001", "Roadmap"],
-    ["/product-hub/roadmap/OPP-0001/documents/prd", "Roadmap"],
-    ["/product-hub/settings", "Settings"],
-  ])("on %s the panel lights %s", (path, lit) => {
-    openPanel();
+    ["/product-hub", ["Home"]],
+    ["/product-hub/ideas/i-1", ["Home"]],
+    ["/product-hub/needs-you", ["Needs you", "Questions"]],
+    ["/product-hub/roadmap", ["Roadmap"]],
+    ["/product-hub/roadmap/OPP-0001", ["Roadmap"]],
+    ["/product-hub/roadmap/OPP-0001/documents/prd", ["Roadmap"]],
+    ["/product-hub/settings", ["Settings"]],
+  ])("on %s the tabs light %s", (path, lit) => {
     renderAt(path);
-    const p = panel();
-    expect(within(p).getByTestId("hub-recent-chats")).toBeTruthy();
     // The board (revamp R4a) and an Opportunity's pages have the page to themselves (no old list).
     if (path.startsWith("/product-hub/roadmap"))
       expect(screen.queryByTestId("hub-tool-list")).toBeNull();
-    const current = within(p)
+    const current = within(tabs())
       .queryAllByRole("link")
       .filter(a => a.getAttribute("aria-current") === "page")
       .map(a => a.textContent);
-    expect(current).toEqual(lit ? [lit] : []);
+    expect(current).toEqual(lit);
+    expect(screen.queryByTestId("hub-needs-tabs") !== null).toBe(path.endsWith("needs-you"));
   });
 
   it("counts what waits on you beside Needs you, and shows nothing when it is zero", () => {
-    openPanel();
     api.count.current = 2;
     const { unmount } = renderAt("/product-hub");
-    expect(within(panel()).getByLabelText("2 waiting on you").textContent).toBe("2");
+    expect(within(tabs()).getByLabelText("2 waiting on you").textContent).toBe("2");
     unmount();
     api.count.current = 0;
     renderAt("/product-hub");
-    expect(within(panel()).queryByLabelText(/waiting on you/)).toBeNull();
+    expect(within(tabs()).queryByLabelText(/waiting on you/)).toBeNull();
   });
 
-  describe("the collapsible panel (board E)", () => {
-    it("starts open on a first visit, with Home first and no name of its own (board K)", () => {
+  describe("the tab bar and Recent chats (12-15)", () => {
+    it("is Home, Roadmap, Needs you, then Settings at the right end; no left panel", () => {
       renderAt("/product-hub");
-      expect(screen.queryByTestId("hub-rail")).toBeNull();
-      const p = panel();
-      expect(within(p).getByTestId("hub-recent-chats")).toBeTruthy();
-      expect(p.textContent).not.toContain("Product Hub");
-      expect(within(p).getAllByRole("link")[0].textContent).toBe("Home");
-      // ‹ keeps its place at the panel's top-right.
-      expect(within(p).getByTestId("hub-panel-collapse")).toBeTruthy();
-      expect(window.localStorage.getItem(PANEL_KEY)).toBeNull();
-    });
-
-    it("starts on the rail for someone who collapsed it before", () => {
-      collapsedBefore();
-      renderAt("/product-hub");
-      expect(screen.getByTestId("hub-rail")).toBeTruthy();
+      expect(
+        within(tabs())
+          .getAllByRole("link")
+          .map(a => a.textContent),
+      ).toEqual(["Home", "Roadmap", "Needs you", "Settings"]);
+      expect(tabs().querySelector("nav")?.className).toMatch(/(^| )overflow-x-auto( |$)/);
       expect(screen.queryByTestId("hub-panel")).toBeNull();
-    });
-
-    it("shows the rail when collapsed: the panel's icons with names, the questions count, no list", () => {
-      collapsedBefore();
-      api.count.current = 4;
-      renderAt("/product-hub");
-      const rail = screen.getByTestId("hub-rail");
-      expect(screen.queryByTestId("hub-panel")).toBeNull();
-      expect(screen.getByTestId("hub-panel-column").className).toMatch(/(^| )w-14( |$)/);
-      expect(within(rail).getByRole("button", { name: "Open the menu" })).toBeTruthy();
-      expect(within(rail).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe(
-        "page",
-      );
-      const needs = within(rail).getByRole("link", { name: "Questions, 4 waiting on you" });
-      expect(needs.getAttribute("href")).toBe("/product-hub/needs-you");
-      expect(needs.textContent).toBe("4");
-      expect(within(rail).getByRole("link", { name: "Roadmap" }).getAttribute("href")).toBe(
-        "/product-hub/roadmap",
-      );
-      expect(within(rail).getByRole("link", { name: "Settings" })).toBeTruthy();
-      // The names show on hover too (aria-hidden: the label already says it).
-      expect(rail.textContent).toContain("Roadmap");
-    });
-
-    it("opens with ☰, pushing the page aside, and remembers it per person until collapsed", () => {
-      collapsedBefore();
-      const { unmount } = renderAt("/product-hub");
-      fireEvent.click(screen.getByTestId("hub-rail-open"));
       expect(screen.queryByTestId("hub-rail")).toBeNull();
-      expect(within(panel()).getByTestId("hub-recent-chats")).toBeTruthy();
-      expect(screen.getByTestId("hub-panel-column").style.width).toBe("300px");
-      expect(window.localStorage.getItem(PANEL_KEY)).toBe("true");
-      unmount();
-
-      // Another Hub page, another visit: still open.
-      const again = renderAt("/product-hub/settings");
-      expect(screen.getByTestId("hub-panel")).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: "Collapse the menu" }));
-      expect(screen.queryByTestId("hub-panel")).toBeNull();
-      expect(screen.getByTestId("hub-rail")).toBeTruthy();
-      expect(window.localStorage.getItem(PANEL_KEY)).toBe("false");
-      again.unmount();
-      renderAt("/product-hub");
-      expect(screen.getByTestId("hub-rail")).toBeTruthy();
     });
 
-    it("keeps each person's own choice", () => {
-      window.localStorage.setItem("product-hub-panel-open:42", "false");
-      renderAt("/product-hub");
-      // Nobody is signed in here, so person 42's collapsed panel is not mine.
-      expect(screen.queryByTestId("hub-rail")).toBeNull();
-      expect(screen.getByTestId("hub-panel")).toBeTruthy();
+    it("keeps Recent chats beside every page", () => {
+      for (const path of ["/product-hub", "/product-hub/roadmap", "/product-hub/settings"]) {
+        const { unmount } = renderAt(path);
+        expect(screen.getByTestId("hub-recent-rail")).toBeTruthy();
+        unmount();
+      }
     });
 
-    it("goes to the Roadmap from the rail's Roadmap icon", () => {
-      collapsedBefore();
+    it("goes to the Roadmap from its tab", () => {
       renderAt("/product-hub/needs-you");
-      fireEvent.click(screen.getByRole("link", { name: "Roadmap" }));
+      fireEvent.click(within(tabs()).getByRole("link", { name: "Roadmap" }));
       expect(screen.getByText("roadmap page")).toBeTruthy();
-      expect(screen.getByTestId("hub-rail")).toBeTruthy();
     });
   });
 
@@ -330,7 +268,6 @@ describe("Product Hub shell", () => {
     // Owner, 12-10: back in the header's Tools menu; in the panel they took the lists' space.
     it("are in the header's Tools menu, each with a line on what it is, and not in the panel", () => {
       api.access.current = roadmapAccess;
-      openPanel();
       renderAt("/product-hub");
       const header = screen.getByTestId("product-hub-header");
       fireEvent.click(within(header).getByRole("button", { name: /Tools/ }));
@@ -344,7 +281,7 @@ describe("Product Hub shell", () => {
         "InterviewsUpload and read user-interview notes.",
         "Old Roadmap↗ (Opens outside the Hub)The Roadmap from before the Hub.",
       ]);
-      expect(within(panel()).queryByText("Old Roadmap")).toBeNull();
+      expect(within(tabs()).queryByText("Old Roadmap")).toBeNull();
     });
 
     it("are not shown without the old Roadmap", () => {
@@ -373,7 +310,7 @@ describe("Product Hub shell", () => {
     });
   });
 
-  it("opens the panel as a drawer from the menu button, and closes it on Escape or outside", () => {
+  it("opens Recent chats as a drawer from the menu button, and closes it on Escape or outside", () => {
     api.count.current = 1;
     renderAt("/product-hub");
     const menu = screen.getByTestId("hub-menu-button");
@@ -387,7 +324,7 @@ describe("Product Hub shell", () => {
     fireEvent.click(menu);
     const drawer = screen.getByTestId("hub-drawer");
     expect(within(drawer).getByRole("dialog", { name: "Product Hub" })).toBeTruthy();
-    expect(within(drawer).getByTestId("hub-panel")).toBeTruthy();
+    expect(within(drawer).getByTestId("hub-recent-chats")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("hub-drawer")).toBeNull();
 

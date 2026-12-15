@@ -10,10 +10,9 @@ import { HubHome } from "./home/HubHome";
 import { IdeaPage } from "./home/IdeaPage";
 import { HubHeader } from "./HubHeader";
 import { useHubListeners, hubWatch } from "./hubLive";
-import { HubDrawer, HubPanel } from "./HubPanel";
-import { HubPanelEdge } from "./HubPanelEdge";
-import { HubRail } from "./HubRail";
+import { HubDrawer } from "./HubPanel";
 import { HUB_SEGMENTS, hubPath } from "./hubRoutes";
+import { HubTabs } from "./HubTabs";
 import { HubUpdateToast } from "./HubUpdatesBell";
 import {
   EditInterviewNotePage,
@@ -22,14 +21,13 @@ import {
   NewInterviewNotePage,
 } from "./interviews/InterviewsPages";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
+import { RecentChatsRail } from "./RecentChats";
 import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
 import { RoadmapBoard } from "./roadmap/RoadmapBoard";
 import { HubSettings } from "./settings/HubSettings";
-import { usePanelOpen, usePanelWidth } from "./shellPrefs";
 import { ToolColumn } from "./ToolColumn";
 import { UpdatePage, UpdatesHome } from "./updates/UpdatesPages";
-import { useHubSignedIn } from "./useHubSignedIn";
 
 // The Product Manual (chunk 10j): markdown, the chat and the map come with it, so it loads on demand
 // (the old route is lazy for the same reason).
@@ -71,16 +69,14 @@ const manualPage = (
  * The Product Hub (`/product-hub/*`), behind the per-user `product_hub` toggle: RouteLayout's
  * PrivateLayout checks it before this renders, and ally-be refuses every Hub call without it.
  *
- * The page top and the left panel stay put (canvas: IdeasPane); the page beside the panel comes
- * from these routes and scrolls on its own. Board K (11 Dec): the page top is the admin's own
- * (breadcrumb, Serif title, search and Tools on the title row), not a bar of the Hub's, and the
- * middle is white like other admin pages. On a phone the panel is a drawer behind the title row's
- * Menu button. A new Hub page is one `<Route>` here plus its segment in `hubRoutes.ts`.
- *
- * Board E (10 Dec): on desktop "‹" collapses the panel to a 56px rail of icons and ☰ opens it
- * again, pushing the page aside (nothing is covered); the choice is kept per person, and the panel
- * starts open for someone who never chose (board K). The rail's Roadmap icon opens the panel straight to the Roadmap list. Board F §2: a
- * toast when something moves on your ideas while you're here.
+ * The page top and its tab bar stay put (12-15, owner: canvas "Layout ideas"): the admin's own
+ * title row (breadcrumb, Serif title, search and Tools), then the Hub's sections as tabs
+ * (`HubTabs`: Home · Roadmap · Needs you · Bugs, Settings at the right). The page under them comes
+ * from these routes and scrolls on its own; Recent chats is a rail on its right that folds to a
+ * thin strip (`RecentChatsRail`, the choice kept per person). On a phone the tabs scroll sideways
+ * and the title row's Menu opens Recent chats and Tools as a drawer. A new Hub page is one
+ * `<Route>` here plus its segment in `hubRoutes.ts`. Board F §2: a toast when something moves on
+ * your ideas while you're here.
  */
 export const ProductHub: React.FC = () => {
   // Needs you's count: cards waiting on me, never my own ideas' (chunk 07).
@@ -90,10 +86,6 @@ export const ProductHub: React.FC = () => {
   const count = needsYou?.count ?? 0;
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
-  const { userId } = useHubSignedIn();
-  const [open, setOpen] = usePanelOpen(userId);
-  // Board H §2: the open panel's width is the person's own (260–480px); the rail stays 56px.
-  const [width, setWidth] = usePanelWidth(userId);
   return (
     // `hub-sans`: the Hub's body text is IBM Plex Sans; its titles are Serif like the rest of the
     // admin (board K, "Serif titles only": `font-serif` on the page title and the greeting).
@@ -102,25 +94,14 @@ export const ProductHub: React.FC = () => {
       data-testid="product-hub"
     >
       <HubHeader needsYouCount={count} onMenu={() => setMenu(true)} />
+      <HubTabs needsYouCount={count} needs={needsYou} />
       <div className="flex min-h-0 flex-1">
-        <div
-          className={`relative z-20 hidden min-h-0 shrink-0 md:flex ${open ? "" : "w-14"}`}
-          style={open ? { width } : undefined}
-          data-testid="hub-panel-column"
-        >
-          {open ? (
-            <HubPanel needsYouCount={count} needs={needsYou} onCollapse={() => setOpen(false)} />
-          ) : (
-            <HubRail needsYouCount={count} onOpen={() => setOpen(true)} />
-          )}
-          {open && <HubPanelEdge width={width} onWidth={setWidth} />}
-        </div>
         <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto" data-testid="hub-page">
           <Routes>
             <Route index element={<HubHome />} />
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
             <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
-            {/* Revamp R1: the panel is the same everywhere, so each tool's list sits beside it. */}
+            {/* Revamp R1: each tool's list sits beside its page. */}
             <Route element={<ToolColumn tool="interviews" />}>
               <Route path={HUB_SEGMENTS.interviews} element={<InterviewsHome />} />
               <Route path={`${HUB_SEGMENTS.interviews}/new`} element={<NewInterviewNotePage />} />
@@ -158,8 +139,9 @@ export const ProductHub: React.FC = () => {
             <Route path="*" element={<Navigate to={hubPath.home()} replace />} />
           </Routes>
         </div>
+        <RecentChatsRail />
       </div>
-      {menu && <HubDrawer needsYouCount={count} onClose={closeMenu} />}
+      {menu && <HubDrawer onClose={closeMenu} />}
       <HubUpdateToast />
     </div>
   );

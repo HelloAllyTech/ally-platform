@@ -2463,6 +2463,12 @@ export const decisionCardCopy = {
  * group, and hints shown only the first times.
  */
 export const shellCopy = {
+  /** 12-15: Recent chats as the Hub's right rail. */
+  recent: {
+    show: "Show recent chats",
+    hide: "Hide recent chats",
+    none: "Your ideas show here once you share one.",
+  },
   rail: {
     openMenu: "Open the menu",
     collapse: "Collapse the menu",
@@ -2545,9 +2551,35 @@ export const oppChatCopy = {
   acceptFailed: "Couldn't take the edit. Refresh and try again.",
   rejectFailed: "Couldn't reject the edit. Refresh and try again.",
   waitingForEditor: "Waiting for the idea's owner or the Opportunity's leader.",
-  marginTitle: "Same edit in the PRD margin",
-  marginAbout:
-    "Accepting here or there does the same thing. It also shows in Needs you › Edits to review.",
+  /** 12-15: the chat points at the edit; it waits highlighted in the PRD beside it. */
+  pointer: (heading: string) => `I suggested an edit to ${heading}. It's highlighted in the PRD.`,
+  pointerDone: (heading: string) => `I suggested an edit to ${heading}.`,
+  showInPrd: "Show it",
+  suggestedTag: "suggested edit",
+  /** The PRD's header line on the chat-and-PRD page. */
+  leaderLine: (name: string | null) => (name ? `Leader ${name}` : "No leader yet"),
+  buildLine: (status: string | null) => `Build: ${status ?? "not sent"}`,
+  buildShort: (status: string): string => {
+    switch (status) {
+      case "INTERVIEWING":
+        return "planning";
+      case "PRD_READY":
+        return "plan ready";
+      case "BUILDING":
+        return "building";
+      case "WAITING_FOR_INPUT":
+        return "waiting for an answer";
+      case "COMPLETED":
+        return "built";
+      case "FAILED":
+        return "stopped";
+      case "CANCELLED":
+        return "cancelled";
+      default:
+        return "in Builder";
+    }
+  },
+  chatTitle: "Chat",
 };
 
 export const researchLiveCopy = {
