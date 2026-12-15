@@ -19,12 +19,14 @@ import {
   LAB_ROLEPLAY_TEXT,
   labRoleplayRoute,
 } from "./labRoleplay";
+import { LabRoleplayDebrief } from "./LabRoleplayDebrief";
 
 /**
  * A counselor's Lab roleplay results: the score (the average focus-skill level × 25; capped at
  * 49, with why, when the safety step was missed), each focus skill's level with their own words
- * as evidence, the safety line, and the conversation with the coach's notes. Never the
- * character's inner state: the server sends none of it.
+ * as evidence, the safety line, then the debrief (unless the roleplay's debrief is off), and the
+ * conversation with the coach's notes. Never the character's inner state: the server sends none
+ * of it.
  */
 export const LabRoleplayResults: React.FC = () => {
   const navigate = useNavigate();
@@ -147,6 +149,9 @@ export const LabRoleplayResults: React.FC = () => {
           ))}
         </section>
       )}
+
+      {/* The debrief comes after the score and the levels, and fills in when it is ready. */}
+      {data.debrief !== false && <LabRoleplayDebrief sessionId={sessionId} />}
 
       {conversation.length > 0 && (
         <section aria-label={t.transcript} className="flex flex-col gap-3">

@@ -55,6 +55,7 @@ import { RUN_STATUS_WRITERS } from '../util/debrief-run-status.util';
 import { cardsForReader } from '../util/debrief-cards.util';
 import { readableCards } from '../util/debrief-competencies.util';
 import { DEBRIEF_TIMING } from '../constants/debrief-timing.constants';
+import { learnerTurnsSql } from '../util/debrief-session-source.util';
 import { DebriefChangeHoldsService } from './debrief-change-holds.service';
 import {
   DebriefProgress,
@@ -182,9 +183,15 @@ export interface LearnerDebriefView {
    * Roleplays the cards link to that the learner can still open. Inside a
    * course, only this same roleplay, with the course item (`trackItemId`)
    * the apps open in the course player: the card reads "Practise this
-   * again".
+   * again". `engine: 'ROLEPLAY_LAB'`: a Lab roleplay, which the apps open on
+   * the Lab call screen.
    */
-  practice?: Array<{ id: number; title: string; trackItemId?: string }>;
+  practice?: Array<{
+    id: number;
+    title: string;
+    trackItemId?: string;
+    engine?: string;
+  }>;
   /**
    * `not_available` only: the tab says "A debrief isn't available for this
    * session" instead of showing today's debrief — the organisation's
@@ -1222,9 +1229,8 @@ export class DebriefAgentService implements OnModuleInit {
               COALESCE(s."endedAt", s."updatedAt") AS ended_at,
               (SELECT d.summary->'feedback' FROM scenario_session_details d
                 WHERE d."scenarioSessionId" = s.id LIMIT 1) AS feedback,
-              (SELECT count(*)::int FROM scenario_session_messages m
-                WHERE m."scenarioSessionId" = s.id AND m."senderId" <> -1
-                  AND btrim(m.content) <> '') AS learner_turns,
+              -- A supplied session (a Roleplay Lab call) counts its supplied transcript.
+              ${learnerTurnsSql('s')} AS learner_turns,
               (SELECT COALESCE(sc.metadata->'feedbackTabs'->>'debrief', '') = 'false'
                  FROM scenarios sc WHERE sc.id = s."scenarioId") AS debrief_tab_off,
               s."scenarioId" AS scenario_id

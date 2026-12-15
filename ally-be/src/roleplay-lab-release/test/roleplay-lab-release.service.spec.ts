@@ -162,7 +162,11 @@ describe('RoleplayLabReleaseService', () => {
           engine: ScenarioEngine.ROLEPLAY_LAB,
           status: ScenarioStatus.ACTIVE,
           isPublic: false,
-          metadata: { labRoleplay: { id: 'exam_stress', code: 'LAB-001' } },
+          metadata: {
+            labRoleplay: { id: 'exam_stress', code: 'LAB-001' },
+            // Counselors get a debrief unless staff switch it off (decision 4).
+            feedbackTabs: { debrief: true },
+          },
         }),
       );
       expect(tx[ScenarioTenants.name].insert).toHaveBeenCalledWith([
@@ -314,6 +318,83 @@ describe('RoleplayLabReleaseService', () => {
         }),
       );
       expect(tx[ScenarioCohortRestriction.name].insert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('debrief switch (decision 4)', () => {
+    it('a first release can switch the debrief off', async () => {
+      const { service, availability, tx, releases } = build();
+      availability.digests.mockResolvedValue(
+        new Map([['exam_stress', digest(true)]]),
+      );
+      tx[Tenant.name].find.mockResolvedValue([{ id: 't-1' }]);
+      releases.findOne.mockResolvedValue(releaseRow);
+      await service.release(9, {
+        roleplayId: 'exam_stress',
+        allTenants: false,
+        tenantIds: ['t-1'],
+        debrief: false,
+      });
+      expect(tx[Scenarios.name].create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          metadata: expect.objectContaining({
+            feedbackTabs: { debrief: false },
+          }),
+        }),
+      );
+    });
+
+    it('sending again keeps the switch unless it is given', async () => {
+      const { service, availability, tx, releases } = build();
+      availability.digests.mockResolvedValue(
+        new Map([['exam_stress', digest(true)]]),
+      );
+      tx[Tenant.name].find.mockResolvedValue([{ id: 't-1' }]);
+      tx[RoleplayLabRelease.name].findOne.mockResolvedValue(releaseRow);
+      releases.findOne.mockResolvedValue(releaseRow);
+      await service.release(9, {
+        roleplayId: 'exam_stress',
+        allTenants: false,
+        tenantIds: ['t-1'],
+      });
+      expect(tx[Scenarios.name].findOne).not.toHaveBeenCalled();
+      expect(tx[Scenarios.name].update).not.toHaveBeenCalledWith(
+        42,
+        expect.objectContaining({ metadata: expect.anything() }),
+      );
+    });
+
+    it('changes after release, keeps the rest of the metadata and records who did it', async () => {
+      const { service, tx, releases } = build();
+      releases.findOne.mockResolvedValue(releaseRow);
+      tx[Scenarios.name].findOne.mockResolvedValue({
+        id: 42,
+        metadata: {
+          labRoleplay: { id: 'exam_stress', code: 'LAB-001' },
+          feedbackTabs: { debrief: true },
+        },
+      });
+      await service.setDebrief(9, 42, false);
+      expect(tx[Scenarios.name].update).toHaveBeenCalledWith(42, {
+        metadata: {
+          labRoleplay: { id: 'exam_stress', code: 'LAB-001' },
+          feedbackTabs: { debrief: false },
+        },
+      });
+      expect(tx[RoleplayLabReleaseEvent.name].insert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'debrief_changed',
+          actorId: 9,
+          detail: { debrief: false },
+        }),
+      );
+    });
+
+    it('is a 404 for a roleplay that was never released', async () => {
+      const { service } = build();
+      await expect(service.setDebrief(9, 42, true)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 

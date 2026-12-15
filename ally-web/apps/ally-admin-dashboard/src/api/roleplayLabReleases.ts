@@ -43,6 +43,8 @@ export interface RoleplayLabRelease {
   releasedAt: string;
   withdrawnAt: string | null;
   organizations: RoleplayLabReleaseOrganization[];
+  /** Counselors get a debrief after their call (on unless switched off). Absent from an older server. */
+  debrief?: boolean;
 }
 
 export interface RoleplayLabReleaseItem {
@@ -72,7 +74,8 @@ export type RoleplayLabReleaseAction =
   | "released"
   | "withdrawn"
   | "organizations_changed"
-  | "audience_changed";
+  | "audience_changed"
+  | "debrief_changed";
 
 export interface RoleplayLabReleaseEvent {
   id: string;
@@ -117,7 +120,7 @@ const roleplayLabReleasesApi = baseAPI.injectEndpoints({
     }),
     releaseRoleplayLabRoleplay: builder.mutation<
       RoleplayLabRelease,
-      RoleplayLabOrganizationsInput & { roleplayId: string }
+      RoleplayLabOrganizationsInput & { roleplayId: string; debrief?: boolean }
     >({
       query: body => ({ url: ApiEndpoints.ROLEPLAY_LAB.RELEASES, method: HttpMethod.POST, body }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RELEASES, TAG_TYPES.SIMULATION],
@@ -144,6 +147,17 @@ const roleplayLabReleasesApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RELEASES],
     }),
+    setRoleplayLabReleaseDebrief: builder.mutation<
+      RoleplayLabRelease,
+      { scenarioId: number; debrief: boolean }
+    >({
+      query: ({ scenarioId, debrief }) => ({
+        url: ApiEndpoints.ROLEPLAY_LAB.RELEASE_DEBRIEF(scenarioId),
+        method: HttpMethod.PUT,
+        body: { debrief },
+      }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RELEASES],
+    }),
     withdrawRoleplayLabRelease: builder.mutation<RoleplayLabRelease, number>({
       query: scenarioId => ({
         url: ApiEndpoints.ROLEPLAY_LAB.RELEASE_WITHDRAW(scenarioId),
@@ -161,5 +175,6 @@ export const {
   useReleaseRoleplayLabRoleplayMutation,
   useSetRoleplayLabReleaseOrganizationsMutation,
   useSetRoleplayLabReleaseAudienceMutation,
+  useSetRoleplayLabReleaseDebriefMutation,
   useWithdrawRoleplayLabReleaseMutation,
 } = roleplayLabReleasesApi;

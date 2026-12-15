@@ -1,3 +1,4 @@
+import { DebriefIntakeModule } from './debrief-intake.module';
 import { LlmModule } from '../llm/llm.module';
 import { Module } from '@nestjs/common';
 import { AiChatModule } from '../ai-chat/ai-chat.module';
@@ -113,6 +114,8 @@ import { DebriefFlagAnswerService } from './service/debrief-flag-answer.service'
  */
 @Module({
   imports: [
+    // The entry point outside sources send a session's input through (a Roleplay Lab call).
+    DebriefIntakeModule,
     TypeOrmModule.forFeature([
       DebriefRun,
       // The Agent logs: every agent's exact input and full reply, per run.
@@ -256,6 +259,6 @@ import { DebriefFlagAnswerService } from './service/debrief-flag-answer.service'
     DebriefScheduleService,
   ],
   // DebriefReviewService: `linkIdea` for the PM agent's idea.propose.
-  exports: [DebriefAgentService, DebriefReviewService],
+  exports: [DebriefAgentService, DebriefReviewService, DebriefIntakeModule],
 })
 export class DebriefModule {}
