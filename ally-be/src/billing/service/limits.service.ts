@@ -160,6 +160,7 @@ export class LimitsService {
         userLimits: cap,
         timeZone: input.timeZone ?? null,
         split: !owner,
+        conversationId: owner ? null : (context.conversationId ?? null),
       });
       if (!result.ok) {
         this.logger.info(

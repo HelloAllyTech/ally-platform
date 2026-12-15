@@ -83,6 +83,24 @@ export class BillingAccount {
   @Column({ type: 'text', name: 'suspend_note', nullable: true })
   suspendNote!: string | null;
 
+  /**
+   * MESH2: how model calls are paid. `own_key`: on the builder's own OpenRouter key (no credits
+   * drawn for them); voice, search and WhatsApp fees still come from credits.
+   */
+  @Column({
+    type: 'varchar',
+    length: 12,
+    name: 'funding_mode',
+    default: 'ally_credits',
+  })
+  fundingMode!: 'ally_credits' | 'own_key';
+
+  @Column({ type: 'timestamp', name: 'funding_changed_at', nullable: true })
+  fundingChangedAt!: Date | null;
+
+  @Column({ type: 'integer', name: 'funding_changed_by', nullable: true })
+  fundingChangedBy!: number | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;
 
