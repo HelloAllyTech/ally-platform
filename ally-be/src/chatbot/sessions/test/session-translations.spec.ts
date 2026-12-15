@@ -339,6 +339,12 @@ describe('session scripts stored per language (RX1 D1)', () => {
  * names the organisation (`{name}`); the service filled the name in before looking for the
  * translation, so the script's fingerprint never matched the stored `basedOn`.
  */
+/** The first step's text of the script a prepared turn reads (not a menu). */
+function welcomeOf(prepared: Awaited<ReturnType<SessionService['prepare']>>) {
+  if (!prepared || !('script' in prepared)) throw new Error('no script');
+  return prepared.script.steps[0].text;
+}
+
 describe('FX15 N7: a script that names the organisation keeps its translations', () => {
   function namedScript(): SessionScript {
     const base = sampleScript({
@@ -408,14 +414,14 @@ describe('FX15 N7: a script that names the organisation keeps its translations',
       const unnamed = { ...turn(said) };
       unnamed.chatbot = { ...unnamed.chatbot, name: 'Untitled good bot' };
       const prepared = await service.prepare(unnamed);
-      expect(prepared?.script.steps[0].text).toBe(welcome);
+      expect(welcomeOf(prepared)).toBe(welcome);
     }
   });
 
   it('an English writer reads the script as written, named', async () => {
     const { service, turn } = build(namedScript());
     const prepared = await service.prepare(turn('my son worries a lot'));
-    expect(prepared?.script.steps[0].text).toBe(
+    expect(welcomeOf(prepared)).toBe(
       'Welcome to Hope. This takes about 8 minutes.',
     );
   });
@@ -425,7 +431,7 @@ describe('FX15 N7: a script that names the organisation keeps its translations',
     script.steps[1] = { ...script.steps[1], text: 'Edited after.' };
     const { service, turn } = build(script);
     const prepared = await service.prepare(turn('mera mood theek nahi hai'));
-    expect(prepared?.script.steps[0].text).toBe(
+    expect(welcomeOf(prepared)).toBe(
       'Welcome to Hope. This takes about 8 minutes.',
     );
   });
