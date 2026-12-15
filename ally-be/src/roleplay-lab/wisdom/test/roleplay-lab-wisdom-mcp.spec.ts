@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { RoleplayLabMcpController } from '../../controller/roleplay-lab-mcp.controller';
+import { RoleplayLabMcpToolsService } from '../../service/roleplay-lab-mcp-tools.service';
 import {
   RoleplayLabWisdomMcp,
   WISDOM_READ_TOOLS,
@@ -154,11 +155,13 @@ describe('the Lab MCP with the wisdom tools', () => {
     };
     const controller = new RoleplayLabMcpController(
       keys as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      wisdom as never,
+      new RoleplayLabMcpToolsService(
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        wisdom as never,
+      ),
     );
     return { controller, wisdom };
   };

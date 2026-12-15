@@ -1,3 +1,4 @@
+import { ManualMcpToolsService } from './service/manual-mcp-tools.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
@@ -54,6 +55,7 @@ import { ManualStateService } from './service/manual-state.service';
   ],
   controllers: [ManualController, ManualAdminController],
   providers: [
+    ManualMcpToolsService,
     ManualScrubService,
     ManualChangesService,
     ManualPageService,
@@ -66,6 +68,7 @@ import { ManualStateService } from './service/manual-state.service';
     ManualImportService,
   ],
   exports: [
+    ManualMcpToolsService,
     TypeOrmModule,
     ManualPageService,
     ManualSearchService,

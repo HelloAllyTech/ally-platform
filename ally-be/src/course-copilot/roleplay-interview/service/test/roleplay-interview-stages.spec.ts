@@ -57,6 +57,19 @@ describe('resolveRoleplayPilotStage', () => {
     expect(at(brief).stage.id).toBe('skill');
   });
 
+  it('after the trainer chose a new character, asks the agent to write it, not to ask again', () => {
+    const brief = {
+      ...COMPLETE_BRIEF,
+      client: {},
+      characterChoice: { searched: true, matches: 0, decision: 'new' },
+    };
+    const position = at(brief);
+    expect(position.stage.id).toBe('client');
+    expect(position.missing.join(' ')).toContain(
+      'do not ask about the character again',
+    );
+  });
+
   it('holds the client stage until the Character Library rule is met', () => {
     const position = at(COMPLETE_BRIEF, { clientChosen: false });
     expect(position.stage.id).toBe('client');

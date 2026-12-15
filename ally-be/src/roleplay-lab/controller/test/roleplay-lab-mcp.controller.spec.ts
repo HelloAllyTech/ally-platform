@@ -6,6 +6,7 @@ import {
   LAB_MCP_TOOLS,
   RoleplayLabMcpController,
 } from '../roleplay-lab-mcp.controller';
+import { RoleplayLabMcpToolsService } from '../../service/roleplay-lab-mcp-tools.service';
 
 function fakeRes() {
   const res: any = { statusCode: 200, body: undefined, ended: false };
@@ -169,11 +170,13 @@ function setup(
   };
   const controller = new RoleplayLabMcpController(
     keys as never,
-    runs as never,
-    stats as never,
-    conversations as never,
-    lab as never,
-    { handles: () => false } as never,
+    new RoleplayLabMcpToolsService(
+      runs as never,
+      stats as never,
+      conversations as never,
+      lab as never,
+      { handles: () => false } as never,
+    ),
   );
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const res = fakeRes();

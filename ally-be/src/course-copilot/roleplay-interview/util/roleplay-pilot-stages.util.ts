@@ -150,7 +150,22 @@ function missingFor(
       break;
     }
     case 'client':
-      if (!filled(brief.client?.description) && !brief.client?.characterId) {
+      if (
+        !filled(brief.client?.description) &&
+        !brief.client?.characterId &&
+        brief.characterChoice?.decision === 'new'
+      ) {
+        // The trainer already chose "Create a new character": asking them again looped
+        // (Ankita, 2026-12-15). Writing it is the agent's job now.
+        missing.push(
+          'the new character the trainer chose to create: write its description now with ' +
+            'update_brief (client.description) from what the trainer said, and do not ask ' +
+            'about the character again',
+        );
+      } else if (
+        !filled(brief.client?.description) &&
+        !brief.client?.characterId
+      ) {
         missing.push('the client');
       } else if (!clientChosen) {
         missing.push(
