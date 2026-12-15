@@ -58,6 +58,8 @@ describe("KnowledgeBook states", () => {
     withBook({ chapters: [], sources: [] });
     renderBook();
     const empty = screen.getByTestId("book-empty");
+    // FIX-14DEC 10: one Add knowledge button, the empty state's, not a second one in the header.
+    expect(screen.getAllByRole("button", { name: "Add knowledge" })).toHaveLength(1);
     expect(empty).toHaveTextContent(
       "Your good bot doesn’t know anything yet. Add a document, a website or some text, and it will organise them into chapters.",
     );
@@ -492,5 +494,22 @@ describe("a reader without edit rights", () => {
     expect(screen.queryByRole("tab", { name: "Sources" })).toBeNull();
     // The question tester only reads, so a reader may use it (K8).
     expect(screen.getByRole("button", { name: "Try a question" })).toBeTruthy();
+  });
+});
+
+describe("a source held for personal details (FIX-14DEC 7)", () => {
+  it("shows why it is held, with Use it and Leave it out, above the book", () => {
+    withBook({ sources: [source({ id: "held-1", status: "needs_review" } as never)] });
+    renderBook();
+    const review = screen.getByTestId("knowledge-review");
+    expect(review).toHaveTextContent("directory.pdf");
+    expect(review).toHaveTextContent("+91 361 245 7800");
+    expect(within(review).getAllByRole("button").length).toBe(2);
+  });
+
+  it("shows no review when nothing is held", () => {
+    withBook();
+    renderBook();
+    expect(screen.queryByTestId("knowledge-review")).toBeNull();
   });
 });

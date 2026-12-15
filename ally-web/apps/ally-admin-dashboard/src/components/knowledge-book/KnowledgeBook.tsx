@@ -4,7 +4,7 @@ import { useGetBookChaptersQuery, useGetBookRegroupQuery, useGetBookSourcesQuery
 import { Button } from "@components/v2";
 
 import { AddSource } from "./AddSource";
-import { isBusy, latestSummary, newChapterIds } from "./bookState";
+import { isBusy, latestSummary, newChapterIds, sourceState } from "./bookState";
 import { ChapterTree } from "./ChapterTree";
 import { BOOK } from "./copy";
 import { PHONE_QUERY, PhoneContext, useMedia, useSeen } from "./hooks";
@@ -16,6 +16,7 @@ import { SourcesList } from "./SourcesList";
 import { UploadSummary } from "./UploadSummary";
 import { WorkingIndicator } from "./WorkingIndicator";
 import { Group } from "../../pages/AssistantHome/fields";
+import { Review } from "../../pages/AssistantHome/sections/KnowledgeTools";
 import { HelpToggle } from "../../pages/AssistantHome/ui/Help";
 import { ListSkeleton } from "../../pages/AssistantHome/ui/List";
 
@@ -80,6 +81,13 @@ export const KnowledgeBook: React.FC<{
   }, [busy]);
 
   const list = sources.data?.sources ?? [];
+  // FIX-14DEC 7 (P13, UI13): a source held for personal details said "Waiting for your review"
+  // with no reason and nothing to press. The review (what was found, Use it / Leave it out) is
+  // here, above the book, while one is held.
+  const heldIds = list
+    .filter(s => !s.shared && sourceState(s) === "review")
+    .map(s => s.id)
+    .join(",");
   const book = chapters.data;
   const summaryOf = latestSummary(list);
   const summaryKey = summaryOf ? `${summaryOf.id}:${summaryOf.summary?.at ?? ""}` : "";
@@ -125,7 +133,8 @@ export const KnowledgeBook: React.FC<{
               <p className="ally-small">{BOOK.help}</p>
             </HelpToggle>
           </div>
-          {editing && !adding && !regroupLocked && (
+          {/* FIX-14DEC 10: while the book is empty its empty state carries the one button. */}
+          {editing && !adding && !regroupLocked && !empty && (
             <Button
               variant="primary"
               type="button"
@@ -151,6 +160,10 @@ export const KnowledgeBook: React.FC<{
           onOpenSources={editing ? () => setView("sources") : undefined}
           regroupLabel={regroupLabel}
         />
+
+        {heldIds && (
+          <Review botId={botId} canEdit={canEdit} canManage={canEdit} heldIds={heldIds} />
+        )}
 
         {regroupLocked && !editing && (
           <p className="ally-note" data-testid="regroup-locked-note">
