@@ -16,6 +16,7 @@ import {
 
 import { boardCopy as c, parityCopy, roadmapCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { HubSearch } from "../HubSearch";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
 import { NewOpportunityDialog } from "./NewOpportunity";
 import { linkButton, primaryButton } from "./OpportunityParts";
@@ -251,7 +252,9 @@ export const RoadmapBoard: React.FC = () => {
           {c.showClosed}
         </label>
         <span className="flex-1" />
-        <span className="hidden text-xs text-typography-700 lg:inline">{c.amber}</span>
+        <span className="hidden text-xs text-typography-700 2xl:inline">{c.amber}</span>
+        {/* 12-15: the Hub's search lives here, and only here; narrow enough to stay on the row. */}
+        <HubSearch className="relative hidden w-[240px] shrink-0 md:block xl:w-[280px]" />
         <button
           type="button"
           data-testid="hub-new-opportunity"
@@ -261,6 +264,10 @@ export const RoadmapBoard: React.FC = () => {
           {parityCopy.newOpportunity.open}
         </button>
         {creating && <NewOpportunityDialog open onClose={() => setCreating(false)} />}
+      </div>
+
+      <div className="px-4 pb-2.5 md:hidden">
+        <HubSearch phone focus={false} />
       </div>
 
       {all.length === 0 && !notStarted ? (

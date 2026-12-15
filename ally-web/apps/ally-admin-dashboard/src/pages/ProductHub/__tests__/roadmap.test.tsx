@@ -523,6 +523,17 @@ describe("Roadmap feed", () => {
     expect(building.getAttribute("aria-selected")).toBe("true");
   });
 
+  it("12-15: carries the Hub's search at the end of its filters, and a phone's under them", () => {
+    board();
+    renderAt("/product-hub/roadmap");
+    const bar = screen.getByRole("group", { name: "Show as" }).parentElement as HTMLElement;
+    expect(within(bar).getByTestId("hub-search")).toBeTruthy();
+    const phone = screen.getByTestId("hub-search-phone");
+    expect(phone.parentElement?.className).toMatch(/(^| )md:hidden( |$)/);
+    // Not focused on arrival: the phone field waits for a tap.
+    expect(document.activeElement).not.toBe(within(phone).getByRole("combobox"));
+  });
+
   it("shows each Opportunity on the board in its stage's column (revamp R4a)", () => {
     board();
     renderAt("/product-hub/roadmap");
@@ -1076,12 +1087,22 @@ describe("The PRD document (chunk 10p)", () => {
       within(screen.getByTestId("prd-section-userStory")).getByTestId("prd-section-waiting")
         .textContent,
     ).toContain("Requirements & scope is still being asked");
-    expect(screen.getByTestId("prd-footer").textContent).toBe(
+    // 12-15: Download, how it was decided and the checks line sit behind the header's ⋯.
+    const more = within(doc).getByTestId("prd-more");
+    expect(within(more).getByTestId("prd-footer").textContent).toBe(
       "Written from 9 checks across 2 sections. Version 2, 10 Dec.",
     );
-    expect(within(doc).getByText("How it was decided ›").getAttribute("href")).toBe(
+    expect(within(more).getByText("How it was decided ›").getAttribute("href")).toBe(
       "/product-hub/roadmap/OPP-0142/prd",
     );
+    // Closed until ⋯ is pressed; then Download is the one in the document.
+    const dots = within(more).getByRole("button", { name: /^More/ });
+    expect(dots.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(dots);
+    expect(dots.getAttribute("aria-expanded")).toBe("true");
+    expect(within(doc).getAllByRole("button", { name: "Download" })).toHaveLength(1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(dots.getAttribute("aria-expanded")).toBe("false");
     // Copy for Claude Code carries this version's document.
     fireEvent.click(within(doc).getAllByText("Copy for Claude Code")[0]);
     await waitFor(() => expect(writeText).toHaveBeenCalled());
@@ -1149,7 +1170,10 @@ describe("The PRD document (chunk 10p)", () => {
   it("says which section is being updated while a piece is reopened", () => {
     api.prdDoc.current = writtenPrd({ beingUpdated: ["Requirements & scope"] });
     renderAt("/product-hub/roadmap/OPP-0142");
-    expect(screen.getByTestId("prd-being-updated").textContent).toBe(
+    // 12-15: a short "Updating…" in the header line; the whole sentence is its tooltip.
+    const line = screen.getByTestId("prd-being-updated");
+    expect(line.textContent).toBe("Updating Requirements & scope…");
+    expect(line.getAttribute("title")).toBe(
       "Being updated: Requirements & scope. Version 2 stays the current PRD until it locks again.",
     );
   });
@@ -1280,8 +1304,9 @@ describe("The PRD's new sections (chunk 10t)", () => {
     expect(screen.getByText("Searched the code: 3 files")).toBeTruthy();
     expect(screen.queryByTestId("prd-existing-none")).toBeNull();
     // Section links name the new sections.
-    const nav = screen.getByRole("navigation", { name: "PRD sections" });
-    expect(within(nav).getAllByText("What already exists").length).toBeGreaterThan(0);
+    // 12-15: no row of section links above the sections; the headings are the way through.
+    expect(screen.queryByRole("navigation", { name: "PRD sections" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "What already exists" })).toBeTruthy();
     // Each new section can be edited as Markdown, like the rest.
     expect(screen.getByTestId("prd-edit-requirements")).toBeTruthy();
     fireEvent.click(screen.getByTestId("prd-edit-requirements"));

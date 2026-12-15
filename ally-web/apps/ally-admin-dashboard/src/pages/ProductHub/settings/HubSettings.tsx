@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from "react";
 
-import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubSettingsQuery } from "@api/productHub";
@@ -10,7 +10,7 @@ import { hubPath } from "../hubRoutes";
 import { OldRoadmap } from "./OldRoadmap";
 import { PeopleSettings } from "./PeopleSettings";
 import { PiecesSettings } from "./PiecesSettings";
-import { HUB_SETTINGS_SECTIONS } from "./sections";
+import { SettingsTabs } from "./SettingsTabs";
 import { TypesSettings } from "./TypesSettings";
 import { useManualAccess } from "../manual/access";
 
@@ -33,8 +33,8 @@ export const ReadOnlyNotice: React.FC = () => (
 );
 
 /**
- * Hub Settings (design canvas boards "SettingsPeople" and "SettingsCriteria"): the sections as
- * tabs under the Hub header, the chosen section under them at full width. One read of `GET /v1/product-hub/settings` feeds all of
+ * Hub Settings (design canvas boards "SettingsPeople" and "SettingsCriteria"): the sections, and
+ * since 12-15 the tools, as tabs under the Hub's tabs (`SettingsTabs`), the chosen section under them at full width. One read of `GET /v1/product-hub/settings` feeds all of
  * them; `canEdit` decides whether anything can be changed.
  */
 export const HubSettings: React.FC = () => {
@@ -43,9 +43,6 @@ export const HubSettings: React.FC = () => {
   const { pathname } = useLocation();
   // The Manual's settings, for whoever could open the old Manual's settings drawer (chunk 10j).
   const { manage: manual, known: accessKnown } = useManualAccess();
-  const sections: readonly { key: string; label: string }[] = manual
-    ? [...HUB_SETTINGS_SECTIONS, { key: "manual", label: s.sections.manual }]
-    : HUB_SETTINGS_SECTIONS;
 
   let body: React.ReactNode;
   if (pathname.startsWith(hubPath.settings("manual"))) {
@@ -92,28 +89,8 @@ export const HubSettings: React.FC = () => {
 
   return (
     <div className="flex min-h-full flex-col">
-      {/* The sections as tabs across the top, so each section gets the page's full width. */}
-      <nav
-        aria-label={s.nav}
-        className="flex shrink-0 overflow-x-auto whitespace-nowrap border-0 border-b border-solid border-border-light bg-white px-3"
-      >
-        {sections.map(section => (
-          <React.Fragment key={section.key}>
-            <NavLink
-              to={hubPath.settings(section.key)}
-              className={({ isActive }) =>
-                `relative shrink-0 p-3 text-base no-underline ${
-                  isActive
-                    ? "font-medium text-typography-900 shadow-[inset_0_-2px_0_theme(colors.primary.500)]"
-                    : "text-typography-700 hover:text-typography-900"
-                }`
-              }
-            >
-              {section.label}
-            </NavLink>
-          </React.Fragment>
-        ))}
-      </nav>
+      {/* 12-15: the sections and the tools as tabs across the top, each at the page's full width. */}
+      <SettingsTabs />
       <div className="flex min-w-0 flex-col gap-4 px-6 pb-8 pt-4">{body}</div>
     </div>
   );

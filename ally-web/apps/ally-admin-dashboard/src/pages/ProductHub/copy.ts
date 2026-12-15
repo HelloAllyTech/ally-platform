@@ -128,6 +128,8 @@ export const hubCopy = {
       oldRoadmap: "Old Roadmap import",
       manual: "Manual",
     },
+    /** 12-15: the Manual tab's switch between the Manual and its settings. */
+    manualPair: "The Manual or its settings",
     readOnly:
       "You can look at these Settings but not change them. Ask the product owner for Settings access.",
     loadFailed: "Settings didn't load.",
@@ -2234,6 +2236,10 @@ export const prdDocCopy = {
       .join(", "),
   versionShort: (n: number, date: string | null) => `Version ${n}${date ? ` · ${date}` : ""}`,
   sectionsNav: "PRD sections",
+  /** 12-15: the header's ⋯, and its short "Updating…" (the full line is its tooltip). */
+  more: "More: download, how it was decided",
+  updatingShort: (pieces: string[]) => `Updating ${pieces.join(", ")}…`,
+  writingShort: "Writing the next version…",
   /** Each section's link: its full name, and the short one a phone shows. */
   nav: {
     summary: ["Summary", "Summary"],

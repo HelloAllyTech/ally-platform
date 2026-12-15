@@ -27,6 +27,7 @@ import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
 import { RoadmapBoard } from "./roadmap/RoadmapBoard";
 import { HubSettings } from "./settings/HubSettings";
+import { SettingsFrame } from "./settings/SettingsTabs";
 import { ToolColumn } from "./ToolColumn";
 import { UpdatePage, UpdatesHome } from "./updates/UpdatesPages";
 
@@ -70,12 +71,12 @@ const manualPage = (
  * The Product Hub (`/product-hub/*`), behind the per-user `product_hub` toggle: RouteLayout's
  * PrivateLayout checks it before this renders, and ally-be refuses every Hub call without it.
  *
- * The page top and its tab bar stay put (12-15, owner: canvas "Layout ideas"): the admin's own
- * title row (breadcrumb, Serif title, search and Tools), then the Hub's sections as tabs
- * (`HubTabs`: Home · Roadmap · Needs you · Bugs, Settings at the right). The page under them comes
+ * The page top and its tab bar stay put (12-15, owner: canvas "Product Hub · design"): the admin's
+ * own trail, then the Hub's sections as tabs (`HubTabs`: Home · Roadmap · Needs you · Bugs,
+ * Settings at the right). The tools (Manual, Strategy, Interviews, Updates) are Settings tabs. The page under them comes
  * from these routes and scrolls on its own; Recent chats is a rail on its right that folds to a
  * thin strip (`RecentChatsRail`, the choice kept per person). On a phone the tabs scroll sideways
- * and the title row's Menu opens Recent chats and Tools as a drawer. A new Hub page is one
+ * and the trail's Menu opens Recent chats as a drawer. A new Hub page is one
  * `<Route>` here plus its segment in `hubRoutes.ts`. Board F §2: a toast when something moves on
  * your ideas while you're here.
  */
@@ -103,31 +104,33 @@ export const ProductHub: React.FC = () => {
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
             <Route path={`${HUB_SEGMENTS.chats}/:id`} element={<QuestionChatPage />} />
             <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
-            {/* Revamp R1: each tool's list sits beside its page. */}
-            <Route element={<ToolColumn tool="interviews" />}>
-              <Route path={HUB_SEGMENTS.interviews} element={<InterviewsHome />} />
-              <Route path={`${HUB_SEGMENTS.interviews}/new`} element={<NewInterviewNotePage />} />
-              <Route path={`${HUB_SEGMENTS.interviews}/:id`} element={<InterviewNotePage />} />
-              <Route
-                path={`${HUB_SEGMENTS.interviews}/:id/edit`}
-                element={<EditInterviewNotePage />}
-              />
-            </Route>
             <Route element={<ToolColumn tool="bugs" />}>
               <Route path={HUB_SEGMENTS.bugs} element={<BugsHome />} />
               <Route path={`${HUB_SEGMENTS.bugs}/report/:reportId`} element={<BugReportPage />} />
               <Route path={`${HUB_SEGMENTS.bugs}/:id`} element={<BugPage />} />
             </Route>
-            {/* One route for the front page and every page, so the chat stays as you move. */}
-            <Route element={<ToolColumn tool="manual" />}>
-              <Route path={`${HUB_SEGMENTS.manual}/*`} element={manualPage} />
-            </Route>
-            <Route element={<ToolColumn tool="strategy" />}>
-              <Route path={HUB_SEGMENTS.strategy} element={strategyPage} />
-            </Route>
-            <Route element={<ToolColumn tool="updates" />}>
-              <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />
-              <Route path={`${HUB_SEGMENTS.updates}/:id`} element={<UpdatePage />} />
+            {/* 12-15: the tools are Settings tabs; each keeps its address and its list beside it. */}
+            <Route element={<SettingsFrame />}>
+              <Route element={<ToolColumn tool="interviews" />}>
+                <Route path={HUB_SEGMENTS.interviews} element={<InterviewsHome />} />
+                <Route path={`${HUB_SEGMENTS.interviews}/new`} element={<NewInterviewNotePage />} />
+                <Route path={`${HUB_SEGMENTS.interviews}/:id`} element={<InterviewNotePage />} />
+                <Route
+                  path={`${HUB_SEGMENTS.interviews}/:id/edit`}
+                  element={<EditInterviewNotePage />}
+                />
+              </Route>
+              {/* One route for the front page and every page, so the chat stays as you move. */}
+              <Route element={<ToolColumn tool="manual" />}>
+                <Route path={`${HUB_SEGMENTS.manual}/*`} element={manualPage} />
+              </Route>
+              <Route element={<ToolColumn tool="strategy" />}>
+                <Route path={HUB_SEGMENTS.strategy} element={strategyPage} />
+              </Route>
+              <Route element={<ToolColumn tool="updates" />}>
+                <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />
+                <Route path={`${HUB_SEGMENTS.updates}/:id`} element={<UpdatePage />} />
+              </Route>
             </Route>
             {/* The Roadmap board (revamp R4a), and an Opportunity's pages, have the page to themselves. */}
             <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapBoard />} />
