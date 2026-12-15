@@ -33,6 +33,21 @@ describe('RX1 J1: what a declined turn was', () => {
     expect(out.declineKind).toBe('unknown');
   });
 
+  it('a reply that sends them to an emergency or crisis line is never filed (FIX-14DEC UI9)', () => {
+    const safety = declined({
+      body: 'Agar aap abhi unsafe mehsoos kar rahi hain, turant 112 par call kijiye. Women Helpline 181 aur Tele-MANAS 14416 bhi 24x7 available hain.',
+    });
+    expect(declineKindOf(safety)).toBe('feelings');
+    expect(withFiling(safety).unanswered).toBeUndefined();
+    // The bot's own number, or a number that only contains one, is not a crisis line.
+    for (const body of [
+      "I don't know that. You can reach us on +91 731 409 3300.",
+      'Our office is at 1120 Palasia Road, call 98112 34567.',
+    ]) {
+      expect(declineKindOf(declined({ body }))).toBe('unknown');
+    }
+  });
+
   it.each([
     ['upset', { upset: true }],
     ['unsure', { unsure: true }],
