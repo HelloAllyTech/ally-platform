@@ -13,6 +13,12 @@ import {
 } from './spend-caps';
 import { UsageEventService } from './usage-event.service';
 
+/**
+ * The smallest cap, in dollars. A turn holds `RUN_ESTIMATE_MICROS` ($0.02) before it runs, so a
+ * limit below that would refuse every reply; $0.05 leaves room for a few.
+ */
+export const MIN_CAP_USD = 0.05;
+
 /** The largest cap a builder may set, in dollars: a typo guard, not a policy. */
 export const MAX_CAP_USD = 100_000;
 
@@ -151,6 +157,13 @@ export class WalletService {
     if (usd !== null) {
       if (!Number.isFinite(usd) || usd <= 0) {
         throw new BadRequestException(AI_SETTINGS_COPY.capAboveZero);
+      }
+      if (usd < MIN_CAP_USD) {
+        throw new BadRequestException(
+          AI_SETTINGS_COPY.capTooLow(
+            `${BUILDER_CURRENCY.symbol}${MIN_CAP_USD.toFixed(2)}`,
+          ),
+        );
       }
       if (usd > MAX_CAP_USD) {
         throw new BadRequestException(

@@ -96,4 +96,7 @@ export const AI_SETTINGS_COPY = {
   capAboveZero: 'Set a limit above $0, or clear it.',
   /** W22 */
   capTooHigh: (max: string) => `Set a limit of at most ${max}.`,
+  /** W23 */
+  capTooLow: (min: string) =>
+    `Set a limit of at least ${min}: a lower one would stop even one reply.`,
 } as const;
