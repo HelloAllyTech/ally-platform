@@ -529,10 +529,17 @@ const STATUS: Record<string, string> = {
 };
 
 let languageNames: Intl.DisplayNames | null | undefined;
+/**
+ * FIX-14DEC 6 (P20): the words owners use, where the runtime's differ. `hi-Latn` was
+ * "Hindi (Latin)" in the receipt; everywhere else in the product it is Hinglish.
+ */
+const OWN_LANGUAGE_NAMES: Record<string, string> = { 'hi-latn': 'Hinglish' };
 /** "hi" → "Hindi"; a code the runtime doesn't know stays a code. */
 function languageName(code: unknown): string {
   const text = squash(code);
   if (!text) return W.notSet;
+  const own = OWN_LANGUAGE_NAMES[text.toLowerCase()];
+  if (own) return own;
   if (languageNames === undefined) {
     try {
       languageNames = new Intl.DisplayNames(['en'], { type: 'language' });

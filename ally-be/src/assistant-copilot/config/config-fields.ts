@@ -68,6 +68,8 @@ export interface ConfigFieldDef {
   confirmWhenLive?: boolean;
   /** Read-only to the copilot, with the reason it gives. */
   readOnly?: string;
+  /** FIX-14DEC 6: read-only because only Ally changes it; the owner's form doesn't show it. */
+  allyOnly?: boolean;
   /**
    * Good Bots phase 2: it changes only what the bot's own team sees (its Scorecard), never what
    * people chatting get, so on a live bot it applies at once instead of waiting for Apply.
@@ -328,6 +330,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     confirm: false,
     affectsAnswers: true,
     readOnly: 'Only Ally can change where knowledge comes from.',
+    allyOnly: true,
   },
 
   // ── settings override ──
@@ -394,6 +397,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   setting('abilities', 'What it may do', 'settings', {
     affectsAnswers: true,
     readOnly: 'Only Ally can change what a good bot may do.',
+    allyOnly: true,
   }),
   // Good Bots phase 2: what counts as a good conversation, which the Scorecard leads with
   // (`bot-draft/scorecard/success-measure.ts`). The snapshot narrows the hint and the form's choices

@@ -51,6 +51,8 @@ export interface AssistantConfigField {
   role: "build" | "author";
   /** Read-only, with the reason. */
   readOnly: string | null;
+  /** FIX-14DEC 6: only Ally changes it, so the owner's form leaves it out. */
+  allyOnly?: boolean;
   costRaising: boolean;
   affectsAnswers: boolean;
   hint: string | null;

@@ -166,6 +166,16 @@ describe("formGroups", () => {
       ),
     ).toEqual([0]);
   });
+
+  it("leaves out a field only Ally changes (FIX-14DEC 6)", () => {
+    const s = snapshot();
+    const owned = s.fields.find(f => f.name === "ownerNotes")!;
+    const allyOnly = { ...owned, name: "knowledgeSource", allyOnly: true };
+    const groups = formGroups({ ...s, fields: [...s.fields, allyOnly] }, { groups: ["knowledge"] });
+    const names = groups.flatMap(g => g.fields.map(f => f.name));
+    expect(names).toContain("ownerNotes");
+    expect(names).not.toContain("knowledgeSource");
+  });
 });
 
 describe("RegistryForm: Good Bots phase 5 pieces", () => {

@@ -204,6 +204,11 @@ export interface ConfigFieldView {
   confirm: boolean;
   role: 'build' | 'author';
   readOnly: string | null;
+  /**
+   * FIX-14DEC 6 (UI11): only Ally changes it (not another screen), so the owner's form leaves it
+   * out instead of showing a locked field with "Only Ally can change…". Absent means false.
+   */
+  allyOnly?: boolean;
   /** OX1 D6: a person may change it; the copilot never does. */
   copilotNever: string | null;
   costRaising: boolean;
@@ -2442,6 +2447,7 @@ export class ConfigRegistryService {
       confirm: needsConfirm(field, live),
       role: field.role,
       readOnly: field.readOnly ?? null,
+      ...(field.allyOnly ? { allyOnly: true } : {}),
       copilotNever: field.copilotNever ?? null,
       costRaising: Boolean(field.costRaising),
       affectsAnswers: field.affectsAnswers,

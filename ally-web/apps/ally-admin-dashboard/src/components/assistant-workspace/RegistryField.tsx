@@ -235,6 +235,9 @@ export const RegistryField: React.FC<{
   return (
     <div className="ally-ws__field" data-field={field.name} data-testid={`ws-field-${field.name}`}>
       <div className="ally-ws__field-head">
+        {/* FIX-14DEC 6 (UI11): a toggle has no label of its own here (the switch carries it), so
+            the switch sits in this row; its "?" was alone on a line above it. */}
+        {kind === "toggle" && control}
         {kind === "choice" ? (
           <span className="ally-label">{field.label}</span>
         ) : (
@@ -254,7 +257,7 @@ export const RegistryField: React.FC<{
         )}
         {kind === "json" && <Help text={F.advancedHint} />}
       </div>
-      {control}
+      {kind !== "toggle" && control}
       {kind === "choice" && choiceHelp(field.name, text) && (
         <p className="ally-small ally-ws__hint">{choiceHelp(field.name, text)}</p>
       )}
