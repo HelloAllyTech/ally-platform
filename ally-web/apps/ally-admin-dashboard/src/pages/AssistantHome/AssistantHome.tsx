@@ -10,6 +10,7 @@ import {
   useGetChatbotQuery,
   useGetInboxCountsQuery,
 } from "@api";
+import { CopilotExamplesContext, copilotExamples } from "@components/assistant-copilot";
 import {
   HomeCopilotPanel,
   SHELL_PHONE_QUERY,
@@ -23,6 +24,7 @@ import type { ShellPanel, WorkspaceShell } from "@components/assistant-workspace
 import { copilotRequestFor } from "@components/knowledge-book";
 import type { AskCopilot } from "@components/knowledge-book";
 import { Button, Toast } from "@components/v2";
+import { en } from "@constants";
 import { Chatbot, ChatbotStatus } from "@types";
 import type { AssistantCopilotRequest } from "@types";
 
@@ -86,6 +88,8 @@ const SHELL_WIDE = SHELL_WIDE_QUERY;
 const SHELL_PHONE = SHELL_PHONE_QUERY;
 /** Room for the Copilot and the preview side by side: one screen, the same as Create's. */
 const SPLIT_QUERY = "(min-width: 900px)";
+/** FIX-14DEC 2 (UI2): the header's tabs in the shell, in their order. */
+const HEADER_TABS: readonly SectionId[] = ["overview", "conversations", "build", "settings"];
 
 const useMedia = (query: string): boolean => {
   const [matches, setMatches] = useState(() => Boolean(window.matchMedia?.(query).matches));
@@ -128,6 +132,18 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   useEffect(() => {
     setCheckPoll(checklist?.items.some(i => i.state === "busy") ? 6000 : 0);
   }, [checklist]);
+  // FIX-14DEC (UI16): the copilot's example asks follow what this bot still needs.
+  const copilotAsks = useMemo(
+    () =>
+      checklist
+        ? copilotExamples(
+            checklist.next,
+            CHECKLIST_COPY.nextCard.action,
+            en.assistantCopilot.examples.items,
+          )
+        : null,
+    [checklist],
+  );
   // Book plan P6: with the saved copilot on, "Change your assistant" becomes the copilot and the
   // one History. The thread read needs the build capability, so anyone else keeps the old panel.
   const copilotThread = useGetAssistantCopilotThreadQuery(botId, { skip: !botId || readOnly });
@@ -151,8 +167,13 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // the preview are always there and the page opens on them. The form, and every other page, sits
   // between them on request.
   const wantSplit = copilotOn && !readOnly && !access.responderOnly && splitRoom && !phoneRoom;
+  // FIX-14DEC 11: a live bot opens on Home, where people waiting are; a draft on the Copilot.
   const landing: SectionId =
-    wantSplit && !params.get("section") && !params.get("tab") && shown.includes("build")
+    wantSplit &&
+    bot?.status !== ChatbotStatus.LIVE &&
+    !params.get("section") &&
+    !params.get("tab") &&
+    shown.includes("build")
       ? "build"
       : fromUrl.section;
   const section: SectionId = shown.includes(landing) ? landing : shown[0];
@@ -336,7 +357,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // FIX-14DEC 1: the inbox is three columns of its own (chats, the chat, the person). In the split
   // it went into the form's slot between the Copilot and the preview, a third of the width, and
   // read one word a line; with the form hidden it didn't show at all. It gets the page instead.
-  const split = shellOn && wantSplit && section !== "conversations";
+  // FIX-14DEC 2: the same held for every page but Edit once the header had tabs: Home in the form's
+  // slot showed nothing with the form hidden. The split (Copilot, preview, form) is Edit's own.
+  const split = shellOn && wantSplit && section === "build";
   // The workspace carries the panel on Edit; elsewhere (and before it is drawn) the page does.
   const panelInWorkspace = shellOn && section === "build" && workspaceDrawn > 0;
   // The inbox is two columns of its own: the panel never docks beside it. Without the shell, Build
@@ -410,6 +433,10 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // switch is off) and ··· with History. "Ask for a change" is the Copilot now.
   // TE1 UI (11 Dec): Edit, before Try it, opens the first setup section (About the bot). The tabs
   // already hold Edit when the shell is off.
+  // FIX-14DEC 2 (UI2): in the shell the header has the four places an owner goes every day, Home,
+  // Inbox (with its count), Edit and Settings, instead of Home and Inbox at the foot of the menu.
+  const tabs = shellOn ? HEADER_TABS.filter(id => shown.includes(id)) : shown;
+  const tabbed = shellOn && tabs.length > 1;
   const actions = canEdit ? (
     split ? (
       <>
@@ -417,7 +444,12 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
           variant="secondary"
           type="button"
           aria-expanded={copilotShown}
-          onClick={() => setCopilotShown(open => !open)}
+          onClick={() => {
+            // FIX-14DEC 12 (UI5): the middle is never empty; hiding the Copilot with the settings
+            // hidden opens the settings.
+            if (copilotShown && !form) setForm(true);
+            setCopilotShown(!copilotShown);
+          }}
           data-testid="header-copilot"
         >
           {copilotShown
@@ -428,7 +460,10 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
           variant="secondary"
           type="button"
           aria-expanded={form}
-          onClick={() => setForm(open => !open)}
+          onClick={() => {
+            if (form && !copilotShown) setCopilotShown(true);
+            setForm(!form);
+          }}
           data-testid="header-form"
         >
           {form
@@ -442,7 +477,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       </>
     ) : (
       <>
-        {shellOn && (
+        {shellOn && !tabbed && (
           <Button
             variant="secondary"
             type="button"
@@ -479,6 +514,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   ) : undefined;
   // The page's other sections, under More in the menu (Edit is the setup group above them).
   const pages = shown.filter(id => id !== "build");
+  // On a wide screen the header's tabs hold Home, Inbox and Settings, so More doesn't repeat them;
+  // the phone's one picker still lists every page.
+  const menuPages = tabbed && !shellPhone ? pages.filter(id => !tabs.includes(id)) : pages;
 
   const panelContent = readOnly ? null : panel === "change" && copilotOn ? (
     <HomeCopilotPanel
@@ -573,6 +611,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         return (
           <OverviewSection
             {...props}
+            // FIX-14DEC 11: a live bot's Home leads with who needs you; what's left to set up comes
+            // after it, not above it.
+            nextCard={liveHome ? overviewCard : undefined}
             openAllNumbers={params.get("tab") === "usage"}
             openChange={canEdit ? () => setPanel("change") : undefined}
           />
@@ -590,7 +631,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       section={section}
       part={part}
       screen={screen}
-      pages={pages}
+      pages={menuPages}
       counts={{
         unanswered: bot.stats.openUnanswered,
         waiting: bot.waitingForPerson ?? 0,
@@ -603,6 +644,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     />
   ) : null;
 
+  const liveHome = bot.status === ChatbotStatus.LIVE;
   const overviewCard =
     section === "overview" && checklist && canEdit ? (
       <NextStepCard
@@ -624,161 +666,171 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
 
   return (
     <ReadOnlyContext.Provider value={readOnly}>
-      <HomeSavesContext.Provider value={saves}>
-        <ChatbotContext.Provider value={bot.id} key={bot.id}>
-          {/* The embedded classic pieces report unsaved edits; the home saves as it goes. */}
-          <UnsavedChangesContext.Provider value={noop}>
-            <div
-              // TE1 UI audit (W1): in the shell the page is the window's height under the header;
-              // the menu, the section and the side panel each scroll on their own.
-              className={`ally-v2 ally-gb ally-home${shellOn && !shellPhone ? " ally-home--fill" : ""}`}
-              data-testid="assistant-home"
-              data-section={section}
-              data-part={part ?? undefined}
-            >
-              <BotHeader
-                name={bot.name}
-                backTo={manageBotsPath(archived ? "archived" : undefined)}
-                backLabel={archived ? HOME.archived.back : STRUCTURE.back}
-                colour={orgColour}
-                greeting={greeting}
-                status={
-                  <>
-                    {/* TE1 UI audit (W2): in the shell, "Still learning" and the ring's "8 left
-                        to do" say the same thing; the ring stays. Live and Paused still show. */}
-                    {!(
-                      shellOn &&
-                      showChecklist &&
-                      checklist &&
-                      bot.status === ChatbotStatus.DRAFT
-                    ) && <StatusPill bot={bot} />}
-                    {showChecklist && checklist && (
-                      <ChecklistPill checklist={checklist} onOpen={openItem} />
-                    )}
-                  </>
-                }
-                saving={
-                  <>
-                    <span className="ally-small ally-home__saving" aria-live="polite">
-                      {saveState === "saving"
-                        ? HOME.saving.saving
-                        : saveState === "failed"
-                          ? HOME.saving.failed
-                          : saveState === "saved"
-                            ? HOME.saving.saved
-                            : canEdit && bot.status !== "live"
-                              ? HOME.saving.asYouGo
-                              : ""}
-                    </span>
-                    {/* UX3 (U10): once it's on, changes are drafts until Publish changes: say so. */}
-                    {!readOnly && !archived && bot.status === "live" && saveState !== "saving" && (
-                      <LiveState botId={bot.id} canEdit={canEdit} />
-                    )}
-                  </>
-                }
-                banner={
-                  archived ? (
-                    <div className="ally-home__archived" role="status">
-                      <p className="ally-small">
-                        {fill(HOME.archived.banner, { date: day(bot.archivedAt!) })}
-                      </p>
-                      {access.manage && (
-                        <Button
-                          variant="secondary"
-                          type="button"
-                          disabled={restoring}
-                          onClick={async () => {
-                            if (await restore(bot)) {
-                              void refetch();
-                              void home.refetch();
-                            }
-                          }}
-                        >
-                          {HOME.archived.restore}
-                        </Button>
-                      )}
-                    </div>
-                  ) : null
-                }
-                sections={shellOn ? [] : shown}
-                current={section}
-                onGo={id => go(id)}
-                counts={{
-                  unanswered: bot.stats.openUnanswered,
-                  waiting: bot.waitingForPerson ?? 0,
-                  unread: inboxCounts?.unread ?? 0,
-                  live: inboxCounts?.people?.live ?? 0,
-                }}
-                actions={actions}
-              />
-
+      <CopilotExamplesContext.Provider value={copilotAsks}>
+        <HomeSavesContext.Provider value={saves}>
+          <ChatbotContext.Provider value={bot.id} key={bot.id}>
+            {/* The embedded classic pieces report unsaved edits; the home saves as it goes. */}
+            <UnsavedChangesContext.Provider value={noop}>
               <div
-                className={`ally-home__body${shellOn ? " ally-home__body--shell" : " ally-home__body--no-left"}${
-                  split ? " ally-home__body--split" : ""
-                }${pagePanel && docked ? " ally-home__body--panel" : ""}`}
+                // TE1 UI audit (W1): in the shell the page is the window's height under the header;
+                // the menu, the section and the side panel each scroll on their own.
+                className={`ally-v2 ally-gb ally-home${shellOn && !shellPhone ? " ally-home--fill" : ""}`}
+                data-testid="assistant-home"
+                data-section={section}
+                data-part={part ?? undefined}
               >
-                {shellOn && !split && menuNode}
-                <main className="ally-home__main" ref={mainRef} data-testid={`section-${section}`}>
-                  {!split && overviewCard}
-                  {split ? (
-                    // One screen: the workspace (Copilot, preview, form) stays up for every page;
-                    // another page opens in the form's place.
-                    <WorkspaceSlotsContext.Provider
-                      value={{
-                        menu: menuNode,
-                        formOverride:
-                          section === "build" ? undefined : (
-                            <>
-                              {overviewCard}
-                              {render(section)}
-                            </>
-                          ),
-                      }}
-                    >
-                      <WorkspaceShellContext.Provider value={shell}>
-                        {render("build")}
-                      </WorkspaceShellContext.Provider>
-                    </WorkspaceSlotsContext.Provider>
-                  ) : shellOn && section === "build" ? (
-                    <WorkspaceShellContext.Provider value={shell}>
-                      {render(section)}
-                    </WorkspaceShellContext.Provider>
-                  ) : (
-                    render(section)
-                  )}
-                </main>
+                <BotHeader
+                  name={bot.name}
+                  backTo={manageBotsPath(archived ? "archived" : undefined)}
+                  backLabel={archived ? HOME.archived.back : STRUCTURE.back}
+                  colour={orgColour}
+                  greeting={greeting}
+                  status={
+                    <>
+                      {/* TE1 UI audit (W2): in the shell, "Still learning" and the ring's "8 left
+                        to do" say the same thing; the ring stays. Live and Paused still show. */}
+                      {!(
+                        shellOn &&
+                        showChecklist &&
+                        checklist &&
+                        bot.status === ChatbotStatus.DRAFT
+                      ) && <StatusPill bot={bot} />}
+                      {/* FIX-14DEC 4 (P21, UI7): once it's live the header just says Live; what's
+                        left is a suggestion on Home, not a "4 left to do" ring beside LIVE. */}
+                      {showChecklist && checklist && bot.status !== ChatbotStatus.LIVE && (
+                        <ChecklistPill checklist={checklist} onOpen={openItem} />
+                      )}
+                    </>
+                  }
+                  saving={
+                    <>
+                      <span className="ally-small ally-home__saving" aria-live="polite">
+                        {saveState === "saving"
+                          ? HOME.saving.saving
+                          : saveState === "failed"
+                            ? HOME.saving.failed
+                            : saveState === "saved"
+                              ? HOME.saving.saved
+                              : canEdit && bot.status !== "live"
+                                ? HOME.saving.asYouGo
+                                : ""}
+                      </span>
+                      {/* UX3 (U10): once it's on, changes are drafts until Publish changes: say so. */}
+                      {!readOnly &&
+                        !archived &&
+                        bot.status === "live" &&
+                        saveState !== "saving" && <LiveState botId={bot.id} canEdit={canEdit} />}
+                    </>
+                  }
+                  banner={
+                    archived ? (
+                      <div className="ally-home__archived" role="status">
+                        <p className="ally-small">
+                          {fill(HOME.archived.banner, { date: day(bot.archivedAt!) })}
+                        </p>
+                        {access.manage && (
+                          <Button
+                            variant="secondary"
+                            type="button"
+                            disabled={restoring}
+                            onClick={async () => {
+                              if (await restore(bot)) {
+                                void refetch();
+                                void home.refetch();
+                              }
+                            }}
+                          >
+                            {HOME.archived.restore}
+                          </Button>
+                        )}
+                      </div>
+                    ) : null
+                  }
+                  sections={tabs}
+                  tabLabels={shellOn ? STRUCTURE.shell.tabs : undefined}
+                  current={section}
+                  onGo={id => go(id)}
+                  counts={{
+                    unanswered: bot.stats.openUnanswered,
+                    waiting: bot.waitingForPerson ?? 0,
+                    unread: inboxCounts?.unread ?? 0,
+                    live: inboxCounts?.people?.live ?? 0,
+                  }}
+                  actions={actions}
+                />
 
-                {pagePanel && docked && (
-                  <aside className="ally-home__panel" aria-label={panelLabel}>
+                <div
+                  className={`ally-home__body${shellOn ? " ally-home__body--shell" : " ally-home__body--no-left"}${
+                    split ? " ally-home__body--split" : ""
+                  }${pagePanel && docked ? " ally-home__body--panel" : ""}`}
+                >
+                  {shellOn && !split && menuNode}
+                  <main
+                    className="ally-home__main"
+                    ref={mainRef}
+                    data-testid={`section-${section}`}
+                  >
+                    {!split && !liveHome && overviewCard}
+                    {split ? (
+                      // One screen: the workspace (Copilot, preview, form) stays up for every page;
+                      // another page opens in the form's place.
+                      <WorkspaceSlotsContext.Provider
+                        value={{
+                          menu: menuNode,
+                          formOverride:
+                            section === "build" ? undefined : (
+                              <>
+                                {!liveHome && overviewCard}
+                                {render(section)}
+                              </>
+                            ),
+                        }}
+                      >
+                        <WorkspaceShellContext.Provider value={shell}>
+                          {render("build")}
+                        </WorkspaceShellContext.Provider>
+                      </WorkspaceSlotsContext.Provider>
+                    ) : shellOn && section === "build" ? (
+                      <WorkspaceShellContext.Provider value={shell}>
+                        {render(section)}
+                      </WorkspaceShellContext.Provider>
+                    ) : (
+                      render(section)
+                    )}
+                  </main>
+
+                  {pagePanel && docked && (
+                    <aside className="ally-home__panel" aria-label={panelLabel}>
+                      {panelContent}
+                    </aside>
+                  )}
+                </div>
+
+                {pagePanel && !docked && (
+                  <Sheet
+                    label={panelLabel}
+                    onClose={() => setPanel(null)}
+                    side={phone && !shellOn ? "bottom" : "right"}
+                    testId="home-sheet"
+                  >
                     {panelContent}
-                  </aside>
+                  </Sheet>
+                )}
+
+                {undo && (
+                  <Toast
+                    key={undo.key}
+                    message={undo.message ?? COPY.look.changed}
+                    actionLabel={COPY.look.undo}
+                    onAction={undo.run}
+                    onDone={() => setUndo(null)}
+                  />
                 )}
               </div>
-
-              {pagePanel && !docked && (
-                <Sheet
-                  label={panelLabel}
-                  onClose={() => setPanel(null)}
-                  side={phone && !shellOn ? "bottom" : "right"}
-                  testId="home-sheet"
-                >
-                  {panelContent}
-                </Sheet>
-              )}
-
-              {undo && (
-                <Toast
-                  key={undo.key}
-                  message={undo.message ?? COPY.look.changed}
-                  actionLabel={COPY.look.undo}
-                  onAction={undo.run}
-                  onDone={() => setUndo(null)}
-                />
-              )}
-            </div>
-          </UnsavedChangesContext.Provider>
-        </ChatbotContext.Provider>
-      </HomeSavesContext.Provider>
+            </UnsavedChangesContext.Provider>
+          </ChatbotContext.Provider>
+        </HomeSavesContext.Provider>
+      </CopilotExamplesContext.Provider>
     </ReadOnlyContext.Provider>
   );
 };

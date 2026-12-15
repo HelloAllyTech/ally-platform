@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { useDispatch } from "react-redux";
 
@@ -43,6 +43,7 @@ import { activityLabel, suggestedReplies } from "./activity";
 import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCopilotCheckCard";
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
 import { CopilotNotices } from "./CopilotNotices";
+import { CopilotExamplesContext } from "./examples";
 import { firstLink, linkHost, useAddKnowledge } from "./useAddKnowledge";
 import { WhyLink } from "./WhyLink";
 import { SAFETY_PRIVACY_COPY } from "../../pages/AssistantHome/copy/safetyPrivacy";
@@ -431,6 +432,8 @@ const AssistantCopilotThreadView: React.FC<
   const [leaveMistake] = useLeaveAssistantMistakeMutation();
   const [catchUp, setCatchUp] = useState<AssistantCopilotCatchUp | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // FIX-14DEC (UI16): the screen's own example asks, from what this bot still needs.
+  const examples = useContext(CopilotExamplesContext);
   // Accessibility spike Q3: one live region for the conversation, each reply or question once.
   const [announcement, setAnnouncement] = useState<AgentAnnouncement | null>(null);
 
@@ -801,7 +804,7 @@ const AssistantCopilotThreadView: React.FC<
                 aria-label={S.examples.label}
                 data-testid="copilot-examples"
               >
-                {S.examples.items.map(text => (
+                {(examples ?? S.examples.items).map(text => (
                   <Button
                     key={text}
                     variant="secondary"

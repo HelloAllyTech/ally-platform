@@ -279,6 +279,22 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     { usedIn: "Shown inside ListRows above" },
   ),
   X(
+    "PlanCard",
+    "Home blocks",
+    "pages/AssistantHome/plan/PlanCard.tsx",
+    "Here's what I'll do: the bot's plan in plain words. On Home while it's a draft, in Settings once it's live.",
+    null,
+    { usedIn: "Home (draft) and Settings (live)" },
+  ),
+  X(
+    "Review",
+    "Lists, panels & help",
+    "pages/AssistantHome/sections/KnowledgeTools.tsx",
+    "A source held for review: what was found, with Use it and Leave it out.",
+    null,
+    { usedIn: "Knowledge tools and the knowledge book, while a source is held" },
+  ),
+  X(
     "InlineConfirm",
     "Lists, panels & help",
     "pages/AssistantHome/ui/List.tsx",
