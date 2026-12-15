@@ -12,10 +12,7 @@ import {
   Min,
 } from 'class-validator';
 import { RoadmapOpportunityEffort } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
-import {
-  MANUAL_LIMITS,
-  OPPORTUNITY_LIMITS,
-} from '../opportunities/opportunities.constants';
+import { OPPORTUNITY_LIMITS } from '../opportunities/opportunities.constants';
 
 /** Request shapes only; the rules live in opportunities.rules.ts and OpportunitiesService. */
 export class ProductHubChooseLeaderDto {
@@ -72,7 +69,6 @@ export class ProductHubNotPursuingDto {
   @MaxLength(OPPORTUNITY_LIMITS.REASON_MAX)
   reason!: string;
 }
-
 
 export class ProductHubSendToBuilderDto {
   @ApiProperty({
