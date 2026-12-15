@@ -194,3 +194,35 @@ describe('TE1 Put back to the template', () => {
     expect(editField.mock.calls[0][2]).toBe('Be brief.');
   });
 });
+
+/** FIX-14DEC (UI4): a template card's "What you get", before any bot exists. */
+describe('What you get, from the template alone', () => {
+  it('reads the template: lists, its rules, fixed lines, checkups, pack, aims, setup questions', async () => {
+    const plan = await make().svc.planForTemplate('helpline');
+    expect(plan.template).toEqual({ id: 'helpline', name: helpline.name });
+    expect(plan.added.lists.map((l) => l.key)).toEqual(
+      helpline.lists.map((l) => l.key),
+    );
+    expect(plan.added.lists.every((l) => l.name && l.line)).toBe(true);
+    expect(plan.added.answers).toEqual({ n: 0, names: [] });
+    expect(plan.added.checkups.n).toBe(helpline.checkups.length);
+    expect(plan.added.pack).toBe('Mental health safety');
+    expect(plan.behaves[0]).toEqual({
+      text: 'It asks one question at a time.',
+      chip: 'rule',
+    });
+    expect(plan.behaves.filter((b) => b.chip === 'fixed')).toHaveLength(2);
+    expect(plan.aims.map((a) => a.outcome)).toEqual(['callback']);
+    expect(plan.asks).toEqual(helpline.setup.map((q) => q.ask));
+  });
+
+  it('a template that is not offered is not found', async () => {
+    await expect(
+      make({ served: false }).svc.planForTemplate('gone'),
+    ).rejects.toThrow('No template');
+  });
+
+  it("a bot's own plan carries no setup questions", async () => {
+    expect((await make().svc.plan('bot1')).asks).toBeUndefined();
+  });
+});

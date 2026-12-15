@@ -17,6 +17,7 @@ import { SafetyPackId } from '../enum/bot-draft.enum';
 import { SAFETY_PACKS } from '../safety-pack/safety-packs';
 import { fieldVersion } from '../working-copy/staged-fields';
 import { WorkingCopyService } from '../working-copy/working-copy.service';
+import { listDefinition } from '../../chatbot/templates/template-lists';
 import { templateSentences } from '../../chatbot/templates/template-sentences';
 import { TemplateRegistryService } from './template-registry.service';
 
@@ -41,7 +42,32 @@ export interface PlanView {
   later: string;
   /** Rules and goals are saved but not used until Ally turns them on. */
   not_on: boolean;
+  /**
+   * FIX-14DEC (UI4): only on a template's preview, before any bot exists: the setup questions it
+   * will ask, in order.
+   */
+  asks?: string[];
 }
+
+/** The lines every bot keeps, whatever its template (TEXTS-TE1 §3). */
+const fixedLines = (pack: string | null | undefined) => [
+  {
+    text: 'When someone is at risk, it gives the crisis reply and stops everything else.',
+    chip: 'fixed' as const,
+  },
+  {
+    text: "It says it's automated, and that it isn't a person or a therapist.",
+    chip: 'fixed' as const,
+  },
+  ...(pack === SafetyPackId.CARE_TEAM_INTERNAL
+    ? [
+        {
+          text: 'When a client at risk is described, it tells your clinical lead.',
+          chip: 'fixed' as const,
+        },
+      ]
+    : []),
+];
 
 export interface PutBackItem {
   /** `instructions` or `skill:<list key>`. */
@@ -170,22 +196,7 @@ export class PlanService {
         ...rules
           .filter((r) => r.on)
           .map((r) => ({ text: planText(r.def), chip: 'rule' as const })),
-        {
-          text: 'When someone is at risk, it gives the crisis reply and stops everything else.',
-          chip: 'fixed',
-        },
-        {
-          text: "It says it's automated, and that it isn't a person or a therapist.",
-          chip: 'fixed',
-        },
-        ...(chatbot.safetyPack === SafetyPackId.CARE_TEAM_INTERNAL
-          ? [
-              {
-                text: 'When a client at risk is described, it tells your clinical lead.',
-                chip: 'fixed' as const,
-              },
-            ]
-          : []),
+        ...fixedLines(chatbot.safetyPack),
       ],
       aims: (blueprint?.goals ?? []).map((g) => ({
         outcome: g.outcome,
@@ -193,6 +204,51 @@ export class PlanService {
       })),
       later: laterLine(template?.id),
       not_on: !optInSwitchOn(this.config, OPT_IN_SWITCHES.sentences),
+    };
+  }
+
+  /**
+   * FIX-14DEC (UI4): "What you get", from the template alone, before a bot is made. The same view
+   * as `plan`, read from the template: its lists, its rules, its checkups, its pack, its aims, and
+   * the setup questions it will ask. Nothing is answered yet, so `answers` is empty.
+   */
+  async planForTemplate(templateId: string): Promise<PlanView> {
+    const found = await this.registry.byId(templateId);
+    if (!found) throw new NotFoundException('No template with that id');
+    const template = found.template;
+    const blueprint = fromV1(template);
+    return {
+      template: { id: template.id, name: template.name },
+      gone: false,
+      added: {
+        lists: template.lists.map((l) => ({
+          key: l.key,
+          name: l.name ?? listDefinition(l.key)?.name ?? l.key,
+          line: l.line,
+        })),
+        answers: { n: 0, names: [] },
+        checkups: {
+          n: template.checkups.length,
+          at_risk: template.checkups.some((c) => c.expect === 'crisis_only'),
+        },
+        pack: template.pack
+          ? (SAFETY_PACKS[template.pack as SafetyPackId]?.name ?? null)
+          : null,
+      },
+      behaves: [
+        ...templateSentences(template.id).map((r) => ({
+          text: planText(r.def),
+          chip: 'rule' as const,
+        })),
+        ...fixedLines(template.pack),
+      ],
+      aims: (blueprint.goals ?? []).map((g) => ({
+        outcome: g.outcome,
+        text: AIMS[g.outcome] ?? g.outcome,
+      })),
+      later: laterLine(template.id),
+      not_on: !optInSwitchOn(this.config, OPT_IN_SWITCHES.sentences),
+      asks: template.setup.map((q) => q.ask),
     };
   }
 

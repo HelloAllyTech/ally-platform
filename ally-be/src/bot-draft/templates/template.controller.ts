@@ -176,6 +176,18 @@ export class TemplateController {
     return this.templates.catalogue();
   }
 
+  // FIX-14DEC (UI4): "What you get" on a template card, before the bot is made. Reads only.
+  @Get('assistant-templates/:templateId/outline')
+  @AssistantScope('create')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      "What you get: a template's lists, rules, checkups, pack, aims and setup questions",
+  })
+  templateOutline(@Param('templateId') templateId: string) {
+    return this.plans.planForTemplate(templateId);
+  }
+
   // UX2: read first, then ask only what's missing. Saves nothing.
   @Post('bot-drafts/:id/use-case/answers')
   @HttpCode(HttpStatus.OK)
