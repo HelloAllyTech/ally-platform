@@ -64,6 +64,21 @@ const select = (
   values: string[],
   extra: Extra = {},
 ) => field(key, label, ListFieldType.SELECT, { options: { values }, ...extra });
+/**
+ * FX15 B-C7: a time choice and, beside it, the time in the person's own words. "Weekdays after
+ * 4pm" saved as "afternoon" lost the part the team needed (FIX-14DEC P17 fixed one list only).
+ * Every list that asks when to call, or when someone is free, uses this pair.
+ */
+const timeWithWords = (
+  key: string,
+  label: string,
+  values: string[],
+  note: { key: string; label: string },
+  extra: Extra = {},
+): ReadyMadeField[] => [
+  select(key, label, values, extra),
+  text(note.key, note.label, extra),
+];
 const examples = (
   key: string,
   label: string,
@@ -131,6 +146,7 @@ export const listBuilders = {
   field,
   text,
   select,
+  timeWithWords,
   examples,
   relation,
   status,
@@ -143,6 +159,13 @@ export const listBuilders = {
   required,
   agent,
   NEVER_FROM_CHAT,
+};
+
+/** When to call (FX15 B-C7): the choice, and the field that keeps their words beside it. */
+export const CALL_TIMES = ['morning', 'afternoon', 'evening', 'any time'];
+export const CALL_TIME_NOTE = {
+  key: 'time_note',
+  label: 'When to call, in their words',
 };
 
 /** Leads' examples (chunk 6b): what a lead is usually about, for any business. */
@@ -599,15 +622,15 @@ export const READY_MADE: ReadyMadeItem[] = [
             health_never_store: true,
           }),
           field('preferred_day', 'Preferred day', ListFieldType.DATE, agent),
-          select(
-            'preferred_time',
-            'Preferred time',
-            ['morning', 'afternoon', 'evening', 'any time'],
-            agent,
-          ),
           // FIX-14DEC (P17): "after 2pm on weekdays" became "afternoon". On a helpline the time
           // that is safe to call is exact, so it is kept as they said it, beside the choice.
-          text('time_note', 'When to call, in their words', agent),
+          ...timeWithWords(
+            'preferred_time',
+            'Preferred time',
+            CALL_TIMES,
+            CALL_TIME_NOTE,
+            agent,
+          ),
           status(['requested', 'called', 'closed', 'withdrawn'], agent), // TF1 B4: the withdraw-only change sets it
         ],
         rules: [

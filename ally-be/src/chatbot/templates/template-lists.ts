@@ -1,5 +1,7 @@
 import { ListFieldType } from '../enum/list.enum';
 import {
+  CALL_TIME_NOTE,
+  CALL_TIMES,
   listBuilders as b,
   READY_MADE,
   type ReadyMadeList,
@@ -10,6 +12,7 @@ import {
  * lists"). Same field types and rules as the ready-made catalogue; they don't appear in its picker.
  */
 const { field, text, select, examples, relation, status, money } = b;
+const { timeWithWords } = b;
 const { unique, perPerson, capacity, moves, required, agent } = b;
 const long = (key: string, label: string, extra = {}) =>
   field(key, label, ListFieldType.LONG_TEXT, extra);
@@ -93,10 +96,14 @@ export const TEMPLATE_LISTS: ReadyMadeList[] = [
         ['Events', 'Teaching', 'Office help'],
         agent,
       ),
-      select(
+      ...timeWithWords(
         'availability',
         'Availability',
         ['weekdays', 'weekends', 'evenings', 'any time'],
+        {
+          key: 'availability_note',
+          label: 'When they can help, in their words',
+        },
         agent,
       ),
       status(['new', 'contacted', 'active', 'not now', 'withdrawn'], agent), // TF1 B4: the withdraw-only change sets it
@@ -317,10 +324,11 @@ export const TEMPLATE_LISTS: ReadyMadeList[] = [
       text('name', 'Name', { ...required, ...agent }),
       phone('phone', 'Phone', { ...required, ...agent }),
       relation('requester', 'Requester', 'contact', required),
-      select(
+      ...timeWithWords(
         'best_time',
         'Best time to call',
-        ['morning', 'afternoon', 'evening', 'any time'],
+        CALL_TIMES,
+        CALL_TIME_NOTE,
         agent,
       ),
       select(
@@ -395,10 +403,11 @@ export const TEMPLATE_LISTS: ReadyMadeList[] = [
       examples('help_with', 'Help with', ['Help 1', 'Help 2'], agent),
       text('place', 'Area or village', agent),
       long('details', 'Short note', agent),
-      select(
+      ...timeWithWords(
         'best_time',
         'Best time to call',
-        ['morning', 'afternoon', 'evening', 'any time'],
+        CALL_TIMES,
+        CALL_TIME_NOTE,
         agent,
       ),
       status(['new', 'in progress', 'done', 'closed', 'withdrawn'], agent),
@@ -433,10 +442,11 @@ export const TEMPLATE_LISTS: ReadyMadeList[] = [
         ['yes', 'not yet'],
         agent,
       ),
-      select(
+      ...timeWithWords(
         'best_time',
         'Best time to call them',
-        ['morning', 'afternoon', 'evening', 'any time'],
+        CALL_TIMES,
+        CALL_TIME_NOTE,
         agent,
       ),
       status(['new', 'contacted', 'booked', 'closed', 'withdrawn'], agent),
