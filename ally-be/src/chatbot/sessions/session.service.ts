@@ -76,8 +76,10 @@ import {
   choiceIndexOf,
   choicesOf,
   localizedScript,
+  carryTranslations,
   SessionScript,
   SessionStep,
+  type SessionTranslationLanguage,
   storedSessionScript,
 } from './session-script';
 import {
@@ -1527,12 +1529,39 @@ function sessionLanguage(
  * RX1 D2: a script with `{name}` filled in from the bot's current name ("the organisation" while
  * it has none). Scripts installed before keep the name they were given.
  */
-function named(script: SessionScript, name: string | null | undefined) {
+function named(
+  script: SessionScript,
+  name: string | null | undefined,
+): SessionScript {
   const fill = (text: string) => withOrgName(text, name, 'the organisation');
-  return {
-    ...script,
-    title: fill(script.title),
-    steps: script.steps.map((step) => ({ ...step, text: fill(step.text) })),
-    ...(script.takeaway ? { takeaway: fill(script.takeaway) } : {}),
-  };
+  return carryTranslations(
+    script,
+    {
+      ...script,
+      title: fill(script.title),
+      steps: script.steps.map((step) => ({ ...step, text: fill(step.text) })),
+      ...(script.takeaway ? { takeaway: fill(script.takeaway) } : {}),
+    },
+    // The translation is named the same way, in its own language.
+    (t, language) => {
+      const own = (text: string) =>
+        withOrgName(text, name, UNNAMED_ORGANISATION[language]);
+      return {
+        ...t,
+        ...(t.title ? { title: own(t.title) } : {}),
+        ...(t.takeaway ? { takeaway: own(t.takeaway) } : {}),
+        steps: t.steps.map((step) => ({
+          ...step,
+          text: own(step.text),
+          ...(step.choices ? { choices: step.choices.map(own) } : {}),
+        })),
+      };
+    },
+  );
 }
+
+/** FX15 N7: what `{name}` reads as in a translation while the bot has no name of its own. */
+const UNNAMED_ORGANISATION: Record<SessionTranslationLanguage, string> = {
+  hi: 'संस्था',
+  'hi-Latn': 'sanstha',
+};
