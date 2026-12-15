@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Link } from "react-router-dom";
@@ -45,10 +45,9 @@ const h2 = "m-0 text-lg font-semibold text-typography-900 md:text-lg";
 const h3 = "m-0 text-sm font-semibold text-typography-700";
 const sectionCls =
   "flex scroll-mt-4 flex-col gap-1.5 border-0 border-t border-solid border-border-light px-4 py-3 md:gap-2.5 md:px-5 md:py-4";
-const blueOutline =
-  "shrink-0 cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-transparent px-2.5 py-[5px] text-sm text-primary-500 hover:bg-primary-50";
+// 12-15 (owner, canvas "Product Hub · design"): sources are quiet grey links, not boxed chips.
 const chipCls =
-  "whitespace-nowrap border border-solid border-border-light bg-background-secondary px-1.5 py-px text-xs text-primary-600 no-underline hover:underline";
+  "whitespace-nowrap text-xs text-typography-700 underline decoration-dotted underline-offset-2 hover:text-typography-900";
 
 type Version = NonNullable<HubPrdDocument["version"]>;
 
@@ -60,7 +59,7 @@ const Chip: React.FC<{ id: string; v: Version }> = ({ id, v }) => {
   if (!s) return null;
   if (!s.href)
     return (
-      <span className={`${chipCls} text-gray-700 hover:no-underline`} data-testid="prd-chip">
+      <span className={`${chipCls} no-underline`} data-testid="prd-chip">
         {s.label}
       </span>
     );
@@ -88,8 +87,8 @@ const Sources: React.FC<{ ids: string[]; v: Version }> = ({ ids, v }) => {
   });
   if (!shown.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs text-typography-500">
-      {d.sources}
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-typography-700">
+      {d.sources}:
       {shown.map(id => (
         <Chip key={id} id={id} v={v} />
       ))}
@@ -425,12 +424,12 @@ const VersionMenu: React.FC<{
   v: Version;
   onPick: (n: number) => void;
 }> = ({ doc, v, onPick }) => (
-  <label className="hidden min-w-0 items-center gap-1.5 text-sm text-typography-700 md:inline-flex">
-    {d.version}
+  <label className="hidden min-w-0 items-center text-sm text-typography-700 md:inline-flex">
+    <span className="sr-only">{d.version}</span>
     <select
       value={v.version}
       onChange={e => onPick(Number(e.target.value))}
-      className="min-w-0 max-w-[150px] cursor-pointer truncate border-0 border-b border-solid border-border-dark bg-background-secondary px-1.5 py-[3px] text-sm text-typography-900"
+      className="min-w-0 max-w-[150px] cursor-pointer truncate border-0 bg-transparent p-0 text-sm text-typography-700 hover:text-typography-900"
       data-testid="prd-version-menu"
     >
       {doc.versions.map(o => (
@@ -717,7 +716,96 @@ const Refresh = () => (
   </svg>
 );
 
-/** The PRD article: header, section links, the sections, the footer. */
+/**
+ * The header's ⋯ (12-15): what used to crowd the header and the footer. Download, how this PRD was
+ * decided, then a quiet line or two: the page's own note (its leader and build) and the checks this
+ * version passed. Escape or a click outside closes it, and Escape puts focus back on ⋯.
+ */
+const MoreMenu: React.FC<{ doc: HubPrdDocument; headerNote?: React.ReactNode }> = ({
+  doc,
+  headerNote,
+}) => {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e: MouseEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  const item =
+    "block w-full cursor-pointer border-0 bg-transparent px-4 py-2 text-left text-sm text-typography-900 no-underline hover:bg-background-secondary";
+  return (
+    <div ref={wrap} className="relative shrink-0" data-testid="prd-more">
+      <button
+        ref={button}
+        type="button"
+        aria-label={d.more}
+        title={d.more}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen(v => !v)}
+        className="flex size-8 cursor-pointer items-center justify-center border border-solid border-border-medium bg-white text-typography-900 hover:bg-background-secondary"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <circle cx="5" cy="12" r="1.6" />
+          <circle cx="12" cy="12" r="1.6" />
+          <circle cx="19" cy="12" r="1.6" />
+        </svg>
+      </button>
+      <div
+        id={panelId}
+        hidden={!open}
+        className="absolute right-0 top-[calc(100%+4px)] z-30 w-[280px] whitespace-normal border border-solid border-border-medium bg-white py-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.16)]"
+      >
+        <button
+          type="button"
+          className={item}
+          onClick={() => {
+            download(doc.fileName, doc.markdown ?? "");
+            setOpen(false);
+          }}
+        >
+          {c.doc.download}
+        </button>
+        <Link to={hubPath.opportunityPrd(doc.code)} className={item}>
+          {d.howDecided}
+        </Link>
+        {(headerNote || doc.version) && (
+          <div className="mt-1.5 flex flex-col gap-1 border-0 border-t border-solid border-border-light px-4 pb-1 pt-2.5 text-xs text-typography-700">
+            {headerNote && <span data-testid="prd-header-note">{headerNote}</span>}
+            {doc.version && (
+              <span data-testid="prd-footer">
+                {d.footer(
+                  doc.version.checks,
+                  doc.version.pieces,
+                  doc.version.version,
+                  shortDate(doc.version.writtenAt),
+                )}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/** The PRD article: one header line, then the sections. */
 export const PrdDocumentView: React.FC<{
   doc: HubPrdDocument;
   title: string;
@@ -732,26 +820,35 @@ export const PrdDocumentView: React.FC<{
   const [editing, setEditing] = useState<HubPrdSectionKey | null>(null);
   // Only the latest version is edited; an older one is read as it was.
   const editable = doc.canEdit && !!v && v.version === doc.latest;
+  const updating = doc.beingUpdated.length > 0 || doc.writing;
+  // 12-15 (owner, canvas "Product Hub · design"): one quiet line. The PRD, its version, "Updating…"
+  // while a pass writes, Copy for Claude Code, and ⋯ for the rest (Download, how it was decided,
+  // the leader and build, the checks it passed).
   const header = (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-0 border-b border-solid border-border-light px-4 py-2.5 md:gap-x-2.5 md:px-5 md:py-3">
-      <span className="hidden md:inline-flex">
-        <Lock locked={doc.status === "ready" && !doc.beingUpdated.length} />
-      </span>
+    <div className="flex items-center gap-x-2.5 whitespace-nowrap border-0 border-b border-solid border-border-light px-4 py-2.5 md:px-5">
       <span className="text-base font-semibold md:text-md">{d.title}</span>
       {v && (
         <>
           <VersionMenu doc={doc} v={v} onPick={onPick} />
-          <span className="whitespace-nowrap text-xs text-typography-700 md:hidden">
+          <span className="text-xs text-typography-700 md:hidden">
             {d.versionShort(v.version, shortDate(v.writtenAt))}
           </span>
         </>
       )}
-      {headerNote && (
+      {v && updating && (
         <span
-          className="order-last min-w-0 basis-full truncate text-xs text-typography-700"
-          data-testid="prd-header-note"
+          className="flex min-w-0 items-center gap-1 truncate text-sm text-warning-700"
+          title={
+            doc.beingUpdated.length
+              ? d.beingUpdated(doc.beingUpdated, v.version)
+              : d.writingNext(v.version + 1)
+          }
+          data-testid="prd-being-updated"
         >
-          {headerNote}
+          <Refresh />
+          <span className="truncate">
+            {doc.beingUpdated.length ? d.updatingShort(doc.beingUpdated) : d.writingShort}
+          </span>
         </span>
       )}
       {v && (
@@ -759,7 +856,7 @@ export const PrdDocumentView: React.FC<{
           <span className="flex-1" />
           <button
             type="button"
-            className={`${blueOutline} hidden md:inline-block`}
+            className="hidden shrink-0 cursor-pointer border-0 bg-transparent px-1 text-sm text-primary-500 hover:underline md:inline-block"
             onClick={() => void copyDoc(doc.code, title, doc.markdown ?? "")}
           >
             {c.doc.copyForClaude}
@@ -767,7 +864,7 @@ export const PrdDocumentView: React.FC<{
           <button
             type="button"
             aria-label={c.doc.copyForClaude}
-            className="flex h-8 w-9 cursor-pointer items-center justify-center border border-solid border-border-medium bg-transparent text-typography-900 md:hidden"
+            className="flex h-8 w-9 shrink-0 cursor-pointer items-center justify-center border border-solid border-border-medium bg-transparent text-typography-900 md:hidden"
             onClick={() => void copyDoc(doc.code, title, doc.markdown ?? "")}
           >
             <svg
@@ -783,13 +880,7 @@ export const PrdDocumentView: React.FC<{
               <path d="M4 16V4h12" />
             </svg>
           </button>
-          <button
-            type="button"
-            className={`${blueOutline} hidden md:inline-block`}
-            onClick={() => download(doc.fileName, doc.markdown ?? "")}
-          >
-            {c.doc.download}
-          </button>
+          <MoreMenu doc={doc} headerNote={headerNote} />
         </>
       )}
     </div>
@@ -841,42 +932,6 @@ export const PrdDocumentView: React.FC<{
       data-testid="prd-document"
     >
       {header}
-      {(doc.beingUpdated.length > 0 || doc.writing) && (
-        <div
-          className="flex items-start gap-2 bg-warning-50 px-4 py-2 text-sm leading-[1.4] md:px-5"
-          data-testid="prd-being-updated"
-        >
-          <Refresh />
-          <span>
-            {doc.beingUpdated.length
-              ? d.beingUpdated(doc.beingUpdated, v.version)
-              : d.writingNext(v.version + 1)}
-          </span>
-        </div>
-      )}
-      <nav
-        aria-label={d.sectionsNav}
-        className="flex gap-3.5 overflow-x-auto whitespace-nowrap border-0 border-b border-solid border-border-light px-4 py-2 text-sm md:px-5"
-      >
-        {doc.sections.map(s => (
-          <a
-            key={s.key}
-            href={`#${anchor(doc.code, s.key)}`}
-            onClick={e => {
-              e.preventDefault();
-              document
-                .getElementById(anchor(doc.code, s.key))
-                ?.scrollIntoView({ behavior: "smooth" });
-            }}
-            className={`text-primary-500 no-underline hover:underline ${
-              s.key === "success" || s.key === "openQuestions" ? "hidden md:inline" : ""
-            }`}
-          >
-            <span className="hidden md:inline">{d.nav[s.key]?.[0] ?? s.heading}</span>
-            <span className="md:hidden">{d.nav[s.key]?.[1] ?? s.heading}</span>
-          </a>
-        ))}
-      </nav>
       {doc.sections.map((s, i) => {
         const edit = v.edits[s.key];
         const written = !!edit || has(s.key, v);
@@ -889,7 +944,7 @@ export const PrdDocumentView: React.FC<{
           editable && editing !== s.key ? (
             <button
               type="button"
-              className={`${quiet} ml-auto`}
+              className={`${quiet} ml-auto [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:hover)]:group-hover:opacity-100`}
               aria-label={d.editLabel(s.heading)}
               onClick={() => setEditing(s.key)}
               data-testid={`prd-edit-${s.key}`}
@@ -915,7 +970,7 @@ export const PrdDocumentView: React.FC<{
           <section
             key={s.key}
             id={anchor(doc.code, s.key)}
-            className={`${sectionCls} ${i === 0 ? "!border-t-0" : ""} ${
+            className={`group ${sectionCls} ${i === 0 ? "!border-t-0" : ""} ${
               suggested ? "bg-warning-50" : ""
             }`}
             data-testid={`prd-section-${s.key}`}
@@ -963,7 +1018,6 @@ export const PrdDocumentView: React.FC<{
           </section>
         );
       })}
-      <Footer doc={doc} />
     </article>
   );
 };
@@ -981,12 +1035,15 @@ const Footer: React.FC<{ doc: HubPrdDocument }> = ({ doc }) => (
       </span>
     )}
     <span className="flex-1" />
-    <Link
-      to={hubPath.opportunityPrd(doc.code)}
-      className="text-primary-500 no-underline hover:underline"
-    >
-      {d.howDecided}
-    </Link>
+    {/* 12-15 (HP11): a draft PRD has no Opportunity yet, so no page of its own. */}
+    {doc.code && (
+      <Link
+        to={hubPath.opportunityPrd(doc.code)}
+        className="text-primary-500 no-underline hover:underline"
+      >
+        {d.howDecided}
+      </Link>
+    )}
   </div>
 );
 

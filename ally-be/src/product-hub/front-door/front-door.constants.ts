@@ -25,6 +25,35 @@ export const BASE_COMPOSER_LABELS: readonly ComposerLabel[] = [
   'request',
 ];
 
+/**
+ * 12-15 (owner): Home's capture control. The person picks the kind, so no classifier reads the
+ * message: a note is saved (never answered), an Opportunity is captured and interviewed as an idea,
+ * a question is answered, a bug goes to Bug Hunter.
+ */
+export const COMPOSER_KINDS = [
+  'note',
+  'opportunity',
+  'question',
+  'bug',
+] as const;
+export type ComposerKind = (typeof COMPOSER_KINDS)[number];
+
+/** The reading a picked kind stands for (a note has none: it never reaches the composer's paths). */
+export const KIND_READING: Record<
+  Exclude<ComposerKind, 'note'>,
+  ComposerLabel
+> = {
+  opportunity: 'idea',
+  question: 'question',
+  bug: 'broken',
+};
+
+/** A decision row's label: a reading, or `note` for a note saved from the control. */
+export type DecisionLabel = ComposerLabel | 'note';
+
+/** Logged in a decision's `error` when the person picked the kind (no model was asked). */
+export const PICKED_KIND = 'picked';
+
 /** The classifier's kinds. Chunk 13 adds its event wake-up kind here. */
 export const CLASSIFIER_KINDS = ['composer_intent'] as const;
 export type ClassifierKind = (typeof CLASSIFIER_KINDS)[number];

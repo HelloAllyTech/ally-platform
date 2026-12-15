@@ -46,6 +46,10 @@ import {
   type PrdDocumentHook,
 } from '../prd-document/prd-document.hook';
 import {
+  OWNER_DECISION_HOOK,
+  type OwnerDecisionHook,
+} from '../owner-decisions/owner-decisions.hook';
+import {
   addSectionLabel,
   mayAddSection,
   prdSectionLabel,
@@ -135,6 +139,10 @@ export class PieceStateService {
     @Optional()
     @Inject(PRD_DOCUMENT_HOOK)
     private readonly prdDocument?: PrdDocumentHook,
+    /** 12-15 (HP11): a settled idea goes to the product owners by itself, the first time. */
+    @Optional()
+    @Inject(OWNER_DECISION_HOOK)
+    private readonly ownerDecisions?: OwnerDecisionHook,
   ) {}
 
   /**
@@ -149,6 +157,7 @@ export class PieceStateService {
     });
     // After the commit, never inside it: the writer pass reads what was committed.
     this.prdDocument?.afterPieceWrite(ideaId);
+    this.ownerDecisions?.afterPieceWrite(ideaId);
     return out;
   }
 
@@ -773,10 +782,12 @@ export class PieceStateService {
   async settleOpportunity(ideaId: string): Promise<boolean> {
     const hook = this.opportunities;
     if (!hook) return false;
-    return this.store.write(ideaId, async (tx) => {
+    const out = await this.store.write(ideaId, async (tx) => {
       await hook.afterWrite(tx, { generateOnly: true });
       return (await tx.idea())?.state === 'opportunity';
     });
+    if (!out) this.ownerDecisions?.afterPieceWrite(ideaId);
+    return out;
   }
 
   /**
@@ -807,6 +818,12 @@ export class PieceStateService {
     if (!hook?.accept) {
       throw new ConflictException(
         'Making it an Opportunity is not available yet.',
+      );
+    }
+    // 12-15 (HP11): a product owner decides now; the creator's accept in the chat is gone.
+    if (this.ownerDecisions) {
+      throw new ConflictException(
+        'It goes to the product owner, who decides. You will hear back in its chat.',
       );
     }
     const out = await this.store.write(ideaId, (tx) =>

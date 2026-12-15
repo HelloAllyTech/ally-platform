@@ -1,9 +1,6 @@
 import React, { useEffect, useRef } from "react";
 
-import { Link } from "react-router-dom";
-
 import { hubCopy } from "./copy";
-import { useToolLinks, withToolGate } from "./HubTools";
 import { HubUpdatesBell } from "./HubUpdatesBell";
 import { RecentChats } from "./RecentChats";
 
@@ -12,14 +9,11 @@ const p = hubCopy.panel;
 /**
  * The phone drawer (canvas: MenuMobile): 320px from the left over a dimmed page, with a
  * "Product Hub ×" row. 12-15: the Hub's sections are tabs on every screen now, so the drawer holds
- * what the wide screen's right rail does, Recent chats, and the Tools (board K §4). A tap outside,
+ * what the wide screen's right rail does: Recent chats. The tools are Settings tabs since 12-15. A tap outside,
  * Escape or following a link closes it.
  */
 export const HubDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
-  // Revamp R1: every tool, as in the page top's Tools menu (Updates is one, so the bell stays up here).
-  const tools = useToolLinks();
-  const t = hubCopy.header;
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -66,36 +60,6 @@ export const HubDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <div className="flex min-h-0 flex-1 flex-col">
           <RecentChats onNavigate={onClose} className="border-t-0" />
         </div>
-        {tools.length > 0 && (
-          <nav
-            aria-label={t.tools}
-            data-testid="hub-drawer-tools"
-            className="shrink-0 border-0 border-t border-solid border-border-light px-[18px] pb-3 pt-2.5"
-          >
-            <p className="m-0 text-xs font-semibold text-typography-700">{t.tools}</p>
-            <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-4 p-0">
-              {tools.map(link =>
-                withToolGate(
-                  link,
-                  <li key={link.key}>
-                    <Link
-                      to={link.to}
-                      onClick={onClose}
-                      className="inline-flex min-h-9 items-center text-sm text-typography-900 no-underline hover:underline"
-                    >
-                      {link.label}
-                      {link.leaves && (
-                        <span aria-hidden className="ml-1 text-typography-700">
-                          ↗
-                        </span>
-                      )}
-                    </Link>
-                  </li>,
-                ),
-              )}
-            </ul>
-          </nav>
-        )}
       </div>
     </div>
   );

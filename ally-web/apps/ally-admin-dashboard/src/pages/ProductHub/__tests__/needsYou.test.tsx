@@ -19,6 +19,16 @@ const api = vi.hoisted(() => {
   };
 });
 
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
+vi.mock("../bugs/useHubBugs", () => ({
+  useHubBugs: () => ({ data: undefined }),
+  useBugsWaitingCount: () => 0,
+}));
+vi.mock("../useHubSignedIn", () => ({
+  useHubSignedIn: () => ({ name: "Me", initials: "M", userId: 3 }),
+}));
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (e: { data?: { message?: string } }, fallback: string) =>
     e?.data?.message ?? fallback,
@@ -162,23 +172,21 @@ beforeEach(() => {
 });
 
 describe("NeedsYouPage", () => {
-  it("lists what waits as rows, oldest first, each opening on its own (revamp R3)", () => {
+  it("lists what waits as one Decisions list, each row naming its kind (HP11)", () => {
     api.data.current = page([
       item(),
       item({ id: "q2", question: { ...item().question, text: "Second one?" } }),
     ]);
     renderPage();
-    const rows = screen.getAllByTestId("needs-row");
+    const rows = screen.getAllByTestId("hub-decision-row");
     expect(rows).toHaveLength(2);
     expect(rows[1].textContent).toContain("Second one?");
     expect(rows[0].textContent).toMatch(/Passed to you by Asha Rao/);
-    expect(within(rows[0]).getByRole("link", { name: "Answer →" }).getAttribute("href")).toBe(
+    expect(rows[0].getAttribute("data-kind")).toBe("question");
+    expect(within(rows[0]).getByRole("link", { name: "Answer" }).getAttribute("href")).toBe(
       "/product-hub/needs-you?q=q1",
     );
-    expect(screen.getByText("Open · 2")).toBeTruthy();
-    expect(screen.getByTestId("needs-start").getAttribute("href")).toBe(
-      "/product-hub/needs-you?q=q1",
-    );
+    expect(screen.getByText("2 things wait on you")).toBeTruthy();
     // No cards in the list: each opens on its own.
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
   });
@@ -248,7 +256,7 @@ describe("NeedsYouPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(screen.getByTestId("decision-answered").textContent).toMatch(/Over 20 minutes/);
     // The last one: back to the list, which has nothing left in it.
-    expect(screen.queryByTestId("needs-row")).toBeNull();
+    expect(screen.queryByTestId("hub-decision-row")).toBeNull();
     expect(api.answer.fn).not.toHaveBeenCalled();
     unmount();
     await waitFor(() =>
@@ -264,7 +272,7 @@ describe("NeedsYouPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.queryByTestId("decision-answered")).toBeNull();
     // Back in the list, where it waits again.
-    expect(screen.getByTestId("needs-row").textContent).toMatch(/How long do notes take/);
+    expect(screen.getByTestId("hub-decision-row").textContent).toMatch(/How long do notes take/);
     unmount();
     expect(api.answer.fn).not.toHaveBeenCalled();
   });
@@ -373,8 +381,8 @@ describe("NeedsYouPage", () => {
     };
     renderPage();
     expect(screen.queryByTestId("product-hub-all-clear")).toBeNull();
-    expect(screen.getByText("Open · 1")).toBeTruthy();
-    expect(screen.getByTestId("needs-row").textContent).toContain("Who leads OPP-9995?");
+    expect(screen.getByText("1 thing waits on you")).toBeTruthy();
+    expect(screen.getByTestId("hub-decision-row").textContent).toContain("Who leads OPP-9995?");
   });
 
   it("shows a made choice's old update as news, not as a decision", () => {
@@ -430,8 +438,10 @@ describe("NeedsYouPage", () => {
     };
     renderPage();
     const all = screen.getByTestId("needs-overview");
-    expect(screen.getByText("Open · 3")).toBeTruthy();
-    const titles = screen.getAllByTestId("needs-row").map(r => r.querySelector("a")?.textContent);
+    expect(screen.getByText("3 things wait on you")).toBeTruthy();
+    const titles = screen
+      .getAllByTestId("hub-decision-row")
+      .map(r => r.querySelector("span.truncate")?.textContent);
     expect(titles).toEqual([
       "How long do notes take after a session today?",
       "How long do notes take after a session today?",
@@ -457,7 +467,7 @@ describe("NeedsYouPage", () => {
       ],
     };
     renderPage();
-    expect(screen.getAllByTestId("needs-row")).toHaveLength(1);
+    expect(screen.getAllByTestId("hub-decision-row")).toHaveLength(1);
     const updates = screen.getAllByTestId("needs-overview-update").map(u => u.textContent);
     expect(updates).toEqual(["You lead OPP-0001 now."]);
   });

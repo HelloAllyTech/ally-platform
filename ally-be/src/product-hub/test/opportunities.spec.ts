@@ -856,6 +856,36 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       expect(w.seq).toBe(142);
     });
 
+    it('HP11: a product owner accepts and assigns: it starts Accepted for building with that leader, nobody asked to choose one', async () => {
+      await ready();
+      const generator = new OpportunityGenerator(
+        oppStore,
+        settingsService(),
+        toggles(),
+      );
+      const out = await new MemoryStore(w).write(IDEA, (tx) =>
+        generator.afterWrite(tx, {
+          acceptedBy: PO,
+          assign: { leaderUserId: OTHER },
+        }),
+      );
+      expect(out).toMatchObject({ code: 'OPP-0142', move: 'generate' });
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(w.opps[0]).toMatchObject({
+        leaderUserId: OTHER,
+        leaderChosenBy: PO,
+        stageOverride: 'accepted',
+        stageOverrideBy: PO,
+      });
+      // The creator hears it was accepted; nobody gets a "choose its leader" card.
+      const kinds = w.notifications.map((n) => [n.userId, n.kind]);
+      expect(kinds).toContainEqual([ME, 'opportunity']);
+      expect(kinds.some(([, k]) => k === 'choose_leader')).toBe(false);
+      expect(w.notifications.find((n) => n.userId === ME)!.text).toContain(
+        'was accepted',
+      );
+    });
+
     it('withdraws cards still out and tells their holders, but only holders with the Hub', async () => {
       await lockCase();
       w.cards.push(
@@ -1186,6 +1216,9 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
               imported: true,
               leader: { userId: OTHER, name: `P${OTHER}` },
               youChoose: false,
+              // 12-15: its old item's release date, so the board's Released column can order it.
+              releasedAt: '2026-06-01T00:00:00.000Z',
+              stageSince: null,
             }),
           );
           expect(feed.counts).toEqual(

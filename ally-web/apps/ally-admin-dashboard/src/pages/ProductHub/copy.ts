@@ -33,6 +33,7 @@ export const hubCopy = {
     // a question can become an idea, and an idea an Opportunity.
     chatStage: {
       question: "Question",
+      note: "Note",
       not_started: "Idea",
       in_interview: "Idea",
       opportunity: "Opportunity",
@@ -41,7 +42,7 @@ export const hubCopy = {
       closed: "Closed",
     },
     newIdea: "New idea",
-    needsYou: "Needs you",
+    needsYou: "Decisions", // 12-15 (HP11): Decisions replaces Needs you.
     interviews: "Interviews",
     bugs: "Bugs",
     bugsWaiting: (n: number) => (n === 1 ? "1 bug waiting on you" : `${n} bugs waiting on you`),
@@ -62,7 +63,7 @@ export const hubCopy = {
     // Audit #25: every Tools link leaves the Hub; the menu says so before you pick.
     toolsLeave: "These open outside the Hub. Product Hub in the side menu brings you back.",
     home: "Ideas",
-    needsYou: "Needs you",
+    needsYou: "Decisions",
     needsYouCount: (n: number) => (n === 1 ? "1 waiting on you" : `${n} waiting on you`),
     roadmap: "Roadmap",
     tools: "Tools",
@@ -92,8 +93,9 @@ export const hubCopy = {
     roadmap: "Roadmap",
     roadmapAbout: "Where every idea and Opportunity is now.",
     questionsAbout: "Questions the Hub couldn't settle by research, oldest first.",
+    decisionsAbout: "Everything that waits on you, oldest first.",
     ideas: "Ideas",
-    needsYou: "Needs you",
+    needsYou: "Decisions",
     questions: "Questions",
     bugs: "Bugs",
     interviews: "Interviews",
@@ -128,6 +130,8 @@ export const hubCopy = {
       oldRoadmap: "Old Roadmap import",
       manual: "Manual",
     },
+    /** 12-15: the Manual tab's switch between the Manual and its settings. */
+    manualPair: "The Manual or its settings",
     readOnly:
       "You can look at these Settings but not change them. Ask the product owner for Settings access.",
     loadFailed: "Settings didn't load.",
@@ -1984,8 +1988,8 @@ export const boardCopy = {
     to_build: { name: "Opportunity", about: "PRD settled, waiting to be accepted" },
     accepted: { name: "Accepted for building", about: "Leader picked who builds it" },
     building: { name: "Building", about: "Being built now" },
-    released: { name: "Released", about: "Live · last 30 days" },
-    closed: { name: "Closed", about: "Not pursuing, archived, or released earlier" },
+    released: { name: "Released", about: "Live, newest first" },
+    closed: { name: "Closed", about: "Not pursuing or archived" },
   },
   step: {
     to_build: "Opportunity",
@@ -2234,6 +2238,10 @@ export const prdDocCopy = {
       .join(", "),
   versionShort: (n: number, date: string | null) => `Version ${n}${date ? ` · ${date}` : ""}`,
   sectionsNav: "PRD sections",
+  /** 12-15: the header's ⋯, and its short "Updating…" (the full line is its tooltip). */
+  more: "More: download, how it was decided",
+  updatingShort: (pieces: string[]) => `Updating ${pieces.join(", ")}…`,
+  writingShort: "Writing the next version…",
   /** Each section's link: its full name, and the short one a phone shows. */
   nav: {
     summary: ["Summary", "Summary"],
@@ -2623,3 +2631,135 @@ export const researchLiveCopy = {
 /** 12-14: a check as a reader names it ("The problem"), wherever a check heads a section. */
 export const checkHeading = (key: string, label: string): string =>
   (draftCopy.checks as Record<string, { heading: string } | undefined>)[key]?.heading ?? label;
+
+/**
+ * 12-15 (plan.md HP11): a manual Opportunity ends in the product owner's decision. The creator's
+ * chat says where it stands; the owner decides on its own page; Decisions lists everything that
+ * waits on me, each row naming its kind. Canvas "Product Hub · Product owner decisions".
+ */
+export const ownerDecisionCopy = {
+  draft: {
+    title: "Draft PRD",
+    sub: "Written from research · updates with each answer",
+    empty: "The draft appears here once research has something to say.",
+    writing: "Writing the draft…",
+    show: "Draft PRD",
+    hide: "Chat",
+  },
+  chat: {
+    intro:
+      "I've written a draft PRD beside this chat. A few things only you can settle — one at a time.",
+    sending: "Everything is settled. Sending it to the product owner…",
+    sent: "Everything is settled. It's gone to the product owner.",
+    sentWho: (names: string) =>
+      `${names} will accept it and assign it, or send it back with feedback. You'll hear back here and in your updates.`,
+    keepRefining: "You can keep refining the PRD while it waits; they see the latest version.",
+    waitingOthers: "Everything this idea needs is agreed. It's with the product owner.",
+    accepted: "Opportunity created:",
+    acceptedPerson: (by: string, who: string) =>
+      `${by} accepted it and assigned it to ${who}. It's Accepted for building.`,
+    acceptedBuilder: (by: string) => `${by} accepted it and sent it to Builder.`,
+    closedHere: "This chat is closed. Changes now happen on the Opportunity.",
+    rejected: (by: string) => `${by} didn't take this on. Their feedback:`,
+    rejectedNext: "It's Closed. You can reopen it, refine the draft and send it again.",
+    reopen: "Reopen and refine",
+    sendAgain: "Send it again",
+    sendingAgain: "Sending…",
+    sentAgain: "Sent to the product owner again.",
+    sendAgainAsk:
+      "It's settled again. Send it back to the product owner when it's ready; they'll see their earlier feedback beside it.",
+    failed: "That didn't go through. Try again.",
+    someone: "The product owner",
+  },
+  change: {
+    placeholder: "Ask for a change in your own words",
+    placeholderWaiting: "Keep refining while it waits",
+    label: "Ask for a change",
+    working: "Changing the draft…",
+    applied: (heading: string) => `Updated ${heading}.`,
+    failed: "That didn't change the draft. Try again.",
+  },
+  decide: {
+    waiting: "Waiting for your decision",
+    decided: "Decided",
+    from: (name: string, when: string) => `From ${name} · sent ${when}`,
+    round: (n: number) => `Sent again (round ${n})`,
+    intro: (name: string) =>
+      `${name}'s Opportunity is ready for your decision. The PRD is on the left. Ask for an edit here, or decide.`,
+    earlier: "Your earlier feedback",
+    accept: "Accept…",
+    reject: "Reject…",
+    acceptTitle: "Accept and assign",
+    acceptWho: "Who builds it? Accepting needs one.",
+    person: "A person",
+    personHint: "It moves to Accepted for building and lands in their Decisions to carry on.",
+    personPick: "Person",
+    personPlaceholder: "Choose a person",
+    builder: "Builder",
+    builderHint: "Opens Send to Builder: repos ticked from the PRD, you confirm.",
+    acceptGo: "Accept and assign",
+    accepting: "Accepting…",
+    cancel: "Cancel",
+    firstWins:
+      "Any product owner can decide; the first decision settles it and the card leaves the others' Decisions. The creator is told either way.",
+    rejectTitle: "Reject this Opportunity",
+    rejectBody: (name: string) =>
+      `${name} sees your feedback in their chat, and the item moves to Closed. They can reopen it, refine it and send it again.`,
+    feedback: "Feedback (required)",
+    feedbackNote:
+      "Feedback is also kept as raw material for the weekly agent that will suggest Opportunities later.",
+    rejectGo: "Reject and send feedback",
+    rejecting: "Sending…",
+    rejected: "Sent back with your feedback.",
+    acceptedTo: (code: string) => `Accepted: ${code}`,
+    alreadyDecided: (who: string, how: string) => `${who} ${how}.`,
+    accepted: "accepted it",
+    sentBack: "sent it back",
+    notFound: "We couldn't find that decision.",
+  },
+  decisions: {
+    tab: "Decisions",
+    title: (n: number) => (n === 1 ? "1 thing waits on you" : `${n} things wait on you`),
+    none: "Nothing waits on you.",
+    sub: "One list. Each row says what kind of thing it is.",
+    show: "Show",
+    all: "All kinds",
+    footer:
+      "Each card leaves the list when it's done; a product owner decision also leaves the other owners' lists once one of you decides.",
+    kinds: {
+      owner: "Product owner decision",
+      assigned: "Assigned to you",
+      question: "Question for you",
+      decision: "Decision",
+      leader: "Choose a leader",
+      edit: "Edit to review",
+      reply: "Reply or mention",
+      ready: "Ready to send again",
+      stuck: "Stuck",
+      bug: "Bug",
+    },
+    actions: {
+      decide: "Decide",
+      open: "Open",
+      answer: "Answer",
+      review: "Review",
+      reply: "Reply",
+      send: "Open",
+    },
+    fromLine: (name: string, when: string) => `From ${name} · ${when}`,
+    sentAgainLine: (name: string) => `From ${name} · sent again after your feedback`,
+    acceptedBy: (name: string) => `Accepted by ${name} · Accepted for building`,
+  },
+  settings: {
+    title: "Product owners",
+    intro:
+      "Manual Opportunities go to every product owner's Decisions. Any of them can accept or reject; the first decision settles it and the card leaves the others' lists.",
+    defaultTag: "Default",
+    remove: "Remove",
+    add: "Add a product owner",
+    addButton: "Add",
+    note: "At least one product owner must stay listed. People shown have the Product Hub on; the list never shows anyone without it.",
+    saved: "Product owners saved.",
+    failed: "Couldn't save the product owners.",
+  },
+};

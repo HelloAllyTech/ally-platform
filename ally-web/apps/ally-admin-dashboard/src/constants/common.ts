@@ -1668,6 +1668,16 @@ export const ApiEndpoints = {
   // No route accepts or returns a filename: a document is a numbered label.
   // The Product Hub's Settings (ally-be `src/product-hub`), every route behind `product_hub`.
   PRODUCT_HUB: {
+    // 12-15 (HP11): the product owners' decisions and the draft PRD.
+    OWNER_DECISIONS: "/v1/product-hub/owner-decisions",
+    OWNER_DECISION: (id: string) => `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}`,
+    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen") =>
+      `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}/${act}`,
+    IDEA_OWNER_DECISION: (id: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/owner-decision`,
+    IDEA_DRAFT: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft`,
+    IDEA_DRAFT_CHANGES: (id: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft/changes`,
     SETTINGS: "/v1/product-hub/settings",
     SETTINGS_PEOPLE_OPTIONS: "/v1/product-hub/settings/people-options",
     SETTINGS_GENERAL: "/v1/product-hub/settings/general",
@@ -1784,6 +1794,9 @@ export const ApiEndpoints = {
     /** 12-15: my question chats, and one of them. */
     COMPOSER_CHATS: "/v1/product-hub/composer/chats",
     COMPOSER_CHAT: (id: string) => `/v1/product-hub/composer/chats/${id}`,
+    /** 12-15: notes from Home's Note kind (read-only; withdraw hides one). */
+    NOTE: (id: string) => `/v1/product-hub/notes/${id}`,
+    NOTE_WITHDRAW: (id: string) => `/v1/product-hub/notes/${id}/withdraw`,
     COMPOSER_AGENT: "/v1/product-hub/composer/agent",
     COMPOSER_TURN_UNDO: (id: string, index: number) =>
       `/v1/product-hub/composer/turns/${encodeURIComponent(id)}/actions/${index}/undo`,

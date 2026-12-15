@@ -87,6 +87,17 @@ export class ProductHubGeneralDto {
   @ArrayMaxSize(10)
   @IsInt({ each: true })
   buildWatcherUserIds?: number[];
+
+  @ApiPropertyOptional({
+    type: [Number],
+    description:
+      '12-15 (HP11): the product owners who decide manual Opportunities (at least one; the first decision settles it)',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsInt({ each: true })
+  decisionOwnerUserIds?: number[];
 }
 
 export class ProductHubHolderDto {

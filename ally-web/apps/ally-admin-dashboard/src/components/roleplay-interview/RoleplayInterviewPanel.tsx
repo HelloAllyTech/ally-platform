@@ -181,6 +181,11 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
     questionId: string;
     optionIds: string[];
   } | null>(null);
+  // The picker opens below the card, often off-screen: bring it into view (Ankita's test).
+  const pickerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (browsing) pickerRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [browsing]);
   const handleAnswer = async (payload: AgentAnswerPayload): Promise<boolean | "open"> => {
     const question = messages.find(m => m.question?.id === payload.questionId)?.question;
     const chosen = payload.answer?.selectedOptionIds ?? [];
@@ -399,16 +404,18 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
             </span>
           </div>
         )}
-        {browsing && !approved && browsing.kind === "character" && (
-          <CharacterLibraryPicker onPick={handleBrowsePick} onClose={() => setBrowsing(null)} />
-        )}
-        {browsing && !approved && browsing.kind === "competency" && (
-          <CompetencyLibraryPicker
-            onPick={handleCompetencyPicks}
-            onClose={() => setBrowsing(null)}
-            maxPicks={competencyPicksLeft}
-          />
-        )}
+        <div ref={pickerRef}>
+          {browsing && !approved && browsing.kind === "character" && (
+            <CharacterLibraryPicker onPick={handleBrowsePick} onClose={() => setBrowsing(null)} />
+          )}
+          {browsing && !approved && browsing.kind === "competency" && (
+            <CompetencyLibraryPicker
+              onPick={handleCompetencyPicks}
+              onClose={() => setBrowsing(null)}
+              maxPicks={competencyPicksLeft}
+            />
+          )}
+        </div>
         <div ref={feedEndRef} />
       </div>
       {!approved && (

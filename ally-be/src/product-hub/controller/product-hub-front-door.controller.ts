@@ -107,7 +107,7 @@ export class ProductHubFrontDoorController {
   @Get('composer/chats')
   @ApiOperation({
     summary:
-      '12-15: my question chats that are not an idea yet (Recent chats), newest activity first',
+      '12-15: my question chats that are not an idea yet, and my notes (`kind`), for Recent chats, newest activity first',
   })
   questionChats(@Req() req: AuthedRequest) {
     return this.frontDoor.questionChats(req.user.id);

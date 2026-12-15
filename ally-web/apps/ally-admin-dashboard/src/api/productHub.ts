@@ -135,6 +135,8 @@ export interface HubSettings {
     researchWebSearch?: boolean;
     /** 12-15: told when an Opportunity is sent to Builder. Older ally-be: absent. */
     buildWatchers?: (HubPersonRef | null)[];
+    /** 12-15 (HP11): who accepts or rejects manual Opportunities. Older ally-be: absent. */
+    decisionOwners?: (HubPersonRef | null)[];
     updatedAt: string | null;
     updatedBy: HubPersonRef | null;
   };
@@ -201,6 +203,7 @@ export const productHubApi = baseAPI.injectEndpoints({
         composerReportsBugs?: boolean;
         researchWebSearch?: boolean;
         buildWatcherUserIds?: number[];
+        decisionOwnerUserIds?: number[];
       }
     >({
       query: body => ({

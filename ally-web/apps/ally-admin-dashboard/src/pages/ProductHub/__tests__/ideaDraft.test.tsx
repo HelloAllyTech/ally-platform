@@ -13,6 +13,9 @@ const s = vi.hoisted(() => ({
   owner: null as null | { userId: number; name: string },
 }));
 
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, f: string) => f,
@@ -221,8 +224,8 @@ describe("the draft PRD (revamp R5)", () => {
     expect(within(problem).getByTestId("round").textContent).toBe("What counts as not started?");
     expect(within(reqs).getByTestId("idea-draft-state").textContent).toBe("Settled");
     expect(within(reqs).queryByTestId("round")).toBeNull();
-    // Not every section settled: Make it an Opportunity waits.
-    expect((screen.getByTestId("idea-draft-make") as HTMLButtonElement).disabled).toBe(true);
+    // HP11: no Make it an Opportunity; a settled idea goes to the product owner.
+    expect(screen.queryByTestId("idea-draft-make")).toBeNull();
   });
 
   it("prints a statement once under every check it answers, as a reader names them (12-14)", () => {
@@ -246,16 +249,10 @@ describe("the draft PRD (revamp R5)", () => {
     expect(checkHeading("new_check", "Some new check")).toBe("Some new check");
   });
 
-  it("makes it an Opportunity once every section is settled, after a check", async () => {
-    s.accept.mockReturnValue({ code: "OPP-0201" });
+  it("never makes it an Opportunity itself: the product owner decides (HP11)", () => {
     draw(interview({ opportunityReady: true, canAcceptOpportunity: true, batch: [] }));
-    fireEvent.click(screen.getByTestId("idea-draft-make"));
-    const dialog = screen.getByRole("dialog");
-    expect(dialog.textContent).toMatch(/It gets an OPP code/);
-    expect(dialog.textContent).toMatch(/All 2 PRD sections settled/);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Make it an Opportunity" }));
-    await waitFor(() => expect(screen.getByText("opportunity page")).toBeTruthy());
-    expect(s.accept).toHaveBeenCalledWith("i1");
+    expect(screen.queryByTestId("idea-draft-make")).toBeNull();
+    expect(s.accept).not.toHaveBeenCalled();
   });
 });
 

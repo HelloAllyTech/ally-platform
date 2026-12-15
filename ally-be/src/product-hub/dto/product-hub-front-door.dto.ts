@@ -11,7 +11,10 @@ import {
 } from 'class-validator';
 import { ReporterContextDto } from 'src/product-roadmap/dto/roadmap-opportunity.dto';
 import { CAPTURE_SOURCES } from '../capture/capture.constants';
-import { FRONT_DOOR_LIMITS } from '../front-door/front-door.constants';
+import {
+  COMPOSER_KINDS,
+  FRONT_DOOR_LIMITS,
+} from '../front-door/front-door.constants';
 
 /** Request shapes only; the rules live in front-door.rules.ts and the service. */
 export class ProductHubComposerDto {
@@ -43,6 +46,15 @@ export class ProductHubComposerDto {
   @IsOptional()
   @IsUUID()
   chatId?: string;
+
+  /**
+   * 12-15: what the person picked on Home's capture control. Given, the message goes straight to
+   * that kind and no classifier reads it; a note is saved and never answered.
+   */
+  @ApiPropertyOptional({ enum: COMPOSER_KINDS })
+  @IsOptional()
+  @IsIn(COMPOSER_KINDS as unknown as string[])
+  kind?: string;
 }
 
 /** Chunk 10f: one message from a composer, in the chat it was sent from. */

@@ -47,6 +47,15 @@ vi.mock("@api/productHub", () => ({
   useUpdateHubPieceMutation: api.other.hook,
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// 12-15: the tools are Settings tabs; which ones show is each tool's own gate, set per test here.
+const tools = vi.hoisted(() => ({
+  current: [] as { key: string; label: string; about: string; to: string; leaves: boolean }[],
+}));
+vi.mock("../settings/OldRoadmap", () => ({ OldRoadmap: () => null }));
+vi.mock("../HubTools", () => ({
+  useToolLinks: () => tools.current,
+  withToolGate: (_link: unknown, node: React.ReactNode) => node,
+}));
 
 const { HubSettings } = await import("../settings/HubSettings");
 const { cellsFromGrid, gridFromSettings, typesWithoutRequired } =
@@ -67,6 +76,7 @@ const open = (section: string, canEdit = true) => {
 };
 
 beforeEach(() => {
+  tools.current = [];
   api.people = [{ userId: 1, name: "Asha Rao" }];
   api.saveCriteria.fn.mockReset();
   api.saveMatrix.fn.mockReset();
@@ -79,6 +89,45 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
     const nav = screen.getByRole("navigation");
     expect(nav.textContent).toBe("People & decisionsPieces & criteriaTypesOld Roadmap import");
     expect(within(nav).getAllByRole("link")).toHaveLength(4);
+  });
+
+  it("12-15: carries the tools the person can open as tabs, after the Hub's own sections", () => {
+    const link = (key: string, label: string, to: string, leaves = false) => ({
+      key,
+      label,
+      about: "",
+      to,
+      leaves,
+    });
+    tools.current = [
+      link("strategy", "Strategy", "/product-hub/strategy"),
+      link("interviews", "Interviews", "/product-hub/interviews"),
+      link("updates", "Updates", "/product-hub/updates"),
+      link("roadmap", "Old Roadmap", "/roadmap", true),
+    ];
+    open("old-roadmap");
+    const nav = screen.getByTestId("hub-settings-tabs");
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map(a => a.textContent),
+    ).toEqual([
+      "People & decisions",
+      "Pieces & criteria",
+      "Types",
+      "Strategy",
+      "Interviews",
+      "Updates",
+      "Old Roadmap import",
+    ]);
+    expect(within(nav).getByRole("link", { name: "Strategy" }).getAttribute("href")).toBe(
+      "/product-hub/strategy",
+    );
+    // The old Roadmap itself is not a tab: its import's page links to it, as before.
+    expect(within(nav).queryByRole("link", { name: /Open the old Roadmap/ })).toBeNull();
+    expect(
+      within(nav).getByRole("link", { name: "Old Roadmap import" }).getAttribute("aria-current"),
+    ).toBe("page");
   });
 
   it("leaves out the People table's columns it has no counts for", () => {

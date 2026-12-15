@@ -290,10 +290,10 @@ describe('the next piece this idea needs', () => {
       expect(store.runRows).toEqual([]);
     });
 
-    it('chunk 10s: Start with nothing left to ask says to make it an Opportunity in the chat', async () => {
+    it('HP11: Start with nothing left to ask says it is with the product owner', async () => {
       const service = interview(generatorPieces());
       await expect(service.start(ME, IDEA)).rejects.toThrow(
-        /Make it an Opportunity in its chat/,
+        /with the product owner/,
       );
       expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
       expect(w.opps).toEqual([]);

@@ -19,6 +19,9 @@ const api = vi.hoisted(() => ({
   act: vi.fn(),
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("sonner", () => ({ toast }));
 
 vi.mock("@api/productHub", () => ({

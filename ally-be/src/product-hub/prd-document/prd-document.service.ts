@@ -41,6 +41,9 @@ import {
 import {
   basisOf,
   changedSince,
+  draftBasisOf,
+  draftHasMaterial,
+  isDraftPhase,
   docSectionsOf,
   factLines,
   guardEdits,
@@ -82,6 +85,9 @@ interface IdeaFacts {
   pieces: DocPiece[];
   criteria: DocCriterion[];
   evidence: DocEvidence[];
+  /** 12-15 (HP11): a draft is written only while the idea is In interview with no Opportunity. */
+  ideaState: string;
+  hasOpportunity: boolean;
 }
 
 const NOT_FOUND = "We couldn't find that Opportunity.";
@@ -162,6 +168,12 @@ export class PrdDocumentService implements PrdDocumentHook {
     const passes = await this.store.passes(ideaId);
     const latest = passes.find((p) => p.status === 'written') ?? null;
     if (this.writingNow(passes)) return true;
+    if (
+      !facts.hasOpportunity &&
+      facts.ideaState === 'in_interview' &&
+      isDraftPhase(facts.pieces)
+    )
+      return this.ensureDraft(facts, passes, latest, opts);
     const basis = basisOf(facts.pieces);
     if (!Object.keys(basis).length) return false;
     const changed = changedSince(facts.pieces, latest?.basis ?? null);
@@ -215,6 +227,65 @@ export class PrdDocumentService implements PrdDocumentHook {
     return true;
   }
 
+  /**
+   * 12-15 (HP11): the draft PRD while the idea is interviewed. A pass writes every section from
+   * the met evidence on all needed pieces, open ones too, whenever that changed (an answer, a
+   * correction, research that settled a check). One at a time: a pass that ends checks again, so
+   * answers given while it wrote are not missed. The daily cap and the cost cap still hold.
+   */
+  private async ensureDraft(
+    facts: IdeaFacts,
+    passes: PrdVersionRow[],
+    latest: PrdVersionRow | null,
+    opts: { force?: boolean; corrected?: boolean; userId?: number | null },
+  ): Promise<boolean> {
+    const basis = draftBasisOf(facts.pieces, facts.evidence);
+    if (!draftHasMaterial(basis)) return false;
+    const forced = !!opts.force || !!opts.corrected;
+    if (!forced && latest && sameBasis(latest.basis, basis)) return false;
+    const last = passes[0];
+    if (!forced && last?.status === 'failed' && sameBasis(last.basis, basis))
+      return false;
+    if (
+      (await this.store.passesToday(facts.ideaId)) >=
+      PRD_WRITER_LIMITS.MAX_PASSES_PER_DAY
+    ) {
+      this.logger.warn(
+        `[PRODUCT_HUB_PRD_WRITER] daily cap idea=${facts.ideaId}`,
+      );
+      return false;
+    }
+    const trigger: PrdTrigger = opts.corrected
+      ? 'corrected'
+      : opts.force
+        ? 'retry'
+        : 'locked';
+    const id = await this.store.start({
+      ideaId: facts.ideaId,
+      trigger,
+      triggerPieces: [],
+      basis,
+      startedByUserId: opts.userId ?? null,
+    });
+    if (!id) return true;
+    const run = this.run(id, facts, latest, [], trigger, true)
+      .catch(async (e) => {
+        this.logger.warn(
+          `[PRODUCT_HUB_PRD_WRITER] draft failed idea=${facts.ideaId} pass=${id}: ${(e as Error)?.message}`,
+        );
+        await this.store
+          .failed(id, (e as Error)?.message ?? 'failed')
+          .catch(() => undefined);
+      })
+      .finally(() => {
+        this.running.delete(run);
+        // Answers given while this pass wrote: write again from them.
+        this.afterPieceWrite(facts.ideaId);
+      });
+    this.running.add(run);
+    return true;
+  }
+
   /** One pass: build the input, call the writer (one retry within the cap), check, store. */
   private async run(
     id: string,
@@ -222,14 +293,16 @@ export class PrdDocumentService implements PrdDocumentHook {
     previous: PrdVersionRow | null,
     changed: DocPiece[],
     trigger: PrdTrigger,
+    draft = false,
   ): Promise<void> {
     const locked = facts.pieces.filter(
       (p) =>
         p.needed === true &&
-        p.state === 'locked' &&
+        (draft || p.state === 'locked') &&
         (INTERVIEW_AGENTS as readonly string[]).includes(p.pieceAgent),
     );
     const first =
+      draft ||
       !previous?.body ||
       trigger === 'retry' ||
       trigger === 'first_open' ||
@@ -254,6 +327,7 @@ export class PrdDocumentService implements PrdDocumentHook {
       write,
       owner: { userId: facts.ownerUserId, name: facts.ownerName },
       research,
+      includeOpen: draft,
     });
     const usage = {
       model: null as string | null,
@@ -380,8 +454,9 @@ export class PrdDocumentService implements PrdDocumentHook {
         p.needed === true &&
         (INTERVIEW_AGENTS as readonly string[]).includes(p.pieceAgent),
     );
-    const label =
-      trigger === 'corrected'
+    const label = draft
+      ? 'Draft from research and answers'
+      : trigger === 'corrected'
         ? 'an answer corrected'
         : triggerLabel({
             trigger,
@@ -506,6 +581,93 @@ export class PrdDocumentService implements PrdDocumentHook {
       versionAsked ?? null,
       await this.mayEdit(userId, opp),
     );
+  }
+
+  /**
+   * 12-15 (HP11): an idea's PRD before it is an Opportunity (the draft), read by its creator or a
+   * product owner deciding it. The caller checks who may read; nothing here does. Writes a draft
+   * now when one is due.
+   */
+  async readIdea(
+    userId: number,
+    ideaId: string,
+    versionAsked: number | null,
+    canEdit: boolean,
+  ) {
+    await this.assertHub(userId);
+    const facts = await this.facts(ideaId);
+    if (!facts) throw new NotFoundException(NOT_FOUND);
+    let passes = await this.store.passes(ideaId);
+    if (await this.ensure(ideaId, { auto: true, userId }).catch(() => false)) {
+      passes = await this.store.passes(ideaId);
+    }
+    return this.view(userId, '', facts, passes, versionAsked, canEdit);
+  }
+
+  /** 12-15 (HP11): the draft's title and each written section's Markdown, for a change in words. */
+  async ideaSections(ideaId: string) {
+    const facts = await this.facts(ideaId);
+    if (!facts) return null;
+    const passes = await this.store.passes(ideaId);
+    const latest =
+      passes.find(
+        (p) => p.status === 'written' && p.version != null && p.body,
+      ) ?? null;
+    if (!latest) return { title: facts.title, version: null, sections: [] };
+    const owner = { userId: facts.ownerUserId, name: facts.ownerName };
+    return {
+      title: facts.title,
+      version: latest.version!,
+      sections: docSectionsOf(latest.body)
+        .map((k) => ({
+          key: k,
+          heading: PRD_DOC_HEADINGS[k],
+          markdown: sectionMarkdown(latest.body!, k, null, owner),
+        }))
+        .filter((x) => x.markdown.trim()),
+    };
+  }
+
+  /**
+   * 12-15 (HP11): a change asked for in words on the draft, made at once as a person's edit (the
+   * one asking may edit it: the creator, or a product owner deciding it). Returns the new
+   * version, or null when the draft moved on since `baseVersion`.
+   */
+  async editIdeaFromChat(input: {
+    ideaId: string;
+    userId: number;
+    key: string;
+    markdown: string;
+    baseVersion: number;
+    summary: string | null;
+  }): Promise<number | null> {
+    if (!(PRD_ALL_SECTIONS as readonly string[]).includes(input.key))
+      return null;
+    const section = input.key as PrdDocSectionKey;
+    const latest = (await this.store.passes(input.ideaId)).find(
+      (p) => p.status === 'written' && p.version != null && p.body,
+    );
+    if (!latest || latest.version !== input.baseVersion) return null;
+    const name =
+      (await this.opportunities.names([input.userId])).get(input.userId) ??
+      null;
+    const body = withEdit(latest.body!, section, {
+      markdown: input.markdown.slice(0, PRD_EDIT_LIMITS.MAX_MARKDOWN),
+      userId: input.userId,
+      name,
+      at: new Date().toISOString(),
+    });
+    try {
+      await this.addPerson(input.ideaId, latest, body, input.userId, {
+        trigger: 'edited',
+        label: `${PRD_DOC_HEADINGS[section]} edited from the chat`,
+        section,
+        summary: input.summary,
+      });
+    } catch {
+      return null;
+    }
+    return latest.version! + 1;
   }
 
   /** "Retry" after a failed pass. */
@@ -924,8 +1086,15 @@ export class PrdDocumentService implements PrdDocumentHook {
       ]);
       const evidence = await tx.evidence();
       const ownerUserId = Number(idea.ownerUserId);
+      // Without a way to tell (older fakes), treat it as an Opportunity: no draft, as before.
+      const otx =
+        typeof tx.opportunity === 'function' ? tx.opportunity() : null;
+      const hasOpportunity =
+        typeof otx?.find === 'function' ? !!(await otx.find()) : true;
       return {
         ideaId,
+        ideaState: idea.state,
+        hasOpportunity,
         title: title ?? (await tx.opportunity().ideaTitle()),
         ownerUserId,
         ownerName: await this.opportunities

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 
 import { useLocation } from "react-router-dom";
 
@@ -8,14 +8,13 @@ import { en } from "@constants";
 import { PageBreadcrumbs } from "@routes/PageBreadcrumbs";
 import type { Crumb } from "@routes/routeMeta";
 
-import { hubCopy, searchCopy, workCopy } from "./copy";
+import { hubCopy, workCopy } from "./copy";
 import { hubPath } from "./hubRoutes";
-import { HubSearch } from "./HubSearch";
-import { ToolsMenu, hubToolLinks, useToolLinks } from "./HubTools";
+import { hubToolLinks, useToolLinks } from "./HubTools";
 
 const c = hubCopy.header;
 
-// Kept here too: the Tools links were first written for this file, and suites import them from it.
+// Kept here too: the tool links were first written for this file, and suites import them from it.
 export { hubToolLinks, useToolLinks };
 
 /** An idea's title in the trail: one short line (the page under it has the whole title). */
@@ -51,6 +50,7 @@ export const useHubPageHead = (): HubPageHead => {
   const rest = pathname.replace(/^.*?\/product-hub\/?/, "");
   const [first, second] = rest.split("/");
   const needs: Crumb = { label: pg.needsYou, to: hubPath.needsYou() };
+  const settings: Crumb = { label: pg.settings, to: hubPath.settings() };
   const page = (title: string, crumbs: Crumb[] = [], about?: string): HubPageHead => ({
     crumbs: [...base, ...crumbs],
     title,
@@ -70,18 +70,20 @@ export const useHubPageHead = (): HubPageHead => {
       if (show === "replies") return page(workCopy.repliesTitle, [needs], workCopy.repliesAbout);
       if (show === "ready") return page(workCopy.readyTitle, [needs], workCopy.readyAbout);
       if (show === "stuck") return page(workCopy.stuckTitle, [needs], workCopy.stuckAbout);
-      return page(pg.questions, [needs], pg.questionsAbout);
+      // HP11: the page itself is Decisions, one list of everything that waits on you.
+      return page(pg.needsYou, [], pg.decisionsAbout);
     }
     case "bugs":
       return page(pg.bugs, [needs]);
+    // 12-15: the tools are Settings tabs, so their trail runs through Settings.
     case "interviews":
-      return page(pg.interviews);
+      return page(pg.interviews, [settings]);
     case "manual":
-      return page(pg.manual);
+      return page(pg.manual, [settings]);
     case "updates":
-      return page(pg.updates);
+      return page(pg.updates, [settings]);
     case "strategy":
-      return page(pg.strategy);
+      return page(pg.strategy, [settings]);
     case "settings":
       return page(pg.settings);
     default:
@@ -93,112 +95,63 @@ export const useHubPageHead = (): HubPageHead => {
 export const useHubCrumbs = (): Crumb[] => useHubPageHead().crumbs;
 
 /**
- * The top of every Hub page (board K, 11 Dec), drawn as the rest of Ally Admin draws a page top:
- * the shell's own breadcrumb (`PageBreadcrumbs`), then the title row with the admin hubs' h1
- * (`hub__title`, IBM Plex Serif 28/400; the Hub's body text stays Plex Sans). The Hub search and
- * Tools sit right on the title row. The routes stay full-bleed (`routeMeta.ts`) so the Hub's panel
- * can run to the edges, which is why the Hub draws the trail itself.
+ * The top of every Hub page. 12-15 (owner, canvas "Product Hub · design"): the admin's own trail
+ * (`PageBreadcrumbs`) ending in the page's name, and nothing else. The search lives on the Roadmap
+ * now, and the tools are Settings tabs, so the title row they shared is gone and the Hub's tabs sit
+ * straight under the trail. The page's name stays the h1 for screen readers.
  *
- * On a phone the admin's own top bar is the only bar: the title row carries a search button (it
- * opens the search under the title) and a small "Menu" button that opens the Hub's panel as a
- * drawer, with a red dot when something is waiting on you. Tools moves into that drawer.
+ * On a phone the trail carries a small "Menu" button that opens Recent chats as a drawer, with a
+ * red dot when something is waiting on you.
  */
 export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }> = ({
   needsYouCount = 0,
   onMenu,
 }) => {
-  const tools = useToolLinks();
   const p = hubCopy.panel;
   const head = useHubPageHead();
-  const { pathname } = useLocation();
-  const [phoneSearch, setPhoneSearch] = useState(false);
-  // A new page closes the phone search: adjusted while rendering, not in an effect.
-  const [searchPath, setSearchPath] = useState(pathname);
-  if (searchPath !== pathname) {
-    setSearchPath(pathname);
-    setPhoneSearch(false);
-  }
+  const last = head.crumbs[head.crumbs.length - 1];
+  // The trail ends on the page itself, unless its name is already the last step (Home).
+  const crumbs: Crumb[] =
+    last?.label === head.title ? head.crumbs : [...head.crumbs, { label: crumbTitle(head.title) }];
 
   return (
-    <header data-testid="product-hub-header" className="shrink-0 bg-white">
-      <PageBreadcrumbs crumbs={head.crumbs} />
-      <div className="border-0 border-b border-solid border-border-light px-4 py-3 md:py-4 lg:px-6">
-        <div className="flex items-center gap-2 md:gap-3">
-          <div className="min-w-0 flex-1">
-            <h1
-              className="hub__title truncate font-serif text-typography-900"
-              title={head.title}
-              data-testid="hub-page-title"
-            >
-              {head.title}
-            </h1>
-            {head.about && (
-              <p className="m-0 mt-0.5 hidden text-sm text-typography-700 md:block">{head.about}</p>
-            )}
-          </div>
-          <HubSearch />
-          {tools.length > 0 && (
-            <div className="hidden md:block">
-              <ToolsMenu links={tools} />
-            </div>
-          )}
+    <header data-testid="product-hub-header" className="flex shrink-0 items-stretch bg-white">
+      <h1 className="sr-only" data-testid="hub-page-title">
+        {head.title}
+      </h1>
+      <div className="min-w-0 flex-1">
+        <PageBreadcrumbs crumbs={crumbs} />
+      </div>
+      {onMenu && (
+        <div className="flex shrink-0 items-center border-0 border-b border-solid border-border-light pr-3 md:hidden">
           <button
             type="button"
-            aria-label={searchCopy.label}
-            aria-expanded={phoneSearch}
-            title={searchCopy.label}
-            onClick={() => setPhoneSearch(v => !v)}
-            data-testid="hub-phone-search-button"
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center border border-solid border-border-medium bg-white text-typography-900 md:hidden"
+            aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
+            onClick={onMenu}
+            data-testid="hub-menu-button"
+            className="relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 border border-solid border-border-medium bg-white px-2.5 text-sm text-typography-900"
           >
             <svg
-              width="16"
-              height="16"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.6"
+              strokeWidth="1.8"
               aria-hidden
             >
-              <circle cx="11" cy="11" r="6" />
-              <path d="M20 20l-4.5-4.5" />
+              <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
-          </button>
-          {onMenu && (
-            <button
-              type="button"
-              aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
-              onClick={onMenu}
-              data-testid="hub-menu-button"
-              className="relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-solid border-border-medium bg-white px-2.5 text-sm text-typography-900 md:hidden"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
+            {c.menu}
+            {needsYouCount > 0 && (
+              <span
                 aria-hidden
-              >
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
-              {c.menu}
-              {needsYouCount > 0 && (
-                <span
-                  aria-hidden
-                  className="absolute -right-1 -top-1 size-2 rounded-full bg-destructive-500 ring-2 ring-white"
-                />
-              )}
-            </button>
-          )}
+                className="absolute -right-1 -top-1 size-2 rounded-full bg-destructive-500 ring-2 ring-white"
+              />
+            )}
+          </button>
         </div>
-        {phoneSearch && (
-          <div className="mt-2 md:hidden">
-            <HubSearch phone />
-          </div>
-        )}
-      </div>
+      )}
     </header>
   );
 };

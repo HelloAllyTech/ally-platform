@@ -9,6 +9,7 @@ import { type HubNeedsYou, useReadHubUpdatesMutation } from "@api/productHubNeed
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
+import { DecisionsList } from "./DecisionsList";
 import { useReadOne } from "./needsLocal";
 import {
   MarkReadButton,
@@ -138,74 +139,9 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
     >
       {stale}
       {answeredLines}
-      {/* 12-14: an empty Questions tab says so, instead of only an empty Updates box. */}
-      {open.length === 0 && (
-        <p
-          data-testid="needs-no-questions"
-          className="m-0 border border-solid border-border-light bg-white px-4 py-3 text-sm text-typography-700"
-        >
-          {c.noQuestions}
-        </p>
-      )}
-      {open.length > 0 && (
-        <>
-          <div className="flex items-center gap-3">
-            <span className="bg-gray-900 px-3 py-1.5 text-sm font-medium text-white">
-              {q.open(open.length)}
-            </span>
-            <span className="flex-1" />
-            <Link
-              to={queueHref(open[0])}
-              data-testid="needs-start"
-              className="bg-primary-500 px-4 py-2 text-sm text-white no-underline hover:bg-primary-600"
-            >
-              {q.start}
-            </Link>
-          </div>
-          <ul
-            data-testid="needs-list"
-            className="m-0 list-none border border-solid border-border-light bg-white p-0"
-          >
-            {open.map(i => {
-              const row = rows.get(i.id);
-              if (!row) return null;
-              return (
-                <li
-                  key={i.id}
-                  data-testid="needs-row"
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-0 border-b border-solid border-border-light px-4 py-3 last:border-b-0 md:flex-nowrap"
-                >
-                  {/* 12-15: on a phone the question takes the line; its age and Answer go under it. */}
-                  <span className="flex min-w-0 flex-1 basis-full flex-col gap-0.5 md:basis-auto">
-                    <Link
-                      to={row.to ?? queueHref(row)}
-                      className="break-words text-base font-medium text-typography-900 no-underline hover:underline"
-                    >
-                      {row.title}
-                    </Link>
-                    {row.meta && (
-                      <span className="truncate text-xs text-typography-700" title={row.meta}>
-                        {row.meta}
-                      </span>
-                    )}
-                    {row.why && <span className="text-xs text-warning-600">{row.why}</span>}
-                  </span>
-                  <span className="flex-1 text-xs text-typography-700 md:w-20 md:flex-none md:shrink-0">
-                    {age(row.at)}
-                  </span>
-                  <Link
-                    to={row.to ?? queueHref(row)}
-                    className="shrink-0 text-sm text-primary-500 no-underline hover:underline"
-                  >
-                    {q.answer}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="m-0 text-xs text-typography-700">{q.note}</p>
-        </>
-      )}
+      {/* 12-15 (HP11): Decisions — one list, each row naming its kind. A question answered
+          here a moment ago (Undo still open) stays out of it. */}
+      <DecisionsList data={data} hidden={isAnswered} detail={rows} />
       <NeedsUpdates data={data} />
     </div>
   );
