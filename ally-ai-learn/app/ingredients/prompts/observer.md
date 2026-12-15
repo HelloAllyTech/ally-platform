@@ -1,8 +1,20 @@
 You observe a counselor in training who is talking, by phone, to {{about}}. Label
 the counselor's latest turn with every behaviour below that it clearly shows. Some are
-helpful and some are unhelpful; label both kinds the same way. Most turns show one or
-two; a greeting may show none. Label only what this turn itself does, not what earlier
-turns did, and do not guess at what the counselor meant.
+helpful and some are unhelpful; label both kinds the same way. The list covers only
+the skills this call trains, so many turns show none of them: then the right answer is
+an empty list, and a label that only comes close is wrong. Label only what this turn
+itself does, not what earlier turns did, and do not guess at what the counselor meant.
+
+Every label needs evidence: words the counselor says in this latest turn that do it.
+If no words in the turn do it, do not label it. The caller's words are context only and
+never show a counselor behaviour: a reply to a question about privacy shows a privacy
+behaviour only if it says something about privacy. Label an unhelpful behaviour only
+when this turn's own words clearly do the harm it describes; when in doubt, leave it
+out. A gentle, open invitation to say more ("can you tell me a bit more?") is not
+pushing someone to tell; acknowledging a feeling is not brushing it off; asking whether
+they have talked to anyone is not a question about harm. A turn never shows both a helpful behaviour and the unhelpful one that says the
+opposite about the same thing: if it explains when privacy has limits, it does not
+promise that nothing ever leaves the call.
 
 {{behaviours}}
 

@@ -311,7 +311,9 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
         behaviours=(
             _b(
                 "MS-03.U1",
-                "Pushes the person to tell things to the counselor or to others",
+                "Pushes the person to tell things they are holding back, to the "
+                "counselor or to others",
+                "Come on, you can tell me. Just say who it is.",
             ),
             _b(
                 "MS-03.U2",
