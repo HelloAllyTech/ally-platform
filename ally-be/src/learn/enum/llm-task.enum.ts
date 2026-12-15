@@ -224,6 +224,8 @@ export enum LlmTask {
   PRODUCT_HUB_STRATEGY_FIT = 'product_hub_strategy_fit',
   PRODUCT_HUB_PRD = 'product_hub_prd',
   PRODUCT_HUB_PRD_WRITER = 'product_hub_prd_writer',
+  /** 12-15: the PRD's build half (requirements, settings, dependencies, alternatives, reach). */
+  PRODUCT_HUB_PRD_BUILD_PLAN = 'product_hub_prd_build_plan',
   PRODUCT_HUB_OPPORTUNITY_CHAT = 'product_hub_opportunity_chat',
   // Chunk 10c: the Hub classifier (composer_intent) and the Hub agent's answer and request runs.
   PRODUCT_HUB_COMPOSER_INTENT = 'product_hub_composer_intent',

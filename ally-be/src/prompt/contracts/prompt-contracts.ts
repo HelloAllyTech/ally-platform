@@ -1246,6 +1246,25 @@ export const PRODUCT_HUB_PRD_WRITER = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/prd_build_plan.txt */
+export const PRODUCT_HUB_PRD_BUILD_PLAN = definePrompt(
+  'product_hub_prd_build_plan',
+  {
+    title: 'required',
+    prd: 'required',
+    facts: 'required',
+  },
+  {
+    name: 'Product Hub: draft the PRD build half',
+    description:
+      "Right after the PRD writer, drafts what a builder needs from the written PRD and its facts: Requirements each with testable acceptance criteria (only when the writer wrote none), Settings and toggles, Depends on, Alternatives we dropped and Reach. Shown as proposed by the Hub until a person edits it. Code drops any sentence with a number not in the facts, an id or a fragment, and never overwrites a person's edit. Gemini only.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-2.5-flash' },
+  },
+);
+
 /** src/prompts/product_hub/opportunity_chat.txt */
 export const PRODUCT_HUB_OPPORTUNITY_CHAT = definePrompt(
   'product_hub_opportunity_chat',
