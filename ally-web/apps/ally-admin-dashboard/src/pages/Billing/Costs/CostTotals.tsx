@@ -37,6 +37,7 @@ export const CostTotals: React.FC<{ overview: CostOverview }> = ({ overview }) =
         help={C.totals.monthWithFixedHelp(
           formatCost(overview.fixedMonth),
           formatCost(overview.otherProductsMonth),
+          overview.goodBotsInProcessMonth ? formatCost(overview.goodBotsInProcessMonth) : undefined,
         )}
         testId="cost-month-all-in"
       />

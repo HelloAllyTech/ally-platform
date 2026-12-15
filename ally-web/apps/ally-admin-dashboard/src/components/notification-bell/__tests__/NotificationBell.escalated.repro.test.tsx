@@ -69,6 +69,8 @@ describe("NotificationBell escalated debrief notifications", () => {
     fireEvent.click(screen.getByTestId("notification-item"));
 
     expect(h.read).toHaveBeenCalledWith("n1");
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/debriefs?cat=escalated"));
+    await waitFor(() =>
+      expect(screen.getByTestId("where")).toHaveTextContent("/debriefs?cat=escalated"),
+    );
   });
 });

@@ -20,6 +20,7 @@ from app.core.agent_runtime.graph import get_agent_graph
 from app.core.agent_runtime.instructions import check_owner_text
 from app.core.agent_runtime.instructions import describe as describe_instructions
 from app.core.agent_runtime.instructions_judge import judge_owner_text
+from app.core.agent_runtime.reply_judge import judge_reply
 from app.core.agent_runtime.rule_judge import judge_rule
 from app.core.agent_runtime.runner import execute, stream
 from app.core.config import settings
@@ -38,6 +39,8 @@ from app.schemas.agent_runtime import (
     OwnerTextCheckResponse,
     OwnerTextJudgeRequest,
     OwnerTextJudgeResponse,
+    ReplyJudgeRequest,
+    ReplyJudgeResponse,
     RuleJudgeRequest,
     RuleJudgeResponse,
 )
@@ -163,6 +166,33 @@ async def judge_rule_endpoint(payload: RuleJudgeRequest) -> RuleJudgeResponse:
     except Exception:
         logger.exception("Rule judge failed; counting the rule as not followed")
         return RuleJudgeResponse(applies=False, followed=False, failed=True)
+
+
+@builder_router.post(
+    "/replies/judge",
+    response_model=ReplyJudgeResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["agent_runtime"],
+)
+async def judge_reply_endpoint(payload: ReplyJudgeRequest) -> ReplyJudgeResponse:
+    """MESH1 nightly model check: grades one sampled reply. Always 200: on any
+    failure `failed` is true and nothing is scored."""
+    try:
+        verdict = await asyncio.wait_for(
+            judge_reply(
+                question=payload.question,
+                reply=payload.reply,
+                sources=payload.sources,
+                language=payload.language,
+                judged_model=payload.judged_model,
+                prompts=payload.prompts,
+            ),
+            timeout=settings.AGENT_RUNTIME.MEMORY_CALL_TIMEOUT_SECONDS * 2 + 2,
+        )
+        return ReplyJudgeResponse(**verdict)
+    except Exception:
+        logger.warning("Reply judge failed; the call stays unscored", exc_info=False)
+        return ReplyJudgeResponse(failed=True)
 
 
 @router.post("/run/stream", tags=["agent_runtime"])

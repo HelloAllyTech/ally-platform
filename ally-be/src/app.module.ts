@@ -1,3 +1,4 @@
+import { ModelRouterModule } from './llm/router/model-router.module';
 import { BillingModule } from './billing/billing.module';
 import { Module, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -105,6 +106,8 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
 
 @Module({
   imports: [
+    // MESH1: the model router's settings, route ticket and call log (global).
+    ModelRouterModule,
     ConfigModule.forRoot({
       isGlobal: true,
       load: [authConfig],

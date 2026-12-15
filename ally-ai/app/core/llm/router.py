@@ -1,0 +1,457 @@
+"""MESH1: ally-ai's half of the model router.
+
+ally-be decides everything about a bot (privacy level, own models, the switches)
+and sends it with each request as the ``X-Ally-Route`` ticket. This module reads
+the ticket and the router table (``router_table.json``, written from ally-be's
+table by ``npm run router:table``) and decides, per model call, whether it goes
+through OpenRouter, straight to its vendor, or takes today's path.
+
+Today's path, unchanged, whenever any of these holds: this service's own switch
+(``MODEL_ROUTER__ENABLED``) is off, there is no ticket, no OpenRouter key, the
+call is not a Good Bots job, the job is not switched on in the ticket, or the job
+stays with its vendor (embeddings, voice notes).
+
+The rules mirror ally-be's ``decideRoute`` (``ally-be/src/llm/router``): crisis
+and safety jobs never take a builder's model; a builder's model is used only for
+its own job; ``openrouter/*`` is never a live bot's model. Keys never enter the
+ticket, a log or a model call's text.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field, replace
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, Iterator, Optional
+
+from app.core.config import settings
+from app.core.llm import openrouter_key
+from app.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+ROUTE_HEADER = "x-ally-route"
+
+ROUTE_DIRECT = "direct"
+ROUTE_OPENROUTER = "openrouter"
+ROUTE_EMERGENCY_DIRECT = "emergency_direct"
+ROUTE_CRISIS_DIRECT_FALLBACK = "crisis_direct_fallback"
+
+PRIVACY_STRICT = "strict"
+PRIVACY_STANDARD = "standard"
+PRIVACY_OPEN = "open"
+_PRIVACY_LEVELS = (PRIVACY_STRICT, PRIVACY_STANDARD, PRIVACY_OPEN)
+
+OPENROUTER_AUTO = "openrouter/auto"
+
+_TABLE_PATH = Path(__file__).with_name("router_table.json")
+
+_VENDOR_PREFIX = re.compile(
+    r"^(openai|anthropic|google|meta-llama|mistralai|x-ai|qwen|deepseek|openrouter)/",
+    re.I,
+)
+
+
+@dataclass(frozen=True)
+class RouterJob:
+    id: str
+    kind: str
+    task: Optional[str]
+    path: str
+    model: Optional[str]
+    fallback_model: Optional[str]
+    crisis: bool
+    safety: bool
+    never_fallback: bool
+    direct_hedge_after_ms: Optional[int]
+    judge_sample: int
+
+    @property
+    def builder_may_choose(self) -> bool:
+        return self.kind == "completion" and not self.crisis and not self.safety
+
+
+@dataclass(frozen=True)
+class RouteTicket:
+    privacy: str
+    jobs: frozenset
+    models: Dict[str, str] = field(default_factory=dict)
+    direct: bool = False
+    language: Optional[str] = None
+    template: Optional[str] = None
+    #: OpenRouter ids past their date: never sent on any route.
+    expired: frozenset = frozenset()
+    #: OpenRouter ids with no zero-retention provider (sent only for a Strict bot).
+    no_strict: frozenset = frozenset()
+    #: Models Assistants admin set per job: ``{job_id: (model, fallback_model)}``.
+    #: Never a crisis or safety job (``decide`` ignores one if sent).
+    table: Dict[str, tuple] = field(default_factory=dict)
+    #: A test bench run (Good Bots admin): routes ``jobs`` even with this service's
+    #: switch off. Never set for live traffic.
+    bench: bool = False
+    #: Bench only: ``openrouter/auto`` as the challenger. Ignored without ``bench``.
+    bench_model: Optional[str] = None
+    #: Bench only: the run id, so the call log can tag the run's calls. Ids only.
+    bench_run: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class RouteDecision:
+    route: str
+    job: RouterJob
+    privacy: str
+    #: Our spelling (``gpt-5.4-mini``), for every per-model rule.
+    model: str
+    #: The id sent to OpenRouter, when routed there.
+    openrouter_model: Optional[str] = None
+    provider_prefs: Optional[Dict[str, Any]] = None
+    own_model: bool = False
+    own_model_overridden: Optional[str] = None
+    #: The standard model the daily check found unavailable, replaced by the fallback.
+    model_replaced: Optional[str] = None
+    language: Optional[str] = None
+    template: Optional[str] = None
+
+
+# ── The table ──────────────────────────────────────────────────────────────
+
+
+@lru_cache(maxsize=1)
+def _table() -> Dict[str, Any]:
+    with _TABLE_PATH.open(encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def router_version() -> str:
+    return str(_table().get("version") or "unknown")
+
+
+@lru_cache(maxsize=1)
+def _jobs_by_task() -> Dict[str, RouterJob]:
+    jobs: Dict[str, RouterJob] = {}
+    for row in _table()["jobs"]:
+        job = RouterJob(
+            id=row["id"],
+            kind=row["kind"],
+            task=row.get("task"),
+            path=row["path"],
+            model=row.get("model"),
+            fallback_model=row.get("fallback_model"),
+            crisis=bool(row.get("crisis")),
+            safety=bool(row.get("safety")),
+            never_fallback=bool(row.get("never_fallback")),
+            direct_hedge_after_ms=row.get("direct_hedge_after_ms"),
+            judge_sample=int(row.get("judge_sample") or 0),
+        )
+        if job.task:
+            jobs[job.task] = job
+    return jobs
+
+
+def job_for_task(task: Optional[str]) -> Optional[RouterJob]:
+    """The Good Bots job a usage label belongs to, or None for any other call."""
+    return _jobs_by_task().get(task) if task else None
+
+
+# ── Model ids ──────────────────────────────────────────────────────────────
+
+
+def to_openrouter_model(model: str) -> str:
+    """Our model id as OpenRouter names it. Mirrors ally-be's ``toOpenRouterModel``."""
+    name = model.strip()
+    if _VENDOR_PREFIX.match(name):
+        return name
+    if re.match(r"^(gpt|o\d|chatgpt|text-embedding|whisper)[-.]", name, re.I):
+        return f"openai/{name}"
+    if re.match(r"^claude[-.]", name, re.I):
+        dotted = re.sub(r"-(\d{8})$", "", name)
+        dotted = re.sub(r"-(\d+)-(\d+)$", r"-\1.\2", dotted)
+        return f"anthropic/{dotted}"
+    if re.match(r"^(models/)?gemini[-.]", name, re.I):
+        return "google/" + re.sub(r"^models/", "", name)
+    return name
+
+
+def bare_model_id(model: str) -> str:
+    """OpenRouter's id in our spelling, as the vendor's own API takes it."""
+    name = model.strip()
+    if re.match(r"^anthropic/", name, re.I):
+        return re.sub(r"-(\d+)\.(\d+)$", r"-\1-\2", re.sub(r"^anthropic/", "", name))
+    return _VENDOR_PREFIX.sub("", name)
+
+
+def direct_vendor_for(model: str) -> Optional[str]:
+    """The vendor serving a model straight with Ally's own key, or None."""
+    name = model.strip().lower()
+    if name.startswith("openai/"):
+        return direct_vendor_for(name[len("openai/") :])
+    if name.startswith("anthropic/"):
+        return "anthropic"
+    if name.startswith("google/gemini"):
+        return "gemini"
+    if _VENDOR_PREFIX.match(name):
+        return None
+    if re.match(r"^(gpt|o\d|chatgpt)[-.]", name):
+        return "openai"
+    if re.match(r"^claude[-.]", name):
+        return "anthropic"
+    if re.match(r"^(models/)?gemini[-.]", name):
+        return "gemini"
+    return None
+
+
+def provider_prefs(privacy: str) -> Dict[str, Any]:
+    """OpenRouter provider preferences for a privacy level. Mirrors ally-be."""
+    if privacy == PRIVACY_OPEN:
+        return {}
+    if privacy == PRIVACY_STANDARD:
+        return {"data_collection": "deny"}
+    return {"zdr": True, "data_collection": "deny"}
+
+
+# ── The ticket ─────────────────────────────────────────────────────────────
+
+#: A bench run id is a uuid: nothing else is copied into the call log.
+_BENCH_RUN_ID = re.compile(r"[0-9a-fA-F-]{36}")
+
+_TICKET: ContextVar[Optional[RouteTicket]] = ContextVar(
+    "ally_route_ticket", default=None
+)
+
+
+def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
+    """The ticket from its header, or None when absent or malformed (today's path)."""
+    if not raw:
+        return None
+    try:
+        body = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+        if not isinstance(body, dict) or body.get("v") != 1:
+            return None
+        privacy = body.get("privacy")
+        # An unknown level is read as the strictest, never the loosest.
+        if privacy not in _PRIVACY_LEVELS:
+            privacy = PRIVACY_STRICT
+        jobs = body.get("jobs") or []
+        models = body.get("models") or {}
+        if not isinstance(jobs, list) or not isinstance(models, dict):
+            return None
+
+        def model_list(key: str) -> frozenset:
+            raw = body.get(key) or []
+            return (
+                frozenset(m.strip() for m in raw if isinstance(m, str) and m.strip())
+                if isinstance(raw, list)
+                else frozenset()
+            )
+
+        return RouteTicket(
+            privacy=privacy,
+            jobs=frozenset(str(j) for j in jobs),
+            models={
+                str(k): str(v)
+                for k, v in models.items()
+                if isinstance(v, str) and not v.lower().startswith("openrouter/")
+            },
+            direct=bool(body.get("direct")),
+            language=(
+                body.get("language") if isinstance(body.get("language"), str) else None
+            ),
+            template=(
+                body.get("template") if isinstance(body.get("template"), str) else None
+            ),
+            expired=model_list("expired"),
+            no_strict=model_list("noStrict"),
+            table=_screen_table(body.get("table")),
+            bench=body.get("bench") is True,
+            bench_model=(
+                body.get("benchModel")
+                if body.get("bench") is True
+                and body.get("benchModel") == OPENROUTER_AUTO
+                else None
+            ),
+            bench_run=(
+                body.get("benchRun")[:80]
+                if body.get("bench") is True
+                and isinstance(body.get("benchRun"), str)
+                and _BENCH_RUN_ID.fullmatch(body.get("benchRun"))
+                else None
+            ),
+        )
+    except Exception:  # noqa: BLE001 — a bad ticket means today's path
+        logger.warning("route ticket ignored: malformed")
+        return None
+
+
+def _screen_table(raw: Any) -> Dict[str, tuple]:
+    """The ticket's ``table``, read defensively: anything malformed is left out."""
+    if not isinstance(raw, dict):
+        return {}
+
+    def model(value: Any) -> Optional[str]:
+        if isinstance(value, str) and value.strip():
+            name = value.strip()
+            return None if name.lower().startswith("openrouter/") else name
+        return None
+
+    out: Dict[str, tuple] = {}
+    for job_id, row in raw.items():
+        if isinstance(row, dict):
+            out[str(job_id)] = (
+                model(row.get("model")),
+                model(row.get("fallbackModel")),
+            )
+    return out
+
+
+def current_ticket() -> Optional[RouteTicket]:
+    return _TICKET.get()
+
+
+@contextmanager
+def use_ticket(ticket: Optional[RouteTicket]) -> Iterator[None]:
+    token = _TICKET.set(ticket)
+    try:
+        yield
+    finally:
+        _TICKET.reset(token)
+
+
+# ── The test bench ─────────────────────────────────────────────────────────
+
+_BENCH_MODEL: ContextVar[Optional[str]] = ContextVar(
+    "ally_route_bench_model", default=None
+)
+
+
+@contextmanager
+def bench_model(model: Optional[str]) -> Iterator[None]:
+    """Test bench only: send routed calls to this OpenRouter id (``openrouter/auto``).
+
+    Set only by ``scripts/model_bench.py``. A live request never sets it, and a
+    ticket can never carry ``openrouter/*`` (``parse_ticket`` drops it), so a live
+    bot never reaches OpenRouter's own pick.
+    """
+    token = _BENCH_MODEL.set(model)
+    try:
+        yield
+    finally:
+        _BENCH_MODEL.reset(token)
+
+
+# ── The decision ───────────────────────────────────────────────────────────
+
+
+def router_on() -> bool:
+    """This service's switch is on and an OpenRouter key is known (screen or env)."""
+    return bool(settings.MODEL_ROUTER.ENABLED and openrouter_key.current())
+
+
+def decide(
+    task: Optional[str],
+    resolved_model: str,
+    *,
+    explicit: bool = True,
+    can_go_direct=None,
+    fallback_model: Optional[str] = None,
+) -> Optional[RouteDecision]:
+    """How one call is reached, or None for today's path (nothing changes).
+
+    ``resolved_model`` is what today's resolution picked. ``explicit`` says the
+    caller named it (the Skills Store prompt row or the call site); otherwise it is
+    this service's default. The router table's model, once Stop 2 sets one, wins
+    over a default, and for crisis and safety jobs over a named model too.
+    ``can_go_direct(model)`` says whether this service holds the vendor's key.
+
+    Models the daily check found unavailable (the ticket's lists) are never sent:
+    a standard one moves to the job's fallback (else ``fallback_model``), an own
+    one is dropped for the standard model. Mirrors ally-be's ``decideRoute``.
+    """
+    job = job_for_task(task)
+    ticket = current_ticket()
+    if (
+        job is None
+        or ticket is None
+        or job.path != ROUTE_OPENROUTER
+        or job.id not in ticket.jobs
+        or not (router_on() or (ticket.bench and openrouter_key.current()))
+    ):
+        return None
+
+    # Assistants admin's models for this job (crisis and safety: only in code).
+    screen = ticket.table.get(job.id) if not (job.crisis or job.safety) else None
+    mapped = False
+    if screen is not None:
+        model_set, fallback_set = screen
+        mapped = bool(model_set)
+        job = replace(
+            job,
+            model=model_set if model_set is not None else job.model,
+            fallback_model=(
+                fallback_set if fallback_set is not None else job.fallback_model
+            ),
+        )
+
+    def expired(m: str) -> bool:
+        return to_openrouter_model(m) in ticket.expired
+
+    def usable(m: str) -> bool:
+        if expired(m):
+            return False
+        # No Strict provider matters only on OpenRouter (the vendor is direct).
+        return ticket.direct or not (
+            ticket.privacy == PRIVACY_STRICT
+            and to_openrouter_model(m) in ticket.no_strict
+        )
+
+    # A model set on the screen wins over a named one (the prompt row) too.
+    table_wins = bool(job.model) and (
+        job.crisis or job.safety or mapped or not explicit
+    )
+    standard = bare_model_id(job.model) if table_wins else resolved_model
+    replaced = None
+    if not usable(standard):
+        fallback = job.fallback_model or fallback_model
+        if fallback and usable(fallback):
+            replaced, standard = standard, bare_model_id(fallback)
+    model = standard
+    own = False
+    chosen = ticket.models.get(job.id) if job.builder_may_choose else None
+    if chosen and chosen.lower() != OPENROUTER_AUTO and usable(chosen):
+        model = bare_model_id(chosen)
+        own = True
+
+    common = dict(
+        job=job,
+        privacy=ticket.privacy,
+        language=ticket.language,
+        template=ticket.template,
+        model_replaced=replaced,
+    )
+    if ticket.direct:
+        direct = can_go_direct or (lambda m: direct_vendor_for(m) is not None)
+        if own and not direct(model):
+            return RouteDecision(
+                route=ROUTE_EMERGENCY_DIRECT,
+                model=standard,
+                own_model_overridden=model,
+                **common,
+            )
+        return RouteDecision(
+            route=ROUTE_EMERGENCY_DIRECT, model=model, own_model=own, **common
+        )
+
+    bench = _BENCH_MODEL.get() or ticket.bench_model
+    if bench:
+        model = bench
+    return RouteDecision(
+        route=ROUTE_OPENROUTER,
+        model=model,
+        openrouter_model=to_openrouter_model(model),
+        provider_prefs=provider_prefs(ticket.privacy),
+        own_model=own,
+        **common,
+    )

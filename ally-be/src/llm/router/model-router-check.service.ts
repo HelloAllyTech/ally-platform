@@ -1,0 +1,215 @@
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { DataSource } from 'typeorm';
+import { LoggerService } from 'src/logger/logger.service';
+import { NotificationErrorType } from 'src/notification/type/notification.error.type';
+import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
+import {
+  assessRouterModels,
+  describeRouterFinding,
+  failingJobs,
+  modelsFrom,
+  RouterModelFinding,
+  RouterModelUse,
+} from './model-router-check.util';
+import { ModelRouterConfigService } from './model-router-config.service';
+import { ModelRouterSettingsService } from './model-router-settings.service';
+import { BUILDER_MODEL_ALLOWLIST, toOpenRouterModel } from './openrouter-model';
+import { asPrivacyLevel } from './privacy';
+import { ROUTER_TABLE } from './router-table.constants';
+import { PrivacyLevel } from './router.types';
+
+const ALL_LEVELS = [
+  PrivacyLevel.STRICT,
+  PrivacyLevel.STANDARD,
+  PrivacyLevel.OPEN,
+];
+/** The same alert is not posted again within this long. */
+const REALERT_AFTER_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * MESH1: the model check for the router, on CM1's pattern (`ModelShutdownService`): it alerts
+ * Ally's Slack channel and never fails a request.
+ *
+ * Daily, with an OpenRouter key set: every model the router may send (the router table, the
+ * builder allowlist, and every model the call log saw in the last 7 days, at the levels it was
+ * used at) against OpenRouter's public lists. 30 days before an `expiration_date` it alerts; a
+ * model past its date, or gone from the list, is stored as expired, and the router stops sending
+ * it (it moves to the fallback); a model used at Strict with no zero-retention provider left
+ * alerts too.
+ *
+ * Hourly: a job failing 10% or more of at least 20 calls in the last hour alerts. Counts only.
+ */
+@Injectable()
+export class ModelRouterCheckService implements OnModuleInit {
+  private readonly logger = LoggerService.getInstance(
+    ModelRouterCheckService.name,
+  );
+  private readonly lastAlert = new Map<string, number>();
+
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly settings: ModelRouterSettingsService,
+    private readonly events: EventEmitter2,
+    // The screen's model list and job map; optional so a spec can leave it out.
+    @Optional() private readonly routerConfig?: ModelRouterConfigService,
+  ) {}
+
+  onModuleInit(): void {
+    scheduledTaskRegistry.register('daily', 'model-router-check', () =>
+      this.checkModels().then(() => undefined),
+    );
+    scheduledTaskRegistry.register('hourly', 'model-call-failure-rate', () =>
+      this.checkFailures().then(() => undefined),
+    );
+  }
+
+  async checkModels(now = new Date()): Promise<RouterModelFinding[]> {
+    const openRouter = await this.settings.openRouter();
+    if (!openRouter.apiKey) return [];
+    let catalogue;
+    try {
+      catalogue = await this.fetchCatalogue(openRouter.baseUrl);
+    } catch (error) {
+      this.alert(
+        'model-router-check',
+        'Model router check failed',
+        `Could not read OpenRouter's model lists (${
+          error instanceof Error ? error.name : 'error'
+        }); router models were not checked`,
+        now,
+      );
+      return [];
+    }
+    const findings = assessRouterModels(await this.uses(), catalogue, now);
+    await this.settings.setUnavailableModels({
+      expired: findings.filter((f) => f.status === 'gone').map((f) => f.model),
+      noStrictProvider: findings
+        .filter((f) => f.status === 'no_provider')
+        .map((f) => f.model),
+    });
+    if (findings.length) {
+      this.alert(
+        'model-router-check',
+        'Router model needs moving',
+        findings.map(describeRouterFinding).join('; '),
+        now,
+      );
+    } else {
+      this.logger.info('Model router check: every router model is current');
+    }
+    return findings;
+  }
+
+  async checkFailures(now = new Date()) {
+    const rows: Array<{ job: string; calls: string; failed: string }> =
+      await this.dataSource
+        .query(
+          `SELECT job, count(*) AS calls, count(*) FILTER (WHERE NOT ok) AS failed
+             FROM model_calls WHERE occurred_at > now() - interval '1 hour'
+            GROUP BY job`,
+        )
+        .catch(() => []);
+    const failing = failingJobs(
+      rows.map((row) => ({
+        job: row.job,
+        calls: Number(row.calls),
+        failed: Number(row.failed),
+      })),
+    );
+    for (const job of failing) {
+      this.alert(
+        `model-call-failures:${job.job}`,
+        'Good Bots job failing',
+        `${job.job}: ${job.failed} of ${job.calls} model calls failed in the last hour`,
+        now,
+      );
+    }
+    return failing;
+  }
+
+  /** Every model the router may send, and the levels each is used at. */
+  async uses(): Promise<RouterModelUse[]> {
+    const byModel = new Map<string, RouterModelUse>();
+    const add = (model: string, levels: PrivacyLevel[], where: string) => {
+      const id = toOpenRouterModel(model);
+      const use = byModel.get(id) ?? {
+        model: id,
+        levels: new Set<PrivacyLevel>(),
+        where: new Set<string>(),
+      };
+      levels.forEach((level) => use.levels.add(level));
+      use.where.add(where);
+      byModel.set(id, use);
+    };
+    const allowlist =
+      (await this.routerConfig?.allowlist()) ?? BUILDER_MODEL_ALLOWLIST;
+    for (const model of allowlist) {
+      add(model, ALL_LEVELS, 'builder allowlist');
+    }
+    const table = (await this.routerConfig?.table()) ?? ROUTER_TABLE;
+    for (const job of table) {
+      if (job.path !== 'openrouter') continue;
+      if (job.model) add(job.model, ALL_LEVELS, `job ${job.id}`);
+      if (job.fallbackModel) {
+        add(job.fallbackModel, ALL_LEVELS, `job ${job.id} fallback`);
+      }
+    }
+    const seen: Array<{
+      model: string;
+      privacy_level: string | null;
+      job: string;
+    }> = await this.dataSource
+      .query(
+        `SELECT DISTINCT coalesce(model_requested, model_served) AS model, privacy_level, job
+             FROM model_calls
+            WHERE occurred_at > now() - interval '7 days' AND kind = 'completion'
+              AND coalesce(model_requested, model_served) IS NOT NULL`,
+      )
+      .catch(() => []);
+    for (const row of seen) {
+      add(
+        row.model,
+        row.privacy_level ? [asPrivacyLevel(row.privacy_level)] : [],
+        `job ${row.job}`,
+      );
+    }
+    return [...byModel.values()];
+  }
+
+  private async fetchCatalogue(baseUrl: string) {
+    const get = async (path: string) => {
+      const response = await fetch(`${baseUrl}${path}`, {
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return (await response.json()) as { data?: any[] };
+    };
+    const [models, zdr] = await Promise.all([
+      get('/models'),
+      get('/endpoints/zdr'),
+    ]);
+    return {
+      models: modelsFrom(models.data ?? []),
+      zeroRetention: new Set<string>(
+        (zdr.data ?? []).map(
+          (row: { model_id?: string }) => row.model_id ?? '',
+        ),
+      ),
+    };
+  }
+
+  private alert(key: string, type: string, message: string, now: Date) {
+    this.logger.error(`${type}: ${message}`);
+    const last = this.lastAlert.get(key);
+    if (last !== undefined && now.getTime() - last < REALERT_AFTER_MS) return;
+    this.lastAlert.set(key, now.getTime());
+    this.events.emit('exception', {
+      statusCode: 500,
+      timestamp: now.toISOString(),
+      path: key,
+      message,
+      type,
+    } as NotificationErrorType);
+  }
+}

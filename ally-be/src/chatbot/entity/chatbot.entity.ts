@@ -6,6 +6,7 @@ import {
   ChatbotKnowledgeSource,
   ChatbotStatus,
 } from '../enum/chatbot.enum';
+import type { ModelChoice, PrivacyLevel } from '../../llm/router/router.types';
 import type {
   ChatbotModelChoice,
   ChatbotPersona,
@@ -101,6 +102,30 @@ export class Chatbot extends BaseWithoutTenantEntity {
    */
   @Column({ name: 'safety_pack', type: 'varchar', length: 32, nullable: true })
   safetyPack?: string | null;
+
+  /**
+   * MESH1: which providers may see this bot's model calls (strict, standard, open). Strict by
+   * default for the Mental health, Young people, Medical and Care team packs. Read by the model
+   * router; changes nothing while the router is off.
+   */
+  @Column({
+    name: 'privacy_level',
+    type: 'varchar',
+    length: 16,
+    default: 'standard',
+  })
+  privacyLevel!: PrivacyLevel;
+
+  /**
+   * MESH1: Ally's model per job (`standard`) or the builder's own, per job, from the allowlist.
+   * `model` above stays as the engine reads it while the router is off.
+   */
+  @Column({
+    name: 'model_choice',
+    type: 'jsonb',
+    default: () => `'{"mode":"standard"}'`,
+  })
+  modelChoice!: ModelChoice;
 
   @Column({ name: 'safety_pack_version', type: 'int', nullable: true })
   safetyPackVersion?: number | null;

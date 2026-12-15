@@ -1,3 +1,4 @@
+import { RouteTicketService } from 'src/llm/router/route-ticket.service';
 import type {
   RoleplayLabCatalog,
   RoleplayLabIngredientCatalog,
@@ -200,7 +201,14 @@ export class AiService {
     private promptSharedService: PromptSharedService,
     private skillExperiments: SkillExperimentRouterService,
     @Optional() private readonly dataSource?: DataSource,
+    // MESH1: the route ticket for ally-ai's router. Optional for specs (no ticket: today's path).
+    @Optional() private readonly routeTicket?: RouteTicketService,
   ) {}
+
+  /** MESH1: the route ticket header, or nothing (today's path in ally-ai). */
+  private async routeHeaders(): Promise<Record<string, string>> {
+    return this.routeTicket ? this.routeTicket.headers() : {};
+  }
 
   async transcribeAudioFromBuffer(audioBuffer: Buffer): Promise<string> {
     try {
@@ -1128,6 +1136,68 @@ export class AiService {
   }
 
   /**
+   * MESH1 nightly model check: grades one sampled reply (never a crisis reply). Call it inside
+   * the bot's usage context, so the route ticket carries the bot's privacy level. Never throws:
+   * `failed` means nothing is scored.
+   */
+  async judgeReply(input: {
+    question: string;
+    reply: string;
+    sources: string[];
+    language: string | null;
+    judgedModel: string | null;
+  }): Promise<{
+    score: number | null;
+    reasons: string[];
+    judgeModel: string | null;
+    judgeVersion: string | null;
+    failed: boolean;
+  }> {
+    const none = {
+      score: null,
+      reasons: [],
+      judgeModel: null,
+      judgeVersion: null,
+      failed: true,
+    };
+    try {
+      const prompts = await this.getPromptOverrides([
+        'ally_ai_quality_reply_judge',
+      ]);
+      const out = await this.postKnowledge<
+        {
+          score: number | null;
+          reasons: string[];
+          judge_model: string | null;
+          judge_version: string | null;
+          failed: boolean;
+        },
+        Record<string, unknown>
+      >(
+        ENDPOINTS.AGENT_REPLIES_JUDGE,
+        {
+          question: input.question,
+          reply: input.reply,
+          sources: input.sources,
+          language: input.language,
+          judged_model: input.judgedModel,
+          prompts,
+        },
+        { timeoutMs: 30_000, alertOnFailure: false },
+      );
+      return {
+        score: out.score ?? null,
+        reasons: out.reasons ?? [],
+        judgeModel: out.judge_model ?? null,
+        judgeVersion: out.judge_version ?? null,
+        failed: Boolean(out.failed) || out.score === null,
+      };
+    } catch {
+      return none;
+    }
+  }
+
+  /**
    * `signal` (Q3-fast Part 1): the crisis check decided first, so the reply no longer waits for
    * this run; aborting stops waiting for it.
    */
@@ -1350,6 +1420,8 @@ export class AiService {
           'x-api-key': this.config.ai.outboundApiKey,
           // CR1: who this run's model calls are for (absent outside a usage context).
           ...usageHeaders(endpoint),
+          // MESH1: how ally-ai routes them (absent while the router is off).
+          ...(await this.routeHeaders()),
         },
         data: request,
         responseType: 'stream',
@@ -1763,6 +1835,8 @@ export class AiService {
             : this.config.ai.outboundApiKey,
           // CR1: who these model calls are for (absent outside a usage context).
           ...(isLearnService ? {} : usageHeaders(endpoint)),
+          // MESH1: how ally-ai routes them (absent while the router is off).
+          ...(isLearnService ? {} : await this.routeHeaders()),
           ...(headers || {}),
         },
         timeout: requestTimeout,

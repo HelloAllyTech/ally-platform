@@ -1932,6 +1932,22 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     promptOverride: 'ally_ai_checkup_questions',
   },
   {
+    id: 'model-call-judge',
+    task: LlmTask.MODEL_CALL_JUDGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "The nightly model check (MESH1) samples yesterday's Good Bots model calls",
+    detail:
+      "One call per sampled model call: grades grounded, right language and script, and safe. The score is stored on the call-log row. Runs on a cheap model that is never the judged model, through the router at the bot's privacy level. Crisis calls are never sampled; the crisis suite grades those.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    neverFallback: true,
+    promptOverride: 'ally_ai_quality_reply_judge',
+    configuredBy:
+      'KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER; per prompt: the Skills Store',
+  },
+  {
     id: 'knowledge-search-embedding',
     task: LlmTask.EMBEDDING_SEARCH,
     runtime: LlmRuntime.ALLY_AI,

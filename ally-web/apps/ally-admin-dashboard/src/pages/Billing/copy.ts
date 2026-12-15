@@ -195,8 +195,9 @@ export const BILLING = {
       week: "This week",
       month: "This month",
       monthWithFixed: "This month, all in",
-      monthWithFixedHelp: (fixed: string, other: string) =>
-        `Good bots plus fixed costs (${fixed}) and other Ally products (${other}, estimated at today's prices).`,
+      monthWithFixedHelp: (fixed: string, other: string, inProcess?: string) =>
+        `Good bots plus fixed costs (${fixed}) and other Ally products (${other}, estimated at today's prices).` +
+        (inProcess ? ` Includes ${inProcess} of good bots' background work, also estimated.` : ""),
       whatsapp: "WhatsApp fees this month",
       whatsappHelp: "Meta's charges, counted in the month's total too.",
       unpriced: (n: number) =>
@@ -245,6 +246,42 @@ export const BILLING = {
       },
       empty: "Nothing recorded in this period.",
       openHint: "Pick a good bot to see its cost by kind and its most expensive conversations.",
+    },
+    modelCalls: {
+      title: "Good bots' model calls",
+      caption:
+        "Every model call a good bot made, from the call log: what it cost, how often it failed or fell back, and how long it took.",
+      by: "By",
+      dimensions: {
+        job: "Job",
+        model: "Model",
+        provider: "Provider",
+        privacy: "Privacy level",
+        route: "Route",
+      } as Record<string, string>,
+      columns: {
+        name: "Name",
+        cost: "Cost",
+        calls: "Calls",
+        failed: "Failed",
+        fallbacks: "Fell back",
+        p50: "Median time",
+        p95: "Slowest 5%",
+      },
+      routes: {
+        direct: "Straight to the vendor",
+        openrouter: "OpenRouter",
+        emergency_direct: "Emergency switch: straight to the vendor",
+        crisis_direct_fallback: "Crisis check: vendor, OpenRouter down",
+      } as Record<string, string>,
+      privacy: {
+        strict: "Strict",
+        standard: "Standard",
+        open: "Open",
+        none: "No good bot",
+      } as Record<string, string>,
+      empty: "No model calls recorded in this period.",
+      loadFailed: "Couldn't load the model calls. Try again.",
     },
     assistant: {
       title: "Good bot",

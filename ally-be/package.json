@@ -31,6 +31,7 @@
     "migration:create": "npm run typeorm -- migration:create src/database/migrations/$npm_config_name",
     "te1:blueprint-dry-run": "ts-node -r tsconfig-paths/register src/database/scripts/blueprint-dry-run.ts",
     "exact-answers:dry-run": "ts-node -r tsconfig-paths/register src/database/scripts/exact-answers-dry-run.ts",
+    "router:table": "ts-node -r tsconfig-paths/register src/llm/router/write-router-table.ts",
     "migration:run": "ts-node -r tsconfig-paths/register src/database/scripts/run-migrations.ts",
     "migration:revert": "npm run typeorm -- migration:revert -d src/database/data-source.ts",
     "migration:show": "npm run typeorm -- migration:show -d src/database/data-source.ts",

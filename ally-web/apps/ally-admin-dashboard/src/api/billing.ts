@@ -27,6 +27,9 @@ export type WhatsAppRateCategory =
   | "service";
 export type CostDimension = "publisher" | "assistant" | "kind" | "model" | "channel";
 
+/** MESH1: how the good bots' model-call log can be split. */
+export type ModelCallDimension = "job" | "model" | "provider" | "privacy" | "route";
+
 /** One price version of a model. Prices are micros per million tokens, or per `unit`. */
 export interface BillingModelPrice {
   id: string;
@@ -154,6 +157,8 @@ export interface CostOverview {
   whatsappMonth: number;
   fixedMonth: number;
   otherProductsMonth: number;
+  /** MESH1: good bots' work done inside ally-be, estimated (it used to count as other products). */
+  goodBotsInProcessMonth?: number;
   monthWithFixed: number;
   unpricedEventsMonth: number;
   customerConversations: number;
@@ -182,6 +187,18 @@ export interface CostBreakdownRow {
   calls: number;
   tokens: number;
   unpriced: number;
+}
+
+/** MESH1: one line of the good bots' model-call log. */
+export interface ModelCallRow {
+  key: string;
+  cost: number;
+  calls: number;
+  failed: number;
+  fallbacks: number;
+  unpriced: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
 }
 
 export interface CostPeriod {
@@ -354,6 +371,14 @@ export const billingApi = baseAPI.injectEndpoints({
       }),
       providesTags: [TAG_TYPES.BILLING_COSTS],
     }),
+    getModelCalls: builder.query<ModelCallRow[], CostPeriod & { by: ModelCallDimension }>({
+      query: ({ by, ...period }) => ({
+        url: ApiEndpoints.BILLING.COSTS_MODEL_CALLS,
+        method: HttpMethod.GET,
+        params: { by, ...periodParams(period) },
+      }),
+      providesTags: [TAG_TYPES.BILLING_COSTS],
+    }),
     getAssistantCost: builder.query<AssistantCost, CostPeriod & { chatbotId: string }>({
       query: ({ chatbotId, ...period }) => ({
         url: ApiEndpoints.BILLING.COSTS_ASSISTANT(chatbotId),
@@ -422,6 +447,7 @@ export const {
   useGetCostOverviewQuery,
   useGetCostTrendQuery,
   useGetCostBreakdownQuery,
+  useGetModelCallsQuery,
   useGetAssistantCostQuery,
   useLazyExportCostsQuery,
   useUpdateCostSettingsMutation,

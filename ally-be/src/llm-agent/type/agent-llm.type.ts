@@ -152,6 +152,12 @@ export interface AgentUsage {
   cachedTokens?: number;
   /** Tokens written INTO the prompt cache — what the saving cost to set up. */
   cacheCreationTokens?: number;
+  /** MESH1: reasoning tokens inside `outputTokens`, when the provider reports them. */
+  reasoningTokens?: number;
+  /** MESH1: what OpenRouter charged for the call (USD), from its `usage.cost`. */
+  costUsd?: number;
+  /** MESH1: the provider OpenRouter routed the call to (e.g. `Azure`). */
+  providerServed?: string;
 }
 
 export interface AgentTurnResult {

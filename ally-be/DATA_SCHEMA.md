@@ -1666,6 +1666,17 @@ The Ally team's shared to-do list in the admin console (`/todo`). **Not multi-te
 
 ---
 
+### 3.32 Model router and call log (`llm/router`, `llm`)
+
+MESH1 (notes: `../docs/agents-v2/CHUNK-MESH1-NOTES.md`). Good Bots' model calls: how each is routed and what it cost and did. Hand-written SQL, migrations `1995770000000-AddPrivacyLevelAndModelChoiceToChatbots`, `1995780000000-CreateModelCalls` and `1995790000000-CreateModelBenchRuns`, snake_case columns. **Not multi-tenant**: Ally's own operations data, read by staff with the costs toggle and system access (Good Bots admin → Models & routing, Pricing & costs). The router itself is off (`MODEL_ROUTER_ENABLED`); the call log is written regardless.
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `model_calls` | `id` (uuid), `occurred_at`, `job` (AI task registry id), `kind` (completion/embedding/…), `route` (direct/openrouter/emergency_direct/crisis_direct_fallback), `account_id`, `chatbot_id`, `conversation_id`, `run_id`, `message_id`, `model_requested`, `model_served`, `provider_served`, `privacy_level`, `own_model`, `own_model_overridden`, `input_tokens`, `output_tokens`, `cached_tokens`, `reasoning_tokens`, `audio_ms`, `cost_micros`, `cost_source`, `latency_ms`, `ok`, `error_code`, `fallback_used`, `router_version`, `bot_language`, `template_type`; outcome links `outcome`, `handed_over`, `asked_again`, `thumbs`, `test_score`; nightly judge `judge_score`, `judge_reasons` (jsonb reason codes), `judge_model`, `judge_version`, `judged_at`; `bench_run_id` (uuid → `model_bench_runs`, no FK) | One row per Good Bots model call, from ally-be in process and from ally-ai over SQS (`model_call` messages). **No prompt, reply or key text**: ids and numbers only. Outcomes are linked hourly (`model-call-outcomes`); the nightly judge (`model-call-judge`) scores a sample of yesterday's answered calls, never crisis replies or bench calls. Kept 13 months (`model-call-log-retention`). Indexed by time, bot and time, job and time, run, and (partial) bench run. |
+| `model_bench_runs` | `id` (uuid), `status` (running/done/failed/cancelled), `chatbot_id` (the test bot), `config` (jsonb: jobs, routes, tests), `estimate` (jsonb), `progress` (jsonb), `results` (jsonb: crisis recall per language and route, quality per test), `error` (varchar 200, a code), `created_by`, `created_at`, `updated_at` (heartbeat), `finished_at` | One Test bench run. Kept so runs can be compared; a run with no heartbeat for 10 minutes is marked failed at start-up. Per-job rows (p50, p95, failures, model and provider, cost per call) are read from `model_calls` by `bench_run_id`, not stored here. |
+
+On **`chatbots`** MESH1 adds `privacy_level` (CHECK strict/standard/open; Strict by default for the mental-health, minors, medical, pharmacy and care-team packs, kept in step with pack changes by a trigger unless set by hand) and `model_choice` (jsonb, `{"mode":"standard"}` or `{"mode":"own","jobs":{…}}`; a second trigger keeps the answer job's entry in step with `chatbots.model`). Neither changes anything while the router is off. The screen's router settings are `global_settings` rows (`model_router_map`, `model_router_jobs`, `model_router_allowlist`, `model_router_key`, the key encrypted).
+
 ## 4. Weaviate (vector DB — `ally-ai`)
 
 Defined in `ally-ai/app/core/vector_db/constants.py`; migrations in `ally-ai/app/migrations/`.
