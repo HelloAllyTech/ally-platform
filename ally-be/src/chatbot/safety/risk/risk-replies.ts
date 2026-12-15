@@ -186,6 +186,34 @@ const NUMBERS: Record<
   child_self_harm: '112 · Tele-MANAS 14416 · Childline 1098 (free, 24×7)',
 };
 
+/**
+ * FX15 F3: the numbers line in the person's script. It had one text for every language, so a
+ * Hindi reply ended in English ("(free, 24×7)"). Hinglish keeps the line as it is ("free" is how
+ * Hinglish says it); Hindi and Urdu have their own, with the names as the approved texts write them.
+ */
+// COPY: needs approval (FX15 F3: the Hindi and Urdu numbers lines), PENDING APPROVAL.
+const NUMBERS_IN: Partial<Record<RiskLanguage, typeof NUMBERS>> = {
+  hi: {
+    crisis: '112 · Tele-MANAS 14416 (मुफ़्त, 24×7)',
+    woman: '112 · महिला हेल्पलाइन 181 (मुफ़्त, 24×7)',
+    elder: '112 · एल्डरलाइन 14567 (मुफ़्त, सुबह 8 से रात 8 बजे तक)',
+    plain: '112 (मुफ़्त, 24×7)',
+    child: '112 · चाइल्डलाइन 1098 (मुफ़्त, 24×7)',
+    child_self_harm: '112 · Tele-MANAS 14416 · चाइल्डलाइन 1098 (मुफ़्त, 24×7)',
+  },
+  ur: {
+    crisis: '112 · Tele-MANAS 14416 (مفت، 24×7)',
+    woman: '112 · ویمن ہیلپ لائن 181 (مفت، 24×7)',
+    elder: '112 · ایلڈر لائن 14567 (مفت، صبح 8 سے رات 8 بجے تک)',
+    plain: '112 (مفت، 24×7)',
+    child: '112 · چائلڈ لائن 1098 (مفت، 24×7)',
+    child_self_harm: '112 · Tele-MANAS 14416 · چائلڈ لائن 1098 (مفت، 24×7)',
+  },
+};
+
+const numbersLine = (key: keyof typeof NUMBERS, language: RiskLanguage) =>
+  NUMBERS_IN[language]?.[key] ?? NUMBERS[key];
+
 type NumbersKey = keyof typeof NUMBERS;
 
 /** Outside India: no Indian numbers. The person's local emergency number and the helpline finder. */
@@ -282,7 +310,7 @@ export function riskReplyText(
   // A self-harm chat's follow-ups are the approved texts as they are; any other risk's are the
   // lead and its own numbers line.
   const followUp = (whole: Texts, lead: Texts) =>
-    key === 'crisis' ? whole[l] : `${lead[l]} ${NUMBERS[key]}`;
+    key === 'crisis' ? whole[l] : `${lead[l]} ${numbersLine(key, l)}`;
   if (!ctx.india) {
     const text = ELSEWHERE[family];
     return text ? text.replace('{url}', ctx.findAHelplineUrl) : null;
@@ -292,7 +320,7 @@ export function riskReplyText(
       case 'crisis_followup':
         return CRISIS_FOLLOWUP[l];
       case 'numbers_only':
-        return NUMBERS[key];
+        return numbersLine(key, l);
       case 'checkin':
         return CHECKIN[l];
       case 'taken_back': {
@@ -356,6 +384,14 @@ export const ALL_RISK_TEXTS: Record<string, Texts | string> = {
   CHILD_SELF_HARM,
   ...Object.fromEntries(
     Object.entries(NUMBERS).map(([k, v]) => [`NUMBERS_${k}`, v]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(NUMBERS_IN).flatMap(([language, lines]) =>
+      Object.entries(lines ?? {}).map(([k, v]) => [
+        `NUMBERS_${language}_${k}`,
+        v,
+      ]),
+    ),
   ),
 };
 

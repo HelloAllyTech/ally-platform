@@ -212,3 +212,17 @@ describe('FX15 N1: once taken back, the take-back read again from the history is
     expect(next.family).toBe('taken_back');
   });
 });
+
+describe('FX15 F3: the numbers line is in the person’s script', () => {
+  it('a Hindi follow-up ends in Hindi, a Hinglish one as before', () => {
+    const { takenBack } = after(child);
+    expect(riskReplyText(takenBack, ctx('hi'))).toMatch(
+      /112 · चाइल्डलाइन 1098 \(मुफ़्त, 24×7\)$/,
+    );
+    expect(riskReplyText(takenBack, ctx('hi'))).not.toMatch(/free/);
+    expect(riskReplyText(takenBack, ctx('hi-latn'))).toMatch(
+      /112 · Childline 1098 \(free, 24×7\)$/,
+    );
+    expect(riskReplyText(takenBack, ctx('ur'))).toMatch(/چائلڈ لائن 1098/);
+  });
+});
