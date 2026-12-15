@@ -132,7 +132,9 @@ describe("the panel's nav (revamp R1)", () => {
     panelAt("/product-hub/needs-you");
     expect(names()).toEqual(["Home", "Roadmap", "Questions", "Bugs", "Settings"]);
     // Needs you's total is questions plus bugs; the lit tab is the page you're on.
-    expect(screen.getByTestId("hub-needs-heading").textContent).toBe("Needs you7");
+    expect(screen.getByTestId("hub-needs-heading").textContent).toMatch(/Needs you7$/);
+    // On one of its pages Needs you shows open, whatever was chosen (12-15).
+    expect(screen.getByTestId("hub-needs-heading").getAttribute("aria-expanded")).toBe("true");
     const questions = screen.getByTestId("hub-nav-needsYou");
     expect(questions.getAttribute("aria-current")).toBe("page");
     expect(within(questions).getByLabelText("4 waiting on you").textContent).toBe("4");
@@ -142,6 +144,9 @@ describe("the panel's nav (revamp R1)", () => {
   it("keeps Interviews, Updates, Manual and Strategy out of the panel (they are in Tools)", () => {
     s.strategy = true;
     panelAt("/product-hub/strategy");
+    // 12-15: Needs you's rows start folded under their heading; a click opens them.
+    expect(names()).toEqual(["Home", "Roadmap", "Settings"]);
+    fireEvent.click(screen.getByTestId("hub-needs-heading"));
     expect(names()).toEqual(["Home", "Roadmap", "Questions", "Bugs", "Settings"]);
     expect(screen.queryByTestId("mid-strategy")).toBeNull();
   });
@@ -149,8 +154,24 @@ describe("the panel's nav (revamp R1)", () => {
   it("has no Bugs tab without the old Bugs tab's gate, and its total is the questions", () => {
     s.bugs = false;
     panelAt("/product-hub");
+    fireEvent.click(screen.getByTestId("hub-needs-heading"));
     expect(names()).toEqual(["Home", "Roadmap", "Questions", "Settings"]);
-    expect(screen.getByTestId("hub-needs-heading").textContent).toBe("Needs you4");
+    expect(screen.getByTestId("hub-needs-heading").textContent).toMatch(/Needs you4$/);
+  });
+
+  it("folds Needs you by default, keeps the total on its heading, and remembers it opened (12-15)", () => {
+    const first = panelAt("/product-hub");
+    const heading = screen.getByTestId("hub-needs-heading");
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+    expect(heading.textContent).toMatch(/Needs you7$/);
+    expect(screen.queryByRole("link", { name: /Questions/ })).toBeNull();
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
+    first.unmount();
+    panelAt("/product-hub/roadmap");
+    expect(screen.getByTestId("hub-needs-heading").getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByTestId("hub-needs-heading"));
+    expect(screen.getByTestId("hub-needs-heading").getAttribute("aria-expanded")).toBe("false");
   });
 
   it("lights Home on Home, and Roadmap on its pages", () => {

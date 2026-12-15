@@ -16,7 +16,6 @@ import {
 import {
   type HubPrdSectionKey,
   useGetHubOpportunityQuery,
-  useGetHubPrdDocumentQuery,
   useReviewHubPrdSectionMutation,
 } from "@api/productHubRoadmap";
 
@@ -272,12 +271,10 @@ export const OpportunityChat: React.FC<{
   );
 };
 
-/** Beside the chat: the waiting edit's twin in the PRD margin, and the PRD's versions. */
+/** Beside the chat: the waiting edit's twin in the PRD margin. (12-15: the PRD history box is gone.) */
 export const OpportunityChatAside: React.FC<{ code: string }> = ({ code }) => {
   const { data } = useOpportunityChat(code);
-  const { data: prd } = useGetHubPrdDocumentQuery({ code });
   const waiting = (data?.turns ?? []).some(t => t.suggestion?.state === "waiting");
-  const versions = [...(prd?.versions ?? [])].sort((a, b) => b.version - a.version).slice(0, 6);
   return (
     <div className="flex flex-col gap-4">
       {waiting && (
@@ -289,21 +286,6 @@ export const OpportunityChatAside: React.FC<{ code: string }> = ({ code }) => {
           <p className="m-0 text-sm text-typography-700">
             {data?.canEdit ? c.marginAbout : `${c.waitingForEditor} ${c.marginAbout}`}
           </p>
-        </div>
-      )}
-      {versions.length > 0 && (
-        <div
-          data-testid="chat-prd-history"
-          className="flex flex-col gap-2 border border-solid border-border-light bg-white p-4"
-        >
-          <span className="text-xs font-semibold text-typography-900">{c.historyTitle}</span>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {versions.map(v => (
-              <li key={v.version} className="text-xs text-typography-700">
-                {c.historyLine(shortDate(v.writtenAt) ?? "", v.label)}
-              </li>
-            ))}
-          </ul>
         </div>
       )}
     </div>

@@ -114,7 +114,7 @@ describe("Opportunity chat, reopened (revamp R9)", () => {
     expect(screen.getByTestId("chat-margin-note").textContent).toMatch(
       /Accepting here or there does the same thing/,
     );
-    expect(screen.getByTestId("chat-prd-history").textContent).toMatch(/Made OPP-1012/);
+    expect(screen.queryByTestId("chat-prd-history")).toBeNull();
     expect(screen.getByRole("link", { name: "Review in the PRD" }).getAttribute("href")).toBe(
       "/product-hub/roadmap/OPP-1012#prd-OPP-1012-users",
     );

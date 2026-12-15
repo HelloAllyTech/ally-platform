@@ -49,6 +49,28 @@ export const usePanelOpen = (userId: number | null): [boolean, (open: boolean) =
 };
 
 /**
+ * 12-15 (owner): Needs you's rows in the panel start folded under their heading, which keeps the
+ * total. A click opens them, and the choice is kept per person like the panel's own. They show
+ * open anyway while one of their pages is the one on screen.
+ */
+export const NEEDS_OPEN_PREF = "needs-you-open";
+
+export const useNeedsYouOpen = (userId: number | null): [boolean, (open: boolean) => void] => {
+  const key = prefKey(NEEDS_OPEN_PREF, userId);
+  // Only a saved `true` opens it; nothing saved is folded.
+  const [open, setOpenState] = useState<boolean>(() => readPref<unknown>(key, false) === true);
+  useEffect(() => setOpenState(readPref<unknown>(key, false) === true), [key]);
+  const setOpen = useCallback(
+    (next: boolean) => {
+      setOpenState(next);
+      writePref(key, next);
+    },
+    [key],
+  );
+  return [open, setOpen];
+};
+
+/**
  * The open panel's width (board H §2): the person drags its right edge between 260 and 480px, and
  * it is kept like the open state, per person. 300px until they change it; a stored value out of
  * range (or not a number) is clamped or ignored.

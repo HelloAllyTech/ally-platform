@@ -216,7 +216,7 @@ const NotQuiteCard: React.FC<{ ideaId: string; row: HubCheckRow; onClose: () => 
 };
 
 /** One worked-out check: ✓ label, the words it rests on, its sources, Not quite. */
-const WorkedRow: React.FC<{ ideaId: string; row: HubCheckRow }> = ({ ideaId, row }) => {
+export const WorkedRow: React.FC<{ ideaId: string; row: HubCheckRow }> = ({ ideaId, row }) => {
   const [open, setOpen] = useState(false);
   return (
     <li className="flex flex-col border-0 border-t border-solid border-border-light">

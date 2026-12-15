@@ -132,8 +132,8 @@ describe("Product Hub shell", () => {
     // The shell's own breadcrumb component, in the sidebar's words.
     expect(within(header).getByRole("navigation", { name: "Breadcrumb" })).toBeTruthy();
     expect(trail()).toEqual(["Product", "Product Hub"]);
-    // Revamp R1: the title names the page (Home here), not the Hub.
-    const title = within(header).getByRole("heading", { level: 1, name: "Home" });
+    // Revamp R1: the title names the page; on the landing page that is "Product Hub" (owner, 12-15).
+    const title = within(header).getByRole("heading", { level: 1, name: "Product Hub" });
     // The admin hubs' h1 (28px, weight 400), in Serif inside the Hub's Plex Sans.
     expect(title.className).toMatch(/(^| )hub__title( |$)/);
     expect(title.className).toMatch(/(^| )font-serif( |$)/);
@@ -147,7 +147,7 @@ describe("Product Hub shell", () => {
   });
 
   it.each([
-    ["/product-hub", [], "Home"],
+    ["/product-hub", [], "Product Hub"],
     ["/product-hub/roadmap", [], "Roadmap"],
     ["/product-hub/roadmap/OPP-0001", ["Roadmap"], "OPP-0001"],
     ["/product-hub/needs-you", ["Needs you"], "Questions"],

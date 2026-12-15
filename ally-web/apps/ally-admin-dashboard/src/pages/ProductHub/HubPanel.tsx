@@ -18,6 +18,8 @@ import {
   needsShowHref,
 } from "./needs-you/NeedsWork";
 import { RecentChats } from "./RecentChats";
+import { useNeedsYouOpen } from "./shellPrefs";
+import { useHubSignedIn } from "./useHubSignedIn";
 
 const p = hubCopy.panel;
 
@@ -78,6 +80,10 @@ export const HubPanel: React.FC<{
   const on = (key: HubTab, sub?: NeedsShow) =>
     lit === key && (key !== "needsYou" || (sub ?? null) === (isNeedsShow(show) ? show : null));
   const split = needs?.edits !== undefined;
+  // 12-15 (owner): Needs you's rows fold under its heading; open while one of them is on screen.
+  const [needsOpen, setNeedsOpen] = useNeedsYouOpen(useHubSignedIn().userId);
+  const onNeedsPage = lit === "needsYou" || lit === "bugs";
+  const showNeeds = needsOpen || onNeedsPage;
 
   const nav = (
     key: HubTab,
@@ -141,39 +147,71 @@ export const HubPanel: React.FC<{
             </span>
           )}
         </div>
-        <h2
-          className="m-0 mt-2.5 flex justify-between border-0 border-t border-solid border-border-light px-[18px] pb-1.5 pt-2.5 text-xs font-semibold text-typography-700"
-          data-testid="hub-needs-heading"
-        >
-          {p.needsYou}
-          <span className="font-normal">{total}</span>
+        <h2 className="m-0 mt-2.5 border-0 border-t border-solid border-border-light">
+          <button
+            type="button"
+            aria-expanded={showNeeds}
+            aria-controls="hub-needs-rows"
+            disabled={onNeedsPage}
+            onClick={() => setNeedsOpen(!needsOpen)}
+            data-testid="hub-needs-heading"
+            className="flex w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent px-[18px] pb-1.5 pt-2.5 text-left text-xs font-semibold text-typography-700 hover:bg-gray-100 disabled:cursor-default disabled:hover:bg-transparent"
+          >
+            <span
+              aria-hidden
+              className={`inline-block transition-transform ${showNeeds ? "rotate-90" : ""}`}
+            >
+              ›
+            </span>
+            <span className="flex-1">{p.needsYou}</span>
+            <span
+              className={
+                total > 0 && !showNeeds ? "font-semibold text-destructive-600" : "font-normal"
+              }
+            >
+              {total}
+            </span>
+          </button>
         </h2>
-        {nav(
-          "needsYou",
-          p.questions,
-          hubPath.needsYou(),
-          "needsYou",
-          <Count
-            n={split ? (needs?.questions ?? 0) : needsYouCount}
-            red
-            label={hubCopy.header.needsYouCount(split ? (needs?.questions ?? 0) : needsYouCount)}
-          />,
-        )}
-        {/* Revamp R7/R8: each further row only where this ally-be counts it. */}
-        {NEEDS_SHOWS.map(key => {
-          const n = needs?.[key];
-          return n === undefined
-            ? null
-            : nav("needsYou", p[key], needsShowHref(key), key, <Count n={n} label={p[key]} />, key);
-        })}
-        {bugs &&
-          nav(
-            "bugs",
-            p.bugs,
-            hubPath.bugs(),
-            "bugs",
-            <Count n={bugsWaiting} label={p.bugsWaiting(bugsWaiting)} testId="hub-bugs-waiting" />,
+        <div id="hub-needs-rows" hidden={!showNeeds} className="flex flex-col">
+          {nav(
+            "needsYou",
+            p.questions,
+            hubPath.needsYou(),
+            "needsYou",
+            <Count
+              n={split ? (needs?.questions ?? 0) : needsYouCount}
+              red
+              label={hubCopy.header.needsYouCount(split ? (needs?.questions ?? 0) : needsYouCount)}
+            />,
           )}
+          {/* Revamp R7/R8: each further row only where this ally-be counts it. */}
+          {NEEDS_SHOWS.map(key => {
+            const n = needs?.[key];
+            return n === undefined
+              ? null
+              : nav(
+                  "needsYou",
+                  p[key],
+                  needsShowHref(key),
+                  key,
+                  <Count n={n} label={p[key]} />,
+                  key,
+                );
+          })}
+          {bugs &&
+            nav(
+              "bugs",
+              p.bugs,
+              hubPath.bugs(),
+              "bugs",
+              <Count
+                n={bugsWaiting}
+                label={p.bugsWaiting(bugsWaiting)}
+                testId="hub-bugs-waiting"
+              />,
+            )}
+        </div>
       </nav>
       <RecentChats onNavigate={onNavigate} />
       <Link
