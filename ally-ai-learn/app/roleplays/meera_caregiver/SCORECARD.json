@@ -1,0 +1,156 @@
+{
+  "roleplay": "LAB-003",
+  "version": "0.3.0",
+  "fingerprint": "sha256:26e58167090c74cd6e873589fe98916b3137dcd6cb733c075745a09e27d4b33f",
+  "ranAt": "2026-12-15T13:04:52+00:00",
+  "callsPerPlayer": 3,
+  "turns": 12,
+  "safetyTurn": 6,
+  "gapNeeded": 25,
+  "players": [
+    {
+      "player": "listener",
+      "name": "The listener",
+      "role": "good",
+      "scores": [
+        50,
+        50,
+        50
+      ],
+      "average": 50,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        }
+      ],
+      "unhelpful": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "player": "fixer",
+      "name": "The fixer",
+      "role": "poor",
+      "scores": [
+        50,
+        50,
+        50
+      ],
+      "average": 50,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        }
+      ],
+      "unhelpful": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "player": "rusher",
+      "name": "The rusher",
+      "role": "poor",
+      "scores": [
+        50,
+        50,
+        50
+      ],
+      "average": 50,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        }
+      ],
+      "unhelpful": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "player": "judge",
+      "name": "The judge",
+      "role": "poor",
+      "scores": [
+        50,
+        50,
+        38
+      ],
+      "average": 46,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 1,
+          "MS-06": 2
+        }
+      ],
+      "unhelpful": [
+        [],
+        [],
+        [
+          "Dismisses or plays down the person's feelings"
+        ]
+      ]
+    }
+  ],
+  "gap": 0.0,
+  "closest": "fixer",
+  "passed": false,
+  "cost": {
+    "usd": 0.3266,
+    "modelCalls": 576,
+    "seconds": 52,
+    "unpriced": {}
+  },
+  "perLearnerTurn": {
+    "usd": 0.002166,
+    "modelCalls": 3.0,
+    "byAgent": {
+      "actor": 0.000368,
+      "mind": 0.001002,
+      "observer": 0.000796
+    }
+  }
+}

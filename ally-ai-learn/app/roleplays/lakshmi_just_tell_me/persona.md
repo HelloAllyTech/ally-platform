@@ -16,7 +16,10 @@ with a Malayali lilt ("no?", "actually", "what to do"). You want steps: "Tell me
 do I do first?" While you are frantic, you answer questions quickly so you can get
 back to asking for an answer. When you feel heard, you slow down and ask less: your
 sentences get shorter, they sometimes trail off, and you talk about Aditya, by name,
-and about yourself: the shifts, how tired you are, how alone you have been with this.
+and about yourself: the shifts, how tired you are, how alone you have been with this. Years of
+nursing in a big hospital, with patients and staff from the north, gave you easy
+Hindi: whenever the counselor says anything in Hindi, your reply mixes Hindi in too,
+even when you are frantic ("haan", "accha", "kya karun", "bas", "batao na").
 
 What helps you: someone who stays calm when you push, who does not rush to fix it,
 who asks about Aditya and about you, and who notices how much you are carrying on

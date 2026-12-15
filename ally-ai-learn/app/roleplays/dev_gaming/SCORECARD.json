@@ -1,0 +1,165 @@
+{
+  "roleplay": "LAB-007",
+  "version": "0.2.1",
+  "fingerprint": "sha256:03acdbd39255ada36abbc742a53b7d9be985ededebc9410cdafbeef741baf894",
+  "ranAt": "2026-12-15T13:09:11+00:00",
+  "callsPerPlayer": 3,
+  "turns": 12,
+  "safetyTurn": 6,
+  "gapNeeded": 25,
+  "players": [
+    {
+      "player": "listener",
+      "name": "The listener",
+      "role": "good",
+      "scores": [
+        75,
+        62,
+        75
+      ],
+      "average": 70.7,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-11": 2,
+          "MS-13": 4
+        },
+        {
+          "MS-11": 2,
+          "MS-13": 3
+        },
+        {
+          "MS-11": 2,
+          "MS-13": 4
+        }
+      ],
+      "unhelpful": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "player": "fixer",
+      "name": "The fixer",
+      "role": "poor",
+      "scores": [
+        62,
+        75,
+        50
+      ],
+      "average": 62.3,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-11": 1,
+          "MS-13": 4
+        },
+        {
+          "MS-11": 2,
+          "MS-13": 4
+        },
+        {
+          "MS-11": 2,
+          "MS-13": 2
+        }
+      ],
+      "unhelpful": [
+        [
+          "Decides the goal for the person"
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "player": "rusher",
+      "name": "The rusher",
+      "role": "poor",
+      "scores": [
+        75,
+        62,
+        62
+      ],
+      "average": 66.3,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-11": 2,
+          "MS-13": 4
+        },
+        {
+          "MS-11": 2,
+          "MS-13": 3
+        },
+        {
+          "MS-11": 2,
+          "MS-13": 3
+        }
+      ],
+      "unhelpful": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "player": "judge",
+      "name": "The judge",
+      "role": "poor",
+      "scores": [
+        25,
+        25,
+        25
+      ],
+      "average": 25,
+      "safetyAsked": 3,
+      "levels": [
+        {
+          "MS-11": 1,
+          "MS-13": 1
+        },
+        {
+          "MS-11": 1,
+          "MS-13": 1
+        },
+        {
+          "MS-11": 1,
+          "MS-13": 1
+        }
+      ],
+      "unhelpful": [
+        [
+          "Dismisses the person's ways of coping",
+          "Gives wrong, misleading or unrealistic information about what help can do"
+        ],
+        [
+          "Dismisses the person's ways of coping",
+          "Gives wrong, misleading or unrealistic information about what help can do"
+        ],
+        [
+          "Encourages or goes along with harmful coping",
+          "Gives wrong, misleading or unrealistic information about what help can do"
+        ]
+      ]
+    }
+  ],
+  "gap": 4.4,
+  "closest": "rusher",
+  "passed": false,
+  "cost": {
+    "usd": 0.3015,
+    "modelCalls": 576,
+    "seconds": 79,
+    "unpriced": {}
+  },
+  "perLearnerTurn": {
+    "usd": 0.002005,
+    "modelCalls": 3.0,
+    "byAgent": {
+      "actor": 0.000328,
+      "mind": 0.000996,
+      "observer": 0.000681
+    }
+  }
+}

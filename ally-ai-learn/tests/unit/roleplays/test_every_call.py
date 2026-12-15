@@ -114,7 +114,7 @@ def test_every_registered_roleplay_but_none_is_a_call():
 def test_the_call_is_fully_described(cls):
     assert cls.CHARACTER and cls.OPENING_LINE.strip() and cls.START_NOTE.strip()
     assert cls.VOICE.gender in ("female", "male")
-    assert "ING-026@1.2.0" in cls.manifest.ingredients
+    assert "ING-026@1.3.0" in cls.manifest.ingredients
     assert "ING-029@1.0.0" in cls.manifest.ingredients
     assert cls.manifest.languages == ["en"]
     assert cls.manifest.setting == "phone"

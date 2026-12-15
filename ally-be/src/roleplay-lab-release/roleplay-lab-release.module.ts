@@ -18,6 +18,7 @@ import { RoleplayLabReleaseController } from './controller/roleplay-lab-release.
 import { RoleplayLabReleaseAudience } from './entity/roleplay-lab-release-audience.entity';
 import { RoleplayLabReleaseEvent } from './entity/roleplay-lab-release-event.entity';
 import { RoleplayLabRelease } from './entity/roleplay-lab-release.entity';
+import { RoleplayLabSignoff } from './entity/roleplay-lab-signoff.entity';
 import { RoleplayLabReleaseCoreModule } from './roleplay-lab-release-core.module';
 import { RoleplayLabCounselorService } from './service/roleplay-lab-counselor.service';
 import { RoleplayLabReleaseService } from './service/roleplay-lab-release.service';
@@ -42,6 +43,7 @@ import { RoleplayLabReleaseService } from './service/roleplay-lab-release.servic
       RoleplayLabRelease,
       RoleplayLabReleaseAudience,
       RoleplayLabReleaseEvent,
+      RoleplayLabSignoff,
       RoleplayLabRun,
       Scenarios,
       ScenarioTenants,

@@ -7,6 +7,7 @@ import {
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { registerAllyMcpApiDocument } from './ally-mcp/service/ally-mcp-api-catalog.service';
 import { Request, Response } from 'express';
 import * as express from 'express';
 import helmet from 'helmet';
@@ -140,6 +141,8 @@ async function bootstrap() {
       .build();
     const documentFactory = () => SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api-docs', app, documentFactory);
+    // The Ally MCP's admin tools find and call actions from this same document.
+    registerAllyMcpApiDocument(documentFactory);
 
     // Run Nest lifecycle hooks (onModuleDestroy / onApplicationShutdown) on
     // SIGTERM/SIGINT. Without this a deploy or scale-in just kills the process,

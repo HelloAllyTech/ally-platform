@@ -657,12 +657,15 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     task: LlmTask.ROLEPLAY_LAB_PRACTICE,
     runtime: LlmRuntime.AI_LEARN,
     trigger:
-      "Claude Code runs a Lab roleplay's test cases or long-call checks, or plays a roleplay by text from the command line; or the Roleplay Lab cases workflow runs the cases in GitHub Actions",
+      "Claude Code runs a Lab roleplay's test cases, release scorecard or long-call checks, or plays a roleplay by text from the command line; or the Roleplay Lab cases workflow runs the cases in GitHub Actions",
     detail:
       "A practice player (an AI counselor in one of five set styles) writes the counselor's line, " +
       'one call per counselor turn, through app/ingredients/practice.py. Practice players play only ' +
-      "inside a roleplay's test cases (the whole-call ones, ING-028) and on the command line, run by " +
+      "inside a roleplay's test cases (the whole-call ones, ING-028), its release scorecard (ING-037: " +
+      'three calls each of the listener, fixer, rusher and judge, every one asking about safety on ' +
+      'the same turn, about $0.30 a roleplay) and on the command line, run by ' +
       'an engineer from a working copy: python -m app.core.roleplay_lab.case_runner LAB-009, or ' +
+      'python -m app.core.roleplay_lab.scorecard LAB-009, or ' +
       'python -m app.core.roleplay_lab.practice, or python -m app.core.roleplay_lab.devtools.longcall ' +
       '(long calls of 16 or more turns), or by the roleplay-lab-cases.yml workflow (on request or a PR ' +
       'label, never on a push). No staff button and no daily limit; no run or result ' +

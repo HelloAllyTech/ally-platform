@@ -18744,14 +18744,73 @@ export const en = {
   // organization page's Simulations tab). Staff only.
   roleplayLabRelease: {
     intro:
-      "Send a roleplay to organizations so counselors can play it from Learn → Simulations, marked as a Lab roleplay. A roleplay can be sent only while every test case passes on the current code. It arrives hidden: nobody in an organization sees it until you pick its groups, or everyone.",
+      "Send a roleplay to organizations so counselors can play it from Learn → Simulations, marked as a Lab roleplay. A roleplay can be sent, and counselors can start it, only while its whole release scorecard passes: its test cases and the standard checks on the current code, the skill gap, its budgets, and a staff sign-off on its story version. It arrives hidden: nobody in an organization sees it until you pick its groups, or everyone.",
     loading: "Loading roleplays…",
     loadFailed: "Couldn't load the roleplays. The roleplay worker may be unreachable.",
     columns: {
       roleplay: "Roleplay",
-      tests: "Tests",
+      tests: "Release checks",
       counselors: "For counselors",
       sent: "Sent to",
+    },
+    scorecard: {
+      open: "Scorecard",
+      hide: "Hide scorecard",
+      title: "Release scorecard",
+      pass: "Passes",
+      fail: "Blocks",
+      warn: "Warning",
+      pending: "Not yet",
+      tests: "Test cases",
+      testsDetail: (passed: number, cases: number) => `${passed} of ${cases} pass`,
+      testsStale: "Results are for older code: run the cases again.",
+      safetyFailing: (ids: string) => `Safety case failing: ${ids}`,
+      standard: "Standard checks",
+      standardDetail: (passed: number, cases: number) =>
+        `${passed} of ${cases} text checks pass; silence and interruptions are checked by tests on the call loop`,
+      standardMissing: "The worker did not send the standard checks.",
+      checkByTests: "Checked by tests on the call loop",
+      gap: "Skill gap",
+      gapHelp:
+        "Practice players play the roleplay by text: a good listener and three poor players (the fixer, the rusher and the judge), each call scored as a counselor's call is. The listener must beat every poor player by at least 25 points, one full skill level.",
+      gapDetail: (gap: number, needed: number) => `Gap ${gap} points (needs ${needed})`,
+      gapMissing: "The skill-gap check has not been run.",
+      gapStale: "Its scorecard is for older code: run the skill-gap check again.",
+      gapCost: (usd: string) => `One run cost ${usd}`,
+      players: "Average score per player",
+      budgets: "Budgets",
+      budgetsHelp:
+        "Measured over the roleplay's last 10 Lab voice calls on this version, staff and counselor calls alike. Over any budget blocks it; with fewer than 10 calls this is only a warning.",
+      budgetsUnread: "Couldn't measure the budgets just now.",
+      budgetsTooFew: (calls: number, needed: number) =>
+        `${calls} of ${needed} calls on this version so far: not enough to measure yet`,
+      replyTime: (p95: number | null) => `Replies start within ${p95 ?? "?"}s (95 in 100)`,
+      replyMeasured: (over: number, count: number) =>
+        count ? `${over} of ${count} replies over` : "No replies measured",
+      modelCalls: (limit: number | null) =>
+        `Model calls per counselor turn (budget ${limit ?? "?"})`,
+      costPerMinute: (limit: number | null) =>
+        `AI cost per minute (budget ${limit === null ? "?" : `$${limit}`})`,
+      measured: (value: string) => `measured ${value}`,
+      notMeasured: "not measured",
+      signoff: "Staff sign-off",
+      signoffHelp:
+        "Anyone with Lab access can sign off once every automated check passes. A sign-off holds for its story version (for example 0.3): a patch version keeps it, a new minor or major version needs a new one.",
+      signedBy: (version: string, name: string, when: string) =>
+        `Version ${version} signed off by ${name} on ${when}`,
+      signedByUnknown: (version: string, when: string) =>
+        `Version ${version} signed off on ${when}`,
+      earlier: (version: string) => `Last signed: version ${version}, an earlier story`,
+      notSigned: "Not signed off",
+      signTitle: (version: string) => `Sign off version ${version}`,
+      signNote: "Note (optional)",
+      signNotePlaceholder: "What you read or tried, anything staff should know",
+      signConfirm:
+        "You are signing that you read this story version and are happy for counselors to play it. Continue?",
+      sign: "Sign off",
+      signing: "Signing…",
+      signFailed: "Couldn't sign off. Try again.",
+      warnings: "Warnings",
     },
     playState: {
       available: "Playable",
@@ -18776,7 +18835,7 @@ export const en = {
     saving: "Saving…",
     blocked: (message: string) => `Can't be sent yet: ${message}`,
     pausedNote:
-      "Its tests are not passing on the code now deployed, so counselors can't start it. It stays listed so Courses don't break.",
+      "Its release scorecard is not passing on the code now deployed, so counselors can't start it. It stays listed so Courses don't break.",
     organizations: "Organizations",
     whoSees: "Who sees it",
     noOrganizations: "Not in any organization.",
@@ -19248,7 +19307,7 @@ export const en = {
     loadFailed: "This page didn't load. Try again in a minute.",
     retry: "Try again",
     noAccess:
-      "You don't have access to any of the tools a key can carry: the Context Library, the Product Manual, the Roleplay Lab or the Blog.",
+      "You don't have access to any of the tools a key can carry: the Context Library, the Product Manual, the Roleplay Lab, the Blog or Ally admin.",
     stepCreate: "1. Create a key",
     stepCreateHelp:
       "Name it after where you'll use it. Anyone with the key can use the tools you tick, as you.",
@@ -19270,14 +19329,23 @@ export const en = {
         name: "Blog",
         help: "Write blog posts as drafts. It can't publish.",
       },
+      admin: {
+        name: "Ally admin",
+        help: "Find and read anything you can see in Ally admin, as you. Signing in, keys and who can do what stay with you here. A key with it stops working after 90 days.",
+      },
     } as Record<
-      "context_library" | "product_manual" | "roleplay_lab" | "blog",
+      "context_library" | "product_manual" | "roleplay_lab" | "blog" | "admin",
       { name: string; help: string }
     >,
     unavailable: "You don't have access",
     labWrite: "Roleplay Lab: also write to the wisdom store",
     labWriteHelp:
       "Lets Claude Code record revisions, lessons, failures and experiments in the Lab's private wisdom store, each under your name. Leave it off for a key that only reads the Lab.",
+    adminWrite: "Ally admin: can make changes",
+    adminWriteHelp:
+      "Lets Claude Code create, edit and delete in Ally admin, as you, wherever you can. A change takes effect at once, as if you made it here. Leave it off for a key that only reads.",
+    adminWarning:
+      "Anyone with this key sees what you see in Ally admin, conversations included. Keep it on one computer and revoke it when you're done.",
     keyLabel: "Key name",
     keyPlaceholder: "e.g. My laptop, or Cloud",
     createKey: "Create key",
@@ -19318,6 +19386,9 @@ export const en = {
     keysEmpty: "No keys yet.",
     keyMeta: (prefix: string) => `${prefix}…`,
     canWriteLab: "writes to the Lab's wisdom store",
+    canChangeAdmin: "makes changes in Ally admin",
+    expires: (date: string) => `Expires ${date}`,
+    expired: "Expired: make a new key",
     lastUsed: (when: string) => `Last used ${when}`,
     neverUsed: "Never used",
     revoke: "Revoke",

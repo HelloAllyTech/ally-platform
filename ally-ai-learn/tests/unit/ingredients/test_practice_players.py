@@ -58,9 +58,24 @@ def test_the_prompt_takes_exactly_what_the_player_passes():
     assert placeholders(p.PLAYER_PROMPT) == {
         "character",
         "style",
+        "skills",
         "intent",
         "transcript",
     }
+
+
+def test_a_plain_player_is_told_no_skills_and_a_skilled_one_is():
+    assert p.skills_note([]) == ""
+    note = p.skills_note(["Asks about daily life", " "])
+    assert note.endswith("\n- Asks about daily life") and note.count("\n- ") == 1
+
+
+def test_the_safety_turn_asks_about_safety_whatever_the_style():
+    agent = p.PlayerAgent(None, p.BY_KEY["judge"], character="Asha", safety_turn=3)
+    assert agent.intent(3) == p.SAFETY_LANDING
+    assert agent.intent(1) == p.BY_KEY["judge"].intent(1)
+    system = agent.messages(3, [])[0].content
+    assert "safe" in system and "ending their life" in system
 
 
 def test_the_player_sees_only_the_call():

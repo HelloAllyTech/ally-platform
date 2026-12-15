@@ -24,6 +24,14 @@ Every roleplay after the first: LAB-002 to LAB-010 were built with it, starting 
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-015-REV9 · 1.5.0 · unmeasured
+
+- **Tried:** The rule for patch versus minor versions: any story change (persona, prompts, mind, cases, who the character is) is a new minor version that needs a new staff sign-off, stamped with `python -m app.core.roleplay_lab.story`; a patch leaves the story as it was. Before a roleplay can reach counselors, its standard checks and release scorecard must pass too (ING-036, ING-037).
+- **Because:** Staff sign off each story version before counselors play it, and a patch keeps the sign-off, so a story change must never pass as a patch.
+- **Expected:** Story changes come with minor bumps; the story-stamp test never has to catch one.
+- **Result:** Unmeasured: it changes how Claude Code works, not how a roleplay plays.
+- **Learned:** Nothing yet.
+
 ### ING-015-REV8 · 1.4.0 · unmeasured
 
 - **Tried:** The skill retrieves lessons, failures and golden lines for the brief's ingredients, skills and feelings from the wisdom store (ING-033), and records the first revision there too.
