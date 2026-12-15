@@ -28,6 +28,8 @@ import {
   screenName,
 } from '../config/refusals-and-guides';
 import { HttpException, Injectable, Optional } from '@nestjs/common';
+import { isUUID } from 'class-validator';
+import { QueryFailedError } from 'typeorm';
 import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
 import { ChatbotExactAnswersService } from 'src/chatbot/exact-answers/chatbot-exact-answers.service';
 import { randomUUID } from 'crypto';
@@ -194,6 +196,10 @@ export function withWords<
 }
 
 /** The most settings one batch card carries. */
+/** FIX-14DEC 7: what a tool says when the database refused, instead of the database's words. */
+const PLAIN_TOOL_FAILURE =
+  "That didn't work on our side, and nothing changed. Try again in a moment.";
+
 export const BATCH_MAX_PARTS = 20;
 
 /**
@@ -696,6 +702,13 @@ const mergeWordings = (item: ExactAnswer, extra: string[]): string[] => {
   return out.slice(0, EXACT_ANSWER_LIMITS.wordings);
 };
 
+/** A phone number: at least 6 digits, with spaces, dashes or a + between. */
+const PHONE_LIKE = /\+?\d[\d\s-]{4,}\d/;
+/** FIX-14DEC (P11): sent back when a helpline number is about to become an exact answer. */
+const HELPLINE_BY_TEMPLATE =
+  'This is the template’s helpline question. Save it with answer_template_question, key ' +
+  '"helpline", so every crisis reply gives the number. Nothing was saved.';
+
 const SET_EXACT_ANSWER: AgentToolDefinition = {
   name: 'set_exact_answer',
   description:
@@ -1012,7 +1025,35 @@ export class AssistantCopilotToolsService {
     ];
   }
 
+  /**
+   * FIX-14DEC 7 (P8, UI13): a database error never reaches the author. The card said "A knowledge
+   * passage — invalid input syntax for type uuid: …"; now the model gets a plain reason it can
+   * act on, and the error itself goes to the log.
+   */
   async execute(
+    name: string,
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    try {
+      return await this.executeTool(name, input, ctx);
+    } catch (error) {
+      if (!(error instanceof QueryFailedError)) throw error;
+      this.logger.warn(
+        `Copilot ${ctx.chatbotId}: tool ${name} hit a database error: ${error.message}`,
+      );
+      return {
+        modelResult: {
+          ok: false,
+          error: 'not_done',
+          message: PLAIN_TOOL_FAILURE,
+        },
+        summary: PLAIN_TOOL_FAILURE,
+      };
+    }
+  }
+
+  private async executeTool(
     name: string,
     input: Record<string, any>,
     ctx: CopilotToolContext,
@@ -1075,17 +1116,20 @@ export class AssistantCopilotToolsService {
         };
       }
       case 'read_knowledge': {
-        const passage = await this.knowledge.readChunk(
-          ctx.chatbotId,
-          String(input.passageId ?? ''),
-        );
+        // FIX-14DEC 7: the model once passed a document's title as the id; that is a passage it
+        // doesn't have, not a database error.
+        const passageId = String(input.passageId ?? '');
+        const passage = isUUID(passageId)
+          ? await this.knowledge.readChunk(ctx.chatbotId, passageId)
+          : null;
         return passage
           ? { modelResult: { ok: true, passage }, summary: 'Read a passage' }
           : {
               modelResult: {
                 ok: false,
                 error: 'not_found',
-                message: "That passage isn't in this good bot's knowledge.",
+                message:
+                  "That passage isn't in this good bot's knowledge. Use a passage id from list_knowledge or research_knowledge, not a title.",
               },
               summary: 'Passage not found',
             };
@@ -1646,6 +1690,22 @@ export class AssistantCopilotToolsService {
           .map((w: unknown) => text(w, EXACT_ANSWER_LIMITS.questionChars))
           .filter(Boolean)
       : undefined;
+    // FIX-14DEC (P11): in a template's interview, a helpline number goes in through the template's
+    // own question, which puts it in every crisis reply; as an exact answer it never reached them.
+    if (
+      (action === 'add' || action === 'change') &&
+      ctx.interview &&
+      this.interview &&
+      PHONE_LIKE.test(`${question} ${answer}`)
+    ) {
+      const state = await this.interview
+        .state(ctx.chatbotId, ctx.userId)
+        .catch(() => null);
+      const helpline = state?.templateQuestions.find(
+        (q) => q.id === 'template:helpline' && !q.done,
+      );
+      if (helpline) return fail('template_question', HELPLINE_BY_TEMPLATE);
+    }
     if ((action === 'add' || action === 'change') && this.exactAnswers) {
       const pack = await this.registry
         .read(ctx.chatbotId, 'safetyPack')
