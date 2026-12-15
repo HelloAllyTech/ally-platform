@@ -521,6 +521,9 @@ export const READY_MADE: ReadyMadeItem[] = [
         fields: [
           text('name', 'Name', required),
           field('starts_at', 'Time', ListFieldType.DATETIME, required),
+          // FX15 B-C13: one start time only; a workshop's end, or its second day, had nowhere
+          // to go. After the start, so "when" and every time lookup still read the start.
+          field('ends_at', 'Ends', ListFieldType.DATETIME),
           text('venue', 'Venue'),
           field('seats', 'Seats', ListFieldType.NUMBER),
           money('fee', 'Fee'),
