@@ -221,11 +221,15 @@ export class PlanService {
       template: { id: template.id, name: template.name },
       gone: false,
       added: {
-        lists: template.lists.map((l) => ({
-          key: l.key,
-          name: l.name ?? listDefinition(l.key)?.name ?? l.key,
-          line: l.line,
-        })),
+        // A list added only on a yes to a setup question waits for that yes: the question is
+        // under `asks`.
+        lists: template.lists
+          .filter((l) => !l.only_if)
+          .map((l) => ({
+            key: l.key,
+            name: l.name ?? listDefinition(l.key)?.name ?? l.key,
+            line: l.line,
+          })),
         answers: { n: 0, names: [] },
         checkups: {
           n: template.checkups.length,

@@ -200,9 +200,11 @@ describe('What you get, from the template alone', () => {
   it('reads the template: lists, its rules, fixed lines, checkups, pack, aims, setup questions', async () => {
     const plan = await make().svc.planForTemplate('helpline');
     expect(plan.template).toEqual({ id: 'helpline', name: helpline.name });
+    // Free times and Booked sessions come only with a yes to "books": not yet.
     expect(plan.added.lists.map((l) => l.key)).toEqual(
-      helpline.lists.map((l) => l.key),
+      helpline.lists.filter((l) => !l.only_if).map((l) => l.key),
     );
+    expect(plan.added.lists.map((l) => l.key)).toEqual(['callback_requests']);
     expect(plan.added.lists.every((l) => l.name && l.line)).toBe(true);
     expect(plan.added.answers).toEqual({ n: 0, names: [] });
     expect(plan.added.checkups.n).toBe(helpline.checkups.length);
