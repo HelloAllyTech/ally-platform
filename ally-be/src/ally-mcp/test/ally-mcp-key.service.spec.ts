@@ -81,6 +81,33 @@ describe('AllyMcpKeyService', () => {
     expect(keys.save.mock.calls[1][0].labWrite).toBe(true);
   });
 
+  it('lets a key change things in Ally admin only when it carries the admin tools, and expires it', async () => {
+    const { service, keys } = build();
+    const before = Date.now();
+    await service.create(3, { toolsets: ['blog'], adminWrite: true });
+    const made = await service.create(3, {
+      toolsets: ['admin'],
+      adminWrite: true,
+    });
+    const plain = keys.save.mock.calls[0][0];
+    const admin = keys.save.mock.calls[1][0];
+    expect(plain).toMatchObject({ adminWrite: false, expiresAt: null });
+    expect(admin.adminWrite).toBe(true);
+    const days = (admin.expiresAt.getTime() - before) / (24 * 60 * 60 * 1000);
+    expect(Math.round(days)).toBe(90);
+    expect(made).toMatchObject({
+      adminWrite: true,
+      expiresAt: admin.expiresAt,
+    });
+  });
+
+  it('refuses the admin tools to someone who is not a platform admin', async () => {
+    const { service } = build([AllyMcpToolset.BLOG]);
+    await expect(service.create(3, { toolsets: ['admin'] })).rejects.toThrow(
+      'Ally admin',
+    );
+  });
+
   it('lists and revokes only the caller’s own keys', async () => {
     const { service, keys } = build();
     await service.list(3);
@@ -101,6 +128,18 @@ describe('AllyMcpKeyService', () => {
         UnauthorizedException,
       );
     }
+  });
+
+  it('turns away an expired key, and says how to get a new one', async () => {
+    const { service, keys } = build();
+    keys.findOne.mockResolvedValue({
+      id: 'k1',
+      ownerId: 3,
+      expiresAt: new Date(Date.now() - 1000),
+    });
+    await expect(service.verify('Bearer amk_old')).rejects.toThrow(
+      'That key has expired',
+    );
   });
 
   it('answers 429 past the per-minute limit', async () => {
@@ -150,8 +189,25 @@ describe('AllyMcpAccessService', () => {
       ],
       [PERMISSIONS.SYSTEM_ACCESS, PERMISSIONS.VIEW_CONTEXT_LIBRARY],
     ).availableToolsets(3);
-    // Blog lacks edit:blog; the manual lacks the Roadmap Manage toggle.
-    expect([...sets]).toEqual(['context_library', 'roleplay_lab']);
+    // Blog lacks edit:blog; the manual lacks the Roadmap Manage toggle; Ally admin has no toggle.
+    expect([...sets]).toEqual(['context_library', 'roleplay_lab', 'admin']);
+  });
+
+  it('gives the admin tools to every platform admin, with no toggle', async () => {
+    const admin = await access(
+      [],
+      [PERMISSIONS.SYSTEM_ACCESS],
+    ).availableToolsets(3);
+    expect([...admin]).toEqual(['admin']);
+    const notAdmin = await access(
+      [
+        FeatureToggleKey.CONTEXT_LIBRARY,
+        FeatureToggleKey.ROLEPLAY_LAB,
+        FeatureToggleKey.BLOG,
+      ],
+      [PERMISSIONS.VIEW_CONTEXT_LIBRARY, PERMISSIONS.EDIT_BLOG],
+    ).availableToolsets(3);
+    expect(notAdmin.has(AllyMcpToolset.ADMIN)).toBe(false);
   });
 
   it('counts a failed lookup as no access', async () => {

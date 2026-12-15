@@ -89,7 +89,7 @@
         "context-library"
       ],
       "last_reconciled": "2026-12-15",
-      "words": 2398,
+      "words": 2453,
       "url": "https://tech.helloally.ai/#/wiki/contributing/planning-with-context-library.md",
       "skip_reason": ""
     },
@@ -142,7 +142,7 @@
         "log"
       ],
       "last_reconciled": "",
-      "words": 15628,
+      "words": 15700,
       "url": "https://tech.helloally.ai/#/wiki/log.md",
       "skip_reason": "append-only history — read only when auditing what changed"
     },
@@ -346,7 +346,7 @@
         "reference"
       ],
       "last_reconciled": "2026-12-04",
-      "words": 20420,
+      "words": 20571,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },
@@ -683,7 +683,7 @@
         "api"
       ],
       "last_reconciled": "2026-12-15",
-      "words": 9722,
+      "words": 9821,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-be.md",
       "skip_reason": ""
     },

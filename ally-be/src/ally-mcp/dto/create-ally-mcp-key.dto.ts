@@ -39,4 +39,13 @@ export class CreateAllyMcpKeyDto {
   @IsOptional()
   @IsBoolean()
   labWrite?: boolean;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'With the admin tools: may also change things (create, edit, delete) in Ally admin, not only read',
+  })
+  @IsOptional()
+  @IsBoolean()
+  adminWrite?: boolean;
 }

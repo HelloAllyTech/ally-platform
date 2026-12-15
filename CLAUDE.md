@@ -253,7 +253,7 @@ ansible-playbook -i inventories/development/hosts.yml <playbook>.yml
 - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` - AWS services
 - `DEEPGRAM_API_KEY` - Speech-to-text
 - `ALLY_CONTEXT_LIBRARY_URL`, `ALLY_CONTEXT_LIBRARY_KEY` - Context Library MCP for engineers' Claude Code (read-only key; set in your shell, never committed)
-- `ALLY_MCP_URL`, `ALLY_MCP_KEY` - the one Ally MCP for cloud sessions (`ally-cloud` in the root `.mcp.json`): a single key, made in admin → profile menu → Connect Claude Code, for whichever of the Context Library, Product Manual, Roleplay Lab and Blog tools you tick (set in a cloud environment, never committed). On a laptop, add the same key with the page's one `claude mcp add --scope user … ally …` command instead
+- `ALLY_MCP_URL`, `ALLY_MCP_KEY` - the one Ally MCP for cloud sessions (`ally-cloud` in the root `.mcp.json`): a single key, made in admin → profile menu → Connect Claude Code, for whichever of the Context Library, Product Manual, Roleplay Lab, Blog and Ally admin tools you tick (set in a cloud environment, never committed). Ally admin acts as you across the whole admin API and is open to every platform admin (no toggle). On a laptop, add the same key with the page's one `claude mcp add --scope user … ally …` command instead
 - See each repo's `env_sample` or `.env.example` for full list
 
 ## Monorepo map (short)
