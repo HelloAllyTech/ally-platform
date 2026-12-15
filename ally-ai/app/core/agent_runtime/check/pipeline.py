@@ -72,6 +72,7 @@ def check_reply(
     found_nothing: bool = False,
     missed_source: str = "",
     only_empty_finds: bool = False,
+    unread_finds: Sequence[str] = (),
     can_pass_on: bool = True,
     carried: int = 0,
     refused: Sequence[str] = (),
@@ -118,6 +119,7 @@ def check_reply(
         found_nothing=found_nothing,
         missed_source=missed_source,
         only_empty_finds=only_empty_finds,
+        unread_finds=tuple(unread_finds),
         can_pass_on=can_pass_on,
         carried=carried,
         refused=tuple(refused),
@@ -346,6 +348,19 @@ def _require_sources(
             # isn't an answer, and nothing about a time was asked: search first.
             logger.info("Agent declined after only an empty find; search first")
             verdict.rejection, verdict.keeps_text = Rejection.SEARCH_FIRST, True
+        elif (
+            ctx.unread_finds
+            and ctx.searched
+            and not ctx.found
+            and not ctx.looked_up
+            and ctx.turn_type == "question"
+        ):
+            # FX15 B-C1: "what workshops are coming up?" searched the information,
+            # found nothing, and said it has no list, with Events never read. The
+            # bot's own lists are where what it offers is: look there first. Kept in
+            # its own words if the rewrite still declines.
+            logger.info("Agent declined after an empty search; look in the lists")
+            verdict.rejection, verdict.keeps_text = Rejection.LOOK_IN_LISTS, True
         elif ctx.can_search_again and ctx.found and ctx.turn_type == "question":
             # One search, it found passages but not the answer, and the agent gave
             # up. On short web pages the first query often lands on a heading; a

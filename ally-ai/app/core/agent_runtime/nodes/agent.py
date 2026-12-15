@@ -20,11 +20,13 @@ from app.core.agent_runtime.budget import (
     searches,
     steps_left,
 )
+from app.core.agent_runtime.check.rejections import Rejection
 from app.core.agent_runtime.key_facts import key_fact_passages
 from app.core.agent_runtime.schemas import REPLY_ACTION
 from app.core.agent_runtime.session import pinned_passages
 from app.core.agent_runtime.state import AgentState, json_safe
 from app.core.agent_runtime.tools import gateway_tools, search_tools
+from app.core.agent_runtime.tools.lists import unread_finds
 from app.core.agent_runtime.trace import Node, StatusCode, trace_step, traced
 from app.core.config import settings
 from app.core.knowledge_agent.agent import KnowledgeAgentService
@@ -91,6 +93,31 @@ def make_agent_node(service: KnowledgeAgentService) -> Node:
             and state.get("feedback") in MUST_SEARCH_AFTER
             and not searches(state)
         )
+        # FX15 B-C1: sent back for declining after an empty search with the bot's own
+        # list never read ("what workshops are coming up?"). Asked to look, it declined
+        # again; forced to, it wrote a reply the schema refused. The run looks itself:
+        # that list's entries, unfiltered, for the rewrite to answer from.
+        if state.get("feedback") == Rejection.LOOK_IN_LISTS:
+            unread = unread_finds(
+                state.get("tool_calls") or [], bot.get("gateway_definitions")
+            )
+            names = {tool.name for tool in offered_gateway}
+            look = next((name for name in unread if name in names), None)
+            if look:
+                previous = state.get("agent_step") or {}
+                return {
+                    **start,
+                    "agent_step": {
+                        "action": look,
+                        look: {},
+                        "turn_type": previous.get("turn_type") or "question",
+                        "language": previous.get("language") or "en",
+                    },
+                    "agent_meta": {},
+                    "agent_calls": (state.get("agent_calls") or 0) + 1,
+                    "feedback": None,
+                    "feedback_text": None,
+                }
         started_at = state.get("started_at") or start["started_at"]
         passages = state.get("passages") or []
         if not passages and bot.get("pinned_passages"):

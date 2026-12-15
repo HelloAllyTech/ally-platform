@@ -63,6 +63,9 @@ class CheckContext:
     missed_source: str = ""
     #: RX1 I3: every find this run made found nothing (and it may not be the answer).
     only_empty_finds: bool = False
+    #: FX15 B-C1: the finds of the bot's lists of what it offers (Events, Courses)
+    #: this run could have called and didn't.
+    unread_finds: Sequence[str] = ()
     #: Something in this run can pass the person's request on (chunk 6b): the
     #: `hand_over` tool, or a create tool on a list that takes their details (a
     #: callback or a lead). Without either, it never promises to pass anything on.
