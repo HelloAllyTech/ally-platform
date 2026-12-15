@@ -114,7 +114,7 @@ class KabirAskingForAFriend(CallRoleplay):
     manifest = RoleplayManifest(
         id="kabir-asking-for-a-friend",
         code="LAB-004",
-        version="0.2.3",
+        version="0.3.0",
         title="Kabir, asking for a friend",
         summary=(
             "Kabir, 16, calls at night from his terrace in Lucknow to ask what a "

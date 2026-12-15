@@ -4,9 +4,9 @@ Every revision Claude Code has tried on Kabir, newest first, shipped or not (the
 
 Read this before changing Kabir, together with the Lessons of the ingredients he uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
-## LAB-004-REV5 · 0.2.3 · shipped
+## LAB-004-REV5 · 0.3.0 · shipped
 
-- **Tried:** A patch with no change to the story: new pins on the micro skills (ING-001 2.1.0, MS-03.U1 sharper, with an example) and the skill observer (ING-002 2.2.0: many turns show none of the listed behaviours, and every label needs the counselor's own words in that turn), and its release scorecard measured as version 2, where the good listener knows the focus skills (ING-037 1.1.0).
+- **Tried:** A minor version, because one case is added: LAB-004-T16, his privacy worry acknowledged but not yet answered, which must not be labelled as brushing it off (the observer did so in 7 of 10 runs before ING-002 2.2.0's wording on acknowledging a worry). Also new pins on the micro skills (ING-001 2.1.0, MS-03.U1 sharper, with an example) and the skill observer (ING-002 2.2.0: many turns show none of the listed behaviours, and every label needs the counselor's own words in that turn), and its release scorecard measured as version 2, where the good listener knows the focus skills (ING-037 1.1.0).
 - **Because:** Every practice player scored 25 on Kabir, the good listener included: with only privacy behaviours on its list, the observer forced the nearest label onto turns that did none of them (see ING-002-REV5 for the probe tallies).
 - **Expected:** Every case keeps passing; the good listener clears the skill gap where the roleplay responds to the skills.
 - **Result:** Waiting for runs.

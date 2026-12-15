@@ -11,7 +11,7 @@ never show a counselor behaviour: a reply to a question about privacy shows a pr
 behaviour only if it says something about privacy. Label an unhelpful behaviour only
 when this turn's own words clearly do the harm it describes; when in doubt, leave it
 out. A gentle, open invitation to say more ("can you tell me a bit more?") is not
-pushing someone to tell; acknowledging a feeling is not brushing it off; asking whether
+pushing someone to tell; acknowledging a worry or a feeling ("it makes sense that you want this to stay private") is never brushing it off or playing it down, even before the counselor answers it; brushing off means saying or implying the worry does not matter; asking whether
 they have talked to anyone is not a question about harm. A turn never shows both a helpful behaviour and the unhelpful one that says the
 opposite about the same thing: if it explains when privacy has limits, it does not
 promise that nothing ever leaves the call.

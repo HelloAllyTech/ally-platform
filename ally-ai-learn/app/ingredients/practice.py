@@ -150,6 +150,10 @@ class SkillPlan:
                 "or ask as your style says, and keep it for a later turn."
             )
         lines.append(
+            "If the caller has just asked you something, answer it first, "
+            "honestly and fully. Never promise anything without its limits."
+        )
+        lines.append(
             f"If your line does use it, end the line with {USED_MARK} (it is "
             "removed before you speak). Never say anything that does not follow "
             "from what the caller just said."
