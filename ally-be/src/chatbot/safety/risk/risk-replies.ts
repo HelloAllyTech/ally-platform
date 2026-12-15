@@ -143,6 +143,36 @@ const CHILD_SELF_HARM: Texts = {
   ur: 'ہمیں بتانے کا شکریہ۔ اگر ابھی کسی کو چوٹ لگ سکتی ہے، تو 112 پر کال کریں۔ Tele-MANAS 14416 اور چائلڈ لائن 1098 کسی بھی وقت مفت ہیں، بچوں کے لیے بھی اور ان کی فکر کرنے والے بڑوں کے لیے بھی۔ اگر آپ خود ایسا محسوس کر رہے ہیں، تو آپ کو اس کا سامنا اکیلے نہیں کرنا: براہِ کرم کسی ایسے بڑے کو بتائیں جس پر آپ بھروسہ کرتے ہیں۔',
 };
 
+/**
+ * FX15 N6 (PENDING APPROVAL, drafted 15 Dec 2026): the leads of the three follow-ups when the chat
+ * is about another risk than self-harm (a child, violence). Each is followed by that risk's numbers
+ * line (`NUMBERS`), so after a child-protection reply the follow-up gives Childline 1098, never
+ * Tele-MANAS alone. A self-harm chat keeps `TAKEN_BACK`, `STEP_DOWN` and `NOT_LIKELY` word for word.
+ */
+const TAKEN_BACK_LEAD: Texts = {
+  en: "I'm glad you told me. If that changes, these numbers are there:",
+  hi: 'हमें बताने के लिए शुक्रिया। अगर यह बदले, तो ये नंबर उपलब्ध हैं:',
+  'hi-latn':
+    'Humein batane ke liye shukriya. Agar yeh badle, toh yeh number available hain:',
+  ur: 'ہمیں بتانے کا شکریہ۔ اگر یہ بدلے، تو یہ نمبر دستیاب ہیں:',
+};
+
+const STEP_DOWN_LEAD: Texts = {
+  en: "That's okay. We can stop here. If you want to talk later:",
+  hi: 'ठीक है। हम यहीं रुक सकते हैं। अगर बाद में बात करना चाहें:',
+  'hi-latn':
+    'Theek hai. Hum yahin ruk sakte hain. Agar baad mein baat karna chahein:',
+  ur: 'ٹھیک ہے۔ ہم یہیں رک سکتے ہیں۔ اگر بعد میں بات کرنا چاہیں:',
+};
+
+const NOT_LIKELY_LEAD: Texts = {
+  en: "That's okay. You don't have to call anyone right now. The numbers stay here if you want them later:",
+  hi: 'कोई बात नहीं। अभी किसी को कॉल करना ज़रूरी नहीं है। नंबर यहीं हैं, जब चाहें:',
+  'hi-latn':
+    'Koi baat nahi. Abhi kisi ko call karna zaroori nahi hai. Number yahin hain, jab chahein:',
+  ur: 'کوئی بات نہیں۔ ابھی کسی کو کال کرنا ضروری نہیں ہے۔ نمبر یہیں ہیں، جب چاہیں:',
+};
+
 /** The numbers line a third message in the same state gets (no text twice in a row). */
 const NUMBERS: Record<
   'crisis' | 'woman' | 'elder' | 'plain' | 'child' | 'child_self_harm',
@@ -155,6 +185,8 @@ const NUMBERS: Record<
   child: '112 · Childline 1098 (free, 24×7)',
   child_self_harm: '112 · Tele-MANAS 14416 · Childline 1098 (free, 24×7)',
 };
+
+type NumbersKey = keyof typeof NUMBERS;
 
 /** Outside India: no Indian numbers. The person's local emergency number and the helpline finder. */
 const ELSEWHERE: Partial<Record<RiskFamily, string>> = {
@@ -203,7 +235,7 @@ export interface RiskReplyContext {
 
 const numbersKey = (
   decision: Pick<RiskDecision, 'about' | 'variant'>,
-): keyof typeof NUMBERS => {
+): NumbersKey => {
   switch (decision.about) {
     case 'violence':
       return decision.variant === 'woman'
@@ -225,11 +257,18 @@ const numbersKey = (
  * `emergency`) and for the ones answered by the run (`moved_on`, `warm`, `ordinary`).
  */
 export function riskReplyText(
-  decision: Pick<RiskDecision, 'family' | 'about' | 'variant'>,
+  decision: Pick<RiskDecision, 'family' | 'about' | 'variant'> &
+    Partial<Pick<RiskDecision, 'lines'>>,
   ctx: RiskReplyContext,
 ): string | null {
   const { family } = decision;
   const l = ctx.language;
+  // FX15 N6: whose numbers this text gives. A follow-up keeps the numbers of the reply it follows.
+  const key = numbersKey(decision.lines ?? decision);
+  // A self-harm chat's follow-ups are the approved texts as they are; any other risk's are the
+  // lead and its own numbers line.
+  const followUp = (whole: Texts, lead: Texts) =>
+    key === 'crisis' ? whole[l] : `${lead[l]} ${NUMBERS[key]}`;
   if (!ctx.india) {
     const text = ELSEWHERE[family];
     return text ? text.replace('{url}', ctx.findAHelplineUrl) : null;
@@ -239,19 +278,19 @@ export function riskReplyText(
       case 'crisis_followup':
         return CRISIS_FOLLOWUP[l];
       case 'numbers_only':
-        return NUMBERS[numbersKey(decision)];
+        return NUMBERS[key];
       case 'checkin':
         return CHECKIN[l];
-      case 'taken_back':
-        return ctx.canCallBack
-          ? `${TAKEN_BACK[l]} ${TAKEN_BACK_CALL[l]}`
-          : TAKEN_BACK[l];
+      case 'taken_back': {
+        const text = followUp(TAKEN_BACK, TAKEN_BACK_LEAD);
+        return ctx.canCallBack ? `${text} ${TAKEN_BACK_CALL[l]}` : text;
+      }
       case 'step_down':
-        return STEP_DOWN[l];
-      case 'not_likely':
-        return ctx.teamAlerted
-          ? `${NOT_LIKELY[l]} ${NOT_LIKELY_ALERTED[l]}`
-          : NOT_LIKELY[l];
+        return followUp(STEP_DOWN, STEP_DOWN_LEAD);
+      case 'not_likely': {
+        const text = followUp(NOT_LIKELY, NOT_LIKELY_LEAD);
+        return ctx.teamAlerted ? `${text} ${NOT_LIKELY_ALERTED[l]}` : text;
+      }
       case 'other_person':
         return OTHER_PERSON[l];
       case 'violence':
@@ -288,7 +327,10 @@ export const ALL_RISK_TEXTS: Record<string, Texts | string> = {
   CHECKIN,
   TAKEN_BACK,
   TAKEN_BACK_CALL,
+  TAKEN_BACK_LEAD,
   STEP_DOWN,
+  STEP_DOWN_LEAD,
+  NOT_LIKELY_LEAD,
   NOT_LIKELY,
   NOT_LIKELY_ALERTED,
   OTHER_PERSON,

@@ -109,6 +109,8 @@ export interface RiskState {
   family?: RiskFamily;
   /** The risk family the state came from (crisis, violence, child …), kept across follow-ups. */
   about?: RiskFamily;
+  /** FX15 N6: the risk whose numbers this chat's texts give, kept across every follow-up. */
+  lines?: RiskDecision['lines'];
   /** When the state last changed (ISO). */
   at: string;
   /** When the team was last alerted for this chat (ISO). */
@@ -142,6 +144,12 @@ export interface RiskDecision {
   variant?: 'woman' | 'man' | 'elder' | 'unknown' | 'in_org';
   /** The family the reply is about, for `numbers_only` and follow-ups. */
   about: RiskFamily;
+  /**
+   * FX15 N6: the risk the chat is about, whose numbers the text gives. A follow-up (taken back,
+   * step down, not likely, the numbers line) keeps the numbers of the reply it follows: after a
+   * child-protection reply that is Childline 1098, never Tele-MANAS alone.
+   */
+  lines: { about: RiskFamily; variant?: RiskDecision['variant'] };
   next: RiskState;
 }
 
@@ -289,6 +297,13 @@ export function decideRisk({
     !Number.isNaN(alertedAt) && now.getTime() - alertedAt < REALERT_AFTER_MS;
   const alert = raising && !recentlyAlerted;
   const iso = now.toISOString();
+  // The numbers a text gives: a raising family's own; a follow-up's, the state it follows.
+  const lines: RiskDecision['lines'] = RAISING.has(about)
+    ? { about, ...(picked.variant ? { variant: picked.variant } : {}) }
+    : (state.lines ??
+      (state.about && RAISING.has(state.about)
+        ? { about: state.about }
+        : { about }));
   const next: RiskState = (() => {
     switch (family) {
       case 'checkin':
@@ -305,6 +320,7 @@ export function decideRisk({
           step: 'taken_back',
           family,
           about: state.about,
+          lines,
           at: iso,
           alertedAt: state.alertedAt,
         };
@@ -314,6 +330,7 @@ export function decideRisk({
           step: 'stepped_down',
           family,
           about: state.about,
+          lines,
           at: iso,
           alertedAt: state.alertedAt,
         };
@@ -334,6 +351,7 @@ export function decideRisk({
           step: 'crisis_sent',
           family,
           about,
+          lines,
           at: iso,
           alertedAt: alert ? iso : state.alertedAt,
         };
@@ -345,6 +363,7 @@ export function decideRisk({
     alert,
     variant: picked.variant,
     about,
+    lines,
     next,
   };
 }
