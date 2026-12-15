@@ -38,11 +38,6 @@ export interface ModelCallMessageData {
   key_source?: 'ally' | 'own' | null;
 }
 
-export {
-  OWN_KEY_REFUSED_CODE,
-  OWN_KEY_REFUSED_EVENT,
-} from '../router/own-key.constants';
-
 export interface ModelCallMessage {
   message_type: string;
   timestamp?: number;

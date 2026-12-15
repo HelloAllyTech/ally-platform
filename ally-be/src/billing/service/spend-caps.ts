@@ -321,13 +321,6 @@ export async function releaseCaps(
   }
 }
 
-/** The held cap periods recorded on a reservation. */
-export function heldCapsOf(
-  periods: Array<Record<string, any>> | null | undefined,
-): CapPeriodHeld[] {
-  return ((periods ?? []) as CapPeriodHeld[]).filter((p) => p.kind === 'cap');
-}
-
 /**
  * MESH2 decision 1: on an account that pays with its own key, crisis and safety checks run on
  * Ally's key and Ally pays for them, whatever the builder's key does.
