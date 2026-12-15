@@ -378,7 +378,7 @@ export const ArticleItemPlayer: FC<ArticleItemPlayerProps> = ({
         <div
           ref={scrollRef}
           data-testid="article-magazine"
-          className="ally-article-magazine min-h-0 flex-1 overflow-y-auto pb-10"
+          className="ally-article-magazine min-h-0 flex-1 touch-pan-y overflow-y-auto pb-10"
         >
           <ArticleMagazineHeader
             cover={cover}
@@ -397,7 +397,10 @@ export const ArticleItemPlayer: FC<ArticleItemPlayerProps> = ({
           </div>
         </div>
       ) : (
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 touch-pan-y overflow-y-auto px-4 py-6 sm:px-6"
+        >
           <div className="mx-auto max-w-[68ch]">{fontButtons}</div>
           <div className="mx-auto max-w-[68ch]">
             {cover && (
