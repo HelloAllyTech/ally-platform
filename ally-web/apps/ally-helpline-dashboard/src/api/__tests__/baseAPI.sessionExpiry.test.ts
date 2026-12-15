@@ -61,4 +61,15 @@ describe("baseAPI session expiry", () => {
     const redirectedTo = new URL(window.location.href, "http://localhost");
     expect(redirectedTo.searchParams.get("returnTo")).toBeNull();
   });
+
+  it("sends a partner sign-in's ended session to the partner's login (org kept on the URL)", () => {
+    localStorage.setItem(LOCAL_STORAGE_KEYS.PARTNER_SSO_ORG, "partner-org");
+    setLocation("/course/42");
+    handleLogout();
+
+    const redirectedTo = new URL(window.location.href, "http://localhost");
+    expect(redirectedTo.pathname).toBe("/login");
+    expect(redirectedTo.searchParams.get("org")).toBe("partner-org");
+    expect(redirectedTo.searchParams.get("returnTo")).toBe("/course/42");
+  });
 });

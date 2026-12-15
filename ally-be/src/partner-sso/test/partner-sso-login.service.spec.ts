@@ -76,12 +76,22 @@ describe('PartnerSsoLoginService', () => {
           .forEach((u) => Object.assign(u, patch));
       }),
     };
+    const tenantRepo = {
+      findOne: jest.fn(async () => ({
+        id: 'org-partner',
+        code: 'partner-org',
+      })),
+    };
     const groupRepo = {
       findOne: jest.fn(async () => ({ id: 7, name: 'LEARNER' })),
     };
     const dataSource = {
       getRepository: jest.fn((entity: { name: string }) =>
-        entity.name === 'Group' ? groupRepo : userRepo,
+        entity.name === 'Group'
+          ? groupRepo
+          : entity.name === 'Tenant'
+            ? tenantRepo
+            : userRepo,
       ),
       transaction: jest.fn(async (fn) =>
         fn({
@@ -169,6 +179,7 @@ describe('PartnerSsoLoginService', () => {
     await expect(service.exchange(code)).resolves.toMatchObject({
       accessToken: 'a',
       refreshToken: 'r',
+      orgCode: 'partner-org',
     });
     expect(await refusal(service.exchange(code))).toBe(
       PartnerSsoError.EXPIRED_TOKEN,

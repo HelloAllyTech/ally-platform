@@ -46,6 +46,7 @@ import {
   useProgressSummary,
   useUser,
 } from "@hooks";
+import { loginPathAfterLogout } from "@utils";
 
 import { NavSideBarProps, TabProps } from "./types";
 import { useBranding } from "../../branding";
@@ -406,8 +407,11 @@ const NavSideBar: FC<NavSideBarProps> = ({ activeTab, onTabChange, isOpen, onClo
     // On confirm, not on opening the dialog — the spec's event is the session
     // actually ending, and the dialog can be cancelled.
     track(ANALYTICS_EVENTS.ACCOUNT_LOGGED_OUT);
+    // Read before logout() clears it: a partner sign-in goes back to the
+    // partner's own login page.
+    const loginPath = loginPathAfterLogout();
     logout();
-    navigate("/login");
+    navigate(loginPath);
   };
 
   const handleSettingsClose = () => {

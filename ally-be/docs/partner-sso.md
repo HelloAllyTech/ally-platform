@@ -85,6 +85,15 @@ POST <API base>/api/v1/partner-sso/<issuer>/users/reactivate
 Ending sessions deletes refresh tokens and records the time in Redis; the JWT check refuses any
 access token issued before it.
 
+### Logging out
+
+- **Logging out inside Ally** sends the person to the partner login page (when one is set), not
+  Ally's own sign-in. The exchange answer carries `orgCode`; the helpline keeps it in
+  `localStorage` (`partnerSsoOrg`) and logs out to `/login?org=<org code>`.
+- **Logging out of the partner's portal** leaves the person on the portal. The partner calls
+  `end-sessions`; an Ally tab still open goes to the partner login page on its next request
+  (the expired-session redirect keeps `org` too).
+
 ## Testing on a laptop
 
 A pretend partner: [`scripts/partner-sso/fake-partner.mjs`](../scripts/partner-sso/fake-partner.mjs).

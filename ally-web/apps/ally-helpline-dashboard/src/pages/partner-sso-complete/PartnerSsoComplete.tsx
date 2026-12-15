@@ -13,7 +13,7 @@ import {
 import { TermsAndAgreement } from "@components";
 import { LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 import { useUser } from "@hooks";
-import { buildPartnerLoginUrl, safeInAppPath } from "@utils";
+import { buildPartnerLoginUrl, rememberPartnerOrg, safeInAppPath } from "@utils";
 
 /** Error codes ally-be sends back (PartnerSsoError). */
 const KNOWN_ERRORS = [
@@ -61,6 +61,7 @@ export const PartnerSsoComplete: React.FC = () => {
   const started = useRef(false);
   const tokensRef = useRef<{ accessToken: string; refreshToken: string } | null>(null);
   const returnToRef = useRef<string | null>(null);
+  const orgCodeRef = useRef<string | null>(null);
   const [failure, setFailure] = useState<KnownError | null>(
     errorParam ? asKnownError(errorParam) : null,
   );
@@ -98,6 +99,7 @@ export const PartnerSsoComplete: React.FC = () => {
         refreshToken: result.data.refreshToken,
       };
       returnToRef.current = safeInAppPath(result.data.returnTo);
+      orgCodeRef.current = result.data.orgCode ?? null;
       setIsTermsOpen(true);
     })();
   }, [code, errorParam, exchange, navigate]);
@@ -121,6 +123,8 @@ export const PartnerSsoComplete: React.FC = () => {
     setIsTermsOpen(false);
     localStorage.setItem(LOCAL_STORAGE_KEYS.ACCESS_TOKEN, tokens.accessToken);
     localStorage.setItem(LOCAL_STORAGE_KEYS.REFRESH_TOKEN, tokens.refreshToken);
+    // Logging out later returns this person to the partner's login page.
+    rememberPartnerOrg(orgCodeRef.current);
     const user = await checkAuth();
     if (user) navigate(returnToRef.current ?? "/", { replace: true });
   };

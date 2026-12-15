@@ -1,4 +1,4 @@
-import { SESSION_STORAGE_KEYS } from "@constants";
+import { LOCAL_STORAGE_KEYS, ROUTES, SESSION_STORAGE_KEYS } from "@constants";
 
 /**
  * Partner single sign-on, browser side (ally-be docs/partner-sso.md).
@@ -19,6 +19,38 @@ export const readLoginOrgCode = (): string | null => {
   } catch {
     return null;
   }
+};
+
+/** Remember (or forget) the org of a partner sign-in on this browser. */
+export const rememberPartnerOrg = (orgCode: string | null | undefined): void => {
+  try {
+    if (orgCode) localStorage.setItem(LOCAL_STORAGE_KEYS.PARTNER_SSO_ORG, orgCode);
+    else localStorage.removeItem(LOCAL_STORAGE_KEYS.PARTNER_SSO_ORG);
+  } catch {
+    // Storage unavailable: logout falls back to Ally's own login.
+  }
+};
+
+/** The org of the partner sign-in on this browser, if the session came from one. */
+export const readPartnerOrg = (): string | null => {
+  try {
+    return localStorage.getItem(LOCAL_STORAGE_KEYS.PARTNER_SSO_ORG);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The login path after a logout: `?org=<code>` for a partner sign-in, so
+ * Login sends the person to the partner's own login page (Login falls back to
+ * Ally's own sign-in when the org no longer uses partner sign-on).
+ */
+export const loginPathAfterLogout = (params?: URLSearchParams): string => {
+  const query = new URLSearchParams(params);
+  const org = readPartnerOrg();
+  if (org) query.set("org", org);
+  const qs = query.toString();
+  return qs ? `${ROUTES.LOGIN}?${qs}` : ROUTES.LOGIN;
 };
 
 /** Only an in-app path: never another site. */

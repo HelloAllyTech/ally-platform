@@ -58,7 +58,7 @@ describe("PartnerSsoComplete", () => {
 
   it("swaps the code for a session, asks for terms, then opens the course", async () => {
     mockExchange.mockResolvedValue({
-      data: { accessToken: "a", refreshToken: "r", returnTo: "/course/42" },
+      data: { accessToken: "a", refreshToken: "r", returnTo: "/course/42", orgCode: "partner-org" },
     });
     mockPutTerms.mockResolvedValue({ data: { success: true } });
     mockCheckAuth.mockResolvedValue({ id: "u1" });
@@ -70,6 +70,8 @@ describe("PartnerSsoComplete", () => {
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/course/42", { replace: true }));
     expect(mockPutTerms).toHaveBeenCalledWith({ token: "a" });
     expect(localStorage.getItem("accessToken")).toBe("a");
+    // Logging out later goes back to the partner's own login.
+    expect(localStorage.getItem("partnerSsoOrg")).toBe("partner-org");
   });
 
   it("ignores a return_to that points at another site", async () => {

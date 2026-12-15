@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { DataSource, Not, Repository } from 'typeorm';
+import { Tenant } from 'src/tenant/entity/tenant.entity';
 import { User } from 'src/user/entity/user.entity';
 import { UserStatus } from 'src/user/constants/user-status.constants';
 import { Group } from 'src/authorization/entity/group.entity';
@@ -99,7 +100,9 @@ export class PartnerSsoLoginService {
   /** Swap a one-time code for Ally session tokens. The code works once. */
   async exchange(
     code: string,
-  ): Promise<AuthenticationResponseDto & { returnTo?: string }> {
+  ): Promise<
+    AuthenticationResponseDto & { returnTo?: string; orgCode?: string }
+  > {
     const raw =
       typeof code === 'string' && /^[0-9a-f]{64}$/.test(code)
         ? await this.cache.take(PARTNER_SSO_REDIS.exchange(hash(code)))
@@ -124,11 +127,17 @@ export class PartnerSsoLoginService {
     await this.assertAllowed(user);
 
     const tokens = await this.authService.generateTokens(user);
+    // The org's code, so the web app can send this person back to the
+    // partner's own login when they log out or their session ends.
+    const tenant = await this.dataSource
+      .getRepository(Tenant)
+      .findOne({ where: { id: user.tenantId }, select: ['id', 'code'] });
     return {
       user: { id: user.id, username: user.username },
       ...tokens,
       tokenType: 'bearer',
       returnTo: sanitizeReturnTo(entry.returnTo),
+      orgCode: tenant?.code ?? undefined,
     };
   }
 

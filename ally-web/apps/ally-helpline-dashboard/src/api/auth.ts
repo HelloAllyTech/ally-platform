@@ -132,7 +132,7 @@ const authAPI = baseAPI.injectEndpoints({
      * redirect for Ally session tokens, plus the in-app page to open.
      */
     exchangePartnerSsoCode: builder.mutation<
-      VerifyOTPResponse & { returnTo?: string },
+      VerifyOTPResponse & { returnTo?: string; orgCode?: string },
       { code: string }
     >({
       query: ({ code }) => ({

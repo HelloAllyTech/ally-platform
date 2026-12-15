@@ -143,6 +143,8 @@ export const useUser = () => {
 
     // The next person on this browser may belong to another org.
     localStorage.removeItem(LOCAL_STORAGE_KEYS.ORG_BRANDING);
+    // A partner sign-in's org: callers that redirect read it first.
+    localStorage.removeItem(LOCAL_STORAGE_KEYS.PARTNER_SSO_ORG);
 
     // …and must not find this reader's saved handbook chapters, highlights and notes.
     clearSyncedBookData(localStorage);
