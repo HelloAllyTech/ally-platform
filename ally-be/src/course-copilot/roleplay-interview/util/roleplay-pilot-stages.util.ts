@@ -169,7 +169,8 @@ function missingFor(
         missing.push('the client');
       } else if (!clientChosen) {
         missing.push(
-          'the Character Library searched, and the trainer’s choice when it found matches',
+          'the Character Library searched, and the trainer’s answer on the client card (always ' +
+            'when they named a library character and also described the client)',
         );
       }
       break;

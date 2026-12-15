@@ -18,8 +18,7 @@ import { boardCopy as c, parityCopy, roadmapCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { HubSearch } from "../HubSearch";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
-import { NewOpportunityDialog } from "./NewOpportunity";
-import { linkButton, primaryButton } from "./OpportunityParts";
+import { linkButton } from "./OpportunityParts";
 import { useSendToBuilder } from "./SendToBuilder";
 
 /** An Opportunity's stage; an older ally-be sends none (read as To build). */
@@ -126,7 +125,6 @@ export const RoadmapBoard: React.FC = () => {
   const showClosed = params.get(CLOSED_PARAM) === "1";
   const open = params.get(OPEN_PARAM);
   const hasIdeas = !!data?.ideas;
-  const [creating, setCreating] = useState(false);
 
   const set = (key: string, value: string | null) =>
     setParams(
@@ -255,15 +253,7 @@ export const RoadmapBoard: React.FC = () => {
         <span className="hidden text-xs text-typography-700 2xl:inline">{c.amber}</span>
         {/* 12-15: the Hub's search lives here, and only here; narrow enough to stay on the row. */}
         <HubSearch className="relative hidden w-[240px] shrink-0 md:block xl:w-[280px]" />
-        <button
-          type="button"
-          data-testid="hub-new-opportunity"
-          className={`${primaryButton} shrink-0`}
-          onClick={() => setCreating(true)}
-        >
-          {parityCopy.newOpportunity.open}
-        </button>
-        {creating && <NewOpportunityDialog open onClose={() => setCreating(false)} />}
+        {/* HP11 (12-15): no "New Opportunity" here; every Opportunity starts as an idea. */}
       </div>
 
       <div className="px-4 pb-2.5 md:hidden">

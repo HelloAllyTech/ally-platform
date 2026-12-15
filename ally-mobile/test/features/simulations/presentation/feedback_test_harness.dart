@@ -210,6 +210,10 @@ class FeedbackHarness {
           ),
         ),
         GoRoute(
+          path: '/lab-roleplay/:scenarioId',
+          builder: (context, state) => Text('LAB_ROLEPLAY:${state.pathParameters['scenarioId']}'),
+        ),
+        GoRoute(
           path: '/reviews/:reviewId',
           builder: (context, state) => Text('REVIEW_DETAILS:${state.pathParameters['reviewId']}:${state.extra}'),
         ),

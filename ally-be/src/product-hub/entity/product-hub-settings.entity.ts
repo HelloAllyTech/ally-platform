@@ -51,6 +51,13 @@ export class ProductHubSettings extends BaseWithoutTenantEntity {
   @Column({ type: 'int', array: true, default: () => "'{}'" })
   buildWatcherUserIds!: number[];
 
+  /**
+   * 12-15 (HP11): the product owners who decide manual Opportunities. Any of them may accept or
+   * reject; the first decision settles it. Empty: the product owner above decides alone.
+   */
+  @Column({ type: 'int', array: true, default: () => "'{}'" })
+  decisionOwnerUserIds!: number[];
+
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
 }

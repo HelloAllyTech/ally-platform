@@ -18,6 +18,11 @@ const api = vi.hoisted(() => ({
   sendComposer: vi.fn(),
 }));
 
+import { ownerApi } from "./ownerDecisionsMock";
+
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, fallback: string) => fallback,
   isHubConflict: (e: unknown) => (e as { status?: number } | undefined)?.status === 409,
@@ -187,7 +192,11 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
     // the chat, at the bottom.
     expect(within(chat).getAllByRole("textbox")).toHaveLength(1);
     const composer = screen.getByTestId("idea-composer");
-    expect(screen.getByText("Problem & evidence so far")).toBeTruthy();
+    // HP11: the draft PRD sits beside the chat (the case-so-far column is gone), and the chat
+    // starts by saying so rather than narrating what was looked up.
+    expect(screen.getByTestId("idea-draft-pane")).toBeTruthy();
+    expect(screen.queryByText("Problem & evidence so far")).toBeNull();
+    expect(within(chat).getByText(/I've written a draft PRD beside this chat/)).toBeTruthy();
     // The conversation scrolls inside itself (a positioned box, so nothing in it escapes to the
     // admin page's scroll); the composer is pinned under it, outside the scroller (12-10).
     const scroll = screen.getByTestId("idea-scroll");
@@ -212,6 +221,8 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
     api.view.current = view({ current: null, working: true });
     renderPage();
     expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
+    // HP11: beside the draft, one line and a timer, not a list of what it checked.
+    expect(screen.getByTestId("research-live").getAttribute("data-compact")).toBe("true");
     const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
     expect(box.disabled).toBe(true);
     expect(screen.getByText(/You can reply once it asks the next question/)).toBeTruthy();
@@ -313,7 +324,7 @@ describe("every idea opens as its chat, in every state (chunk 10f)", () => {
     await waitFor(() => expect(screen.getByText(/I've treated it as a Feature/)).toBeTruthy());
   });
 
-  it("waiting on someone, with the agent on: the state is a message and the composer stays open", () => {
+  it("waiting on someone: the state is a message, and the composer asks for changes to the draft (HP11)", () => {
     api.agentOn.current = true;
     api.view.current = view({
       current: null,
@@ -332,10 +343,7 @@ describe("every idea opens as its chat, in every state (chunk 10f)", () => {
     expect(screen.getByText(/Waiting for Priya to answer/)).toBeTruthy();
     const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
     expect(box.disabled).toBe(false);
-    expect(box.placeholder).toBe("Add anything, or correct an answer…");
-    expect(
-      screen.getByText("Nothing is waiting on you. Anything you type is still read and used."),
-    ).toBeTruthy();
+    expect(box.placeholder).toBe("Ask for a change in your own words");
   });
 
   it("closed: the chat is read-only, with the closing line and Reopen", async () => {
@@ -484,7 +492,7 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
 });
 
 // Chunk 10s: every needed piece is agreed; the idea's owner makes it an Opportunity in the chat.
-describe("the owner accepts making it an Opportunity (chunk 10s)", () => {
+describe("every section settled: it goes to the product owner, who decides (HP11)", () => {
   const readyView = (over: Record<string, unknown> = {}) =>
     view({
       current: null,
@@ -505,7 +513,43 @@ describe("the owner accepts making it an Opportunity (chunk 10s)", () => {
       canAcceptOpportunity: true,
       ...over,
     });
-  const rerenderPage = (rerender: (ui: React.ReactElement) => void) =>
+  const round = (over: Record<string, unknown> = {}) => ({
+    id: "d1",
+    round: 1,
+    status: "waiting",
+    submittedAt: "2026-12-15T10:00:00Z",
+    decidedAt: null,
+    decidedBy: null,
+    assignee: null,
+    assigneeUser: null,
+    feedback: null,
+    code: null,
+    ...over,
+  });
+  const decision = (
+    latest: Record<string, unknown> | null,
+    more: Record<string, unknown> = {},
+  ) => ({
+    ideaId: "i1",
+    latest,
+    rounds: latest ? [latest] : [],
+    canSendAgain: false,
+    owners: [{ userId: 1, name: "Sandeep" }],
+    ...more,
+  });
+
+  beforeEach(() => {
+    ownerApi.decision.current = null;
+  });
+
+  it("says it is sending, then that it went to the product owner; no Accept for the creator", () => {
+    api.view.current = readyView();
+    const { rerender } = renderPage();
+    expect(screen.getByTestId("owner-sending").textContent).toMatch(
+      /Sending it to the product owner/,
+    );
+    expect(screen.queryByRole("button", { name: "Make it an Opportunity" })).toBeNull();
+    ownerApi.decision.current = decision(round());
     rerender(
       <MemoryRouter initialEntries={["/product-hub/ideas/i1"]}>
         <Routes>
@@ -513,196 +557,114 @@ describe("the owner accepts making it an Opportunity (chunk 10s)", () => {
         </Routes>
       </MemoryRouter>,
     );
-
-  it("ends the chat with the question, one Accept and what happens; never the old wait", () => {
-    api.view.current = readyView();
-    renderPage();
-    const ready = screen.getByTestId("idea-ready");
-    expect(
-      within(ready).getByText(
-        "Every section is settled. Read the draft, then make it an Opportunity.",
-      ),
-    ).toBeTruthy();
-    expect(within(ready).getByRole("button", { name: "Make it an Opportunity" })).toBeTruthy();
-    expect(within(ready).getByText(/goes on the Roadmap with an OPP code/)).toBeTruthy();
-    expect(screen.queryByTestId("idea-becoming")).toBeNull();
-    expect(api.refresh).not.toHaveBeenCalled();
+    const sent = screen.getByTestId("owner-sent");
+    expect(sent.textContent).toMatch(/It's gone to the product owner/);
+    expect(sent.textContent).toMatch(/Sandeep will accept it and assign it/);
+    expect(sent.textContent).toMatch(/keep refining/);
   });
 
-  it("accepting makes it an Opportunity and ends with the Opportunity card", async () => {
-    api.view.current = readyView();
-    api.accept.mockReturnValue({
-      unwrap: () => Promise.resolve({ code: "OPP-0777", created: true, ownerChoosesLeader: true }),
-    });
-    const { rerender } = renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Make it an Opportunity" }));
-    expect(api.accept).toHaveBeenCalledWith("i1");
-    const card = await screen.findByTestId("idea-opportunity-closing");
-    expect(within(card).getByText("OPP-0777")).toBeTruthy();
-    // The re-read shows it as an Opportunity before the idea's own read has its code: still the card.
-    api.view.current = readyView({ ideaState: "opportunity", opportunityReady: false });
-    rerenderPage(rerender);
-    expect(screen.getByTestId("idea-opportunity-closing")).toBeTruthy();
-    expect(screen.queryByTestId("idea-becoming")).toBeNull();
-  });
-
-  it("someone else reads that it waits for the owner, with no Accept", () => {
+  it("someone else reads that it is with the product owner", () => {
     api.view.current = readyView({ canAcceptOpportunity: false });
     renderPage();
     expect(screen.getByTestId("idea-ready-waiting").textContent).toBe(
-      "Everything this idea needs is agreed. Waiting for its owner to make it an Opportunity.",
+      "Everything this idea needs is agreed. It's with the product owner.",
     );
-    expect(screen.queryByRole("button", { name: "Make it an Opportunity" })).toBeNull();
   });
 
-  it("a piece changed meanwhile (409): re-reads and says so", async () => {
-    const { toast } = await import("sonner");
+  it("while it waits, the composer asks for a change to the draft in words", async () => {
     api.view.current = readyView();
-    api.accept.mockReturnValue({ unwrap: () => Promise.reject({ status: 409 }) });
+    ownerApi.decision.current = decision(round());
+    ownerApi.ask.mockReturnValue({ unwrap: () => Promise.resolve({ id: "c1" }) });
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Make it an Opportunity" }));
-    await waitFor(() => expect(api.refresh).toHaveBeenCalled());
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/changed since you looked/));
-    expect(screen.queryByTestId("idea-opportunity-closing")).toBeNull();
-  });
-
-  it("any other failure says it plainly and keeps Accept", async () => {
-    const { toast } = await import("sonner");
-    api.view.current = readyView();
-    api.accept.mockReturnValue({ unwrap: () => Promise.reject({ status: 500 }) });
-    renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Make it an Opportunity" }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("That didn't go through. Try again."),
-    );
-    expect(api.refresh).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Make it an Opportunity" })).toBeTruthy();
-  });
-
-  it("the owner can keep talking instead: the composer stays open and says what the message became", async () => {
-    api.view.current = readyView();
-    api.sendComposer.mockReturnValue({
-      unwrap: () =>
-        Promise.resolve({
-          decisionId: "d1",
-          reading: "idea",
-          capture: { idea: { id: "i2", title: "Export to CSV" }, understood: {}, similar: [] },
-        }),
-    });
-    renderPage();
-    const composer = screen.getByTestId("idea-composer");
-    expect(
-      within(composer).getByText("Nothing to answer. Accept above, or keep talking here."),
-    ).toBeTruthy();
-    const box = within(composer).getByRole("textbox");
-    expect((box as HTMLTextAreaElement).disabled).toBe(false);
-    fireEvent.change(box, { target: { value: "Also, an export to CSV" } });
+    const box = within(screen.getByTestId("idea-composer")).getByRole(
+      "textbox",
+    ) as HTMLTextAreaElement;
+    expect(box.disabled).toBe(false);
+    expect(box.placeholder).toBe("Keep refining while it waits");
+    fireEvent.change(box, { target: { value: "Drop requirement 3" } });
     fireEvent.keyDown(box, { key: "Enter" });
-    await waitFor(() => expect(api.sendComposer).toHaveBeenCalled());
-    const said = await screen.findByTestId("front-door-outcome");
-    expect(said.textContent).toBe("Saved as a new idea: Export to CSV");
-    expect(within(said).getByRole("link").getAttribute("href")).toBe("/product-hub/ideas/i2");
-    // Nothing accepted.
-    expect(api.accept).not.toHaveBeenCalled();
-  });
-});
-
-describe("an idea in interview opens as its chat; its draft opens beside it (12-14)", () => {
-  const drafted = (over: Record<string, unknown> = {}) =>
-    view({
-      current: null,
-      pieces: [{ id: "p1", key: "opportunity_case", name: "Problem & evidence", state: "open" }],
-      checks: {
-        rows: [
-          {
-            pieceId: "p1",
-            piece: "Problem & evidence",
-            key: "pain_or_gain",
-            label: "Names a real pain or a real gain",
-            also: null,
-            status: "settled",
-            quote: "Trainers chase people one by one.",
-            chips: ["Your words, 11 Dec"],
-            canReopen: true,
-          },
-          {
-            pieceId: "p1",
-            piece: "Problem & evidence",
-            key: "clear_why",
-            label: "Clear about why it matters",
-            also: null,
-            status: "settled",
-            quote: "Trainers chase people one by one.",
-            chips: ["Your words, 11 Dec"],
-            canReopen: true,
-          },
-        ],
-        settled: 2,
-        total: 2,
-        toConfirm: 0,
-        needYou: 0,
-      },
-      batch: [],
-      opportunityReady: true,
-      canAcceptOpportunity: true,
-      ...over,
-    });
-
-  it("opens the chat; when ready, the chat's one card opens the draft beside it", () => {
-    api.view.current = drafted();
-    renderPage();
-    expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
-    expect(screen.queryByTestId("idea-draft-panel")).toBeNull();
-    expect(screen.getByTestId("idea-open-draft").textContent).toMatch(/Opportunity draft/);
-    // 12-14: one ready moment, in the chat; no second card above the composer.
-    const ready = screen.getByTestId("idea-ready");
-    expect(screen.getAllByRole("button", { name: "Make it an Opportunity" })).toHaveLength(1);
-    fireEvent.click(within(ready).getByRole("link", { name: "Review the draft" }));
-    const panel = screen.getByTestId("idea-draft-panel");
-    // The chat stays beside it.
-    expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
-    // The same sentence settled two checks: printed once, under both plain headings.
-    const lines = within(panel).getAllByTestId("idea-draft-line");
-    expect(lines).toHaveLength(1);
-    expect(lines[0].textContent).toMatch(/^The problem · Why it mattersTrainers chase/);
-    expect(panel.textContent).not.toMatch(/Names a real pain/);
-    const make = within(panel).getByTestId("idea-draft-make") as HTMLButtonElement;
-    expect(make.disabled).toBe(false);
-    fireEvent.click(within(panel).getByRole("button", { name: "Close the draft" }));
-    expect(screen.queryByTestId("idea-draft-panel")).toBeNull();
-  });
-
-  it("not ready yet: the panel says what is still needed and Make waits", () => {
-    api.view.current = drafted({
-      opportunityReady: false,
-      checks: {
-        ...drafted().checks,
-        rows: [
-          ...(drafted().checks as { rows: unknown[] }).rows,
-          {
-            pieceId: "p1",
-            piece: "Problem & evidence",
-            key: "success_signal",
-            label: "Says how we would know it worked",
-            also: null,
-            status: "open",
-            quote: null,
-            chips: [],
-            canReopen: false,
-          },
-        ],
-        settled: 2,
-        total: 3,
-      },
-    });
-    renderPage();
-    expect(screen.queryByTestId("idea-ready")).toBeNull();
-    expect(screen.getByTestId("idea-open-draft").textContent).toMatch(/2 of 3/);
-    fireEvent.click(screen.getByTestId("idea-open-draft"));
-    const panel = screen.getByTestId("idea-draft-panel");
-    expect(within(panel).getByTestId("idea-draft-open").textContent).toBe(
-      "Still needed: How would we know it worked?",
+    await waitFor(() =>
+      expect(ownerApi.ask).toHaveBeenCalledWith({ ideaId: "i1", body: "Drop requirement 3" }),
     );
-    expect((within(panel).getByTestId("idea-draft-make") as HTMLButtonElement).disabled).toBe(true);
+    expect(api.sendComposer).not.toHaveBeenCalled();
+  });
+
+  it("shows each change asked for and the Hub's reply", () => {
+    api.view.current = readyView();
+    ownerApi.decision.current = decision(round());
+    ownerApi.changes.current = {
+      changes: [
+        {
+          id: "c1",
+          body: "Drop requirement 3",
+          by: { userId: 3, name: "You" },
+          mine: true,
+          at: "2026-12-15T10:05:00Z",
+          status: "applied",
+          reply: "Removed it.",
+          heading: "Requirements",
+        },
+      ],
+    };
+    renderPage();
+    expect(screen.getByText("Drop requirement 3")).toBeTruthy();
+    expect(screen.getByTestId("draft-change-applied").textContent).toBe(
+      "Updated Requirements. Removed it.",
+    );
+    ownerApi.changes.current = { changes: [] };
+  });
+
+  it("sent back: shows the feedback, and once settled again the creator sends it again", async () => {
+    api.view.current = readyView();
+    const rejected = round({
+      status: "rejected",
+      decidedBy: { userId: 1, name: "Sandeep" },
+      feedback: "Search alone would fix most of this.",
+    });
+    ownerApi.decision.current = decision(rejected, { canSendAgain: true });
+    renderPage();
+    const back = screen.getByTestId("owner-rejected");
+    expect(back.textContent).toMatch(/Sandeep didn't take this on/);
+    expect(back.textContent).toMatch(/Search alone would fix most of this/);
+    fireEvent.click(screen.getByRole("button", { name: "Send it again" }));
+    await waitFor(() => expect(ownerApi.sendAgain).toHaveBeenCalledWith("i1"));
+  });
+
+  it("sent back and closed: Reopen and refine", async () => {
+    api.idea.current = { state: "closed" };
+    api.view.current = readyView({ ideaState: "closed" });
+    ownerApi.decision.current = decision(
+      round({
+        status: "rejected",
+        decidedBy: { userId: 1, name: "Sandeep" },
+        feedback: "Narrow it.",
+      }),
+    );
+    renderPage();
+    expect(screen.getByTestId("owner-rejected-next").textContent).toMatch(/It's Closed/);
+    // The owner sent it back: the chat doesn't also say the creator closed it.
+    expect(screen.queryByText("You closed this.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reopen and refine" }));
+    await waitFor(() => expect(api.action).toHaveBeenCalledWith({ id: "i1", action: "reopen" }));
+  });
+
+  it("accepted: Opportunity created, with its link and who builds it", () => {
+    api.view.current = readyView();
+    ownerApi.decision.current = decision(
+      round({
+        status: "accepted",
+        decidedBy: { userId: 1, name: "Sandeep" },
+        assignee: "person",
+        assigneeUser: { userId: 9, name: "Shubham" },
+        code: "OPP-1042",
+      }),
+    );
+    renderPage();
+    const done = screen.getByTestId("owner-accepted");
+    expect(done.textContent).toMatch(/Opportunity created:\s*OPP-1042/);
+    expect(done.textContent).toMatch(/Sandeep accepted it and assigned it to Shubham/);
+    expect(screen.getByTestId("owner-accepted-link").getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-1042",
+    );
   });
 });

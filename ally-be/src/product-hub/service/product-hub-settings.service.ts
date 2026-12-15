@@ -55,6 +55,8 @@ import {
 const SETTINGS_LOCK_KEY = 1994520001;
 /** 12-15: the most people told when an Opportunity goes to build. */
 export const BUILD_WATCHERS_MAX = 10;
+/** 12-15 (HP11): product owners who decide manual Opportunities. */
+export const DECISION_OWNERS_MAX = 10;
 
 export interface PersonRef {
   userId: number;
@@ -126,6 +128,7 @@ export class ProductHubSettingsService {
       settings.productOwnerUserId,
       settings.updatedBy,
       ...(settings.buildWatcherUserIds ?? []),
+      ...(settings.decisionOwnerUserIds ?? []),
       ...decisions.flatMap((d) => [
         d.holderUserId,
         d.backupUserId,
@@ -152,6 +155,16 @@ export class ProductHubSettingsService {
         buildWatchers: (settings.buildWatcherUserIds ?? []).map((id) =>
           person(id),
         ),
+        /**
+         * 12-15 (HP11): who decides manual Opportunities. Empty in the row: the product owner
+         * alone, which is what this list shows then.
+         */
+        decisionOwners: (settings.decisionOwnerUserIds?.length
+          ? settings.decisionOwnerUserIds
+          : settings.productOwnerUserId
+            ? [settings.productOwnerUserId]
+            : []
+        ).map((id) => person(id)),
         updatedAt: settings.updatedAt,
         updatedBy: person(settings.updatedBy),
       },
@@ -399,6 +412,7 @@ export class ProductHubSettingsService {
       composerReportsBugs?: boolean;
       researchWebSearch?: boolean;
       buildWatcherUserIds?: number[];
+      decisionOwnerUserIds?: number[];
     },
     actor: number,
   ) {
@@ -444,6 +458,28 @@ export class ProductHubSettingsService {
         }
         for (const id of ids) await this.assertPerson(id, 'person to tell');
         row.buildWatcherUserIds = ids;
+      }
+      if (patch.decisionOwnerUserIds !== undefined) {
+        const ids = [
+          ...new Set(
+            (Array.isArray(patch.decisionOwnerUserIds)
+              ? patch.decisionOwnerUserIds
+              : []
+            )
+              .map(Number)
+              .filter((n) => Number.isInteger(n) && n > 0),
+          ),
+        ];
+        if (!ids.length) {
+          throw new BadRequestException('Keep at least one product owner.');
+        }
+        if (ids.length > DECISION_OWNERS_MAX) {
+          throw new BadRequestException(
+            `Pick at most ${DECISION_OWNERS_MAX} product owners.`,
+          );
+        }
+        for (const id of ids) await this.assertPerson(id, 'product owner');
+        row.decisionOwnerUserIds = ids;
       }
       const after = this.generalSnapshot(row);
       if (JSON.stringify(before) === JSON.stringify(after)) return;
@@ -1240,6 +1276,9 @@ export class ProductHubSettingsService {
       // Only when someone is set, so an audit row from before 12-15 reads the same.
       ...(row.buildWatcherUserIds?.length
         ? { buildWatcherUserIds: [...row.buildWatcherUserIds] }
+        : {}),
+      ...(row.decisionOwnerUserIds?.length
+        ? { decisionOwnerUserIds: [...row.decisionOwnerUserIds] }
         : {}),
     };
   }

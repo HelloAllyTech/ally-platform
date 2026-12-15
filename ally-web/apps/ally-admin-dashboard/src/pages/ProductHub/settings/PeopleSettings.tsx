@@ -26,10 +26,18 @@ import {
 
 import { pickerLabeller } from "../pickerLabels";
 import { keyFromName, runHubSave, runHubSaveOk } from "./feedback";
-import { decisionLabel, hubCopy, liveCopy, personName, roleLabel } from "../copy";
+import {
+  decisionLabel,
+  hubCopy,
+  liveCopy,
+  ownerDecisionCopy,
+  personName,
+  roleLabel,
+} from "../copy";
 import { HubLoadFailed, useHeldValue } from "../hubLive";
 
 const p = hubCopy.people;
+const od = ownerDecisionCopy.settings;
 const REMINDER_DAYS = Array.from({ length: 20 }, (_, i) => i + 1);
 
 // ---------------------------------------------------------------------------------- decisions
@@ -134,9 +142,15 @@ const DecisionsSection: React.FC<{
   const watcherIds = (general.buildWatchers ?? [])
     .filter((w): w is HubPersonRef => !!w)
     .map(w => w.userId);
+  // HP11: the product owners who decide manual Opportunities (Settings' product owner alone when
+  // ally-be has none listed).
+  const deciderIds = (general.decisionOwners ?? [])
+    .filter((w): w is HubPersonRef => !!w)
+    .map(w => w.userId);
   const pickable = withNamed(people, [
     general.productOwner,
     ...(general.buildWatchers ?? []),
+    ...(general.decisionOwners ?? []),
     ...decisions.flatMap(d => [d.holder?.person, d.backup?.person]),
   ]);
   const labelOf = pickerLabeller(pickable);
@@ -287,6 +301,68 @@ const DecisionsSection: React.FC<{
           ))}
         </Select>,
       )}
+      {general.decisionOwners &&
+        row(
+          od.title,
+          od.intro,
+          <div className="flex flex-col gap-2" data-testid="hub-decision-owners">
+            <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+              {general.decisionOwners.filter(Boolean).map(w => (
+                <li
+                  key={w!.userId}
+                  className="flex items-center gap-1 bg-gray-100 px-2 py-1 text-sm text-typography-900"
+                >
+                  {labelOf(w!)}
+                  {!readOnly && deciderIds.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`${od.remove} ${personName(w) || `#${w!.userId}`}`}
+                      disabled={busy}
+                      className="cursor-pointer border-0 bg-transparent p-0 text-typography-700"
+                      onClick={() =>
+                        void runHubSaveOk(() =>
+                          updateGeneral({
+                            decisionOwnerUserIds: deciderIds.filter(id => id !== w!.userId),
+                          }),
+                        )
+                      }
+                    >
+                      ×
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {!readOnly && (
+              <Select
+                id="hub-decision-owners-add"
+                labelText={od.add}
+                hideLabel
+                value=""
+                disabled={busy}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                  const v = Number(e.target.value);
+                  if (!v) return;
+                  void runHubSaveOk(() =>
+                    updateGeneral({ decisionOwnerUserIds: [...deciderIds, v] }),
+                  );
+                }}
+              >
+                <SelectItem value="" text={od.add} />
+                {pickable
+                  .filter(x => !deciderIds.includes(x.userId))
+                  .map(person => (
+                    <SelectItem
+                      key={person.userId}
+                      value={String(person.userId)}
+                      text={labelOf(person)}
+                    />
+                  ))}
+              </Select>
+            )}
+            <span className="text-xs text-typography-700">{od.note}</span>
+          </div>,
+        )}
       {row(
         p.buildWatchers,
         p.buildWatchersHint,

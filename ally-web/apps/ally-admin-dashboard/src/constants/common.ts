@@ -1668,6 +1668,16 @@ export const ApiEndpoints = {
   // No route accepts or returns a filename: a document is a numbered label.
   // The Product Hub's Settings (ally-be `src/product-hub`), every route behind `product_hub`.
   PRODUCT_HUB: {
+    // 12-15 (HP11): the product owners' decisions and the draft PRD.
+    OWNER_DECISIONS: "/v1/product-hub/owner-decisions",
+    OWNER_DECISION: (id: string) => `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}`,
+    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen") =>
+      `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}/${act}`,
+    IDEA_OWNER_DECISION: (id: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/owner-decision`,
+    IDEA_DRAFT: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft`,
+    IDEA_DRAFT_CHANGES: (id: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft/changes`,
     SETTINGS: "/v1/product-hub/settings",
     SETTINGS_PEOPLE_OPTIONS: "/v1/product-hub/settings/people-options",
     SETTINGS_GENERAL: "/v1/product-hub/settings/general",
@@ -1832,6 +1842,7 @@ export const ApiEndpoints = {
     RELEASE_AUDIENCE: (scenarioId: number, tenantId: string) =>
       `/v1/roleplay-lab/releases/${scenarioId}/organizations/${encodeURIComponent(tenantId)}/audience`,
     RELEASE_WITHDRAW: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/withdraw`,
+    RELEASE_DEBRIEF: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/debrief`,
     // A roleplay's picture, and the voice staff chose for it over the catalog of voices.
     ROLEPLAY_PORTRAIT: (id: string) =>
       `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/portrait`,

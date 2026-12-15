@@ -864,6 +864,96 @@ describe('RoleplayInterviewToolsService', () => {
       });
     });
 
+    it('looks up a character the trainer named even when the agent searched by description (Ankita test, 2026-12-15)', async () => {
+      library.characterProfilesByName = jest
+        .fn()
+        .mockImplementation(async (word: string) =>
+          word === 'Kamakshi' ? [kamakshi] : [],
+        );
+      const ctx = context({ brief: COMPLETE_BRIEF });
+      ctx.trainerWords =
+        'I want a roleplay for helpline volunteers. Use Kamakshi as the client.';
+      const out = await service.execute(
+        'search_characters',
+        { description: 'a 22-year-old engineering student' },
+        ctx,
+      );
+      expect(fitCheck.suggest).not.toHaveBeenCalled();
+      expect(out.modelResult.recommendedId).toBe('ch-9');
+    });
+
+    it('needs the trainer to confirm a named library character when they also described the client', async () => {
+      library.characterProfiles = jest.fn().mockResolvedValue([kamakshi]);
+      const ctx = context({ brief: COMPLETE_BRIEF });
+      ctx.trainerWords =
+        'Use Kamakshi as the client. She is a 22-year-old engineering student.';
+      const out = await service.updateBrief(
+        { client: { characterId: 'ch-9' } },
+        ctx,
+      );
+      expect(out.modelResult.ok).toBe(true);
+      expect(ctx.session.brief.characterChoice?.confirmPending).toBe(true);
+      expect(characterChoiceProblem(ctx.session.brief)?.error).toBe(
+        'character_not_confirmed',
+      );
+      ctx.session.brief.setting = 'Campus hostel room after exam results';
+      ctx.session.brief.client.description =
+        'A 22-year-old engineering student';
+      await service.updateBrief({ client: { characterId: 'ch-9' } }, ctx, {
+        fromTrainer: true,
+      });
+      expect(characterChoiceProblem(ctx.session.brief)).toBeNull();
+      // Kept the library character: the story replaces the clashing description and setting.
+      expect(ctx.session.brief.client.description).toContain('52, homemaker');
+      expect(ctx.session.brief.setting).toBeUndefined();
+    });
+
+    it('records a named library character without a question when the trainer only named them', async () => {
+      library.characterProfiles = jest.fn().mockResolvedValue([kamakshi]);
+      const ctx = context({ brief: COMPLETE_BRIEF });
+      ctx.trainerWords = 'Use Kamakshi for this one.';
+      await service.updateBrief({ client: { characterId: 'ch-9' } }, ctx);
+      expect(characterChoiceProblem(ctx.session.brief)).toBeNull();
+    });
+
+    it('refuses to ask the client question again once the trainer answered it', async () => {
+      const ctx = context({
+        brief: {
+          ...COMPLETE_BRIEF,
+          client: { characterId: 'ch-9', characterName: 'Kamakshi' },
+          characterChoice: {
+            searched: true,
+            matches: 1,
+            decision: 'library',
+            trainerChose: true,
+          },
+        },
+      });
+      ctx.turnWords = 'English (India)';
+      const { refusal } = await service.questionRefusal(
+        {
+          kind: 'singleSelect',
+          field: 'characterId',
+          prompt: 'Use Kamakshi or create a new client?',
+          options: [],
+        },
+        ctx,
+      );
+      expect(refusal?.error).toBe('already_answered');
+      expect(refusal?.message).toContain('follow the story');
+      ctx.turnWords = 'Actually, use a different character please';
+      const again = await service.questionRefusal(
+        {
+          kind: 'singleSelect',
+          field: 'characterId',
+          prompt: 'Which character?',
+          options: [],
+        },
+        ctx,
+      );
+      expect(again.refusal?.error).not.toBe('already_answered');
+    });
+
     it('shows a card from code when several characters match the name', async () => {
       library.characterProfilesByName = jest.fn().mockResolvedValue([
         { ...kamakshi, id: 'ch-9', name: 'Kamakshi R' },

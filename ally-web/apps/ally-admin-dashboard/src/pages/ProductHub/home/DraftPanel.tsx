@@ -5,6 +5,7 @@ import type { HubInterview } from "@api/productHubInterview";
 import { InfoDetails } from "../components/InfoDetails";
 import { draftCopy as c } from "../copy";
 import { MakeOpportunity, SectionBody, draftSections, lookedAt } from "./IdeaDraft";
+import { OWNER_DECIDES } from "./OwnerDecision";
 
 /** The query that opens an idea's chat with its Opportunity draft beside it (12-14). */
 export const DRAFT_PANEL_PARAM = "draft";
@@ -117,7 +118,7 @@ export const DraftPanel: React.FC<{ data: HubInterview; onClose: () => void }> =
         )}
       </div>
 
-      {data.canAcceptOpportunity !== false && data.mine !== false && (
+      {!OWNER_DECIDES && data.canAcceptOpportunity !== false && data.mine !== false && (
         <footer className="flex shrink-0 flex-col gap-1.5 border-0 border-t border-solid border-border-light bg-white px-4 py-3">
           <button
             type="button"

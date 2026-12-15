@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../simulations/data/simulations_repository.dart';
 import '../data/lab_roleplay_models.dart';
 import '../data/lab_roleplay_repository.dart';
+import 'lab_debrief_section.dart';
 import 'lab_strings.dart';
 
 /// How often, and how long, the results are asked for while the call's
@@ -17,8 +18,9 @@ const labResultPollFor = Duration(seconds: 90);
 
 /// A Lab roleplay call's results: the score (average level × 25; capped at 49
 /// when the safety step was missed, with why), each focus skill's level with
-/// the counselor's own words as evidence, the safety line, and the
-/// conversation with the coach's notes.
+/// the counselor's own words as evidence, the safety line, the debrief
+/// (unless the roleplay's debrief is off), and the conversation with the
+/// coach's notes.
 class LabResultScreen extends ConsumerStatefulWidget {
   const LabResultScreen({super.key, required this.scenarioSessionId});
 
@@ -164,6 +166,12 @@ class _LabResultScreenState extends ConsumerState<LabResultScreen> {
           const SizedBox(height: 24),
           Text(LabStrings.levels, style: theme.textTheme.titleMedium),
           for (final skill in result.skills) _SkillCard(skill: skill),
+        ],
+        // The debrief comes after the score and the levels, and fills in when
+        // it is ready. None when the roleplay's debrief is off.
+        if (result.debrief) ...[
+          const SizedBox(height: 24),
+          LabDebriefSection(scenarioSessionId: widget.scenarioSessionId, bleed: 20),
         ],
         if (result.transcript.isNotEmpty) ...[
           const SizedBox(height: 24),

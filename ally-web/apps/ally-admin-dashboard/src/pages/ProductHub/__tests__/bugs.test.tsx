@@ -33,6 +33,9 @@ const s = vi.hoisted(() => ({
 
 const ok = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("@api/bugHunter", () => ({
   useGetBugFindingsQuery: (args: unknown, opts?: { skip?: boolean }) => {
     if (opts?.skip) return { data: undefined, isError: false, refetch: vi.fn() };
@@ -206,7 +209,7 @@ describe("Hub tabs: Bugs", () => {
     const links = within(screen.getByTestId("hub-tabs"))
       .getAllByRole("link")
       .map(l => l.textContent?.replace(/\d+$/, ""));
-    expect(links).toEqual(["Home", "Roadmap", "Needs you", "Bugs", "Settings"]);
+    expect(links).toEqual(["Home", "Roadmap", "Decisions", "Bugs", "Settings"]);
     expect(screen.getByRole("link", { name: /^Bugs/ }).getAttribute("aria-current")).toBe("page");
     // The tabs hold no list: the bugs list sits beside the page (revamp R1).
     expect(within(screen.getByTestId("hub-tabs")).queryByTestId("hub-bugs-list")).toBeNull();

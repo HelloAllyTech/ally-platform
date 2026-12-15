@@ -1035,12 +1035,15 @@ const Footer: React.FC<{ doc: HubPrdDocument }> = ({ doc }) => (
       </span>
     )}
     <span className="flex-1" />
-    <Link
-      to={hubPath.opportunityPrd(doc.code)}
-      className="text-primary-500 no-underline hover:underline"
-    >
-      {d.howDecided}
-    </Link>
+    {/* 12-15 (HP11): a draft PRD has no Opportunity yet, so no page of its own. */}
+    {doc.code && (
+      <Link
+        to={hubPath.opportunityPrd(doc.code)}
+        className="text-primary-500 no-underline hover:underline"
+      >
+        {d.howDecided}
+      </Link>
+    )}
   </div>
 );
 

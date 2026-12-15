@@ -27,6 +27,9 @@ const api = vi.hoisted(() => {
     opportunity: { current: undefined as unknown },
   };
 });
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("@api/productHubRoadmap", () => ({
   useGetHubOpportunityQuery: () => ({ data: api.opportunity.current }),
   useGetHubLeaderOptionsQuery: () => ({

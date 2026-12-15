@@ -39,6 +39,13 @@ import {
 } from './draft-notes/draft-notes.store';
 import { ProductHubNeedsYouController } from './controller/product-hub-needs-you.controller';
 import { ProductHubIdeasController } from './controller/product-hub-ideas.controller';
+import { ProductHubOwnerDecisionsController } from './controller/product-hub-owner-decisions.controller';
+import { OwnerDecisionsService } from './owner-decisions/owner-decisions.service';
+import {
+  OWNER_DECISION_STORE,
+  OwnerDecisionStore,
+} from './owner-decisions/owner-decisions.store';
+import { OWNER_DECISION_HOOK } from './owner-decisions/owner-decisions.hook';
 import { ProductHubPiecesController } from './controller/product-hub-pieces.controller';
 import { ProductHubRoadmapController } from './controller/product-hub-roadmap.controller';
 import { ProductHubOldRoadmapController } from './controller/product-hub-old-roadmap.controller';
@@ -186,6 +193,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubSettingsController,
     ProductHubOldRoadmapController,
     ProductHubIdeasController,
+    ProductHubOwnerDecisionsController,
     ProductHubPiecesController,
     ProductHubInterviewController,
     ProductHubDraftNotesController,
@@ -277,6 +285,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: PRD_DOCUMENT_STORE, useClass: PrdDocumentStore },
     { provide: PRD_WRITER, useClass: GeminiPrdWriter },
     PrdDocumentService,
+    { provide: OWNER_DECISION_STORE, useClass: OwnerDecisionStore },
+    OwnerDecisionsService,
+    { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],

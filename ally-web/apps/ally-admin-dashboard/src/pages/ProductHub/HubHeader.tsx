@@ -70,7 +70,8 @@ export const useHubPageHead = (): HubPageHead => {
       if (show === "replies") return page(workCopy.repliesTitle, [needs], workCopy.repliesAbout);
       if (show === "ready") return page(workCopy.readyTitle, [needs], workCopy.readyAbout);
       if (show === "stuck") return page(workCopy.stuckTitle, [needs], workCopy.stuckAbout);
-      return page(pg.questions, [needs], pg.questionsAbout);
+      // HP11: the page itself is Decisions, one list of everything that waits on you.
+      return page(pg.needsYou, [], pg.decisionsAbout);
     }
     case "bugs":
       return page(pg.bugs, [needs]);
