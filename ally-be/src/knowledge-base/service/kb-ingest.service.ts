@@ -49,6 +49,13 @@ export const BOOK_CHUNKS_JOB = 'kb-book-chunks';
 /** Assistant book (X3): the sweep for paused hand-typed chunks with no job row. */
 export const BOOK_CHUNKS_SWEEP = 'paused-book-chunks';
 /** Steps a document resumes from after a worker restart, rather than starting again. */
+/** Uploaded files: read again from the file itself (FIX-14DEC P7). */
+const FILE_SOURCES: ReadonlySet<string> = new Set([
+  KbDocumentSourceType.PDF,
+  KbDocumentSourceType.DOCX,
+  KbDocumentSourceType.EPUB,
+]);
+
 const RESUMABLE_STEPS = [KbIngestStep.CHAPTERING, KbIngestStep.INDEXING];
 
 /** The owner's notes document's tag: one fact a line, so one passage a line. */
@@ -181,13 +188,28 @@ export class KbIngestService {
       // The exception is an onboarded assistant's pasted document (Agents v2 chunk 20a-2): it has
       // no file, only the stored text, so extracting again is cheap and recovers its headings,
       // which it keeps inside their sections (`headingAware`). Everything else reindexes as before.
+      //
+      // FIX-14DEC (P7): a file held for review and then approved has never been indexed. Its
+      // "reindex" is its first cut, so it reads the file again for its pages and headings, as an
+      // upload that wasn't held does; the stored text stands in only if the file can't be read.
+      const firstAfterReview =
+        action === 'reindex' &&
+        document.piiReview === 'approved' &&
+        !document.chunkCount &&
+        FILE_SOURCES.has(document.sourceType);
       const extracted: ExtractedDocument = resume
         ? { text: document.rawText, pages: [], sections: [] }
-        : action === 'reindex' &&
-            document.rawText &&
-            !(await this.headingAware(document))
-          ? { text: document.rawText, pages: [], sections: [] }
-          : await this.extract(document);
+        : firstAfterReview
+          ? await this.extract(document).catch(() => ({
+              text: document.rawText,
+              pages: [],
+              sections: [],
+            }))
+          : action === 'reindex' &&
+              document.rawText &&
+              !(await this.headingAware(document))
+            ? { text: document.rawText, pages: [], sections: [] }
+            : await this.extract(document);
 
       // Stage 5: a chatbot's own document with personal data waits at `needs_review` for its
       // owner, and nothing is indexed (`extract` records when the source was read).
