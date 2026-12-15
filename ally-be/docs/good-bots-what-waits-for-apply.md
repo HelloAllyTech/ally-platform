@@ -59,6 +59,10 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `model` | AI model | Waits for Apply |
 | `answerMode` | How it answers | Waits for Apply |
 | `accessMode` | Who can chat | Confirm, then waits for Apply |
+| `privacyLevel` | Privacy | Confirm, then waits for Apply |
+| `modelChoice` | Models | Confirm, then waits for Apply |
+| `botMonthlyCap` | Monthly limit for this bot | Confirm, then waits for Apply |
+| `conversationCap` | Limit per conversation | Confirm, then waits for Apply |
 | `knowledgeSource` | Where its knowledge comes from | Read-only here |
 | `retrieval` | How much it reads | Waits for Apply |
 | `noAnswerMode` | When it doesn’t know | Waits for Apply |

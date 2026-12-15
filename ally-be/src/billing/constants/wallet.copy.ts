@@ -100,3 +100,6 @@ export const AI_SETTINGS_COPY = {
   capTooLow: (min: string) =>
     `Set a limit of at least ${min}: a lower one would stop even one reply.`,
 } as const;
+
+/** MESH2 S4 (approved): someone other than the creator changing a bot's AI and costs (copilot). */
+export const AI_COSTS_CREATOR_ONLY = 'Only the creator can change these.';
