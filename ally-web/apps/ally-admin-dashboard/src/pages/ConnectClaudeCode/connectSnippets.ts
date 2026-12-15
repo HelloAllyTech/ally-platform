@@ -1,6 +1,6 @@
-// Direct path, not the @constants barrel: the Sidebar reads ALLY_MCP_FEATURES at load time, and
+// Direct path, not the @constants barrel: the Sidebar reads ALLY_MCP_PERMISSIONS at load time, and
 // several of its suites mock the barrel wholesale.
-import { FeatureToggleKey } from "../../constants/featureToggles";
+import { Permissions } from "../../constants/permissions";
 
 /**
  * Pure helpers for Connect Claude Code, so their exact output is unit-tested: a wrong flag in a
@@ -22,15 +22,11 @@ export type AllyConnectTarget = "claude-code" | "cloud";
 export const ALLY_CONNECT_TARGETS: AllyConnectTarget[] = ["claude-code", "cloud"];
 
 /**
- * The toggles that open this page: any one of the tool sets' own. ally-be decides, per tool set,
- * what a key may carry; this only keeps the menu item from people who could make no key at all.
+ * What opens this page: the permission ally-be's key routes require, which every platform admin
+ * holds. Each of them can carry at least the Ally admin tools, which need no toggle; ally-be
+ * decides, per tool set, what else a key may carry.
  */
-export const ALLY_MCP_FEATURES: string[] = [
-  FeatureToggleKey.CONTEXT_LIBRARY,
-  FeatureToggleKey.PRODUCT_ROADMAP_MANAGE,
-  FeatureToggleKey.ROLEPLAY_LAB,
-  FeatureToggleKey.BLOG,
-];
+export const ALLY_MCP_PERMISSIONS: Permissions[] = [Permissions.SYSTEM_ACCESS];
 
 /** One command, run once in any terminal. `--scope user` makes it work in every folder. */
 export const claudeCodeCommand = (url: string, key: string): string =>

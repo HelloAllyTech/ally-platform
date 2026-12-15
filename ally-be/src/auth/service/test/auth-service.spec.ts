@@ -319,6 +319,30 @@ describe('AuthService', () => {
     });
   });
 
+  describe('signAllyMcpAccessToken', () => {
+    it('signs a two-minute access token marked ally_mcp, and stores no refresh token', async () => {
+      jwtService.signAsync.mockResolvedValue('mcp-token' as never);
+      await expect(
+        authService.signAllyMcpAccessToken(
+          { id: 7, username: 'priya', tenantId: 't1' },
+          'key-1',
+        ),
+      ).resolves.toBe('mcp-token');
+      expect(jwtService.signAsync).toHaveBeenCalledTimes(1);
+      expect(jwtService.signAsync).toHaveBeenCalledWith(
+        {
+          sub: 7,
+          username: 'priya',
+          tenantId: 't1',
+          kind: 'ally_mcp',
+          mcpKeyId: 'key-1',
+        },
+        { expiresIn: 120, secret: 'access-secret' },
+      );
+      expect(refreshTokenRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe('refreshTokens', () => {
     const userId = 1;
     const oldRefreshToken = 'old-refresh-token';

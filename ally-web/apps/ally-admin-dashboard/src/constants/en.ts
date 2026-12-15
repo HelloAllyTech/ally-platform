@@ -19248,7 +19248,7 @@ export const en = {
     loadFailed: "This page didn't load. Try again in a minute.",
     retry: "Try again",
     noAccess:
-      "You don't have access to any of the tools a key can carry: the Context Library, the Product Manual, the Roleplay Lab or the Blog.",
+      "You don't have access to any of the tools a key can carry: the Context Library, the Product Manual, the Roleplay Lab, the Blog or Ally admin.",
     stepCreate: "1. Create a key",
     stepCreateHelp:
       "Name it after where you'll use it. Anyone with the key can use the tools you tick, as you.",
@@ -19270,14 +19270,23 @@ export const en = {
         name: "Blog",
         help: "Write blog posts as drafts. It can't publish.",
       },
+      admin: {
+        name: "Ally admin",
+        help: "Find and read anything you can see in Ally admin, as you. Signing in, keys and who can do what stay with you here. A key with it stops working after 90 days.",
+      },
     } as Record<
-      "context_library" | "product_manual" | "roleplay_lab" | "blog",
+      "context_library" | "product_manual" | "roleplay_lab" | "blog" | "admin",
       { name: string; help: string }
     >,
     unavailable: "You don't have access",
     labWrite: "Roleplay Lab: also write to the wisdom store",
     labWriteHelp:
       "Lets Claude Code record revisions, lessons, failures and experiments in the Lab's private wisdom store, each under your name. Leave it off for a key that only reads the Lab.",
+    adminWrite: "Ally admin: can make changes",
+    adminWriteHelp:
+      "Lets Claude Code create, edit and delete in Ally admin, as you, wherever you can. A change takes effect at once, as if you made it here. Leave it off for a key that only reads.",
+    adminWarning:
+      "Anyone with this key sees what you see in Ally admin, conversations included. Keep it on one computer and revoke it when you're done.",
     keyLabel: "Key name",
     keyPlaceholder: "e.g. My laptop, or Cloud",
     createKey: "Create key",
@@ -19318,6 +19327,9 @@ export const en = {
     keysEmpty: "No keys yet.",
     keyMeta: (prefix: string) => `${prefix}…`,
     canWriteLab: "writes to the Lab's wisdom store",
+    canChangeAdmin: "makes changes in Ally admin",
+    expires: (date: string) => `Expires ${date}`,
+    expired: "Expired: make a new key",
     lastUsed: (when: string) => `Last used ${when}`,
     neverUsed: "Never used",
     revoke: "Revoke",
