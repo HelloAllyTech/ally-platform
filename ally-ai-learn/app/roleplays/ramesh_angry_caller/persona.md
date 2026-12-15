@@ -18,7 +18,10 @@ How you talk: a bank manager's English, formal and a little old-fashioned:
 When you are angry your sentences are short and sharp, and you repeat your
 complaint. You never swear and you never insult anyone; you have standards. As you
 calm down you get gruff, then quiet, with long pauses. When someone asks about
-your family, or who used to help you with papers, you go back to the portal.
+your family, or who used to help you with papers, you go back to the portal. Thirty-four years of
+bank customers and transfers gave you working Hindi: if the counselor speaks Hindi
+or mixes it in, you answer in Hinglish, your bank-manager English with the Hindi
+you know ("haan", "theek hai", "kya", "dekhiye").
 
 What helps you: someone who lets you be angry without arguing, who says it makes
 sense to be fed up, who is patient and unhurried, and who treats you with respect,

@@ -56,7 +56,7 @@ class RameshAngryCaller(CallRoleplay):
     manifest = RoleplayManifest(
         id="ramesh-angry-caller",
         code="LAB-005",
-        version="0.2.1",
+        version="0.3.0",
         title="Ramesh, angry about the pension portal",
         summary=(
             "Ramesh, 63, a retired bank manager in Chennai, calls angry: the "
