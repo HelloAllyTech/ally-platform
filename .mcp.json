@@ -1,5 +1,12 @@
 {
   "mcpServers": {
+    "context-library": {
+      "type": "http",
+      "url": "${ALLY_CONTEXT_LIBRARY_URL}",
+      "headers": {
+        "Authorization": "Bearer ${ALLY_CONTEXT_LIBRARY_KEY}"
+      }
+    },
     "ally-blog": {
       "type": "http",
       "url": "${ALLY_BLOG_URL}",
@@ -12,6 +19,13 @@
       "url": "${ALLY_PRODUCT_MANUAL_URL}",
       "headers": {
         "Authorization": "Bearer ${ALLY_PRODUCT_MANUAL_KEY}"
+      }
+    },
+    "roleplay-lab": {
+      "type": "http",
+      "url": "${ALLY_ROLEPLAY_LAB_URL}",
+      "headers": {
+        "Authorization": "Bearer ${ALLY_ROLEPLAY_LAB_KEY}"
       }
     }
   }

@@ -191,3 +191,8 @@ String formatElapsed(Duration elapsed) {
   final seconds = elapsed.inSeconds < 0 ? 0 : elapsed.inSeconds;
   return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
+
+/// Whether the character is speaking: anyone in LiveKit's active speakers
+/// other than the counselor (the room holds only the two of them).
+bool characterIsSpeaking(Iterable<String> speakerIdentities, String? localIdentity) =>
+    speakerIdentities.any((identity) => identity != localIdentity);
