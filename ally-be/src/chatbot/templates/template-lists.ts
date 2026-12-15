@@ -1,4 +1,5 @@
 import { ListFieldType } from '../enum/list.enum';
+import { LANGUAGE_REGISTRY } from '../languages/language-registry';
 import {
   CALL_TIME_NOTE,
   CALL_TIMES,
@@ -342,7 +343,13 @@ export const TEMPLATE_LISTS: ReadyMadeList[] = [
         ['in person', 'online', 'by phone', 'no preference'],
         agent,
       ),
-      text('language', 'Language', agent),
+      // FX15 B-C6: a choice of the languages it knows, never the agent's tag ("hi").
+      select(
+        'language',
+        'Language',
+        LANGUAGE_REGISTRY.map((e) => e.label),
+        agent,
+      ),
       status(
         ['received', 'contacted', 'offered', 'closed', 'withdrawn'],
         agent,

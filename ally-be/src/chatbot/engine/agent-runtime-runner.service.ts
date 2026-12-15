@@ -51,7 +51,7 @@ import {
   withQuestionIn,
   type OfferQuestions,
 } from '../agent-tools/list-consent';
-import { buttonLanguageOf } from './reply-language';
+import { buttonLanguageOf, languageSource } from './reply-language';
 import { businessFacts } from './business-facts';
 import { factSourceContext, withFactSources } from './fact-sources';
 import { AGENT_KEY_FACTS_ON, keyFactsFor } from './key-facts';
@@ -294,8 +294,12 @@ export class AgentRuntimeRunner {
       // person's yes next turn couldn't be matched to it.
       const asked = withGateway ? await this.askedIn(runId) : null;
       // FX15 B-C6: in the person's language, from their message: the model tags Hinglish `hi`,
-      // which read as Devanagari, and copied the English question into a Hinglish chat.
-      const theirs = buttonLanguageOf(turn.text ?? '', ran.language);
+      // which read as Devanagari, and copied the English question into a Hinglish chat. A
+      // message with no language of its own ("9876501234") takes the chat's, as the buttons do.
+      const theirs = buttonLanguageOf(
+        languageSource(turn.text ?? '', turn.history ?? []),
+        ran.language,
+      );
       const answer = !asked
         ? ran
         : !questionShown(ran.answer, asked)
@@ -372,7 +376,13 @@ export class AgentRuntimeRunner {
         throw new AgentActedError(
           'confirm',
           agent,
-          questionIn(asked, buttonLanguageOf(turn.text ?? '', null)),
+          questionIn(
+            asked,
+            buttonLanguageOf(
+              languageSource(turn.text ?? '', turn.history ?? []),
+              null,
+            ),
+          ),
         );
       }
       if (acted) {

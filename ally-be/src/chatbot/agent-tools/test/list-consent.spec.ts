@@ -605,6 +605,52 @@ describe('missingChoice (chunk H1)', () => {
       expect(other.hi).toMatch(/^क्या मैं इसे Enquiries में जोड़ दूँ: /);
     });
 
+    it("FX15 B-C6: an entry titled with the person's own name names them once", () => {
+      const requests = {
+        key: 'appointment_requests',
+        name: 'Appointment requests',
+        settings: { title_field: 'name', person_field: 'requester' },
+        rules: [],
+        fields: [
+          { key: 'name', label: 'Name', type: ListFieldType.TEXT },
+          { key: 'phone', label: 'Phone', type: ListFieldType.PHONE },
+          {
+            key: 'requester',
+            label: 'Requester',
+            type: ListFieldType.RELATION,
+            options: { to: 'contact' },
+          },
+        ],
+      } as unknown as ListDefinitionView;
+      const record = {
+        id: 'req-1',
+        title: 'Meera Joshi',
+        data: { name: 'Meera Joshi', phone: '+919876501234' },
+        display: {
+          name: 'Meera Joshi',
+          phone: '+919876501234',
+          requester: 'Meera Joshi',
+        },
+        contact_id: 'c1',
+      } as unknown as ListRecordView;
+      const q = offerFor(requests, 'create', record, null, false).questions;
+      expect(q.en).toBe(
+        'Shall I add this to Appointment requests: Meera Joshi, +919876501234?',
+      );
+      expect(q.en.match(/Meera Joshi/g)).toHaveLength(1);
+      // The name they typed in the chat (Q4 H7) is the same name: still once.
+      const typed = offerFor(
+        requests,
+        'create',
+        record,
+        null,
+        false,
+        {},
+        'Meera Joshi',
+      ).questions;
+      expect(typed.en.match(/Meera Joshi/g)).toHaveLength(1);
+    });
+
     it('an application names the short service, the centre, the person, then the phone (N-11)', () => {
       const applications = {
         key: 'applications',

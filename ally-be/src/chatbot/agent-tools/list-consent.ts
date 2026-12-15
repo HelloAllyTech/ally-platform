@@ -254,6 +254,9 @@ function describe(
   // (Q4 G5, Round 8: "Shall I add this… for Try it").
   if (person && !isRealName(person)) person = undefined;
   if (bookedFor && isRealName(bookedFor)) person = bookedFor;
+  // FX15 B-C6: an entry titled with the person's own name ("Meera Joshi") was said back as
+  // "Meera Joshi, … for Meera Joshi". Named once.
+  if (person && sameName(person, record.title)) person = undefined;
   const places = placesFor(list, record.data ?? {});
   return {
     title: record.title,
@@ -324,6 +327,8 @@ export function offerFor(
 ): { key: string; questions: OfferQuestions } {
   const a = describe(list, after, related);
   if (forPerson) a.person = forPerson;
+  // FX15 B-C6: named once when the entry's title is their name ("Meera Joshi, … for Meera Joshi").
+  if (a.person && sameName(a.person, a.title)) delete a.person;
   // The person isn't in the key: the token pins every write to the person in the chat, and their
   // name can change between the question and the yes (it is saved after a reply).
   const personKey = list.settings?.person_field;
@@ -620,6 +625,10 @@ export function entryName(
   }
   return null;
 }
+
+const sameName = (a: string, b: string): boolean =>
+  a.trim().toLowerCase().replace(/\s+/g, ' ') ===
+  b.trim().toLowerCase().replace(/\s+/g, ' ');
 
 /** Whether an entry's title is a person's name: its title field is a name ("Name"), as on Applications. */
 function titleIsPersonName(list: ListDefinitionView, title: string): boolean {
