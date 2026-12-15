@@ -14,7 +14,6 @@ import {
   useSendHubIdeaAgainMutation,
   type HubOwnerDecisionRound,
 } from "@api/productHubOwnerDecisions";
-import { ROUTES } from "@constants";
 
 import { ownerDecisionCopy as o } from "../copy";
 import { HubQueryState, hubWatch } from "../hubLive";
@@ -274,6 +273,3 @@ export const useDraftChange = (ideaId: string) => {
   };
   return { send, busy: state.isLoading };
 };
-
-/** The Builder session an accept to Builder opened (when the page knows it). */
-export const builderSessionPath = (sessionId: string) => ROUTES.BUILDER_SESSION(sessionId);

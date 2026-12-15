@@ -73,31 +73,6 @@ export class ProductHubNotPursuingDto {
   reason!: string;
 }
 
-export class ProductHubNewOpportunityDto {
-  @ApiProperty({ description: '12-15: a title of a few words' })
-  @IsString()
-  @MaxLength(MANUAL_LIMITS.TITLE_MAX)
-  title!: string;
-
-  @ApiProperty({ description: 'The problem it solves, and for whom' })
-  @IsString()
-  @MaxLength(MANUAL_LIMITS.WORDS_MAX)
-  problem!: string;
-
-  @ApiPropertyOptional({ description: "What's in scope" })
-  @IsOptional()
-  @IsString()
-  @MaxLength(MANUAL_LIMITS.WORDS_MAX)
-  scope?: string;
-
-  @ApiPropertyOptional({
-    description: 'Who leads it (a Hub-holding platform admin)',
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  leaderUserId?: number;
-}
 
 export class ProductHubSendToBuilderDto {
   @ApiProperty({
