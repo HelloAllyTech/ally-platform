@@ -470,10 +470,45 @@ def grader_inputs(c: Dict[str, Any], keys: List[str]) -> Dict[str, str]:
     }
 
 
+#: What the run already looked up, as the researcher's brief carries it (12-15).
+LOOKED_UP_CHARS = 9000
+
+
+def looked_up_lines(c: Dict[str, Any]) -> List[str]:
+    """12-15: what ally-be's sweep (and earlier tools) already looked up for this run,
+    each citable by its source and sourceRef, so research builds on it instead of
+    starting from nothing and only looks further where it is thin."""
+    lines: List[str] = []
+    for h in c.get("lookedUp") or []:
+        if not isinstance(h, dict):
+            continue
+        source = str(h.get("source") or "").strip()
+        if not source:
+            continue
+        ref = str(h.get("sourceRef") or "").strip()
+        text = " ".join(str(h.get("text") or "").split())
+        head = f"- {source}" + (f" [sourceRef: {ref}]" if ref else "")
+        lines.append(head + (f": {text}" if text else ""))
+    if not lines:
+        return []
+    body = "\n".join(lines)[:LOOKED_UP_CHARS]
+    return [
+        "",
+        "<already_looked_up>",
+        "Every source below was already looked up for this idea. Cite any of "
+        "them (sourceLabel = the text before the colon; sourceRef where shown). "
+        "Look further with the tools where these are thin or off-topic.",
+        body,
+        "</already_looked_up>",
+    ]
+
+
 def research_context(c: Dict[str, Any]) -> str:
     words = str((c.get("idea") or {}).get("words", ""))
     extra = "\n".join(built_on_lines(c) + conflict_lines(c)).strip()
-    return (words + ("\n\n" + extra if extra else ""))[:SOURCE_CHARS]
+    head = (words + ("\n\n" + extra if extra else ""))[:SOURCE_CHARS]
+    looked = "\n".join(looked_up_lines(c)).strip()
+    return head + ("\n\n" + looked if looked else "")
 
 
 def research_brief(c: Dict[str, Any], keys: List[str]) -> ResearchBrief:
