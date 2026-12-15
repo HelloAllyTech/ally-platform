@@ -101,7 +101,7 @@ describe('AllyMcpKeyService', () => {
     });
   });
 
-  it('refuses the admin tools to someone without the Ally admin in Claude Code toggle', async () => {
+  it('refuses the admin tools to someone who is not a platform admin', async () => {
     const { service } = build([AllyMcpToolset.BLOG]);
     await expect(service.create(3, { toolsets: ['admin'] })).rejects.toThrow(
       'Ally admin',
@@ -189,26 +189,25 @@ describe('AllyMcpAccessService', () => {
       ],
       [PERMISSIONS.SYSTEM_ACCESS, PERMISSIONS.VIEW_CONTEXT_LIBRARY],
     ).availableToolsets(3);
-    // Blog lacks edit:blog; the manual lacks the Roadmap Manage toggle.
-    expect([...sets]).toEqual(['context_library', 'roleplay_lab']);
+    // Blog lacks edit:blog; the manual lacks the Roadmap Manage toggle; Ally admin has no toggle.
+    expect([...sets]).toEqual(['context_library', 'roleplay_lab', 'admin']);
   });
 
-  it('gives the admin tools only with their own toggle and system access', async () => {
-    const withToggle = await access(
-      [FeatureToggleKey.ALLY_MCP_ADMIN],
-      [PERMISSIONS.SYSTEM_ACCESS],
-    ).availableToolsets(3);
-    expect([...withToggle]).toEqual(['admin']);
-    const noToggle = await access(
+  it('gives the admin tools to every platform admin, with no toggle', async () => {
+    const admin = await access(
       [],
       [PERMISSIONS.SYSTEM_ACCESS],
     ).availableToolsets(3);
-    expect(noToggle.has(AllyMcpToolset.ADMIN)).toBe(false);
-    const noAccess = await access(
-      [FeatureToggleKey.ALLY_MCP_ADMIN],
-      [],
+    expect([...admin]).toEqual(['admin']);
+    const notAdmin = await access(
+      [
+        FeatureToggleKey.CONTEXT_LIBRARY,
+        FeatureToggleKey.ROLEPLAY_LAB,
+        FeatureToggleKey.BLOG,
+      ],
+      [PERMISSIONS.VIEW_CONTEXT_LIBRARY, PERMISSIONS.EDIT_BLOG],
     ).availableToolsets(3);
-    expect(noAccess.has(AllyMcpToolset.ADMIN)).toBe(false);
+    expect(notAdmin.has(AllyMcpToolset.ADMIN)).toBe(false);
   });
 
   it('counts a failed lookup as no access', async () => {

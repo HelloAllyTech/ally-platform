@@ -33,8 +33,11 @@ export interface AllyMcpToolsetGate {
   id: AllyMcpToolset;
   /** As the admin dashboard names it. */
   name: string;
-  /** The feature toggle its owner must hold. */
-  toggle: FeatureToggleKey;
+  /**
+   * The feature toggle its owner must hold, or null when the permissions alone decide (the
+   * admin tools: every platform admin may carry them).
+   */
+  toggle: FeatureToggleKey | null;
   /** And every one of these permissions. */
   permissions: string[];
 }
@@ -73,7 +76,9 @@ export const ALLY_MCP_TOOLSET_GATES: AllyMcpToolsetGate[] = [
   {
     id: AllyMcpToolset.ADMIN,
     name: 'Ally admin',
-    toggle: FeatureToggleKey.ALLY_MCP_ADMIN,
+    // No toggle: every platform admin. The tools act as the key's owner, so they reach only what
+    // that admin already can in Ally admin.
+    toggle: null,
     permissions: [PERMISSIONS.SYSTEM_ACCESS],
   },
 ];

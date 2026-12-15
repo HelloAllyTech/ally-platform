@@ -117,9 +117,9 @@ server of the same name in that repo, even when its variables are unset, which w
 laptop setup at the monorepo root.
 
 The same key can also carry **Ally admin**: tools that find, read and (if you tick "Can make
-changes") change anything you can in the admin dashboard, as you. It is off until an owner grants
-you the "Ally admin in Claude Code" toggle, starts unticked on the page, and a key with it stops
-working after 90 days.
+changes") change anything you can in the admin dashboard, as you. Every platform admin can tick
+it (there is no toggle); it starts unticked on the page, and a key with it stops working after 90
+days.
 
 Through the Ally MCP the Context Library tools have the same read-only grants as a reader key, and
 each call checks that the key's owner still has the Context Library. A key made before you had

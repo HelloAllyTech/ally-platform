@@ -6,7 +6,7 @@ import { baseAPI } from "./baseApi";
  * The one Ally MCP (ally-be `src/ally-mcp`): personal `amk_` keys that give Claude Code every tool
  * set they carry (Context Library, Product Manual, Roleplay Lab, Blog, Ally admin) through one
  * server. Each tool set needs the same toggle and permission as its own Connect Claude Code
- * screen; Ally admin needs the "Ally admin in Claude Code" toggle.
+ * screen; Ally admin needs only to be a platform admin.
  */
 
 export type AllyMcpToolsetId =

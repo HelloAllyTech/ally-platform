@@ -175,11 +175,6 @@ export enum FeatureToggleKey {
   COURSE_COPILOT = 'course_copilot',
   CONTEXT_LIBRARY = 'context_library',
 
-  // Ally admin through Claude Code: an Ally MCP key may carry the admin tools, which read
-  // and (with "Can make changes") change anything this admin can in Ally admin, as them, through
-  // the same API and guards. Ships OFF and is granted person by person in Admin User Management.
-  ALLY_MCP_ADMIN = 'ally_mcp_admin',
-
   // Contacts: the team's minimal shared CRM (people, their conversation log,
   // one relationship manager each). Ships OFF and is granted person by person
   // in Admin User Management — no backfill, no default.
@@ -624,14 +619,6 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     // organisations reaches their organisations' entries through the organisation routes
     // instead, under the Ally organisation-settings toggle (ContextLibraryOrgController).
     platformOnly: true,
-  },
-  {
-    key: FeatureToggleKey.ALLY_MCP_ADMIN,
-    label: 'Ally admin in Claude Code',
-    description:
-      'Lets this admin put the admin tools on an Ally MCP key (profile menu → Connect Claude Code): Claude Code can then find, read and, if the key allows it, change anything this admin can in Ally admin, as them. Off for everyone until switched on.',
-    // Inert, like every key added after the role-collapse cutover: no backfill, no default.
-    legacyGrants: SDA_ONLY,
   },
   {
     key: FeatureToggleKey.CRM_CONTACTS,
