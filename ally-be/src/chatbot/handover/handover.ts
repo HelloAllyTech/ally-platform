@@ -1,3 +1,5 @@
+import { crisisHelplines } from '../engine/crisis-helplines';
+import { ownLineText } from '../safety/risk/risk-replies';
 /**
  * A person stepping in (chunk 11a): the pure parts. When a visitor is asking for a person, what
  * they're told, and the owner's settings. No I/O here; `HandoverService` does that.
@@ -303,11 +305,45 @@ export const HANDOVER_COPY_IN: Record<
   },
 };
 
-/** The one message a visitor gets when a person is asked to join, in their language (Q4 G1). */
+/** The organisation's own confirmed number, for the hand-over line (FX15 N3). */
+export interface HandoverContact {
+  organisation: string;
+  numbers: string;
+}
+
+/**
+ * FX15 N3: the bot's confirmed number (Safety → its helpline, the one crisis replies may carry), or
+ * null. "Talk to a person" got "the team usually replies in a few hours" and nothing to call, while
+ * the session promised to say who to contact.
+ */
+export function handoverContactOf(
+  settings: Parameters<typeof crisisHelplines>[0],
+  organisation: string | null | undefined,
+): HandoverContact | null {
+  const numbers = crisisHelplines(settings);
+  return numbers ? { organisation: organisation ?? '', numbers } : null;
+}
+
+/**
+ * The one message a visitor gets when a person is asked to join, in their language (Q4 G1), and
+ * (FX15 N3) the organisation's number when it has a confirmed one, in the approved words.
+ */
 export function handoverMessage(
   settings: HandoverSettings,
   now: Date,
   language: HandoverLanguage = 'en',
+  contact?: HandoverContact | null,
+): string {
+  const line = handoverLine(settings, now, language);
+  return contact
+    ? `${line} ${ownLineText(language, contact.organisation, contact.numbers)}`
+    : line;
+}
+
+function handoverLine(
+  settings: HandoverSettings,
+  now: Date,
+  language: HandoverLanguage,
 ): string {
   const state = openNow(settings.hours, now);
   if (language === 'en') {

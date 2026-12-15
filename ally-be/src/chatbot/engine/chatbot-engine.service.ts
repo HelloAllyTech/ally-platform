@@ -120,6 +120,7 @@ import { ChatbotKnowledgeSource } from '../enum/chatbot.enum';
 import {
   asksForPerson,
   asksHowToReachPerson,
+  handoverContactOf,
   handoverMessage,
   handoverOf,
 } from '../handover/handover';
@@ -764,6 +765,7 @@ export class ChatbotEngineService {
         handoverOf(turn.settings),
         new Date(),
         replyLanguageOf(turn.text ?? '', turn.language),
+        handoverContactOf(turn.settings, turn.chatbot.name),
       );
       return {
         ...decision,
@@ -1436,6 +1438,7 @@ export class ChatbotEngineService {
             handoverOf(turn.settings),
             new Date(),
             replyLanguageOf(turn.text ?? '', turn.language),
+            handoverContactOf(turn.settings, turn.chatbot.name),
           ),
           handover: 'asked',
         }
@@ -2789,6 +2792,7 @@ export class ChatbotEngineService {
           handoverOf(settings),
           new Date(),
           replyLanguageOf(turn.text ?? '', turn.language),
+          handoverContactOf(settings, turn.chatbot.name),
         );
         const response =
           answerResult.status === 'fulfilled'
@@ -2915,6 +2919,7 @@ export class ChatbotEngineService {
                     handoverOf(settings),
                     new Date(),
                     replyLanguageOf(turn.text ?? '', turn.language),
+                    handoverContactOf(settings, turn.chatbot.name),
                   )
                 : undefined,
           })

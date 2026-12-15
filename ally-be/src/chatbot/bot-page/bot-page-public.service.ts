@@ -119,7 +119,11 @@ import {
 import { cleanPageUrl } from './widget-host';
 import { WidgetSitesService, widgetSiteHost } from './widget-sites.service';
 import { SseWriter } from '../../common/sse/sse-writer';
-import { handoverMessage, handoverOf } from '../handover/handover';
+import {
+  handoverContactOf,
+  handoverMessage,
+  handoverOf,
+} from '../handover/handover';
 import { HandoverService } from '../handover/handover.service';
 import { InboxEventsService } from '../inbox/inbox-events.service';
 import { MemoryService } from '../memory/memory.service';
@@ -1625,6 +1629,8 @@ export class BotPagePublicService {
     const reply = handoverMessage(
       handoverOf(available.botSettings),
       new Date(),
+      'en',
+      handoverContactOf(available.botSettings as never, available.chatbot.name),
     );
     const stored = await this.conversations.appendMessage(conversation.id, {
       channel: ConversationChannel.WEB,

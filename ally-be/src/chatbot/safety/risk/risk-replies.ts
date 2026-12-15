@@ -219,6 +219,20 @@ const OWN_LINE: Texts = {
   ur: 'آپ {org} کو {numbers} پر بھی کال کر سکتے ہیں۔',
 };
 
+/**
+ * The approved "You can also call {org} on {numbers}." line on its own (FX15 N3: a hand-over carries
+ * it too, so "talk to a person" always says how to reach the organisation when it has a number).
+ */
+export function ownLineText(
+  language: RiskLanguage,
+  organisation: string,
+  numbers: string,
+): string {
+  return OWN_LINE[language]
+    .replace('{org}', organisation.trim() || 'us')
+    .replace('{numbers}', numbers);
+}
+
 export interface RiskReplyContext {
   language: RiskLanguage;
   india: boolean;
