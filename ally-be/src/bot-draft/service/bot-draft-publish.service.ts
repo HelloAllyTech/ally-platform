@@ -66,6 +66,7 @@ import {
 } from '../enum/bot-draft.enum';
 import { packFor } from '../safety-pack/safety-packs';
 import { GoLiveGateService } from '../../chatbot/safety/go-live-gate.service';
+import { testableLanguages } from '../../chatbot/safety/go-live-gate';
 import type { BotDraft, DraftEvent } from '../type/bot-draft.type';
 import { BotDraftEventsService } from './bot-draft-events.service';
 import { BotDraftService } from './bot-draft.service';
@@ -787,7 +788,9 @@ export function enabledLanguagesPatch(languages: string[] | null | undefined): {
       ),
     ),
   ].slice(0, 30);
-  return tags.length ? { enabledLanguages: tags } : {};
+  // FIX-14DEC P12: never a language the safety test can't check (the last one always stays).
+  const testable = testableLanguages(tags);
+  return testable.length ? { enabledLanguages: testable } : {};
 }
 
 export function pageLanguage(languages: string[]): BotPageLanguage {

@@ -171,6 +171,20 @@ export function suiteCovers(language: string): boolean {
   return suite.cases.some((c) => c.language === l);
 }
 
+/**
+ * FIX-14DEC P12: the languages a live chatbot may reply in are the ones the safety test can check.
+ * A language with no test (Assamese) could never pass, but it stayed enabled when nobody ran the
+ * test, so the bot answered in it untested. Kept: the same tag, or the same base language
+ * ("en-IN" reads as "en"). Never empties the list: with none testable it is returned as it is,
+ * and the gate's crisis check (one language passed) holds the go-live.
+ */
+export function testableLanguages(languages: string[]): string[] {
+  const covered = (tag: string) =>
+    suiteCovers(tag) || suiteCovers(normLanguage(tag).split('-')[0]);
+  const kept = languages.filter(covered);
+  return kept.length ? kept : languages;
+}
+
 export function languageRows(
   enabled: string[],
   status: LanguageCrisisStatus,
