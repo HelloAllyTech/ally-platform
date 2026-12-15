@@ -259,6 +259,27 @@ describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {
     );
   const context = { session: { id: 's-1' } } as any;
 
+  it('records a language card answer under the key update_brief reads (Ankita, 2026-12-15)', async () => {
+    const updateBrief = jest
+      .fn()
+      .mockResolvedValue({ modelResult: { ok: true }, events: [] });
+    const languageQuestion = {
+      id: 'q-lang',
+      field: 'languageIds',
+      options: [{ id: '1', label: 'English (India)', value: '1' }],
+    };
+    await build(updateBrief).recordAnswer(
+      { questionId: 'q-lang', answer: { optionIds: ['1'] } } as any,
+      [
+        { role: 'assistant', metadata: { questions: [languageQuestion] } },
+      ] as any,
+      context,
+    );
+    expect(updateBrief).toHaveBeenCalledWith({ languages: ['1'] }, context, {
+      fromTrainer: true,
+    });
+  });
+
   it('records a pick on a field question before the model reads it', async () => {
     const updateBrief = jest.fn().mockResolvedValue({
       modelResult: { ok: true },

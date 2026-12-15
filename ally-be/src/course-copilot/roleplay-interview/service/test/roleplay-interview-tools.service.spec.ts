@@ -1,4 +1,5 @@
 import {
+  characterChoiceProblem,
   libraryIdentity,
   RoleplayInterviewToolsService,
 } from '../roleplay-interview-tools.service';
@@ -435,6 +436,53 @@ describe('RoleplayInterviewToolsService', () => {
             client: { characterId: 'ch-1', characterName: 'Asha' },
           },
         }),
+      );
+      expect(outcome.modelResult.ok).toBe(true);
+    });
+
+    it('refuses a new character the agent chose itself (Ankita, 2026-12-15)', async () => {
+      const ctx = context({
+        brief: withChoice({ searched: false, matches: 0 }),
+      });
+      ctx.trainerWords = 'a widow who lost her husband\nbrowse';
+      const outcome = await service.updateBrief(
+        { client: { characterId: 'new' } },
+        ctx,
+      );
+      expect(outcome.modelResult.ok).toBe(false);
+      expect(JSON.stringify(outcome.modelResult)).toContain(
+        'trainer has not chosen one',
+      );
+      expect(ctx.session.brief.characterChoice?.decision).toBeUndefined();
+    });
+
+    it.each([
+      'Please create a new character for this',
+      'You decide the client',
+    ])(
+      'records a new character when the trainer said so: %s',
+      async (words) => {
+        const ctx = context({
+          brief: withChoice({ searched: false, matches: 0 }),
+        });
+        ctx.trainerWords = words;
+        const outcome = await service.updateBrief(
+          { client: { characterId: 'new' } },
+          ctx,
+        );
+        expect(outcome.modelResult.ok).toBe(true);
+      },
+    );
+
+    it('records a new character picked on the card', async () => {
+      const ctx = context({
+        brief: withChoice({ searched: false, matches: 0 }),
+      });
+      ctx.trainerWords = 'browse';
+      const outcome = await service.updateBrief(
+        { client: { characterId: 'new' } },
+        ctx,
+        { fromTrainer: true },
       );
       expect(outcome.modelResult.ok).toBe(true);
     });
@@ -912,6 +960,29 @@ describe('RoleplayInterviewToolsService', () => {
       );
       expect(out.modelResult.ok).toBe(true);
       expect(out.modelResult.searchFailed).toBe(true);
+    });
+
+    it('after a failed search the plan waits for the trainer to choose the client (Ankita, 2026-12-15)', async () => {
+      fitCheck.suggest.mockRejectedValue(new Error('ally-ai down'));
+      const brief = { ...COMPLETE_BRIEF, client: { description: 'A widow' } };
+      const ctx = context({ brief });
+      const search = await service.execute(
+        'search_characters',
+        { description: 'A widow' },
+        ctx,
+      );
+      expect(search.modelResult.message).toContain(
+        'Browse the Character Library',
+      );
+      expect(ctx.session.brief.characterChoice).toMatchObject({
+        searched: true,
+        searchFailed: true,
+      });
+      expect(characterChoiceProblem(ctx.session.brief)?.error).toBe(
+        'character_not_chosen',
+      );
+      ctx.session.brief.characterChoice.decision = 'new';
+      expect(characterChoiceProblem(ctx.session.brief)).toBeNull();
     });
   });
 

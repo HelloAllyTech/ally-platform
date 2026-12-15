@@ -30,6 +30,7 @@ import { RoleplayInterviewSessionRepository } from '../repository/roleplay-inter
 import {
   BROWSE_COMPETENCY_VALUE,
   CREATE_COMPETENCY_VALUE,
+  BROWSE_CHARACTER_VALUE,
   NEW_CHARACTER_VALUE,
 } from '../constants/roleplay-interview.constants';
 import { ROLEPLAY_TYPES } from '../constants/roleplay-types.data';
@@ -104,6 +105,21 @@ export function trainerAskedToAddState(words: string | undefined): boolean {
   if (!words) return false;
   return /\b(add|insert|another|extra|one more|new)\b[^.?!]{0,40}\bstates?\b/i.test(
     words,
+  );
+}
+
+/** Whether the trainer's own words ask for a newly written client ("create a new character"). */
+export function trainerAskedForNewCharacter(
+  words: string | undefined,
+): boolean {
+  if (!words) return false;
+  return (
+    /\b(new|create|write|make|invent)\b[^.?!]{0,30}\b(character|client|persona)\b/i.test(
+      words,
+    ) ||
+    /\bfrom scratch\b/i.test(words) ||
+    // Handing the decision over is a choice too ("you decide", "just build it").
+    /\b(you (decide|choose|pick)|up to you|just build|your call)\b/i.test(words)
   );
 }
 
@@ -312,7 +328,9 @@ const PROPOSE_PLAN: AgentToolDefinition = {
           'The closest roleplay type (list_roleplay_types, then get_roleplay_type): its id, and ' +
           'one line naming the cue in the competency or trainer notes you matched.',
         properties: {
-          id: { type: 'string' },
+          // Only these ids exist: an invented one ("grief-bereavement") cost a refused plan in
+          // every run (Ankita, 2026-12-15).
+          id: { type: 'string', enum: ROLEPLAY_TYPES.map((t) => t.id) },
           reason: { type: 'string' },
         },
         required: ['id', 'reason'],
@@ -962,7 +980,22 @@ export class RoleplayInterviewToolsService {
         fields.learnerProfileName = profile.name;
       }
     }
-    if (shaped.characterId !== undefined) {
+    // "Create a new character" is the trainer's choice too: after an unanswered character card
+    // the agent once wrote a widow itself "as a sensible default" (Ankita, 2026-12-15).
+    if (
+      shaped.characterId === NEW_CHARACTER_VALUE &&
+      !opts.fromTrainer &&
+      current.characterChoice?.decision !== 'new' &&
+      context.trainerWords !== undefined &&
+      !trainerAskedForNewCharacter(context.trainerWords)
+    ) {
+      errors.push(
+        'client.characterId: a new character is not recorded because the trainer has not ' +
+          'chosen one. Never decide the client yourself: ask on the characterId card (Browse ' +
+          'the Character Library, or Create a new character) and wait for their answer, even ' +
+          'when library search is unavailable.',
+      );
+    } else if (shaped.characterId !== undefined) {
       if (
         shaped.characterId === null ||
         shaped.characterId === NEW_CHARACTER_VALUE
@@ -1405,6 +1438,7 @@ export class RoleplayInterviewToolsService {
       await this.recordSearch(
         context,
         result.searchFailed ? 0 : characters.length,
+        Boolean(result.searchFailed),
       );
       // Matches found: the trainer gets the character card from code (the closest match,
       // browse the library, or a new character), not a list the model writes.
@@ -1445,9 +1479,7 @@ export class RoleplayInterviewToolsService {
           ...(result.searchFailed
             ? {
                 searchFailed: true,
-                message:
-                  'The Character Library search could not run just now. This says nothing ' +
-                  'about what the library holds; offer to describe a new character instead.',
+                message: SEARCH_FAILED_NEXT,
               }
             : {}),
           note: DATA_NOTE,
@@ -1458,7 +1490,7 @@ export class RoleplayInterviewToolsService {
       };
     } catch (error) {
       // A failed search never fails the turn: the trainer can describe a new character.
-      await this.recordSearch(context, 0).catch(() => undefined);
+      await this.recordSearch(context, 0, true).catch(() => undefined);
       this.logger.warn(
         `[ROLEPLAY_INTERVIEW] character search failed for ${context.session.id}: ${
           error instanceof Error ? error.message : String(error)
@@ -1471,9 +1503,7 @@ export class RoleplayInterviewToolsService {
           recommendedId: null,
           reason: null,
           searchFailed: true,
-          message:
-            'The Character Library search could not run just now. This says nothing about ' +
-            'what the library holds; offer to describe a new character instead.',
+          message: SEARCH_FAILED_NEXT,
         },
         summary: 'Character Library search unavailable',
       };
@@ -1614,14 +1644,18 @@ export class RoleplayInterviewToolsService {
   private async recordSearch(
     context: RoleplayInterviewToolContext,
     matches: number,
+    failed = false,
   ): Promise<void> {
     const current = context.session.brief ?? {};
+    const previous = { ...(current.characterChoice ?? {}) };
+    delete previous.searchFailed;
     const brief: RoleplayInterviewBrief = {
       ...current,
       characterChoice: {
-        ...(current.characterChoice ?? {}),
+        ...previous,
         searched: true,
         matches,
+        ...(failed ? { searchFailed: true } : {}),
       },
     };
     await this.sessionRepository.update({ id: context.session.id }, {
@@ -1681,6 +1715,14 @@ const CHARACTER_CARD_LATER =
   'the character card.';
 
 /** What search_characters asks of the agent when the library holds possible matches. */
+const SEARCH_FAILED_NEXT =
+  'The Character Library search could not run just now. This says nothing about what the ' +
+  'library holds, and the trainer still chooses the client: ask_trainer with field ' +
+  `characterId and two options, "Browse the Character Library" (value = "${BROWSE_CHARACTER_VALUE}"; ` +
+  'its picker lists the library without search) and "Create a new character" (value = ' +
+  `"${NEW_CHARACTER_VALUE}"). Never write or pick the character yourself, and never ask again ` +
+  'once they have answered.';
+
 const CHOOSE_CHARACTER_NEXT =
   'Before writing a new character, ask the trainer: ask_trainer with field characterId, one ' +
   'option per character above who could play this client (value = its id; mark the ' +
@@ -1705,6 +1747,12 @@ export function characterChoiceProblem(
         'Not proposed: search the Character Library first (search_characters with the ' +
         'client description). If it finds characters who could play this client, ask the ' +
         'trainer whether to use one of them or create a new character.',
+    };
+  }
+  if (choice.searchFailed && choice.decision !== 'new') {
+    return {
+      error: 'character_not_chosen',
+      message: `Not proposed: the trainer has not chosen the client. ${SEARCH_FAILED_NEXT}`,
     };
   }
   if (choice.matches > 0 && choice.decision !== 'new') {
