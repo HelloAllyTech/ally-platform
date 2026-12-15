@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import {
   useGetAccessListQuery,
   useGetAssistantChecklistQuery,
+  useGetScorecardQuery,
   useReadSourceAgainMutation,
   useSetChatbotStatusMutation,
 } from "@api";
@@ -17,6 +18,7 @@ import { AllNumbers } from "./AllNumbers";
 import { HowItsDoing } from "./HowItsDoing";
 import { Scorecard } from "./Scorecard";
 import { TemplateUpgrade } from "./TemplateUpgrade";
+import { INBOX } from "../../Inbox/copy";
 import { messageOf } from "../../Onboarding/create/logic";
 import { TemplateOriginLine } from "../../Templates/TemplateOriginLine";
 import { fill, HOME } from "../copy";
@@ -44,8 +46,10 @@ export const OverviewSection: React.FC<
     openAllNumbers?: boolean;
     /** TE1: "Change something" opens the panel the home uses for changes. */
     openChange?: () => void;
+    /** FIX-14DEC 11: a live bot's NEXT card, shown after who needs you rather than above Home. */
+    nextCard?: React.ReactNode;
   }
-> = ({ bot, home, openAllNumbers = false, canEdit, go, openChange }) => {
+> = ({ bot, home, openAllNumbers = false, canEdit, go, openChange, nextCard }) => {
   const [setStatus, statusState] = useSetChatbotStatusMutation();
   const { permissions } = useUser();
   // The full numbers (reply time, languages, document use) are for Ally staff only.
@@ -93,6 +97,19 @@ export const OverviewSection: React.FC<
   // TE1 UI audit (W4): an editor sees the NEXT card above; when it names the same item, this line
   // would only repeat it.
   const problemIsNext = canEdit && Boolean(problem) && checklist?.next === problem?.id;
+
+  const scorecard = (
+    <Scorecard
+      botId={bot.id}
+      canEdit={canEdit}
+      go={go}
+      notOn={!live}
+      // FIX-14DEC 11: once it's live, the questions it couldn't answer come before the numbers.
+      questionsFirst={live}
+      // TE1 UI audit (W4): How it's doing already says "Nobody has chatted yet…" with its button.
+      emptySaidAbove={canEdit && neverLive}
+    />
+  );
 
   return (
     <>
@@ -155,18 +172,28 @@ export const OverviewSection: React.FC<
         />
       </Group>
 
-      {/* TE1 phase 1: "Here's what I'll do", read back from the bot. */}
-      <PlanCard
-        botId={bot.id}
-        draft={neverLive}
-        createdAt={bot.createdAt}
-        canEdit={canEdit}
-        live={live}
-        onChange={canEdit ? openChange : undefined}
-      />
+      {/* FIX-14DEC 11: a live bot leads with people waiting and safety replies. */}
+      {live && <NeedsYouNow botId={bot.id} waiting={bot.waitingForPerson ?? 0} go={go} />}
+      {nextCard}
+
+      {/* TE1 phase 1: "Here's what I'll do", read back from the bot. Once it's live, it's in
+          Settings (FIX-14DEC 11): Home is for what is happening now. */}
+      {!live && (
+        <PlanCard
+          botId={bot.id}
+          draft={neverLive}
+          createdAt={bot.createdAt}
+          canEdit={canEdit}
+          live={live}
+          onChange={canEdit ? openChange : undefined}
+        />
+      )}
 
       {/* SS1 S10: only when the server offers one, so other assistants are unchanged. */}
       {canEdit && <TemplateUpgrade botId={bot.id} live={live} />}
+
+      {/* Live: the questions and this week's numbers, then the trend. */}
+      {live && scorecard}
 
       <HowItsDoing
         botId={bot.id}
@@ -184,14 +211,7 @@ export const OverviewSection: React.FC<
         />
       )}
 
-      <Scorecard
-        botId={bot.id}
-        canEdit={canEdit}
-        go={go}
-        notOn={!live}
-        // TE1 UI audit (W4): How it's doing already says "Nobody has chatted yet…" with its button.
-        emptySaidAbove={canEdit && neverLive}
-      />
+      {!live && scorecard}
 
       {/* Latency, languages and document use: Ally staff only. */}
       {isStaff && (
@@ -254,6 +274,49 @@ const StaleNudge: React.FC<{ botId: string; days: number; documentId: string }> 
           {o.readFailed}
         </p>
       )}
+    </Group>
+  );
+};
+
+/**
+ * FIX-14DEC 11: the top of a live bot's Home: people waiting for a person (counted as the Inbox
+ * lists them) and this week's safety replies, each with the way to the Inbox. Nothing when both
+ * are none.
+ */
+const NeedsYouNow: React.FC<{
+  botId: string;
+  waiting: number;
+  go: SectionProps["go"];
+}> = ({ botId, waiting, go }) => {
+  const { data } = useGetScorecardQuery(botId);
+  const safety = data?.thisWeek.crisis ?? 0;
+  if (!waiting && !safety) return null;
+  const rows = [
+    { key: "waiting", n: waiting, label: INBOX.needsPerson },
+    {
+      key: "safety",
+      n: safety,
+      label: `${HOME.scorecard.labels.safety} · ${HOME.scorecard.thisWeek}`,
+    },
+  ].filter(row => row.n > 0);
+  return (
+    <Group testId="overview-needs-you">
+      <div className="ally-home__row">
+        <div>
+          {rows.map(row => (
+            <p
+              key={row.key}
+              className="ally-body ally-home__strong"
+              data-testid={`overview-needs-${row.key}`}
+            >
+              {row.n} · {row.label}
+            </p>
+          ))}
+        </div>
+        <Button variant="secondary" type="button" onClick={() => go("conversations")}>
+          {CHECKLIST_COPY.nextCard.action.first_chat}
+        </Button>
+      </div>
     </Group>
   );
 };

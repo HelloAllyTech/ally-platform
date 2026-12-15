@@ -186,7 +186,7 @@ export const QuizResults: FC<QuizResultsProps> = ({
   const isSurvey = feedbackHidden || result.scorePct === null || isSurveyQuiz(result.questions);
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-6 sm:px-6">
+    <div className="h-full touch-pan-y overflow-y-auto px-4 py-6 sm:px-6">
       <div className="mx-auto flex max-w-2xl flex-col items-center">
         {isSurvey ? (
           <>

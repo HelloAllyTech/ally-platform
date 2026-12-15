@@ -11,6 +11,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.config import settings
 from app.core.constants import APISettings
+from app.core.llm.router import ROUTE_HEADER, parse_ticket, use_ticket
 from app.core.llm_usage.scope import parse_header, use_scope
 from app.utils.logger import logger, trace_id_var
 
@@ -83,6 +84,30 @@ class UsageScopeMiddleware:
             await self.app(scope, receive, send)
 
 
+class RouteTicketMiddleware:
+    """MESH1: holds ally-be's ``X-Ally-Route`` ticket for the request, so the model
+    router obeys the bot's privacy level, model choice and the switches. Pure ASGI
+    for the same reason as ``UsageScopeMiddleware``. No header, or a malformed
+    one, means no ticket: today's path."""
+
+    HEADER = ROUTE_HEADER.encode()
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        raw = None
+        for name, value in scope.get("headers") or []:
+            if name.lower() == self.HEADER:
+                raw = value
+                break
+        with use_ticket(parse_ticket(raw)):
+            await self.app(scope, receive, send)
+
+
 def get_middlewares() -> List[Middleware]:
     """
     Create and configure middleware for the application.
@@ -99,5 +124,6 @@ def get_middlewares() -> List[Middleware]:
         ),
         Middleware(AuthMiddleware),
         Middleware(UsageScopeMiddleware),
+        Middleware(RouteTicketMiddleware),
     ]
     return middlewares

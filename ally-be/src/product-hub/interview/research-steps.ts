@@ -1,6 +1,7 @@
 import {
   HUB_CATALOG_TOOL,
   HUB_PROMPT_EDITS_TOOL,
+  HUB_RECENT_CHANGES_TOOL,
   HUB_STRATEGY_OVERVIEW_TOOL,
   HUB_STRATEGY_READ_TOOL,
   HUB_WEB_RESULTS_TOOL,
@@ -176,6 +177,13 @@ const STEP_WORDS: Record<string, StepWords> = {
     done: 'Searched the code',
     what: 'the code',
     found: (o) => countOr(arr(o.results).length, 'file', 'files'),
+  },
+  [HUB_RECENT_CHANGES_TOOL]: {
+    doing: 'Checking recent code changes',
+    done: 'Checked recent code changes',
+    what: 'recent code changes',
+    found: (o) =>
+      countOr(items(o).length, 'merged pull request', 'merged pull requests'),
   },
   wiki_search: {
     doing: 'Searching the wiki',

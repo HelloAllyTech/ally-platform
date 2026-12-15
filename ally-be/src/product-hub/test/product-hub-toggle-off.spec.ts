@@ -436,6 +436,8 @@ describe('Product Hub with the toggle off', () => {
         'ideaActivity',
         'keep',
         'opportunityActivity',
+        'questionChat',
+        'questionChats',
         'search',
         'switchReading',
         'undo',

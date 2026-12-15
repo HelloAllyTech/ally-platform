@@ -48,7 +48,9 @@ export function Cover({
         : null;
   return (
     <div className="bp-screen bp-pad">
-      <div className="bp-cover-image ally-rise">
+      <div
+        className={`bp-cover-image ally-rise${branding.look?.cover ? "" : " bp-cover-image--plain"}`}
+      >
         {/* CP1: the owner's cover (no words on it), or the orb in the brand colour. */}
         {branding.look?.cover ? (
           <img
@@ -63,7 +65,7 @@ export function Cover({
           <span
             className="ally-orb ally-breathe"
             aria-hidden="true"
-            style={{ width: 96, height: 96 }}
+            style={{ width: 56, height: 56 }}
           />
         )}
         <span className="bp-logo-tile">

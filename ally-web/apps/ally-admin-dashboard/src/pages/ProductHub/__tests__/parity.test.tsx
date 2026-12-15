@@ -38,6 +38,20 @@ const api = vi.hoisted(() => ({
 const ok = (v: unknown = {}) => ({ unwrap: () => Promise.resolve(v) });
 
 // Chunk 10c: the page shows the Opportunity's activity log from the front door.
+// 12-15: a Hub-born Opportunity's page has its chat beside the PRD; its own suite covers the chat.
+vi.mock("../home/OpportunityChat", async importOriginal => ({
+  ...(await importOriginal<typeof import("../home/OpportunityChat")>()),
+  OpportunityChat: () => <div data-testid="workspace-chat-mock" />,
+  OpportunityChatComposer: () => null,
+}));
+vi.mock("../home/IdeaInterview", async importOriginal => ({
+  ...(await importOriginal<typeof import("../home/IdeaInterview")>()),
+  IdeaInterview: () => null,
+}));
+vi.mock("@api/productHubIdeas", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api/productHubIdeas")>()),
+  useGetHubIdeaQuery: () => ({ data: undefined }),
+}));
 vi.mock("@api/productHubFrontDoor", () => ({
   useGetHubOpportunityActivityQuery: () => ({
     data: { items: [] },
@@ -371,7 +385,7 @@ describe("A Hub-born Opportunity", () => {
     expect(screen.getAllByTestId("not-pursuing-dialog")).toHaveLength(2);
   });
 
-  it("sends an accepted one to Builder with the repos the PRD points at, then opens Builder (12-15)", async () => {
+  it("sends an accepted one to Builder in one click, with no repos, then opens Builder (12-15)", async () => {
     api.opportunity.current = hubBorn({ stage: "accepted" });
     api.send.mockReturnValue(
       ok({ sessionId: "s-1", created: true, openingMessage: "Build OPP-0995" }),
@@ -379,29 +393,22 @@ describe("A Hub-born Opportunity", () => {
     renderPage("OPP-0995");
     expect(screen.queryByTestId("opportunity-build")).toBeNull();
     fireEvent.click(screen.getByTestId("stage-send-to-builder"));
-    const dialog = screen.getByTestId("send-to-builder-dialog");
-    const box = (name: string) => within(dialog).getByRole("checkbox", { name: new RegExp(name) });
-    await waitFor(() => expect((box("ally-web") as HTMLInputElement).checked).toBe(true));
-    expect((box("ally-mobile") as HTMLInputElement).checked).toBe(false);
-    fireEvent.click(box("ally-mobile"));
-    fireEvent.click(screen.getByRole("button", { name: "Send and open Builder" }));
-    await waitFor(() =>
-      expect(api.send).toHaveBeenCalledWith({
-        code: "OPP-0995",
-        repos: ["ally-be", "ally-web", "ally-mobile"],
-      }),
-    );
+    // No dialog: Builder's own plan picks the repos.
+    expect(screen.queryByTestId("send-to-builder-dialog")).toBeNull();
+    await waitFor(() => expect(api.send).toHaveBeenCalledWith({ code: "OPP-0995" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Sent to Builder."));
   });
 
-  it("says why it can't be sent without Builder access (12-15)", () => {
+  it("says why it can't be sent without Builder access, and sends nothing (12-15)", async () => {
     api.opportunity.current = hubBorn({ stage: "accepted" });
     api.builderOptions.current = { ...api.builderOptions.current, mayBuild: false };
+    api.send.mockClear();
     renderPage("OPP-0995");
     fireEvent.click(screen.getByTestId("stage-send-to-builder"));
-    expect(screen.getByRole("alert").textContent).toMatch(/Builder feature toggle/);
-    expect(
-      (screen.getByRole("button", { name: "Send and open Builder" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Builder feature toggle/)),
+    );
+    expect(api.send).not.toHaveBeenCalled();
     api.builderOptions.current = { ...api.builderOptions.current, mayBuild: true };
   });
 

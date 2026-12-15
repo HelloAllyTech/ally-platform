@@ -65,7 +65,6 @@ import {
   RoundAllAtOnce,
   ResearchStrip,
   RoundOneByOne,
-  WorkedOut,
 } from "./AnswerFirst";
 import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
@@ -74,10 +73,11 @@ import {
   AskedMidRound,
   byAsked,
   focusRound,
-  HistoryRow,
+  FrozenQuestion,
   roundNote,
   roundsOf,
-  SentRoundBlock,
+  RoundReplay,
+  WorkedOutMessage,
 } from "./InterviewHistory";
 import { OpportunityChatComposer } from "./OpportunityChat";
 import { ResearchLive } from "./ResearchLive";
@@ -1038,26 +1038,6 @@ const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneB
   );
 };
 
-/** The idea page: "What I worked out (9) ›", opened on demand (board: Remaining questions). */
-const WorkedOutToggle: React.FC<{ data: HubInterview }> = ({ data }) => {
-  const [open, setOpen] = useState(false);
-  const rail = data.checks;
-  if (!rail?.settled) return null;
-  return (
-    <div className="flex flex-col border border-solid border-border-light bg-white">
-      <button
-        type="button"
-        aria-expanded={open}
-        className={`${linkButton} self-start px-4 py-2.5`}
-        onClick={() => setOpen(v => !v)}
-      >
-        {c.workedOutLink(rail.settled)} {open ? "‹" : "›"}
-      </button>
-      {open && <WorkedOut ideaId={data.ideaId} rail={rail} />}
-    </div>
-  );
-};
-
 /** What the chat ends with: the question, a pass running, who it waits for, or why it stopped. */
 const Next: React.FC<{
   data: HubInterview;
@@ -1317,11 +1297,11 @@ export const IdeaInterview: React.FC<{
       piece: r.piece,
       key: `round-${r.runId}`,
       el: (
-        <SentRoundBlock
+        // 12-15 (owner): a sent round replays as its cards, frozen, not a folded summary.
+        <RoundReplay
           key={`round-${r.runId}`}
           round={r}
           note={r === lastSent ? roundNote(r, data.checks) : null}
-          defaultOpen={r === lastSent}
         />
       ),
     })),
@@ -1393,7 +1373,10 @@ export const IdeaInterview: React.FC<{
           <ResearchStrip data={data} stepsOnly />
         </div>
       )}
-      {!underFirstReply && <WorkedOutToggle data={data} />}
+      {/* 12-15 (owner): what research settled is the Hub's message, open, not a link. */}
+      {!underFirstReply && (
+        <WorkedOutMessage ideaId={ideaId} rail={data.checks} answered={data.history} />
+      )}
       {!underFirstReply && similar?.length ? (
         <SimilarLine ideaId={ideaId} similar={similar} />
       ) : null}
@@ -1417,11 +1400,11 @@ export const IdeaInterview: React.FC<{
                 .filter(k => k.runId === rounds.asking!.runId && k.status !== "withdrawn")
                 .sort(byAsked);
               return done.length ? (
-                <ul className="m-0 list-none border border-solid border-border-light bg-white px-3.5 py-1 [&>li:first-child]:border-t-0">
+                <div className="flex flex-col gap-3">
                   {done.map(k => (
-                    <HistoryRow key={k.id} card={k} />
+                    <FrozenQuestion key={k.id} card={k} />
                   ))}
-                </ul>
+                </div>
               ) : null;
             })()}
           <Next

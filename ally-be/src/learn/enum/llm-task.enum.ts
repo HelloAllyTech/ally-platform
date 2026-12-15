@@ -224,6 +224,8 @@ export enum LlmTask {
   PRODUCT_HUB_STRATEGY_FIT = 'product_hub_strategy_fit',
   PRODUCT_HUB_PRD = 'product_hub_prd',
   PRODUCT_HUB_PRD_WRITER = 'product_hub_prd_writer',
+  /** 12-15: the PRD's build half (requirements, settings, dependencies, alternatives, reach). */
+  PRODUCT_HUB_PRD_BUILD_PLAN = 'product_hub_prd_build_plan',
   PRODUCT_HUB_OPPORTUNITY_CHAT = 'product_hub_opportunity_chat',
   // Chunk 10c: the Hub classifier (composer_intent) and the Hub agent's answer and request runs.
   PRODUCT_HUB_COMPOSER_INTENT = 'product_hub_composer_intent',
@@ -286,6 +288,9 @@ export enum LlmTask {
   CHECKUP_JUDGE = 'checkup_judge',
   // Writes an assistant's checkup questions from its learned details (chunk 20a-2).
   CHECKUP_QUESTIONS = 'checkup_questions',
+  // MESH1 nightly judge (ally-ai): samples yesterday's Good Bots model calls per job
+  // and scores grounded, language/script and safe on the call-log row. Ally spend.
+  MODEL_CALL_JUDGE = 'model_call_judge',
   // Feedback → skill mapping (src/foundational-skills): one call per completed
   // session whose debrief names areas of growth, filing each under one
   // foundational helping skill (or none) for the Helping skills "named

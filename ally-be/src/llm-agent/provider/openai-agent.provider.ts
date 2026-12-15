@@ -43,20 +43,46 @@ interface PartialToolCall {
  *   a truncated turn is exactly when they don't parse, and the caller's
  *   `max_tokens` handling is what should deal with it.
  */
+/**
+ * MESH1: the same adapter reaching OpenRouter, which speaks Chat Completions.
+ * Every per-model rule (temperature, effort) still reads our own model id; only
+ * the id on the wire and the provider preferences differ.
+ */
+export interface OpenAiCompatibleOptions {
+  /** Provider name for usage and errors (`openrouter`). */
+  name: string;
+  baseURL: string;
+  /** Our model id as the endpoint names it (`gpt-5.4` → `openai/gpt-5.4`). */
+  wireModel: (model: string) => string;
+  /** Extra request fields (OpenRouter's `provider` preferences). */
+  extraBody?: Record<string, unknown>;
+}
+
 export class OpenAiAgentProvider implements IAgentLlmProvider {
-  readonly name = 'openai';
+  readonly name: string;
 
   constructor(
     private readonly apiKey: string,
     private readonly clientOverride?: OpenAI,
-  ) {}
+    private readonly compatible?: OpenAiCompatibleOptions,
+  ) {
+    this.name = compatible?.name ?? 'openai';
+  }
 
   async *stream(request: AgentStreamRequest): AsyncGenerator<AgentStreamEvent> {
-    const client = this.clientOverride ?? new OpenAI({ apiKey: this.apiKey });
+    const client =
+      this.clientOverride ??
+      new OpenAI({
+        apiKey: this.apiKey,
+        ...(this.compatible ? { baseURL: this.compatible.baseURL } : {}),
+      });
 
     const stream = await client.chat.completions.create(
       {
-        model: request.model,
+        ...((this.compatible?.extraBody ?? {}) as object),
+        model: this.compatible
+          ? this.compatible.wireModel(request.model)
+          : request.model,
         messages: this.toOpenAiMessages(request),
         max_completion_tokens: request.maxTokens,
         ...(request.tools?.length
@@ -109,6 +135,7 @@ export class OpenAiAgentProvider implements IAgentLlmProvider {
     let text = '';
     let finishReason: string | undefined;
     let usage: any;
+    let providerServed: string | undefined;
     // Keyed by the delta's `index`, which is the only thing tying a fragment
     // to its call — `id` and `name` arrive once, on the first fragment only.
     const toolCalls = new Map<number, PartialToolCall>();
@@ -116,6 +143,9 @@ export class OpenAiAgentProvider implements IAgentLlmProvider {
     for await (const chunk of stream as AsyncIterable<any>) {
       if (chunk?.usage) {
         usage = chunk.usage;
+      }
+      if (typeof chunk?.provider === 'string') {
+        providerServed = chunk.provider;
       }
       const choice = chunk?.choices?.[0];
       if (!choice) {
@@ -176,6 +206,15 @@ export class OpenAiAgentProvider implements IAgentLlmProvider {
           outputTokens: usage?.completion_tokens ?? 0,
           cachedTokens:
             usage?.prompt_tokens_details?.cached_tokens ?? undefined,
+          ...(typeof usage?.completion_tokens_details?.reasoning_tokens ===
+          'number'
+            ? {
+                reasoningTokens:
+                  usage.completion_tokens_details.reasoning_tokens,
+              }
+            : {}),
+          ...(typeof usage?.cost === 'number' ? { costUsd: usage.cost } : {}),
+          ...(providerServed ? { providerServed } : {}),
         },
       },
     };

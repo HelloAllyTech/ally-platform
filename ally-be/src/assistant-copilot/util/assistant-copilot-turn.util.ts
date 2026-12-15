@@ -307,9 +307,14 @@ export const ASSISTANT_COPILOT_RECEIPT_VOCABULARY: AgentReceiptVocabulary = {
     ),
 };
 
-/** Prose that tells the author something changed. Narrow on purpose (Builder's rule). */
+/**
+ * Prose that tells the author something changed. Narrow on purpose (Builder's rule).
+ * FIX-14DEC (P4): "I've put the three services into the directory list" was said with nothing
+ * changed and slipped past, so it also knows put, filled in, entered, inserted, created and
+ * stored, and "… are now in your list"; never in a question or offer ("Shall I put …?").
+ */
 const CLAIMS_A_CHANGE =
-  /\b(I'?ve|I have|I)\s+(just\s+)?(updated|changed|set|switched|added|removed|renamed|rewrote|rewritten|saved|turned (on|off)|recorded|noted|lowered|raised|moved|deleted|archived)\b|\b(tone|greeting|instructions|name|model|languages?|rules?|settings?|passages?)\s+(is|are|has been|have been|was|were)\s+(now\s+)?(updated|changed|set|saved)\b/i;
+  /(?<!\b(?:shall|should|can|could|may|will|would|do|did|to|want me to|let)\s)\b(I'?ve|I have|I)\s+(just\s+)?(updated|changed|set|switched|added|removed|renamed|rewrote|rewritten|saved|turned (on|off)|recorded|noted|lowered|raised|moved|deleted|archived|put|placed|filled in|entered|inserted|created|stored)\b|\b(tone|greeting|instructions|name|model|languages?|rules?|settings?|passages?)\s+(is|are|has been|have been|was|were)\s+(now\s+)?(updated|changed|set|saved)\b|\b(is|are)\s+now\s+(in|on)\s+(the|your)\b[^.?!]*\blist\b/i;
 
 export function claimsAssistantChange(
   text: string | null | undefined,

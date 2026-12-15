@@ -6,6 +6,7 @@ import type { ListRecordView } from '../../lists/list-types';
 import { AgentRunTokenService } from '../agent-run-token.service';
 import {
   isPlainYes,
+  offerAction,
   namesEntry,
   offerFor,
   shortPlace,
@@ -47,6 +48,39 @@ describe('consent for list writes (chunk H1)', () => {
       'Yes please, go ahead and book it for me right now thanks',
       '',
     ])('%s is not', (text) => expect(isPlainYes(text)).toBe(false));
+  });
+
+  describe('to a cancel question (FIX-14DEC P9)', () => {
+    it.each([
+      'yes cancel',
+      'Yes, cancel it',
+      'cancel it',
+      'please cancel',
+      'haan cancel kar do',
+      'haan radd kar do',
+      'ok cancel',
+    ])('%s is a yes', (text) => expect(isPlainYes(text, 'cancel')).toBe(true));
+    it.each([
+      'no dont cancel',
+      'cancel and book 3pm instead',
+      'cancel the other one',
+      'nahi',
+      'cancel?',
+    ])('%s is not', (text) => expect(isPlainYes(text, 'cancel')).toBe(false));
+    it('"yes cancel" is still not a yes to a booking', () => {
+      expect(isPlainYes('yes cancel')).toBe(false);
+      expect(isPlainYes('yes cancel', 'create')).toBe(false);
+    });
+    it('an offer from before BT1 is a cancel by its question', () => {
+      expect(
+        offerAction({
+          questions: { en: 'Shall I cancel your Eye checkup?', hi: '' },
+        }),
+      ).toBe('cancel');
+      expect(
+        offerAction({ questions: { en: 'Shall I book Eye checkup?', hi: '' } }),
+      ).toBeUndefined();
+    });
   });
 
   const list = {
@@ -110,6 +144,31 @@ describe('consent for list writes (chunk H1)', () => {
       'Shall I book Antenatal check-up on Sat 28 Nov 2026, 10:00 for Anita Test?',
     );
     expect(offer.questions.hi.match(/Sat 28 Nov 2026, 10:00/g)).toHaveLength(1);
+  });
+
+  it('a contact known only by email or number is not named (FIX-14DEC P19)', () => {
+    for (const label of ['asha.test@example.org', '+91 98200 00007']) {
+      const offer = offerFor(
+        list,
+        'create',
+        {
+          id: 'new',
+          title: 'Sat 21 Nov 2026, 13:00',
+          display: {
+            slot: 'Sat 21 Nov 2026, 13:00',
+            client: label,
+            service: 'Eye checkup',
+            status: 'booked',
+          },
+        } as unknown as ListRecordView,
+        null,
+        true,
+      );
+      expect(offer.questions.en).toBe(
+        'Shall I book Eye checkup on Sat 21 Nov 2026, 13:00?',
+      );
+      expect(offer.questions.hi).not.toContain(label);
+    }
   });
 
   it('a booking for someone else says their name back (Q4 B13)', () => {

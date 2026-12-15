@@ -23,6 +23,8 @@ import { logger } from "@ally-ui-mono/ui-shared";
 import { ApiEndpoints, HttpMethod, LOCAL_STORAGE_KEYS, ROUTES, TAG_TYPES } from "@constants";
 import { RefreshResponse } from "@types";
 
+import { loginPathAfterLogout } from "../utils/partnerSso";
+
 // Environment variables for API configuration
 const API_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -68,7 +70,8 @@ export const handleLogout = () => {
 
   // Redirect to login. Login.tsx reads `sessionExpired` to toast an
   // explanation and `returnTo` to navigate there after a successful sign-in.
-  window.location.href = `${ROUTES.LOGIN}?${params.toString()}`;
+  // After a partner sign-in, the partner's own login (`org`, see utils/partnerSso).
+  window.location.href = loginPathAfterLogout(params);
 };
 
 /**

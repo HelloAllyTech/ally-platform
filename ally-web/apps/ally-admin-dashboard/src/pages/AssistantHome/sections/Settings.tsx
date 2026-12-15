@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useGetGoLiveChecklistQuery } from "@api";
+import { ChatbotStatus } from "@types";
 
 import { manageBotsPath } from "../../BuilderHome/paths";
 import { HOME } from "../copy";
@@ -21,6 +22,7 @@ import { AgentTab } from "../../WhatsAppBot/AgentTab";
 import { ChatbotSettingsTab } from "../../WhatsAppBot/ChatbotSettingsTab";
 import { isCareTeam } from "../careTeam";
 import { STRUCTURE } from "../copy/structure";
+import { PlanCard } from "../plan/PlanCard";
 import { DuplicateChatbot } from "../safety/DuplicateChatbot";
 import { SafetyPrivacy } from "../safety/SafetyPrivacy";
 import { RemoveDialog } from "../ui/RemoveDialog";
@@ -157,6 +159,10 @@ export const SettingsSection: React.FC<SectionProps> = props => {
   return (
     <div className="ally-home__stack" data-testid="settings">
       <SectionHead title={STRUCTURE.sections.settings} subtitle={STRUCTURE.subtitles.settings} />
+      {/* FIX-14DEC 11: once it's live, "Here's what I'll do" is here, not on Home. */}
+      {bot.status === ChatbotStatus.LIVE && (
+        <PlanCard botId={bot.id} draft={false} createdAt={bot.createdAt} canEdit={canEdit} live />
+      )}
       <SafetySection {...props} />
       {/* TF1 S4: the helpline number a template wrote, waiting for the owner's confirm. */}
       <HelplineConfirm botId={props.bot.id} canEdit={props.canEdit} />

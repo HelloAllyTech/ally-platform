@@ -65,6 +65,23 @@ class AnthropicSettings(BaseModel):
     API_KEY: Optional[str] = None
 
 
+class OpenRouterSettings(BaseModel):
+    """MESH1: OpenRouter, the standard path for Good Bots model calls once the
+    router is on. Optional so every environment boots without it; with no key the
+    router never routes (today's path)."""
+
+    API_KEY: Optional[str] = None
+    BASE_URL: str = Field("https://openrouter.ai/api/v1")
+
+
+class ModelRouterSettings(BaseModel):
+    """MESH1: ally-ai's own lock on the model router. Both this and a route ticket
+    from ally-be (which carries ally-be's switch and the jobs switched on) are
+    needed before a call leaves today's path."""
+
+    ENABLED: bool = False
+
+
 class KnowledgeAgentSettings(BaseModel):
     """WhatsApp Q&A bot's retrieval-augmented answering agent.
 
@@ -539,6 +556,8 @@ class AppSettings(BaseSettings):
     TRANSCRIPTION: TranscriptionSettings
     GEMINI: GeminiSettings = Field(default_factory=GeminiSettings)
     ANTHROPIC: AnthropicSettings = Field(default_factory=AnthropicSettings)
+    OPENROUTER: OpenRouterSettings = Field(default_factory=OpenRouterSettings)
+    MODEL_ROUTER: ModelRouterSettings = Field(default_factory=ModelRouterSettings)
     KNOWLEDGE_AGENT: KnowledgeAgentSettings = Field(
         default_factory=KnowledgeAgentSettings
     )

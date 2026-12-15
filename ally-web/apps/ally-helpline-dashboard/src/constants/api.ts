@@ -6,6 +6,7 @@ export const ApiEndpoints = {
     COMPLETE_PROFILE: "/v1/users/me/complete-profile",
     GENERATE_OTP: "/v2/auth/generate-otp",
     VERIFY_OTP: "/v2/auth/verify-otp",
+    SELECT_ORGANISATION: "/v2/auth/select-organisation",
     MAGIC_LINK_VERIFY: "/v1/auth/magic-link/verify",
     /** Partner sign-on: swap the one-time code for a session. */
     PARTNER_SSO_EXCHANGE: "/v1/auth/partner-sso/exchange",

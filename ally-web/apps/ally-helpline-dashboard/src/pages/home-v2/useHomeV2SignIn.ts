@@ -12,6 +12,7 @@ import {
   useVerifyOTPMutation,
 } from "@api";
 import { LOCAL_STORAGE_KEYS, ROUTES, User } from "@constants";
+import { resolveSignIn } from "@utils";
 
 /** The same raw key `/login` reads to prefill the email, so both pages share it. */
 export const REMEMBERED_EMAIL_KEY = "rememberedEmail";
@@ -23,8 +24,9 @@ const DEFAULT_EXPIRY_MINUTES = 5;
 export type CodeRequestOutcome =
   | { status: "sent"; expiryMinutes: number }
   | { status: "send-failed" };
-export type VerifyOutcome = "signed-in" | "wrong-code" | "suspended" | "failed";
-export type GoogleOutcome = "signed-in" | "no-account" | "suspended" | "failed";
+// "cancelled": the email has accounts in several organisations and the picker was closed.
+export type VerifyOutcome = "signed-in" | "wrong-code" | "suspended" | "failed" | "cancelled";
+export type GoogleOutcome = "signed-in" | "no-account" | "suspended" | "failed" | "cancelled";
 
 const statusOf = (error: unknown) => (error as FetchBaseQueryError | undefined)?.status;
 const messageOf = (error: unknown) =>
@@ -97,7 +99,10 @@ export const useHomeV2SignIn = () => {
     async (email: string, otp: string): Promise<VerifyOutcome> => {
       try {
         const response = await verifyOTP({ email, otp }).unwrap();
-        holdTokens(response.accessToken, response.refreshToken, email);
+        // Several organisations: the person picks one first (OrgPickerHost).
+        const tokens = await resolveSignIn(response);
+        if (!tokens) return "cancelled";
+        holdTokens(tokens.accessToken, tokens.refreshToken, email);
         return "signed-in";
       } catch (error) {
         if (messageOf(error)?.toLowerCase() === User.USER_SUSPENDED) {
@@ -122,7 +127,9 @@ export const useHomeV2SignIn = () => {
         : { accessToken: tokenData.accessToken };
       try {
         const response = await googleSignIn(params).unwrap();
-        holdTokens(response.accessToken, response.refreshToken, null);
+        const tokens = await resolveSignIn(response);
+        if (!tokens) return "cancelled";
+        holdTokens(tokens.accessToken, tokens.refreshToken, null);
         return "signed-in";
       } catch (error) {
         if (messageOf(error)?.toLowerCase() === User.USER_SUSPENDED) {

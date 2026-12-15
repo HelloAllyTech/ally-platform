@@ -61,6 +61,27 @@ vi.mock("@api", async importOriginal => ({
   useGetChatbotsQuery: () => ({ data: mockList, isLoading: mockLoading, isError: false }),
   useGetMyCreditsQuery: () => ({ data: undefined }),
   useGetTemplateCatalogueQuery: () => ({ data: undefined }),
+  // FIX-14DEC (UI4): a template's "What you get".
+  useGetTemplatePreviewQuery: (id: string) => ({
+    data: {
+      template: { id, name: "Helpline and crisis support" },
+      gone: false,
+      added: {
+        lists: [{ key: "callback_requests", name: "Callback requests", line: "Offer a callback." }],
+        answers: { n: 0, names: [] },
+        checkups: { n: 7, at_risk: true },
+        pack: "Mental health safety",
+      },
+      behaves: [{ text: "It asks one question at a time.", chip: "rule" }],
+      aims: [],
+      later: "",
+      not_on: false,
+      asks: ["Who is this helpline for, in your own words?", "What number can people call?"],
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
   // UX3 (U12, U14): each card's checklist count.
   useGetChecklistSummariesQuery: () => ({ data: mockSummaries }),
   // Book plan P6: the saved copilot is off here, so the 1280px floor stays.
@@ -123,8 +144,20 @@ describe("BuilderHome", () => {
     delete window.matchMedia;
   });
 
-  it("has three tabs, Create new bot, Manage your bots and Credits, and opens on Create new bot", () => {
+  it("has three tabs, and opens on Manage your bots for someone with bots, no hero (FIX-14DEC 8)", () => {
     renderHome();
+    const tabs = screen.getByRole("tablist", { name: "Good Bots" });
+    expect(
+      within(tabs).getByRole("tab", { name: "Manage your bots" }).getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(screen.getByTestId("bots-search")).toBeTruthy();
+    expect(document.querySelector(".ally-gb-hero")).toBeNull();
+  });
+
+  it("has three tabs, Create new bot, Manage your bots and Credits, and opens on Create new bot with no bots yet", () => {
+    mockList = { chatbots: [], canCreate: true };
+    renderHome();
+    expect(document.querySelector(".ally-gb-hero")).not.toBeNull();
     const tabs = screen.getByRole("tablist", { name: "Good Bots" });
     expect(
       within(tabs)
@@ -151,7 +184,8 @@ describe("BuilderHome", () => {
     fireEvent.click(screen.getByRole("tab", { name: /^Drafts/ }));
     expect(screen.getByTestId("where").textContent).toBe("/assistants?tab=bots&view=drafts");
     fireEvent.click(screen.getByRole("tab", { name: /^All/ }));
-    expect(screen.getByTestId("where").textContent).toBe("/assistants?tab=bots");
+    // FIX-14DEC 8: the list is the default for someone with bots, so All is the bare address.
+    expect(screen.getByTestId("where").textContent).toBe("/assistants");
     expect(screen.getByTestId("bots-search")).toBeTruthy();
   });
 
@@ -164,11 +198,13 @@ describe("BuilderHome", () => {
     expect(screen.queryByTestId("builder-create")).toBeNull();
   });
 
-  it("goes back to the bare address when Create new bot is chosen again", () => {
+  it("goes back to the bare address when the default tab is chosen again", () => {
     renderHome(BOTS);
     fireEvent.click(screen.getByRole("tab", { name: "Create new bot" }));
-    expect(screen.getByTestId("where").textContent).toBe("/assistants");
+    expect(screen.getByTestId("where").textContent).toBe("/assistants?tab=create");
     expect(screen.getByTestId("builder-create")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Manage your bots" }));
+    expect(screen.getByTestId("where").textContent).toBe("/assistants");
   });
 
   it("keeps its title in the shell's top bar, for screen readers only, when there is one, ", () => {
@@ -205,8 +241,8 @@ describe("BuilderHome", () => {
     for (const name of ["Inbox", "Connectors", "Channels", "Defaults", "Knowledge library"]) {
       expect(screen.queryByRole("tab", { name })).toBeNull();
     }
-    // An unknown tab falls back to the default one, Create new bot.
-    expect(screen.getByTestId("builder-create")).toBeTruthy();
+    // An unknown tab falls back to the default one: their bots (FIX-14DEC 8).
+    expect(screen.getByTestId("bots-search")).toBeTruthy();
   });
 
   // UX3 (U12, U14): the card's checklist count and its first problem, in the checklist's words.
@@ -225,6 +261,8 @@ describe("BuilderHome", () => {
         },
       },
     ];
+    // A draft's card counts what's done; a live one says Live (FIX-14DEC 8).
+    mockList = { chatbots: [bot({ status: ChatbotStatus.DRAFT })], canCreate: true };
     renderHome(BOTS);
     expect(screen.getByTestId("card-progress").textContent).toContain("3 of 13 done · Open");
     expect(screen.getByTestId("card-problem").textContent).toBe(
@@ -541,6 +579,28 @@ describe("BuilderHome", () => {
       expect(screen.queryByTestId("narrow-note")).toBeNull();
     });
 
+    // FIX-14DEC (UI4): a template shows what it gives before any bot is made.
+    it("opens What you get on a template; Use this template starts it, Back makes nothing", () => {
+      renderHome("/assistants?tab=create");
+      fireEvent.click(screen.getByTestId("flow-template-helpline"));
+      const sheet = screen.getByTestId("template-preview");
+      expect(within(sheet).getByText("What you get")).toBeTruthy();
+      expect(within(sheet).getByText(/Callback requests/)).toBeTruthy();
+      expect(within(sheet).getByText("It asks one question at a time.")).toBeTruthy();
+      expect(
+        within(screen.getByTestId("template-preview-asks"))
+          .getAllByRole("listitem")
+          .map(li => li.textContent),
+      ).toEqual(["Who is this helpline for, in your own words?", "What number can people call?"]);
+      // Nothing is made yet.
+      expect(screen.getByTestId("where").textContent).toBe("/assistants?tab=create");
+      fireEvent.click(within(sheet).getByRole("button", { name: "Back to templates" }));
+      expect(screen.queryByTestId("template-preview")).toBeNull();
+      fireEvent.click(screen.getByTestId("flow-template-helpline"));
+      fireEvent.click(screen.getByTestId("template-preview-use"));
+      expect(screen.getByTestId("where").textContent).toBe("/assistants/new?start=helpline&go=1");
+    });
+
     it("is the empty state's way in", () => {
       mockList = { chatbots: [], canCreate: true };
       renderHome(BOTS);
@@ -582,5 +642,27 @@ describe("BuilderHome", () => {
     mockList = { chatbots: [], canCreate: false };
     renderHome();
     expect(screen.getByText(/Ask your Ally contact/)).toBeTruthy();
+  });
+});
+
+describe("bots list cards (FIX-14DEC 8)", () => {
+  beforeEach(() => setWidth(1440));
+  it("a live bot shows Live and its problem, not a done count; people waiting are a badge by it", () => {
+    mockSummaries = [
+      {
+        id: "bot-1",
+        done: 8,
+        total: 13,
+        next: "sources",
+        problem: null,
+      },
+    ] as never;
+    mockList = { chatbots: [bot({ waitingForPerson: 1 } as never)], canCreate: true };
+    mockArchived = { chatbots: [] };
+    renderHome(BOTS);
+    expect(screen.queryByTestId("card-progress")).toBeNull();
+    const waiting = screen.getByTestId("waiting-bot-1");
+    expect(waiting.closest(".ally-list-page__badges")).not.toBeNull();
+    mockSummaries = undefined;
   });
 });

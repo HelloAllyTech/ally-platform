@@ -495,3 +495,40 @@ describe('read_recipes (Good Bots phase 4)', () => {
     expect(outcome.events ?? []).toEqual([]);
   });
 });
+
+describe('FIX-14DEC 7: no database words in the copilot', () => {
+  it('reads a title passed as a passage id as "not found", without asking the database', async () => {
+    const t = setup(async () => ({}));
+    const knowledge = (t.service as any).knowledge;
+    const outcome = await t.service.execute(
+      'read_knowledge',
+      { passageId: 'brahmaputra-mann-directory-2027' },
+      ctx() as never,
+    );
+    expect(knowledge.readChunk).not.toHaveBeenCalled();
+    expect(outcome.modelResult).toMatchObject({
+      ok: false,
+      error: 'not_found',
+    });
+  });
+
+  it('turns a database error into plain words and keeps it out of the card', async () => {
+    const { QueryFailedError } = jest.requireActual('typeorm');
+    const t = setup(async () => ({}));
+    (t.service as any).knowledge.readChunk = jest.fn(async () => {
+      throw new QueryFailedError(
+        'SELECT',
+        [],
+        new Error('invalid input syntax for type uuid'),
+      );
+    });
+    const outcome = await t.service.execute(
+      'read_knowledge',
+      { passageId: '6f1c2b1e-0d2a-4c8e-9a51-3f2f3c1d2e4a' },
+      ctx() as never,
+    );
+    expect(JSON.stringify(outcome)).not.toContain('uuid');
+    expect(outcome.modelResult).toMatchObject({ ok: false, error: 'not_done' });
+    expect(outcome.summary).toContain('nothing changed');
+  });
+});

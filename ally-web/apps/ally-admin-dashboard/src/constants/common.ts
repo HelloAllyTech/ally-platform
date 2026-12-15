@@ -1329,6 +1329,7 @@ export const ApiEndpoints = {
     COSTS: "/v1/admin/billing/costs",
     COSTS_TREND: "/v1/admin/billing/costs/trend",
     COSTS_BREAKDOWN: "/v1/admin/billing/costs/breakdown",
+    COSTS_MODEL_CALLS: "/v1/admin/billing/costs/model-calls",
     COSTS_ASSISTANT: (chatbotId: string) => `/v1/admin/billing/costs/assistants/${chatbotId}`,
     COSTS_EXPORT: "/v1/admin/billing/costs/export",
     COSTS_SETTINGS: "/v1/admin/billing/costs/settings",
@@ -1529,6 +1530,24 @@ export const ApiEndpoints = {
     PRIVACY: "/v1/settings/privacy",
     TURN_ENDPOINTING: "/v1/settings/turn-endpointing",
     VALIDATED_AGENT_TURNS: "/v1/settings/validated-agent-turns",
+  },
+  // MESH1: Assistants admin → Models & routing. Costs toggle + system access, like Pricing & costs.
+  MODEL_ROUTER: {
+    OVERVIEW: "/v1/admin/model-router",
+    LIVE: "/v1/admin/model-router/live",
+    JOB_MODELS: (id: string) => `/v1/admin/model-router/jobs/${encodeURIComponent(id)}/models`,
+    JOB_ROUTE: (id: string) => `/v1/admin/model-router/jobs/${encodeURIComponent(id)}/route`,
+    MODELS: "/v1/admin/model-router/models",
+    KEY: "/v1/admin/model-router/key",
+    KEY_TEST: "/v1/admin/model-router/key/test",
+    EMERGENCY: "/v1/admin/model-router/emergency",
+    BENCH_OPTIONS: "/v1/admin/model-router/bench/options",
+    BENCH_ESTIMATE: "/v1/admin/model-router/bench/estimate",
+    BENCH: "/v1/admin/model-router/bench",
+    BENCH_RUNS: "/v1/admin/model-router/bench/runs",
+    BENCH_RUN: (id: string) => `/v1/admin/model-router/bench/runs/${encodeURIComponent(id)}`,
+    BENCH_CANCEL: (id: string) =>
+      `/v1/admin/model-router/bench/runs/${encodeURIComponent(id)}/cancel`,
   },
   // Cards on the public product roadmap (app.helloally.ai/blog/roadmap), edited
   // from Settings → Roadmap. Same gate as Terms/Privacy: Settings toggle + system access.
@@ -1762,6 +1781,9 @@ export const ApiEndpoints = {
       `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/undo-bug`,
     // Chunk 10f: one composer message in its chat (the composer agent, or the simple rule).
     COMPOSER_TURNS: "/v1/product-hub/composer/turns",
+    /** 12-15: my question chats, and one of them. */
+    COMPOSER_CHATS: "/v1/product-hub/composer/chats",
+    COMPOSER_CHAT: (id: string) => `/v1/product-hub/composer/chats/${id}`,
     COMPOSER_AGENT: "/v1/product-hub/composer/agent",
     COMPOSER_TURN_UNDO: (id: string, index: number) =>
       `/v1/product-hub/composer/turns/${encodeURIComponent(id)}/actions/${index}/undo`,
@@ -2253,6 +2275,9 @@ export const TAG_TYPES = {
   // Course Copilot's and the character interview's validated-turn switches. Also registered in
   // baseApi.ts's `tagTypes`.
   VALIDATED_AGENT_TURNS: "validatedAgentTurns",
+  // MESH1: Assistants admin → Models & routing. Also registered in baseApi.ts's `tagTypes`.
+  MODEL_ROUTER: "modelRouter",
+  MODEL_BENCH: "modelBench",
   BUG_HUNTER_RUNS: "bugHunterRuns",
   BUG_HUNTER_FINDINGS: "bugHunterFindings",
   BUG_HUNTER_NOTIFICATIONS: "bugHunterNotifications",

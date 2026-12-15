@@ -69,7 +69,10 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
       </span>
     );
   }
+  // FIX-14DEC 4 (P21, UI7): with nothing waiting it says nothing ("Everything's published" beside
+  // LIVE was a third signal); it still says so right after a publish.
   if (n === 0) {
+    if (said !== "done") return null;
     return (
       <span className="ally-small ally-home__live-state" role="status" data-testid="live-state">
         {said === "done" ? H.done : H.published}

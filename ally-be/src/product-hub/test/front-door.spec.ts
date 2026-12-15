@@ -21,7 +21,7 @@ import { FRONT_DOOR_LIMITS } from '../front-door/front-door.constants';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { HUB_EVENT_KINDS, cleanPayload } from '../front-door/hub-events';
-import { FrontDoorService } from '../front-door/front-door.service';
+import { FrontDoorService, chatTitle } from '../front-door/front-door.service';
 import { HubAgentTools } from '../front-door/hub-agent-tools.service';
 import type {
   ActivityRow,
@@ -385,6 +385,32 @@ class World implements FrontDoorStorePort {
   }
   async run(id: string) {
     return this.runs.find((r) => r.id === id) ?? null;
+  }
+  async runOfDecision(decisionId: string) {
+    return this.runs.filter((r) => r.decisionId === decisionId).pop() ?? null;
+  }
+  async chatRuns(chatId: string) {
+    return this.runs.filter((r) => r.id === chatId || r.chatId === chatId);
+  }
+  async questionChats(asker: number, limit: number) {
+    return this.runs
+      .filter(
+        (r) =>
+          r.askerUserId === asker && !r.chatId && !r.ideaId && r.decisionId,
+      )
+      .map((r) => ({
+        id: r.id,
+        words: r.words,
+        activityAt: this.runs
+          .filter((f) => f.id === r.id || f.chatId === r.id)
+          .reduce((a, f) => (f.createdAt > a ? f.createdAt : a), r.createdAt),
+      }))
+      .sort((a, b) => +b.activityAt - +a.activityAt)
+      .slice(0, limit);
+  }
+  async linkChatIdea(chatId: string, ideaId: string) {
+    const r = this.runs.find((x) => x.id === chatId && !x.chatId);
+    if (r && !r.ideaId) r.ideaId = ideaId;
   }
   async finishRun(id: string, patch: { status: AgentRunRow['status'] }) {
     const r = this.runs.find((x) => x.id === id)!;
@@ -787,6 +813,106 @@ describe('the composer', () => {
       t.service.switchReading(OTHER, 'dec-1', { to: 'idea', words: 'x' }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(t.classifier.classify).not.toHaveBeenCalled();
+  });
+});
+
+// 12-15 (owner): a question asked on Home is a chat of its own in Recent chats; asking again in
+// it carries the chat on; an idea said in it, or "Save as an idea", makes the chat that idea.
+describe('question chats', () => {
+  const ask = async (
+    t: ReturnType<typeof setup>,
+    words: string,
+    chatId?: string,
+    user = OWNER,
+  ) =>
+    (await t.service.composer(user, { words, chatId })) as {
+      decisionId: string;
+      reading: string;
+      answer?: { runId: string; chatId: string };
+      capture?: { idea: { id: string } };
+    };
+
+  it('a question starts a chat; asking again in it carries it on, with the chat so far', async () => {
+    const t = setup({ label: 'question' });
+    const first = await ask(t, 'Who leads OPP-0142?');
+    expect(first.answer!.chatId).toBe(first.answer!.runId);
+    const second = await ask(t, 'And since when?', first.answer!.chatId);
+    expect(second.answer!.chatId).toBe(first.answer!.chatId);
+    expect(second.answer!.runId).not.toBe(first.answer!.runId);
+    // The agent reads the chat so far; the run keeps only the new words.
+    const sent = t.ai.run.mock.calls[1][0] as unknown as { words: string };
+    expect(sent.words).toContain('Asked: Who leads OPP-0142?');
+    expect(sent.words).toContain('The Hub answered: Here is what I found.');
+    expect(sent.words).toMatch(/Now asked: And since when\?$/);
+    expect(t.world.runs[1].words).toBe('And since when?');
+
+    const list = await t.service.questionChats(OWNER);
+    expect(list).toEqual([
+      expect.objectContaining({
+        id: first.answer!.chatId,
+        title: 'Who leads OPP-0142?',
+      }),
+    ]);
+    const chat = await t.service.questionChat(OWNER, first.answer!.chatId);
+    expect(chat.ideaId).toBeNull();
+    expect(chat.turns.map((x) => [x.words, x.text])).toEqual([
+      ['Who leads OPP-0142?', 'Here is what I found.'],
+      ['And since when?', 'Here is what I found.'],
+    ]);
+  });
+
+  it('an idea said in the chat makes the chat that idea, and it leaves the question list', async () => {
+    const t = setup({ label: 'question' });
+    const first = await ask(t, 'Can trainers export scores?');
+    t.classifier.classify.mockResolvedValueOnce({
+      label: 'idea' as never,
+      modelLabel: 'idea' as never,
+      confidence: 0.9,
+      model: 'gpt-4o-mini',
+      error: null,
+    });
+    const idea = await ask(
+      t,
+      'Then trainers should get a one-click export',
+      first.answer!.chatId,
+    );
+    expect(idea.capture!.idea.id).toBe('new-idea');
+    expect(await t.service.questionChats(OWNER)).toEqual([]);
+    expect(
+      (await t.service.questionChat(OWNER, first.answer!.chatId)).ideaId,
+    ).toBe('new-idea');
+    // A message sent to a chat that is an idea now starts a new chat.
+    const later = await ask(t, 'What else?', first.answer!.chatId);
+    expect(later.answer!.chatId).toBe(later.answer!.runId);
+  });
+
+  it('"Save as an idea" on an answer makes its chat that idea', async () => {
+    const t = setup({ label: 'question' });
+    const first = await ask(t, 'export quiz scores for funders');
+    await t.service.switchReading(OWNER, first.decisionId, {
+      to: 'idea',
+      words: 'export quiz scores for funders',
+    });
+    expect(await t.service.questionChats(OWNER)).toEqual([]);
+  });
+
+  it("someone else's chat is not found, and is not carried on", async () => {
+    const t = setup({ label: 'question' });
+    const first = await ask(t, 'Who leads OPP-0142?');
+    await expect(
+      t.service.questionChat(OTHER, first.answer!.chatId),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const theirs = await ask(t, 'And since when?', first.answer!.chatId, OTHER);
+    expect(theirs.answer!.chatId).toBe(theirs.answer!.runId);
+    expect(await t.service.questionChats(OTHER)).toHaveLength(1);
+    expect(await t.service.questionChats(OWNER)).toHaveLength(1);
+  });
+
+  it('titles a long first message on one line, cut at a word', () => {
+    expect(chatTitle('Who\nleads   it?')).toBe('Who leads it?');
+    const long = chatTitle('word '.repeat(40));
+    expect(long.length).toBeLessThanOrEqual(81);
+    expect(long.endsWith('word…')).toBe(true);
   });
 });
 

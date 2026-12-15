@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 
+import { Link } from "react-router-dom";
+
 import type { HubOpportunity, HubOpportunityStatus } from "@api/productHubRoadmap";
 
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
-import { roadmapCopy as c, shortDate } from "../copy";
+import { decisionCardCopy as dc, homeCopy, roadmapCopy as c, shortDate } from "../copy";
 
 export const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
@@ -139,5 +141,54 @@ export const FoldedCard: React.FC<{
       </button>
       {open && <div className="flex flex-col px-5 pb-4">{children}</div>}
     </section>
+  );
+};
+
+/**
+ * "How it was decided ›" (board F §4): the decision log folds behind one line in the right column,
+ * with the interview, check by check, one click on. What happened to it is in Activity: one
+ * history, not two (audit #26).
+ */
+export const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = ({ o, href }) => {
+  const [all, setAll] = useState(false);
+  const shown = all ? o.decisions : o.decisions.slice(0, 3);
+  const row = "border-0 border-t border-solid border-border-light py-2.5";
+  return (
+    <FoldedCard
+      title={dc.opportunity.howDecided.replace(/ ›$/, "")}
+      summary={dc.opportunity.howDecidedWhat}
+      testId="opportunity-decisions"
+    >
+      {href && (
+        <Link
+          to={href}
+          className="pb-2 text-sm text-primary-500 no-underline hover:underline"
+          data-testid="opportunity-how-decided"
+        >
+          {dc.opportunity.openInterview}
+        </Link>
+      )}
+      <h3 className="m-0 pb-1 text-xs font-semibold text-typography-700">{c.decisions.log}</h3>
+      {shown.length === 0 && (
+        <p className={`m-0 ${row} text-base text-typography-700`}>{c.decisions.none}</p>
+      )}
+      {shown.map((d, i) => (
+        <div key={`${d.at}-${i}`} className={`${row} text-base leading-normal text-typography-900`}>
+          <strong className="font-medium">{d.name ?? homeCopy.someone}</strong> · {d.answer}{" "}
+          <span className="text-typography-700">
+            · {[d.piece, shortDate(d.at)].filter(Boolean).join(" · ")}
+          </span>
+        </div>
+      ))}
+      {o.decisions.length > 3 && (
+        <button
+          type="button"
+          onClick={() => setAll(v => !v)}
+          className={`block w-full cursor-pointer bg-transparent text-left text-sm text-primary-500 ${row}`}
+        >
+          {all ? c.decisions.fewer : c.decisions.all(o.answersCount)}
+        </button>
+      )}
+    </FoldedCard>
   );
 };

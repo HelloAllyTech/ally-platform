@@ -28,10 +28,12 @@ import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState
 
 import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
-import { groupInfoOf, toLeverGroup } from "./formGroups";
+import { groupInfoOf, leverGroupOf, toLeverGroup } from "./formGroups";
 import { Essential, WorkingIndicator } from "./FormStrip";
+import { nextPanes, PANE_ORDER, wholePanes, type WorkspacePaneId } from "./panes";
 import { ProgressStrip, STRIP_STEPS, type StripStepId } from "./ProgressStrip";
 import { RegistryForm } from "./RegistryForm";
+import { scrollToSection } from "./scrollToSection";
 import {
   SECTION_SCREENS,
   WORKSPACE_SECTIONS,
@@ -52,9 +54,6 @@ import "./workspace.css";
 /** OX1 §1: the centre column shows the copilot (the default) or a section, edited by hand. */
 export type CentreMode = "copilot" | "hand";
 
-/** Good Bots phase 3: the three panes on a wide screen, left to right. The form starts hidden. */
-export type WorkspacePaneId = "copilot" | "form" | "test";
-const PANE_ORDER: WorkspacePaneId[] = ["copilot", "form", "test"];
 const PANES_KEY = "ally.goodBots.panes";
 const DEFAULT_PANES: WorkspacePaneId[] = ["copilot", "test"];
 const readPanes = (): WorkspacePaneId[] => {
@@ -63,7 +62,7 @@ const readPanes = (): WorkspacePaneId[] => {
     const ids = Array.isArray(raw)
       ? PANE_ORDER.filter(id => (raw as unknown[]).includes(id))
       : DEFAULT_PANES;
-    return ids.length ? ids : DEFAULT_PANES;
+    return ids.length ? wholePanes(ids) : DEFAULT_PANES;
   } catch {
     return DEFAULT_PANES;
   }
@@ -386,11 +385,8 @@ export const AssistantWorkspace: React.FC<{
   /** Show a pane (in its place, left to right); hide one unless it is the last open. */
   const setPane = useCallback((id: WorkspacePaneId, show: boolean) => {
     setPanesOpen(open => {
-      if (show === open.includes(id)) return open;
-      const next = show
-        ? PANE_ORDER.filter(p => p === id || open.includes(p))
-        : open.filter(p => p !== id);
-      if (!next.length) return open;
+      const next = nextPanes(open, id, show);
+      if (next === open || !next.length) return open;
       writePanes(next);
       return next;
     });
@@ -504,7 +500,7 @@ export const AssistantWorkspace: React.FC<{
       const anchor = target === "goLive" ? target : toLeverGroup(target);
       if (anchor) {
         requestAnimationFrame(() =>
-          document.getElementById(`ws-section-${anchor}`)?.scrollIntoView?.({ block: "start" }),
+          scrollToSection(document.getElementById(`ws-section-${anchor}`)),
         );
       } else if (target) {
         setFocus({ field: target, n: Date.now() });
@@ -548,7 +544,7 @@ export const AssistantWorkspace: React.FC<{
   useEffect(() => {
     if (!splitShell || !shellScreen || splitJump) return undefined;
     const frame = requestAnimationFrame(() =>
-      document.getElementById(`ws-sec-${shellScreen}`)?.scrollIntoView?.({ block: "start" }),
+      scrollToSection(document.getElementById(`ws-sec-${shellScreen}`)),
     );
     return () => cancelAnimationFrame(frame);
   }, [splitShell, shellScreen, splitJump]);
@@ -564,7 +560,7 @@ export const AssistantWorkspace: React.FC<{
       return undefined;
     }
     const frame = requestAnimationFrame(() =>
-      document.getElementById(`ws-section-${anchor}`)?.scrollIntoView?.({ block: "start" }),
+      scrollToSection(document.getElementById(`ws-section-${anchor}`)),
     );
     return () => cancelAnimationFrame(frame);
   }, [shellTarget, shellScreen]);
@@ -646,6 +642,13 @@ export const AssistantWorkspace: React.FC<{
       onOpenScreen={screen => {
         const target = sectionForGuideScreen(screen);
         if (target) openSection(target);
+      }}
+      // FIX-14DEC (UI10): a change card links to its setting, in the group that holds it; a
+      // setup answer to Your answers.
+      onOpenSetting={name => {
+        if (name === "answers") return openSection("answers");
+        const field = config.data?.fields.find(f => f.name === name);
+        openSection(field ? leverGroupOf(field) : "about", field ? name : null);
       }}
       onConfigChanged={refresh}
       // Good Bots phase 2: at zero credits the copilot says what still works; the form opens.

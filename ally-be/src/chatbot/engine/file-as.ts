@@ -1,4 +1,5 @@
 import { WaUnansweredReason } from '../../whatsapp/enum/whatsapp.enum';
+import { CRISIS_NUMBERS } from '../crisis-numbers/crisis-numbers.registry';
 import type { ChatbotDecision } from './chatbot-engine.types';
 
 /**
@@ -31,6 +32,18 @@ export interface FilingFacts {
   refused?: boolean;
 }
 
+/**
+ * FIX-14DEC (UI9, Sahas): "main ghar chhod ke jaana chahti hoon, kahin rehne ki jagah hai?" was
+ * declined with "call 112 … Women Helpline 181" and filed as a question it didn't know: the crisis
+ * check hadn't flagged it, but the reply itself sent her to an emergency or crisis line. A reply
+ * like that is a safety reply (J1's `feelings`): never on the owner's to-do list.
+ */
+const CRISIS_LINE = new RegExp(
+  `(?<![\\d+])(?:${CRISIS_NUMBERS.map((n) => n.number).join('|')})(?![\\d])`,
+);
+export const sendsToCrisisLine = (body: string | null | undefined): boolean =>
+  CRISIS_LINE.test(body ?? '');
+
 const NOT_DECLINES = new Set<WaUnansweredReason>([
   WaUnansweredReason.ERROR,
   WaUnansweredReason.CONFLICT,
@@ -51,7 +64,8 @@ export function declineKindOf(
     facts.unsure ||
     facts.risk ||
     facts.safeguarding ||
-    facts.session
+    facts.session ||
+    sendsToCrisisLine(decision.body)
   ) {
     return 'feelings';
   }

@@ -301,7 +301,13 @@ export class ChatbotInvitesService {
       );
       if (!bot || bot.archived_at) throw notFound();
 
-      const account = await this.accountByEmail(m, invite.email);
+      // The signed-in account, when there is one: the email may hold accounts
+      // in several organisations (docs/multi-org-login.md).
+      const account = await this.accountByEmail(
+        m,
+        invite.email,
+        claimant.signedInUserId,
+      );
       // Never made here any more (UX2 stop 3); an invite sent before that rule is refused kindly.
       const accountCreated = false;
       if (!account) {
@@ -380,10 +386,12 @@ export class ChatbotInvitesService {
   private async accountByEmail(
     m: EntityManager,
     email: string,
+    preferUserId?: number | null,
   ): Promise<{ id: number; tenant_id: string } | null> {
     const [row] = await m.query<{ id: number; tenant_id: string }[]>(
-      `SELECT id, tenant_id FROM users WHERE lower(email) = $1 ORDER BY id LIMIT 1`,
-      [email],
+      `SELECT id, tenant_id FROM users WHERE lower(email) = $1
+        ORDER BY (id = $2) DESC, id LIMIT 1`,
+      [email, Number(preferUserId ?? 0)],
     );
     return row ? { id: Number(row.id), tenant_id: row.tenant_id } : null;
   }

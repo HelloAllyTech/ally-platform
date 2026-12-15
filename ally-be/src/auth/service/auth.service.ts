@@ -49,6 +49,32 @@ import { Tenant } from 'src/tenant/entity/tenant.entity';
 import { resolveBranding } from 'src/tenant/util/tenant-branding.util';
 import { Impersonate } from '../interface/impersonate.interface';
 import {
+  OrgChoiceDto,
+  OrgSelectionRequiredDto,
+} from '../dto/org-selection.dto';
+import { ConflictException } from '@nestjs/common';
+
+/** What a sign-in answers: a session, or the organisations to pick from. */
+export type SignInResult = AuthenticationResponseDto | OrgSelectionRequiredDto;
+
+/** How a sign-in chooses among the organisations an email has accounts in. */
+export interface OrgChoiceOptions {
+  /** Sign in to this organisation. */
+  tenantId?: string;
+  /** The client can show an organisation picker. */
+  supportsOrgSelection?: boolean;
+}
+
+interface OrgSelectionTicket {
+  userIds: number[];
+  allowedRoles: UserRole[];
+  authProvider: AuthProvider;
+}
+
+export const ORG_SELECTION_TTL_SECONDS = 300;
+const orgSelectionKey = (tokenHash: string) =>
+  `auth:org-selection:${tokenHash}`;
+import {
   describeWait,
   OTP_LIMIT_MESSAGES,
   OTP_LIMITS,
@@ -118,13 +144,27 @@ export class AuthService {
 
     const userEmail = ImpersonateData.email;
 
-    const user = await this.userRepository.findOne({
-      where: { email: userEmail, status: UserStatus.ACTIVE },
+    // One email may hold an account in several organisations: the caller
+    // names the organisation when it does.
+    const matches = await this.userRepository.find({
+      where: {
+        email: userEmail,
+        status: UserStatus.ACTIVE,
+        ...(ImpersonateData.tenantId
+          ? { tenantId: ImpersonateData.tenantId }
+          : {}),
+      },
       select: ['id', 'username', 'tenantId'],
     });
-    if (!user) {
+    if (matches.length === 0) {
       throw new NotFoundException('No active user with that email');
     }
+    if (matches.length > 1) {
+      throw new ConflictException(
+        'This email has accounts in several organizations. Choose the organization.',
+      );
+    }
+    const user = matches[0];
 
     const isMultitenantAdmin = await this.permissionsService.isMultiTenantAdmin(
       user.id,
@@ -327,23 +367,25 @@ export class AuthService {
   }
 
   async login(username: string, password: string) {
-    const user = await this.userRepository.findOne({
+    // A username is unique within an organisation; the password decides which
+    // account, most recently active first.
+    const candidates = await this.userRepository.find({
       where: { username },
-      select: ['id', 'username', 'password', 'tenantId'],
+      select: ['id', 'username', 'password', 'tenantId', 'lastActiveAt'],
+      order: { lastActiveAt: { direction: 'DESC', nulls: 'LAST' }, id: 'DESC' },
     });
 
+    let user: User | undefined;
+    for (const candidate of candidates) {
+      if (
+        candidate.password &&
+        (await bcrypt.compare(password, candidate.password))
+      ) {
+        user = candidate;
+        break;
+      }
+    }
     if (!user) {
-      this.logLoginError(username);
-      throw new UnauthorizedException('Invalid username or password');
-    }
-
-    if (!user.password) {
-      this.logLoginError(username);
-      throw new UnauthorizedException('Invalid username or password');
-    }
-
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
       this.logLoginError(username);
       throw new UnauthorizedException('Invalid username or password');
     }
@@ -470,14 +512,9 @@ export class AuthService {
     // correctly-typed login silently 404 here, which read to the user as
     // "the OTP email never arrived".
     const normalizedEmail = this.normalizeEmail(email);
-    const user = await this.userRepository.findOne({
-      where: {
-        email: normalizedEmail,
-        status: In([UserStatus.ACTIVE, UserStatus.SUSPENDED]),
-      },
-    });
+    const accounts = await this.findAccountsByEmail(normalizedEmail);
 
-    if (!user) {
+    if (accounts.length === 0) {
       this.logger.error(`User not found for email ${email}`);
       this.logOtpGenerationError(email, 'User not found');
       throw new NotFoundException(
@@ -485,11 +522,10 @@ export class AuthService {
       );
     }
 
-    const userGroups = await this.groupService.getUserGroupNames(user.id);
-    const hasAllowedRoles = allowedRoles.some((role) =>
-      userGroups.includes(role),
-    );
-    if (!hasAllowedRoles) {
+    // The email may hold accounts in several organisations; the code is for
+    // the email, and the organisation is chosen once it is proven.
+    const eligible = await this.withAllowedRoles(accounts, allowedRoles);
+    if (eligible.length === 0) {
       this.logger.error(`User not authorized for email ${email}`);
       this.logOtpGenerationError(email, 'User not authorized');
       throw new ForbiddenException(
@@ -541,7 +577,10 @@ export class AuthService {
     // The credentials above are already cached, deliberately: if the send fails
     // the user can retry and the SAME attempt record is reused, and a code that
     // did go out despite a reported failure still verifies.
-    const orgBrand = await this.brandedOrg(user.tenantId);
+    // Branded only when the code can lead to one organisation.
+    const tenantIds = [...new Set(eligible.map((a) => a.tenantId))];
+    const orgBrand =
+      tenantIds.length === 1 ? await this.brandedOrg(tenantIds[0]) : undefined;
     const results = await this.eventEmitter.emitAsync('otp.generated', {
       email,
       otp,
@@ -582,10 +621,12 @@ export class AuthService {
     });
   }
 
-  async verifyOtpV2(
-    verifyOtpDto: VerifyOtpV2Dto,
-  ): Promise<AuthenticationResponseDto> {
+  async verifyOtpV2(verifyOtpDto: VerifyOtpV2Dto): Promise<SignInResult> {
     const { otp, email, allowedRoles } = verifyOtpDto;
+    const choice: OrgChoiceOptions = {
+      tenantId: verifyOtpDto.tenantId,
+      supportsOrgSelection: verifyOtpDto.supportsOrgSelection,
+    };
     if (!email) {
       throw new BadRequestException('Email is required');
     }
@@ -605,6 +646,7 @@ export class AuthService {
         allowedRoles,
         email,
         AuthProvider.EMAIL_OTP,
+        choice,
       );
     }
 
@@ -653,6 +695,7 @@ export class AuthService {
       allowedRoles,
       email,
       AuthProvider.EMAIL_OTP,
+      choice,
     );
   }
 
@@ -913,7 +956,8 @@ export class AuthService {
   async verifyGoogleUser(
     payload: GoogleTokenPayload,
     allowedRoles: UserRole[],
-  ): Promise<AuthenticationResponseDto> {
+    choice: OrgChoiceOptions = {},
+  ): Promise<SignInResult> {
     const { email } = payload;
     if (!email) {
       throw new BadRequestException('Email is required');
@@ -923,6 +967,7 @@ export class AuthService {
       allowedRoles,
       email,
       AuthProvider.GOOGLE,
+      choice,
     );
   }
 
@@ -964,7 +1009,8 @@ export class AuthService {
   async verifyAppleUser(
     payload: AppleTokenPayload,
     allowedRoles: UserRole[],
-  ): Promise<AuthenticationResponseDto> {
+    choice: OrgChoiceOptions = {},
+  ): Promise<SignInResult> {
     const { email } = payload;
     if (!email) {
       throw new BadRequestException('Email is required');
@@ -974,22 +1020,52 @@ export class AuthService {
       allowedRoles,
       email,
       AuthProvider.APPLE,
+      choice,
     );
   }
 
+  /** Accounts that may sign in with this email, most recently active first. */
+  private async findAccountsByEmail(normalizedEmail: string): Promise<User[]> {
+    return this.userRepository.find({
+      where: {
+        email: normalizedEmail,
+        status: In([UserStatus.ACTIVE, UserStatus.SUSPENDED]),
+      },
+      order: { lastActiveAt: { direction: 'DESC', nulls: 'LAST' }, id: 'DESC' },
+    });
+  }
+
+  /** The accounts holding at least one of the roles this app signs in. */
+  private async withAllowedRoles(
+    accounts: User[],
+    allowedRoles: UserRole[],
+  ): Promise<User[]> {
+    const eligible: User[] = [];
+    for (const account of accounts) {
+      const groups = await this.groupService.getUserGroupNames(account.id);
+      if (allowedRoles.some((role) => groups.includes(role))) {
+        eligible.push(account);
+      }
+    }
+    return eligible;
+  }
+
+  /**
+   * The email is proven (code, link, Google or Apple). Sign in to its one
+   * account; or, when it has accounts in several organisations, to the one the
+   * client named, or answer with the organisations to pick from
+   * (docs/multi-org-login.md). A client that cannot show a picker gets the
+   * account used most recently.
+   */
   private async validateUserAndIssueTokens(
     allowedRoles: UserRole[],
     email: string,
     authProvider: AuthProvider,
-  ): Promise<AuthenticationResponseDto> {
-    const user = await this.userRepository.findOne({
-      where: {
-        email: this.normalizeEmail(email),
-        status: In([UserStatus.ACTIVE, UserStatus.SUSPENDED]),
-      },
-    });
+    choice: OrgChoiceOptions = {},
+  ): Promise<SignInResult> {
+    const accounts = await this.findAccountsByEmail(this.normalizeEmail(email));
 
-    if (!user) {
+    if (accounts.length === 0) {
       this.logger.error(`User not found for email ${email}`);
       this.logVerificationError(email, 'User not found', authProvider);
       throw new NotFoundException(
@@ -997,24 +1073,36 @@ export class AuthService {
       );
     }
 
-    const userGroups = await this.groupService.getUserGroupNames(user.id);
-    const hasAllowedRoles = allowedRoles.some((role) =>
-      userGroups.includes(role),
-    );
+    let eligible = await this.withAllowedRoles(accounts, allowedRoles);
+    if (choice.tenantId) {
+      eligible = eligible.filter((a) => a.tenantId === choice.tenantId);
+    }
 
-    if (!hasAllowedRoles) {
-      this.logger.error(`User not authorized for email ${user.email}`);
-      this.logVerificationError(user.email, 'User not found', authProvider);
+    if (eligible.length === 0) {
+      this.logger.error(`User not authorized for email ${email}`);
+      this.logVerificationError(email, 'User not found', authProvider);
       throw new ForbiddenException(
         'This account does not have the required role',
       );
     }
 
-    if (user.status === UserStatus.SUSPENDED) {
-      this.logger.error(`User ${user.email} is suspended`);
+    const active = eligible.filter((a) => a.status === UserStatus.ACTIVE);
+    if (active.length === 0) {
+      this.logger.error(`User ${email} is suspended`);
       throw new UserSuspendedException();
     }
 
+    if (active.length > 1 && choice.supportsOrgSelection) {
+      return this.offerOrgSelection(active, allowedRoles, authProvider);
+    }
+    return this.issueSignIn(active[0], authProvider);
+  }
+
+  /** Tokens for a chosen account, with the sign-in audit record. */
+  private async issueSignIn(
+    user: User,
+    authProvider: AuthProvider,
+  ): Promise<AuthenticationResponseDto> {
     const tokens = await this.generateTokens(user);
 
     this.auditLogger.log({
@@ -1022,19 +1110,91 @@ export class AuthService {
       tenantId: user.tenantId,
       userId: user.id,
       details: {
-        email,
+        email: user.email,
         authProvider,
       },
     });
 
     return {
       user: {
-        id: user!.id,
-        username: user!.username,
+        id: user.id,
+        username: user.username,
       },
       ...tokens,
       tokenType: 'bearer',
     };
+  }
+
+  private async offerOrgSelection(
+    accounts: User[],
+    allowedRoles: UserRole[],
+    authProvider: AuthProvider,
+  ): Promise<OrgSelectionRequiredDto> {
+    const tenants = await this.dataSource.getRepository(Tenant).find({
+      where: { id: In(accounts.map((a) => a.tenantId)) },
+      select: ['id', 'name', 'code'],
+    });
+    const byId = new Map(tenants.map((t) => [t.id, t]));
+    const organisations: OrgChoiceDto[] = accounts
+      .map((a) => byId.get(a.tenantId))
+      .filter((t): t is Tenant => !!t)
+      .map((t) => ({ tenantId: t.id, name: t.name, code: t.code }));
+
+    const selectionToken = crypto.randomBytes(32).toString('hex');
+    const ticket: OrgSelectionTicket = {
+      userIds: accounts.map((a) => a.id),
+      allowedRoles,
+      authProvider,
+    };
+    await this.cache.set(
+      orgSelectionKey(this.hashSecret(selectionToken)),
+      JSON.stringify(ticket),
+      ORG_SELECTION_TTL_SECONDS,
+    );
+    return { requiresOrgSelection: true, selectionToken, organisations };
+  }
+
+  /**
+   * Finish a sign-in that offered several organisations. The ticket is single
+   * use: a wrong or stale choice means signing in again.
+   */
+  async selectOrganisation(
+    selectionToken: string,
+    tenantId: string,
+  ): Promise<AuthenticationResponseDto> {
+    const raw =
+      typeof selectionToken === 'string' &&
+      /^[0-9a-f]{64}$/.test(selectionToken)
+        ? await this.cache.take(
+            orgSelectionKey(this.hashSecret(selectionToken)),
+          )
+        : null;
+    if (!raw) {
+      throw new UnauthorizedException(
+        'This sign-in has expired. Please sign in again.',
+      );
+    }
+    const ticket = JSON.parse(raw) as OrgSelectionTicket;
+    const user = await this.userRepository.findOne({
+      where: { id: In(ticket.userIds), tenantId },
+    });
+    if (!user) {
+      throw new ForbiddenException('You have no account in that organization');
+    }
+    // Re-checked: the account may have changed in the last few minutes.
+    const [stillEligible] = await this.withAllowedRoles(
+      [user],
+      ticket.allowedRoles,
+    );
+    if (!stillEligible) {
+      throw new ForbiddenException(
+        'This account does not have the required role',
+      );
+    }
+    if (user.status !== UserStatus.ACTIVE) {
+      throw new UserSuspendedException();
+    }
+    return this.issueSignIn(user, ticket.authProvider);
   }
 
   private hashSecret(secret: string): string {
@@ -1050,9 +1210,7 @@ export class AuthService {
     return { magicToken, otpHash, magicTokenHash, expiresAt };
   }
 
-  async verifyMagicLink(
-    dto: MagicLinkVerifyDto,
-  ): Promise<AuthenticationResponseDto> {
+  async verifyMagicLink(dto: MagicLinkVerifyDto): Promise<SignInResult> {
     const { token, allowedRoles } = dto;
     const hash = this.hashSecret(token);
 
@@ -1100,6 +1258,10 @@ export class AuthService {
       allowedRoles,
       email,
       AuthProvider.MAGIC_LINK,
+      {
+        tenantId: dto.tenantId,
+        supportsOrgSelection: dto.supportsOrgSelection,
+      },
     );
   }
 }

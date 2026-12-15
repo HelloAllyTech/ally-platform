@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,6 +29,20 @@ const api = vi.hoisted(() => ({
   reviewPrd: vi.fn(),
 }));
 // The PRD row reads the idea's interview to say which section is being interviewed (12-10).
+// 12-15: a Hub-born Opportunity's page has its chat beside the PRD; its own suite covers the chat.
+vi.mock("../home/OpportunityChat", async importOriginal => ({
+  ...(await importOriginal<typeof import("../home/OpportunityChat")>()),
+  OpportunityChat: () => <div data-testid="workspace-chat-mock" />,
+  OpportunityChatComposer: () => null,
+}));
+vi.mock("../home/IdeaInterview", async importOriginal => ({
+  ...(await importOriginal<typeof import("../home/IdeaInterview")>()),
+  IdeaInterview: () => null,
+}));
+vi.mock("@api/productHubIdeas", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api/productHubIdeas")>()),
+  useGetHubIdeaQuery: () => ({ data: undefined }),
+}));
 vi.mock("@api/productHubInterview", () => ({
   useGetHubInterviewQuery: (_id: string, o?: { skip?: boolean }) => ({
     data: o?.skip ? undefined : api.interview.current,
@@ -493,6 +507,22 @@ describe("Roadmap feed", () => {
     };
   };
 
+  it("on a phone names the columns as tabs with their counts, and a tab goes to its column (12-15)", () => {
+    board();
+    renderAt("/product-hub/roadmap");
+    const strip = screen.getByTestId("hub-board-phone-tabs");
+    expect(strip.className).toMatch(/md:hidden/);
+    const tabs = within(strip).getAllByRole("tab");
+    expect(tabs.map(t => t.textContent)).toContain("Opportunity4");
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    const scroller = screen.getByTestId("hub-board-columns");
+    scroller.scrollTo = vi.fn();
+    const building = tabs.find(t => t.textContent?.startsWith("Building")) as HTMLElement;
+    fireEvent.click(building);
+    expect(scroller.scrollTo).toHaveBeenCalled();
+    expect(building.getAttribute("aria-selected")).toBe("true");
+  });
+
   it("shows each Opportunity on the board in its stage's column (revamp R4a)", () => {
     board();
     renderAt("/product-hub/roadmap");
@@ -688,6 +718,28 @@ describe("Roadmap feed", () => {
 });
 
 describe("An Opportunity's page", () => {
+  it("on a phone shows the chat or the PRD, one at a time, under a Chat | PRD switch (12-15)", () => {
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const tabs = within(screen.getByTestId("workspace-pane-switch")).getAllByRole("tab");
+    expect(tabs.map(t => t.textContent)).toEqual(["Chat", "PRD"]);
+    expect(screen.getByTestId("workspace-pane-switch").className).toMatch(/lg:hidden/);
+    const chat = () => screen.getByTestId("workspace-chat").className;
+    const prd = () => screen.getByTestId("workspace-prd").className;
+    expect(chat()).toMatch(/^flex /);
+    expect(prd()).toMatch(/^hidden /);
+    // Both always side by side on a wide screen.
+    expect(prd()).toMatch(/lg:flex/);
+    fireEvent.click(tabs[1]);
+    expect(chat()).toMatch(/^hidden /);
+    expect(prd()).toMatch(/^flex /);
+    // A suggestion's "Show it" in the chat switches back to the PRD.
+    fireEvent.click(tabs[0]);
+    act(() => {
+      window.dispatchEvent(new Event("hub:show-prd"));
+    });
+    expect(prd()).toMatch(/^flex /);
+  });
+
   it("never shows another Opportunity under a code it couldn't find, and offers no retry (audit #2, #4)", () => {
     api.opportunityError.current = { status: 404 };
     renderAt("/product-hub/roadmap/OPP-0999");
@@ -1213,6 +1265,63 @@ describe("The PRD's new sections (chunk 10t)", () => {
       within(screen.getByTestId("prd-section-problem")).getByText("Who is affected"),
     ).toBeTruthy();
     expect(screen.queryByTestId("prd-requirement")).toBeNull();
+  });
+});
+
+describe("The PRD's build half (12-15)", () => {
+  it("shows Settings and toggles, Depends on, Alternatives and Reach, each marked as proposed", () => {
+    const base = newLayoutPrd(null);
+    const v = base.version;
+    const item = (text: string) => ({ text, sources: [] as string[] });
+    api.prdDoc.current = {
+      ...base,
+      version: {
+        ...v,
+        proposed: ["configuration", "dependsOn", "alternatives", "reach"],
+        content: {
+          ...v.content,
+          configuration: [item("It ships behind a feature toggle.")],
+          dependsOn: [item("The transcript must be saved first.")],
+          alternatives: [item("Writing notes by hand was dropped.")],
+          reach: item("Every counsellor who writes notes."),
+        },
+        sectionSources: {
+          ...v.sectionSources,
+          configuration: [],
+          dependsOn: [],
+          alternatives: [],
+          reach: [],
+        },
+        sectionMarkdown: {
+          ...v.sectionMarkdown,
+          configuration: "- It ships behind a feature toggle.",
+          dependsOn: "",
+          alternatives: "",
+          reach: "",
+        },
+      },
+      sections: [
+        ...base.sections,
+        { key: "configuration", heading: "Settings and toggles", waitingOn: null },
+        { key: "dependsOn", heading: "Depends on", waitingOn: null },
+        { key: "alternatives", heading: "Alternatives we dropped", waitingOn: null },
+        { key: "reach", heading: "Reach", waitingOn: null },
+      ],
+    };
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const config = screen.getByTestId("prd-section-configuration");
+    expect(within(config).getByText("Settings and toggles")).toBeTruthy();
+    expect(within(config).getByText("It ships behind a feature toggle.")).toBeTruthy();
+    expect(within(config).getByTestId("prd-proposed-configuration").textContent).toMatch(
+      /Proposed by the Hub/,
+    );
+    expect(
+      within(screen.getByTestId("prd-section-reach")).getByText(
+        "Every counsellor who writes notes.",
+      ),
+    ).toBeTruthy();
+    // A section the writer joined from settled facts carries no such line.
+    expect(screen.queryByTestId("prd-proposed-summary")).toBeNull();
   });
 });
 

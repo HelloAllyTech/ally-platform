@@ -17,10 +17,15 @@ const PLACE = /venue|location|place|address|where|centre|center|branch|hub/i;
 /** Names that are never a person's: a contact with no name yet, or Try it's test visitor. */
 const NOT_A_NAME =
   /^(?:a contact|visitor\b|unknown|someone|try it\b|test visitor)/i;
+/**
+ * FIX-14DEC (P19): a contact with no name is labelled by their email or WhatsApp number, and
+ * neither is a name to say back ("Shall I cancel your booking for asha@example.org on …?").
+ */
+const EMAIL_OR_NUMBER = /^\S+@\S+\.\S+$|^\+?[\d\s()-]{6,}$/;
 
 export function isRealName(value: string | null | undefined): boolean {
   const v = (value ?? '').trim();
-  return Boolean(v) && !NOT_A_NAME.test(v);
+  return Boolean(v) && !NOT_A_NAME.test(v) && !EMAIL_OR_NUMBER.test(v);
 }
 
 /** The related entry's day and time, and its place, as its list displays them. */

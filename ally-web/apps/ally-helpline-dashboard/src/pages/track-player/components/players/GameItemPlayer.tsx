@@ -216,7 +216,7 @@ export const GameItemPlayer: FC<GameItemPlayerProps> = ({ payload, itemId, onCom
   if (!heightClass) {
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+        <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto px-4 py-6 sm:px-6">
           <div className="mx-auto flex max-w-[68ch] flex-col gap-4">
             <div className="flex flex-col items-center justify-center py-12 px-6 rounded-xl border border-border-light bg-white text-center">
               <NoResults className="w-16 h-16 text-typography-300 mb-4" />
@@ -234,7 +234,7 @@ export const GameItemPlayer: FC<GameItemPlayerProps> = ({ payload, itemId, onCom
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+      <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto px-4 py-6 sm:px-6">
         <div className="mx-auto flex max-w-[68ch] flex-col gap-4">
           {payload.intro && (
             <p className="text-center text-sm text-typography-700">{payload.intro}</p>

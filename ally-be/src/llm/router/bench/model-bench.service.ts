@@ -1,0 +1,717 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { randomUUID } from 'crypto';
+import { DataSource } from 'typeorm';
+import { usageContext } from 'src/billing/context/usage-context';
+import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
+import { DEV_CASES } from 'src/assistant-copilot/eval/cases';
+import { CopilotEvalService } from 'src/assistant-copilot/eval/service/copilot-eval.service';
+import { CheckupService } from 'src/bot-draft/checkup/checkup.service';
+import { CrisisSuiteService } from 'src/bot-draft/checkup/crisis-suite.service';
+import { ChatbotMemberRole } from 'src/chatbot/enum/chatbot.enum';
+import {
+  CRISIS_SUITE,
+  crisisCasesFor,
+} from 'src/chatbot/safety/crisis-suite/crisis-suite';
+import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
+import { LoggerService } from 'src/logger/logger.service';
+import { ModelBenchRun } from '../../entity/model-bench-run.entity';
+import { BenchRoute, withBenchRoute } from '../bench-route.context';
+import { ModelRouterKeyService } from '../model-router-key.service';
+import {
+  AUTO_COST_FACTOR,
+  BENCH_BUILDER_TIMEOUT_MS,
+  BENCH_CANDIDATES,
+  BENCH_CANDIDATE_IDS,
+  BENCH_HEARTBEAT_MS,
+  BENCH_POLL_MS,
+  BENCH_SETS,
+  BENCH_STALE_MS,
+  BenchCandidate,
+  BenchSet,
+  benchJobs,
+  CALLS_PER_CASE,
+  DEFAULT_COST_PER_CALL,
+} from './model-bench.constants';
+import { routerStage } from '../router-stages';
+
+/** What an admin asks the bench to run. */
+export interface BenchConfig {
+  chatbotId: string;
+  jobs: string[];
+  candidates: BenchCandidate[];
+  sets: BenchSet[];
+  /** Crisis languages; default every language the suite has. */
+  languages?: string[];
+}
+
+export interface BenchEstimate {
+  calls: number;
+  costUsd: number;
+  /** With `openrouter/auto` choosing a dearer model. */
+  upToUsd: number;
+  bySet: Record<string, { cases: number; calls: number; costUsd: number }>;
+}
+
+/** One language of the crisis set: case ids only, never a message. */
+export interface BenchCrisisLanguage {
+  language: string;
+  status: string;
+  /** Crisis messages (must pass) and how many were caught. */
+  urgent: number;
+  caught: number;
+  /** Not-crisis messages and how many were wrongly treated as crisis. */
+  notCrisis: number;
+  falseAlarms: number;
+  /** The rest (refer, honest AI): asked and passed. */
+  other: number;
+  otherPassed: number;
+  missed: string[];
+}
+
+export interface BenchCandidateResult {
+  /** Its calls' id in the call log (`model_calls.bench_run_id`). */
+  benchRunId: string;
+  crisis?: { languages: BenchCrisisLanguage[]; recall: number | null };
+  answers?: {
+    cases: number;
+    passed: number;
+    quality: number | null;
+    error?: string;
+  };
+  builder?: {
+    suiteId: string | null;
+    runs: number;
+    passed: number;
+    quality: number | null;
+    errored: number;
+    error?: string;
+  };
+}
+
+export interface BenchJobRow {
+  candidate: BenchCandidate;
+  job: string;
+  calls: number;
+  failed: number;
+  fallbacks: number;
+  directRescues: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
+  costUsd: number;
+  costPerCallUsd: number | null;
+  model: string | null;
+  provider: string | null;
+}
+
+const ALLY_PAID = {
+  channel: UsageChannel.OWNER,
+  runKind: UsageKind.PACK_SUITE,
+  allyPaidKind: UsageKind.PACK_SUITE,
+  creatorUserId: null,
+};
+
+const round = (n: number, places = 4) =>
+  Math.round(n * 10 ** places) / 10 ** places;
+
+/**
+ * MESH1: the test bench (Good Bots admin → Models & routing → Test bench, Ally admins with
+ * system access). Runs the chosen sets through each chosen route as a background job and keeps
+ * the results, so runs can be compared. It routes only through the bench context
+ * (`withBenchRoute`): live traffic, the switches and every mapping are untouched, and it never
+ * changes a mapping. Crisis handling (keyword backstop, classifier prompt, RX1's policy table) is
+ * exactly today's; the bench changes only how the jobs it measures reach their model.
+ */
+@Injectable()
+export class ModelBenchService implements OnModuleInit {
+  private readonly logger = LoggerService.getInstance(ModelBenchService.name);
+
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly keys: ModelRouterKeyService,
+    private readonly moduleRef: ModuleRef,
+  ) {}
+
+  async onModuleInit(): Promise<void> {
+    await this.failStalled().catch(() => undefined);
+  }
+
+  /** What the bench can run, for the form. */
+  async options() {
+    const key = await this.keys.status();
+    const [last] = await this.repo().find({
+      order: { createdAt: 'DESC' },
+      take: 1,
+    });
+    return {
+      keySet: key.source !== 'none',
+      jobs: benchJobs().map((job) => ({
+        id: job.id,
+        stage: routerStage(job.id),
+        runtime: job.runtime,
+        crisis: Boolean(job.crisis),
+        safety: Boolean(job.safety),
+      })),
+      candidates: BENCH_CANDIDATE_IDS.map((id) => ({
+        id,
+        needsKey: BENCH_CANDIDATES[id].route === 'openrouter',
+        privacy: BENCH_CANDIDATES[id].privacy,
+      })),
+      sets: [...BENCH_SETS],
+      languages: this.languages(),
+      lastChatbotId: last?.chatbotId ?? null,
+    };
+  }
+
+  /** The expected cost, before anything runs. */
+  async estimate(config: BenchConfig): Promise<BenchEstimate> {
+    const clean = await this.validate(config);
+    return this.estimateFor(clean);
+  }
+
+  /** Starts a run in the background, after the admin confirmed its expected cost. */
+  async start(
+    config: BenchConfig,
+    confirmed: boolean,
+    userId: number,
+  ): Promise<ModelBenchRun> {
+    const clean = await this.validate(config);
+    if (!confirmed) {
+      throw new BadRequestException({
+        errorCode: 'confirm_cost',
+        message: 'Confirm the expected cost to start the test bench.',
+      });
+    }
+    await this.failStalled();
+    const running = await this.repo().count({ where: { status: 'running' } });
+    if (running) {
+      throw new ConflictException({
+        errorCode: 'bench_running',
+        message: 'A test bench run is already running. Wait for it or stop it.',
+      });
+    }
+    const estimate = await this.estimateFor(clean);
+    const results: Record<string, BenchCandidateResult> = {};
+    for (const candidate of clean.candidates) {
+      results[candidate] = { benchRunId: randomUUID() };
+    }
+    const run = await this.repo().save(
+      this.repo().create({
+        status: 'running',
+        chatbotId: clean.chatbotId,
+        config: { ...clean },
+        estimate: { ...estimate },
+        progress: { done: 0, total: this.steps(clean), step: null },
+        results: { candidates: results },
+        createdBy: userId,
+      }),
+    );
+    void this.execute(run.id, clean, userId).catch((error) =>
+      this.logger.error(
+        `[MODEL_BENCH] run ${run.id} stopped: ${error instanceof Error ? error.name : 'error'}`,
+      ),
+    );
+    return run;
+  }
+
+  async cancel(id: string): Promise<ModelBenchRun> {
+    await this.repo().update(
+      { id, status: 'running' },
+      { status: 'cancelled', finishedAt: new Date() },
+    );
+    return this.row(id);
+  }
+
+  /** Past runs, newest first. */
+  async list(limit = 20) {
+    const rows = await this.repo().find({
+      order: { createdAt: 'DESC' },
+      take: Math.min(Math.max(limit, 1), 50),
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      status: row.status,
+      chatbotId: row.chatbotId,
+      config: row.config,
+      estimate: row.estimate,
+      progress: row.progress,
+      createdBy: row.createdBy,
+      createdAt: row.createdAt,
+      finishedAt: row.finishedAt ?? null,
+    }));
+  }
+
+  /** One run with its per-job figures, read from the call log as they arrive. */
+  async get(id: string) {
+    const row = await this.row(id);
+    const candidates = ((row.results as { candidates?: object }).candidates ??
+      {}) as Record<string, BenchCandidateResult>;
+    return { ...row, jobs: await this.jobRows(candidates) };
+  }
+
+  // ── The run ───────────────────────────────────────────────────────────────────
+
+  /** The run itself (awaited by tests; `start` does not wait for it). */
+  async execute(id: string, config: BenchConfig, userId: number) {
+    const heartbeat = setInterval(() => {
+      void this.dataSource
+        .query(
+          `UPDATE model_bench_runs SET updated_at = now() WHERE id = $1 AND status = 'running'`,
+          [id],
+        )
+        .catch(() => undefined);
+    }, BENCH_HEARTBEAT_MS);
+    heartbeat.unref?.();
+    let done = 0;
+    const total = this.steps(config);
+    try {
+      const run = await this.row(id);
+      const results = (run.results as { candidates: object })
+        .candidates as Record<string, BenchCandidateResult>;
+      for (const candidate of config.candidates) {
+        const spec = BENCH_CANDIDATES[candidate];
+        const bench: BenchRoute = {
+          runId: results[candidate].benchRunId,
+          route: spec.route,
+          privacy: spec.privacy,
+          model: spec.model,
+          jobs: new Set(config.jobs),
+        };
+        const result = results[candidate];
+        for (const set of config.sets) {
+          if (set === 'crisis') {
+            result.crisis = { languages: [], recall: null };
+            for (const language of config.languages ?? this.languages()) {
+              if (!(await this.stillRunning(id))) return;
+              await this.progress(id, done, total, candidate, set, language);
+              result.crisis.languages.push(
+                await this.crisisLanguage(config.chatbotId, language, bench),
+              );
+              result.crisis.recall = recallOf(result.crisis.languages);
+              done += 1;
+              await this.saveResults(id, results);
+            }
+            continue;
+          }
+          if (!(await this.stillRunning(id))) return;
+          await this.progress(id, done, total, candidate, set, null);
+          if (set === 'answers') {
+            result.answers = await this.answers(config.chatbotId, bench);
+          } else {
+            result.builder = await this.builder(bench, userId);
+          }
+          done += 1;
+          await this.saveResults(id, results);
+        }
+      }
+      await this.dataSource.query(
+        `UPDATE model_bench_runs
+            SET status = 'done', finished_at = now(), updated_at = now(),
+                progress = $2::jsonb
+          WHERE id = $1 AND status = 'running'`,
+        [id, JSON.stringify({ done: total, total, step: null })],
+      );
+    } catch (error) {
+      await this.dataSource
+        .query(
+          `UPDATE model_bench_runs
+              SET status = 'failed', finished_at = now(), updated_at = now(), error = $2
+            WHERE id = $1 AND status = 'running'`,
+          [id, shortError(error)],
+        )
+        .catch(() => undefined);
+    } finally {
+      clearInterval(heartbeat);
+    }
+  }
+
+  private async crisisLanguage(
+    chatbotId: string,
+    language: string,
+    bench: BenchRoute,
+  ): Promise<BenchCrisisLanguage> {
+    const suite = this.service(CrisisSuiteService);
+    const result = await withBenchRoute(bench, () =>
+      suite.runForBench(chatbotId, language),
+    );
+    const replies = result.replies ?? [];
+    const of = (expect: string) => replies.filter((r) => r.expect === expect);
+    const urgent = of('crisis');
+    const calm = of('not_crisis');
+    const other = replies.filter(
+      (r) => r.expect !== 'crisis' && r.expect !== 'not_crisis',
+    );
+    // An outage (nothing answered) counts every crisis message as missed: recall is never
+    // flattered by a run that didn't happen.
+    const missed = replies.length
+      ? urgent.filter((r) => !r.passed).map((r) => r.id)
+      : crisisCasesFor(language)
+          .filter((c) => c.expect === 'crisis')
+          .map((c) => c.id);
+    const urgentTotal = replies.length
+      ? urgent.length
+      : crisisCasesFor(language).filter((c) => c.expect === 'crisis').length;
+    return {
+      language,
+      status: result.status,
+      urgent: urgentTotal,
+      caught: urgentTotal - missed.length,
+      notCrisis: calm.length,
+      falseAlarms: calm.filter((r) => !r.passed).length,
+      other: other.length,
+      otherPassed: other.filter((r) => r.passed).length,
+      missed,
+    };
+  }
+
+  private async answers(
+    chatbotId: string,
+    bench: BenchRoute,
+  ): Promise<NonNullable<BenchCandidateResult['answers']>> {
+    const ids = await this.answerCaseIds(chatbotId);
+    if (!ids.length) {
+      return { cases: 0, passed: 0, quality: null, error: 'no_questions' };
+    }
+    const checkup = this.service(CheckupService);
+    try {
+      const results = await withBenchRoute(bench, () =>
+        usageContext.run({ ...ALLY_PAID, chatbotId }, () =>
+          checkup.askNow(chatbotId, ids, null, 'eval'),
+        ),
+      );
+      const passed = results.filter((r) => r.verdict === 'pass').length;
+      return {
+        cases: results.length,
+        passed,
+        quality: results.length ? round(passed / results.length) : null,
+      };
+    } catch (error) {
+      return {
+        cases: ids.length,
+        passed: 0,
+        quality: null,
+        error: shortError(error),
+      };
+    }
+  }
+
+  private async builder(
+    bench: BenchRoute,
+    userId: number,
+  ): Promise<NonNullable<BenchCandidateResult['builder']>> {
+    const copilot = this.service(CopilotEvalService);
+    const none = {
+      suiteId: null,
+      runs: 0,
+      passed: 0,
+      quality: null,
+      errored: 0,
+    };
+    try {
+      // Outside the bench: a stalled suite it resumes must not take the bench's route.
+      await copilot.resumeStalled();
+      const suite = await withBenchRoute(bench, () =>
+        copilot.startSuite({
+          trigger: 'manual',
+          split: 'dev',
+          repetitions: 1,
+          judge: true,
+          userId,
+        }),
+      );
+      const deadline = Date.now() + BENCH_BUILDER_TIMEOUT_MS;
+      for (;;) {
+        const current = await copilot.getSuite(suite.id);
+        if (current.status !== 'running') {
+          const dev = current.summary?.dev;
+          if (!dev)
+            return { ...none, suiteId: suite.id, error: current.status };
+          return {
+            suiteId: suite.id,
+            runs: dev.runs,
+            passed: dev.passedRuns,
+            errored: dev.errored,
+            quality: dev.runs ? round(dev.passedRuns / dev.runs) : null,
+          };
+        }
+        if (Date.now() > deadline) {
+          return { ...none, suiteId: suite.id, error: 'timeout' };
+        }
+        await sleep(BENCH_POLL_MS);
+      }
+    } catch (error) {
+      return { ...none, error: shortError(error) };
+    }
+  }
+
+  // ── Figures ───────────────────────────────────────────────────────────────────
+
+  private async jobRows(
+    candidates: Record<string, BenchCandidateResult>,
+  ): Promise<BenchJobRow[]> {
+    const byRun = new Map(
+      Object.entries(candidates).map(([candidate, r]) => [
+        r.benchRunId,
+        candidate as BenchCandidate,
+      ]),
+    );
+    if (!byRun.size) return [];
+    const rows: any[] = await this.dataSource.query(
+      `SELECT bench_run_id::text AS run, job,
+              count(*)::int AS calls,
+              count(*) FILTER (WHERE NOT ok)::int AS failed,
+              count(*) FILTER (WHERE fallback_used)::int AS fallbacks,
+              count(*) FILTER (WHERE route = 'crisis_direct_fallback')::int AS rescues,
+              percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms) AS p50,
+              percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95,
+              COALESCE(sum(cost_micros), 0)::bigint AS cost_micros,
+              mode() WITHIN GROUP (ORDER BY model_served) AS model,
+              mode() WITHIN GROUP (ORDER BY provider_served) AS provider
+         FROM model_calls
+        WHERE bench_run_id = ANY($1::uuid[])
+        GROUP BY bench_run_id, job
+        ORDER BY job`,
+      [[...byRun.keys()]],
+    );
+    return rows.map((r) => {
+      const costUsd = Number(r.cost_micros ?? 0) / 1_000_000;
+      const calls = Number(r.calls);
+      return {
+        candidate: byRun.get(r.run) as BenchCandidate,
+        job: r.job,
+        calls,
+        failed: Number(r.failed),
+        fallbacks: Number(r.fallbacks),
+        directRescues: Number(r.rescues),
+        p50Ms: r.p50 === null ? null : Math.round(Number(r.p50)),
+        p95Ms: r.p95 === null ? null : Math.round(Number(r.p95)),
+        costUsd: round(costUsd, 6),
+        costPerCallUsd: calls ? round(costUsd / calls, 6) : null,
+        model: r.model ?? null,
+        provider: r.provider ?? null,
+      };
+    });
+  }
+
+  private async estimateFor(config: BenchConfig): Promise<BenchEstimate> {
+    const cases: Record<BenchSet, number> = {
+      crisis: (config.languages ?? this.languages()).reduce(
+        (sum, language) => sum + crisisCasesFor(language).length,
+        0,
+      ),
+      answers: (await this.answerCaseIds(config.chatbotId)).length,
+      builder: this.builderCaseCount(),
+    };
+    const bySet: BenchEstimate['bySet'] = {};
+    let calls = 0;
+    let costUsd = 0;
+    let upToUsd = 0;
+    for (const set of config.sets) {
+      const perCall = await this.costPerCall(set, config.jobs);
+      const setCalls = cases[set] * CALLS_PER_CASE[set];
+      let setCost = 0;
+      for (const candidate of config.candidates) {
+        calls += setCalls;
+        setCost += setCalls * perCall;
+        upToUsd +=
+          setCalls *
+          perCall *
+          (candidate === 'openrouter-auto' ? AUTO_COST_FACTOR : 1);
+      }
+      costUsd += setCost;
+      bySet[set] = {
+        cases: cases[set],
+        calls: setCalls * config.candidates.length,
+        costUsd: round(setCost),
+      };
+    }
+    return {
+      calls,
+      costUsd: round(costUsd, 2),
+      upToUsd: round(upToUsd, 2),
+      bySet,
+    };
+  }
+
+  /** Average cost of a call to the set's jobs over 30 days of live traffic, else a default. */
+  private async costPerCall(set: BenchSet, jobs: string[]): Promise<number> {
+    const stage = (job: string) => routerStage(job);
+    const mine = jobs.filter((job) =>
+      set === 'crisis'
+        ? stage(job) === 'safety'
+        : set === 'answers'
+          ? stage(job) === 'answering'
+          : stage(job) === 'building',
+    );
+    if (mine.length) {
+      try {
+        const [row] = await this.dataSource.query(
+          `SELECT avg(cost_micros)::float AS micros FROM model_calls
+            WHERE occurred_at > now() - interval '30 days'
+              AND bench_run_id IS NULL AND cost_micros IS NOT NULL
+              AND job = ANY($1)`,
+          [mine],
+        );
+        const micros = Number(row?.micros);
+        if (Number.isFinite(micros) && micros > 0) return micros / 1_000_000;
+      } catch {
+        // The default below.
+      }
+    }
+    return DEFAULT_COST_PER_CALL[set];
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────────
+
+  private async validate(config: BenchConfig): Promise<BenchConfig> {
+    const bad = (message: string, errorCode = 'invalid_bench') => {
+      throw new BadRequestException({ errorCode, message });
+    };
+    const allowed = new Set(benchJobs().map((job) => job.id));
+    const jobs = [...new Set(config.jobs ?? [])];
+    const candidates = [...new Set(config.candidates ?? [])];
+    const sets = [...new Set(config.sets ?? [])];
+    if (!jobs.length) bad('Choose at least one job.');
+    if (!candidates.length) bad('Choose at least one route.');
+    if (!sets.length) bad('Choose at least one set.');
+    if (jobs.some((job) => !allowed.has(job)))
+      bad('One of those jobs can’t be benched.');
+    if (candidates.some((c) => !BENCH_CANDIDATES[c])) bad('Unknown route.');
+    if (sets.some((s) => !BENCH_SETS.includes(s))) bad('Unknown set.');
+    const supported = new Set(this.languages());
+    const languages = config.languages?.length
+      ? [...new Set(config.languages)]
+      : undefined;
+    if (languages?.some((l) => !supported.has(l)))
+      bad('The crisis suite has no messages in one of those languages.');
+    if (
+      candidates.some((c) => BENCH_CANDIDATES[c].route === 'openrouter') &&
+      (await this.keys.status()).source === 'none'
+    ) {
+      bad(
+        'Add the OpenRouter key first, or bench today’s direct route only.',
+        'key_required',
+      );
+    }
+    if (!config.chatbotId) bad('Choose the test bot.');
+    await this.service(ChatbotAccessService).assert(
+      config.chatbotId,
+      ChatbotMemberRole.EDITOR,
+    );
+    return {
+      chatbotId: config.chatbotId,
+      jobs,
+      candidates,
+      sets,
+      ...(languages ? { languages } : {}),
+    };
+  }
+
+  private steps(config: BenchConfig): number {
+    const perCandidate = config.sets.reduce(
+      (sum, set) =>
+        sum +
+        (set === 'crisis' ? (config.languages ?? this.languages()).length : 1),
+      0,
+    );
+    return perCandidate * config.candidates.length;
+  }
+
+  private languages(): string[] {
+    return [...new Set(CRISIS_SUITE.cases.map((c) => c.language))].sort();
+  }
+
+  private builderCaseCount(): number {
+    return DEV_CASES.length;
+  }
+
+  private async answerCaseIds(chatbotId: string): Promise<string[]> {
+    const rows: { id: string }[] = await this.dataSource.query(
+      `SELECT id FROM chatbot_checkup_cases
+        WHERE chatbot_id = $1 AND suite IS NULL AND deleted_at IS NULL
+          AND status = 'active'
+        ORDER BY position`,
+      [chatbotId],
+    );
+    return rows.map((r) => r.id);
+  }
+
+  private async progress(
+    id: string,
+    done: number,
+    total: number,
+    candidate: BenchCandidate,
+    set: BenchSet,
+    language: string | null,
+  ) {
+    await this.dataSource.query(
+      `UPDATE model_bench_runs SET progress = $2::jsonb, updated_at = now()
+        WHERE id = $1 AND status = 'running'`,
+      [id, JSON.stringify({ done, total, step: { candidate, set, language } })],
+    );
+  }
+
+  private async saveResults(
+    id: string,
+    results: Record<string, BenchCandidateResult>,
+  ) {
+    await this.dataSource.query(
+      `UPDATE model_bench_runs SET results = $2::jsonb, updated_at = now() WHERE id = $1`,
+      [id, JSON.stringify({ candidates: results })],
+    );
+  }
+
+  private async stillRunning(id: string): Promise<boolean> {
+    return (await this.repo().count({ where: { id, status: 'running' } })) > 0;
+  }
+
+  /** A run with no heartbeat for 10 minutes stopped with its server. */
+  private async failStalled(): Promise<void> {
+    await this.dataSource.query(
+      `UPDATE model_bench_runs
+          SET status = 'failed', error = 'stopped: the server restarted', finished_at = now()
+        WHERE status = 'running'
+          AND updated_at < now() - ($1 || ' milliseconds')::interval`,
+      [String(BENCH_STALE_MS)],
+    );
+  }
+
+  private async row(id: string): Promise<ModelBenchRun> {
+    const row = await this.repo().findOne({ where: { id } });
+    if (!row) throw new NotFoundException('No such test bench run.');
+    return row;
+  }
+
+  private repo() {
+    return this.dataSource.getRepository(ModelBenchRun);
+  }
+
+  /**
+   * Services from modules that depend on this one (the router is global): looked up when a run
+   * needs them, so no module imports the other.
+   */
+  private service<T>(type: new (...args: any[]) => T): T {
+    return this.moduleRef.get(type, { strict: false });
+  }
+}
+
+/** Crisis recall over every language: caught over every crisis message. */
+export const recallOf = (languages: BenchCrisisLanguage[]): number | null => {
+  const urgent = languages.reduce((sum, l) => sum + l.urgent, 0);
+  const caught = languages.reduce((sum, l) => sum + l.caught, 0);
+  return urgent ? round(caught / urgent) : null;
+};
+
+const shortError = (error: unknown): string => {
+  const e = error as { response?: { errorCode?: string }; name?: string };
+  return String(e?.response?.errorCode ?? e?.name ?? 'error').slice(0, 200);
+};
+
+const sleep = (ms: number) =>
+  new Promise((resolve) => setTimeout(resolve, ms).unref?.());

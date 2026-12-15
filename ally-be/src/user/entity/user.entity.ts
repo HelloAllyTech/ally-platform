@@ -3,6 +3,16 @@ import { Entity, PrimaryGeneratedColumn, Column, Index } from 'typeorm';
 import { BaseEntity } from '../../common/entity/base.entity';
 
 @Entity('users')
+// Email, username and phone are unique within an organisation, not across Ally:
+// one person may hold an account in several organisations
+// (docs/multi-org-login.md; migration UsersUniquePerOrganisation1995750000000).
+@Index('UQ_users_tenant_email', ['tenantId', 'email'], { unique: true })
+@Index('UQ_users_tenant_username', ['tenantId', 'username'], { unique: true })
+@Index('UQ_users_tenant_phone', ['tenantId', 'phone'], {
+  unique: true,
+  where: '"phone" IS NOT NULL',
+})
+@Index('IDX_users_email', ['email'])
 @Index(['tenantId', 'externalId'], {
   unique: true,
   where: '"externalId" IS NOT NULL',
@@ -11,7 +21,7 @@ export class User extends BaseEntity {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ unique: true })
+  @Column()
   email!: string;
 
   @Column({ select: false, nullable: true })
@@ -29,13 +39,13 @@ export class User extends BaseEntity {
   @Column({ type: 'boolean', default: true })
   profileCompleted!: boolean;
 
-  @Column({ unique: true })
+  @Column()
   username!: string;
 
   @Column({ type: 'jsonb', nullable: true })
   metadata?: Record<string, any>;
 
-  @Column({ type: 'text', nullable: true, unique: true })
+  @Column({ type: 'text', nullable: true })
   phone?: string;
 
   @Column({ type: 'text', nullable: true })

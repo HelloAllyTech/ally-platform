@@ -96,6 +96,12 @@ export const showValue = (value: unknown, empty = "—"): string => {
  */
 const CHOICE_WORDS: Readonly<Record<string, Record<string, string>>> = {
   answerMode: TE1_COPY.answers.modes,
+  // FIX-14DEC 6 (P20): never "selected"; the same words the change receipts use (ally-be
+  // change-sentence.ts KNOWLEDGE_SOURCES).
+  knowledgeSource: {
+    selected: "The documents chosen for it",
+    organisation: "Its organisation’s documents",
+  },
 };
 
 export const choiceLabel = (field: string, choice: string): string =>
@@ -111,12 +117,37 @@ export const choiceHelp = (field: string, choice: string): string | null =>
  */
 const LANGUAGE_WORDS = TE1_COPY.languages;
 
+let displayNames: Intl.DisplayNames | null | undefined;
+/**
+ * FIX-14DEC 6 (P20): a code outside our three by its English name ("as" → "Assamese"), so the
+ * form never shows a bare code; Hinglish stays ours (the runtime says "Hindi (Latin)").
+ */
+const languageWord = (code: string): string => {
+  const own = LANGUAGE_WORDS[code] ?? LANGUAGE_WORDS[code.replace(/-latn$/i, "-Latn")];
+  if (own) return own;
+  if (displayNames === undefined) {
+    try {
+      displayNames = new Intl.DisplayNames(["en"], { type: "language" });
+    } catch {
+      displayNames = null;
+    }
+  }
+  try {
+    return displayNames?.of(code) ?? code;
+  } catch {
+    return code;
+  }
+};
+
 export const isLanguageField = (name: string) => name === "languages";
 
 export const toLanguageWords = (value: unknown): unknown =>
-  Array.isArray(value)
-    ? value.map(v => (typeof v === "string" ? (LANGUAGE_WORDS[v] ?? v) : v))
-    : value;
+  Array.isArray(value) ? value.map(v => (typeof v === "string" ? languageWord(v) : v)) : value;
+
+/** "Assamese" back to "as": the codes the form showed by name (FIX-14DEC 6), and only those. */
+const NAMED_CODES = ["as", "bn", "gu", "kn", "ml", "mr", "or", "pa", "ta", "te", "ur", "ne"];
+const languageCodeOf = (word: string): string | undefined =>
+  NAMED_CODES.find(code => languageWord(code).toLowerCase() === word.trim().toLowerCase());
 
 export const toLanguageCodes = (value: unknown): unknown =>
   Array.isArray(value)
@@ -125,6 +156,6 @@ export const toLanguageCodes = (value: unknown): unknown =>
         const code = Object.keys(LANGUAGE_WORDS).find(
           k => LANGUAGE_WORDS[k].toLowerCase() === v.trim().toLowerCase(),
         );
-        return code ?? v;
+        return code ?? languageCodeOf(v) ?? v;
       })
     : value;

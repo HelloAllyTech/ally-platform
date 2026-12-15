@@ -23,6 +23,7 @@ import { InfoDetails } from "../components/InfoDetails";
 import {
   decisionCardCopy as dc,
   liveCopy,
+  oppChatCopy as chatCopy,
   prdDocCopy as d,
   roadmapCopy as c,
   shortDate,
@@ -178,6 +179,12 @@ const has = (k: HubPrdSectionKey, v: Version): boolean => {
       return !!x.requirements?.length;
     case "assumptions":
       return !!x.assumptions?.length;
+    case "configuration":
+    case "dependsOn":
+    case "alternatives":
+      return !!x[k]?.length;
+    case "reach":
+      return !!x.reach?.text;
   }
   return false;
 };
@@ -293,6 +300,12 @@ const Body: React.FC<{ k: HubPrdSectionKey; v: Version }> = ({ k, v }) => {
           ))}
         </ul>
       );
+    case "configuration":
+    case "dependsOn":
+    case "alternatives":
+      return <List items={x[k] ?? []} />;
+    case "reach":
+      return <Para item={x.reach} />;
     case "goal": {
       const dec = x.goal?.decision;
       return (
@@ -417,7 +430,7 @@ const VersionMenu: React.FC<{
     <select
       value={v.version}
       onChange={e => onPick(Number(e.target.value))}
-      className="min-w-0 max-w-[240px] cursor-pointer truncate border-0 border-b border-solid border-border-dark bg-background-secondary px-1.5 py-[3px] text-sm text-typography-900"
+      className="min-w-0 max-w-[150px] cursor-pointer truncate border-0 border-b border-solid border-border-dark bg-background-secondary px-1.5 py-[3px] text-sm text-typography-900"
       data-testid="prd-version-menu"
     >
       {doc.versions.map(o => (
@@ -659,8 +672,8 @@ const EditedNote: React.FC<{
 };
 
 /**
- * Revamp R9: an edit the Hub suggested in the Opportunity's chat, under its section: the same card
- * as in the chat, so taking it in either place does the same thing.
+ * Revamp R9 / 12-15: an edit the Hub suggested in the Opportunity's chat, in place of its section's
+ * text while it waits: what changes, then Accept edit and Reject. The chat points here.
  */
 const ChatSuggestion: React.FC<{
   code: string;
@@ -712,13 +725,15 @@ export const PrdDocumentView: React.FC<{
   onPick: (n: number) => void;
   onRetry: () => void;
   retrying: boolean;
-}> = ({ doc, title, interviewHref, onPick, onRetry, retrying }) => {
+  /** 12-15: a short line in the header (the chat-and-PRD page: its leader and build). */
+  headerNote?: React.ReactNode;
+}> = ({ doc, title, interviewHref, onPick, onRetry, retrying, headerNote }) => {
   const v = doc.version;
   const [editing, setEditing] = useState<HubPrdSectionKey | null>(null);
   // Only the latest version is edited; an older one is read as it was.
   const editable = doc.canEdit && !!v && v.version === doc.latest;
   const header = (
-    <div className="flex items-center gap-2 border-0 border-b border-solid border-border-light px-4 py-2.5 md:gap-2.5 md:px-5 md:py-3">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-0 border-b border-solid border-border-light px-4 py-2.5 md:gap-x-2.5 md:px-5 md:py-3">
       <span className="hidden md:inline-flex">
         <Lock locked={doc.status === "ready" && !doc.beingUpdated.length} />
       </span>
@@ -726,9 +741,21 @@ export const PrdDocumentView: React.FC<{
       {v && (
         <>
           <VersionMenu doc={doc} v={v} onPick={onPick} />
-          <span className="text-xs text-typography-700 md:hidden">
+          <span className="whitespace-nowrap text-xs text-typography-700 md:hidden">
             {d.versionShort(v.version, shortDate(v.writtenAt))}
           </span>
+        </>
+      )}
+      {headerNote && (
+        <span
+          className="order-last min-w-0 basis-full truncate text-xs text-typography-700"
+          data-testid="prd-header-note"
+        >
+          {headerNote}
+        </span>
+      )}
+      {v && (
+        <>
           <span className="flex-1" />
           <button
             type="button"
@@ -853,6 +880,10 @@ export const PrdDocumentView: React.FC<{
       {doc.sections.map((s, i) => {
         const edit = v.edits[s.key];
         const written = !!edit || has(s.key, v);
+        // 12-15 (owner): an edit suggested in the chat waits in its section, highlighted, with
+        // what changes in place of the text and Accept edit / Reject there.
+        const proposal = v.proposals[s.key];
+        const suggested = proposal?.from === "chat" && !!proposal.markdown && editing !== s.key;
         const ids = v.sectionSources[s.key] ?? [];
         const editButton =
           editable && editing !== s.key ? (
@@ -868,7 +899,12 @@ export const PrdDocumentView: React.FC<{
           ) : null;
         const head = (
           <div className="flex flex-wrap items-baseline gap-2.5">
-            <h2 className={h2}>{s.heading}</h2>
+            <h2 className={h2}>
+              {s.heading}
+              {suggested && (
+                <span className="font-normal text-warning-700"> · {chatCopy.suggestedTag}</span>
+              )}
+            </h2>
             {s.key === "evidence" && !edit && v.content.evidence?.header && (
               <span className="text-sm text-typography-700">{v.content.evidence.header}</span>
             )}
@@ -879,11 +915,22 @@ export const PrdDocumentView: React.FC<{
           <section
             key={s.key}
             id={anchor(doc.code, s.key)}
-            className={`${sectionCls} ${i === 0 ? "!border-t-0" : ""}`}
+            className={`${sectionCls} ${i === 0 ? "!border-t-0" : ""} ${
+              suggested ? "bg-warning-50" : ""
+            }`}
             data-testid={`prd-section-${s.key}`}
+            data-suggested={suggested ? "true" : undefined}
           >
             {head}
-            {editing === s.key ? (
+            {suggested ? (
+              <ChatSuggestion
+                code={doc.code}
+                k={s.key}
+                heading={s.heading}
+                v={v}
+                canChoose={editable}
+              />
+            ) : editing === s.key ? (
               <SectionEditor
                 code={doc.code}
                 heading={s.heading}
@@ -896,25 +943,19 @@ export const PrdDocumentView: React.FC<{
                 <EditedBody markdown={edit.markdown} />
                 {s.key !== "evidence" && <Sources ids={ids} v={v} />}
                 <EditedNote code={doc.code} k={s.key} v={v} canChoose={editable} />
-                <ChatSuggestion
-                  code={doc.code}
-                  k={s.key}
-                  heading={s.heading}
-                  v={v}
-                  canChoose={editable}
-                />
               </>
             ) : written ? (
               <>
                 <Body k={s.key} v={v} />
+                {v.proposed?.includes(s.key) && (
+                  <p
+                    className="m-0 text-sm text-typography-700"
+                    data-testid={`prd-proposed-${s.key}`}
+                  >
+                    {d.proposed}
+                  </p>
+                )}
                 {s.key !== "evidence" && <Sources ids={ids} v={v} />}
-                <ChatSuggestion
-                  code={doc.code}
-                  k={s.key}
-                  heading={s.heading}
-                  v={v}
-                  canChoose={editable}
-                />
               </>
             ) : (
               <Waiting section={s} interviewHref={interviewHref} />
@@ -957,7 +998,8 @@ export const PrdDocument: React.FC<{
   code: string;
   title: string;
   interviewHref: string | null;
-}> = ({ code, title, interviewHref }) => {
+  headerNote?: React.ReactNode;
+}> = ({ code, title, interviewHref, headerNote }) => {
   const [picked, setPicked] = useState<number | null>(null);
   const [watching, setWatching] = useState(false);
   const query = useGetHubPrdDocumentQuery({ code, version: picked }, hubWatch(watching, 4_000));
@@ -981,6 +1023,7 @@ export const PrdDocument: React.FC<{
           doc={doc}
           title={title}
           interviewHref={interviewHref}
+          headerNote={headerNote}
           onPick={n => setPicked(n === doc.latest ? null : n)}
           onRetry={() => void retry()}
           retrying={retrying}

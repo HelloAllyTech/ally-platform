@@ -179,6 +179,79 @@ function underColumns(
   return pairs.join('; ');
 }
 
+/** Two lines of a table this close (times the tightest gap in it) are one row's wrapped cells. */
+const WRAP_GAP = 1.25;
+
+/** The column a cell sits under, or -1. */
+const columnOf = (header: { text: string; x: number }[], x: number) =>
+  header.findIndex((h) => Math.abs(h.x - x) <= COLUMN_SLACK);
+
+/**
+ * FIX-14DEC (P10, Pustak Pitara): a table's rows, from all the lines of the table at once.
+ *
+ * pdfjs gives a table's text cell by cell, so a cell that wraps ("Sun 18 Jan and Sun 25 Jan, 2-5"
+ * / "pm") splits its row into several "lines", one cell each. Read line by line, the row ended at
+ * the wrap, the next row was taken for a header, and the rows after it came out as "Spoken English
+ * circle: Garhwali folk tales evening; …; 15: 60": the folk evening's 60 seats were said as 15.
+ * Here every cell of the table is placed by its column and height; lines closer than the table's
+ * row spacing are one row's wrapped lines.
+ */
+function tableRows(
+  header: { text: string; x: number }[],
+  block: Line[],
+): {
+  rows: { text: string; columns: number }[];
+  rowOf: (line: Line) => number;
+} {
+  const cells = block.flatMap((line) =>
+    cellsOf(line).map((cell) => ({
+      ...cell,
+      y: line.y,
+      height: line.height,
+      column: columnOf(header, cell.x),
+    })),
+  );
+  // The table's lines, top to bottom.
+  const ys: number[] = [];
+  for (const cell of [...cells].sort((a, b) => b.y - a.y)) {
+    const last = ys[ys.length - 1];
+    if (last === undefined || last - cell.y > Math.max(1, 0.3 * cell.height)) {
+      ys.push(cell.y);
+    }
+  }
+  const gaps = ys.slice(1).map((y, i) => ys[i] - y);
+  const tightest = gaps.length ? Math.min(...gaps) : 0;
+  const widest = gaps.length ? Math.max(...gaps) : 0;
+  // Every gap alike: a row per line. Otherwise the tight gaps are wraps inside a row.
+  const wraps = widest > tightest * WRAP_GAP;
+  const rowOfY = new Map<number, number>();
+  let count = 0;
+  ys.forEach((y, i) => {
+    if (i > 0 && (!wraps || gaps[i - 1] > tightest * WRAP_GAP)) count += 1;
+    rowOfY.set(y, count);
+  });
+  const rowAt = (y: number) =>
+    rowOfY.get(ys.find((ly) => Math.abs(ly - y) <= 1) ?? y) ?? 0;
+  const grid: string[][][] = ys.length
+    ? Array.from({ length: count + 1 }, () => header.map(() => []))
+    : [];
+  for (const cell of [...cells].sort((a, b) => b.y - a.y || a.x - b.x)) {
+    grid[rowAt(cell.y)][cell.column].push(cell.text);
+  }
+  return {
+    rows: grid.map((columns) => ({
+      text: columns
+        .map((parts, i) =>
+          parts.length ? `${header[i].text}: ${parts.join(' ')}` : '',
+        )
+        .filter(Boolean)
+        .join('; '),
+      columns: columns.filter((parts) => parts.length).length,
+    })),
+    rowOf: (line) => rowAt(line.y),
+  };
+}
+
 /** The page laid out, or null when its items carry no positions. */
 export function layoutPage(items: TextItem[]): LaidOutPage | null {
   const runs = runsOf(items);
@@ -204,7 +277,6 @@ export function layoutPage(items: TextItem[]): LaidOutPage | null {
     cuts.push({ title: under(), start: text.length });
   };
   let afterTable = false;
-  let header: { text: string; x: number }[] | null = null;
   let previous: Line | null = null;
   let previousWasHeading = false;
 
@@ -218,7 +290,61 @@ export function layoutPage(items: TextItem[]): LaidOutPage | null {
     );
   };
 
+  /**
+   * FIX-14DEC (P10): the table under a header row, read from all its lines at once (see
+   * `tableRows`): every line below whose cells sit under the header's columns, no further below
+   * the table than a row. A last "row" with one column is the paragraph after the table, not a
+   * row. Null when no row fills two columns: then it isn't a table.
+   */
+  const tableBelow = (index: number, header: { text: string; x: number }[]) => {
+    const top = lines[index];
+    const first = lines[index + 1];
+    if (isHeading(first) || !underColumns(header, cellsOf(first))) return null;
+    const rowGap = Math.max(1, top.y - first.y);
+    const block: { line: Line; at: number }[] = [];
+    let lowest = first.y;
+    for (let j = index + 1; j < lines.length; j += 1) {
+      const candidate = lines[j];
+      const parts = cellsOf(candidate);
+      if (!parts.length) continue;
+      const fits =
+        !isHeading(candidate) &&
+        candidate.y < top.y &&
+        parts.every((c) => columnOf(header, c.x) >= 0) &&
+        lowest - candidate.y <= rowGap * 1.5;
+      if (!fits) break;
+      block.push({ line: candidate, at: j });
+      lowest = Math.min(lowest, candidate.y);
+    }
+    let read = tableRows(
+      header,
+      block.map((b) => b.line),
+    );
+    while (
+      read.rows.length > 1 &&
+      read.rows[read.rows.length - 1].columns < 2
+    ) {
+      const last = read.rows.length - 1;
+      const keep = block.filter((b) => read.rowOf(b.line) !== last);
+      // Only lines at the end of the table can go: a lone row in the middle stays.
+      if (keep.some((b, i) => b !== block[i])) break;
+      block.length = keep.length;
+      read = tableRows(
+        header,
+        block.map((b) => b.line),
+      );
+    }
+    if (!block.length || !read.rows.some((r) => r.columns >= 2)) return null;
+    return {
+      rows: read.rows.map((r) => r.text).filter(Boolean),
+      last: block[block.length - 1].line,
+      end: block[block.length - 1].at,
+    };
+  };
+
+  let skipTo = -1;
   lines.forEach((line, index) => {
+    if (index <= skipTo) return;
     const cells = cellsOf(line);
     if (!cells.length) return;
     const heading = isHeading(line);
@@ -244,31 +370,22 @@ export function layoutPage(items: TextItem[]): LaidOutPage | null {
 
     // A table: a header row of three or more cells, with the next row's cells under its columns.
     const next = lines[index + 1];
-    if (!header && cells.length >= 3 && next) {
-      const nextCells = cellsOf(next);
-      if (nextCells.length >= 2 && underColumns(cells, nextCells)) {
-        header = cells;
-        // The header row itself says nothing on its own: each row below carries it, after the
-        // break the next row adds.
-        text = text.replace(/\n+$/, '');
-        previous = line;
-        previousWasHeading = false;
-        return;
-      }
-    }
-    if (header) {
-      const row = cells.length >= 2 ? underColumns(header, cells) : null;
-      if (row) {
+    const table = cells.length >= 3 && next ? tableBelow(index, cells) : null;
+    if (table) {
+      // The header row itself says nothing on its own: each row below carries it, after the
+      // break the next row adds.
+      text = text.replace(/\n+$/, '');
+      for (const row of table.rows) {
         // Each row is its own paragraph, however tight the table's lines.
         text = text.replace(/\n*$/, text ? '\n\n' : '');
         cut();
         text += row;
-        afterTable = true;
-        previous = line;
-        previousWasHeading = false;
-        return;
       }
-      header = null;
+      afterTable = true;
+      previous = table.last;
+      previousWasHeading = false;
+      skipTo = table.end;
+      return;
     }
     if (afterTable && !heading) {
       // The text after a table, up to the next heading, is a passage of its own.

@@ -1,4 +1,11 @@
-import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  IsOptional,
+  IsBoolean,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { UserRole } from 'src/common/constants/user.constants';
 import { IsAllowedRoles } from 'src/common/decorator/allowed-roles.decorator';
@@ -46,4 +53,23 @@ export class MagicLinkVerifyDto {
   })
   @IsAllowedRoles()
   allowedRoles!: UserRole[];
+
+  @ApiProperty({
+    description:
+      'Sign in to this organisation when the email has accounts in several (docs/multi-org-login.md)',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  tenantId?: string;
+
+  @ApiProperty({
+    description:
+      'The client can show an organisation picker. Without it, an email with accounts in several organisations signs in to the one used most recently.',
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  supportsOrgSelection?: boolean;
 }

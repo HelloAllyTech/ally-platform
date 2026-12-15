@@ -379,9 +379,14 @@ export const HubHome: React.FC = () => {
     setChatting(true);
     // The hint was on screen for this send: it counts as one of its first uses.
     if (hint?.show && !reply.reason) hint.used();
+    // 12-15: after the Hub answered a question here, the next message carries that chat on.
+    const chatId = replying
+      ? undefined
+      : (latest?.result.answer?.chatId ?? latest?.result.request?.chatId);
     const out = await sendFromComposer({
       ideaId: replying ? latestIdea?.id : undefined,
       questionId: card?.id,
+      chatId,
       text: words,
       source,
     });

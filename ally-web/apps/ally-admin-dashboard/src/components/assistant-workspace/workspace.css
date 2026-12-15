@@ -240,6 +240,18 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+/* FIX-14DEC 6 (UI11): a lever head with no name of its own sits at the right of its first line. */
+.ally-ws__lever {
+  position: relative;
+}
+.ally-ws__field-head--bare {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.ally-ws__field-head--bare:empty {
+  display: none;
+}
 /* Good Bots phase 1: a lever merged from several settings, one Carbon control per part. */
 .ally-ws__lever-parts {
   display: flex;

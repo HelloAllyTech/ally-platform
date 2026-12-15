@@ -16,6 +16,10 @@ describe('valueWords / changeWords (RX1 C1)', () => {
 
   it('says languages by their names', () => {
     expect(valueWords('languages', ['en', 'hi'])).toBe('English, Hindi');
+    // FIX-14DEC 6: Hinglish, not the runtime's "Hindi (Latin)"; Assamese by name, never "as".
+    expect(valueWords('languages', ['en', 'hi', 'hi-Latn', 'as'])).toBe(
+      'English, Hindi, Hinglish, Assamese',
+    );
   });
 
   it('says a choice by its label', () => {

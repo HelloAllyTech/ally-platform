@@ -303,18 +303,23 @@ describe("Words, not stored values (TE1 Stop 1 fix)", () => {
     expect(choiceHelp("answerMode", "documents_only")).toBe(
       "Declines anything its knowledge doesn't cover. Safest.",
     );
-    expect(toLanguageWords(["en", "hi", "hi-Latn", "ta"])).toEqual([
+    // FIX-14DEC 6: every code by its name (Tamil, Assamese), never a bare "ta" or "as".
+    expect(toLanguageWords(["en", "hi", "hi-Latn", "ta", "as"])).toEqual([
       "English",
       "Hindi",
       "Hinglish",
-      "ta",
+      "Tamil",
+      "Assamese",
     ]);
-    expect(toLanguageCodes(["English", "hindi", "Hinglish", "ta"])).toEqual([
+    expect(toLanguageCodes(["English", "hindi", "Hinglish", "Tamil", "assamese", "ta"])).toEqual([
       "en",
       "hi",
       "hi-Latn",
       "ta",
+      "as",
+      "ta",
     ]);
+    expect(choiceLabel("knowledgeSource", "selected")).toBe("The documents chosen for it");
   });
 
   it("shows How it answers in words, and saves the stored value", async () => {

@@ -23,6 +23,8 @@ import {
   NOTHING_EXISTS,
   numbersIn,
   prdDocumentMarkdown,
+  PROPOSED_LINE,
+  readBuildPlan,
   readWriterOutput,
   searchedLines,
   sectionMarkdown,
@@ -49,6 +51,7 @@ import type {
   PrdVersionRow,
 } from '../prd-document/prd-document.store';
 import type {
+  PrdBuildPlanCall,
   PrdWriterAnswer,
   PrdWriterCall,
   PrdWriterPort,
@@ -1817,6 +1820,198 @@ describe('PRD document (chunk 10p)', () => {
         expect(r).toMatch(/Record what Ally already has in this area/);
         expect(r).toMatch(/Finding nothing is not proof that nothing is there/);
       }
+    });
+  });
+  describe('the build half, drafted after the writer (12-15)', () => {
+    class PlanningWriter extends FakeWriter {
+      plans: PrdBuildPlanCall[] = [];
+      constructor(
+        answers: (string | Error)[],
+        private readonly planAnswer: string | Error,
+      ) {
+        super(answers);
+      }
+      async plan(call: PrdBuildPlanCall): Promise<PrdWriterAnswer> {
+        this.plans.push(call);
+        if (this.planAnswer instanceof Error) throw this.planAnswer;
+        return {
+          text: this.planAnswer,
+          model: 'gemini-2.5-flash',
+          inputTokens: 800,
+          outputTokens: 400,
+          costUsd: 0.001,
+        };
+      }
+    }
+    // The writer in the new layout, with no requirements: nothing settled one.
+    const newLayout = JSON.stringify({
+      ...JSON.parse(good),
+      users: { who: { text: 'Admins who set up roleplays.', facts: ['F1'] } },
+      requirements: [],
+    });
+    const plan = JSON.stringify({
+      requirements: [
+        {
+          title: 'Pick a model per roleplay',
+          text: {
+            text: 'An admin picks the model a roleplay runs on.',
+            facts: ['F1'],
+          },
+          acceptance: [
+            {
+              text: 'An admin opens a roleplay and sees the model picker.',
+              facts: [],
+            },
+            { text: 'About 70% of admins finish setup.', facts: [] },
+          ],
+        },
+      ],
+      configuration: [
+        {
+          text: 'It ships behind a feature toggle that only super admins can turn on.',
+          facts: [],
+        },
+      ],
+      dependsOn: [
+        {
+          text: 'The model router must list the models an admin may pick.',
+          facts: [],
+        },
+      ],
+      alternatives: [
+        {
+          text: 'One model for every roleplay was dropped as too rigid.',
+          facts: [],
+        },
+      ],
+      reach: { text: 'Every admin who sets up roleplays.', facts: ['F1'] },
+    });
+
+    it('fills the build half the writer left empty, marked as proposed, with numbers checked', async () => {
+      const writer = new PlanningWriter([newLayout], plan);
+      const w = world(writer);
+      await w.service.read(OWNER, 'OPP-0999');
+      await w.settle();
+      const view = await w.service.read(OWNER, 'OPP-0999');
+      const c = view.version!.content;
+      expect(c.requirements?.[0].title).toBe('Pick a model per roleplay');
+      // A criterion with a number not in the facts is dropped, the rest kept.
+      expect(c.requirements?.[0].acceptance.map((a) => a.text)).toEqual([
+        'An admin opens a roleplay and sees the model picker.',
+      ]);
+      expect(c.configuration?.[0].text).toMatch(/feature toggle/);
+      expect(c.dependsOn).toHaveLength(1);
+      expect(c.alternatives).toHaveLength(1);
+      expect(c.reach?.text).toBe('Every admin who sets up roleplays.');
+      expect(w.store.rows[0].body?.proposed?.sort()).toEqual(
+        [
+          'alternatives',
+          'configuration',
+          'dependsOn',
+          'reach',
+          'requirements',
+        ].sort(),
+      );
+      // The planner read the written PRD and the same facts.
+      expect(writer.plans[0].prd).toContain('## Summary');
+      expect(writer.plans[0].facts).toContain('F1');
+      // The sections show, in the old Roadmap PRD's order, each with its proposed line.
+      expect(view.sections.map((s) => s.key)).toEqual(
+        expect.arrayContaining([
+          'reach',
+          'configuration',
+          'dependsOn',
+          'alternatives',
+        ]),
+      );
+      expect(view.markdown).toContain('## Settings and toggles');
+      expect(view.markdown).toContain(`_${PROPOSED_LINE}_`);
+    });
+
+    it('keeps requirements the writer joined from facts: the planner then drafts only the rest', () => {
+      const none: WriterInput = {
+        facts: [],
+        title: '',
+        write: [],
+        sources: {},
+        decision: null,
+        betStatement: null,
+        evidenceToGather: [],
+        checks: 0,
+        pieces: 0,
+      };
+      const out = readBuildPlan(plan, none, false);
+      expect(out.content.requirements).toBeUndefined();
+      expect(out.wrote).toEqual([
+        'configuration',
+        'dependsOn',
+        'alternatives',
+        'reach',
+      ]);
+      expect(readBuildPlan(plan, none, true).wrote).toContain('requirements');
+    });
+
+    it('a planner that fails leaves the PRD as the writer wrote it', async () => {
+      const writer = new PlanningWriter(
+        [newLayout],
+        new Error('Gemini is down'),
+      );
+      const w = world(writer);
+      await w.service.read(OWNER, 'OPP-0999');
+      await w.settle();
+      const view = await w.service.read(OWNER, 'OPP-0999');
+      expect(view.status).toBe('ready');
+      expect(view.version!.content.configuration ?? null).toBeNull();
+      expect(view.sections.map((s) => s.key)).not.toContain('configuration');
+      expect(w.store.rows[0].body?.proposed).toBeUndefined();
+    });
+
+    it('an old-layout pass drafts nothing, and a writer without a planner works as before', async () => {
+      const old = new PlanningWriter([good], plan);
+      const w = world(old);
+      await w.service.read(OWNER, 'OPP-0999');
+      await w.settle();
+      expect(old.plans).toHaveLength(0);
+      const plain = new FakeWriter([newLayout]);
+      const w2 = world(plain);
+      await w2.service.read(OWNER, 'OPP-0999');
+      await w2.settle();
+      expect((await w2.service.read(OWNER, 'OPP-0999')).status).toBe('ready');
+    });
+
+    it('the build plan prompt asks for every part, and never for invented numbers', () => {
+      const prompt = readFileSync(
+        join(__dirname, '../../prompts/product_hub/prd_build_plan.txt'),
+        'utf8',
+      );
+      for (const k of [
+        '"requirements"',
+        '"configuration"',
+        '"dependsOn"',
+        '"alternatives"',
+        '"reach"',
+      ])
+        expect(prompt).toContain(k);
+      expect(prompt).toMatch(
+        /Every number you write must already be in the facts/,
+      );
+      expect(
+        readBuildPlan(
+          'not json',
+          {
+            facts: [],
+            title: '',
+            write: [],
+            sources: {},
+            decision: null,
+            betStatement: null,
+            evidenceToGather: [],
+            checks: 0,
+            pieces: 0,
+          },
+          true,
+        ).problems,
+      ).toEqual(['the answer was not JSON']);
     });
   });
 });

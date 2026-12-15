@@ -8,6 +8,9 @@ import { AnthropicAgentProvider } from '../provider/anthropic-agent.provider';
 import { GeminiAgentProvider } from '../provider/gemini-agent.provider';
 import { IAgentLlmProvider } from '../provider/agent-llm-provider.interface';
 import { OpenAiAgentProvider } from '../provider/openai-agent.provider';
+import { toOpenRouterModel } from 'src/llm/router/openrouter-model';
+import { RouteDecision } from 'src/llm/router/route-decision';
+import { RouteTaken } from 'src/llm/router/router.types';
 
 /**
  * Providers that can run a streamed tool-use loop from ally-be.
@@ -113,6 +116,42 @@ export class AgentLlmProviderFactory {
         throw new BadRequestException(`Unsupported provider: ${exhaustive}`);
       }
     }
+  }
+
+  /**
+   * MESH1: the adapter for a routing decision. OpenRouter when the router says
+   * so (Ally's key, the privacy level's provider preferences); otherwise the
+   * vendor directly, exactly as `create` builds it today.
+   */
+  createForRoute(
+    decision: RouteDecision,
+    directProvider: string,
+    // The key Assistants admin set (else the env key), read by the router settings.
+    openRouter: { apiKey?: string; baseUrl: string } = this.configService
+      .openRouter,
+  ): IAgentLlmProvider {
+    if (decision.route !== RouteTaken.OPENROUTER) {
+      return this.create(directProvider, decision.model);
+    }
+    const { apiKey, baseUrl } = openRouter;
+    if (!apiKey) {
+      throw new BadRequestException(
+        'OpenRouter is not configured on this environment (no API key), so a ' +
+          'routed call cannot run. Set the key in Assistants admin → Models & routing.',
+      );
+    }
+    return new OpenAiAgentProvider(apiKey, undefined, {
+      name: 'openrouter',
+      baseURL: baseUrl,
+      wireModel: toOpenRouterModel,
+      extraBody: {
+        provider: {
+          ...(decision.providerPrefs ?? {}),
+          // Our own fallback is the only model fallback, so it is logged.
+          allow_fallbacks: true,
+        },
+      },
+    });
   }
 
   /** Whether a provider is usable here — for callers picking a fallback. */

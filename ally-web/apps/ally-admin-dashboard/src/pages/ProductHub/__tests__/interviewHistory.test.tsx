@@ -221,37 +221,55 @@ describe("history rows (board J §1–2)", () => {
     );
   });
 
-  it("each answered card is a row: the check, what was proposed and what you did", () => {
+  it("a sent round replays its cards as asked, frozen with the answer picked, then the reply (12-15)", () => {
     renderChat();
     const r2 = screen.getByRole("region", { name: "Round 2" });
-    const rows = within(r2).getAllByTestId(/history-row/);
-    expect(rows.map(r => r.textContent)).toEqual([
-      "✓Why it mattersSpot idle or struggling courses early ✓ You agreed",
-      "↺Goalproposed Spot idle courses early → you chose Show drop-offs",
-      "✎Scopein your words: “Supervisors in the Hindi pilot”",
-      "?How we'd know it workedNot sure · asked again later",
-      "–Who it's not forSkipped",
-      "→Who it affects→ With Ankita Lalwani · their answer will show here",
-    ]);
-    // The proposal a pick changed is struck through.
-    expect(within(r2).getByText("Spot idle courses early").className).toMatch(/line-through/);
-    // Today's bubbles are gone for grouped cards.
-    expect(screen.queryByText("Old one?")).toBeNull();
+    // A long round shows its last three until opened.
+    expect(within(r2).getAllByTestId("frozen-question")).toHaveLength(2);
+    fireEvent.click(within(r2).getByRole("button", { name: "Show 3 earlier questions" }));
+    expect(
+      within(r2)
+        .getAllByTestId("frozen-answer")
+        .map(a => a.dataset.outcome),
+    ).toEqual(["agreed", "changed", "own", "notSure", "skipped"]);
+    expect(within(r2).getByTestId("history-row-passed").textContent).toMatch(/With Ankita Lalwani/);
+    // The same card as when it was asked, with nothing to press: no box, no Confirm, options off.
+    for (const card of within(r2).getAllByTestId("frozen-card")) {
+      expect(within(card).queryByRole("textbox")).toBeNull();
+      const options = within(card).queryAllByRole(/radio|checkbox/);
+      expect(within(card).queryAllByRole("button")).toHaveLength(0);
+      for (const o of options) expect((o as HTMLButtonElement).disabled).toBe(true);
+    }
+    // A changed pick shows the option chosen, still picked on the card.
+    const changed = within(r2)
+      .getAllByTestId("frozen-question")
+      .find(q => within(q).getByTestId("frozen-answer").dataset.outcome === "changed")!;
+    expect(within(changed).getByTestId("frozen-answer").textContent).toMatch(
+      /Chose Show drop-offs/,
+    );
+    expect(
+      within(changed)
+        .getByRole("radio", { name: /Show drop-offs/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    // A grouped card shows once, inside its round's replay, not again as a loose bubble.
+    expect(screen.getAllByText("Old one?")).toHaveLength(1);
+    expect(
+      within(screen.getByRole("region", { name: "Round 1" })).getByText("Old one?"),
+    ).toBeTruthy();
   });
 
-  it("sent rounds fold to one line; the latest is open with the Hub's line; the asked round stays open", () => {
+  it("every sent round replays; the latest ends with the Hub's line; the asked round stays open", () => {
     renderChat();
     const r1 = screen.getByRole("region", { name: "Round 1" });
-    expect(r1.textContent).toBe("Round 11 answeredSee");
-    fireEvent.click(within(r1).getByRole("button", { name: "See" }));
-    expect(within(r1).getAllByTestId("history-row")).toHaveLength(1);
-    expect(within(r1).getByRole("button", { name: "Hide" })).toBeTruthy();
+    expect(within(r1).getByText("Round 1 · 1 answered")).toBeTruthy();
+    expect(within(r1).getAllByTestId("frozen-question")).toHaveLength(1);
+    expect(within(r1).queryByTestId("history-hub-line")).toBeNull();
     const r2 = screen.getByRole("region", { name: "Round 2" });
     expect(within(r2).getByTestId("history-hub-line").textContent).toBe(
       "HubNoted. Goal and scope updated; 2 checks settled, 3 to go.",
     );
-    fireEvent.click(within(r2).getByRole("button", { name: "Hide" }));
-    expect(r2.textContent).toBe("Round 26 answeredSee");
+    expect(screen.queryByRole("button", { name: "See" })).toBeNull();
     expect(screen.getByTestId("round-asking").textContent).toBe("Round 3 · asking now");
     expect(screen.getByTestId("round-all")).toBeTruthy();
   });

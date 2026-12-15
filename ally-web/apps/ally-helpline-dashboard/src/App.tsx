@@ -2,6 +2,7 @@ import { Toaster } from "sonner";
 
 import { AllyThemeProvider } from "@ally-ui-mono/ui-shared";
 import { ErrorBoundary } from "@components/error-boundary/ErrorBoundary";
+import { OrgPickerHost } from "@components/org-picker";
 import RouteLayout from "@routes/RouteLayout";
 
 import { BrandingProvider } from "./branding";
@@ -30,6 +31,8 @@ const App = () => {
         <ErrorBoundary variant="page">
           <RouteLayout />
         </ErrorBoundary>
+        {/* Which organisation to sign in to, when an email has accounts in several. */}
+        <OrgPickerHost />
       </BrandingProvider>
     </AllyThemeProvider>
   );

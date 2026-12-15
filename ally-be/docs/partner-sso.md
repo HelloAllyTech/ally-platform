@@ -51,19 +51,22 @@ The JWT:
 
 Ally answers `303` to `<helpline>/auth/partner-sso/complete?code=…` (a one-time code, 60 s, swapped
 for the session by the page, so no session token is ever in a URL), or `?error=<code>` with one of:
-`not_enabled`, `invalid_token`, `expired_token`, `replayed_token`, `account_in_other_org`,
-`external_id_conflict`, `no_account`, `role_not_allowed`, `user_suspended`, `server_error`.
+`not_enabled`, `invalid_token`, `expired_token`, `replayed_token`, `external_id_conflict`,
+`no_account`, `role_not_allowed`, `user_suspended`, `server_error` (`account_in_other_org` is no
+longer sent: see [multi-org-login.md](multi-org-login.md)).
 
 ### Account matching
 
 1. A user in this organisation whose `external_id` is the token's `sub`.
-2. Otherwise, a user whose email is exactly the token's email: in this organisation, `sub` is linked
-   to them (once; a different `sub` already linked is refused); in another organisation, refused,
-   never moved.
-3. Otherwise a new LEARNER, if account creation is on; else refused.
+2. Otherwise, a user in this organisation whose email is exactly the token's email: `sub` is linked
+   to them (once; a different `sub` already linked is refused).
+3. Otherwise a new LEARNER in this organisation, if account creation is on; else refused. An
+   account with the same email in another organisation is left alone: the person now has one in
+   each ([multi-org-login.md](multi-org-login.md)), and partner sign-in never asks which.
 
 Only learners: an account holding an admin-type role is refused. Suspended accounts are refused.
-Name and email are refreshed from each token (an email another account already uses is left alone).
+Name and email are refreshed from each token (an email another account in this organisation already
+uses is left alone).
 
 ### Deep links
 
@@ -84,6 +87,15 @@ POST <API base>/api/v1/partner-sso/<issuer>/users/reactivate
 
 Ending sessions deletes refresh tokens and records the time in Redis; the JWT check refuses any
 access token issued before it.
+
+### Logging out
+
+- **Logging out inside Ally** sends the person to the partner login page (when one is set), not
+  Ally's own sign-in. The exchange answer carries `orgCode`; the helpline keeps it in
+  `localStorage` (`partnerSsoOrg`) and logs out to `/login?org=<org code>`.
+- **Logging out of the partner's portal** leaves the person on the portal. The partner calls
+  `end-sessions`; an Ally tab still open goes to the partner login page on its next request
+  (the expired-session redirect keeps `org` too).
 
 ## Testing on a laptop
 

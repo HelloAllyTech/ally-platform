@@ -301,7 +301,11 @@ export const LeverField: React.FC<{
       role="group"
       aria-label={field.label}
     >
-      <div className="ally-ws__field-head">
+      {/* FIX-14DEC 6 (UI11): with no name of its own here (its one part carries it), the head's
+          "?" and tags go at the end of that part's label line, not on a line of their own. */}
+      <div
+        className={`ally-ws__field-head${!single && !echoed ? "" : " ally-ws__field-head--bare"}`}
+      >
         {!single && !echoed && <span className="ally-label">{field.label}</span>}
         {field.pending && <span className="ally-badge ally-ws__tag">{F.waiting}</span>}
         {field.staged && !field.pending && <Help text={F.stagedHint} />}

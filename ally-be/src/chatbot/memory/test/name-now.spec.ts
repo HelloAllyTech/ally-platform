@@ -59,6 +59,25 @@ describe('the name, saved before the reply', () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it('a correction asks to replace only the name it corrects (FIX-14DEC P18)', async () => {
+    const { memory, query } = setup();
+    expect(
+      await memory.nameNow({
+        chatbot,
+        contactId: CONTACT,
+        text: 'oops its Ananya not anaya 😅',
+      }),
+    ).toBe('Ananya');
+    expect(query.mock.calls[0][1]).toEqual([
+      CONTACT,
+      'bot-1',
+      'Ananya',
+      false,
+      'anaya',
+    ]);
+    expect(query.mock.calls[0][0]).toContain('lower($5)');
+  });
+
   it('a name op from an earlier message is not taken again in this one', async () => {
     const { memory, query } = setup();
     expect(

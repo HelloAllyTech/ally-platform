@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { ROUTER_TABLE } from 'src/llm/router/router-table.constants';
 import { UsageChannel, UsageKind } from '../enum/billing.enum';
 import { microsToUsd } from '../util/pricing.util';
 
@@ -22,6 +23,24 @@ const CUSTOMER_CHANNELS = [
 ];
 
 const DAY_MS = 86_400_000;
+
+/** MESH1: how the Good Bots model-call log can be split. */
+export const MODEL_CALL_DIMENSIONS = [
+  'job',
+  'model',
+  'provider',
+  'privacy',
+  'route',
+] as const;
+export type ModelCallDimension = (typeof MODEL_CALL_DIMENSIONS)[number];
+
+/**
+ * MESH1: Good Bots jobs that run inside ally-be. They write `llm_usage` with their AI task
+ * registry id and no run or kind, so they used to land in "Other Ally products".
+ */
+const IN_PROCESS_GOOD_BOTS_JOBS = ROUTER_TABLE.filter(
+  (job) => job.runtime === 'ally-be',
+).map((job) => job.id);
 
 /** Start of today, this week (Monday) and this month, in UTC. */
 export function periodStarts(now = new Date()) {
@@ -75,6 +94,10 @@ export class CostReportService {
       [month.toISOString().slice(0, 10)],
     );
     const other = await this.otherProducts({ from: month, to: now });
+    const goodBotsInProcess = await this.goodBotsInProcess({
+      from: month,
+      to: now,
+    });
     const perUnit = await this.perUnit({ from: month, to: now });
     const settings = await this.dataSource.query(
       `SELECT "dailyBudgetMicros", "conversationAlertMicros", "spikeMultiplier", "spikeMinMicros" FROM cost_settings WHERE id = 1`,
@@ -86,8 +109,12 @@ export class CostReportService {
       whatsappMonth: microsToUsd(totals.whatsapp),
       fixedMonth: microsToUsd(fixed.total),
       otherProductsMonth: other,
+      goodBotsInProcessMonth: goodBotsInProcess,
       monthWithFixed:
-        microsToUsd(totals.month) + microsToUsd(fixed.total) + other,
+        microsToUsd(totals.month) +
+        microsToUsd(fixed.total) +
+        other +
+        goodBotsInProcess,
       unpricedEventsMonth: Number(totals.unpriced),
       ...perUnit,
       dailyBudget: settings[0]
@@ -242,6 +269,72 @@ export class CostReportService {
 
   /** Learn, Debrief, helpline and the rest, at today's prices (an estimate: llm_usage keeps no price). */
   async otherProducts(period: Period): Promise<number> {
+    return this.llmUsageEstimate(
+      period,
+      `NOT (u.metadata ? 'run_id' AND u.metadata ? 'kind')
+       AND coalesce(u.metadata->>'aiTaskId', '') <> ALL($3)`,
+    );
+  }
+
+  /**
+   * MESH1: Good Bots calls made inside ally-be (output screen, exact answers, campaign draft,
+   * chaptering…), estimated like "Other Ally products", which counted them until now.
+   */
+  async goodBotsInProcess(period: Period): Promise<number> {
+    return this.llmUsageEstimate(
+      period,
+      `NOT (u.metadata ? 'run_id' AND u.metadata ? 'kind')
+       AND u.metadata->>'aiTaskId' = ANY($3)`,
+    );
+  }
+
+  /**
+   * MESH1: the Good Bots model-call log split by job, model, provider, privacy level or route:
+   * cost, calls, failures, fallbacks and median time. Read from `model_calls`.
+   */
+  async modelCalls(by: ModelCallDimension, period: Period, limit = 100) {
+    const columns: Record<ModelCallDimension, string> = {
+      job: 'job',
+      model: `coalesce(model_served, model_requested, 'unknown')`,
+      provider: `coalesce(provider_served, 'unknown')`,
+      privacy: `coalesce(privacy_level, 'none')`,
+      route: 'route',
+    };
+    const column = columns[by];
+    if (!column) throw new BadRequestException('Unknown breakdown.');
+    const rows: Array<Record<string, string | null>> =
+      await this.dataSource.query(
+        `SELECT ${column} AS key,
+                coalesce(sum(cost_micros), 0) AS cost,
+                count(*) AS calls,
+                count(*) FILTER (WHERE NOT ok) AS failed,
+                count(*) FILTER (WHERE fallback_used) AS fallbacks,
+                count(*) FILTER (WHERE ok AND cost_micros IS NULL) AS unpriced,
+                percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms)
+                  FILTER (WHERE ok) AS p50_ms,
+                percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms)
+                  FILTER (WHERE ok) AS p95_ms
+           FROM model_calls
+          WHERE occurred_at >= $1 AND occurred_at < $2
+          GROUP BY 1 ORDER BY cost DESC, calls DESC LIMIT $3`,
+        [period.from, period.to, limit],
+      );
+    return rows.map((row) => ({
+      key: row.key ?? 'unknown',
+      cost: microsToUsd(row.cost ?? 0),
+      calls: Number(row.calls),
+      failed: Number(row.failed),
+      fallbacks: Number(row.fallbacks),
+      unpriced: Number(row.unpriced),
+      p50Ms: row.p50_ms === null ? null : Math.round(Number(row.p50_ms)),
+      p95Ms: row.p95_ms === null ? null : Math.round(Number(row.p95_ms)),
+    }));
+  }
+
+  private async llmUsageEstimate(
+    period: Period,
+    filter: string,
+  ): Promise<number> {
     try {
       const [row] = await this.dataSource.query(
         `WITH current_price AS (
@@ -258,8 +351,8 @@ export class CostReportService {
            FROM llm_usage u
            JOIN current_price cp ON cp.model = u.model
           WHERE u."occurredAt" >= $1 AND u."occurredAt" < $2
-            AND NOT (u.metadata ? 'run_id' AND u.metadata ? 'kind')`,
-        [period.from, period.to],
+            AND ${filter}`,
+        [period.from, period.to, IN_PROCESS_GOOD_BOTS_JOBS],
       );
       return microsToUsd(row?.cost ?? 0);
     } catch {

@@ -52,6 +52,7 @@ import {
   type InterviewAgent,
   type InterviewPass,
   type InterviewTrigger,
+  RESEARCHER_MAX_STEPS,
 } from './interview.constants';
 import {
   HUB_ANSWER_FIRST_TOOL_DEFS,
@@ -1466,7 +1467,8 @@ export class InterviewService {
         // Google only: the critic is independent by model (ally-ai `critic_independence`).
         writer_provider: googleOnly ? null : (writerProvider ?? null),
         critic_independence: googleOnly ? 'model' : 'provider',
-        researcher_max_steps: 8,
+        // 12-15: more room to look further than the sweep (was 8).
+        researcher_max_steps: RESEARCHER_MAX_STEPS,
         precheck_max_steps: 5,
         precheck_top: pass === 'deep' ? 4 : 2,
         // Chunk 10q, answer first: every pass researches what is still unresearched (fewer steps

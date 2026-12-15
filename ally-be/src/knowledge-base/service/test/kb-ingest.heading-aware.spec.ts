@@ -118,4 +118,50 @@ describe('KbIngestService.run: a reindex extracts again only for heading-aware d
       sections: [],
     });
   });
+
+  // FIX-14DEC (P7): a PDF held for review lost its headings once approved, because approval
+  // rechunked its bare stored text.
+  it('a file approved after review is read again from the file, for its headings', async () => {
+    const { service, inner } = build({
+      id: 'd',
+      sourceType: KbDocumentSourceType.PDF,
+      rawText: 'Heading\nText.',
+      piiReview: 'approved',
+      chunkCount: 0,
+      tags: [],
+    });
+    await service.run('d', 'reindex');
+    expect(inner.extract).toHaveBeenCalled();
+  });
+
+  it('and falls back to its stored text when the file cannot be read', async () => {
+    const { service, inner } = build({
+      id: 'd',
+      sourceType: KbDocumentSourceType.PDF,
+      rawText: 'Heading\nText.',
+      piiReview: 'approved',
+      chunkCount: 0,
+      tags: [],
+    });
+    inner.extract.mockRejectedValueOnce(new Error('gone'));
+    await service.run('d', 'reindex');
+    expect(inner.chunkAndIndex.mock.calls[0][1]).toEqual({
+      text: 'Heading\nText.',
+      pages: [],
+      sections: [],
+    });
+  });
+
+  it('an approved file that was already indexed rechunks its stored text, as before', async () => {
+    const { service, inner } = build({
+      id: 'd',
+      sourceType: KbDocumentSourceType.PDF,
+      rawText: 'Heading\nText.',
+      piiReview: 'approved',
+      chunkCount: 12,
+      tags: [],
+    });
+    await service.run('d', 'reindex');
+    expect(inner.extract).not.toHaveBeenCalled();
+  });
 });

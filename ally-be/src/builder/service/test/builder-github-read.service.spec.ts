@@ -404,3 +404,65 @@ describe('BuilderGithubReadService.searchCode and the code-search rate limit', (
     expect(result.reason).toBeUndefined();
   });
 });
+
+describe('BuilderGithubReadService.searchMergedPulls (Product Hub research, 12-15)', () => {
+  const build = (githubToken: string | undefined = 'ghp_x') =>
+    new BuilderGithubReadService({
+      githubToken,
+      githubOrg: 'helloallytech',
+      githubMonorepo: 'ally-platform',
+    } as never);
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('asks for merged pull requests in the monorepo and keeps titles, numbers, dates and a summary', async () => {
+    mockedGet.mockResolvedValue({
+      data: {
+        total_count: 1,
+        items: [
+          {
+            number: 42,
+            title: 'feat: roleplay report export',
+            html_url: 'https://github.com/x/pull/42',
+            pull_request: { merged_at: '2026-12-01T10:00:00Z' },
+            body: '<!-- template -->Adds   CSV\nexport.',
+            user: { login: 'someone' },
+          },
+        ],
+      },
+    } as never);
+    const out = await build().searchMergedPulls('report "export"', 30);
+    const params = (mockedGet.mock.calls[0][1] as any).params;
+    expect(mockedGet.mock.calls[0][0]).toBe(
+      'https://api.github.com/search/issues',
+    );
+    expect(params.q).toMatch(
+      /^report {2}export {1}repo:helloallytech\/ally-platform is:pr is:merged merged:>=\d{4}-\d{2}-\d{2}$/,
+    );
+    expect(out).toEqual({
+      ok: true,
+      totalCount: 1,
+      results: [
+        {
+          number: 42,
+          title: 'feat: roleplay report export',
+          mergedAt: '2026-12-01',
+          url: 'https://github.com/x/pull/42',
+          summary: 'Adds CSV export.',
+        },
+      ],
+    });
+    // No person reaches the answer.
+    expect(JSON.stringify(out)).not.toContain('someone');
+  });
+
+  it('answers not configured without a token, and nothing for no words', async () => {
+    expect((await build('').searchMergedPulls('x')).ok).toBe(false);
+    expect(await build().searchMergedPulls('  ')).toEqual({
+      ok: true,
+      totalCount: 0,
+      results: [],
+    });
+    expect(mockedGet).not.toHaveBeenCalled();
+  });
+});

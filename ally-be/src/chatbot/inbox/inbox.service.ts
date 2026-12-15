@@ -86,6 +86,8 @@ export interface InboxCounts {
     live: number;
     /** UX2 (§6): WhatsApp people chatting in the last 15 minutes (Share → WhatsApp). */
     whatsappLive: number;
+    /** FIX-14DEC 9: people with a chat waiting for a person, the rows "Waiting for you" lists. */
+    needsPerson: number;
   };
 }
 
@@ -93,7 +95,15 @@ const NO_COUNTS: InboxCounts = {
   unread: 0,
   needsPerson: 0,
   safety: 0,
-  people: { all: 0, whatsapp: 0, web: 0, widget: 0, live: 0, whatsappLive: 0 },
+  people: {
+    all: 0,
+    whatsapp: 0,
+    web: 0,
+    widget: 0,
+    live: 0,
+    whatsappLive: 0,
+    needsPerson: 0,
+  },
 };
 
 const userId = (): number => Number(ExecutionManager.getUserId() ?? 0);
@@ -141,8 +151,11 @@ export class InboxService {
       }
     }
     if (filters.before) add('c.last_message_at < ?', filters.before);
+    // FIX-14DEC 9: waiting means nobody has taken it yet; a chat someone took over is under All.
     if (filters.view === 'needs_person')
-      where.push('c.needs_person_since IS NOT NULL');
+      where.push(
+        'c.needs_person_since IS NOT NULL AND c.handled_by_user_id IS NULL',
+      );
     if (filters.view === 'live') {
       where.push(
         `c.last_message_at >= now() - interval '${LIVE_MINUTES} minutes'`,
@@ -228,7 +241,10 @@ export class InboxService {
            WHERE c.last_message_at >= now() - interval '${LIVE_MINUTES} minutes') AS live,
          COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
            WHERE c.channel = 'whatsapp'
-             AND c.last_message_at >= now() - interval '${LIVE_MINUTES} minutes') AS "whatsappLive"
+             AND c.last_message_at >= now() - interval '${LIVE_MINUTES} minutes') AS "whatsappLive",
+         COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
+           WHERE c.needs_person_since IS NOT NULL
+             AND c.handled_by_user_id IS NULL) AS "needsPerson"
          FROM chatbot_conversations c
          JOIN chatbots b ON b.id = c.chatbot_id AND b.archived_at IS NULL
         WHERE c.chatbot_id = ANY($1::uuid[])`,
@@ -245,6 +261,7 @@ export class InboxService {
         widget: Number(people?.widget ?? 0),
         live: Number(people?.live ?? 0),
         whatsappLive: Number(people?.whatsappLive ?? 0),
+        needsPerson: Number(people?.needsPerson ?? 0),
       },
     };
   }

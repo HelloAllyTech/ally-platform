@@ -22,6 +22,23 @@ export interface VerifyOTPResponse {
   refreshToken: string;
 }
 
+/** One organisation a person can sign in to (ally-be docs/multi-org-login.md). */
+export interface OrgChoice {
+  tenantId: string;
+  name: string;
+  code: string;
+}
+
+/** The email has accounts in several organisations: pick one to finish signing in. */
+export interface OrgSelectionRequired {
+  requiresOrgSelection: true;
+  selectionToken: string;
+  organisations: OrgChoice[];
+}
+
+/** What a sign-in (code, link, Google) answers. */
+export type SignInResponse = VerifyOTPResponse | OrgSelectionRequired;
+
 export interface RefreshResponse {
   accessToken: string;
   refreshToken: string;

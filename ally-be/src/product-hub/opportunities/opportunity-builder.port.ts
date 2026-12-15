@@ -44,7 +44,7 @@ export interface HubBuilderPort {
   mayBuild(userId: number): Promise<boolean>;
   open(
     userId: number,
-    input: { title: string; handoff: string; ref: string; repos: string[] },
+    input: { title: string; handoff: string; ref: string },
   ): Promise<string>;
   /** A session a lost race left behind: archived, never deleted. */
   archive(sessionId: string, userId: number): Promise<void>;
@@ -98,15 +98,14 @@ export class HubBuilderAdapter implements HubBuilderPort {
 
   async open(
     userId: number,
-    input: { title: string; handoff: string; ref: string; repos: string[] },
+    input: { title: string; handoff: string; ref: string },
   ): Promise<string> {
+    // 12-15: no repos are saved on the session. Builder's own plan names the repos it changes and
+    // its design run takes them from there; a person confirms them in the start-build dialog.
     const session = await this.sessions.createSession(userId, {
       title: input.title,
       handoffContext: input.handoff,
       requestRef: input.ref,
-    });
-    await this.sessions.updateSession(session.id, userId, {
-      repos: input.repos,
     });
     return session.id;
   }

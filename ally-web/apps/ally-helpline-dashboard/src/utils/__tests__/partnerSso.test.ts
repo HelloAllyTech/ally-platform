@@ -1,15 +1,43 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { SESSION_STORAGE_KEYS } from "@constants";
+import { LOCAL_STORAGE_KEYS, SESSION_STORAGE_KEYS } from "@constants";
 
-import { buildPartnerLoginUrl, readLoginOrgCode, safeInAppPath } from "../partnerSso";
+import {
+  buildPartnerLoginUrl,
+  loginPathAfterLogout,
+  readLoginOrgCode,
+  readPartnerOrg,
+  rememberPartnerOrg,
+  safeInAppPath,
+} from "../partnerSso";
 
 const setSearch = (search: string) => window.history.replaceState(null, "", `/${search}`);
 
 describe("partnerSso utils", () => {
   afterEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
     setSearch("");
+  });
+
+  it("remembers a partner sign-in's org, and forgets it", () => {
+    rememberPartnerOrg("partner-org");
+    expect(readPartnerOrg()).toBe("partner-org");
+    expect(localStorage.getItem(LOCAL_STORAGE_KEYS.PARTNER_SSO_ORG)).toBe("partner-org");
+    rememberPartnerOrg(null);
+    expect(readPartnerOrg()).toBeNull();
+  });
+
+  it("logs a partner sign-in out to the partner's login, anyone else to Ally's", () => {
+    expect(loginPathAfterLogout()).toBe("/login");
+    expect(loginPathAfterLogout(new URLSearchParams({ sessionExpired: "1" }))).toBe(
+      "/login?sessionExpired=1",
+    );
+    rememberPartnerOrg("partner-org");
+    expect(loginPathAfterLogout()).toBe("/login?org=partner-org");
+    expect(loginPathAfterLogout(new URLSearchParams({ sessionExpired: "1" }))).toBe(
+      "/login?sessionExpired=1&org=partner-org",
+    );
   });
 
   it("reads the org code from the URL first, then the tab's stored code", () => {

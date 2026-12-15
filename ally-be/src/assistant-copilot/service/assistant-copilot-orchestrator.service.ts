@@ -1,3 +1,4 @@
+import { ModelRouterService } from 'src/llm/router/model-router.service';
 import { exactAnswersOf } from 'src/bot-draft/working-copy/staged-fields';
 import { builderFeatures, builderIndex } from '../config/capability-guide';
 import { CHECK_MODE_GUIDE, withoutQuoteText } from '../check/check';
@@ -256,6 +257,8 @@ export class AssistantCopilotOrchestratorService {
     @Optional() private readonly interview?: AssistantCopilotInterviewService,
     // Good Bots phase 3: the mistakes checklist after every change. Optional for specs.
     @Optional() private readonly mistakes?: MistakesService,
+    // MESH1: the model router. Optional for specs, which keep today's direct adapter.
+    @Optional() private readonly modelRouter?: ModelRouterService,
   ) {}
 
   /** The kill switch and the per-agent validated-turns key, read per turn. */
@@ -304,7 +307,24 @@ export class AssistantCopilotOrchestratorService {
       const resolved = await this.resolveModel();
       providerName = resolved.provider;
       model = resolved.model;
-      provider = this.agentLlmFactory.create(resolved.provider, resolved.model);
+      if (this.modelRouter) {
+        const routed = await this.modelRouter.provider({
+          jobId: interviewActive
+            ? 'assistant-copilot-interview-turn'
+            : 'assistant-copilot-turn',
+          chatbotId,
+          provider: resolved.provider,
+          model: resolved.model,
+          source: resolved.source,
+        });
+        provider = routed.provider;
+        model = routed.model;
+      } else {
+        provider = this.agentLlmFactory.create(
+          resolved.provider,
+          resolved.model,
+        );
+      }
     } catch (error) {
       yield errorFrame(
         ASSISTANT_COPILOT_ERROR_CODES.MISCONFIGURED,
@@ -682,7 +702,11 @@ export class AssistantCopilotOrchestratorService {
       }));
   }
 
-  private async resolveModel(): Promise<{ provider: string; model: string }> {
+  private async resolveModel(): Promise<{
+    provider: string;
+    model: string;
+    source: 'prompt' | 'settings';
+  }> {
     try {
       const config = await this.prompts.getPromptLlmConfig(
         ASSISTANT_COPILOT_PROMPTS.SYSTEM,
@@ -691,7 +715,9 @@ export class AssistantCopilotOrchestratorService {
         const resolved =
           normaliseAgentProvider(config.provider) ??
           providerForModel(config.model);
-        if (resolved) return { provider: resolved, model: config.model };
+        if (resolved) {
+          return { provider: resolved, model: config.model, source: 'prompt' };
+        }
       }
     } catch (error) {
       this.logger.warn(
@@ -707,7 +733,7 @@ export class AssistantCopilotOrchestratorService {
           `or pick the provider on the ${ASSISTANT_COPILOT_PROMPTS.SYSTEM} prompt.`,
       );
     }
-    return { provider: resolved, model };
+    return { provider: resolved, model, source: 'settings' };
   }
 
   private async systemBlocks(

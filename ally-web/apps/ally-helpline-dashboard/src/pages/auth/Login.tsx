@@ -29,7 +29,13 @@ import {
 } from "@constants";
 import { useUser } from "@hooks";
 import { RootState } from "@store";
-import { buildPartnerLoginUrl, openLinkInNewTab, readLoginOrgCode, validateEmail } from "@utils";
+import {
+  buildPartnerLoginUrl,
+  openLinkInNewTab,
+  readLoginOrgCode,
+  resolveSignIn,
+  validateEmail,
+} from "@utils";
 
 import { useBranding } from "../../branding";
 
@@ -186,8 +192,11 @@ export const Login: FunctionComponent = () => {
         const errorMessage = errorData?.message ?? t("auth.login.errors.verifyOtp");
         toast.error(errorMessage);
       } else if (isVerifyOTPSuccess && verifyOTPData) {
-        accessTokenRef.current = verifyOTPData.accessToken;
-        refreshTokenRef.current = verifyOTPData.refreshToken;
+        // Several organisations: the person picks one first (OrgPickerHost).
+        const tokens = await resolveSignIn(verifyOTPData);
+        if (!tokens) return;
+        accessTokenRef.current = tokens.accessToken;
+        refreshTokenRef.current = tokens.refreshToken;
         setIsOpenTermsAndAgreement(true);
       }
     })();
@@ -255,8 +264,10 @@ export const Login: FunctionComponent = () => {
 
       const response = await googleSignIn(params);
       if (response?.data) {
-        accessTokenRef.current = response?.data.accessToken;
-        refreshTokenRef.current = response?.data.refreshToken;
+        const tokens = await resolveSignIn(response.data);
+        if (!tokens) return;
+        accessTokenRef.current = tokens.accessToken;
+        refreshTokenRef.current = tokens.refreshToken;
         setIsOpenTermsAndAgreement(true);
       } else if (response?.error) {
         const error = response.error as FetchBaseQueryError;

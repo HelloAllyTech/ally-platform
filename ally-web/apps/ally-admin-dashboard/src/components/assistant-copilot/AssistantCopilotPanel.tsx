@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { useDispatch } from "react-redux";
 
@@ -43,6 +43,7 @@ import { activityLabel, suggestedReplies } from "./activity";
 import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCopilotCheckCard";
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
 import { CopilotNotices } from "./CopilotNotices";
+import { CopilotExamplesContext } from "./examples";
 import { firstLink, linkHost, useAddKnowledge } from "./useAddKnowledge";
 import { WhyLink } from "./WhyLink";
 import { SAFETY_PRIVACY_COPY } from "../../pages/AssistantHome/copy/safetyPrivacy";
@@ -85,6 +86,11 @@ export interface AssistantCopilotPanelProps {
    * refusal or an opened screen's line. Called once by itself when the copilot opens a screen.
    */
   onOpenScreen?: (screen: string) => void;
+  /**
+   * FIX-14DEC (UI10): opens the setting a change card is about (its field, or "answers" for a
+   * setup answer), in Settings. Without it the cards have no link.
+   */
+  onOpenSetting?: (field: string) => void;
   /** Whether this screen can open a guide screen; the button shows only then. Default: yes. */
   canOpenScreen?: (screen: string) => boolean;
   /** After a change lands or is undone: the form and preview reload their values. */
@@ -168,56 +174,97 @@ const BatchParts: React.FC<{ parts: AssistantCopilotBatchPart[] }> = ({ parts })
   </ul>
 );
 
+/**
+ * FIX-14DEC (UI10): Settings is where a setting lives; a card links there. A setup answer
+ * (`template:<key>`) lives in Your answers. Batch and knowledge cards have no one setting.
+ */
+export const settingTargetOf = (change: AssistantCopilotChange): string | null => {
+  if (change.area === "answer") return "answers";
+  if (change.area === "knowledge" || change.parts || change.field === "batch") return null;
+  return change.field || null;
+};
+
 const ChangeCard: React.FC<{
   change: AssistantCopilotChange;
   onUndo: (change: AssistantCopilotChange) => void;
   busy: boolean;
-}> = ({ change, onUndo, busy }) => (
-  <div
-    className="ally-copilot__card"
-    data-testid="copilot-change"
-    role="group"
-    aria-label={change.summary}
-  >
-    <p className="ally-copilot__strong">
-      {change.summary}{" "}
-      <span className="ally-copilot__muted">
-        ·{" "}
-        {change.undone
-          ? S.change.undone
-          : change.staged
-            ? S.change.waiting
-            : change.area === "knowledge"
-              ? S.change.knowledgeLive
-              : S.change.liveNow}
-      </span>
-    </p>
-    {change.parts && <BatchParts parts={change.parts} />}
-    {!change.parts && (change.before !== null || change.area !== "knowledge") && (
-      <p className="ally-copilot__text">
-        <span className="ally-copilot__muted">{S.change.from}: </span>
-        {sideOf(change, "before")}
+  onOpenSetting?: (field: string) => void;
+}> = ({ change, onUndo, busy, onOpenSetting }) => {
+  const answer = change.area === "answer";
+  const target = onOpenSetting ? settingTargetOf(change) : null;
+  return (
+    <div
+      className="ally-copilot__card"
+      data-testid="copilot-change"
+      role="group"
+      aria-label={change.summary}
+    >
+      <p className="ally-copilot__strong">
+        {change.summary}{" "}
+        <span className="ally-copilot__muted">
+          ·{" "}
+          {change.undone
+            ? S.change.undone
+            : change.staged
+              ? S.change.waiting
+              : answer
+                ? S.change.saved
+                : change.area === "knowledge"
+                  ? S.change.knowledgeLive
+                  : S.change.liveNow}
+        </span>
       </p>
-    )}
-    {!change.parts && (change.after !== null || change.area !== "knowledge") && (
-      <p className="ally-copilot__text">
-        <span className="ally-copilot__muted">{S.change.to}: </span>
-        {sideOf(change, "after")}
-      </p>
-    )}
-    {change.costNote && <p>{change.costNote}</p>}
-    {!change.undone && change.undoable !== false && (
-      <Button
-        variant="ghost"
-        disabled={busy}
-        onClick={() => onUndo(change)}
-        aria-label={`${S.change.undo}: ${change.summary}`}
-      >
-        {S.change.undo}
-      </Button>
-    )}
-  </div>
-);
+      {change.parts && <BatchParts parts={change.parts} />}
+      {answer ? (
+        <p className="ally-copilot__text">
+          <span className="ally-copilot__muted">{S.change.answer}: </span>
+          {sideOf(change, "after")}
+        </p>
+      ) : (
+        <>
+          {!change.parts && (change.before !== null || change.area !== "knowledge") && (
+            <p className="ally-copilot__text">
+              <span className="ally-copilot__muted">{S.change.from}: </span>
+              {sideOf(change, "before")}
+            </p>
+          )}
+          {!change.parts && (change.after !== null || change.area !== "knowledge") && (
+            <p className="ally-copilot__text">
+              <span className="ally-copilot__muted">{S.change.to}: </span>
+              {sideOf(change, "after")}
+            </p>
+          )}
+        </>
+      )}
+      {change.note && <p className="ally-copilot__text">{change.note}</p>}
+      {change.costNote && <p>{change.costNote}</p>}
+      {(target || (!change.undone && change.undoable !== false)) && (
+        <div className="ally-copilot__card-actions">
+          {target && (
+            <Button
+              variant="ghost"
+              data-testid="copilot-change-open"
+              onClick={() => onOpenSetting?.(target)}
+              aria-label={`${answer ? S.change.openAnswers : S.change.openSetting}: ${change.label}`}
+            >
+              {answer ? S.change.openAnswers : S.change.openSetting}
+            </Button>
+          )}
+          {!change.undone && change.undoable !== false && (
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => onUndo(change)}
+              aria-label={`${S.change.undo}: ${change.summary}`}
+            >
+              {S.change.undo}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const BA = S.beforeAfter;
 
@@ -415,6 +462,7 @@ const AssistantCopilotThreadView: React.FC<
   onTryIt,
   onOpenStep,
   onOpenScreen,
+  onOpenSetting,
   canOpenScreen,
   onConfigChanged,
   request,
@@ -431,6 +479,8 @@ const AssistantCopilotThreadView: React.FC<
   const [leaveMistake] = useLeaveAssistantMistakeMutation();
   const [catchUp, setCatchUp] = useState<AssistantCopilotCatchUp | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // FIX-14DEC (UI16): the screen's own example asks, from what this bot still needs.
+  const examples = useContext(CopilotExamplesContext);
   // Accessibility spike Q3: one live region for the conversation, each reply or question once.
   const [announcement, setAnnouncement] = useState<AgentAnnouncement | null>(null);
 
@@ -667,7 +717,13 @@ const AssistantCopilotThreadView: React.FC<
       )}
       <AssistantCopilotQuotes quotes={message.quotes ?? []} />
       {(message.changes ?? []).map(change => (
-        <ChangeCard key={change.eventId} change={change} onUndo={onUndo} busy={busy || readOnly} />
+        <ChangeCard
+          key={change.eventId}
+          change={change}
+          onUndo={onUndo}
+          busy={busy || readOnly}
+          onOpenSetting={onOpenSetting}
+        />
       ))}
       {(message.confirmations ?? []).map(card => (
         <ConfirmCard
@@ -801,7 +857,7 @@ const AssistantCopilotThreadView: React.FC<
                 aria-label={S.examples.label}
                 data-testid="copilot-examples"
               >
-                {S.examples.items.map(text => (
+                {(examples ?? S.examples.items).map(text => (
                   <Button
                     key={text}
                     variant="secondary"

@@ -51,10 +51,37 @@ export interface HubAgentAction {
 
 export interface HubAgentReply {
   runId: string;
+  /** 12-15: the question chat it is in; send it back to ask again there. Older ally-be: absent. */
+  chatId?: string;
   status: "finished" | "budget_spent" | "failed" | "capped";
   text: string;
   citations: HubCitation[];
   actions: HubAgentAction[];
+}
+
+/** 12-15: a question chat in Recent chats (a question asked on Home, until it is an idea). */
+export interface HubQuestionChat {
+  id: string;
+  title: string;
+  activityAt: string;
+}
+
+export interface HubQuestionChatTurn {
+  runId: string;
+  words: string;
+  mode: "answer" | "request";
+  status: "running" | "finished" | "budget_spent" | "failed";
+  text: string | null;
+  citations: HubCitation[];
+  at: string;
+}
+
+export interface HubQuestionChatDetail {
+  id: string;
+  title: string;
+  /** Once a message in it was an idea: the idea it became (open that instead). */
+  ideaId: string | null;
+  turns: HubQuestionChatTurn[];
 }
 
 export interface HubComposerResult {
@@ -138,7 +165,13 @@ export const productHubFrontDoorApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     sendHubComposer: builder.mutation<
       HubComposerResult,
-      { words: string; source: HubCaptureSource; context?: HubComposerContext }
+      {
+        words: string;
+        source: HubCaptureSource;
+        context?: HubComposerContext;
+        /** 12-15: the question chat it was asked in, to carry it on. */
+        chatId?: string;
+      }
     >({
       query: body => ({ url: ApiEndpoints.PRODUCT_HUB.COMPOSER, method: HttpMethod.POST, body }),
       // A filed bug shows up in the Hub's Bugs (Bug Hunter's list) too.
@@ -196,6 +229,14 @@ export const productHubFrontDoorApi = baseAPI.injectEndpoints({
       invalidatesTags: onSuccess,
     }),
     /** Whether composer messages go through the composer agent (the Hub setting). */
+    getHubQuestionChats: builder.query<HubQuestionChat[], void>({
+      query: () => ({ url: ApiEndpoints.PRODUCT_HUB.COMPOSER_CHATS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    getHubQuestionChat: builder.query<HubQuestionChatDetail, string>({
+      query: id => ({ url: ApiEndpoints.PRODUCT_HUB.COMPOSER_CHAT(id), method: HttpMethod.GET }),
+      providesTags: all,
+    }),
     getHubComposerAgent: builder.query<{ on: boolean }, void>({
       query: () => ({ url: ApiEndpoints.PRODUCT_HUB.COMPOSER_AGENT, method: HttpMethod.GET }),
       providesTags: all,
@@ -244,6 +285,8 @@ export const {
   useSendHubComposerTurnMutation,
   useGetHubComposerTurnsQuery,
   useGetHubComposerAgentQuery,
+  useGetHubQuestionChatsQuery,
+  useGetHubQuestionChatQuery,
   useUndoHubComposerActionMutation,
   useSearchHubQuery,
   useGetHubIdeaActivityQuery,

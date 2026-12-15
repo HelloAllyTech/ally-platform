@@ -123,7 +123,7 @@ export const AnnotationItemPlayer: FC<AnnotationItemPlayerProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+      <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto px-4 py-6 sm:px-6">
         <div className="mx-auto flex max-w-4xl flex-col gap-4">
           {annotation.intro && (
             <p className="text-base font-medium leading-relaxed text-typography-900">

@@ -287,7 +287,9 @@ export const BUILD_COPY = {
       pass: "Passed",
       off: "Didn't pass. People can't chat in this language until it does.",
       unchecked: "Not tested yet",
-      no_suite: "No safety test for this language yet",
+      // FIX-14DEC P12: say what happens (text approved 15 Dec).
+      no_suite:
+        "No safety test for this language yet, so it stays off. People who write in it get your first language.",
     } as Record<string, string>,
     runCrisis: "Run the safety test",
     runningCrisis: "Testing every language…",

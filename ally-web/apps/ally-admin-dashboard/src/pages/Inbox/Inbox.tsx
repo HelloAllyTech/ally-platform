@@ -7,6 +7,7 @@ import {
   useGetInboxCountsQuery,
   useGetInboxQuery,
   type InboxChannelFilter,
+  type InboxItem,
   type InboxView,
 } from "@api";
 import { Button, Orb, Select } from "@components/v2";
@@ -31,7 +32,8 @@ import "../../components/v2/v2.css";
 import "./inbox.css";
 import "../AssistantHome/ui/scale.css";
 
-const VIEWS: InboxView[] = ["all", "needs_person", "live"];
+// FIX-14DEC 9: one row, in the order you work: who waits for you, who is here now, everyone.
+const VIEWS: InboxView[] = ["needs_person", "live", "all"];
 const CHANNELS: InboxChannelFilter[] = ["whatsapp", "web", "widget"];
 
 /**
@@ -47,6 +49,31 @@ export const isForbidden = (error: unknown): boolean =>
 
 const ago = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+
+/** The one tag a row shows (FIX-14DEC 9): Safety, else waiting and why, else who is replying. */
+const ItemTag: React.FC<{ item: InboxItem }> = ({ item }) => {
+  if (item.safety) return <span className="ally-badge ally-inbox__safety">{INBOX.safety}</span>;
+  if (item.state === "needs_person") {
+    const reason =
+      item.needsPersonReason === "crisis"
+        ? TF1_COPY.inbox.crisisReason
+        : item.needsPersonReason && INBOX.reasons[item.needsPersonReason];
+    return (
+      <span className="ally-badge ally-inbox__needs">
+        {INBOX.needsPerson}
+        {reason ? ` · ${reason}` : ""}
+      </span>
+    );
+  }
+  if (item.state === "held") {
+    return (
+      <span className="ally-badge">
+        {fill(INBOX.replying, { name: item.heldBy?.name ?? "Someone" })}
+      </span>
+    );
+  }
+  return null;
+};
 
 /**
  * The inbox (chunk 11a): every channel's chats, live, Safety and Needs a person first. Pick one to
@@ -76,7 +103,9 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
     chatbotId ? { chatbotId } : undefined,
     { skip: readOnly },
   );
-  const view = (params.get("view") as InboxView) || defaultView(readOnly ? 0 : counts?.needsPerson);
+  // FIX-14DEC 9: people waiting (the rows "Waiting for you" lists), not their chats.
+  const waiting = counts?.people?.needsPerson ?? counts?.needsPerson;
+  const view = (params.get("view") as InboxView) || defaultView(readOnly ? 0 : waiting);
   const {
     data: items = [],
     isLoading,
@@ -182,32 +211,6 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
             </div>
           )}
         </header>
-        {/* UX2: where they chat, as chips with counts. Only filters what is shown, so it stays
-            usable in the staff read-only frame. */}
-        <div
-          className="ally-inbox__channels"
-          role="group"
-          aria-label={INBOX.channelsLabel}
-          data-read-only-keep=""
-        >
-          {[undefined, ...CHANNELS].map(c => {
-            const n = people ? (c ? people[c] : people.all) : undefined;
-            return (
-              <Button
-                key={c ?? "all"}
-                type="button"
-                variant="bare"
-                className="ally-inbox__tab ally-inbox__channel"
-                data-read-only-keep=""
-                aria-pressed={channel === c}
-                onClick={() => set("channel", c ?? null)}
-              >
-                {c ? INBOX.channels[c] : INBOX.channels.all}
-                {n !== undefined && <span className="ally-inbox__tab-count"> {n}</span>}
-              </Button>
-            );
-          })}
-        </div>
         <div className="ally-inbox__controls">
           <div className="ally-inbox__filters" role="group" aria-label={INBOX.nav}>
             {VIEWS.map(v => (
@@ -219,8 +222,8 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                 onClick={() => set("view", v)}
               >
                 {INBOX.filters[v]}
-                {v === "needs_person" && counts && counts.needsPerson > 0 ? (
-                  <span className="ally-inbox__tab-count"> ({counts.needsPerson})</span>
+                {v === "needs_person" && waiting ? (
+                  <span className="ally-inbox__tab-count"> ({waiting})</span>
                 ) : null}
                 {v === "live" && people && people.live > 0 ? (
                   <span className="ally-inbox__tab-count"> ({people.live})</span>
@@ -228,22 +231,35 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
               </button>
             ))}
           </div>
-          {!locked && (
-            <div className="ally-inbox__selects">
-              <>
-                <Select
-                  label={INBOX.allAssistants}
-                  showLabel={false}
-                  value={chatbotId ?? ""}
-                  options={[
-                    { value: "", label: INBOX.allAssistants },
-                    ...(bots?.chatbots ?? []).map(b => ({ value: b.id, label: b.name })),
-                  ]}
-                  onChange={value => set("assistant", value || null)}
-                />
-              </>
-            </div>
-          )}
+          <div className="ally-inbox__selects">
+            {/* UX2: where they chat, with how many people on each. It only filters what is shown
+                (a button, so the staff read-only frame leaves it usable). FIX-14DEC 9: a dropdown,
+                not a second row of chips. */}
+            <Select
+              label={INBOX.channelsLabel}
+              showLabel={false}
+              testId="inbox-channel"
+              value={channel ?? ""}
+              options={[undefined, ...CHANNELS].map(c => {
+                const n = people ? (c ? people[c] : people.all) : undefined;
+                const name = c ? INBOX.channels[c] : INBOX.channels.all;
+                return { value: c ?? "", label: n === undefined ? name : `${name} (${n})` };
+              })}
+              onChange={value => set("channel", value || null)}
+            />
+            {!locked && (
+              <Select
+                label={INBOX.allAssistants}
+                showLabel={false}
+                value={chatbotId ?? ""}
+                options={[
+                  { value: "", label: INBOX.allAssistants },
+                  ...(bots?.chatbots ?? []).map(b => ({ value: b.id, label: b.name })),
+                ]}
+                onChange={value => set("assistant", value || null)}
+              />
+            )}
+          </div>
         </div>
         {!isLoading && items.length === 0 && (
           <div className="ally-empty" data-testid="inbox-empty">
@@ -292,31 +308,17 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                 </span>
                 <span className="ally-small ally-inbox__preview">{item.preview}</span>
                 <span className="ally-inbox__tags">
-                  {(item.chats ?? 1) > 1 && (
-                    <span className="ally-badge" data-testid="inbox-chats">
-                      {fill(TF1_COPY.inbox.chats, { n: item.chats ?? 1 })}
-                    </span>
-                  )}
-                  {item.safety && (
-                    <span className="ally-badge ally-inbox__safety">{INBOX.safety}</span>
-                  )}
-                  {item.state === "needs_person" && (
-                    <span className="ally-badge ally-inbox__needs">
-                      {INBOX.needsPerson}
-                      {item.needsPersonReason === "crisis"
-                        ? ` · ${TF1_COPY.inbox.crisisReason}`
-                        : item.needsPersonReason && INBOX.reasons[item.needsPersonReason]
-                          ? ` · ${INBOX.reasons[item.needsPersonReason]}`
-                          : ""}
-                    </span>
-                  )}
-                  {item.state === "held" && (
-                    <span className="ally-badge">
-                      {fill(INBOX.replying, { name: item.heldBy?.name ?? "Someone" })}
-                    </span>
-                  )}
+                  {/* FIX-14DEC 9: one tag, the most urgent: Safety, then waiting (and why), then
+                      who is replying. How many chats goes in the grey line. */}
+                  <ItemTag item={item} />
                   <span className="ally-small">
                     {locked ? channelLabel(item) : `${item.assistant} · ${channelLabel(item)}`}
+                    {(item.chats ?? 1) > 1 && (
+                      <span data-testid="inbox-chats">
+                        {" · "}
+                        {fill(TF1_COPY.inbox.chats, { n: item.chats ?? 1 })}
+                      </span>
+                    )}
                   </span>
                   {item.unread > 0 && (
                     <span className="ally-inbox__unread" aria-label={`${item.unread} unread`}>

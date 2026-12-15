@@ -64,6 +64,12 @@ export const PRD_ALL_SECTIONS = [
   'success',
   'evidence',
   'openQuestions',
+  // 12-15: the build half the old Roadmap PRD held (Configuration, Depends on, the brief's
+  // alternatives dropped and reach), drafted by the build planner after the writer.
+  'configuration',
+  'dependsOn',
+  'alternatives',
+  'reach',
 ] as const;
 export type PrdDocSectionKey = (typeof PRD_ALL_SECTIONS)[number];
 
@@ -91,17 +97,55 @@ export const PRD_DOC_SECTIONS_V2: readonly PrdDocSectionKey[] = [
   'summary',
   'problem',
   'users',
+  'reach',
   'existing',
   'goal',
   'scope',
   'userStory',
   'requirements',
   'acceptance',
+  'configuration',
+  'dependsOn',
   'assumptions',
+  'alternatives',
   'success',
   'evidence',
   'openQuestions',
 ];
+
+/**
+ * 12-15 (owner: the Hub PRD must be at least as good as the old Roadmap one): the sections the
+ * build planner drafts after the writer. Requirements only when the writer wrote none.
+ */
+export const PRD_BUILD_SECTIONS: readonly PrdDocSectionKey[] = [
+  'requirements',
+  'configuration',
+  'dependsOn',
+  'alternatives',
+  'reach',
+];
+
+/** The writer sections whose change re-drafts the build half (or a first pass). */
+export const PRD_BUILD_INPUT_SECTIONS: readonly PrdDocSectionKey[] = [
+  'summary',
+  'scope',
+  'userStory',
+  'existing',
+  'requirements',
+];
+
+export const PRD_BUILD_PLAN_TASK_ID = 'product-hub-prd-build-plan';
+
+export const PRD_BUILD_PLAN_LIMITS = {
+  /** One call, apart from the writer's cap: a pass spends at most both caps together. */
+  CAP_USD: 0.05,
+  MAX_OUTPUT_TOKENS: 6000,
+  /** The PRD so far, as the planner reads it. */
+  MAX_PRD_CHARS: 12_000,
+  MAX_REQUIREMENTS: 8,
+  MAX_CRITERIA_PER_REQUIREMENT: 5,
+  MAX_ITEMS: 8,
+} as const;
 
 /** Sections only the new writer answer has: any of them in an answer marks it layout 2. */
 export const PRD_V2_ONLY_SECTIONS: readonly PrdDocSectionKey[] = [
@@ -126,6 +170,10 @@ export const PRD_DOC_HEADINGS: Record<PrdDocSectionKey, string> = {
   success: "How we'll know it worked",
   evidence: 'Evidence',
   openQuestions: 'Open questions',
+  configuration: 'Settings and toggles',
+  dependsOn: 'Depends on',
+  alternatives: 'Alternatives we dropped',
+  reach: 'Reach',
 };
 
 /**

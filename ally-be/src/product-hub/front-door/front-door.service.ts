@@ -59,6 +59,7 @@ import {
 import {
   FRONT_DOOR_STORE,
   type ActivityRow,
+  type AgentRunRow,
   type FrontDoorStorePort,
   type SightIdeaRow,
 } from './front-door.store';
@@ -74,6 +75,8 @@ import { HUB_CLASSIFIER, type HubClassifier } from './hub-classifier';
 
 export interface AgentReply {
   runId: string;
+  /** 12-15: the question chat this answer is in (its first run); send it back to ask again. */
+  chatId: string;
   status: 'finished' | 'budget_spent' | 'failed' | 'capped';
   text: string;
   citations: Citation[];
@@ -87,6 +90,39 @@ export interface AgentReply {
 }
 
 const NOT_FOUND = "We couldn't find that.";
+
+/** 12-15: question chats. How many Recent chats lists, and how much of a chat a follow-up reads. */
+const QUESTION_CHATS_MAX = 50;
+const CHAT_HISTORY_TURNS = 4;
+const CHAT_HISTORY_ANSWER_CHARS = 800;
+const CHAT_TITLE_CHARS = 80;
+
+/** A question chat's title: its first message, on one line, cut at a word. */
+export const chatTitle = (words: string): string => {
+  const line = words.replace(/\s+/g, ' ').trim();
+  if (line.length <= CHAT_TITLE_CHARS) return line;
+  const cut = line.slice(0, CHAT_TITLE_CHARS);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 40 ? cut.slice(0, space) : cut).trimEnd()}…`;
+};
+
+/**
+ * What a follow-up in a question chat sends the Hub agent: the chat so far (its last few
+ * messages, each answer cut short), then the new message. The run keeps only the new words.
+ */
+export const withChatHistory = (
+  runs: { words: string; answer: Record<string, unknown> | null }[],
+  words: string,
+): string => {
+  const earlier = runs.slice(-CHAT_HISTORY_TURNS).map((r) => {
+    const text = typeof r.answer?.text === 'string' ? r.answer.text : '';
+    return `Asked: ${r.words}\nThe Hub answered: ${
+      text.slice(0, CHAT_HISTORY_ANSWER_CHARS) || '(no answer)'
+    }`;
+  });
+  if (!earlier.length) return words;
+  return `Earlier in this chat:\n\n${earlier.join('\n\n')}\n\nNow asked: ${words}`;
+};
 
 /** What Home's reply needs about a bug filed from the composer (chunk 10l). */
 export interface ComposerBug extends FiledBugReport {
@@ -132,6 +168,8 @@ export class FrontDoorService {
       source?: unknown;
       /** The screen, browser, OS and time, as the sidebar's bug form collects them (chunk 10l). */
       context?: ReporterContextDto | null;
+      /** 12-15: the question chat this was asked in (its first run's id), to carry it on. */
+      chatId?: unknown;
     },
     now: Date = new Date(),
     tenantId: string | null = null,
@@ -139,6 +177,7 @@ export class FrontDoorService {
     await this.assertHub(userId);
     const words = cleanWords(input.words);
     if (!words) throw new BadRequestException('Write or say something first.');
+    const chat = await this.openChat(userId, input.chatId);
     // Chunk 10l: "something's broken" is offered to the classifier only with the Hub setting on.
     const bugsOn = await this.bugKindOn();
     const labels = bugsOn ? COMPOSER_LABELS : BASE_COMPOSER_LABELS;
@@ -171,13 +210,13 @@ export class FrontDoorService {
       confidence: reading.confidence,
     };
     if (reading.label === 'idea') {
-      return {
-        ...base,
-        capture: await this.captures.capture(userId, {
-          words,
-          source: input.source,
-        }),
-      };
+      const capture = await this.captures.capture(userId, {
+        words,
+        source: input.source,
+      });
+      // 12-15: an idea said in a question chat: the chat becomes that idea.
+      if (chat) await this.store.linkChatIdea(chat.id, capture.idea.id);
+      return { ...base, capture };
     }
     if (reading.label === 'broken' && bugsOn && this.bugs) {
       // Decided by the product owner: a bug skips the idea interview and goes straight to Bug
@@ -197,6 +236,7 @@ export class FrontDoorService {
       words,
       decisionId,
       now,
+      chat,
     );
     return reading.label === 'request'
       ? { ...base, request: reply }
@@ -238,13 +278,19 @@ export class FrontDoorService {
       throw new BadRequestException('This message was already changed.');
     }
     if (to === 'idea') {
+      const capture = await this.captures.capture(userId, {
+        words,
+        source: input.source,
+      });
+      // 12-15: "Save as an idea" on an answer: its question chat becomes that idea.
+      const run = await this.store.runOfDecision(decisionId);
+      if (run && run.askerUserId === userId) {
+        await this.store.linkChatIdea(run.chatId ?? run.id, capture.idea.id);
+      }
       return {
         decisionId,
         reading: 'idea' as const,
-        capture: await this.captures.capture(userId, {
-          words,
-          source: input.source,
-        }),
+        capture,
         ...(decision.label === 'broken'
           ? { fromBug: { reportKept: true } }
           : {}),
@@ -491,12 +537,77 @@ export class FrontDoorService {
     );
   }
 
+  // ── Question chats (12-15) ──────────────────────────────────────────────────
+
+  /** My question chats that are not an idea yet, for Recent chats: newest activity first. */
+  async questionChats(userId: number) {
+    await this.assertHub(userId);
+    const rows = await this.store.questionChats(userId, QUESTION_CHATS_MAX);
+    return rows.map((r) => ({
+      id: r.id,
+      title: chatTitle(r.words),
+      activityAt: r.activityAt,
+    }));
+  }
+
+  /**
+   * One of my question chats, message by message. Once it became an idea, `ideaId` says which,
+   * and the client opens the idea instead. Someone else's chat is not found.
+   */
+  async questionChat(userId: number, chatId: string) {
+    await this.assertHub(userId);
+    const first = await this.store.run(chatId);
+    if (!first || first.askerUserId !== userId || first.chatId) {
+      throw new NotFoundException(NOT_FOUND);
+    }
+    const runs = await this.store.chatRuns(chatId);
+    return {
+      id: chatId,
+      title: chatTitle(first.words),
+      ideaId: first.ideaId ?? null,
+      turns: runs.map((r) => {
+        const answer = (r.answer ?? {}) as {
+          text?: unknown;
+          citations?: unknown;
+        };
+        return {
+          runId: r.id,
+          words: r.words,
+          mode: r.mode,
+          status: r.status,
+          text: typeof answer.text === 'string' ? answer.text : null,
+          citations: Array.isArray(answer.citations) ? answer.citations : [],
+          at: r.createdAt,
+        };
+      }),
+    };
+  }
+
+  /** The chat a message was asked in: mine, a chat's first run, and not an idea yet; else none. */
+  private async openChat(
+    userId: number,
+    chatId: unknown,
+  ): Promise<{ id: string; runs: AgentRunRow[] } | null> {
+    if (typeof chatId !== 'string' || !chatId) return null;
+    const first = await this.store.run(chatId).catch(() => null);
+    if (
+      !first ||
+      first.askerUserId !== userId ||
+      first.chatId ||
+      first.ideaId
+    ) {
+      return null;
+    }
+    return { id: first.id, runs: await this.store.chatRuns(first.id) };
+  }
+
   private async runAgent(
     userId: number,
     mode: AgentMode,
     words: string,
     decisionId: string | null,
     now: Date,
+    chat: { id: string; runs: AgentRunRow[] } | null = null,
   ): Promise<AgentReply> {
     if (!AGENT_MODES.includes(mode)) throw new BadRequestException();
     await this.store.reapStaleRuns(
@@ -516,7 +627,9 @@ export class FrontDoorService {
       mode,
       words,
       capUsd,
+      chatId: chat?.id ?? null,
     });
+    const chatId = chat?.id ?? runId;
     if (
       today + capUsd > FRONT_DOOR_LIMITS.DAILY_AGENT_USD ||
       month + capUsd > FRONT_DOOR_LIMITS.MONTHLY_AGENT_USD
@@ -530,6 +643,7 @@ export class FrontDoorService {
       });
       return {
         runId,
+        chatId,
         status: 'capped',
         text: "The Hub can't answer more today: it has reached its spending limit. Search still works, and you can save this as an idea.",
         citations: [],
@@ -540,7 +654,13 @@ export class FrontDoorService {
     let result;
     try {
       result = await this.ai.run(
-        await this.request(userId, runId, mode, words, capUsd),
+        await this.request(
+          userId,
+          runId,
+          mode,
+          chat ? withChatHistory(chat.runs, words) : words,
+          capUsd,
+        ),
       );
     } catch (e) {
       this.logger.warn(
@@ -573,6 +693,7 @@ export class FrontDoorService {
     const actions = await this.store.actions(runId);
     return {
       runId,
+      chatId,
       status: result.status,
       text,
       citations,

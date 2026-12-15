@@ -63,6 +63,8 @@ export const SuccessMeasureCard: React.FC<{ view: SuccessMeasureView }> = ({ vie
       <div className="ally-score__measure">
         <p className="ally-label">
           {view.label}
+          {/* FIX-14DEC 5: a real space, so it never reads "BOOKEDSUGGESTED". */}
+          {view.suggested && " "}
           {view.suggested && (
             <span className="ally-badge ally-score__measure-tag">{c.suggestedTag}</span>
           )}

@@ -1,4 +1,4 @@
-import { nameFromIntro } from '../name-from-intro';
+import { nameCorrection, nameFromIntro } from '../name-from-intro';
 
 /** TF1 round 2 (Saathi B-2): only a name stated outright. */
 describe('a name stated outright', () => {
@@ -50,4 +50,26 @@ describe('an introduction that opens a longer message', () => {
   ])('never a name: %s', (text) => {
     expect(nameFromIntro(text)).toBeNull();
   });
+});
+
+describe('a correction of the name (FIX-14DEC P18)', () => {
+  it.each([
+    ['oops its Ananya not anaya 😅', 'Ananya', 'anaya'],
+    ["it's Ananya, not Anaya", 'Ananya', 'Anaya'],
+    ['sorry, my name is Ananya not Anaya', 'Ananya', 'Anaya'],
+    ["no, not Anaya, it's Ananya", 'Ananya', 'Anaya'],
+    ['Anaya nahi, Ananya', 'Ananya', 'Anaya'],
+    ['arre Anaya nahi Ananya hai', 'Ananya', 'Anaya'],
+  ])('%s', (text, name, was) =>
+    expect(nameCorrection(text)).toEqual({ name, was }),
+  );
+
+  it.each([
+    "it's fine, not great",
+    "I'm scared not angry",
+    'not now',
+    'its Ananya',
+    'mujhe nahi pata',
+    'Anaya nahi Anaya',
+  ])('not a correction: %s', (text) => expect(nameCorrection(text)).toBeNull());
 });

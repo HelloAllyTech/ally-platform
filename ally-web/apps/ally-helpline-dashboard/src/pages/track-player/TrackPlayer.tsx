@@ -390,7 +390,10 @@ export const TrackPlayer: FC = () => {
             className="h-full min-h-0"
           >
             {hasDiscussion ? (
-              <div data-testid="track-item-scroll" className="h-full min-h-0 overflow-y-auto">
+              <div
+                data-testid="track-item-scroll"
+                className="h-full min-h-0 touch-pan-y overflow-y-auto"
+              >
                 <div className="min-h-0">
                   <ErrorBoundary variant="panel" resetKey={itemId}>
                     {renderItem()}

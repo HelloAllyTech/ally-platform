@@ -484,6 +484,25 @@ describe('ActionsService.typedYes: a typed yes to the card just shown is its Con
     expect(gateway.confirmOffer).not.toHaveBeenCalled();
   });
 
+  it('"yes cancel" answers a cancel card, never a booking one (FIX-14DEC P9)', async () => {
+    const cancelAsked =
+      'Shall I cancel your booking on Thu 17 Dec 2026, 11:00?';
+    const cancel = offer({
+      questions: { en: cancelAsked, hi: 'क्या मैं आपकी बुकिंग रद्द कर दूँ?' },
+      card: { ...offer().card!, action: 'cancel' },
+    });
+    for (const text of ['yes cancel', 'cancel it', 'haan cancel kar do']) {
+      const { service, gateway } = setup(cancel);
+      expect(await service.typedYes(typed(text, cancelAsked))).toMatchObject({
+        handledBy: WaHandledBy.TAP,
+      });
+      expect(gateway.confirmOffer).toHaveBeenCalledWith(where, cancel);
+    }
+    const { service, gateway } = setup(offer());
+    expect(await service.typedYes(typed('yes cancel', asked))).toBeNull();
+    expect(gateway.confirmOffer).not.toHaveBeenCalled();
+  });
+
   it('an offer stored before BT1 (nothing to replay) goes to the agent', async () => {
     const { service } = setup(offer({ input: undefined }));
     expect(await service.typedYes(typed('Yes', asked))).toBeNull();

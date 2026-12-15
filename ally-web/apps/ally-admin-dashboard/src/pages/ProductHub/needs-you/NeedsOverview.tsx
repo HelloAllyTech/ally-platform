@@ -173,9 +173,10 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
                 <li
                   key={i.id}
                   data-testid="needs-row"
-                  className="flex items-center gap-4 border-0 border-b border-solid border-border-light px-4 py-3 last:border-b-0"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-0 border-b border-solid border-border-light px-4 py-3 last:border-b-0 md:flex-nowrap"
                 >
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  {/* 12-15: on a phone the question takes the line; its age and Answer go under it. */}
+                  <span className="flex min-w-0 flex-1 basis-full flex-col gap-0.5 md:basis-auto">
                     <Link
                       to={row.to ?? queueHref(row)}
                       className="break-words text-base font-medium text-typography-900 no-underline hover:underline"
@@ -189,7 +190,9 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
                     )}
                     {row.why && <span className="text-xs text-warning-600">{row.why}</span>}
                   </span>
-                  <span className="w-20 shrink-0 text-xs text-typography-700">{age(row.at)}</span>
+                  <span className="flex-1 text-xs text-typography-700 md:w-20 md:flex-none md:shrink-0">
+                    {age(row.at)}
+                  </span>
                   <Link
                     to={row.to ?? queueHref(row)}
                     className="shrink-0 text-sm text-primary-500 no-underline hover:underline"

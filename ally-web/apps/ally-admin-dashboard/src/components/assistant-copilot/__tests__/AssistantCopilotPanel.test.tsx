@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -502,6 +502,74 @@ describe("AssistantCopilotPanel", () => {
     expect(confirm).toHaveTextContent("Delete 2 passages?");
     expect(confirm).toHaveTextContent("Removes");
     expect(confirm).toHaveTextContent("Duplicate fee list");
+  });
+
+  // FIX-14DEC (UI10): Settings is where a setting lives; a card links there.
+  describe("a change card links to its setting", () => {
+    const withChanges = (changes: unknown[]) =>
+      (h.thread = thread({ messages: [message({ id: "a1", changes })] }));
+    const setting = {
+      eventId: "e1",
+      field: "tone",
+      label: "Tone",
+      before: "formal",
+      after: "warm",
+      staged: false,
+      costNote: null,
+      tryIt: false,
+      summary: "Changed the tone",
+    };
+
+    it("Open this setting opens the field; Undo stays beside it", async () => {
+      withChanges([setting]);
+      const onOpenSetting = vi.fn();
+      renderPanel({ onOpenSetting });
+      fireEvent.click(await screen.findByRole("button", { name: `${S.change.openSetting}: Tone` }));
+      expect(onOpenSetting).toHaveBeenCalledWith("tone");
+      expect(
+        screen.getByRole("button", { name: `${S.change.undo}: Changed the tone` }),
+      ).toBeTruthy();
+    });
+
+    it("a setup answer shows the answer and what a yes adds, with no Undo, and opens Your answers", async () => {
+      withChanges([
+        {
+          ...setting,
+          eventId: "template:books",
+          field: "template:books",
+          label: "Can people book a session with you?",
+          before: null,
+          after: "Yes",
+          afterText: "Yes",
+          area: "answer",
+          note: "I'll add Free times and Booked sessions.",
+          undoable: false,
+          summary: "Saved your answer: Can people book a session with you?",
+        },
+      ]);
+      const onOpenSetting = vi.fn();
+      renderPanel({ onOpenSetting });
+      const card = await screen.findByTestId("copilot-change");
+      expect(card).toHaveTextContent(S.change.saved);
+      expect(card).toHaveTextContent(`${S.change.answer}: Yes`);
+      expect(card).toHaveTextContent("I'll add Free times and Booked sessions.");
+      expect(card).not.toHaveTextContent(S.change.from);
+      expect(screen.queryByRole("button", { name: /^Undo/ })).toBeNull();
+      fireEvent.click(screen.getByTestId("copilot-change-open"));
+      expect(onOpenSetting).toHaveBeenCalledWith("answers");
+    });
+
+    it("no link without a screen to open, or on a knowledge or batch card", async () => {
+      withChanges([setting, { ...setting, eventId: "k1", field: "knowledge", area: "knowledge" }]);
+      renderPanel();
+      await screen.findAllByTestId("copilot-change");
+      expect(screen.queryByTestId("copilot-change-open")).toBeNull();
+      cleanup();
+      withChanges([{ ...setting, eventId: "k1", field: "knowledge", area: "knowledge" }]);
+      renderPanel({ onOpenSetting: vi.fn() });
+      await screen.findByTestId("copilot-change");
+      expect(screen.queryByTestId("copilot-change-open")).toBeNull();
+    });
   });
 
   describe("before and after (OX1 §2)", () => {

@@ -29,9 +29,6 @@ export const countText = (c: SafeCount): string =>
 /** A value for the chart: "fewer than 5" days sit at the bottom, never at a guessed height. */
 const plotted = (c: SafeCount): number => (isLess(c) ? 0 : c);
 
-const minutesText = (n: number): string =>
-  n < 120 ? fill(t.minutes, { n }) : fill(t.hours, { n: Math.round(n / 60) });
-
 const Stat: React.FC<{ label: string; value: string; note?: string; testId?: string }> = ({
   label,
   value,
@@ -62,9 +59,6 @@ const Series: React.FC<{
     </div>
   </div>
 );
-
-/** One theme row: why it went unanswered, as a count of people (never someone's words). */
-const themeName = (theme: string) => t.themes[theme] ?? t.themeOther;
 
 /**
  * How it's doing (stage 7): counts only, as the server returns them. Groups under 5 arrive as
@@ -116,7 +110,6 @@ export const HowItsDoing: React.FC<{
 
   const silent = data.conversations === 0;
   const lowDay = data.days.some(d => isLess(d.conversations) || isLess(d.people));
-  const wait = data.handedToPerson.medianWaitMinutes;
 
   return (
     <Group title={t.title} testId="overview-doing">
@@ -138,6 +131,9 @@ export const HowItsDoing: React.FC<{
         </div>
       ) : (
         <div className="ally-overview__cards" data-testid="overview-cards">
+          {/* FIX-14DEC 5 (UI8): this block is the trend with its 7/30/90 picker. Answered, handed
+              over, ratings and unanswered were here too and again in This week below, and the two
+              disagreed ("Fewer than 5" here, "3" there); the numbers live once, in This week. */}
           <section className="ally-overview__card" aria-label={t.overTime}>
             <dl className="ally-overview__pair">
               <Stat
@@ -150,61 +146,6 @@ export const HowItsDoing: React.FC<{
             <Series label={t.conversations} data={data.days} pick="conversations" />
             <Series label={t.people} data={data.days} pick="people" />
             {lowDay && <p className="ally-small ally-field__hint">{t.lowDaysNote}</p>}
-          </section>
-
-          <section className="ally-overview__card">
-            <dl>
-              <Stat
-                label={t.answered}
-                value={data.answered.share === null ? "–" : `${data.answered.share}%`}
-                note={data.answered.fewerThan5 ? t.answeredTooFew : t.answeredNote}
-                testId="ov-answered"
-              />
-              <Stat
-                label={t.handed}
-                value={countText(data.handedToPerson.count)}
-                note={
-                  wait === null ? t.handedWaitNone : fill(t.handedWait, { n: minutesText(wait) })
-                }
-                testId="ov-handed"
-              />
-            </dl>
-          </section>
-
-          <section className="ally-overview__card" data-testid="ov-ratings">
-            <h4 className="ally-label">{t.ratings}</h4>
-            <ul className="ally-overview__list">
-              <li>{fill(t.thumbsUp, { n: countText(data.ratings.up) })}</li>
-              <li>{fill(t.thumbsDown, { n: countText(data.ratings.down) })}</li>
-            </ul>
-          </section>
-
-          <section className="ally-overview__card" data-testid="ov-unanswered">
-            <h4 className="ally-label">{t.topUnanswered}</h4>
-            {data.topUnanswered.length === 0 ? (
-              <p className="ally-empty">{t.topUnansweredNone}</p>
-            ) : (
-              <ul className="ally-overview__list">
-                {data.topUnanswered.map(item =>
-                  item.kind === "question" ? (
-                    <li key={`q-${item.text}`}>
-                      <span className="ally-body">“{item.text}”</span>{" "}
-                      <span className="ally-small">{fill(t.askedTimes, { n: item.count })}</span>
-                    </li>
-                  ) : (
-                    <li key={`t-${item.theme}`}>
-                      {fill(t.themeLine, {
-                        theme: themeName(item.theme),
-                        count: countText(item.count),
-                      })}
-                    </li>
-                  ),
-                )}
-              </ul>
-            )}
-            {data.topUnanswered.some(i => i.kind === "theme") && (
-              <p className="ally-small ally-field__hint">{t.themeNote}</p>
-            )}
           </section>
         </div>
       )}

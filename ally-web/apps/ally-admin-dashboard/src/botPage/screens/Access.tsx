@@ -24,6 +24,23 @@ const RESEND_AFTER_SECONDS = 30;
 /** The national numbers on the compact line (UX2 stop 2): emergency, and Tele-MANAS. */
 const URGENT_NUMBERS = ["112", "14416"];
 
+/**
+ * FIX-14DEC 3 (UI6): the numbers in "You can call 112, Tele-MANAS 14416, +91 …" are links that
+ * dial on a phone. The words are kept as they are; only a run of digits (with spaces, dashes or a
+ * leading +) of three or more becomes a `tel:` link.
+ */
+export const callable = (text: string): React.ReactNode[] =>
+  // Kept short: the bot page has a 70 KB budget. Odd parts of the split are the number runs.
+  text.split(/(\+?\d[\d\s-]*\d)/).map((part, i) =>
+    i % 2 && /\d{3}/.test(part.replace(/\D/g, "")) ? (
+      <a key={i} href={`tel:${part.replace(/[^\d+]/g, "")}`} className="bp-tel">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+
 export function CrisisInfo({
   copy,
   crisis,
@@ -52,13 +69,13 @@ export function CrisisInfo({
       </p>
       {numbers ? (
         <p className="ally-body" style={{ margin: 0 }} data-testid="bp-crisis-numbers">
-          {fill(copy.crisis.numbers, { numbers })}
+          {callable(fill(copy.crisis.numbers, { numbers }))}
         </p>
       ) : (
         // TF1 round 2 (Saathi B-9): with no assistant to name (a link that doesn't exist), the
         // general line, so no screen is ever without a number to call.
         <p className="ally-body" style={{ margin: 0 }} data-testid="bp-crisis-emergency">
-          {copy.crisis.emergency}
+          {callable(copy.crisis.emergency)}
         </p>
       )}
       <p className="ally-body" style={{ margin: 0 }}>

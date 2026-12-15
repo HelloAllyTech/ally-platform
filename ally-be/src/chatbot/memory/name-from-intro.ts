@@ -106,3 +106,77 @@ export function nameFromIntro(text: string | null | undefined): string | null {
   }
   return null;
 }
+
+/**
+ * FIX-14DEC (P18, Brahmaputra): "oops its Ananya not anaya" was answered "Ananya it is", but
+ * the next chat still said Anaya: a correction isn't "my name is…", so the run's guess could not
+ * replace the name given earlier. A correction names both: the new name and the one it replaces
+ * ("it's Ananya, not Anaya", "not Anaya, it's Ananya", "Anaya nahi, Ananya"). The caller replaces
+ * the saved name only when `was` is that name, so "it's fine, not great" changes nothing.
+ */
+const LEAD = String.raw`^[^\p{L}]*(?:(?:oops|sorry|arre|arey|no|nope|actually|wait)[\s,.!]+)*`;
+const CORRECTIONS: { re: RegExp; name: number; was: number }[] = [
+  {
+    re: new RegExp(
+      String.raw`${LEAD}(?:(?:my )?name is|it'?s|its|it is|i'?m|i am|im)\s+${NAME}\s*,?\s+not\s+(${WORD})\b`,
+      'iu',
+    ),
+    name: 1,
+    was: 2,
+  },
+  {
+    re: new RegExp(
+      String.raw`${LEAD}not\s+(${WORD})\s*[,.!-]*\s*(?:(?:my )?name is|it'?s|its|it is|i'?m|i am|im)\s+${NAME}`,
+      'iu',
+    ),
+    name: 2,
+    was: 1,
+  },
+  {
+    re: new RegExp(
+      String.raw`${LEAD}(${WORD})\s+nahi+\s*[,.!-]*\s*(${WORD}(?:\s+(?!(?:hai|h)\b)${WORD})?)(?:\s+(?:hai|h))?[^\p{L}]*$`,
+      'iu',
+    ),
+    name: 2,
+    was: 1,
+  },
+];
+
+/** Hinglish words around "nahi" that are never a name ("mujhe nahi pata"). */
+const NOT_A_NAME_HI = new Set(
+  `mujhe main mai hum tum aap yeh ye woh wo pata maloom malum chahiye hai hoon hu ho tha thi
+  karna kar sakta sakti abhi kabhi bilkul accha acha theek thik haan`.split(
+    /\s+/,
+  ),
+);
+
+const titled = (words: string[]): string =>
+  words
+    .map((w) => (/^[a-z]/.test(w) ? w[0].toUpperCase() + w.slice(1) : w))
+    .join(' ');
+
+export function nameCorrection(
+  text: string | null | undefined,
+): { name: string; was: string } | null {
+  const said = (text ?? '').trim();
+  if (!said || said.length > 80) return null;
+  for (const { re, name, was } of CORRECTIONS) {
+    const match = re.exec(said);
+    if (!match) continue;
+    const words = match[name].trim().split(/\s+/);
+    if (
+      [...words, match[was].trim()].some(
+        (w) =>
+          NOT_A_NAME.has(w.toLowerCase()) ||
+          NOT_A_NAME_AFTER_IM.has(w.toLowerCase()) ||
+          NOT_A_NAME_HI.has(w.toLowerCase()),
+      )
+    )
+      return null;
+    const next = titled(words);
+    const before = match[was].trim();
+    if (next.toLowerCase() === before.toLowerCase()) return null;
+    return { name: next, was: before };
+  }
+  return null;
+}

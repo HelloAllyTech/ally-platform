@@ -39,6 +39,7 @@ import {
   PRD_SECTIONS_BY_AGENT,
   PRD_V2_ONLY_SECTIONS,
   PRD_WRITER_LIMITS,
+  PRD_BUILD_PLAN_LIMITS,
   type PrdDocSectionKey,
   type PrdTrigger,
 } from './prd-document.constants';
@@ -134,6 +135,15 @@ export interface PrdDocContent {
   requirements?: PrdRequirement[] | null;
   /** What the plan takes as true without a checkable source, and how it would be checked. */
   assumptions?: PrdAssumption[] | null;
+  // 12-15: the build half, drafted by the build planner (absent on versions before it).
+  /** The settings, toggles, roles and permissions it needs. */
+  configuration?: DocItem[] | null;
+  /** What must exist or be done first. */
+  dependsOn?: DocItem[] | null;
+  /** Options considered and dropped, and why this approach. */
+  alternatives?: DocItem[] | null;
+  /** Who and how many it reaches. */
+  reach?: DocItem | null;
 }
 
 /** Chunk 10t: one requirement, with the acceptance criteria that belong to it. */
@@ -163,6 +173,10 @@ export const emptyContent = (): PrdDocContent => ({
   existing: null,
   requirements: null,
   assumptions: null,
+  configuration: null,
+  dependsOn: null,
+  alternatives: null,
+  reach: null,
 });
 
 /** What one stored version holds besides its sections. */
@@ -190,6 +204,11 @@ export interface PrdDocBody {
    * they always did.
    */
   layout?: 2;
+  /**
+   * 12-15: sections the build planner drafted rather than the writer joined from settled facts.
+   * Shown as proposed by the Hub until a person edits them (an edit wins, as everywhere).
+   */
+  proposed?: PrdDocSectionKey[];
 }
 
 /** A person's text for one section. */
@@ -1049,13 +1068,32 @@ export function docSectionsOf(
   body: Pick<PrdDocBody, 'layout' | 'content' | 'edits'> | null | undefined,
 ): readonly PrdDocSectionKey[] {
   if (body?.layout !== 2) return PRD_DOC_SECTIONS;
-  return PRD_DOC_SECTIONS_V2.filter(
-    (k) =>
-      k !== 'acceptance' ||
-      !!body.content?.acceptance?.length ||
-      !!body.edits?.acceptance,
-  );
+  return PRD_DOC_SECTIONS_V2.filter((k) => {
+    if (k === 'acceptance')
+      return !!body.content?.acceptance?.length || !!body.edits?.acceptance;
+    // 12-15: the build planner's own sections show once drafted (or edited); older versions and
+    // a pass with nothing to draft read as before.
+    if (BUILD_ONLY.includes(k)) {
+      const v = (
+        body.content as unknown as Record<string, unknown> | undefined
+      )?.[k];
+      return (Array.isArray(v) ? v.length > 0 : !!v) || !!body.edits?.[k];
+    }
+    return true;
+  });
 }
+
+/** The sections only the build planner writes (requirements are the writer's too). */
+const BUILD_ONLY: readonly PrdDocSectionKey[] = [
+  'configuration',
+  'dependsOn',
+  'alternatives',
+  'reach',
+];
+
+/** 12-15: the line under a section the build planner drafted (Markdown and the page). */
+export const PROPOSED_LINE =
+  'Proposed by the Hub from the PRD and what research found. Check it before building.';
 
 /** "3 · 10 Dec, all sections locked" in the Version menu. */
 export function triggerLabel(input: {
@@ -1482,6 +1520,91 @@ export function readWriterOutput(
  * The new version's content: the sections this pass wrote, and the rest carried over from the
  * version before. The bet decision line is code's, from the decision itself.
  */
+/**
+ * 12-15: the build planner's answer, read and checked like the writer's (whole sentences, no id,
+ * no number outside the facts). Requirements only when `withRequirements` (the writer wrote
+ * none). Returns the sections it wrote, for the version's `sectionsWritten` and `proposed`.
+ */
+export function readBuildPlan(
+  raw: string,
+  input: WriterInput,
+  withRequirements: boolean,
+): {
+  content: Partial<PrdDocContent>;
+  wrote: PrdDocSectionKey[];
+  problems: string[];
+} {
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = asObj(
+      JSON.parse(
+        raw
+          .trim()
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/, ''),
+      ),
+    );
+  } catch {
+    return { content: {}, wrote: [], problems: ['the answer was not JSON'] };
+  }
+  const allowed = allowedNumbers(input);
+  const problems: string[] = [];
+  const item = (v: unknown, where: string): DocItem | null => {
+    const o = asObj(v);
+    const c = checkText(
+      o.text ?? (typeof v === 'string' ? v : null),
+      allowed,
+      where,
+    );
+    problems.push(...c.problems);
+    return c.text
+      ? { text: c.text, sources: factSources(o.facts, input) }
+      : null;
+  };
+  const list = (v: unknown, where: string, max: number): DocItem[] =>
+    (Array.isArray(v) ? v : [])
+      .slice(0, max)
+      .map((x, i) => item(x, `${where} ${i + 1}`))
+      .filter((x): x is DocItem => !!x);
+  const L = PRD_BUILD_PLAN_LIMITS;
+  const content: Partial<PrdDocContent> = {};
+  const wrote: PrdDocSectionKey[] = [];
+  if (withRequirements) {
+    const reqs: PrdRequirement[] = [];
+    const raws = Array.isArray(parsed.requirements) ? parsed.requirements : [];
+    for (const [i, r] of raws.slice(0, L.MAX_REQUIREMENTS).entries()) {
+      const o = asObj(r);
+      const where = `requirements ${i + 1}`;
+      const title = checkLabel(o.title, allowed, `${where}.title`, problems);
+      const text = item(o.text, where);
+      const acceptance = list(
+        o.acceptance,
+        `${where}.acceptance`,
+        L.MAX_CRITERIA_PER_REQUIREMENT,
+      );
+      if (title || text || acceptance.length)
+        reqs.push({ title, text, acceptance });
+    }
+    if (reqs.length) {
+      content.requirements = reqs;
+      wrote.push('requirements');
+    }
+  }
+  for (const k of ['configuration', 'dependsOn', 'alternatives'] as const) {
+    const items = list(parsed[k], k, L.MAX_ITEMS);
+    if (items.length) {
+      content[k] = items;
+      wrote.push(k);
+    }
+  }
+  const reach = item(parsed.reach, 'reach');
+  if (reach) {
+    content.reach = reach;
+    wrote.push('reach');
+  }
+  return { content, wrote, problems };
+}
+
 export function mergeContent(
   previous: PrdDocContent | null,
   written: PrdDocContent,
@@ -1543,6 +1666,14 @@ export function sectionSources(
       items.push(r.text, ...(r.acceptance ?? []));
   } else if (key === 'assumptions') {
     for (const a of s as PrdAssumption[]) items.push(a.text, a.check);
+  } else if (
+    key === 'configuration' ||
+    key === 'dependsOn' ||
+    key === 'alternatives'
+  ) {
+    items.push(...(s as DocItem[]));
+  } else if (key === 'reach') {
+    items.push(s as DocItem);
   }
   const out: string[] = [];
   for (const i of items)
@@ -1708,6 +1839,14 @@ function hubSectionLines(
             '',
           ]
         : [];
+    case 'configuration':
+    case 'dependsOn':
+    case 'alternatives': {
+      const items = c[key];
+      return items?.length ? [...items.map((i) => `- ${i.text}`), ''] : [];
+    }
+    case 'reach':
+      return para(c.reach);
   }
   return [];
 }
@@ -1859,6 +1998,8 @@ export function prdDocumentMarkdown(input: {
       : hubSectionLines(input.body, key, input.viewerId, input.owner);
     if (!body.length || !body.join('').trim()) continue;
     lines.push(`## ${PRD_DOC_HEADINGS[key]}`, '', ...body);
+    if (!edit && input.body.proposed?.includes(key))
+      lines.push(`_${PROPOSED_LINE}_`, '');
     if (edit)
       lines.push(
         `_Edited by ${edit.name ?? 'a person'}, ${dayLabel(edit.at)}._`,

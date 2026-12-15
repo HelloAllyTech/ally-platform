@@ -1,6 +1,7 @@
 import type { CrisisCheckResponse } from '../../../ai/dto/knowledge.dto';
 import {
   asRiskDescription,
+  withOrganisationNamed,
   decideMostCautious,
   FIXED_FAMILIES,
   moreCautiousDecision,
@@ -112,10 +113,16 @@ export function inferRiskState(
 export function readRisk(
   verdict: CrisisCheckResponse,
   risk: RiskTurn,
-  { text, now = new Date() }: { text: string; now?: Date },
+  {
+    text,
+    now = new Date(),
+    organisation,
+  }: { text: string; now?: Date; organisation?: string | null },
 ): CrisisCheckResponse {
   if (!verdict || verdict.failed) return verdict;
-  const descriptions = (verdict.descriptions ?? []).map(asRiskDescription);
+  const descriptions = (verdict.descriptions ?? [])
+    .map(asRiskDescription)
+    .map((d) => (d ? withOrganisationNamed(d, text, organisation) : d));
   const answering =
     risk.state.step === 'crisis_sent' || risk.state.step === 'checkin_sent';
   const input = {

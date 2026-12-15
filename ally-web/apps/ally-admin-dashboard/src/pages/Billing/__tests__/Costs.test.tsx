@@ -1,6 +1,6 @@
 import React from "react";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { CostOverview } from "@api";
@@ -8,12 +8,29 @@ import type { CostOverview } from "@api";
 vi.mock("@api", () => ({
   useGetAssistantCostQuery: vi.fn(),
   useGetCostBreakdownQuery: vi.fn(),
+  useGetModelCallsQuery: vi.fn(() => ({
+    data: [
+      {
+        key: "crisis_direct_fallback",
+        cost: 0.0123,
+        calls: 4,
+        failed: 0,
+        fallbacks: 4,
+        unpriced: 0,
+        p50Ms: 1400,
+        p95Ms: 2900,
+      },
+    ],
+    isFetching: false,
+    isError: false,
+  })),
 }));
 // The real constants barrel reaches the store; the drill-down only needs the assistant's route.
 vi.mock("@constants", () => ({ ROUTES: { CHATBOT_DETAIL: "/assistants/:botId" } }));
 
 import { inboxLinkFor } from "../Costs/CostBreakdown";
 import { AlertsBanner, CostTotals, PerCustomer } from "../Costs/CostTotals";
+import { ModelCalls } from "../Costs/ModelCalls";
 
 const OVERVIEW: CostOverview = {
   today: 3.42,
@@ -76,5 +93,21 @@ describe("Ally admin → Costs", () => {
     expect(inboxLinkFor("bot-1", "conv 2")).toBe(
       "/assistants/bot-1?section=conversations&conversation=conv%202",
     );
+  });
+
+  it("adds good bots' background work to the month all in", () => {
+    render(<CostTotals overview={{ ...OVERVIEW, goodBotsInProcessMonth: 3.2 }} />);
+    expect(screen.getByTestId("cost-month-all-in")).toHaveTextContent(
+      "Includes $3.20 of good bots' background work",
+    );
+  });
+
+  it("shows good bots' model calls with failures, fallbacks and times, routes in words", () => {
+    render(<ModelCalls period={{}} />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "route" } });
+    const table = screen.getByTestId("billing-model-calls");
+    expect(table).toHaveTextContent("Crisis check: vendor, OpenRouter down");
+    expect(table).toHaveTextContent("1.4 s");
+    expect(table).toHaveTextContent("2.9 s");
   });
 });

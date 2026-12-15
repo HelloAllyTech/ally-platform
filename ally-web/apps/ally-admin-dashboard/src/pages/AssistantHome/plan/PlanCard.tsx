@@ -41,54 +41,20 @@ export const addedLines = (added: AssistantPlan["added"]): string[] => [
 ];
 
 /**
- * TE1 phase 1 (TEXTS-TE1 §3): "Here's what I'll do" on the good bot's Home. What the template gave
- * it, how it behaves (the owner's rules and Ally's fixed ones), what it aims for and what comes
- * later, read back from the bot itself. "Just set up" while it is new and has never been on;
- * "How it works" after. Draws nothing until the plan arrives, or if it can't be read.
+ * The plan's parts, as Here's what I'll do shows them: what it adds, how it behaves, what it aims
+ * for, later, and the not-on note. FIX-14DEC (UI4): shared with a template's preview, with the
+ * first heading said as the preview says it ("It adds", before anything is added).
  */
-export const PlanCard: React.FC<{
-  botId: string;
-  /** Never turned on (a draft). */
-  draft: boolean;
-  /** When the good bot was made (ISO). */
-  createdAt?: string;
-  /** Editors and owners: Change something and Put back. */
-  canEdit: boolean;
-  live: boolean;
-  /** Opens the copilot (or the change form) the home already uses for changes. */
-  onChange?: () => void;
-}> = ({ botId, draft, createdAt, canEdit, live, onChange }) => {
-  const { data: plan } = useGetAssistantPlanQuery(botId, { skip: !botId });
-  const [putBack, setPutBack] = useState(false);
-  // An answer that isn't a plan (an old server, a proxy's error page) draws nothing rather than
-  // taking the whole Overview down with it.
-  if (!plan || !plan.added || !Array.isArray(plan.behaves) || !Array.isArray(plan.aims))
-    return null;
-
-  const fresh =
-    draft && Boolean(createdAt) && Date.now() - new Date(createdAt as string).getTime() < DAY_MS;
+export const PlanParts: React.FC<{ plan: AssistantPlan; addedHeading?: string }> = ({
+  plan,
+  addedHeading = P.added,
+}) => {
   const added = addedLines(plan.added);
-
   return (
-    <section
-      className="ally-card ally-home__group ally-plan"
-      data-testid="plan-card"
-      data-block="plan"
-      aria-labelledby="plan-title"
-    >
-      <p className="ally-plan__eyebrow">{fresh ? P.eyebrowNew : P.eyebrowLater}</p>
-      <h3 className="ally-plan__title" id="plan-title">
-        {P.title}
-      </h3>
-      <p className="ally-small ally-plan__lead">
-        {plan.template
-          ? rich(fillIn(P.madeFrom, { template: plan.template.name }))
-          : P.madeFromNone}
-      </p>
-
+    <>
       {added.length > 0 && (
         <div className="ally-plan__part" data-testid="plan-added">
-          <h4 className="ally-plan__heading">{P.added}</h4>
+          <h4 className="ally-plan__heading">{addedHeading}</h4>
           <ul className="ally-plan__list">
             {added.map(line => (
               <li key={line}>{rich(line)}</li>
@@ -144,6 +110,55 @@ export const PlanCard: React.FC<{
           {rich(P.notOn)}
         </p>
       )}
+    </>
+  );
+};
+
+/**
+ * TE1 phase 1 (TEXTS-TE1 §3): "Here's what I'll do" on the good bot's Home. What the template gave
+ * it, how it behaves (the owner's rules and Ally's fixed ones), what it aims for and what comes
+ * later, read back from the bot itself. "Just set up" while it is new and has never been on;
+ * "How it works" after. Draws nothing until the plan arrives, or if it can't be read.
+ */
+export const PlanCard: React.FC<{
+  botId: string;
+  /** Never turned on (a draft). */
+  draft: boolean;
+  /** When the good bot was made (ISO). */
+  createdAt?: string;
+  /** Editors and owners: Change something and Put back. */
+  canEdit: boolean;
+  live: boolean;
+  /** Opens the copilot (or the change form) the home already uses for changes. */
+  onChange?: () => void;
+}> = ({ botId, draft, createdAt, canEdit, live, onChange }) => {
+  const { data: plan } = useGetAssistantPlanQuery(botId, { skip: !botId });
+  const [putBack, setPutBack] = useState(false);
+  // An answer that isn't a plan (an old server, a proxy's error page) draws nothing rather than
+  // taking the whole Overview down with it.
+  if (!plan || !plan.added || !Array.isArray(plan.behaves) || !Array.isArray(plan.aims))
+    return null;
+
+  const fresh =
+    draft && Boolean(createdAt) && Date.now() - new Date(createdAt as string).getTime() < DAY_MS;
+  return (
+    <section
+      className="ally-card ally-home__group ally-plan"
+      data-testid="plan-card"
+      data-block="plan"
+      aria-labelledby="plan-title"
+    >
+      <p className="ally-plan__eyebrow">{fresh ? P.eyebrowNew : P.eyebrowLater}</p>
+      <h3 className="ally-plan__title" id="plan-title">
+        {P.title}
+      </h3>
+      <p className="ally-small ally-plan__lead">
+        {plan.template
+          ? rich(fillIn(P.madeFrom, { template: plan.template.name }))
+          : P.madeFromNone}
+      </p>
+
+      <PlanParts plan={plan} />
 
       {canEdit && (
         <div className="ally-btn-row ally-plan__actions">

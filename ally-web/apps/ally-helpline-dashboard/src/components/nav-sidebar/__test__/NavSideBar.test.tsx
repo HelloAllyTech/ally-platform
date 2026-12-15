@@ -245,9 +245,11 @@ vi.mock("@constants", () => {
 
 // Mock @utils
 const mockOpenLinkInNewTab = vi.fn();
+const mockLoginPathAfterLogout = vi.fn(() => "/login");
 
 vi.mock("@utils", () => ({
   openLinkInNewTab: (url: string) => mockOpenLinkInNewTab(url),
+  loginPathAfterLogout: () => mockLoginPathAfterLogout(),
 }));
 
 // Mock ButtonVariant
@@ -448,6 +450,19 @@ describe("NavSideBar", () => {
 
     expect(mockLogout).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenCalledWith("/login");
+  });
+
+  it("sends a partner sign-in back to the partner's login, read before logout clears it", () => {
+    mockLoginPathAfterLogout.mockImplementationOnce(() => {
+      expect(mockLogout).not.toHaveBeenCalled();
+      return "/login?org=partner-org";
+    });
+    renderComponent();
+    fireEvent.click(screen.getByTestId("logout-button"));
+    fireEvent.click(screen.getByTestId("dialog-confirm-button"));
+
+    expect(mockLogout).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith("/login?org=partner-org");
   });
 
   it("should call onClose when overlay is clicked", () => {

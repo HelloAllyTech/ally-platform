@@ -907,13 +907,18 @@ export class TrackEnrollmentService {
             },
           });
         }
-        const article = item.content as ArticleContent;
+        // `content` is a nullable jsonb column — a draft or legacy item can
+        // carry none at all. Render it as an empty article rather than throw,
+        // so a discussion-only item still opens instead of failing to load.
+        const article = (item.content as ArticleContent | null) ?? {
+          html: '',
+        };
         const questions = articleQuestionsInReadingOrder(article);
         const answered = progress.meta?.answeredArticleQuestions ?? {};
         return {
           type: item.type,
           trackItemProgressId: progress.id,
-          html: article.html,
+          html: article.html ?? '',
           minReadSeconds: item.completionCriteria?.minReadSeconds ?? 0,
           questions: questions.map((question) =>
             buildArticleQuestionView(question, answered[question.id]),
@@ -1119,7 +1124,7 @@ export class TrackEnrollmentService {
       throw new BadRequestException('This component is not an article');
     }
 
-    const article = item.content as ArticleContent;
+    const article = (item.content as ArticleContent | null) ?? { html: '' };
     const questions = articleQuestionsInReadingOrder(article);
     const question = questions.find((candidate) => candidate.id === questionId);
     if (!question) {

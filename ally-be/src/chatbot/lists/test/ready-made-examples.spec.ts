@@ -105,3 +105,17 @@ describe('ready-made example choices', () => {
     });
   });
 });
+
+// FIX-14DEC (P17): a caller's "after 2pm on weekdays" was saved as "afternoon".
+describe('a callback request keeps the time in their words', () => {
+  it('has a text detail the good bot fills beside the time of day', () => {
+    const list = READY_MADE.flatMap((item) => item.lists).find(
+      (l) => l.key === 'callback_requests',
+    )!;
+    const note = list.fields.find((f) => f.key === 'time_note');
+    expect(note).toMatchObject({
+      label: 'When to call, in their words',
+      agent_write: true,
+    });
+  });
+});

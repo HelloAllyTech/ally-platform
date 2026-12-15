@@ -26,9 +26,9 @@ export const writePref = (key: string, value: unknown) => {
 };
 
 /**
- * The left panel open or collapsed to its rail (board E). First visit: open (board K, owner 12-11).
- * Someone who collapses it keeps the rail on every Hub page (a saved `false`) until they open it
- * again. Desktop only: the phone drawer always starts closed.
+ * Recent chats' right rail open or folded to its strip (12-15; before, the left panel, board E).
+ * First visit: open. Someone who folds it keeps the strip on every Hub page (a saved `false`) until
+ * they open it again. Wide screens only: the phone drawer always starts closed.
  */
 export const PANEL_PREF = "panel-open";
 
@@ -46,40 +46,4 @@ export const usePanelOpen = (userId: number | null): [boolean, (open: boolean) =
     [key],
   );
   return [open, setOpen];
-};
-
-/**
- * The open panel's width (board H §2): the person drags its right edge between 260 and 480px, and
- * it is kept like the open state, per person. 300px until they change it; a stored value out of
- * range (or not a number) is clamped or ignored.
- */
-export const PANEL_WIDTH_PREF = "panel-width";
-export const PANEL_WIDTH = { min: 260, max: 480, initial: 300, step: 20 } as const;
-
-export const clampPanelWidth = (width: number) =>
-  Math.round(Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, width)));
-
-const storedWidth = (key: string) => {
-  const raw = readPref<unknown>(key, PANEL_WIDTH.initial);
-  return typeof raw === "number" && Number.isFinite(raw)
-    ? clampPanelWidth(raw)
-    : PANEL_WIDTH.initial;
-};
-
-/** `setWidth(w)` saves; `setWidth(w, false)` only shows it (while the edge is being dragged). */
-export const usePanelWidth = (
-  userId: number | null,
-): [number, (width: number, save?: boolean) => void] => {
-  const key = prefKey(PANEL_WIDTH_PREF, userId);
-  const [width, setWidthState] = useState<number>(() => storedWidth(key));
-  useEffect(() => setWidthState(storedWidth(key)), [key]);
-  const setWidth = useCallback(
-    (next: number, save = true) => {
-      const w = clampPanelWidth(next);
-      setWidthState(w);
-      if (save) writePref(key, w);
-    },
-    [key],
-  );
-  return [width, setWidth];
 };

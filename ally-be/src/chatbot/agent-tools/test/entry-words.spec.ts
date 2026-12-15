@@ -1,4 +1,4 @@
-import { headlineFor } from '../entry-words';
+import { headlineFor, isRealName } from '../entry-words';
 import { cardOf } from '../list-tools.service';
 
 describe('the card headline follows the list (Q4 G5)', () => {
@@ -52,4 +52,18 @@ describe('an unconfirmed card shows no status (TF1 round 2, Sahyog P2)', () => {
     const done = cardOf(list, record, {}, 'create');
     expect(done.details.map((d) => d.label)).toEqual(['Service', 'Status']);
   });
+});
+
+describe('what counts as a name to say back (FIX-14DEC P19)', () => {
+  it.each(['Asha', 'Lakshmi Rao', 'Anaya'])('%s is a name', (v) =>
+    expect(isRealName(v)).toBe(true),
+  );
+  it.each([
+    'asha.test@example.org',
+    '+91 98200 00007',
+    '9820000007',
+    'A contact',
+    'Try it',
+    '',
+  ])('%s is not', (v) => expect(isRealName(v)).toBe(false));
 });
