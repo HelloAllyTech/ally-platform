@@ -29,7 +29,6 @@ import {
   ProductHubPrdSectionEditDto,
   ProductHubPrdSectionReviewDto,
   ProductHubNewOpportunityDto,
-  ProductHubSendToBuilderDto,
 } from '../dto/product-hub-roadmap.dto';
 import { OpportunitiesService } from '../opportunities/opportunities.service';
 import { OpportunityBuilderService } from '../opportunities/opportunity-builder.service';
@@ -286,14 +285,10 @@ export class ProductHubRoadmapController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      '12-15: Send an accepted Opportunity to Builder: a session with its PRD and the chosen repos, linked back',
+      "12-15: Send an accepted Opportunity to Builder: a session with its PRD, linked back. Builder's plan picks the repos",
   })
-  sendToBuilder(
-    @Req() req: AuthedRequest,
-    @Param('code') code: string,
-    @Body() body: ProductHubSendToBuilderDto,
-  ) {
-    return this.builder.send(req.user.id, code, body.repos);
+  sendToBuilder(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.builder.send(req.user.id, code);
   }
 
   @Post(':code/reopen')
