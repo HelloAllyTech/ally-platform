@@ -147,16 +147,19 @@ class SkillPlan:
             lines.append(
                 "Use it in this line only if the caller's last words give an "
                 "opening for it, linked to what they just said; otherwise reflect "
-                "or ask as your style says, and keep it for a later turn."
+                "or ask as your style says, and keep it for a later turn. If the "
+                "caller asks about, or worries about, the very thing it covers, "
+                "that is the opening: use it now."
             )
         lines.append(
             "If the caller has just asked you something, answer it first, "
             "honestly and fully. Never promise anything without its limits."
         )
         lines.append(
-            f"If your line does use it, end the line with {USED_MARK} (it is "
-            "removed before you speak). Never say anything that does not follow "
-            "from what the caller just said."
+            f"When your line does it, end the line with {USED_MARK} (it is "
+            "removed before you speak); a line that only listens or reflects "
+            "has not done it. Never say anything that does not follow from what "
+            "the caller just said."
         )
         return "\n".join(lines)
 
