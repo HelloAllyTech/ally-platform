@@ -169,9 +169,10 @@ export interface LearnerDebriefView {
   myComments?: DebriefMyComment[];
   /**
    * Roleplays the cards link to that the learner can still open. Inside a
-   * course only that course's roleplays, each with its course item.
+   * course only that course's roleplays, each with its course item. `engine: "ROLEPLAY_LAB"`: a
+   * Lab roleplay, opened on the Lab call screen.
    */
-  practice?: Array<{ id: number; title: string; trackItemId?: string }>;
+  practice?: Array<{ id: number; title: string; trackItemId?: string; engine?: string }>;
   /** Present only on a debrief picked for the pulse, with the answers so far. */
   pulse?: DebriefPulse | null;
   /**

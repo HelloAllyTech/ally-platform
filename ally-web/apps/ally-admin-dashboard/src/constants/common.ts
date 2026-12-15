@@ -1821,6 +1821,7 @@ export const ApiEndpoints = {
     RELEASE_AUDIENCE: (scenarioId: number, tenantId: string) =>
       `/v1/roleplay-lab/releases/${scenarioId}/organizations/${encodeURIComponent(tenantId)}/audience`,
     RELEASE_WITHDRAW: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/withdraw`,
+    RELEASE_DEBRIEF: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/debrief`,
     // A roleplay's picture, and the voice staff chose for it over the catalog of voices.
     ROLEPLAY_PORTRAIT: (id: string) =>
       `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/portrait`,

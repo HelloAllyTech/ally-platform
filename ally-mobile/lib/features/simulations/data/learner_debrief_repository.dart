@@ -604,10 +604,17 @@ class DebriefPulse {
 
 /// A roleplay the learner can still open, for "Practise this (next)".
 class DebriefPracticeScenario {
-  const DebriefPracticeScenario({required this.id, required this.title, this.trackItemId});
+  const DebriefPracticeScenario({required this.id, required this.title, this.trackItemId, this.engine});
 
   final int id;
   final String title;
+
+  /// `ROLEPLAY_LAB` for a released Roleplay Lab roleplay, which opens on the
+  /// Lab call screen. Optional: absent for every other roleplay and on older
+  /// servers.
+  final String? engine;
+
+  bool get isLabRoleplay => engine == 'ROLEPLAY_LAB';
 
   /// Inside a course, the course item this roleplay is (this one again, or
   /// one the learner has already reached — the server never offers a later
@@ -705,6 +712,7 @@ class LearnerDebriefView {
               id: id,
               title: _str(p['title']),
               trackItemId: _optStr(p['trackItemId']) ?? (p['trackItemId'] is num ? '${p['trackItemId']}' : null),
+              engine: _optStr(p['engine']),
             ),
       ],
       pulse: DebriefPulse.parse(json['pulse']),

@@ -459,6 +459,13 @@ export class DebriefRunnerService {
       language: session.language,
       learnerTurns: session.learnerTurns,
     });
+    // A session its source supplied (a Roleplay Lab call): the Console shows where it came from.
+    if (session.source === 'supplied') {
+      run.workspace = {
+        ...run.workspace,
+        sessionSource: session.suppliedBy ?? 'supplied',
+      };
+    }
     // The Console lists a running debrief with its organisation and
     // language, not only once it finishes. Never awaited, never fails it.
     try {
