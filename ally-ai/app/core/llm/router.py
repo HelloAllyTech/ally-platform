@@ -97,6 +97,14 @@ class RouteTicket:
     bench_model: Optional[str] = None
     #: Bench only: the run id, so the call log can tag the run's calls. Ids only.
     bench_run: Optional[str] = None
+    #: MESH2: the account paying with its own OpenRouter key (an id, never a key).
+    key_ref: Optional[str] = None
+    #: MESH2: the jobs run on that account's key. Never crisis or safety jobs.
+    own_jobs: frozenset = frozenset()
+
+
+KEY_SOURCE_ALLY = "ally"
+KEY_SOURCE_OWN = "own"
 
 
 @dataclass(frozen=True)
@@ -115,6 +123,10 @@ class RouteDecision:
     model_replaced: Optional[str] = None
     language: Optional[str] = None
     template: Optional[str] = None
+    #: MESH2: whose OpenRouter key pays (``ally`` or ``own``), and, for ``own``,
+    #: the paying account.
+    key_source: str = KEY_SOURCE_ALLY
+    key_ref: Optional[str] = None
 
 
 # ── The table ──────────────────────────────────────────────────────────────
@@ -217,6 +229,10 @@ def provider_prefs(privacy: str) -> Dict[str, Any]:
 
 #: A bench run id is a uuid: nothing else is copied into the call log.
 _BENCH_RUN_ID = re.compile(r"[0-9a-fA-F-]{36}")
+#: A key reference is a billing account id (a uuid), never anything else.
+_KEY_REF = re.compile(
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+)
 
 _TICKET: ContextVar[Optional[RouteTicket]] = ContextVar(
     "ally_route_ticket", default=None
@@ -239,6 +255,15 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
         models = body.get("models") or {}
         if not isinstance(jobs, list) or not isinstance(models, dict):
             return None
+
+        raw_ref = body.get("keyRef")
+        key_ref = (
+            raw_ref
+            if isinstance(raw_ref, str)
+            and not body.get("bench")
+            and _KEY_REF.fullmatch(raw_ref)
+            else None
+        )
 
         def model_list(key: str) -> frozenset:
             raw = body.get(key) or []
@@ -279,6 +304,12 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
                 and isinstance(body.get("benchRun"), str)
                 and _BENCH_RUN_ID.fullmatch(body.get("benchRun"))
                 else None
+            ),
+            key_ref=key_ref,
+            own_jobs=(
+                frozenset(str(j) for j in body.get("ownJobs") or [])
+                if key_ref and isinstance(body.get("ownJobs"), list)
+                else frozenset()
             ),
         )
     except Exception:  # noqa: BLE001 — a bad ticket means today's path
@@ -372,12 +403,26 @@ def decide(
     """
     job = job_for_task(task)
     ticket = current_ticket()
+    # MESH2: a builder-choosable job on an account that pays with its own key runs
+    # on that key, with this service's switch on, even before Ally's key is set.
+    # Crisis and safety jobs never do (decision 1): they stay on Ally's key.
+    on_own_key = bool(
+        job is not None
+        and ticket is not None
+        and ticket.key_ref
+        and not ticket.bench
+        and job.id in ticket.own_jobs
+        and job.builder_may_choose
+        and settings.MODEL_ROUTER.ENABLED
+    )
     if (
         job is None
         or ticket is None
         or job.path != ROUTE_OPENROUTER
         or job.id not in ticket.jobs
-        or not (router_on() or (ticket.bench and openrouter_key.current()))
+        or not (
+            router_on() or on_own_key or (ticket.bench and openrouter_key.current())
+        )
     ):
         return None
 
@@ -453,5 +498,7 @@ def decide(
         openrouter_model=to_openrouter_model(model),
         provider_prefs=provider_prefs(ticket.privacy),
         own_model=own,
+        key_source=KEY_SOURCE_OWN if on_own_key else KEY_SOURCE_ALLY,
+        key_ref=ticket.key_ref if on_own_key else None,
         **common,
     )

@@ -9,6 +9,7 @@ import { manageBotsPath } from "../../BuilderHome/paths";
 import { HOME } from "../copy";
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
 import { Group, SectionHead, TextField } from "../fields";
+import { AiAndCosts } from "./AiAndCosts";
 import { BudgetLimits } from "./BudgetLimits";
 import { HowItWorksSection } from "./HowItWorks";
 import { QuickReplies } from "./QuickReplies";
@@ -197,6 +198,7 @@ export const SettingsSection: React.FC<SectionProps> = props => {
       />
       <TeamGroups {...props} />
       <BudgetLimits {...props} />
+      <AiAndCosts {...props} />
       <StaffAccess {...props} />
       {canManage && <EngineSettings bot={bot} tryIt={props.tryIt} />}
       <ArchivedMessage bot={bot} home={props.home} canEdit={canEdit} />

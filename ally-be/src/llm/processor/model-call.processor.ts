@@ -32,6 +32,10 @@ export interface ModelCallMessageData {
   conversation_id?: string | null;
   /** Test bench only. */
   bench_run_id?: string | null;
+  /** MESH2: the attempt's id, also on its `llm_usage` row. */
+  id?: string | null;
+  /** MESH2: whose OpenRouter key paid (`ally` or `own`). */
+  key_source?: 'ally' | 'own' | null;
 }
 
 export interface ModelCallMessage {
@@ -91,6 +95,8 @@ export class ModelCallProcessor extends BaseEventProcessor {
         botLanguage: row.bot_language ?? bot?.language ?? null,
         templateType: row.template_type ?? bot?.template ?? null,
         benchRunId: row.bench_run_id ?? null,
+        id: row.id ?? null,
+        keySource: row.key_source ?? null,
         occurredAt: message.timestamp
           ? new Date(message.timestamp * 1000)
           : undefined,

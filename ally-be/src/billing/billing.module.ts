@@ -34,6 +34,13 @@ import { CreditToolsService } from './service/credit-tools.service';
 import { ChatbotBudget } from './entity/chatbot-budget.entity';
 import { CreditReservation } from './entity/credit-reservation.entity';
 import { EndPersonSpend } from './entity/end-person-spend.entity';
+import { SpendCap } from './entity/spend-cap.entity';
+import { CapSpend } from './entity/cap-spend.entity';
+import { AccountModelKey } from './entity/account-model-key.entity';
+import { WalletService } from './service/wallet.service';
+import { BotWalletFieldsService } from './service/bot-wallet-fields.service';
+import { InProcessUsageListener } from './service/in-process-usage.listener';
+import { CapAlertService } from './service/cap-alert.service';
 import { EndPerson, EndPersonIdentity } from './entity/end-person.entity';
 import { CreditWarning } from './entity/credit-warning.entity';
 import { BudgetSplitSpend } from './entity/budget-split-spend.entity';
@@ -96,6 +103,10 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
       CreditWarning,
       // CR4: the budget's split among invited people and the pool.
       BudgetSplitSpend,
+      // MESH2: caps, their counters, and the builder's own key.
+      SpendCap,
+      CapSpend,
+      AccountModelKey,
     ]),
   ],
   controllers: [
@@ -118,6 +129,10 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     CreditToolsService,
     EndPersonService,
     CreditWarningService,
+    CapAlertService,
+    InProcessUsageListener,
+    WalletService,
+    BotWalletFieldsService,
     CreditsCutoverService,
     BlockedCrisisService,
     LedgerCreditsStateService,
@@ -140,6 +155,9 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     EndPersonService,
     BlockedCrisisService,
     LedgerCreditsStateService,
+    CapAlertService,
+    WalletService,
+    BotWalletFieldsService,
     CREDITS_STATE,
     CREDITS_GATE,
   ],

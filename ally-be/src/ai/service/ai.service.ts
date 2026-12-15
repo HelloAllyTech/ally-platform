@@ -1450,11 +1450,18 @@ export class AiService {
                   ErrorCode.AI_SERVICE_TIMEOUT,
                   504,
                 )
-              : new AiUpstreamError(
-                  `The ${what} failed (${code})`,
-                  ErrorCode.AI_SERVICE_UNAVAILABLE,
-                  502,
-                );
+              : code === 'own_key_refused'
+                ? // MESH2: the builder's own key was refused (the engine reads the 402).
+                  new AiUpstreamError(
+                    `The ${what} stopped: the builder's own key was refused`,
+                    ErrorCode.AI_REQUEST_REJECTED,
+                    402,
+                  )
+                : new AiUpstreamError(
+                    `The ${what} failed (${code})`,
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    502,
+                  );
           }
           onEvent({ event: message.event, data } as E);
         }

@@ -125,7 +125,16 @@ export class ModelRouterKeyService {
     };
   }
 
-  async set(apiKey: string, userId: number): Promise<ModelRouterKeyStatus> {
+  /** Whether a key can be stored here (an encryption key is configured). */
+  canStore(): boolean {
+    return Boolean(this.encryptionKey);
+  }
+
+  /**
+   * A pasted key, checked and encrypted for storage (MESH2 reuses this for a builder's own key).
+   * Throws a plain-words 400 when it doesn't look like a key or can't be stored here.
+   */
+  async encryptKey(apiKey: string): Promise<{ enc: string; last4: string }> {
     const key = apiKey.trim();
     if (key.length < 20 || /\s/.test(key)) {
       throw new BadRequestException(
@@ -138,9 +147,23 @@ export class ModelRouterKeyService {
         'This environment cannot store keys yet: no credentials encryption key is set. Ask an engineer to set MODEL_ROUTER_CREDENTIALS_ENCRYPTION_KEY.',
       );
     }
-    const stored: StoredKey = {
+    return {
       enc: KEY_CIPHER_PREFIX + (await this.crypto.encrypt(key, encryptionKey)),
       last4: key.slice(-4),
+    };
+  }
+
+  /** A stored key back in memory, or undefined when it can't be read. Never log the result. */
+  async decryptKey(enc: string): Promise<string | undefined> {
+    return this.decrypt({ enc, last4: '', setBy: 0, setAt: '' });
+  }
+
+  async set(apiKey: string, userId: number): Promise<ModelRouterKeyStatus> {
+    const key = apiKey.trim();
+    const encrypted = await this.encryptKey(key);
+    const stored: StoredKey = {
+      enc: encrypted.enc,
+      last4: encrypted.last4,
       setBy: userId,
       setAt: new Date().toISOString(),
     };
@@ -181,7 +204,11 @@ export class ModelRouterKeyService {
 
   /** Ask OpenRouter about the key in use: its limit and what's left. */
   async test(): Promise<ModelRouterKeyTest> {
-    const key = await this.apiKey();
+    return this.testKey(await this.apiKey());
+  }
+
+  /** Ask OpenRouter about one key (`GET /key`): one tiny call, no model. */
+  async testKey(key: string | undefined): Promise<ModelRouterKeyTest> {
     const none = { limit: null, usage: null, remaining: null };
     if (!key) return { ok: false, ...none, error: 'No key is set.' };
     try {
@@ -192,6 +219,14 @@ export class ModelRouterKeyService {
       if (response.status === 401 || response.status === 403) {
         return { ok: false, ...none, error: 'OpenRouter refused this key.' };
       }
+      // MESH2: a key with no credit left (OpenRouter's 402) is refused on every call.
+      if (response.status === 402) {
+        return {
+          ok: false,
+          ...none,
+          error: 'This key has no credit left on OpenRouter.',
+        };
+      }
       if (!response.ok) {
         return {
           ok: false,
@@ -201,6 +236,18 @@ export class ModelRouterKeyService {
       }
       const body = (await response.json()) as { data?: Record<string, any> };
       const num = (v: unknown) => (typeof v === 'number' ? v : null);
+      if (
+        num(body.data?.limit) !== null &&
+        num(body.data?.limit_remaining) === 0
+      ) {
+        return {
+          ok: false,
+          limit: num(body.data?.limit),
+          usage: num(body.data?.usage),
+          remaining: 0,
+          error: 'This key has reached its spending limit on OpenRouter.',
+        };
+      }
       return {
         ok: true,
         limit: num(body.data?.limit),

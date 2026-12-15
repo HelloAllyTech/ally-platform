@@ -31,8 +31,10 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import hashlib
 import re
 import time
+import uuid
 from contextvars import ContextVar
 from types import SimpleNamespace
 from typing import Any, Callable, Dict, Optional, Tuple, Type, TypeVar
@@ -44,8 +46,12 @@ from app.core.config import settings
 from app.core.llm import openrouter_key
 from app.core.llm import router as model_router
 from app.core.llm.capture import call_started, reply_of, usage_reported
-from app.exceptions.custom_exceptions import LLMInvocationFailedException
+from app.exceptions.custom_exceptions import (
+    LLMInvocationFailedException,
+    OwnKeyRefusedException,
+)
 from app.utils.logger import get_logger
+from app.utils.redact import redact_keys
 
 logger = get_logger(__name__)
 
@@ -429,12 +435,39 @@ def _get_openai_client():
     return _openai_client
 
 
-def _get_openrouter_client():
+#: MESH2: one client per builder's own key, by a hash of the key (never the key).
+_OWN_CLIENTS_MAX = 64
+_own_clients: Dict[str, Any] = {}
+
+
+def _get_own_openrouter_client(key_ref: Optional[str]):
+    """MESH2: the OpenRouter client on a builder's own key. No key (ally-be gave
+    none: the account stopped paying with it, or OpenRouter refused it) refuses
+    the call: Ally's key is never used in its place."""
+    api_key = openrouter_key.own_current(key_ref)
+    if not api_key:
+        raise OwnKeyRefusedException("No usable own key for this account")
+    digest = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+    client = _own_clients.get(digest)
+    if client is None:
+        from openai import AsyncOpenAI
+
+        if len(_own_clients) >= _OWN_CLIENTS_MAX:
+            _own_clients.pop(next(iter(_own_clients)))
+        client = AsyncOpenAI(api_key=api_key, base_url=settings.OPENROUTER.BASE_URL)
+        _own_clients[digest] = client
+    return client
+
+
+def _get_openrouter_client(route: Optional[model_router.RouteDecision] = None):
     """MESH1: the async OpenAI SDK pointed at OpenRouter. Only reached when the
     router routed a call, which needs the key; the key never leaves this client.
     The key is the one Ally admins set in Assistants admin (fetched from ally-be),
-    else ``OPENROUTER__API_KEY``; the client is rebuilt when it changes."""
+    else ``OPENROUTER__API_KEY``; the client is rebuilt when it changes. MESH2: a
+    call the router put on the builder's own key uses that key's client."""
     global _openrouter_client, _openrouter_client_key
+    if route is not None and route.key_source == model_router.KEY_SOURCE_OWN:
+        return _get_own_openrouter_client(route.key_ref)
     api_key = openrouter_key.current()
     if not api_key:
         raise LLMInvocationFailedException(
@@ -482,7 +515,20 @@ def _emit_usage(
     if route is not None and route.route == model_router.ROUTE_OPENROUTER:
         # Routed: the row says so, so the Costs page can split by route.
         provider = "openrouter"
-        metadata = {**(metadata or {}), "route": route.route}
+        metadata = {
+            **(metadata or {}),
+            "route": route.route,
+            # MESH2: whose key paid, and OpenRouter's own cost for the call.
+            "key_source": route.key_source,
+            **(
+                {"cost_usd": served["cost_usd"]}
+                if served is not None and served.get("cost_usd") is not None
+                else {}
+            ),
+        }
+    if served is not None and served.get("model_call_id"):
+        # MESH2: the same id as the call-log row, so the ledger matches it per call.
+        metadata = {**(metadata or {}), "model_call_id": served["model_call_id"]}
     try:
         from app.core.llm_usage.emitter import emit_llm_usage_blocking
         from app.core.llm_usage.scope import usage_attribution
@@ -912,7 +958,7 @@ async def _generate_openai(
     """
     route = _ROUTE.get()
     routed = route is not None and route.route == model_router.ROUTE_OPENROUTER
-    client = _get_openrouter_client() if routed else _get_openai_client()
+    client = _get_openrouter_client(route) if routed else _get_openai_client()
     retries = SDK_RETRIES.get()
     if retries is not None:
         client = client.with_options(max_retries=retries)
@@ -1158,6 +1204,10 @@ async def generate_structured(
         # ally-be routes this request: make sure the key set on the screen is known.
         # Cached for 5 minutes; a failure keeps the last key, so today's path stays.
         await openrouter_key.refresh()
+        ticket = model_router.current_ticket()
+        if ticket is not None and ticket.key_ref:
+            # MESH2: the paying account's own key, by reference (never in the ticket).
+            await openrouter_key.refresh_own(ticket.key_ref)
     decision = (
         model_router.decide(
             task,
@@ -1205,7 +1255,10 @@ async def generate_structured(
     ) -> TSchema:
         left = max(deadline - time.monotonic(), 1.0) if deadline else None
         route_token = _ROUTE.set(route)
-        served: Dict[str, Any] = {}
+        # MESH2: one id per logged attempt, on the call log and the usage row alike.
+        served: Dict[str, Any] = (
+            {"model_call_id": str(uuid.uuid4())} if job is not None else {}
+        )
         served_token = _SERVED.set(served)
         started = time.monotonic()
         call_log = None
@@ -1241,8 +1294,17 @@ async def generate_structured(
                 timeout=left,
             )
         except BaseException as error:
+            refused = _own_key_refused(route, error)
             if call_log is not None:
-                _log_model_call(**call_log, ok=False, error=error)
+                _log_model_call(
+                    **call_log,
+                    ok=False,
+                    error=error,
+                    error_code=OwnKeyRefusedException.CODE if refused else None,
+                )
+            if refused and not isinstance(error, OwnKeyRefusedException):
+                # Never retried, never on Ally's key: the turn is out of credits.
+                raise OwnKeyRefusedException() from error
             raise
         finally:
             _ROUTE.reset(route_token)
@@ -1293,7 +1355,7 @@ async def generate_structured(
             resolved_provider,
             resolved_model,
             type(e).__name__,
-            e,
+            redact_keys(str(e)),
             retry[0],
             retry[1],
         )
@@ -1397,6 +1459,8 @@ async def _generate_routed(
         return await _attempt_recorded(
             run(decision), PROVIDER_OPENAI, decision.model, captured
         )
+    except OwnKeyRefusedException:
+        raise
     except Exception as e:
         # The router table's fallback (set per job at Stop 2), else this service's
         # fallback model. None, or the same model, means no retry: asking OpenRouter
@@ -1516,6 +1580,30 @@ def _model_call_error_code(error: BaseException) -> str:
     return name[:40] or "error"
 
 
+def _own_key_refused(
+    route: Optional[model_router.RouteDecision], error: BaseException
+) -> bool:
+    """MESH2: OpenRouter refused the builder's own key (401 bad, 402 no credit,
+    403 blocked), or there was no own key to use."""
+    if isinstance(error, OwnKeyRefusedException):
+        return True
+    if route is None or route.key_source != model_router.KEY_SOURCE_OWN:
+        return False
+    status = next(
+        (
+            candidate
+            for candidate in (
+                getattr(error, "status_code", None),
+                getattr(error, "status", None),
+                getattr(getattr(error, "response", None), "status_code", None),
+            )
+            if isinstance(candidate, int) and not isinstance(candidate, bool)
+        ),
+        None,
+    )
+    return status in (401, 402, 403)
+
+
 def _bench_run_id() -> Optional[str]:
     """The test bench run this call belongs to, when a bench ticket came with it."""
     ticket = model_router.current_ticket()
@@ -1535,6 +1623,7 @@ def _log_model_call(
     fallback_used: bool,
     ok: bool,
     error: Optional[BaseException] = None,
+    error_code: Optional[str] = None,
 ) -> None:
     """MESH1: one call-log row for one attempt. Ids, counts and codes only."""
     try:
@@ -1567,7 +1656,14 @@ def _log_model_call(
                 "latency_ms": int((time.monotonic() - started) * 1000),
                 "ok": ok,
                 "error_code": (
-                    None if ok or error is None else _model_call_error_code(error)
+                    None
+                    if ok or error is None
+                    else error_code or _model_call_error_code(error)
+                ),
+                # MESH2: the attempt's id (also on its usage row) and whose key paid.
+                "id": served.get("model_call_id"),
+                "key_source": (
+                    decision.key_source if routed and decision is not None else None
                 ),
                 "fallback_used": fallback_used,
                 "router_version": model_router.router_version(),
@@ -1586,7 +1682,9 @@ async def _attempt_recorded(attempt, provider: str, model: str, captured):
         return await attempt(provider, model)
     except Exception as e:
         if captured is not None:
-            captured["error"] = f"{provider}/{model}: {type(e).__name__}: {e}"[:1000]
+            captured["error"] = redact_keys(
+                f"{provider}/{model}: {type(e).__name__}: {e}"
+            )[:1000]
         raise
 
 
@@ -1604,3 +1702,4 @@ def reset_clients() -> None:
     _gemini_client = None
     _openai_client = None
     _openrouter_client = None
+    _own_clients.clear()

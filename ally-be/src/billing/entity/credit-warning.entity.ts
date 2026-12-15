@@ -6,8 +6,15 @@ import { CreateDateColumn, Entity, PrimaryColumn } from 'typeorm';
  */
 @Entity('credit_warnings')
 export class CreditWarning {
-  @PrimaryColumn({ type: 'varchar', length: 10, name: 'subject_type' })
-  subjectType!: 'account' | 'budget';
+  /** MESH2 adds the cap alerts: `account_month`, `account_quarter`, `bot_month`. */
+  @PrimaryColumn({ type: 'varchar', length: 16, name: 'subject_type' })
+  subjectType!:
+    | 'account'
+    | 'budget'
+    | 'share'
+    | 'account_month'
+    | 'account_quarter'
+    | 'bot_month';
 
   @PrimaryColumn({ type: 'varchar', length: 64, name: 'subject_id' })
   subjectId!: string;

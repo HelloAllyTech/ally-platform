@@ -153,6 +153,12 @@ export const OPT_IN_SWITCHES = {
    * safety inbox. Off until Shehbaz confirms the legal advice (condition 9). Needs `riskPolicyV2`.
    */
   allySafetyInbox: 'ASSISTANT_ALLY_SAFETY_INBOX_ENABLED',
+  /**
+   * MESH2: the wallet. Caps (account month and quarter, bot month, conversation ceiling) with
+   * alerts at 50, 80 and 100%, the usage report, the builder's AI and costs settings, and the
+   * builder's own OpenRouter key. Off: no new screen, field or check, and the ledger is CR4's.
+   */
+  meshWallet: 'MESH_WALLET_ENABLED',
 } as const;
 
 export function optInSwitchOn(

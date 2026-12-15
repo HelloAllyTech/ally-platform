@@ -1,6 +1,7 @@
 import {
   characterChoiceProblem,
   libraryIdentity,
+  RoleplayInterviewToolContext,
   RoleplayInterviewToolsService,
 } from '../roleplay-interview-tools.service';
 import { RoleplayInterviewStatus } from '../../type/roleplay-interview.type';
@@ -971,7 +972,10 @@ describe('RoleplayInterviewToolsService', () => {
           },
         },
       });
-      ctx.pilot = { asked: { client: 9 }, competencyCardShown: true };
+      (ctx as RoleplayInterviewToolContext).pilot = {
+        asked: { client: 9 },
+        competencyCardShown: true,
+      };
       const { refusal } = await service.questionRefusal(
         {
           kind: 'singleSelect',
