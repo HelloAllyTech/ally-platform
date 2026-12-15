@@ -603,7 +603,7 @@ describe('Opportunity case interview (chunk 06)', () => {
       await call('search_code', { query: 'session notes' }, runId);
       await call('hub_interview_context', {}, runId);
       view = await make().view(ME, IDEA);
-      expect(view.researchSteps?.lines).toEqual([
+      expect(view.researchSteps?.lines.slice(0, 2)).toEqual([
         expect.objectContaining({
           status: 'done',
           label: 'Searched the code',
@@ -615,6 +615,14 @@ describe('Opportunity case interview (chunk 06)', () => {
           label: 'Read your idea and what is settled so far',
         }),
       ]);
+      // 12-15: a deep pass's first context read sweeps the sources this server can read (here
+      // only the code tools; a repeat of a line already shown is folded into it), each shown as a
+      // step. None it has no reader for shows as failed.
+      const swept = view.researchSteps!.lines.slice(2);
+      expect(swept.map((l) => l.label)).toContain(
+        'Looked up what Ally already has',
+      );
+      expect(swept.filter((l) => l.status === 'failed')).toEqual([]);
       // Never the idea's words in a line.
       expect(JSON.stringify(view.researchSteps)).not.toContain('Pune');
 
@@ -628,7 +636,7 @@ describe('Opportunity case interview (chunk 06)', () => {
       view = await make().view(ME, IDEA);
       expect(view.working).toBe(false);
       expect(view.researchSteps).toMatchObject({ runId, running: false });
-      expect(view.researchSteps?.lines).toHaveLength(2);
+      expect(view.researchSteps?.lines).toHaveLength(2 + swept.length);
     });
   });
 

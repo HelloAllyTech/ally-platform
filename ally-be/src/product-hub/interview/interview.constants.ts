@@ -102,11 +102,38 @@ export const HUB_CATALOG_TOOL = 'hub_ally_catalog';
  */
 export const HUB_PROMPT_EDITS_TOOL = 'hub_skills_store_edits';
 
+/**
+ * 12-15 (owner: "is actual research happening?"): merged pull requests in the area, so research
+ * sees what changed recently. GitHub's issues search; titles and dates only, no people.
+ */
+export const HUB_RECENT_CHANGES_TOOL = 'recent_changes';
+
+/**
+ * 12-15: what every deep pass looks up in code before the researcher starts, whatever it would
+ * have chosen (prod, 12-05..12-15: analytics in 12 of 28 deep runs, bugs in 10, the old Roadmap in
+ * 9). Each read goes through its tool, so it shows as a research step and its sources are citable.
+ */
+export const HUB_SWEEP = {
+  /** Words from the idea's title (then its words) that make the sweep's keyword query. */
+  QUERY_WORDS: 5,
+  /** Hits the context hands the researcher, newest-looked-up last; each cut to TEXT_CHARS. */
+  HITS: 40,
+  TEXT_CHARS: 300,
+  /** Merged pull requests looked at: this many days back. */
+  RECENT_CHANGE_DAYS: 120,
+  /** Runs remembered as swept in this process (a bound, not a rule). */
+  REMEMBER_RUNS: 200,
+} as const;
+
+/** 12-15: research steps a deep pass's researcher may take (was 8). */
+export const RESEARCHER_MAX_STEPS = 14;
+
 export const HUB_READ_TOOLS = [
   'hub_interview_context',
   'code_knowledge',
   'search_code',
   'wiki_search',
+  HUB_RECENT_CHANGES_TOOL,
   ...HUB_SOURCE_TOOLS,
   HUB_STRATEGY_OVERVIEW_TOOL,
   HUB_CATALOG_TOOL,
@@ -125,6 +152,7 @@ export const HUB_RESEARCH_TOOLS = [
   'code_knowledge',
   'search_code',
   'wiki_search',
+  HUB_RECENT_CHANGES_TOOL,
   ...HUB_SOURCE_TOOLS,
   HUB_STRATEGY_OVERVIEW_TOOL,
   HUB_CATALOG_TOOL,

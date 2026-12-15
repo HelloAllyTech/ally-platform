@@ -24,6 +24,8 @@ import {
   HUB_STRATEGY_OVERVIEW_TOOL,
   HUB_STRATEGY_READ_TOOL,
   HUB_WEB_RESULTS_TOOL,
+  HUB_RECENT_CHANGES_TOOL,
+  HUB_SWEEP,
   INTERVIEW_AGENT_SPECS,
   INTERVIEW_LIMITS,
   isInterviewAgent,
@@ -124,6 +126,18 @@ export const HUB_RESEARCH_TOOL_DEFS = [
     input_schema: {
       type: 'object',
       properties: { query: { type: 'string' } },
+      required: ['query'],
+    },
+  },
+  {
+    name: HUB_RECENT_CHANGES_TOOL,
+    description:
+      "Merged pull requests in Ally's code from the last few months whose title or description matches a few words: what changed recently in an area, and whether part of the idea already shipped. Titles, numbers and dates only. Cite an item's title.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'A few words.' },
+      },
       required: ['query'],
     },
   },
@@ -290,6 +304,43 @@ export const HUB_ANSWER_FIRST_TOOL_DEFS = [
 const text = (v: unknown, max = 500): string =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
 
+const SWEEP_STOP = new Set(
+  'a an and are as at be by for from has have how in into is it its of on or our so that the their them then this to was we what when where which who why will with without make let add allow better new more should can need needs want'.split(
+    ' ',
+  ),
+);
+
+/** 12-15: the sweep's keyword query, from the title first, then the idea's words. */
+export function sweepQuery(title: string, words: string, max: number): string {
+  const picked: string[] = [];
+  for (const w of `${title} ${words}`.toLowerCase().split(/[^a-z0-9]+/)) {
+    if (w.length < 3 || SWEEP_STOP.has(w) || picked.includes(w)) continue;
+    picked.push(w);
+    if (picked.length >= max) break;
+  }
+  return picked.join(' ');
+}
+
+/** 12-15: the reads every deep pass makes, in the tools' own input shapes. */
+export function sweepCalls(
+  query: string,
+  title: string,
+): [string, Record<string, unknown>][] {
+  const short = query.split(' ').slice(0, 3).join(' ');
+  return [
+    ['roadmap_search', { query }],
+    ['bug_reports', { query: short }],
+    ['user_interviews', { query: short }],
+    ['manual_search', { query }],
+    ['ux_friction', { query: short }],
+    ['analytics_usage', { range: '90d' }],
+    ['context_library_search', { queries: [title.slice(0, 120)] }],
+    ['code_knowledge', { query }],
+    ['search_code', { query: short }],
+    [HUB_RECENT_CHANGES_TOOL, { query: short }],
+  ];
+}
+
 /**
  * The Idea agent's tools on the shared agent gateway (chunk 06; port-langgraph.md §3). The
  * allowlist is this list and nothing else (rule 2):
@@ -374,6 +425,12 @@ export class InterviewGatewayTools implements OnModuleInit {
         kind: 'read',
         run: (i, c) =>
           this.looked(c, () => this.code.wikiSearch(text(i.query, 200))),
+      },
+      {
+        name: HUB_RECENT_CHANGES_TOOL,
+        kind: 'read',
+        run: (i, c) =>
+          this.looked(c, () => this.recentChanges(text(i.query, 200))),
       },
       {
         name: HUB_STRATEGY_READ_TOOL,
@@ -670,6 +727,8 @@ export class InterviewGatewayTools implements OnModuleInit {
 
   private async context(ctx: AgentGatewayCallContext) {
     const { run, idea, piece, agent, view } = await this.scope(ctx);
+    await this.sweep(ctx, run, idea);
+    const lookedUp = await this.lookedUp(run.id);
     const m = await this.material(run, idea, piece, agent);
     const af = await this.answerFirst(view, piece, m, true);
     // Chunk 10q: a check the plan proposes an answer for is asked only as a confirm card.
@@ -715,6 +774,11 @@ export class InterviewGatewayTools implements OnModuleInit {
       idea: { title: idea.title, words: idea.words },
       piece: { name: piece.piece.name, state: piece.state },
       builtOn,
+      /**
+       * 12-15: what this run has already looked up (the sweep on a deep pass, then each tool the
+       * researcher called), each citable by its source and sourceRef. Look further from here.
+       */
+      lookedUp,
       /** Chunk 09: conflicts this piece raised with the strategy owner, and how they stand. */
       conflicts: m.conflicts.map((c) => ({
         criterionKey: c.criterionKey,
@@ -822,6 +886,115 @@ export class InterviewGatewayTools implements OnModuleInit {
         label: s.label,
         text: s.text,
       })),
+    };
+  }
+
+  // ── The sweep (12-15) ────────────────────────────────────────────────────────
+
+  /** Runs swept (or sweeping) in this process: the sweep runs once per run. */
+  private readonly swept = new Map<string, Promise<void>>();
+
+  /**
+   * A deep pass looks up every source before its researcher starts, whatever the researcher would
+   * have chosen: the old Roadmap, bug reports, interviews, the Manual, UX friction, usage, the
+   * Context Library, the code and recent merged pull requests. Each read goes through its own
+   * tool (so it shows as a research step and its sources become citable). Reads only, no model;
+   * a source that fails is skipped. Fast passes don't sweep.
+   */
+  private async sweep(
+    ctx: AgentGatewayCallContext,
+    run: RunRow,
+    idea: { title: string; words: string },
+  ): Promise<void> {
+    if (run.pass !== 'deep') return;
+    let job = this.swept.get(run.id);
+    if (!job) {
+      job = this.runSweep(ctx, idea).catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_INTERVIEW] sweep failed run=${run.id}: ${(e as Error)?.message ?? e}`,
+        ),
+      );
+      this.swept.set(run.id, job);
+      if (this.swept.size > HUB_SWEEP.REMEMBER_RUNS) {
+        const oldest = this.swept.keys().next().value;
+        if (oldest) this.swept.delete(oldest);
+      }
+    }
+    await job;
+  }
+
+  private async runSweep(
+    ctx: AgentGatewayCallContext,
+    idea: { title: string; words: string },
+  ): Promise<void> {
+    const query = sweepQuery(idea.title, idea.words, HUB_SWEEP.QUERY_WORDS);
+    if (!query) return;
+    // A source this server has no reader for is left out, not shown as a failure.
+    const code = this.code as unknown as Record<string, unknown>;
+    const has: Record<string, boolean> = {
+      code_knowledge: typeof code?.knowledge === 'function',
+      search_code: typeof code?.searchCode === 'function',
+      [HUB_RECENT_CHANGES_TOOL]: typeof code?.searchMergedPulls === 'function',
+    };
+    const calls = sweepCalls(query, idea.title).filter(([name]) =>
+      name in has ? has[name] : !!this.sources,
+    );
+    const byName = new Map(this.tools().map((t) => [t.name, t]));
+    const ran: string[] = [];
+    await Promise.all(
+      calls.map(async ([name, input]) => {
+        const tool = byName.get(name);
+        if (!tool) return;
+        try {
+          await tool.run(input, ctx);
+          ran.push(name);
+        } catch {
+          // A source that fails or refuses is skipped; the researcher can still try it.
+        }
+      }),
+    );
+    await this.store
+      .appendToolCall(ctx.runId, {
+        tool: 'sweep',
+        ran: ran.sort(),
+        at: new Date().toISOString(),
+      })
+      .catch(() => undefined);
+  }
+
+  /** What the run has looked up so far, the most recent HUB_SWEEP.HITS, each cut short. */
+  private async lookedUp(runId: string) {
+    const hits = await this.store.seenSources(runId).catch(() => []);
+    return hits.slice(-HUB_SWEEP.HITS).map((h) => ({
+      source: h.source,
+      text: (h.text ?? '').slice(0, HUB_SWEEP.TEXT_CHARS),
+      ...(h.ref ? { sourceRef: h.ref } : {}),
+    }));
+  }
+
+  /** Merged pull requests matching the words, as items a finding can cite by title. */
+  private async recentChanges(query: string) {
+    const out = await this.code.searchMergedPulls(
+      query,
+      HUB_SWEEP.RECENT_CHANGE_DAYS,
+    );
+    if (!out?.ok) return out;
+    return {
+      ok: true,
+      totalCount: out.totalCount,
+      items: (out.results ?? []).map(
+        (r: {
+          number: number | null;
+          title: string;
+          mergedAt: string | null;
+          summary: string;
+        }) => ({
+          title: `Pull request #${r.number}: ${r.title}`,
+          text: [r.mergedAt ? `Merged ${r.mergedAt}.` : '', r.summary]
+            .filter(Boolean)
+            .join(' '),
+        }),
+      ),
     };
   }
 
