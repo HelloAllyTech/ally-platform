@@ -33,6 +33,7 @@ export const hubCopy = {
     // a question can become an idea, and an idea an Opportunity.
     chatStage: {
       question: "Question",
+      note: "Note",
       not_started: "Idea",
       in_interview: "Idea",
       opportunity: "Opportunity",

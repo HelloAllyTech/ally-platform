@@ -18,6 +18,9 @@ import {
 } from './capture/capture.understander';
 import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
 import { ProductHubDraftNotesController } from './controller/product-hub-draft-notes.controller';
+import { ProductHubNotesController } from './controller/product-hub-notes.controller';
+import { NotesService } from './notes/notes.service';
+import { NOTES_STORE, NotesStore } from './notes/notes.store';
 import { ProductHubOpportunityChatController } from './controller/product-hub-opportunity-chat.controller';
 import { OpportunityChatService } from './opportunity-chat/opportunity-chat.service';
 import {
@@ -186,6 +189,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubPiecesController,
     ProductHubInterviewController,
     ProductHubDraftNotesController,
+    ProductHubNotesController,
     ProductHubOpportunityChatController,
     ProductHubNeedsYouController,
     ProductHubRoadmapController,
@@ -257,6 +261,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     FrontDoorService,
     { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },
     DraftNotesService,
+    { provide: NOTES_STORE, useClass: NotesStore },
+    NotesService,
     { provide: OPPORTUNITY_CHAT_STORE, useClass: OpportunityChatStore },
     { provide: CHAT_SUGGESTER, useClass: GeminiChatSuggester },
     OpportunityChatService,

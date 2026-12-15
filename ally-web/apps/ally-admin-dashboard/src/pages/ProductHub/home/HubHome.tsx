@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerContext,
+  type HubComposerKind,
   type HubComposerResult,
   useKeepHubReadingMutation,
   useSendHubComposerMutation,
@@ -28,6 +29,8 @@ import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
 import { BugKeptAsNote, BugReply } from "./BugReply";
+import { captureCopy } from "./captureCopy";
+import { CaptureKinds } from "./CaptureKinds";
 import { ChecksChip } from "./ChecksChip";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
@@ -36,6 +39,7 @@ import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
 import { roundsOf } from "./InterviewHistory";
+import { NoteReply } from "./NoteReply";
 import { WaitingLine } from "./SinceAway";
 import { useHintOnce } from "./useHintOnce";
 import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
@@ -172,6 +176,9 @@ export const HubHome: React.FC = () => {
   const [turns, setTurns] = useState<Turn[]>(() => loadTurns(userId));
   // "Start a new idea instead": the next message is new, not a reply. Reset by each new turn.
   const [fresh, setFresh] = useState(false);
+  // 12-15 (owner): what a new message is, picked on the capture control; no classifier guesses.
+  // Note is picked when Home opens (canvas "Home & capture"); the pick holds for the visit.
+  const [kind, setKind] = useState<HubComposerKind>("note");
   const [sendComposer, { isLoading: sending }] = useSendHubComposerMutation();
   const { sendFromComposer, sending: composing, agentOn } = useSendFromComposer();
   const [switchReading, { isLoading: switching }] = useSwitchHubReadingMutation();
@@ -240,6 +247,9 @@ export const HubHome: React.FC = () => {
   const replyHint = useHintOnce("home-reply");
   const agentHint = useHintOnce("home-agent");
   const hint = !fresh && replying ? (agentOn && !reply.card ? agentHint : replyHint) : null;
+  // The capture control shows whenever the box starts something new (not while it answers the
+  // interview's question; "Start a new idea instead" brings it back).
+  const showKinds = !replying || fresh;
   const answered = reply.data?.history.length ?? 0;
 
   // A new exchange, or a new message in the interview, lands at the bottom: keep it in view.
@@ -348,17 +358,21 @@ export const HubHome: React.FC = () => {
     await startIfNew(result);
   };
 
-  /** "Start a new idea instead": an explicit override, straight to the front door. */
+  /**
+   * "Start a new idea instead": an explicit override, straight to the front door, as an
+   * Opportunity (12-15: the button names the kind, so the control moves to it too).
+   */
   const sendNew = async () => {
     const words = text.trim();
     if (!words || isLoading) return;
     setChatting(true);
+    setKind("opportunity");
     try {
       const context = collectBugReportContext(location);
       await addTurn(
         words,
         source,
-        await sendComposer({ words, source, context }).unwrap(),
+        await sendComposer({ words, source, context, kind: "opportunity" }).unwrap(),
         context,
       );
     } catch (error) {
@@ -379,16 +393,18 @@ export const HubHome: React.FC = () => {
     setChatting(true);
     // The hint was on screen for this send: it counts as one of its first uses.
     if (hint?.show && !reply.reason) hint.used();
-    // 12-15: after the Hub answered a question here, the next message carries that chat on.
-    const chatId = replying
-      ? undefined
-      : (latest?.result.answer?.chatId ?? latest?.result.request?.chatId);
+    // 12-15: after the Hub answered a question here, the next question carries that chat on.
+    const chatId =
+      replying || kind !== "question"
+        ? undefined
+        : (latest?.result.answer?.chatId ?? latest?.result.request?.chatId);
     const out = await sendFromComposer({
       ideaId: replying ? latestIdea?.id : undefined,
       questionId: card?.id,
       chatId,
       text: words,
       source,
+      kind: replying ? undefined : kind,
     });
     if (out.kind === "captured") await addTurn(words, source, out.result, out.context);
     // The agent's reply (and any idea it started, with Undo) shows in the chat below.
@@ -406,6 +422,10 @@ export const HubHome: React.FC = () => {
       boxRef.current?.focus();
     }
   };
+
+  const kinds = showKinds ? (
+    <CaptureKinds value={kind} onChange={setKind} disabled={isLoading} />
+  ) : null;
 
   const composer = (
     <>
@@ -425,9 +445,11 @@ export const HubHome: React.FC = () => {
             ? hint && !hint.show && !reply.reason
               ? shellCopy.hints.replyPlaceholder
               : c.replyPlaceholder
-            : freshThread
-              ? c.act.placeholder
-              : c.examples[example]
+            : showKinds
+              ? captureCopy.placeholders[kind]
+              : freshThread
+                ? c.act.placeholder
+                : c.examples[example]
         }
         disabled={replying && !reply.card && !agentOn}
         busy={isLoading}
@@ -477,6 +499,8 @@ export const HubHome: React.FC = () => {
         className="h-full overflow-y-auto bg-background-secondary"
       >
         <div className="mx-auto flex w-full max-w-[820px] flex-col gap-4 px-4 pb-10 pt-8 md:pt-16">
+          {/* 12-15: the capture control sits directly above the "N things need you" line. */}
+          {kinds}
           {/* Serif, like the page's other titles (board K); a plain greeting while it reads. */}
           <h2
             data-testid="home-today"
@@ -484,7 +508,12 @@ export const HubHome: React.FC = () => {
           >
             {needs.data ? c.act.today(needN) : c.greeting(name)}
           </h2>
-          <div className="flex flex-col gap-3">{composer}</div>
+          <div className="flex flex-col gap-3">
+            {composer}
+            {kind === "note" && (
+              <p className="m-0 text-center text-sm text-typography-700">{captureCopy.noteHint}</p>
+            )}
+          </div>
           {needs.data && <HomeNeeds key={freshHome ?? 0} data={needs.data} />}
         </div>
       </main>
@@ -553,7 +582,9 @@ export const HubHome: React.FC = () => {
                   <span className="sr-only">{c.you}: </span>
                   {latest.words}
                 </div>
-                {latest.result.fromBug && latest.result.capture ? (
+                {latest.result.note ? (
+                  <NoteReply note={latest.result.note} />
+                ) : latest.result.fromBug && latest.result.capture ? (
                   <BugKeptAsNote
                     idea={latest.result.capture.idea}
                     code={latest.result.bug?.code ?? null}
@@ -619,6 +650,7 @@ export const HubHome: React.FC = () => {
 
         <div className="flex shrink-0 flex-col gap-2">
           <WaitingLine />
+          {kinds}
           <div className="flex flex-col gap-3">{composer}</div>
         </div>
       </section>

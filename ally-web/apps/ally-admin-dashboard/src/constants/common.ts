@@ -1784,6 +1784,9 @@ export const ApiEndpoints = {
     /** 12-15: my question chats, and one of them. */
     COMPOSER_CHATS: "/v1/product-hub/composer/chats",
     COMPOSER_CHAT: (id: string) => `/v1/product-hub/composer/chats/${id}`,
+    /** 12-15: notes from Home's Note kind (read-only; withdraw hides one). */
+    NOTE: (id: string) => `/v1/product-hub/notes/${id}`,
+    NOTE_WITHDRAW: (id: string) => `/v1/product-hub/notes/${id}/withdraw`,
     COMPOSER_AGENT: "/v1/product-hub/composer/agent",
     COMPOSER_TURN_UNDO: (id: string, index: number) =>
       `/v1/product-hub/composer/turns/${encodeURIComponent(id)}/actions/${index}/undo`,

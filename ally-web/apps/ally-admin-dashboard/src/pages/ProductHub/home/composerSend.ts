@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerContext,
+  type HubComposerKind,
   type HubComposerResult,
   type HubComposerTurn,
   useGetHubComposerAgentQuery,
@@ -33,6 +34,8 @@ interface ComposerMessage {
   chatId?: string;
   text: string;
   source?: HubCaptureSource;
+  /** 12-15: the kind picked on Home's capture control (sent to the front door only). */
+  kind?: HubComposerKind;
 }
 
 /**
@@ -61,6 +64,7 @@ export const useSendFromComposer = () => {
     chatId,
     text,
     source = "typed",
+    kind,
   }: ComposerMessage): Promise<ComposerOutcome> => {
     const words = text.trim();
     if (!words) return { kind: "failed" };
@@ -93,6 +97,7 @@ export const useSendFromComposer = () => {
         source,
         context,
         ...(chatId ? { chatId } : {}),
+        ...(kind ? { kind } : {}),
       }).unwrap();
       return { kind: "captured", result, context };
     } catch (e) {

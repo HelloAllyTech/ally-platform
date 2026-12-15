@@ -1,0 +1,271 @@
+import {
+  BadRequestException,
+  ExecutionContext,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import * as fs from 'fs';
+import * as path from 'path';
+import { FeatureToggleGuard } from 'src/auth/guards/feature-toggle.guard';
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { UserRole } from 'src/common/constants/user.constants';
+import { ProductHubNotesController } from '../controller/product-hub-notes.controller';
+import { NotesService } from '../notes/notes.service';
+import { noteTitle } from '../notes/notes.rules';
+import { FakeNotesStore } from './notes.fake';
+
+const AUTHOR = 1;
+const OTHER = 2;
+const OUTSIDER = 3;
+
+function setup() {
+  const store = new FakeNotesStore({ [AUTHOR]: 'Gopi' });
+  const toggles = {
+    hasToggle: jest.fn(async (u: number) => u !== OUTSIDER),
+  };
+  return { store, notes: new NotesService(store, toggles as never) };
+}
+
+describe('notes (12-15)', () => {
+  it('saves the words as they are: a person wrote it, who, how it came in, and when', async () => {
+    const t = setup();
+    const note = await t.notes.save(AUTHOR, {
+      words: '  Trainers want to replay just the upset part  ',
+      input: 'spoken',
+    });
+    expect(note).toMatchObject({
+      body: 'Trainers want to replay just the upset part',
+      source: 'person',
+      input: 'spoken',
+      authorName: 'Gopi',
+      withdrawnAt: null,
+    });
+    expect(note.createdAt).toBeInstanceOf(Date);
+    expect(t.store.rows).toHaveLength(1);
+    expect(t.store.rows[0]).toMatchObject({
+      source: 'person',
+      authorUserId: AUTHOR,
+    });
+    // Anything but 'spoken' is typed; a person's note is always source 'person'.
+    await expect(
+      t.notes.save(AUTHOR, { words: 'x', input: 'pm_agent' }),
+    ).resolves.toMatchObject({ source: 'person', input: 'typed' });
+  });
+
+  it('refuses blank words, and anyone without PRODUCT_HUB', async () => {
+    const t = setup();
+    await expect(t.notes.save(AUTHOR, { words: '   ' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(
+      t.notes.save(OUTSIDER, { words: 'hello' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(t.notes.mine(OUTSIDER)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(t.store.rows).toHaveLength(0);
+  });
+
+  it('opens read-only for its author only; another person gets not found', async () => {
+    const t = setup();
+    const note = await t.notes.save(AUTHOR, { words: 'A thought' });
+    await expect(t.notes.get(AUTHOR, note.id)).resolves.toMatchObject({
+      body: 'A thought',
+    });
+    await expect(t.notes.get(OTHER, note.id)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('withdraw hides it from Recent and never changes its words; only its author may', async () => {
+    const t = setup();
+    const note = await t.notes.save(AUTHOR, { words: 'Posted by mistake' });
+    await expect(t.notes.withdraw(OTHER, note.id)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    const at = new Date(Date.UTC(2026, 11, 15, 12));
+    const out = await t.notes.withdraw(AUTHOR, note.id, at);
+    expect(out).toMatchObject({ body: 'Posted by mistake', withdrawnAt: at });
+    expect(await t.notes.mine(AUTHOR)).toEqual([]);
+    // Withdrawing again is harmless, and the author can still open it, marked withdrawn.
+    await expect(t.notes.withdraw(AUTHOR, note.id)).resolves.toMatchObject({
+      withdrawnAt: at,
+    });
+    expect(t.store.rows[0].body).toBe('Posted by mistake');
+  });
+
+  it('lists my notes newest first, titled by their first words', async () => {
+    const t = setup();
+    await t.notes.save(AUTHOR, { words: 'First' });
+    await t.notes.save(OTHER, { words: 'Not mine' });
+    await t.notes.save(AUTHOR, { words: 'Second' });
+    expect((await t.notes.mine(AUTHOR)).map((n) => n.title)).toEqual([
+      'Second',
+      'First',
+    ]);
+    expect(noteTitle('word '.repeat(40)).endsWith('…')).toBe(true);
+  });
+
+  it('gives the batch packer notes since a time, oldest first, withdrawn left out', async () => {
+    const t = setup();
+    const a = await t.notes.save(AUTHOR, { words: 'One' });
+    const b = await t.notes.save(OTHER, { words: 'Two' });
+    const c = await t.notes.save(AUTHOR, { words: 'Three' });
+    await t.notes.withdraw(AUTHOR, c.id);
+    const page = await t.notes.batch({ at: a.createdAt });
+    expect(page.notes).toEqual([
+      {
+        id: a.id,
+        source: 'person',
+        authorUserId: AUTHOR,
+        authorName: 'Gopi',
+        body: 'One',
+        createdAt: a.createdAt,
+      },
+      expect.objectContaining({ id: b.id, authorUserId: OTHER, body: 'Two' }),
+    ]);
+    expect(page.next).toBeNull();
+    expect((await t.notes.batch({ at: b.createdAt })).notes).toHaveLength(1);
+  });
+
+  it('pages the batch by (time, id): same-millisecond notes are never skipped or read twice', async () => {
+    const t = setup();
+    t.store.at = new Date(Date.UTC(2026, 11, 15, 10));
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i += 1) {
+      ids.push((await t.notes.save(AUTHOR, { words: `Note ${i}` })).id);
+    }
+    const seen: string[] = [];
+    let cursor: { at: Date; id?: string } | null = {
+      at: new Date(Date.UTC(2026, 11, 15)),
+    };
+    let pages = 0;
+    while (cursor) {
+      const page = await t.notes.batch(cursor, 2);
+      seen.push(...page.notes.map((n) => n.id));
+      cursor = page.next;
+      pages += 1;
+    }
+    expect(seen).toEqual(ids);
+    expect(pages).toBe(3);
+  });
+
+  it('carries a later PM Agent note, which has no person as author', async () => {
+    const t = setup();
+    await t.store.insert({
+      source: 'pm_agent',
+      authorUserId: null,
+      body: 'Three sites drop off at the debrief step',
+      input: 'typed',
+    });
+    const page = await t.notes.batch({ at: new Date(0) });
+    expect(page.notes).toEqual([
+      expect.objectContaining({ source: 'pm_agent', authorUserId: null }),
+    ]);
+  });
+
+  it('has no way to edit a note: no service method, no route, no store write but withdraw', () => {
+    const methods = Object.getOwnPropertyNames(NotesService.prototype);
+    expect(methods.filter((m) => /update|edit|change|patch/i.test(m))).toEqual(
+      [],
+    );
+    const routes = Object.getOwnPropertyNames(
+      ProductHubNotesController.prototype,
+    ).filter((m) => m !== 'constructor');
+    expect(routes.sort()).toEqual(['mine', 'note', 'withdraw']);
+    const store = fs.readFileSync(
+      path.join(__dirname, '..', 'notes', 'notes.store.ts'),
+      'utf8',
+    );
+    const updates = store.match(/UPDATE "product_hub_notes" SET [^\n]+/g) ?? [];
+    expect(updates).toEqual([
+      'UPDATE "product_hub_notes" SET "withdrawnAt" = $3',
+    ]);
+  });
+});
+
+describe('notes with the toggle off', () => {
+  function guardFor(rows: Record<string, boolean>, role: UserRole) {
+    const toggles = new FeatureToggleService(
+      {
+        findByUserId: jest.fn(async () =>
+          Object.entries(rows).map(([featureKey, enabled]) => ({
+            featureKey,
+            enabled,
+          })),
+        ),
+      } as never,
+      {
+        get: jest.fn(async () => null),
+        set: jest.fn(async () => undefined),
+      } as never,
+      { isRestricted: jest.fn(async () => false) } as never,
+      { getUserRoles: jest.fn(async () => [role]) } as never,
+    );
+    return new FeatureToggleGuard(
+      new Reflector(),
+      toggles,
+      { isEnabledForTenant: jest.fn(async () => false) } as never,
+      {} as never,
+      { getUserPermissions: jest.fn(async () => []) } as never,
+    );
+  }
+  const context = (handler: string): ExecutionContext =>
+    ({
+      getHandler: () =>
+        (
+          ProductHubNotesController.prototype as unknown as Record<
+            string,
+            unknown
+          >
+        )[handler],
+      getClass: () => ProductHubNotesController,
+      switchToHttp: () => ({
+        getRequest: () => ({ user: { id: 10, tenantId: 'tenant-1' } }),
+      }),
+    }) as unknown as ExecutionContext;
+
+  it('every notes route refuses without PRODUCT_HUB, admins included, and opens with it alone', async () => {
+    for (const route of ['mine', 'note', 'withdraw']) {
+      for (const role of [
+        UserRole.SUPER_DUPER_ADMIN,
+        UserRole.PLATFORM_ADMIN,
+        UserRole.SUPER_ADMIN,
+      ]) {
+        await expect(
+          guardFor(
+            {
+              [FeatureToggleKey.PRODUCT_HUB]: false,
+              [FeatureToggleKey.PRODUCT_ROADMAP]: true,
+              [FeatureToggleKey.PRODUCT_HUB_SETTINGS]: true,
+            },
+            role,
+          ).canActivate(context(route)),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+      }
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: true },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(route)),
+      ).resolves.toBe(true);
+    }
+  });
+
+  it('the migration is additive: one new Hub table, no existing table altered or dropped', () => {
+    const dir = path.join(__dirname, '..', '..', 'database', 'migrations');
+    const file = fs
+      .readdirSync(dir)
+      .find((f) => f.endsWith('-CreateProductHubNotes.ts'))!;
+    const up = fs
+      .readFileSync(path.join(dir, file), 'utf8')
+      .split('public async down')[0];
+    expect(up).toContain('CREATE TABLE IF NOT EXISTS "product_hub_notes"');
+    // (`ON DELETE CASCADE` on the new FK is fine; a statement that changes data or tables is not.)
+    expect(up).not.toMatch(
+      /ALTER TABLE|DROP (TABLE|COLUMN|INDEX)|UPDATE "|DELETE FROM/,
+    );
+  });
+});

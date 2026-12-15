@@ -7,6 +7,7 @@ import {
   type AgentRunStatus,
   type ClassifierKind,
   type ComposerLabel,
+  type DecisionLabel,
   type DecisionOutcome,
   type HubAgentAction,
 } from './front-door.constants';
@@ -35,7 +36,7 @@ export interface DecisionRow {
   id: string;
   kind: ClassifierKind;
   askerUserId: number | null;
-  label: ComposerLabel;
+  label: DecisionLabel;
   inputHash: string;
   outcome: DecisionOutcome | null;
 }
@@ -136,7 +137,7 @@ export interface FrontDoorStorePort {
     kind: ClassifierKind;
     askerUserId: number;
     inputHash: string;
-    label: ComposerLabel;
+    label: DecisionLabel;
     modelLabel: ComposerLabel | null;
     confidence: number | null;
     model: string | null;

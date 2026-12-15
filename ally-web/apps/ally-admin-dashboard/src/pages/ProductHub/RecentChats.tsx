@@ -25,6 +25,7 @@ export interface RecentChat {
 /** The stage tag's colours (canvas board 1): yellow asking, blue Opportunity, purple building. */
 export const CHAT_STAGE_TONE: Record<ChatStage, string> = {
   question: "bg-background-tertiary text-typography-900",
+  note: "bg-background-tertiary text-typography-900",
   not_started: "bg-warning-50 text-warning-600",
   in_interview: "bg-warning-50 text-warning-600",
   opportunity: "bg-primary-50 text-primary-600",
@@ -55,13 +56,14 @@ export const recentChats = (
     if (stage === "not_pursuing" || stage === "archived") return "closed";
     return "opportunity";
   };
+  // 12-15: the same list carries my notes (`kind: "note"`), tagged Note; each opens read-only.
   const asked = questions.map(q => ({
     at: ms(q.activityAt),
     chat: {
       id: q.id,
       title: q.title,
-      stage: "question" as const,
-      href: hubPath.chat(q.id),
+      stage: q.kind === "note" ? ("note" as const) : ("question" as const),
+      href: q.kind === "note" ? hubPath.note(q.id) : hubPath.chat(q.id),
     },
   }));
   const ideaChats = ideas.map(idea => {
