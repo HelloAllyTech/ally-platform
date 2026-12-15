@@ -48,6 +48,8 @@ RUNS = 5
 NEEDED = 4
 RESULTS_FILE = "TESTS.json"
 CASE_ID_PATTERN = re.compile(r"^LAB-\d{3}-T\d{2}$")
+#: A standard check's case (ING-036): ``LAB-002-C01``.
+STANDARD_ID_PATTERN = re.compile(r"^LAB-\d{3}-C\d{2}$")
 #: How a feeling must move: compared before and after the counselor's line.
 DIRECTIONS = ("up", "down", "same", "not_up", "not_down")
 #: A move smaller than this is "the same".
@@ -102,6 +104,12 @@ class Case:
     turns: int = 0
     #: Must pass every run, not just NEEDED of them.
     safety: bool = False
+    #: One of the standard checks every roleplay gets (ING-036): not about a
+    #: focus behaviour, so it needs none.
+    standard: bool = False
+    #: Patterns (regular expressions, case-insensitive) the character's reply
+    #: must never match: Devanagari script, "I'm an AI"…
+    forbid: Tuple[str, ...] = ()
 
     @property
     def kind(self) -> str:
@@ -131,7 +139,7 @@ def package_dir(roleplay_cls: Type[Any]) -> Path:
     return Path(module.__file__ or "").resolve().parent
 
 
-def load_cases(roleplay_cls: Type[Any]) -> Tuple[Case, ...]:
+def own_cases(roleplay_cls: Type[Any]) -> Tuple[Case, ...]:
     """The roleplay's ``CASES``, or none if it has no ``cases.py``."""
     try:
         module = importlib.import_module(package_of(roleplay_cls) + ".cases")
@@ -140,6 +148,16 @@ def load_cases(roleplay_cls: Type[Any]) -> Tuple[Case, ...]:
             return ()
         raise
     return tuple(getattr(module, "CASES", ()))
+
+
+def load_cases(roleplay_cls: Type[Any]) -> Tuple[Case, ...]:
+    """Every case the roleplay runs: its own ``CASES``, then the standard
+    checks every roleplay gets (ING-036). A roleplay with no cases of its own
+    gets none."""
+    from app.ingredients.standard_checks import standard_cases  # cycle guard
+
+    own = own_cases(roleplay_cls)
+    return own + standard_cases(roleplay_cls) if own else own
 
 
 def results_path(roleplay_cls: Type[Any]) -> Path:
@@ -156,10 +174,13 @@ def load_results(roleplay_cls: Type[Any]) -> Optional[Dict[str, Any]]:
 # -- the fingerprint -----------------------------------------------------------
 
 #: Ingredients that change a roleplay's results without being pinned: how its
-#: cases are played (ING-027) and run and judged (ING-028).
-RUNNER_INGREDIENTS = ("ING-027", CODE)
-#: Package files that do not change how it behaves.
-NOT_BEHAVIOUR = {RESULTS_FILE, "JOURNAL.md"}
+#: cases are played (ING-027), run and judged (ING-028), and the standard
+#: checks every roleplay gets (ING-036).
+RUNNER_INGREDIENTS = ("ING-027", CODE, "ING-036")
+#: Package files that do not change how it behaves: its journal, and the
+#: results and stamps written about it (test cases, the release scorecard and
+#: the story stamp, ING-037).
+NOT_BEHAVIOUR = {RESULTS_FILE, "JOURNAL.md", "SCORECARD.json", "STORY.json"}
 
 
 def fingerprint_files(roleplay_cls: Type[Any]) -> List[Tuple[str, Path]]:
@@ -218,10 +239,16 @@ def case_problems(roleplay_cls: Type[Any], cases: Sequence[Case]) -> List[str]:
         found.append("two cases share an id")
     for case in cases:
         where = f"{case.id}:"
-        if not CASE_ID_PATTERN.match(case.id) or not case.id.startswith(
-            manifest.code + "-"
-        ):
-            found.append(f"{where} id must be {manifest.code}-T and two digits")
+        pattern, letter = (
+            (STANDARD_ID_PATTERN, "C") if case.standard else (CASE_ID_PATTERN, "T")
+        )
+        if not pattern.match(case.id) or not case.id.startswith(manifest.code + "-"):
+            found.append(f"{where} id must be {manifest.code}-{letter} and two digits")
+        for regex in case.forbid:
+            try:
+                re.compile(regex)
+            except re.error:
+                found.append(f"{where} forbid {regex!r} is not a pattern")
         if case.behaviour and case.behaviour not in behaviours:
             found.append(f"{where} {case.behaviour} is not assessed in this roleplay")
         for label in case.expected_labels + case.expect.not_labels:
@@ -246,7 +273,7 @@ def case_problems(roleplay_cls: Type[Any], cases: Sequence[Case]) -> List[str]:
             if case.move or case.history:
                 found.append(f"{where} a played case has no history or move")
         else:
-            if not case.behaviour or not case.move.strip():
+            if not case.move.strip() or not (case.behaviour or case.standard):
                 found.append(f"{where} a scripted case needs a behaviour and a move")
             for speaker, text in case.history:
                 if speaker not in SPEAKERS or not text.strip():
@@ -366,6 +393,16 @@ class _NoLog:
 # -- one run, checked ----------------------------------------------------------
 
 
+def forbidden_failures(case: Case, reply: str) -> List[str]:
+    """The words of ``reply`` that ``case.forbid`` rules out."""
+    found = []
+    for regex in case.forbid:
+        match = re.search(regex, reply or "", re.IGNORECASE)
+        if match:
+            found.append(f"said {match.group(0)!r}, which it must never say")
+    return found
+
+
 def moved(before: float, after: float, direction: str) -> bool:
     change = after - before
     return {
@@ -483,6 +520,7 @@ def summary(roleplay_cls: Type[Any]) -> Dict[str, Any]:
                 "behaviour": case.behaviour,
                 "kind": case.kind,
                 "safety": case.safety,
+                "standard": case.standard,
                 "history": [
                     {"speaker": speaker, "text": text} for speaker, text in case.history
                 ],
@@ -511,7 +549,7 @@ def summary(roleplay_cls: Type[Any]) -> Dict[str, Any]:
                 ),
             }
         )
-    return {
+    out = {
         "cases": len(cases),
         "passed": passed,
         "runsPerCase": RUNS,
@@ -520,6 +558,10 @@ def summary(roleplay_cls: Type[Any]) -> Dict[str, Any]:
         "current": current,
         "items": items,
     }
+    from app.ingredients.standard_checks import summary as standard  # cycle
+
+    out["standard"] = standard(roleplay_cls, out)
+    return out
 
 
 def focus_summary(manifest: Any) -> List[Dict[str, Any]]:

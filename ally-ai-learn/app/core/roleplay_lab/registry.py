@@ -90,8 +90,11 @@ def default_voice(roleplay_cls: Type[Roleplay]) -> Optional[Dict[str, str]]:
 def catalog() -> List[Dict[str, Any]]:
     """Every playable roleplay's manifest, in registry order, with its focus
     skills spelled out (``focusSkills``), its test cases with their latest
-    results (``tests``, ING-028), whether it has a portrait (``portrait``)
-    and its default ``voice``, for the Lab."""
+    results (``tests``, ING-028, with the standard checks, ING-036), its
+    release scorecard (``scorecard``) and story stamp (``story``, ING-037),
+    whether it has a portrait (``portrait``) and its default ``voice``, for the
+    Lab."""
+    from app.core.roleplay_lab import scorecard, story
     from app.ingredients import cases  # the ingredients import this module
 
     entries = []
@@ -108,5 +111,11 @@ def catalog() -> List[Dict[str, Any]]:
         except Exception:  # noqa: BLE001 - the Lab still lists a roleplay
             logger.exception("[ROLEPLAY_LAB] %s: tests unreadable", roleplay_id)
             entry["focusSkills"], entry["tests"] = [], None
+        try:
+            entry["scorecard"] = scorecard.summary(cls)
+            entry["story"] = story.summary(cls)
+        except Exception:  # noqa: BLE001 - the release gate reads it as missing
+            logger.exception("[ROLEPLAY_LAB] %s: scorecard unreadable", roleplay_id)
+            entry["scorecard"], entry["story"] = None, None
         entries.append(entry)
     return entries

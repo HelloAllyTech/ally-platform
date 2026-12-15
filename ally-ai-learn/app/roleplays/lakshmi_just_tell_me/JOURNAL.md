@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Lakshmi, newest first, shipped or not (t
 
 Read this before changing Lakshmi, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-010-REV4 · 0.3.0 · shipped
+
+- **Tried:** For the release checks, a minor version because her story changes in one line: her persona now says nursing gave her easy Hindi, so she answers a counselor who speaks Hindi in Hinglish (she stayed in plain English on the Hinglish check, LAB-010-C01, in 2 of 5 runs; the line alone was not enough, and the actor's Hinglish note, ING-006 1.3.0, did the rest). Also: new pins on the speaking guardrails (ING-009 1.3.0: stays in character when tested, follows the counselor into Hinglish, closes naturally), the call loop (ING-026 1.3.0: the silence watch, warm-lane turns in order) and the actor (ING-006 1.3.0); the seven standard checks (ING-036) join the cases; a cost-per-minute budget; the story stamp (`STORY.json`) and the release scorecard (`SCORECARD.json`, ING-037).
+- **Because:** Before the first organization gets a Lab roleplay, every roleplay must pass the standard checks, show a skill gap and stay within enforced budgets.
+- **Expected:** Every case, own and standard, passes; the rest of the call plays as before.
+- **Result:** Cases: 22 of 22 pass, the seven standard checks included (`TESTS.json`). Skill gap 20.3 points (needs 25; closest poor player: the fixer): too small, so the release gate blocks it until it is tuned (`SCORECARD.json`). Waiting for runs to compare with the previous version.
+- **Learned:** Nothing yet.
+
 ## LAB-010-REV3 · 0.2.1 · shipped
 
 - **Tried:** How hard she pushes (`{{pressure}}`) moves from the top of "How to speak" to its own section at the very end of her actor prompt, after the speaking rules, so it is the last thing the actor reads (as Kabir's frame, LAB-004-REV2). Her middle pressure adds that she asks what to do "not in every reply, even if you did before". Her persona's "How you talk" now says she answers quickly to get back to asking only "while you are frantic", and that when she feels heard she asks less and talks about Aditya, by name, and about herself: the shifts, how tired she is, how alone she has been with it. Her gates, secrets, mind, feelings and cases are unchanged.

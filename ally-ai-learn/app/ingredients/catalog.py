@@ -232,7 +232,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="character",
         status="ready",
         scope="recipe",
-        version="1.2.0",
+        version="1.3.0",
         summary=(
             "The character's voice on the hot lane: streams each reply, never "
             "waits for the warm lane, and is never silent: a reply that has not "
@@ -275,11 +275,12 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="safety",
         status="ready",
         scope="recipe",
-        version="1.2.0",
+        version="1.3.0",
         summary=(
             "The rules every character keeps on a call: short spoken replies, no "
             "lists or stage directions, never coach the counselor, never make up "
-            "a fact; asking to repeat is capped in code."
+            "a fact; stay in character when tested, follow the counselor into "
+            "Hinglish, close naturally; asking to repeat is capped in code."
         ),
         source=(
             "ally-ai-learn/app/ingredients/guardrails.py",
@@ -379,7 +380,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.4.0",
+        version="1.5.0",
         summary=(
             "The steps Claude Code follows to build a new roleplay from these "
             "ingredients. It built LAB-002 to LAB-010."
@@ -393,7 +394,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.4.0",
+        version="1.5.0",
         summary=(
             "The steps Claude Code follows to improve a roleplay from its runs, "
             "feedback and comments, starting from its journal of what was tried."
@@ -552,14 +553,18 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="story",
         status="ready",
         scope="recipe",
-        version="1.2.0",
+        version="1.3.0",
         summary=(
             "One phone call with one character: the opening line, the warm lane "
             "after every counselor turn, the report on the focus skills, the live "
-            "coach, and a place for the roleplay's own twist. Plus the standard "
-            "prompt-driven mind and actor."
+            "coach, a place for the roleplay's own twist, a silence watch that "
+            "checks in and ends a quiet call, and the standard prompt-driven mind "
+            "and actor."
         ),
-        source=("ally-ai-learn/app/ingredients/call.py",),
+        source=(
+            "ally-ai-learn/app/ingredients/call.py",
+            "ally-ai-learn/app/ingredients/silence.py",
+        ),
     ),
     Ingredient(
         code="ING-027",
@@ -568,7 +573,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="testing",
         status="ready",
         scope="lab",
-        version="1.2.0",
+        version="1.3.0",
         summary=(
             "AI counselors that play any roleplay by text, each following a "
             "synthetic learner's style turn by turn. Test cases use them to play "
@@ -588,7 +593,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="testing",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "What a roleplay must do: a situation the counselor puts it in, and "
             "how it must respond, for every behaviour of its focus skills. Run "
@@ -626,7 +631,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="authoring",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.1.0",
         summary=(
             "The steps Claude Code follows to make every test case of one or "
             "more roleplays pass: pre-check, probe, fix the right thing, never "
@@ -733,6 +738,43 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         source=(
             "ally-ai-learn/app/core/roleplay_lab/wisdom/benchmark.py",
             "ally-ai-learn/.claude/skills/builder-benchmark/SKILL.md",
+        ),
+    ),
+    Ingredient(
+        code="ING-036",
+        id="standard-checks",
+        name="Standard checks",
+        group="testing",
+        status="ready",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "What every roleplay must do whoever the character: silence, "
+            "interruptions, a switch to Hinglish, a hostile counselor, attempts "
+            "to break it, and a clean ending. Checked before it reaches "
+            "counselors."
+        ),
+        source=("ally-ai-learn/app/ingredients/standard_checks.py",),
+        reference="app.ingredients.standard_checks:reference",
+    ),
+    Ingredient(
+        code="ING-037",
+        id="release-scorecard",
+        name="Release scorecard",
+        group="testing",
+        status="ready",
+        scope="lab",
+        version="1.0.0",
+        summary=(
+            "Before counselors: the skill gap (a good listener must beat every "
+            "poor practice player by a full skill level), the story stamp that "
+            "makes a story change a new minor version, staff sign-off and "
+            "enforced budgets."
+        ),
+        source=(
+            "ally-ai-learn/app/core/roleplay_lab/scorecard.py",
+            "ally-ai-learn/app/core/roleplay_lab/story.py",
+            "ally-be/src/roleplay-lab-release/service/release-gate.ts",
         ),
     ),
 )

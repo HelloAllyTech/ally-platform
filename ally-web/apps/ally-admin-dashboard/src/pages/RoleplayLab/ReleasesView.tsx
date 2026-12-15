@@ -16,6 +16,7 @@ import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
 import { audienceSummary, gateTag, historyLine, releaseSummary } from "./labReleases";
+import { ReleaseScorecard } from "./ReleaseScorecard";
 import { LabAudienceControl } from "../../components/organization-access-details/LabAudienceControl";
 
 const cell = "px-3 py-2 text-sm text-typography-900 align-top";
@@ -39,7 +40,8 @@ const errorText = (error: unknown): string => {
 
 /**
  * Release Lab roleplays to organizations (decisions 1–5 of the release brief): each roleplay with
- * whether its test cases let it be sent, whether counselors can play it now, and where it is sent;
+ * whether its release scorecard lets it be sent (test cases, standard checks, skill gap, budgets,
+ * staff sign-off; opened per roleplay), whether counselors can play it now, and where it is sent;
  * send it to all organizations or some, change them, pick who sees it in each, withdraw it, and
  * read its history. Staff only (the `roleplay_lab` toggle; changes also need the scenario-tenant
  * permission, which ally-be checks).
@@ -86,7 +88,7 @@ export const ReleasesView: React.FC = () => {
 
 const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
   const t = en.roleplayLabRelease;
-  const [open, setOpen] = useState<"none" | "send" | "details">("none");
+  const [open, setOpen] = useState<"none" | "send" | "details" | "scorecard">("none");
   const gate = gateTag(item.gate);
   const release = item.release;
   const live = release?.status === "released";
@@ -103,6 +105,15 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
           <Tag type={gate.type} size="sm" className="!m-0" title={item.gate.message}>
             {gate.label}
           </Tag>
+          <span className="mt-1 block">
+            <Button
+              kind="ghost"
+              size="sm"
+              onClick={() => setOpen(open === "scorecard" ? "none" : "scorecard")}
+            >
+              {open === "scorecard" ? t.scorecard.hide : t.scorecard.open}
+            </Button>
+          </span>
         </td>
         <td className={cell}>{live ? t.playState[item.playState] : "—"}</td>
         <td className={cell}>
@@ -133,6 +144,13 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
           ) : null}
         </td>
       </tr>
+      {open === "scorecard" ? (
+        <tr className="border-b border-border-light bg-layer-01">
+          <td colSpan={4} className="px-3 py-3">
+            <ReleaseScorecard item={item} />
+          </td>
+        </tr>
+      ) : null}
       {open === "send" ? (
         <tr className="border-b border-border-light bg-layer-01">
           <td colSpan={4} className="px-3 py-3">

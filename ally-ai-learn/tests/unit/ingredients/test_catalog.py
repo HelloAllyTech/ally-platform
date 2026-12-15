@@ -111,7 +111,7 @@ class TestStatusesStayHonest:
         for code, version in (
             ("ING-004", "1.1.0"),
             ("ING-005", "1.1.0"),
-            ("ING-006", "1.2.0"),
+            ("ING-006", "1.3.0"),
         ):
             [priya] = [u for u in pinned[code] if u["code"] == "LAB-001"]
             assert priya["pinned"] == version

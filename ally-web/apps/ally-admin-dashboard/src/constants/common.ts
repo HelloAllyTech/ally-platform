@@ -1843,6 +1843,10 @@ export const ApiEndpoints = {
       `/v1/roleplay-lab/releases/${scenarioId}/organizations/${encodeURIComponent(tenantId)}/audience`,
     RELEASE_WITHDRAW: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/withdraw`,
     RELEASE_DEBRIEF: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/debrief`,
+    // Staff sign-off on a Lab roleplay's story version (any staff with Lab access).
+    RELEASE_SIGNOFFS: "/v1/roleplay-lab/releases/signoffs",
+    RELEASE_SIGNOFF_HISTORY: (roleplayId: string) =>
+      `/v1/roleplay-lab/releases/signoffs/${encodeURIComponent(roleplayId)}`,
     // A roleplay's picture, and the voice staff chose for it over the catalog of voices.
     ROLEPLAY_PORTRAIT: (id: string) =>
       `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/portrait`,
