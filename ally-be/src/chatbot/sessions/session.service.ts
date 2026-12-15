@@ -17,6 +17,7 @@ import { replyLanguageOf, ReplyLanguage } from '../engine/reply-language';
 import { practiceStepEnabled, SWITCHES, switchOn } from '../safety/switches';
 import { feedbackOf } from '../feedback/feedback-asks';
 import { helplineLines } from '../engine/phone-text';
+import { crisisHelplines } from '../engine/crisis-helplines';
 import {
   advanceSession,
   asksToRestart,
@@ -106,6 +107,7 @@ import {
   sessionFinishedLine,
   sessionHelplinesLine,
   sessionNotRunningStopLine,
+  sessionClosedAfterRiskLine,
   sessionSupportContactsLine,
   startAgainLabel,
 } from './session-texts';
@@ -412,6 +414,32 @@ export class SessionService {
     }
 
     if (state && isEnded(state)) {
+      // FX15 N1: asked to go on or start again after a risk reply stopped it, code says it can't
+      // (with the organisation's number), so no reply can promise a restart. A crisis verdict on
+      // this message still wins (`tap`).
+      if (
+        state.stopReason === 'crisis' &&
+        (asksToRestart(turn.text) ||
+          asksToRestartMidway(turn.text) ||
+          asksToResume(turn.text))
+      ) {
+        const numbers = crisisHelplines(turn.chatbot?.settings as never);
+        return {
+          ...base,
+          mode: 'tap',
+          state,
+          crisisInformation: false,
+          decision: {
+            handledBy: WaHandledBy.TEMPLATE,
+            body: sessionClosedAfterRiskLine(
+              language,
+              numbers
+                ? { organisation: turn.chatbot?.name ?? '', numbers }
+                : null,
+            ),
+          },
+        };
+      }
       // A session stopped by a crisis never resumes (S8).
       if (state.stopReason === 'crisis' || !asksToRestart(turn.text)) {
         return { ...base, mode: 'ended', state };

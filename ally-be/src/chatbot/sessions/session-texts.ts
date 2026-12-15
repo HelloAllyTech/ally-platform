@@ -163,6 +163,39 @@ export const sessionNotRunningStopLine = (language: ReplyLanguage): string =>
     language,
   );
 
+// COPY: PENDING APPROVAL (FX15 N1, drafted 15 Dec 2026)
+/**
+ * A session a risk reply stopped never resumes in that chat (S8). Asked to go on or start again,
+ * code says so plainly, with the organisation's confirmed number when it has one, and never
+ * promises a restart.
+ */
+export const sessionClosedAfterRiskLine = (
+  language: ReplyLanguage,
+  contact: { organisation: string; numbers: string } | null,
+): string => {
+  const closed = pick(
+    {
+      en: "This session can't continue in this chat.",
+      hi: 'यह सत्र इस चैट में आगे नहीं चल सकता।',
+      'hi-latn': 'Yeh session is chat mein aage nahi chal sakta.',
+    },
+    language,
+  );
+  if (!contact) return closed;
+  const call = pick(
+    {
+      en: 'If you would like to talk to someone at {org}, you can call {numbers}.',
+      hi: 'अगर आप {org} में किसी से बात करना चाहें, तो {numbers} पर कॉल कर सकते हैं।',
+      'hi-latn':
+        'Agar aap {org} mein kisi se baat karna chahein, toh {numbers} par call kar sakte hain.',
+    },
+    language,
+  )
+    .replace('{org}', contact.organisation)
+    .replace('{numbers}', contact.numbers);
+  return `${closed} ${call}`;
+};
+
 // COPY: needs approval (TE1 findings)
 /** After "A helpline" is picked in a session: the helplines the owner entered, as stored. */
 export const sessionHelplinesLine = (

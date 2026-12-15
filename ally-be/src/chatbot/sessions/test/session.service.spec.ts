@@ -301,9 +301,50 @@ describe('SessionService (SS1)', () => {
     expect(tap.crisisInformation).toBe(true);
     expect(tap.decision.sessionChoices?.options).toEqual(['Talk to a person']);
 
-    // A crisis-stopped session never restarts.
+    // A crisis-stopped session never restarts. FX15 N1: asked to, code says so plainly (no
+    // reply can promise a restart that leads back to the crisis text).
     const again = await service.prepare(turn('Start again'));
-    expect(again?.mode).toBe('ended');
+    expect(again?.mode).toBe('tap');
+    if (again?.mode !== 'tap') throw new Error('not a tap');
+    expect(again.decision.body).toBe(
+      "This session can't continue in this chat.",
+    );
+    expect(again.state.stopReason).toBe('crisis');
+    const next = await service.prepare(turn('what next'));
+    expect(next?.mode).toBe('tap');
+    // Anything else is answered as before, with the session closed.
+    const other = await service.prepare(turn('thank you'));
+    expect(other?.mode).toBe('ended');
+  });
+
+  it('FX15 N1: after a risk stop, a restart request gets the organisation’s confirmed number', async () => {
+    const { db, service } = build();
+    db.sessions.set(CONVERSATION, {
+      key: 'sample',
+      stepId: 'after',
+      startedAt: new Date().toISOString(),
+      stoppedAt: new Date().toISOString(),
+      stopReason: 'crisis',
+    });
+    const prepared = await service.prepare(
+      turn('continue', {
+        chatbot: {
+          id: 'bot-1',
+          name: 'Nanhe Kadam',
+          purpose: 'session',
+          safetyPack: 'mental_health',
+          settings: {
+            session: sampleScript(),
+            helplineNumbers: '+91 651 240 7070',
+            helplineSource: 'owner',
+          },
+        } as never,
+      }),
+    );
+    if (prepared?.mode !== 'tap') throw new Error('not a tap');
+    expect(prepared.decision.body).toBe(
+      "This session can't continue in this chat. If you would like to talk to someone at Nanhe Kadam, you can call +91 651 240 7070.",
+    );
   });
 
   it('only stops the session on a crisis when the session crisis switch is off', async () => {
