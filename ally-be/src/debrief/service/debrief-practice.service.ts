@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
 import { LoggerService } from '../../logger/logger.service';
 import { ScenarioService } from '../../learn/service/scenario.service';
+import { ScenarioEngine } from '../../learn/enum/scenario-engine.enum';
 
 /** A roleplay the Writer may point "Practise this next" to. */
 export interface PracticeOption {
@@ -71,13 +72,24 @@ export class DebriefPracticeService {
     sessionId?: string | null,
   ): Promise<PracticeOption[]> {
     if (sessionId && (await this.inCourse(sessionId))) return [];
-    const listed = await this.listed(userId, tenantId);
+    const listed = await this.listed(
+      userId,
+      tenantId,
+      await this.playedOnLabScreen(sessionId),
+    );
     if (!listed.length) return [];
     const skills = await this.skillsOf(listed.map((s) => s.id));
-    return listed
-      .map((s) => ({ ...s, skills: skills.get(s.id) ?? [] }))
-      .sort((a, b) => b.skills.length - a.skills.length)
-      .slice(0, MAX_OPTIONS);
+    return (
+      listed
+        // The graph reads id, title and skills only.
+        .map((s) => ({
+          id: s.id,
+          title: s.title,
+          skills: skills.get(s.id) ?? [],
+        }))
+        .sort((a, b) => b.skills.length - a.skills.length)
+        .slice(0, MAX_OPTIONS)
+    );
   }
 
   /**
@@ -162,31 +174,66 @@ export class DebriefPracticeService {
     tenantId: string,
     ids: number[],
     sessionId?: string | null,
-  ): Promise<Array<{ id: number; title: string; trackItemId?: string }>> {
+  ): Promise<
+    Array<{ id: number; title: string; trackItemId?: string; engine?: string }>
+  > {
     if (!ids.length) return [];
     const wanted = new Set(ids);
     if (sessionId && (await this.inCourse(sessionId))) return [];
-    return (await this.listed(userId, tenantId)).filter((s) =>
-      wanted.has(s.id),
-    );
+    return (
+      await this.listed(
+        userId,
+        tenantId,
+        await this.playedOnLabScreen(sessionId),
+      )
+    ).filter((s) => wanted.has(s.id));
+  }
+
+  /**
+   * Whether the session is a Roleplay Lab call (its scenario's engine): its
+   * debrief is read on the Lab results screen, so the app can open Lab
+   * roleplays, and the same roleplay is "Practise this next"'s natural
+   * fallback. Elsewhere the list leaves Lab roleplays out, as the Simulations
+   * list does for a client without the Lab call screen. Unreadable: not one.
+   */
+  async playedOnLabScreen(sessionId?: string | null): Promise<boolean> {
+    if (!sessionId) return false;
+    try {
+      const [row] = await this.dataSource.query(
+        `SELECT sc.engine FROM scenario_sessions s
+           JOIN scenarios sc ON sc.id = s."scenarioId"
+          WHERE s.id = $1`,
+        [sessionId],
+      );
+      return row?.engine === ScenarioEngine.ROLEPLAY_LAB;
+    } catch {
+      return false;
+    }
   }
 
   private async listed(
     userId: number | null,
     tenantId: string | null,
-  ): Promise<Array<{ id: number; title: string }>> {
+    labRoleplays = false,
+  ): Promise<Array<{ id: number; title: string; engine?: string }>> {
     if (!userId || !tenantId) return [];
     try {
       const { data } = await ExecutionManager.runWithContext(
         async () => {
           ExecutionManager.setAuthContext(String(userId), tenantId);
-          return this.scenarios.getScenariosV2();
+          return labRoleplays
+            ? this.scenarios.getScenariosV2(undefined, { labRoleplays: true })
+            : this.scenarios.getScenariosV2();
         },
         { path: 'debrief-practice' },
       );
       return (data ?? []).map((s) => ({
         id: Number(s.id),
         title: s.title ?? '',
+        // A Lab roleplay opens on the Lab call screen, so the apps link it there.
+        ...((s as { engine?: string }).engine === ScenarioEngine.ROLEPLAY_LAB
+          ? { engine: ScenarioEngine.ROLEPLAY_LAB }
+          : {}),
       }));
     } catch (e) {
       // No practice suggestion never stops a debrief.

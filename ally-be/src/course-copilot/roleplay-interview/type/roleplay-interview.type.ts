@@ -71,6 +71,13 @@ export interface RoleplayInterviewBrief {
     /** The last search could not run: the trainer decides on the card, never the agent. */
     searchFailed?: boolean;
     decision?: 'library' | 'new';
+    /** The trainer answered the client question (a card, the picker): it is not asked again. */
+    trainerChose?: boolean;
+    /**
+     * The trainer named a library character and described the client too: they confirm on the
+     * card (the library one as it is, or a new character) before the plan.
+     */
+    confirmPending?: boolean;
   };
   /** The library character made from this roleplay's new character, once it was saved. */
   savedCharacter?: { id: string; name: string };

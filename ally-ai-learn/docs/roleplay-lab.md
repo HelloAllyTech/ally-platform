@@ -336,6 +336,19 @@ roleplay (a `scenarios` row with engine `ROLEPLAY_LAB`), and can be put in Cours
   safety (`safetyAsked`, or the report's safety line). It is the session's score, so Courses and
   Tracks use it as they use a Simulation's; the results screen shows the score, the levels with
   the counselor's words, the safety line and the conversation with the coach's notes.
+- **The debrief.** Below the score and the levels, the results screen shows the Debrief agent's
+  debrief (ally-be `src/debrief/`, the same engine and screens as after any roleplay; Ask Ally,
+  support lines and distress handling included). Before the run's log ends the session, ally-be
+  sends the debrief module the call through its one entry point
+  (`DebriefSessionInputService.submit`, kept in `debrief_session_inputs`): the transcript from the
+  run log, the language, and the focus skills with what good (basic and advanced behaviours) and
+  poor (unhelpful behaviours) look like for each, in the skill library's words from the worker's
+  catalog (the call's report when the worker can't be reached). The usual completion event then
+  starts one debrief, which reads that input instead of `scenario_session_messages`; the engine
+  never reads Lab tables. Staff switch the debrief per roleplay on the release view (on by
+  default; `scenarios.metadata.feedbackTabs.debrief`, as for other roleplays); the engine's own
+  switches (organization, emergency stop, monthly cap) still apply. Staff test calls in the Lab
+  get no debrief.
 - **Staff see everything.** Counselor runs are Lab runs: staff open them in full in the Runs view
   (filter by who played). The MCP shows their organization and an opaque `counselorRef`, never a
   name or email.

@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { isUUID } from 'class-validator';
 import { AppConfigService } from 'src/config/config.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
@@ -51,6 +52,7 @@ import {
   renderRoleplayPilotStage,
 } from '../util/roleplay-pilot-stages.util';
 import {
+  RoleplayInterviewBrief,
   RoleplayInterviewMessageRole,
   RoleplayInterviewPlan,
   RoleplayInterviewQuestion,
@@ -62,6 +64,7 @@ import {
   BROWSE_CHARACTER_VALUE,
   BROWSE_COMPETENCY_VALUE,
   CREATE_COMPETENCY_VALUE,
+  NEW_CHARACTER_VALUE,
   ROLEPLAY_INTERVIEW_DEFAULT_MAX_ITERATIONS,
   ROLEPLAY_INTERVIEW_MAX_RETRIES,
   ROLEPLAY_INTERVIEW_MAX_TOKENS,
@@ -697,7 +700,12 @@ export class RoleplayInterviewOrchestratorService {
     }
     if (!question?.field) return none;
     const picked = dto.answer.optionIds
-      .map((id) => question!.options?.find((o) => o.id === id)?.value)
+      .map((id) => {
+        const option = question!.options?.find((o) => o.id === id);
+        return question!.field === 'characterId'
+          ? characterOptionValue(option, context.session.brief)
+          : option?.value;
+      })
       .filter((value): value is string => Boolean(value));
     // "Browse the Character Library": the character the trainer picked in the picker.
     const browsed =
@@ -753,10 +761,24 @@ export class RoleplayInterviewOrchestratorService {
         fromTrainer: true,
       });
       const frames = (outcome.events ?? []) as RoleplayInterviewSseFrame[];
+      const keptLibrary =
+        field === 'characterId' &&
+        values[0] !== NEW_CHARACTER_VALUE &&
+        context.session.brief?.client?.characterName;
       return outcome.modelResult.ok
         ? {
             frames,
-            note: `[Recorded in the brief from this answer: ${field} = ${values.join(', ')}. Do not record it again.]`,
+            note:
+              `[Recorded in the brief from this answer: ${field} = ${values.join(', ')}. Do not record it again.` +
+              (field === 'characterId'
+                ? ' The client question is answered: never ask it again unless the trainer asks to change the character.' +
+                  (keptLibrary
+                    ? ` ${keptLibrary}'s library story is the client: where the trainer's description differs, follow the story in the setting, notes and plan.`
+                    : values[0] === NEW_CHARACTER_VALUE
+                      ? " Write the new character's description now with update_brief, from what the trainer described."
+                      : '')
+                : '') +
+              ']',
           }
         : {
             frames,
@@ -835,4 +857,32 @@ export class RoleplayInterviewOrchestratorService {
       metadata: { roleplayInterviewSessionId: sessionId, iteration },
     });
   }
+}
+
+/**
+ * What a client-card option means. Agent-written options carry their own values ("new_student",
+ * "keep"), which were recorded as unknown character ids, so "Create a new character" never took
+ * (Ankita's test, 2026-12-15). A known value or a library id passes through; otherwise a label
+ * about a new character means new, and one keeping the recorded character keeps it.
+ */
+export function characterOptionValue(
+  option: { value?: string; label?: string } | undefined,
+  brief: RoleplayInterviewBrief | undefined,
+): string | undefined {
+  const value = option?.value?.trim();
+  if (!option) return undefined;
+  if (
+    value === BROWSE_CHARACTER_VALUE ||
+    value === NEW_CHARACTER_VALUE ||
+    (value && isUUID(value))
+  ) {
+    return value;
+  }
+  const label = `${option.label ?? ''} ${value ?? ''}`;
+  if (/\b(new|create|make|write|fresh)\b/i.test(label))
+    return NEW_CHARACTER_VALUE;
+  const current = brief?.client?.characterId;
+  if (current && /\b(keep|use|library|as (is|she|he))\b/i.test(label))
+    return current;
+  return value;
 }

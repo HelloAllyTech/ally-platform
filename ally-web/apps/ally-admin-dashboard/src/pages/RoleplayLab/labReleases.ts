@@ -71,7 +71,10 @@ export const releaseSummary = (release: RoleplayLabRelease | null): string => {
   const where = release.allTenants
     ? "All organizations"
     : `${release.organizations.length} ${release.organizations.length === 1 ? "organization" : "organizations"}`;
-  return hidden ? `${where} · ${hidden} still hidden` : where;
+  const parts = [where];
+  if (hidden) parts.push(`${hidden} still hidden`);
+  if (release.debrief === false) parts.push("no debrief");
+  return parts.join(" · ");
 };
 
 const ACTION_WORDS: Record<RoleplayLabReleaseEvent["action"], string> = {
@@ -79,6 +82,7 @@ const ACTION_WORDS: Record<RoleplayLabReleaseEvent["action"], string> = {
   withdrawn: "Withdrew it",
   organizations_changed: "Changed its organizations",
   audience_changed: "Changed who sees it",
+  debrief_changed: "Changed the debrief",
 };
 
 /** One history line: what changed, where. */
@@ -87,6 +91,9 @@ export const historyLine = (event: RoleplayLabReleaseEvent): string => {
   const parts: string[] = [ACTION_WORDS[event.action] ?? event.action];
   if (event.action === "released" && typeof detail.version === "string") {
     parts[0] = `Sent version ${detail.version}`;
+  }
+  if (event.action === "debrief_changed" && typeof detail.debrief === "boolean") {
+    parts[0] = detail.debrief ? "Turned the debrief on" : "Turned the debrief off";
   }
   if (event.organization) parts.push(`in ${event.organization}`);
   if (event.action === "audience_changed") {

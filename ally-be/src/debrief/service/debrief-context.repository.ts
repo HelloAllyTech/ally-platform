@@ -39,6 +39,12 @@ import {
   roleplayFieldSelect,
   RoleplayFieldValues,
 } from '../util/debrief-roleplay-brief.util';
+import {
+  DebriefSessionInput,
+  DebriefSessionSource,
+  suppliedOverlay,
+  suppliedTranscript,
+} from '../util/debrief-session-source.util';
 
 export interface DebriefSessionContext {
   id: string;
@@ -85,6 +91,14 @@ export interface DebriefSessionContext {
   debriefTabOff?: boolean;
   /** `scenarios.metadata.debriefRiskCueOption`: an option's key, or unset (Standard). */
   riskCueOption?: string | null;
+  /**
+   * Where the session was read from: the scenario tables, or an input its
+   * source supplied (`debrief_session_inputs`, a Roleplay Lab call). Unset
+   * reads as `scenario`.
+   */
+  source?: DebriefSessionSource;
+  /** For a supplied session, who supplied it (`roleplay_lab`). */
+  suppliedBy?: string;
 }
 
 /** One event the live detector watched for during the roleplay. */
@@ -133,6 +147,7 @@ export class DebriefContextRepository {
               COALESCE(sc.metadata->'feedbackTabs'->>'debrief', '') = 'false' AS debrief_tab_off,
               NULLIF(sc.metadata->>'debriefRiskCueOption', '') AS risk_cue_option,
               COALESCE((ti."completionCriteria"->>'assessmentMode')::boolean, false) AS assessment,
+              di.input AS supplied_input,
               -- PRD §6.1: a blank line (an empty transcription) is not a
               -- learner turn; the transcript the Writer reads skips it too.
               (SELECT count(*)::int FROM scenario_session_messages m
@@ -148,6 +163,9 @@ export class DebriefContextRepository {
          LEFT JOIN languages l ON l.id = NULLIF(s.metadata->>'languageId', '')::int
          LEFT JOIN track_item_progress tip ON tip.id = s."trackItemProgressId"
          LEFT JOIN track_items ti ON ti.id = tip."trackItemId"
+         -- A session its source supplied (a Roleplay Lab call): same organisation only.
+         LEFT JOIN debrief_session_inputs di
+           ON di."scenarioSessionId" = s.id AND di.tenant_id = s.tenant_id
         WHERE s.id = $1`,
       [sessionId],
     );
@@ -161,7 +179,7 @@ export class DebriefContextRepository {
       r.scenario_id == null ? null : Number(r.scenario_id),
       degraded,
     );
-    return {
+    const base: DebriefSessionContext = {
       id: r.id,
       tenantId: r.tenant_id ?? null,
       counselorId: r.counselor_id ?? null,
@@ -182,7 +200,33 @@ export class DebriefContextRepository {
       languageRecorded: r.language_recorded === true,
       debriefTabOff: r.debrief_tab_off === true,
       riskCueOption: r.risk_cue_option ?? null,
+      source: 'scenario',
     };
+    const supplied = r.supplied_input as DebriefSessionInput | null;
+    if (!supplied) return base;
+    const overlay = suppliedOverlay(supplied, base.competencies);
+    return {
+      ...base,
+      ...overlay,
+      expectedBehaviours: overlay.competencies.map((c) => c.name),
+    };
+  }
+
+  /**
+   * The input a session's source supplied (`debrief_session_inputs`), or null
+   * for a session read from the scenario tables. Same organisation only.
+   */
+  async suppliedInput(sessionId: string): Promise<DebriefSessionInput | null> {
+    const rows: Array<{ input: DebriefSessionInput | null }> =
+      await this.dataSource.query(
+        `SELECT di.input
+           FROM debrief_session_inputs di
+           JOIN scenario_sessions s
+             ON s.id = di."scenarioSessionId" AND s.tenant_id = di.tenant_id
+          WHERE di."scenarioSessionId" = $1`,
+        [sessionId],
+      );
+    return rows?.[0]?.input ?? null;
   }
 
   /**
@@ -376,7 +420,13 @@ export class DebriefContextRepository {
     return skills.length ? { trainees: 'five or more', skills } : null;
   }
 
+  /**
+   * The session's transcript: its supplied input's turns when its source
+   * supplied one, else the scenario messages, both numbered from 1 the same way.
+   */
   async transcript(sessionId: string): Promise<TranscriptTurn[]> {
+    const supplied = await this.suppliedInput(sessionId);
+    if (supplied) return suppliedTranscript(supplied);
     const { turns } = await this.transcripts.buildTranscript(sessionId);
     return turns;
   }

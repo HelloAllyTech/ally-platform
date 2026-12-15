@@ -264,6 +264,19 @@ describe('DebriefAgentService.learnerView', () => {
     });
   });
 
+  it('counts a supplied session’s learner turns (a Roleplay Lab call has no scenario messages)', async () => {
+    // The Lab call's turns come from its supplied input: working, not too short.
+    const svc = build({ learnerTurns: 4 });
+    expect(await svc.learnerView('s', 7)).toEqual({ state: 'working' });
+    const sql = String(
+      ((svc as any).dataSource.query as jest.Mock).mock.calls.find(
+        ([q]) => typeof q === 'string' && q.includes('learner_turns'),
+      )?.[0],
+    );
+    expect(sql).toContain('FROM debrief_session_inputs di');
+    expect(sql).toContain('di.tenant_id = s.tenant_id');
+  });
+
   it('says not available, regenerating nothing, when the agent is off or the roleplay’s Debrief tab is off', async () => {
     for (const o of [{ mode: 'off' as const }, { debriefTabOff: true }]) {
       const svc = build(o);
