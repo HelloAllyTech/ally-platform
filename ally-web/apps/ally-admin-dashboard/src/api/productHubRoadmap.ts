@@ -278,7 +278,12 @@ export type HubPrdSectionKey =
   | "users"
   | "existing"
   | "requirements"
-  | "assumptions";
+  | "assumptions"
+  // 12-15: the build half, only once the Hub drafted it.
+  | "configuration"
+  | "dependsOn"
+  | "alternatives"
+  | "reach";
 
 /** Chunk 10t: one requirement, with the acceptance criteria that belong to it. */
 export interface HubPrdRequirement {
@@ -320,6 +325,11 @@ export interface HubPrdContent {
   existing?: { text: HubPrdItem | null; items: HubPrdItem[]; searched: string[] } | null;
   requirements?: HubPrdRequirement[] | null;
   assumptions?: HubPrdAssumption[] | null;
+  // 12-15: the build half (absent before it).
+  configuration?: HubPrdItem[] | null;
+  dependsOn?: HubPrdItem[] | null;
+  alternatives?: HubPrdItem[] | null;
+  reach?: HubPrdItem | null;
 }
 
 /** The PRD as a written document (chunk 10p): one version, the Version menu, the pass state. */
@@ -350,6 +360,8 @@ export interface HubPrdDocument {
     evidenceToGather: string[];
     checks: number;
     pieces: number;
+    /** 12-15: sections the Hub drafted for the build half (absent from older servers). */
+    proposed?: HubPrdSectionKey[];
     sectionSources: Record<HubPrdSectionKey, string[]>;
     sources: Record<string, HubPrdSource>;
     /** Each section's body as Markdown: what Edit opens. */

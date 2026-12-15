@@ -178,6 +178,12 @@ const has = (k: HubPrdSectionKey, v: Version): boolean => {
       return !!x.requirements?.length;
     case "assumptions":
       return !!x.assumptions?.length;
+    case "configuration":
+    case "dependsOn":
+    case "alternatives":
+      return !!x[k]?.length;
+    case "reach":
+      return !!x.reach?.text;
   }
   return false;
 };
@@ -293,6 +299,12 @@ const Body: React.FC<{ k: HubPrdSectionKey; v: Version }> = ({ k, v }) => {
           ))}
         </ul>
       );
+    case "configuration":
+    case "dependsOn":
+    case "alternatives":
+      return <List items={x[k] ?? []} />;
+    case "reach":
+      return <Para item={x.reach} />;
     case "goal": {
       const dec = x.goal?.decision;
       return (
@@ -907,6 +919,14 @@ export const PrdDocumentView: React.FC<{
             ) : written ? (
               <>
                 <Body k={s.key} v={v} />
+                {v.proposed?.includes(s.key) && (
+                  <p
+                    className="m-0 text-sm text-typography-700"
+                    data-testid={`prd-proposed-${s.key}`}
+                  >
+                    {d.proposed}
+                  </p>
+                )}
                 {s.key !== "evidence" && <Sources ids={ids} v={v} />}
                 <ChatSuggestion
                   code={doc.code}

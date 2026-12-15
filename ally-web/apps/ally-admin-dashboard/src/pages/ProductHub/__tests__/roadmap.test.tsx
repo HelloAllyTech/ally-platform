@@ -1216,6 +1216,63 @@ describe("The PRD's new sections (chunk 10t)", () => {
   });
 });
 
+describe("The PRD's build half (12-15)", () => {
+  it("shows Settings and toggles, Depends on, Alternatives and Reach, each marked as proposed", () => {
+    const base = newLayoutPrd(null);
+    const v = base.version;
+    const item = (text: string) => ({ text, sources: [] as string[] });
+    api.prdDoc.current = {
+      ...base,
+      version: {
+        ...v,
+        proposed: ["configuration", "dependsOn", "alternatives", "reach"],
+        content: {
+          ...v.content,
+          configuration: [item("It ships behind a feature toggle.")],
+          dependsOn: [item("The transcript must be saved first.")],
+          alternatives: [item("Writing notes by hand was dropped.")],
+          reach: item("Every counsellor who writes notes."),
+        },
+        sectionSources: {
+          ...v.sectionSources,
+          configuration: [],
+          dependsOn: [],
+          alternatives: [],
+          reach: [],
+        },
+        sectionMarkdown: {
+          ...v.sectionMarkdown,
+          configuration: "- It ships behind a feature toggle.",
+          dependsOn: "",
+          alternatives: "",
+          reach: "",
+        },
+      },
+      sections: [
+        ...base.sections,
+        { key: "configuration", heading: "Settings and toggles", waitingOn: null },
+        { key: "dependsOn", heading: "Depends on", waitingOn: null },
+        { key: "alternatives", heading: "Alternatives we dropped", waitingOn: null },
+        { key: "reach", heading: "Reach", waitingOn: null },
+      ],
+    };
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const config = screen.getByTestId("prd-section-configuration");
+    expect(within(config).getByText("Settings and toggles")).toBeTruthy();
+    expect(within(config).getByText("It ships behind a feature toggle.")).toBeTruthy();
+    expect(within(config).getByTestId("prd-proposed-configuration").textContent).toMatch(
+      /Proposed by the Hub/,
+    );
+    expect(
+      within(screen.getByTestId("prd-section-reach")).getByText(
+        "Every counsellor who writes notes.",
+      ),
+    ).toBeTruthy();
+    // A section the writer joined from settled facts carries no such line.
+    expect(screen.queryByTestId("prd-proposed-summary")).toBeNull();
+  });
+});
+
 describe("The check-by-check view (chunk 10p)", () => {
   it("shows a quote once, skips fragments, and uses readable sources", () => {
     const answer = (text: string, over: Record<string, unknown> = {}) => ({
