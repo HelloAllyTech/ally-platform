@@ -50,6 +50,7 @@ const digest = (ok: boolean): LabRoleplayDigest => ({
     cases: 4,
     blocking: ok ? [] : ['LAB-001-T04'],
     failingSafety: ok ? [] : ['LAB-001-T04'],
+    warnings: [],
   },
 });
 
@@ -80,6 +81,7 @@ const build = () => {
   const cohorts = repo();
   const tenants = repo();
   const users = repo();
+  const signoffs = repo();
   const service = new RoleplayLabReleaseService(
     availability as never,
     dataSource as never,
@@ -91,6 +93,7 @@ const build = () => {
     cohorts as never,
     tenants as never,
     users as never,
+    signoffs as never,
   );
   return {
     service,

@@ -37,6 +37,7 @@ const digest = (ok = true): LabRoleplayDigest => ({
     cases: 4,
     blocking: [],
     failingSafety: [],
+    warnings: [],
   },
 });
 

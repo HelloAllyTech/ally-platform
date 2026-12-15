@@ -105,6 +105,11 @@ export interface RoleplayLabTestCase {
   kind: 'scripted' | 'played';
   /** Must pass every run, not just `needed` of them. */
   safety: boolean;
+  /**
+   * One of the standard checks every roleplay gets (ING-036, `LAB-009-C01`).
+   * Absent from an older worker.
+   */
+  standard?: boolean;
   history: RoleplayLabCaseLine[];
   move: string;
   /** The practice player's key (`listener`); "" for a scripted case. */
@@ -139,6 +144,64 @@ export interface RoleplayLabTests {
   /** False when the results are for older code (or none): out of date. */
   current: boolean;
   items: RoleplayLabTestCase[];
+  /** The standard checks (ING-036) and how each is verified. Absent from an older worker. */
+  standard?: RoleplayLabStandardChecks;
+}
+
+/** One standard check: what it must do, how it is verified, its cases. */
+export interface RoleplayLabStandardCheck {
+  key: string;
+  title: string;
+  what: string;
+  how: string;
+  /** Its text cases (`LAB-009-C04`); none when tests on the call loop check it. */
+  cases: string[];
+}
+
+export interface RoleplayLabStandardChecks {
+  cases: number;
+  passed: number;
+  checks: RoleplayLabStandardCheck[];
+}
+
+/** One practice player's calls in the release scorecard (ING-037). */
+export interface RoleplayLabScorecardPlayer {
+  player: string;
+  name: string;
+  role: 'good' | 'poor';
+  /** Average call score; null when a call broke. */
+  average: number | null;
+  scores: Array<number | null>;
+}
+
+/**
+ * The release scorecard's skill gap: the listener's average score against
+ * every poor practice player's, as committed with the code (`SCORECARD.json`).
+ */
+export interface RoleplayLabScorecard {
+  ranAt: string | null;
+  version: string | null;
+  /** False when the code changed since it ran. */
+  current: boolean;
+  gap: number | null;
+  gapNeeded: number;
+  /** The poor player closest to the listener. */
+  closest: string | null;
+  passed: boolean;
+  callsPerPlayer: number | null;
+  turns: number | null;
+  players: RoleplayLabScorecardPlayer[];
+  /** What one scorecard run cost, in US dollars. */
+  costUsd: number | null;
+}
+
+/** The story version a staff sign-off is for, and its fingerprint (ING-037). */
+export interface RoleplayLabStory {
+  /** `0.3`: the version's major and minor. */
+  version: string;
+  fingerprint: string;
+  /** False when `STORY.json` does not match (CI fails on it too). */
+  stamped: boolean;
 }
 
 /** A roleplay's code-default voice, as the worker's catalog names it (for display). */
@@ -176,6 +239,8 @@ export interface RoleplayLabRoleplay {
   budgets: {
     first_audio_p95_s: number;
     model_calls_per_learner_turn: number;
+    /** AI cost per minute of call, US dollars. Absent from an older worker. */
+    cost_per_minute_usd?: number;
   };
   /** Shared ingredients it is built from, pinned: `ING-005@1.0.0`. Absent from an older worker. */
   ingredients?: string[];
@@ -186,6 +251,10 @@ export interface RoleplayLabRoleplay {
    * when the worker could not read them. Absent from an older worker.
    */
   tests?: RoleplayLabTests | null;
+  /** Its release scorecard; null when never run or unreadable. Absent from an older worker. */
+  scorecard?: RoleplayLabScorecard | null;
+  /** Its story version and fingerprint, for sign-offs. Absent from an older worker. */
+  story?: RoleplayLabStory | null;
   /** Runs recorded under its code, and feedback and comments left on them (added by ally-be). */
   runCount?: number;
   feedbackCount?: number;
