@@ -689,5 +689,14 @@ describe('a question asked without a card (Ankita, 2026-12-11)', () => {
     expect(
       refusedQuestionReply(['ask_refused:question_out_of_stage']),
     ).toContain('Brief tab');
+    expect(
+      refusedQuestionReply(
+        ['ask_refused:question_out_of_stage'],
+        ['what the learner should be able to do'],
+      ),
+    ).toBe(
+      'Before that, I still need what the learner should be able to do. Tell me in your own ' +
+        'words, or say "go with your recommendation".',
+    );
   });
 });
