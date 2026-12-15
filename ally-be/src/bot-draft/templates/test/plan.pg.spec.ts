@@ -38,7 +38,8 @@ describePg('Plan card after a real install (Postgres)', () => {
   };
   const readDraft = async () => {
     const [d] = await ds.query(
-      `SELECT id, chatbot_id AS "chatbotId", status, draft_config AS "draftConfig", industry
+      `SELECT id, chatbot_id AS "chatbotId", status, draft_config AS "draftConfig", industry,
+              source, blank, touched_at AS "touchedAt"
          FROM bot_drafts WHERE id = $1`,
       [draftId],
     );
@@ -46,11 +47,31 @@ describePg('Plan card after a real install (Postgres)', () => {
   };
   const drafts = {
     findById: jest.fn(async () => readDraft()),
+    // As BotDraftService.update does: only the fields given change.
     update: jest.fn(
-      async (d: { id: string }, patch: { draftConfig: object }) => {
+      async (
+        d: { id: string },
+        patch: {
+          draftConfig?: object;
+          source?: object;
+          blank?: boolean;
+          touchedAt?: Date;
+        },
+      ) => {
         await ds.query(
-          `UPDATE bot_drafts SET draft_config = $2::jsonb WHERE id = $1`,
-          [d.id, JSON.stringify(patch.draftConfig)],
+          `UPDATE bot_drafts SET
+             draft_config = COALESCE($2::jsonb, draft_config),
+             source = COALESCE($3::jsonb, source),
+             blank = COALESCE($4, blank),
+             touched_at = COALESCE($5, touched_at)
+           WHERE id = $1`,
+          [
+            d.id,
+            patch.draftConfig ? JSON.stringify(patch.draftConfig) : null,
+            patch.source ? JSON.stringify(patch.source) : null,
+            patch.blank ?? null,
+            patch.touchedAt ?? null,
+          ],
         );
         return readDraft();
       },
