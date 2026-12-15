@@ -430,7 +430,7 @@ const VersionMenu: React.FC<{
     <select
       value={v.version}
       onChange={e => onPick(Number(e.target.value))}
-      className="min-w-0 max-w-[240px] cursor-pointer truncate border-0 border-b border-solid border-border-dark bg-background-secondary px-1.5 py-[3px] text-sm text-typography-900"
+      className="min-w-0 max-w-[150px] cursor-pointer truncate border-0 border-b border-solid border-border-dark bg-background-secondary px-1.5 py-[3px] text-sm text-typography-900"
       data-testid="prd-version-menu"
     >
       {doc.versions.map(o => (
@@ -733,7 +733,7 @@ export const PrdDocumentView: React.FC<{
   // Only the latest version is edited; an older one is read as it was.
   const editable = doc.canEdit && !!v && v.version === doc.latest;
   const header = (
-    <div className="flex items-center gap-2 border-0 border-b border-solid border-border-light px-4 py-2.5 md:gap-2.5 md:px-5 md:py-3">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-0 border-b border-solid border-border-light px-4 py-2.5 md:gap-x-2.5 md:px-5 md:py-3">
       <span className="hidden md:inline-flex">
         <Lock locked={doc.status === "ready" && !doc.beingUpdated.length} />
       </span>
@@ -741,14 +741,14 @@ export const PrdDocumentView: React.FC<{
       {v && (
         <>
           <VersionMenu doc={doc} v={v} onPick={onPick} />
-          <span className="text-xs text-typography-700 md:hidden">
+          <span className="whitespace-nowrap text-xs text-typography-700 md:hidden">
             {d.versionShort(v.version, shortDate(v.writtenAt))}
           </span>
         </>
       )}
       {headerNote && (
         <span
-          className="min-w-0 truncate text-xs text-typography-700"
+          className="order-last min-w-0 basis-full truncate text-xs text-typography-700"
           data-testid="prd-header-note"
         >
           {headerNote}

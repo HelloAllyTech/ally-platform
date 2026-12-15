@@ -198,7 +198,7 @@ export const homeNeeds = (
 };
 
 const quickButton =
-  "max-w-[260px] shrink-0 cursor-pointer truncate border border-solid border-border-medium bg-white px-3 py-1.5 text-sm text-typography-900 hover:bg-background-secondary";
+  "min-w-0 max-w-[260px] shrink cursor-pointer truncate border border-solid border-border-medium bg-white px-3 py-1.5 text-sm text-typography-900 hover:bg-background-secondary";
 
 /**
  * A leader choice's one click: "Make <suggested> the leader", once the people are read (the same
@@ -354,9 +354,10 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
             <li
               key={row.id}
               data-testid="home-need"
-              className="flex items-center gap-4 border-0 border-b border-solid border-border-light px-4 py-3 last:border-b-0"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 border-0 border-b border-solid border-border-light px-4 py-3 last:border-b-0 md:flex-nowrap"
             >
-              <span className="w-[104px] shrink-0">
+              {/* 12-15: on a phone the tag and title fill the first line, the actions the next. */}
+              <span className="shrink-0 md:w-[104px]">
                 <span className={`whitespace-nowrap px-2 py-0.5 text-xs ${TAG_TONE[row.kind]}`}>
                   {row.stuck ? c.stuckDays(row.stuck.days) : c.kind[row.kind]}
                 </span>
@@ -371,49 +372,51 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
                   </span>
                 )}
               </span>
-              {row.quick && (
-                <button
-                  type="button"
-                  onClick={() => quickAnswer(row, row.quick!)}
-                  title={c.quickHint(row.quick)}
-                  className={quickButton}
-                >
-                  {c.quick(row.quick)}
-                </button>
-              )}
-              {row.leader && (
-                <LeaderQuick code={row.leader} onPick={p => quickLeader(row, row.leader!, p)} />
-              )}
-              {row.edit && (
-                <button
-                  type="button"
-                  onClick={() => quickEdit(row, row.edit!)}
-                  className={quickButton}
-                >
-                  {workCopy.accept}
-                </button>
-              )}
-              {row.readyIdea && (
-                <button
-                  type="button"
-                  onClick={() => quickReady(row, row.readyIdea!)}
-                  className={quickButton}
-                >
-                  {workCopy.make}
-                </button>
-              )}
-              {row.stuck && (
-                <button
-                  type="button"
-                  onClick={() => quickStuck(row, row.stuck!.code)}
-                  className={quickButton}
-                >
-                  {workCopy.acceptForBuilding}
-                </button>
-              )}
-              <Link to={row.to} className="shrink-0 text-sm text-primary-500">
-                {row.kind === "reply" ? workCopy.reply : c.open}
-              </Link>
+              <span className="flex w-full min-w-0 items-center justify-end gap-4 md:w-auto md:shrink-0">
+                {row.quick && (
+                  <button
+                    type="button"
+                    onClick={() => quickAnswer(row, row.quick!)}
+                    title={c.quickHint(row.quick)}
+                    className={quickButton}
+                  >
+                    {c.quick(row.quick)}
+                  </button>
+                )}
+                {row.leader && (
+                  <LeaderQuick code={row.leader} onPick={p => quickLeader(row, row.leader!, p)} />
+                )}
+                {row.edit && (
+                  <button
+                    type="button"
+                    onClick={() => quickEdit(row, row.edit!)}
+                    className={quickButton}
+                  >
+                    {workCopy.accept}
+                  </button>
+                )}
+                {row.readyIdea && (
+                  <button
+                    type="button"
+                    onClick={() => quickReady(row, row.readyIdea!)}
+                    className={quickButton}
+                  >
+                    {workCopy.make}
+                  </button>
+                )}
+                {row.stuck && (
+                  <button
+                    type="button"
+                    onClick={() => quickStuck(row, row.stuck!.code)}
+                    className={quickButton}
+                  >
+                    {workCopy.acceptForBuilding}
+                  </button>
+                )}
+                <Link to={row.to} className="shrink-0 text-sm text-primary-500">
+                  {row.kind === "reply" ? workCopy.reply : c.open}
+                </Link>
+              </span>
             </li>
           ),
         )}

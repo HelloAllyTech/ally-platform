@@ -29,6 +29,8 @@ interface ComposerMessage {
   ideaId?: string;
   /** The question waiting for a reply in that chat, if any. */
   questionId?: string;
+  /** 12-15: the question chat it is asked in (no idea in view), to carry that chat on. */
+  chatId?: string;
   text: string;
   source?: HubCaptureSource;
 }
@@ -56,6 +58,7 @@ export const useSendFromComposer = () => {
   const sendFromComposer = async ({
     ideaId,
     questionId,
+    chatId,
     text,
     source = "typed",
   }: ComposerMessage): Promise<ComposerOutcome> => {
@@ -85,7 +88,12 @@ export const useSendFromComposer = () => {
       // files them with the report only when the message reads as something broken.
       // The browser's own address: this hook also runs where no router is mounted.
       const context = collectBugReportContext(window.location);
-      const result = await sendComposer({ words, source, context }).unwrap();
+      const result = await sendComposer({
+        words,
+        source,
+        context,
+        ...(chatId ? { chatId } : {}),
+      }).unwrap();
       return { kind: "captured", result, context };
     } catch (e) {
       toast.error(hubErrorMessage(e, homeCopy.sendFailed));

@@ -29,9 +29,12 @@ export const hubCopy = {
     stuck: "Stuck",
     recentChats: "Recent chats",
     /** A chat's stage tag in Recent chats. */
+    // 12-15 (owner): each tag says what the chat is now. A chat starts as a Question or an Idea;
+    // a question can become an idea, and an idea an Opportunity.
     chatStage: {
-      not_started: "Not started",
-      in_interview: "In interview",
+      question: "Question",
+      not_started: "Idea",
+      in_interview: "Idea",
       opportunity: "Opportunity",
       building: "Building",
       released: "Released",
@@ -625,6 +628,20 @@ export const usdSmall = (n: number) => (n > 0 && n < 0.01 ? "under $0.01" : usd(
  * Hub Home: capture, what was understood, and My ideas (chunk 04; ideas only since plan HP10). Canvas boards "Home"
  * and "Home · phone".
  */
+/** 12-15: a question asked on Home, as a chat of its own. */
+export const questionChatCopy = {
+  label: "Ask the Hub again in this chat",
+  placeholder: "Ask a follow-up, or describe an idea",
+  working: "Looking into it…",
+  failed: "The Hub couldn't answer that. Ask again in a moment.",
+  noAnswer: "No answer was saved for this one.",
+  becameIdea: "This chat is an idea now. Opening it…",
+  filedBug: "Filed as a bug.",
+  openBug: "Open it",
+  notFound: "We couldn't find that chat.",
+  backHome: "Back to Home",
+};
+
 export const homeCopy = {
   greeting: (name: string) => (name ? `Hi ${name.split(/\s+/)[0]}` : "Hi"),
   prompt: "Share an idea, ask about the Hub, or ask it to do something.",
@@ -1958,6 +1975,8 @@ export const boardCopy = {
   idea: "Idea",
   interview: "Interview",
   notStarted: (n: number) => `Not started · ${n}`,
+  /** 12-15: the board's columns as tabs on a phone. */
+  columnsLabel: "Board columns",
   days: (n: number) => `${n}d`,
   empty: "No ideas or Opportunities yet. An idea becomes one once its interview is done.",
   column: {
@@ -2580,6 +2599,8 @@ export const oppChatCopy = {
     }
   },
   chatTitle: "Chat",
+  /** 12-15: the Chat | PRD switch on a phone. */
+  paneLabel: "Show",
 };
 
 export const researchLiveCopy = {

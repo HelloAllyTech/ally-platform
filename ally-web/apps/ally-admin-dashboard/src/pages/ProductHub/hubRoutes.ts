@@ -18,6 +18,8 @@ export const HUB_SEGMENTS = {
   manual: "manual",
   updates: "updates",
   strategy: "strategy",
+  /** 12-15: a question asked on Home, as a chat of its own. */
+  chats: "chats",
 } as const;
 
 export const hubPath = {
@@ -35,6 +37,9 @@ export const hubPath = {
   /** One of an Opportunity's documents (older links: it opens the PRD at that section). */
   opportunityDocument: (code: string, pieceKey: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
+  /** 12-15: a question chat (a question asked on Home, until it becomes an idea). */
+  chat: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.chats}/${encodeURIComponent(id)}`,
   idea: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.ideas}/${encodeURIComponent(id)}`,
   /** User interviews (chunk 10e): the notes list, one note, a new note, editing one. */

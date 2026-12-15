@@ -1781,6 +1781,9 @@ export const ApiEndpoints = {
       `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/undo-bug`,
     // Chunk 10f: one composer message in its chat (the composer agent, or the simple rule).
     COMPOSER_TURNS: "/v1/product-hub/composer/turns",
+    /** 12-15: my question chats, and one of them. */
+    COMPOSER_CHATS: "/v1/product-hub/composer/chats",
+    COMPOSER_CHAT: (id: string) => `/v1/product-hub/composer/chats/${id}`,
     COMPOSER_AGENT: "/v1/product-hub/composer/agent",
     COMPOSER_TURN_UNDO: (id: string, index: number) =>
       `/v1/product-hub/composer/turns/${encodeURIComponent(id)}/actions/${index}/undo`,

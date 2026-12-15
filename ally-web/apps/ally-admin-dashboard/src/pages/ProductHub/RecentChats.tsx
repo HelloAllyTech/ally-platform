@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
+import { type HubQuestionChat, useGetHubQuestionChatsQuery } from "@api/productHubFrontDoor";
 import { type HubIdea, useGetHubIdeasQuery } from "@api/productHubIdeas";
 import { type HubOpportunityRow, useGetHubRoadmapQuery } from "@api/productHubRoadmap";
 
@@ -23,7 +24,8 @@ export interface RecentChat {
 
 /** The stage tag's colours (canvas board 1): yellow asking, blue Opportunity, purple building. */
 export const CHAT_STAGE_TONE: Record<ChatStage, string> = {
-  not_started: "bg-background-tertiary text-gray-700",
+  question: "bg-background-tertiary text-typography-900",
+  not_started: "bg-warning-50 text-warning-600",
   in_interview: "bg-warning-50 text-warning-600",
   opportunity: "bg-primary-50 text-primary-600",
   building: "bg-purple-200 text-purple-700",
@@ -34,11 +36,16 @@ export const CHAT_STAGE_TONE: Record<ChatStage, string> = {
 const ms = (t?: string | null) => (t ? Date.parse(t) || 0 : 0);
 
 /**
- * My ideas as chats, newest activity first, each tagged with where it is now. An idea that is an
- * Opportunity takes its Opportunity's stage from the Roadmap feed: Building, Released, or Closed
- * once it is not being pursued or is archived.
+ * My chats, newest activity first, each tagged with what it is now: my questions asked on Home
+ * (Question, until one becomes an idea: 12-15) and my ideas (Idea). An idea that is an Opportunity
+ * takes its Opportunity's stage from the Roadmap feed: Building, Released, or Closed once it is not
+ * being pursued or is archived.
  */
-export const recentChats = (ideas: HubIdea[], feed: HubOpportunityRow[]): RecentChat[] => {
+export const recentChats = (
+  ideas: HubIdea[],
+  feed: HubOpportunityRow[],
+  questions: HubQuestionChat[] = [],
+): RecentChat[] => {
   const byIdea = new Map(feed.filter(o => o.ideaId).map(o => [o.ideaId!, o]));
   const stageOf = (idea: HubIdea): ChatStage => {
     if (idea.state !== "opportunity") return idea.state;
@@ -48,29 +55,54 @@ export const recentChats = (ideas: HubIdea[], feed: HubOpportunityRow[]): Recent
     if (stage === "not_pursuing" || stage === "archived") return "closed";
     return "opportunity";
   };
-  return ideas
-    .map((idea, i) => ({ idea, i, at: ms(idea.activityAt) || ms(idea.updatedAt) }))
-    .sort((a, b) => b.at - a.at || a.i - b.i)
-    .map(({ idea }) => {
-      // 12-15 (owner): an Opportunity's chat and its PRD are one page, its Opportunity's.
-      const row = idea.state === "opportunity" ? byIdea.get(idea.id) : undefined;
-      return {
+  const asked = questions.map(q => ({
+    at: ms(q.activityAt),
+    chat: {
+      id: q.id,
+      title: q.title,
+      stage: "question" as const,
+      href: hubPath.chat(q.id),
+    },
+  }));
+  const ideaChats = ideas.map(idea => {
+    // 12-15 (owner): an Opportunity's chat and its PRD are one page, its Opportunity's.
+    const row = idea.state === "opportunity" ? byIdea.get(idea.id) : undefined;
+    return {
+      at: ms(idea.activityAt) || ms(idea.updatedAt),
+      chat: {
         id: idea.id,
         title: idea.title,
         stage: stageOf(idea),
         href: row ? hubPath.opportunity(row.code) : hubPath.idea(idea.id),
-      };
-    });
+      },
+    };
+  });
+  return [...asked, ...ideaChats]
+    .map((x, i) => ({ ...x, i }))
+    .sort((a, b) => b.at - a.at || a.i - b.i)
+    .map(x => x.chat);
 };
 
 /**
  * Recent chats as the Hub's right rail (12-15, owner): open, it is a 280px column beside the page;
  * » folds it to a thin strip with « to open it again, and the choice is kept per person. Wide
  * screens only: a phone reaches the same list from the Menu drawer.
+ *
+ * 12-15 (owner: "very congested"): an Opportunity's page is chat and PRD side by side, so there the
+ * rail starts folded whatever was saved; « opens it for that page only, without changing the
+ * saved choice.
  */
 export const RecentChatsRail: React.FC = () => {
   const { userId } = useHubSignedIn();
-  const [open, setOpen] = usePanelOpen(userId);
+  const [saved, setSaved] = usePanelOpen(userId);
+  const { pathname } = useLocation();
+  const workspace = /\/roadmap\/[^/]+\/?$/.test(pathname);
+  const [openedOn, setOpenedOn] = React.useState<string | null>(null);
+  const open = workspace ? openedOn === pathname : saved;
+  const setOpen = (next: boolean) => {
+    if (workspace) setOpenedOn(next ? pathname : null);
+    else setSaved(next);
+  };
   const r = shellCopy.recent;
   if (!open)
     return (
@@ -117,7 +149,8 @@ export const RecentChats: React.FC<{
   const { pathname } = useLocation();
   const { data: ideas } = useGetHubIdeasQuery(null);
   const { data: roadmap } = useGetHubRoadmapQuery();
-  const chats = recentChats(ideas ?? [], roadmap?.items ?? []);
+  const { data: questions } = useGetHubQuestionChatsQuery();
+  const chats = recentChats(ideas ?? [], roadmap?.items ?? [], questions ?? []);
   const r = shellCopy.recent;
   const hide = onHide && (
     <button

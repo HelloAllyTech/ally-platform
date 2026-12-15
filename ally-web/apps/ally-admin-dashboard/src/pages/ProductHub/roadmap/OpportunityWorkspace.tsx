@@ -23,7 +23,7 @@ import { StageTag, card, cardHead } from "./OpportunityStage";
 import { PrdRow } from "./Prd";
 import { PrdDocument, PrdSectionsCard } from "./PrdDocument";
 import { IdeaInterview, useInterview } from "../home/IdeaInterview";
-import { OpportunityChat, OpportunityChatComposer } from "../home/OpportunityChat";
+import { OpportunityChat, OpportunityChatComposer, SHOW_PRD_EVENT } from "../home/OpportunityChat";
 import { hubPath } from "../hubRoutes";
 
 /** The PRD header's line: who leads it and where its build is. */
@@ -39,8 +39,10 @@ export const prdHeaderLine = (o: HubOpportunity) =>
  * said since, with the box to ask or tell the Hub what to change. The PRD is on the right, its
  * leader and build on its header line; a change can come from the chat (it waits highlighted in
  * its section, with Accept edit / Reject there) or from editing a section in place. Its stage,
- * leader, build, comments and activity follow the PRD. On a narrow screen the PRD drops below the
- * chat.
+ * leader, build, comments and activity follow the PRD. 12-15 (owner): on a narrow screen the two
+ * stacked read badly (the box mid-page, the PRD hanging under it), so below `lg` a Chat | PRD switch
+ * under the title shows one at a time, the box docked at the bottom of the chat. "Show it" on a
+ * suggestion switches to the PRD (`SHOW_PRD_EVENT`).
  *
  * The interview is the idea's, which only the person who raised it can read: anyone else gets the
  * chat since it became an Opportunity, without the earlier messages.
@@ -66,11 +68,19 @@ export const OpportunityWorkspace: React.FC<{
   };
   // Chunk 10p: an Opportunity whose PRD was interviewed reads as a written document.
   const asDocument = !!o.prd?.sections.some(s => s.needed);
+  const [pane, setPane] = React.useState<"chat" | "prd">("chat");
+  React.useEffect(() => {
+    const show = () => setPane("prd");
+    window.addEventListener(SHOW_PRD_EVENT, show);
+    return () => window.removeEventListener(SHOW_PRD_EVENT, show);
+  }, []);
 
   return (
     <div className="flex w-full flex-col lg:h-full" data-testid="opportunity-workspace">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-0 border-b border-solid border-border-light px-4 py-3 md:px-6">
-        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-0.5">
+        {/* 12-15: on a phone the ⋯ sits beside the title and the stage and its buttons take the
+            next line, one row that scrolls sideways if it must (rows never wrap). */}
+        <div className="flex min-w-0 flex-[1_1_calc(100%-3.5rem)] flex-col gap-0.5 md:flex-[1_1_320px]">
           <span className="text-xs text-typography-700">{metaLine(o)}</span>
           <div className="flex min-w-0 items-start gap-2">
             <h1
@@ -82,14 +92,41 @@ export const OpportunityWorkspace: React.FC<{
             {o.can?.edit && <TitleEdit title={o.title} max={120} onSave={saveTitle} />}
           </div>
         </div>
-        <StageTag stage={stage} />
-        <StageActions o={o} inline />
-        <HubBornMenu o={o} />
+        <div className="order-2 flex min-w-0 max-w-full items-center gap-3 overflow-x-auto whitespace-nowrap md:order-none md:overflow-visible">
+          <StageTag stage={stage} />
+          <StageActions o={o} inline />
+        </div>
+        <div className="order-1 shrink-0 md:order-none">
+          <HubBornMenu o={o} />
+        </div>
+      </div>
+      <div
+        role="tablist"
+        aria-label={oc.paneLabel}
+        data-testid="workspace-pane-switch"
+        className="flex border-0 border-b border-solid border-border-light bg-white px-4 lg:hidden"
+      >
+        {(["chat", "prd"] as const).map(k => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={pane === k}
+            onClick={() => setPane(k)}
+            className={`flex-1 cursor-pointer border-0 border-b-2 border-solid bg-transparent px-3 py-2.5 text-sm ${
+              pane === k
+                ? "border-primary-500 font-semibold text-typography-900"
+                : "border-transparent text-typography-700"
+            }`}
+          >
+            {k === "chat" ? oc.chatTitle : c.prd.title}
+          </button>
+        ))}
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section
           aria-label={oc.chatTitle}
-          className="flex min-w-0 flex-col bg-background-secondary lg:min-h-0 lg:w-1/2"
+          className={`${pane === "chat" ? "flex" : "hidden"} min-w-0 flex-1 flex-col bg-background-secondary lg:flex lg:min-h-0 lg:w-1/2 lg:flex-none`}
           data-testid="workspace-chat"
         >
           <div className="flex flex-col gap-4 px-4 py-4 md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
@@ -108,13 +145,13 @@ export const OpportunityWorkspace: React.FC<{
               }
             />
           </div>
-          <div className="shrink-0 border-0 border-t border-solid border-border-light bg-white px-4 pb-4 pt-3 md:px-6">
+          <div className="sticky bottom-0 z-10 shrink-0 border-0 border-t border-solid border-border-light bg-white px-4 pb-4 pt-3 md:px-6 lg:static">
             <OpportunityChatComposer code={o.code} />
           </div>
         </section>
         <section
           aria-label={c.prd.title}
-          className="flex min-w-0 flex-col gap-4 border-0 border-solid border-border-light bg-white px-4 py-4 md:px-6 lg:min-h-0 lg:w-1/2 lg:overflow-y-auto lg:border-l"
+          className={`${pane === "prd" ? "flex" : "hidden"} min-w-0 flex-col gap-4 border-0 border-solid border-border-light bg-white px-4 py-4 md:px-6 lg:flex lg:min-h-0 lg:w-1/2 lg:overflow-y-auto lg:border-l`}
           data-testid="workspace-prd"
         >
           {asDocument ? (

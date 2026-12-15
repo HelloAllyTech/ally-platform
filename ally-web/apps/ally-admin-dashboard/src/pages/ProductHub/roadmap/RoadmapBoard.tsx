@@ -176,7 +176,8 @@ export const RoadmapBoard: React.FC = () => {
   const notStarted = data?.ideas?.notStarted ?? 0;
   return (
     <div data-testid="hub-roadmap-board" className="relative flex min-h-full flex-col bg-gray-200">
-      <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm md:px-6">
+      {/* On a phone the filters stay one row and scroll sideways (rows never wrap). */}
+      <div className="flex items-center gap-3 overflow-x-auto whitespace-nowrap px-4 py-2.5 text-sm md:flex-wrap md:overflow-visible md:px-6">
         <div
           role="group"
           aria-label={c.viewLabel}
@@ -243,7 +244,7 @@ export const RoadmapBoard: React.FC = () => {
         <button
           type="button"
           data-testid="hub-new-opportunity"
-          className={primaryButton}
+          className={`${primaryButton} shrink-0`}
           onClick={() => setCreating(true)}
         >
           {parityCopy.newOpportunity.open}
@@ -259,11 +260,17 @@ export const RoadmapBoard: React.FC = () => {
           {c.empty}
         </p>
       ) : view === "board" ? (
-        <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-4 pb-6 md:px-6">
+        <PhoneColumns
+          columns={columns}
+          counts={Object.fromEntries(
+            columns.map(col => [col, rows.filter(i => i.col === col).length]),
+          )}
+          notStarted={hasIdeas ? notStarted : null}
+        >
           {hasIdeas && (
             <div
               data-testid="hub-board-not-started"
-              className="flex w-9 shrink-0 items-start justify-center bg-gray-100 py-3"
+              className="hidden w-9 shrink-0 items-start justify-center bg-gray-100 py-3 md:flex"
             >
               <span className="whitespace-nowrap text-sm font-semibold text-typography-900 [writing-mode:vertical-rl]">
                 {c.notStarted(notStarted)}
@@ -280,12 +287,12 @@ export const RoadmapBoard: React.FC = () => {
               onOpen={code => set(OPEN_PARAM, code)}
             />
           ))}
-        </div>
+        </PhoneColumns>
       ) : (
-        <div className="px-4 pb-6 md:px-6">
+        <div className="overflow-x-auto px-4 pb-6 md:px-6">
           <table
             data-testid="hub-roadmap-list"
-            className="w-full border-collapse border border-solid border-border-light bg-white text-sm"
+            className="w-full min-w-[560px] border-collapse border border-solid border-border-light bg-white text-sm"
           >
             <thead>
               <tr className="text-left text-xs text-typography-700">
@@ -353,6 +360,83 @@ export const RoadmapBoard: React.FC = () => {
         />
       )}
     </div>
+  );
+};
+
+/**
+ * 12-15 (owner): the board on a phone, as Jira, Trello and Basecamp's card table do it: one column
+ * at a time, full width, swiped sideways (it snaps to each column), with the columns as tabs above
+ * it, each with its count; tapping one scrolls to it and the one in view is lit. Not started, a
+ * thin strip on a wide screen, is a line above the tabs. Cards are tapped, never dragged. From
+ * `md` up it is the desktop board: every column side by side, no tabs.
+ */
+const PhoneColumns: React.FC<{
+  columns: Column[];
+  counts: Record<string, number>;
+  notStarted: number | null;
+  children: React.ReactNode;
+}> = ({ columns, counts, notStarted, children }) => {
+  const scroller = React.useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState<Column>(columns[0]);
+  const columnEl = (col: Column) =>
+    scroller.current?.querySelector<HTMLElement>(`[data-board-col="${col}"]`) ?? null;
+  const onScroll = () => {
+    const el = scroller.current;
+    if (!el) return;
+    const left = el.scrollLeft + el.clientWidth / 3;
+    let lit = columns[0];
+    for (const col of columns) {
+      const c0 = columnEl(col);
+      if (c0 && c0.offsetLeft - el.offsetLeft <= left) lit = col;
+    }
+    if (lit !== inView) setInView(lit);
+  };
+  const go = (col: Column) => {
+    const el = scroller.current;
+    const target = columnEl(col);
+    if (!el || !target) return;
+    el.scrollTo({ left: target.offsetLeft - el.offsetLeft - 16, behavior: "smooth" });
+    setInView(col);
+  };
+  return (
+    <>
+      <div className="md:hidden" data-testid="hub-board-phone-tabs">
+        {notStarted !== null && (
+          <p className="m-0 px-4 pb-1 text-xs text-typography-700">{c.notStarted(notStarted)}</p>
+        )}
+        <div
+          role="tablist"
+          aria-label={c.columnsLabel}
+          className="flex gap-1.5 overflow-x-auto whitespace-nowrap px-4 pb-2"
+        >
+          {columns.map(col => (
+            <button
+              key={col}
+              type="button"
+              role="tab"
+              aria-selected={inView === col}
+              onClick={() => go(col)}
+              className={`shrink-0 cursor-pointer border border-solid px-3 py-1.5 text-sm ${
+                inView === col
+                  ? "border-gray-900 bg-gray-900 text-white"
+                  : "border-border-medium bg-white text-typography-900"
+              }`}
+            >
+              {c.column[col].name}
+              <span className="ml-1.5 text-xs opacity-80">{counts[col] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div
+        ref={scroller}
+        onScroll={onScroll}
+        data-testid="hub-board-columns"
+        className="flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-6 md:snap-none md:px-6"
+      >
+        {children}
+      </div>
+    </>
   );
 };
 
@@ -424,7 +508,8 @@ const BoardColumn: React.FC<{
     <section
       aria-label={c.column[col].name}
       data-testid={`hub-board-${col}`}
-      className="flex w-[220px] shrink-0 flex-col gap-2 bg-gray-100 p-2"
+      data-board-col={col}
+      className="flex w-[calc(100vw-2rem)] shrink-0 snap-start flex-col gap-2 bg-gray-100 p-2 md:w-[220px]"
     >
       <header className="px-1">
         <div className="flex items-baseline gap-2">

@@ -14,10 +14,14 @@ import type { HubOpportunityRow } from "@api/productHubRoadmap";
 const api = vi.hoisted(() => ({
   ideas: { current: [] as unknown[] },
   feed: { current: [] as unknown[] },
+  questions: { current: [] as unknown[] },
 }));
 
 vi.mock("@api/productHubIdeas", () => ({
   useGetHubIdeasQuery: () => ({ data: api.ideas.current }),
+}));
+vi.mock("@api/productHubFrontDoor", () => ({
+  useGetHubQuestionChatsQuery: () => ({ data: api.questions.current }),
 }));
 vi.mock("@api/productHubRoadmap", () => ({
   useGetHubRoadmapQuery: () => ({ data: { items: api.feed.current } }),
@@ -40,6 +44,7 @@ const opp = (ideaId: string, stage: string) =>
 beforeEach(() => {
   api.ideas.current = [];
   api.feed.current = [];
+  api.questions.current = [];
   window.localStorage.clear();
 });
 
@@ -93,6 +98,44 @@ describe("recentChats", () => {
   });
 });
 
+// 12-15 (owner): a question asked on Home is a chat too, tagged Question, among the ideas by
+// activity; each tag says what the chat is now (a new idea and one in interview are both Idea).
+describe("question chats in Recent chats", () => {
+  it("mixes my questions with my ideas, newest first, tagged Question and Idea", () => {
+    const rows = recentChats(
+      [
+        idea("a", "in_interview", "2026-12-01T00:00:00Z"),
+        idea("b", "not_started", "2026-12-09T00:00:00Z"),
+      ],
+      [],
+      [{ id: "q1", title: "Who leads OPP-0142?", activityAt: "2026-12-05T00:00:00Z" }],
+    );
+    expect(rows.map(r => [r.id, r.stage, r.href])).toEqual([
+      ["b", "not_started", "/product-hub/ideas/b"],
+      ["q1", "question", "/product-hub/chats/q1"],
+      ["a", "in_interview", "/product-hub/ideas/a"],
+    ]);
+  });
+
+  it("shows a question's tag as Question, and a new idea's as Idea", () => {
+    api.ideas.current = [idea("b", "not_started", "2026-12-09T00:00:00Z", "Offline mode")];
+    api.questions.current = [
+      { id: "q1", title: "Who leads OPP-0142?", activityAt: "2026-12-10T00:00:00Z" },
+    ];
+    render(
+      <MemoryRouter initialEntries={["/product-hub/chats/q1"]}>
+        <RecentChats />
+      </MemoryRouter>,
+    );
+    const links = within(screen.getByTestId("hub-recent-chats")).getAllByRole("link");
+    expect(links.map(l => l.textContent)).toEqual([
+      "Who leads OPP-0142?Question",
+      "Offline modeIdea",
+    ]);
+    expect(links[0].getAttribute("aria-current")).toBe("page");
+  });
+});
+
 describe("RecentChats", () => {
   it("lists each chat with its stage tag, the open one lit, the full title on hover", () => {
     api.ideas.current = [
@@ -109,7 +152,7 @@ describe("RecentChats", () => {
     expect(within(list).getByRole("heading", { name: "Recent chats" })).toBeTruthy();
     const links = within(list).getAllByRole("link");
     expect(links.map(l => l.textContent)).toEqual([
-      "Supervisors can't see the queueIn interview",
+      "Supervisors can't see the queueIdea",
       "Offline modeBuilding",
     ]);
     expect(links[0].getAttribute("title")).toBe("Supervisors can't see the queue");
@@ -154,6 +197,18 @@ describe("RecentChatsRail (12-15)", () => {
     expect(screen.getByTestId("hub-recent-rail").dataset.open).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Show recent chats" }));
     expect(screen.getByTestId("hub-recent-rail").dataset.open).toBe("true");
+  });
+
+  it("starts folded on an Opportunity's page, and « there leaves my saved choice alone (12-15)", () => {
+    render(
+      <MemoryRouter initialEntries={["/product-hub/roadmap/OPP-0142"]}>
+        <RecentChatsRail />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("hub-recent-rail").dataset.open).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Show recent chats" }));
+    expect(screen.getByTestId("hub-recent-rail").dataset.open).toBe("true");
+    expect(window.localStorage.getItem("product-hub-panel-open:7")).toBeNull();
   });
 
   it("keeps its heading and » with a line when I have no ideas yet", () => {

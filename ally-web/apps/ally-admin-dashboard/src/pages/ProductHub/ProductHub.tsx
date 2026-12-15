@@ -8,6 +8,7 @@ import { useGetHubNeedsYouCountQuery } from "@api/productHubNeedsYou";
 import { BugPage, BugReportPage, BugsHome } from "./bugs/BugsPages";
 import { HubHome } from "./home/HubHome";
 import { IdeaPage } from "./home/IdeaPage";
+import { QuestionChatPage } from "./home/QuestionChatPage";
 import { HubHeader } from "./HubHeader";
 import { useHubListeners, hubWatch } from "./hubLive";
 import { HubDrawer } from "./HubPanel";
@@ -100,6 +101,7 @@ export const ProductHub: React.FC = () => {
           <Routes>
             <Route index element={<HubHome />} />
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
+            <Route path={`${HUB_SEGMENTS.chats}/:id`} element={<QuestionChatPage />} />
             <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
             {/* Revamp R1: each tool's list sits beside its page. */}
             <Route element={<ToolColumn tool="interviews" />}>

@@ -229,7 +229,9 @@ const SuggestionPointer: React.FC<{ code: string; s: HubChatSuggestion }> = ({ c
             const el = document.getElementById(target);
             if (!el) return;
             e.preventDefault();
-            el.scrollIntoView({ behavior: "smooth", block: "start" });
+            // 12-15: on a phone the PRD is behind its tab; show it, then scroll once it is drawn.
+            window.dispatchEvent(new Event(SHOW_PRD_EVENT));
+            setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
           }}
           className="text-primary-500 underline hover:text-primary-600"
         >
@@ -243,6 +245,9 @@ const SuggestionPointer: React.FC<{ code: string; s: HubChatSuggestion }> = ({ c
 };
 
 /** The chat's turns, polled while the Hub is still answering one. */
+/** Sent by a suggestion's "Show it": on a phone the workspace switches to the PRD before scrolling. */
+export const SHOW_PRD_EVENT = "hub:show-prd";
+
 export const useOpportunityChat = (code: string) => {
   const [poll, setPoll] = useState(0);
   const q = useGetHubOpportunityChatQuery(code, { pollingInterval: poll });
