@@ -644,7 +644,7 @@ rows, which come from a CI runner's report with `promptTokens` already net of ca
 model's thinking, billed at the output rate: ally-ai long recorded only the candidate tokens as
 completion, so that difference is priced as output and is ~0 once thoughts are folded in.
 
-**`llm_usage."roomId"` is indexed** (`llm_usage_room_id_idx`, migration `1995810000000`) because a
+**`llm_usage."roomId"` is indexed** (`llm_usage_room_id_idx`, migration `1995820000000`) because a
 Roleplay Lab run has no scenario session when staff play it: the release gate prices a Lab
 roleplay's last 10 calls from their rooms' rows every minute (`src/roleplay-lab-release/service/lab-budgets.ts`).
 

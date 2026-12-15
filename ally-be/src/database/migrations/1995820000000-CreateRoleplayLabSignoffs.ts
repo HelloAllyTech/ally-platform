@@ -11,8 +11,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Plain CREATE INDEX, not CONCURRENTLY: TypeORM runs each migration inside a
  * transaction, and CONCURRENTLY cannot run in one.
  */
-export class CreateRoleplayLabSignoffs1995810000000 implements MigrationInterface {
-  name = 'CreateRoleplayLabSignoffs1995810000000';
+export class CreateRoleplayLabSignoffs1995820000000 implements MigrationInterface {
+  name = 'CreateRoleplayLabSignoffs1995820000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
