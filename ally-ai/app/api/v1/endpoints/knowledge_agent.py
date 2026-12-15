@@ -15,6 +15,7 @@ from app.core.knowledge_agent.agent import KnowledgeAgentService
 from app.exceptions.custom_exceptions import (
     EmbeddingFailedException,
     LLMInvocationFailedException,
+    OwnKeyRefusedException,
     VectorDBSearchFailedException,
 )
 from app.schemas.knowledge_agent import (
@@ -48,6 +49,13 @@ def knowledge_errors(unexpected: str) -> Iterator[None]:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="The knowledge index is unavailable",
+        )
+    except OwnKeyRefusedException:
+        # MESH2: the builder's own key was refused. 402 with a code only: ally-be gives
+        # the turn its out-of-credits notice with the crisis lines.
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=OwnKeyRefusedException.CODE,
         )
     except LLMInvocationFailedException as e:
         # Surfaced as 502 rather than swallowed into a decline: a model outage is NOT
