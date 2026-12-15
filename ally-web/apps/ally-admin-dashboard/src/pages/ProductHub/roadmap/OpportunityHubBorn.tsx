@@ -42,7 +42,7 @@ import {
   monthLabel,
   monthOptions,
 } from "./OpportunityStage";
-import { HubBuildCard, SendToBuilderDialog } from "./SendToBuilder";
+import { HubBuildCard, useSendToBuilder } from "./SendToBuilder";
 
 /**
  * A Hub-born Opportunity's cards (chunk 10d): its stage, details, build note, menu and comments.
@@ -90,7 +90,8 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   const { act, busy } = useAction(o);
   const [confirming, setConfirming] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [dialog, setDialog] = useState<"builder" | "notPursuing" | null>(null);
+  const [dialog, setDialog] = useState<"notPursuing" | null>(null);
+  const toBuilder = useSendToBuilder(o);
   useEffect(() => {
     if (!confirming) return undefined;
     const t = window.setTimeout(() => setConfirming(false), 5000);
@@ -164,10 +165,10 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
       {canEdit && open && !o.build && (stage === "accepted" || stage === "building") && (
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || toBuilder.busy}
           data-testid="stage-send-to-builder"
           className={`${primaryButton} cursor-pointer self-start`}
-          onClick={() => setDialog("builder")}
+          onClick={() => void toBuilder.send()}
         >
           {p.toBuilder.send}
         </button>
@@ -194,7 +195,6 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           {confirming ? p.stage.confirmRelease : p.stage.markReleased}
         </button>
       )}
-      {dialog === "builder" && <SendToBuilderDialog o={o} open onClose={() => setDialog(null)} />}
       {dialog === "notPursuing" && (
         <NotPursuingDialog
           open

@@ -19,7 +19,7 @@ import { hubPath } from "../hubRoutes";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
 import { NewOpportunityDialog } from "./NewOpportunity";
 import { linkButton, primaryButton } from "./OpportunityParts";
-import { SendToBuilderDialog } from "./SendToBuilder";
+import { useSendToBuilder } from "./SendToBuilder";
 
 /** An Opportunity's stage; an older ally-be sends none (read as To build). */
 export const stageOf = (o: Pick<HubOpportunityRow, "stage">): HubStage => o.stage ?? "to_build";
@@ -528,7 +528,7 @@ const CardPanel: React.FC<{
   // 12-15: accepted and not in Builder yet: the panel's last button sends it.
   const canSend =
     !!o && (stage === "accepted" || stage === "building") && !o.build && !!o.can?.edit && !o.old;
-  const [sending, setSending] = useState(false);
+  const toBuilder = useSendToBuilder(o, canSend);
   const shaped = o
     ? [
         o.shapedBy.people
@@ -704,7 +704,8 @@ const CardPanel: React.FC<{
           ) : canSend ? (
             <button
               type="button"
-              onClick={() => setSending(true)}
+              onClick={() => void toBuilder.send()}
+              disabled={toBuilder.busy}
               data-testid="panel-send-to-builder"
               className="flex-1 cursor-pointer border-0 bg-primary-500 px-3 py-3.5 text-center text-sm text-white hover:bg-primary-600"
             >
@@ -719,7 +720,6 @@ const CardPanel: React.FC<{
             </Link>
           )}
         </div>
-        {o && sending && <SendToBuilderDialog o={o} open onClose={() => setSending(false)} />}
       </aside>
     </>
   );

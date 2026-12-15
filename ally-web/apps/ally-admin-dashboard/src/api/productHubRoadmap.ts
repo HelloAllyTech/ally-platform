@@ -564,12 +564,13 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
     }),
     sendHubToBuilder: builder.mutation<
       { sessionId: string; created: boolean; openingMessage: string | null },
-      { code: string; repos: string[] }
+      { code: string }
     >({
-      query: ({ code, repos }) => ({
+      // 12-15: no repos: Builder's own plan picks them.
+      query: ({ code }) => ({
         url: P.OPPORTUNITY_ACTION(code, "builder"),
         method: HttpMethod.POST,
-        body: { repos },
+        body: {},
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
