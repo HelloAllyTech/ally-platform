@@ -403,6 +403,31 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'ally-mcp',
+    name: 'Ally MCP (Connect Claude Code)',
+    whatItIs:
+      'One MCP server for coding agents (Claude Code on a laptop or in a cloud session) that ' +
+      'carries the Context Library, Product Manual, Roleplay Lab and Blog tools behind one ' +
+      "personal key, made from the admin console's profile menu → Connect Claude Code.",
+    reuseWhen:
+      "A feature should let staff's or engineers' Claude Code read or change something in Ally: " +
+      'add its tools as a new tool set here rather than building another MCP server with its own key.',
+    extendVia:
+      'A new tool set: an injectable service in its own module with definitions() and call(), a ' +
+      'value in AllyMcpToolset with its toggle and permission in ALLY_MCP_TOOLSET_GATES, and an ' +
+      'adapter in AllyMcpServerService. Tool names must stay unique across tool sets.',
+    modules: ['ally-be:src/ally-mcp'],
+    adminRoute: '/connect-claude-code',
+    keywords: [
+      'mcp',
+      'claude code',
+      'coding agent',
+      'agent key',
+      'connect claude code',
+      'cloud session',
+    ],
+  },
+  {
     id: 'course-copilot',
     name: 'Course Copilot',
     whatItIs:

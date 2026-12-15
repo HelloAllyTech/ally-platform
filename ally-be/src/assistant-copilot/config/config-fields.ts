@@ -368,6 +368,13 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     confirm: true,
     affectsAnswers: true,
   }),
+  // FX15 B-C16: about children (for parents, carers, teachers): the support box adds Childline 1098.
+  // A safety check like the age check: on a live bot turning it on reaches people at once; turning it
+  // off asks a person to confirm.
+  setting('aboutChildren', 'About children', 'safety', {
+    liveSafety: true,
+    confirmToLoosen: true,
+  }),
   // Good Bots phase 5: ask their age, and turn away anyone younger (`chatbot/age-check/age-check.ts`).
   setting('ageCheck', 'Age check', 'safety', {
     affectsAnswers: true,

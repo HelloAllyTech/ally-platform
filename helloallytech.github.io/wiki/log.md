@@ -8,6 +8,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-15] create | Ally MCP: new `platform/concepts.md` card, a `repos/ally-be.md` entry (`ally-mcp/` module) and a paragraph in `contributing/planning-with-context-library.md`. One server, `ally`, carries the Context Library, Product Manual, Roleplay Lab and Blog tools behind one `amk_` key made in admin → profile menu → Connect Claude Code; the four per-tool MCPs and their keys keep working.
+
 ## [2026-12-14] update | Roleplay Lab wisdom store: `platform/concepts.md` (Roleplay Lab card) describes the private store in ally-be (staff line ratings and turn labels, golden lines, the evidence ledger, failures and shared cases, side-by-side variants, the builder benchmark, the realism judge; `ING-031` to `ING-035`), write-scoped `rlk_` keys, and journals moving to pointers. Mechanism only: nothing the store holds is written here.
 ## [2026-12-14] update | Roleplay Lab call screen and live coach (`ING-029`): `platform/concepts.md` (Roleplay Lab card), `repos/ally-ai-learn.md` and `repos/ally-be.md` describe the join, call and results screens, pause, the live coach, portraits and per-roleplay voices.
 

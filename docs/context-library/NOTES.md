@@ -20,7 +20,7 @@ why; this file says where it ended up, what changed on the way, and what is stil
 | Content Catalogue sync | `service/context-catalogue-sync.service.ts`, `service/context-catalogue.subscriber.ts` |
 | Old-corpus import, copy, smoke check, retire | `service/context-kb-import.service.ts`, `service/context-kb-copy.service.ts` |
 | The automatic rollout after a release (drives the row above) | `service/context-library-rollout.service.ts`, `entity/cl-rollout-step.entity.ts` (`cl_rollout_steps`); admin view `ally-web/apps/ally-admin-dashboard/src/pages/ContextLibrary/ReleaseSteps.tsx` |
-| Engineers' MCP and read-only keys | `controller/context-library-mcp.controller.ts`, `service/context-reader-key.service.ts`; every repo's `.mcp.json` and `.claude/skills/context-library/SKILL.md` |
+| Engineers' MCP and read-only keys | `controller/context-library-mcp.controller.ts`, `service/context-reader-key.service.ts`; the tools and the `planning_context` prompt themselves are in `service/context-library-mcp-tools.service.ts`, which the one Ally MCP (`ally-be/src/ally-mcp/`, `amk_` keys) calls too; every repo's `.mcp.json` and `.claude/skills/context-library/SKILL.md` |
 | Admin and organisation routes | `controller/context-library.controller.ts` (`v1/context-library`), `controller/context-library-org.controller.ts` (`v1/context-library/org`) |
 | Prompts | `ally-be/src/prompts/context_library/*.txt`, contracts in `ally-be/src/prompt/contracts/prompt-contracts.ts`; AI task rows `context-library-*` in `ally-be/src/llm/constants/ai-task-registry.constants.ts` |
 | Migrations | `ally-be/src/database/migrations/1981000000000` to `1981001300000` |

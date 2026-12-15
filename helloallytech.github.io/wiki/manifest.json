@@ -88,8 +88,8 @@
         "workflow",
         "context-library"
       ],
-      "last_reconciled": "2026-11-10",
-      "words": 2120,
+      "last_reconciled": "2026-12-15",
+      "words": 2398,
       "url": "https://tech.helloally.ai/#/wiki/contributing/planning-with-context-library.md",
       "skip_reason": ""
     },
@@ -142,7 +142,7 @@
         "log"
       ],
       "last_reconciled": "",
-      "words": 15529,
+      "words": 15585,
       "url": "https://tech.helloally.ai/#/wiki/log.md",
       "skip_reason": "append-only history — read only when auditing what changed"
     },
@@ -346,7 +346,7 @@
         "reference"
       ],
       "last_reconciled": "2026-12-04",
-      "words": 19790,
+      "words": 20010,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },
@@ -682,8 +682,8 @@
         "nestjs",
         "api"
       ],
-      "last_reconciled": "2026-11-30",
-      "words": 9557,
+      "last_reconciled": "2026-12-15",
+      "words": 9722,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-be.md",
       "skip_reason": ""
     },

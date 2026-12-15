@@ -259,6 +259,27 @@ describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {
     );
   const context = { session: { id: 's-1' } } as any;
 
+  it('records a language card answer under the key update_brief reads (Ankita, 2026-12-15)', async () => {
+    const updateBrief = jest
+      .fn()
+      .mockResolvedValue({ modelResult: { ok: true }, events: [] });
+    const languageQuestion = {
+      id: 'q-lang',
+      field: 'languageIds',
+      options: [{ id: '1', label: 'English (India)', value: '1' }],
+    };
+    await build(updateBrief).recordAnswer(
+      { questionId: 'q-lang', answer: { optionIds: ['1'] } } as any,
+      [
+        { role: 'assistant', metadata: { questions: [languageQuestion] } },
+      ] as any,
+      context,
+    );
+    expect(updateBrief).toHaveBeenCalledWith({ languages: ['1'] }, context, {
+      fromTrainer: true,
+    });
+  });
+
   it('records a pick on a field question before the model reads it', async () => {
     const updateBrief = jest.fn().mockResolvedValue({
       modelResult: { ok: true },
@@ -274,7 +295,9 @@ describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {
       history,
       context,
     );
-    expect(updateBrief).toHaveBeenCalledWith({ mode: 'practice' }, context);
+    expect(updateBrief).toHaveBeenCalledWith({ mode: 'practice' }, context, {
+      fromTrainer: true,
+    });
     expect(out.frames[0].event).toBe('brief');
     expect(out.note).toMatch(
       /Recorded in the brief from this answer: mode = practice/,
@@ -345,6 +368,7 @@ describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {
     expect(updateBrief).toHaveBeenCalledWith(
       { client: { characterId: 'ch-77' } },
       context,
+      { fromTrainer: true },
     );
     // Browse with no character picked records nothing.
     updateBrief.mockClear();
@@ -396,6 +420,7 @@ describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {
     expect(updateBrief).toHaveBeenCalledWith(
       { competencyIds: ['comp-1', 'comp-9'] },
       context,
+      { fromTrainer: true },
     );
     // Several competencies picked in the library at once, none lost, no repeats.
     updateBrief.mockClear();
@@ -413,6 +438,7 @@ describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {
     expect(updateBrief).toHaveBeenCalledWith(
       { competencyIds: ['comp-1', 'comp-7', 'comp-8'] },
       context,
+      { fromTrainer: true },
     );
     // "Create a new competency" alone is not an answer.
     updateBrief.mockClear();

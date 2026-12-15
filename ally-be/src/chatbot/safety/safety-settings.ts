@@ -45,6 +45,12 @@ export interface SafeguardingContact {
 
 export interface ChatbotSafetySettings {
   audienceAge: AudienceAge;
+  /**
+   * FX15 B-C16 (decided 15 Dec, option C): the good bot is about children, for the adults around
+   * them (parents, carers, teachers). In India the support box then adds Childline 1098. Templates
+   * about children set it; the copilot sets it when the owner says so.
+   */
+  aboutChildren: boolean;
   retentionDays: number;
   noAnswerMode: NoAnswerMode;
   enabledLanguages: string[];
@@ -68,6 +74,7 @@ export const SAFETY_LIMITS = {
 
 export const SAFETY_DEFAULTS: ChatbotSafetySettings = {
   audienceAge: 'unstated',
+  aboutChildren: false,
   retentionDays: SAFETY_LIMITS.retentionDays.default,
   noAnswerMode: 'say_unknown_offer_person',
   enabledLanguages: [],
@@ -82,6 +89,7 @@ export const SAFETY_DEFAULTS: ChatbotSafetySettings = {
 /** The keys this module owns on a bot's stored override. */
 export const SAFETY_SETTING_KEYS = [
   'audienceAge',
+  'aboutChildren',
   'retentionDays',
   'noAnswerMode',
   'enabledLanguages',
@@ -135,6 +143,7 @@ export function safetySettingsOf(
     audienceAge: (AUDIENCE_AGES as readonly unknown[]).includes(s.audienceAge)
       ? (s.audienceAge as AudienceAge)
       : SAFETY_DEFAULTS.audienceAge,
+    aboutChildren: s.aboutChildren === true,
     retentionDays: inRange(
       s.retentionDays,
       SAFETY_LIMITS.retentionDays.min,
@@ -192,6 +201,8 @@ export function validateSafetySettings(
     !(AUDIENCE_AGES as readonly unknown[]).includes(next.audienceAge)
   )
     return `audienceAge is one of: ${AUDIENCE_AGES.join(', ')}`;
+  if (has('aboutChildren') && typeof next.aboutChildren !== 'boolean')
+    return 'aboutChildren is true or false';
   // Good Bots phase 5: the age check's own shape (`age-check/age-check.ts`). Its fit with the
   // audience is checked on the whole stored settings, where both are known.
   const ageCheck = ageCheckProblem((next as { ageCheck?: unknown }).ageCheck);
@@ -277,6 +288,8 @@ export function loosensSafetySetting(
   const b = safetySettingsOf(next);
   return (
     AGE_RANK[b.audienceAge] > AGE_RANK[a.audienceAge] ||
+    // FX15 B-C16: no longer about children takes Childline out of the support box.
+    (a.aboutChildren && !b.aboutChildren) ||
     b.retentionDays > a.retentionDays ||
     b.waitBeforeNoOneAvailableMinutes > a.waitBeforeNoOneAvailableMinutes ||
     (a.crisisResumeRule === 'never' && b.crisisResumeRule !== 'never') ||

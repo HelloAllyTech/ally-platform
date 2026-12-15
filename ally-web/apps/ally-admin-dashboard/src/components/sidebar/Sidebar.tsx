@@ -26,6 +26,7 @@ import {
   Languages,
   List,
   Mobile,
+  Plug,
   Report,
   Search,
   Settings,
@@ -88,12 +89,14 @@ import { useClickOutside, useUser } from "@hooks";
 import { isNavItemActive, sidebarItemsToShow } from "@utils/navigation";
 
 import { BuilderNavBadge } from "./BuilderNavBadge";
+// Direct path: a constant, without the page's own imports.
 import { isNavSearchSlashClaimed, isTextEntry } from "./navSearchShortcut";
 import { PmAgentNavBadge } from "./PmAgentNavBadge";
 import { ReportBugButton } from "./ReportBugButton";
 import { RoadmapNavBadge } from "./RoadmapNavBadge";
 import { SortableNavItem } from "./SortableNavItem";
 import { FeatureToggleKey } from "../../constants/featureToggles";
+import { ALLY_MCP_FEATURES } from "../../pages/ConnectClaudeCode/connectSnippets";
 
 const EXPANDED_WIDTH = 1200;
 // Below Tailwind's `md` the sidebar is an off-canvas drawer opened from the
@@ -308,6 +311,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
   const handleProfileSettingClick = () => {
     setIsUserMenuOpen(false);
     setOpenSettings(true);
+  };
+  // Connect Claude Code: for anyone holding at least one tool set a key can carry.
+  const canConnectClaudeCode = ALLY_MCP_FEATURES.some(key => features?.includes(key));
+  const handleConnectClaudeCodeClick = () => {
+    setIsUserMenuOpen(false);
+    navigate(ROUTES.CONNECT_CLAUDE_CODE);
   };
 
   const uploadProfile = async () => {
@@ -644,6 +653,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                 <ManageAccounts />
                 <span>{en.auth.profileSettings}</span>
               </button>
+              {canConnectClaudeCode && (
+                <button
+                  role="menuitem"
+                  onClick={handleConnectClaudeCodeClick}
+                  className="flex flex-row items-center w-full px-4 py-2 gap-2 text-left text-sm text-typography-900 hover:bg-background-secondary"
+                >
+                  <Plug size={20} />
+                  <span>{en.allyMcp.menuItem}</span>
+                </button>
+              )}
               <ReduceMotionMenuItem />
               <button
                 role="menuitem"

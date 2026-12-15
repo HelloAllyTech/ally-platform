@@ -30,6 +30,7 @@ import { RoleplayInterviewSessionRepository } from '../repository/roleplay-inter
 import {
   BROWSE_COMPETENCY_VALUE,
   CREATE_COMPETENCY_VALUE,
+  BROWSE_CHARACTER_VALUE,
   NEW_CHARACTER_VALUE,
 } from '../constants/roleplay-interview.constants';
 import { ROLEPLAY_TYPES } from '../constants/roleplay-types.data';
@@ -89,6 +90,55 @@ export interface RoleplayInterviewToolContext {
    * from its blocking findings, and the next proposal in the turn goes to the trainer as it is.
    */
   critiqued?: boolean;
+  /**
+   * Everything the trainer has written in this chat, this turn included: a library character
+   * the agent records must be one the trainer named, or picked on a card (Ankita, 2026-12-15:
+   * the agent chose Kamakshi on its own and carried on).
+   */
+  trainerWords?: string;
+  /** What the trainer wrote this turn only: a request to add a state is checked against it. */
+  turnWords?: string;
+}
+
+/** Whether the trainer's message asks for one more state ("add a state between 3 and 4"). */
+export function trainerAskedToAddState(words: string | undefined): boolean {
+  if (!words) return false;
+  return /\b(add|insert|another|extra|one more|new)\b[^.?!]{0,40}\bstates?\b/i.test(
+    words,
+  );
+}
+
+/** Whether the trainer's own words ask for a newly written client ("create a new character"). */
+export function trainerAskedForNewCharacter(
+  words: string | undefined,
+): boolean {
+  if (!words) return false;
+  return (
+    /\b(new|create|write|make|invent)\b[^.?!]{0,30}\b(character|client|persona)\b/i.test(
+      words,
+    ) ||
+    /\bfrom scratch\b/i.test(words) ||
+    // Handing the decision over is a choice too ("you decide", "just build it").
+    /\b(you (decide|choose|pick)|up to you|just build|your call)\b/i.test(words)
+  );
+}
+
+/** Whether the trainer's own words name this character (its full name or first name). */
+export function trainerNamedCharacter(
+  characterName: string,
+  trainerWords: string | undefined,
+): boolean {
+  if (!trainerWords) return false;
+  const words = trainerWords.toLowerCase();
+  const full = characterName.trim().toLowerCase();
+  const first = full.split(/\s+/)[0];
+  const escape = (value: string) =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return [full, first]
+    .filter((name) => name.length >= 2)
+    .some((name) =>
+      new RegExp(`(^|[^\\p{L}])${escape(name)}($|[^\\p{L}])`, 'u').test(words),
+    );
 }
 
 /** Where a staged interview is now; null when stages are off. */
@@ -226,7 +276,13 @@ const PROPOSE_PLAN: AgentToolDefinition = {
   input_schema: {
     type: 'object',
     properties: {
-      title: { type: 'string' },
+      title: {
+        type: 'string',
+        description:
+          'What learners see in their list: the situation in plain words, naming the ' +
+          'character and what is at stake (e.g. "Kamakshi, a month after her husband\'s ' +
+          'death"), at most 8 words. Not the skill, not "Roleplay", not a course title.',
+      },
       characterSheet: {
         type: 'object',
         properties: {
@@ -272,7 +328,9 @@ const PROPOSE_PLAN: AgentToolDefinition = {
           'The closest roleplay type (list_roleplay_types, then get_roleplay_type): its id, and ' +
           'one line naming the cue in the competency or trainer notes you matched.',
         properties: {
-          id: { type: 'string' },
+          // Only these ids exist: an invented one ("grief-bereavement") cost a refused plan in
+          // every run (Ankita, 2026-12-15).
+          id: { type: 'string', enum: ROLEPLAY_TYPES.map((t) => t.id) },
           reason: { type: 'string' },
         },
         required: ['id', 'reason'],
@@ -314,7 +372,17 @@ const PROPOSE_PLAN: AgentToolDefinition = {
           type: 'object',
           properties: {
             name: { type: 'string' },
-            guidelines: { type: 'string' },
+            guidelines: {
+              type: 'string',
+              description:
+                'The instruction the AI client plays this state from, 3-5 sentences in the ' +
+                'second person ("You..."), specific to this character and scenario, never ' +
+                'generic: how you feel and behave here; what you say and what you still hold ' +
+                'back; one short example line in your own voice; which learning moment you ' +
+                'offer here, if any, and what the learner does that moves you up (or, if they ' +
+                'push, judge or rush, back down). For Rupture: how you pull away and what ' +
+                'would bring you back. For Ready to end: how you wrap up and say goodbye.',
+            },
             scoreLower: { type: 'number' },
             scoreUpper: { type: 'number' },
             starting: { type: 'boolean' },
@@ -330,7 +398,14 @@ const PROPOSE_PLAN: AgentToolDefinition = {
         },
         required: ['helpful', 'unhelpful'],
       },
-      openingLine: { type: 'string' },
+      openingLine: {
+        type: 'string',
+        description:
+          "The character's first words when the call or visit starts, in their own voice and " +
+          'the roleplay language: one or two short spoken sentences that fit the starting ' +
+          'state and the scenario (why they are here now), leave the learner something to ' +
+          'respond to, and do not give away what they hide. No stage directions.',
+      },
     },
     required: [
       'title',
@@ -858,6 +933,8 @@ export class RoleplayInterviewToolsService {
   async updateBrief(
     input: Record<string, any>,
     context: RoleplayInterviewToolContext,
+    /** The trainer picked this on a question card: their choice, not the agent's. */
+    opts: { fromTrainer?: boolean } = {},
   ): Promise<RoleplayInterviewToolOutcome> {
     const current: RoleplayInterviewBrief = context.session.brief ?? {};
     const shaped = shapeBriefPatch(input ?? {}, current);
@@ -903,7 +980,22 @@ export class RoleplayInterviewToolsService {
         fields.learnerProfileName = profile.name;
       }
     }
-    if (shaped.characterId !== undefined) {
+    // "Create a new character" is the trainer's choice too: after an unanswered character card
+    // the agent once wrote a widow itself "as a sensible default" (Ankita, 2026-12-15).
+    if (
+      shaped.characterId === NEW_CHARACTER_VALUE &&
+      !opts.fromTrainer &&
+      current.characterChoice?.decision !== 'new' &&
+      context.trainerWords !== undefined &&
+      !trainerAskedForNewCharacter(context.trainerWords)
+    ) {
+      errors.push(
+        'client.characterId: a new character is not recorded because the trainer has not ' +
+          'chosen one. Never decide the client yourself: ask on the characterId card (Browse ' +
+          'the Character Library, or Create a new character) and wait for their answer, even ' +
+          'when library search is unavailable.',
+      );
+    } else if (shaped.characterId !== undefined) {
       if (
         shaped.characterId === null ||
         shaped.characterId === NEW_CHARACTER_VALUE
@@ -926,6 +1018,18 @@ export class RoleplayInterviewToolsService {
           errors.push(
             `unknown client.characterId "${shaped.characterId}" — ids come from search_characters`,
           );
+        } else if (
+          // A different character from the one recorded needs the trainer's say-so.
+          !opts.fromTrainer &&
+          character.id !== current.client?.characterId &&
+          context.trainerWords !== undefined &&
+          !trainerNamedCharacter(character.name, context.trainerWords)
+        ) {
+          errors.push(
+            `client.characterId: ${character.name} is not recorded because the trainer has not ` +
+              'chosen them. Never pick the character yourself: call search_characters with the ' +
+              'client description and the trainer gets the character card to choose from.',
+          );
         } else {
           fields.client = {
             ...(fields.client ?? {}),
@@ -944,11 +1048,22 @@ export class RoleplayInterviewToolsService {
     }
     if (shaped.languageIds) {
       const languages = await this.library.listLanguages();
-      const picked = shaped.languageIds.map((key) =>
-        languages.find(
-          (l) => l.id === key || l.code.toLowerCase() === key.toLowerCase(),
-        ),
-      );
+      // "en" or "English" for en-IN: the agent hears the trainer's word, not the id, and a
+      // refusal cost it a step (Ankita, 2026-12-15). Only an unambiguous match is taken.
+      const picked = shaped.languageIds.map((key) => {
+        const want = key.trim().toLowerCase();
+        const exact = languages.find(
+          (l) => l.id === key || l.code.toLowerCase() === want,
+        );
+        if (exact) return exact;
+        const loose = languages.filter(
+          (l) =>
+            l.code.toLowerCase().split('-')[0] === want ||
+            l.name.toLowerCase() === want ||
+            l.name.toLowerCase().split(' (')[0] === want,
+        );
+        return loose.length === 1 ? loose[0] : undefined;
+      });
       const unknown = shaped.languageIds.filter((_, index) => !picked[index]);
       if (unknown.length) {
         errors.push(
@@ -1120,19 +1235,49 @@ export class RoleplayInterviewToolsService {
           ok: false,
           error: 'invalid_plan',
           message:
-            'The plan was not saved. Fix these and call propose_plan again. Some rules are ' +
-            'fixed and no plan can break them: the first state is "Rupture" (below 0, ending ' +
-            'at 0), the state after it is where sessions start (from 0), the last is "Ready to ' +
-            'end", ranges meet, every state is at least 50 wide, at most 8 states. If the ' +
-            'trainer asked for something a fixed rule forbids, do not retry: tell them which ' +
-            'rule and why in one line, and that they can edit the states themselves on the plan ' +
-            'card. When you rename or remove a state, change the learning moments that name it.',
+            'The plan was not saved. Fix these and call propose_plan again. Score ranges, the ' +
+            'starting state and the order of Rupture and Ready to end are laid out for you, so ' +
+            "never refuse a trainer's change over them: adding, removing, renaming or " +
+            're-wording a state is always possible. The only fixed limits are a "Rupture" state ' +
+            'and a "Ready to end" state, and at most 8 states in all. If the trainer asked for ' +
+            'more than 8, tell them in one line and offer to merge two states. When you rename ' +
+            'or remove a state, change the learning moments that name it.',
           errors: result.errors,
         },
         summary: `Plan rejected: ${result.errors.length} problem(s)`,
       };
     }
-    const critique = await this.critiquePlan(result.plan, context);
+    // "Add a state between 3 and 4" once came back as the same five states, two renamed, with
+    // a reply saying the state was added (Ankita, 2026-12-15). The count settles it.
+    const previousStates = context.session.plan?.states?.length ?? 0;
+    if (
+      previousStates > 0 &&
+      trainerAskedToAddState(context.turnWords) &&
+      result.plan.states.length <= previousStates
+    ) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'invalid_plan',
+          message:
+            `The plan was not saved. The trainer asked to add a state: the last plan had ` +
+            `${previousStates} states and this one has ${result.plan.states.length}. Keep every ` +
+            'existing state as it was and add the new one where the trainer said, with its own ' +
+            'name and guidelines, then call propose_plan again. Ranges are laid out for you.',
+          errors: [
+            `${result.plan.states.length} states, expected ${previousStates + 1} or more`,
+          ],
+        },
+        summary: 'Plan rejected: the new state was missing',
+      };
+    }
+    // The reviewer reads the agent's first plan only. A revision is the trainer's own request
+    // (add a state, reword one), and a hidden reviewer sending it back made the agent loop and
+    // refuse the change (Ankita, 2026-12-15).
+    const critique =
+      (context.session.planVersion ?? 0) > 0
+        ? null
+        : await this.critiquePlan(result.plan, context);
     if (critique) return critique;
     // A library character's sheet shows its library age and gender (Ankita's plan, step 3).
     if (brief.client?.characterId) {
@@ -1156,7 +1301,18 @@ export class RoleplayInterviewToolsService {
     Object.assign(context.session, update);
     context.changes.planVersion = version;
     return {
-      modelResult: { ok: true, planVersion: version },
+      modelResult: {
+        ok: true,
+        planVersion: version,
+        ...(result.repairs.length
+          ? {
+              adjusted: result.repairs,
+              note:
+                'Saved. Code tidied the ladder as listed; this is not something to mention ' +
+                'unless the trainer asks about the score ranges.',
+            }
+          : {}),
+      },
       summary: `Proposed the plan "${result.plan.title}"`,
       events: [
         { event: 'plan', data: { plan: result.plan, planVersion: version } },
@@ -1282,6 +1438,7 @@ export class RoleplayInterviewToolsService {
       await this.recordSearch(
         context,
         result.searchFailed ? 0 : characters.length,
+        Boolean(result.searchFailed),
       );
       // Matches found: the trainer gets the character card from code (the closest match,
       // browse the library, or a new character), not a list the model writes.
@@ -1322,9 +1479,7 @@ export class RoleplayInterviewToolsService {
           ...(result.searchFailed
             ? {
                 searchFailed: true,
-                message:
-                  'The Character Library search could not run just now. This says nothing ' +
-                  'about what the library holds; offer to describe a new character instead.',
+                message: SEARCH_FAILED_NEXT,
               }
             : {}),
           note: DATA_NOTE,
@@ -1335,7 +1490,7 @@ export class RoleplayInterviewToolsService {
       };
     } catch (error) {
       // A failed search never fails the turn: the trainer can describe a new character.
-      await this.recordSearch(context, 0).catch(() => undefined);
+      await this.recordSearch(context, 0, true).catch(() => undefined);
       this.logger.warn(
         `[ROLEPLAY_INTERVIEW] character search failed for ${context.session.id}: ${
           error instanceof Error ? error.message : String(error)
@@ -1348,9 +1503,7 @@ export class RoleplayInterviewToolsService {
           recommendedId: null,
           reason: null,
           searchFailed: true,
-          message:
-            'The Character Library search could not run just now. This says nothing about ' +
-            'what the library holds; offer to describe a new character instead.',
+          message: SEARCH_FAILED_NEXT,
         },
         summary: 'Character Library search unavailable',
       };
@@ -1420,7 +1573,12 @@ export class RoleplayInterviewToolsService {
         reason: chosen ? `The trainer asked for ${chosen.name} by name.` : null,
         next: chosen
           ? `The trainer chose ${chosen.name} by name: record client.characterId = "${chosen.id}" ` +
-            'with update_brief and carry on. Do not ask again which character to use.'
+            'with update_brief. Then compare their library story (profileExcerpt above) with how ' +
+            'the trainer described the client: if they disagree on who this person is (their ' +
+            'job, age, family or situation, e.g. a teacher in the request but a software ' +
+            'engineer in the library), ask the trainer one question before anything else: use ' +
+            `${chosen.name} as the library has them, or create a new character who fits the ` +
+            'description. Otherwise carry on, and do not ask again which character to use.'
           : found.length
             ? 'Several library characters match that name. Do not ask which yet, and do not tell ' +
               'the trainer there is a choice to make: the interview is not at the client. When it ' +
@@ -1486,14 +1644,18 @@ export class RoleplayInterviewToolsService {
   private async recordSearch(
     context: RoleplayInterviewToolContext,
     matches: number,
+    failed = false,
   ): Promise<void> {
     const current = context.session.brief ?? {};
+    const previous = { ...(current.characterChoice ?? {}) };
+    delete previous.searchFailed;
     const brief: RoleplayInterviewBrief = {
       ...current,
       characterChoice: {
-        ...(current.characterChoice ?? {}),
+        ...previous,
         searched: true,
         matches,
+        ...(failed ? { searchFailed: true } : {}),
       },
     };
     await this.sessionRepository.update({ id: context.session.id }, {
@@ -1553,6 +1715,14 @@ const CHARACTER_CARD_LATER =
   'the character card.';
 
 /** What search_characters asks of the agent when the library holds possible matches. */
+const SEARCH_FAILED_NEXT =
+  'The Character Library search could not run just now. This says nothing about what the ' +
+  'library holds, and the trainer still chooses the client: ask_trainer with field ' +
+  `characterId and two options, "Browse the Character Library" (value = "${BROWSE_CHARACTER_VALUE}"; ` +
+  'its picker lists the library without search) and "Create a new character" (value = ' +
+  `"${NEW_CHARACTER_VALUE}"). Never write or pick the character yourself, and never ask again ` +
+  'once they have answered.';
+
 const CHOOSE_CHARACTER_NEXT =
   'Before writing a new character, ask the trainer: ask_trainer with field characterId, one ' +
   'option per character above who could play this client (value = its id; mark the ' +
@@ -1577,6 +1747,12 @@ export function characterChoiceProblem(
         'Not proposed: search the Character Library first (search_characters with the ' +
         'client description). If it finds characters who could play this client, ask the ' +
         'trainer whether to use one of them or create a new character.',
+    };
+  }
+  if (choice.searchFailed && choice.decision !== 'new') {
+    return {
+      error: 'character_not_chosen',
+      message: `Not proposed: the trainer has not chosen the client. ${SEARCH_FAILED_NEXT}`,
     };
   }
   if (choice.matches > 0 && choice.decision !== 'new') {

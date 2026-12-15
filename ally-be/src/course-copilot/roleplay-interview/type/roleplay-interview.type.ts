@@ -68,6 +68,8 @@ export interface RoleplayInterviewBrief {
   characterChoice?: {
     searched: boolean;
     matches: number;
+    /** The last search could not run: the trainer decides on the card, never the agent. */
+    searchFailed?: boolean;
     decision?: 'library' | 'new';
   };
   /** The library character made from this roleplay's new character, once it was saved. */

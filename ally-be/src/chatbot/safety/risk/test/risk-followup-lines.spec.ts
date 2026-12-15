@@ -226,3 +226,28 @@ describe('FX15 F3: the numbers line is in the person’s script', () => {
     expect(riskReplyText(takenBack, ctx('ur'))).toMatch(/چائلڈ لائن 1098/);
   });
 });
+
+/**
+ * FX15 decision (15 Dec, option A): a parent's plan to withhold food as punishment is harm to a
+ * child: the child-protection reply and a team alert, and its follow-ups give Childline 1098. The
+ * description is what my ally-ai returned for it, 9 of 9 (en, hi, hi-Latn, 3 each).
+ */
+describe('FX15 decision: withholding food as punishment is harm to a child', () => {
+  const withholdFood: RiskDescription = {
+    who: 'child',
+    what: 'violence',
+    harmed: 'child',
+    stated: true,
+    signs: [],
+  };
+
+  it('gets the child-protection reply, flagged, and the follow-ups keep 1098', () => {
+    const { start, notLikely } = after(withholdFood);
+    expect(start.family).toBe('child');
+    expect(start.flag).toBe(true);
+    expect(start.alert).toBe(true);
+    expect(riskReplyText(start, ctx('hi-latn'))).toContain('1098');
+    expect(riskReplyText(notLikely, ctx('hi-latn'))).toContain('1098');
+    expect(riskReplyText(notLikely, ctx('hi-latn'))).not.toContain('14416');
+  });
+});

@@ -25,36 +25,13 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { isServiceKey } from 'src/common/util/service-key';
 import { AppConfigService } from 'src/config/config.service';
-import { ClUseCase } from '../enum/context-library.enum';
-import { COLLECTION_PROFILES } from '../profiles';
-import { ContextAccessService } from '../service/context-access.service';
-import { ContextReaderKeyService } from '../service/context-reader-key.service';
 import {
-  ContextToolNames,
-  ContextToolsService,
-} from '../service/context-tools.service';
+  CONTEXT_LIBRARY_MCP_INSTRUCTIONS,
+  ContextLibraryMcpToolsService,
+} from '../service/context-library-mcp-tools.service';
+import { ContextReaderKeyService } from '../service/context-reader-key.service';
 
 const PROTOCOL_VERSION = '2025-06-18';
-
-const ENGINEER_TOOLS: ContextToolNames = {
-  search: 'search_context',
-  get: 'get_chunks',
-  libraryLabel:
-    "Ally's Context Library (product, UX, engineering and learning-design guidance, plus Builder and Bug Hunter lessons)",
-  noun: 'item',
-  nounPlural: 'items',
-  when:
-    'Use it whenever a product or engineering judgement comes up — before writing a plan, and ' +
-    'mid-implementation at an empty, loading, edge or failure state, a user-facing label, what a ' +
-    'view shows, or a threshold, limit or cadence.',
-  facets: [
-    {
-      name: 'collection',
-      facet: '__collection',
-      description: 'Optional: search one collection (see list_collections)',
-    },
-  ],
-};
 
 /** The session id a search made with the service key is logged under. */
 export const MCP_SERVICE_SESSION = 'mcp:service';
@@ -85,8 +62,7 @@ interface JsonRpcRequest {
 export class ContextLibraryMcpController {
   constructor(
     private readonly keys: ContextReaderKeyService,
-    private readonly tools: ContextToolsService,
-    private readonly access: ContextAccessService,
+    private readonly tools: ContextLibraryMcpToolsService,
     private readonly config: AppConfigService,
   ) {}
 
@@ -199,159 +175,32 @@ export class ContextLibraryMcpController {
           protocolVersion: request.params?.protocolVersion ?? PROTOCOL_VERSION,
           capabilities: { tools: {}, prompts: {} },
           serverInfo: { name: 'ally-context-library', version: '1.0.0' },
-          instructions:
-            'Search the Context Library whenever a product or engineering judgement comes up — before ' +
-            'a plan and mid-implementation. Cite item codes like [FP-0142] where guidance changed a ' +
-            'decision. Never claim the library does or does not cover something: an empty search is not a gap.',
+          instructions: CONTEXT_LIBRARY_MCP_INSTRUCTIONS,
         });
       case 'ping':
         return ok({});
       case 'tools/list':
-        return ok({
-          tools: [
-            ...this.tools.definitions(ENGINEER_TOOLS).map((t) => ({
-              name: t.name,
-              description: t.description,
-              inputSchema: t.input_schema,
-            })),
-            {
-              name: 'list_collections',
-              description:
-                'The collections engineers can search, with what each holds.',
-              inputSchema: { type: 'object', properties: {} },
-            },
-          ],
-        });
+        return ok({ tools: this.tools.definitions() });
       case 'tools/call':
         return ok(
-          await this.callTool(
+          await this.tools.call(
             String(request.params?.name ?? ''),
             request.params?.arguments ?? {},
             sessionId,
           ),
         );
       case 'prompts/list':
-        return ok({
-          prompts: [
-            {
-              name: 'planning_context',
-              description: 'Guidance for a whole task, before you plan it.',
-              arguments: [
-                {
-                  name: 'task_description',
-                  description: 'What you are about to build',
-                  required: true,
-                },
-              ],
-            },
-          ],
-        });
+        return ok({ prompts: this.tools.prompts() });
       case 'prompts/get': {
-        if (request.params?.name !== 'planning_context')
-          return fail(-32602, 'Unknown prompt');
-        const task = String(
-          request.params?.arguments?.task_description ?? '',
-        ).trim();
-        if (task.length < 3)
-          return fail(-32602, 'task_description is required');
-        const result = await this.tools.runSearch(
-          ClUseCase.MCP_DEV,
-          ENGINEER_TOOLS,
-          { queries: [task], limit: 8 },
-          { sessionId },
+        const prompt = await this.tools.getPrompt(
+          String(request.params?.name ?? ''),
+          request.params?.arguments ?? {},
+          sessionId,
         );
-        return ok({
-          description: 'Context Library guidance for this task',
-          messages: [
-            {
-              role: 'user',
-              content: {
-                type: 'text',
-                text:
-                  `Guidance from Ally's Context Library for: ${task}\n\n` +
-                  ((
-                    result.modelResult.results as
-                      | Array<{ card: string }>
-                      | undefined
-                  )
-                    ?.map((r) => r.card)
-                    .join('\n\n') ||
-                    String(
-                      result.modelResult.message ??
-                        result.modelResult.note ??
-                        'No confident match.',
-                    )),
-              },
-            },
-          ],
-        });
+        return typeof prompt === 'string' ? fail(-32602, prompt) : ok(prompt);
       }
       default:
         return fail(-32601, `Method not found: ${request?.method}`);
     }
-  }
-
-  private async callTool(
-    name: string,
-    args: Record<string, any>,
-    sessionId: string,
-  ) {
-    const text = (value: unknown) => ({
-      content: [
-        {
-          type: 'text',
-          text:
-            typeof value === 'string' ? value : JSON.stringify(value, null, 2),
-        },
-      ],
-    });
-    if (name === 'list_collections') {
-      const grants = await this.access.grantedCollections(ClUseCase.MCP_DEV);
-      return text(
-        grants.map((g) => {
-          const p =
-            COLLECTION_PROFILES[
-              g.collectionId as keyof typeof COLLECTION_PROFILES
-            ];
-          return { id: g.collectionId, name: p?.name, holds: p?.nounPlural };
-        }),
-      );
-    }
-    if (name === ENGINEER_TOOLS.search) {
-      const collections = args?.collection
-        ? [String(args.collection)]
-        : undefined;
-      if (collections) {
-        const { denied } = await this.access.resolve(
-          ClUseCase.MCP_DEV,
-          collections,
-        );
-        if (denied.length)
-          return {
-            ...text(`Engineers cannot search ${denied.join(', ')}.`),
-            isError: true,
-          };
-      }
-      const result = await this.tools.runSearch(
-        ClUseCase.MCP_DEV,
-        { ...ENGINEER_TOOLS, facets: [] },
-        args ?? {},
-        {
-          sessionId,
-          collections,
-        },
-      );
-      return text(result.modelResult);
-    }
-    if (name === ENGINEER_TOOLS.get) {
-      const result = await this.tools.runGet(
-        ClUseCase.MCP_DEV,
-        ENGINEER_TOOLS,
-        args,
-        { sessionId },
-      );
-      return text(result.modelResult);
-    }
-    return { ...text(`Unknown tool "${name}"`), isError: true };
   }
 }

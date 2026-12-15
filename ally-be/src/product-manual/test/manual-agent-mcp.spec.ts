@@ -6,6 +6,7 @@ import {
   FEATURE_TOGGLE_KEY,
   FeatureToggleOptions,
 } from 'src/auth/decorators/feature-toggle.decorator';
+import { ManualMcpToolsService } from '../service/manual-mcp-tools.service';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { ManualAgentAdminController } from '../controller/manual-agent-admin.controller';
 import { ManualChatController } from '../controller/manual-chat.controller';
@@ -48,9 +49,11 @@ function mcpSetup(
   const proposals = { create: jest.fn().mockResolvedValue({ id: 'prop-1' }) };
   const controller = new ManualMcpController(
     keys as never,
-    pages as never,
-    search as never,
-    proposals as never,
+    new ManualMcpToolsService(
+      pages as never,
+      search as never,
+      proposals as never,
+    ),
   );
   return { controller, keys, proposals, search };
 }
