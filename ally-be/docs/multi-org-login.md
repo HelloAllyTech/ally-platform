@@ -35,8 +35,10 @@ email when any of its accounts may sign in to the app; the email is branded only
 to one organisation.
 
 The helpline shows the picker (`components/org-picker/OrgPickerHost`, reached through
-`resolveSignIn` in `utils/orgSelection`) on every sign-in screen. The admin dashboard and the
-Flutter app do not yet, and get step 5.
+`resolveSignIn` in `utils/orgSelection`) on every sign-in screen. The Flutter app shows it for
+email code, Google and Apple sign-in (`features/auth/presentation/org_picker_sheet.dart`; the
+repository throws `OrgSelectionRequired`); Cancel there returns to the email step, because the code
+is used up. Builds from before that, and the admin dashboard, get step 5.
 
 ## Partner sign-in
 

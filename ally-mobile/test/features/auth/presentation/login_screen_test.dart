@@ -407,6 +407,94 @@ void main() {
       expect(authController.lastRefreshToken, 'refresh-tok');
     });
 
+    group('one email, accounts in several organisations', () {
+      const choice = OrgSelectionRequired(
+        selectionToken: 'ticket-1',
+        organisations: [OrgChoice(tenantId: '50', name: 'Riverside'), OrgChoice(tenantId: '5', name: 'Ally')],
+      );
+
+      testWidgets('lists the organisations, signs in to the one picked, then shows the terms', (tester) async {
+        when(() => authRepository.verifyOtp(email: 'learner@example.com', otp: '1234')).thenThrow(choice);
+        when(() => authRepository.selectOrganisation(selectionToken: 'ticket-1', tenantId: '50'))
+            .thenAnswer((_) async => ('riverside-access', 'riverside-refresh'));
+
+        await advanceToOtpStep(tester);
+        await enterOtp(tester, '1234');
+        await tester.tap(find.text('Verify'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Choose your organisation'), findsOneWidget);
+        expect(find.text('Riverside'), findsOneWidget);
+        expect(find.text('Ally'), findsOneWidget);
+        verifyNever(() => authRepository.selectOrganisation(
+              selectionToken: any(named: 'selectionToken'),
+              tenantId: any(named: 'tenantId'),
+            ));
+
+        await tester.tap(find.byKey(const Key('org-picker-50')));
+        await tester.pumpAndSettle();
+
+        verify(() => authRepository.selectOrganisation(selectionToken: 'ticket-1', tenantId: '50')).called(1);
+        expect(find.text('Terms and agreement'), findsOneWidget);
+        expect(authController.signInCalls, 0, reason: 'tokens are held until the terms are agreed to');
+
+        await tester.tap(find.byKey(const Key('scroll-to-bottom-button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('agree-checkbox-container')));
+        await tester.pump();
+        await tester.tap(find.widgetWithText(AppButton, 'Agree'));
+        await tester.pumpAndSettle();
+
+        expect(authController.signInCalls, 1);
+        expect(authController.lastAccessToken, 'riverside-access');
+      });
+
+      testWidgets('Cancel leaves them signed out, back on the email step', (tester) async {
+        when(() => authRepository.verifyOtp(email: 'learner@example.com', otp: '1234')).thenThrow(choice);
+
+        await advanceToOtpStep(tester);
+        await enterOtp(tester, '1234');
+        await tester.tap(find.text('Verify'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Choose your organisation'), findsNothing);
+        expect(find.text('Next'), findsOneWidget, reason: 'the code is used up, so they start again');
+        expect(authController.signInCalls, 0);
+        verifyNever(() => authRepository.selectOrganisation(
+              selectionToken: any(named: 'selectionToken'),
+              tenantId: any(named: 'tenantId'),
+            ));
+      });
+
+      testWidgets('an expired choice shows the backend\'s message and signs nobody in', (tester) async {
+        when(() => authRepository.verifyOtp(email: 'learner@example.com', otp: '1234')).thenThrow(choice);
+        when(() => authRepository.selectOrganisation(selectionToken: 'ticket-1', tenantId: '5')).thenThrow(
+          DioException(
+            requestOptions: RequestOptions(path: '/v2/auth/select-organisation'),
+            response: Response(
+              requestOptions: RequestOptions(path: '/v2/auth/select-organisation'),
+              statusCode: 401,
+              data: {'message': 'This sign-in has expired. Please sign in again.'},
+            ),
+          ),
+        );
+
+        await advanceToOtpStep(tester);
+        await enterOtp(tester, '1234');
+        await tester.tap(find.text('Verify'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('org-picker-5')));
+        await tester.pump();
+
+        expect(find.text('This sign-in has expired. Please sign in again.'), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+        expect(authController.signInCalls, 0);
+        expect(find.text('Terms and agreement'), findsNothing);
+      });
+    });
+
     testWidgets('shows the backend\'s message in the error box when verifyOtp fails', (tester) async {
       when(
         () => authRepository.verifyOtp(
