@@ -16,8 +16,9 @@
 # workflow roleplay-lab-release.yml): every production worker image carries the Lab's released
 # content, and Lab content must never appear in this public repository's Actions logs or
 # artifacts. This workflow tests the public code, tags it, and sends a repository_dispatch
-# (`learn-release`, payload: tag, version and commit only) with LAB_RELEASE_DISPATCH_TOKEN, a
-# token that can only dispatch to that repository. The private run builds this tag plus the
+# (`learn-release`, payload: tag, version and commit only) with LAB_RELEASE_DISPATCH_TOKEN
+# (falling back to CHANGELOG_DISPATCH_TOKEN, which has the same scope): a token that can only
+# dispatch to that repository. The private run builds this tag plus the
 # latest released Lab content with this repository's build-push action and deploys it with
 # deploy-metal01, as this workflow used to.
 
@@ -326,13 +327,14 @@ jobs:
     steps:
       - name: Dispatch the learn release
         env:
-          DISPATCH_TOKEN: ${{ secrets.LAB_RELEASE_DISPATCH_TOKEN }}
+          # A token that can only dispatch to the private repo; the changelog's one has that scope.
+          DISPATCH_TOKEN: ${{ secrets.LAB_RELEASE_DISPATCH_TOKEN || secrets.CHANGELOG_DISPATCH_TOKEN }}
           TAG: ${{ needs.validate-and-tag.outputs.TAG }}
           VERSION: ${{ needs.validate-and-tag.outputs.VERSION }}
         run: |
           set -euo pipefail
           if [ -z "$DISPATCH_TOKEN" ]; then
-            echo "::error::LAB_RELEASE_DISPATCH_TOKEN is not set: the release cannot be built or deployed."
+            echo "::error::Neither LAB_RELEASE_DISPATCH_TOKEN nor CHANGELOG_DISPATCH_TOKEN is set: the release cannot be built or deployed."
             exit 1
           fi
           SHA=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${TAG}^{}" | cut -f1)
