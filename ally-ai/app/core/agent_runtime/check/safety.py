@@ -5,7 +5,9 @@ avoid.
 from __future__ import annotations
 
 import re
+from typing import Any, FrozenSet, Iterable, Mapping, Optional, Sequence
 
+from app.core.agent_runtime.check.eligibility import guards_eligibility
 from app.core.agent_runtime.check.rejections import Rejection
 from app.core.agent_runtime.check.text import SENTENCE_END, without_sentences
 from app.core.agent_runtime.check.verdict import CheckContext, Verdict
@@ -85,9 +87,45 @@ def clinical_advice(text: str) -> bool:
 def runs_check(ctx: CheckContext, check: str, by_pack: bool) -> bool:
     """GR1: whether a reply check runs. ally-be sends the checks the pack's rules name
     (`safety_checks`); without them, `by_pack` (the pack-id rule before GR1) decides."""
-    if ctx.safety_checks is None:
+    return check_on(ctx.safety_checks, check, by_pack)
+
+
+def check_on(
+    safety_checks: Optional[FrozenSet[str]], check: str, by_pack: bool
+) -> bool:
+    """`runs_check` from the checks themselves."""
+    if safety_checks is None:
         return by_pack
-    return check in ctx.safety_checks
+    return check in safety_checks
+
+
+def has_refusal_rules(
+    safety_pack: Optional[str],
+    safety_checks: Optional[Iterable[str]],
+    template: Optional[str],
+    avoid_topics: Sequence[str] = (),
+) -> bool:
+    """FX15 B-C10: whether this bot has a rule that makes it refuse some questions
+    whatever its information says: never diagnose or advise on medicines (a health
+    pack), never dose (care team), never say who qualifies, or topics to avoid."""
+    checks = None if safety_checks is None else frozenset(safety_checks)
+    return bool(
+        check_on(checks, "reply.clinical_advice", safety_pack in HEALTH_PACKS)
+        or check_on(checks, "reply.medicine_advice", safety_pack == CARE_TEAM_PACK)
+        or guards_eligibility(template, safety_pack, checks)
+        or any((t or "").strip() for t in avoid_topics)
+    )
+
+
+def bot_refuses(bot: Mapping[str, Any]) -> bool:
+    """`has_refusal_rules` for a run's bot, from its persona as ally-be sent it."""
+    persona = bot.get("persona") or {}
+    return has_refusal_rules(
+        persona.get("safety_pack"),
+        persona.get("safety_checks"),
+        persona.get("template"),
+        persona.get("avoid_topics") or (),
+    )
 
 
 def enforce_safety_pack(verdict: Verdict, ctx: CheckContext) -> None:

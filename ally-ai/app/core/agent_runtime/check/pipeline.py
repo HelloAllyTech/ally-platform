@@ -22,6 +22,7 @@ from app.core.agent_runtime.check.safety import (
     enforce_care_team,
     enforce_no_id_requests,
     enforce_safety_pack,
+    has_refusal_rules,
 )
 from app.core.agent_runtime.check.text import (
     looks_factual,
@@ -507,6 +508,21 @@ _RESPONSE_INTENT = {
 }
 
 
+def _declined_by_rule(
+    verdict: Verdict, step: Dict[str, Any], ctx: CheckContext
+) -> bool:
+    """FX15 B-C10: "I can't tell whether your son has autism" was filed as a question
+    it didn't know, with "Add a fact". The model's own decline, which it says one of
+    the bot's rules forbids, on a bot that has such a rule: nothing to add as a fact."""
+    return bool(
+        verdict.model_declined
+        and step.get("declined_by_rule") is True
+        and has_refusal_rules(
+            ctx.safety_pack, ctx.safety_checks, ctx.template, ctx.avoid_topics
+        )
+    )
+
+
 def _build_result(
     verdict: Verdict,
     step: Dict[str, Any],
@@ -550,7 +566,13 @@ def _build_result(
             "unsupported": verdict.unsupported,
             # RX1 J1: ally-be files only an `unknown` decline as "didn't know".
             **(
-                {"decline_kind": "refused" if verdict.refused else "unknown"}
+                {
+                    "decline_kind": (
+                        "refused"
+                        if verdict.refused or _declined_by_rule(verdict, step, ctx)
+                        else "unknown"
+                    )
+                }
                 if verdict.intent == AgentIntent.DECLINE
                 else {}
             ),

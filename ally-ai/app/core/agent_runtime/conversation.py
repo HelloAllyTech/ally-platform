@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.core.agent_runtime import stages
+from app.core.agent_runtime.check.safety import bot_refuses
 from app.core.agent_runtime.greeting import is_greeting_or_intro
 from app.core.agent_runtime.memory import history_lead, memory_section, remember_mode
 from app.core.agent_runtime.mood import mood_section
@@ -119,6 +120,7 @@ async def agent_step(
                 reply=not must_search,
                 remember=remember_mode(bot),
                 session=session_mode(bot),
+                rule_decline=bot_refuses(bot),
             ),
             prompt=prompt,
             task=LLMTask.WHATSAPP_AGENT_STEP.value,

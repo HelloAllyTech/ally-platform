@@ -154,12 +154,20 @@ def _session_fields(mode: SessionMode) -> Dict[str, Any]:
     return fields
 
 
+_RULE_DECLINE_HELP = (
+    "With intent decline: true only when one of your rules forbids answering it "
+    "(you never diagnose, advise on medicines, say who qualifies, or talk about a "
+    "topic you avoid); false when the information just doesn't say."
+)
+
+
 @lru_cache(maxsize=32)
 def _step_schema(
     tools: Tuple[Tuple[str, Type[BaseModel]], ...],
     reply: bool = True,
     remember: Optional[RememberMode] = None,
     session: Optional[SessionMode] = None,
+    rule_decline: bool = False,
 ) -> Type[BaseModel]:
     names = ((REPLY_ACTION,) if reply else ()) + tuple(name for name, _ in tools)
     # An Enum rather than a Literal: a one-value Literal renders as JSON Schema
@@ -183,6 +191,12 @@ def _step_schema(
     if session and reply:
         # SS1: only on a step that can reply, so a search-only step is unchanged.
         fields.update(_session_fields(session))
+    if rule_decline and reply:
+        # FX15 B-C10: only on a bot with a rule that refuses some questions.
+        fields["declined_by_rule"] = (
+            bool,
+            Field(False, description=_RULE_DECLINE_HELP),
+        )
     return create_model("AgentStep", **fields)
 
 
@@ -192,6 +206,7 @@ def step_schema(
     reply: bool = True,
     remember: Optional[RememberMode] = None,
     session: Optional[SessionMode] = None,
+    rule_decline: bool = False,
 ) -> Type[BaseModel]:
     """The step schema for these tools (`Tool` objects); reply-only when empty, and
     tools-only when `reply` is false.
@@ -205,4 +220,5 @@ def step_schema(
         reply=reply or not tools,
         remember=remember,
         session=session,
+        rule_decline=rule_decline,
     )
