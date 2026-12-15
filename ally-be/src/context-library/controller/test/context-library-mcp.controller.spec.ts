@@ -4,6 +4,7 @@ import {
   MCP_SERVICE_SESSION,
   isServiceKey,
 } from '../context-library-mcp.controller';
+import { ContextLibraryMcpToolsService } from '../../service/context-library-mcp-tools.service';
 
 function build(apiKey = 'service-key') {
   const keys = {
@@ -25,8 +26,7 @@ function build(apiKey = 'service-key') {
   };
   const controller = new ContextLibraryMcpController(
     keys as any,
-    tools as any,
-    access as any,
+    new ContextLibraryMcpToolsService(tools as any, access as any),
     { apiKey } as any,
   );
   const res = () => {

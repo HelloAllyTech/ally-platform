@@ -99,6 +99,7 @@ import {
   SkillLevel as CSkillLevel,
   Subtract as CSubtract,
   Terminal as CTerminal,
+  Plug as CPlug,
   TextBold as CTextBold,
   TextItalic as CTextItalic,
   TextStrikethrough as CTextStrikethrough,
@@ -313,6 +314,8 @@ export const StarOutline = createCarbonIcon(CStarOutline);
 export const StarSolid = createCarbonIcon(CStarFilled);
 export const UploadCloud = createCarbonIcon(CCloudUpload);
 export const Terminal = createCarbonIcon(CTerminal);
+// Connect Claude Code (profile menu): plugging an agent into Ally.
+export const Plug = createCarbonIcon(CPlug);
 export const Mobile = createCarbonIcon(CMobile);
 export const Notification = createCarbonIcon(CNotification);
 export const LogoGithub = createCarbonIcon(CLogoGithub);

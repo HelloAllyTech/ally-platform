@@ -6,6 +6,7 @@ import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { RedisModule } from 'src/redis/redis.module';
 import { ContextLibraryMcpController } from './controller/context-library-mcp.controller';
+import { ContextLibraryMcpToolsService } from './service/context-library-mcp-tools.service';
 import { ContextLibraryOrgController } from './controller/context-library-org.controller';
 import { ContextLibraryController } from './controller/context-library.controller';
 import {
@@ -104,6 +105,7 @@ import { ContextTuningService } from './service/context-tuning.service';
     ContextLibraryOrgController,
   ],
   providers: [
+    ContextLibraryMcpToolsService,
     ContextAccessService,
     ContextBriefService,
     ContextChunkService,
@@ -144,6 +146,7 @@ import { ContextTuningService } from './service/context-tuning.service';
     ContextChunkService,
     ContextCitationService,
     ContextIndexService,
+    ContextLibraryMcpToolsService,
     ContextRetrievalService,
     ContextToolsService,
   ],

@@ -19233,4 +19233,90 @@ export const en = {
     none: "None",
     errors: LAB_CALL_STRINGS.errors,
   },
+  // Connect Claude Code (profile menu): one key for every Ally tool set you hold (ally-be src/ally-mcp).
+  allyMcp: {
+    menuItem: "Connect Claude Code",
+    title: "Connect Claude Code",
+    intro:
+      "One key gives Claude Code every Ally tool you choose, on your laptop or in a cloud session from your phone. Each tool works only while you still have access to it here.",
+    loading: "Loading…",
+    loadFailed: "This page didn't load. Try again in a minute.",
+    retry: "Try again",
+    noAccess:
+      "You don't have access to any of the tools a key can carry: the Context Library, the Product Manual, the Roleplay Lab or the Blog.",
+    stepCreate: "1. Create a key",
+    stepCreateHelp:
+      "Name it after where you'll use it. Anyone with the key can use the tools you tick, as you.",
+    toolsetsLegend: "Tools on this key",
+    toolsets: {
+      context_library: {
+        name: "Context Library",
+        help: "Search product, engineering and learning-design guidance. Read only.",
+      },
+      product_manual: {
+        name: "Product Manual",
+        help: "Read the manual and propose changes to it. It can't edit a page.",
+      },
+      roleplay_lab: {
+        name: "Roleplay Lab",
+        help: "Read runs, numbers and feedback, without names.",
+      },
+      blog: {
+        name: "Blog",
+        help: "Write blog posts as drafts. It can't publish.",
+      },
+    } as Record<
+      "context_library" | "product_manual" | "roleplay_lab" | "blog",
+      { name: string; help: string }
+    >,
+    unavailable: "You don't have access",
+    labWrite: "Roleplay Lab: also write to the wisdom store",
+    labWriteHelp:
+      "Lets Claude Code record revisions, lessons, failures and experiments in the Lab's private wisdom store, each under your name. Leave it off for a key that only reads the Lab.",
+    keyLabel: "Key name",
+    keyPlaceholder: "e.g. My laptop, or Cloud",
+    createKey: "Create key",
+    creatingKey: "Creating…",
+    createFailed: "The key wasn't created. Try again.",
+    pickOne: "Tick at least one tool.",
+    newKeyHeading: (label: string) => `Your key for ${label}`,
+    keyWarning: "Copy it now. It won't be shown again.",
+    copy: "Copy",
+    copied: "Copied",
+    copyFailed: "Couldn't copy. Select the text and copy it yourself.",
+    done: "Done",
+    stepAdd: "2. Add it to Claude Code",
+    stepAddNoKey: "Create a key first; the lines below then include it.",
+    targets: {
+      "claude-code": "This computer",
+      cloud: "Cloud sessions",
+    } as Record<"claude-code" | "cloud", string>,
+    targetHelp: {
+      "claude-code": [
+        "Run this once in a terminal. Claude Code then has the tools in every folder, in the terminal and in the desktop app.",
+        "Already connected the Context Library, Product Manual, Roleplay Lab or Blog with their own keys? Remove those servers, or Claude Code lists each tool twice.",
+      ],
+      cloud: [
+        "For coding from the Claude app with your computer off. At claude.ai/code, open your cloud environment's settings and paste these into Environment variables.",
+        "Sessions in ally-platform then have the tools. Start a new session to pick them up.",
+      ],
+    } as Record<"claude-code" | "cloud", string[]>,
+    test: "Test connection",
+    testing: "Testing…",
+    outcomes: {
+      reachable: "Connected. Claude Code can use this key.",
+      refused: "This key was turned away. Create a new one.",
+      unreachable:
+        "Couldn't reach Ally from this browser. The key may still work from Claude Code.",
+    } as Record<"reachable" | "refused" | "unreachable", string>,
+    keysTitle: "Your keys",
+    keysEmpty: "No keys yet.",
+    keyMeta: (prefix: string) => `${prefix}…`,
+    canWriteLab: "writes to the Lab's wisdom store",
+    lastUsed: (when: string) => `Last used ${when}`,
+    neverUsed: "Never used",
+    revoke: "Revoke",
+    revokeFailed: "The key wasn't revoked. Try again.",
+    revoked: (label: string) => `${label} revoked. It stops working now.`,
+  },
 };
