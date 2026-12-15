@@ -1,5 +1,6 @@
 import type { ReplyLanguage } from '../engine/reply-language';
 import type { CardHeadline } from '../agent-tools/entry-words';
+import type { ListNextStep } from '../entity/collection.entity';
 
 /**
  * Every fixed text BT1 adds (act by tap), in one file for approval: button labels, the lines a tap
@@ -207,6 +208,29 @@ export const NEXT_STEP: Record<
     request: 'Team aapse sampark karegi.',
     sent: 'Team aapse sampark karegi.',
     callback: 'Team se koi aapko call karega.',
+  },
+};
+
+/**
+ * FX15 B-C9: a list's own next step (`settings.next_step`), in place of `NEXT_STEP`. The waiting
+ * list's line promised "the team will call and it isn't an appointment yet"; the generic "The team
+ * will be in touch." never said the second part.
+ */
+// COPY: needs approval (FX15 B-C9)
+export const LIST_NEXT_STEP: Record<
+  ReplyLanguage,
+  Record<ListNextStep, string>
+> = {
+  en: {
+    call_not_appointment:
+      "The team will call you. This isn't an appointment yet.",
+  },
+  hi: {
+    call_not_appointment: 'टीम आपको कॉल करेगी। यह अभी अपॉइंटमेंट नहीं है।',
+  },
+  'hi-latn': {
+    call_not_appointment:
+      'Team aapko call karegi. Yeh abhi appointment nahi hai.',
   },
 };
 

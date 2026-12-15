@@ -319,7 +319,12 @@ export const TEMPLATE_LISTS: ReadyMadeList[] = [
     key: 'appointment_requests',
     name: 'Appointment requests',
     agent_read: true,
-    settings: { title_field: 'name', person_field: 'requester' },
+    // FX15 B-C9: after a request, "This isn't an appointment yet", as the template promises.
+    settings: {
+      title_field: 'name',
+      person_field: 'requester',
+      next_step: 'call_not_appointment',
+    },
     fields: [
       text('name', 'Name', { ...required, ...agent }),
       phone('phone', 'Phone', { ...required, ...agent }),

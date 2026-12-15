@@ -38,6 +38,7 @@ import {
   DONE_LINE,
   FEEDBACK_ASK,
   SIGNED_UP_LINE,
+  LIST_NEXT_STEP,
   NEXT_STEP,
   TAP_REPLY,
   fillCopy,
@@ -345,7 +346,11 @@ export class ActionsService {
                       : DONE_LINE[language][headline],
                     { what: whatOf(shown) },
                   ),
-                  NEXT_STEP[language][headline],
+                  // FX15 B-C9: the list's own next step, else the generic one.
+                  (card.action === 'create' &&
+                    shown.next_step &&
+                    LIST_NEXT_STEP[language][shown.next_step]) ||
+                    NEXT_STEP[language][headline],
                 ]
                   .filter(Boolean)
                   .join(' '),

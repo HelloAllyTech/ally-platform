@@ -1,3 +1,4 @@
+import type { ListNextStep } from '../entity/collection.entity';
 import { isContactRelation } from '../lists/list-fields';
 import type { ListDefinitionView } from '../lists/list-definitions.service';
 import type { ListRecordView } from '../lists/list-types';
@@ -58,6 +59,8 @@ export interface OfferCard {
   title: string;
   headline: CardHeadline;
   details: { label: string; value: string }[];
+  /** FX15 B-C9: the list's next step, said after the done line. */
+  next_step?: ListNextStep;
 }
 
 export interface OfferQuestions {

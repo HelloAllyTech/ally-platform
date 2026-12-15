@@ -1,3 +1,4 @@
+import type { ListNextStep } from '../entity/collection.entity';
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -96,6 +97,7 @@ export class ListToolsService {
     /** What happened, by what the list is for (Q4 G5): a callback, a registration… */
     headline: CardHeadline;
     details: { label: string; value: string }[];
+    next_step?: ListNextStep;
   } | null> {
     if (!UUID.test(recordId)) return null;
     const [row] = (await this.dataSource.query(
@@ -1269,6 +1271,7 @@ export function cardOf(
   title: string;
   headline: CardHeadline;
   details: { label: string; value: string }[];
+  next_step?: ListNextStep;
 } {
   const titleKey = list.settings?.title_field;
   const fields = list.fields
@@ -1305,5 +1308,7 @@ export function cardOf(
     title: cardTitle(list, record.title),
     headline: headlineFor(list, action, booking),
     details,
+    // FX15 B-C9: carried on the card, so the line after a tap says it in Try it too.
+    ...(list.settings?.next_step ? { next_step: list.settings.next_step } : {}),
   };
 }
