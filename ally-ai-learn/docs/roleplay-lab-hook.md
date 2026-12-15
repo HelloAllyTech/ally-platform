@@ -9,7 +9,8 @@ tests, tools, skills and docs) is in a private repository; this page is the publ
 ## Where the Lab lives
 
 The admin **Roleplay Lab** tab plays code-authored roleplays in `lab-` rooms of this worker.
-Their code is in the private repository `HelloAllyTech/ally-changelog`, folder `roleplay-lab/`,
+Their code is in the private repository `HelloAllyTech/ally-private` (named `ally-changelog` until
+its rename), folder `roleplay-lab/`,
 laid out as the paths it fills here:
 
 | Path in `ally-ai-learn/` | What |
@@ -58,4 +59,6 @@ A learn release here tests this code, then hands the build and deploy to the pri
 repository (a `repository_dispatch`), which builds the worker at the release's tag together
 with the Lab's latest released content, so every production image has the Lab. A content
 release in the private repository builds the worker at the version now in production with the
-new content. Both deploy with this repository's `deploy-metal01` action.
+new content. Both deploy with this repository's `deploy-metal01` action. The dev deploy
+(`deploy-ally-ai-learn.yml`) dispatches the same way and gets the Lab's latest content,
+deployed with this repository's `deploy-ecs` action.

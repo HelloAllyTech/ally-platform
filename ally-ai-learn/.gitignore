@@ -269,8 +269,8 @@ public_key*
 # Scratch clone of the wiki, created by the wiki-pr flow (see AGENTS.md)
 .wiki-tmp/
 
-# The Roleplay Lab lives in the private Lab repository (HelloAllyTech/ally-changelog,
-# folder roleplay-lab/). Its link.sh links these paths in for developers with access,
+# The Roleplay Lab lives in the private repository (HelloAllyTech/ally-private, named
+# ally-changelog until its rename; folder roleplay-lab/). Its link.sh links these paths in for developers with access,
 # and image builds copy them in; none of them may be committed here.
 /app/roleplays
 /app/ingredients
