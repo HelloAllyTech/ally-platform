@@ -2,7 +2,7 @@
 title: Working with the Context Library
 tags: [contributing, agents, planning, mcp, workflow, context-library]
 summary: Search Ally's Context Library whenever a product or engineering judgement comes up — while planning and while coding — how an agent searches it itself, how to connect Claude Code, how to write queries, and how to cite the codes that come back.
-last_reconciled: 2026-11-10
+last_reconciled: 2026-12-15
 ---
 
 # Working with the Context Library
@@ -97,6 +97,23 @@ same name takes precedence, so the desktop-app step above still applies there.
 
 Never commit either value or paste it into a page, issue or PR. The repos only ever reference the
 variable names.
+
+**Or use one key for all of Ally's tools.** The same three tools and the `planning_context`
+prompt also come through the **Ally MCP**: one server, named `ally`, that carries the Context
+Library, Product Manual, Roleplay Lab and Blog tools behind a single key. It is the quicker setup
+for a new laptop or a cloud session (two variables instead of eight):
+
+1. In Ally's admin dashboard, open your **profile menu → Connect Claude Code**. Tick the tools you
+   want (only the ones you have access to can be ticked), name the key and create it. The key is
+   shown once, with **Test connection** beside it.
+2. Either run the `claude mcp add --scope user … ally …` line the page shows, or export
+   `ALLY_MCP_URL` and `ALLY_MCP_KEY` (the monorepo root's `.mcp.json` reads them), or paste the same
+   two into a cloud environment's variables.
+
+Through the Ally MCP the Context Library tools have the same read-only grants as a reader key, and
+each call checks that the key's owner still has the Context Library. A key made before you had
+access to a tool never gains it; make a new one. Use the Ally MCP **or** a `context-library` reader
+key in a session, not both, or every tool is listed twice.
 
 **What each repo commits**, so a session is wired up the moment it starts:
 

@@ -23,8 +23,16 @@ Do this on a computer at **claude.ai/code**; the phone app uses the environment 
    - the host of your `ALLY_*_URL` values (the Ally API), so the MCP servers can connect
    - `storage.googleapis.com` (the Flutter SDK)
    - `pub.dev` (Dart packages)
-4. **Environment variables** (`.env` format). Each pair is the one you export locally; the admin
-   dashboard shows how to create each key:
+4. **Environment variables** (`.env` format). **One key for everything:** in Ally admin, open your
+   profile menu → **Connect Claude Code**, tick the tools you want, create the key and choose
+   **Cloud sessions**. It shows the two lines to paste:
+
+   | Variables | Key from |
+   |---|---|
+   | `ALLY_MCP_URL`, `ALLY_MCP_KEY` | profile menu → Connect Claude Code (the `ally` server: Context Library, Product Manual, Roleplay Lab and Blog tools, whichever the key carries) |
+
+   The older one-key-per-tool pairs still work, if you already have them. Use them **or** the one
+   key, not both, or every tool is listed twice:
 
    | Variables | Key from |
    |---|---|

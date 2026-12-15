@@ -25,6 +25,12 @@ import { findStyleIssues } from '../util/blog-style-check.util';
 import { BlogReviewService } from './blog-review.service';
 import { BlogService } from './blog.service';
 
+/** What the blog's MCP tells an agent when it connects (both the blog's server and the Ally MCP). */
+export const BLOG_AUTHORING_MCP_INSTRUCTIONS =
+  'Write posts for the Ally blog as drafts. Call blog_guide first for what the blog supports. ' +
+  'Upload pictures with request_image_upload, save with create_draft, fix any issues it reports, then ' +
+  'tell the person to review and publish in Ally admin → Blog. You cannot publish.';
+
 export interface BlogToolDefinition {
   name: string;
   description: string;

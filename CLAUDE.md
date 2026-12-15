@@ -122,7 +122,8 @@ from anyone's laptop. It is how to work from a phone with your computer off.
   `.github/workflows/test-ally-<app>.yml`. **What doesn't:** the Docker stack, migrations, e2e, and
   anything that needs an app's `.env`.
 - **MCP servers** come from this root `.mcp.json`; their URLs and keys come from the cloud environment's
-  variables.
+  variables. The `ally` server needs only `ALLY_MCP_URL` and `ALLY_MCP_KEY`: one key (admin → profile
+  menu → Connect Claude Code) carries the Context Library, Product Manual, Roleplay Lab and Blog tools.
 - **GitHub:** commit to the session's own branch and open a PR; never push to `master`, which has no
   protection. `gh pr …` and `gh issue …` get 403 through the cloud proxy; use the REST API
   (`gh api repos/HelloAllyTech/ally-platform/pulls …`) instead.
@@ -252,6 +253,7 @@ ansible-playbook -i inventories/development/hosts.yml <playbook>.yml
 - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` - AWS services
 - `DEEPGRAM_API_KEY` - Speech-to-text
 - `ALLY_CONTEXT_LIBRARY_URL`, `ALLY_CONTEXT_LIBRARY_KEY` - Context Library MCP for engineers' Claude Code (read-only key; set in your shell, never committed)
+- `ALLY_MCP_URL`, `ALLY_MCP_KEY` - the one Ally MCP (`ally` in the root `.mcp.json`): a single key, made in admin → profile menu → Connect Claude Code, for whichever of the Context Library, Product Manual, Roleplay Lab and Blog tools you tick (set in your shell or a cloud environment, never committed)
 - See each repo's `env_sample` or `.env.example` for full list
 
 ## Monorepo map (short)

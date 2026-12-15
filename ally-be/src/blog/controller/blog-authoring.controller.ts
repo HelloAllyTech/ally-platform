@@ -25,7 +25,10 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 
 import { BlogAuthorKeyService } from '../service/blog-author-key.service';
-import { BlogAuthoringToolsService } from '../service/blog-authoring-tools.service';
+import {
+  BLOG_AUTHORING_MCP_INSTRUCTIONS,
+  BlogAuthoringToolsService,
+} from '../service/blog-authoring-tools.service';
 
 const PROTOCOL_VERSION = '2025-06-18';
 
@@ -140,10 +143,7 @@ export class BlogAuthoringController {
           protocolVersion: request.params?.protocolVersion ?? PROTOCOL_VERSION,
           capabilities: { tools: {} },
           serverInfo: { name: 'ally-blog-authoring', version: '1.0.0' },
-          instructions:
-            'Write posts for the Ally blog as drafts. Call blog_guide first for what the blog supports. ' +
-            'Upload pictures with request_image_upload, save with create_draft, fix any issues it reports, then ' +
-            'tell the person to review and publish in Ally admin → Blog. You cannot publish.',
+          instructions: BLOG_AUTHORING_MCP_INSTRUCTIONS,
         });
       case 'ping':
         return ok({});

@@ -42,6 +42,6 @@ import { BlogService } from './service/blog.service';
     BlogAuthoringToolsService,
     BlogReviewService,
   ],
-  exports: [BlogService],
+  exports: [BlogAuthoringToolsService, BlogService],
 })
 export class BlogModule {}
