@@ -142,6 +142,19 @@ describe('agent turn receipts', () => {
     ).toBe('Draft invalid. age: must be 1-150; name: required (+1 more)');
   });
 
+  it('keeps the errors on the line when the message is long guidance', () => {
+    const line = describeToolFailure({
+      ok: false,
+      message:
+        'The plan was not saved. Fix these and call propose_plan again. ' +
+        'x'.repeat(400),
+      errors: ['characterSheet.age is required: a whole number of years'],
+    });
+    expect(line).toBe(
+      'The plan was not saved. characterSheet.age is required: a whole number of years',
+    );
+  });
+
   it('renders one history line and knows an empty receipt', () => {
     const receipt = buildAgentTurnReceipt({
       calls,

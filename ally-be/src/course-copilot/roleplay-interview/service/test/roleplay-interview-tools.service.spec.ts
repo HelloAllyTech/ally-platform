@@ -1,5 +1,7 @@
 import {
   characterChoiceProblem,
+  goalNamesSetAsideClient,
+  statedBasics,
   libraryIdentity,
   RoleplayInterviewToolContext,
   RoleplayInterviewToolsService,
@@ -202,15 +204,28 @@ describe('RoleplayInterviewToolsService', () => {
       );
     });
 
-    it('records nothing when an id is unknown', async () => {
+    it('records the good fields and reports an unknown id (prod test, 2026-12-15)', async () => {
       const ctx = context();
       const out = await service.execute(
         'update_brief',
         { goal: 'x', competencyIds: ['nope'] },
         ctx,
       );
+      expect(out.modelResult.ok).toBe(true);
+      expect(out.modelResult.notRecorded[0]).toContain('nope');
+      expect(out.modelResult.brief.goal).toBe('x');
+      expect(out.modelResult.brief.competencyIds).toBeUndefined();
+      expect(out.summary).toContain('1 problem(s) not recorded');
+    });
+
+    it('records nothing when the only field is unknown', async () => {
+      const ctx = context();
+      const out = await service.execute(
+        'update_brief',
+        { competencyIds: ['nope'] },
+        ctx,
+      );
       expect(out.modelResult.ok).toBe(false);
-      expect(out.modelResult.errors[0]).toContain('nope');
       expect(update).not.toHaveBeenCalled();
       expect(ctx.changes.briefFields.size).toBe(0);
     });
@@ -1010,6 +1025,94 @@ describe('RoleplayInterviewToolsService', () => {
       await service.updateBrief({ client: { characterId: 'ch-9' } }, ctx);
       expect(characterChoiceProblem(ctx.session.brief)).toBeNull();
       expect(ctx.session.brief.characterChoice?.trainerChose).toBe(true);
+    });
+
+    it('clears a goal written for the set-aside description when the library character is kept', async () => {
+      library.characterProfiles = jest.fn().mockResolvedValue([
+        {
+          id: 'ch-9',
+          name: 'Kamakshi',
+          summary: '43, female, farmer, Poondi',
+          profileText:
+            'Kamakshi farms paddy in Poondi and worries about the failed harvest.',
+          hasVoices: true,
+        },
+      ]);
+      const ctx = context({
+        brief: {
+          ...COMPLETE_BRIEF,
+          goal: 'Support a panicking student who fears failing exams',
+          client: {
+            characterId: 'ch-9',
+            characterName: 'Kamakshi',
+            description:
+              'A 22-year-old engineering student panicking about failing her exams',
+          },
+          characterChoice: {
+            searched: true,
+            matches: 1,
+            decision: 'library',
+            confirmPending: true,
+          },
+        },
+      });
+      await service.updateBrief({ client: { characterId: 'ch-9' } }, ctx, {
+        fromTrainer: true,
+      });
+      expect(ctx.session.brief.goal).toBeUndefined();
+      expect(ctx.session.brief.characterChoice?.setAsideDescription).toContain(
+        'engineering student',
+      );
+      // The agent then reaching for a new character is told why not.
+      ctx.trainerWords =
+        'Use Kamakshi. She is a 22-year-old student.\nKeep Kamakshi from the library';
+      const out = await service.updateBrief(
+        { client: { characterId: 'new' } },
+        ctx,
+      );
+      expect(out.modelResult.ok).toBe(false);
+      expect(out.modelResult.errors[0]).toContain('chose to keep Kamakshi');
+    });
+
+    it('reads a stated length and difficulty, and does not ask for them again', async () => {
+      expect(
+        statedBasics(
+          'I want a 10 minute roleplay for helpline volunteers, medium difficulty, in English.',
+        ),
+      ).toEqual({ lengthMinutes: 10, difficulty: 'medium' });
+      expect(statedBasics('Make it 15 mins, difficulty: hard')).toEqual({
+        lengthMinutes: 15,
+        difficulty: 'hard',
+      });
+      expect(statedBasics('A widow who is struggling to cope')).toEqual({});
+      const ctx = context({ brief: { ...COMPLETE_BRIEF, lengthMinutes: 10 } });
+      const { refusal } = await service.questionRefusal(
+        {
+          kind: 'singleSelect',
+          field: 'lengthMinutes',
+          prompt: 'How long should it be?',
+          options: [{ id: '5', label: '5', value: '5' }],
+        },
+        ctx,
+      );
+      expect(refusal?.error).toBe('already_answered');
+    });
+
+    it('keeps a goal that fits the library story', () => {
+      expect(
+        goalNamesSetAsideClient(
+          'Help the caller feel heard and agree one next step',
+          'A 22-year-old engineering student panicking about failing her exams',
+          '43, farmer, failed harvest',
+        ),
+      ).toBe(false);
+      expect(
+        goalNamesSetAsideClient(
+          'Support a panicking student who fears failing exams',
+          'A 22-year-old engineering student panicking about failing her exams',
+          '43, farmer, failed harvest',
+        ),
+      ).toBe(true);
     });
 
     it('drops notes about the library character when the trainer picks a new one', async () => {

@@ -163,6 +163,57 @@ export function trainerKeptCharacter(
   );
 }
 
+const SET_ASIDE_STOPWORDS = new Set(
+  'about after again also because been before being from have here into just more over some than that them then there these they this very what when where which while with would year years their client caller person woman man girl boy'.split(
+    ' ',
+  ),
+);
+
+/**
+ * Whether a goal names the situation of a client description the trainer set aside for a
+ * library story: a word of four or more letters from that description (exams, student) that the
+ * story does not share.
+ */
+export function goalNamesSetAsideClient(
+  goal: string,
+  setAside: string | undefined,
+  story: string,
+): boolean {
+  if (!setAside) return false;
+  const words = (text: string) =>
+    new Set(
+      (text.toLowerCase().match(/\p{L}{4,}/gu) ?? [])
+        .filter((word) => !SET_ASIDE_STOPWORDS.has(word))
+        .map((word) => word.replace(/(ing|ed|es|s)$/, '')),
+    );
+  const storyWords = words(story);
+  const asideOnly = [...words(setAside)].filter((w) => !storyWords.has(w));
+  const goalWords = words(goal);
+  return asideOnly.some((word) => goalWords.has(word));
+}
+
+/**
+ * The length and difficulty a trainer states in passing ("a 10 minute roleplay, medium
+ * difficulty"). The agent sometimes left them out of its first update_brief and asked for them
+ * later (Ankita's test, 2026-12-15). Only a plain statement counts.
+ */
+export function statedBasics(words: string | undefined): {
+  lengthMinutes?: number;
+  difficulty?: string;
+} {
+  if (!words) return {};
+  const out: { lengthMinutes?: number; difficulty?: string } = {};
+  const minutes = /\b(\d{1,2})[- ]?(?:minutes?|mins?)\b/i.exec(words);
+  if (minutes && Number(minutes[1]) > 0) out.lengthMinutes = Number(minutes[1]);
+  const level =
+    /\b(easy|medium|hard|beginner|intermediate|advanced)\b[- ]?(?:difficulty|level)\b/i.exec(
+      words,
+    ) ??
+    /\bdifficulty(?: level)?(?: is| of|:)?\s+(easy|medium|hard)\b/i.exec(words);
+  if (level) out.difficulty = level[1].toLowerCase();
+  return out;
+}
+
 /** Whether the trainer's own words name this character (its full name or first name). */
 export function trainerNamedCharacter(
   characterName: string,
@@ -658,6 +709,25 @@ export class RoleplayInterviewToolsService {
         },
       };
     }
+    // Length and difficulty the brief already holds are not asked again ("I'd said 10 minutes").
+    const held = context.session.brief ?? {};
+    if (
+      (resolved?.field === 'lengthMinutes' && held.lengthMinutes) ||
+      (resolved?.field === 'difficulty' && held.difficulty)
+    ) {
+      return {
+        input: resolved,
+        refusal: {
+          error: 'already_answered',
+          message:
+            `Not asked: the brief already has ${resolved.field} = ` +
+            `${String(resolved.field === 'lengthMinutes' ? held.lengthMinutes : held.difficulty)}` +
+            ' from the trainer. Carry on with the next thing the brief needs; the trainer can ' +
+            'change it on the plan.',
+          summary: `Question refused: the brief already has ${resolved.field}`,
+        },
+      };
+    }
     const position = roleplayPilotPosition(context);
     // The confirmation the plan waits on is always allowed: refused at the question limit, the
     // plan could never be proposed (Ankita's test, 2026-12-15).
@@ -1072,11 +1142,20 @@ export class RoleplayInterviewToolsService {
       context.trainerWords !== undefined &&
       !trainerAskedForNewCharacter(context.trainerWords)
     ) {
+      const kept =
+        current.characterChoice?.trainerChose && current.client?.characterName;
       errors.push(
-        'client.characterId: a new character is not recorded because the trainer has not ' +
-          'chosen one. Never decide the client yourself: ask on the characterId card (Browse ' +
-          'the Character Library, or Create a new character) and wait for their answer, even ' +
-          'when library search is unavailable.',
+        kept
+          ? // After "keep the library one" the agent planned the trainer's old description, saw
+            // the plan refused, and tried a new character instead (Ankita's test, 2026-12-15).
+            `client.characterId: not changed. The trainer chose to keep ${kept} as the ` +
+              'Character Library has them, so the client stays the library character. Write ' +
+              `the goal, setting and plan from ${kept}'s library story (client.characterStory), ` +
+              'not from the description the trainer set aside.'
+          : 'client.characterId: a new character is not recorded because the trainer has not ' +
+              'chosen one. Never decide the client yourself: ask on the characterId card (Browse ' +
+              'the Character Library, or Create a new character) and wait for their answer, even ' +
+              'when library search is unavailable.',
       );
     } else if (shaped.characterId !== undefined) {
       if (
@@ -1166,6 +1245,20 @@ export class RoleplayInterviewToolsService {
               description: `${character.name}, as in the Character Library: ${character.summary}`,
             };
             shaped.clear.add('setting');
+            // A goal written for the set-aside client ("support a panicking student who fears
+            // failing exams") kept every plan on that story (Ankita's test, 2026-12-15).
+            const goal = fields.goal ?? current.goal;
+            if (
+              goal &&
+              goalNamesSetAsideClient(
+                goal,
+                current.client?.description,
+                `${character.summary} ${character.profileText ?? ''}`,
+              )
+            ) {
+              delete fields.goal;
+              shaped.clear.add('goal');
+            }
           }
           fields.client = {
             ...(fields.client ?? {}),
@@ -1233,7 +1326,20 @@ export class RoleplayInterviewToolsService {
       } else fields.triggerWarningIds = shaped.triggerWarningIds;
     }
 
-    if (errors.length) {
+    // One bad field no longer throws the rest away: a refused character took the learners and
+    // goal with it, and the agent asked the trainer again for what their first message said
+    // (Ankita's test, 2026-12-15). Only a client with a refused character is held back whole.
+    if (errors.some((error) => error.startsWith('client.'))) {
+      delete fields.client;
+      delete fields.characterChoice;
+    }
+    const changedKeys = [...Object.keys(fields), ...shaped.clear].filter(
+      (key) =>
+        key !== 'competencyNames' &&
+        key !== 'learnerProfileName' &&
+        key !== 'characterChoice',
+    );
+    if (errors.length && !changedKeys.length) {
       return {
         modelResult: {
           ok: false,
@@ -1245,13 +1351,6 @@ export class RoleplayInterviewToolsService {
         summary: `Brief update rejected: ${errors.length} problem(s)`,
       };
     }
-
-    const changedKeys = [...Object.keys(fields), ...shaped.clear].filter(
-      (key) =>
-        key !== 'competencyNames' &&
-        key !== 'learnerProfileName' &&
-        key !== 'characterChoice',
-    );
     if (!changedKeys.length) {
       return {
         modelResult: {
@@ -1288,6 +1387,14 @@ export class RoleplayInterviewToolsService {
         ok: true,
         brief,
         stillNeeded: needed,
+        ...(errors.length
+          ? {
+              notRecorded: errors,
+              message:
+                'Recorded everything except the problems in notRecorded: fix those and call ' +
+                'update_brief again with only those fields.',
+            }
+          : {}),
         ...(shaped.ignoredKeys.length
           ? { ignoredKeys: shaped.ignoredKeys }
           : {}),
@@ -1299,7 +1406,9 @@ export class RoleplayInterviewToolsService {
             }
           : {}),
       },
-      summary: `Brief updated: ${changedKeys.join(', ')}`,
+      summary:
+        `Brief updated: ${changedKeys.join(', ')}` +
+        (errors.length ? `; ${errors.length} problem(s) not recorded` : ''),
       events: [
         {
           event: 'brief',

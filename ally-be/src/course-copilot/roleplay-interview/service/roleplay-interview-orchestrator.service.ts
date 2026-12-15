@@ -45,6 +45,7 @@ import {
   roleplayPilotPosition,
   RoleplayInterviewToolContext,
   RoleplayInterviewToolsService,
+  statedBasics,
   trainerAskedForNewCharacter,
   trainerKeptCharacter,
 } from './roleplay-interview-tools.service';
@@ -322,6 +323,8 @@ export class RoleplayInterviewOrchestratorService {
     // A pick on a question that fills a brief field is recorded here, by the server, before the
     // model reads it: left to the model, an answer was sometimes never recorded and the trainer
     // was asked the next question with the brief still missing it.
+    const stated = await this.recordStatedBasics(dto, context);
+    for (const frame of stated) yield frame;
     const answered = await this.recordAnswer(dto, history, context);
     const recorded = answered.note
       ? answered
@@ -644,9 +647,10 @@ export class RoleplayInterviewOrchestratorService {
               'library story over their own description of the client ("' +
               `${session.brief.characterChoice.setAsideDescription}"). The goal, setting, plan ` +
               'title, states and opening line come from the story: none of the situation that ' +
-              'only that description had (an age, job, exams…). If the goal names such a ' +
-              'situation, rewrite it with update_brief to fit the story, keeping the skill they ' +
-              'wanted to practise.',
+              'only that description had (an age, job, exams…). If the goal is missing or names ' +
+              'such a situation, write it yourself now with update_brief from the story, keeping ' +
+              'the skill they wanted to practise, and say the new goal in one line — do not ask ' +
+              'the trainer, and never switch to a new character.',
           ]
         : []),
       session.plan
@@ -823,6 +827,36 @@ export class RoleplayInterviewOrchestratorService {
         }`,
       );
       return none;
+    }
+  }
+
+  /**
+   * A length or difficulty the trainer typed, recorded before the model reads the turn when the
+   * brief has none: left to the model it was sometimes skipped and asked again (Ankita's test,
+   * 2026-12-15).
+   */
+  async recordStatedBasics(
+    dto: RoleplayInterviewMessageDto,
+    context: RoleplayInterviewToolContext,
+  ): Promise<RoleplayInterviewSseFrame[]> {
+    if (dto.questionId) return [];
+    const brief = context.session.brief ?? {};
+    const said = statedBasics(String(dto.text ?? ''));
+    const patch: Record<string, unknown> = {};
+    if (said.lengthMinutes && !brief.lengthMinutes)
+      patch.lengthMinutes = said.lengthMinutes;
+    if (said.difficulty && !brief.difficulty)
+      patch.difficulty = said.difficulty;
+    if (!Object.keys(patch).length) return [];
+    try {
+      const outcome = await this.toolsService.updateBrief(patch, context, {
+        fromTrainer: true,
+      });
+      return outcome.modelResult.ok
+        ? ((outcome.events ?? []) as RoleplayInterviewSseFrame[])
+        : [];
+    } catch {
+      return [];
     }
   }
 
