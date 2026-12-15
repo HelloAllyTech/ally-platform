@@ -40,6 +40,20 @@ export const agentFailureReason = (error: unknown): AgentFailureReason => {
   return 'unknown';
 };
 
+/**
+ * MESH2: OpenRouter refused the builder's own key during the run (ally-ai answers 402
+ * `own_key_refused`; no other path answers 402). The turn gets the out-of-credits notice with the
+ * crisis lines, as at any cap, not the run-failed reply.
+ */
+export const isOwnKeyRefused = (error: unknown): boolean => {
+  // The runner wraps it (`AgentRunFailedError.cause`); not imported here, to keep this file a leaf.
+  const failure =
+    error instanceof AiUpstreamError
+      ? error
+      : (error as { cause?: unknown } | null)?.cause;
+  return failure instanceof AiUpstreamError && failure.upstreamStatus === 402;
+};
+
 /** The run failed and the fixed run-failed reply went out (Q3-fast: never v1). */
 export const isFailedRun = (
   ref: AgentRunRef | undefined,

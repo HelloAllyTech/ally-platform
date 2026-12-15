@@ -33,6 +33,7 @@ from app.core.llm.dispatch import SDK_RETRIES
 from app.exceptions.custom_exceptions import (
     EmbeddingFailedException,
     LLMInvocationFailedException,
+    OwnKeyRefusedException,
     VectorDBSearchFailedException,
 )
 from app.schemas.agent_runtime import AgentRunRequest, AgentRunResponse
@@ -195,6 +196,9 @@ def error_code(error: BaseException) -> str:
     """The stream's `error` code: no message, which could echo the request."""
     if isinstance(error, TimeoutError):
         return "timeout"
+    if isinstance(error, OwnKeyRefusedException):
+        # MESH2: ally-be answers the turn as out of credits, with the crisis lines.
+        return OwnKeyRefusedException.CODE
     if isinstance(
         error,
         (

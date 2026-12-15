@@ -13,6 +13,9 @@ import { ModelRouterInternalController } from './model-router-internal.controlle
 import { ModelRouterKeyService } from './model-router-key.service';
 import { ModelRouterSettingsService } from './model-router-settings.service';
 import { RouteTicketService } from './route-ticket.service';
+import { OwnKeyService } from './own-key.service';
+import { BotAiSettingsService } from './bot-ai-settings.service';
+import { OwnKeyController } from './own-key.controller';
 
 /**
  * MESH1: the model router's switches and bot settings, Assistants admin's Models &
@@ -29,6 +32,8 @@ import { RouteTicketService } from './route-ticket.service';
     ModelRouterAdminController,
     ModelRouterInternalController,
     ModelBenchController,
+    // MESH2: the builder's own key, on their Credits page.
+    OwnKeyController,
   ],
   providers: [
     GlobalSettingsRepository,
@@ -43,6 +48,8 @@ import { RouteTicketService } from './route-ticket.service';
     ModelCallJudgeService,
     ModelRouterCheckService,
     ModelBenchService,
+    OwnKeyService,
+    BotAiSettingsService,
   ],
   exports: [
     ModelRouterConfigService,
@@ -51,6 +58,8 @@ import { RouteTicketService } from './route-ticket.service';
     ModelCallService,
     RouteTicketService,
     ModelCallProcessor,
+    OwnKeyService,
+    BotAiSettingsService,
   ],
 })
 export class ModelRouterModule {}

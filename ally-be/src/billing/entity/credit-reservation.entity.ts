@@ -35,6 +35,15 @@ export class CreditReservation {
   @Column({ type: 'uuid', name: 'end_person_id', nullable: true })
   endPersonId!: string | null;
 
+  /** MESH2: the conversation, for its cost ceiling. */
+  @Column({
+    type: 'varchar',
+    length: 120,
+    name: 'conversation_id',
+    nullable: true,
+  })
+  conversationId!: string | null;
+
   @Column({ type: 'varchar', length: 10 })
   funding!: CreditFunding;
 

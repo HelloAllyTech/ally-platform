@@ -11,6 +11,7 @@ import { ROUTES } from "@constants";
 
 import { CREDITS_COPY as C } from "./copy";
 import { money, shortDay } from "./format";
+import { WalletCards } from "./WalletCards";
 import { PALETTE, hBarOpts, timeBarOpts } from "../Analytics/chartKit";
 import { fill } from "../WhatsAppBot/shared";
 
@@ -453,6 +454,8 @@ export const MyCreditsPanel: React.FC = () => {
         </p>
       )}
       {data && <MyCreditsBody credits={data} />}
+      {/* MESH2: limits, usage and the own key; each card hides itself while the wallet is off. */}
+      {data && <WalletCards />}
     </>
   );
 };

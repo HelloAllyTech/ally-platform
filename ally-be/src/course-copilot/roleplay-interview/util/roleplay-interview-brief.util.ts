@@ -140,7 +140,13 @@ export function shapeBriefPatch(
   if (has('learners')) {
     if (isNull('learners')) out.clear.add('learners');
     else {
-      const who = text(patch.learners?.who, limits.shortText);
+      // A card answer arrives as plain text ("Helpline volunteers"), not { who }.
+      const who = text(
+        typeof patch.learners === 'string'
+          ? patch.learners
+          : patch.learners?.who,
+        limits.shortText,
+      );
       const prior = text(patch.learners?.priorExperience, limits.shortText);
       const merged = {
         who: who ?? current.learners?.who ?? '',

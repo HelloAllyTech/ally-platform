@@ -183,8 +183,19 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
   } | null>(null);
   // The picker opens below the card, often off-screen: bring it into view (Ankita's test).
   const pickerRef = useRef<HTMLDivElement>(null);
+  // After the card has settled its own focus, so nothing pulls the page back up.
   useEffect(() => {
-    if (browsing) pickerRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    if (!browsing) return undefined;
+    const timer = window.setTimeout(() => {
+      pickerRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      const picker = pickerRef.current;
+      (
+        picker?.querySelector<HTMLElement>("input") ?? picker?.querySelector<HTMLElement>("button")
+      )?.focus({
+        preventScroll: true,
+      });
+    }, 60);
+    return () => window.clearTimeout(timer);
   }, [browsing]);
   const handleAnswer = async (payload: AgentAnswerPayload): Promise<boolean | "open"> => {
     const question = messages.find(m => m.question?.id === payload.questionId)?.question;

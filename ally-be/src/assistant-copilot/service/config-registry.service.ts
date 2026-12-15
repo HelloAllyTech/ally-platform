@@ -50,6 +50,13 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ModuleRef } from '@nestjs/core';
+import {
+  BotWalletFieldsService,
+  MONEY_FIELD_KEYS,
+  WalletFieldKey,
+} from '../../billing/service/bot-wallet-fields.service';
+import { walletEnabled } from '../../billing/service/spend-caps';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
@@ -398,7 +405,46 @@ export class ConfigRegistryService {
     @Inject(SAFETY_APPLY_CHECK)
     private readonly ownerTextCheck?: SafetyApplyCheck,
     @Optional() private readonly config?: ConfigService,
+    // MESH2: the `wallet` fields (AI and costs), looked up lazily (billing imports the copilot's
+    // neighbours, so a constructor import would be a cycle).
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
+
+  private walletFields(): BotWalletFieldsService | null {
+    if (!walletEnabled()) return null;
+    try {
+      return (
+        this.moduleRef?.get(BotWalletFieldsService, { strict: false }) ?? null
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * MESH2: the source values plus the `wallet` fields, under `wallet:<key>`. With a viewer, the
+   * limits' amounts are kept only for the bot's creator (only CR4's money people see money).
+   */
+  private async withWallet(
+    chatbotId: string,
+    fields: Record<string, { value: unknown; version: string }>,
+    viewer?: number,
+  ): Promise<Record<string, { value: unknown; version: string }>> {
+    const wallet = this.walletFields();
+    if (!wallet) return fields;
+    const values = await wallet.values(chatbotId);
+    const hideMoney =
+      viewer !== undefined && !(await wallet.isCreator(chatbotId, viewer));
+    const out = { ...fields };
+    for (const [key, value] of Object.entries(values)) {
+      const shown =
+        hideMoney && MONEY_FIELD_KEYS.includes(key as WalletFieldKey)
+          ? null
+          : value;
+      out[`wallet:${key}`] = { value: shown, version: versionOf(shown) };
+    }
+    return out;
+  }
 
   fields(): ConfigFieldDef[] {
     // SS1: a field that waits for a platform switch is offered only while it is on.
@@ -449,7 +495,11 @@ export class ConfigRegistryService {
       userId,
     );
     const ctx = await this.workingCopy.forChatbot(chatbotId);
-    const homeFields = await this.homeFields(chatbotId);
+    const homeFields = await this.withWallet(
+      chatbotId,
+      await this.homeFields(chatbotId),
+      userId,
+    );
     const session = await this.session(chatbotId);
     const waiting = ctx.live
       ? await this.waitingOutside(chatbotId)
@@ -496,7 +546,10 @@ export class ConfigRegistryService {
   ): Promise<Record<string, unknown>> {
     const peek = await this.workingCopy.peek(chatbotId);
     if (!peek) return {};
-    const homeFields = await this.home.fieldsOf(peek.chatbot);
+    const homeFields = await this.withWallet(
+      peek.chatbot.id,
+      await this.home.fieldsOf(peek.chatbot),
+    );
     const asLive = options.as === 'live' && peek.live;
     const waiting =
       peek.live && !asLive
@@ -2511,7 +2564,11 @@ export class ConfigRegistryService {
     ctx: WorkingCopyContext,
   ): Promise<unknown> {
     const homeFields =
-      field.source === 'home' ? await this.homeFields(ctx.chatbot.id) : {};
+      field.source === 'home'
+        ? await this.homeFields(ctx.chatbot.id)
+        : field.source === 'wallet'
+          ? await this.withWallet(ctx.chatbot.id, {})
+          : {};
     return this.readFrom(field, ctx, homeFields);
   }
 
@@ -2552,6 +2609,8 @@ export class ConfigRegistryService {
             ?.safetyPackId ??
           null
         );
+      case 'wallet':
+        return homeFields[`wallet:${field.key}`]?.value ?? null;
     }
   }
 
@@ -2616,6 +2675,17 @@ export class ConfigRegistryService {
           ...(options.reason ? { reason: options.reason } : {}),
         });
         return;
+      case 'wallet': {
+        const wallet = this.walletFields();
+        if (!wallet) throw new NotFoundException();
+        await wallet.write(
+          chatbotId,
+          field.key as WalletFieldKey,
+          value,
+          options.userId,
+        );
+        return;
+      }
       default:
         void before;
     }

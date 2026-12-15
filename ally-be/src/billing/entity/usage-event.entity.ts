@@ -132,4 +132,12 @@ export class UsageEvent {
     transformer: numericTransformer,
   })
   chargedMicros!: number | null;
+
+  /** MESH2: the model call attempt this event is for (`model_calls.id`), on both tables. */
+  @Column({ type: 'uuid', nullable: true })
+  modelCallId!: string | null;
+
+  /** MESH2: whose OpenRouter key paid: `own` (the builder's; no credits charged) or `ally`. */
+  @Column({ type: 'varchar', length: 8, nullable: true })
+  keySource!: 'ally' | 'own' | null;
 }

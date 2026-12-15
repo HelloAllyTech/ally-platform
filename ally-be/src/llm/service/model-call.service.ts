@@ -1,10 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
 import { computeCostUsd } from 'src/analytics/constants/llm-pricing.constants';
 import { LoggerService } from 'src/logger/logger.service';
+import { usageContext } from 'src/billing/context/usage-context';
 import { ModelCall } from '../entity/model-call.entity';
 import { currentBenchRoute } from '../router/bench-route.context';
 import { ROUTER_VERSION } from '../router/router-table.constants';
+import {
+  OWN_KEY_REFUSED_CODE,
+  OWN_KEY_REFUSED_EVENT,
+  OwnKeyRefused,
+} from '../router/own-key.constants';
 
 /** One call, as a caller reports it. No text field exists, on purpose. */
 export interface ModelCallRecord {
@@ -39,6 +46,10 @@ export interface ModelCallRecord {
   occurredAt?: Date;
   /** The test bench run; read from the bench context when not given. */
   benchRunId?: string | null;
+  /** MESH2: the attempt's id, the same on its `usage_events` row (`modelCallId`). */
+  id?: string | null;
+  /** MESH2: whose OpenRouter key paid: `ally` or `own` (the builder's). */
+  keySource?: 'ally' | 'own' | null;
 }
 
 /** Thirteen months, the brief's retention. */
@@ -85,11 +96,39 @@ export const errorCodeOf = (error: unknown): string => {
 export class ModelCallService {
   private readonly logger = LoggerService.getInstance(ModelCallService.name);
 
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    @Optional() private readonly events?: EventEmitter2,
+  ) {}
 
   async record(call: ModelCallRecord): Promise<void> {
+    // MESH2: OpenRouter refused a builder's own key on a live call (ally-ai's or ally-be's):
+    // the key is marked failing and the builder hears at once. Bench runs never count.
+    if (
+      call.keySource === 'own' &&
+      call.errorCode === OWN_KEY_REFUSED_CODE &&
+      !call.benchRunId
+    ) {
+      const refused: OwnKeyRefused = {
+        chatbotId: call.chatbotId ?? null,
+        accountId: usageContext.current()?.payerAccountId ?? null,
+      };
+      this.events?.emit(OWN_KEY_REFUSED_EVENT, refused);
+    }
     try {
       await this.dataSource.getRepository(ModelCall).insert(this.toRow(call));
+      // MESH2: the ledger's cost wins (it's what was charged), so the call log and the ledger
+      // match per call. A usage row recorded before this one is applied here; one recorded
+      // after applies itself (`UsageEventService.record`).
+      const id = uuidOrNull(call.id);
+      if (id) {
+        await this.dataSource.query(
+          `UPDATE model_calls m SET cost_micros = round(e."costMicros"), cost_source = 'ledger'
+             FROM usage_events e
+            WHERE m.id = $1 AND e."modelCallId" = $1 AND e."costMicros" IS NOT NULL`,
+          [id],
+        );
+      }
     } catch (error) {
       this.logger.warn(
         `model call log write skipped for ${call.job}: ${
@@ -118,8 +157,14 @@ export class ModelCallService {
         costSource = 'price_table';
       }
     }
+    const id = uuidOrNull(call.id);
     return {
+      ...(id ? { id } : {}),
       ...(call.occurredAt ? { occurredAt: call.occurredAt } : {}),
+      keySource:
+        call.keySource === 'own' || call.keySource === 'ally'
+          ? call.keySource
+          : null,
       accountId:
         typeof call.accountId === 'number' && Number.isFinite(call.accountId)
           ? call.accountId
