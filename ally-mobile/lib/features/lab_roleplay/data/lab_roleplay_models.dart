@@ -224,6 +224,7 @@ class LabResult {
     this.transcript = const [],
     this.coachNotes = const [],
     this.durationS,
+    this.debrief = true,
   });
 
   factory LabResult.fromJson(Map<String, dynamic> json) {
@@ -247,6 +248,8 @@ class LabResult {
       transcript: _maps(json['transcript']).map(LabTranscriptLine.fromJson).toList(),
       coachNotes: _maps(json['coachNotes']).map(LabCoachNote.fromJson).toList(),
       durationS: (json['durationS'] as num?)?.toDouble(),
+      // Absent from an older server: read as on.
+      debrief: json['debrief'] != false,
     );
   }
 
@@ -263,4 +266,8 @@ class LabResult {
   final List<LabTranscriptLine> transcript;
   final List<LabCoachNote> coachNotes;
   final double? durationS;
+
+  /// Whether this roleplay gives a debrief (staff switch it at release). The
+  /// debrief itself comes from the debrief engine's own learner view.
+  final bool debrief;
 }

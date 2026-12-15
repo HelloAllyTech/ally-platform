@@ -591,6 +591,13 @@ void main() {
       expect(find.text('SIMULATION_DETAILS:42:track=t1'), findsOneWidget);
     });
 
+    testWidgets('a Lab roleplay opens on the Lab call screen', (tester) async {
+      stubDebrief(withPractice({'id': 42, 'title': 'Again', 'engine': 'ROLEPLAY_LAB'}));
+      await h.pump(tester);
+      await tapVisible(tester, find.byKey(const Key('debrief-practise-next')));
+      expect(find.text('LAB_ROLEPLAY:42'), findsOneWidget);
+    });
+
     testWidgets('a standalone debrief carries no course', (tester) async {
       stubDebrief(withPractice({'id': 42, 'title': 'Again', 'trackItemId': 'item-1'}));
       await h.pump(tester);

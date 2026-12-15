@@ -84,6 +84,12 @@ void main() {
     expect(result.coachNotes.single.turn, 1);
   });
 
+  test('a result says whether a debrief is coming; an older server reads as on', () {
+    expect(LabResult.fromJson(const {'status': 'ready'}).debrief, isTrue);
+    expect(LabResult.fromJson(const {'status': 'ready', 'debrief': true}).debrief, isTrue);
+    expect(LabResult.fromJson(const {'status': 'ready', 'debrief': false}).debrief, isFalse);
+  });
+
   test('a pending result is pending', () {
     expect(LabResult.fromJson({'status': 'pending'}).status, LabResultStatus.pending);
     expect(LabResult.fromJson(const {}).status, LabResultStatus.pending);

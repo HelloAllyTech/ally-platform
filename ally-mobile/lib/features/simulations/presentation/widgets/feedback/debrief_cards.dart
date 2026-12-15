@@ -1419,6 +1419,10 @@ class _PractiseLink extends ConsumerWidget {
       final item = scenario.trackItemId;
       if (track != null && item != null) {
         context.push('/courses/item/$item', extra: CourseItemPlayerArgs(trackId: track));
+      } else if (scenario.isLabRoleplay) {
+        // A Lab roleplay plays on the Lab call screen (after a Lab call, this
+        // same roleplay is "Practise this next"'s fallback).
+        context.push('/lab-roleplay/${scenario.id}');
       } else if (track != null) {
         context.push(Uri(path: '/simulations/${scenario.id}', queryParameters: {'trackId': track}).toString());
       } else {

@@ -12,15 +12,19 @@ import { ACTIVE_TRACK_CONTEXT_KEY, DebriefSupportLine, SupervisorDebriefFlag } f
  */
 export const scenarioPath = (id: number) => `/scenario/${id}`;
 
+/** `ROUTES.LAB_ROLEPLAY` for a released Roleplay Lab roleplay; built here for the same reason. */
+export const labRoleplayPath = (id: number) => `/lab-roleplay/${id}`;
+
 /** `ROUTES.LEARN`, the learner's roleplays; built here for the same reason. */
 export const ROLEPLAYS_PATH = "/learn";
 
 /**
  * Inside a course a practice roleplay opens as its course item, in the course
  * player (`/track/:trackId/item/:itemId`, as `buildTrackItemRoute`), when the
- * learner came from that course; otherwise the roleplay's own page.
+ * learner came from that course; otherwise the roleplay's own page — the Lab
+ * call screen for a Lab roleplay.
  */
-export const practicePath = (scenario: { id: number; trackItemId?: string }) => {
+export const practicePath = (scenario: { id: number; trackItemId?: string; engine?: string }) => {
   if (scenario.trackItemId) {
     try {
       const raw = sessionStorage.getItem(ACTIVE_TRACK_CONTEXT_KEY);
@@ -30,7 +34,9 @@ export const practicePath = (scenario: { id: number; trackItemId?: string }) => 
       // sessionStorage unavailable: the roleplay's own page.
     }
   }
-  return scenarioPath(scenario.id);
+  return scenario.engine === "ROLEPLAY_LAB"
+    ? labRoleplayPath(scenario.id)
+    : scenarioPath(scenario.id);
 };
 
 /**
@@ -40,7 +46,7 @@ export const practicePath = (scenario: { id: number; trackItemId?: string }) => 
  * session's "Practise this again", which opens this same course item.
  */
 export const PractiseLink: FC<{
-  scenario: { id: number; title: string; trackItemId?: string };
+  scenario: { id: number; title: string; trackItemId?: string; engine?: string };
   primary?: boolean;
   again?: boolean;
   onClick?: () => void;
