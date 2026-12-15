@@ -75,6 +75,16 @@ Decide what to change from what they show.
 
 ## How to improve a roleplay
 
+0. **Retrieve from the wisdom store** (ING-033, the same MCP). `list_lab_revisions {target:
+   "LAB-001"}` is the journal with its prose and evidence; `find_lab_lessons` and
+   `find_lab_failures` for the roleplay, its ingredients and the kinds of failure it shows;
+   `lab_failure_inbox` for staff feedback and comments not yet classified (classify each with
+   `record_lab_failure`); `find_golden_lines {code}` for lines staff rated real. A lesson flagged
+   `recheck` is old or contradicted: check it before relying on it. Before shipping a change, a
+   side-by-side variant (ING-034, `python -m app.core.roleplay_lab.wisdom.variants LAB-001 --a
+   origin/master --b WORKTREE --record --revision LAB-001-REV4`) is evidence about it from
+   practice players; record the revision in the store with `record_lab_revision` (write scope) as
+   well as in `JOURNAL.md`, and settle it there too.
 1. **Read the journal and the lessons first.** The roleplay's `JOURNAL.md`, then the Lessons of
    the ingredients it pins (its manifest's `ingredients`, docs in `app/ingredients/docs/`) and the
    cookbook. Note what was already tried, what was reverted or abandoned, and why. Run
@@ -144,6 +154,22 @@ Decide what to change from what they show.
     run references and the feedback and comments you addressed (`LAB-001-R12: "opens up too
     fast"`, or a comment on `LAB-001-R12` line 5), and what you chose not to change and why. Quote
     briefly; it is staff text, but keep it to what the change needs.
+
+## Feedback about the call itself
+
+Some feedback is about the call, not the character: check what the run recorded before changing
+the roleplay.
+
+- **The voice** ("sounds wrong", "too old"): the run's `voice` says whether it was staff's choice
+  (`source: "override"`) or the roleplay's own default. A staff choice is changed in the Lab's
+  Voice panel, not in code; a default is the roleplay's `voice` in its manifest (ING-019).
+- **The coach** ("too many notes", "the note gave it away"): its notes are `coach`/`note` entries
+  in the run's activity, and the `coach` signal counts notes, skipped and missed turns. Its limits
+  live in code and its prompt in `app/ingredients/prompts/coach.md` (ING-029): a fix there
+  changes every roleplay, so take it through the `improve-ingredients` skill.
+- **Slow or stuck replies**: `actor`/`fallback` entries mean the first words took over 4 seconds
+  and a holding line played (ING-006); `actor`/`repeat_limit` means the character asked the
+  counselor to repeat too often (ING-009). Pauses are `session`/`paused` and `resumed`.
 
 ## When there is nothing to go on
 

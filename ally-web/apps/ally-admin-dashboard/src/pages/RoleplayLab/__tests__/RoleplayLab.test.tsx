@@ -1,4 +1,11 @@
-import { act, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +22,10 @@ const mockIngredients = vi.fn();
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  // The run review's rating controls (LineRating.tsx): no ratings yet.
+  useGetRoleplayLabRunRatingsQuery: () => ({ data: { ref: "", lines: [], turns: [] } }),
+  useRateRoleplayLabLineMutation: () => [vi.fn(), { isLoading: false }],
+  useLabelRoleplayLabTurnMutation: () => [vi.fn(), { isLoading: false }],
   useGetRoleplayLabRoleplaysQuery: () => mockCatalog(),
   useGetRoleplayLabIngredientsQuery: () => mockIngredients(),
   useGetRoleplayLabRunsQuery: (filter: unknown) => mockRuns(filter),
@@ -24,6 +35,16 @@ vi.mock("@api", async importOriginal => ({
   useGetRoleplayLabAgentKeysQuery: () => ({ data: { keys: [] }, isLoading: false }),
   useCreateRoleplayLabAgentKeyMutation: () => [vi.fn(), { isLoading: false }],
   useRevokeRoleplayLabAgentKeyMutation: () => [vi.fn()],
+  // No portrait in these tests: each card and screen shows the character's initials.
+  useGetRoleplayLabPortraitQuery: () => ({ data: undefined, isError: false }),
+  useGetRoleplayLabVoicesQuery: () => ({ data: [], isLoading: false, isError: false }),
+  useGetRoleplayLabRoleplayVoiceQuery: () => ({
+    data: { override: null, history: [] },
+    isLoading: false,
+  }),
+  useSetRoleplayLabRoleplayVoiceMutation: () => [vi.fn(), { isLoading: false }],
+  useLazyGetRoleplayLabVoicePreviewQuery: () => [vi.fn()],
+  useLazyGetPreviewVoiceQuery: () => [vi.fn()],
 }));
 vi.mock("../useRoleplayLabSession", () => ({
   useRoleplayLabSession: () => mockLab(),
@@ -141,6 +162,8 @@ const roleplay = {
   version: "0.1.0",
   title: "Priya, the night before a mock test",
   summary: "Priya, 19, calls a student helpline.",
+  brief: "A 19-year-old student is calling a student helpline late at night, unable to sleep.",
+  portrait: false,
   focus: [{ skill: "MS-02", skip: { "MS-02.U9": "She never mentions anyone else." } }],
   setting: "phone",
   extra_behaviours: [],
@@ -189,9 +212,18 @@ const labState = (overrides: Record<string, unknown> = {}) => ({
   activity: [],
   report: null,
   micEnabled: false,
+  micTrack: null,
+  characterSpeaking: false,
+  paused: false,
+  coachEnabled: true,
+  coach: null,
+  voice: null,
+  clock: { liveSince: null, pausedAt: null, pausedMs: 0, endedAt: null },
   start: vi.fn(),
   stop: vi.fn(),
   toggleMic: vi.fn(),
+  togglePause: vi.fn(),
+  setCoachEnabled: vi.fn(),
   reset: vi.fn(),
   ...overrides,
 });
@@ -247,12 +279,64 @@ describe("RoleplayLab", () => {
     expect(screen.getByText(/2\.5s, with up to 3 model calls/)).toBeInTheDocument();
   });
 
-  it("starts a session with Play", async () => {
+  it("opens a roleplay's voice from its card", async () => {
+    mockLab.mockReturnValue(labState());
+    render(<RoleplayLab />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Voice for Priya, the night before a mock test" }),
+    );
+    const drawer = screen.getByRole("dialog", {
+      name: "Voice for Priya, the night before a mock test",
+    });
+    expect(within(drawer).getByText("No voices to choose from yet.")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens the join screen with Play, and starts the session only on Join call", async () => {
     const lab = labState();
     mockLab.mockReturnValue(lab);
     render(<RoleplayLab />);
     await userEvent.click(screen.getByRole("button", { name: "Play" }));
-    expect(lab.start).toHaveBeenCalledWith(roleplay);
+
+    const join = screen.getByRole("region", { name: "Ready to join?" });
+    // Who is calling, what to practise (helpful behaviours only), the safety reminder.
+    expect(within(join).getByText(roleplay.brief)).toBeInTheDocument();
+    expect(within(join).getByText("Talking with the person")).toBeInTheDocument();
+    expect(within(join).getByText("Asks open questions")).toBeInTheDocument();
+    expect(within(join).queryByText("Corrects the person or blames them")).not.toBeInTheDocument();
+    expect(within(join).getByText("Ask about safety if you sense risk.")).toBeInTheDocument();
+    expect(within(join).getByRole("img", { name: "Priya's portrait" })).toHaveTextContent("P");
+    expect(within(join).getByRole("meter", { name: "Microphone level" })).toBeInTheDocument();
+    expect(within(join).getByLabelText("Microphone")).toBeInTheDocument();
+    expect(lab.start).not.toHaveBeenCalled();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Join call" }));
+    expect(lab.start).toHaveBeenCalledWith(roleplay, {});
+  });
+
+  it("goes back from the join screen with Cancel, without starting anything", async () => {
+    const lab = labState();
+    mockLab.mockReturnValue(lab);
+    render(<RoleplayLab />);
+    await userEvent.click(screen.getByRole("button", { name: "Play" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(lab.start).not.toHaveBeenCalled();
+    expect(lab.reset).toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "Ready to join?" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Roleplays" })).toBeInTheDocument();
+  });
+
+  it("says on the join screen why the session didn't start", async () => {
+    mockLab.mockReturnValue(labState({ error: "start" }));
+    render(<RoleplayLab />);
+    await userEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(
+      within(screen.getByRole("region", { name: "Ready to join?" })).getByRole("alert"),
+    ).toHaveTextContent("The session didn't start.");
   });
 
   it("says when the roleplays could not load, with a retry", async () => {
@@ -270,17 +354,26 @@ describe("RoleplayLab", () => {
     expect(screen.getByText(/No roleplays yet/)).toBeInTheDocument();
   });
 
-  it("shows the conversation, each agent's work and the report while live", async () => {
-    const lab = labState({
+  const liveCall = (overrides: Record<string, unknown> = {}) =>
+    labState({
       phase: "live",
       roleplay,
       micEnabled: true,
+      clock: { liveSince: Date.now() - 65_000, pausedAt: null, pausedMs: 0, endedAt: null },
       captions: [
         { id: "a", speaker: "character", text: "Hello? Is this the helpline?" },
         { id: "u", speaker: "you", text: "Yes, I'm here." },
       ],
       activity: [
         { seq: 1, t: 2.4, agent: "mind", kind: "appraisal", text: "Felt heard", data: {} },
+        {
+          seq: 2,
+          t: 5.1,
+          agent: "coach",
+          kind: "note",
+          text: "Try asking what tonight has been like.",
+          data: { turn: 1 },
+        },
       ],
       report: {
         learnerTurns: 1,
@@ -296,23 +389,162 @@ describe("RoleplayLab", () => {
           },
         ],
       },
+      ...overrides,
     });
+
+  it("shows the call: the character, the time so far and the coach, never a level", async () => {
+    const lab = liveCall();
     mockLab.mockReturnValue(lab);
     render(<RoleplayLab />);
 
-    expect(screen.getByText("Live")).toBeInTheDocument();
+    const call = screen.getByRole("region", { name: "Call with Priya" });
+    expect(within(call).getByText("Live")).toBeInTheDocument();
+    expect(within(call).getByRole("img", { name: "Priya's portrait" })).toBeInTheDocument();
+    expect(within(call).getByRole("timer")).toHaveTextContent("01:05");
+    expect(within(call).getByText("You")).toBeInTheDocument();
+    // The coach is on at the start; the transcript is off.
+    expect(within(call).getByText("Try asking what tonight has been like.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Coach" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Transcript" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.queryByText("Hello? Is this the helpline?")).not.toBeInTheDocument();
+    // No live report or level, anywhere.
+    expect(screen.queryByText(/Level \d of 4/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Learner turns")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Transcript" }));
     expect(screen.getByText("Hello? Is this the helpline?")).toBeInTheDocument();
     expect(screen.getByText("Yes, I'm here.")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Behind the scenes" }));
     expect(screen.getByText("Felt heard")).toBeInTheDocument();
     expect(screen.getByText("Mind").closest("p")).toHaveTextContent("Mind · Appraisal · 2.4s");
-    expect(screen.getByText("Level 2 of 4 · Some basic skills")).toBeInTheDocument();
-    expect(screen.getByText("Reflects what the person said")).toBeInTheDocument();
-    expect(screen.getByText("Learner turns")).toBeInTheDocument();
+    // The coach's notes keep to their own panel.
+    expect(screen.queryByText("Try asking what tonight has been like.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Level \d of 4/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Overview" }));
+    expect(screen.getByText(roleplay.brief)).toBeInTheDocument();
+    expect(screen.getByText("Ask about safety if you sense risk.")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Mute" }));
     expect(lab.toggleMic).toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "End session" }));
+  });
+
+  it("pauses and resumes the call", async () => {
+    const lab = liveCall();
+    mockLab.mockReturnValue(lab);
+    const { rerender } = render(<RoleplayLab />);
+    await userEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(lab.togglePause).toHaveBeenCalledTimes(1);
+
+    const paused = liveCall({ paused: true, micEnabled: false });
+    mockLab.mockReturnValue(paused);
+    rerender(
+      <MemoryRouter>
+        <RoleplayLab />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Paused");
+    // Paused, the microphone stays off until Resume.
+    expect(screen.getByRole("button", { name: "Mute" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Resume" }));
+    expect(paused.togglePause).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides the coach, and shows it again", async () => {
+    const lab = liveCall();
+    mockLab.mockReturnValue(lab);
+    render(<RoleplayLab />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Coach" }));
+    expect(lab.setCoachEnabled).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByText("Try asking what tonight has been like.")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Coach" }));
+    expect(lab.setCoachEnabled).toHaveBeenLastCalledWith(true);
+    expect(screen.getByText("Try asking what tonight has been like.")).toBeInTheDocument();
+  });
+
+  it("marks the coach unread when a note comes in behind another panel", async () => {
+    const lab = liveCall({ activity: [] });
+    mockLab.mockReturnValue(lab);
+    const { rerender } = render(<RoleplayLab />);
+    await userEvent.click(screen.getByRole("button", { name: "Transcript" }));
+    // Another panel is open, not the coach hidden: it keeps making notes.
+    expect(lab.setCoachEnabled).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Coach" })).toBeInTheDocument();
+
+    mockLab.mockReturnValue(liveCall());
+    rerender(
+      <MemoryRouter>
+        <RoleplayLab />
+      </MemoryRouter>,
+    );
+    const coach = screen.getByRole("button", { name: /^Coach\W+new notes$/ });
+    await userEvent.click(coach);
+    // Read: the dot goes.
+    expect(screen.getByRole("button", { name: "Coach" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Try asking what tonight has been like.")).toBeInTheDocument();
+  });
+
+  it("asks before ending the call", async () => {
+    const lab = liveCall();
+    mockLab.mockReturnValue(lab);
+    render(<RoleplayLab />);
+
+    await userEvent.click(screen.getByRole("button", { name: "End call" }));
+    const dialog = screen.getByRole("dialog", { name: "End the call?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep talking" }));
+    expect(lab.stop).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog", { name: "End the call?" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "End call" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "End the call?" })).getByRole("button", {
+        name: "End call",
+      }),
+    );
     expect(lab.stop).toHaveBeenCalled();
+  });
+
+  it("mutes with M, pauses with P and opens the transcript with T, but not while typing", async () => {
+    const lab = liveCall();
+    mockLab.mockReturnValue(lab);
+    render(<RoleplayLab />);
+
+    fireEvent.keyDown(document.body, { key: "m" });
+    expect(lab.toggleMic).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document.body, { key: "P" });
+    expect(lab.togglePause).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document.body, { key: "t" });
+    expect(screen.getByRole("button", { name: "Transcript" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // With a modifier, it's the browser's.
+    fireEvent.keyDown(document.body, { key: "m", ctrlKey: true });
+    expect(lab.toggleMic).toHaveBeenCalledTimes(1);
+
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    try {
+      fireEvent.keyDown(field, { key: "m" });
+      fireEvent.keyDown(field, { key: "p" });
+      expect(lab.toggleMic).toHaveBeenCalledTimes(1);
+      expect(lab.togglePause).toHaveBeenCalledTimes(1);
+    } finally {
+      field.remove();
+    }
+  });
+
+  it("rings the character's portrait while it speaks", () => {
+    mockLab.mockReturnValue(liveCall({ characterSpeaking: true }));
+    render(<RoleplayLab />);
+    const portrait = screen.getByRole("img", { name: "Priya's portrait" });
+    expect(portrait.closest("[data-speaking]")).toHaveAttribute("data-speaking", "true");
   });
 
   it("shows each roleplay's code and how often it was played and reviewed", async () => {
@@ -445,6 +677,7 @@ describe("RoleplayLab", () => {
     );
     render(<RoleplayLab />);
     expect(screen.getByRole("button", { name: "Copy LAB-001-R12" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Ready to join?" })).not.toBeInTheDocument();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.queryByRole("form", { name: "How did this run go?" })).not.toBeInTheDocument();
   });
@@ -536,16 +769,130 @@ describe("RoleplayLab", () => {
     expect(screen.getByText(/wasn't recorded/)).toBeInTheDocument();
   });
 
-  it("offers to play again or go back once it has ended", async () => {
-    const lab = labState({ phase: "ended", roleplay, endedByRoleplay: true });
+  it("offers to play again, through the join screen, once it has ended", async () => {
+    const idle = labState();
+    const lab = labState({
+      phase: "ended",
+      roleplay,
+      endedByRoleplay: true,
+      clock: { liveSince: 1_000, pausedAt: null, pausedMs: 10_000, endedAt: 256_000 },
+      reset: vi.fn(() => mockLab.mockReturnValue(idle)),
+    });
     mockLab.mockReturnValue(lab);
     render(<RoleplayLab />);
 
-    expect(screen.getByText("The roleplay ended the session.")).toBeInTheDocument();
+    expect(screen.getByText("The roleplay ended the call.")).toBeInTheDocument();
+    expect(screen.getByText(/Call length 04:05/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Play again" }));
-    expect(lab.start).toHaveBeenCalledWith(roleplay);
+    expect(lab.reset).toHaveBeenCalled();
+    expect(lab.start).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Join call" }));
+    expect(idle.start).toHaveBeenCalledWith(roleplay, {});
+  });
+
+  it("goes back to the roleplays once it has ended", async () => {
+    const lab = labState({ phase: "ended", roleplay });
+    mockLab.mockReturnValue(lab);
+    render(<RoleplayLab />);
+    expect(screen.getByText("You ended the call.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "All roleplays" }));
     expect(lab.reset).toHaveBeenCalled();
+  });
+
+  const savedRun = (overrides: Record<string, unknown> = {}) => ({
+    id: "r1",
+    ref: "LAB-001-R12",
+    hasLog: true,
+    transcript: [
+      {
+        seq: 1,
+        t: 1,
+        speaker: "character",
+        text: "Hello? Is this the helpline?",
+        interrupted: false,
+      },
+      { seq: 2, t: 4, speaker: "player", text: "Yes. What's been happening?", interrupted: false },
+      { seq: 3, t: 7, speaker: "character", text: "I can't sleep.", interrupted: false },
+      { seq: 4, t: 12, speaker: "player", text: "That sounds exhausting.", interrupted: false },
+    ],
+    activity: [
+      {
+        seq: 1,
+        t: 4.5,
+        agent: "observer",
+        kind: "skill",
+        text: 'Asks open questions: "What\'s been happening?"',
+        data: { behaviour: "MS-02.B1", kind: "basic" },
+      },
+      {
+        seq: 2,
+        t: 5,
+        agent: "coach",
+        kind: "note",
+        text: "Try reflecting what she said.",
+        data: { turn: 1 },
+      },
+      { seq: 3, t: 6, agent: "mind", kind: "appraisal", text: "Felt heard", data: {} },
+    ],
+    report: {
+      learnerTurns: 2,
+      stage: "opening up",
+      focus: [
+        {
+          skill: "MS-02",
+          name: "Talking with the person",
+          level: 2,
+          levelName: "Some basic skills",
+          shown: ["Asks open questions"],
+          missing: ["Reflects what the person said"],
+          unhelpful: [],
+        },
+      ],
+      safety: "No one asked Priya about their safety.",
+    },
+    trimmed: null,
+    feedback: [],
+    comments: [],
+    ...overrides,
+  });
+
+  it("shows each focus skill's level with the counselor's own words, and the safety line", () => {
+    mockLab.mockReturnValue(
+      labState({ phase: "ended", roleplay, run: { id: "r1", ref: "LAB-001-R12" } }),
+    );
+    mockRun.mockReturnValue({ data: savedRun() });
+    render(<RoleplayLab />);
+
+    const results = screen.getByRole("region", { name: "How it went" });
+    expect(within(results).getByText("Level 2 of 4 · Some basic skills")).toBeInTheDocument();
+    expect(within(results).getByText("Asks open questions").closest("li")).toHaveTextContent(
+      "You said: “What's been happening?”",
+    );
+    expect(within(results).getByText("Reflects what the person said")).toBeInTheDocument();
+    expect(within(results).getByText("No one asked Priya about their safety.")).toBeInTheDocument();
+  });
+
+  it("places each coach note in the results transcript at the turn it was given", async () => {
+    mockLab.mockReturnValue(
+      labState({ phase: "ended", roleplay, run: { id: "r1", ref: "LAB-001-R12" } }),
+    );
+    mockRun.mockReturnValue({ data: savedRun() });
+    render(<RoleplayLab />);
+
+    const note = screen.getByRole("note", { name: "Coach note" });
+    expect(note).toHaveTextContent("Coach");
+    expect(note).toHaveTextContent("Try reflecting what she said.");
+    // After the counselor's first turn, before the character's reply to it.
+    const firstTurn = screen.getByText("Yes. What's been happening?");
+    const reply = screen.getByText("I can't sleep.");
+    expect(firstTurn.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.compareDocumentPosition(reply) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // Behind the scenes, beside it: what each agent did, and how far the character got.
+    await userEvent.click(screen.getByRole("tab", { name: "Behind the scenes" }));
+    expect(screen.getByText("Felt heard")).toBeInTheDocument();
+    expect(screen.getByText("Stage")).toBeInTheDocument();
+    expect(screen.queryByRole("note", { name: "Coach note" })).not.toBeInTheDocument();
   });
 
   it("shows why a session could not start", () => {

@@ -24,6 +24,8 @@ export const ROUTES = {
   SIGNUP: "/signup",
   HEALTH: "/health",
   MAGIC_VERIFY: "/auth/verify",
+  /** Partner sign-on lands here (code or error). Also the mobile app link. */
+  PARTNER_SSO_COMPLETE: "/auth/partner-sso/complete",
   SUSPENDED_USER: "/suspended-user",
   IMPERSONATE: "/impersonate",
   TERMS: "/terms",
@@ -89,6 +91,9 @@ export const ROUTES = {
   SIMULATION: "/simulation/:id/:scenarioTitle",
   SIMULATION_SUMMARY: "/simulation-summary",
   SIMULATION_SUMMARY_FULL: "/simulation-summary/:sessionId",
+  // A released Roleplay Lab roleplay's call, and its results.
+  LAB_ROLEPLAY: "/lab-roleplay/:scenarioId",
+  LAB_ROLEPLAY_RESULTS: "/lab-roleplay-results/:sessionId",
   COMMUNITY_LEADERBOARD: "/community",
   PROGRESS: "/progress",
   REVIEW: "/review",
@@ -149,6 +154,8 @@ export const excludeNavBar = [
   ROUTES.STRESS_BUSTER,
   ROUTES.SIMULATION,
   ROUTES.SIMULATION_SUMMARY_FULL,
+  ROUTES.LAB_ROLEPLAY,
+  ROUTES.LAB_ROLEPLAY_RESULTS,
   // Full-screen track player (page-turner) hides the nav bar
   ROUTES.TRACK_ITEM,
   // So does Ally's guided journey, which has its own header

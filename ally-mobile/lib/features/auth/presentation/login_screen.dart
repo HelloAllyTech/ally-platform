@@ -25,6 +25,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/toast/toast_controller.dart';
 import '../data/auth_repository.dart';
+import 'org_picker_sheet.dart';
 import 'terms_and_agreement_modal.dart';
 
 // RN's src/constants/general.ts.
@@ -273,11 +274,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     await ref.read(authControllerProvider.notifier).signIn(accessToken: tokens.$1, refreshToken: tokens.$2);
   }
 
+  /// The email has accounts in more than one organisation: ask which one,
+  /// then finish signing in to it. Null when the person cancels or the
+  /// choice fails (the toast says so); they stay signed out.
+  Future<(String, String)?> _pickOrganisation(OrgSelectionRequired choice) async {
+    if (!mounted) return null;
+    final org = await OrgPickerSheet.show(context, choice.organisations);
+    if (org == null || !mounted) return null;
+    try {
+      return await ref
+          .read(authRepositoryProvider)
+          .selectOrganisation(selectionToken: choice.selectionToken, tenantId: org.tenantId);
+    } catch (e) {
+      if (mounted) _showToast(getErrorDetails(e, t: ref.tr).message);
+      return null;
+    }
+  }
+
   Future<void> _signInWithGoogle() async {
     final initFuture = _googleInitFuture;
     if (initFuture == null) return;
     setState(() => _isGoogleLoading = true);
     (String, String)? tokens;
+    OrgSelectionRequired? choice;
     try {
       await initFuture;
       try {
@@ -292,6 +311,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         throw StateError('No ID token returned from Google');
       }
       tokens = await ref.read(authRepositoryProvider).loginWithGoogle(idToken);
+    } on OrgSelectionRequired catch (e) {
+      choice = e;
     } on GoogleSignInException catch (e) {
       final message = googleSignInErrorToast(e, fallback: ref.tr('auth.login.google.error'));
       if (message != null) _showToast(message);
@@ -300,12 +321,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     } finally {
       if (mounted) setState(() => _isGoogleLoading = false);
     }
+    if (choice != null) tokens = await _pickOrganisation(choice);
     if (tokens != null) await _completeSocialLogin(tokens);
   }
 
   Future<void> _signInWithApple() async {
     setState(() => _isAppleLoading = true);
     (String, String)? tokens;
+    OrgSelectionRequired? choice;
     try {
       final credential = await SignInWithApple.getAppleIDCredential(
         scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
@@ -322,6 +345,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
             givenName: credential.givenName,
             familyName: credential.familyName,
           );
+    } on OrgSelectionRequired catch (e) {
+      choice = e;
     } on SignInWithAppleAuthorizationException catch (e) {
       final message = appleSignInErrorToast(e, fallback: ref.tr('auth.login.apple.error'));
       if (message != null) _showToast(message);
@@ -330,6 +355,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     } finally {
       if (mounted) setState(() => _isAppleLoading = false);
     }
+    if (choice != null) tokens = await _pickOrganisation(choice);
     if (tokens != null) await _completeSocialLogin(tokens);
   }
 
@@ -404,9 +430,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
       _isVerifying = true;
       _otpError = null;
     });
-    (String, String) tokens;
+    (String, String)? tokens;
     try {
       tokens = await ref.read(authRepositoryProvider).verifyOtp(email: _emailController.text, otp: otp);
+    } on OrgSelectionRequired catch (choice) {
+      if (!mounted) return;
+      setState(() => _isVerifying = false);
+      tokens = await _pickOrganisation(choice);
+      if (!mounted) return;
+      if (tokens == null) {
+        // The code is used up once the picker opens: start again from the
+        // email step, same as the web's Cancel.
+        _backToEmail();
+        return;
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isVerifying = false);

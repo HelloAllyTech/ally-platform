@@ -20,7 +20,8 @@ import {
   LoginSection,
 } from "@constants";
 import { useUser } from "@hooks";
-import { openLinkInNewTab, validateEmail } from "@utils";
+import { SignInResponse } from "@types";
+import { openLinkInNewTab, resolveSignIn, validateEmail } from "@utils";
 
 import { LoginPopupProps } from "./types";
 import { Button } from "../button";
@@ -113,7 +114,10 @@ const LoginDialog: FC<LoginPopupProps> = ({ isOpen, onClose, onSuccess, requireT
 
   // Both the code and Google end here, so either way the terms step (when
   // required) comes before anything is signed in.
-  const completeSignIn = async (tokens: { accessToken: string; refreshToken: string }) => {
+  const completeSignIn = async (response: SignInResponse) => {
+    // Several organisations: the person picks one first (OrgPickerHost).
+    const tokens = await resolveSignIn(response);
+    if (!tokens) return;
     if (requireTerms) {
       pendingTokensRef.current = {
         accessToken: tokens.accessToken,

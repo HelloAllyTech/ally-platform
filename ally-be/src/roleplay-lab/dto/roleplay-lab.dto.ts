@@ -3,29 +3,35 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsISO8601,
   IsNumber,
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import {
   ROLEPLAY_LAB_CODE_PATTERN,
   ROLEPLAY_LAB_LIMITS,
+  ROLEPLAY_LAB_ROLEPLAY_ID_MAX,
+  ROLEPLAY_LAB_ROLEPLAY_ID_PATTERN,
+  ROLEPLAY_LAB_VOICE_PREVIEW_TEXT,
 } from '../constants/roleplay-lab.constants';
 
 /** POST /v1/roleplay-lab/sessions. */
 export class StartRoleplayLabSessionDto {
   @ApiProperty({ example: 'priya-exam-anxiety' })
   @IsString()
-  @MaxLength(80)
-  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  @MaxLength(ROLEPLAY_LAB_ROLEPLAY_ID_MAX)
+  @Matches(ROLEPLAY_LAB_ROLEPLAY_ID_PATTERN)
   roleplayId!: string;
 
   @ApiPropertyOptional({
@@ -181,6 +187,15 @@ export class ListRoleplayLabRunsDto {
   @IsBoolean()
   mine?: boolean;
 
+  @ApiPropertyOptional({
+    enum: ['staff', 'counselor'],
+    description:
+      'Only staff runs (the Lab tab) or counselor runs (released roleplays)',
+  })
+  @IsOptional()
+  @IsIn(['staff', 'counselor'])
+  audience?: 'staff' | 'counselor';
+
   @ApiPropertyOptional({ description: 'Runs numbered below this' })
   @IsOptional()
   @Type(() => Number)
@@ -204,4 +219,44 @@ export class CreateRoleplayLabAgentKeyDto {
   @IsString()
   @MaxLength(80)
   label?: string;
+
+  @ApiPropertyOptional({
+    enum: ['read', 'write'],
+    default: 'read',
+    description:
+      "write: may also record revisions, lessons, failures and experiments in the Lab's wisdom store",
+  })
+  @IsOptional()
+  @IsIn(['read', 'write'])
+  scope?: 'read' | 'write';
+}
+
+/**
+ * PUT /v1/roleplay-lab/roleplays/:id/voice. A voice from GET
+ * /v1/roleplay-lab/voices, or null to go back to the roleplay's code default.
+ * The key must be sent: a missing `voiceId` is a 400, not "use the default".
+ */
+export class SetRoleplayLabVoiceDto {
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      "A voice from GET /v1/roleplay-lab/voices, or null for the roleplay's code default",
+  })
+  @ValidateIf((dto: SetRoleplayLabVoiceDto) => dto.voiceId !== null)
+  @IsUUID()
+  voiceId!: string | null;
+}
+
+/** GET /v1/roleplay-lab/voices/:voiceId/preview. */
+export class PreviewRoleplayLabVoiceDto {
+  @ApiPropertyOptional({
+    maxLength: ROLEPLAY_LAB_LIMITS.VOICE_PREVIEW_TEXT_MAX,
+    description: `What the voice says. Default: "${ROLEPLAY_LAB_VOICE_PREVIEW_TEXT}"`,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ROLEPLAY_LAB_LIMITS.VOICE_PREVIEW_TEXT_MAX)
+  text?: string;
 }

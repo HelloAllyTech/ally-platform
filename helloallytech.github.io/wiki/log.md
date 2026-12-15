@@ -8,6 +8,9 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-14] update | Roleplay Lab wisdom store: `platform/concepts.md` (Roleplay Lab card) describes the private store in ally-be (staff line ratings and turn labels, golden lines, the evidence ledger, failures and shared cases, side-by-side variants, the builder benchmark, the realism judge; `ING-031` to `ING-035`), write-scoped `rlk_` keys, and journals moving to pointers. Mechanism only: nothing the store holds is written here.
+## [2026-12-14] update | Roleplay Lab call screen and live coach (`ING-029`): `platform/concepts.md` (Roleplay Lab card), `repos/ally-ai-learn.md` and `repos/ally-be.md` describe the join, call and results screens, pause, the live coach, portraits and per-roleplay voices.
+
 ## [2026-12-14] update | Roleplay Lab focus skills and test cases (`ING-001` 2.0, `ING-028`): `platform/concepts.md` (Roleplay Lab card), `repos/ally-ai-learn.md` and `repos/ally-be.md` describe the micro skills each roleplay practises, the levels its report gives, and the test cases it must pass before it ships, played in part by practice players (`ING-027`).
 
 ## [2026-12-14] update | Roleplay Lab has ten roleplays: `platform/concepts.md` (Roleplay Lab card) and `repos/ally-ai-learn.md` name `LAB-001` to `LAB-010`, the call loop ingredient (`ING-026`) they are built on, and the shared promises test. Curveballs (`ING-007`) and the create-roleplay skill (`ING-015`) are now ready.
@@ -585,3 +588,9 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 - `platform/concepts.md`: the Roleplay Lab card adds `read_lab_conversations` (whole conversations, paged, answers capped at 50,000 characters), `lab_compare_versions`, and the revision journal (`ING-025`): roleplay `JOURNAL.md` files and ingredient Journal and Lessons sections replace changelogs and Changes sections.
 - `repos/ally-be.md`: the conversation service, `lab_compare_versions`, and the size cap on every MCP answer.
 - `repos/ally-ai-learn.md`: the revision journal, its tests and its summary command.
+
+## [2026-12-14] update | Roleplay Lab roleplays released to organizations and counselors.
+- `platform/concepts.md`: the Roleplay Lab card adds releasing (gate, hidden on arrival, counselor runs, the score and its safety cap); the Scenario card the `ROLEPLAY_LAB` engine; the Roleplay session card the Lab start and end.
+- `repos/ally-be.md`: the `roleplay-lab-release/` module.
+- `platform/concepts.md` and `repos/ally-web.md`: the Lab's join and call screens are shared in `ui-shared` and played by counselors on the web helpline (`pages/lab-roleplay/`) and from courses.
+

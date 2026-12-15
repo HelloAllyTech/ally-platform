@@ -40,6 +40,16 @@ vi.mock("../../SafetyPacks/safetyPacksApi", () => ({
     isLoading: false,
   }),
 }));
+vi.mock("../panels/ModelsRouting", () => {
+  const panel = (name: string) => () => <div>{name}</div>;
+  return {
+    ModelsLivePanel: panel("router live panel"),
+    ModelMapPanel: panel("router map panel"),
+    ModelListPanel: panel("router list panel"),
+    ModelKeyPanel: panel("router key panel"),
+    ModelEmergencyPanel: panel("router emergency panel"),
+  };
+});
 vi.mock("../panels/embedded", () => {
   const panel = (name: string) => () => <div>{name}</div>;
   return {
@@ -93,13 +103,14 @@ describe("AssistantsAdmin", () => {
     h.packs = { enabled: true, packs: [{ currentReleaseId: "r1" }] };
   });
 
-  it("shows all seven sections in the order a job runs, to staff holding every grant", async () => {
+  it("shows every section in the order a job runs, to staff holding every grant", async () => {
     renderAt("/assistants-admin/overview");
     expect(await screen.findByTestId("assistants-admin")).toBeInTheDocument();
     expect(tabLabels()).toEqual([
       "Overview",
       "Builders & credits",
       "Pricing & costs",
+      "Models & routing",
       "Safety",
       "Defaults & library",
       "Support",
@@ -114,6 +125,14 @@ describe("AssistantsAdmin", () => {
     renderAt("/assistants-admin/overview");
     await screen.findByTestId("assistants-admin");
     expect(tabLabels()).toEqual(["Overview", "Builders & credits", "Pricing & costs"]);
+  });
+
+  it("shows Models & routing only with both the costs toggle and system access (MESH1)", async () => {
+    h.permissions = [Permissions.SYSTEM_ACCESS];
+    h.features = [];
+    renderAt("/assistants-admin/overview");
+    await screen.findByTestId("assistants-admin");
+    expect(tabLabels()).not.toContain("Models & routing");
   });
 
   it("says plainly when the person holds none of the grants", () => {

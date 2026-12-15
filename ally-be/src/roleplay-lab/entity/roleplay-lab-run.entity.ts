@@ -7,6 +7,8 @@ import {
 } from 'typeorm';
 import type { RoleplayLabSignals } from '../service/roleplay-lab-stats';
 
+export type RoleplayLabRunAudience = 'staff' | 'counselor';
+
 /** One line of a run's conversation, as the worker heard and said it. */
 export interface RoleplayLabTranscriptLine {
   seq: number;
@@ -30,10 +32,26 @@ export interface RoleplayLabActivityEntry {
 }
 
 /**
+ * The voice the character spoke with in a run: the staff's override for the
+ * roleplay (a `scenario_voices` row, with its `id`), or the roleplay's code
+ * default as the worker's catalog named it.
+ */
+export interface RoleplayLabRunVoice {
+  source: 'override' | 'default';
+  /** The scenario voice's id; an override only. */
+  id?: string;
+  name: string;
+  provider: string;
+}
+
+/**
  * One play of a Lab roleplay. Recorded when the session starts; the worker
  * fills in the log (transcript, activity, report, how it ended) when it ends.
- * `ended_at` stays null when no log arrived. Not multi-tenant: the Lab is
- * staff-only and platform-wide. Text only, never audio.
+ * `ended_at` stays null when no log arrived. A `staff` run is played from the
+ * Lab tab and belongs to no organization; a `counselor` run is a released Lab
+ * roleplay played from Learn → Simulations, with its organization and the
+ * counselor's scenario session (src/roleplay-lab-release/). Text only, never
+ * audio.
  */
 @Entity('roleplay_lab_runs')
 @Index('idx_roleplay_lab_runs_code', ['roleplayCode', 'runNumber'])
@@ -104,9 +122,29 @@ export class RoleplayLabRun {
   @Column({ type: 'jsonb', nullable: true })
   signals!: RoleplayLabSignals | null;
 
+  /**
+   * The voice the character spoke with, recorded at session start. Null for a
+   * run from before voices were recorded, or when the worker's catalog named
+   * no default voice.
+   */
+  @Column({ type: 'jsonb', nullable: true })
+  voice!: RoleplayLabRunVoice | null;
+
   /** What the worker cut to fit the log (counts per part), when anything. */
   @Column({ type: 'jsonb', nullable: true })
   trimmed!: Record<string, number> | null;
+
+  /** `staff` (the Lab tab) or `counselor` (a released roleplay, from Learn). */
+  @Column({ type: 'varchar', length: 16, default: 'staff' })
+  audience!: RoleplayLabRunAudience;
+
+  /** The counselor's organization; null for a staff run. */
+  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
+  tenantId!: string | null;
+
+  /** The counselor's `scenario_sessions` row; null for a staff run. */
+  @Column({ name: 'scenario_session_id', type: 'uuid', nullable: true })
+  scenarioSessionId!: string | null;
 
   @Column({ name: 'log_received_at', type: 'timestamptz', nullable: true })
   logReceivedAt!: Date | null;

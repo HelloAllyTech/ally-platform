@@ -6,7 +6,12 @@ export const ApiEndpoints = {
     COMPLETE_PROFILE: "/v1/users/me/complete-profile",
     GENERATE_OTP: "/v2/auth/generate-otp",
     VERIFY_OTP: "/v2/auth/verify-otp",
+    SELECT_ORGANISATION: "/v2/auth/select-organisation",
     MAGIC_LINK_VERIFY: "/v1/auth/magic-link/verify",
+    /** Partner sign-on: swap the one-time code for a session. */
+    PARTNER_SSO_EXCHANGE: "/v1/auth/partner-sso/exchange",
+    /** Partner sign-on: where to send a signed-out visitor of an org (`?org=<code>`). */
+    PARTNER_SSO_LOGIN_START: "/v1/auth/partner-sso/login-start",
     REFRESH: "/v1/auth/refresh",
     TERMS_AND_AGREEMENT: "/v1/users/terms-and-agreement-status",
     GOOGLE_SIGN_IN: "/v1/auth/google",
@@ -105,6 +110,14 @@ export const ApiEndpoints = {
   SEARCH: {
     GET_CATEGORIES: "/v1/reference-document/categories",
     GET_SEARCH_RESULTS: "/v1/reference-document/search",
+  },
+  // Released Roleplay Lab roleplays (ally-be src/roleplay-lab-release): brief, start, results.
+  LAB_ROLEPLAYS: {
+    BRIEF: (scenarioId: number) => `/v1/learn/lab-roleplays/${scenarioId}`,
+    PORTRAIT: (scenarioId: number) => `/v1/learn/lab-roleplays/${scenarioId}/portrait`,
+    START: (scenarioId: number) => `/v1/learn/lab-roleplays/${scenarioId}/sessions`,
+    RESULT: (sessionId: string) =>
+      `/v1/learn/lab-roleplays/sessions/${encodeURIComponent(sessionId)}`,
   },
   LEARN: {
     END_SIMULATION: (sessionId: string) => `/v1/learn/scenario-session/${sessionId}/end`,

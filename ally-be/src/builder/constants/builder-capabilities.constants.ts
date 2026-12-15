@@ -1391,6 +1391,34 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'staff-todo',
+    name: "To-do (the team's shared task list)",
+    whatItIs:
+      "The Ally team's own internal to-do list in the admin console at /todo: tasks with a title, " +
+      'an owner, a due date, a status (to do, in progress, blocked, done), tags, notes and ' +
+      'sub-tasks; the done date is stamped when a task is marked done, and every task has its own ' +
+      'address to share (/todo/<id>). One platform-wide list that ' +
+      'everyone holding the To-do toggle reads and edits, switched on per admin and off by default.',
+    reuseWhen:
+      'A request to track internal work for the team: assign a task to someone, give it a due ' +
+      'date, tag it or break it into sub-tasks. Not for learners or counsellors, and not for ' +
+      'product roadmap items, which live in the Roadmap.',
+    extendVia:
+      'StaffTodoService for the rules (who may own a task, how the done date and tags behave); a ' +
+      'new field is a column on staff_todos plus the To-do side panel.',
+    modules: ['ally-be:src/staff-todo'],
+    adminRoute: '/todo',
+    keywords: [
+      'to-do',
+      'todo',
+      'tasks',
+      'task list',
+      'action items',
+      'assign a task',
+      'sub-tasks',
+    ],
+  },
+  {
     id: 'roleplay-lab',
     name: 'Roleplay Lab (roleplays written as code)',
     whatItIs:
@@ -1399,8 +1427,10 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'Roleplay Lab tab, which shows every agent at work and a live skills report. Each roleplay ' +
       'has a code (LAB-001) and each run a reference (LAB-001-R12); a run keeps its transcript, ' +
       'agent activity and report as text (no score, no audio), staff add feedback on it, and Claude ' +
-      'Code reads runs and feedback through a read-only MCP to improve the roleplay. Dark: switched ' +
-      'on per admin, off by default.',
+      'Code reads runs and feedback through a read-only MCP to improve the roleplay. Staff can ' +
+      'release a roleplay whose test cases all pass to organizations and pick the groups who see ' +
+      'it; counselors then play it from Learn → Simulations (web and mobile) and Courses, scored ' +
+      'from its skills report. Dark: switched on per admin, off by default.',
     reuseWhen:
       'Someone wants a roleplay whose behaviour a scenario form cannot express (several agents, ' +
       'hidden information revealed by rules, a custom live report), or wants to try a new ' +
@@ -1413,9 +1443,13 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'LAB-NNN code, and bump its version when you change it so feedback stays tied to what ran.',
     modules: [
       'ally-be:src/roleplay-lab',
+      'ally-be:src/roleplay-lab-release',
       'ally-ai-learn:app/core/roleplay_lab',
       'ally-ai-learn:app/roleplays',
       'ally-web:apps/ally-admin-dashboard/src/pages/RoleplayLab',
+      'ally-web:libs/ui-shared/src/lib/roleplay-lab-call',
+      'ally-web:apps/ally-helpline-dashboard/src/pages/lab-roleplay',
+      'ally-mobile:lib/features/lab_roleplay',
     ],
     docs: ['ally-ai-learn:docs/roleplay-lab.md'],
     adminRoute: '/roleplay-lab',
@@ -1427,6 +1461,25 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'roleplay agents',
       'roleplay feedback',
       'lab runs',
+    ],
+  },
+  {
+    id: 'partner-sso',
+    name: 'Partner single sign-on',
+    whatItIs:
+      "Signs a partner organisation's users into Ally from the partner's own login, with a JWT " +
+      'the partner signs. A platform admin switches it on and configures it per organisation.',
+    reuseWhen:
+      'A partner wants its people to reach Ally without a separate Ally password, or a new ' +
+      'way for an outside system to log its users in.',
+    modules: ['ally-be:src/partner-sso'],
+    docs: ['ally-be:docs/partner-sso.md'],
+    keywords: [
+      'partner sso',
+      'single sign-on',
+      'sso',
+      'partner login',
+      'signed jwt login',
     ],
   },
 ];

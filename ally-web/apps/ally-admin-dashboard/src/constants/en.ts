@@ -1,3 +1,5 @@
+import { LAB_CALL_STRINGS } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call/strings";
+
 import { displayCode, displayCodesIn } from "./ideaCode";
 import { IDEA_STAGE_WORDS } from "./ideaStages";
 import ORGANISATION_USE_CASES from "./organisationUseCases.json";
@@ -91,6 +93,7 @@ export const en = {
       mobileReleases: "Mobile Releases",
       contextLibrary: "Context Library",
       contacts: "Contacts",
+      todo: "To-do",
       aiChatbots: "Good Bots",
       allyConsole: "Ally Console",
       // COPY: needs approval
@@ -138,6 +141,7 @@ export const en = {
       debriefPmAgent: "Debrief PM agent",
       debriefSettings: "Settings",
       roleplayLogDetail: "Session",
+      todoTask: "Task",
       notFound: "Page not found",
     },
     palette: {
@@ -158,6 +162,49 @@ export const en = {
     },
     pageLoading: "Loading page…",
     skipToContent: "Skip to content",
+  },
+  partnerSso: {
+    tabLabel: "Partner sign-on",
+    intro:
+      "Let this organization's own portal sign its people in to Ally with a signed token, so they never see Ally's sign-in. Only platform admins see this tab.",
+    switchLabel: "Partner sign-on",
+    switchOn: "On: the partner's signed tokens sign people in.",
+    switchOff: "Off: the partner's tokens are refused.",
+    switchNeedsKey: "Add a public key and save before turning this on.",
+    keysLabel: "Partner public keys",
+    keysHint:
+      "PEM public keys (RSA 2048+ or EC P-256) from the partner. Keep two during a key change, then remove the old one. Never paste a private key.",
+    keyPlaceholder: "-----BEGIN PUBLIC KEY-----",
+    addKey: "Add a second key",
+    removeKey: "Remove",
+    keyFingerprint: "Fingerprint",
+    keyAdded: "Added",
+    loginStartLabel: "Partner login page",
+    loginStartHint:
+      "Where a signed-out person from this organization is sent instead of Ally's sign-in, e.g. from a shared course link. Ally adds ?return_to=<page>. Leave empty to keep Ally's sign-in.",
+    loginStartPlaceholder: "https://portal.partner.org/ally-login",
+    autoCreateLabel: "Create accounts on first sign-on",
+    autoCreateHint:
+      "On: someone new gets a learner account in this organization the first time they arrive. Off: only people who already have an account can sign in.",
+    integrationTitle: "Details for the partner",
+    integrationHint: "Send these to the partner's developers with the integration guide.",
+    issuer: "Issuer (iss)",
+    loginUrl: "Login URL (POST, form field token)",
+    loginAudience: "Login token audience (aud)",
+    apiAudience: "API token audience (aud)",
+    algorithms: "Algorithms",
+    maxAge: "Login token lifetime (max, seconds)",
+    endSessionsUrl: "End sessions URL",
+    deactivateUrl: "Deactivate URL",
+    reactivateUrl: "Reactivate URL",
+    courseLink: "Course link",
+    copy: "Copy",
+    copied: "Copied",
+    saving: "Saving…",
+    saved: "Partner sign-on saved",
+    saveFailed: "Could not save partner sign-on",
+    loadFailed: "Could not load partner sign-on",
+    privateKeyWarning: "This looks like a private key. Paste the partner's public key only.",
   },
   orgBranding: {
     tabLabel: "Branding",
@@ -11657,6 +11704,125 @@ export const en = {
     },
   },
   // Contacts: the team's shared mini CRM (ally-be `src/crm`).
+  /** To-do (/todo): the team's shared internal task list. */
+  staffTodo: {
+    title: "To-do",
+    description:
+      "The team's shared to-do list. Add a task, give it an owner and a due date, and tick it off when it's done. Everyone with access to To-do sees the same list.",
+    add: {
+      label: "New task",
+      placeholder: "Add a task…",
+      button: "Add",
+      hint: "It's yours until you give it another owner. Tap a task to add details.",
+    },
+    searchLabel: "Search tasks",
+    searchPlaceholder: "Search title, notes, tags or sub-tasks",
+    views: {
+      label: "Show",
+      open: "Open",
+      done: "Done",
+    },
+    filters: {
+      owner: "Owner",
+      ownerMine: "Mine",
+      ownerAll: "Everyone",
+      ownerUnassigned: "Unassigned",
+      tag: "Tag",
+      tagAll: "All tags",
+      status: "Status",
+      statusAny: "Any status",
+      clear: "Clear filters",
+      showing: (shown: number, total: number) => `Showing ${shown} of ${total}`,
+    },
+    groups: {
+      overdue: "Overdue",
+      today: "Due today",
+      upcoming: "Upcoming",
+      someday: "No due date",
+    },
+    status: {
+      todo: "To do",
+      in_progress: "In progress",
+      blocked: "Blocked",
+      done: "Done",
+    } as Record<string, string>,
+    row: {
+      markDone: (title: string) => `Mark "${title}" done`,
+      reopen: (title: string) => `Reopen "${title}"`,
+      open: (title: string) => `Open ${title}`,
+      unassigned: "Unassigned",
+      due: (day: string) => `Due ${day}`,
+      overdue: (day: string) => `Overdue · ${day}`,
+      dueToday: "Due today",
+      done: (day: string) => `Done ${day}`,
+      subtasks: (done: number, total: number) => `${done} of ${total} sub-tasks done`,
+    },
+    list: {
+      loading: "Loading tasks…",
+      loadFailed: "Couldn't load tasks. Refresh to try again.",
+      emptyOpen: "Nothing to do. Add a task above.",
+      emptyDone: "Nothing marked done yet.",
+      noMatches: "No tasks match that search.",
+      noneMatch: "No tasks match these filters.",
+      count: (n: number) => (n === 1 ? "1 task" : `${n} tasks`),
+    },
+    panel: {
+      title: "Task",
+      titleLabel: "Task",
+      status: "Status",
+      owner: "Owner",
+      ownerHelp:
+        "The one person responsible for this task. The list is everyone with access to To-do.",
+      noOwner: "Unassigned",
+      due: "Due date",
+      clearDue: "Clear due date",
+      tags: "Tags",
+      tagsPlaceholder: "Add a tag, then press Enter",
+      tagsHelp:
+        "Short labels to group and find tasks, such as a project or a team. Press Enter or type a comma after each one.",
+      removeTag: (tag: string) => `Remove tag ${tag}`,
+      notes: "Notes",
+      notesPlaceholder: "Context, decisions, next steps",
+      subtasks: "Sub-tasks",
+      subtasksCount: (done: number, total: number) => `${done} of ${total} done`,
+      subtaskPlaceholder: "Add a sub-task",
+      subtaskAdd: "Add",
+      subtaskToggle: (title: string, done: boolean) =>
+        done ? `Mark "${title}" not done` : `Mark "${title}" done`,
+      removeSubtask: (title: string) => `Delete sub-task "${title}"`,
+      noSubtasks: "No sub-tasks yet.",
+      created: (day: string, name: string | null) =>
+        name ? `Created ${day} by ${name}` : `Created ${day}`,
+      doneOn: (day: string) => `Done ${day}`,
+      titleRequired: "Enter the task to save.",
+      unsavedChangesWarning: "You have unsaved changes to this task. Close without saving?",
+      loading: "Loading task…",
+      loadFailed: "Couldn't load this task. It may have been deleted.",
+      copyLink: "Copy link",
+      copyLinkHelp:
+        "Copy this task's address to share it. It opens straight to this task for anyone with access to To-do.",
+      delete: "Delete task",
+      deleteTitle: "Delete this task?",
+      deleteDescription: (title: string) =>
+        `"${title}" and its sub-tasks will be removed for the whole team. This can't be undone.`,
+      deleteConfirm: "Delete",
+      deleteCancel: "Keep",
+    },
+    toasts: {
+      added: (title: string) => `Added "${title}"`,
+      addFailed: "Couldn't add the task. Try again.",
+      saved: "Task saved",
+      saveFailed: "Couldn't save the task. Try again.",
+      done: (title: string) => `Done: ${title}`,
+      reopened: (title: string) => `Reopened: ${title}`,
+      undo: "Undo",
+      deleted: "Task deleted",
+      deleteFailed: "Couldn't delete the task. Try again.",
+      subtaskFailed: "Couldn't update the sub-task. Try again.",
+      linkCopied: "Link copied",
+      linkCopyFailed: "Couldn't copy the link. Copy it from the address bar instead.",
+    },
+  },
   crm: {
     title: "Contacts",
     description:
@@ -18567,6 +18733,68 @@ export const en = {
   },
   // Roleplay Lab (`/roleplay-lab`, `roleplay_lab` toggle): play roleplays written as code by voice.
   // COPY: needs approval (every string in this block)
+  // Releasing Lab roleplays to organizations (pages/RoleplayLab/ReleasesView.tsx and the
+  // organization page's Simulations tab). Staff only.
+  roleplayLabRelease: {
+    intro:
+      "Send a roleplay to organizations so counselors can play it from Learn → Simulations, marked as a Lab roleplay. A roleplay can be sent only while every test case passes on the current code. It arrives hidden: nobody in an organization sees it until you pick its groups, or everyone.",
+    loading: "Loading roleplays…",
+    loadFailed: "Couldn't load the roleplays. The roleplay worker may be unreachable.",
+    columns: {
+      roleplay: "Roleplay",
+      tests: "Tests",
+      counselors: "For counselors",
+      sent: "Sent to",
+    },
+    playState: {
+      available: "Playable",
+      updating: "Paused: being updated",
+      unavailable: "Unknown",
+    } as Record<"available" | "updating" | "unavailable", string>,
+    send: "Send to organizations",
+    sendAgain: "Send again",
+    change: "Change organizations",
+    withdraw: "Withdraw",
+    withdrawConfirm:
+      "Withdraw this roleplay? Counselors can't start it any more, everywhere. Past calls stay in their history.",
+    history: "History",
+    hideHistory: "Hide history",
+    noHistory: "No changes yet.",
+    allOrganizations: "All organizations, including ones created later",
+    pickOrganizations: "Or pick organizations",
+    searchOrganizations: "Search organizations",
+    noOrganizationsPicked: "Pick at least one organization, or all of them.",
+    save: "Save",
+    cancel: "Cancel",
+    saving: "Saving…",
+    blocked: (message: string) => `Can't be sent yet: ${message}`,
+    pausedNote:
+      "Its tests are not passing on the code now deployed, so counselors can't start it. It stays listed so Courses don't break.",
+    organizations: "Organizations",
+    whoSees: "Who sees it",
+    noOrganizations: "Not in any organization.",
+    by: (name: string) => `by ${name}`,
+    audience: {
+      label: "Who in this organization sees it",
+      help: "A Lab roleplay arrives hidden. Pick everyone, or the groups who should see it; people in no group are the Unassigned group.",
+      hidden: "Nobody yet",
+      everyone: "Everyone",
+      groups: "Some groups",
+      noGroups:
+        "This organization has no groups yet. Choose Everyone, or make groups on its Groups tab.",
+      saved: "Saved",
+      failed: "Couldn't save. Try again.",
+      labBadge: "Lab roleplay",
+      fromLab: "Sent from the Roleplay Lab: send or withdraw it there.",
+    },
+    runs: {
+      audienceFilter: "Played by",
+      all: "Everyone",
+      staff: "Staff (the Lab)",
+      counselor: "Counselors",
+      counselorAt: (org: string) => `Counselor · ${org}`,
+    },
+  },
   roleplayLab: {
     pageTitle: "Roleplay Lab",
     intro:
@@ -18575,8 +18803,10 @@ export const en = {
       roleplays: "Roleplays",
       runs: "Runs and feedback",
       ingredients: "Ingredients",
+      wisdom: "Wisdom",
       connect: "Connect Claude Code",
-    } as Record<"roleplays" | "runs" | "ingredients" | "connect", string>,
+      releases: "Release to organizations",
+    } as Record<"roleplays" | "runs" | "ingredients" | "wisdom" | "connect" | "releases", string>,
     codeHelp: (code: string) =>
       `This roleplay's code. Use it with Claude Code, for example: “Read the feedback on ${code} and improve it.”`,
     runHelp: "This run's reference. Claude Code can open it by this name.",
@@ -18665,6 +18895,93 @@ export const en = {
       notSaved:
         "The conversation wasn't saved, so you can't comment on its words. Your overall feedback still saves.",
     },
+    lineRating: {
+      real: "Real",
+      notReal: "Not real",
+      realHelp:
+        "Would a real caller say this line, here? Your rating counts the same as everyone else's. Lines rated real by someone and not real by nobody become examples Claude Code learns from.",
+      reasonLabel: "Why not real?",
+      reasons: {
+        invented_detail: "Invented a detail",
+        too_polished: "Too polished",
+        out_of_character: "Out of character",
+        opened_too_fast: "Opened up too fast",
+        repetitive: "Repetitive",
+        other: "Other",
+      } as Record<string, string>,
+      notePlaceholder: "What gave it away (optional; needed for Other)",
+      needsNote: "Say what is wrong for Other.",
+      save: "Save",
+      cancel: "Cancel",
+      failed: "Your rating wasn't saved. Try again.",
+      counts: (real: number, notReal: number) =>
+        [real ? `${real} real` : "", notReal ? `${notReal} not real` : ""]
+          .filter(Boolean)
+          .join(" · "),
+      golden: "Example line",
+      goldenHelp:
+        "Rated real by someone and not real by nobody: Claude Code uses it as an example.",
+      label: "Label skills",
+      labelTitle: "Which behaviours do you hear in this turn?",
+      labelHelp:
+        "Tick what the counselor did here, or nothing if none fits. These labels check the skill observer.",
+      labelSave: "Save labels",
+      labelFailed: "Your labels weren't saved. Try again.",
+      labelled: (n: number) => (n === 1 ? "Labelled by 1 person" : `Labelled by ${n} people`),
+      observerSaw: (ids: string) => (ids ? `Observer: ${ids}` : "Observer: nothing"),
+      noBehaviours:
+        "This roleplay's focus skills couldn't be loaded, so there is nothing to label right now.",
+    },
+    wisdom: {
+      intro:
+        "What the Lab has learned, kept privately: lessons with their evidence, failures by kind, lines staff rated real, how well the skill observer and the realism judge agree with staff, and side-by-side results. Claude Code reads and adds to it; staff add ratings and labels in a run's conversation.",
+      loading: "Loading…",
+      loadFailed: "This didn't load. Try again.",
+      counts: (ratings: number, labels: number, revisions: number, briefs: number) =>
+        `${ratings} line ratings · ${labels} turn labels · ${revisions} revisions · ${briefs} benchmark briefs`,
+      lessonsTitle: "Lessons",
+      lessonsEmpty:
+        "No lessons yet. They are imported from the roleplays' journals, then written by Claude Code as revisions settle.",
+      confidence: (value: number | null) =>
+        value === null ? "No evidence" : `Confidence ${Math.round(value * 100)}%`,
+      evidence: (forCount: number, against: number) => `${forCount} for · ${against} against`,
+      recheck: (why: string) => `Re-check: ${why}`,
+      failuresTitle: "Failures by kind",
+      failuresWindow: (days: number, n: number) => `Last ${days} days · ${n} failures`,
+      failuresEmpty: "No failures recorded yet.",
+      proposalsTitle: "Shared cases proposed",
+      proposalsHelp:
+        "A kind of failure seen 3 or more times across 2 or more roleplays that share an ingredient. Claude Code reviews each and writes it as a test case for that ingredient.",
+      proposal: (ingredient: string, kind: string, n: number, roleplays: string) =>
+        `${ingredient} · ${kind} · ${n} failures in ${roleplays}`,
+      goldenTitle: "Lines rated real",
+      goldenEmpty: "None yet. Rate the character's lines in a run's conversation.",
+      goldTitle: "Skill observer against staff labels",
+      goldEmpty: "No turns labelled yet. Label the counselor's turns in a run's conversation.",
+      goldColumns: {
+        behaviour: "Behaviour",
+        turns: "Turns",
+        agreement: "Agreement",
+        kappa: "Beyond chance (kappa)",
+        staffOnly: "Only staff",
+        observerOnly: "Only observer",
+      },
+      tooFew: "Too few to tell",
+      calibrationTitle: "Judges against staff ratings",
+      calibrationEmpty:
+        "No judge has been checked against staff ratings yet, so every judge is uncalibrated.",
+      calibration: (judge: string, status: string, lines: number, needed: number) =>
+        `${judge}: ${status === "calibrated" ? "calibrated" : `uncalibrated (${lines} of ${needed} lines)`}`,
+      calibrationNumbers: (agreement: number | null, catches: number | null) =>
+        `Agrees on ${agreement === null ? "–" : `${Math.round(agreement * 100)}%`} of lines · catches ${catches === null ? "–" : `${Math.round(catches * 100)}%`} of not-real ones`,
+      judgeNames: { realism: "Realism judge", case: "Test-case judge" } as Record<string, string>,
+      variantsTitle: "Side-by-side variants",
+      variantsEmpty: "No variants run yet.",
+      benchmarksTitle: "Builder benchmark rounds",
+      benchmarksEmpty: "No rounds yet.",
+      experimentMeta: (runs: number, cost: number | null, at: string) =>
+        `${runs} runs${cost === null ? "" : ` · $${cost.toFixed(2)}`} · ${at}`,
+    },
     runs: {
       allRoleplays: "All roleplays",
       roleplayFilter: "Roleplay",
@@ -18695,6 +19012,8 @@ export const en = {
       loadFailed: "The run didn't load. Try again.",
       notFound: "There's no run with that reference.",
       playedBy: (name: string) => `Played by ${name}`,
+      voice: (name: string, provider: string, source: string) =>
+        `Voice ${provider ? `${name} (${provider})` : name}${source === "override" ? ", chosen by staff" : ""}`,
       versionAndLanguage: (version: string, language: string) =>
         `Version ${version} · ${language.toUpperCase()}`,
       noLog:
@@ -18714,6 +19033,11 @@ export const en = {
       stepCreate: "1. Create a key",
       stepCreateHelp:
         "Name it after the computer you'll use it on. Anyone with the key can read the Lab.",
+      writeScope: "Can also write to the wisdom store",
+      writeScopeHelp:
+        "Lets Claude Code record revisions, lessons, failures and experiments in the Lab's private wisdom store, each under your name. Leave it off for a key that only reads.",
+      scopeWrite: "Can write",
+      scopeRead: "Read only",
       keyLabel: "Key name",
       keyPlaceholder: "e.g. Asha's laptop",
       createKey: "Create key",
@@ -18834,23 +19158,59 @@ export const en = {
     budget: (seconds: number, calls: number) =>
       `Aims to reply within ${seconds}s, with up to ${calls} model calls a turn.`,
     play: "Play",
-    status: {
-      idle: "Not started",
-      starting: "Starting…",
-      connecting: "Connecting…",
-      waiting: "Waiting for the roleplay to join…",
-      live: "Live",
-      ended: "Ended",
-    } as Record<"idle" | "starting" | "connecting" | "waiting" | "live" | "ended", string>,
-    micHint:
-      "Speak when you're ready. Use headphones, so the character doesn't hear its own voice.",
-    mute: "Mute",
-    unmute: "Unmute",
-    end: "End session",
+    // The call screens' words are shared with the helpline's Lab roleplays (ui-shared).
+    status: LAB_CALL_STRINGS.status,
+    portraitOf: LAB_CALL_STRINGS.portraitOf,
+    overview: LAB_CALL_STRINGS.overview,
+    join: LAB_CALL_STRINGS.join,
+    call: LAB_CALL_STRINGS.call,
+    results: {
+      heading: "How it went",
+      length: (time: string) => `Call length ${time}`,
+      empty: "No results: they need at least one turn from you.",
+      waiting: "Working out the results…",
+      tabs: { transcript: "Transcript", behind: "Behind the scenes" } as Record<
+        "transcript" | "behind",
+        string
+      >,
+      tabsLabel: "The call",
+    },
+    voice: {
+      open: "Voice",
+      openLabel: (title: string) => `Voice for ${title}`,
+      title: (title: string) => `Voice for ${title}`,
+      intro:
+        "The voice the character speaks in. A change is used from the next call, for everyone who plays this roleplay.",
+      now: "Speaking in",
+      ownVoice: "The roleplay's own voice",
+      own: (name: string, provider: string) => `${name} (${provider}), the roleplay's own voice`,
+      chosen: (name: string, provider: string) => `${name} (${provider}), chosen by staff`,
+      useOwn: "Use the roleplay's own voice",
+      choose: "Choose a voice",
+      find: "Find a voice",
+      findPlaceholder: "Name or provider",
+      play: (name: string) => `Play ${name}`,
+      stop: (name: string) => `Stop ${name}`,
+      loadingPreview: "Loading preview",
+      save: "Save voice",
+      saving: "Saving…",
+      saved: "Saved. The next call uses it.",
+      saveFailed: "The voice wasn't saved. Try again.",
+      loading: "Loading voices…",
+      loadFailed: "The voices didn't load. Try again.",
+      empty: "No voices to choose from yet.",
+      noMatch: "No voices match.",
+      historyTitle: "Last changes",
+      historyEmpty: "No changes yet.",
+      change: (who: string, when: string) => `${who} · ${when}`,
+      fromTo: (from: string, to: string) => `${from} → ${to}`,
+      ownShort: "its own voice",
+      close: "Close",
+    },
     playAgain: "Play again",
     back: "All roleplays",
-    endedByYou: "You ended the session.",
-    endedByRoleplay: "The roleplay ended the session.",
+    endedByYou: "You ended the call.",
+    endedByRoleplay: "The roleplay ended the call.",
     conversationTitle: "Conversation",
     conversationEmpty: "What you and the character say appears here.",
     you: "You",
@@ -18860,29 +19220,10 @@ export const en = {
     seconds: (t: number) => `${t.toFixed(1)}s`,
     reportTitle: "Skills report",
     reportEmpty: "The report fills in after your first turn.",
-    report: {
-      level: (level: number, name: string) => `Level ${level} of 4 · ${name}`,
-      levels: {
-        1: "Unhelpful",
-        2: "Some basic skills",
-        3: "All basic skills",
-        4: "Basic and advanced skills",
-      } as Record<number, string>,
-      noLevel: "No level yet",
-      shown: "Shown",
-      missing: "Basic skills still missing",
-      unhelpful: "Unhelpful",
-      quote: (words: string) => `You said: “${words}”`,
-      safety: "Safety",
-    },
+    report: LAB_CALL_STRINGS.report,
     strengths: "Went well",
     watch: "Watch for",
     none: "None",
-    errors: {
-      start: "The session didn't start. Try again.",
-      microphone: "Allow microphone access in your browser, then try again.",
-      noShow: "The roleplay didn't join. Try again in a minute.",
-      connection: "Couldn't connect to the session. Try again.",
-    } as Record<"start" | "microphone" | "noShow" | "connection", string>,
+    errors: LAB_CALL_STRINGS.errors,
   },
 };

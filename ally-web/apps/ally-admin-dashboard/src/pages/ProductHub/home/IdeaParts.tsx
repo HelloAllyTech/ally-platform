@@ -27,10 +27,12 @@ const linkButton =
  * and the area. Each saves on its own, so a wrong guess is fixed without redoing the rest
  * [FP-1708]. A title can't be saved empty [BL-0059].
  */
-export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => void }> = ({
-  idea,
-  onChange,
-}) => {
+export const IdeaFacts: React.FC<{
+  idea: HubIdea;
+  onChange?: (idea: HubIdea) => void;
+  /** 12-14: off where the title already reads just above (a new idea's reply asking for a type). */
+  showTitle?: boolean;
+}> = ({ idea, onChange, showTitle = true }) => {
   const [edit, { isLoading }] = useEditHubIdeaMutation();
   const { data: options } = useGetHubIdeaOptionsQuery();
   const [editing, setEditing] = useState<"title" | "area" | null>(null);
@@ -113,22 +115,24 @@ export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => 
           </button>
         </form>
       ) : (
-        <div className="flex min-w-0 items-start justify-between gap-3">
-          <p
-            className="m-0 min-w-0 break-words text-md font-semibold leading-snug text-typography-900"
-            data-testid="idea-title"
-          >
-            {idea.title}
-          </p>
-          <button
-            type="button"
-            className={`${linkButton} shrink-0`}
-            onClick={() => startEdit("title")}
-            aria-label={`${c.edit} ${c.title.toLowerCase()}`}
-          >
-            {c.edit}
-          </button>
-        </div>
+        showTitle && (
+          <div className="flex min-w-0 items-start justify-between gap-3">
+            <p
+              className="m-0 min-w-0 break-words text-md font-semibold leading-snug text-typography-900"
+              data-testid="idea-title"
+            >
+              {idea.title}
+            </p>
+            <button
+              type="button"
+              className={`${linkButton} shrink-0`}
+              onClick={() => startEdit("title")}
+              aria-label={`${c.edit} ${c.title.toLowerCase()}`}
+            >
+              {c.edit}
+            </button>
+          </div>
+        )
       )}
       <div className="flex flex-wrap gap-2">
         <label className={chip}>

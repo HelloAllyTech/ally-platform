@@ -131,8 +131,12 @@ const DecisionsSection: React.FC<{
   const busy = generalState.isLoading || decisionState.isLoading;
   const { general, decisions } = settings;
   const ownerName = personName(general.productOwner) || p.theProductOwner;
+  const watcherIds = (general.buildWatchers ?? [])
+    .filter((w): w is HubPersonRef => !!w)
+    .map(w => w.userId);
   const pickable = withNamed(people, [
     general.productOwner,
+    ...(general.buildWatchers ?? []),
     ...decisions.flatMap(d => [d.holder?.person, d.backup?.person]),
   ]);
   const labelOf = pickerLabeller(pickable);
@@ -282,6 +286,67 @@ const DecisionsSection: React.FC<{
             <SelectItem key={person.userId} value={String(person.userId)} text={labelOf(person)} />
           ))}
         </Select>,
+      )}
+      {row(
+        p.buildWatchers,
+        p.buildWatchersHint,
+        <div className="flex flex-col gap-2" data-testid="hub-build-watchers">
+          <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+            {(general.buildWatchers ?? []).filter(Boolean).map(w => (
+              <li
+                key={w!.userId}
+                className="flex items-center gap-1 bg-gray-100 px-2 py-1 text-sm text-typography-900"
+              >
+                {labelOf(w!)}
+                {!readOnly && (
+                  <button
+                    type="button"
+                    aria-label={p.buildWatchersRemove(personName(w) || `#${w!.userId}`)}
+                    disabled={busy}
+                    className="cursor-pointer border-0 bg-transparent p-0 text-typography-700"
+                    onClick={() =>
+                      void runHubSaveOk(() =>
+                        updateGeneral({
+                          buildWatcherUserIds: watcherIds.filter(id => id !== w!.userId),
+                        }),
+                      )
+                    }
+                  >
+                    ×
+                  </button>
+                )}
+              </li>
+            ))}
+            {!watcherIds.length && (
+              <li className="text-sm text-typography-700">{p.buildWatchersNone}</li>
+            )}
+          </ul>
+          {!readOnly && (
+            <Select
+              id="hub-build-watchers-add"
+              labelText={p.buildWatchersAdd}
+              hideLabel
+              value=""
+              disabled={busy}
+              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                const v = Number(e.target.value);
+                if (!v) return;
+                void runHubSaveOk(() => updateGeneral({ buildWatcherUserIds: [...watcherIds, v] }));
+              }}
+            >
+              <SelectItem value="" text={p.buildWatchersAdd} />
+              {pickable
+                .filter(x => !watcherIds.includes(x.userId))
+                .map(person => (
+                  <SelectItem
+                    key={person.userId}
+                    value={String(person.userId)}
+                    text={labelOf(person)}
+                  />
+                ))}
+            </Select>
+          )}
+        </div>,
       )}
       {row(
         p.reminder,

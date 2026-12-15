@@ -9,5 +9,7 @@ import { TTSProviderFactory } from './providers/tts-provider.factory';
   imports: [AppConfigModule, LearnModule],
   controllers: [VoicePreviewController],
   providers: [VoicePreviewService, TTSProviderFactory],
+  // The Roleplay Lab's voice picker previews voices through it (behind the Lab toggle).
+  exports: [VoicePreviewService],
 })
 export class VoicePreviewModule {}

@@ -14,6 +14,10 @@ import {
   PriceUnit,
   WhatsAppRateCategory,
 } from '../enum/billing.enum';
+import {
+  MODEL_CALL_DIMENSIONS,
+  ModelCallDimension,
+} from '../service/cost-report.service';
 
 /** Every CR1 admin change says why. */
 export class NoteDto {
@@ -191,6 +195,22 @@ export const COST_DIMENSIONS = [
   'model',
   'channel',
 ] as const;
+
+export class ModelCallsQueryDto {
+  @ApiProperty({ enum: MODEL_CALL_DIMENSIONS })
+  @IsIn(MODEL_CALL_DIMENSIONS as unknown as string[])
+  by!: ModelCallDimension;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  from?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  to?: string;
+}
 
 export class BreakdownQueryDto {
   @ApiProperty({ enum: COST_DIMENSIONS })

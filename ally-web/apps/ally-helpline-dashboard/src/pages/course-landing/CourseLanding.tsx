@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { CustomImage, RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import {
   useEnrollTrackMutation,
+  useGetPartnerSsoLoginStartQuery,
   useGetPublicTrackOutlineQuery,
   useLazyGetNextTrackItemQuery,
   useLazyGetTrackAccessQuery,
@@ -18,6 +19,7 @@ import { LOCAL_STORAGE_KEYS, ROUTES, buildTrackItemRoute, buildTrackRoute } from
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { useAnalytics, useUser } from "@hooks";
 import { TrackAccessDenialReason } from "@types";
+import { buildPartnerLoginUrl, readLoginOrgCode } from "@utils";
 
 import { CourseOutline } from "./components/CourseOutline";
 import { StoryLanding } from "./story/StoryLanding";
@@ -133,7 +135,23 @@ export const CourseLanding: FC = () => {
     if (outline && isSignedIn()) void continueSignedIn(false);
   }, [outline?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Partner sign-on: a course link shared by such an org (`?org=<code>`)
+  // signs in through the partner's own login and comes back to this course.
+  const [partnerOrgCode] = useState(readLoginOrgCode);
+  const { data: partnerSso } = useGetPartnerSsoLoginStartQuery(partnerOrgCode ?? "", {
+    skip: !partnerOrgCode || isSignedIn(),
+  });
+
   const openLogin = (startAfter: boolean) => {
+    if (partnerSso?.loginStartUrl) {
+      window.location.assign(
+        buildPartnerLoginUrl(
+          partnerSso.loginStartUrl,
+          ROUTES.COURSE_LANDING.replace(":trackId", trackId),
+        ),
+      );
+      return;
+    }
     startAfterLoginRef.current = startAfter;
     setIsLoginOpen(true);
   };

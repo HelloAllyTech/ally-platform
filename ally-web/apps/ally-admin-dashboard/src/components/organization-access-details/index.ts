@@ -10,5 +10,6 @@ export * from "./GroupsTab";
 export { CohortRestrictionCell } from "./CohortRestrictionCell";
 export { useCohortRestrictions } from "./useCohortRestrictions";
 export { BrandingSettings } from "./BrandingSettings";
+export { PartnerSsoSettings } from "./PartnerSsoSettings";
 export { BulkAccessBar } from "./BulkAccessBar";
 export type { BulkAccessConfig } from "./BulkAccessBar";

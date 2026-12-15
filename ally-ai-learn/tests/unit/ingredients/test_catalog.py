@@ -51,12 +51,14 @@ class TestTheCatalog:
         assert {"ING-010", "ING-012"} <= waiting
 
     def test_every_ingredient_module_names_its_own_code(self):
-        from app.ingredients import actor, inner_state, observer
+        from app.ingredients import actor, coach, guardrails, inner_state, observer
 
         for module, code in (
             (observer, "ING-002"),
             (inner_state, "ING-005"),
             (actor, "ING-006"),
+            (guardrails, "ING-009"),
+            (coach, "ING-029"),
         ):
             assert module.CODE == code
             assert f"ally-ai-learn/app/ingredients/{Path(module.__file__).name}" in (
@@ -107,9 +109,9 @@ class TestStatusesStayHonest:
     def test_priya_is_built_from_the_character_kit(self):
         pinned = cat.used_by()
         for code, version in (
-            ("ING-004", "1.0.0"),
+            ("ING-004", "1.1.0"),
             ("ING-005", "1.1.0"),
-            ("ING-006", "1.1.0"),
+            ("ING-006", "1.2.0"),
         ):
             [priya] = [u for u in pinned[code] if u["code"] == "LAB-001"]
             assert priya["pinned"] == version

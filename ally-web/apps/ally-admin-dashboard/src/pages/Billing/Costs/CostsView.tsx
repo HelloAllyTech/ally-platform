@@ -12,6 +12,7 @@ import { CostSettingsForm } from "./CostSettingsForm";
 import { AlertsBanner, CostTotals, PerCustomer } from "./CostTotals";
 import { CostTrendChart } from "./CostTrendChart";
 import { FixedCosts } from "./FixedCosts";
+import { ModelCalls } from "./ModelCalls";
 import { periodFor, PeriodPreset } from "./period";
 
 const C = BILLING.costs;
@@ -103,6 +104,10 @@ export const CostsView: React.FC<{ embedded?: boolean }> = ({ embedded = false }
 
       <Card>
         <CostBreakdown preset={preset} period={period} onPresetChange={setPreset} />
+      </Card>
+
+      <Card>
+        <ModelCalls period={period} />
       </Card>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">

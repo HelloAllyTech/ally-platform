@@ -43,6 +43,10 @@ export interface LifecycleColumns {
   plannedMonth?: string | null;
   size?: string | null;
   goalId?: string | null;
+  /** 12-15: the Builder session it was sent to. */
+  builderSessionId?: string | null;
+  builderSentAt?: Date | null;
+  builderSentBy?: number | null;
 }
 
 export const LIFECYCLE_KEYS: (keyof LifecycleColumns)[] = [
@@ -59,6 +63,9 @@ export const LIFECYCLE_KEYS: (keyof LifecycleColumns)[] = [
   'plannedMonth',
   'size',
   'goalId',
+  'builderSessionId',
+  'builderSentAt',
+  'builderSentBy',
 ];
 
 export interface CommentRow {
@@ -182,6 +189,8 @@ export interface LeaderSettings {
   backupUserId: number | null;
   productOwnerUserId: number | null;
   ownerAssignsLeaders: boolean;
+  /** 12-15: told when an Opportunity is sent to Builder (absent before the migration runs). */
+  buildWatcherUserIds?: number[] | null;
   reminderWorkingDays: number;
 }
 
@@ -212,8 +221,21 @@ export interface OpportunityStorePort {
     patch: LifecycleColumns & { leaderUserId?: number | null };
     title?: string;
     expectedLeader?: number | null;
+    /** 12-15: only while no Builder session is linked yet (two Send to Builder presses race). */
+    unlinkedBuilder?: boolean;
     event: { kind: OpportunityEventKind; detail: Record<string, unknown> };
   }): Promise<boolean>;
+  /**
+   * 12-15, "New Opportunity": work that's already decided skips the interview. Its idea is
+   * written straight as an Opportunity (its words hold the problem and scope), with the next
+   * OPP- code, in one transaction. Optional so older fakes don't need it.
+   */
+  createManual?(input: {
+    ownerUserId: number;
+    title: string;
+    words: string;
+    leaderUserId: number | null;
+  }): Promise<{ code: string; ideaId: string; opportunityId: string }>;
   comments(opportunityId: string): Promise<CommentRow[]>;
   addComment(input: {
     opportunityId: string;
@@ -244,7 +266,8 @@ const OPP_COLUMNS = `o."id", o."ideaId", o."code", o."status", o."leaderUserId",
   o."leaderChosenAt", o."becameAt", o."lockedAt", o."revisitedAt", o."updatedAt"`;
 
 /** Chunk 10d: a Hub-born Opportunity's lifecycle and details. */
-const LIFECYCLE_COLUMNS = `o."stageOverride", o."stageOverrideBy", o."stageOverrideAt",\n  o."releasedAt", o."releasedBy", o."notPursuingReason", o."notPursuingAt", o."notPursuingBy",\n  o."archivedAt", o."archivedBy", o."plannedMonth", o."size", o."goalId"`;
+const LIFECYCLE_COLUMNS = `o."stageOverride", o."stageOverrideBy", o."stageOverrideAt",\n  o."releasedAt", o."releasedBy", o."notPursuingReason", o."notPursuingAt", o."notPursuingBy",\n  o."archivedAt", o."archivedBy", o."plannedMonth", o."size", o."goalId",
+  o."builderSessionId", o."builderSentAt", o."builderSentBy"`;
 
 const first = <T>(rows: unknown): T | null => {
   const list = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : rows;
@@ -570,7 +593,7 @@ export class OpportunityStore implements OpportunityStorePort {
     const [row] = await this.db.query(
       `SELECT d."holderKind", d."holderRole", d."holderUserId", d."backupKind", d."backupRole",
               d."backupUserId", s."productOwnerUserId", s."ownerAssignsLeaders",
-              s."reminderWorkingDays"
+              s."reminderWorkingDays", s."buildWatcherUserIds"
          FROM "product_hub_decisions" d
          CROSS JOIN "product_hub_settings" s
         WHERE d."key" = 'assign_leader' AND s."id" = 1`,
@@ -644,6 +667,49 @@ export class OpportunityStore implements OpportunityStorePort {
     });
   }
 
+  async createManual(input: {
+    ownerUserId: number;
+    title: string;
+    words: string;
+    leaderUserId: number | null;
+  }): Promise<{ code: string; ideaId: string; opportunityId: string }> {
+    return this.db.transaction(async (m) => {
+      const ideas = await m.query(
+        `INSERT INTO "product_hub_ideas"
+           ("kind", "status", "words", "source", "title", "ownerUserId", "state", "readyForInterviewAt")
+         VALUES ('idea', 'ready_for_interview', $1, 'typed', $2, $3, 'opportunity', now())
+         RETURNING "id"`,
+        [input.words, input.title, input.ownerUserId],
+      );
+      const ideaId = first<{ id: string }>(ideas)!.id;
+      const tx = new SqlOpportunityTx(m, ideaId);
+      const code = await tx.nextCode();
+      const row = await tx.insert(code, new Date());
+      await tx.event(row.id, 'generated', input.ownerUserId, {
+        pieces: [],
+        manual: true,
+      });
+      if (input.leaderUserId != null) {
+        await m.query(
+          `UPDATE "product_hub_opportunities"
+              SET "leaderUserId" = $2, "leaderChosenBy" = $3, "leaderChosenAt" = now()
+            WHERE "id" = $1`,
+          [row.id, input.leaderUserId, input.ownerUserId],
+        );
+        await m.query(
+          `INSERT INTO "product_hub_opportunity_events" ("opportunityId", "kind", "actorUserId", "detail")
+           VALUES ($1, 'leader_chosen', $2, $3::jsonb)`,
+          [
+            row.id,
+            input.ownerUserId,
+            JSON.stringify({ from: null, to: input.leaderUserId }),
+          ],
+        );
+      }
+      return { code, ideaId, opportunityId: row.id };
+    });
+  }
+
   async applyChange(input: {
     opportunityId: string;
     ideaId: string;
@@ -651,6 +717,8 @@ export class OpportunityStore implements OpportunityStorePort {
     patch: LifecycleColumns & { leaderUserId?: number | null };
     title?: string;
     expectedLeader?: number | null;
+    /** 12-15: only while no Builder session is linked yet (two Send to Builder presses race). */
+    unlinkedBuilder?: boolean;
     event: { kind: OpportunityEventKind; detail: Record<string, unknown> };
   }): Promise<boolean> {
     const keys = Object.keys(input.patch).filter((k) =>
@@ -674,6 +742,7 @@ export class OpportunityStore implements OpportunityStorePort {
         params.push(input.expectedLeader);
         guard = ` AND "leaderUserId" IS NOT DISTINCT FROM $${params.length}`;
       }
+      if (input.unlinkedBuilder) guard += ' AND "builderSessionId" IS NULL';
       const rows = await m.query(
         `UPDATE "product_hub_opportunities"
             SET ${[...sets, '"updatedAt" = now()'].join(', ')}

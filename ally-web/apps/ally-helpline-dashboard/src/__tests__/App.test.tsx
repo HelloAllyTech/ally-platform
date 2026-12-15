@@ -24,6 +24,12 @@ vi.mock("../branding", () => ({
   BrandingProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
+// Mock the organisation picker: it uses RTK Query, which this file doesn't set
+// up. Its own behaviour is covered in components/org-picker/__tests__.
+vi.mock("@components/org-picker", () => ({
+  OrgPickerHost: () => null,
+}));
+
 // Mock Sonner Toaster
 vi.mock("sonner", () => ({
   Toaster: ({ position, closeButton, toastOptions }: any) => (

@@ -62,7 +62,7 @@ void main() {
     test('posts email/otp/allowedRoles and returns the token pair', () async {
       when(() => dio.post<Map<String, dynamic>>(
             ApiRoutes.authVerifyOtp,
-            data: {'email': 'a@b.com', 'otp': '123456', 'allowedRoles': _allowedRoles},
+            data: {'email': 'a@b.com', 'otp': '123456', 'allowedRoles': _allowedRoles, 'supportsOrgSelection': true},
           )).thenAnswer((_) async => _response({
             'accessToken': 'access-1',
             'refreshToken': 'refresh-1',
@@ -75,7 +75,7 @@ void main() {
       expect(refreshToken, 'refresh-1');
       verify(() => dio.post<Map<String, dynamic>>(
             ApiRoutes.authVerifyOtp,
-            data: {'email': 'a@b.com', 'otp': '123456', 'allowedRoles': _allowedRoles},
+            data: {'email': 'a@b.com', 'otp': '123456', 'allowedRoles': _allowedRoles, 'supportsOrgSelection': true},
           )).called(1);
     });
   });
@@ -84,7 +84,7 @@ void main() {
     test('posts idToken + allowedRoles and returns the token pair', () async {
       when(() => dio.post<Map<String, dynamic>>(
             ApiRoutes.authGoogleLogin,
-            data: {'idToken': 'google-id-token', 'allowedRoles': _allowedRoles},
+            data: {'idToken': 'google-id-token', 'allowedRoles': _allowedRoles, 'supportsOrgSelection': true},
           )).thenAnswer((_) async => _response({
             'accessToken': 'access-2',
             'refreshToken': 'refresh-2',
@@ -96,7 +96,7 @@ void main() {
       expect(refreshToken, 'refresh-2');
       verify(() => dio.post<Map<String, dynamic>>(
             ApiRoutes.authGoogleLogin,
-            data: {'idToken': 'google-id-token', 'allowedRoles': _allowedRoles},
+            data: {'idToken': 'google-id-token', 'allowedRoles': _allowedRoles, 'supportsOrgSelection': true},
           )).called(1);
     });
   });
@@ -105,7 +105,7 @@ void main() {
     test('identityToken only omits authorizationCode and fullName entirely', () async {
       when(() => dio.post<Map<String, dynamic>>(
             ApiRoutes.authAppleLogin,
-            data: {'identityToken': 'id-token', 'allowedRoles': _allowedRoles},
+            data: {'identityToken': 'id-token', 'allowedRoles': _allowedRoles, 'supportsOrgSelection': true},
           )).thenAnswer((_) async => _response({
             'accessToken': 'access-3',
             'refreshToken': 'refresh-3',
@@ -118,7 +118,7 @@ void main() {
       expect(refreshToken, 'refresh-3');
       verify(() => dio.post<Map<String, dynamic>>(
             ApiRoutes.authAppleLogin,
-            data: {'identityToken': 'id-token', 'allowedRoles': _allowedRoles},
+            data: {'identityToken': 'id-token', 'allowedRoles': _allowedRoles, 'supportsOrgSelection': true},
           )).called(1);
     });
 
@@ -129,6 +129,7 @@ void main() {
               'identityToken': 'id-token',
               'authorizationCode': 'auth-code',
               'allowedRoles': _allowedRoles,
+              'supportsOrgSelection': true,
             },
           )).thenAnswer((_) async => _response({
             'accessToken': 'access-4',
@@ -146,6 +147,7 @@ void main() {
               'identityToken': 'id-token',
               'authorizationCode': 'auth-code',
               'allowedRoles': _allowedRoles,
+              'supportsOrgSelection': true,
             },
           )).called(1);
     });
@@ -157,6 +159,7 @@ void main() {
               'identityToken': 'id-token',
               'fullName': {'givenName': 'Ada'},
               'allowedRoles': _allowedRoles,
+              'supportsOrgSelection': true,
             },
           )).thenAnswer((_) async => _response({
             'accessToken': 'access-5',
@@ -171,6 +174,7 @@ void main() {
               'identityToken': 'id-token',
               'fullName': {'givenName': 'Ada'},
               'allowedRoles': _allowedRoles,
+              'supportsOrgSelection': true,
             },
           )).called(1);
     });
@@ -183,6 +187,7 @@ void main() {
               'authorizationCode': 'auth-code',
               'fullName': {'givenName': 'Ada', 'familyName': 'Lovelace'},
               'allowedRoles': _allowedRoles,
+              'supportsOrgSelection': true,
             },
           )).thenAnswer((_) async => _response({
             'accessToken': 'access-6',
@@ -203,8 +208,61 @@ void main() {
               'authorizationCode': 'auth-code',
               'fullName': {'givenName': 'Ada', 'familyName': 'Lovelace'},
               'allowedRoles': _allowedRoles,
+              'supportsOrgSelection': true,
             },
           )).called(1);
+    });
+  });
+
+  group('one email, accounts in several organisations', () {
+    test('verifyOtp throws OrgSelectionRequired with the organisations to choose from', () async {
+      when(() => dio.post<Map<String, dynamic>>(ApiRoutes.authVerifyOtp, data: any(named: 'data')))
+          .thenAnswer((_) async => _response({
+                'requiresOrgSelection': true,
+                'selectionToken': 'ticket-1',
+                'organisations': [
+                  {'tenantId': '3', 'name': 'Riverside', 'code': 'RIV'},
+                  {'tenantId': 1, 'name': 'Ally', 'code': 'ALLY'},
+                ],
+              }));
+
+      await expectLater(
+        repository.verifyOtp(email: 'a@b.com', otp: '123456'),
+        throwsA(isA<OrgSelectionRequired>()
+            .having((e) => e.selectionToken, 'selectionToken', 'ticket-1')
+            .having((e) => e.organisations.map((o) => (o.tenantId, o.name)).toList(), 'organisations', [
+              ('3', 'Riverside'),
+              ('1', 'Ally'),
+            ])),
+      );
+    });
+
+    test('loginWithGoogle throws OrgSelectionRequired too', () async {
+      when(() => dio.post<Map<String, dynamic>>(ApiRoutes.authGoogleLogin, data: any(named: 'data')))
+          .thenAnswer((_) async => _response({
+                'requiresOrgSelection': true,
+                'selectionToken': 'ticket-2',
+                'organisations': [
+                  {'tenantId': '3', 'name': 'Riverside'},
+                ],
+              }));
+
+      await expectLater(repository.loginWithGoogle('id'), throwsA(isA<OrgSelectionRequired>()));
+    });
+
+    test('selectOrganisation posts the ticket and tenant and returns the token pair', () async {
+      when(() => dio.post<Map<String, dynamic>>(
+            ApiRoutes.authSelectOrganisation,
+            data: {'selectionToken': 'ticket-1', 'tenantId': '3'},
+          )).thenAnswer((_) async => _response({'accessToken': 'access-9', 'refreshToken': 'refresh-9'}));
+
+      final tokens = await repository.selectOrganisation(selectionToken: 'ticket-1', tenantId: '3');
+
+      expect(tokens, ('access-9', 'refresh-9'));
+    });
+
+    test('select-organisation is a v2 route', () {
+      expect(v2Endpoints, contains(ApiRoutes.authSelectOrganisation));
     });
   });
 }

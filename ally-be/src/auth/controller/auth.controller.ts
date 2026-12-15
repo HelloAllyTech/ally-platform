@@ -1,3 +1,6 @@
+import { OrgSelectionRequiredDto } from '../dto/org-selection.dto';
+import { SelectOrganisationDto } from '../dto/org-selection.dto';
+import { SignInResult } from '../service/auth.service';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import {
@@ -53,6 +56,11 @@ import {
   OTP_LIMIT_MESSAGES,
   OTP_LIMITS,
 } from '../constants/otp-limits.constants';
+
+/** A sign-in that still needs the person to pick an organisation. */
+const isOrgSelection = (
+  result: SignInResult,
+): result is OrgSelectionRequiredDto => 'requiresOrgSelection' in result;
 
 @Controller({
   path: 'auth',
@@ -141,7 +149,7 @@ export class AuthController {
   @Version('2')
   async verifyOtpV2(
     @Body() verifyOtpDto: VerifyOtpV2Dto,
-  ): Promise<AuthenticationResponseDto> {
+  ): Promise<SignInResult> {
     const distinctId = emailDistinctId(verifyOtpDto.email);
 
     try {
@@ -150,6 +158,8 @@ export class AuthController {
         status: AuthStatus.SUCCESS,
         failure_reason: null,
       });
+      // Several organisations: the sign-in completes at select-organisation.
+      if (isOrgSelection(authentication)) return authentication;
       await this.captureAuthSucceeded(
         distinctId,
         AuthMethod.EMAIL,
@@ -225,7 +235,7 @@ export class AuthController {
   @Post('google')
   async googleAuth(
     @Body() googleSignInDto: GoogleSignInDto,
-  ): Promise<AuthenticationResponseDto> {
+  ): Promise<SignInResult> {
     // Google starts and finishes an attempt in this one request, and both events
     // have to carry the same distinct id to pair up in the funnel — but the
     // learner's email only exists once the token verifies. So resolve the token
@@ -258,7 +268,12 @@ export class AuthController {
       const authentication = await this.authService.verifyGoogleUser(
         payload,
         googleSignInDto.allowedRoles,
+        {
+          tenantId: googleSignInDto.tenantId,
+          supportsOrgSelection: googleSignInDto.supportsOrgSelection,
+        },
       );
+      if (isOrgSelection(authentication)) return authentication;
       await this.captureAuthSucceeded(
         distinctId,
         AuthMethod.GOOGLE_OAUTH,
@@ -279,11 +294,15 @@ export class AuthController {
   @Post('apple')
   async appleAuth(
     @Body() appleSignInDto: AppleSignInDto,
-  ): Promise<AuthenticationResponseDto> {
+  ): Promise<SignInResult> {
     const payload = await this.authService.verifyAppleToken(appleSignInDto);
     return this.authService.verifyAppleUser(
       payload,
       appleSignInDto.allowedRoles,
+      {
+        tenantId: appleSignInDto.tenantId,
+        supportsOrgSelection: appleSignInDto.supportsOrgSelection,
+      },
     );
   }
 
@@ -297,6 +316,30 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async verifyMagicLink(@Body() dto: MagicLinkVerifyDto) {
     return this.authService.verifyMagicLink(dto);
+  }
+
+  /**
+   * Finish a sign-in whose email has accounts in several organisations
+   * (docs/multi-org-login.md): the client sends the organisation picked from
+   * the sign-in answer with its single-use `selectionToken`.
+   */
+  @RateLimit({
+    name: 'otp',
+    key: 'ip',
+    limit: OTP_LIMITS.PER_IP.LIMIT,
+    ttl: OTP_LIMITS.PER_IP.TTL_MS,
+    errorMessage: OTP_LIMIT_MESSAGES.IP_VERIFY,
+  })
+  @Post('select-organisation')
+  @Version('2')
+  @HttpCode(HttpStatus.OK)
+  async selectOrganisation(
+    @Body() dto: SelectOrganisationDto,
+  ): Promise<AuthenticationResponseDto> {
+    return this.authService.selectOrganisation(
+      dto.selectionToken,
+      dto.tenantId,
+    );
   }
 
   /**

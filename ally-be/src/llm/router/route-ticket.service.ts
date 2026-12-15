@@ -1,0 +1,160 @@
+import { Injectable } from '@nestjs/common';
+import { usageContext } from 'src/billing/context/usage-context';
+import { LoggerService } from 'src/logger/logger.service';
+import { BenchRoute, currentBenchRoute } from './bench-route.context';
+import { ModelRouterSettingsService } from './model-router-settings.service';
+import {
+  allowedModelsFor,
+  isAllowedOwnModel,
+  toOpenRouterModel,
+} from './openrouter-model';
+import {
+  builderMayChoose,
+  ROUTER_TABLE,
+  routerJob,
+} from './router-table.constants';
+import { PrivacyLevel, RouteTicket } from './router.types';
+
+/** The header ally-ai's router reads. */
+export const ROUTE_TICKET_HEADER = 'X-Ally-Route';
+
+/**
+ * MESH1: the route ticket ally-be sends with every request to ally-ai, so
+ * ally-ai's router obeys the bot's privacy level, model choice and the switches
+ * without ever looking a bot up itself.
+ *
+ * Nothing is sent while the router is off (or no job is switched on), so
+ * ally-ai takes today's path. The ticket carries no key and no text.
+ */
+@Injectable()
+export class RouteTicketService {
+  private readonly logger = LoggerService.getInstance(RouteTicketService.name);
+
+  constructor(private readonly settings: ModelRouterSettingsService) {}
+
+  async ticket(chatbotId?: string | null): Promise<RouteTicket | null> {
+    const bench = currentBenchRoute();
+    if (bench) return this.benchTicket(bench, chatbotId);
+    if (!this.settings.enabled()) return null;
+    const state = await this.settings.routing();
+    if (!state.routerEnabled) return null;
+    const jobsOn = state.jobsOn;
+    const aiJobs = ROUTER_TABLE.filter(
+      (job) =>
+        job.runtime === 'ally-ai' &&
+        job.path === 'openrouter' &&
+        jobsOn.has(job.id),
+    );
+    if (!aiJobs.length) return null;
+
+    const bot = await this.settings.bot(
+      chatbotId ?? usageContext.current()?.chatbotId ?? null,
+    );
+    const privacy = bot?.privacy ?? PrivacyLevel.STANDARD;
+    const direct = state.sendAllDirect;
+    const unavailable = state.unavailable ?? {
+      expired: new Set<string>(),
+      noStrictProvider: new Set<string>(),
+    };
+    const expired = [...unavailable.expired];
+    const noStrict =
+      privacy === PrivacyLevel.STRICT && !direct
+        ? [...unavailable.noStrictProvider]
+        : [];
+    const refused = (model: string) => {
+      const id = toOpenRouterModel(model);
+      return expired.includes(id) || noStrict.includes(id);
+    };
+    const models: Record<string, string> = {};
+    if (bot?.modelChoice.mode === 'own') {
+      const allowlist =
+        state.allowlist ?? allowedModelsFor(bot.accountId, bot.chatbotId);
+      for (const job of aiJobs) {
+        const own = bot.modelChoice.jobs?.[job.id];
+        if (
+          own &&
+          builderMayChoose(job) &&
+          isAllowedOwnModel(own, allowlist) &&
+          !refused(own)
+        ) {
+          models[job.id] = own;
+        }
+      }
+    }
+    // The screen's models for these jobs; crisis and safety rows never differ from code.
+    const table: NonNullable<RouteTicket['table']> = {};
+    for (const job of aiJobs) {
+      const code = routerJob(job.id);
+      const live = state.table?.get(job.id);
+      if (!code || !live || job.crisis || job.safety) continue;
+      if (
+        live.model !== code.model ||
+        live.fallbackModel !== code.fallbackModel
+      ) {
+        table[job.id] = {
+          model: live.model,
+          fallbackModel: live.fallbackModel,
+        };
+      }
+    }
+    return {
+      v: 1,
+      privacy,
+      ...(Object.keys(models).length ? { models } : {}),
+      ...(direct ? { direct: true } : {}),
+      jobs: aiJobs.map((job) => job.id),
+      ...(expired.length ? { expired } : {}),
+      ...(noStrict.length ? { noStrict } : {}),
+      ...(Object.keys(table).length ? { table } : {}),
+      language: bot?.language ?? null,
+      template: bot?.template ?? null,
+    };
+  }
+
+  /**
+   * A test bench run: the bench's jobs on OpenRouter at the bench's level, or none for the direct
+   * route (today's path). Always sent, so ally-ai tags the run's calls in the call log. Never the
+   * bot's own models or the switches.
+   */
+  private async benchTicket(
+    bench: BenchRoute,
+    chatbotId?: string | null,
+  ): Promise<RouteTicket | null> {
+    const jobs =
+      bench.route === 'direct'
+        ? []
+        : ROUTER_TABLE.filter(
+            (job) =>
+              job.runtime === 'ally-ai' &&
+              job.path === 'openrouter' &&
+              bench.jobs.has(job.id),
+          ).map((job) => job.id);
+    const bot = await this.settings.bot(
+      chatbotId ?? usageContext.current()?.chatbotId ?? null,
+    );
+    return {
+      v: 1,
+      privacy: bench.privacy,
+      jobs,
+      bench: true,
+      benchRun: bench.runId,
+      ...(bench.model && jobs.length ? { benchModel: bench.model } : {}),
+      language: bot?.language ?? null,
+      template: bot?.template ?? null,
+    };
+  }
+
+  /** The header for one request to ally-ai, or `{}` when the router routes nothing. */
+  async headers(chatbotId?: string | null): Promise<Record<string, string>> {
+    try {
+      const ticket = await this.ticket(chatbotId);
+      return ticket ? { [ROUTE_TICKET_HEADER]: JSON.stringify(ticket) } : {};
+    } catch (error) {
+      // No ticket means today's path in ally-ai: the safe side of a failure here.
+      this.logger.warn(
+        `route ticket skipped: ${error instanceof Error ? error.name : 'error'}`,
+      );
+      return {};
+    }
+  }
+}

@@ -83,6 +83,11 @@ import { ProductHubAccessService } from './service/product-hub-access.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
 import { OpportunitiesService } from './opportunities/opportunities.service';
 import { OpportunityLifecycleService } from './opportunities/opportunity-lifecycle.service';
+import { OpportunityBuilderService } from './opportunities/opportunity-builder.service';
+import {
+  HUB_BUILDER,
+  HubBuilderAdapter,
+} from './opportunities/opportunity-builder.port';
 import {
   OLD_ROADMAP_LINK,
   OldRoadmapLink,
@@ -230,6 +235,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: OPPORTUNITY_STORE, useClass: OpportunityStore },
     { provide: OLD_ROADMAP_LINK, useClass: OldRoadmapLink },
     OpportunityLifecycleService,
+    // 12-15: Send to Builder, through the one seam into Builder.
+    OpportunityBuilderService,
+    { provide: HUB_BUILDER, useClass: HubBuilderAdapter },
     // Only pieces an agent interviews today hold the Opportunity back (Design and Engineering docs
     // wait for chunk 11's agents).
     { provide: INTERVIEWED_AGENTS, useValue: INTERVIEW_AGENTS },

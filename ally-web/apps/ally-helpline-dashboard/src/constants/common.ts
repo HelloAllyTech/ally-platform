@@ -56,6 +56,10 @@ export const LOCAL_STORAGE_KEYS = {
   // a branded org never flashes Ally Blue on reload. Cleared on logout and
   // whenever the org resolves to Ally defaults.
   ORG_BRANDING: "orgBranding",
+  // The org code of a partner sign-in (ally-be docs/partner-sso.md). Logging
+  // out, or a session the partner ended, then goes to the partner's own login
+  // instead of Ally's. Set by a partner sign-in; cleared on logout.
+  PARTNER_SSO_ORG: "partnerSsoOrg",
 };
 
 export const SESSION_STORAGE_KEYS = {
@@ -124,6 +128,7 @@ export const TAG_TYPES = {
   CALL_LOGS: "CallLogs",
   SIMULATION_LOGS: "SimulationLogs",
   SCENARIOS: "Scenarios",
+  LAB_ROLEPLAY_RESULT: "LabRoleplayResult",
   SIMULATION_SUMMARY: "SimulationSummary",
   SCENARIO_PATHWAY_DETAILS: "ScenarioPathwayDetails",
   SCENARIO_CASE_DETAILS: "ScenarioCaseDetails",

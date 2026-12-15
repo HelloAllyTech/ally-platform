@@ -5,6 +5,7 @@ import { AgentLlmProviderFactory } from './service/agent-llm.factory';
 import { LlmCompletionService } from './service/llm-completion.service';
 import { GlobalSettingsRepository } from 'src/settings/repository/global-settings.repository';
 import { AgentTurnSettingsService } from './runtime/agent-turn-settings.service';
+import { ModelRouterService } from 'src/llm/router/model-router.service';
 
 /**
  * Provider-agnostic LLM access for ally-be: streamed and tool-capable for the
@@ -30,11 +31,15 @@ import { AgentTurnSettingsService } from './runtime/agent-turn-settings.service'
     LlmCompletionService,
     GlobalSettingsRepository,
     AgentTurnSettingsService,
+    // MESH1: a routed, logged adapter for tool loops. Its settings and the call
+    // log come from the global ModelRouterModule.
+    ModelRouterService,
   ],
   exports: [
     AgentLlmProviderFactory,
     LlmCompletionService,
     AgentTurnSettingsService,
+    ModelRouterService,
   ],
 })
 export class LlmAgentModule {}

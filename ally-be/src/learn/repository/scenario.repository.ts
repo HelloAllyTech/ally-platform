@@ -1,3 +1,4 @@
+import { applyLabAudienceFilter } from 'src/roleplay-lab-release/query/lab-audience.query';
 import { Injectable } from '@nestjs/common';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { Scenarios } from '../entity/scenarios.entity';
@@ -81,6 +82,12 @@ export class ScenariosRepository extends Repository<Scenarios> {
         tenantId: filters.tenantId,
         cohortId: filters.cohortScope.cohortId,
       });
+      // Lab roleplays (engine ROLEPLAY_LAB) start hidden in an organization
+      // until staff pick its groups or "everyone" (roleplay-lab-release).
+      applyLabAudienceFilter(query, {
+        alias: 'scenario',
+        tenantId: filters.tenantId,
+      });
     }
 
     query
@@ -114,6 +121,11 @@ export class ScenariosRepository extends Repository<Scenarios> {
       'scenario.isPublic',
       'scenario.metadata',
     ];
+    // The learner catalog tells Lab roleplays apart (they play on their own
+    // call screen); other callers' select lists are unchanged.
+    if (filters?.cohortScope) {
+      selectColumns.push('scenario.engine');
+    }
 
     if (filters?.languageCode) {
       selectColumns.push('scenario.translations');

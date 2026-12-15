@@ -24,8 +24,9 @@ import { AnsweredLine, useUndoableSend } from "../components/DecisionCard";
 import { decisionCardCopy, homeCopy, needsYouCopy, roadmapCopy, workCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { decisionTitle, splitNeeds } from "../needs-you/needsModel";
-import { queueHref } from "../needs-you/NeedsOverview";
+import { queueHref, questionHref } from "../needs-you/NeedsOverview";
 import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
+import { useHubSignedIn } from "../useHubSignedIn";
 
 const c = homeCopy.act;
 
@@ -81,7 +82,11 @@ const TAG_TONE: Record<HomeNeedKind, string> = {
  */
 const oneClick = (r: HomeNeed) => !!(r.quick || r.leader || r.edit || r.readyIdea || r.stuck);
 
-export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] => {
+export const homeNeeds = (
+  data: HubNeedsYou,
+  bugsWaiting: number,
+  me: number | null = null,
+): HomeNeed[] => {
   const rows: HomeNeed[] = [
     ...data.items.map(
       (i): HomeNeed => ({
@@ -92,7 +97,7 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
         at: i.heldSince,
         quick: i.question.options.find(o => o.recommended)?.label ?? null,
         leader: null,
-        to: queueHref({ id: i.id, type: "question" }),
+        to: questionHref(i, me),
       }),
     ),
     ...(data.betDecisions ?? []).map(
@@ -131,7 +136,7 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
         quick: null,
         leader: null,
         readyIdea: r.ideaId,
-        to: hubPath.idea(r.ideaId),
+        to: `${hubPath.idea(r.ideaId)}?draft=1`,
       }),
     ),
     ...(data.stuck ?? []).map(
@@ -226,7 +231,8 @@ const LeaderQuick: React.FC<{ code: string; onPick: (p: HubLeaderOption) => void
 export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
   const bugsAllowed = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
-  const rows = homeNeeds(data, bugsAllowed ? bugsWaiting : 0);
+  const { userId: me } = useHubSignedIn();
+  const rows = homeNeeds(data, bugsAllowed ? bugsWaiting : 0, me);
   const [answer] = useAnswerHeldQuestionMutation();
   const { schedule, undo, waiting } = useUndoableSend();
   const [answered, setAnswered] = useState<Record<string, string>>({});
@@ -312,8 +318,6 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
     );
   };
 
-  // Everything that needs me, each bug counted (they share one row).
-  const total = rows.filter(r => r.kind !== "bug").length + (bugsAllowed ? bugsWaiting : 0);
   if (!rows.length && !Object.keys(answered).length) return null;
   return (
     <section
@@ -325,10 +329,9 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
         <h2 id="home-needs-title" className="m-0 flex-1 text-sm font-semibold text-typography-900">
           {c.listTitle}
         </h2>
+        {/* 12-14: no "See all N": the list already holds every row, and the link landed on the
+            Questions tab, empty when nothing but bugs and a ready idea waited. */}
         <span className="text-xs text-typography-700">{c.quickestFirst}</span>
-        <Link to={hubPath.needsYou()} className="text-sm text-primary-500">
-          {c.seeAll(total)}
-        </Link>
       </div>
       <ul className="m-0 list-none p-0">
         {rows.map(row =>

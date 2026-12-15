@@ -1,37 +1,54 @@
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 
-import { useGetRoleplayLabRunQuery, type RoleplayLabRunDetail } from "@api";
+import type { RoleplayLabRunDetail } from "@api";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
 import { CommentableTranscript } from "./CommentableTranscript";
-import { FeedbackForm } from "./FeedbackForm";
 import { ActivityPanel, ReportPanel } from "./LabPanels";
+import { coachNotes, quotesForBehaviours, reportView } from "./labProtocol";
+import { LineRatingControls, RunRatingsProvider } from "./LineRating";
 
 /** How often to look for a just-ended session's log, and for how long. */
 export const LOG_POLL_MS = 2_000;
 export const LOG_WAIT_MS = 60_000;
 
 /**
- * A run's saved log: the conversation, open for comments, beside what each agent did and the
- * report.
+ * A run's saved log: the conversation, open for comments, for rating each line (real or not, and
+ * the counselor's behaviours) and with the coach's notes at the turns they were given, beside what
+ * each agent did and the report.
  */
 export const RunLog: React.FC<{ run: RoleplayLabRunDetail; youLabel: string }> = ({
   run,
   youLabel,
-}) => (
-  <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:grid-rows-2 lg:h-[75dvh]">
-    <CommentableTranscript
-      runRef={run.ref}
-      lines={run.transcript}
-      comments={run.comments ?? []}
-      youLabel={youLabel}
-      className="lg:col-span-2 lg:row-span-2"
-    />
-    <ActivityPanel entries={run.activity} />
-    <ReportPanel report={run.report} />
-  </div>
-);
+}) => {
+  const notes = useMemo(() => coachNotes(run.activity), [run.activity]);
+  const quotes = useMemo(
+    () =>
+      quotesForBehaviours(
+        run.activity,
+        reportView(run.report).focus.flatMap(skill => skill.shown),
+      ),
+    [run.activity, run.report],
+  );
+  return (
+    <RunRatingsProvider runRef={run.ref} roleplayCode={run.roleplayCode}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:grid-rows-2 lg:h-[75dvh]">
+        <CommentableTranscript
+          runRef={run.ref}
+          lines={run.transcript}
+          comments={run.comments ?? []}
+          coachNotes={notes}
+          youLabel={youLabel}
+          className="lg:col-span-2 lg:row-span-2"
+          lineExtra={line => <LineRatingControls line={line} />}
+        />
+        <ActivityPanel entries={run.activity} />
+        <ReportPanel report={run.report} quotes={quotes} />
+      </div>
+    </RunRatingsProvider>
+  );
+};
 
 /** Every piece of overall feedback on a run, oldest first. */
 export const FeedbackList: React.FC<{ run: RoleplayLabRunDetail }> = ({ run }) => {
@@ -67,48 +84,5 @@ export const FeedbackList: React.FC<{ run: RoleplayLabRunDetail }> = ({ run }) =
         </li>
       ))}
     </ol>
-  );
-};
-
-/**
- * Right after a session: the overall feedback form, then the saved conversation to comment on.
- * The worker sends the log as the session ends, so this looks for it every couple of seconds for
- * up to a minute, showing `livePanels` (what the session showed) until it arrives, or for good if
- * it never does.
- */
-export const SessionReview: React.FC<{ runRef: string; livePanels: React.ReactNode }> = ({
-  runRef,
-  livePanels,
-}) => {
-  const c = en.roleplayLab.comments;
-  const [gaveUp, setGaveUp] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const { data: run } = useGetRoleplayLabRunQuery(runRef, {
-    pollingInterval: saved || gaveUp ? 0 : LOG_POLL_MS,
-  });
-  const hasLog = run?.hasLog === true;
-  useEffect(() => {
-    if (hasLog) setSaved(true);
-  }, [hasLog]);
-  useEffect(() => {
-    if (hasLog) return undefined;
-    const timer = window.setTimeout(() => setGaveUp(true), LOG_WAIT_MS);
-    return () => window.clearTimeout(timer);
-  }, [hasLog]);
-
-  return (
-    <>
-      <FeedbackForm key={runRef} runRef={runRef} />
-      {hasLog && run ? (
-        <RunLog run={run} youLabel={en.roleplayLab.you} />
-      ) : (
-        <>
-          <p role="status" className="text-sm text-typography-500">
-            {gaveUp ? c.notSaved : c.waiting}
-          </p>
-          {livePanels}
-        </>
-      )}
-    </>
   );
 };

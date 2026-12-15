@@ -4,6 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { In } from 'typeorm';
+import { ScenarioEngine } from 'src/learn/enum/scenario-engine.enum';
 import { ScenariosRepository } from 'src/learn/repository/scenario.repository';
 import { TenantService } from 'src/tenant/service/tenant.service';
 
@@ -43,6 +44,16 @@ export class ScenarioTenantValidationShared {
     if (missingScenarioIds.length > 0) {
       throw new NotFoundException(
         `Scenarios ${missingScenarioIds.join(', ')} do not exist`,
+      );
+    }
+    // A released Roleplay Lab roleplay goes to organizations only from the
+    // Lab (release gate, history): never through the generic assign/remove.
+    const lab = existingScenarios.filter(
+      (s) => s.engine === ScenarioEngine.ROLEPLAY_LAB,
+    );
+    if (lab.length > 0) {
+      throw new BadRequestException(
+        `Scenarios ${lab.map((s) => s.id).join(', ')} are Lab roleplays: send or withdraw them from the Roleplay Lab`,
       );
     }
   }

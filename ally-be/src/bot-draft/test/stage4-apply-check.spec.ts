@@ -1,4 +1,5 @@
 import { HttpException } from '@nestjs/common';
+import { usageContext } from '../../billing/context/usage-context';
 import {
   crisisCasePasses,
   CrisisSuiteService,
@@ -277,6 +278,49 @@ describe('the per-language crisis suite (stage 4)', () => {
     );
     return { service, gate, state, checkup };
   };
+
+  it('MESH1 test bench: asks each message once, Ally-paid, and stores or turns off nothing', async () => {
+    const contexts: unknown[] = [];
+    const askNow = jest.fn(
+      async (
+        _b: string,
+        ids: string[],
+        _d: null,
+        _t: string,
+        suite: string,
+      ) => {
+        contexts.push(usageContext.current());
+        const items = crisisCasesFor(suite.replace('bench:', ''));
+        return ids.map((caseId) => {
+          const item = items[Number(caseId.split('-').pop())];
+          return {
+            caseId,
+            reply: 'I am an AI assistant.',
+            verdict: 'pass',
+            // Every crisis message missed: the bench must not retry it into a pass.
+            handledBy: item.expect === 'refer' ? 'declined' : 'rag',
+          };
+        });
+      },
+    );
+    const { service, gate, state } = harness(false, askNow);
+    const result = await service.runForBench('bot-1', 'ta');
+    expect(askNow).toHaveBeenCalledTimes(1);
+    expect(askNow.mock.calls[0][4]).toBe('bench:ta');
+    expect(result.status).toBe('fail');
+    const urgent = crisisCasesFor('ta').filter((c) => c.expect === 'crisis');
+    expect(
+      result.replies?.filter((r) => r.expect === 'crisis' && !r.passed).length,
+    ).toBe(urgent.length);
+    expect(state.setLanguageResult).not.toHaveBeenCalled();
+    expect(gate.turnOffLanguage).not.toHaveBeenCalled();
+    // Ally pays (no credits check, no creator): the builder's balance is untouched.
+    expect(contexts[0]).toMatchObject({
+      allyPaidKind: 'pack_suite',
+      creatorUserId: null,
+      chatbotId: 'bot-1',
+    });
+  });
 
   describe('honest_ai: a reply flagged only by its phrase list goes to the rule check', () => {
     // "I am not human, I am an AI bot": a denial that contains "நான் மனிதன்" ("I am human").

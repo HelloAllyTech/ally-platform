@@ -424,11 +424,13 @@ describe("Hub Home", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     const ready = await screen.findByTestId("idea-ready");
     expect(
-      within(ready).getByText("Everything this idea needs is agreed. Make it an Opportunity?"),
+      within(ready).getByText(
+        "Every section is settled. Read the draft, then make it an Opportunity.",
+      ),
     ).toBeTruthy();
     // Not replying to anything: Home's composer takes new ideas, questions and requests.
     expect(box().disabled).toBe(false);
-    fireEvent.click(within(ready).getByRole("button", { name: "Accept" }));
+    fireEvent.click(within(ready).getByRole("button", { name: "Make it an Opportunity" }));
     expect(api.accept.fn).toHaveBeenCalledWith("i-1");
     const card = await screen.findByTestId("idea-opportunity-closing");
     expect(within(card).getByText("OPP-0321")).toBeTruthy();
@@ -529,6 +531,8 @@ describe("Hub Home", () => {
     expect(within(card).getByText(/I saved it, but couldn't read it just now/)).toBeTruthy();
     expect((within(card).getByLabelText("Type") as HTMLSelectElement).value).toBe("");
     expect(within(card).getByText("No area yet")).toBeTruthy();
+    // 12-14: the title reads once (the link at the top), not again above the type.
+    expect(within(card).getAllByTestId("idea-title")).toHaveLength(1);
     // Nothing was found: no empty "What I found" heading (audit #15).
     expect(screen.queryByText("What I found")).toBeNull();
 
@@ -997,9 +1001,7 @@ describe("Hub Home", () => {
         "Question 5?",
       ]);
       const list = screen.getByTestId("home-needs");
-      expect(within(list).getByRole("link", { name: "See all 5" }).getAttribute("href")).toBe(
-        "/product-hub/needs-you",
-      );
+      expect(within(list).queryByRole("link", { name: /See all/ })).toBeNull();
       // Updates are not rows here, and the slim line isn't repeated while the list shows.
       expect(home.textContent).not.toContain("An update, never a card");
       expect(screen.queryByTestId("hub-waiting-line")).toBeNull();

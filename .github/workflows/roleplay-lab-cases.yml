@@ -1,0 +1,173 @@
+# Roleplay Lab test cases (ING-028) with real models, so a run does not depend on someone
+# having a key in their session. Each run costs money, so it never runs on a push:
+#
+#   - Actions → "Roleplay Lab cases" → Run workflow: a roleplay code (LAB-001), or `stale` for
+#     every roleplay whose TESTS.json no longer matches its code; optionally one case id (runs
+#     it only and writes nothing); `commit` pushes the refreshed TESTS.json of every roleplay
+#     whose cases all passed back to the branch (not master).
+#   - A PR label `run-roleplay-cases` runs the stale roleplays of that PR; `run-roleplay-cases:LAB-001`
+#     runs that one. Results come back as artifacts and the job summary; nothing is pushed.
+#
+# Secret (repo): OPENAI_API_KEY. Without it the job says so and fails, never passes silently.
+# Docs: ally-ai-learn/docs/roleplay-lab-tools.md.
+
+name: Roleplay Lab cases
+
+on:
+  workflow_dispatch:
+    inputs:
+      roleplay:
+        description: "A roleplay code (LAB-001), or stale for every roleplay whose TESTS.json no longer matches"
+        required: true
+        default: stale
+      case:
+        description: "Optional: one case id (LAB-001-T03). Runs it only; writes no TESTS.json"
+        required: false
+        default: ""
+      commit:
+        description: "Push refreshed TESTS.json back to this branch (full runs whose cases all pass; never master)"
+        type: boolean
+        default: false
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roleplay-lab-cases-${{ github.ref }}
+  # A paid run is not thrown away halfway: a second one waits for it.
+  cancel-in-progress: false
+
+jobs:
+  cases:
+    name: Test cases
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.label.name, 'run-roleplay-cases')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    permissions:
+      contents: write # only the commit step writes, and only on request
+    defaults:
+      run:
+        working-directory: ally-ai-learn
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      # Placeholders so the worker's settings load outside its container; nothing here
+      # reaches any of these services. LLM_USAGE_ENABLED=False: no usage events from CI.
+      SLACK_ALERTS_API_TOKEN: test
+      SLACK_ALERTS_CHANNEL_ID: test
+      LIVEKIT_LOG_LEVEL: INFO
+      LIVEKIT_API_KEY: test
+      LIVEKIT_API_SECRET: test
+      LIVEKIT_URL: wss://test.livekit.cloud
+      DEEPGRAM_API_KEY: test
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SQS_MESSAGE_EVENT_QUEUE_NAME: test
+      ELEVEN_API_KEY: test
+      SARVAM_API_KEY: test
+      HUME_API_KEY: test
+      CARTESIA_API_KEY: test
+      SMALLEST_API_KEY: test
+      LLM_TEMPERATURE: "0.7"
+      CORE_SERVICE_BASE_URL: https://test.core-service.local
+      CORE_SERVICE_API_KEY: test
+      SYNC_PROMPTS_TO_LOCAL: "True"
+      LLM_USAGE_ENABLED: "False"
+    steps:
+      - name: Key present
+        working-directory: .
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::error::OPENAI_API_KEY is not set (a repo secret; a PR from a fork never gets it). The cases cannot run."
+            echo "### Roleplay Lab cases: not run — OPENAI_API_KEY is missing" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: snok/install-poetry@v1
+        with:
+          version: latest
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+      - name: Install ally-ai-learn
+        run: poetry install --no-interaction
+      - name: Which roleplays
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          LABEL: ${{ github.event.label.name }}
+          INPUT_ROLEPLAY: ${{ inputs.roleplay }}
+          INPUT_CASE: ${{ inputs.case }}
+        run: |
+          OUT="$RUNNER_TEMP/roleplay-cases"; mkdir -p "$OUT"
+          if [ "$EVENT" = "workflow_dispatch" ]; then want="$INPUT_ROLEPLAY"; case_id="$INPUT_CASE"
+          elif [ "$LABEL" = "run-roleplay-cases" ]; then want="stale"; case_id=""
+          else want="${LABEL#run-roleplay-cases:}"; case_id=""; fi
+          want=$(echo "$want" | tr '[:lower:]' '[:upper:]' | xargs)
+          case_id=$(echo "$case_id" | tr '[:lower:]' '[:upper:]' | xargs)
+          if [ -n "$case_id" ] && ! [[ "$case_id" =~ ^LAB-[0-9]{3}-T[0-9]{2}$ ]]; then
+            echo "::error::case must look like LAB-001-T03, not '$case_id'"; exit 1; fi
+          if [ "$want" = "STALE" ]; then
+            poetry run python -m app.core.roleplay_lab.devtools.ci stale --why --out "$OUT/stale.txt"
+            codes=$(tr '\n' ' ' < "$OUT/stale.txt" | xargs)
+          elif [[ "$want" =~ ^LAB-[0-9]{3}$ ]]; then codes="$want"
+          else echo "::error::roleplay must be a code like LAB-001, or stale, not '$want'"; exit 1; fi
+          if [ -n "$case_id" ] && [ "${case_id:0:7}" != "$codes" ]; then
+            echo "::error::case $case_id is not a case of '$codes'"; exit 1; fi
+          echo "codes=$codes" >> "$GITHUB_OUTPUT"
+          echo "case=$case_id" >> "$GITHUB_OUTPUT"
+          echo "Roleplays: ${codes:-none}${case_id:+ (case $case_id)}"
+      - name: Nothing to run
+        if: steps.pick.outputs.codes == ''
+        run: |
+          echo "### Roleplay Lab cases: nothing stale, nothing run" >> "$GITHUB_STEP_SUMMARY"
+      - name: Run the cases
+        id: run
+        if: steps.pick.outputs.codes != ''
+        env:
+          CODES: ${{ steps.pick.outputs.codes }}
+          CASE_ID: ${{ steps.pick.outputs.case }}
+        run: |
+          set -o pipefail
+          OUT="$RUNNER_TEMP/roleplay-cases"
+          # shellcheck disable=SC2086 # CODES is a space-separated list of validated codes
+          poetry run python -m app.core.roleplay_lab.devtools.ci run $CODES ${CASE_ID:+--case "$CASE_ID"} \
+            --out "$OUT" 2>&1 | tee "$OUT/run.log"
+      - name: Results
+        if: always() && steps.pick.outputs.codes != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: roleplay-lab-cases
+          path: |
+            ${{ runner.temp }}/roleplay-cases
+            ally-ai-learn/app/roleplays/*/TESTS.json
+          if-no-files-found: ignore
+      - name: Commit refreshed TESTS.json
+        if: >-
+          !cancelled() && github.event_name == 'workflow_dispatch' && inputs.commit &&
+          inputs.case == '' && steps.pick.outputs.codes != '' &&
+          github.ref_name != github.event.repository.default_branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          paths=$(poetry run python - <<'PY'
+          import json, os
+          from app.core.roleplay_lab.devtools.common import roleplay_or_exit
+          from app.ingredients import cases as kit
+          data = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "roleplay-cases", "outcomes.json")))
+          for r in data["roleplays"]:
+              if r["passed"] and r["wrote"]:
+                  print(kit.results_path(roleplay_or_exit(r["code"])))
+          PY
+          )
+          if [ -z "$paths" ]; then echo "No roleplay passed every case: nothing to commit."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # shellcheck disable=SC2086 # one path per line, no spaces
+          git add $paths
+          if git diff --cached --quiet; then echo "TESTS.json unchanged."; exit 0; fi
+          git commit -m "test(roleplay-lab): refresh TESTS.json from the Roleplay Lab cases workflow"
+          git push origin "HEAD:$BRANCH"

@@ -76,6 +76,17 @@ export class ProductHubGeneralDto {
   @IsOptional()
   @IsBoolean()
   researchWebSearch?: boolean;
+
+  @ApiPropertyOptional({
+    type: [Number],
+    description:
+      '12-15: told when an Opportunity is sent to Builder, besides its leader and its idea owner',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsInt({ each: true })
+  buildWatcherUserIds?: number[];
 }
 
 export class ProductHubHolderDto {

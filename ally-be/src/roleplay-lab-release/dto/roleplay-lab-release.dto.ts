@@ -1,0 +1,92 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  MaxLength,
+} from 'class-validator';
+
+/** POST /v1/roleplay-lab/releases. */
+export class ReleaseLabRoleplayDto {
+  @ApiProperty({ example: 'exam_stress' })
+  @IsString()
+  @Length(1, 80)
+  @Matches(/^[a-z0-9_-]+$/)
+  roleplayId!: string;
+
+  @ApiProperty({
+    description: 'Every organization, including ones created later',
+  })
+  @IsBoolean()
+  allTenants!: boolean;
+
+  @ApiProperty({
+    type: [String],
+    description: 'Ignored when allTenants is true',
+  })
+  @IsArray()
+  @ArrayMaxSize(500)
+  @IsUUID('4', { each: true })
+  tenantIds!: string[];
+}
+
+/** PUT /v1/roleplay-lab/releases/:scenarioId/organizations. */
+export class SetLabReleaseOrganizationsDto {
+  @ApiProperty()
+  @IsBoolean()
+  allTenants!: boolean;
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(500)
+  @IsUUID('4', { each: true })
+  tenantIds!: string[];
+}
+
+/** PUT /v1/roleplay-lab/releases/:scenarioId/organizations/:tenantId/audience. */
+export class SetLabReleaseAudienceDto {
+  @ApiProperty({ description: 'Everyone in the organization sees it' })
+  @IsBoolean()
+  everyone!: boolean;
+
+  @ApiProperty({
+    type: [String],
+    description:
+      'Group (cohort) ids, plus "unassigned" for people in no group. Empty and everyone=false: nobody sees it yet.',
+  })
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  cohortIds!: string[];
+}
+
+/** POST /v1/learn/lab-roleplays/:scenarioId/sessions. */
+export class StartLabRoleplaySessionDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  trackItemProgressId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  caseSessionItemId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  scenarioPathSessionItemId?: string;
+
+  /** Lenient: it only labels the session (never widens access). */
+  @ApiPropertyOptional({ example: 'web' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  platform?: string;
+}

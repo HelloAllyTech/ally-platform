@@ -291,6 +291,8 @@ export class ComposerAgentService {
       system,
       prompt: 'Decide now.',
       maxTokens: L.MAX_TOKENS,
+      // 12-14: a short JSON plan; Gemini 3's default thinking can eat a 700-token cap.
+      thinkingLevel: 'low',
       jsonMode: true,
       timeoutMs: L.TIMEOUT_MS,
     });

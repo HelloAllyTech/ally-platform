@@ -506,6 +506,7 @@ class FakeLab:
         self.models = {
             "mind": FakeStructuredModel(*mind_answers),
             "observer": FakeStructuredModel(*observer_answers),
+            "coach": FakeStructuredModel(),  # stays quiet
             "actor": _StreamModel(["..."]),
         }
         self.model_args = {}

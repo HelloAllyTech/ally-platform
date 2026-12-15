@@ -1,3 +1,4 @@
+import { RoleplayLabReleaseCoreModule } from 'src/roleplay-lab-release/roleplay-lab-release-core.module';
 import { ImageStudioModule } from 'src/image-studio/image-studio.module';
 import { StageDirectorMemoriesService } from './service/stage-director-memories.service';
 import { CohortModule } from 'src/cohort/cohort.module';
@@ -164,6 +165,8 @@ import { SettingsModule } from 'src/settings/settings.module';
     // read it when assembling session metadata.
     LlmModule,
     CohortModule,
+    // Whether released Roleplay Lab roleplays can be played now (list badge).
+    RoleplayLabReleaseCoreModule,
     TypeOrmModule.forFeature([
       WmRecallSelection,
       Scenarios,

@@ -40,6 +40,8 @@ A `###` section titled with the lesson itself, with **Do**, **Because**, **From*
 - Every revision gets an entry, including one given up before shipping.
 - The tests check every journal and lesson: the format, newest first, the newest shipped entry is the live version, and every revision a lesson cites exists.
 
+The prose of revisions and lessons is moving to the Lab's private wisdom store (ING-033), because this repository is public. Here, an entry may then be a **pointer**: its heading alone, with no lines. A pointer keeps the id, version and status, so the checks still hold; its lines are read with `list_lab_revisions` and `read_lab_ledger` on the Lab's MCP. A lesson's pointer is headed by its id in the store, such as `ING-005-L1`.
+
 Run `python -m app.ingredients.journal` in ally-ai-learn, with the worker's `.env`, to see what is waiting to be settled and the next free revision id of each roleplay and ingredient.
 
 ## Lessons
@@ -49,6 +51,14 @@ None yet.
 ## Journal
 
 Every revision tried, newest first, shipped or not.
+
+### ING-025-REV2 · 1.1.0 · unmeasured
+
+- **Tried:** An entry may be a pointer: its heading alone, its prose in the wisdom store (ING-033). A lesson's pointer is its id in the store (ING-005-L1). The checks on ids, versions, statuses and order are unchanged; the journals' prose can be imported into the store from the deployed worker.
+- **Because:** This repository is public, so every revision's and lesson's prose was readable by anyone; the store keeps it private with its evidence.
+- **Expected:** After the import is confirmed, every journal in the repository is pointers, and the checks still pass.
+- **Result:** Unmeasured: a format.
+- **Learned:** Nothing yet.
 
 ### ING-025-REV1 · 1.0.0 · unmeasured
 

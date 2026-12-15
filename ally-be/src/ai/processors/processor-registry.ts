@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { IEventProcessor } from './base-processor.interface';
 import { TranscribeResultProcessor } from './transcribe-result.processor';
 import { UnknownEventProcessor } from './unknown-event.processor';
@@ -13,6 +13,7 @@ import { SessionMemoryProcessor } from 'src/learn/processor/session-memory.proce
 import { SupervisorNoteProcessor } from 'src/learn/processor/supervisor-note.processor';
 import { RetrievalLogProcessor } from 'src/knowledge-base/processor/retrieval-log.processor';
 import { WmRecallProcessor } from 'src/learn/processor/wm-recall.processor';
+import { ModelCallProcessor } from 'src/llm/processor/model-call.processor';
 
 @Injectable()
 export class ProcessorRegistry {
@@ -32,6 +33,7 @@ export class ProcessorRegistry {
     private readonly supervisorNoteProcessor: SupervisorNoteProcessor,
     private readonly retrievalLogProcessor: RetrievalLogProcessor,
     private readonly wmRecallProcessor: WmRecallProcessor,
+    @Optional() private readonly modelCallProcessor?: ModelCallProcessor,
   ) {
     this.registerProcessors();
   }
@@ -48,6 +50,9 @@ export class ProcessorRegistry {
     this.registerProcessor(this.supervisorNoteProcessor);
     this.registerProcessor(this.retrievalLogProcessor);
     this.registerProcessor(this.wmRecallProcessor);
+    if (this.modelCallProcessor) {
+      this.registerProcessor(this.modelCallProcessor);
+    }
 
     this.logger.info(`Registered ${this.processors.size} event processors`);
   }

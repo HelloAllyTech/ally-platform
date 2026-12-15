@@ -29,6 +29,27 @@ export interface HubPerson {
   name: string | null;
 }
 
+/** 12-15: a pull request its Builder session opened. */
+export interface HubBuildPr {
+  repo: string;
+  number: number;
+  url: string;
+  state: string | null;
+  merged: boolean;
+}
+
+/** 12-15: the Builder session an accepted Opportunity was sent to. Older ally-be: absent. */
+export interface HubBuild {
+  sessionId: string;
+  /** Builder's status: INTERVIEWING, PRD_READY, BUILDING, WAITING_FOR_INPUT, COMPLETED, FAILED, CANCELLED. */
+  status: string;
+  /** A build was dispatched: the Opportunity reads as Building. */
+  started: boolean;
+  prs: HubBuildPr[];
+  /** Its PRs have merged: offer Mark released (a person's click). */
+  releaseReady: boolean;
+}
+
 export interface HubOpportunityRow {
   code: string;
   title: string;
@@ -55,6 +76,8 @@ export interface HubOpportunityRow {
   stageSince?: string | null;
   releasedAt?: string | null;
   goalId?: string | null;
+  /** 12-15: its Builder session, once sent. */
+  build?: HubBuild | null;
 }
 
 /** An idea in interview on the Roadmap board (revamp R4b), team-wide. */
@@ -114,6 +137,8 @@ export interface HubOpportunity {
   } | null;
   details?: HubOpportunityDetails;
   can?: { edit: boolean };
+  /** 12-15: its Builder session, once sent. */
+  build?: HubBuild | null;
   becameAt: string;
   lockedAt: string | null;
   case: string;
@@ -366,6 +391,8 @@ export interface HubLeaderOption {
   name: string | null;
   suggested: boolean;
   why: string | null;
+  /** 12-14: sent only when two people share a name, to tell them apart. */
+  email?: string | null;
   current: boolean;
 }
 
@@ -504,6 +531,36 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    // ── 12-15: Send to Builder ──
+    getHubBuilderOptions: builder.query<
+      {
+        repos: { repo: string; description: string }[];
+        proposed?: string[];
+        mayBuild: boolean;
+        linked: string | null;
+      },
+      string
+    >({
+      query: code => ({ url: P.OPPORTUNITY_ACTION(code, "builder"), method: HttpMethod.GET }),
+    }),
+    createHubOpportunity: builder.mutation<
+      HubOpportunity,
+      { title: string; problem: string; scope?: string }
+    >({
+      query: body => ({ url: P.ROADMAP, method: HttpMethod.POST, body }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    sendHubToBuilder: builder.mutation<
+      { sessionId: string; created: boolean; openingMessage: string | null },
+      { code: string; repos: string[] }
+    >({
+      query: ({ code, repos }) => ({
+        url: P.OPPORTUNITY_ACTION(code, "builder"),
+        method: HttpMethod.POST,
+        body: { repos },
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
     getHubPeople: builder.query<{ people: HubPerson[] }, string>({
       query: code => ({ url: P.OPPORTUNITY_ACTION(code, "people"), method: HttpMethod.GET }),
     }),
@@ -528,6 +585,9 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
 export const {
   useGetHubRoadmapQuery,
   useGetHubOpportunityQuery,
+  useGetHubBuilderOptionsQuery,
+  useSendHubToBuilderMutation,
+  useCreateHubOpportunityMutation,
   useGetHubOpportunityDocumentQuery,
   useGetHubOpportunityPrdQuery,
   useGetHubPrdDocumentQuery,

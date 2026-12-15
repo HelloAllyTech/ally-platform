@@ -8,6 +8,7 @@ import {
   Login,
   Learn,
   MagicLinkVerify,
+  PartnerSsoComplete,
   Scenario,
   CaseTrackDetails,
   TrackOverview,
@@ -53,6 +54,7 @@ const RouteLayout = () => {
           <Route path={ROUTES.IMPERSONATE} element={<ImpersonateHandler />} />
           <Route path={ROUTES.HEALTH} element={<Health />} />
           <Route path={ROUTES.MAGIC_VERIFY} element={<MagicLinkVerify />} />
+          <Route path={ROUTES.PARTNER_SSO_COMPLETE} element={<PartnerSsoComplete />} />
           {/* Legal pages — public, accessible whether or not signed in */}
           <Route path={ROUTES.TERMS} element={<Terms />} />
           <Route path={ROUTES.PRIVACY} element={<Privacy />} />

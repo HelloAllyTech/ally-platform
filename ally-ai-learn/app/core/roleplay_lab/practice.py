@@ -10,6 +10,9 @@ know the difference: its mind, observer, actor and report all run for real.
 Each turn goes as it would on a call: the counselor's line arrives, the warm
 lane starts, and the actor replies at the same time from what it knows so far.
 The next turn waits for the warm lane, as a person would wait for the reply.
+Two things of a voice call are off, because nobody listens: the actor's reply
+time limit (a slow model answers late rather than with a holding line) and the
+live coach (an AI counselor reads no notes, so none are paid for).
 
 The same text Lab runs a roleplay's test cases (ING-028,
 ``app/core/roleplay_lab/case_runner.py``), whose whole-call cases are practice
@@ -123,6 +126,9 @@ class TextLab:
         self.started_at = datetime.now(timezone.utc)
         self.finish_reason = DONE
         self.finished = asyncio.Event()
+        #: Never paused, and no live coach: see the module docstring.
+        self.paused = False
+        self.coach_enabled = False
         self.agent: Any = None
         self.call: Optional[TextCall] = None
         self._make_model = make_model
@@ -159,6 +165,8 @@ class TextLab:
             await asyncio.gather(*list(self._tasks), return_exceptions=True)
 
     async def start_voice(self, agent: Any, voice: Any) -> TextCall:
+        if hasattr(agent, "reply_timeout_s"):
+            agent.reply_timeout_s = None  # see the module docstring
         self.agent = agent
         self.call = TextCall()
         self.call.on("conversation_item_added", self.transcript.on_item_added)

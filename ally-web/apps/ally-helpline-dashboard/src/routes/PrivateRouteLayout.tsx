@@ -23,6 +23,8 @@ import {
   StressBuster,
   Simulation,
   PostSimulationSummary,
+  LabRoleplayCall,
+  LabRoleplayResults,
   Leaderboard,
   Review,
   AchievementsViewAll,
@@ -253,6 +255,24 @@ const PrivateRouteLayout: FC = () => {
             <PermissionGuardedRoute
               permission={[Permissions.EDIT_SCENARIO_SESSION]}
               element={<Simulation />}
+            />
+          }
+        />
+        <Route
+          path={ROUTES.LAB_ROLEPLAY}
+          element={
+            <PermissionGuardedRoute
+              permission={[Permissions.EDIT_SCENARIO_SESSION]}
+              element={<LabRoleplayCall />}
+            />
+          }
+        />
+        <Route
+          path={ROUTES.LAB_ROLEPLAY_RESULTS}
+          element={
+            <PermissionGuardedRoute
+              permission={[Permissions.VIEW_SCENARIO_SESSION_SUMMARY]}
+              element={<LabRoleplayResults />}
             />
           }
         />

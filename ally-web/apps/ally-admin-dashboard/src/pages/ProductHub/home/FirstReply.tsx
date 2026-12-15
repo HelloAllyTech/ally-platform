@@ -131,7 +131,9 @@ export const FirstReply: React.FC<{
           <p className="m-0 text-sm text-typography-900">{c.notUnderstood[understood.skipped]}</p>
         )}
         {(starting || startingHere) && <HubLoadingLine label={liveCopy.settingUp} />}
-        {(changing || needsType) && <IdeaFacts idea={idea} onChange={onFacts} />}
+        {(changing || needsType) && (
+          <IdeaFacts idea={idea} onChange={onFacts} showTitle={changing} />
+        )}
         {needsType && <p className="m-0 text-sm text-typography-700">{c.needsType}</p>}
 
         {/* Never an empty "What I found" (audit #15). Chunk 10q: an older ally-be only. */}

@@ -29,6 +29,8 @@ An answer that changed because a fallback kicked in must be explainable after th
 
 from __future__ import annotations
 
+import asyncio
+import dataclasses
 import re
 import time
 from contextvars import ContextVar
@@ -39,6 +41,8 @@ from pydantic import BaseModel
 
 from app.core.agent_runtime import stages
 from app.core.config import settings
+from app.core.llm import openrouter_key
+from app.core.llm import router as model_router
 from app.core.llm.capture import call_started, reply_of, usage_reported
 from app.exceptions.custom_exceptions import LLMInvocationFailedException
 from app.utils.logger import get_logger
@@ -215,6 +219,17 @@ def _is_retryable_provider_failure(error: BaseException) -> bool:
 _anthropic_client = None
 _gemini_client = None
 _openai_client = None
+_openrouter_client = None
+_openrouter_client_key: Optional[str] = None
+
+#: MESH1: the route of the attempt running, set per attempt by `generate_structured`.
+#: `_generate_openai` reads it to send the call through OpenRouter.
+_ROUTE: ContextVar[Optional[model_router.RouteDecision]] = ContextVar(
+    "llm_route", default=None
+)
+#: MESH1: what served the attempt running (tokens, OpenRouter's provider and cost),
+#: filled by the generator and `_emit_usage` for the call log. One dict per attempt.
+_SERVED: ContextVar[Optional[Dict[str, Any]]] = ContextVar("llm_served", default=None)
 
 
 def canonical_provider(provider: Optional[str]) -> Optional[str]:
@@ -414,6 +429,28 @@ def _get_openai_client():
     return _openai_client
 
 
+def _get_openrouter_client():
+    """MESH1: the async OpenAI SDK pointed at OpenRouter. Only reached when the
+    router routed a call, which needs the key; the key never leaves this client.
+    The key is the one Ally admins set in Assistants admin (fetched from ally-be),
+    else ``OPENROUTER__API_KEY``; the client is rebuilt when it changes."""
+    global _openrouter_client, _openrouter_client_key
+    api_key = openrouter_key.current()
+    if not api_key:
+        raise LLMInvocationFailedException(
+            "No OpenRouter key is set (Assistants admin or OPENROUTER__API_KEY) "
+            "— cannot route a model call."
+        )
+    if _openrouter_client is None or _openrouter_client_key != api_key:
+        from openai import AsyncOpenAI
+
+        _openrouter_client = AsyncOpenAI(
+            api_key=api_key, base_url=settings.OPENROUTER.BASE_URL
+        )
+        _openrouter_client_key = api_key
+    return _openrouter_client
+
+
 def _emit_usage(
     provider: str,
     model: str,
@@ -434,6 +471,18 @@ def _emit_usage(
     judges have no room, so without it their spend has no session to land on.
     """
     usage_reported(usage[0], usage[1])
+    served = _SERVED.get()
+    if served is not None:
+        served["input_tokens"] = usage[0]
+        served["output_tokens"] = usage[1]
+        served["cached_tokens"] = cached_tokens
+        if metadata and "reasoning_tokens" in metadata:
+            served["reasoning_tokens"] = metadata["reasoning_tokens"]
+    route = _ROUTE.get()
+    if route is not None and route.route == model_router.ROUTE_OPENROUTER:
+        # Routed: the row says so, so the Costs page can split by route.
+        provider = "openrouter"
+        metadata = {**(metadata or {}), "route": route.route}
     try:
         from app.core.llm_usage.emitter import emit_llm_usage_blocking
         from app.core.llm_usage.scope import usage_attribution
@@ -716,7 +765,10 @@ async def _streamed(
     usage = None
     finish = None
     first = False
+    served_by = None
     async for chunk in stream:
+        # OpenRouter names the provider that served the call on every chunk.
+        served_by = getattr(chunk, "provider", None) or served_by
         if getattr(chunk, "usage", None):
             usage = chunk.usage
         for choice in getattr(chunk, "choices", None) or []:
@@ -735,7 +787,9 @@ async def _streamed(
                 finish = choice.finish_reason
     message = SimpleNamespace(content="".join(parts))
     return SimpleNamespace(
-        usage=usage, choices=[SimpleNamespace(message=message, finish_reason=finish)]
+        usage=usage,
+        choices=[SimpleNamespace(message=message, finish_reason=finish)],
+        provider=served_by,
     )
 
 
@@ -856,7 +910,9 @@ async def _generate_openai(
     schemas most likely to use it. Validation still happens on our side, the
     same `schema.model_validate` every provider goes through.
     """
-    client = _get_openai_client()
+    route = _ROUTE.get()
+    routed = route is not None and route.route == model_router.ROUTE_OPENROUTER
+    client = _get_openrouter_client() if routed else _get_openai_client()
     retries = SDK_RETRIES.get()
     if retries is not None:
         client = client.with_options(max_retries=retries)
@@ -867,7 +923,9 @@ async def _generate_openai(
     messages.append({"role": "user", "content": prompt})
 
     kwargs: Dict[str, Any] = {
-        "model": model,
+        # MESH1: OpenRouter's id when routed; every per-model rule below still
+        # reads `model`, our spelling.
+        "model": route.openrouter_model if routed else model,
         "messages": messages,
         "response_format": {
             "type": "json_schema",
@@ -891,6 +949,12 @@ async def _generate_openai(
         kwargs["reasoning_effort"] = effort_for_model(model, reasoning_effort)
     if timeout:
         kwargs["timeout"] = timeout
+    if routed:
+        # The privacy level's provider rules. OpenRouter may try another provider
+        # for the same model, but only one that meets them.
+        kwargs["extra_body"] = {
+            "provider": {**(route.provider_prefs or {}), "allow_fallbacks": True}
+        }
 
     # Chunk H1: one stage line per model request inside an agent run (no-op
     # elsewhere). Not streamed, so its first token arrives with the whole response.
@@ -919,6 +983,12 @@ async def _generate_openai(
         raise
 
     usage = getattr(response, "usage", None)
+    served = _SERVED.get()
+    if routed and served is not None:
+        served["provider_served"] = getattr(response, "provider", None)
+        cost = getattr(usage, "cost", None) if usage is not None else None
+        if isinstance(cost, (int, float)) and not isinstance(cost, bool):
+            served["cost_usd"] = float(cost)
     stages.stage(
         "model_request_end",
         task=task,
@@ -1081,37 +1151,113 @@ async def generate_structured(
         provider, model, never_fallback=never_fallback
     )
 
+    # MESH1: a Good Bots call goes through the model router. None (router off, no
+    # ticket, not switched on, not a Good Bots job) is today's path, unchanged.
+    job = model_router.job_for_task(task)
+    if job is not None and model_router.current_ticket() is not None:
+        # ally-be routes this request: make sure the key set on the screen is known.
+        # Cached for 5 minutes; a failure keeps the last key, so today's path stays.
+        await openrouter_key.refresh()
+    decision = (
+        model_router.decide(
+            task,
+            resolved_model,
+            explicit=bool(model),
+            can_go_direct=_can_go_direct,
+            fallback_model=settings.KNOWLEDGE_AGENT.FALLBACK_MODEL,
+        )
+        if job is not None
+        else None
+    )
+    if decision is not None and decision.route == model_router.ROUTE_EMERGENCY_DIRECT:
+        vendor = model_router.direct_vendor_for(decision.model)
+        if vendor and _is_configured(vendor):
+            resolved_provider, resolved_model = vendor, decision.model
+    routed = decision is not None and decision.route == model_router.ROUTE_OPENROUTER
+    requested_model = decision.model if decision is not None else resolved_model
+
     meta: Dict[str, Any] = {
-        "provider": resolved_provider,
-        "model": resolved_model,
+        "provider": "openrouter" if routed else resolved_provider,
+        "model": requested_model if routed else resolved_model,
         "fell_back_from": fell_back_from,
     }
+    if decision is not None:
+        meta["route"] = decision.route
     # The debrief's Agent logs: the exact message and the full reply, only
     # when a caller opened a capture (app/core/llm/capture.py).
     captured = call_started(
         prompt=prompt,
         system=system,
         task=task,
-        provider=resolved_provider,
-        model=resolved_model,
+        provider=meta["provider"],
+        model=meta["model"],
     )
 
     deadline = time.monotonic() + timeout if timeout else None
 
-    async def attempt(prov: str, mdl: str) -> TSchema:
+    async def attempt(
+        prov: str,
+        mdl: str,
+        route: Optional[model_router.RouteDecision] = None,
+        *,
+        log_route: Optional[str] = None,
+        fallback_used: bool = False,
+    ) -> TSchema:
         left = max(deadline - time.monotonic(), 1.0) if deadline else None
-        return await _GENERATORS[prov](
-            schema=schema,
-            prompt=prompt,
-            model=mdl,
-            temperature=temperature,
-            system=system,
-            max_tokens=max_tokens,
-            task=task,
-            scenario_session_id=scenario_session_id,
-            reasoning_effort=reasoning_effort,
-            timeout=left,
+        route_token = _ROUTE.set(route)
+        served: Dict[str, Any] = {}
+        served_token = _SERVED.set(served)
+        started = time.monotonic()
+        call_log = None
+        if job is not None:
+            call_log = dict(
+                job=job,
+                decision=decision,
+                route=log_route
+                or (route.route if route is not None else None)
+                or (decision.route if decision is not None else None)
+                or model_router.ROUTE_DIRECT,
+                model_requested=requested_model,
+                provider=prov,
+                model=mdl,
+                served=served,
+                started=started,
+                fallback_used=fallback_used
+                or (
+                    route is None and (prov, mdl) != (resolved_provider, resolved_model)
+                ),
+            )
+        try:
+            result = await _GENERATORS[prov](
+                schema=schema,
+                prompt=prompt,
+                model=mdl,
+                temperature=temperature,
+                system=system,
+                max_tokens=max_tokens,
+                task=task,
+                scenario_session_id=scenario_session_id,
+                reasoning_effort=reasoning_effort,
+                timeout=left,
+            )
+        except BaseException as error:
+            if call_log is not None:
+                _log_model_call(**call_log, ok=False, error=error)
+            raise
+        finally:
+            _ROUTE.reset(route_token)
+            _SERVED.reset(served_token)
+        if call_log is not None:
+            _log_model_call(**call_log, ok=True)
+        return result
+
+    if routed:
+        parsed = await _generate_routed(
+            attempt, decision, job, captured, meta, never_fallback=never_fallback
         )
+        if captured is not None:
+            captured["reply"] = reply_of(parsed)
+        return parsed, meta
 
     try:
         parsed = await _attempt_recorded(
@@ -1164,6 +1310,276 @@ async def generate_structured(
     return parsed, meta
 
 
+def _fallback_usable(model: str) -> bool:
+    ticket = model_router.current_ticket()
+    if ticket is None:
+        return True
+    name = model_router.to_openrouter_model(model)
+    if name in ticket.expired:
+        return False
+    return not (
+        ticket.privacy == model_router.PRIVACY_STRICT and name in ticket.no_strict
+    )
+
+
+def _can_go_direct(model: str) -> bool:
+    """Whether this service can reach a model at its vendor with Ally's own key."""
+    vendor = model_router.direct_vendor_for(model)
+    return vendor is not None and _is_configured(vendor)
+
+
+async def _generate_routed(
+    attempt,
+    decision: model_router.RouteDecision,
+    job: model_router.RouterJob,
+    captured,
+    meta: Dict[str, Any],
+    *,
+    never_fallback: bool,
+):
+    """MESH1: a call through OpenRouter at the bot's privacy level.
+
+    Crisis jobs are hedged: if OpenRouter has not answered within the job's hedge
+    time, or fails, the same model is asked at its vendor directly (Ally's key)
+    and the first good answer wins. Safety comes before the privacy level here
+    (Shehbaz, 14 Dec 2026), and each such call is logged `crisis_direct_fallback`.
+    The crisis check's own budget and the keyword backstop in ally-be are
+    untouched.
+
+    Any other job falls back once, to its fallback model, through OpenRouter at
+    the same privacy level, never looser and never direct (the emergency switch
+    is the lever for an outage).
+    """
+
+    def run(route, **kwargs):
+        return lambda prov, mdl: attempt(prov, mdl, route, **kwargs)
+
+    vendor = model_router.direct_vendor_for(decision.model)
+    if job.crisis and vendor is not None and _is_configured(vendor):
+        try:
+            parsed, direct_won = await _crisis_hedged(
+                lambda: _attempt_recorded(
+                    run(decision), PROVIDER_OPENAI, decision.model, captured
+                ),
+                lambda: _attempt_recorded(
+                    run(
+                        None,
+                        log_route=model_router.ROUTE_CRISIS_DIRECT_FALLBACK,
+                        fallback_used=True,
+                    ),
+                    vendor,
+                    decision.model,
+                    captured,
+                ),
+                (job.direct_hedge_after_ms or 0) / 1000,
+            )
+        except Exception as e:
+            logger.exception(
+                "Crisis check failed on OpenRouter and direct (%s)", type(e).__name__
+            )
+            if isinstance(e, LLMInvocationFailedException):
+                raise
+            raise LLMInvocationFailedException(
+                "The crisis check failed on OpenRouter and on its vendor."
+            ) from e
+        if direct_won:
+            logger.warning(
+                "[ROUTER-CRISIS-DIRECT] %s answered by %s directly", job.id, vendor
+            )
+            meta.update(
+                provider=vendor,
+                fell_back_from="openrouter",
+                route=model_router.ROUTE_CRISIS_DIRECT_FALLBACK,
+            )
+        return parsed
+
+    try:
+        return await _attempt_recorded(
+            run(decision), PROVIDER_OPENAI, decision.model, captured
+        )
+    except Exception as e:
+        # The router table's fallback (set per job at Stop 2), else this service's
+        # fallback model. None, or the same model, means no retry: asking OpenRouter
+        # again for the model it just failed on cannot help.
+        fallback_model = job.fallback_model or settings.KNOWLEDGE_AGENT.FALLBACK_MODEL
+        if (
+            never_fallback
+            or job.never_fallback
+            or not fallback_model
+            or fallback_model == decision.model
+            # Never retry on a model the daily check found unavailable.
+            or not _fallback_usable(fallback_model)
+            or not _is_retryable_provider_failure(e)
+        ):
+            logger.exception(
+                "Structured generation failed on openrouter/%s: %s",
+                decision.model,
+                type(e).__name__,
+            )
+            if isinstance(e, LLMInvocationFailedException):
+                raise
+            raise LLMInvocationFailedException(
+                "openrouter failed to produce a valid response."
+            ) from e
+        logger.warning(
+            "[ROUTER-FALLBACK] %s: %s failed on OpenRouter (%s); retrying on %s at %s",
+            job.id,
+            decision.model,
+            _model_call_error_code(e),
+            fallback_model,
+            decision.privacy,
+        )
+        retry = dataclasses.replace(
+            decision,
+            model=fallback_model,
+            openrouter_model=model_router.to_openrouter_model(fallback_model),
+            own_model=False,
+        )
+        if captured is not None:
+            captured["fell_back_from"] = decision.model
+            captured["model"] = fallback_model
+            captured["error"] = None
+        parsed = await _attempt_recorded(
+            run(retry, fallback_used=True), PROVIDER_OPENAI, fallback_model, captured
+        )
+        meta.update(model=fallback_model, fell_back_from="openrouter")
+        return parsed
+
+
+async def _crisis_hedged(run_routed, run_direct, hedge_after_s: float):
+    """Run `run_routed`; start `run_direct` once it is slow or has failed; the first
+    good answer wins and the other is cancelled. Returns (result, direct_won)."""
+    routed = asyncio.ensure_future(run_routed())
+    try:
+        done, _ = await asyncio.wait({routed}, timeout=max(hedge_after_s, 0.0))
+    except BaseException:
+        routed.cancel()
+        raise
+    if routed in done and routed.exception() is None:
+        return routed.result(), False
+
+    direct = asyncio.ensure_future(run_direct())
+    errors: list[BaseException] = []
+    pending = {direct}
+    if routed.done():
+        errors.append(routed.exception())
+    else:
+        pending.add(routed)
+    try:
+        while pending:
+            done, pending = await asyncio.wait(
+                pending, return_when=asyncio.FIRST_COMPLETED
+            )
+            for task in done:
+                if task.exception() is None:
+                    for other in pending:
+                        other.cancel()
+                    # Let the loser finish cancelling, so its call-log row is
+                    # written and nothing is left running behind the answer.
+                    await asyncio.gather(*pending, return_exceptions=True)
+                    return task.result(), task is direct
+                errors.append(task.exception())
+    except BaseException:
+        for task in (routed, direct):
+            task.cancel()
+        raise
+    raise errors[-1]
+
+
+def _model_call_error_code(error: BaseException) -> str:
+    """A short code for a failed call, never its message: a provider's error text
+    can echo the prompt back, and the call log never holds text."""
+    if isinstance(error, asyncio.CancelledError):
+        return "cancelled"
+    status = next(
+        (
+            candidate
+            for candidate in (
+                getattr(error, "status_code", None),
+                getattr(error, "code", None),
+                getattr(error, "status", None),
+                getattr(getattr(error, "response", None), "status_code", None),
+            )
+            if isinstance(candidate, int) and not isinstance(candidate, bool)
+        ),
+        None,
+    )
+    if status == 503:
+        return "503_no_provider"
+    if status is not None:
+        return str(status)
+    name = type(error).__name__
+    if "Timeout" in name or isinstance(error, TimeoutError):
+        return "timeout"
+    if "Connection" in name:
+        return "connection"
+    return name[:40] or "error"
+
+
+def _bench_run_id() -> Optional[str]:
+    """The test bench run this call belongs to, when a bench ticket came with it."""
+    ticket = model_router.current_ticket()
+    return ticket.bench_run if ticket is not None and ticket.bench else None
+
+
+def _log_model_call(
+    *,
+    job: model_router.RouterJob,
+    decision: Optional[model_router.RouteDecision],
+    route: str,
+    model_requested: str,
+    provider: str,
+    model: str,
+    served: Dict[str, Any],
+    started: float,
+    fallback_used: bool,
+    ok: bool,
+    error: Optional[BaseException] = None,
+) -> None:
+    """MESH1: one call-log row for one attempt. Ids, counts and codes only."""
+    try:
+        from app.core.llm_usage.emitter import emit_model_call
+
+        routed = route == model_router.ROUTE_OPENROUTER
+        emit_model_call(
+            {
+                "job": job.id,
+                "kind": job.kind,
+                "route": route,
+                "privacy_level": decision.privacy if decision is not None else None,
+                "model_requested": model_requested,
+                "model_served": model,
+                "provider_served": served.get("provider_served")
+                or ("openrouter" if routed else provider),
+                "own_model": bool(
+                    decision is not None
+                    and decision.own_model
+                    and model == decision.model
+                ),
+                "own_model_overridden": (
+                    decision.own_model_overridden if decision is not None else None
+                ),
+                "input_tokens": served.get("input_tokens"),
+                "output_tokens": served.get("output_tokens"),
+                "cached_tokens": served.get("cached_tokens"),
+                "reasoning_tokens": served.get("reasoning_tokens"),
+                "cost_usd": served.get("cost_usd"),
+                "latency_ms": int((time.monotonic() - started) * 1000),
+                "ok": ok,
+                "error_code": (
+                    None if ok or error is None else _model_call_error_code(error)
+                ),
+                "fallback_used": fallback_used,
+                "router_version": model_router.router_version(),
+                "bot_language": decision.language if decision is not None else None,
+                "template_type": decision.template if decision is not None else None,
+                "bench_run_id": _bench_run_id(),
+            }
+        )
+    except Exception:  # noqa: BLE001 — the log never fails a call
+        logger.debug("model call log skipped", exc_info=True)
+
+
 async def _attempt_recorded(attempt, provider: str, model: str, captured):
     """One provider attempt; a failure is noted on the capture, then raised."""
     try:
@@ -1183,7 +1599,8 @@ _GENERATORS = {
 
 def reset_clients() -> None:
     """Drop the cached SDK clients. For tests; not used on the request path."""
-    global _anthropic_client, _gemini_client, _openai_client
+    global _anthropic_client, _gemini_client, _openai_client, _openrouter_client
     _anthropic_client = None
     _gemini_client = None
     _openai_client = None
+    _openrouter_client = None

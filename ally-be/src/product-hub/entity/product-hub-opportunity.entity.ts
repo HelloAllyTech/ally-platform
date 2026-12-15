@@ -46,6 +46,16 @@ export class ProductHubOpportunity extends BaseWithoutTenantEntity {
   // ── Chunk 10d: a Hub-born Opportunity's lifecycle and details. An imported one keeps these on
   // its old `roadmap_opportunities` row (the one source of truth), so they stay empty for it.
 
+  /** 12-15: the Builder session it was sent to ("Send to Builder"), and who sent it, when. */
+  @Column({ type: 'uuid', nullable: true })
+  builderSessionId?: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  builderSentAt?: Date | null;
+
+  @Column({ type: 'int', nullable: true })
+  builderSentBy?: number | null;
+
   /** A stage set by hand: `to_build`, `building` or `released`; null is worked out. */
   @Column({ type: 'varchar', length: 20, nullable: true })
   stageOverride?: string | null;

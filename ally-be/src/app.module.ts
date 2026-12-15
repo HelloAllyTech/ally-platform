@@ -1,7 +1,9 @@
+import { ModelRouterModule } from './llm/router/model-router.module';
 import { BillingModule } from './billing/billing.module';
 import { Module, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
+import { PartnerSsoModule } from './partner-sso/partner-sso.module';
 import { validationSchema } from './config/env.validation';
 import authConfig from './config/auth.config';
 import { AppConfigModule } from './config/config.module';
@@ -28,6 +30,7 @@ import { ProductManualAgentModule } from './product-manual/product-manual-agent.
 import { ProductManualModule } from './product-manual/product-manual.module';
 import { HandbookModule } from './handbook/handbook.module';
 import { RoleplayLabModule } from './roleplay-lab/roleplay-lab.module';
+import { RoleplayLabReleaseModule } from './roleplay-lab-release/roleplay-lab-release.module';
 import { BugHunterApprovalsModule } from './bug-hunter-approvals/bug-hunter-approvals.module';
 import { BuilderModule } from './builder/builder.module';
 import { ContextLibraryModule } from './context-library/context-library.module';
@@ -92,6 +95,7 @@ import { LogsModule } from './logs/logs.module';
 import { PostHogModule } from './posthog/posthog.module';
 import { ChangelogModule } from './changelog/changelog.module';
 import { CrmModule } from './crm/crm.module';
+import { StaffTodoModule } from './staff-todo/staff-todo.module';
 import { ProductUpdatesModule } from './product-updates/product-updates.module';
 import { PublicRoadmapModule } from './public-roadmap/public-roadmap.module';
 import { UxSignalsModule } from './ux-signals/ux-signals.module';
@@ -102,6 +106,8 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
 
 @Module({
   imports: [
+    // MESH1: the model router's settings, route ticket and call log (global).
+    ModelRouterModule,
     ConfigModule.forRoot({
       isGlobal: true,
       load: [authConfig],
@@ -111,6 +117,7 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     DatabaseModule,
     PostHogModule,
     AuthModule,
+    PartnerSsoModule,
     ChatModule,
     HealthModule,
     EventEmitterModule.forRoot(),
@@ -191,12 +198,14 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     ProductManualModule,
     HandbookModule,
     RoleplayLabModule,
+    RoleplayLabReleaseModule,
     ProductManualAgentModule,
     ProductPlanningModule,
     LogsModule,
     ChangelogModule,
     ProductUpdatesModule,
     CrmModule,
+    StaffTodoModule,
     PublicRoadmapModule,
     UxSignalsModule,
     FoundationalSkillsModule,

@@ -165,6 +165,12 @@ export const hubCopy = {
     off: "Off",
     productOwner: "Product owner",
     productOwnerHint: "Owns ideas the agents create, and can hand each one to someone else.",
+    buildWatchers: "Told when it goes to build",
+    buildWatchersHint:
+      "When an accepted Opportunity is sent to Builder, its leader, its idea's owner and these people get an update.",
+    buildWatchersAdd: "Add someone",
+    buildWatchersRemove: (name: string) => `Remove ${name}`,
+    buildWatchersNone: "Nobody else yet.",
     nobody: "Nobody yet",
     choosePerson: "Choose a person",
     reminder: "Remind about a passed question after",
@@ -1111,8 +1117,10 @@ export const interviewCopy = {
    * Opportunity" in the chat.
    */
   ready: {
-    ask: "Everything this idea needs is agreed. Make it an Opportunity?",
-    accept: "Accept",
+    // 12-14: one ready moment, in the chat: read the draft beside it, or make it now.
+    ask: "Every section is settled. Read the draft, then make it an Opportunity.",
+    reviewDraft: "Review the draft",
+    accept: "Make it an Opportunity",
     accepting: "Making it an Opportunity…",
     /** Feedforward under the button: what accepting does [FP-2214]. */
     whatHappens:
@@ -1135,7 +1143,8 @@ export const interviewCopy = {
   theyChooseLeader: (name: string) => `Next: ${name} chooses its leader.`,
   someoneChoosesLeader: "Next: the person Settings › Decisions names chooses its leader.",
   ledBy: (name: string) => `Led by ${name}.`,
-  rowNowOpens: "Its row in the list now opens the Opportunity. The interview stays one click away.",
+  rowNowOpens:
+    "Its PRD, leader and stage are on the Opportunity. This chat stays here to keep talking.",
   openOpportunity: (code: string) => `Open ${code}`,
   /** The quiet progress line [FP-2438]. */
   progress: (met: number, checks: number, piece = "Problem & evidence") =>
@@ -1359,6 +1368,10 @@ export const needsYouCopy = {
   related: "From the interview, about this",
   updates: "Updates",
   noUpdates: "No updates yet.",
+  /** 12-14: the idea a passed question is about, opened for context. */
+  seeIdea: "See the idea",
+  noQuestions:
+    "No questions wait on you. When the Hub can't settle something by research, or someone passes you a question, it lands here.",
   markRead: "Mark all read",
   dailyEmail: "A daily email lists what's waiting, on days something is.",
   loadFailed: "Needs you didn't load.",
@@ -1803,9 +1816,74 @@ export const parityCopy = {
     unarchive: "Un-archive",
     editTitle: "Edit the title",
   },
+  /** 12-15: an accepted Opportunity goes to Builder. */
+  newOpportunity: {
+    open: "New Opportunity",
+    title: "New Opportunity",
+    intro:
+      "For work that's already decided: it skips the interview and starts at To build. Its page opens next, to choose who leads it and accept it.",
+    titleLabel: "Title",
+    problem: "The problem, and for whom",
+    problemHint: "Programme managers rebuild quiz results by hand every month…",
+    scope: "What's in scope (optional)",
+    scopeHint: "A CSV export from the track page. Not a scheduled email.",
+    create: "Create",
+    cancel: "Cancel",
+    created: (code: string) => `${code} created.`,
+    failed: "Couldn't create it. Try again.",
+  },
+  toBuilder: {
+    send: "Send to Builder",
+    title: "Send to Builder",
+    intro:
+      "Builder plans and designs from this PRD. A person approves the design before anything is built, and a person merges every pull request.",
+    repos: "Repos to build in",
+    proposed: "Ticked from what the PRD mentions. Change them if that's wrong.",
+    none: "Pick at least one repo.",
+    confirm: "Send and open Builder",
+    cancel: "Cancel",
+    noAccess:
+      "Sending needs Builder: the Builder feature toggle and the Builder edit permission. Ask an admin to turn it on.",
+    loading: "Loading Builder's repos…",
+    failed: "Couldn't send it to Builder. Try again.",
+    sent: "Sent to Builder.",
+  },
+  /** 12-15: the Build card, once it is in Builder. */
+  buildCard: {
+    title: "Build",
+    open: "Open in Builder",
+    status: (status: string, prs: number): string => {
+      switch (status) {
+        case "INTERVIEWING":
+          return "Builder is planning it from the PRD.";
+        case "PRD_READY":
+          return "The plan is ready. Approve its design in Builder to start the build.";
+        case "BUILDING":
+          return "Building.";
+        case "WAITING_FOR_INPUT":
+          return "Builder is waiting for an answer.";
+        case "COMPLETED":
+          return prs
+            ? "Built. Its pull requests are below."
+            : "Builder finished without a pull request.";
+        case "FAILED":
+          return "The build stopped. Open Builder to see why and retry.";
+        case "CANCELLED":
+          return "Stopped in Builder.";
+        default:
+          return "In Builder.";
+      }
+    },
+    pr: (repo: string, n: number) => `${repo} #${n}`,
+    prState: (merged: boolean, state: string | null) =>
+      merged ? "merged" : state === "closed" ? "closed" : "open",
+    releaseReady: "Its pull requests have merged. Mark it released once it's live.",
+    chip: (prs: number, merged: boolean) =>
+      merged ? "PRs merged" : prs ? `In Builder · ${prs} PR${prs === 1 ? "" : "s"}` : "In Builder",
+  },
   notPursuing: {
     title: "Not pursuing",
-    intro: "Say why. Everyone who opens it sees the reason.",
+    intro: "Say why. The idea's owner is told, and everyone who opens it sees the reason.",
     reason: "Reason",
     templates: [
       "Overlaps with another Opportunity.",
@@ -1814,6 +1892,7 @@ export const parityCopy = {
       "Too small to plan; fix it directly.",
     ],
     confirm: "Not pursuing",
+    open: "Not pursuing…",
     cancel: "Cancel",
     done: "Marked Not pursuing.",
     reopened: "Reopened.",
@@ -1961,6 +2040,86 @@ export const draftCopy = {
   },
   research: "What the Hub looked at",
   researched: (n: number) => `✓ Hub · looked at ${n} ${n === 1 ? "source" : "sources"}`,
+  /**
+   * 12-14: each check as a reader names it: a heading over what settled it, and the question it
+   * still asks when open. The check's own label ("Names a real pain or a real gain") is how the
+   * Hub grades a draft, not how a person reads one.
+   */
+  checks: {
+    who_it_affects: { heading: "Who it's for", ask: "Who is this for?" },
+    pain_or_gain: {
+      heading: "The problem",
+      ask: "What pain does it take away, or what does it make possible?",
+    },
+    clear_why: { heading: "Why it matters", ask: "Why does it matter, and why now?" },
+    goal_before_solution: {
+      heading: "The goal",
+      ask: "What should change for people, before we pick a solution?",
+    },
+    outcome: { heading: "What changes for them", ask: "What will be different for them?" },
+    strategic_fit: {
+      heading: "Ally goal it serves",
+      ask: "Which Ally goal or bet does it serve?",
+    },
+    names_bet: {
+      heading: "Strategy bet",
+      ask: "Which strategy bet is it, or why is it worth doing outside them?",
+    },
+    wont_do_check: {
+      heading: "Checked against what Ally won't do",
+      ask: "Does it clash with anything Ally has decided not to do?",
+    },
+    success_signal: { heading: "How we'd know it worked", ask: "How would we know it worked?" },
+    success_measure: {
+      heading: "How success is measured",
+      ask: "Which number tells us it worked?",
+    },
+    scope_boundary: { heading: "Scope", ask: "Where does the scope stop?" },
+    non_goals: { heading: "Not part of this", ask: "What is it not going to do?" },
+    independent_evidence: {
+      heading: "Evidence",
+      ask: "What backs this up, or how would we find out?",
+    },
+    user_story: { heading: "User story", ask: "Who does what, and to get what?" },
+    acceptance_criteria: {
+      heading: "How we test it's done",
+      ask: "How do we test that it's done?",
+    },
+    before_after: { heading: "Before and after", ask: "What does it look like before and after?" },
+    options_considered: {
+      heading: "Options considered",
+      ask: "What else did we consider, and why not that?",
+    },
+    effort: { heading: "Effort", ask: "Roughly how big is it?" },
+    held_paths: {
+      heading: "What must not change",
+      ask: "What must keep working exactly as it does?",
+    },
+    migrations_rollout: {
+      heading: "Rollout",
+      ask: "How does it roll out, and is there data to move?",
+    },
+    screen_states: {
+      heading: "Screen states",
+      ask: "What does each screen show when empty, loading, failed, partial and full?",
+    },
+    copy_checked: { heading: "Wording", ask: "Do the words match what people see in Ally?" },
+  } as Record<string, { heading: string; ask: string }>,
+  stillNeeded: (ask: string) => `Still needed: ${ask}`,
+  /** 12-14: the draft beside the chat. */
+  panel: {
+    title: "Opportunity draft",
+    button: "Opportunity draft",
+    buttonProgress: (n: number, of: number) => `${n} of ${of}`,
+    close: "Close the draft",
+    pageView: "draft",
+    allSettled: "Every section settled",
+    readyLead: "Every section is settled. Read it through, then make it an Opportunity.",
+    settledLead: "Every section is settled.",
+    openLead: "What the Hub has written so far. It fills in as you answer in the chat.",
+    answerInChat: (q: string) => `Waiting on you in the chat: ${q}`,
+    review: "Review the draft",
+  },
 };
 
 export const listCopy = {
@@ -2065,7 +2224,7 @@ export const prdDocCopy = {
   situation: "Their situation",
   searched: "What the Hub searched",
   foundNothing:
-    "Research found nothing about this in the places below. That is not proof nothing is there: check before building.",
+    "Research found nothing about this in the places it searched (ⓘ). That is not proof nothing is there: check before building.",
   notSearched:
     "The Hub hasn't searched the code, the wiki, the catalogue or the Product Manual for this yet.",
   requirementN: (n: number) => `Requirement ${n}`,
@@ -2387,3 +2546,7 @@ export const researchLiveCopy = {
   longRun:
     "Still working — you can leave; it carries on and Home will show the questions when you're back.",
 };
+
+/** 12-14: a check as a reader names it ("The problem"), wherever a check heads a section. */
+export const checkHeading = (key: string, label: string): string =>
+  (draftCopy.checks as Record<string, { heading: string } | undefined>)[key]?.heading ?? label;

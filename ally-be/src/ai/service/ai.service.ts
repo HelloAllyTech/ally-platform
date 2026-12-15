@@ -1,3 +1,4 @@
+import { RouteTicketService } from 'src/llm/router/route-ticket.service';
 import type {
   RoleplayLabCatalog,
   RoleplayLabIngredientCatalog,
@@ -200,7 +201,14 @@ export class AiService {
     private promptSharedService: PromptSharedService,
     private skillExperiments: SkillExperimentRouterService,
     @Optional() private readonly dataSource?: DataSource,
+    // MESH1: the route ticket for ally-ai's router. Optional for specs (no ticket: today's path).
+    @Optional() private readonly routeTicket?: RouteTicketService,
   ) {}
+
+  /** MESH1: the route ticket header, or nothing (today's path in ally-ai). */
+  private async routeHeaders(): Promise<Record<string, string>> {
+    return this.routeTicket ? this.routeTicket.headers() : {};
+  }
 
   async transcribeAudioFromBuffer(audioBuffer: Buffer): Promise<string> {
     try {
@@ -1128,6 +1136,68 @@ export class AiService {
   }
 
   /**
+   * MESH1 nightly model check: grades one sampled reply (never a crisis reply). Call it inside
+   * the bot's usage context, so the route ticket carries the bot's privacy level. Never throws:
+   * `failed` means nothing is scored.
+   */
+  async judgeReply(input: {
+    question: string;
+    reply: string;
+    sources: string[];
+    language: string | null;
+    judgedModel: string | null;
+  }): Promise<{
+    score: number | null;
+    reasons: string[];
+    judgeModel: string | null;
+    judgeVersion: string | null;
+    failed: boolean;
+  }> {
+    const none = {
+      score: null,
+      reasons: [],
+      judgeModel: null,
+      judgeVersion: null,
+      failed: true,
+    };
+    try {
+      const prompts = await this.getPromptOverrides([
+        'ally_ai_quality_reply_judge',
+      ]);
+      const out = await this.postKnowledge<
+        {
+          score: number | null;
+          reasons: string[];
+          judge_model: string | null;
+          judge_version: string | null;
+          failed: boolean;
+        },
+        Record<string, unknown>
+      >(
+        ENDPOINTS.AGENT_REPLIES_JUDGE,
+        {
+          question: input.question,
+          reply: input.reply,
+          sources: input.sources,
+          language: input.language,
+          judged_model: input.judgedModel,
+          prompts,
+        },
+        { timeoutMs: 30_000, alertOnFailure: false },
+      );
+      return {
+        score: out.score ?? null,
+        reasons: out.reasons ?? [],
+        judgeModel: out.judge_model ?? null,
+        judgeVersion: out.judge_version ?? null,
+        failed: Boolean(out.failed) || out.score === null,
+      };
+    } catch {
+      return none;
+    }
+  }
+
+  /**
    * `signal` (Q3-fast Part 1): the crisis check decided first, so the reply no longer waits for
    * this run; aborting stops waiting for it.
    */
@@ -1350,6 +1420,8 @@ export class AiService {
           'x-api-key': this.config.ai.outboundApiKey,
           // CR1: who this run's model calls are for (absent outside a usage context).
           ...usageHeaders(endpoint),
+          // MESH1: how ally-ai routes them (absent while the router is off).
+          ...(await this.routeHeaders()),
         },
         data: request,
         responseType: 'stream',
@@ -1763,6 +1835,8 @@ export class AiService {
             : this.config.ai.outboundApiKey,
           // CR1: who these model calls are for (absent outside a usage context).
           ...(isLearnService ? {} : usageHeaders(endpoint)),
+          // MESH1: how ally-ai routes them (absent while the router is off).
+          ...(isLearnService ? {} : await this.routeHeaders()),
           ...(headers || {}),
         },
         timeout: requestTimeout,
@@ -2053,6 +2127,76 @@ export class AiService {
       15_000,
     );
   }
+
+  /**
+   * A Lab roleplay's portrait from its package in ally-ai-learn (image bytes),
+   * or null when it has none (the worker answers 404). Binary, so not through
+   * makeRequest, which reads and logs JSON. Other failures throw, classified.
+   */
+  async getRoleplayLabPortrait(
+    roleplayId: string,
+    maxBytes: number,
+  ): Promise<{ bytes: Buffer; contentType: string } | null> {
+    const endpoint = `api/v1/roleplay-lab/roleplays/${encodeURIComponent(roleplayId)}/portrait`;
+    try {
+      const response = await axios({
+        method: 'get',
+        url: `${this.config.ai.learnApiUrl}/${endpoint}`,
+        headers: { 'x-api-key': this.config.ai.learnOutboundApiKey },
+        responseType: 'arraybuffer',
+        timeout: 10_000,
+        maxContentLength: maxBytes,
+      });
+      const type = String(response.headers?.['content-type'] ?? '');
+      return {
+        bytes: Buffer.from(response.data as ArrayBuffer),
+        contentType: type.startsWith('image/') ? type : 'image/webp',
+      };
+    } catch (error) {
+      if ((error as AxiosError).response?.status === 404) return null;
+      const failure = classifyAiFailure(error);
+      this.logger.warn(
+        `AI Request FAIL | endpoint=${endpoint} | code=${failure.errorCode} | ` +
+          `status=${failure.upstreamStatus ?? '-'}`,
+      );
+      throw failure;
+    }
+  }
+
+  /**
+   * The Roleplay Lab's revision journals and lessons as the deployed worker
+   * reads them from its files: what the one-time wisdom import copies into
+   * ally-be's private store (ally-ai-learn/docs/roleplay-lab-wisdom.md).
+   */
+  async exportRoleplayLabWisdom(): Promise<RoleplayLabWisdomExport> {
+    return this.makeRequest<RoleplayLabWisdomExport, undefined>(
+      'api/v1/roleplay-lab/wisdom',
+      undefined,
+      true,
+      'get',
+      undefined,
+      true, // isLearnService — routes to ally-ai-learn
+      30_000,
+    );
+  }
+}
+
+/** What the worker's wisdom export holds (ally-ai-learn app/core/roleplay_lab/wisdom/export.py). */
+export interface RoleplayLabWisdomExport {
+  revisions: Array<{
+    ref: string;
+    target: string;
+    version: string | null;
+    status: string;
+    fields: Record<string, string>;
+  }>;
+  lessons: Array<{
+    target: string;
+    /** 1 for the first lesson in its doc, and so on: the import's ref is `<target>-L<index>`. */
+    index: number;
+    title: string;
+    fields: Record<string, string>;
+  }>;
 }
 
 /** WA-A: what ally-ai's voice-note route answers. */

@@ -19,6 +19,7 @@ import { hubPath } from "../hubRoutes";
 import { InterviewMeasure } from "./AnswerFirst";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
 import { ChecksChip } from "./ChecksChip";
+import { DRAFT_PANEL_PARAM, DraftPanel, draftReady } from "./DraftPanel";
 import { IdeaDraft, hasDraft } from "./IdeaDraft";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
@@ -40,8 +41,23 @@ import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
  */
 export const IdeaPage: React.FC = () => {
   const { id = "" } = useParams();
-  // Revamp R5: an idea in interview opens as its draft PRD; `?view=chat` opens the chat.
-  const chatAsked = useSearchParams()[0].get("view") === "chat";
+  // 12-14: an idea in interview opens as its chat (Recent chats are chats); its Opportunity draft
+  // opens beside it (`?draft=1`), or on its own page (`?view=draft`, comments in the margin).
+  // Someone else's idea is still read as its draft only.
+  const [params, setParams] = useSearchParams();
+  const draftPage = params.get("view") === draftCopy.panel.pageView;
+  const panelOpen = !!params.get(DRAFT_PANEL_PARAM);
+  const setPanel = (open: boolean) =>
+    setParams(
+      p => {
+        const next = new URLSearchParams(p);
+        if (open) next.set(DRAFT_PANEL_PARAM, "1");
+        else next.delete(DRAFT_PANEL_PARAM);
+        next.delete("view");
+        return next;
+      },
+      { replace: true },
+    );
   const { data, isLoading, isError, error, refetch } = useGetHubIdeaQuery(id, { skip: !id });
   // Only my own ideas open for me: another owner's linked idea is plain text, not a dead end
   // (audit #24). The same list the Roadmap panel reads, so no extra request.
@@ -54,20 +70,28 @@ export const IdeaPage: React.FC = () => {
   const navigate = useNavigate();
 
   // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
-  const frame = (children: React.ReactNode, composer?: React.ReactNode) => (
-    <main data-testid="product-hub-idea" className="flex h-full min-h-0 w-full flex-col">
-      <div
-        data-testid="idea-scroll"
-        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
-      >
-        {children}
-      </div>
-      {composer && (
+  const frame = (children: React.ReactNode, composer?: React.ReactNode, side?: React.ReactNode) => (
+    <main data-testid="product-hub-idea" className="flex h-full min-h-0 w-full">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div
-          data-testid="idea-composer"
-          className="shrink-0 border-0 border-t border-solid border-border-light bg-white px-4 pb-4 pt-3 empty:hidden md:px-6"
+          data-testid="idea-scroll"
+          className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
-          {composer}
+          {children}
+        </div>
+        {composer && (
+          <div
+            data-testid="idea-composer"
+            className="shrink-0 border-0 border-t border-solid border-border-light bg-white px-4 pb-4 pt-3 empty:hidden md:px-6"
+          >
+            {composer}
+          </div>
+        )}
+      </div>
+      {/* 12-14: the Opportunity draft beside the chat; a phone shows it over the chat. */}
+      {side && (
+        <div className="fixed inset-0 z-30 flex md:static md:z-auto md:w-[min(520px,45%)] md:shrink-0">
+          {side}
         </div>
       )}
     </main>
@@ -157,15 +181,15 @@ export const IdeaPage: React.FC = () => {
   const reader = data.mine === false;
   if (reader && code) return <Navigate to={hubPath.opportunity(code)} replace />;
   const draft = hasDraft(interview.data) || (reader && !!interview.data);
-  // Don't flash the chat while an in-interview idea's draft is still loading.
+  // Don't flash the chat while a draft page is still loading.
   if (
-    (!chatAsked || reader) &&
+    (draftPage || reader) &&
     idea.state === "in_interview" &&
     interview.isLoading &&
     !interview.data
   )
     return frame(pad(<InlineLoading />));
-  if (draft && (!chatAsked || reader) && interview.data)
+  if (draft && (draftPage || reader) && interview.data)
     return frame(
       <>
         <h2
@@ -222,13 +246,35 @@ export const IdeaPage: React.FC = () => {
           </Link>
         ) : (
           draft && (
-            <Link
-              to={hubPath.idea(idea.id)}
+            <button
+              type="button"
+              aria-pressed={panelOpen}
+              onClick={() => setPanel(!panelOpen)}
               data-testid="idea-open-draft"
-              className="flex min-h-9 shrink-0 items-center border border-solid border-border-light bg-white px-3.5 text-sm text-typography-900 no-underline hover:bg-background-secondary"
+              className={`flex min-h-9 shrink-0 cursor-pointer items-center gap-2 border border-solid px-3.5 text-sm ${
+                panelOpen
+                  ? "border-primary-500 bg-primary-50 text-primary-600"
+                  : "border-border-light bg-white text-typography-900 hover:bg-background-secondary"
+              }`}
             >
-              {draftCopy.openDraft}
-            </Link>
+              {draftCopy.panel.button}
+              {interview.data?.checks?.total ? (
+                <span
+                  className={`px-1.5 text-xs ${
+                    draftReady(interview.data)
+                      ? "bg-success-50 text-success-700"
+                      : "bg-gray-100 text-typography-700"
+                  }`}
+                >
+                  {draftReady(interview.data)
+                    ? "✓"
+                    : draftCopy.panel.buttonProgress(
+                        interview.data.checks.settled,
+                        interview.data.checks.total,
+                      )}
+                </span>
+              ) : null}
+            </button>
           )
         )}
         <button
@@ -390,5 +436,8 @@ export const IdeaPage: React.FC = () => {
       </div>
     </>,
     <InterviewComposer ideaId={idea.id} opportunityCode={code} idea={idea} />,
+    !code && draft && panelOpen && interview.data ? (
+      <DraftPanel data={interview.data} onClose={() => setPanel(false)} />
+    ) : undefined,
   );
 };

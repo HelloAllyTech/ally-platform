@@ -155,6 +155,11 @@
     }
   },
   "auth": {
+    "orgPicker": {
+      "title": "Choose your organisation",
+      "subtitle": "Your email has an Ally account in more than one organisation. Which one do you want to sign in to?",
+      "cancel": "Cancel"
+    },
     "login": {
       "greetingLine1": "Hey,",
       "welcome": "Welcome to",
@@ -789,7 +794,8 @@
       "case": "Case",
       "game": "Game · just for fun",
       "branchingScenario": "Scenario quiz",
-      "bucketSort": "Bucket sort"
+      "bucketSort": "Bucket sort",
+      "annotatedArtifact": "Marking exercise"
     },
     "player": {
       "exit": "Exit",
@@ -1133,6 +1139,27 @@
       "practiceAgain": "Sort again",
       "continue": "Continue",
       "placeFailed": "Something went wrong. Please try again."
+    },
+    "annotation": {
+      "instructions": "Tap a label, then tap each line it applies to.",
+      "instructionsPenalty": "Marking a line that doesn't apply costs points, so mark only where you're confident.",
+      "labelsHeading": "Labels",
+      "markedCount": "{{count}} marked",
+      "submit": "Submit",
+      "submitFailed": "Something went wrong. Please try again.",
+      "unlimitedAttempts": "Unlimited attempts",
+      "attemptsUsed": "Attempt {{used}} of {{max}}",
+      "passed": "Passed",
+      "notPassed": "Not quite",
+      "tallyFound": "Found: {{count}}",
+      "tallyMissed": "Missed: {{count}}",
+      "tallyNotHere": "Not here: {{count}}",
+      "verdictFound": "Found",
+      "verdictMissed": "Missed",
+      "verdictNotHere": "Not here",
+      "keyHidden": "The answer key stays hidden until you pass or run out of attempts.",
+      "retry": "Try again",
+      "continue": "Continue"
     },
     "notAvailable": {
       "title": "This course isn't available for your account",

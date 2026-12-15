@@ -20,7 +20,8 @@ import { BrowserRouter, MemoryRouter } from "react-router-dom";
 import { toast } from "sonner";
 import { describe, expect, it, vi, beforeAll, beforeEach, afterAll, afterEach } from "vitest";
 
-import { useGenerateOTPMutation } from "@api";
+import { useGenerateOTPMutation, useGetPartnerSsoLoginStartQuery } from "@api";
+import { buildPartnerLoginUrl, readLoginOrgCode } from "@utils";
 
 import { ALLY_BRANDING, BrandingContext } from "../../../branding";
 import { Login } from "../Login";
@@ -42,6 +43,11 @@ vi.mock("@react-oauth/google", () => ({
 
 // Mock all external dependencies
 vi.mock("@api", () => ({
+  useGetPartnerSsoLoginStartQuery: vi.fn(() => ({
+    data: undefined,
+    isLoading: false,
+    isFetching: false,
+  })),
   useGenerateOTPMutation: vi.fn(() => [
     vi.fn(),
     {
@@ -173,6 +179,8 @@ vi.mock("@hooks", () => ({
 
 vi.mock("@utils", () => ({
   openLinkInNewTab: vi.fn(),
+  readLoginOrgCode: vi.fn(() => null),
+  buildPartnerLoginUrl: vi.fn((url: string) => url),
   validateEmail: vi.fn(),
 }));
 
@@ -638,5 +646,73 @@ describe("Login Component", () => {
       // click — back to the email step, where the email field reappears.
       expect(screen.getByTestId("textfield-input")).not.toBeNull();
     });
+  });
+});
+
+describe("Login: partner sign-on", () => {
+  const original = window.location;
+  let replace: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    replace = vi.fn();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...original, replace },
+    });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window, "location", { configurable: true, value: original });
+    vi.mocked(readLoginOrgCode).mockReturnValue(null);
+    vi.mocked(useGetPartnerSsoLoginStartQuery).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isFetching: false,
+    } as never);
+  });
+
+  it("sends a partner org's visitor to the partner's own login", () => {
+    vi.mocked(readLoginOrgCode).mockReturnValue("imha");
+    vi.mocked(useGetPartnerSsoLoginStartQuery).mockReturnValue({
+      data: { loginStartUrl: "https://portal.example.org/sso" },
+      isLoading: false,
+    } as never);
+    vi.mocked(buildPartnerLoginUrl).mockReturnValue("https://portal.example.org/sso?return_to=%2F");
+
+    render(
+      <TestWrapper store={createMockStore()}>
+        <Login />
+      </TestWrapper>,
+    );
+
+    expect(vi.mocked(useGetPartnerSsoLoginStartQuery)).toHaveBeenCalledWith(
+      "imha",
+      expect.objectContaining({ skip: false }),
+    );
+    expect(replace).toHaveBeenCalledWith("https://portal.example.org/sso?return_to=%2F");
+    expect(screen.queryByTestId("textfield-input")).toBeNull();
+  });
+
+  it("keeps Ally's own login when the org has no partner sign-on", () => {
+    vi.mocked(readLoginOrgCode).mockReturnValue("other");
+    render(
+      <TestWrapper store={createMockStore()}>
+        <Login />
+      </TestWrapper>,
+    );
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByTestId("textfield-input")).not.toBeNull();
+  });
+
+  it("does not look up partner sign-on without an org code", () => {
+    render(
+      <TestWrapper store={createMockStore()}>
+        <Login />
+      </TestWrapper>,
+    );
+    expect(vi.mocked(useGetPartnerSsoLoginStartQuery)).toHaveBeenCalledWith(
+      "",
+      expect.objectContaining({ skip: true }),
+    );
   });
 });

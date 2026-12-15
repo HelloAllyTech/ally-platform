@@ -152,6 +152,12 @@ export interface AgentUsage {
   cachedTokens?: number;
   /** Tokens written INTO the prompt cache — what the saving cost to set up. */
   cacheCreationTokens?: number;
+  /** MESH1: reasoning tokens inside `outputTokens`, when the provider reports them. */
+  reasoningTokens?: number;
+  /** MESH1: what OpenRouter charged for the call (USD), from its `usage.cost`. */
+  costUsd?: number;
+  /** MESH1: the provider OpenRouter routed the call to (e.g. `Azure`). */
+  providerServed?: string;
 }
 
 export interface AgentTurnResult {
@@ -279,6 +285,12 @@ export interface AgentStreamRequest {
    * and other providers have no such dial: both ignore it.
    */
   thinkingBudget?: number;
+  /**
+   * Gemini 3+'s thinking level, its replacement for the budget. Thinking counts against
+   * `maxTokens`, so a short JSON reply under a small cap needs "low" (12-14: the Hub's idea
+   * understander, 300 tokens, came back as "Here is the JSON requested:"). Other models ignore it.
+   */
+  thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high';
 }
 
 /**

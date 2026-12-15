@@ -39,6 +39,14 @@ import {
   needsLeader,
 } from '../opportunities/opportunity-stage.rules';
 import { OpportunityLifecycleService } from '../opportunities/opportunity-lifecycle.service';
+import {
+  OpportunityBuilderService,
+  proposeRepos,
+} from '../opportunities/opportunity-builder.service';
+import type {
+  HubBuildState,
+  HubBuilderPort,
+} from '../opportunities/opportunity-builder.port';
 import { rowIdeaStage } from '../opportunities/old-roadmap-link';
 import {
   deciderFrom,
@@ -50,6 +58,7 @@ import {
   FakeJudge,
   IDEA,
   ME,
+  MemoryOpportunityTx,
   MemoryStore,
   OTHER,
   PO,
@@ -111,6 +120,36 @@ class MemoryOpportunityStore implements OpportunityStorePort {
   commentRows: (CommentRow & { opportunityId: string })[] = [];
   goalRows = [{ id: GOAL, name: 'Engagement & Usability' }];
   constructor(private readonly w: World) {}
+  /** 12-15: a New Opportunity's own words, by idea. */
+  wordsBy = new Map<string, string>();
+  async createManual(input: {
+    ownerUserId: number;
+    title: string;
+    words: string;
+    leaderUserId: number | null;
+  }) {
+    const ideaId = this.w.id('idea');
+    this.w.ideas.set(ideaId, {
+      ...[...this.w.ideas.values()][0],
+      id: ideaId,
+      ownerUserId: input.ownerUserId,
+      state: 'opportunity',
+    });
+    this.w.titles.set(ideaId, input.title);
+    this.wordsBy.set(ideaId, input.words);
+    const tx = new MemoryOpportunityTx(this.w, ideaId);
+    const code = await tx.nextCode();
+    const row = await tx.insert(code, new Date());
+    await tx.event(row.id, 'generated', input.ownerUserId, {
+      pieces: [],
+      manual: true,
+    });
+    if (input.leaderUserId != null) {
+      row.leaderUserId = input.leaderUserId;
+      row.leaderChosenBy = input.ownerUserId;
+    }
+    return { code, ideaId, opportunityId: row.id };
+  }
   async feed() {
     return this.w.opps
       .slice()
@@ -157,7 +196,7 @@ class MemoryOpportunityStore implements OpportunityStorePort {
       imported: this.importedCodes.has(o.code),
       goalName: this.goalRows.find((g) => g.id === life.goalId)?.name ?? null,
       title: this.w.titles.get(o.ideaId) ?? 'An idea',
-      words: 'words',
+      words: this.wordsBy.get(o.ideaId) ?? 'words',
       typeName: 'Feature',
       area: 'Courses',
       ownerUserId: idea.ownerUserId,
@@ -206,6 +245,10 @@ class MemoryOpportunityStore implements OpportunityStorePort {
       input.expectedLeader !== undefined &&
       (o.leaderUserId ?? null) !== input.expectedLeader
     ) {
+      return false;
+    }
+    // 12-15: Send to Builder claims the link only while none is set.
+    if (input.unlinkedBuilder && this.life.get(o.id)?.builderSessionId) {
       return false;
     }
     const { leaderUserId, ...rest } = input.patch;
@@ -1278,14 +1321,16 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         );
       });
 
-      it('lets the idea owner choose a leader from toggle holders, logs it and tells the leader', async () => {
+      it('lets the idea owner choose a leader from the platform admins, logs it and tells the leader', async () => {
         const options = await service.leaderOptions(ME, 'OPP-0142');
+        // 12-14: a platform admin without the Hub is offered too, after those who have it.
         expect(
           options.people.map((p) => [p.userId, p.suggested, p.why]),
         ).toEqual([
           [ME, true, 'raised it and answered 1'],
           [OTHER, true, 'answered 1 question'],
           [PO, false, null],
+          [OUTSIDER, false, 'Product Hub not on for them yet'],
         ]);
         const d = await service.chooseLeader(ME, 'OPP-0142', OTHER);
         expect(d.status).toBe('led');
@@ -1313,7 +1358,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         expect(w.notifications).toHaveLength(before);
       });
 
-      it('refuses anyone Settings does not name, someone without the Hub, and a lost race', async () => {
+      it('refuses anyone Settings does not name, and a lost race; an admin without the Hub leads untold', async () => {
         await expect(
           service.chooseLeader(OTHER, 'OPP-0142', OTHER),
         ).rejects.toThrow(/Only the idea's owner chooses/);
@@ -1321,8 +1366,15 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           service.leaderOptions(PO, 'OPP-0142'),
         ).rejects.toBeInstanceOf(ForbiddenException);
         await expect(
-          service.chooseLeader(ME, 'OPP-0142', OUTSIDER),
+          service.chooseLeader(ME, 'OPP-0142', 999),
         ).rejects.toBeInstanceOf(BadRequestException);
+        // A platform admin whose Hub is still off may lead; nobody is told until they have it.
+        const told = w.notifications.length;
+        const led = await service.chooseLeader(ME, 'OPP-0142', OUTSIDER);
+        expect(led.leader.current).toEqual(
+          expect.objectContaining({ userId: OUTSIDER }),
+        );
+        expect(w.notifications).toHaveLength(told);
         await expect(
           service.chooseLeader(ME, 'OPP-0142', 'x'),
         ).rejects.toBeInstanceOf(BadRequestException);
@@ -1359,6 +1411,222 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         ]) {
           await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
         }
+      });
+
+      describe('12-15: New Opportunity, made by hand', () => {
+        it('skips the interview: To build, its words as the case, its leader told', async () => {
+          const d = await service.createManual(ME, {
+            title: '  Export   quiz scores ',
+            problem: 'Programme managers rebuild quiz results by hand.',
+            scope: 'CSV from the track page.',
+            leaderUserId: OTHER,
+          });
+          expect(d.code).toMatch(/^OPP-\d{4}$/);
+          expect(d.title).toBe('Export quiz scores');
+          expect(d.stage).toBe('to_build');
+          expect(d.case).toContain('rebuild quiz results by hand');
+          expect(d.case).toContain('In scope: CSV from the track page.');
+          expect(d.leader.current?.userId).toBe(OTHER);
+          expect(
+            w.notifications.filter(
+              (n) => n.userId === OTHER && n.kind === 'leading',
+            ),
+          ).toHaveLength(1);
+        });
+
+        it('needs a title and the problem, and a leader who may lead', async () => {
+          await expect(
+            service.createManual(ME, { title: 'ab', problem: 'x' }),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          await expect(
+            service.createManual(ME, { title: 'A real title', problem: '  ' }),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          await expect(
+            service.createManual(ME, {
+              title: 'A real title',
+              problem: 'Something',
+              leaderUserId: 4242,
+            }),
+          ).rejects.toBeInstanceOf(BadRequestException);
+        });
+      });
+
+      describe('12-15: Send to Builder', () => {
+        let life: OpportunityLifecycleService;
+        let sender: OpportunityBuilderService;
+        let opened: { userId: number; input: Record<string, unknown> }[];
+        let state: HubBuildState | null;
+        let mayBuild: boolean;
+        beforeEach(() => {
+          life = new OpportunityLifecycleService(service, oppStore);
+          opened = [];
+          state = null;
+          mayBuild = true;
+          const port: HubBuilderPort = {
+            repos: () => [
+              { repo: 'ally-be', description: 'Backend.' },
+              { repo: 'ally-web', description: 'Web.' },
+            ],
+            mayBuild: async () => mayBuild,
+            open: async (userId, input) => {
+              opened.push({ userId, input });
+              return `session-${opened.length}`;
+            },
+            archive: async () => undefined,
+            states: async (ids) =>
+              new Map(
+                state
+                  ? ids.map((id) => [id, { ...state!, sessionId: id }])
+                  : [],
+              ),
+          };
+          (service as unknown as { builder: HubBuilderPort }).builder = port;
+          oppStore.leader = { ...oppStore.leader!, buildWatcherUserIds: [PO] };
+          sender = new OpportunityBuilderService(service, oppStore, port);
+        });
+
+        it('proposes repos from what the PRD names, with ally-be whenever anything is', () => {
+          const known = [
+            'ally-be',
+            'ally-web',
+            'ally-mobile',
+            'ally-ai-learn',
+            'ally-ai',
+          ];
+          expect(
+            proposeRepos('A new admin dashboard panel for leaders.', known),
+          ).toEqual(['ally-be', 'ally-web']);
+          expect(
+            proposeRepos(
+              'Counsellors see it in the mobile app on Android.',
+              known,
+            ),
+          ).toEqual(['ally-be', 'ally-mobile']);
+          expect(proposeRepos('Nothing here names a surface.', known)).toEqual(
+            [],
+          );
+        });
+
+        it('is refused until the Opportunity is accepted for building', async () => {
+          await expect(
+            sender.send(ME, 'OPP-0142', ['ally-be']),
+          ).rejects.toBeInstanceOf(ConflictException);
+          expect(opened).toEqual([]);
+        });
+
+        it("needs Builder access, at least one known repo, and the owner, leader or chooser's rights", async () => {
+          await life.setStage(ME, 'OPP-0142', 'accepted');
+          mayBuild = false;
+          await expect(
+            sender.send(ME, 'OPP-0142', ['ally-be']),
+          ).rejects.toBeInstanceOf(ForbiddenException);
+          mayBuild = true;
+          await expect(sender.send(ME, 'OPP-0142', [])).rejects.toBeInstanceOf(
+            BadRequestException,
+          );
+          await expect(
+            sender.send(ME, 'OPP-0142', ['ally-nope']),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          await expect(
+            sender.send(4242, 'OPP-0142', ['ally-be']),
+          ).rejects.toBeInstanceOf(ForbiddenException);
+          expect(opened).toEqual([]);
+        });
+
+        it('tells only watchers who hold the Hub (rule 9)', async () => {
+          oppStore.leader = {
+            ...oppStore.leader!,
+            buildWatcherUserIds: [PO, 4242],
+          };
+          await life.setStage(ME, 'OPP-0142', 'accepted');
+          await sender.send(ME, 'OPP-0142', ['ally-be']);
+          const told = w.notifications.filter((n) => n.kind === 'building');
+          expect(told.map((n) => n.userId)).toEqual([PO]);
+        });
+
+        it('opens one Builder session with the PRD and repos, links it, tells the people Settings names, and is idempotent', async () => {
+          await life.setStage(ME, 'OPP-0142', 'accepted');
+          const sent = await sender.send(ME, 'OPP-0142', [
+            'ally-web',
+            'ally-be',
+            'ally-web',
+          ]);
+          expect(sent).toEqual({
+            sessionId: 'session-1',
+            created: true,
+            openingMessage: expect.stringContaining('OPP-0142'),
+          });
+          expect(opened).toHaveLength(1);
+          expect(opened[0].input).toEqual(
+            expect.objectContaining({
+              ref: 'OPP-0142',
+              repos: ['ally-web', 'ally-be'],
+              title: expect.stringContaining('OPP-0142'),
+              handoff: expect.stringContaining(
+                'Repos the leader chose:** ally-web, ally-be',
+              ),
+            }),
+          );
+          expect(w.oppEvents.map((e) => e.kind)).toContain('sent_to_builder');
+          const told = w.notifications.filter((n) => n.kind === 'building');
+          expect(told.map((n) => n.userId)).toEqual([PO]);
+          // A second press returns the same session and opens nothing new.
+          const again = await sender.send(ME, 'OPP-0142', ['ally-be']);
+          expect([again.sessionId, again.created]).toEqual([
+            'session-1',
+            false,
+          ]);
+          expect(opened).toHaveLength(1);
+        });
+
+        it('reads as Building once Builder dispatched a build, and offers Mark released when its PRs merge', async () => {
+          await life.setStage(ME, 'OPP-0142', 'accepted');
+          await sender.send(ME, 'OPP-0142', ['ally-be']);
+          state = {
+            sessionId: '',
+            status: 'INTERVIEWING',
+            started: false,
+            prs: [],
+          };
+          let d = await service.detail(ME, 'OPP-0142');
+          expect([d.stage, d.build?.status, d.build?.releaseReady]).toEqual([
+            'accepted',
+            'INTERVIEWING',
+            false,
+          ]);
+          state = {
+            sessionId: '',
+            status: 'COMPLETED',
+            started: true,
+            prs: [
+              {
+                repo: 'ally-be',
+                number: 7,
+                url: 'u',
+                state: 'closed',
+                merged: true,
+              },
+            ],
+          };
+          d = await service.detail(ME, 'OPP-0142');
+          expect([d.stage, d.build?.releaseReady]).toEqual(['building', true]);
+          const item = (await service.feed(ME)).items.find(
+            (i) => i.code === 'OPP-0142',
+          )!;
+          expect([item.stage, item.build?.prs.length]).toEqual(['building', 1]);
+        });
+
+        it('tells the idea owner why it was set aside', async () => {
+          await service.chooseLeader(ME, 'OPP-0142', OTHER);
+          await life.notPursuing(OTHER, 'OPP-0142', 'Not this quarter');
+          const n = w.notifications.find((x) => x.kind === 'set_aside');
+          expect(n).toEqual(
+            expect.objectContaining({
+              userId: ME,
+              text: expect.stringContaining('Not this quarter'),
+            }),
+          );
+        });
       });
 
       describe("chunk 10d: a Hub-born Opportunity's lifecycle", () => {

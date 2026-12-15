@@ -407,6 +407,15 @@ export const ApiEndpoints = {
     LOG: (id: string, logId: string) =>
       `/v1/crm/contacts/${encodeURIComponent(id)}/logs/${encodeURIComponent(logId)}`,
   },
+  // To-do: the team's shared internal task list (ally-be `src/staff-todo`).
+  STAFF_TODO: {
+    TODOS: "/v1/staff-todos",
+    TODO: (id: string) => `/v1/staff-todos/${encodeURIComponent(id)}`,
+    OWNERS: "/v1/staff-todos/owners",
+    SUBTASKS: (id: string) => `/v1/staff-todos/${encodeURIComponent(id)}/subtasks`,
+    SUBTASK: (id: string, subtaskId: string) =>
+      `/v1/staff-todos/${encodeURIComponent(id)}/subtasks/${encodeURIComponent(subtaskId)}`,
+  },
   PRODUCT_UPDATES: {
     /** Open to everyone: the live, public updates. The corner drawer's Change log reads it. */
     PUBLIC: "/v1/product-updates/public",
@@ -1320,6 +1329,7 @@ export const ApiEndpoints = {
     COSTS: "/v1/admin/billing/costs",
     COSTS_TREND: "/v1/admin/billing/costs/trend",
     COSTS_BREAKDOWN: "/v1/admin/billing/costs/breakdown",
+    COSTS_MODEL_CALLS: "/v1/admin/billing/costs/model-calls",
     COSTS_ASSISTANT: (chatbotId: string) => `/v1/admin/billing/costs/assistants/${chatbotId}`,
     COSTS_EXPORT: "/v1/admin/billing/costs/export",
     COSTS_SETTINGS: "/v1/admin/billing/costs/settings",
@@ -1358,6 +1368,10 @@ export const ApiEndpoints = {
   /** Ally admin → Custom logins (CR1 Part B): the Assistant owner role. */
   CUSTOM_LOGINS: {
     CREATE: "/v1/custom-logins/users",
+  },
+  /** Organisation → Partner sign-on (platform admins only). ally-be docs/partner-sso.md. */
+  PARTNER_SSO: {
+    TENANT: (tenantId: string) => `/v1/admin/partner-sso/tenants/${tenantId}`,
   },
   INBOX: {
     CONVERSATIONS: "/v1/inbox/conversations",
@@ -1516,6 +1530,24 @@ export const ApiEndpoints = {
     PRIVACY: "/v1/settings/privacy",
     TURN_ENDPOINTING: "/v1/settings/turn-endpointing",
     VALIDATED_AGENT_TURNS: "/v1/settings/validated-agent-turns",
+  },
+  // MESH1: Assistants admin → Models & routing. Costs toggle + system access, like Pricing & costs.
+  MODEL_ROUTER: {
+    OVERVIEW: "/v1/admin/model-router",
+    LIVE: "/v1/admin/model-router/live",
+    JOB_MODELS: (id: string) => `/v1/admin/model-router/jobs/${encodeURIComponent(id)}/models`,
+    JOB_ROUTE: (id: string) => `/v1/admin/model-router/jobs/${encodeURIComponent(id)}/route`,
+    MODELS: "/v1/admin/model-router/models",
+    KEY: "/v1/admin/model-router/key",
+    KEY_TEST: "/v1/admin/model-router/key/test",
+    EMERGENCY: "/v1/admin/model-router/emergency",
+    BENCH_OPTIONS: "/v1/admin/model-router/bench/options",
+    BENCH_ESTIMATE: "/v1/admin/model-router/bench/estimate",
+    BENCH: "/v1/admin/model-router/bench",
+    BENCH_RUNS: "/v1/admin/model-router/bench/runs",
+    BENCH_RUN: (id: string) => `/v1/admin/model-router/bench/runs/${encodeURIComponent(id)}`,
+    BENCH_CANCEL: (id: string) =>
+      `/v1/admin/model-router/bench/runs/${encodeURIComponent(id)}/cancel`,
   },
   // Cards on the public product roadmap (app.helloally.ai/blog/roadmap), edited
   // from Settings → Roadmap. Same gate as Terms/Privacy: Settings toggle + system access.
@@ -1776,6 +1808,23 @@ export const ApiEndpoints = {
     AGENT_KEY: (id: string) => `/v1/roleplay-lab/agent-keys/${encodeURIComponent(id)}`,
     // The Lab's read-only MCP for Claude Code (`rlk_` keys, never the admin's session).
     MCP: "/v1/roleplay-lab/mcp",
+    // Releasing Lab roleplays to organizations (staff only; ally-be src/roleplay-lab-release).
+    RELEASES: "/v1/roleplay-lab/releases",
+    RELEASES_FOR_ORG: (tenantId: string) =>
+      `/v1/roleplay-lab/releases/organizations/${encodeURIComponent(tenantId)}`,
+    RELEASE_HISTORY: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/history`,
+    RELEASE_ORGANIZATIONS: (scenarioId: number) =>
+      `/v1/roleplay-lab/releases/${scenarioId}/organizations`,
+    RELEASE_AUDIENCE: (scenarioId: number, tenantId: string) =>
+      `/v1/roleplay-lab/releases/${scenarioId}/organizations/${encodeURIComponent(tenantId)}/audience`,
+    RELEASE_WITHDRAW: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/withdraw`,
+    // A roleplay's picture, and the voice staff chose for it over the catalog of voices.
+    ROLEPLAY_PORTRAIT: (id: string) =>
+      `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/portrait`,
+    ROLEPLAY_VOICE: (id: string) => `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/voice`,
+    VOICES: "/v1/roleplay-lab/voices",
+    VOICE_PREVIEW: (voiceId: string) =>
+      `/v1/roleplay-lab/voices/${encodeURIComponent(voiceId)}/preview`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
@@ -1915,6 +1964,10 @@ export const ROUTES = {
   LANDING_PAGE: "/landing-pages/:id",
   PRODUCT_UPDATES: "/product-updates",
   CRM_CONTACTS: "/contacts",
+  /** To-do: the team's shared internal task list. */
+  STAFF_TODO: "/todo",
+  /** One task's own address: the list with that task open. */
+  STAFF_TODO_TASK: (id: string) => `/todo/${id}`,
   AI_LAB: "/ai-lab",
   PRODUCT_ROADMAP: "/product-roadmap",
   /** Roadmap v2's Queue. */
@@ -2076,6 +2129,7 @@ export const TAG_TYPES = {
   DIRECTORY_ENTRIES: "directoryEntries",
   DIRECTORY_COLLECTIONS: "directoryCollections",
   CUSTOM_LOGINS: "customLogins",
+  PARTNER_SSO: "partnerSso",
   LLM_MODELS: "llmModels",
   SCENARIO_LANGUAGES: "scenarioLanguages",
   LANGUAGE_GLOSSARY: "languageGlossary",
@@ -2158,6 +2212,8 @@ export const TAG_TYPES = {
   PRODUCT_UPDATES: "productUpdates",
   // Contacts. Also registered in baseApi.ts's `tagTypes`.
   CRM_CONTACTS: "crmContacts",
+  // To-do. Also registered in baseApi.ts's `tagTypes`.
+  STAFF_TODOS: "staffTodos",
   SUPER_DUPER_ADMINS: "superDuperAdmins",
   // Feature toggles (PLATFORM_ADMIN collapse). Kept apart from USERS/permissions
   // so a toggle-editor save doesn't force an unrelated re-render elsewhere.
@@ -2216,6 +2272,9 @@ export const TAG_TYPES = {
   // Course Copilot's and the character interview's validated-turn switches. Also registered in
   // baseApi.ts's `tagTypes`.
   VALIDATED_AGENT_TURNS: "validatedAgentTurns",
+  // MESH1: Assistants admin → Models & routing. Also registered in baseApi.ts's `tagTypes`.
+  MODEL_ROUTER: "modelRouter",
+  MODEL_BENCH: "modelBench",
   BUG_HUNTER_RUNS: "bugHunterRuns",
   BUG_HUNTER_FINDINGS: "bugHunterFindings",
   BUG_HUNTER_NOTIFICATIONS: "bugHunterNotifications",
@@ -2327,10 +2386,13 @@ export const TAG_TYPES = {
   HANDBOOK_OUTLINE: "handbookOutline",
   HANDBOOK_FLAGS: "handbookFlags",
   HANDBOOK_SETTINGS: "handbookSettings",
-  // Roleplay Lab's catalog, runs and Claude Code keys. Also registered in baseApi.ts's `tagTypes`.
+  // Roleplay Lab's catalog, runs, Claude Code keys and each roleplay's voice. Also registered in
+  // baseApi.ts's `tagTypes`.
   ROLEPLAY_LAB_ROLEPLAYS: "roleplayLabRoleplays",
   ROLEPLAY_LAB_RUNS: "roleplayLabRuns",
   ROLEPLAY_LAB_KEYS: "roleplayLabKeys",
+  ROLEPLAY_LAB_RELEASES: "roleplayLabReleases",
+  ROLEPLAY_LAB_VOICE: "roleplayLabVoice",
   // The Product Hub's Settings. Also registered in baseApi.ts's `tagTypes`.
   PRODUCT_HUB_SETTINGS: "productHubSettings",
   // The Old Roadmap dry run (chunk 03). Also registered in baseApi.ts's `tagTypes`.

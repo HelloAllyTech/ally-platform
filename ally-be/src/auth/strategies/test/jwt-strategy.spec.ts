@@ -165,4 +165,35 @@ describe('JwtStrategy', () => {
       ).resolves.toEqual({ id: 101, username: 'alice', tenantId: 't-1' });
     });
   });
+
+  it("refuses a token issued before the user's sessions were revoked", async () => {
+    const revoked = new JwtStrategy(
+      mockConfigService as AppConfigService,
+      mockPermissionsService as PermissionsService,
+      mockLastActiveService as LastActiveService,
+      { isRevoked: jest.fn().mockResolvedValue(true) } as any,
+    );
+    await expect(
+      revoked.validate({
+        sub: '101',
+        username: 'alice',
+        tenantId: 't',
+        iat: 1,
+      }),
+    ).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('accepts a token the revocation check clears', async () => {
+    const isRevoked = jest.fn().mockResolvedValue(false);
+    const live = new JwtStrategy(
+      mockConfigService as AppConfigService,
+      mockPermissionsService as PermissionsService,
+      mockLastActiveService as LastActiveService,
+      { isRevoked } as any,
+    );
+    await expect(
+      live.validate({ sub: '101', username: 'alice', tenantId: 't', iat: 5 }),
+    ).resolves.toMatchObject({ id: 101 });
+    expect(isRevoked).toHaveBeenCalledWith(101, 5);
+  });
 });

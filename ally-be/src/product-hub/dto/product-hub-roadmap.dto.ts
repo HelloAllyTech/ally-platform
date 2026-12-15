@@ -12,7 +12,10 @@ import {
   Min,
 } from 'class-validator';
 import { RoadmapOpportunityEffort } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
-import { OPPORTUNITY_LIMITS } from '../opportunities/opportunities.constants';
+import {
+  MANUAL_LIMITS,
+  OPPORTUNITY_LIMITS,
+} from '../opportunities/opportunities.constants';
 
 /** Request shapes only; the rules live in opportunities.rules.ts and OpportunitiesService. */
 export class ProductHubChooseLeaderDto {
@@ -68,6 +71,44 @@ export class ProductHubNotPursuingDto {
   @IsString()
   @MaxLength(OPPORTUNITY_LIMITS.REASON_MAX)
   reason!: string;
+}
+
+export class ProductHubNewOpportunityDto {
+  @ApiProperty({ description: '12-15: a title of a few words' })
+  @IsString()
+  @MaxLength(MANUAL_LIMITS.TITLE_MAX)
+  title!: string;
+
+  @ApiProperty({ description: 'The problem it solves, and for whom' })
+  @IsString()
+  @MaxLength(MANUAL_LIMITS.WORDS_MAX)
+  problem!: string;
+
+  @ApiPropertyOptional({ description: "What's in scope" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MANUAL_LIMITS.WORDS_MAX)
+  scope?: string;
+
+  @ApiPropertyOptional({
+    description: 'Who leads it (a Hub-holding platform admin)',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  leaderUserId?: number;
+}
+
+export class ProductHubSendToBuilderDto {
+  @ApiProperty({
+    type: [String],
+    description: '12-15: the repos Builder builds in (from GET :code/builder)',
+  })
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  repos!: string[];
 }
 
 export class ProductHubHandOverDto {

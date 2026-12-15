@@ -4,6 +4,7 @@ import * as request from 'supertest';
 import {
   appCorsDelegate,
   isDirectoryPublicRoute,
+  isPartnerSsoLoginRoute,
   isWidgetRoute,
 } from '../app-cors';
 
@@ -89,6 +90,55 @@ describe('app CORS', () => {
         expect(res.headers['access-control-allow-credentials']).toBeUndefined();
       }
     });
+  });
+});
+
+describe('partner sign-on login CORS', () => {
+  const PARTNER = 'https://portal.partner.example';
+
+  it.each([
+    '/api/v1/auth/partner-sso/riverside/login',
+    '/api/v1/auth/partner-sso/riverside/login?x=1',
+  ])('matches %s', (url) => {
+    expect(isPartnerSsoLoginRoute(url)).toBe(true);
+  });
+
+  it.each([
+    '/api/v1/auth/partner-sso/exchange',
+    '/api/v1/auth/partner-sso/login-start',
+    '/api/v1/auth/partner-sso/riverside/login/x',
+    '/api/v1/auth/partner-sso/../users/login',
+    '/api/v1/auth/partner-sso/riverside/../../users/login',
+    '/api/v1/auth/partner-sso//login',
+    '/api/v1/partner-sso/riverside/users/end-sessions',
+    '/x/api/v1/auth/partner-sso/riverside/login',
+    '',
+    undefined,
+  ])('does not match %s', (url) => {
+    expect(isPartnerSsoLoginRoute(url)).toBe(false);
+  });
+
+  const app = express();
+  app.use(cors(appCorsDelegate(() => [ADMIN]) as never));
+  app.use((req, res) => res.json({ path: req.url }));
+  const refused: express.ErrorRequestHandler = (error, _req, res, next) =>
+    error ? res.status(500).json({ refused: true }) : next();
+  app.use(refused);
+
+  it("lets the partner's form post reach the login, without CORS headers", async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/partner-sso/riverside/login')
+      .set('Origin', PARTNER);
+    expect(res.status).toBe(200);
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+    expect(res.headers['access-control-allow-credentials']).toBeUndefined();
+  });
+
+  it("still refuses the partner's origin on the code exchange", async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/partner-sso/exchange')
+      .set('Origin', PARTNER);
+    expect(res.status).toBe(500);
   });
 });
 

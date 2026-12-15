@@ -164,6 +164,10 @@ vi.mock("../../pages/ProductHub/ProductHub", () => ({
 vi.mock("../../pages/Handbook/Handbook", () => ({
   Handbook: () => <div>HandbookPage</div>,
 }));
+// To-do is lazy-loaded too; its own suite covers the screen.
+vi.mock("../../pages/StaffTodo/StaffTodo", () => ({
+  StaffTodo: () => <div>StaffTodoPage</div>,
+}));
 
 // The assistant home (chunk 20d) stands in for its real page, which needs the store.
 vi.mock("../../pages/AssistantHome", () => ({
@@ -289,6 +293,24 @@ describe("RouteLayout", () => {
     render(<RouteLayout />);
     expect(screen.getByText("ContactsPage")).toBeInTheDocument();
     expect(privateLayoutCalls.props.at(-1)?.requiredFeature).toBe(FeatureToggleKey.CRM_CONTACTS);
+  });
+
+  it("renders To-do at /todo, gated on the staff_todo toggle alone", async () => {
+    privateLayoutCalls.props.length = 0;
+    window.history.pushState({}, "", ROUTES.STAFF_TODO);
+    render(<RouteLayout />);
+    expect(await screen.findByText("StaffTodoPage")).toBeInTheDocument();
+    const gate = privateLayoutCalls.props.at(-1);
+    expect(gate?.requiredFeature).toBe(FeatureToggleKey.STAFF_TODO);
+    expect(gate?.requiredPermissions).toBeUndefined();
+  });
+
+  it("renders To-do at a task's own address, behind the same gate", async () => {
+    privateLayoutCalls.props.length = 0;
+    window.history.pushState({}, "", ROUTES.STAFF_TODO_TASK("3f1c"));
+    render(<RouteLayout />);
+    expect(await screen.findByText("StaffTodoPage")).toBeInTheDocument();
+    expect(privateLayoutCalls.props.at(-1)?.requiredFeature).toBe(FeatureToggleKey.STAFF_TODO);
   });
 
   it("renders the Handbook at /book/ai, gated on the handbook toggle alone", async () => {

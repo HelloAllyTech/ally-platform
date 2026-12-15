@@ -40,7 +40,8 @@ export const CAPTURE_LIMITS = {
   DAILY_UNDERSTAND_CAP: 60,
   /** What reaches the model: the words, capped. */
   UNDERSTAND_INPUT_CHARS: 4000,
-  UNDERSTAND_MAX_TOKENS: 300,
+  // 12-14: room for Gemini 3's (low) thinking as well as the short JSON answer.
+  UNDERSTAND_MAX_TOKENS: 1500,
   UNDERSTAND_TIMEOUT_MS: 20_000,
   /** Similar ideas: how many earlier rows are scanned, and how many come back. */
   SIMILAR_SCAN: 400,

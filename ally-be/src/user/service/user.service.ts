@@ -705,9 +705,16 @@ export class UserService {
 
     this.rejectPlatformManagedRoles(userData.roles);
 
-    // Check if user with email or phone already exists
+    // Email and phone are unique within an organisation: the same person may
+    // hold an account in another one (docs/multi-org-login.md).
     const existingUser = await this.userRepository.findOne({
-      where: [{ email: userData.email }, { phone: userData.phone }],
+      where: [
+        { email: userData.email, tenantId: userData.tenantId },
+        // Only when given: an undefined key would match every account.
+        ...(userData.phone
+          ? [{ phone: userData.phone, tenantId: userData.tenantId }]
+          : []),
+      ],
       select: ['email', 'phone'],
     });
 
@@ -867,7 +874,7 @@ export class UserService {
     }
 
     const existingUser = await this.userRepository.findOne({
-      where: { email: input.email },
+      where: { email: input.email, tenantId: input.tenantId },
       select: ['email'],
     });
     if (existingUser) {
@@ -990,9 +997,10 @@ export class UserService {
       }
     }
 
-    // Reject the whole batch if any email already belongs to an account.
+    // Reject the whole batch if any email already has an account in this
+    // organisation (an account in another organisation is fine).
     const existingUsers = await this.userRepository.find({
-      where: { email: In(uniqueEmails) },
+      where: { email: In(uniqueEmails), tenantId: bulkData.tenantId },
       select: ['email'],
     });
     if (existingUsers.length > 0) {
