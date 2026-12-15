@@ -144,7 +144,7 @@ const CHILD_SELF_HARM: Texts = {
 };
 
 /**
- * FX15 N6 (PENDING APPROVAL, drafted 15 Dec 2026): the leads of the three follow-ups when the chat
+ * FX15 N6 (approved by Shehbaz, 15 Dec 2026): the leads of the three follow-ups when the chat
  * is about another risk than self-harm (a child, violence). Each is followed by that risk's numbers
  * line (`NUMBERS`), so after a child-protection reply the follow-up gives Childline 1098, never
  * Tele-MANAS alone. A self-harm chat keeps `TAKEN_BACK`, `STEP_DOWN` and `NOT_LIKELY` word for word.

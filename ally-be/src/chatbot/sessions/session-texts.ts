@@ -163,7 +163,7 @@ export const sessionNotRunningStopLine = (language: ReplyLanguage): string =>
     language,
   );
 
-// COPY: PENDING APPROVAL (FX15 N1, drafted 15 Dec 2026)
+// COPY: approved by Shehbaz, 15 Dec 2026 (FX15 N1)
 /**
  * A session a risk reply stopped never resumes in that chat (S8). Asked to go on or start again,
  * code says so plainly, with the organisation's confirmed number when it has one, and never
