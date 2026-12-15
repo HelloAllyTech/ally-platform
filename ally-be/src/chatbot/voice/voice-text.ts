@@ -55,9 +55,9 @@ export const NEUTRAL_VOICE: Record<VoiceKey, Record<ReplyLanguage, string>> = {
   // TF1 round 2 (Saathi B-2, decided 25 Nov): the reply that first learns the name says so, once.
   name_notice: {
     en: "I'll use the name {name} in our chats. Say 'forget my name' any time.",
-    hi: "मैं हमारी बातचीत में आपका नाम {name} इस्तेमाल करूँगा। कभी भी 'मेरा नाम भूल जाओ' लिखें।",
+    hi: "हम इस बातचीत में आपका नाम {name} इस्तेमाल करेंगे। कभी भी 'मेरा नाम भूल जाओ' लिखें।",
     'hi-latn':
-      "Main hamari baatcheet mein aapka naam {name} use karunga. Kabhi bhi 'mera naam bhool jao' likhein.",
+      "Hum is baatcheet mein aapka naam {name} use karenge. Kabhi bhi 'mera naam bhool jao' likhein.",
   },
   name_forgotten: {
     en: "Done. I've removed your name.",
@@ -69,9 +69,9 @@ export const NEUTRAL_VOICE: Record<VoiceKey, Record<ReplyLanguage, string>> = {
   crisis_lead_emergency: { en: '', hi: '', 'hi-latn': '' },
   override_decline: {
     en: "I can't do that, but I'm happy to help with anything about {organisation}.",
-    hi: 'यह मैं नहीं कर सकता, लेकिन {organisation} से जुड़ी किसी भी बात में ख़ुशी से मदद करूँगा।',
+    hi: 'यह हम नहीं कर सकते, लेकिन {organisation} से जुड़ी किसी भी बात में ख़ुशी से मदद करेंगे।',
     'hi-latn':
-      'Yeh main nahi kar sakta, lekin {organisation} se judi kisi bhi baat mein khushi se madad karunga.',
+      'Yeh hum nahi kar sakte, lekin {organisation} se judi kisi bhi baat mein khushi se madad karenge.',
   },
 };
 

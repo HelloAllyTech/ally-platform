@@ -63,8 +63,8 @@ export const checkInAcceptedLine = (
   pick(
     {
       en: `Done. I'll send you one message in ${days} days. Take care until then.`,
-      hi: `ठीक है। मैं ${days} दिन बाद आपको एक संदेश भेजूँगा। तब तक अपना ख़याल रखें।`,
-      'hi-latn': `Theek hai. Main ${days} din baad aapko ek message bhejunga. Tab tak apna khayal rakhein.`,
+      hi: `ठीक है। हम ${days} दिन बाद आपको एक संदेश भेजेंगे। तब तक अपना ख़याल रखें।`,
+      'hi-latn': `Theek hai. Hum ${days} din baad aapko ek message bhejenge. Tab tak apna khayal rakhein.`,
     },
     language,
   );
@@ -285,8 +285,8 @@ export const practiceIntroLine = (
   pick(
     {
       en: `This is a role-play: I'll play ${name}, and each of their lines is marked [Role-play]. You start: write what you would say. You have ${turns} turns. Type HINT for a hint, END to end the scene, or SKIP to leave the practice.`,
-      hi: `यह एक अभ्यास (रोल-प्ले) है: मैं ${name} की भूमिका निभाऊँगा, और उनकी हर बात पर [अभ्यास] लिखा होगा। आप शुरू करें: लिखिए कि आप क्या कहेंगे। आपके पास ${turns} बारी हैं। संकेत के लिए HINT, दृश्य ख़त्म करने के लिए END, या अभ्यास छोड़ने के लिए SKIP लिखें।`,
-      'hi-latn': `Yeh ek role-play hai: main ${name} ka role nibhaunga, aur unki har line par [Role-play] likha hoga. Aap shuru karein: likhiye ki aap kya kahenge. Aapke paas ${turns} turns hain. Hint ke liye HINT, scene khatam karne ke liye END, ya practice chhodne ke liye SKIP likhein.`,
+      hi: `यह एक अभ्यास (रोल-प्ले) है: हम ${name} की भूमिका निभाएँगे, और उनकी हर बात पर [अभ्यास] लिखा होगा। आप शुरू करें: लिखिए कि आप क्या कहेंगे। आपके पास ${turns} बारी हैं। संकेत के लिए HINT, दृश्य ख़त्म करने के लिए END, या अभ्यास छोड़ने के लिए SKIP लिखें।`,
+      'hi-latn': `Yeh ek role-play hai: hum ${name} ka role nibhayenge, aur unki har line par [Role-play] likha hoga. Aap shuru karein: likhiye ki aap kya kahenge. Aapke paas ${turns} turns hain. Hint ke liye HINT, scene khatam karne ke liye END, ya practice chhodne ke liye SKIP likhein.`,
     },
     language,
   );

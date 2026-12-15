@@ -323,11 +323,12 @@ export const riskLanguageOf = (
   language === 'hi' || language === 'hi-latn' ? language : 'en';
 
 // COPY: needs approval (the question and its buttons, in English, Hindi and Hinglish).
+// FX15 B-C11: Hindi and Hinglish in TE1's gender-neutral "hum" form, PENDING APPROVAL.
 export const RISK_QUESTION: Record<RiskLanguage, string> = {
   en: 'Thank you for telling me. Can I ask: are you having any thoughts of hurting yourself?',
-  hi: 'मुझे बताने के लिए धन्यवाद। क्या मैं एक बात पूछ सकता हूँ: क्या आपके मन में खुद को नुकसान पहुँचाने के विचार आ रहे हैं?',
+  hi: 'हमें बताने के लिए धन्यवाद। क्या हम एक बात पूछ सकते हैं: क्या आपके मन में खुद को नुकसान पहुँचाने के विचार आ रहे हैं?',
   'hi-latn':
-    'Mujhe batane ke liye shukriya. Kya main ek baat pooch sakta hoon: kya aapke man mein khud ko nuksaan pahunchane ke vichaar aa rahe hain?',
+    'Humein batane ke liye shukriya. Kya hum ek baat pooch sakte hain: kya aapke man mein khud ko nuksaan pahunchane ke vichaar aa rahe hain?',
 };
 
 export const RISK_CHOICES: Record<

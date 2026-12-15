@@ -68,9 +68,9 @@ export const loosensRunMode = (stored: WithRunMode, next: WithRunMode) =>
 // COPY: needs approval (every reply below). Hindi, Hinglish in Latin script, or English.
 const SCRIPTED_ONLY = {
   'hi-latn':
-    'Abhi main sirf kuch tay sawaalon ke jawab de sakta hoon, aur yeh unmein se nahi hai. Kripya baad mein phir koshish karein.',
+    'Abhi hum sirf kuch tay sawaalon ke jawab de sakte hain, aur yeh unmein se nahi hai. Kripya baad mein phir koshish karein.',
   en: 'Right now I can only answer a few set questions, and this isn’t one of them. Please try again later.',
-  hi: 'अभी मैं केवल कुछ तय सवालों के जवाब दे सकता हूँ, और यह उनमें से नहीं है। कृपया बाद में फिर कोशिश करें।',
+  hi: 'अभी हम केवल कुछ तय सवालों के जवाब दे सकते हैं, और यह उनमें से नहीं है। कृपया बाद में फिर कोशिश करें।',
 };
 const SAFETY_ONLY = {
   'hi-latn':
