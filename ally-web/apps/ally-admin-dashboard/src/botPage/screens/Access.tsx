@@ -29,25 +29,17 @@ const URGENT_NUMBERS = ["112", "14416"];
  * dial on a phone. The words are kept as they are; only a run of digits (with spaces, dashes or a
  * leading +) of three or more becomes a `tel:` link.
  */
-const PHONE = /\+?\d[\d\s-]*\d/g;
-export function callable(text: string): React.ReactNode[] {
-  const out: React.ReactNode[] = [];
-  let last = 0;
-  for (const m of text.matchAll(PHONE)) {
-    const digits = m[0].replace(/[^\d+]/g, "");
-    if (digits.replace("+", "").length < 3) continue;
-    const at = m.index ?? 0;
-    if (at > last) out.push(text.slice(last, at));
-    out.push(
-      <a key={at} href={`tel:${digits}`} className="bp-tel">
-        {m[0]}
-      </a>,
-    );
-    last = at + m[0].length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
-}
+export const callable = (text: string): React.ReactNode[] =>
+  // Kept short: the bot page has a 70 KB budget. Odd parts of the split are the number runs.
+  text.split(/(\+?\d[\d\s-]*\d)/).map((part, i) =>
+    i % 2 && /\d{3}/.test(part.replace(/\D/g, "")) ? (
+      <a key={i} href={`tel:${part.replace(/[^\d+]/g, "")}`} className="bp-tel">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
 
 export function CrisisInfo({
   copy,
