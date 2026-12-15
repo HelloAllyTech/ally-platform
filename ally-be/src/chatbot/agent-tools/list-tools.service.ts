@@ -552,7 +552,7 @@ export class ListToolsService {
             list: about,
             question: asked.questions.en,
             questions: asked.questions,
-            message: askFirstMessage(asked.questions.en),
+            message: askFirstMessage(asked.questions.en, asked.questions),
             // Not the dry-run record: its "booked" would read as done.
             passages: [],
           },

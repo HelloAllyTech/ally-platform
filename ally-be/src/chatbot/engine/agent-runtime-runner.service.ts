@@ -48,8 +48,10 @@ import { ListConsentService } from '../agent-tools/list-consent.service';
 import {
   questionIn,
   questionShown,
+  withQuestionIn,
   type OfferQuestions,
 } from '../agent-tools/list-consent';
+import { buttonLanguageOf } from './reply-language';
 import { businessFacts } from './business-facts';
 import { factSourceContext, withFactSources } from './fact-sources';
 import { AGENT_KEY_FACTS_ON, keyFactsFor } from './key-facts';
@@ -291,15 +293,19 @@ export class AgentRuntimeRunner {
       // A write that waits for a yes (chunk H1): the reply carries its exact question, or the
       // person's yes next turn couldn't be matched to it.
       const asked = withGateway ? await this.askedIn(runId) : null;
-      const answer =
-        asked && !questionShown(ran.answer, asked)
+      // FX15 B-C6: in the person's language, from their message: the model tags Hinglish `hi`,
+      // which read as Devanagari, and copied the English question into a Hinglish chat.
+      const theirs = buttonLanguageOf(turn.text ?? '', ran.language);
+      const answer = !asked
+        ? ran
+        : !questionShown(ran.answer, asked)
           ? {
               ...ran,
-              answer: questionIn(asked, ran.language),
+              answer: questionIn(asked, theirs),
               intent: 'clarify' as const,
               citations: [],
             }
-          : ran;
+          : { ...ran, answer: withQuestionIn(ran.answer, asked, theirs) };
       this.logger.info(
         stageLine(runId, startedAt, 'run_end', {
           reason: 'finished',
@@ -366,10 +372,7 @@ export class AgentRuntimeRunner {
         throw new AgentActedError(
           'confirm',
           agent,
-          questionIn(
-            asked,
-            /[\u0900-\u097F]/.test(turn.text ?? '') ? 'hi' : 'en',
-          ),
+          questionIn(asked, buttonLanguageOf(turn.text ?? '', null)),
         );
       }
       if (acted) {

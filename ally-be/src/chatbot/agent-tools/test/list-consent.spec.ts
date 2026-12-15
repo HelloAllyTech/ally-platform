@@ -13,6 +13,8 @@ import {
   shortService,
   questionIn,
   questionShown,
+  withQuestionIn,
+  askFirstMessage,
 } from '../list-consent';
 import { ListConsentService } from '../list-consent.service';
 import { memoryRedis } from './agent-tools.fakes';
@@ -861,5 +863,84 @@ describe('an application for someone else (FX1 re-check, Haq Sahayak)', () => {
     ).toBe(
       'Shall I withdraw your old-age pension application for Kamla Devi Yadav?',
     );
+  });
+});
+
+/**
+ * FX15 B-C6: in a Hinglish chat the confirm card asked its question in Devanagari under "Confirm
+ * karein / Badlein" (the question had only English and Hindi, and every `hi…` tag read as Hindi),
+ * and the next question came in English (the model was told to ask the English one, word for word).
+ */
+describe('FX15 B-C6: the confirm question in Hinglish', () => {
+  const appointments = {
+    key: 'appointments',
+    name: 'Appointments',
+    settings: { title_field: 'slot', person_field: 'client' },
+    fields: [
+      {
+        key: 'slot',
+        label: 'Slot',
+        type: ListFieldType.RELATION,
+        options: { to: 'slots' },
+      },
+      {
+        key: 'client',
+        label: 'Client',
+        type: ListFieldType.RELATION,
+        options: { to: 'contact' },
+      },
+      { key: 'service', label: 'Service', type: ListFieldType.SELECT },
+      { key: 'status', label: 'Status', type: ListFieldType.SELECT },
+    ],
+  } as unknown as ListDefinitionView;
+  const booked = {
+    id: 'new',
+    title: 'Sat 21 Nov 2026, 13:00',
+    display: {
+      slot: 'Sat 21 Nov 2026, 13:00',
+      client: 'Priya Test',
+      service: 'LASIK consultation',
+      status: 'booked',
+    },
+  } as unknown as ListRecordView;
+  const offer = offerFor(appointments, 'create', booked, null, true);
+
+  it('every question has a Hinglish version, in Latin letters and the "hum" form', () => {
+    const hl = offer.questions.hl!;
+    expect(hl).toMatch(/^Kya hum /);
+    expect(hl).toContain('Sat 21 Nov 2026, 13:00');
+    expect(hl).not.toMatch(/[\u0900-\u097F]/);
+    expect(hl).not.toMatch(/\bmain\b/i);
+  });
+
+  it('a Hinglish chat gets the Hinglish question; Hindi gets Devanagari; English stays', () => {
+    expect(questionIn(offer.questions, 'hi-latn')).toBe(offer.questions.hl);
+    expect(questionIn(offer.questions, 'hi')).toBe(offer.questions.hi);
+    expect(questionIn(offer.questions, 'en')).toBe(offer.questions.en);
+  });
+
+  it('an offer stored before the Hinglish version asks a Hinglish chat in English, never in Devanagari', () => {
+    const old = { en: offer.questions.en, hi: offer.questions.hi };
+    expect(questionIn(old, 'hi-latn')).toBe(old.en);
+  });
+
+  it('a yes to the Hinglish question counts, as to the others', () => {
+    expect(
+      questionShown(`Theek hai. ${offer.questions.hl}`, offer.questions),
+    ).toBe(true);
+  });
+
+  it('a reply that asks it in English in a Hinglish chat asks it in Hinglish, keeping the rest', () => {
+    const reply = `Slot mil gaya. ${offer.questions.en}`;
+    expect(withQuestionIn(reply, offer.questions, 'hi-latn')).toBe(
+      `Slot mil gaya. ${offer.questions.hl}`,
+    );
+    expect(withQuestionIn(reply, offer.questions, 'en')).toBe(reply);
+  });
+
+  it('the model is told the question in each script, word for word', () => {
+    const told = askFirstMessage(offer.questions.en, offer.questions);
+    expect(told).toContain(offer.questions.hl!);
+    expect(told).toContain(offer.questions.hi);
   });
 });
