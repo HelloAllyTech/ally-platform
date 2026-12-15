@@ -261,7 +261,8 @@ describe('debrief session source', () => {
 
   describe('DebriefSessionInputService.submit', () => {
     const build = (opts: { session?: boolean; inserted?: boolean } = {}) => {
-      const query = jest.fn(async (sql: string) => {
+      const query = jest.fn(async (sql: string, _params?: unknown[]) => {
+        void _params;
         if (sql.includes('FROM scenario_sessions')) {
           return opts.session === false ? [] : [{ ok: 1 }];
         }
