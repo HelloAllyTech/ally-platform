@@ -80,6 +80,7 @@ export * from "./billing";
 export * from "./customLogins";
 export * from "./partnerSso";
 export * from "./credits";
+export * from "./wallet";
 export * from "./accessList";
 export * from "./knowledgePrivacy";
 export * from "./directory";

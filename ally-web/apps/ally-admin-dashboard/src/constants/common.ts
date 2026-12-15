@@ -1345,6 +1345,16 @@ export const ApiEndpoints = {
     TOP_UP: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/budget/top-up`,
     /** CR4: the pool and per-visitor cap (creator only). */
     SHARING: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/sharing`,
+    /** MESH2: account limits, usage by group, a bot's AI and costs, and the own OpenRouter key. */
+    LIMITS: "/v1/me/credits/limits",
+    USAGE: "/v1/me/credits/usage",
+    AI_COSTS: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/ai-costs`,
+    BOT_LIMITS: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/limits`,
+    AI_SETTINGS: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/ai-settings`,
+    OWN_KEY: "/v1/me/credits/own-key",
+    OWN_KEY_TEST: "/v1/me/credits/own-key/test",
+    OWN_KEY_FUNDING: "/v1/me/credits/own-key/funding",
+    OWN_KEY_MODELS: "/v1/me/credits/own-key/models",
     ADMIN_ACCOUNTS: "/v1/admin/billing/credits/accounts",
     ADMIN_ACCOUNT: (accountId: string) => `/v1/admin/billing/credits/accounts/${accountId}`,
     ADMIN_GRANTS: "/v1/admin/billing/credits/grants",
