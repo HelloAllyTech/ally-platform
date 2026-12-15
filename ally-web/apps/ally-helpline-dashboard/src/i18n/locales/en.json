@@ -305,6 +305,13 @@
         "agreeTerms": "Failed to agree to terms and conditions"
       },
       "sessionExpired": "You were signed out because your session expired. Sign in again to pick up where you left off."
+    },
+    "orgPicker": {
+      "title": "Choose your organisation",
+      "subtitle": "Your email has an Ally account in more than one organisation. Which one do you want to sign in to?",
+      "signingIn": "Signing in…",
+      "cancel": "Cancel",
+      "error": "We couldn't sign you in. Please sign in again."
     }
   },
   "user": {

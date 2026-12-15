@@ -76,6 +76,8 @@ const openLinkSpy = vi.fn();
 vi.mock("@utils", () => ({
   openLinkInNewTab: (url: string) => openLinkSpy(url),
   validateEmail: (email: string) => /.+@.+\..+/.test(email),
+  // One organisation: the sign-in answer is already the tokens.
+  resolveSignIn: async (data: unknown) => data,
 }));
 
 // Mock constants to stable URLs — direct mock to avoid loading the real barrel

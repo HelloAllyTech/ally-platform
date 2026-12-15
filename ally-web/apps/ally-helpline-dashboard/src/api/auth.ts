@@ -10,6 +10,7 @@ import {
   User,
   VerifyOTPRequest,
   VerifyOTPResponse,
+  SignInResponse,
   GenerateOTPRequest,
   GenerateOTPResponse,
   UserRole,
@@ -104,7 +105,10 @@ const authAPI = baseAPI.injectEndpoints({
      * @param {VerifyOTPRequest} data - Contains phone, OTP, and email
      * @returns {Promise<VerifyOTPResponse>} OTP verification response
      */
-    verifyOTP: builder.mutation<VerifyOTPResponse, VerifyOTPRequest>({
+    // `supportsOrgSelection`: an email with accounts in several organisations
+    // answers with the organisations to pick from (OrgPickerHost) instead of
+    // signing in to the one used most recently.
+    verifyOTP: builder.mutation<SignInResponse, VerifyOTPRequest>({
       query: ({ phone, otp, email }) => ({
         url: ApiEndpoints.AUTH.VERIFY_OTP,
         method: HttpMethod.POST,
@@ -113,17 +117,30 @@ const authAPI = baseAPI.injectEndpoints({
           otp,
           email,
           allowedRoles: ALLOWED_ROLES,
+          supportsOrgSelection: true,
         },
       }),
     }),
-    googleSignIn: builder.mutation<VerifyOTPResponse, any>({
+    googleSignIn: builder.mutation<SignInResponse, any>({
       query: (data = {}) => ({
         url: ApiEndpoints.AUTH.GOOGLE_SIGN_IN,
         method: HttpMethod.POST,
         body: {
           ...data,
           allowedRoles: ALLOWED_ROLES,
+          supportsOrgSelection: true,
         },
+      }),
+    }),
+    /** Finish a sign-in by picking one of the offered organisations. */
+    selectOrganisation: builder.mutation<
+      VerifyOTPResponse,
+      { selectionToken: string; tenantId: string }
+    >({
+      query: body => ({
+        url: ApiEndpoints.AUTH.SELECT_ORGANISATION,
+        method: HttpMethod.POST,
+        body,
       }),
     }),
 
@@ -213,13 +230,13 @@ const authAPI = baseAPI.injectEndpoints({
      * @param {string} token - Magic link token from URL
      * @returns {Promise<VerifyOTPResponse>} Authentication response with tokens
      */
-    verifyMagicLink: builder.mutation<VerifyOTPResponse, { token: string }>({
+    verifyMagicLink: builder.mutation<SignInResponse, { token: string }>({
       queryFn: async ({ token }, api, extraOptions) => {
         const result = await baseQuery(
           {
             url: ApiEndpoints.AUTH.MAGIC_LINK_VERIFY,
             method: HttpMethod.POST,
-            body: { token, allowedRoles: ALLOWED_ROLES },
+            body: { token, allowedRoles: ALLOWED_ROLES, supportsOrgSelection: true },
           },
           api,
           extraOptions,
@@ -227,7 +244,7 @@ const authAPI = baseAPI.injectEndpoints({
         if (result.error) {
           return { error: result.error };
         }
-        return { data: result.data as VerifyOTPResponse };
+        return { data: result.data as SignInResponse };
       },
     }),
   }),
@@ -249,6 +266,7 @@ export const {
   useVerifyMagicLinkMutation,
   useCompleteProfileMutation,
   useExchangePartnerSsoCodeMutation,
+  useSelectOrganisationMutation,
   useGetPartnerSsoLoginStartQuery,
   useLazyGetPartnerSsoLoginStartQuery,
 } = authAPI;
