@@ -1677,6 +1677,18 @@ MESH1 (notes: `../docs/agents-v2/CHUNK-MESH1-NOTES.md`). Good Bots' model calls:
 
 On **`chatbots`** MESH1 adds `privacy_level` (CHECK strict/standard/open; Strict by default for the mental-health, minors, medical, pharmacy and care-team packs, kept in step with pack changes by a trigger unless set by hand) and `model_choice` (jsonb, `{"mode":"standard"}` or `{"mode":"own","jobs":{…}}`; a second trigger keeps the answer job's entry in step with `chatbots.model`). Neither changes anything while the router is off. The screen's router settings are `global_settings` rows (`model_router_map`, `model_router_jobs`, `model_router_allowlist`, `model_router_key`, the key encrypted).
 
+#### Spending limits and the builder's own key (MESH2, migration `1995810000000-MeshWallet`)
+
+MESH2 (notes: `../docs/agents-v2/CHUNK-MESH2-NOTES.md`). Optional spending limits on top of CR4's credits, and paying for model calls with the builder's own OpenRouter key. Everything here is off behind env `MESH_WALLET_ENABLED` (opt-in): off, nothing reads or writes these tables and the ledger is exactly CR4's. Money in micros as `numeric(20,3)`, like the rest of billing. The budget pot (`chatbot_budgets`) is unchanged; a limit is a separate ceiling.
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `spend_caps` | PK (`subject_type` CHECK account/bot, `subject_id` uuid, `period_kind`), `cap_micros` (> 0), `set_by`, `set_at` | One limit. An account has `month` and `quarter`; a bot `month` and `conversation` (CHECK). No row = no limit. Set by the creator (Credits → Account limits, a bot's Settings → AI and costs, or a copilot confirm card), audited in `billing_audit`. |
+| `cap_spend` | PK (`subject_type` CHECK account/bot/conversation, `subject_id` text, `period_kind` CHECK month/quarter/all, `period_start` date), `chatbot_id`, `spent_micros`, `reserved_micros` (≥ 0), `updated_at` | The counter each limit is checked against, kept in step in `reserve()` (one conditional `UPDATE … WHERE` per capped period, in the same transaction as the credits reservation) and on every charge. An account's periods are counted in Asia/Kolkata, a bot's in its own zone, a conversation's over its whole life (`all`, `1970-01-01`). Account rows count every charge (an own key's at its cost; Ally-paid safety never), bot and conversation rows only customer turns. Rebuilt nightly from `usage_events` and live reservations (`CAP_COMPUTED`); checked by `../docs/agents-v2/mesh2/reconcile.sql`. |
+| `account_model_keys` | PK `account_id` (FK `billing_accounts` CASCADE), `key_enc` (MESH1's encryption), `last4`, `allowlist` (jsonb: OpenRouter ids that narrow Ally's list; NULL = all), `set_by`, `set_at`, `tested_at`, `failing_since`, `failure_code` | The builder's own OpenRouter key, saved only after OpenRouter accepts it and never returned: screens show `last4`. ally-ai fetches it by account id with the service key and keeps it 5 minutes. A refused key (401, 402, 403) sets `failing_since` and emails the creator; Test key clears it. |
+
+On **`billing_accounts`** MESH2 adds `funding_mode` (`ally_credits` default, or `own_key`), `funding_changed_at` and `funding_changed_by`. On **`usage_events`**: `modelCallId` (uuid; the same id as the call's `model_calls.id`, partial index) and `keySource` (`ally`/`own`; an own key's row is charged 0). On **`model_calls`**: `key_source` (CHECK ally/own). On **`credit_reservations`**: `conversation_id` (for the conversation limit). `credit_warnings.subject_type` also takes `account_month`, `account_quarter` and `bot_month` (the 50/80/100% limit emails).
+
 ## 4. Weaviate (vector DB — `ally-ai`)
 
 Defined in `ally-ai/app/core/vector_db/constants.py`; migrations in `ally-ai/app/migrations/`.
