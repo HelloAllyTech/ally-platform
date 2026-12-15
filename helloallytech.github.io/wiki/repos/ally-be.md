@@ -2,7 +2,7 @@
 title: ally-be — Core Backend
 tags: [repo, backend, nestjs, api]
 summary: ally-be is the multi-tenant NestJS backend that owns Ally's primary PostgreSQL database and orchestrates auth, real-time voice sessions, the audio/transcription pipeline, AI-driven feedback, and analytics for the counselor-training platform.
-last_reconciled: 2026-11-30
+last_reconciled: 2026-12-15
 ---
 
 # ally-be — Core Backend
@@ -55,6 +55,7 @@ Sourced from `package.json` and `README.md`.
 Feature modules live under `src/<domain>/` (controllers, services, DTOs, and `entity/*.entity.ts`). Notable modules:
 
 **AI & audio**
+- `ally-mcp/` — the **Ally MCP** for coding agents: one server (`POST /v1/ally-mcp/mcp`, stateless JSON-RPC like the others) that carries the Context Library, Product Manual, Roleplay Lab and Blog tools behind one `amk_` key, so a laptop or a cloud session needs two variables instead of eight. A key (`ally_mcp_keys`, made in admin → profile menu → Connect Claude Code through `v1/ally-mcp/keys`, with `v1/ally-mcp/toolsets` saying which the caller may tick) stores the tool sets ticked when it was made, and every request re-checks that its owner still holds each one's own toggle and permission, so a key loses a tool set the moment its owner does. Each tool set's logic lives in an injectable service in its own module (`ContextLibraryMcpToolsService`, `ManualMcpToolsService`, `RoleplayLabMcpToolsService`, `BlogAuthoringToolsService`) that both its own MCP controller and this server call, so the four older per-tool MCPs and their keys keep working unchanged. Tool names are unique across the four sets (a spec checks it). Rate limit 120 calls a minute per key.
 - `ai/`, `ai-chat/` — LLM integration (OpenAI streaming), session summarization, event analysis, provider abstraction.
 - `audio/`, `audio-ingest/` — audio storage plus SQS-based async transcription pipeline with DLQ handling.
 - `conversational-guardrails/` — real-time boundary detection (binary classification) with multi-language support and automatic agent redirect.

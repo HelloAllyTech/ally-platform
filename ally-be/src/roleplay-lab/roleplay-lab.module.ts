@@ -1,3 +1,4 @@
+import { RoleplayLabMcpToolsService } from './service/roleplay-lab-mcp-tools.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AiModule } from 'src/ai/ai.module';
@@ -77,6 +78,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
     RoleplayLabWisdomController,
   ],
   providers: [
+    RoleplayLabMcpToolsService,
     RoleplayLabService,
     RoleplayLabRunService,
     RoleplayLabStatsService,
@@ -91,6 +93,11 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
   ],
   // RoleplayLabReleaseModule records counselor runs and reads their logs, plays
   // the roleplay in the voice staff chose, and relays its portrait.
-  exports: [RoleplayLabRunService, RoleplayLabService, RoleplayLabVoiceService],
+  exports: [
+    RoleplayLabMcpToolsService,
+    RoleplayLabRunService,
+    RoleplayLabService,
+    RoleplayLabVoiceService,
+  ],
 })
 export class RoleplayLabModule {}

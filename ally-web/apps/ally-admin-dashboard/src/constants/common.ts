@@ -1799,6 +1799,14 @@ export const ApiEndpoints = {
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/${action}`,
   },
   // Roleplay Lab (ally-be `src/roleplay-lab`): every route behind the `roleplay_lab` toggle.
+  // The one Ally MCP: one `amk_` key for every tool set below (ally-be src/ally-mcp).
+  ALLY_MCP: {
+    TOOLSETS: "/v1/ally-mcp/toolsets",
+    KEYS: "/v1/ally-mcp/keys",
+    KEY: (id: string) => `/v1/ally-mcp/keys/${encodeURIComponent(id)}`,
+    // Claude Code's endpoint (`amk_` keys, never the admin's session).
+    MCP: "/v1/ally-mcp/mcp",
+  },
   ROLEPLAY_LAB: {
     ROLEPLAYS: "/v1/roleplay-lab/roleplays",
     INGREDIENTS: "/v1/roleplay-lab/ingredients",
@@ -2045,6 +2053,8 @@ export const ROUTES = {
   HANDBOOK: "/book/ai",
   // Roleplay Lab (`roleplay_lab` toggle): play code-authored roleplays by voice.
   ROLEPLAY_LAB: "/roleplay-lab",
+  // Connect Claude Code: one key for every Ally tool set you hold (profile menu).
+  CONNECT_CLAUDE_CODE: "/connect-claude-code",
   // The Product Hub (`product_hub` toggle). Its own pages live under it: see
   // pages/ProductHub/hubRoutes.ts, the one place its paths are spelled out.
   PRODUCT_HUB: "/product-hub",
@@ -2400,6 +2410,8 @@ export const TAG_TYPES = {
   ROLEPLAY_LAB_KEYS: "roleplayLabKeys",
   ROLEPLAY_LAB_RELEASES: "roleplayLabReleases",
   ROLEPLAY_LAB_VOICE: "roleplayLabVoice",
+  // Your Ally MCP keys (Connect Claude Code). Also registered in baseApi.ts's `tagTypes`.
+  ALLY_MCP_KEYS: "allyMcpKeys",
   // The Product Hub's Settings. Also registered in baseApi.ts's `tagTypes`.
   PRODUCT_HUB_SETTINGS: "productHubSettings",
   // The Old Roadmap dry run (chunk 03). Also registered in baseApi.ts's `tagTypes`.

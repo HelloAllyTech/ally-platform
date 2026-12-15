@@ -30,6 +30,7 @@ import { ProductManualAgentModule } from './product-manual/product-manual-agent.
 import { ProductManualModule } from './product-manual/product-manual.module';
 import { HandbookModule } from './handbook/handbook.module';
 import { RoleplayLabModule } from './roleplay-lab/roleplay-lab.module';
+import { AllyMcpModule } from './ally-mcp/ally-mcp.module';
 import { RoleplayLabReleaseModule } from './roleplay-lab-release/roleplay-lab-release.module';
 import { BugHunterApprovalsModule } from './bug-hunter-approvals/bug-hunter-approvals.module';
 import { BuilderModule } from './builder/builder.module';
@@ -198,6 +199,7 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     ProductManualModule,
     HandbookModule,
     RoleplayLabModule,
+    AllyMcpModule,
     RoleplayLabReleaseModule,
     ProductManualAgentModule,
     ProductPlanningModule,
