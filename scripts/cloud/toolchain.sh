@@ -35,6 +35,8 @@ ally_cloud_toolchain() {
           | tar -xJ --no-same-owner -C "$tmp" || { rm -rf "$tmp"; return 1; }
         rm -rf "$dir/flutter" && mv "$tmp/flutter" "$dir/flutter" && rm -rf "$tmp"
         git config --global --add safe.directory "$dir/flutter"
+        # The cloud network blocks Flutter's analytics host; turn it off rather than log failures.
+        "$dir/flutter/bin/flutter" --disable-analytics >/dev/null 2>&1 || true
       fi
       export PATH="$dir/flutter/bin:$PATH" CI=true
       ;;
