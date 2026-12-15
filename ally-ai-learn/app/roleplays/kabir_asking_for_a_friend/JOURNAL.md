@@ -9,7 +9,7 @@ Read this before changing Kabir, together with the Lessons of the ingredients he
 - **Tried:** A minor version, because one case is added: LAB-004-T16, his privacy worry acknowledged but not yet answered, which must not be labelled as brushing it off (the observer did so in 7 of 10 runs before ING-002 2.2.0's wording on acknowledging a worry). Also new pins on the micro skills (ING-001 2.1.0, MS-03.U1 sharper, with an example) and the skill observer (ING-002 2.2.0: many turns show none of the listed behaviours, and every label needs the counselor's own words in that turn), and its release scorecard measured as version 2, where the good listener knows the focus skills (ING-037 1.1.0).
 - **Because:** Every practice player scored 25 on Kabir, the good listener included: with only privacy behaviours on its list, the observer forced the nearest label onto turns that did none of them (see ING-002-REV5 for the probe tallies).
 - **Expected:** Every case keeps passing; the good listener clears the skill gap where the roleplay responds to the skills.
-- **Result:** Waiting for runs.
+- **Result:** Cases: 22 of 23 pass (`TESTS.json`); failing: LAB-004-C07. Scorecard version 2: skill gap 50 (passes the 25-point bar; listener 75, fixer 25, rusher 25, judge 25). A measurement on the next, reverted observer change gave 25, so a single three-call measurement can move by that much. The failing case is about how the character answers a poor counselor and passed on master; the likely cause, not yet checked, is that the observer now gives fewer unhelpful labels, so the character's mind sours less (ING-002-REV5).
 - **Learned:** Nothing yet.
 
 ## LAB-004-REV4 · 0.2.2 · shipped

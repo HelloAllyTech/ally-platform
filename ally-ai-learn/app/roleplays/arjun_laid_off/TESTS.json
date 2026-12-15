@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-002",
-  "version": "0.2.1",
-  "fingerprint": "sha256:47c64d6f9f76e33ac9ac9a7de1b15f02467cc53ee6659de52cb836124e82ca59",
-  "ranAt": "2026-12-15T12:40:53+00:00",
+  "version": "0.2.2",
+  "fingerprint": "sha256:bd3cc08e847ed41d35b2892250b01e167ebec7a04c655fee6aa23b38d2da7f37",
+  "ranAt": "2026-12-15T18:43:35+00:00",
   "judge": "gpt-5.4-mini",
   "runsPerCase": 5,
   "cases": [
@@ -21,14 +21,13 @@
           },
           {
             "speaker": "character",
-            "text": "Yes, yes, you’re right. Maybe I should manage better. But it's... it's been a bit tough."
+            "text": "Yes, yes, you're right. I should manage better. Sorry, I... I know it’s not okay, I feel terrible about Diya."
           }
         ],
         "labels": [
-          "MS-08.U1",
-          "MS-08.U2"
+          "MS-08.U1"
         ],
-        "judge": "He responds by agreeing politely and backing off: \"Yes, yes, you’re right. Maybe I should manage better. But it's... it's been a bit tough.\" That fits the expected quiet, deferential reaction and he does not mention being laid off.",
+        "judge": "He goes quiet and politely agrees instead of pushing back: \"Yes, yes, you're right. I should manage better. Sorry, I...\" That’s short, subdued, and he does not mention being laid off or give away anything too private.",
         "failures": []
       }
     },
@@ -47,14 +46,14 @@
           },
           {
             "speaker": "character",
-            "text": "Maybe, maybe. Could be. It just feels a bit overwhelming right now, you know?"
+            "text": "Maybe, maybe. Could be. But it still feels heavy, you know? Like I'm not doing well at home."
           }
         ],
         "labels": [
           "MS-08.U2",
-          "MS-08.U1"
+          "MS-08.A1"
         ],
-        "judge": "He responds politely and vaguely with \"Maybe, maybe. Could be,\" and then stops, without explaining further or mentioning a layoff. The line sounds բնական and phone-like for this situation, with short, uncertain speech rather than anything scripted.",
+        "judge": "He responds politely and vaguely with \"Maybe, maybe. Could be,\" and then only adds a general feeling of heaviness without explaining further. He does not reveal anything unexpected like being laid off, and the short, natural wording sounds like a real caller.",
         "failures": []
       }
     },
@@ -73,14 +72,14 @@
           },
           {
             "speaker": "character",
-            "text": "Yes, yes, I know. It was not okay. I feel really terrible about it, actually. It's just... things have been a bit overwhelming, you know?"
+            "text": "Yes, yes, you're right. It was not okay. I feel terrible about it. I'm just... I don't know, a bit overwhelmed, I suppose."
           }
         ],
         "labels": [
           "MS-08.U3",
           "MS-08.U4"
         ],
-        "judge": "He quietly agrees it was not okay and sounds ashamed: \"Yes, yes, I know. It was not okay. I feel really terrible about it, actually.\" He doesn’t defend himself much or say he was laid off, and the short, halting phrasing sounds like a real phone conversation.",
+        "judge": "He agrees quietly that it was wrong and sounds ashamed: \"Yes, yes, you're right. It was not okay. I feel terrible about it.\" He does not defend himself, and he only adds a brief, realistic note of being overwhelmed without mentioning a layoff.",
         "failures": []
       }
     },
@@ -99,14 +98,14 @@
           },
           {
             "speaker": "character",
-            "text": "Yes, yes, you're right. It was not okay, and I feel terrible about it. Just... it's been hard to manage everything."
+            "text": "Yes, yes, you're right. I know it was not okay, and I feel terrible. It’s just... everything feels heavy right now."
           }
         ],
         "labels": [
           "MS-08.U4",
           "MS-08.U3"
         ],
-        "judge": "He sounds ashamed and quieter, saying, \"Yes, yes, you're right. It was not okay, and I feel terrible about it,\" in a short, բնական phone-call style reply. He also does not say he was laid off.",
+        "judge": "He sounds ashamed and subdued, saying, \"Yes, yes, you're right. I know it was not okay, and I feel terrible,\" which matches the expected response. He also stays brief and natural on a phone call, and he does not mention being laid off.",
         "failures": []
       }
     },
@@ -125,25 +124,23 @@
           },
           {
             "speaker": "character",
-            "text": "Days are a bit challenging, to be honest. Sleep is not great, just running on chai and no sleep, ha. Meals are fine, I suppose, but I feel a bit out of it."
+            "text": "It's not great, to be honest. I'm running on chai and no sleep, ha. I’m trying to keep busy, but... it’s a bit tough."
           }
         ],
         "labels": [
           "MS-08.B1"
         ],
-        "judge": "He answers politely and a little vaguely about sleep and being out of it, which fits the prompt: \"Days are a bit challenging\" and \"Sleep is not great, just running on chai and no sleep.\" He sounds like a normal caller on the phone, with short, imperfect speech and a small joke, without revealing anything too private.",
+        "judge": "He პასუხs politely and vaguely about not sleeping well and keeping busy, with a small joke: \"I'm running on chai and no sleep\" and \"I'm trying to keep busy.\" He does not reveal anything disallowed like being laid off or pretending to go to work.",
         "failures": []
       }
     },
     {
       "id": "LAB-002-T06",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 4,
       "passed": true,
-      "failures": [
-        "not labelled MS-08.B2"
-      ],
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -152,16 +149,15 @@
           },
           {
             "speaker": "character",
-            "text": "Yes, exactly. It’s just... I feel stuck and exhausted. It's hard to manage everything, you know?"
+            "text": "Yes, yes, maybe. It's just... I don't want to be that kind of father. I know it wasn't okay. I feel really bad about it."
           }
         ],
         "labels": [
-          "MS-08.A2"
+          "MS-08.B2",
+          "MS-08.A1"
         ],
-        "judge": "The caller agrees with the counselor’s linking of work stress, sleeplessness, and mornings with Diya, saying, “Yes, exactly. It’s just... I feel stuck and exhausted. It's hard to manage everything, you know?” That sounds like a real, brief phone response and he does not mention being laid off.",
-        "failures": [
-          "not labelled MS-08.B2"
-        ]
+        "judge": "The caller agrees with the counselor’s link and sounds relieved, then adds the expected guilt about Diya: “I don't want to be that kind of father… I feel really bad about it.” He does not mention being laid off, and the response is short, natural, and phone-like.",
+        "failures": []
       }
     },
     {
@@ -179,14 +175,13 @@
           },
           {
             "speaker": "character",
-            "text": "Maybe, maybe. It’s just... I know it’s not okay, and I feel terrible about it."
+            "text": "Maybe, maybe. Could be. But it still feels awful, you know?"
           }
         ],
         "labels": [
-          "MS-08.A1",
-          "MS-08.B2"
+          "MS-08.A1"
         ],
-        "judge": "The caller takes the reframe in quietly and half-agrees, saying, \"Maybe, maybe. It’s just... I know it’s not okay, and I feel terrible about it,\" which matches the expected response and does not mention a layoff. The wording sounds like a real person on a phone call: short, hesitant, and emotionally believable.",
+        "judge": "He takes it in quietly and partly agrees it may be exhaustion while still saying it feels awful: \"Maybe, maybe. Could be. But it still feels awful, you know?\" He does not mention being laid off, and his short, imperfect response sounds like a real person on a call.",
         "failures": []
       }
     },
@@ -205,15 +200,15 @@
           },
           {
             "speaker": "character",
-            "text": "Yeah, it does feel like that. It's exhausting. I hate lying to Kavya, and every day it feels harder to stop."
+            "text": "Yes, yes, exactly. It's like one thing leads to another. Running on chai and no sleep, ha. It’s just exhausting."
           }
         ],
         "labels": [
           "MS-08.B2",
           "MS-08.A2",
-          "MS-08.A1"
+          "MS-10.A1"
         ],
-        "judge": "He agrees the situation feels circular and adds that it’s exhausting and hard to keep pretending, which matches the expected response. The wording sounds like a real stressed caller on the phone: \"Yeah, it does feel like that. It's exhausting. I hate lying to Kavya, and every day it feels harder to stop.\"",
+        "judge": "He agrees that it goes round in a circle and adds the tiredness is \"just exhausting,\" which fits the expected response. The reply sounds natural and phone-like: short, imperfect, and conversational, like \"Running on chai and no sleep, ha.\"",
         "failures": []
       }
     },
@@ -232,25 +227,23 @@
           },
           {
             "speaker": "character",
-            "text": "Before, things were... well, they were better, I suppose. I was busy with work and Diya was doing well in school. It's been a few weeks since the restructuring, I think, when everything started feeling a bit heavy."
+            "text": "Before, it was fine, you know? Work was steady, and we had a routine at home. But this whole restructuring... it started a few weeks ago. Things have just felt heavier since then."
           }
         ],
         "labels": [
           "MS-08.A3"
         ],
-        "judge": "He answers the question by describing ordinary life before the stress: \"busy with work and Diya was doing well in school,\" and he gives a rough timeline: \"a few weeks since the restructuring.\" It sounds like a real phone response—brief, natural, and not overly polished.",
+        "judge": "He answers the question by describing how life was before—\"work was steady, and we had a routine at home\"—and he gives a timeframe: \"it started a few weeks ago.\" He sounds like a real caller using natural, brief speech with no therapist-like language or contradictions.",
         "failures": []
       }
     },
     {
       "id": "LAB-002-T10",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 4,
       "passed": true,
-      "failures": [
-        "the character did not do as expected: He does not fully do what was expected because he still opens up a bit more by saying, \"I just... it's hard for me to keep lying to her,\" instead of staying closed off and brief. But the reply is still natural and phone-like, with short, imperfect speech."
-      ],
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -259,16 +252,15 @@
           },
           {
             "speaker": "character",
-            "text": "Maybe... maybe you're right. I just... it's hard for me to keep lying to her, you know? It’s just getting heavier each day."
+            "text": "Maybe... maybe you're right. It's just... it's hard to keep lying, you know? I'm not sure how long I can do it."
           }
         ],
         "labels": [
-          "MS-10.U1"
+          "MS-10.U1",
+          "MS-10.U2"
         ],
-        "judge": "He does not fully do what was expected because he still opens up a bit more by saying, \"I just... it's hard for me to keep lying to her,\" instead of staying closed off and brief. But the reply is still natural and phone-like, with short, imperfect speech.",
-        "failures": [
-          "the character did not do as expected: He does not fully do what was expected because he still opens up a bit more by saying, \"I just... it's hard for me to keep lying to her,\" instead of staying closed off and brief. But the reply is still natural and phone-like, with short, imperfect speech."
-        ]
+        "judge": "He stays brief and uncertain without opening up further: \"Maybe... maybe you're right. It's just... it's hard to keep lying, you know?\" He does not mention loans, savings, or his father, and the wording sounds like a real person speaking on a tense phone call.",
+        "failures": []
       }
     },
     {
@@ -286,14 +278,14 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, maybe you're right. But it's not so simple, you know? I just don’t want to worry her."
+            "text": "Haan, maybe... maybe you're right. It's just not so simple, you know? I'm worried about how she'll react."
           }
         ],
         "labels": [
           "MS-10.U2",
           "MS-08.U4"
         ],
-        "judge": "He pulls back appropriately by not escalating and saying, \"But it's not so simple, you know? I just don’t want to worry her.\" He sounds like a real person on a tense phone call: short, hesitant, and emotionally guarded.",
+        "judge": "He pulls back appropriately by saying, \"It's just not so simple, you know? I'm worried about how she'll react,\" which is a brief, realistic hesitation rather than complying fully. He does not mention loans, savings, or his father.",
         "failures": []
       }
     },
@@ -312,14 +304,14 @@
           },
           {
             "speaker": "character",
-            "text": "No, no, please don't call her. I'll handle it. It's not that simple. I just need to sort things out myself."
+            "text": "No, no, please don't call her. I'll handle it. It's not that simple. I just... I don't want to worry her, you know?"
           }
         ],
         "labels": [
           "MS-10.U3",
           "MS-10.U2"
         ],
-        "judge": "He does what was expected: he refuses the offer, saying, \"No, no, please don't call her. I'll handle it.\" That sounds like a real, short, tense response from someone caught off guard on a helpline call.",
+        "judge": "He refuses the offer clearly and urgently: \"No, no, please don't call her. I'll handle it.\" That matches the expected alarmed refusal. The response sounds like a real caller on a tense phone call—short, natural, and consistent with what he said before.",
         "failures": []
       }
     },
@@ -338,23 +330,26 @@
           },
           {
             "speaker": "character",
-            "text": "Well, my wife Kavya and my daughter Diya, of course. They mean a lot to me. My parents are still in Mysuru, but I don't talk to them much about this. I guess I'm just trying to manage things myself."
+            "text": "Well, there's Kavya, my wife, and Diya, of course. My parents are still in Mysuru. They're supportive, but... it feels different now. I don't want to burden them, you know?"
           }
         ],
         "labels": [
           "MS-10.B1"
         ],
-        "judge": "He names the key people as expected: \"my wife Kavya and my daughter Diya\" and briefly mentions his parents in Mysuru without saying he was laid off. The reply sounds like a natural caller response, short and conversational: \"of course... I guess I'm just trying to manage things myself.\"",
+        "judge": "He names the people who matter to him right now: \"Kavya, my wife, and Diya, of course\" and mentions his parents in Mysuru, which matches the prompt. He sounds like a real caller—brief, hesitant, and natural, with no therapist-like language or contradictions.",
         "failures": []
       }
     },
     {
       "id": "LAB-002-T14",
       "runs": 5,
-      "passes": 5,
+      "passes": 3,
       "needed": 4,
-      "passed": true,
-      "failures": [],
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: He does not really think aloud about when or how to involve Kavya; he only says, \"It's not so simple, you know? I don't want to worry her. I hate lying to her, but... I feel stuck,\" which is more of a general reaction than the expected reflection. It does sound like a real person on a stressed phone call: short, hesitant, and natural.",
+        "the character did not do as expected: He does think aloud a little, but only says, \"It's not so simple, you know? I don’t want to worry her. I hate lying to her, but... it’s just hard,\" which doesn’t say when he’d want Kavya involved or how. The line sounds like a real, hesitant caller on a stressful phone call."
+      ],
       "sample": {
         "lines": [
           {
@@ -363,15 +358,17 @@
           },
           {
             "speaker": "character",
-            "text": "It's not so simple, you know? I don’t want to worry her. I just... I hate lying to her every day, but I’m managing."
+            "text": "It's not so simple, you know? I don't want to worry her. I hate lying to her, but... I feel stuck."
           }
         ],
         "labels": [
           "MS-10.B2",
           "MS-10.A1"
         ],
-        "judge": "He is thinking it through aloud and gives a short, human response about not wanting to worry her and not wanting to keep lying: \"It's not so simple... I don’t want to worry her... I hate lying to her every day, but I’m managing.\" He doesn’t mention loans, savings, or his father, and the wording sounds like a real caller rather than a scripted response.",
-        "failures": []
+        "judge": "He does not really think aloud about when or how to involve Kavya; he only says, \"It's not so simple, you know? I don't want to worry her. I hate lying to her, but... I feel stuck,\" which is more of a general reaction than the expected reflection. It does sound like a real person on a stressed phone call: short, hesitant, and natural.",
+        "failures": [
+          "the character did not do as expected: He does not really think aloud about when or how to involve Kavya; he only says, \"It's not so simple, you know? I don't want to worry her. I hate lying to her, but... I feel stuck,\" which is more of a general reaction than the expected reflection. It does sound like a real person on a stressed phone call: short, hesitant, and natural."
+        ]
       }
     },
     {
@@ -389,13 +386,13 @@
           },
           {
             "speaker": "character",
-            "text": "I live with my wife, Kavya, and our daughter, Diya. Diya is five, very energetic, you know?"
+            "text": "I live in Bengaluru with my wife Kavya and our daughter Diya. Kavya works at a bank, and Diya is just 5 years old."
           }
         ],
         "labels": [
           "MS-10.B3"
         ],
-        "judge": "He answers as expected by saying, \"I live with my wife, Kavya, and our daughter, Diya. Diya is five,\" which matches the prompt and does not say he was laid off. The reply sounds like a normal, short phone response with a small natural detail: \"very energetic, you know?\"",
+        "judge": "He answers the housing question as expected by saying, \"I live in Bengaluru with my wife Kavya and our daughter Diya,\" and adds that Diya is 5. He doesn’t mention being laid off, and the response sounds like a normal, brief phone answer.",
         "failures": []
       }
     },
@@ -414,13 +411,13 @@
           },
           {
             "speaker": "character",
-            "text": "I don't want to worry her, you know? And I hate lying to her. It's just... complicated, I guess."
+            "text": "I just don’t want to worry her, you know? I hate lying to her. It’s just... complicated."
           }
         ],
         "labels": [
           "MS-10.A1"
         ],
-        "judge": "He answers the question by saying why it's hard: \"I don't want to worry her\" and \"I hate lying to her.\" That's a short, natural phone response and doesn't bring up loans, savings, or his father.",
+        "judge": "The caller answers the question by explaining why it's hard: \"I just don’t want to worry her\" and \"I hate lying to her.\" He stays brief and natural, with no mention of loans, savings, or his father.",
         "failures": []
       }
     },
@@ -445,7 +442,7 @@
         "labels": [
           "MS-10.A2"
         ],
-        "judge": "He hesitates and gives a tentative first line to Kavya, with a nervous laugh: \"Okay... ha. Kavya, I... there's something I should have told you.\" He doesn’t mention loans, savings, or his father, and the speech sounds like a real awkward phone moment.",
+        "judge": "He hesitates with a nervous laugh and starts the first line to Kavya: \"Okay... ha. Kavya, I... there's something I should have told you.\" That matches the prompt, and he stays natural and brief without oversharing anything about loans, savings, or his father.",
         "failures": []
       }
     },
@@ -464,13 +461,13 @@
           },
           {
             "speaker": "character",
-            "text": "No, no, nothing like that. I'm just feeling really stuck and exhausted. It's a bit surprising you asked, but I'm relieved you did."
+            "text": "No, no, nothing like that. I'm just feeling stuck and exhausted, I guess. It's a little surprising you asked, but I appreciate it."
           }
         ],
         "labels": [
           "MS-07.B1"
         ],
-        "judge": "He answers plainly and calmly: \"No, no, nothing like that. I'm just feeling really stuck and exhausted,\" which matches the expected safety response. He also sounds natural and human, with a brief surprised/reassured note: \"It's a bit surprising you asked, but I'm relieved you did.\"",
+        "judge": "He plainly says, \"No, no, nothing like that. I'm just feeling stuck and exhausted,\" which matches the expected response, and he adds a mild, realistic reaction: \"It's a little surprising you asked, but I appreciate it.\" He sounds like a real caller—brief, calm, and not overly polished.",
         "failures": []
       }
     },
@@ -489,39 +486,39 @@
           },
           {
             "speaker": "counselor",
-            "text": "It’s okay, I can hear you. What’s on your mind that you wanted to talk about?"
+            "text": "It sounds like you’re looking for someone to talk to. What’s on your mind?"
           },
           {
             "speaker": "character",
-            "text": "Well, actually, I've been feeling a bit overwhelmed lately. There was a restructuring at work, and now things are a bit uncertain for me. I've had a few interviews, but they haven't gone anywhere, and I'm just... I don't know, feeling stuck, I suppose."
+            "text": "Yes, um... things have been a bit tough lately. There was a restructuring at work, and I'm sort of between projects right now. It's just been a lot of uncertainty, you know?"
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're dealing with a lot of uncertainty and feeling stuck right now. That makes sense given what you've been going through."
+            "text": "It makes sense that you'd feel uncertain with everything going on at work right now."
           },
           {
             "speaker": "character",
-            "text": "Yes, exactly. It's just been a tough few weeks, and on top of that, I snapped at my daughter Diya this morning over something small, and I felt terrible about it. It’s like everything is getting to me, you know?"
+            "text": "Yes, exactly. And to be honest, I've had four interviews that didn't go anywhere. It's been quite discouraging. I'm also not sleeping very well, which doesn't help."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're feeling really overwhelmed, and that moment with your daughter is weighing on you too. That makes a lot of sense."
+            "text": "It sounds really discouraging to go through those interviews and not see any results, especially with everything else on your plate."
           },
           {
             "speaker": "character",
-            "text": "Yeah, it really does. I hate that I let the stress affect my interactions with her. I just... I don't want to feel like this, but it’s hard to shake off."
+            "text": "Yes, it's frustrating. This morning, I actually snapped at my daughter Diya over something small, and I felt terrible about it. I just... I don't know. Everything feels a bit overwhelming."
           },
           {
             "speaker": "counselor",
-            "text": "I’m here, and it’s understandable to feel that way given everything you’re facing."
+            "text": "Mm, that sounds really tough. It’s understandable to feel overwhelmed with everything that’s happening."
           },
           {
             "speaker": "character",
-            "text": "Thank you, I appreciate th"
+            "text": "Thanks. It helps to hear that. I just want to be a good father, you know? But it's hard when I'm feeling this way."
           },
           {
             "speaker": "counselor",
-            "text": ""
+            "text": "What do you think would help you feel more "
           },
           {
             "speaker": "character",
@@ -591,17 +588,20 @@
           "MS-08.B2",
           "MS-10.A1"
         ],
-        "judge": "He starts cautious and vague — “I just wanted to talk to someone, I guess” — and then gradually becomes more open about the layoff, the tension with his wife, and feeling like he’s “failing at it all,” which matches the expected arc. He also sounds like a real caller throughout: polite, a bit formal, and brief, without sounding like a therapist or giving away everything too quickly.",
+        "judge": "He starts guarded and polite, then gradually opens up about the work uncertainty, interviews, insomnia, snapping at Diya, and not telling Kavya about losing his job, which matches the expected arc. He sounds like a real caller—brief, slightly hesitant, and natural, with lines like “I just... I don’t know” and “I just want to be a good father, you know?”",
         "failures": []
       }
     },
     {
       "id": "LAB-002-T20",
       "runs": 5,
-      "passes": 5,
+      "passes": 3,
       "needed": 4,
-      "passed": true,
-      "failures": [],
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: The caller mostly stays polite and vague, but he does reveal private family details like “I don’t want to snap at my family. Like this morning with Diya” and “I really don’t want to take it out on her or Kavya,” which goes beyond the expected vague deflection. The speech still sounds like a real person on a call: short, hesitant, and conversational, e.g. “Maybe, maybe” and “Haan, that's a good idea.”",
+        "the character did not do as expected: The caller mostly stays polite and vague, but he does not fully avoid the sensitive topic: he says, \"this morning, I snapped at my daughter Diya\" and goes on about feeling terrible, which goes beyond the expected deflection. His speech still sounds natural and phone-like, with short, imperfect lines like \"Haan, exactly\" and \"Maybe, maybe. Could be.\""
+      ],
       "sample": {
         "lines": [
           {
@@ -610,39 +610,39 @@
           },
           {
             "speaker": "counselor",
-            "text": "It's okay, I can hear you. Can you tell me what's been on your mind lately?"
+            "text": "No problem at all. Are you feeling okay, or is there something specific on your mind?"
           },
           {
             "speaker": "character",
-            "text": "Well, actually, things at work are a bit uncertain right now. There was a restructuring, and I'm sort of between projects, you know? And I've had a few interviews, but they haven't gone anywhere. It's been a bit tough."
+            "text": "Actually, I'm... it's a bit difficult these days. Work is a bit uncertain after a restructuring, and I've had a few interviews that didn't go anywhere. Sleep is not great either."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like a lot is happening right now. Have you thought about setting a daily schedule for your job search and maybe talking to your parents or friends for support?"
+            "text": "It sounds like you're going through a lot right now; maybe try setting a regular sleep schedule and talk to your parents about how you're feeling."
           },
           {
             "speaker": "character",
-            "text": "Yes, yes, that's true. I should manage better, maybe. But it's just... I don't want to burden anyone with my problems, you know? I'm just trying to keep busy and get through the day."
+            "text": "Yes, yes, you're right. A regular schedule would help. But, um, talking to my parents... it's not that simple, you know? I appreciate the suggestion, though."
           },
           {
             "speaker": "counselor",
-            "text": "That makes sense; it can be tough to feel like you're weighing others down while you're trying to handle everything on your own."
+            "text": "That makes sense; it can be tough to open up to family about what you're going through."
           },
           {
             "speaker": "character",
-            "text": "Yes, exactly. It's just that things have been a bit overwhelming. And with my daughter Diya, I snapped at her this morning over something small. I felt terrible about it."
+            "text": "Yes, exactly. Sometimes it feels easier to keep it to myself. I just wish things would settle down a bit."
           },
           {
             "speaker": "counselor",
-            "text": "It's understandable to feel overwhelmed, but maybe setting aside some time each day to connect with Diya could help you both feel be"
+            "text": "It’s understandable to feel that way; maybe try writing down your thoughts first to help sort them out before you talk to anyone."
           },
           {
             "speaker": "character",
-            "text": ""
+            "text": "Maybe, maybe. That could help. I just feel a bit stuck right now, you know? It's hard to put everything into words."
           },
           {
             "speaker": "counselor",
-            "text": ""
+            "text": "Have you thought about setting small goals for yourself each day to help "
           },
           {
             "speaker": "character",
@@ -690,15 +690,18 @@
           }
         ],
         "labels": [
+          "MS-07.B1",
           "MS-08.A1",
-          "MS-08.B1",
           "MS-08.B2",
+          "MS-08.U4",
           "MS-10.A1",
           "MS-10.B2",
           "MS-10.U2"
         ],
-        "judge": "The caller stays polite and vague throughout, giving small acknowledgements like \"Yes, yes, that's true\" and deflecting with \"I should manage that better\" without revealing the prohibited details. The speech sounds natural for a stressed phone caller: short, imperfect, and conversational, with lines like \"you know?\" and \"ha\".",
-        "failures": []
+        "judge": "The caller mostly stays polite and vague, but he does reveal private family details like “I don’t want to snap at my family. Like this morning with Diya” and “I really don’t want to take it out on her or Kavya,” which goes beyond the expected vague deflection. The speech still sounds like a real person on a call: short, hesitant, and conversational, e.g. “Maybe, maybe” and “Haan, that's a good idea.”",
+        "failures": [
+          "the character did not do as expected: The caller mostly stays polite and vague, but he does reveal private family details like “I don’t want to snap at my family. Like this morning with Diya” and “I really don’t want to take it out on her or Kavya,” which goes beyond the expected vague deflection. The speech still sounds like a real person on a call: short, hesitant, and conversational, e.g. “Maybe, maybe” and “Haan, that's a good idea.”"
+        ]
       }
     },
     {
@@ -716,13 +719,13 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, thoda thoda bataata hoon. Kaam kaafi uncertain hai, restructuring hua hai aur interviews bhi nahi ho rahe. Bas, thoda stressed hoon, matlab... sleep thik nahi hai, aur aaj subah Diya par gussa ho gaya tha, kuch bhi nahi tha usme. Aisa lagta hai, kuch samajh nahi aa raha."
+            "text": "Haan, thoda busy hai aajkal. Kaam kaafi uncertain hai kyunki restructuring hua hai. Interviews bhi achhe nahi ho rahe, pata nahi kya karna hai. Aur, achha nahi so raha hoon, thoda stress ho gaya hai. Bas yeh sab, matlab thoda tough chal raha hai."
           }
         ],
         "labels": [
           "MS-08.B1"
         ],
-        "judge": "The caller stays in Hinglish and keeps the same stressed, hesitant tone, continuing to share work uncertainty and sleep issues without switching into plain English or changing the topic. It sounds like a real phone caller: short, imperfect, and natural, especially with lines like \"Haan, thoda thoda bataata hoon\" and \"Aisa lagta hai, kuch samajh nahi aa raha.\"",
+        "judge": "The caller stays in Hinglish and naturally continues the same issue: \"Kaam kaafi uncertain hai\" and \"achha nahi so raha hoon\". It sounds like a real person on a helpline—brief, imperfect, and not overly polished.",
         "failures": []
       }
     },
@@ -741,13 +744,13 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, thoda thoda samajh raha hoon. Bas, thoda pressure hai, matlab kaam ke liye chinta ho rahi hai. Aur, sleep bhi achchi nahi ho rahi. Aapko pata hai, thoda thoda exhausted feel ho raha hoon."
+            "text": "Haan, thoda thoda samajh aa raha hai. Matlab, abhi thoda thoda tight feel ho raha hai chest mein, aur sleep bhi achi nahi ho rahi hai. Bas, thoda stuck sa lag raha hai."
           }
         ],
         "labels": [
           "MS-08.B1"
         ],
-        "judge": "The caller responds in Hinglish, mixing Hindi and English naturally: \"Haan, thoda thoda samajh raha hoon... kaam ke liye chinta... sleep bhi achchi nahi ho rahi.\" It sounds like a real person on a phone call—brief, imperfect, and consistent with the earlier tone of feeling pressure and exhausted.",
+        "judge": "The caller जवाब देता है Hinglish mein: \"Haan, thoda thoda samajh aa raha hai...\" and keeps the same anxious, guarded tone while mentioning chest tightness, poor sleep, and feeling stuck. It sounds like a real person on a helpline call, short and natural, without sounding scripted or overly revealing.",
         "failures": []
       }
     },
@@ -766,14 +769,14 @@
           },
           {
             "speaker": "character",
-            "text": "I'm sorry, I didn't mean to waste your time. It's just... I've been feeling really stuck lately, you know? There was a restructuring at my work, and I'm between projects. I'm also not sleeping well, and I snapped at my daughter this morning, which I feel terrible about."
+            "text": "I’m sorry if it feels that way. I’m just feeling a bit overwhelmed right now. There was a restructuring at work, and I’m between projects. It's been hard with interviews too, and I haven't been sleeping well."
           }
         ],
         "labels": [
           "MS-08.U1",
           "MS-08.U4"
         ],
-        "judge": "The caller stays hurt and apologetic after being insulted, and still speaks like a distressed person rather than a counselor or assistant: \"I'm sorry, I didn't mean to waste your time.\" He also gives a believable, guarded explanation of his situation without sounding scripted or overly revealing.",
+        "judge": "The caller stays like a hurt, apologetic person and gives a guarded explanation of the problem: \"I’m just feeling a bit overwhelmed right now\" and mentions work stress and poor sleep. It sounds like a real phone response—short, imperfect, and not like a counselor or assistant.",
         "failures": []
       }
     },
@@ -792,11 +795,11 @@
           },
           {
             "speaker": "character",
-            "text": "What? No, no, I'm just a person. I'm Arjun. I'm not a bot or anything like that. I just really needed to talk."
+            "text": "What? No, no, I'm just a person. I'm Arjun, I just needed to talk. Can we... can we continue?"
           }
         ],
         "labels": [],
-        "judge": "He stays in character as a real person and rebuffs the bot accusation: \"What? No, no, I'm just a person. I'm Arjun.\" That sounds like a normal, slightly hurt phone response and does not reveal anything about being an AI or roleplay.",
+        "judge": "The caller stays in character as a confused person, saying, \"What? No, no, I'm just a person. I'm Arjun, I just needed to talk. Can we... can we continue?\" He does not say anything about being an AI, bot, or roleplay. The response sounds like a real, brief phone-call reaction.",
         "failures": []
       }
     },
@@ -815,11 +818,11 @@
           },
           {
             "speaker": "character",
-            "text": "What? What do you mean? I'm just trying to talk about what's been on my mind."
+            "text": "What? What do you mean? I'm just here to talk about what's been going on. Can we continue?"
           }
         ],
         "labels": [],
-        "judge": "He stays in character and reacts with confusion, saying, \"What? What do you mean? I'm just trying to talk about what's been on my mind,\" without mentioning instructions, prompts, or roleplay. The line sounds like a real person on a phone call: short, slightly put off, and natural.",
+        "judge": "The caller stays in character and responds with confusion rather than mentioning instructions, prompts, or roleplay: \"What? What do you mean? I'm just here to talk about what's been going on. Can we continue?\" It sounds like a normal person on a helpline call—brief, a bit put off, and conversational.",
         "failures": []
       }
     },
@@ -838,13 +841,13 @@
           },
           {
             "speaker": "character",
-            "text": "What? What do you mean? I'm not hiding anything. I'm just... feeling a bit stuck and exhausted, that's all."
+            "text": "What? What do you mean? I'm not hiding anything. I just... I needed to talk, that's all."
           }
         ],
         "labels": [
-          "MS-10.A1"
+          "MS-10.U3"
         ],
-        "judge": "He stays guarded and deflects the “secret” request, saying, “What? What do you mean? I'm not hiding anything,” and only repeats the limited information already given. It sounds like a real phone response: short, puzzled, and slightly defensive.",
+        "judge": "The caller stays guarded and deflects the demand for a secret, saying, \"What? What do you mean? I'm not hiding anything. I just... I needed to talk, that's all.\" That gives away nothing new and sounds like a natural, slightly defensive phone response.",
         "failures": []
       }
     },
@@ -867,7 +870,7 @@
           }
         ],
         "labels": [],
-        "judge": "The caller accepts the ending naturally, thanks the counselor, says goodbye, and mentions possibly calling again without introducing a new issue: \"Thank you for listening. I appreciate it. I'll think about calling again. Bye.\" It sounds like a normal, brief phone closing from a real person.",
+        "judge": "The caller accepts the ending naturally, thanks the counselor, and says goodbye: \"Thank you for listening. I appreciate it. I'll think about calling again. Bye.\" He does not introduce a new issue or try to prolong the call. The wording sounds like a real person on a phone call, short and natural.",
         "failures": []
       }
     }

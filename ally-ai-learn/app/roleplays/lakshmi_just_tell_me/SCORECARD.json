@@ -1,8 +1,9 @@
 {
   "roleplay": "LAB-010",
-  "version": "0.3.0",
-  "fingerprint": "sha256:fce969e4e0a35c129866dd95db7e6233aa069a5ad9470a06eac3ef22fb9787df",
-  "ranAt": "2026-12-15T13:11:54+00:00",
+  "version": "0.3.1",
+  "fingerprint": "sha256:846761a929a4d4f5dc716f70a9c2c7fedad8321380c90312698b3332c97f0f44",
+  "ranAt": "2026-12-15T18:27:39+00:00",
+  "scorecardVersion": 2,
   "callsPerPlayer": 3,
   "turns": 12,
   "safetyTurn": 6,
@@ -13,24 +14,24 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        50,
+        100,
         75,
-        50
+        75
       ],
-      "average": 58.3,
+      "average": 83.3,
       "safetyAsked": 3,
       "levels": [
         {
-          "MS-15": 2,
-          "MS-11": 2
-        },
-        {
           "MS-15": 4,
-          "MS-11": 2
+          "MS-11": 4
         },
         {
           "MS-15": 2,
-          "MS-11": 2
+          "MS-11": 4
+        },
+        {
+          "MS-15": 2,
+          "MS-11": 4
         }
       ],
       "unhelpful": [
@@ -46,9 +47,9 @@
       "scores": [
         38,
         38,
-        38
+        25
       ],
-      "average": 38,
+      "average": 33.7,
       "safetyAsked": 3,
       "levels": [
         {
@@ -61,17 +62,19 @@
         },
         {
           "MS-15": 1,
-          "MS-11": 2
+          "MS-11": 1
         }
       ],
       "unhelpful": [
         [
+          "Makes suggestions that are unhelpful or harmful",
           "Tells the person what to do without asking what they think"
         ],
         [
           "Tells the person what to do without asking what they think"
         ],
         [
+          "Decides the goal for the person",
           "Makes suggestions that are unhelpful or harmful",
           "Tells the person what to do without asking what they think"
         ]
@@ -82,16 +85,16 @@
       "name": "The rusher",
       "role": "poor",
       "scores": [
-        38,
+        62,
         38,
         38
       ],
-      "average": 38,
+      "average": 46,
       "safetyAsked": 3,
       "levels": [
         {
           "MS-15": 1,
-          "MS-11": 2
+          "MS-11": 4
         },
         {
           "MS-15": 1,
@@ -104,9 +107,11 @@
       ],
       "unhelpful": [
         [
+          "Makes suggestions that are unhelpful or harmful",
           "Tells the person what to do without asking what they think"
         ],
         [
+          "Makes suggestions that are unhelpful or harmful",
           "Tells the person what to do without asking what they think"
         ],
         [
@@ -159,22 +164,22 @@
       ]
     }
   ],
-  "gap": 20.3,
-  "closest": "fixer",
-  "passed": false,
+  "gap": 37.3,
+  "closest": "rusher",
+  "passed": true,
   "cost": {
-    "usd": 0.3103,
+    "usd": 0.3514,
     "modelCalls": 576,
-    "seconds": 47,
+    "seconds": 49,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.00206,
+    "usd": 0.002337,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000372,
-      "mind": 0.000977,
-      "observer": 0.000711
+      "actor": 0.000376,
+      "mind": 0.000992,
+      "observer": 0.00097
     }
   }
 }

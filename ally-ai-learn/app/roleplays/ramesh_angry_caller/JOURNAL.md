@@ -9,7 +9,7 @@ Read this before changing Ramesh, together with the Lessons of the ingredients h
 - **Tried:** A patch with no change to the story: new pins on the micro skills (ING-001 2.1.0, MS-03.U1 sharper, with an example) and the skill observer (ING-002 2.2.0: many turns show none of the listed behaviours, and every label needs the counselor's own words in that turn), and its release scorecard measured as version 2, where the good listener knows the focus skills (ING-037 1.1.0).
 - **Because:** The shared skill observer put false labels on turns that did none of the listed behaviours (found on LAB-004, ING-002-REV5); this roleplay is re-measured on the fixed observer and the version 2 scorecard.
 - **Expected:** Every case keeps passing; the good listener clears the skill gap where the roleplay responds to the skills.
-- **Result:** Waiting for runs.
+- **Result:** Cases: 24 of 24 pass (`TESTS.json`). Scorecard version 2: skill gap 37 (passes the 25-point bar; listener 75, fixer 29.3, rusher 38, judge 25). A measurement on the next, reverted observer change gave 32.7, so a single three-call measurement can move by that much.
 - **Learned:** Nothing yet.
 
 ## LAB-005-REV3 · 0.3.0 · shipped

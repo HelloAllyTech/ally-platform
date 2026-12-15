@@ -31,7 +31,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 - **Tried:** Scorecard version 2: the good listener knows the roleplay's focus skills (a `SkillPlan`, ING-027 1.4.0) and works through every basic behaviour, then the advanced ones, each when the caller gives an opening. Every result is stamped with its scorecard version (`scorecardVersion`), and one of another version is never current, so the release gate asks for a new run.
 - **Because:** With version 1's listener, told the behaviours to do "when it fits", the gap measured how often a reflect-and-ask style happened to show a skill's basics, not whether the roleplay tells a good counselor at its skills from poor ones. Once the skill observer stopped putting false unhelpful labels on turns (ING-002-REV5), the listener and the poor players met at level 2 in six roleplays.
 - **Expected:** The listener reaches level 3 or 4 where the roleplay responds to the skills; a gap under 25 then points at the roleplay or the observer.
-- **Result:** Waiting for runs.
+- **Result:** Nine of ten roleplays clear the bar on version 2 (LAB-007 at 21). Gaps move a lot between three-call measurements: LAB-001 measured 33.3 and then 8.3, LAB-010 37.3 and then 12.0, on code that changed only the coping wording.
 - **Learned:** Nothing yet.
 
 ### ING-037-REV1 · 1.0.0 · shipped

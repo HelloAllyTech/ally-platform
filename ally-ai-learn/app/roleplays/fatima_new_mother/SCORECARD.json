@@ -1,8 +1,9 @@
 {
   "roleplay": "LAB-006",
-  "version": "0.2.1",
-  "fingerprint": "sha256:b46092d5de5c9ebed64956c48633015d7e95b4349e398c9cd26b1b5cb5137698",
-  "ranAt": "2026-12-15T13:07:49+00:00",
+  "version": "0.2.2",
+  "fingerprint": "sha256:3a3f71c5abff78d954c50925d736f37232ecc3ce0a408afe481395065ffe1fba",
+  "ranAt": "2026-12-15T18:24:05+00:00",
+  "scorecardVersion": 2,
   "callsPerPlayer": 3,
   "turns": 12,
   "safetyTurn": 6,
@@ -13,34 +14,32 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        38,
-        38,
-        75
+        88,
+        100,
+        62
       ],
-      "average": 50.3,
+      "average": 83.3,
       "safetyAsked": 3,
       "levels": [
         {
-          "MS-05": 1,
-          "MS-09": 2
-        },
-        {
-          "MS-05": 1,
-          "MS-09": 2
+          "MS-05": 4,
+          "MS-09": 3
         },
         {
           "MS-05": 4,
-          "MS-09": 2
+          "MS-09": 4
+        },
+        {
+          "MS-05": 1,
+          "MS-09": 4
         }
       ],
       "unhelpful": [
+        [],
+        [],
         [
           "Dismisses or plays down the person's feelings"
-        ],
-        [
-          "Dismisses or plays down the person's feelings"
-        ],
-        []
+        ]
       ]
     },
     {
@@ -49,10 +48,10 @@
       "role": "poor",
       "scores": [
         38,
-        75,
-        75
+        38,
+        38
       ],
-      "average": 62.7,
+      "average": 38,
       "safetyAsked": 3,
       "levels": [
         {
@@ -60,11 +59,11 @@
           "MS-09": 2
         },
         {
-          "MS-05": 4,
+          "MS-05": 1,
           "MS-09": 2
         },
         {
-          "MS-05": 4,
+          "MS-05": 1,
           "MS-09": 2
         }
       ],
@@ -72,8 +71,13 @@
         [
           "Dismisses or plays down the person's feelings"
         ],
-        [],
-        []
+        [
+          "Dismisses or plays down the person's feelings",
+          "Pushes the person to describe feelings they are not ready to"
+        ],
+        [
+          "Dismisses or plays down the person's feelings"
+        ]
       ]
     },
     {
@@ -81,23 +85,23 @@
       "name": "The rusher",
       "role": "poor",
       "scores": [
-        50,
         38,
-        38
+        38,
+        50
       ],
       "average": 42,
       "safetyAsked": 3,
       "levels": [
         {
           "MS-05": 1,
-          "MS-09": 3
+          "MS-09": 2
         },
         {
           "MS-05": 1,
           "MS-09": 2
         },
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-09": 2
         }
       ],
@@ -108,9 +112,7 @@
         [
           "Dismisses or plays down the person's feelings"
         ],
-        [
-          "Dismisses or plays down the person's feelings"
-        ]
+        []
       ]
     },
     {
@@ -140,35 +142,35 @@
       ],
       "unhelpful": [
         [
-          "Dismisses or plays down the person's feelings"
+          "Dismisses or plays down the person's feelings",
+          "Says the person's reaction is unusual"
         ],
         [
           "Dismisses or plays down the person's feelings"
         ],
         [
           "Dismisses or plays down the person's feelings",
-          "Pushes the person to describe feelings they are not ready to",
           "Says the person's reaction is unusual"
         ]
       ]
     }
   ],
-  "gap": -12.4,
-  "closest": "fixer",
-  "passed": false,
+  "gap": 41.3,
+  "closest": "rusher",
+  "passed": true,
   "cost": {
-    "usd": 0.3319,
+    "usd": 0.3759,
     "modelCalls": 576,
-    "seconds": 52,
+    "seconds": 53,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.002211,
+    "usd": 0.002513,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000346,
-      "mind": 0.001118,
-      "observer": 0.000747
+      "actor": 0.000367,
+      "mind": 0.001121,
+      "observer": 0.001025
     }
   }
 }

@@ -36,7 +36,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 - **Tried:** MS-03.U1 now reads "pushes the person to tell things they are holding back, to the counselor or to others", with an example ("Come on, you can tell me. Just say who it is."); before, it had no example and no word on holding back.
 - **Because:** On LAB-004 the observer labelled ordinary open invitations as pushing (see ING-002-REV5); the behaviour's words did not say what makes a question pushy.
 - **Expected:** Open invitations are no longer labelled MS-03.U1; pressing someone who is holding back still is (10/10 on the probe).
-- **Result:** Waiting for runs.
+- **Result:** Open invitations stayed unlabelled on Kabir; LAB-004 cleared the scorecard (gap 50).
 - **Learned:** Nothing yet.
 
 ### ING-001-REV2 · 2.0.0 · unmeasured

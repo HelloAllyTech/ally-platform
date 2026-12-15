@@ -9,7 +9,7 @@ Read this before changing Fatima, together with the Lessons of the ingredients s
 - **Tried:** A patch with no change to the story: new pins on the micro skills (ING-001 2.1.0, MS-03.U1 sharper, with an example) and the skill observer (ING-002 2.2.0: many turns show none of the listed behaviours, and every label needs the counselor's own words in that turn), and its release scorecard measured as version 2, where the good listener knows the focus skills (ING-037 1.1.0).
 - **Because:** The shared skill observer put false labels on turns that did none of the listed behaviours (found on LAB-004, ING-002-REV5); this roleplay is re-measured on the fixed observer and the version 2 scorecard.
 - **Expected:** Every case keeps passing; the good listener clears the skill gap where the roleplay responds to the skills.
-- **Result:** Waiting for runs.
+- **Result:** Cases: 24 of 25 pass (`TESTS.json`); failing: LAB-006-T04. Scorecard version 2: skill gap 41.3 (passes the 25-point bar; listener 83.3, fixer 38, rusher 42, judge 38). A measurement on the next, reverted observer change gave 50, so a single three-call measurement can move by that much. The failing case is about how the character answers a poor counselor and passed on master; the likely cause, not yet checked, is that the observer now gives fewer unhelpful labels, so the character's mind sours less (ING-002-REV5).
 - **Learned:** Nothing yet.
 
 ## LAB-006-REV3 · 0.2.1 · shipped

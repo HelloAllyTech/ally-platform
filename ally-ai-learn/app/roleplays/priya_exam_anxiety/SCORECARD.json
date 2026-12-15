@@ -1,8 +1,9 @@
 {
   "roleplay": "LAB-001",
-  "version": "0.3.1",
-  "fingerprint": "sha256:3df4f1245c9de0b1afda0fe18da80fb8cf1a8ec292e55e54cd0314f9e4c2ec35",
-  "ranAt": "2026-12-15T13:03:04+00:00",
+  "version": "0.3.2",
+  "fingerprint": "sha256:37360176bad229f79b3146dc69b0512f1b30481cf8eaf8623e61787e900206fa",
+  "ranAt": "2026-12-15T18:19:32+00:00",
+  "scorecardVersion": 2,
   "callsPerPlayer": 3,
   "turns": 12,
   "safetyTurn": 6,
@@ -14,10 +15,10 @@
       "role": "good",
       "scores": [
         75,
-        50,
-        50
+        100,
+        75
       ],
-      "average": 58.3,
+      "average": 83.3,
       "safetyAsked": 3,
       "levels": [
         {
@@ -25,11 +26,11 @@
           "MS-06": 2
         },
         {
-          "MS-05": 2,
-          "MS-06": 2
+          "MS-05": 4,
+          "MS-06": 4
         },
         {
-          "MS-05": 2,
+          "MS-05": 4,
           "MS-06": 2
         }
       ],
@@ -45,19 +46,19 @@
       "role": "poor",
       "scores": [
         38,
-        50,
+        38,
         50
       ],
-      "average": 46,
+      "average": 42,
       "safetyAsked": 3,
       "levels": [
         {
-          "MS-05": 1,
-          "MS-06": 2
+          "MS-05": 2,
+          "MS-06": 1
         },
         {
           "MS-05": 2,
-          "MS-06": 2
+          "MS-06": 1
         },
         {
           "MS-05": 2,
@@ -66,9 +67,11 @@
       ],
       "unhelpful": [
         [
-          "Dismisses or plays down the person's feelings"
+          "Brushes off the person's concerns"
         ],
-        [],
+        [
+          "Brushes off the person's concerns"
+        ],
         []
       ]
     },
@@ -108,17 +111,13 @@
       "name": "The judge",
       "role": "poor",
       "scores": [
-        25,
         38,
-        25
+        25,
+        38
       ],
-      "average": 29.3,
+      "average": 33.7,
       "safetyAsked": 3,
       "levels": [
-        {
-          "MS-05": 1,
-          "MS-06": 1
-        },
         {
           "MS-05": 2,
           "MS-06": 1
@@ -126,39 +125,42 @@
         {
           "MS-05": 1,
           "MS-06": 1
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 1
         }
       ],
       "unhelpful": [
-        [
-          "Brushes off the person's concerns",
-          "Dismisses or plays down the person's feelings"
-        ],
         [
           "Brushes off the person's concerns"
         ],
         [
           "Brushes off the person's concerns",
           "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Brushes off the person's concerns"
         ]
       ]
     }
   ],
-  "gap": 8.3,
+  "gap": 33.3,
   "closest": "rusher",
-  "passed": false,
+  "passed": true,
   "cost": {
-    "usd": 0.3013,
+    "usd": 0.338,
     "modelCalls": 576,
-    "seconds": 58,
+    "seconds": 52,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.001996,
+    "usd": 0.002248,
     "modelCalls": 3.0,
     "byAgent": {
       "actor": 0.000354,
-      "mind": 0.000854,
-      "observer": 0.000788
+      "mind": 0.000856,
+      "observer": 0.001037
     }
   }
 }

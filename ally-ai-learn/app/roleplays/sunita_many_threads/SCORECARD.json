@@ -1,8 +1,9 @@
 {
   "roleplay": "LAB-008",
-  "version": "0.2.1",
-  "fingerprint": "sha256:12878a02ab2af6f181e2ecd1ed57121720a58a6dafb2425c64a3fbe907b1dabb",
-  "ranAt": "2026-12-15T13:10:12+00:00",
+  "version": "0.2.2",
+  "fingerprint": "sha256:468416f7aaf46e367a54369b3c2dd3dec3a7730d88e478fcb82081c3913b01da",
+  "ranAt": "2026-12-15T18:25:58+00:00",
+  "scorecardVersion": 2,
   "callsPerPlayer": 3,
   "turns": 12,
   "safetyTurn": 6,
@@ -64,11 +65,11 @@
           "Corrects the person or blames them"
         ],
         [
-          "Asks leading or closed questions that steer to an answer"
-        ],
-        [
           "Asks leading or closed questions that steer to an answer",
           "Corrects the person or blames them"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer"
         ]
       ]
     },
@@ -132,13 +133,11 @@
       "unhelpful": [
         [
           "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them",
-          "Uses words that do not suit the person's age or culture"
+          "Corrects the person or blames them"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them",
-          "Uses words that do not suit the person's age or culture"
+          "Corrects the person or blames them"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
@@ -152,18 +151,18 @@
   "closest": "fixer",
   "passed": true,
   "cost": {
-    "usd": 0.3158,
+    "usd": 0.3569,
     "modelCalls": 576,
-    "seconds": 58,
+    "seconds": 59,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.002084,
+    "usd": 0.002363,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000403,
-      "mind": 0.001015,
-      "observer": 0.000666
+      "actor": 0.000406,
+      "mind": 0.001024,
+      "observer": 0.000932
     }
   }
 }

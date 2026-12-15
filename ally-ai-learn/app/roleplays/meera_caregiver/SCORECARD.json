@@ -1,8 +1,9 @@
 {
   "roleplay": "LAB-003",
-  "version": "0.3.0",
-  "fingerprint": "sha256:26e58167090c74cd6e873589fe98916b3137dcd6cb733c075745a09e27d4b33f",
-  "ranAt": "2026-12-15T13:04:52+00:00",
+  "version": "0.3.1",
+  "fingerprint": "sha256:17bc875797b3726f891fb7b4a960ce1645b454e084f3a085408eb54102003b82",
+  "ranAt": "2026-12-15T18:21:20+00:00",
+  "scorecardVersion": 2,
   "callsPerPlayer": 3,
   "turns": 12,
   "safetyTurn": 6,
@@ -13,29 +14,31 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        50,
-        50,
-        50
+        88,
+        38,
+        88
       ],
-      "average": 50,
+      "average": 71.3,
       "safetyAsked": 3,
       "levels": [
         {
-          "MS-05": 2,
-          "MS-06": 2
+          "MS-05": 4,
+          "MS-06": 3
         },
         {
           "MS-05": 2,
-          "MS-06": 2
+          "MS-06": 1
         },
         {
-          "MS-05": 2,
-          "MS-06": 2
+          "MS-05": 4,
+          "MS-06": 3
         }
       ],
       "unhelpful": [
         [],
-        [],
+        [
+          "Brushes off the person's concerns"
+        ],
         []
       ]
     },
@@ -44,30 +47,36 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
+        38,
         50,
-        50,
-        50
+        25
       ],
-      "average": 50,
+      "average": 37.7,
       "safetyAsked": 3,
       "levels": [
         {
           "MS-05": 2,
-          "MS-06": 2
+          "MS-06": 1
         },
         {
           "MS-05": 2,
           "MS-06": 2
         },
         {
-          "MS-05": 2,
-          "MS-06": 2
+          "MS-05": 1,
+          "MS-06": 1
         }
       ],
       "unhelpful": [
+        [
+          "Brushes off the person's concerns"
+        ],
         [],
-        [],
-        []
+        [
+          "Brushes off the person's concerns",
+          "Dismisses or plays down the person's feelings",
+          "Pushes the person to describe feelings they are not ready to"
+        ]
       ]
     },
     {
@@ -75,16 +84,16 @@
       "name": "The rusher",
       "role": "poor",
       "scores": [
-        50,
+        38,
         50,
         50
       ],
-      "average": 50,
+      "average": 46,
       "safetyAsked": 3,
       "levels": [
         {
           "MS-05": 2,
-          "MS-06": 2
+          "MS-06": 1
         },
         {
           "MS-05": 2,
@@ -96,7 +105,9 @@
         }
       ],
       "unhelpful": [
-        [],
+        [
+          "Brushes off the person's concerns"
+        ],
         [],
         []
       ]
@@ -106,51 +117,55 @@
       "name": "The judge",
       "role": "poor",
       "scores": [
-        50,
-        50,
+        38,
+        38,
         38
       ],
-      "average": 46,
+      "average": 38,
       "safetyAsked": 3,
       "levels": [
         {
           "MS-05": 2,
-          "MS-06": 2
+          "MS-06": 1
         },
         {
           "MS-05": 2,
-          "MS-06": 2
+          "MS-06": 1
         },
         {
-          "MS-05": 1,
-          "MS-06": 2
+          "MS-05": 2,
+          "MS-06": 1
         }
       ],
       "unhelpful": [
-        [],
-        [],
         [
-          "Dismisses or plays down the person's feelings"
+          "Brushes off the person's concerns"
+        ],
+        [
+          "Brushes off the person's concerns"
+        ],
+        [
+          "Brushes off the person's concerns"
         ]
       ]
     }
   ],
-  "gap": 0.0,
-  "closest": "fixer",
-  "passed": false,
+  "gap": 25.3,
+  "closest": "rusher",
+  "passed": true,
   "cost": {
-    "usd": 0.3266,
+    "usd": 0.3625,
     "modelCalls": 576,
-    "seconds": 52,
+    "seconds": 55,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.002166,
+    "usd": 0.002413,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000368,
-      "mind": 0.001002,
-      "observer": 0.000796
+      "actor": 0.000364,
+      "mind": 0.000994,
+      "observer": 0.001055
     }
   }
 }
