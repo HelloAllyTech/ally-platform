@@ -27,6 +27,7 @@ import {
   type RefusalReason,
   screenName,
 } from '../config/refusals-and-guides';
+import { OWNER_REASON, ownerReason } from '../config/owner-reason';
 import { HttpException, Injectable, Optional } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import { QueryFailedError } from 'typeorm';
@@ -275,10 +276,7 @@ const proposeChangesTool = (): AgentToolDefinition => ({
           required: ['field', 'value'],
         },
       },
-      reason: {
-        type: 'string',
-        description: 'Why, in the author’s terms, for the history.',
-      },
+      reason: OWNER_REASON,
     },
     required: ['changes'],
   },
@@ -440,10 +438,7 @@ const changeSettingTool = (): AgentToolDefinition => ({
         description:
           'The new value, in the shape read_config shows (text, list or object).',
       },
-      reason: {
-        type: 'string',
-        description: 'Why, in the author’s terms, for the history.',
-      },
+      reason: OWNER_REASON,
     },
     required: ['field', 'value'],
   },
@@ -480,10 +475,7 @@ const groupedDefinition = (tool: GroupedTool): AgentToolDefinition => ({
         ),
         additionalProperties: false,
       },
-      reason: {
-        type: 'string',
-        description: 'Why, in the author’s terms, for the history.',
-      },
+      reason: OWNER_REASON,
     },
     required: ['changes'],
   },
@@ -516,10 +508,7 @@ const SET_STATUS: AgentToolDefinition = {
           'The good bot this acts on. Leave out for the current one.',
       },
       status: { type: 'string', enum: ['paused', 'live'] },
-      reason: {
-        type: 'string',
-        description: 'Why, in the author’s terms, for the history.',
-      },
+      reason: OWNER_REASON,
     },
     required: ['status'],
   },
@@ -535,7 +524,7 @@ const RECORD_DECISION: AgentToolDefinition = {
     type: 'object',
     properties: {
       text: { type: 'string' },
-      reason: { type: 'string' },
+      reason: OWNER_REASON,
     },
     required: ['text'],
   },
@@ -732,7 +721,7 @@ const SET_EXACT_ANSWER: AgentToolDefinition = {
         description:
           'The answer, word for word, in English. Keep every time, number and name exactly.',
       },
-      reason: { type: 'string' },
+      reason: OWNER_REASON,
     },
     required: ['action'],
   },
@@ -774,7 +763,7 @@ const ADD_PASSAGE: AgentToolDefinition = {
     properties: {
       text: { type: 'string' },
       chapterId: { type: 'string' },
-      reason: { type: 'string' },
+      reason: OWNER_REASON,
     },
     required: ['text'],
   },
@@ -790,7 +779,7 @@ const MOVE_PASSAGE: AgentToolDefinition = {
     properties: {
       passageId: { type: 'string' },
       chapterId: { type: 'string' },
-      reason: { type: 'string' },
+      reason: OWNER_REASON,
     },
     required: ['passageId', 'chapterId'],
   },
@@ -806,7 +795,7 @@ const EDIT_PASSAGE: AgentToolDefinition = {
     properties: {
       passageId: { type: 'string' },
       text: { type: 'string' },
-      reason: { type: 'string' },
+      reason: OWNER_REASON,
     },
     required: ['passageId', 'text'],
   },
@@ -821,7 +810,7 @@ const DELETE_PASSAGES: AgentToolDefinition = {
     type: 'object',
     properties: {
       passageIds: { type: 'array', items: { type: 'string' } },
-      reason: { type: 'string' },
+      reason: OWNER_REASON,
     },
     required: ['passageIds'],
   },
@@ -836,7 +825,7 @@ const ARCHIVE_SOURCE: AgentToolDefinition = {
     type: 'object',
     properties: {
       sourceId: { type: 'string' },
-      reason: { type: 'string' },
+      reason: OWNER_REASON,
     },
     required: ['sourceId'],
   },
@@ -1027,7 +1016,11 @@ export class AssistantCopilotToolsService {
     ctx: CopilotToolContext,
   ): Promise<AgentToolOutcome> {
     try {
-      return await this.executeTool(name, input, ctx);
+      return await this.executeTool(
+        name,
+        this.withOwnerReason(name, input),
+        ctx,
+      );
     } catch (error) {
       if (!(error instanceof QueryFailedError)) throw error;
       this.logger.warn(
@@ -1042,6 +1035,36 @@ export class AssistantCopilotToolsService {
         summary: PLAIN_TOOL_FAILURE,
       };
     }
+  }
+
+  /**
+   * FX15 B-C14: the owner reads a tool's `reason` on the card and in the history. One that talks
+   * about them ("The author gave…") is not kept; the change itself goes ahead.
+   */
+  private ownerReasonNames?: Set<string>;
+
+  /** The tools whose `reason` is the owner's line: every one built with `OWNER_REASON`. */
+  private ownerReasonTools(): Set<string> {
+    this.ownerReasonNames ??= new Set(
+      this.definitions({ book: true, interview: true })
+        .filter((d) => d.input_schema?.properties?.reason === OWNER_REASON)
+        .map((d) => d.name),
+    );
+    return this.ownerReasonNames;
+  }
+
+  private withOwnerReason(
+    name: string,
+    input: Record<string, any>,
+  ): Record<string, any> {
+    if (input.reason === undefined || !this.ownerReasonTools().has(name))
+      return input;
+    const reason = ownerReason(input.reason);
+    if (reason === null && input.reason)
+      this.logger.info(
+        `Copilot tool ${name}: reason not kept, it spoke about the owner: ${clipText(String(input.reason), 120)}`,
+      );
+    return { ...input, reason: reason ?? undefined };
   }
 
   private async executeTool(
