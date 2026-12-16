@@ -19,6 +19,12 @@ export interface GenerationRunRequest {
   explorationShare: number;
   evidenceBar: { minSignals: number; minPersonNotes: number };
   sources: string[];
+  /** The read tools the researcher may call (never the submit or renew tools). */
+  tools: {
+    name: string;
+    description: string;
+    input_schema: Record<string, unknown>;
+  }[];
   notes: {
     id: string;
     source: string;

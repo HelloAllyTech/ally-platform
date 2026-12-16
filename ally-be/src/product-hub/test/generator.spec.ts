@@ -449,6 +449,27 @@ describe('Hub agent generator (chunk 13g)', () => {
       expect(w.store.notStartedIdeas).not.toHaveBeenCalled();
       expect(w.posted[0].sources).not.toContain('roadmap_ideas');
       expect(w.posted[0].freshLook).toBe(true);
+      // 12-16: the researcher's read tools travel in the start body (prod ran with none, so it
+      // never researched). Every enabled tool source, never the submit or renew tools.
+      const sent = (
+        w.posted[0].tools as { name: string; description: string }[]
+      ).map((t) => t.name);
+      expect(sent).toEqual(
+        expect.arrayContaining([
+          'hub_gen_bug_findings',
+          'hub_gen_ux_signals',
+          'hub_gen_issue_reports',
+          'hub_gen_pm_findings',
+          'hub_gen_web_search',
+        ]),
+      );
+      expect(sent).not.toContain('submit_drafts');
+      expect(sent).not.toContain('hub_gen_renew_token');
+      expect(
+        (w.posted[0].tools as { description: string }[]).every(
+          (t) => t.description,
+        ),
+      ).toBe(true);
       w.store.runs[0].status = 'finished';
 
       w.store.raw = { enabled: true, sources: { roadmap_ideas: true } };
