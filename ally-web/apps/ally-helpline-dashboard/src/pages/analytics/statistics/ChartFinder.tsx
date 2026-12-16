@@ -79,7 +79,11 @@ export const ChartFinder: FunctionComponent<ChartFinderProps> = ({ charts, views
   };
 
   return (
-    <div ref={box} className="relative w-72 max-w-full" data-testid="statistics-chart-finder">
+    <div
+      ref={box}
+      className="relative w-64 max-w-full max-md:flex-1"
+      data-testid="statistics-chart-finder"
+    >
       <input
         type="search"
         role="combobox"
@@ -108,7 +112,7 @@ export const ChartFinder: FunctionComponent<ChartFinderProps> = ({ charts, views
             setOpen(false);
           }
         }}
-        className="min-h-11 w-full rounded border border-border-light px-3 text-sm text-typography-900"
+        className="min-h-9 w-full rounded border border-border-light px-3 text-sm text-typography-900"
         data-testid="statistics-chart-finder-input"
       />
       {open && words.length > 0 && (

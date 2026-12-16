@@ -1,3 +1,4 @@
+import { fenceScrub } from 'src/strategy-agent/util/strategy-fence.util';
 import {
   BadRequestException,
   ConflictException,
@@ -530,10 +531,12 @@ export class HubGeneratorService
         if (!hubAgentSettings(r.settings).sources[source])
           throw new AgentGatewayRefusal('source_off');
         const items = (await run(i, c)).slice(0, L.TOOL_ITEMS_MAX);
-        await this.store.addSeenRefs(
-          r.id,
-          items.map((x) => x.sourceRef),
-        );
+        // The model reads refs through the gateway's fence: remember both forms.
+        await this.store.addSeenRefs(r.id, [
+          ...new Set(
+            items.flatMap((x) => [x.sourceRef, fenceScrub(x.sourceRef)]),
+          ),
+        ]);
         return { ok: true, source, items };
       },
     });

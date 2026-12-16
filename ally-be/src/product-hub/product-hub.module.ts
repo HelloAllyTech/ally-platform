@@ -149,6 +149,7 @@ import { HubAgentSourceAccess } from './front-door/hub-agent-sources';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
 import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
+import { HubPrivacyFence } from './privacy/hub-privacy-fence';
 import { PRD_DOCUMENT_HOOK } from './prd-document/prd-document.hook';
 import { PrdDocumentService } from './prd-document/prd-document.service';
 import {
@@ -215,6 +216,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubGeneratorController,
   ],
   providers: [
+    HubPrivacyFence,
     ProductHubAccessService,
     ProductHubSettingsService,
     OldRoadmapReader,
