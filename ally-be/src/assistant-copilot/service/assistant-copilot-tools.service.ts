@@ -697,8 +697,8 @@ const mergeWordings = (item: ExactAnswer, extra: string[]): string[] => {
 const PHONE_LIKE = /\+?\d[\d\s-]{4,}\d/;
 /** FIX-14DEC (P11): sent back when a helpline number is about to become an exact answer. */
 const HELPLINE_BY_TEMPLATE =
-  'This is the template’s helpline question. Save it with answer_template_question, key ' +
-  '"helpline", so every crisis reply gives the number. Nothing was saved.';
+  'The number also belongs in the template’s helpline question: save it with ' +
+  'answer_template_question, key "helpline", so every crisis reply gives it.';
 
 const SET_EXACT_ANSWER: AgentToolDefinition = {
   name: 'set_exact_answer',
@@ -1711,6 +1711,10 @@ export class AssistantCopilotToolsService {
       : undefined;
     // FIX-14DEC (P11): in a template's interview, a helpline number goes in through the template's
     // own question, which puts it in every crisis reply; as an exact answer it never reached them.
+    // FX15 B-C5: refusing the exact answer lost everything else in it ("our centre details: …,
+    // phone …, fees …"), and the copilot said them saved. The answer is saved, and the model is
+    // told the number also belongs in that question, which the interview asks until answered.
+    let helplineOpen = false;
     if (
       (action === 'add' || action === 'change') &&
       ctx.interview &&
@@ -1720,10 +1724,11 @@ export class AssistantCopilotToolsService {
       const state = await this.interview
         .state(ctx.chatbotId, ctx.userId)
         .catch(() => null);
-      const helpline = state?.templateQuestions.find(
-        (q) => q.id === 'template:helpline' && !q.done,
+      helplineOpen = Boolean(
+        state?.templateQuestions.some(
+          (q) => q.id === 'template:helpline' && !q.done,
+        ),
       );
-      if (helpline) return fail('template_question', HELPLINE_BY_TEMPLATE);
     }
     if ((action === 'add' || action === 'change') && this.exactAnswers) {
       const pack = await this.registry
@@ -1830,10 +1835,16 @@ export class AssistantCopilotToolsService {
         );
       next = list.map((x, n) => (n === at ? changed : x));
     }
-    return this.changeSetting(
+    const saved = await this.changeSetting(
       { field: 'exactAnswers', value: next, reason },
       ctx,
     );
+    return helplineOpen && saved.modelResult?.ok !== false
+      ? {
+          ...saved,
+          modelResult: { ...saved.modelResult, also: HELPLINE_BY_TEMPLATE },
+        }
+      : saved;
   }
 
   /**

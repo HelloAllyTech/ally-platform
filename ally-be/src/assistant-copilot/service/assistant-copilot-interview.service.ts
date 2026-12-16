@@ -424,6 +424,19 @@ export class AssistantCopilotInterviewService {
     return Object.fromEntries(snapshot.fields.map((f) => [f.name, f.value]));
   }
 
+  /** FX15 B-C5: whether the bot's helpline (the numbers every crisis reply gives) holds one. */
+  private async helplineSet(chatbotId: string): Promise<boolean> {
+    try {
+      const [row] = (await this.installs.manager.query(
+        `SELECT settings->>'helplineNumbers' AS numbers FROM chatbots WHERE id = $1`,
+        [chatbotId],
+      )) as { numbers: string | null }[];
+      return /\d{3,}/.test(row?.numbers ?? '');
+    } catch {
+      return false;
+    }
+  }
+
   /** How many sources it has, and how many are still being read (RX1 C8d). */
   private async sources(
     chatbotId: string,
@@ -485,17 +498,20 @@ export class AssistantCopilotInterviewService {
       seen.meta,
     );
     const languageOnCard = isFilled('languages', seen.proposed.languages);
+    const helplineSet = await this.helplineSet(chatbotId);
     return template.setup.map((q) => {
       const answered =
         isFilled(q.key, answers[q.key]) ||
         typeof answers[q.key] === 'boolean' ||
         templateAnswerFound(q, seen.values, {
           languageAnswered: languageSaved,
+          helplineSet,
         });
       const proposed =
         !answered &&
         templateAnswerFound(q, withCards, {
           languageAnswered: languageSaved || languageOnCard,
+          helplineSet,
         });
       return {
         key: q.key,

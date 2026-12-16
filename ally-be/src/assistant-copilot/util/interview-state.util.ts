@@ -678,10 +678,16 @@ const plainWords = (text: string) =>
 export function templateAnswerFound(
   q: TemplateQuestionShape,
   values: Record<string, unknown>,
-  opts: { languageAnswered: boolean },
+  opts: { languageAnswered: boolean; helplineSet?: boolean },
 ): boolean {
   const fills = (q.fills ?? []).map((f) => f.to);
   if (fills.includes('languages') && opts.languageAnswered) return true;
+  // FX15 B-C5: a question that fills the helpline puts its number in every crisis reply. A phone
+  // number elsewhere (the centre's details as an exact answer) doesn't, so it is answered only
+  // when the helpline itself is set.
+  if (fills.includes('helpline') && opts.helplineSet !== undefined) {
+    return opts.helplineSet;
+  }
   const places = textOf([
     values.humanContact,
     values.handover,
