@@ -25,8 +25,12 @@ from app.core.strategy_agent.schemas import ModelPrice, ToolDef
 
 
 class _Camel(BaseModel):
+    # ally-be sends user ids as numbers; ids are strings here (coerce, never refuse).
     model_config = ConfigDict(
-        alias_generator=to_camel, populate_by_name=True, extra="ignore"
+        alias_generator=to_camel,
+        populate_by_name=True,
+        extra="ignore",
+        coerce_numbers_to_str=True,
     )
 
 
@@ -59,7 +63,8 @@ class FeedbackIn(_Camel):
 
 class OpportunityIn(_Camel):
     id: str
-    code: str
+    #: ally-be sends null for an Opportunity without a code yet.
+    code: Optional[str] = None
     title: str
     problem: str = ""
     #: ally-be's stage; `rejected` (or a `rejectedFeedback`) marks a rejected one.

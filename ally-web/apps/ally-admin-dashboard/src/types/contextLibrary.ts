@@ -471,22 +471,6 @@ export interface ContextChangesQuery {
   limit?: number;
 }
 
-/* ── Reader keys (Connect Claude Code) ───────────────────────────────── */
-
-/** One of your read-only keys. The key itself is never listed, only its prefix. */
-export interface ContextReaderKey {
-  id: string;
-  label: string;
-  keyPrefix: string;
-  lastUsedAt?: string | null;
-  createdAt?: string;
-}
-
-/** `POST reader-keys`: the only response that ever carries the key. */
-export interface ContextReaderKeyCreated extends ContextReaderKey {
-  key: string;
-}
-
 /* ── Release steps (the automatic rollout after a release) ───────────── */
 
 export type ContextRolloutCorpus = "character_library" | "ally_guide_library" | "debrief_knowledge";

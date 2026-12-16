@@ -413,17 +413,14 @@ export interface RoleplayLabRunPage {
   nextBefore: number | null;
 }
 
-export interface RoleplayLabAgentKeyRow {
+/**
+ * Who calls the Lab's MCP tools: the Ally MCP key (named on every wisdom-store write), its owner,
+ * and whether it may write (`write` when the key has Lab write ticked).
+ */
+export interface RoleplayLabMcpCaller {
   id: string;
-  label: string;
-  /** `read`, or `write`: may also record in the Lab's wisdom store. */
+  ownerId: number;
   scope: 'read' | 'write';
-  keyPrefix: string;
-  lastUsedAt: string | null;
-  revokedAt: string | null;
-  createdAt: string;
-  /** Whose key it is; a key stops working when its owner loses the Lab toggle. */
-  owner: RoleplayLabPerson | null;
 }
 
 /** A voice from the voice catalog (`scenario_voices`), as the Lab's picker lists it. */

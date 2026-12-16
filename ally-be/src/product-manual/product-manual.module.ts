@@ -6,7 +6,6 @@ import { ProductPlanningModule } from 'src/product-planning/product-planning.mod
 import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
 import { ManualAdminController } from './controller/manual-admin.controller';
 import { ManualController } from './controller/manual.controller';
-import { ManualAgentKey } from './entity/manual-agent-key.entity';
 import { ManualConversation } from './entity/manual-conversation.entity';
 import { ManualLink } from './entity/manual-link.entity';
 import { ManualPage } from './entity/manual-page.entity';
@@ -27,8 +26,9 @@ import { ManualStateService } from './service/manual-state.service';
 
 /**
  * Product Manual, core half (docs/product-manual.md): the DB-backed pages, their revisions, links,
- * search, map, change log, settings, budget and proposals, plus the reader and admin controllers. The
- * chat, weekly agent and proposal MCP live in the agent half, which imports this module and uses the
+ * search, map, change log, settings, budget and proposals, plus the reader and admin controllers, and
+ * the coding agents' tools (`ManualMcpToolsService`, served by the one Ally MCP in `src/ally-mcp`).
+ * The chat and the weekly agent live in the agent half, which imports this module and uses the
  * exported services (`ManualPageService.write` is the only way a page's text changes).
  *
  * FeatureToggleService (the state's analytics / admin flags) comes from the global AuthorizationModule.
@@ -42,7 +42,6 @@ import { ManualStateService } from './service/manual-state.service';
       ManualProposal,
       ManualSettings,
       ManualRun,
-      ManualAgentKey,
       ManualConversation,
     ]),
     // RoadmapDraftService + RoadmapItemReadService, for the chat half.

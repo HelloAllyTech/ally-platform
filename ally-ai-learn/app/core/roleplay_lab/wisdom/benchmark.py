@@ -76,7 +76,6 @@ STRIP_PATHS = (
     "ally-ai-learn/app/core/roleplay_lab/devtools",
     "ally-ai-learn/app/core/roleplay_lab/case_runner.py",
     "ally-ai-learn/app/core/roleplay_lab/practice.py",
-    "ally-ai-learn/.mcp.json",
     "ally-be/src/roleplay-lab",
     "ally-web/apps/ally-admin-dashboard/src/pages/RoleplayLab",
     "helloallytech.github.io",

@@ -118,7 +118,7 @@ describe('AllyMcpServerService', () => {
     ]);
   });
 
-  it('routes each call to its tool set, as that tool set’s own server would', async () => {
+  it('routes each call to its tool set, through its own module’s tools service', async () => {
     const { server, contextLibrary, manual, lab, blog } = stubs();
     const who = caller(ALL, { labWrite: true });
     await server.handle(call('search_context', { queries: ['x'] }), who);

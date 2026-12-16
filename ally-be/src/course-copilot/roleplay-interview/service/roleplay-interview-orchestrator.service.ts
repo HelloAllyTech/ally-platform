@@ -42,16 +42,19 @@ import { RoleplayInterviewMessage } from '../../entity/roleplay-interview-messag
 import { RoleplayInterviewMessageRepository } from '../repository/roleplay-interview.repository';
 import { RoleplayInterviewSessionService } from './roleplay-interview-session.service';
 import {
+  characterChoiceProblem,
   roleplayPilotPosition,
   RoleplayInterviewToolContext,
   RoleplayInterviewToolsService,
   statedBasics,
   trainerAskedForNewCharacter,
+  trainerAskedToAddState,
   trainerKeptCharacter,
 } from './roleplay-interview-tools.service';
 import {
   competencyCardShown,
   countStageQuestions,
+  planRefusal,
   renderRoleplayPilotStage,
 } from '../util/roleplay-pilot-stages.util';
 import {
@@ -82,6 +85,7 @@ import {
   ROLEPLAY_INTERVIEW_RECEIPT_VOCABULARY,
   ROLEPLAY_INTERVIEW_TURN_RULES,
   ROLEPLAY_INTERVIEW_TURN_VOCABULARY,
+  roleplayInterviewPlanEditProblems,
   roleplayInterviewProseQuestionProblems,
   roleplayInterviewQuestionProblems,
 } from '../util/roleplay-interview-turn.util';
@@ -99,6 +103,9 @@ const REFUSED_QUESTION_REPLIES: Record<string, string> = {
     'Which competency should this roleplay practise? Tell me in your own words and I will ' +
     'match it to the library — you can name more than one.',
 };
+const NEXT_STEP_PLAN_READY =
+  'I have everything I need for the plan. Say "show the plan" and I will draft it, or tell me ' +
+  'anything you would like changed first.';
 const REFUSED_QUESTION_REPLY =
   'Before that, I still need a detail for the brief — the Brief tab shows what is missing. ' +
   'Tell me in your own words, or say "go with your recommendation".';
@@ -106,18 +113,27 @@ const REFUSED_QUESTION_REPLY =
 export function refusedQuestionReply(
   keys: string[],
   missing: string[] = [],
+  planReady = false,
 ): string | null {
   const refused = keys.find((key) => key.startsWith('ask_refused:'));
-  if (!refused) return null;
-  const known = REFUSED_QUESTION_REPLIES[refused.slice('ask_refused:'.length)];
+  // A turn that ended asking nothing, twice: the trainer saw "I'm ready to draft the plan now…"
+  // and a warning, with nothing to press (Ankita's test, 2026-12-16).
+  const stalled = !refused && keys.includes('no_next_step');
+  if (!refused && !stalled) return null;
+  if (stalled && planReady) return NEXT_STEP_PLAN_READY;
+  const known = refused
+    ? REFUSED_QUESTION_REPLIES[refused.slice('ask_refused:'.length)]
+    : undefined;
   if (known) return known;
   // Name the gap: "the Brief tab shows what is missing" left the trainer guessing, and they
   // typed "carry on" until the agent looped (Ankita, 2026-12-15).
   const gaps = missing
     .map((gap) => gap.split(/[:(]/)[0].trim())
     .filter((gap) => gap && gap.length <= 80);
+  if (stalled && !gaps.length) return null;
+  const lead = stalled ? 'Next, I need' : 'Before that, I still need';
   return gaps.length
-    ? `Before that, I still need ${gaps.join(' and ')}. Tell me in your own words, or say ` +
+    ? `${lead} ${gaps.join(' and ')}. Tell me in your own words, or say ` +
         '"go with your recommendation".'
     : REFUSED_QUESTION_REPLY;
 }
@@ -350,6 +366,7 @@ export class RoleplayInterviewOrchestratorService {
       .map((value) => String(value ?? '').trim())
       .filter(Boolean)
       .join(' ');
+    const hadPlan = Boolean(context.session.plan);
     const maxIterations = Math.max(
       1,
       Number(this.configService.courseCopilot?.maxToolIterations) ||
@@ -384,6 +401,11 @@ export class RoleplayInterviewOrchestratorService {
         claimsChange: claimsRoleplayInterviewChange,
         extraProblems: async (ending) => [
           ...roleplayInterviewQuestionProblems(ending),
+          ...roleplayInterviewPlanEditProblems(
+            hadPlan,
+            trainerAskedToAddState(typedWords || undefined),
+            context.changes.planVersion !== null,
+          ),
           ...(await this.refusedQuestionProblems(ending, context)),
           ...roleplayInterviewProseQuestionProblems(
             ending,
@@ -391,6 +413,7 @@ export class RoleplayInterviewOrchestratorService {
               context.changes.planVersion !== null,
             typedWords || null,
             (roleplayPilotPosition(context)?.questionsLeft ?? 1) > 0,
+            this.planReady(context),
           ),
         ],
         // A question still refused after it was sent back once goes out as a next step the
@@ -400,6 +423,7 @@ export class RoleplayInterviewOrchestratorService {
             keys,
             roleplayPilotPosition(context)?.missing ??
               stillNeeded(context.session.brief),
+            this.planReady(context),
           ),
         execute: (name, input) =>
           this.toolsService.execute(name, input, context),
@@ -720,6 +744,17 @@ export class RoleplayInterviewOrchestratorService {
    * Record a pick on a question that names a brief field (`field`, options with `value`). The
    * same checks as update_brief apply; the note tells the model what was recorded, or why not.
    */
+  /** Whether propose_plan would get past the brief and stage checks right now. */
+  private planReady(context: RoleplayInterviewToolContext): boolean {
+    const brief = context.session.brief ?? {};
+    const position = roleplayPilotPosition(context);
+    return (
+      !stillNeeded(brief).length &&
+      !characterChoiceProblem(brief) &&
+      !(position && planRefusal(position))
+    );
+  }
+
   async recordAnswer(
     dto: RoleplayInterviewMessageDto,
     history: RoleplayInterviewMessage[],

@@ -374,9 +374,15 @@ export async function* runValidatedTurn(
       ending,
       rewritten ?? message,
       problems
+        // A rewrite settles a problem the problem says it settles (master) or the agent lists
+        // (FX15 B-C2).
         .filter(
           (problem) =>
-            !rewritten || !agent.rewriteSettles?.includes(problem.key),
+            !rewritten ||
+            !(
+              problem.settledByRewrite ||
+              agent.rewriteSettles?.includes(problem.key)
+            ),
         )
         .map((problem) => problem.toUser),
     );
@@ -622,7 +628,12 @@ async function replyProblems(
 
   if (agent.extraProblems) {
     problems.push(
-      ...(await agent.extraProblems({ name: endingName, input, message })),
+      ...(await agent.extraProblems({
+        name: endingName,
+        input,
+        message,
+        holdsQuestion: turn.held.some(isQuestionFrame),
+      })),
     );
   }
 

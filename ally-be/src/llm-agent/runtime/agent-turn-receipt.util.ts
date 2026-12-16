@@ -75,7 +75,18 @@ export function describeToolFailure(result: Record<string, any>): string {
         )
         .filter(Boolean)
     : [];
-  if (!errors.length) return clipText(base, 200);
+  if (!errors.length) {
+    if (base.length <= 200) return base;
+    // Long guidance for the model, cut mid-word ("…a pass…"): its whole sentences that fit say
+    // what went wrong without the trailing advice (Ankita's test, 2026-12-16).
+    const sentences = base.match(/[^.!?]+[.!?]+(?:\s+|$)/g) ?? [];
+    let kept = '';
+    for (const sentence of sentences) {
+      if ((kept + sentence).trim().length > 200) break;
+      kept += sentence;
+    }
+    return kept.trim() || clipText(base, 200);
+  }
   const listed = `${errors.slice(0, 2).join('; ')}${
     errors.length > 2 ? ` (+${errors.length - 2} more)` : ''
   }`;

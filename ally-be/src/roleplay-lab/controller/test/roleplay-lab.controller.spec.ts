@@ -29,11 +29,6 @@ const build = () => {
     addFeedback: jest.fn().mockResolvedValue({ id: 'f1' }),
     addComment: jest.fn().mockResolvedValue({ id: 'c1' }),
   };
-  const keys = {
-    list: jest.fn().mockResolvedValue([]),
-    create: jest.fn().mockResolvedValue({ id: 'k1', key: 'rlk_x' }),
-    revoke: jest.fn().mockResolvedValue(undefined),
-  };
   const voices = {
     list: jest.fn().mockResolvedValue([
       {
@@ -50,10 +45,9 @@ const build = () => {
   const controller = new RoleplayLabController(
     lab as never,
     runs as never,
-    keys as never,
     voices as never,
   );
-  return { controller, lab, runs, keys, voices };
+  return { controller, lab, runs, voices };
 };
 
 describe('RoleplayLabController', () => {
@@ -65,9 +59,6 @@ describe('RoleplayLabController', () => {
     'run',
     'addFeedback',
     'addComment',
-    'listKeys',
-    'createKey',
-    'revokeKey',
     'portrait',
     'voice',
     'setVoice',
@@ -135,19 +126,6 @@ describe('RoleplayLabController', () => {
       controller.addComment('LAB-001-R12', dto, { id: 7 } as never),
     ).resolves.toEqual({ id: 'c1' });
     expect(runs.addComment).toHaveBeenCalledWith('LAB-001-R12', 7, dto);
-  });
-
-  it('creates a key for the caller and wraps the list', async () => {
-    const { controller, keys } = build();
-    await expect(
-      controller.createKey({ label: 'Laptop' }, { id: 7 } as never),
-    ).resolves.toEqual({ id: 'k1', key: 'rlk_x' });
-    expect(keys.create).toHaveBeenCalledWith(7, 'Laptop', undefined);
-    await controller.createKey({ label: 'Ledger', scope: 'write' }, {
-      id: 7,
-    } as never);
-    expect(keys.create).toHaveBeenCalledWith(7, 'Ledger', 'write');
-    await expect(controller.listKeys()).resolves.toEqual({ keys: [] });
   });
 
   describe('voices and portraits', () => {

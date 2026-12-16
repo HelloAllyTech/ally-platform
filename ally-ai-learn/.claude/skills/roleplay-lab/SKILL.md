@@ -1,6 +1,6 @@
 ---
 name: roleplay-lab
-description: Improve one Roleplay Lab roleplay (code LAB-001 and so on) from its journal of past revisions, its runs, their numbers, whole conversations and staff feedback. Use when someone names a Lab code, run reference or revision (LAB-001, LAB-001-R12, LAB-001-REV3), asks how a roleplay or version is doing, asks to look at Lab feedback, run logs or conversations, or to make a code-authored roleplay in app/roleplays/ better. Reads the roleplay-lab MCP, changes the roleplay's code and records the revision in its JOURNAL.md. For the shared ingredients across all roleplays, use the improve-ingredients skill.
+description: Improve one Roleplay Lab roleplay (code LAB-001 and so on) from its journal of past revisions, its runs, their numbers, whole conversations and staff feedback. Use when someone names a Lab code, run reference or revision (LAB-001, LAB-001-R12, LAB-001-REV3), asks how a roleplay or version is doing, asks to look at Lab feedback, run logs or conversations, or to make a code-authored roleplay in app/roleplays/ better. Reads the Roleplay Lab tools on the Ally MCP, changes the roleplay's code and records the revision in its JOURNAL.md. For the shared ingredients across all roleplays, use the improve-ingredients skill.
 ---
 
 # Improving a Roleplay Lab roleplay
@@ -10,7 +10,7 @@ rules (`docs/roleplay-lab.md`). Staff play them in the admin **Roleplay Lab** ta
 feedback on each run. Every run also reports **signals**: a few numbers in one shape for every
 roleplay (turns, reply times, how far the character got, what the counselor did, what each shared
 ingredient did). ally-be adds them up per version. You read the numbers, whole conversations and
-the feedback through the `roleplay-lab` MCP, and change the code.
+the feedback through the Roleplay Lab's tools on the Ally MCP, and change the code.
 
 You also keep the Lab's memory. Every attempt you make is a **revision** with an entry in the
 roleplay's `JOURNAL.md`, whether it shipped, worked, failed or was given up. What a revision
@@ -20,16 +20,13 @@ yours or anyone's, starts from there (the revision journal, ING-025:
 
 ## Setup (once)
 
-In the admin dashboard, open **Roleplay Lab → Connect Claude Code**, create a key (shown once)
-and either run the one-line `claude mcp add` command it gives, or export both variables this
-repo's `.mcp.json` reads:
+In the admin dashboard, open your profile menu → **Connect Claude Code**, tick the Roleplay Lab
+(and **Lab write** if you will record revisions, lessons or failures), create a key (shown once)
+and run the **This computer** command it gives: it adds the `ally` server at user scope, so every
+folder has it. A cloud session reads `ALLY_MCP_URL` and `ALLY_MCP_KEY` instead (the root
+`.mcp.json`'s `ally-cloud` server). The wisdom commands below read the same two variables.
 
-```bash
-export ALLY_ROLEPLAY_LAB_URL="<the URL shown in the panel>"
-export ALLY_ROLEPLAY_LAB_KEY="rlk_…"
-```
-
-The key is read-only and works only while its owner holds the Roleplay Lab toggle.
+The Lab's tools work only while the key's owner holds the Roleplay Lab toggle.
 
 ## Names
 
@@ -83,7 +80,7 @@ Decide what to change from what they show.
    `recheck` is old or contradicted: check it before relying on it. Before shipping a change, a
    side-by-side variant (ING-034, `python -m app.core.roleplay_lab.wisdom.variants LAB-001 --a
    origin/master --b WORKTREE --record --revision LAB-001-REV4`) is evidence about it from
-   practice players; record the revision in the store with `record_lab_revision` (write scope) as
+   practice players; record the revision in the store with `record_lab_revision` (Lab write) as
    well as in `JOURNAL.md`, and settle it there too.
 1. **Read the journal and the lessons first.** The roleplay's `JOURNAL.md`, then the Lessons of
    the ingredients it pins (its manifest's `ingredients`, docs in `app/ingredients/docs/`) and the

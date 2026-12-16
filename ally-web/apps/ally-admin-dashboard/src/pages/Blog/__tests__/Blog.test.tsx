@@ -2,7 +2,8 @@ import "@constants";
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
-import { describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const saved = {
   id: "p1",
@@ -32,15 +33,14 @@ vi.mock("@api", async importOriginal => {
   };
 });
 
-vi.mock("@components/blog-claude-connect", () => ({
-  BlogClaudeConnect: () => null,
-  useBlogClaudeConnect: () => ({
-    canConnect: false,
-    open: false,
-    openSheet: vi.fn(),
-    closeSheet: vi.fn(),
-  }),
-}));
+const user = vi.hoisted(() => ({ permissions: [] as string[] }));
+vi.mock("@hooks", async importOriginal => {
+  const actual = await importOriginal<{ useUser: () => Record<string, unknown> }>();
+  return {
+    ...actual,
+    useUser: () => ({ ...actual.useUser(), permissions: user.permissions }),
+  };
+});
 
 import { store } from "@src/store";
 
@@ -72,5 +72,36 @@ describe("Blog row preview", () => {
     expect(screen.getByText(/This post is published and public/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog", { name: "Share for review" })).toBeNull();
+  });
+});
+
+describe("Blog and Claude Code", () => {
+  afterEach(() => {
+    user.permissions = [];
+  });
+
+  it("points people who can edit posts at the one key in the profile menu", () => {
+    user.permissions = ["edit:blog"];
+    render(
+      <Provider store={store}>
+        <MemoryRouter>
+          <BlogManagement />
+        </MemoryRouter>
+      </Provider>,
+    );
+    expect(screen.getByRole("link", { name: "Connect Claude Code" })).toHaveAttribute(
+      "href",
+      "/connect-claude-code",
+    );
+    expect(screen.queryByRole("button", { name: "Connect Claude" })).toBeNull();
+  });
+
+  it("says nothing about Claude Code to people who cannot edit posts", () => {
+    render(
+      <Provider store={store}>
+        <BlogManagement />
+      </Provider>,
+    );
+    expect(screen.queryByTestId("connect-claude-code-moved")).toBeNull();
   });
 });
