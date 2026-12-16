@@ -202,7 +202,7 @@ export const validationSchema = Joi.object({
   GITHUB_ORG: Joi.string().default('HelloAllyTech'),
   GITHUB_ACTIONS_TOKEN: Joi.string().optional(),
   GITHUB_MOBILE_REPO: Joi.string().default('HelloAllyTech/ally-mobile'),
-  // Read-only Contents access to ally-changelog, the source of the public
+  // Read-only Contents access to ally-private, the source of the public
   // changelog feed. Optional: falls back to GITHUB_TOKEN, and with neither the
   // feed answers 503 instead of an empty list.
   GITHUB_CHANGELOG_TOKEN: Joi.string().optional(),

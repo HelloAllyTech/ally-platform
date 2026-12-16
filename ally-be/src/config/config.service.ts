@@ -75,7 +75,7 @@ export class AppConfigService {
   }
 
   /**
-   * Read-only token for fetching `ally-changelog`'s CHANGELOG.md, which IS the
+   * Read-only token for fetching `ally-private`'s CHANGELOG.md, which IS the
    * public changelog feed — there is no database copy of it any more. The repo
    * is private, so an unauthenticated read gets a 404.
    *

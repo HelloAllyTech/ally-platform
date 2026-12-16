@@ -30,7 +30,7 @@ export enum ProductUpdateSourceStatus {
 }
 
 /**
- * One merge to a release branch, taken from `ally-changelog`'s journal — the
+ * One merge to a release branch, taken from `ally-private`'s journal — the
  * input product updates are built from.
  *
  * Keyed on the journal's own stable id, so reading the journal again (every

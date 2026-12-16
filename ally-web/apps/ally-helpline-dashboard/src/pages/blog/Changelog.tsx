@@ -11,7 +11,7 @@ import { usePageMeta } from "./usePageMeta";
  * The public changelog: how much was built (the code-activity heatmap), then
  * what changed for the people who use Ally (feature-level product updates,
  * each already live in production). It used to list one line per merge per
- * repo, read straight from ally-changelog's journal; the journal is now the
+ * repo, read straight from ally-private's journal; the journal is now the
  * input product updates are built from, not something this page shows.
  */
 export const Changelog: FC = () => {

@@ -8,6 +8,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-15] rename | `repos/ally-changelog.md` → `repos/ally-private.md`: the private repo `HelloAllyTech/ally-changelog` becomes `ally-private`, Ally's one private repository (the changelog journal and other private code). References across the platform point at the new name; GitHub redirects the old one.
+
 ## [2026-12-15] update | Roleplay Lab debriefs: `platform/concepts.md` (Debrief agent and Roleplay Lab cards) describes the one generic entry point a counselor's Lab call reaches the Debrief agent through (`debrief_session_inputs`), and the debrief on the Lab results screen, switched per roleplay at release.
 
 ## [2026-12-15] update | Ally MCP admin tools: `platform/concepts.md` (Ally MCP card; Live for every platform admin, no toggle), `repos/ally-be.md` and `contributing/planning-with-context-library.md` describe the Ally admin tool set: find, describe, read and (with "Can make changes") change anything the key's owner can in Ally admin, as them, through the same API and guards; sign-in, keys, the raw cache and access-control changes stay out of reach; keys with it expire after 90 days.

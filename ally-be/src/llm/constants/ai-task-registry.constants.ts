@@ -3498,16 +3498,16 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: null,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      "Every merge to a release branch, in ally-changelog's append-entry.yml (GitHub Actions)",
+      "Every merge to a release branch, in ally-private's append-entry.yml (GitHub Actions)",
     detail:
       'Drafts the one-line note on each entry of the per-merge journal (CHANGELOG.md). Runs in ' +
-      'ally-changelog, not in this service, so it records no llm_usage. Product updates read the ' +
+      'ally-private, not in this service, so it records no llm_usage. Product updates read the ' +
       'note as context; the public changelog is built from those updates, not from this line.',
     kind: AiTaskKind.COMPLETION,
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      'MODEL in ally-changelog/.github/scripts/append_entry.py, keyed by the GEMINI_API_KEY secret of that repo',
+      'MODEL in ally-private/.github/scripts/append_entry.py, keyed by the GEMINI_API_KEY secret of that repo',
   },
   {
     id: 'roadmap-ai',
