@@ -571,7 +571,9 @@ export function renderInterviewBlock(
   lines.push('Essentials:', ...state.essentials.map(known));
   if (state.templateQuestions.length) {
     lines.push(
-      'Template questions still open (ask in your own words, all skippable):',
+      'Template questions still open (ask in your own words, all skippable). FX15 D-10: when ' +
+        'what it knows or what they told you already answers one, do not ask it: propose that ' +
+        'answer with answer_template_question, in their words, and say where it came from.',
       ...state.templateQuestions.map(
         (v) =>
           `- ${v.id}: ${v.label} — ${v.done ? 'done' : v.proposed ? 'on the waiting card' : v.skipped ? 'skipped' : 'open'}`,
