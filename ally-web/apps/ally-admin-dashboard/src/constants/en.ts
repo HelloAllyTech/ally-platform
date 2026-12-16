@@ -6522,6 +6522,9 @@ export const en = {
     placeholderAnswer: "Type your answer here…",
     placeholderWithQuestion:
       "Answer above, or say something else: change a setting, ask why, add a document…",
+    // FX15 F8 (D-15): the box answers the open question. COPY: needs approval (FX15)
+    placeholderAnswerTo: (question: string) =>
+      `Your answer to: ${question.length > 60 ? `${question.slice(0, 57).trimEnd()}…` : question}`,
     empty:
       "Ask about any setting, or say what you want changed. The copilot keeps this conversation for your whole team.",
     // TE1 UI (11 Dec): example asks under the empty line; each sends its own words.
@@ -6783,6 +6786,8 @@ export const en = {
       addCustomPlaceholder: "Your own answer…",
       add: "Add",
       freeTextPlaceholder: "Your answer…",
+      // FX15 F8 (D-15): where the host's own box answers the card. COPY: needs approval (FX15)
+      answerBelow: "Type your answer in the box below.",
       submitAnswer: "Answer",
       selectPlaceholder: "Choose…",
       confirmSelection: "Confirm",

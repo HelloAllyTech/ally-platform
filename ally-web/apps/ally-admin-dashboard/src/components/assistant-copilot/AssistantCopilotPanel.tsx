@@ -710,6 +710,27 @@ const AssistantCopilotThreadView: React.FC<
       ? openInterviewCard.question.interview
       : null;
 
+  // FX15 F8 (D-15): one box. While a question card waits for an answer, what is typed in the box
+  // answers it (the card has no box of its own); its options stay as shortcuts.
+  const waitingCard = openQuestion && !readOnly ? openInterviewCard : undefined;
+  const sendFromBox = (text: string) => {
+    const question = waitingCard?.question;
+    if (!question) {
+      send(text);
+      return;
+    }
+    const custom =
+      question.allowCustom &&
+      (question.kind === "singleSelect" ||
+        question.kind === "multiSelect" ||
+        question.kind === "dropdown");
+    void answer({
+      message: text,
+      questionId: question.id,
+      ...(custom ? { answer: { customValues: [text] } } : {}),
+    });
+  };
+
   const renderChanges = (message: AssistantCopilotFeedItem) =>
     (message.changes ?? []).map(change => (
       <ChangeCard
@@ -936,6 +957,7 @@ const AssistantCopilotThreadView: React.FC<
                   onRetry={() => void stream.retry()}
                   disabled={busy || readOnly}
                   compactQuestions
+                  answerOutside
                   onHelpDecide={q => send(S.helpDecideMessage(q.prompt))}
                   offerRecommendation
                 />
@@ -961,14 +983,14 @@ const AssistantCopilotThreadView: React.FC<
             <Notice kind="error" title={knowledge.error} onClose={knowledge.clearError} />
           )}
           <ChatComposer
-            onSend={send}
+            onSend={sendFromBox}
             onStop={stream.stop}
             isStreaming={isStreaming}
             placeholder={
               askedInWords
                 ? S.placeholderAnswer
-                : openQuestion
-                  ? S.placeholderWithQuestion
+                : waitingCard?.question
+                  ? S.placeholderAnswerTo(waitingCard.question.prompt)
                   : S.placeholder
             }
             attach={{

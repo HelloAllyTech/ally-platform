@@ -1,0 +1,158 @@
+import { configureStore } from "@reduxjs/toolkit";
+import { StrictMode } from "react";
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Provider } from "react-redux";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { en } from "@constants";
+import slice from "@reducer/assistantCopilotReducer";
+
+/**
+ * FX15 F8 (D-15): one box. A question card in the Copilot has no answer box of its own; the
+ * message box at the bottom answers it, and says which question it answers.
+ */
+const h = vi.hoisted(() => ({
+  send: vi.fn(),
+  streaming: false,
+  readOnly: false,
+  messages: [] as unknown[],
+  interview: null as unknown,
+}));
+
+vi.mock("react-markdown", () => ({ default: () => null }));
+vi.mock("remark-gfm", () => ({ default: () => undefined }));
+vi.mock("@hooks/useAssistantCopilotStream", () => ({
+  useAssistantCopilotStream: () => ({
+    messages: h.messages,
+    isStreaming: h.streaming,
+    send: h.send,
+    stop: vi.fn(),
+    retry: vi.fn(),
+    hydrate: vi.fn(),
+  }),
+}));
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useGetAssistantCopilotCheckQuery: () => ({ data: undefined }),
+  useSetAssistantCopilotReadingMutation: () => [vi.fn(), { isLoading: false }],
+  useAddAssistantCopilotReviewNoticeMutation: () => [vi.fn(), { isLoading: false }],
+  useGetAssistantCopilotThreadQuery: () => ({
+    data: {
+      sessionId: "s1",
+      chatbotId: "b1",
+      enabled: true,
+      readOnly: h.readOnly,
+      isAuthor: true,
+      costLocked: false,
+      firstVisit: false,
+      lastVisitAt: null,
+      messages: [],
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useUndoAssistantChangeMutation: () => [vi.fn(), { isLoading: false }],
+  useAnswerAssistantCopilotConfirmationMutation: () => [
+    () => ({ unwrap: () => Promise.resolve({ accepted: true, change: null }) }),
+    { isLoading: false },
+  ],
+  useLazyGetAssistantInterviewQuery: () => [
+    () => ({ unwrap: () => Promise.resolve(h.interview) }),
+    { isFetching: false },
+  ],
+  useLazyGetAssistantCopilotCatchUpQuery: () => [vi.fn(), { isFetching: false }],
+}));
+
+// eslint-disable-next-line import/first
+import { AssistantCopilotPanel } from "../AssistantCopilotPanel";
+
+const S = en.assistantCopilot;
+
+const asking = (question: Record<string, unknown>) => [
+  {
+    id: "m1",
+    serverId: "m1",
+    role: "assistant",
+    content: "",
+    isStreaming: false,
+    question: { id: "q1", prompt: "How can people give?", ...question },
+  },
+];
+
+const renderPanel = () => {
+  const store = configureStore({ reducer: { assistantCopilot: slice.reducer } });
+  return render(
+    <StrictMode>
+      <Provider store={store}>
+        <AssistantCopilotPanel chatbotId="b1" context={{ screen: "workspace" }} />
+      </Provider>
+    </StrictMode>,
+  );
+};
+
+const typeAndSend = (text: string) => {
+  const box = screen.getByPlaceholderText(S.placeholderAnswerTo("How can people give?"));
+  fireEvent.change(box, { target: { value: text } });
+  fireEvent.keyDown(box, { key: "Enter" });
+};
+
+beforeEach(() => {
+  h.send.mockReset();
+  h.streaming = false;
+  h.readOnly = false;
+  h.messages = [];
+  h.interview = null;
+});
+
+describe("AssistantCopilotPanel: one box answers the open question (FX15 D-15)", () => {
+  it("a free-text question has no box of its own; the message box answers it", async () => {
+    h.messages = asking({ kind: "freeText" });
+    renderPanel();
+    expect(screen.getByTestId("question-answer-below")).toBeTruthy();
+    expect(screen.queryByPlaceholderText(en.agentChat.question.freeTextPlaceholder)).toBeNull();
+    typeAndSend("UPI and cheque");
+    await waitFor(() =>
+      expect(h.send).toHaveBeenCalledWith(
+        "UPI and cheque",
+        expect.objectContaining({ questionId: "q1" }),
+      ),
+    );
+  });
+
+  it("a choice that takes your own answer has no Something else field; typed text is that answer", async () => {
+    h.messages = asking({
+      kind: "singleSelect",
+      allowCustom: true,
+      options: [
+        { id: "all", label: "Spell out every way" },
+        { id: "short", label: "Keep it short" },
+      ],
+    });
+    renderPanel();
+    expect(screen.queryByPlaceholderText(en.agentChat.question.addCustomPlaceholder)).toBeNull();
+    // The options stay as shortcuts.
+    expect(screen.getByText("Keep it short")).toBeTruthy();
+    typeAndSend("UPI only");
+    await waitFor(() =>
+      expect(h.send).toHaveBeenCalledWith(
+        "UPI only",
+        expect.objectContaining({ questionId: "q1", answer: { customValues: ["UPI only"] } }),
+      ),
+    );
+  });
+
+  it("with no open question the box sends a plain message", async () => {
+    renderPanel();
+    const box = screen.getByPlaceholderText(S.placeholder);
+    fireEvent.change(box, { target: { value: "make it warmer" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() =>
+      expect(h.send).toHaveBeenCalledWith(
+        "make it warmer",
+        expect.not.objectContaining({ questionId: expect.anything() }),
+      ),
+    );
+  });
+});
