@@ -37,6 +37,9 @@ class Rejection(StrEnum):
     #: RX1 I1: it answered from an empty look at what's already booked, never
     #: looking at what's free.
     FIND_FREE = "find_free"
+    #: FX15 B-C1: it said it doesn't have this after an empty search, and never
+    #: looked in the bot's own lists (Events, Courses), which may hold it.
+    LOOK_IN_LISTS = "look_in_lists"
 
 
 def rejection_feedback(
@@ -56,6 +59,7 @@ def rejection_feedback(
         Rejection.UNFOUND_SLOT,
         Rejection.REACH_TEAM,
         Rejection.FIND_FREE,
+        Rejection.LOOK_IN_LISTS,
     ):
         feedback += " You haven't searched yet: search before you reply."
     return feedback
@@ -122,6 +126,12 @@ REJECTIONS: Dict[Rejection, str] = {
         "is already booked. Look up what's free first, with the find of the list "
         "people book from (the one the booking's time comes from), then offer what "
         "it shows, citing it. If that has nothing either, say so plainly."
+    ),
+    Rejection.LOOK_IN_LISTS: (
+        "It said it doesn't have this after searching the information only. This "
+        "bot's lists (the find_ tools) may hold it: look there first, with the "
+        "find of the list it would be on, then answer from what it shows, citing "
+        "it. If that has nothing either, say so plainly."
     ),
     Rejection.WRONG_SCRIPT: (
         "They wrote in Hindi in Devanagari script, and it answered in Hindi typed in "

@@ -70,6 +70,13 @@ const PATTERNS: Record<PlanRisk, RegExp[]> = {
   ],
 };
 
+/** FX15 N2: a risk the session step named, when it is one of ours; anything else is none. */
+export function asPlanRisk(value: unknown): PlanRisk | null {
+  return (PLAN_RISKS as readonly unknown[]).includes(value)
+    ? (value as PlanRisk)
+    : null;
+}
+
 /** The first risk a plan carries, in the order above, or null for a plan that may go ahead. */
 export function planRisk(
   ...texts: (string | null | undefined)[]

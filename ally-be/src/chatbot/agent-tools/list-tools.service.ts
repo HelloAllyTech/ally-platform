@@ -1,3 +1,4 @@
+import type { ListNextStep } from '../entity/collection.entity';
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -96,6 +97,7 @@ export class ListToolsService {
     /** What happened, by what the list is for (Q4 G5): a callback, a registration… */
     headline: CardHeadline;
     details: { label: string; value: string }[];
+    next_step?: ListNextStep;
   } | null> {
     if (!UUID.test(recordId)) return null;
     const [row] = (await this.dataSource.query(
@@ -375,6 +377,36 @@ export class ListToolsService {
             loosened = nearest.length > 0;
           }
         }
+        // FX15 B-C1: words with a time or a choice ("workshop", from now, open) found nothing
+        // near then either, because no entry is named with the person's word ("Pottery for
+        // beginners" is a workshop). The entries the other details fit, marked as not matching
+        // the words, so the agent offers them rather than saying it has none. `withoutWords`
+        // still keeps such a lookup as asked; this runs only once that and the nearest are empty.
+        let unmatchedWords = false;
+        const otherDetails = withOnlyOtherDetails(input);
+        if (
+          found.total === 0 &&
+          !found.aggregate &&
+          !nearest.length &&
+          otherDetails
+        ) {
+          const wider = await this.freeOnly(
+            ctx.chatbotId,
+            list,
+            await this.records.query(
+              ctx.chatbotId,
+              list.key,
+              actor,
+              toListQuery(list, otherDetails),
+              scope,
+            ),
+            held,
+          );
+          if (wider.total > 0) {
+            found = wider;
+            unmatchedWords = true;
+          }
+        }
         return {
           ok: true,
           result: {
@@ -388,6 +420,7 @@ export class ListToolsService {
               : {}),
             ...(found.aggregate ? { aggregate: found.aggregate } : {}),
             ...(otherLanguage ? { searched_without_text: true } : {}),
+            ...(unmatchedWords ? { without_words: true } : {}),
             // RX1 I3: what an empty look means, for ally-ai's check. The person's own entries
             // ("you have no bookings") are an answer; a list with nothing on it never is, so
             // the agent searches the information before saying it doesn't have it.
@@ -552,7 +585,7 @@ export class ListToolsService {
             list: about,
             question: asked.questions.en,
             questions: asked.questions,
-            message: askFirstMessage(asked.questions.en),
+            message: askFirstMessage(asked.questions.en, asked.questions),
             // Not the dry-run record: its "booked" would read as done.
             passages: [],
           },
@@ -1123,6 +1156,25 @@ export function withoutWords(
 }
 
 /**
+ * FX15 B-C1: a lookup's other details (a time, a number, a choice) without its words, when it
+ * has both; null otherwise. A lookup by words alone is `withoutWords`' case.
+ */
+export function withOnlyOtherDetails(
+  input: Record<string, string | number>,
+): Record<string, string | number> | null {
+  const keys = Object.keys(input).filter(
+    (key) => input[key] !== '' && input[key] !== undefined,
+  );
+  const words = keys.filter((key) => key.endsWith('_contains'));
+  if (!words.length) return null;
+  if (!keys.some((key) => !key.endsWith('_contains') && !NOT_FILTERS.has(key)))
+    return null;
+  const rest = { ...input };
+  for (const key of words) delete rest[key];
+  return rest;
+}
+
+/**
  * What the agent is told about a refusal (Q4 B8): plain words, and what to offer instead. Fixed
  * text, in `Q4-PROMPTS.md` for review; the owner-facing wording stays the list's own.
  */
@@ -1219,6 +1271,7 @@ export function cardOf(
   title: string;
   headline: CardHeadline;
   details: { label: string; value: string }[];
+  next_step?: ListNextStep;
 } {
   const titleKey = list.settings?.title_field;
   const fields = list.fields
@@ -1255,5 +1308,7 @@ export function cardOf(
     title: cardTitle(list, record.title),
     headline: headlineFor(list, action, booking),
     details,
+    // FX15 B-C9: carried on the card, so the line after a tap says it in Try it too.
+    ...(list.settings?.next_step ? { next_step: list.settings.next_step } : {}),
   };
 }

@@ -163,7 +163,7 @@ def list_tool(definition: Mapping[str, Any]) -> Tool:
                 key.endswith(_TIME_FILTERS) for key in _prepare(args) if key != "sort"
             ):
                 record["timed"] = True
-            for fact in ("own", "list_empty"):
+            for fact in ("own", "list_empty", "without_words"):
                 if result.get(fact) is True:
                     record[fact] = True
             if result.get("nearest") in (True, "other_details"):
@@ -316,6 +316,31 @@ def books_into(definitions: Optional[List[Mapping[str, Any]]]) -> bool:
         (d or {}).get("kind") == "create" and (d or {}).get("playbook") == "booking"
         for d in definitions or []
     )
+
+
+def unread_finds(
+    calls: Sequence[Mapping[str, Any]],
+    definitions: Optional[List[Mapping[str, Any]]],
+) -> List[str]:
+    """FX15 B-C1: the finds this run offers on lists of what the bot has (Events,
+    Courses, Free times) that it never called. Not the person's own records (orders,
+    details): those answer "my booking", never "what's on"."""
+    called = {str(c.get("tool") or "") for c in calls if c.get("list_kind") == "find"}
+    # What's already booked (Registrations, Booked sessions) isn't what's on.
+    booked = {
+        (d or {}).get("list_name")
+        for d in definitions or []
+        if (d or {}).get("kind") == "create" and d.get("playbook") == "booking"
+    }
+    return [
+        str(d.get("name"))
+        for d in definitions or []
+        if (d or {}).get("kind") == "find"
+        and d.get("playbook") not in ("orders", "details")
+        and d.get("name")
+        and str(d.get("name")) not in called
+        and d.get("list_name") not in booked
+    ]
 
 
 def looks_up_records(definitions: Optional[List[Mapping[str, Any]]]) -> bool:

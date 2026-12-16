@@ -145,10 +145,11 @@ describe('AssistantCopilotInterviewService', () => {
     expect(await service.recordQuestion('bot', 7, 'tone')).toMatchObject({
       ok: false,
     });
+    // FX15 B-C15: the purpose was set before the start, so it isn't a step: audience is 1 of 4.
     expect(await service.recordQuestion('bot', 7, 'audience')).toMatchObject({
       ok: true,
-      position: 2,
-      total: 5,
+      position: 1,
+      total: 4,
     });
     expect(session.metadata.interview.asked.essentials).toBe(2);
   });

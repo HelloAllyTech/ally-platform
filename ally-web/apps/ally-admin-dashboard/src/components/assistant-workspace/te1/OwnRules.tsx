@@ -27,10 +27,12 @@ export const ruleLabel = (rule: AssistantRule, listName: (key: string) => string
  * TE1 phase 1 (TEXTS-TE1 §5, the top table): the good bot's own rules as plain sentences, who
  * each is for, whether it came from the template, and On or Off. Writing a new rule comes later.
  * The rules route answers 404 while Ally's switch is off (production): then this draws nothing.
+ * FX15 N9: on a session bot it says rules don't change the session's steps.
  */
-export const OwnRules: React.FC<{ chatbotId: string; canEdit: boolean }> = ({
+export const OwnRules: React.FC<{ chatbotId: string; canEdit: boolean; session?: boolean }> = ({
   chatbotId,
   canEdit,
+  session = false,
 }) => {
   const rules = useGetAssistantRulesQuery(chatbotId);
   const { data: plan } = useGetAssistantPlanQuery(chatbotId);
@@ -57,6 +59,11 @@ export const OwnRules: React.FC<{ chatbotId: string; canEdit: boolean }> = ({
       {plan?.not_on && (
         <p className="ally-small ally-rules__note" role="note">
           {rich(R.notOn)}
+        </p>
+      )}
+      {session && (
+        <p className="ally-small ally-rules__note" role="note" data-testid="own-rules-session">
+          {R.session}
         </p>
       )}
       {rules.data.map(rule => (

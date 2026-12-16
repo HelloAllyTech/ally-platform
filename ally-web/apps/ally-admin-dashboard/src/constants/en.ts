@@ -6504,13 +6504,18 @@ export const en = {
       who: (who: string) => `It’s for ${who.replace(/\.$/, "")}.`,
       setUp: (parts: string) => `It’s already set up with ${parts}.`,
       safe: "Nothing is live yet, and every part of it can be changed.",
-      ask: "You can try it on the right as it is, or make it yours. Ready to customise it?",
+      // FX15 B-C14: "on the right" was wrong (Preview is on the left at 1440, "Try it" on a phone).
+      // No place is named: the "Try it first" button is under this line. COPY: needs approval (FX15)
+      ask: "You can try it as it is, or make it yours. Ready to customise it?",
       customise: "Customise it",
       tryFirst: "Try it first",
       lists: (n: number) => (n === 1 ? "1 list of information" : `${n} lists of information`),
       documents: (n: number) => (n === 1 ? "1 starter document" : `${n} starter documents`),
       checkups: (n: number) => (n === 1 ? "1 test question" : `${n} test questions`),
-      pack: (name: string) => `the ${name} safety pack`,
+      // FX15 B-C14: a pack's name says what it is ("Mental health safety", "Facts only"), so it is
+      // never wrapped in "safety pack" ("the Mental health safety safety pack").
+      // COPY: needs approval (FX15)
+      pack: (name: string) => `its safety pack, ${name}`,
     },
     // The Copilot's last message asked something in words: this box is where the answer goes.
     // COPY: proposed (copilot-first builder, 11 Dec)

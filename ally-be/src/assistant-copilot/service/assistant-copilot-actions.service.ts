@@ -43,6 +43,7 @@ import {
   helplineLines,
 } from 'src/chatbot/engine/crisis-helplines';
 import { factsOf } from 'src/chatbot/exact-answers/exact-answer';
+import { OWNER_REASON } from '../config/owner-reason';
 import {
   OWNER_ONLY_LOOSEN_MESSAGE,
   ownerOnlyLoosen,
@@ -126,10 +127,7 @@ const CHATBOT_ID = {
   type: 'string',
   description: 'The good bot this acts on. Leave out for the current one.',
 };
-const REASON = {
-  type: 'string',
-  description: 'Why, in the author’s terms, for the history.',
-};
+const REASON = OWNER_REASON;
 
 // COPY: TEXTS-OX1 P1a set_list
 export const SET_LIST: AgentToolDefinition = {

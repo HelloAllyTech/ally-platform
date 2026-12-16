@@ -50,11 +50,15 @@ function make({
     { query } as never,
     { assert: jest.fn().mockResolvedValue({ chatbot }) } as never,
     {
-      byId: jest
-        .fn()
-        .mockResolvedValue(
-          served ? { template: helpline, version: null } : undefined,
-        ),
+      byId: jest.fn(async (id: string) =>
+        served
+          ? {
+              template:
+                TEMPLATES.find((t) => t.id === id && id !== 'gone') ?? helpline,
+              version: null,
+            }
+          : undefined,
+      ),
     } as never,
     {
       list: jest.fn().mockResolvedValue([
@@ -217,6 +221,19 @@ describe('What you get, from the template alone', () => {
     expect(plan.aims.map((a) => a.outcome)).toEqual(['callback']);
     expect(plan.asks).toEqual(helpline.setup.map((q) => q.ask));
   });
+
+  // FX15 N10: "What it aims for: enquiry_left" on the Donors template's card.
+  it.each(TEMPLATES.map((t) => [t.id]))(
+    '%s: every aim is in words, never its key',
+    async (id) => {
+      const plan = await make().svc.planForTemplate(id);
+      for (const aim of plan.aims) {
+        expect(aim.text).not.toBe(aim.outcome);
+        expect(aim.text).not.toMatch(/\b[a-z]+_[a-z_]+\b/);
+        expect(aim.text).toContain('**Gentle:**');
+      }
+    },
+  );
 
   it('a template that is not offered is not found', async () => {
     await expect(

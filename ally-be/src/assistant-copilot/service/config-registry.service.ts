@@ -154,7 +154,8 @@ import {
 } from 'src/knowledge-base/book/kb-book.service';
 import { SOURCES_FIELD } from 'src/bot-draft/working-copy/staged-fields';
 import { KbBookRegroupService } from 'src/knowledge-base/book/kb-book-regroup.service';
-import { purposeOf } from 'src/bot-draft/enum/bot-draft.enum';
+import { PurposeId, purposeOf } from 'src/bot-draft/enum/bot-draft.enum';
+import { sessionsEnabled } from 'src/chatbot/safety/switches';
 import {
   measureChoices,
   measureFitProblem,
@@ -165,6 +166,7 @@ import {
   SUCCESS_MEASURE_FIELD,
 } from 'src/bot-draft/scorecard/success-measure';
 import { composeSummary, withoutState } from '../history/change-sentence';
+import { UNNAMED_ORG, withOrgName } from '../../bot-draft/name-placeholders';
 
 /** The History's words for a write: the caller's own headline or prefix, and the bot's state. */
 function historyWords(
@@ -233,6 +235,19 @@ export interface ConfigFieldView {
   suggested?: { value: string; why: string } | null;
 }
 
+/**
+ * FX15 N10: the purposes a bot can be given, as the form's choice. A guided session is offered only
+ * while sessions are on, and a bot that already runs one keeps it
+ * (`assertSessionPurposeAllowed`).
+ */
+export function purposeChoices(current: unknown): string {
+  return Object.values(PurposeId)
+    .filter(
+      (p) => p !== PurposeId.SESSION || current === p || sessionsEnabled(),
+    )
+    .join(' | ');
+}
+
 export interface ConfigSnapshot {
   chatbotId: string;
   live: boolean;
@@ -248,6 +263,12 @@ export interface ConfigSnapshot {
    * offers the practice kind only while it is true; saves check it again on their own.
    */
   practiceSteps: boolean;
+  /**
+   * FX15 N10: what `{name}` in a guided session reads as to a person, from the bot's name as it
+   * will be ("the organisation" while it has none), as `SessionService` fills it when sending. The
+   * step editor's preview shows this, never "{name}".
+   */
+  orgName: string;
 }
 
 export {
@@ -516,6 +537,8 @@ export class ConfigRegistryService {
       const held = waiting.get(field.name);
       const value = held ? held.after : this.readFrom(field, ctx, homeFields);
       const view = this.view(field, value, ctx.live, Boolean(held));
+      // FX15 N10: "What it is for" showed "session" in a text box. It is a choice, shown in words.
+      if (field.name === 'purpose') view.hint = purposeChoices(value);
       // Good Bots phase 2: the success measure's choices and suggestion are this bot's own.
       fields.push(
         field.name === SUCCESS_MEASURE_FIELD
@@ -531,6 +554,11 @@ export class ConfigRegistryService {
       groups: leverGroupViews(),
       fields,
       practiceSteps: practiceStepEnabled(),
+      orgName: withOrgName(
+        '{name}',
+        String(ctx.draft.draftConfig.name ?? '') || ctx.chatbot?.name,
+        UNNAMED_ORG,
+      ),
     };
   }
 

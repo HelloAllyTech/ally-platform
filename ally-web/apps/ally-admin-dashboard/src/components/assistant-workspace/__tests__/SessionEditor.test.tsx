@@ -71,7 +71,13 @@ const field = (name: string, value: unknown, version = "v1"): AssistantConfigFie
 
 const editor = (
   value: unknown,
-  { save = vi.fn(), isOwner = true, disabledReason = null as string | null, practice = false } = {},
+  {
+    save = vi.fn(),
+    isOwner = true,
+    disabledReason = null as string | null,
+    practice = false,
+    orgName = undefined as string | undefined,
+  } = {},
 ) =>
   render(
     <SessionEditor
@@ -81,6 +87,7 @@ const editor = (
       save={save}
       isOwner={isOwner}
       practice={practice}
+      orgName={orgName}
     />,
   );
 
@@ -92,6 +99,24 @@ describe("SessionEditor (SS1 S11)", () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  // FX15 N10: "This is a short session from {name}" in the preview, with nothing saying what it is.
+  it("says what {name} becomes under a step that uses it, and the preview shows the name", () => {
+    editor(
+      {
+        ...SCRIPT,
+        steps: [
+          { ...SCRIPT.steps[0], text: "This is a short session from {name}." },
+          ...SCRIPT.steps.slice(1),
+        ],
+      },
+      { orgName: "Saathi Trust" },
+    );
+    expect(
+      screen.getByText("{name} becomes “Saathi Trust” when it is sent, and follows a rename."),
+    ).toBeTruthy();
+    expect(screen.getByText("This is a short session from Saathi Trust.")).toBeTruthy();
   });
 
   it("offers to start a session when there is none, and not to someone who can't edit", () => {

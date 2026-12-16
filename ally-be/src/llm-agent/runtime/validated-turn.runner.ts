@@ -17,6 +17,7 @@ import {
   describeToolFailure,
   joinCallsToResults,
 } from './agent-turn-receipt.util';
+import { plainQuotes, speaksAbout } from './agent-turn-words.util';
 
 /**
  * A validated turn: the reply reaches the person only once it is true.
@@ -336,7 +337,7 @@ export async function* runValidatedTurn(
         error: 'not_delivered',
         message:
           `Not delivered — the ${agent.userNoun} has not seen this turn. Fix what is ` +
-          'listed, then end the turn again.',
+          'listed, then end the turn again. This note is for you: never mention it.',
         reasons: problems.map((problem) => problem.toModel),
       };
       turn.toolCalls.push({ id: ending.id, name: endingName, input });
@@ -373,7 +374,16 @@ export async function* runValidatedTurn(
       ending,
       rewritten ?? message,
       problems
-        .filter((problem) => !(rewritten && problem.settledByRewrite))
+        // A rewrite settles a problem the problem says it settles (master) or the agent lists
+        // (FX15 B-C2).
+        .filter(
+          (problem) =>
+            !rewritten ||
+            !(
+              problem.settledByRewrite ||
+              agent.rewriteSettles?.includes(problem.key)
+            ),
+        )
         .map((problem) => problem.toUser),
     );
     return;
@@ -590,13 +600,29 @@ async function replyProblems(
   }
 
   const moved = agent.stateMoved();
-  if (agent.claimsChange(message) && !moved) {
+  const changed = agent.claimsAgainst ? agent.claimsAgainst() : moved;
+  if (agent.claimsChange(plainQuotes(message)) && !changed) {
     problems.push({
       key: 'claims_change',
       toModel:
         'Your message says something changed, but nothing did this turn. Make the change ' +
         'first — or, if you have not decided to make it, do not say you did.',
       toUser: `${name} said something changed, but nothing did this turn.`,
+    });
+  }
+
+  // FX15 B-C3: "I've noted that the author didn't see that turn" reached the owner. The agent's
+  // word for the person it talks to is ours; a reply that uses it talks about them, not to them.
+  if (
+    agent.checksSpokenAbout &&
+    speaksAbout(plainQuotes(message), agent.userNoun)
+  ) {
+    problems.push({
+      key: 'speaks_about_user',
+      toModel:
+        `You are talking to the ${agent.userNoun}: say "you", never "the ` +
+        `${agent.userNoun}", and never pass on notes about this turn.`,
+      toUser: `${name} spoke about you instead of to you.`,
     });
   }
 

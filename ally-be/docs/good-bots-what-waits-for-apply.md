@@ -67,6 +67,7 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `retrieval` | How much it reads | Waits for Apply |
 | `noAnswerMode` | When it doesn’t know | Waits for Apply |
 | `audienceAge` | Who it serves (age) | Confirm, then waits for Apply |
+| `aboutChildren` | About children | Live when saved: a safety check (less strict needs a confirm) |
 | `ageCheck` | Age check | Live when saved: a safety check (less strict needs a confirm) |
 | `alertPolicy` | Who is alerted about risk | Confirm, then waits for Apply |
 | `crisisResumeRule` | After a risk alert | Confirm, then waits for Apply |
