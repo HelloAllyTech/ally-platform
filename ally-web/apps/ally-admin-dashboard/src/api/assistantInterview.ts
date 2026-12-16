@@ -92,6 +92,7 @@ export const assistantInterviewAPI = baseAPI.injectEndpoints({
 
 export const {
   useGetAssistantInterviewQuery,
+  useLazyGetAssistantInterviewQuery,
   useStartAssistantInterviewMutation,
   useExitAssistantInterviewMutation,
   useFinishAssistantInterviewMutation,

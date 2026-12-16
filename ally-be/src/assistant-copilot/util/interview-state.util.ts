@@ -39,6 +39,11 @@ export interface InterviewMeta {
   skipped: string[];
   /** Topics the author answered or confirmed that the saved values cannot show by themselves. */
   covered: string[];
+  /**
+   * FX15 B-C15: the essentials already set when the interview started (a template's purpose, the
+   * name from the create screen). They are never asked, so they aren't numbered as its steps.
+   */
+  before?: string[];
   /** Questions asked per stage, against the stage's limit. */
   asked: Record<InterviewStageId, number>;
   /** The author asked to change an earlier answer: asked next, whatever its state. */
@@ -135,6 +140,19 @@ export interface InterviewState {
   sourcesReading?: number;
 }
 
+/**
+ * FX15 B-C15: the essentials the author is asked, in order: those set before the interview
+ * started are left out, so the first question asked is step 1.
+ */
+export const essentialSteps = <T extends { id: string }>(
+  essentials: readonly T[],
+  meta: Pick<InterviewMeta, 'before'> | null | undefined,
+): T[] => {
+  const before = new Set(meta?.before ?? []);
+  const steps = essentials.filter((t) => !before.has(t.id));
+  return steps.length ? steps : [...essentials];
+};
+
 export const emptyInterviewMeta = (
   mode: InterviewMode,
   now: Date = new Date(),
@@ -169,6 +187,7 @@ export function readInterviewMeta(raw: unknown): InterviewMeta | null {
     later: list(value.later),
     skipped: list(value.skipped),
     covered: list(value.covered),
+    before: list(value.before),
     asked: {
       essentials: Number(asked.essentials) || 0,
       deeper: Number(asked.deeper) || 0,
@@ -346,7 +365,9 @@ export function computeInterviewState(input: {
     }
     const topic = topicById(topicId);
     if (!topic) return null;
-    const inStage = topic.stage === 'essentials' ? essentials : deeper;
+    const inStage =
+      topic.stage === 'essentials' ? essentialSteps(essentials, meta) : deeper;
+    const at = inStage.indexOf(topic);
     const offset = topic.stage === 'deeper' ? templateViews.length : 0;
     return {
       id: topic.id,
@@ -355,10 +376,12 @@ export function computeInterviewState(input: {
       ask: topic.ask,
       answerStyle: topic.answerStyle,
       dontKnow: topic.dontKnow,
-      position: offset + inStage.indexOf(topic) + 1,
+      position: at < 0 ? essentials.indexOf(topic) + 1 : offset + at + 1,
       total:
         topic.stage === 'essentials'
-          ? essentials.length
+          ? at < 0
+            ? essentials.length
+            : inStage.length
           : templateViews.length + deeperViews.length,
       revisit,
       current: currentOf(topic, values),
@@ -523,7 +546,7 @@ export function renderInterviewBlock(
   state: InterviewState,
   values: Record<string, unknown>,
   /** Good Bots phase 2: a batch card (the first draft) is waiting for the author's answer. */
-  options: { draftWaiting?: boolean } = {},
+  options: { draftWaiting?: boolean; book?: boolean } = {},
 ): string {
   const lines: string[] = [];
   lines.push(
@@ -567,6 +590,8 @@ export function renderInterviewBlock(
         : FIRST_DRAFT_LINE,
     );
   }
+  // FX15 D-1: the organisation's facts the author gives are knowledge, not settings or rules.
+  if (options.book && !state.finished) lines.push(FACTS_LINE);
   // RX1 C8d: a document still being read never stops the interview.
   if (state.sourcesReading && !state.finished) {
     lines.push(READING_LINE(state.sourcesReading));
@@ -607,6 +632,18 @@ export const FIRST_DRAFT_LINE =
   'say; never a phone number they did not give. For instructions, keep every line it already ' +
   'has (such as which language it replies in) and add theirs. Nothing is saved until they ' +
   'approve it. In the same turn, ask NEXT.';
+
+/**
+ * FX15 D-1, D-6: pasted organisation details were spread over a phone, an exact answer and five
+ * "never" rules ("Closed on Mondays."), and none of it was saved as knowledge.
+ */
+export const FACTS_LINE =
+  'FACTS: facts the author gives about the organisation (address, fees, discounts, refunds, ' +
+  'opening days, access, how to give, contacts) are what it knows: propose them with ' +
+  'add_passage, in their words, one passage per subject, in the same turn, and say so. A ' +
+  'setting takes only what that setting holds (the phone for reaching a person). Never turn a ' +
+  'fact into one of its own rules ("never …") or an exact answer unless they ask for one, and ' +
+  'never ask them to paste it again.';
 
 /** RX1 C8f: the language question's recommendation follows who it serves, not the default. */
 export const LANGUAGE_LINE =

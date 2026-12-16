@@ -30,6 +30,7 @@ import {
   computeInterviewState,
   emptyInterviewMeta,
   essentialDone,
+  essentialSteps,
   questionProblem,
   isFilled,
   readInterviewMeta,
@@ -165,6 +166,14 @@ export class AssistantCopilotInterviewService {
       Number(session.lastMessageSeq ?? 0) === 0;
     if (opening) meta.asked = { ...meta.asked, essentials: 1 };
     await this.sessions.patchMetadata(session.id, { interview: meta });
+    if (!existing) {
+      // B-C15: what was set before the start isn't one of its steps.
+      const { state } = await this.snapshot(chatbotId, userId);
+      meta.before = state.essentials
+        .filter((e) => e.done && !e.later && !e.skipped)
+        .map((e) => e.id);
+      await this.sessions.patchMetadata(session.id, { interview: meta });
+    }
     if (opening) await this.appendOpening(session.id, userId);
     return (await this.snapshot(chatbotId, userId)).state;
   }
@@ -303,7 +312,7 @@ export class AssistantCopilotInterviewService {
     | { ok: true; position: number; total: number; stage: InterviewStageId }
     | { ok: false; message: string }
   > {
-    const { state } = await this.snapshot(chatbotId, userId);
+    const { state, meta: current } = await this.snapshot(chatbotId, userId);
     if (!state.started)
       return { ok: false, message: 'No interview is running.' };
     const problem = questionProblem(state, topicId);
@@ -319,12 +328,17 @@ export class AssistantCopilotInterviewService {
       ...state.templateQuestions,
       ...state.deeper,
     ];
-    const inStage = view.filter((v) => v.stage === stage);
+    const all = view.filter((v) => v.stage === stage);
+    const inStage = stage === 'essentials' ? essentialSteps(all, current) : all;
+    const at = inStage.findIndex((v) => v.id === topicId);
     return {
       ok: true,
       stage,
-      position: Math.max(1, inStage.findIndex((v) => v.id === topicId) + 1),
-      total: inStage.length,
+      position:
+        at < 0
+          ? Math.max(1, all.findIndex((v) => v.id === topicId) + 1)
+          : at + 1,
+      total: at < 0 ? all.length : inStage.length,
     };
   }
 

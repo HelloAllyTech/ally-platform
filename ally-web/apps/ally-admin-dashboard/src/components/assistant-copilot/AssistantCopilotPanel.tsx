@@ -4,6 +4,7 @@ import { useDispatch } from "react-redux";
 
 import {
   useAnswerAssistantCopilotConfirmationMutation,
+  useLazyGetAssistantInterviewQuery,
   useGetAssistantCopilotBeforeAfterQuery,
   useGetAssistantCopilotThreadQuery,
   useLazyGetAssistantCopilotCatchUpQuery,
@@ -21,6 +22,7 @@ import {
   announcementFor,
 } from "@components/agent-chat";
 import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
+import { openCards } from "@components/assistant-interview/openCards";
 import { Button, Loading, Notice, Skeleton } from "@components/v2";
 import { ROUTES, en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
@@ -473,6 +475,7 @@ const AssistantCopilotThreadView: React.FC<
 }) => {
   const dispatch = useDispatch();
   const [answerConfirmation, confirmState] = useAnswerAssistantCopilotConfirmationMutation();
+  const [readInterview] = useLazyGetAssistantInterviewQuery();
   const [undoChange, undoState] = useUndoAssistantChangeMutation();
   const [undoOperation, undoOperationState] = useUndoAssistantKnowledgeOperationMutation();
   const [loadCatchUp, catchUpState] = useLazyGetAssistantCopilotCatchUpQuery();
@@ -630,6 +633,18 @@ const AssistantCopilotThreadView: React.FC<
           setAnnouncement({ key: card.id, text: S.announce.changed(result.change.summary) });
           onConfigChanged?.();
         }
+        // FX15 B-C4: an interview waiting on its cards stalled here: the last one answered, it
+        // carries on with its next question, as the full-screen interview does.
+        const othersOpen = openCards(messages).some(open => open.card.id !== card.id);
+        if (!othersOpen && !thread.readOnly) {
+          const interview = await readInterview(chatbotId)
+            .unwrap()
+            .catch(() => null);
+          const state = interview?.state;
+          if (state?.started && !state.finished && state.next) {
+            void stream.send(INTERVIEW_COPY.carryOn, { interview: { resume: true }, context });
+          }
+        }
         // Good Bots phase 3: what the approved change got wrong, under its card.
         if (result.headsUps?.length) {
           dispatch(
@@ -645,7 +660,17 @@ const AssistantCopilotThreadView: React.FC<
         setNotice(checkRefusalOf(error) ?? S.confirm.failed);
       }
     },
-    [answerConfirmation, chatbotId, dispatch, onConfigChanged],
+    [
+      answerConfirmation,
+      chatbotId,
+      dispatch,
+      onConfigChanged,
+      messages,
+      thread.readOnly,
+      readInterview,
+      stream,
+      context,
+    ],
   );
 
   const readOnly = thread.readOnly;

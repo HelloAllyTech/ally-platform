@@ -849,7 +849,7 @@ export class AssistantCopilotOrchestratorService {
             { parts?: unknown }
           >,
         ).some((card) => Array.isArray(card?.parts));
-        parts.push(renderInterviewBlock(state, values, { draftWaiting }));
+        parts.push(renderInterviewBlock(state, values, { draftWaiting, book }));
       } catch {
         parts.push('<interview>state unavailable this turn</interview>');
       }

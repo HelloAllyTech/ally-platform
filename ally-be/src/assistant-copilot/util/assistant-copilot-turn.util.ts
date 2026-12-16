@@ -137,6 +137,7 @@ export function describeAssistantCopilotAttempt(
     case 'set_chat_page':
     case 'set_access':
     case 'set_safety_settings':
+    case 'set_ai_and_costs':
     case 'edit_knowledge': {
       const fields = Object.keys(input.changes ?? {});
       return fields.length
