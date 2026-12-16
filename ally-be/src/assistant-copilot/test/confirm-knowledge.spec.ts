@@ -1,4 +1,5 @@
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 /** An "add a passage" change card the copilot proposed (OX1 propose-first). */
 const card = {
@@ -33,7 +34,7 @@ function setup(waiting: boolean) {
         id: 's1',
         metadata: { confirmations: { c1: card } },
       })),
-      patchMetadata: jest.fn(),
+      ...withConfirmationWrites(jest.fn()),
     } as never,
     { findOne: jest.fn(async () => null), update: jest.fn() } as never,
     registry as never,

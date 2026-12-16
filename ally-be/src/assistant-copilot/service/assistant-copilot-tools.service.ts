@@ -2798,17 +2798,7 @@ export class AssistantCopilotToolsService {
     pending: PendingConfirmation,
     ctx: CopilotToolContext,
   ): Promise<void> {
-    const session = await this.sessions.findOne({
-      where: { id: ctx.sessionId },
-    });
-    const confirmations = {
-      ...((session?.metadata?.confirmations as Record<
-        string,
-        PendingConfirmation
-      >) ?? {}),
-      [pending.id]: pending,
-    };
-    await this.sessions.patchMetadata(ctx.sessionId, { confirmations });
+    await this.sessions.keepConfirmation(ctx.sessionId, pending);
   }
 
   /**

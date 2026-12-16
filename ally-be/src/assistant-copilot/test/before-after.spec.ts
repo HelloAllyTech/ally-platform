@@ -5,6 +5,7 @@ import {
   parseVerdict,
 } from '../service/assistant-copilot-before-after.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 const card = {
   id: 'c1',
@@ -229,7 +230,7 @@ describe('Approve with before/after', () => {
           id: 's1',
           metadata: { confirmations: { c1: pendingCard } },
         })),
-        patchMetadata: jest.fn(),
+        ...withConfirmationWrites(jest.fn()),
       } as never,
       {
         findOne: jest.fn(async () => null),

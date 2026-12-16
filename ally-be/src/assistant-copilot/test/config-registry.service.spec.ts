@@ -28,6 +28,7 @@ import {
   ChangeOrigin,
   ChangeState,
 } from '../enum/assistant-copilot.enum';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 function setup(
   options: {
@@ -832,7 +833,9 @@ function copilotTools(t: ReturnType<typeof setup>) {
     {} as never,
     {
       findOne: jest.fn(async () => ({ metadata: {} })),
-      patchMetadata: jest.fn(async (_id, patch) => patched.push(patch)),
+      ...withConfirmationWrites(
+        jest.fn(async (_id, patch) => patched.push(patch)),
+      ),
     } as never,
     {} as never,
     {} as never,
@@ -866,7 +869,7 @@ function confirmCard(
     { assertMember: jest.fn() } as never,
     {
       ensure: jest.fn(async () => ({ id: 's1', metadata })),
-      patchMetadata: jest.fn(),
+      ...withConfirmationWrites(jest.fn()),
     } as never,
     { findOne: jest.fn(async () => null) } as never,
     t.service,
