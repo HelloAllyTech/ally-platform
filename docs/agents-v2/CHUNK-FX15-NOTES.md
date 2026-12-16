@@ -11,12 +11,12 @@ Two PRs:
 
 | Area | Where | What changed |
 |---|---|---|
-| Lists and templates | `ally-be/src/user-lists/list-records.service.ts`, `template.service.ts` | D-12: untouched template examples are replaced, not counted as "already taken" |
+| Lists and templates | `ally-be/src/chatbot/lists/list-records.service.ts`, `template.service.ts` | D-12: untouched template examples are replaced, not counted as "already taken" |
 | Copilot tools | `assistant-copilot-tools.service.ts` | A change to the value already held is a no-op, with no card |
 | Interview | `util/interview-state.util.ts` | D-10: a template question is never asked twice |
 | Before/after | `assistant-copilot-before-after.service.ts`, `chatbot.service.ts` | D-8: test runs go without the AI notice (`withoutNotice`) |
 | Heads-ups | `assistant-copilot/mistakes/mistakes.ts` | B-C12: the minors safety rules are expected only when the audience includes minors (Shehbaz chose option A) |
-| Undo | `config/config-registry.service.ts` | N12: Undo of a waiting change steps back one edit (`stepBack`), not a discard of all of them |
+| Undo | `ally-be/src/assistant-copilot/service/config-registry.service.ts` | N12: Undo of a waiting change steps back one edit (`stepBack`), not a discard of all of them |
 | Copilot turn | `service/assistant-copilot-orchestrator.service.ts` | D-14: a turn always settles its row; a page closed mid-turn gives one plain line, not endless "Thinking". In the interview, a turn that ends without asking is sent back with the plan's NEXT topic (`interview_no_next`) |
 | Builder layout | `assistant-workspace/workspace.css`, `AssistantHome.tsx`, `BuildShell.tsx` | Two columns. Preview (40%, at least 420px) beside the Copilot; "Show settings" puts Settings in the Copilot's place, "Back to Copilot" brings it back. Container query for session steps (N11) |
 | Type scale | `workspace.css` (end), `plan.css` | 15px to read, 13px for labels and notes, in both views |
