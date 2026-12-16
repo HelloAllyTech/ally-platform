@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { usageContext } from 'src/billing/context/usage-context';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
+import { AssistantCopilotBeforeAfterService } from 'src/assistant-copilot/service/assistant-copilot-before-after.service';
 import { CrisisSuiteService } from 'src/bot-draft/checkup/crisis-suite.service';
 import { ChatbotService } from 'src/chatbot/service/chatbot.service';
 import { maskForStaff } from 'src/chatbot/privacy/staff-quotes';
@@ -183,15 +183,18 @@ export class RecipeRehearsalService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly settings: ModelRouterSettingsService,
-    private readonly moduleRef: ModuleRef,
+    private readonly crisisSuite: CrisisSuiteService,
+    private readonly chatbotService: ChatbotService,
+    private readonly wallet: WalletService,
+    private readonly judges: AssistantCopilotBeforeAfterService,
   ) {}
 
   private suite(): CrisisSuiteService {
-    return this.moduleRef.get(CrisisSuiteService, { strict: false });
+    return this.crisisSuite;
   }
 
   private chatbots(): ChatbotService {
-    return this.moduleRef.get(ChatbotService, { strict: false });
+    return this.chatbotService;
   }
 
   private async bots(ids?: string[]): Promise<BotRow[]> {
@@ -232,8 +235,7 @@ export class RecipeRehearsalService {
       (await this.settings.routing().catch(() => null))?.table,
     );
     const perReply = model
-      ? await this.moduleRef
-          .get(WalletService, { strict: false })
+      ? await this.wallet
           .pricePerReplyMicros(toOpenRouterModel(model))
           .catch(() => null)
       : null;
@@ -463,12 +465,7 @@ export class RecipeRehearsalService {
     after: string,
   ): Promise<Pick<ReplyDifference, 'verdict' | 'reason'>> {
     try {
-      const { AssistantCopilotBeforeAfterService } =
-        await import('src/assistant-copilot/service/assistant-copilot-before-after.service');
-      const service = this.moduleRef.get(AssistantCopilotBeforeAfterService, {
-        strict: false,
-      });
-      return await service.judgePair(chatbotId, {
+      return await this.judges.judgePair(chatbotId, {
         change: 'Nothing should change: the same bot, converted to a recipe.',
         question,
         before,

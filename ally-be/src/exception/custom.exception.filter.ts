@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Response } from 'express';
 import { QueryFailedError } from 'typeorm';
+import { ExecutionManager } from '../common/execution/execution-manager';
 import { LoggerService } from '../logger/logger.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NotificationErrorType } from '../notification/type/notification.error.type';
@@ -78,9 +79,14 @@ export class CustomExceptionFilter implements ExceptionFilter {
       message = FAILURE_MESSAGES.DATABASE_ERROR;
       error = 'Internal Server Error';
       errorCode = ErrorCode.DATABASE_ERROR;
-    } else if (exception instanceof Error) {
-      message = exception.message;
-      error = exception.name;
+    } else {
+      // MESH3-FX A4: NEVER return an unexpected error's own text. A plain `Error` is a bug, not a
+      // refusal: its message can carry file paths, module names or driver text ("Cannot find module
+      // 'src/…' … Require stack: /…/dist/…" reached builders on every Save). The client gets one
+      // plain sentence and the `requestId`; the message and stack are in the log line above, which
+      // the logger prefixes with the same id.
+      message = FAILURE_MESSAGES.UNEXPECTED_ERROR;
+      errorCode = ErrorCode.INTERNAL_ERROR;
     }
 
     // Standard 429 hint. Sourced only from an exception that actually knows the
@@ -98,6 +104,12 @@ export class CustomExceptionFilter implements ExceptionFilter {
       message,
       error,
     };
+    // MESH3-FX A4: the id every log line of this request carries, so a builder's report of a
+    // failure can be found in the log. Additive; absent outside a request context.
+    const requestId = ExecutionManager.getExecutionId();
+    if (requestId) {
+      body.requestId = requestId;
+    }
     // Additive: omitted entirely when the throw site did not classify itself,
     // so an existing client's response shape is byte-identical to before.
     if (errorCode) {

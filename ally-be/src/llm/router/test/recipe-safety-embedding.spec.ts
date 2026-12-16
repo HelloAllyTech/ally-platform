@@ -1,8 +1,8 @@
+import { EMBEDDING_PRICE_PER_1M_MICROS } from '../recipe/knowledge-reread.service';
 import {
-  EMBEDDING_PRICE_PER_1M_MICROS,
   embeddingForRun,
   embeddingMirrorsFor,
-} from '../recipe/knowledge-reread.service';
+} from '../recipe/embedding-mirrors';
 import {
   GUARDED_SAFETY_JOBS,
   SAFETY_CONFIRM_PHRASE,

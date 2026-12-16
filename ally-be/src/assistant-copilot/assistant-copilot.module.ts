@@ -111,6 +111,11 @@ import { CopilotEvalModule } from './eval/copilot-eval.module';
     // Good Bots: template lever presets, written and read through the registry.
     TemplateLeverService,
   ],
-  exports: [ChangeEventService, ConfigRegistryService],
+  exports: [
+    ChangeEventService,
+    ConfigRegistryService,
+    // MESH3-FX A: the recipe's dress rehearsal judges reply pairs with the compare judge.
+    AssistantCopilotBeforeAfterService,
+  ],
 })
 export class AssistantCopilotModule {}

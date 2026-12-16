@@ -4,18 +4,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
 import { randomUUID } from 'crypto';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
+import { KbIngestService } from 'src/knowledge-base/service/kb-ingest.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { ModelRouterSettingsService } from '../model-router-settings.service';
+import { markEmbeddingStale } from './embedding-mirrors';
 import { recipeEnabled } from './recipe-switch';
 import {
   DEFAULT_EMBEDDING_MODEL,
   EMBEDDING_MODELS,
   EmbeddingModel,
   parseRecipe,
-  Recipe,
 } from './recipe.types';
 import { updatedRows } from './updated-rows';
 
@@ -49,70 +49,6 @@ export interface ModelIndexer {
 }
 
 /**
- * The models other than 3-small that read a document now, so the indexer writes every new or
- * edited passage there too (the mirror). Pure SQL, so the knowledge module needs no router import.
- * Empty while `MESH_RECIPE_ENABLED` is off.
- */
-export async function embeddingMirrorsFor(
-  manager: Pick<EntityManager, 'query'>,
-  documentId: string,
-): Promise<string[]> {
-  if (!recipeEnabled()) return [];
-  const rows: Array<{ model: string }> = await manager.query(
-    `SELECT DISTINCT m.model FROM chatbots c,
-            LATERAL (VALUES (c.recipe->'embedding'->>'model'),
-                            (c.recipe->'embedding'->'pending'->>'model')) AS m(model)
-      WHERE (c.recipe->'embedding'->'documents' ? $1
-             OR (c.recipe->'embedding'->'pending' IS NOT NULL
-                 AND EXISTS (SELECT 1 FROM chatbot_documents cd
-                              WHERE cd.chatbot_id = c.id AND cd.document_id = $1::uuid)))
-        AND m.model IS NOT NULL AND m.model <> $2`,
-    [documentId, DEFAULT_EMBEDDING_MODEL],
-  );
-  return rows
-    .map((r) => r.model)
-    .filter((m) => (EMBEDDING_MODELS as readonly string[]).includes(m));
-}
-
-/**
- * A mirror write failed: every bot reading `documentId` with `model` reads 3-small again until the
- * document is re-read (its next run finds it missing and re-reads it).
- */
-export async function markEmbeddingStale(
-  manager: Pick<EntityManager, 'query'>,
-  documentId: string,
-  model: string,
-): Promise<void> {
-  await manager.query(
-    `UPDATE chatbots
-        SET recipe = jsonb_set(recipe, '{embedding,documents}',
-              (recipe->'embedding'->'documents') - $1::text)
-      WHERE recipe->'embedding'->>'model' = $2
-        AND recipe->'embedding'->'documents' ? $1`,
-    [documentId, model],
-  );
-}
-
-/**
- * The embedding model a run reads knowledge with: the bot's own, only once every document it
- * reads has been re-read with it. Otherwise 3-small (always kept current) and the missing
- * documents to re-read. Pure.
- */
-export function embeddingForRun(
-  recipe: Recipe | null,
-  documentIds: readonly string[],
-): { model: EmbeddingModel | null; missing: string[] } {
-  const embedding = recipe?.embedding;
-  if (!embedding || embedding.model === DEFAULT_EMBEDDING_MODEL)
-    return { model: null, missing: [] };
-  const have = new Set(embedding.documents ?? []);
-  const missing = documentIds.filter((id) => !have.has(id));
-  return missing.length
-    ? { model: null, missing }
-    : { model: embedding.model, missing: [] };
-}
-
-/**
  * MESH3: reading a bot's knowledge with a different embedding model (decision 6: OpenAI 3-small or
  * 3-large, direct). 3-small passages are never touched: every document stays indexed with it, so
  * going back is instant and costs nothing. The re-read embeds each document the bot reads into the
@@ -131,16 +67,15 @@ export class KnowledgeRereadService {
   /** Documents being re-read now, per bot, so a run doesn't start a second copy. */
   private readonly syncing = new Set<string>();
 
+  /** The indexer, through `RecipeKnowledgeModule`'s import of the knowledge module. */
+  private readonly indexer: ModelIndexer;
+
   constructor(
     private readonly dataSource: DataSource,
     private readonly settings: ModelRouterSettingsService,
-    private readonly moduleRef: ModuleRef,
-  ) {}
-
-  private async indexer(): Promise<ModelIndexer> {
-    const { KbIngestService } =
-      await import('src/knowledge-base/service/kb-ingest.service');
-    return this.moduleRef.get(KbIngestService, { strict: false });
+    indexer: KbIngestService,
+  ) {
+    this.indexer = indexer;
   }
 
   private async bot(chatbotId: string) {
@@ -269,7 +204,7 @@ export class KnowledgeRereadService {
   /** Every document, one at a time; progress on the recipe; the flip only if still this job. */
   async run(chatbotId: string, model: EmbeddingModel, jobId: string) {
     const ids = await this.documentIds(chatbotId);
-    const indexer = await this.indexer();
+    const indexer = this.indexer;
     const read: string[] = [];
     let failed = 0;
     for (const id of ids) {
@@ -317,7 +252,7 @@ export class KnowledgeRereadService {
     if (!fresh.length) return;
     for (const id of fresh) this.syncing.add(`${chatbotId}:${id}`);
     void (async () => {
-      const indexer = await this.indexer();
+      const indexer = this.indexer;
       for (const id of fresh) {
         try {
           const result = await indexer.reindexForModel(id, model, chatbotId);

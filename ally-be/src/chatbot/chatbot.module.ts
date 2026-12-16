@@ -38,6 +38,7 @@ import { ChatbotConversation } from './entity/chatbot-conversation.entity';
 import { ChatbotMessage } from './entity/chatbot-message.entity';
 import { AgentRuntimeAlertThrottle } from './service/agent-runtime-alert-throttle.service';
 import { ChatbotAccessService } from './service/chatbot-access.service';
+import { RecipeKnowledgeModule } from 'src/llm/router/recipe/recipe-knowledge.module';
 import { CostLockService } from './service/cost-lock.service';
 import { ChatbotAudienceService } from './service/chatbot-audience.service';
 import { ChatbotReplyService } from './service/chatbot-reply.service';
@@ -200,6 +201,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     // S3 for the media library, inbox attachments, and retention and erasure of stored files.
     // Their S3Service is @Optional, so without this import it was silently undefined.
     AwsModule,
+    // MESH3-FX A: the agent runner reads the bot's embedding model and re-reads missing documents.
+    RecipeKnowledgeModule,
   ],
   controllers: [
     RulesController,

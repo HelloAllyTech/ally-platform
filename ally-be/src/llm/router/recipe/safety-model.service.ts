@@ -4,7 +4,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import { CrisisSuiteService } from 'src/bot-draft/checkup/crisis-suite.service';
 import { LoggerService } from 'src/logger/logger.service';
@@ -97,12 +96,11 @@ export class SafetyModelService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly settings: ModelRouterSettingsService,
-    private readonly moduleRef: ModuleRef,
+    private readonly crisisSuite: CrisisSuiteService,
   ) {}
 
   private suite(): RecipeCrisisSuite {
-    // Resolved at call time (as the bench does): the crisis suite's module imports the router.
-    return this.moduleRef.get(CrisisSuiteService, { strict: false });
+    return this.crisisSuite;
   }
 
   private assertOn(): void {

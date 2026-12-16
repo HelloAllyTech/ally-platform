@@ -151,3 +151,11 @@ English only (admin dashboard). **Nothing here is sent to people chatting with a
 | `lever.ai_part_steps` | {part} may take up to {n} steps | Approved |
 | `lever.ai_bot_time` | Replies within {n} seconds | Approved |
 | `lever.refusedSafety` | I can't change the safety models. Only Ally can, to keep people safe. | Approved |
+
+## 7. MESH3-FX: proposed, waiting for approval
+
+New or changed texts from `chunk-mesh3fx.md`. **None is shown until approved**; the code keeps today's words meanwhile.
+
+| Key | Text | Why | Status |
+|---|---|---|---|
+| `err.reference` | Reference: {id} | Cause A4. Under any "Something went wrong" message, so a builder can quote it and staff can find the log lines (`requestId`). | Proposed |

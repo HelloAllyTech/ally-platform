@@ -30,6 +30,12 @@ export const FAILURE_MESSAGES = {
    */
   DATABASE_ERROR: 'Something went wrong on our side. Please try again.',
   /**
+   * Returned for any thrown value that isn't an `HttpException` (a bug, a missing module, a
+   * `TypeError`). The same words as `DATABASE_ERROR`: the reader can't act on the difference. The
+   * raw message and stack go to the log under the response's `requestId` (MESH3-FX A4).
+   */
+  UNEXPECTED_ERROR: 'Something went wrong on our side. Please try again.',
+  /**
    * A missing/blank deployment setting. The specific setting is logged, never
    * returned — naming it tells an attacker exactly which knob is unset.
    */

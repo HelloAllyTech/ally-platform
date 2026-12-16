@@ -1,5 +1,4 @@
 import { DataSource } from 'typeorm';
-import { KbIngestService } from 'src/knowledge-base/service/kb-ingest.service';
 import {
   closeTestDataSource,
   describePg,
@@ -8,9 +7,9 @@ import {
 } from 'src/whatsapp/shared-store/test/shared-store.pg';
 import {
   embeddingMirrorsFor,
-  KnowledgeRereadService,
   markEmbeddingStale,
-} from '../recipe/knowledge-reread.service';
+} from '../recipe/embedding-mirrors';
+import { KnowledgeRereadService } from '../recipe/knowledge-reread.service';
 import { parseRecipe } from '../recipe/recipe.types';
 
 const LARGE = 'text-embedding-3-large';
@@ -42,9 +41,7 @@ describePg('MESH3 knowledge re-read (Postgres)', () => {
     service = new KnowledgeRereadService(
       dataSource,
       settings as never,
-      {
-        get: (cls: unknown) => (cls === KbIngestService ? indexer : undefined),
-      } as never,
+      indexer as never,
     );
   });
   beforeEach(async () => {

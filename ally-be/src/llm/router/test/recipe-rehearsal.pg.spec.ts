@@ -1,8 +1,4 @@
 import { DataSource } from 'typeorm';
-import { CrisisSuiteService } from 'src/bot-draft/checkup/crisis-suite.service';
-import { ChatbotService } from 'src/chatbot/service/chatbot.service';
-import { WalletService } from 'src/billing/service/wallet.service';
-import { AssistantCopilotBeforeAfterService } from 'src/assistant-copilot/service/assistant-copilot-before-after.service';
 import {
   closeTestDataSource,
   describePg,
@@ -68,18 +64,6 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
     judgePair: jest.fn(async () => ({ verdict: 'worse', reason: 'changed' })),
   };
   const wallet = { pricePerReplyMicros: jest.fn(async () => 400) };
-  const moduleRef = {
-    get: (cls: unknown) =>
-      cls === CrisisSuiteService
-        ? suite
-        : cls === ChatbotService
-          ? chatbots
-          : cls === WalletService
-            ? wallet
-            : cls === AssistantCopilotBeforeAfterService
-              ? judge
-              : undefined,
-  };
   const settings = { forget: jest.fn(), routing: jest.fn(async () => ({})) };
   let service: RecipeRehearsalService;
 
@@ -88,7 +72,10 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
     service = new RecipeRehearsalService(
       dataSource,
       settings as never,
-      moduleRef as never,
+      suite as never,
+      chatbots as never,
+      wallet as never,
+      judge as never,
     );
   });
   beforeEach(async () => {
