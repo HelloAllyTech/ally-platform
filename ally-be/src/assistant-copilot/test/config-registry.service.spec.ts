@@ -120,8 +120,15 @@ function setup(
     get: jest.fn(async (_c, id) => events.find((e) => e.id === id)),
     latestFor: jest.fn(
       async (_c, field) =>
-        [...events].reverse().find((e) => e.field === field && !e.undoneBy) ??
-        null,
+        // As the real query: in force means not undone and not discarded.
+        [...events]
+          .reverse()
+          .find(
+            (e) =>
+              e.field === field &&
+              !e.undoneBy &&
+              e.state !== ChangeState.DISCARDED,
+          ) ?? null,
     ),
     markOperationUndone: jest.fn(),
     markUndone: jest.fn(async (id, by) => {
@@ -606,6 +613,29 @@ describe('ConfigRegistryService', () => {
     );
     expect(t.draftConfig.tone).toBe('warm');
     expect(t.events[0].state).toBe(ChangeState.DISCARDED);
+  });
+
+  it('FX15 N12: Undo of the newest waiting change keeps the earlier ones and puts its before back', async () => {
+    const t = setup({ live: true });
+    const first = await t.service.write('bot', 'tone', 'formal', copilot);
+    const snap = await t.service.snapshot('bot', 5);
+    const tone = snap.fields.find((f) => f.name === 'tone')!;
+    const second = await t.service.write('bot', 'tone', 'friendly', {
+      ...copilot,
+      version: tone.version,
+    });
+    const result = await t.service.undo('bot', second.event.id, 5);
+    expect(result.after).toBe('formal');
+    expect(t.draftConfig.tone).toBe('formal');
+    expect(t.events.find((e) => e.id === first.event.id)).toMatchObject({
+      state: ChangeState.WAITING,
+    });
+    expect(t.events.find((e) => e.id === second.event.id)?.undoneBy).toBe(
+      result.event.id,
+    );
+    // The last one waiting: Undo takes the field back to live, as before.
+    await t.service.undo('bot', first.event.id, 5);
+    expect(t.draftConfig.tone).toBe('warm');
   });
 
   it('refuses to discard a change that is not waiting', async () => {
