@@ -159,6 +159,8 @@ class FakeStore {
     },
   ]);
   pmFindings = jest.fn(async () => []);
+  ideaRows: any[] = [];
+  notStartedIdeas = jest.fn(async () => this.ideaRows);
   markDecided = jest.fn(async (_m: unknown, id: string, state: string) => {
     const d = this.drafts.find((x) => x.id === id);
     if (!d || d.state !== 'with_owner') return null;
@@ -428,6 +430,95 @@ describe('Hub agent generator (chunk 13g)', () => {
       expect(w.posted[0].notes.map((n) => n.source)).toEqual(['person']);
       expect(w.posted[0].runToken).not.toContain(GENERATOR_TOOLS.WEB_SEARCH);
       expect(w.posted[0].runToken).not.toContain(GENERATOR_TOOLS.PM_FINDINGS);
+    });
+
+    it("Roadmap ideas stay unread until switched on; then each is its owner's note, linked by idea:<id>", async () => {
+      const w = world();
+      const ideaId = randomUUID();
+      w.store.ideaRows = [
+        {
+          id: ideaId,
+          ownerUserId: AUTHOR,
+          ownerName: 'Author',
+          title: 'Faster setup',
+          words: 'Setup should take one minute',
+          createdAt: new Date('2026-12-08T00:00:00Z'),
+        },
+      ];
+      await w.service.runNow(OWNER);
+      expect(w.store.notStartedIdeas).not.toHaveBeenCalled();
+      expect(w.posted[0].sources).not.toContain('roadmap_ideas');
+      expect(w.posted[0].freshLook).toBe(true);
+      w.store.runs[0].status = 'finished';
+
+      w.store.raw = { enabled: true, sources: { roadmap_ideas: true } };
+      const run = (await w.service.runNow(OWNER))!;
+      const body = w.posted[1];
+      expect(body.sources).toContain('roadmap_ideas');
+      expect(body.notes.find((n) => n.id === ideaId)).toMatchObject({
+        source: 'roadmap_ideas',
+        authorUserId: AUTHOR,
+        body: 'Faster setup\nSetup should take one minute',
+      });
+      expect(run.inputCounts).toMatchObject({ roadmapIdeas: 1 });
+      expect(w.store.runs[1].inputRefs.notes).toContainEqual({
+        id: ideaId,
+        person: true,
+        authorUserId: AUTHOR,
+        idea: true,
+      });
+
+      const draft = {
+        themeKey: 'setup',
+        title: 'Shorter first-run setup',
+        summary: 'Setup is slow.',
+        prd,
+        signals: [
+          {
+            ref: 's1',
+            source: 'roadmap_ideas',
+            sourceRef: `idea:${ideaId}`,
+            noteId: ideaId,
+            quote: 'Setup should take one minute',
+          },
+          {
+            ref: 's2',
+            source: 'notes',
+            sourceRef: `note:${w.personNote}`,
+            noteId: w.personNote,
+          },
+        ],
+        claims: [
+          { section: 'problem', text: 'Slow', signalRefs: ['s1', 's2'] },
+        ],
+        questions: [],
+        reviewer: {
+          supported: true,
+          notDuplicate: true,
+          fitsStrategy: true,
+          notes: '',
+        },
+        exploration: false,
+      };
+      const wrongRef = {
+        ...draft,
+        themeKey: 'wrong',
+        title: 'Something else entirely here',
+        signals: [
+          { ...draft.signals[0], sourceRef: `note:${ideaId}` },
+          draft.signals[1],
+        ],
+      };
+      const out = await w
+        .tool(GENERATOR_TOOLS.SUBMIT)
+        .run(
+          { runId: run.id, spendUsd: 0.1, drafts: [draft, wrongRef] },
+          w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+        );
+      expect(out).toMatchObject({
+        accepted: [{ themeKey: 'setup' }],
+        dropped: [{ themeKey: 'wrong' }],
+      });
     });
 
     it('a full queue or a spent budget skips the run without calling ally-ai', async () => {

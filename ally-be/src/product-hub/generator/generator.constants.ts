@@ -30,7 +30,7 @@ export const GENERATED_DRAFT_STATES = [
 ] as const;
 export type GeneratedDraftState = (typeof GENERATED_DRAFT_STATES)[number];
 
-/** Settings › Hub agent: every source has its own switch (all on by default). */
+/** Settings › Hub agent: every source has its own switch (on by default, but Roadmap ideas). */
 export const HUB_AGENT_SOURCES = [
   /** People's notes. */
   'notes',
@@ -42,7 +42,13 @@ export const HUB_AGENT_SOURCES = [
   'issue_reports',
   /** The web, through Gemini grounding on Google Search. */
   'web',
+  /**
+   * Roadmap ideas nobody has started, read in place as people's notes (owner, 12-16: for
+   * testing the agent on real asks). Off unless switched on; never copied into notes.
+   */
+  'roadmap_ideas',
 ] as const;
+
 export type HubAgentSource = (typeof HUB_AGENT_SOURCES)[number];
 
 /** What a signal may name as its source: the switches, plus rejection feedback and Opportunities. */
@@ -79,11 +85,14 @@ export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   ux_signals: GENERATOR_TOOLS.UX_SIGNALS,
   issue_reports: GENERATOR_TOOLS.ISSUE_REPORTS,
   web: GENERATOR_TOOLS.WEB_SEARCH,
+  roadmap_ideas: null,
 };
 
 /** Each tool's sourceRef prefix (`<prefix>:<id>`), which the gate checks a signal against. */
 export const SOURCE_REF_PREFIX = {
   note: 'note',
+  /** A Roadmap idea read in place: `idea:<ideaId>`, the draft's link back to it. */
+  idea: 'idea',
   feedback: 'decision',
   opportunity: 'opportunity',
   bug_hunter: 'bug_finding',
@@ -120,6 +129,7 @@ export const HUB_AGENT_DEFAULTS = {
     ux_signals: true,
     issue_reports: true,
     web: true,
+    roadmap_ideas: false,
   } as Record<HubAgentSource, boolean>,
 };
 export type HubAgentSettings = typeof HUB_AGENT_DEFAULTS;

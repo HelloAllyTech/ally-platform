@@ -42,7 +42,13 @@ export interface GenerationRunRow {
 
 /** What the gate checks a run's citations against (kept on the run row). */
 export interface GenerationInputRefs {
-  notes?: { id: string; person: boolean; authorUserId: number | null }[];
+  notes?: {
+    id: string;
+    person: boolean;
+    authorUserId: number | null;
+    /** A Roadmap idea read in place (its id is the idea's, not a note's). */
+    idea?: boolean;
+  }[];
   decisionIds?: string[];
   opportunityCodes?: string[];
   people?: number[];
@@ -198,6 +204,16 @@ export interface GeneratorStorePort {
   >;
   insertPmNote(cardId: string, body: string): Promise<boolean>;
   /** Read tools. */
+  notStartedIdeas(limit: number): Promise<
+    {
+      id: string;
+      ownerUserId: number | null;
+      ownerName: string | null;
+      title: string | null;
+      words: string;
+      createdAt: Date;
+    }[]
+  >;
   issueReports(query: string, limit: number): Promise<SourceItem[]>;
   pmFindings(query: string, limit: number): Promise<SourceItem[]>;
   /** The generated draft's side of an owner decision (the port). */
@@ -412,7 +428,16 @@ export class GeneratorStore implements GeneratorStorePort {
           `INSERT INTO "product_hub_draft_signals"
              ("draftId", "ref", "source", "sourceRef", "noteId", "seenAt", "quote")
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [draftId, s.ref, s.source, s.sourceRef, s.noteId, s.seenAt, s.quote],
+          [
+            draftId,
+            s.ref,
+            s.source,
+            s.sourceRef,
+            // An idea is no note: the link to it is the sourceRef (`idea:<id>`).
+            s.source === 'roadmap_ideas' ? null : s.noteId,
+            s.seenAt,
+            s.quote,
+          ],
         );
       }
       written.push({ themeKey: d.themeKey, draftId });
@@ -594,6 +619,28 @@ export class GeneratorStore implements GeneratorStorePort {
     return returnedRows(out).length > 0;
   }
 
+  /** Roadmap ideas nobody has started, oldest first: their owner's own words. */
+  async notStartedIdeas(limit: number): Promise<
+    {
+      id: string;
+      ownerUserId: number | null;
+      ownerName: string | null;
+      title: string | null;
+      words: string;
+      createdAt: Date;
+    }[]
+  > {
+    return this.db.query(
+      `SELECT i."id", i."ownerUserId", u."name" AS "ownerName", i."title", i."words", i."createdAt"
+         FROM "product_hub_ideas" i
+         LEFT JOIN "users" u ON u."id" = i."ownerUserId"
+        WHERE i."state" = 'not_started' AND i."archivedAt" IS NULL
+          AND i."kind" = 'idea' AND length(trim(i."words")) > 0
+        ORDER BY i."createdAt" ASC, i."id" LIMIT $1`,
+      [limit],
+    );
+  }
+
   async issueReports(query: string, limit: number): Promise<SourceItem[]> {
     const params: unknown[] = [];
     const base = `o."deletedAt" IS NULL AND o.type = 'bug' AND ${excludeTestTenants('o."tenant_id"')}`;
@@ -640,6 +687,8 @@ export class GeneratorStore implements GeneratorStorePort {
               COALESCE(c."openedAt", c."decidedAt") AS "at"
          FROM "pm_agent_cards" c
         WHERE c."kind" = 'recommendation' AND c."status" <> 'draft'${match}
+          -- A filing already copied in as a note is that note: never a second signal.
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_notes" n WHERE n."sourceRef" = 'pm_card:' || c."id")
         ORDER BY COALESCE(c."openedAt", c."decidedAt") DESC NULLS LAST LIMIT $${params.length}`,
       params,
     );

@@ -139,7 +139,7 @@ async def run_generator(
                 }
             unlearned.append({"f": f, "theme": theme})
         new_notes = [n.id for n in req.notes if n.id not in seen]
-        if not new_notes and not unlearned:
+        if not new_notes and not unlearned and not req.fresh_look:
             status, note = "quiet", QUIET
         elif run.guard.remaining_usd <= 0:
             status, note = "budget_spent", "The run's cap is zero."

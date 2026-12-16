@@ -123,6 +123,8 @@ class GeneratorRunRequest(_Camel):
     prd_sections: List[str] = Field(default_factory=list)
     # Additive (see the module docstring).
     gateway_url: Optional[str] = None
+    #: Run now: look at every input again, even with nothing new since the last run.
+    fresh_look: bool = False
     prices: Dict[str, ModelPrice] = Field(default_factory=dict)
     roles: Dict[str, RoleOverride] = Field(default_factory=dict)
     tools: List[ToolDef] = Field(default_factory=list)

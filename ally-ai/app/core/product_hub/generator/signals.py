@@ -21,6 +21,9 @@ from app.core.product_hub.generator.schemas import (
 #: A person's note (G3's source key). Older inputs said "person": read as the same.
 PERSON = "notes"
 PERSON_ALIASES = {"notes", "person"}
+#: A Roadmap idea nobody has started, read in place: its owner's words, so a person's.
+IDEA = "roadmap_ideas"
+PERSON_SOURCES = {PERSON, IDEA}
 #: The quote stored with a note signal: the note's own words, cut.
 QUOTE_CHARS = 280
 
@@ -54,10 +57,12 @@ def note_ref(note_id: str) -> str:
 
 
 def note_signal(n: NoteIn) -> Dict[str, Any]:
+    source = source_of(n.source)
     return {
         "ref": note_ref(n.id),
-        "source": source_of(n.source),
-        "sourceRef": note_ref(n.id),
+        "source": source,
+        # An idea's link back is `idea:<id>` (ally-be checks it); a note's is its note.
+        "sourceRef": f"idea:{n.id}" if source == IDEA else note_ref(n.id),
         "noteId": n.id,
         "seenAt": n.created_at,
         "quote": n.body.strip()[:QUOTE_CHARS] or None,
@@ -82,7 +87,7 @@ def input_signals(req: GeneratorRunRequest) -> Dict[str, Dict[str, Any]]:
 
 
 def is_person_note(sig: Dict[str, Any]) -> bool:
-    return sig.get("source") == PERSON and bool(sig.get("noteId"))
+    return sig.get("source") in PERSON_SOURCES and bool(sig.get("noteId"))
 
 
 def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:

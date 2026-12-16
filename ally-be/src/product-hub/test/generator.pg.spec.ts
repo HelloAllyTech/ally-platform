@@ -288,4 +288,47 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
     expect(typeof (await store.openDraftCount())).toBe('number');
     await expect(store.runs(3)).resolves.toBeInstanceOf(Array);
   });
+
+  it('reads not-started Roadmap ideas, never a started or archived one, and a copied PM filing is no second finding', async () => {
+    await expect(
+      ds.transaction(async (m) => {
+        const s = new GeneratorStore(m as unknown as DataSource);
+        const ins = async (state: string, archived: boolean, words: string) =>
+          (
+            await m.query(
+              `INSERT INTO "product_hub_ideas" ("kind", "status", "words", "title", "source", "ownerUserId", "state", "archivedAt", "createdAt")
+               VALUES ('idea', 'new', $1, '[TEST] t', 'typed', $2, $3, $4, '1990-01-01') RETURNING "id"`,
+              [words, user, state, archived ? new Date() : null],
+            )
+          )[0].id as string;
+        const open = await ins('not_started', false, '[TEST] open idea');
+        const started = await ins('opportunity', false, '[TEST] started idea');
+        const archived = await ins('not_started', true, '[TEST] archived idea');
+        const rows = await s.notStartedIdeas(5000);
+        const ids = rows.map((r) => r.id);
+        expect(ids).toContain(open);
+        expect(ids).not.toContain(started);
+        expect(ids).not.toContain(archived);
+        expect(rows.find((r) => r.id === open)).toMatchObject({
+          ownerUserId: user,
+          words: '[TEST] open idea',
+        });
+
+        const card = randomUUID();
+        await m.query(
+          `INSERT INTO "pm_agent_cards" ("id", "kind", "category", "status", "versionHash", "title", "payload", "openedAt")
+           VALUES ($1, 'recommendation', 'product', 'open', 'test', '[TEST] zqxfiling', '{"problem":"zqxfiling"}', now())`,
+          [card],
+        );
+        const before = await s.pmFindings('zqxfiling', 5);
+        expect(before.map((f) => f.sourceRef)).toContain(`pm_finding:${card}`);
+        await s.insertPmNote(card, '[TEST] copied');
+        const after = await s.pmFindings('zqxfiling', 5);
+        expect(after.map((f) => f.sourceRef)).not.toContain(
+          `pm_finding:${card}`,
+        );
+        throw new Rollback();
+      }),
+    ).rejects.toMatchObject({ constructor: Rollback });
+  });
 });

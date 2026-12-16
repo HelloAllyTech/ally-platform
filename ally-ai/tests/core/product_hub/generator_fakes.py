@@ -257,6 +257,11 @@ class RuleModel(BaseChatModel):
         below = re.findall(
             r"^- ([a-z0-9-]+): .*below the bar: ([^;)]*)", grouping, re.M
         )
+        research = next(
+            (str(m.content) for m in done if "Research done" in str(m.content)), ""
+        )
+        lifted = re.findall(r"^- ([a-z0-9-]+): .*now meets the bar", research, re.M)
+        to_draft = over + [k for k in lifted if k not in over]
         step = len(done)
         if step == 0:
             return _ai(
@@ -277,7 +282,9 @@ class RuleModel(BaseChatModel):
                         "name": "task",
                         "args": {
                             "subagent_type": "researcher",
-                            "description": "Research " + ", ".join(over),
+                            # Over the bar, and below it where research may lift it.
+                            "description": "Research "
+                            + ", ".join(over + [k for k, _ in below]),
                         },
                     }
                 ]
@@ -289,7 +296,7 @@ class RuleModel(BaseChatModel):
                         "name": "task",
                         "args": {
                             "subagent_type": "drafter",
-                            "description": "Draft " + ", ".join(over),
+                            "description": "Draft " + ", ".join(to_draft),
                         },
                     }
                 ]
@@ -301,7 +308,7 @@ class RuleModel(BaseChatModel):
                         "name": "task",
                         "args": {
                             "subagent_type": "reviewer",
-                            "description": "Review " + ", ".join(over),
+                            "description": "Review " + ", ".join(to_draft),
                         },
                     }
                 ]
