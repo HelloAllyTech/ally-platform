@@ -68,6 +68,7 @@ class HttpStrategyGateway:
         token: str,
         timeout_s: float = TOOL_TIMEOUT_S,
         renew_after_s: Optional[float] = RENEW_AFTER_S,
+        renew_tool: str = "renew_token",
     ):
         self._client = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),
@@ -75,6 +76,7 @@ class HttpStrategyGateway:
             timeout=timeout_s,
         )
         self._renew_after_s = renew_after_s
+        self._renew_tool = renew_tool
         self._issued = time.monotonic()
 
     async def _renew_if_old(self) -> None:
@@ -83,7 +85,7 @@ class HttpStrategyGateway:
         if time.monotonic() - self._issued < self._renew_after_s:
             return
         self._issued = time.monotonic()
-        res = await self._post("renew_token", {}, None)
+        res = await self._post(self._renew_tool, {}, None)
         token = res.get("token") if isinstance(res, dict) else None
         if token:
             self._client.headers["Authorization"] = f"Bearer {token}"

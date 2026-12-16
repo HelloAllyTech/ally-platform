@@ -81,6 +81,9 @@ class LLMTask(str, Enum):
     PRODUCT_HUB_PRD = "product_hub_prd"
     # Chunk 10c: the Hub agent (front door): answers and allowlisted requests.
     PRODUCT_HUB_AGENT = "product_hub_agent"
+    # Chunk 13g: the weekly generator (the Hub Deep Agent and its subagents: grouping
+    # embeddings and namer, researchers, drafter, reviewer). Under ally-be's run cap.
+    PRODUCT_HUB_GENERATOR = "product_hub_generator"
     # RAG-quality judge: one call per retrieval, labelling each returned
     # passage's relevance and the set's sufficiency. Priced separately because
     # its volume tracks retrievals rather than sessions.

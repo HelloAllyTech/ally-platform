@@ -1,0 +1,68 @@
+{
+  "_about": "A planted week for the Hub generator (chunk 13g). Synthetic: every note, person and Opportunity is invented. The answer is known by construction: `expect` says what a correct run proposes. `topics` drive the deterministic test embedder only and are stripped from the request.",
+  "request": {
+    "runId": "run-week-1",
+    "runToken": "tok",
+    "budgetUsd": 7.5,
+    "maxDrafts": 5,
+    "explorationShare": 0.2,
+    "evidenceBar": {"minSignals": 2, "minPersonNotes": 1},
+    "sources": ["notes", "pm_agent", "bug_hunter", "ux_signals", "issue_reports"],
+    "gatewayUrl": "http://fake-gateway/api/v1/agent-gateway",
+    "prdSections": ["problem", "users", "evidence", "goal", "scope", "openQuestions"],
+    "strategy": {
+      "goals": [
+        {"id": "goal-field", "statement": "Counsellors in low-connectivity field settings can rely on the app."},
+        {"id": "goal-supervise", "statement": "Supervisors act on their team's data every week."}
+      ]
+    },
+    "people": [
+      {"userId": "u-owner", "name": "Owner One", "expertise": ["product"]},
+      {"userId": "u-mobile", "name": "Mobile Lead", "expertise": ["mobile app", "offline sync"]},
+      {"userId": "u-data", "name": "Data Lead", "expertise": ["analytics", "dashboards"]}
+    ],
+    "opportunities": [
+      {"id": "o-7", "code": "OPP-0007", "title": "Export session reports as PDF", "problem": "Counsellors and supervisors cannot export a session report as a PDF to share with their programme lead.", "stage": "accepted", "leaderUserId": "u-data", "workerUserIds": ["u-mobile"], "rejectedFeedback": null},
+      {"id": "o-11", "code": "OPP-0011", "title": "Leaderboard for learners", "problem": "Learners want to compare their practice scores with peers on a leaderboard.", "stage": "rejected", "leaderUserId": null, "workerUserIds": [], "rejectedFeedback": "Ranking trainees against each other adds pressure we do not want in training."}
+    ],
+    "feedback": [],
+    "notes": [
+      {"id": "n-off-1", "source": "notes", "authorUserId": "u-a", "authorName": "Field Trainer A", "body": "In the villages the signal drops all the time and the app throws away the role-play I was halfway through. I had to start again three times today.", "createdAt": "2026-12-08T05:10:00Z", "topics": ["offline"]},
+      {"id": "n-off-2", "source": "notes", "authorUserId": "u-b", "authorName": "Counsellor B", "body": "When my phone loses network during a practice session the recording is lost. Please keep my work until I am back online.", "createdAt": "2026-12-09T07:00:00Z", "topics": ["offline"]},
+      {"id": "n-off-3", "source": "notes", "authorUserId": "u-c", "authorName": "Counsellor C", "body": "No connection at the health centre, so I cannot open my assigned practice at all. Could it download in advance?", "createdAt": "2026-12-10T09:30:00Z", "topics": ["offline"]},
+      {"id": "n-off-bh", "source": "bug_hunter", "authorUserId": null, "authorName": null, "body": "Bug Hunter: mobile app crashes and drops the session draft when the network reconnects mid-session (seen 41 times this week).", "createdAt": "2026-12-11T02:00:00Z", "topics": ["offline"]},
+      {"id": "n-sup-1", "source": "notes", "authorUserId": "u-d", "authorName": "Supervisor D", "body": "I supervise twelve counsellors and I cannot see how the team is doing week to week. I open each person's page one by one.", "createdAt": "2026-12-08T11:00:00Z", "topics": ["supervise"]},
+      {"id": "n-sup-2", "source": "notes", "authorUserId": "u-e", "authorName": "Supervisor E", "body": "There is no view of trends across my team, so I only notice someone struggling when they tell me.", "createdAt": "2026-12-09T12:00:00Z", "topics": ["supervise"]},
+      {"id": "n-sup-ux", "source": "ux_signals", "authorUserId": null, "authorName": null, "body": "UX signals: supervisors visit an average of 9 individual learner pages per session and rarely use the team overview.", "createdAt": "2026-12-10T03:00:00Z", "topics": ["supervise"]},
+      {"id": "n-both", "source": "notes", "authorUserId": "u-f", "authorName": "Field Supervisor F", "body": "When my counsellors are offline in the field their practice results never reach my team view, so as a supervisor I cannot tell who needs help that week.", "createdAt": "2026-12-11T08:00:00Z", "topics": ["offline", "supervise"]},
+      {"id": "n-dark", "source": "notes", "authorUserId": "u-g", "authorName": "Counsellor G", "body": "Please add a dark mode, the white screen is very bright at night.", "createdAt": "2026-12-09T20:00:00Z", "topics": ["darkmode"]},
+      {"id": "n-pdf-1", "source": "notes", "authorUserId": "u-h", "authorName": "Programme Lead H", "body": "I need to download the session report as a PDF to send to our funder.", "createdAt": "2026-12-08T10:00:00Z", "topics": ["pdf"]},
+      {"id": "n-pdf-2", "source": "notes", "authorUserId": "u-i", "authorName": "Supervisor I", "body": "Can we export session reports to PDF? I print them for the monthly review.", "createdAt": "2026-12-10T10:00:00Z", "topics": ["pdf"]},
+      {"id": "n-lb-1", "source": "notes", "authorUserId": "u-j", "authorName": "Learner J", "body": "It would be fun to see a leaderboard of practice scores so I can compare with my batch.", "createdAt": "2026-12-08T14:00:00Z", "topics": ["leaderboard"]},
+      {"id": "n-lb-2", "source": "notes", "authorUserId": "u-k", "authorName": "Learner K", "body": "Add rankings of learners by practice score, like a game leaderboard.", "createdAt": "2026-12-11T14:00:00Z", "topics": ["leaderboard"]},
+      {"id": "n-cal-1", "source": "notes", "authorUserId": "u-l", "authorName": "Counsellor L", "body": "Please sync my practice schedule with Google Calendar.", "createdAt": "2026-12-08T06:00:00Z", "topics": ["calendar"]},
+      {"id": "n-cal-2", "source": "notes", "authorUserId": "u-l", "authorName": "Counsellor L", "body": "Again: calendar sync for assigned practice would really help me plan.", "createdAt": "2026-12-10T06:00:00Z", "topics": ["calendar"]},
+      {"id": "n-cal-3", "source": "notes", "authorUserId": "u-l", "authorName": "Counsellor L", "body": "Reminder that I still want my practice sessions in my calendar.", "createdAt": "2026-12-12T06:00:00Z", "topics": ["calendar"]}
+    ]
+  },
+  "tools": {
+    "hub_gen_bug_findings": [
+      {"ref": "bug_finding:BH-2207", "text": "Crash on network reconnect in the role-play screen drops the unsaved session draft; 41 occurrences on Android this week.", "topics": ["offline"]}
+    ],
+    "hub_gen_ux_signals": [
+      {"ref": "ux_signal:team-overview-usage", "text": "Team overview opened in 6% of supervisor sessions; individual learner pages in 94%.", "topics": ["supervise"]}
+    ],
+    "hub_gen_issue_reports": [
+      {"ref": "issue_report:RI-3301", "text": "Report an issue: 'my practice disappeared when the internet went off' (category: lost work).", "topics": ["offline"]}
+    ],
+    "hub_gen_pm_findings": [],
+    "hub_gen_web_search": [
+      {"ref": "web:https://example.org/offline-first-health-apps", "text": "Offline-first design is standard for community health worker apps in low-connectivity regions.", "topics": ["offline"]}
+    ]
+  },
+  "expect": {
+    "drafted": {"offline": ["n-off-1", "n-off-2", "n-off-3", "n-off-bh", "n-both"], "supervise": ["n-sup-1", "n-sup-2", "n-sup-ux", "n-both"]},
+    "manyToMany": "n-both",
+    "notDrafted": {"darkmode": "single note", "pdf": "duplicate of accepted OPP-0007", "leaderboard": "like rejected OPP-0011 with no new-source evidence", "calendar": "one person repeating themselves"}
+  }
+}
