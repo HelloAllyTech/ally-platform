@@ -1,6 +1,6 @@
 # MESH3: a model per part, guarded safety models, the dress rehearsal and 3-large knowledge reading
 
-Brief `chunk-mesh3.md`. Step 0 `MESH3-STEP0.md` (approved 16 Dec). Texts `TEXTS-MESH3.md` (**Proposed, waiting on Stop 3**). Dress rehearsal `MESH3-REHEARSAL-REPORT.md` (**waiting on Stop 2**). Notes `CHUNK-MESH3-NOTES.md`.
+Brief `chunk-mesh3.md`. Step 0 `MESH3-STEP0.md` (approved 16 Dec). Texts `TEXTS-MESH3.md` (**approved 16 Dec**). Dress rehearsal `MESH3-REHEARSAL-REPORT.md` (**waiting on Stop 2**). Notes `CHUNK-MESH3-NOTES.md`.
 
 **Ships off.** `MESH_RECIPE_ENABLED` is opt-in and unset everywhere. While it is off:
 - nothing reads `chatbots.recipe`;
@@ -40,7 +40,8 @@ It was built and tested with the router off and on, using a fake key in tests. N
   - The creator sees the one-time cost, its progress, and whether it stopped.
   - A run reads 3-large only when every document is there; otherwise it reads 3-small and fills the gap in the background.
   - Deletes, state and audience changes are mirrored, and a failed mirror drops that document from what reads 3-large.
-- **The copilot** knows the setting (the `recipe` field, the `ai_part_models` lever, its guide entry and its History words). It doesn't write it yet: it points to Settings → AI and cost.
+- **The copilot** proposes the setting on a card (`set_ai_and_costs`), for the bot's creator only, never a safety model; History says each part's change in the approved words. Discard and Undo pass the same creator check.
+- **Colour-literal baseline:** two helpline statistics files from master (`b832af1b8`) re-baselined (`LearnerTable.tsx` 0→7, `renderers.tsx` 58→60); master failed the same check.
 - **Long turns** (decision 4) needed no new code: WhatsApp already shows the typing indicator, and the chat page, bubble and Try it already show "Still working on it…" after 12 s.
 
 ## Safety (never relaxed)

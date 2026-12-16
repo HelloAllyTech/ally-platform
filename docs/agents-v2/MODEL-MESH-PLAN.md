@@ -9,7 +9,7 @@
 |---|---|
 | MESH1 | **Merged** (with the RX1 fixes). Router off everywhere. OpenRouter key saved and tested on local. First bench run (crisis only, local, $0.11): OpenRouter refused gpt-5.4-mini and gpt-6-luna with error 400; crisis passed only through the direct fallback; today's direct path missed 2 indirect crisis messages (en, kn) |
 | MESH2 | **Building**, Step 0 approved 15 Dec (crisis always on Ally's key; own key hidden while the router is off; voice and search from credits; charge the uncharged ally-be calls; budget pot kept, monthly cap added; dollars). Also fixing: OpenRouter price, the 400s, provider pinning (OpenAI via BYOK at Standard, zero-retention only at Strict), Live view (key status, hedge losers not counted as failures, a row per route, bench calls marked), and the bench's bot lookup |
-| MESH3 | **Built**, waiting for review, ships off (`MESH_RECIPE_ENABLED`). Step 0 approved 16 Dec. Waiting on Stop 2 (dress rehearsal report) and Stop 3 (texts) |
+| MESH3 | **Built**, waiting for review, ships off (`MESH_RECIPE_ENABLED`). Step 0 approved 16 Dec. Texts approved 16 Dec. Waiting on Stop 2 (dress rehearsal report) |
 | MESH4–5, Launch | Not started |
 | Production switch-on | DPDP agreement with OpenRouter: **in place**. Still needs MESH2 merged, CM1 deployed, the bench's crisis row passing and Stop 2 approved |
 

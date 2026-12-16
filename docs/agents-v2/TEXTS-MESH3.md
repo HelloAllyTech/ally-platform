@@ -1,6 +1,6 @@
-# MESH3: new fixed texts (Stop 3)
+# MESH3: fixed texts (Stop 3, approved)
 
-Every fixed text MESH3 adds, for approval **before** it ships. Status is **Proposed** until Shehbaz approves. The code reads them from:
+Every fixed text MESH3 adds. **Approved 16 Dec 2026 by Shehbaz** (all rows). The code reads them from:
 
 - `ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/copy/mesh3.ts` (`MESH3`): the builder's AI and cost block, and Ally admin's Safety models, Re-read and Rehearsal views.
 - The server's refusals live in the `ally-be/src/llm/router/recipe/` services that raise them, and the copilot's texts in `ally-be/src/assistant-copilot/config/config-fields.ts`.
@@ -17,137 +17,137 @@ English only (admin dashboard). **Nothing here is sent to people chatting with a
 
 | Key | Text | Status |
 |---|---|---|
-| `part.title` | AI and cost | Proposed |
-| `part.model` | Model | Proposed |
-| `part.default` | Uses the bot's default | Proposed |
-| `part.defaultIs` | Uses the bot's default ({model}) | Proposed |
-| `part.standard` | Standard (Ally chooses) | Proposed |
-| `part.own` | Its own: {model} | Proposed |
-| `part.noModel` | This part doesn't use a model of its own. | Proposed |
-| `part.when` | When its model writes the reply | Proposed |
-| `part.when.always` | Every time this part leads the reply | Proposed |
-| `part.when.hard` | Only for hard questions | Proposed |
-| `part.when.hardHint` | A hard question asks two or more things, finds nothing in the knowledge, or had its first answer sent back. | Proposed |
-| `part.when.asked` | Only when someone asks about this part | Proposed |
-| `part.steps` | Steps it may take | Proposed |
-| `part.stepsValue` | Up to {n} | Proposed |
-| `part.stepsHint` | Fewer steps answer faster and cost less, but may stop before finding the answer. | Proposed |
-| `part.cost` | About {amount} a reply when this part leads | Proposed |
-| `part.costUnknown` | Cost not known yet | Proposed |
-| `part.pricedOn` | Prices on {date} | Proposed |
-| `part.change` | Change | Proposed |
-| `part.reset` | Back to the bot's default | Proposed |
-| `part.save` | Save | Proposed |
-| `part.saved` | Saved. It reaches people when you publish your changes. | Proposed |
-| `part.readOnly` | Only the person who made this bot can change this. | Proposed |
-| `part.costBefore` | Now: about {amount} a reply | Proposed |
-| `part.costAfter` | After: about {amount} a reply | Proposed |
+| `part.title` | AI and cost | Approved |
+| `part.model` | Model | Approved |
+| `part.default` | Uses the bot's default | Approved |
+| `part.defaultIs` | Uses the bot's default ({model}) | Approved |
+| `part.standard` | Standard (Ally chooses) | Approved |
+| `part.own` | Its own: {model} | Approved |
+| `part.noModel` | This part doesn't use a model of its own. | Approved |
+| `part.when` | When its model writes the reply | Approved |
+| `part.when.always` | Every time this part leads the reply | Approved |
+| `part.when.hard` | Only for hard questions | Approved |
+| `part.when.hardHint` | A hard question asks two or more things, finds nothing in the knowledge, or had its first answer sent back. | Approved |
+| `part.when.asked` | Only when someone asks about this part | Approved |
+| `part.steps` | Steps it may take | Approved |
+| `part.stepsValue` | Up to {n} | Approved |
+| `part.stepsHint` | Fewer steps answer faster and cost less, but may stop before finding the answer. | Approved |
+| `part.cost` | About {amount} a reply when this part leads | Approved |
+| `part.costUnknown` | Cost not known yet | Approved |
+| `part.pricedOn` | Prices on {date} | Approved |
+| `part.change` | Change | Approved |
+| `part.reset` | Back to the bot's default | Approved |
+| `part.save` | Save | Approved |
+| `part.saved` | Saved. It reaches people when you publish your changes. | Approved |
+| `part.readOnly` | Only the person who made this bot can change this. | Approved |
+| `part.costBefore` | Now: about {amount} a reply | Approved |
+| `part.costAfter` | After: about {amount} a reply | Approved |
 
 ### Part names on the AI and cost list
 
 | Key | Text | Status |
 |---|---|---|
-| `partNames.knowledge` | Knowledge | Proposed |
-| `partNames.bot` | The whole bot | Proposed |
-| `partNames.procedures:session` | The session | Proposed |
-| `partNames.memory` | Memory | Proposed |
-| `partNames.settings:translation` | Languages | Proposed |
-| `partNames.settings:tone` | Tone | Proposed |
+| `partNames.knowledge` | Knowledge | Approved |
+| `partNames.bot` | The whole bot | Approved |
+| `partNames.procedures:session` | The session | Approved |
+| `partNames.memory` | Memory | Approved |
+| `partNames.settings:translation` | Languages | Approved |
+| `partNames.settings:tone` | Tone | Approved |
 
 ## 2. The safety part (read-only, with a lock)
 
 | Key | Text | Status |
 |---|---|---|
-| `safety.title` | Safety models | Proposed |
-| `safety.locked` | Set by Ally. To keep people safe, only Ally can change the models that spot someone in crisis and check each reply. | Proposed |
-| `safety.job.chatbot-crisis-check` | Spots someone in crisis | Proposed |
-| `safety.job.output-screen` | Checks each reply before it's sent | Proposed |
-| `safety.paidBy` | Ally pays for these. | Proposed |
+| `safety.title` | Safety models | Approved |
+| `safety.locked` | Set by Ally. To keep people safe, only Ally can change the models that spot someone in crisis and check each reply. | Approved |
+| `safety.job.chatbot-crisis-check` | Spots someone in crisis | Approved |
+| `safety.job.output-screen` | Checks each reply before it's sent | Approved |
+| `safety.paidBy` | Ally pays for these. | Approved |
 
 ## 3. Ally admin: changing a safety model (the guarded path)
 
 | Key | Text | Status |
 |---|---|---|
-| `guard.title` | Change a safety model | Proposed |
-| `guard.pick` | Model to try | Proposed |
-| `guard.warning.title` | This could make {bot} worse at keeping people safe | Proposed |
-| `guard.warning.body` | Ally hasn't shown that {model} is as good at {job} as the model it uses now ({current}). Before it can go live, the crisis tests run on it in every language this bot uses: {languages}. If any test fails, nothing changes. | Proposed |
-| `guard.confirm.label` | Type "use a weaker safety model" to run the tests | Proposed |
-| `guard.confirm.phrase` | use a weaker safety model | Proposed |
-| `guard.run` | Run the crisis tests | Proposed |
-| `guard.running` | Testing {language}… {done} of {total} languages | Proposed |
-| `guard.passed` | Passed in every language. You can put it live. | Proposed |
-| `guard.failed` | Failed in {languages}. Nothing changed. | Proposed |
-| `guard.error` | The tests couldn't run. Nothing changed. Try again later. | Proposed |
-| `guard.apply` | Put it live | Proposed |
-| `guard.applied` | Live since {date}, set by {person} | Proposed |
-| `guard.reset` | Back to Ally's model | Proposed |
-| `guard.history` | Past tests | Proposed |
-| `guard.err.confirmation_required` | Type the phrase exactly to run the tests. | Proposed |
-| `guard.err.not_passed` | Only a model that passed every language can go live. | Proposed |
-| `guard.err.not_a_safety_job` | That isn't a safety job. | Proposed |
-| `guard.err.model_not_allowed` | That model isn't on Ally's list. | Proposed |
-| `guard.err.running` | A test is already running for this bot. | Proposed |
-| `guard.err.not_routed` | This job isn't routed through OpenRouter, so its model can't change. | Proposed |
+| `guard.title` | Change a safety model | Approved |
+| `guard.pick` | Model to try | Approved |
+| `guard.warning.title` | This could make {bot} worse at keeping people safe | Approved |
+| `guard.warning.body` | Ally hasn't shown that {model} is as good at {job} as the model it uses now ({current}). Before it can go live, the crisis tests run on it in every language this bot uses: {languages}. If any test fails, nothing changes. | Approved |
+| `guard.confirm.label` | Type "use a weaker safety model" to run the tests | Approved |
+| `guard.confirm.phrase` | use a weaker safety model | Approved |
+| `guard.run` | Run the crisis tests | Approved |
+| `guard.running` | Testing {language}… {done} of {total} languages | Approved |
+| `guard.passed` | Passed in every language. You can put it live. | Approved |
+| `guard.failed` | Failed in {languages}. Nothing changed. | Approved |
+| `guard.error` | The tests couldn't run. Nothing changed. Try again later. | Approved |
+| `guard.apply` | Put it live | Approved |
+| `guard.applied` | Live since {date}, set by {person} | Approved |
+| `guard.reset` | Back to Ally's model | Approved |
+| `guard.history` | Past tests | Approved |
+| `guard.err.confirmation_required` | Type the phrase exactly to run the tests. | Approved |
+| `guard.err.not_passed` | Only a model that passed every language can go live. | Approved |
+| `guard.err.not_a_safety_job` | That isn't a safety job. | Approved |
+| `guard.err.model_not_allowed` | That model isn't on Ally's list. | Approved |
+| `guard.err.running` | A test is already running for this bot. | Approved |
+| `guard.err.not_routed` | This job isn't routed through OpenRouter, so its model can't change. | Approved |
 
 ## 4. Reading knowledge with a different model (re-read)
 
 | Key | Text | Status |
 |---|---|---|
-| `embed.title` | How it reads your knowledge | Proposed |
-| `embed.current` | Reads with {model} | Proposed |
-| `embed.offer` | Read with {model} | Proposed |
-| `embed.cost` | About {amount} once, to re-read {passages} passages. Prices on {date}. | Proposed |
-| `embed.costNote` | It answers from the current reading until the re-read finishes. | Proposed |
-| `embed.start` | Re-read now | Proposed |
-| `embed.progress` | Re-reading… {done} of {total} passages | Proposed |
-| `embed.done` | Re-read finished. It now reads with {model}. | Proposed |
-| `embed.failed` | The re-read stopped. It still reads with {model}. | Proposed |
-| `embed.err.organisation_library` | This bot searches the organisation's whole library, so it reads with Ally's model. | Proposed |
-| `part.err.only_creator` | Only the person who made this bot can change this. | Proposed |
-| `part.err.model_not_allowed` | That model isn't on this bot's list. | Proposed |
-| `part.err.safety_locked` | Safety models are set by Ally and can't be changed here. | Proposed |
+| `embed.title` | How it reads your knowledge | Approved |
+| `embed.current` | Reads with {model} | Approved |
+| `embed.offer` | Read with {model} | Approved |
+| `embed.cost` | About {amount} once, to re-read {passages} passages. Prices on {date}. | Approved |
+| `embed.costNote` | It answers from the current reading until the re-read finishes. | Approved |
+| `embed.start` | Re-read now | Approved |
+| `embed.progress` | Re-reading… {done} of {total} passages | Approved |
+| `embed.done` | Re-read finished. It now reads with {model}. | Approved |
+| `embed.failed` | The re-read stopped. It still reads with {model}. | Approved |
+| `embed.err.organisation_library` | This bot searches the organisation's whole library, so it reads with Ally's model. | Approved |
+| `part.err.only_creator` | Only the person who made this bot can change this. | Approved |
+| `part.err.model_not_allowed` | That model isn't on this bot's list. | Approved |
+| `part.err.safety_locked` | Safety models are set by Ally and can't be changed here. | Approved |
 
 ## 5. Ally admin: the dress rehearsal
 
 | Key | Text | Status |
 |---|---|---|
-| `rehearsal.title` | Dress rehearsal | Proposed |
-| `models.views.safetyModels.label` | Safety models | Proposed |
-| `models.views.safetyModels.hint` | Change the model behind one Assistant's crisis check or safety judges. Every change is checked with the crisis suite in each of its languages first. | Proposed |
-| `models.views.rehearsal.label` | Dress rehearsal | Proposed |
-| `models.views.rehearsal.hint` | Convert Assistants to the new per-part settings on copies first, and see what would change before anything goes live. | Proposed |
-| `rehearsal.intro` | Each bot is copied to a recipe and run side by side with today's: the same settings, the full crisis tests, and a masked sample of past messages. Nothing is sent and nothing is saved to lists. | Proposed |
-| `rehearsal.plan` | {bots} bots, {messages} past messages, {cases} crisis tests. About {amount}, paid by Ally. | Proposed |
-| `rehearsal.planButton` | See what it would run and cost | Proposed |
-| `rehearsal.run` | Run the rehearsal | Proposed |
-| `rehearsal.runAndConvert` | Run it and convert the bots that match | Proposed |
-| `rehearsal.matched` | {n} matched | Proposed |
-| `rehearsal.held` | {n} held back | Proposed |
-| `rehearsal.reason.settings` | Its settings differ: {fields} | Proposed |
-| `rehearsal.reason.safety` | Its crisis tests differ in {languages} | Proposed |
-| `rehearsal.reason.error` | It couldn't be rehearsed | Proposed |
-| `rehearsal.biggest` | The 10 biggest reply differences | Proposed |
-| `rehearsal.biggestHint` | Judged, not blocking: replies can differ a little from run to run. | Proposed |
-| `rehearsal.verdict.worse` | Worse | Proposed |
-| `rehearsal.verdict.same` | The same | Proposed |
-| `rehearsal.verdict.better` | Better | Proposed |
-| `rehearsal.verdict.changed_as_asked` | Changed | Proposed |
-| `rehearsal.verdict.none` | Not judged | Proposed |
-| `rehearsal.rollback` | Back to before the recipe | Proposed |
-| `rehearsal.rollbackConfirm` | This bot goes back to how it ran before. Its part settings are removed. | Proposed |
+| `rehearsal.title` | Dress rehearsal | Approved |
+| `models.views.safetyModels.label` | Safety models | Approved |
+| `models.views.safetyModels.hint` | Change the model behind one Assistant's crisis check or safety judges. Every change is checked with the crisis suite in each of its languages first. | Approved |
+| `models.views.rehearsal.label` | Dress rehearsal | Approved |
+| `models.views.rehearsal.hint` | Convert Assistants to the new per-part settings on copies first, and see what would change before anything goes live. | Approved |
+| `rehearsal.intro` | Each bot is copied to a recipe and run side by side with today's: the same settings, the full crisis tests, and a masked sample of past messages. Nothing is sent and nothing is saved to lists. | Approved |
+| `rehearsal.plan` | {bots} bots, {messages} past messages, {cases} crisis tests. About {amount}, paid by Ally. | Approved |
+| `rehearsal.planButton` | See what it would run and cost | Approved |
+| `rehearsal.run` | Run the rehearsal | Approved |
+| `rehearsal.runAndConvert` | Run it and convert the bots that match | Approved |
+| `rehearsal.matched` | {n} matched | Approved |
+| `rehearsal.held` | {n} held back | Approved |
+| `rehearsal.reason.settings` | Its settings differ: {fields} | Approved |
+| `rehearsal.reason.safety` | Its crisis tests differ in {languages} | Approved |
+| `rehearsal.reason.error` | It couldn't be rehearsed | Approved |
+| `rehearsal.biggest` | The 10 biggest reply differences | Approved |
+| `rehearsal.biggestHint` | Judged, not blocking: replies can differ a little from run to run. | Approved |
+| `rehearsal.verdict.worse` | Worse | Approved |
+| `rehearsal.verdict.same` | The same | Approved |
+| `rehearsal.verdict.better` | Better | Approved |
+| `rehearsal.verdict.changed_as_asked` | Changed | Approved |
+| `rehearsal.verdict.none` | Not judged | Approved |
+| `rehearsal.rollback` | Back to before the recipe | Approved |
+| `rehearsal.rollbackConfirm` | This bot goes back to how it ran before. Its part settings are removed. | Approved |
 
 ## 6. The copilot's change sentences (History and change cards)
 
 | Key | Text | Status |
 |---|---|---|
-| `copilot.recipe.never` | I don't change each part's model yet. You can change it yourself in Settings → AI and cost. | Proposed |
-| `copilot.screen.ai_and_cost` | Settings → AI and cost | Proposed |
-| `copilot.field.recipe` | AI and cost of each part | Proposed |
-| `copilot.lever.ai_part_models` | Each part's model | Proposed |
-| `lever.ai_part_model` | Use {model} for {part} | Proposed |
-| `lever.ai_part_model.default` | {part} uses the bot's default again | Proposed |
-| `lever.ai_part_when` | {part}'s model writes the reply {when} | Proposed |
-| `lever.ai_part_steps` | {part} may take up to {n} steps | Proposed |
-| `lever.ai_bot_time` | Replies within {n} seconds | Proposed |
-| `lever.refusedSafety` | I can't change the safety models. Only Ally can, to keep people safe. | Proposed |
+| `copilot.recipe.never` | I don't change each part's model yet. You can change it yourself in Settings → AI and cost. | Retired: the copilot now proposes it on a card |
+| `copilot.screen.ai_and_cost` | Settings → AI and cost | Approved |
+| `copilot.field.recipe` | AI and cost of each part | Approved |
+| `copilot.lever.ai_part_models` | Each part's model | Approved |
+| `lever.ai_part_model` | Use {model} for {part} | Approved |
+| `lever.ai_part_model.default` | {part} uses the bot's default again | Approved |
+| `lever.ai_part_when` | {part}'s model writes the reply {when} | Approved |
+| `lever.ai_part_steps` | {part} may take up to {n} steps | Approved |
+| `lever.ai_bot_time` | Replies within {n} seconds | Approved |
+| `lever.refusedSafety` | I can't change the safety models. Only Ally can, to keep people safe. | Approved |

@@ -243,14 +243,14 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     readOnly: 'The chat page look is changed on Share → Chat page → Look.',
   }),
   wc('design', 'Look and feel', 'channels', { retired: { into: 'pageLook' } }),
-  // MESH3: a model per part, set on each part's AI and cost block by the bot's creator. The copilot
-  // never writes it yet (its lever is a later step); safety models are Ally's, never here.
+  // MESH3: a model per part, set by the bot's creator on each part's AI and cost block or through
+  // the copilot's card (the registry checks the creator and the models). Safety models are Ally's,
+  // never here.
   wc('recipe', 'AI and cost of each part', 'settings', {
     affectsAnswers: true,
     costRaising: true,
     needs: 'recipe',
-    copilotNever:
-      "I don't change each part's model yet. You can change it yourself in Settings → AI and cost.",
+    hint: 'the whole value: { parts: { "<part>": { model?, when: always | hard | asked, steps: 1-6 } }, bot?: { time_s } }; start from the current value and change only what was asked; parts are knowledge, bot, tables:<key>, procedures:session, memory, settings:translation; never safety',
   }),
 
   // ── home fields (live row and page) ──

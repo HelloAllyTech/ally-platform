@@ -1,6 +1,6 @@
 # MESH3 notes: the recipe, a model per part, guarded safety models, the dress rehearsal
 
-Brief `chunk-mesh3.md`. Plan `MODEL-MESH-PLAN.md`. Step 0 `MESH3-STEP0.md` (approved 16 Dec). Texts `TEXTS-MESH3.md` (**all Proposed, waiting on Stop 3**). Dress rehearsal `MESH3-REHEARSAL-REPORT.md` (**waiting on Stop 2**). PR `PR-MESH3.md`.
+Brief `chunk-mesh3.md`. Plan `MODEL-MESH-PLAN.md`. Step 0 `MESH3-STEP0.md` (approved 16 Dec). Texts `TEXTS-MESH3.md` (**approved 16 Dec**). Dress rehearsal `MESH3-REHEARSAL-REPORT.md` (**waiting on Stop 2**). PR `PR-MESH3.md`.
 
 **Ships off.** `MESH_RECIPE_ENABLED` is opt-in and unset everywhere. While it is off:
 - nothing reads `chatbots.recipe`;
@@ -51,7 +51,7 @@ It was built and tested with the router off and on, using a fake key in tests. N
   - a mirror write that fails drops that document from the bot's `documents` list (`markEmbeddingStale`);
   - going back to 3-small is immediate and costs nothing.
 - **A bot that searches the organisation's whole library can't re-read.** It keeps Ally's model (`organisation_library`).
-- **The copilot doesn't write `recipe` yet** (`copilotNever`). The `ai_part_models` lever exists, but it points to Settings → AI and cost.
+- **The copilot proposes `recipe` on a card** (in `set_ai_and_costs`, once the texts were approved). The registry checks, on every path (the card, Undo, Discard): only the bot's creator (`only_creator`), the models with `RecipeViewService.builderValue` (as the AI and cost block's own route), and never a safety model (`safety_locked`, in the approved words). History says it part by part with the approved lever sentences. This also fixed Discard of a waiting recipe change, which had hit the working copy's creator guard.
 - **Until F8 merges,** the per-part blocks are listed in one group on Settings → AI and cost, below MESH2's AI and costs card. It is the same `AiAndCostPart` component F8's slot will mount: not a second layout.
 
 ### Field names for RL1 (to confirm in RL1's notes before either migrates)
@@ -118,7 +118,7 @@ Templates carry the same map in `assistant_templates.manifest.recipe`; it has no
 - `api/recipe.ts`, `api/recipeAdmin.ts`; endpoints in `constants/common.ts` (`RECIPE`, `MODEL_ROUTER.RECIPE`).
 - `pages/AssistantHome/sections/AiAndCostPart.tsx`: F8's `ai-and-cost` slot contract.
 - `pages/AssistantHome/sections/AiAndCostParts.tsx`: the list and "How it reads your knowledge". It adds one line in `Settings.tsx`.
-- `pages/AssistantHome/copy/mesh3.ts`: kept out of HOME until the texts are approved.
+- `pages/AssistantHome/copy/mesh3.ts`: kept apart from HOME's copy deck (approved 16 Dec).
 - `pages/AssistantsAdmin/panels/RecipeAdmin.tsx` (Safety models, Dress rehearsal); two views in `sections.tsx`.
 
 **Docs:** `DATA_SCHEMA.md`, the model router card in `helloallytech.github.io/wiki/platform/concepts.md`, `TEXTS-MESH3.md`, `MESH3-REHEARSAL-REPORT.md`.
@@ -155,9 +155,9 @@ Templates carry the same map in `assistant_templates.manifest.recipe`; it has no
    - where to run it for real;
    - languages without crisis tests (held back by default);
    - the bot count (the 88 is a placeholder).
-2. **Stop 3:** every text in `TEXTS-MESH3.md`, including the safety-model warning, is Proposed.
+2. **Stop 3: done.** Every text approved 16 Dec; `copilot.recipe.never` retired (the copilot now proposes on a card).
 3. **3-large's similarity threshold is not calibrated.** The bot's decline threshold was tuned on 3-small, and 3-large's scores spread differently. Before 3-large is offered on a live bot, calibrate on a few bots' checkup cases.
 4. **The output screen's safety model isn't overridden yet.** `route-decision.ts` `safetyModel` and `llm-completion.service.ts` run in process, outside the route ticket. A staff-set model applies to the crisis check and the safety judges in ally-ai, not to the output screen. **Deferred**; listed as a follow-up.
-5. **The copilot lever `ai_part_models` is read-only** (`copilotNever`). Writing it, never on safety, is a follow-up once the texts are approved.
+5. **Colour literals re-baselined for two helpline files from master** (`b832af1b8`, statistics): `LearnerTable.tsx` 0→7 and `renderers.tsx` 58→60. Master failed the same check; no matching tokens exist. The statistics owner should move them to tokens.
 6. **F8 isn't merged.** When it merges, its `ai-and-cost` slot mounts `AiAndCostPart` per part, and the list in `AiAndCostParts.tsx` goes away.
 7. **A hook skip on milestone 1** (`660c29199`): `SKIP=pytest-ally-ai`. Three timing tests failed under load and pass alone. Every later commit ran the full ally-ai suite: 4,035 passed.

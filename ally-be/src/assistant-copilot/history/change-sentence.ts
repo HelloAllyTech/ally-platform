@@ -603,6 +603,62 @@ const memory = (a: unknown, b: unknown): Piece | null => {
   };
 };
 
+// MESH3: each part's model, said part by part with the approved lever sentences (TEXTS-MESH3).
+const RECIPE_PART_NAMES: Record<string, string> = {
+  knowledge: 'Knowledge',
+  bot: 'The whole bot',
+  'procedures:session': 'The session',
+  memory: 'Memory',
+  'settings:translation': 'Languages',
+  'settings:tone': 'Tone',
+};
+const RECIPE_WHEN: Record<string, string> = {
+  always: 'every time this part leads the reply',
+  hard: 'only for hard questions',
+  asked: 'only when someone asks about this part',
+};
+const recipePartName = (ref: string): string =>
+  RECIPE_PART_NAMES[ref] ?? (ref.startsWith('tables:') ? ref.slice(7) : ref);
+
+const recipe = (a: unknown, b: unknown): Piece | null => {
+  const x = isRecord(a) ? a : {};
+  const y = isRecord(b) ? b : {};
+  const xParts = isRecord(x.parts) ? x.parts : {};
+  const yParts = isRecord(y.parts) ? y.parts : {};
+  const sentences: string[] = [];
+  for (const ref of [
+    ...new Set([...Object.keys(xParts), ...Object.keys(yParts)]),
+  ]) {
+    const before = isRecord(xParts[ref]) ? xParts[ref] : {};
+    const after = isRecord(yParts[ref]) ? yParts[ref] : {};
+    const part = recipePartName(ref);
+    if (!same(before.model ?? null, after.model ?? null)) {
+      sentences.push(
+        blank(after.model)
+          ? `${part} uses the bot's default again`
+          : `Use ${String(after.model)} for ${part}`,
+      );
+    }
+    const when = RECIPE_WHEN[String(after.when ?? 'always')];
+    if (!same(before.when ?? 'always', after.when ?? 'always') && when) {
+      sentences.push(`${part}'s model writes the reply ${when}`);
+    }
+    if (
+      !same(before.steps ?? null, after.steps ?? null) &&
+      !blank(after.steps)
+    ) {
+      sentences.push(`${part} may take up to ${Number(after.steps)} steps`);
+    }
+  }
+  const xBot = isRecord(x.bot) ? x.bot : {};
+  const yBot = isRecord(y.bot) ? y.bot : {};
+  if (!same(xBot.time_s ?? null, yBot.time_s ?? null) && !blank(yBot.time_s)) {
+    sentences.push(`Replies within ${Number(yBot.time_s)} seconds`);
+  }
+  if (!sentences.length) return null;
+  return { change: '', whole: sentences.join('. '), complete: true };
+};
+
 // Good Bots phase 5: Feedback from people, part by part; cleared, it says what that means.
 // COPY: needs approval
 const FEEDBACK_AS_BEFORE =
@@ -1121,7 +1177,7 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
     },
   },
   // MESH3: one part's model, when and steps; the card names the part, the History says it changed.
-  recipe: { speech: opaque },
+  recipe: { speech: { kind: 'custom', say: recipe } },
   botMonthlyCap: { speech: { kind: 'number', unit: 'dollars' } },
   conversationCap: { speech: { kind: 'number', unit: 'dollars' } },
 };

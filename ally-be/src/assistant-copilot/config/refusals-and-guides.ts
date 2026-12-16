@@ -46,7 +46,7 @@ export const GUIDE_SCREENS = {
   setup_answers: 'Edit → How it answers',
   // COPY: needs approval
   chat_page_look: 'Chat page → Look',
-  // MESH3. COPY: needs approval
+  // MESH3 (texts approved 16 Dec)
   ai_and_cost: 'Settings → AI and cost',
 } as const;
 export type GuideScreen = keyof typeof GUIDE_SCREENS;

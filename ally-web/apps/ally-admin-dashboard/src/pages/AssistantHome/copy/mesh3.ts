@@ -1,7 +1,6 @@
 /**
  * MESH3: a model, limits and a cost for each part (TEXTS-MESH3.md). Kept out of HOME on purpose:
- * HOME's tests compare every string with the approved copy deck, and none of these is in it yet.
- * // COPY: needs approval (MESH3 Stop 3)
+ * HOME's tests compare every string with HOME's own copy deck. Approved 16 Dec 2026 (MESH3 Stop 3).
  */
 export const MESH3_COPY = {
   /** §1: the AI and cost block, one per part. */

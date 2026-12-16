@@ -2599,10 +2599,10 @@ const ENTRIES: LeverEntry[] = [
     group: 'running',
     status: {
       kind: 'live',
-      reach: { by: 'screen', screen: 'ai_and_cost' },
+      reach: { by: 'field' },
       fields: ['recipe'],
       today:
-        'Changed on each part’s AI and cost block by the person who made the bot; read-only to the copilot. Safety models are Ally’s.',
+        'Changed on each part’s AI and cost block, or by the copilot on a card, by the person who made the bot only. Safety models are Ally’s.',
     },
     value: {
       kind: 'parts',
