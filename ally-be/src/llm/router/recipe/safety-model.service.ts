@@ -52,6 +52,8 @@ export interface SafetyJobView {
   label: string;
   /** False: staff can't set a model here yet (its call doesn't read one). */
   overridable: boolean;
+  /** MESH3-FX D (M3-5): why the picker is off, or null; the screen shows it. */
+  reason: 'not_overridable' | 'router_off' | 'not_routed' | null;
   /** The model Ally staff set for this bot (OpenRouter id), or null: Ally's. */
   model: string | null;
   /** The router table's model for the job (null: today's resolution). */
@@ -156,14 +158,22 @@ export class SafetyModelService {
       const id = entry.jobs[0];
       const code = routerJob(id)!;
       const set = recipe.safety?.[id];
+      const routed =
+        state.routerEnabled && entry.jobs.every((j) => state.jobsOn.has(j));
       return {
         job: entry.key,
         label: entry.label,
         overridable: entry.overridable,
+        reason: !entry.overridable
+          ? ('not_overridable' as const)
+          : !state.routerEnabled
+            ? ('router_off' as const)
+            : !routed
+              ? ('not_routed' as const)
+              : null,
         model: set?.model ?? null,
         allyModel: allyModelFor(id, state.table) ?? code.model,
-        routed:
-          state.routerEnabled && entry.jobs.every((j) => state.jobsOn.has(j)),
+        routed,
         checkId: set?.check_id ?? null,
       };
     });

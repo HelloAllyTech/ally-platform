@@ -106,3 +106,43 @@ export function runLimits(
   if (Object.keys(parts).length) out.parts = parts;
   return Object.keys(out).length ? out : null;
 }
+
+/** Where a part's model comes from (MESH3-FX D): its own, the bot's (MESH2), or Ally's. */
+export type ModelSource = 'part' | 'bot' | 'ally';
+
+/**
+ * MESH3-FX D (Languages): the fallback order a part's model resolves through, part → bot → Ally's
+ * model for its job, with the step that answered. Labels are written from `source`, so a part
+ * that falls through to Ally's model never says "the bot's default".
+ */
+export function resolvePartModel(
+  ref: PartRef,
+  recipe: Recipe,
+  botJobs: Readonly<Record<string, string>> | undefined,
+  allyModel: (job: string) => string | null,
+): { model: string | null; source: ModelSource } {
+  const own = recipe.parts[ref]?.model;
+  if (own) return { model: own, source: 'part' };
+  const job = jobsForPart(ref)[0];
+  if (!job) return { model: null, source: 'ally' };
+  const bot = botJobs?.[job];
+  if (bot) return { model: bot, source: 'bot' };
+  return { model: allyModel(job), source: 'ally' };
+}
+
+/** Why a model or a part can't be chosen now (MESH3-FX D); null when it can. */
+export type PickReason = 'router_off' | 'not_routed' | 'unpriced';
+
+/**
+ * Whether a part's own model would reach its calls: the router is on and at least one of the
+ * part's jobs is routed (`resolveTicketParts` drops it otherwise).
+ */
+export function partPickReason(
+  ref: PartRef,
+  routing: { routerEnabled: boolean; jobsOn: ReadonlySet<string> },
+): PickReason | null {
+  if (!routing.routerEnabled) return 'router_off';
+  return jobsForPart(ref).some((job) => routing.jobsOn.has(job))
+    ? null
+    : 'not_routed';
+}

@@ -163,6 +163,15 @@ New or changed texts from `chunk-mesh3fx.md`. **None is shown until approved**; 
 | `embed.reason.documents_failed` | Some documents couldn't be read. | Cause B5. Under `embed.failed`, when the job's reason is `documents_failed`. Not shown until approved. | Approved |
 | `embed.reason.interrupted` | It was interrupted before it finished. | Cause B5. For `lease_expired` (its worker stopped) and `interrupted` (the one-time migration). Not shown until approved. | Approved |
 | `embed.reason.error` | Something went wrong on our side. | Cause B5. For `error`. Not shown until approved. | Approved |
-| `ai.modelsPerPart` | Each part's model is set in its own AI and cost block. | Cause C2. On the MESH2 AI and costs card, under its read-only models, while the recipe is on. | Proposed |
-| `safety.entry.rule-check` | Checks answers keep to the safety rules | Cause C3. The catalogue label for the safety judges (`apply-safety-judge`, `safety-rule-judge`), which showed as raw ids. | Proposed |
-| `guard.notOverridable` | Ally can't change this safety model yet. | Cause C3. Under the reply check's picker in Ally admin (and the server's `not_overridable` refusal). | Proposed |
+| `ai.modelsPerPart` | Each part's model is set in its own AI and cost block. | Cause C2. On the MESH2 AI and costs card, under its read-only models, while the recipe is on. | Approved |
+| `safety.entry.rule-check` | Checks answers keep to the safety rules | Cause C3. The catalogue label for the safety judges (`apply-safety-judge`, `safety-rule-judge`), which showed as raw ids. | Approved |
+| `guard.notOverridable` | Ally can't change this safety model yet. | Cause C3. Under the reply check's picker in Ally admin (and the server's `not_overridable` refusal). | Approved |
+| `pick.reason.router_off` | Models can change once Ally turns on model routing. | Cause D2. Under a part's model picker, and Ally admin's safety picker, while the router is off. | Proposed |
+| `pick.reason.not_routed` | This part doesn't go through model routing yet. | Cause D2. When none of the part's jobs is routed (or a safety entry's jobs aren't). | Proposed |
+| `pick.reason.unpriced` | No price yet, so it can't be chosen. | Cause D2. A model on the list with no price (none today; the price check keeps it so). | Proposed |
+| `part.allyIs` | Ally's choice ({model}) | Cause D3. A part that falls through to Ally's model for its job (Languages said "the bot's default"). | Proposed |
+| `cost.under` | under {amount} | Cause E1. Any cost below $0.0001 ("under $0.0001"), instead of "$0.0000". | Proposed |
+| `rehearsal.plan` (changed) | {bots}, {messages}, {crisis}. About {amount}, paid by Ally. | Cause E4. Plurals from counts: "1 bot", "0 past messages", "1 crisis test". | Proposed |
+| `rehearsal.crisisTests` | Crisis tests: {passed} of {run} passed | Cause E4. On the report. | Proposed |
+| `rehearsal.replies` | Replies compared: {compared}. Skipped: {skipped} | Cause E4. On the report, with the reasons after it. | Proposed |
+| `rehearsal.cost` | It cost {amount} | Cause E4. The run's actual cost (its model calls); "Cost not known yet" when none is priced. | Proposed |

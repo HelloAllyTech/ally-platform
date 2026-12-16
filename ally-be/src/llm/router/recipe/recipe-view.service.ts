@@ -15,6 +15,12 @@ import {
 } from '../openrouter-model';
 import { recipeEnabled } from './recipe-switch';
 import {
+  ModelSource,
+  partPickReason,
+  PickReason,
+  resolvePartModel,
+} from './recipe-resolve';
+import {
   DEFAULT_EMBEDDING_MODEL,
   jobsForPart,
   PartAi,
@@ -54,7 +60,12 @@ export interface PartAiView {
   locked: boolean;
   setting: PartAi | null;
   /** The model that writes this part's calls: its own, else the bot's default, else Ally's. */
-  effective: { model: string | null; source: 'part' | 'bot' | 'ally' };
+  effective: { model: string | null; source: ModelSource };
+  /**
+   * MESH3-FX D (M3-5): why its own model can't be chosen now (the router is off, or none of its
+   * jobs is routed), or null. The picker shows the reason instead of greying out silently.
+   */
+  pickReason: PickReason | null;
   /** About this much a reply when this part leads (micros), and the date of the price. */
   costPerReplyMicros: number | null;
   pricedOn: string;
@@ -74,7 +85,13 @@ export interface RecipeView {
     job: RereadJobView | null;
   };
   /** The models a part may use (Ally's list, as MESH2's bot settings narrow it), with a price. */
-  models: Array<{ model: string; costPerReplyMicros: number | null }>;
+  /** Each model on the bot's list, whether it can be chosen, and why not (MESH3-FX D). */
+  models: Array<{
+    model: string;
+    costPerReplyMicros: number | null;
+    available: boolean;
+    reason: PickReason | null;
+  }>;
 }
 
 /**
@@ -164,15 +181,13 @@ export class RecipeViewService {
       return priceCache.get(id) ?? null;
     };
 
-    const effective = (ref: PartRef): PartAiView['effective'] => {
-      const own = recipe.parts[ref]?.model;
-      if (own) return { model: own, source: 'part' };
-      const job = jobsForPart(ref)[0];
-      const bot = job && choice.mode === 'own' ? choice.jobs?.[job] : undefined;
-      if (bot) return { model: bot, source: 'bot' };
-      const ally = job ? allyModelFor(job, state.table) : null;
-      return { model: ally, source: 'ally' };
-    };
+    const effective = (ref: PartRef): PartAiView['effective'] =>
+      resolvePartModel(
+        ref,
+        recipe,
+        choice.mode === 'own' ? choice.jobs : undefined,
+        (job) => allyModelFor(job, state.table),
+      );
 
     const part = async (
       ref: PartRef,
@@ -191,6 +206,7 @@ export class RecipeViewService {
         locked: false,
         setting: recipe.parts[ref] ?? null,
         effective: eff,
+        pickReason: has ? partPickReason(ref, state) : null,
         costPerReplyMicros: has ? await price(eff.model) : null,
         pricedOn,
       };
@@ -219,6 +235,7 @@ export class RecipeViewService {
         locked: true,
         setting: null,
         effective: { model: staff ?? ally, source: staff ? 'part' : 'ally' },
+        pickReason: null,
         costPerReplyMicros: null,
         pricedOn,
       });
@@ -239,10 +256,20 @@ export class RecipeViewService {
         job: await latestRereadJob(this.dataSource.manager, chatbotId),
       },
       models: await Promise.all(
-        allowed.map(async (model) => ({
-          model,
-          costPerReplyMicros: await price(model),
-        })),
+        allowed.map(async (model) => {
+          const cost = await price(model);
+          const reason: PickReason | null = !state.routerEnabled
+            ? 'router_off'
+            : cost === null
+              ? 'unpriced'
+              : null;
+          return {
+            model,
+            costPerReplyMicros: cost,
+            available: reason === null,
+            reason,
+          };
+        }),
       ),
     };
   }

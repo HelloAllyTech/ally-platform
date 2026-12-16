@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@constants";
 
 const h = vi.hoisted(() => ({
+  switches: { recipe: true, wallet: true, router: true } as unknown,
   recipe: undefined as unknown,
   error: false,
   estimate: undefined as unknown,
@@ -16,8 +17,10 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  useGetPlatformSwitchesQuery: () => ({ data: h.switches }),
   useGetRecipeQuery: (_id: string, options?: unknown) => {
-    if (options) h.recipeOptions = options;
+    // Only the group's own call carries polling; each part's block asks without it.
+    if (options && "pollingInterval" in (options as object)) h.recipeOptions = options;
     return { data: h.recipe, isError: h.error };
   },
   useStageRecipeMutation: () => [vi.fn(), { isLoading: false }],
@@ -93,6 +96,7 @@ const bot = { id: "b1" } as never;
 const props = { bot } as never;
 
 beforeEach(() => {
+  h.switches = { recipe: true, wallet: true, router: true };
   vi.clearAllMocks();
   h.recipe = view();
   h.error = false;
@@ -101,8 +105,8 @@ beforeEach(() => {
 });
 
 describe("MESH3 AI and cost, every part", () => {
-  it("draws nothing while the recipe is off (404)", () => {
-    h.error = true;
+  it("draws nothing while the server says the recipe is off (MESH3-FX D)", () => {
+    h.switches = { recipe: false, wallet: true, router: true };
     h.recipe = undefined;
     const { container } = render(<AiAndCostParts {...props} />);
     expect(container.innerHTML).toBe("");
@@ -144,7 +148,7 @@ describe("MESH3 AI and cost, every part", () => {
       "Re-reading… 10 of 40 passages",
     );
     expect(screen.queryByTestId("knowledge-reading-start")).toBeNull();
-    expect(h.recipeOptions).toEqual({ pollingInterval: 3_000 });
+    expect(h.recipeOptions).toEqual(expect.objectContaining({ pollingInterval: 3_000 }));
   });
 
   it("says plainly when a re-read stopped, and offers it again (MESH3-FX B)", async () => {
@@ -161,7 +165,7 @@ describe("MESH3 AI and cost, every part", () => {
     expect(screen.queryByTestId("knowledge-reading-progress")).toBeNull();
     // One way to start again, not two.
     expect(screen.queryByTestId("knowledge-reading-start")).toBeNull();
-    expect(h.recipeOptions).toEqual({ pollingInterval: 0 });
+    expect(h.recipeOptions).toEqual(expect.objectContaining({ pollingInterval: 0 }));
     fireEvent.click(screen.getByTestId("knowledge-reading-retry"));
     await waitFor(() =>
       expect(h.start).toHaveBeenCalledWith({ id: "b1", model: "text-embedding-3-large" }),

@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react";
 
-import { useGetRecipeQuery, useGetRereadEstimateQuery, useStartRereadMutation } from "@api";
+import {
+  useGetPlatformSwitchesQuery,
+  useGetRecipeQuery,
+  useGetRereadEstimateQuery,
+  useStartRereadMutation,
+} from "@api";
 import type { RecipeView, RereadJob } from "@api";
 import { Button, Select } from "@components/v2";
 
@@ -26,15 +31,27 @@ const isActive = (job: RereadJob | null | undefined) =>
 /**
  * MESH3: every part's `ai-and-cost` block in one group, until FX15 F8's parts layout merges and
  * mounts each block in its own part's slot. Not a second layout: the same AiAndCostPart blocks,
- * listed. Draws nothing while `MESH_RECIPE_ENABLED` is off (the server answers 404).
+ * listed. Drawn only while the server says the recipe switch is on (MESH3-FX D): off, it never
+ * asks; on, a failed read is an error, not a hidden block.
  */
 export const AiAndCostParts: React.FC<SectionProps> = ({ bot }) => {
   // MESH3-FX B: while a re-read runs, ask for its progress; stop when it ends (whatever way).
   const [pollingInterval, setPollingInterval] = useState(0);
-  const { data, isError } = useGetRecipeQuery(bot.id, { pollingInterval });
+  const { data: switches } = useGetPlatformSwitchesQuery();
+  const on = Boolean(switches?.recipe);
+  const { data, isError } = useGetRecipeQuery(bot.id, { pollingInterval, skip: !on });
   const active = isActive(data?.embedding.job);
   useEffect(() => setPollingInterval(active ? REREAD_POLL_MS : 0), [active]);
-  if (isError || !data?.enabled) return null;
+  if (!on) return null;
+  if (isError)
+    return (
+      <Group title={C.title} testId="ai-and-cost-parts">
+        <p className="ally-error" role="alert" data-testid="ai-and-cost-parts-error">
+          {C.loadFailed}
+        </p>
+      </Group>
+    );
+  if (!data?.enabled) return null;
   const hasSafety = data.parts.some(p => p.locked);
   return (
     <Group title={C.title} testId="ai-and-cost-parts">

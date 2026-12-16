@@ -3,6 +3,7 @@ import { AssistantCopilotModule } from 'src/assistant-copilot/assistant-copilot.
 import { BotDraftModule } from 'src/bot-draft/bot-draft.module';
 import { ChatbotModule } from 'src/chatbot/chatbot.module';
 import { RecipeAdminController } from './recipe-admin.controller';
+import { PlatformSwitchesController } from './platform-switches.controller';
 import { RecipeBuilderController } from './recipe-builder.controller';
 import { RecipeKnowledgeModule } from './recipe-knowledge.module';
 import { RecipeRehearsalService } from './recipe-rehearsal.service';
@@ -26,7 +27,11 @@ import { SafetyModelService } from './safety-model.service';
     AssistantCopilotModule,
     RecipeKnowledgeModule,
   ],
-  controllers: [RecipeBuilderController, RecipeAdminController],
+  controllers: [
+    RecipeBuilderController,
+    RecipeAdminController,
+    PlatformSwitchesController,
+  ],
   providers: [RecipeRehearsalService, SafetyModelService],
 })
 export class RecipeModule {}
