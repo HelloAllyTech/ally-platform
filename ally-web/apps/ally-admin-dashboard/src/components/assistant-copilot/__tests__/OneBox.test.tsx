@@ -203,6 +203,7 @@ describe("AssistantCopilotPanel: newest at the bottom, in view (FX15 F8 item 5)"
 
     // The owner scrolls up to read; a growing reply doesn't pull them down.
     log.scrollTop = 200;
+    fireEvent.scroll(log);
     sized(log, 2400);
     h.messages = [...h.messages.slice(0, -1), turn("a2", "assistant", "Next: how can people give? UPI…")];
     rerender(
@@ -224,5 +225,17 @@ describe("AssistantCopilotPanel: newest at the bottom, in view (FX15 F8 item 5)"
       </StrictMode>,
     );
     expect(log.scrollTop).toBe(2400);
+
+    // At the end, a reply that adds a tall card at once is still followed (the donors run's miss).
+    sized(log, 3400);
+    h.messages = [...h.messages, turn("a3", "assistant", "Saved. Next: are donations tax-exempt?")];
+    rerender(
+      <StrictMode>
+        <Provider store={configureStore({ reducer: { assistantCopilot: slice.reducer } })}>
+          <AssistantCopilotPanel chatbotId="b1" context={{ screen: "workspace" }} />
+        </Provider>
+      </StrictMode>,
+    );
+    expect(log.scrollTop).toBe(3400);
   });
 });

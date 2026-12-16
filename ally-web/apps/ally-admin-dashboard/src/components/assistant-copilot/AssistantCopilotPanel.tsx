@@ -685,22 +685,30 @@ const AssistantCopilotThreadView: React.FC<
   );
   // FX15 F8 (D-14, item 5): newest at the bottom, and in view. The log never followed the thread,
   // so after a reload or a long reply the next question sat below the fold. It goes to the newest
-  // on load and when the owner sends; while a reply grows, only if they're already near the end
-  // (reading further up isn't interrupted).
+  // on load and when the owner sends; while a reply grows, it follows if the owner was at the end
+  // before it grew (read from their own scrolling, since a card can add hundreds of px at once), so
+  // reading further up isn't interrupted.
   const logRef = useRef<HTMLDivElement>(null);
   const followed = useRef(0);
+  const atEnd = useRef(true);
   const lastSeen = messages[messages.length - 1];
   const lastSize = lastSeen
     ? `${lastSeen.content?.length ?? 0}:${lastSeen.isStreaming ? 1 : 0}:${lastSeen.question ? 1 : 0}`
     : "";
+  const onLogScroll = useCallback(() => {
+    const log = logRef.current;
+    if (log) atEnd.current = log.scrollHeight - log.clientHeight - log.scrollTop < 160;
+  }, []);
   useEffect(() => {
     const log = logRef.current;
     if (!log || !messages.length) return;
     const firstLoad = followed.current === 0;
     const sent = messages.length > followed.current && lastSeen?.role === "user";
-    const nearEnd = log.scrollHeight - log.clientHeight - log.scrollTop < 160;
     followed.current = messages.length;
-    if (firstLoad || sent || nearEnd) log.scrollTop = log.scrollHeight;
+    if (firstLoad || sent || atEnd.current) {
+      log.scrollTop = log.scrollHeight;
+      atEnd.current = true;
+    }
   }, [messages.length, lastSize]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const busy =
@@ -908,6 +916,7 @@ const AssistantCopilotThreadView: React.FC<
 
       <div
         ref={logRef}
+        onScroll={onLogScroll}
         className="ally-copilot__log"
         data-testid="copilot-log"
         role="log"
