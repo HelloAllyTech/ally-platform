@@ -203,6 +203,16 @@ export interface AgentGatewayBlock {
 
 export interface AgentRunRequest extends KnowledgeAnswerRequest {
   /**
+   * MESH3: the recipe's step limits: per reply, and while a part leads (by part ref). They lower
+   * the run's caps, never raise them. Absent: today's limits.
+   */
+  recipe_limits?: {
+    steps?: number;
+    parts?: Record<string, number>;
+    /** Questions in the person's message (TE1's counter): two or more make a turn hard. */
+    questions?: number;
+  };
+  /**
    * The checkpointer's thread id: the conversation, or a `preview-…` thread.
    * 1–200 characters.
    */

@@ -61,6 +61,13 @@ import {
 import { sessionsEnabled } from '../safety/switches';
 import { buildAgentRunRequest, NO_DOCUMENTS } from './knowledge-request';
 import { contactFromSources } from './run-failed-reply';
+import { recipeFor } from 'src/llm/router/recipe/recipe.context';
+import { recipeIsActive } from 'src/llm/router/recipe/recipe.types';
+import { countQuestions } from 'src/chatbot/sentences/question-counter';
+import {
+  runLimits,
+  RunRecipeLimits,
+} from 'src/llm/router/recipe/recipe-resolve';
 
 /**
  * At most this many document titles are sent as the agent's "what I cover" list: ally-ai's limit on
@@ -231,16 +238,25 @@ export class AgentRuntimeRunner {
     let withGateway = false;
     const streamedRun = Boolean(live && turn.channel.capabilities?.streaming);
     // The run's cap (chunk H1): ally-be names it, waits a little longer, and the token dies with it.
-    const capS = streamedRun
+    const channelCapS = streamedRun
       ? AGENT_RUN_LIMITS.streamedCapS
       : AGENT_RUN_LIMITS.waitedCapS;
+    // MESH3: the builder's reply time limit lowers the cap, never raises it (null with the switch off).
+    const recipe = recipeFor(turn.chatbot);
+    // A recipe with any setting sends its limits (and the question count); an empty or
+    // converted-only one sends nothing, so the request is today's.
+    const limits =
+      recipe && recipeIsActive(recipe)
+        ? (runLimits(recipe, channelCapS) ?? {})
+        : null;
+    const capS = limits?.reply_time_s ?? channelCapS;
     try {
       const shown: { refs: Record<string, string> } = { refs: {} };
       const body = await this.requestFor(
         turn,
         request,
         knowledge,
-        { conversationId, runId, capS },
+        { conversationId, runId, capS, limits },
         shown,
       );
       withGateway = Boolean(body.gateway);
@@ -400,6 +416,8 @@ export class AgentRuntimeRunner {
       runId: string;
       withGateway?: boolean;
       capS?: number;
+      /** MESH3: the recipe's limits (the reply time limit is already in `capS`). */
+      limits?: RunRecipeLimits | null;
     },
     shown?: { refs: Record<string, string> },
   ): Promise<AgentRunRequest> {
@@ -451,6 +469,18 @@ export class AgentRuntimeRunner {
       ...(keyFacts ? { key_facts: keyFacts } : {}),
       ...(pinned?.length ? { pinned_passages: pinned } : {}),
       run_timeout_s: run.capS ?? AGENT_RUN_LIMITS.streamedCapS,
+      ...(run.limits
+        ? {
+            recipe_limits: {
+              ...(run.limits.steps !== undefined
+                ? { steps: run.limits.steps }
+                : {}),
+              ...(run.limits.parts ? { parts: run.limits.parts } : {}),
+              // Decision 3: two or more questions make a turn "hard" (TE1's counter).
+              questions: countQuestions(request.question ?? ''),
+            },
+          }
+        : {}),
     };
     if (run.withGateway === false) return body;
     // The tools this bot has on, from its OWN stored settings (chunk 3b), and its list tools

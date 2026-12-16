@@ -194,6 +194,25 @@ class SessionResult(BaseModel):
     next_text: Optional[str] = None
 
 
+class RecipeLimits(BaseModel):
+    """MESH3: the recipe's limits for one run (ally-be's `recipe_limits`)."""
+
+    steps: Optional[int] = Field(None, ge=1, le=6)
+    #: Tool steps while a part leads, by part ref (``tables:<key>``, ...).
+    parts: Dict[str, int] = Field(default_factory=dict)
+    #: Questions in the person's message, by ally-be's question counter (TE1).
+    questions: Optional[int] = Field(None, ge=0, le=50)
+
+    @field_validator("parts")
+    @classmethod
+    def _clamp_parts(cls, value: Dict[str, int]) -> Dict[str, int]:
+        return {
+            str(k)[:90]: max(1, min(6, int(v)))
+            for k, v in list(value.items())[:50]
+            if isinstance(v, int)
+        }
+
+
 class AgentRunRequest(KnowledgeAnswerRequest):
     conversation_id: str = Field(
         ...,
@@ -349,6 +368,13 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             "assistant that isn't a session assistant: the run is exactly as before."
         ),
     )
+    recipe_limits: Optional[RecipeLimits] = Field(
+        None,
+        description=(
+            "MESH3: the recipe's step limits and the question count ally-be read. They "
+            "only lower the run's caps. Absent: today's limits, exactly."
+        ),
+    )
 
     def to_bot(self) -> BotConfig:
         """The `bot` block of the run's state. It names the gateway's tools but
@@ -427,6 +453,8 @@ class AgentRunRequest(KnowledgeAnswerRequest):
         # SS1: each only when sent, so every other run is today's.
         if self.pinned_passages:
             bot["pinned_passages"] = [p.model_dump() for p in self.pinned_passages]
+        if self.recipe_limits is not None:
+            bot["recipe_limits"] = self.recipe_limits.model_dump(exclude_none=True)
         if self.session is not None:
             bot["session"] = self.session.model_dump(mode="json")
         return bot

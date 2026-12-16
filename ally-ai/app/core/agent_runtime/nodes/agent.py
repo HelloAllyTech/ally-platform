@@ -7,7 +7,7 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, List, Literal, Tuple, Union
 
-from app.core.agent_runtime import activity, conversation, memory
+from app.core.agent_runtime import activity, conversation, memory, recipe
 from app.core.agent_runtime.budget import (
     MAX_REVISIONS,
     MAX_TOOL_STEPS,
@@ -21,6 +21,7 @@ from app.core.agent_runtime.budget import (
     steps_left,
 )
 from app.core.agent_runtime.key_facts import key_fact_passages
+from app.core.agent_runtime.recipe import step_cap
 from app.core.agent_runtime.schemas import REPLY_ACTION
 from app.core.agent_runtime.session import pinned_passages
 from app.core.agent_runtime.state import AgentState, json_safe
@@ -99,7 +100,15 @@ def make_agent_node(service: KnowledgeAgentService) -> Node:
             # read on a session's answers too. Runs without them are unchanged.
             passages = start.get("passages") or []
 
+        # MESH3: the part leading this step, from the run's state (decision 2). The
+        # router uses that part's model when the route ticket carries one.
+        part = recipe.leading_part(state)
+
         async def step_once(force: bool):
+            with recipe.leading(part):
+                return await _agent_step(force)
+
+        async def _agent_step(force: bool):
             return await conversation.agent_step(
                 state["question"],
                 passages=passages,
@@ -253,7 +262,7 @@ def route_after_agent(state: AgentState) -> Literal["tools", "check"]:
     # budget ran out while the model was deciding.
     action = (state.get("agent_step") or {}).get("action", REPLY_ACTION)
     calls = state.get("tool_calls") or []
-    if action == REPLY_ACTION or len(calls) >= MAX_TOOL_STEPS:
+    if action == REPLY_ACTION or len(calls) >= step_cap(state, MAX_TOOL_STEPS):
         return "check"
     if action in {tool.name for tool in gateway_tools(state["bot"])}:
         return "tools"

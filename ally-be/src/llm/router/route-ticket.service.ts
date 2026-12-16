@@ -17,6 +17,12 @@ import {
   routerJob,
 } from './router-table.constants';
 import { PrivacyLevel, RouteTicket } from './router.types';
+import {
+  resolveSafetyModels,
+  resolveTicketParts,
+} from './recipe/recipe-resolve';
+import { currentRecipeOverride } from './recipe/recipe.context';
+import { recipeEnabled } from './recipe/recipe-switch';
 
 /** The header ally-ai's router reads. */
 export const ROUTE_TICKET_HEADER = 'X-Ally-Route';
@@ -121,10 +127,47 @@ export class RouteTicketService {
         };
       }
     }
+    // MESH3: the recipe's part models (builder-choosable jobs only) and the safety models Ally
+    // staff set through the guarded path (safety jobs only, a passed and applied check only).
+    const usable = (model: string) => {
+      if (refused(model)) return false;
+      const allowlist = ownAllowlist(
+        state.allowlist ?? allowedModelsFor(bot?.accountId ?? null, botId),
+        ownKey,
+      );
+      return isAllowedOwnModel(model, allowlist);
+    };
+    const held = recipeEnabled() ? currentRecipeOverride(botId) : undefined;
+    const recipe = held?.recipe ?? bot?.recipe;
+    const parts = recipe
+      ? resolveTicketParts({
+          recipe,
+          routedJobs: aiJobs.map((job) => job.id),
+          usable,
+        })
+      : {};
+    const safety = recipe
+      ? resolveSafetyModels(
+          recipe,
+          bot?.passedSafetyChecks ?? new Set(),
+          (model) => !refused(model),
+        )
+      : {};
+    // The guarded path's crisis suite: the candidate, before any check has passed.
+    for (const [jobId, model] of Object.entries(held?.candidateSafety ?? {})) {
+      const job = routerJob(jobId);
+      if (job && (job.crisis || job.safety) && !refused(model))
+        safety[jobId] = model;
+    }
+    for (const jobId of Object.keys(safety)) {
+      if (!aiJobs.some((job) => job.id === jobId)) delete safety[jobId];
+    }
     return {
       v: 1,
       privacy,
       ...(Object.keys(models).length ? { models } : {}),
+      ...(Object.keys(parts).length ? { parts } : {}),
+      ...(Object.keys(safety).length ? { safety } : {}),
       ...(direct ? { direct: true } : {}),
       jobs: aiJobs.map((job) => job.id),
       ...(expired.length ? { expired } : {}),
