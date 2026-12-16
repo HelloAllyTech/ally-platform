@@ -51,6 +51,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ModuleRef } from '@nestjs/core';
+import { RecipeViewService } from '../../llm/router/recipe/recipe-view.service';
 import {
   BotWalletFieldsService,
   MONEY_FIELD_KEYS,
@@ -310,6 +311,59 @@ export interface ConfigWriteOptions {
 }
 
 /** `write`'s options inside the registry, where Undo and Restore confirm as themselves. */
+/**
+ * MESH3: each part's model is the bot's creator's to set, on every path (the form, the copilot's
+ * card, Undo, Discard). Checked and cleaned the way the AI and cost block's own route does it;
+ * the safety models are Ally's and never written here.
+ */
+function recipeForCreator(
+  chatbot: Chatbot,
+  userId: number,
+  value: unknown,
+): unknown {
+  if (
+    chatbot.createdBy == null ||
+    Number(chatbot.createdBy) !== Number(userId)
+  ) {
+    throw new ForbiddenException({
+      errorCode: 'only_creator',
+      message: 'Only the person who made this bot can change this.',
+    });
+  }
+  try {
+    return RecipeViewService.builderValue(value);
+  } catch (error) {
+    const code = (error as HttpException)?.getResponse?.() as
+      | { errorCode?: string }
+      | undefined;
+    if (code?.errorCode === 'safety_locked') {
+      throw new ForbiddenException({
+        errorCode: 'safety_locked',
+        message:
+          "I can't change the safety models. Only Ally can, to keep people safe.",
+      });
+    }
+    throw error;
+  }
+}
+
+/** The working copy's own creator guard, once `recipeForCreator`'s check (or Discard's) passed. */
+function recipeCreatorChecked(
+  ctx: WorkingCopyContext,
+  field: ConfigFieldDef,
+  userId: number,
+): { creatorChecked?: true } {
+  if (field.key !== 'recipe') return {};
+  const creator = (ctx.chatbot as Chatbot).createdBy;
+  if (creator == null || Number(creator) !== Number(userId)) {
+    throw new ForbiddenException({
+      errorCode: 'only_creator',
+      message: 'Only the person who made this bot can change this.',
+    });
+  }
+  return { creatorChecked: true };
+}
+
 type RegistryWriteOptions = Omit<ConfigWriteOptions, 'confirmedBy'> & {
   confirmedBy?: ConfirmedBy | null;
   /** Undo and Restore: how the History row starts ("Undid: …", "Restored from 1 Dec 2026: …"). */
@@ -929,12 +983,14 @@ export class ConfigRegistryService {
         details: { field: name, value: before, version: currentVersion },
       });
     }
-    const parsed = withSessionSignOff(
-      field,
-      before,
-      parseValue(field, value),
-      options,
-    );
+    const parsed =
+      field.key === 'recipe'
+        ? recipeForCreator(
+            ctx.chatbot as Chatbot,
+            options.userId,
+            parseValue(field, value),
+          )
+        : withSessionSignOff(field, before, parseValue(field, value), options);
     // Good Bots phase 2: only a success measure this bot is offered (Undo and Restore put back
     // what it had).
     if (field.name === SUCCESS_MEASURE_FIELD && !options.history) {
@@ -2191,7 +2247,7 @@ export class ConfigRegistryService {
           change.live,
           versionOf(working ?? null),
           BotDraftActor.OWNER,
-          { record: false },
+          { record: false, ...recipeCreatorChecked(ctx, field, userId) },
         );
       }
     } else if (!isOutsideStaged(field)) {
@@ -2669,7 +2725,10 @@ export class ConfigRegistryService {
             : BotDraftActor.OWNER,
           // The registry records its own History row (with its origin and confirm): without this
           // the working copy recorded a second, form-origin row for the same change.
-          { record: false },
+          {
+            record: false,
+            ...recipeCreatorChecked(ctx, field, options.userId),
+          },
         );
         return;
       case 'home':

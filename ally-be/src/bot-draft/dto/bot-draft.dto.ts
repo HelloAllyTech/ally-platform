@@ -142,6 +142,11 @@ export class BotDraftDto {
   @IsObject()
   pageLook?: Record<string, unknown>;
 
+  /** MESH3: the parts' AI and cost settings; checked by `RecipeViewService.builderValue`. */
+  @IsOptional()
+  @IsObject()
+  recipe?: Record<string, unknown>;
+
   @ValidateNested()
   @Type(() => BotPageBrandingDto)
   branding!: BotPageBrandingDto;

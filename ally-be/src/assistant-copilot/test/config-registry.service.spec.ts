@@ -21,6 +21,7 @@ import { AssistantCopilotConfirmService } from '../service/assistant-copilot-con
 import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools.service';
 import { configField } from '../config/config-fields';
 import { summaryOfInput } from '../service/change-event.service';
+import { headlineOf } from '../history/change-sentence';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
 import {
   ChangeActor,
@@ -2467,5 +2468,120 @@ describe('the form gets words, never raw values (FX15 N10)', () => {
       ' | ',
     );
     expect(snap.orgName).toBe('Saathi');
+  });
+});
+
+/** MESH3: each part's model, written through the registry (the copilot's card, Undo, Discard). */
+describe('ConfigRegistryService: each part’s model (MESH3)', () => {
+  const env = process.env.MESH_RECIPE_ENABLED;
+  beforeAll(() => {
+    process.env.MESH_RECIPE_ENABLED = 'true';
+  });
+  afterAll(() => {
+    if (env === undefined) delete process.env.MESH_RECIPE_ENABLED;
+    else process.env.MESH_RECIPE_ENABLED = env;
+  });
+  const creator = { ...copilot, userId: 1 };
+  const knowledge = {
+    parts: { knowledge: { model: 'openai/gpt-5.4', when: 'hard' } },
+  };
+
+  it('writes it for the bot’s creator, past the working copy’s own creator guard', async () => {
+    const t = setup();
+    await t.service.write('bot', 'recipe', knowledge, creator);
+    expect(t.workingCopy.editField).toHaveBeenCalledWith(
+      expect.anything(),
+      'recipe',
+      knowledge,
+      expect.anything(),
+      BotDraftActor.OWNER,
+      { record: false, creatorChecked: true },
+    );
+  });
+
+  it('refuses anyone but the creator, an Owner too', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'recipe', knowledge, copilot),
+    ).rejects.toMatchObject({
+      response: { errorCode: 'only_creator' },
+    });
+    expect(t.workingCopy.editField).not.toHaveBeenCalled();
+  });
+
+  it('never writes a safety model, in the approved words', async () => {
+    const t = setup();
+    await expect(
+      t.service.write(
+        'bot',
+        'recipe',
+        { parts: { 'safety:apply-safety-judge': { model: 'openai/gpt-5.4' } } },
+        creator,
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        errorCode: 'safety_locked',
+        message:
+          "I can't change the safety models. Only Ally can, to keep people safe.",
+      },
+    });
+  });
+
+  it('refuses a model that isn’t on the bot’s list', async () => {
+    const t = setup();
+    await expect(
+      t.service.write(
+        'bot',
+        'recipe',
+        { parts: { knowledge: { model: 'someone/else' } } },
+        creator,
+      ),
+    ).rejects.toMatchObject({ response: { errorCode: 'model_not_allowed' } });
+  });
+
+  it('lets the creator discard a waiting change', async () => {
+    const t = setup({ live: true });
+    t.workingCopy.pending.mockImplementation(async () => ({
+      live: true,
+      changes: [
+        {
+          field: 'recipe',
+          live: null as unknown as string,
+          working: t.draftConfig.recipe,
+        },
+      ],
+    }));
+    const staged = await t.service.write('bot', 'recipe', knowledge, creator);
+    await t.service.discard('bot', staged.event.id, 1);
+    expect(t.workingCopy.editField).toHaveBeenLastCalledWith(
+      expect.anything(),
+      'recipe',
+      null,
+      expect.anything(),
+      BotDraftActor.OWNER,
+      { record: false, creatorChecked: true },
+    );
+    expect(t.draftConfig.recipe).toBeNull();
+  });
+
+  it('is said part by part in the History', () => {
+    const { text } = headlineOf({
+      area: ChangeArea.SETTING,
+      field: 'recipe',
+      label: 'AI and cost of each part',
+      before: {
+        parts: { knowledge: { model: 'openai/gpt-5.4-mini' }, memory: {} },
+      },
+      after: {
+        parts: {
+          knowledge: { model: 'openai/gpt-5.4', when: 'hard', steps: 3 },
+          'tables:menu': { when: 'asked' },
+        },
+        bot: { time_s: 20 },
+      },
+    });
+    expect(text).toBe(
+      "Use openai/gpt-5.4 for Knowledge. Knowledge's model writes the reply only for hard questions. Knowledge may take up to 3 steps. menu's model writes the reply only when someone asks about this part. Replies within 20 seconds",
+    );
   });
 });

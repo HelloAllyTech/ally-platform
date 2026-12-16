@@ -1,12 +1,14 @@
 # dependencies.py
 from functools import lru_cache
+from typing import List, Optional
 
 import httpx
-from fastapi import Depends, Query
+from fastapi import Depends, HTTPException, Query
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from weaviate.client import WeaviateAsyncClient
 
 from app.core.ally_core import AllyCoreClient, AllyCoreService
+from app.core.config import settings
 from app.core.context_library.context_chunk_service import ContextChunkService
 from app.core.conversations.conversation_service import ConversationService
 from app.core.embeddings.base import BaseEmbeddingService
@@ -15,6 +17,11 @@ from app.core.embeddings.openai_embedding_service import OpenAIEmbeddingService
 from app.core.helpline.service import HelplineCopilotService
 from app.core.knowledge_agent.agent import KnowledgeAgentService
 from app.core.knowledge_base.corpus import KbCorpus, collection_for
+from app.core.knowledge_base.embedding_models import (
+    DEFAULT_EMBEDDING_MODEL,
+    EMBEDDING_MODEL_COLLECTIONS,
+    normalise,
+)
 from app.core.knowledge_base.knowledge_chunk_service import KnowledgeChunkService
 from app.core.reference_documents.reference_document_service import (
     ReferenceDocumentService,
@@ -31,6 +38,9 @@ from app.core.text_generations.openai_text_generation_service import (
 from app.core.vector_db.base import VectorDB
 from app.core.vector_db.weaviate import WeaviateDB
 from app.core.vector_db.weaviate_client import WeaviateClient
+from app.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 # Dependency for the Weaviate async client
@@ -201,6 +211,13 @@ async def get_knowledge_chunk_service(
             "Which corpus to act on. Each resolves to its own Weaviate collection."
         ),
     ),
+    embedding_model: Optional[str] = Query(
+        None,
+        description=(
+            "MESH3: the embedding model to act on (text-embedding-3-small or "
+            "-3-large). Absent: 3-small, as before."
+        ),
+    ),
     vector_db=Depends(get_vector_db),
     embedding_service=Depends(get_embedding_service),
 ) -> KnowledgeChunkService:
@@ -218,7 +235,75 @@ async def get_knowledge_chunk_service(
     passages arriving as if they answered the question. Once both services are on this
     version the default can be dropped.
     """
+    if embedding_model and normalise(embedding_model) != DEFAULT_EMBEDDING_MODEL:
+        if corpus != KbCorpus.WHATSAPP_QA:
+            raise HTTPException(
+                status_code=422,
+                detail="Only the WhatsApp corpus has a 3-large collection.",
+            )
+        return _get_knowledge_chunk_service_for_model(normalise(embedding_model))
     return _get_knowledge_chunk_service_cached(corpus)
+
+
+@lru_cache(maxsize=len(EMBEDDING_MODEL_COLLECTIONS))
+def _get_knowledge_chunk_service_for_model(model: str) -> KnowledgeChunkService:
+    """MESH3: the WhatsApp corpus's passages embedded with `model`, in its collection.
+
+    3-small is the corpus's own service. Any other model gets its own embeddings
+    client (the process-wide one embeds with 3-small) and its own collection.
+    """
+    if model == DEFAULT_EMBEDDING_MODEL:
+        return _get_knowledge_chunk_service_cached(KbCorpus.WHATSAPP_QA)
+    client = OpenAIEmbeddings(
+        model=model,
+        api_key=settings.OPENAI.API_KEY,
+        organization=settings.OPENAI.ORGANIZATION_ID,
+    )
+    return KnowledgeChunkService(
+        _get_vector_db_cached(),
+        OpenAIEmbeddingService(client),
+        EMBEDDING_MODEL_COLLECTIONS[model],
+        embedding_model=model,
+    )
+
+
+_MIRRORS_READY: set = set()
+
+
+async def get_knowledge_chunk_mirrors(
+    corpus: KbCorpus = Query(KbCorpus.WHATSAPP_QA),
+    embedding_model: Optional[str] = Query(None),
+) -> List[KnowledgeChunkService]:
+    """MESH3: the other models' services a delete or a state change must reach too.
+
+    A passage removed, retired or re-targeted in 3-small must be in 3-large the same
+    way, or a bot reading 3-large could cite text its document no longer holds. Only
+    for the WhatsApp corpus's own calls (not a call already aimed at one model), and
+    only for collections that exist (migration 012 may not have run yet).
+    """
+    if corpus != KbCorpus.WHATSAPP_QA or (
+        embedding_model and normalise(embedding_model) != DEFAULT_EMBEDDING_MODEL
+    ):
+        return []
+    out: List[KnowledgeChunkService] = []
+    for model, collection in EMBEDDING_MODEL_COLLECTIONS.items():
+        if model == DEFAULT_EMBEDDING_MODEL:
+            continue
+        if collection not in _MIRRORS_READY:
+            try:
+                exists = await _get_vector_db_cached().collection_exists(collection)
+            except Exception as e:
+                # Weaviate unreachable: the call itself fails on 3-small anyway, and
+                # ally-be retries it, so the mirror is reached on the retry.
+                logger.warning(
+                    f"Could not check the {collection} mirror: {type(e).__name__}"
+                )
+                continue
+            if not exists:
+                continue
+            _MIRRORS_READY.add(collection)
+        out.append(_get_knowledge_chunk_service_for_model(model))
+    return out
 
 
 @lru_cache(maxsize=1)
@@ -248,7 +333,9 @@ async def get_context_chunk_service(
 @lru_cache(maxsize=1)
 def _get_knowledge_agent_service_cached() -> KnowledgeAgentService:
     return KnowledgeAgentService(
-        _get_knowledge_chunk_service_cached(KbCorpus.WHATSAPP_QA)
+        _get_knowledge_chunk_service_cached(KbCorpus.WHATSAPP_QA),
+        # MESH3: a run whose bot reads 3-large searches that model's collection.
+        chunk_service_for=_get_knowledge_chunk_service_for_model,
     )
 
 

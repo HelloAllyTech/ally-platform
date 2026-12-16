@@ -101,6 +101,12 @@ class RouteTicket:
     key_ref: Optional[str] = None
     #: MESH2: the jobs run on that account's key. Never crisis or safety jobs.
     own_jobs: frozenset = frozenset()
+    #: MESH3: the recipe's part models, ``{part_ref: (model, when)}``. Used for a
+    #: builder-choosable job only while that part leads the call (``recipe.py``).
+    parts: Dict[str, tuple] = field(default_factory=dict)
+    #: MESH3: safety models Ally staff set through the guarded path, by safety job
+    #: id. Never a builder's; ignored for any other job.
+    safety: Dict[str, str] = field(default_factory=dict)
 
 
 KEY_SOURCE_ALLY = "ally"
@@ -311,10 +317,43 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
                 if key_ref and isinstance(body.get("ownJobs"), list)
                 else frozenset()
             ),
+            parts=_recipe_parts(body.get("parts")) if not body.get("bench") else {},
+            safety=(_model_map(body.get("safety")) if not body.get("bench") else {}),
         )
     except Exception:  # noqa: BLE001 — a bad ticket means today's path
         logger.warning("route ticket ignored: malformed")
         return None
+
+
+_PART_WHEN = ("always", "hard", "asked")
+
+
+def _usable_id(value: Any) -> Optional[str]:
+    """A model id a ticket may carry: a string, never ``openrouter/*``."""
+    if not isinstance(value, str) or not value.strip() or len(value) > 120:
+        return None
+    value = value.strip()
+    return None if value.lower().startswith("openrouter/") else value
+
+
+def _recipe_parts(raw: Any) -> Dict[str, tuple]:
+    if not isinstance(raw, dict):
+        return {}
+    out: Dict[str, tuple] = {}
+    for ref, value in list(raw.items())[:50]:
+        if not isinstance(value, dict):
+            continue
+        model = _usable_id(value.get("model"))
+        when = value.get("when") if value.get("when") in _PART_WHEN else "always"
+        if model:
+            out[str(ref)[:90]] = (model, when)
+    return out
+
+
+def _model_map(raw: Any) -> Dict[str, str]:
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k): m for k, v in raw.items() if (m := _usable_id(v))}
 
 
 def _screen_table(raw: Any) -> Dict[str, tuple]:
@@ -374,6 +413,47 @@ def bench_model(model: Optional[str]) -> Iterator[None]:
 
 
 # ── The decision ───────────────────────────────────────────────────────────
+
+
+#: The recipe parts whose model can write each builder-choosable job (MESH3).
+#: The agent step is written by whichever part leads (``recipe.leading_part``).
+_JOB_PARTS: Dict[str, tuple] = {
+    "chatbot-memory-check": ("memory",),
+    "chatbot-conversation-summary": ("memory",),
+    "whatsapp-translate-query": ("settings:translation",),
+}
+
+
+def part_model(job: "RouterJob", ticket: "RouteTicket") -> Optional[tuple]:
+    """MESH3: ``(model, part_ref)`` when a recipe part leads this call and its
+    ``when`` holds, else None. Code alone decides: the leading part comes from the
+    run's state, never from the model."""
+    if not ticket.parts or not job.builder_may_choose:
+        return None
+    from app.core.agent_runtime.recipe import current_leading
+
+    lead = current_leading()
+    if job.id == "whatsapp-agent-step":
+        if lead is None:
+            return None
+        refs = [lead.ref]
+        if ":" in lead.ref:
+            refs.append(lead.ref.split(":", 1)[0])
+        if lead.ref != "bot":
+            refs.append("bot")
+    else:
+        refs = list(_JOB_PARTS.get(job.id, ()))
+    for ref in refs:
+        hit = ticket.parts.get(ref)
+        if not hit:
+            continue
+        model, when = hit
+        if when == "hard" and not (lead and lead.hard):
+            continue
+        if when == "asked" and not (lead and lead.asked):
+            continue
+        return model, ref
+    return None
 
 
 def router_on() -> bool:
@@ -462,9 +542,17 @@ def decide(
         fallback = job.fallback_model or fallback_model
         if fallback and usable(fallback):
             replaced, standard = standard, bare_model_id(fallback)
+    # MESH3: Ally staff's safety model (the guarded path), for safety jobs only.
+    staff = ticket.safety.get(job.id) if (job.crisis or job.safety) else None
+    if staff and usable(staff):
+        standard = bare_model_id(staff)
     model = standard
     own = False
     chosen = ticket.models.get(job.id) if job.builder_may_choose else None
+    # MESH3: the leading part's model wins over the bot's default for the job.
+    part = part_model(job, ticket)
+    if part and usable(part[0]):
+        chosen = part[0]
     if chosen and chosen.lower() != OPENROUTER_AUTO and usable(chosen):
         model = bare_model_id(chosen)
         own = True

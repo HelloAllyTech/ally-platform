@@ -147,10 +147,14 @@ class KnowledgeChunkService:
         vector_db: VectorDB,
         embedding_service: BaseEmbeddingService,
         collection_name: str = VectorDBCollectionNames.KNOWLEDGE_CHUNKS,
+        embedding_model: str = EmbeddingConstants.MODEL,
     ) -> None:
         self.vector_db = vector_db
         self.embedding_service = embedding_service
         self.collection_name = collection_name
+        # MESH3: the model `embedding_service` embeds with; stored on each passage and
+        # recorded on usage. 3-small for every collection but KnowledgeChunkLarge.
+        self.embedding_model = embedding_model
         # Instance keeps no separate overrides; share per-process on the class
 
     @staticmethod
@@ -221,9 +225,7 @@ class KnowledgeChunkService:
                 for item in embeddable
             )
             return {"succeeded": succeeded, "failed": failed}
-        emit_embedding_usage(
-            EmbeddingConstants.MODEL, texts, LLMTask.EMBEDDING_INDEX.value
-        )
+        emit_embedding_usage(self.embedding_model, texts, LLMTask.EMBEDDING_INDEX.value)
 
         if len(vectors) != len(embeddable):
             # Never pair mismatched lists: attaching the wrong vector to a passage
@@ -291,7 +293,7 @@ class KnowledgeChunkService:
                         "chapter_title": item.get("chapter_title") or "",
                         "chunk_version": int(item.get("chunk_version") or 0),
                         "text_hash": text_hash,
-                        "embedding_model": EmbeddingConstants.MODEL,
+                        "embedding_model": self.embedding_model,
                         "embedded_at": now,
                     },
                 }
@@ -309,7 +311,7 @@ class KnowledgeChunkService:
                     {
                         "chunk_id": entry["chunk_id"],
                         "text_hash": entry["text_hash"],
-                        "embedding_model": EmbeddingConstants.MODEL,
+                        "embedding_model": self.embedding_model,
                     }
                 )
 
@@ -434,7 +436,7 @@ class KnowledgeChunkService:
             logger.exception(f"Query embedding failed: {type(e).__name__}")
             raise EmbeddingFailedException("Failed to embed the query")
         emit_embedding_usage(
-            EmbeddingConstants.MODEL, [text], LLMTask.EMBEDDING_SEARCH.value
+            self.embedding_model, [text], LLMTask.EMBEDDING_SEARCH.value
         )
 
         # TWO KINDS OF NARROWING, both applied by the engine before it ranks.

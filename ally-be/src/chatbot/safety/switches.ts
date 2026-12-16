@@ -159,6 +159,12 @@ export const OPT_IN_SWITCHES = {
    * builder's own OpenRouter key. Off: no new screen, field or check, and the ledger is CR4's.
    */
   meshWallet: 'MESH_WALLET_ENABLED',
+  /**
+   * MESH3: the recipe. A model, limits and a cost per part of a bot, the reply time limit, the
+   * embedding re-read, the converter and its dress rehearsal, and the staff-only safety-model path.
+   * Off: `chatbots.recipe` is never read, and every route, limit and screen is today's.
+   */
+  meshRecipe: 'MESH_RECIPE_ENABLED',
 } as const;
 
 export function optInSwitchOn(

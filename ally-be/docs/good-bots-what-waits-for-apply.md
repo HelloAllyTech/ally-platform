@@ -61,6 +61,7 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `accessMode` | Who can chat | Confirm, then waits for Apply |
 | `privacyLevel` | Privacy | Confirm, then waits for Apply |
 | `modelChoice` | Models | Confirm, then waits for Apply |
+| `recipe` | AI and cost of each part | Waits for Apply |
 | `botMonthlyCap` | Monthly limit for this bot | Confirm, then waits for Apply |
 | `conversationCap` | Limit per conversation | Confirm, then waits for Apply |
 | `knowledgeSource` | Where its knowledge comes from | Read-only here |
