@@ -112,7 +112,7 @@ Also:
 
 ## What G3 must match
 
-Agreed with the G3 session on 12-16 (its message listed six details; G1 now follows all of them):
+Agreed with the G3 session on 12-16 (branch `hub-gen-g3g4-be-ui`; its contract is in `G3-G4-GENERATOR-BE-UI-NOTES.md` there). G1 follows all of it:
 
 1. **Route:** `POST {AI_SERVICE_API_URL}/api/v1/product-hub/generation-runs`, `x-api-key`. It
    answers **202 `{accepted: true}`** at once, and the run goes on in the background. A request
@@ -139,9 +139,11 @@ Agreed with the G3 session on 12-16 (its message listed six details; G1 now foll
    error is retried up to 3 times with the same id, so ally-be must replay a stored answer.
    - G3 answers `{ok: true, accepted: [{themeKey, draftId}], dropped: [{themeKey, reason}]}`.
    - Memory marks only `accepted` themes as drafted, and keeps each `draftId`.
-   - `{ok: false, error}` or `{refused}` makes the run `failed`, and memory isn't written.
-6. **Feedback** on an agent draft carries `generatedDraftId` (= that `draftId`) and
-   `decidedAt`. **Rejected Opportunities** carry `stage: "rejected"` or a non-null
+   - `{ok: false, error}` (bad input only) or `{refused}` makes the run `failed`, and memory isn't written.
+   - **Lost answer:** ally-be's gateway checks that the run is still open *before* it replays a call id, and a successful submit closes the run. So when the first attempt landed but its answer was lost, the retry gets `{refused: "run_not_running"}`. G1 treats that refusal on a *retry* as already submitted: the run doesn't fail. It remembers only the owner's decisions it learned this run, and writes no drafted or watching themes and no seen notes, since what ally-be wrote is unknown. What that costs: next week isn't quiet, and a rejection of one of those drafts won't match a theme in memory. ally-be's own rejected-title gate still applies. Moving the gateway's open-run check after the replay would remove the gap; that's shared gateway code (Debrief uses it), so it's a follow-up for the integrating session. Test: `test_lost_submit_answer_counts_as_submitted_without_guessing`.
+6. **Feedback** on an agent draft carries `origin: "agent"`, `ideaId: null`,
+   `generatedDraftId` (= that `draftId`) and `decidedAt` (ISO), as G3 confirmed. Manual rows have
+   `generatedDraftId: null`. **Rejected Opportunities** carry `stage: "rejected"` or a non-null
    `rejectedFeedback`. **Recipients** are packed `people` userIds or note authors (a similar
    Opportunity's leader or worker is offered only when packed in `people`). **`prd` keys** =
    `prdSections`.
@@ -177,7 +179,7 @@ cd ally-ai
 .venv/bin/python scripts/product_hub_generator_eval.py --week both --runs 3 --out /tmp/g1-eval.jsonl  # live Gemini
 ```
 
-The scripted tests (16) use rule-following fake models and a topic embedder, through the fake
+The scripted tests (17) use rule-following fake models and a topic embedder, through the fake
 gateway. They prove the wiring and every code rule:
 
 - themes, many-to-many, no single-note drafts, bar per author;

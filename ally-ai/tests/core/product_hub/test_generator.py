@@ -415,3 +415,41 @@ def test_answer_shapes_and_renewal_tool():
     assert RENEW_TOOL == "hub_gen_renew_token" and RENEW_TOOL in NEVER_MODEL_TOOLS
     gw = HttpStrategyGateway("http://x", "t", renew_tool=RENEW_TOOL)
     assert gw._renew_tool == RENEW_TOOL
+
+
+@pytest.mark.asyncio
+async def test_lost_submit_answer_counts_as_submitted_without_guessing(usage):
+    """The submit lands but its answer is lost; the retry finds the run closed.
+    ally-be's gateway checks the run is open before replaying a call id (G3)."""
+    from app.core.strategy_agent.gateway import GatewayError
+
+    class LostAnswer(FakeGeneratorGateway):
+        attempts = 0
+
+        async def call(self, tool, body, call_id=None):
+            if tool != "submit_drafts":
+                return await super().call(tool, body, call_id)
+            self.attempts += 1
+            if self.attempts == 1:
+                await super().call(tool, body, call_id)  # it landed
+                raise GatewayError(tool, None, "ReadTimeout")
+            self.calls.append({"tool": tool, "body": body, "call_id": call_id})
+            return {"refused": "run_not_running"}
+
+    store = InMemoryStore()
+    req = GeneratorRunRequest.model_validate(week())
+    gw = LostAnswer(req, corpus())
+    result = await run_generator(
+        req,
+        store=store,
+        gateway=gw,
+        models_factory=models_factory(RuleModel()),
+        embedder=fake_embedder,
+    )
+    assert result["status"] == "finished" and result["submitted"]
+    ids = {c["call_id"] for c in gw.calls if c["tool"] == "submit_drafts"}
+    assert ids == {"submit_drafts:" + req.run_id}  # one logical call, retried
+    # Nothing written from a guess: no drafted themes, no notes marked seen.
+    remembered = await mem.themes(store)
+    assert not any(t.get("status") == "drafted" for t in remembered.values())
+    assert await mem.seen_notes(store) == []

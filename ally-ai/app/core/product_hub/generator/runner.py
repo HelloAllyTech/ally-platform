@@ -34,7 +34,7 @@ from app.core.product_hub.generator.signals import (
     exploration_slots,
     input_signals,
 )
-from app.core.product_hub.generator.submit import assemble, submit
+from app.core.product_hub.generator.submit import ALREADY_SUBMITTED, assemble, submit
 from app.core.strategy_agent.gateway import HttpStrategyGateway, StrategyGateway
 from app.core.strategy_agent.guard import default_models_factory
 from app.utils.logger import get_logger
@@ -208,6 +208,13 @@ async def _remember(
     memory_themes: Dict[str, Dict[str, Any]],
 ) -> None:
     req = run.request
+    if isinstance(answer, dict) and answer.get(ALREADY_SUBMITTED):
+        # The submit landed but its answer was lost: what ally-be wrote is unknown,
+        # so remember only the owner's decisions, never a guess at drafted themes.
+        for f_theme in {u["theme"] for u in unlearned if u["theme"]}:
+            await mem.put_theme(store, f_theme, memory_themes[f_theme])
+        await _learn(store, run, state, unlearned)
+        return
     ids = _draft_ids(answer)
     themes = state.get("themes") or {}
     if _written_list(answer) is not None:
@@ -261,6 +268,16 @@ async def _remember(
                 ),
             },
         )
+    await _learn(store, run, state, unlearned)
+    await mem.mark_seen(store, [n.id for n in req.notes])
+
+
+async def _learn(
+    store: BaseStore,
+    run: HubRun,
+    state: Dict[str, Any],
+    unlearned: List[Dict[str, Any]],
+) -> None:
     lessons = {
         lesson["decisionId"]: lesson["lesson"]
         for lesson in (state.get("finish") or {}).get("lessons") or []
@@ -275,10 +292,9 @@ async def _remember(
                 "origin": f.origin,
                 "theme": u["theme"],
                 "lesson": lessons.get(f.decision_id),
-                "runId": req.run_id,
+                "runId": run.request.run_id,
             },
         )
-    await mem.mark_seen(store, [n.id for n in req.notes])
 
 
 def _written_list(answer: Any) -> Optional[List[Any]]:

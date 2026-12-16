@@ -29,6 +29,10 @@ from app.core.strategy_agent.gateway import GatewayError
 SUBMIT_TOOL = "submit_drafts"
 SIGNAL_FIELDS = ("ref", "source", "sourceRef", "noteId", "seenAt", "quote")
 SUBMIT_ATTEMPTS = 3
+#: ally-be's refusal once the run is finished (G3).
+RUN_NOT_RUNNING = "run_not_running"
+#: Marks an answer lost after the submit landed (see `submit`).
+ALREADY_SUBMITTED = "alreadySubmitted"
 WATCHING_CAP = 20
 
 
@@ -176,6 +180,15 @@ async def submit(run: HubRun, payload: SubmitDrafts) -> Tuple[bool, Any]:
                 return False, last
             await asyncio.sleep(0.5 * (2**attempt))
             continue
+        if (
+            attempt
+            and isinstance(res, dict)
+            and str(res.get("refused") or "").startswith(RUN_NOT_RUNNING)
+        ):
+            # The gateway checks the run is open before it replays a call id, and a
+            # successful submit closes the run: an earlier attempt landed but its
+            # answer was lost. Submitted, with an unknown answer.
+            return True, {ALREADY_SUBMITTED: True, "refused": res["refused"]}
         if isinstance(res, dict) and (res.get("refused") or res.get("ok") is False):
             return False, res
         return True, res
