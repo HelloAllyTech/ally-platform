@@ -17,6 +17,7 @@ import { asPrivacyLevel, defaultPrivacyForPack } from './privacy';
 import { builderMayChoose, ROUTER_TABLE } from './router-table.constants';
 import { ModelChoice, PrivacyLevel } from './router.types';
 import { recipeEnabled } from './recipe/recipe-switch';
+import { allyModelFor } from './recipe/ally-model';
 import { jobsForPart, parseRecipe, Recipe } from './recipe/recipe.types';
 
 /** A group of jobs a builder may pick one model for. Never crisis or safety. */
@@ -56,6 +57,12 @@ export interface BotAiSettingsView {
   groups: ChoosableGroup[];
   /** The models this bot may use: Ally's list, narrowed by the account's own list. */
   models: string[];
+  /**
+   * MESH3-FX E (M3-8, M12-14): the model that answers most messages, the one the card's "about
+   * $x a reply" is priced on: the one picked for answering, else Ally's. Never a guess from the
+   * list (the card used to price the list's first, cheapest model).
+   */
+  answeringModel: string | null;
 }
 
 export interface BotAiSettingsInput {
@@ -138,6 +145,7 @@ export class BotAiSettingsService {
       modelChoice: { mode, groups, setBy: byParts ? 'parts' : 'groups' },
       groups: CHOOSABLE_GROUPS,
       models: [...(await this.allowedModels(chatbotId))],
+      answeringModel: await this.answeringModel(groups),
     };
   }
 
@@ -217,6 +225,16 @@ export class BotAiSettingsService {
       for (const job of entry.jobs) jobs[job] = id;
     }
     return { mode: 'own', jobs };
+  }
+
+  private async answeringModel(
+    groups: Partial<Record<UsageGroup, string>>,
+  ): Promise<string | null> {
+    if (groups.answering) return groups.answering;
+    const job = CHOOSABLE_GROUPS.find((g) => g.group === 'answering')?.jobs[0];
+    if (!job) return null;
+    const state = await this.settings.routing().catch(() => null);
+    return allyModelFor(job, state?.table);
   }
 
   private async allowedModels(chatbotId: string): Promise<readonly string[]> {

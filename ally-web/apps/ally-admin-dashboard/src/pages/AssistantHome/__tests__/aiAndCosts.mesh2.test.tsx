@@ -42,6 +42,8 @@ const FULL = {
   groups: [{ group: "answering", jobs: ["whatsapp-agent-step"] }],
   models: ["openai/gpt-5.4-mini"],
   pricePerReplyMicros: { "openai/gpt-5.4-mini": 1_200 },
+  // MESH3-FX E: the server prices "about $x a reply" on the model that really answers.
+  replyEstimate: { model: "openai/gpt-5.4-mini", micros: 1_200 },
 };
 
 beforeEach(() => {

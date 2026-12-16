@@ -333,6 +333,13 @@ export class MyCreditsController {
       usage: await this.wallet().botUsage(chatbotId),
       ...ai,
       pricePerReplyMicros: prices,
+      // MESH3-FX E: the card's "about $x a reply", from the same estimator as each part's block.
+      replyEstimate: ai.answeringModel
+        ? {
+            model: ai.answeringModel,
+            micros: await this.wallet().pricePerReplyMicros(ai.answeringModel),
+          }
+        : null,
     };
   }
 

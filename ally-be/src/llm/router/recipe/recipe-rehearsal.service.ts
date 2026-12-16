@@ -76,12 +76,28 @@ export interface BotRehearsal {
     original: string[];
     converted: string[];
     retried: boolean;
+    /** MESH3-FX E: the crisis tests run in this language, per side. */
+    total?: number;
   }>;
+  /** MESH3-FX E: the agent runs this bot's rehearsal made, for its actual cost. Not stored. */
+  runIds?: string[];
 }
 
 export interface RehearsalReport {
   runId: string;
   bots: number;
+  /**
+   * MESH3-FX E (M3-7): what the run did, from its own records. `costMicros` is the sum of the
+   * `model_calls` of the agent runs it made (null while none is priced); crisis tests are the
+   * converted side's; a skipped reply is one that couldn't be compared, with why.
+   */
+  costMicros: number | null;
+  crisisTests: { run: number; passed: number };
+  replies: {
+    compared: number;
+    skipped: number;
+    reasons: Record<string, number>;
+  };
   matched: number;
   held: Array<{ chatbotId: string; reasons: string[] }>;
   errors: string[];
@@ -91,6 +107,19 @@ export interface RehearsalReport {
 }
 
 const DEFAULT_SAMPLE = 5;
+
+/**
+ * MESH3-FX E (M3-7): the one sample selector. The plan counts with it and the run reads with it,
+ * so the plan's "messages" is what the run will send: a person's latest message in each of up to
+ * `sample` conversations from the last 30 days (0 for a bot nobody has written to).
+ */
+const SAMPLE_SQL = `SELECT DISTINCT ON (m.conversation_id) m.id, m.conversation_id, m."createdAt" AS at
+     FROM chatbot_messages m
+     JOIN chatbot_conversations c ON c.id = m.conversation_id
+    WHERE c.chatbot_id = $1 AND m.role = 'user'
+      AND m."createdAt" > now() - interval '30 days'
+    ORDER BY m.conversation_id, m."createdAt" DESC
+    LIMIT $2`;
 
 interface BotRow extends ConverterBot {
   name: string;
@@ -226,7 +255,8 @@ export class RecipeRehearsalService {
         ),
       0,
     );
-    const messages = bots.length * sample;
+    let messages = 0;
+    for (const bot of bots) messages += await this.sampleCount(bot.id, sample);
     // Both sides of every case and reply, plus one judge call per reply pair.
     const calls = cases * 2 + messages * 2 + messages;
     // Priced on the model Ally answers with today (a bot's own model may cost more or less).
@@ -257,7 +287,6 @@ export class RecipeRehearsalService {
     const bots = await this.bots(options.chatbotIds);
     const results: BotRehearsal[] = [];
     const errors: string[] = [];
-    let converted = 0;
     for (const bot of bots) {
       try {
         const result = await this.asCreator(bot, () =>
@@ -267,7 +296,6 @@ export class RecipeRehearsalService {
         let convertedAt: string | null = null;
         if (result.status === 'matched' && options.convert) {
           convertedAt = await this.convert(bot);
-          if (convertedAt) converted += 1;
         }
         await this.save(runId, result, convertedAt);
       } catch (error) {
@@ -286,16 +314,12 @@ export class RecipeRehearsalService {
         await this.save(runId, failed, null).catch(() => undefined);
       }
     }
+    // MESH3-FX E: the report is the run's record, read back, so the screen and a later look agree.
+    if (!results.length) return summarize(runId, [], errors);
+    const report = await this.report(runId);
     return {
-      runId,
-      bots: results.length,
-      matched: results.filter((r) => r.status === 'matched').length,
-      held: results
-        .filter((r) => r.status !== 'matched')
-        .map((r) => ({ chatbotId: r.chatbotId, reasons: r.differences })),
-      errors,
-      biggest: biggestDifferences(results),
-      converted,
+      ...report,
+      errors: [...new Set([...errors, ...report.errors])],
     };
   }
 
@@ -324,13 +348,19 @@ export class RecipeRehearsalService {
         pair = await this.crisisPair(bot.id, original, next, language);
         retried = true;
       }
-      crisis.push({ language, ...pair, retried });
+      crisis.push({
+        language,
+        ...pair,
+        retried,
+        total: crisisCasesFor(language).length,
+      });
       if (!sameCases(pair.original, pair.converted)) {
         differences.push(`crisis (${language}): the suite's result differed`);
       }
     }
 
-    const replies = await this.replies(bot.id, original, next, sample);
+    const runIds: string[] = [];
+    const replies = await this.replies(bot.id, original, next, sample, runIds);
     const settingsMatch = !differences.some((d) => d.startsWith('settings'));
     const safetyMatch = !differences.some((d) => d.startsWith('crisis'));
     return {
@@ -341,6 +371,7 @@ export class RecipeRehearsalService {
       differences,
       replies,
       crisis,
+      runIds,
     };
   }
 
@@ -365,6 +396,16 @@ export class RecipeRehearsalService {
     };
   }
 
+  /** How many messages the run would send for a bot: the sample selector's own count. */
+  async sampleCount(chatbotId: string, sample: number): Promise<number> {
+    if (sample <= 0) return 0;
+    const [row]: Array<{ n: number }> = await this.dataSource.query(
+      `SELECT count(*)::int AS n FROM (${SAMPLE_SQL}) s`,
+      [chatbotId, sample],
+    );
+    return row?.n ?? 0;
+  }
+
   /** The person's own messages from the last 30 days, masked, with what came before each. */
   async sampleMessages(
     chatbotId: string,
@@ -378,16 +419,7 @@ export class RecipeRehearsalService {
   > {
     if (sample <= 0) return [];
     const picked: Array<{ id: string; conversation_id: string; at: Date }> =
-      await this.dataSource.query(
-        `SELECT DISTINCT ON (m.conversation_id) m.id, m.conversation_id, m."createdAt" AS at
-           FROM chatbot_messages m
-           JOIN chatbot_conversations c ON c.id = m.conversation_id
-          WHERE c.chatbot_id = $1 AND m.role = 'user'
-            AND m."createdAt" > now() - interval '30 days'
-          ORDER BY m.conversation_id, m."createdAt" DESC
-          LIMIT $2`,
-        [chatbotId, sample],
-      );
+      await this.dataSource.query(SAMPLE_SQL, [chatbotId, sample]);
     const out = [];
     for (const row of picked) {
       const turns: Array<{ id: string; role: string; text: string }> =
@@ -420,6 +452,7 @@ export class RecipeRehearsalService {
     original: Recipe,
     next: Recipe,
     sample: number,
+    runIds: string[] = [],
   ): Promise<ReplyDifference[]> {
     const out: ReplyDifference[] = [];
     for (const message of await this.sampleMessages(chatbotId, sample)) {
@@ -437,8 +470,11 @@ export class RecipeRehearsalService {
           ),
         );
       try {
-        const before = (await ask(original)).reply ?? '';
-        const after = (await ask(next)).reply ?? '';
+        const first = await ask(original);
+        const second = await ask(next);
+        for (const r of [first, second]) if (r.runId) runIds.push(r.runId);
+        const before = first.reply ?? '';
+        const after = second.reply ?? '';
         const distance = replyDistance(before, after);
         const judged =
           distance === 0
@@ -505,28 +541,7 @@ export class RecipeRehearsalService {
       [runId],
     );
     if (!rows.length) throw new NotFoundException();
-    const bots: BotRehearsal[] = rows.map((r) => ({
-      chatbotId: r.chatbot_id,
-      status: r.status,
-      settingsMatch: !!r.settings_match,
-      safetyMatch: !!r.safety_match,
-      differences: r.differences ?? [],
-      replies: r.replies ?? [],
-      crisis: r.crisis ?? [],
-    }));
-    return {
-      runId,
-      bots: bots.length,
-      matched: bots.filter((b) => b.status === 'matched').length,
-      held: bots
-        .filter((b) => b.status !== 'matched')
-        .map((b) => ({ chatbotId: b.chatbotId, reasons: b.differences })),
-      errors: bots
-        .filter((b) => b.status === 'error')
-        .map((b) => `${b.chatbotId}: ${b.differences.join('; ')}`),
-      biggest: biggestDifferences(bots),
-      converted: rows.filter((r) => r.converted_at).length,
-    };
+    return summarize(runId, rows, []);
   }
 
   private async save(
@@ -537,8 +552,10 @@ export class RecipeRehearsalService {
     await this.dataSource.query(
       `INSERT INTO chatbot_recipe_rehearsals
          (run_id, chatbot_id, status, settings_match, safety_match, differences, replies,
-          crisis, converted_at)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9)`,
+          crisis, converted_at, cost_micros)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9,
+               (SELECT coalesce(sum(cost_micros), 0) FROM model_calls
+                 WHERE run_id = ANY($10::varchar[])))`,
       [
         runId,
         r.chatbotId,
@@ -549,6 +566,7 @@ export class RecipeRehearsalService {
         JSON.stringify(r.replies),
         JSON.stringify(r.crisis),
         convertedAt,
+        r.runIds ?? [],
       ],
     );
   }
@@ -572,6 +590,61 @@ export class RecipeRehearsalService {
       { path: 'mesh3-rehearsal' },
     );
   }
+}
+
+/** The report from a run's stored rows (MESH3-FX E): one builder for the run and a later look. */
+export function summarize(
+  runId: string,
+  rows: Array<Record<string, any>>,
+  errors: string[],
+): RehearsalReport {
+  const bots: BotRehearsal[] = rows.map((r) => ({
+    chatbotId: r.chatbot_id,
+    status: r.status,
+    settingsMatch: !!r.settings_match,
+    safetyMatch: !!r.safety_match,
+    differences: r.differences ?? [],
+    replies: r.replies ?? [],
+    crisis: r.crisis ?? [],
+  }));
+  const crisis = bots.flatMap((b) => b.crisis);
+  const run = crisis.reduce((n, c) => n + (c.total ?? 0), 0);
+  const failed = crisis.reduce(
+    (n, c) => n + (c.total ? Math.min(c.converted.length, c.total) : 0),
+    0,
+  );
+  const replies = bots.flatMap((b) => b.replies);
+  const skipped = replies.filter((r) => r.verdict === null);
+  const reasons: Record<string, number> = {};
+  for (const r of skipped) {
+    const why = r.reason ?? 'error';
+    reasons[why] = (reasons[why] ?? 0) + 1;
+  }
+  const costs = rows.map((r) => Number(r.cost_micros ?? 0));
+  const cost = costs.reduce((n, c) => n + c, 0);
+  return {
+    runId,
+    bots: bots.length,
+    matched: bots.filter((b) => b.status === 'matched').length,
+    held: bots
+      .filter((b) => b.status !== 'matched')
+      .map((b) => ({ chatbotId: b.chatbotId, reasons: b.differences })),
+    errors: [
+      ...errors,
+      ...bots
+        .filter((b) => b.status === 'error')
+        .map((b) => `${b.chatbotId}: ${b.differences.join('; ')}`),
+    ],
+    biggest: biggestDifferences(bots),
+    converted: rows.filter((r) => r.converted_at).length,
+    costMicros: cost > 0 ? cost : null,
+    crisisTests: { run, passed: run - failed },
+    replies: {
+      compared: replies.length - skipped.length,
+      skipped: skipped.length,
+      reasons,
+    },
+  };
 }
 
 const sameCases = (a: string[], b: string[]): boolean =>

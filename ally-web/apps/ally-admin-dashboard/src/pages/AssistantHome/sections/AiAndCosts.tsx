@@ -103,9 +103,12 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
   const monthCap = data.limits.month.capMicros;
   const atLimit = monthCap !== null && data.limits.month.usedMicros >= monthCap;
   const keyFailing = ownKey?.fundingMode === "own_key" && Boolean(ownKey.key?.failingSince);
-  // "About $x a reply" for the model answering most messages: the one picked, else the cheapest.
-  const answering = picked.answering ?? data.models[0];
-  const perReply = answering ? data.pricePerReplyMicros[answering] : null;
+  // MESH3-FX E (M12-14): "about $x a reply" for the model that answers: the one picked here, else
+  // the server's estimate on the model really answering. Never the list's first (cheapest) model.
+  const perReply =
+    mode === "own" && picked.answering && !byParts
+      ? data.pricePerReplyMicros[picked.answering]
+      : (data.replyEstimate?.micros ?? null);
 
   const submitLimits = async (event: React.FormEvent) => {
     event.preventDefault();

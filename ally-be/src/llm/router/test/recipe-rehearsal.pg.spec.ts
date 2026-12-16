@@ -56,6 +56,7 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
             converted && failAlways.has(chatbotId)
               ? 'Something entirely different'
               : `We open at nine. ${body.message.length}`,
+          runId: `run-${body.conversationId}`,
         };
       },
     ),
@@ -143,13 +144,19 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
     )[0].recipe;
 
   it('prices the run before anything runs', async () => {
-    await bot('Clinic', { languages: ['en', 'hi'] });
+    const clinic = await bot('Clinic', { languages: ['en', 'hi'] });
     await bot('Shop');
+    await say(clinic, ['When do you open?', 'At nine.', 'And on Sunday?']);
     const plan = await service.plan({ sample: 3 });
     expect(plan.bots).toBe(2);
-    expect(plan.messages).toBe(6);
+    // MESH3-FX E: the run's own sample selector counts what it would send: the clinic's one
+    // conversation, nothing for a bot nobody has written to (it planned 3 per bot before).
+    expect(plan.messages).toBe(1);
+    expect(plan.messages).toBe(
+      (await service.sampleMessages(clinic, 3)).length,
+    );
     expect(plan.cases).toBeGreaterThan(0);
-    expect(plan.calls).toBe(plan.cases * 2 + 6 * 3);
+    expect(plan.calls).toBe(plan.cases * 2 + 1 * 3);
     expect(plan.costMicros).toBe(plan.calls * 400);
     // Ally's model today, from the AI task registry (the code table keeps it null).
     expect(wallet.pricePerReplyMicros).toHaveBeenCalledWith(
@@ -194,11 +201,45 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
     expect(report.biggest[0]).toEqual(
       expect.objectContaining({ chatbotId: drifted, verdict: 'worse' }),
     );
+    // MESH3-FX E: what the run did, from its record: crisis tests and replies counted.
+    expect(report.crisisTests.run).toBeGreaterThan(0);
+    expect(report.crisisTests.passed).toBeLessThanOrEqual(
+      report.crisisTests.run,
+    );
+    expect(report.replies.compared).toBeGreaterThan(0);
     // Saved, and read back the same.
     const saved = await service.report(report.runId);
+    expect(saved.crisisTests).toEqual(report.crisisTests);
+    expect(saved.replies).toEqual(report.replies);
     expect(saved.matched).toBe(2);
     expect(saved.converted).toBe(2);
     expect(saved.held.map((h) => h.chatbotId)).toEqual([drifted]);
+  });
+
+  it('costs what its model calls cost, summed by the runs it made (MESH3-FX E)', async () => {
+    const id = await bot('Paid');
+    await say(id, ['How much is it?']);
+    // A model call for every agent run the rehearsal makes, as the router records them.
+    const original = chatbots.test.getMockImplementation()!;
+    chatbots.test.mockImplementation(
+      async (_chatbotId: string, body: { conversationId: string }) => {
+        const runId = `run-${body.conversationId}`;
+        await dataSource.query(
+          `INSERT INTO model_calls (run_id, job, route, router_version, cost_micros, chatbot_id)
+           VALUES ($1, 'whatsapp-agent-step', 'openrouter', 'test', 1250, $2)`,
+          [runId, id],
+        );
+        return { reply: 'Twelve rupees.', runId };
+      },
+    );
+    try {
+      const report = await service.run({ chatbotIds: [id], sample: 5 });
+      // One message, asked of both sides: two runs of 1,250 micros each.
+      expect(report.costMicros).toBe(2500);
+      expect((await service.report(report.runId)).costMicros).toBe(2500);
+    } finally {
+      chatbots.test.mockImplementation(original);
+    }
   });
 
   it('re-runs a language that differed once, and lets it through when it then matches', async () => {

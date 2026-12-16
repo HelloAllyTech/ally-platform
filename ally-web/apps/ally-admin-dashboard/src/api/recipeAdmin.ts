@@ -9,6 +9,8 @@ export interface SafetyJobView {
   label: string;
   /** False: Ally can't set a model here yet. */
   overridable: boolean;
+  /** MESH3-FX D: why the picker is off, or null. */
+  reason: "not_overridable" | "router_off" | "not_routed" | null;
   model: string | null;
   allyModel: string | null;
   routed: boolean;
@@ -62,6 +64,10 @@ export interface RehearsalReport {
   errors: string[];
   biggest: Array<ReplyDifference & { chatbotId: string }>;
   converted: number;
+  /** MESH3-FX E: from the run's record. Actual cost: the sum of its model calls. */
+  costMicros: number | null;
+  crisisTests: { run: number; passed: number };
+  replies: { compared: number; skipped: number; reasons: Record<string, number> };
 }
 
 export interface RehearsalPlan {

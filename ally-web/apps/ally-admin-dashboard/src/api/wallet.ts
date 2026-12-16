@@ -79,6 +79,8 @@ export interface AiCostsFull {
   groups: Array<{ group: UsageGroup; jobs: string[] }>;
   models: string[];
   pricePerReplyMicros: Record<string, number | null>;
+  /** MESH3-FX E: "about $x a reply", priced on the model that really answers (the server's). */
+  replyEstimate?: { model: string; micros: number | null } | null;
 }
 
 /** Another owner's view: statuses, never amounts. */
