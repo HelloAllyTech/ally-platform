@@ -453,3 +453,45 @@ async def test_lost_submit_answer_counts_as_submitted_without_guessing(usage):
     remembered = await mem.themes(store)
     assert not any(t.get("status") == "drafted" for t in remembered.values())
     assert await mem.seen_notes(store) == []
+
+
+def test_start_body_takes_ally_be_shapes():
+    """ally-be sends user ids as numbers and an Opportunity without a code as null.
+    The first prod run (12-16) was refused with 422 on exactly these."""
+    from app.core.product_hub.generator.schemas import GeneratorRunRequest
+
+    req = GeneratorRunRequest.model_validate(
+        {
+            "runId": "r1",
+            "runToken": "t",
+            "gatewayUrl": "http://gw",
+            "budgetUsd": 7.5,
+            "notes": [
+                {
+                    "id": "n1",
+                    "source": "person",
+                    "authorUserId": 124,
+                    "authorName": "A",
+                    "body": "b",
+                    "createdAt": "2026-12-16T00:00:00Z",
+                }
+            ],
+            "opportunities": [
+                {
+                    "id": "o1",
+                    "code": None,
+                    "title": "t",
+                    "problem": "p",
+                    "stage": "accepted",
+                    "leaderUserId": 124,
+                    "workerUserIds": [1, 124],
+                    "rejectedFeedback": None,
+                }
+            ],
+            "people": [{"userId": 124, "name": "n", "expertise": []}],
+        }
+    )
+    assert req.people[0].user_id == "124"
+    assert req.notes[0].author_user_id == "124"
+    assert req.opportunities[0].code is None
+    assert req.opportunities[0].worker_user_ids == ["1", "124"]
