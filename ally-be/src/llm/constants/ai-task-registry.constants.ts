@@ -5427,6 +5427,9 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'one short uncached block after it, so the turn is the same call with slightly longer ' +
       "replies. A card's Why? link reads the reviewed explainer from code (GET copilot/explain), " +
       'with no model call. ' +
+      'MESH3-FX: with AI and cost parts on (MESH_RECIPE_ENABLED, off by default) the recipe ' +
+      "tool's schema lists only the good bot's own part ids (RecipeViewService), so a part the bot " +
+      'lacks cannot be written; no extra model call. ' +
       'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
       'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
       'with no model call.',

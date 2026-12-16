@@ -20,11 +20,6 @@ export type RereadFailure =
   | 'error'
   | 'interrupted';
 
-export const ACTIVE_REREAD_STATES: readonly RereadJobState[] = [
-  'queued',
-  'running',
-];
-
 /** How long a running job's claim lasts without a renewal. The worker renews it every third. */
 export const REREAD_LEASE_MS = 2 * 60_000;
 /** How often the sweeper looks for jobs whose worker died. */
