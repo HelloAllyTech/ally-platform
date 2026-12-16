@@ -246,6 +246,8 @@ import {
 import {
   GoalsXpQueryDto,
   GoalsXpResponseDto,
+  SetXpGoalDto,
+  SetXpGoalResponseDto,
 } from '../dto/goals-xp-analytics.dto';
 import {
   ActiveUsersXpQueryDto,
@@ -645,9 +647,9 @@ export class AnalyticsController {
       'actual XP only (`goalXp: null` throughout, `all` as one point). ' +
       'Actual platform XP earned per period (from `xp_events`, the same ' +
       'ledger as `xp-growth`) alongside a goal figure for that period, where ' +
-      'one has been set. Goals are NOT editable through this API — they are ' +
-      'seeded directly into `analytics_xp_goals` by migration, one row per ' +
-      '(grain, periodStart). A period with no goal row comes back with ' +
+      'one has been set. Goals are set with `PUT /v1/analytics/xp-goals` ' +
+      '(or seeded by migration), one row per (grain, periodStart). A period ' +
+      'with no goal row comes back with ' +
       '`goalXp: null` and `hasGoal: false` so the chart can render an ' +
       'explicit "no goal set" placeholder rather than a fabricated zero. ' +
       'Platform-wide only — no tenant filter. The window runs from a fixed ' +
@@ -666,6 +668,31 @@ export class AnalyticsController {
     @Query() query: GoalsXpQueryDto,
   ): Promise<GoalsXpResponseDto> {
     return this.goalsXpAnalyticsService.getGoalsXp(query);
+  }
+
+  @Put('xp-goals')
+  @RequireFeatureToggle(FeatureToggleKey.ANALYTICS)
+  // A goal is the platform's own target, shared by every organization, so an
+  // organization-restricted admin may not set one.
+  @PlatformWidePermissions([PERMISSIONS.EDIT_ANALYTICS_DASHBOARD])
+  @ApiOperation({
+    summary: 'Set the XP goal for one month, quarter or year (super-admin)',
+    description:
+      'Creates or replaces the goal for one period, identified by `grain` ' +
+      '(month | quarter | year) and `periodStart` (its first day, yyyy-mm-dd). ' +
+      'Takes effect at once on `GET /v1/analytics/xp-goals`. Returns the new ' +
+      'target and the one it replaced (`previousTargetXp`, null when the ' +
+      'period had none). Quarter and year goals set here win over the sum of ' +
+      'their months, which is otherwise used when every month has a goal.',
+  })
+  @ApiBody({ type: SetXpGoalDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Goal saved',
+    type: SetXpGoalResponseDto,
+  })
+  async setXpGoal(@Body() body: SetXpGoalDto): Promise<SetXpGoalResponseDto> {
+    return this.goalsXpAnalyticsService.setXpGoal(body);
   }
 
   @Get('active-users-xp')
