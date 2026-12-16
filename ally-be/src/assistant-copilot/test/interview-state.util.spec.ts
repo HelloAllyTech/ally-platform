@@ -309,13 +309,16 @@ describe('computeInterviewState', () => {
       meta: scratch({ covered: ['language'], finishedAt: 'x' }),
     });
     const block = renderInterviewBlock({ ...state, todo: [] }, blank);
-    expect(block).toContain('end with exactly: "All done — try it now."');
+    expect(block).toContain('ends with exactly: "All done — try it now."');
+    // As the reply, not bare prose (donors at 390: the working-notes warning).
+    expect(block).toContain('Call finish_turn');
     expect(block).toContain('Do not mention cards');
     const later = renderInterviewBlock(
       { ...state, todo: [{ id: 'tone', label: 'Tone' }] },
       blank,
     );
     expect(later).toContain('Put off for later, in the form: Tone');
+    expect(later).toContain('as the message of finish_turn');
   });
 });
 

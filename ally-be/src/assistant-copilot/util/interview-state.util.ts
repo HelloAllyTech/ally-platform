@@ -645,15 +645,18 @@ export function renderInterviewBlock(
   } else if (state.stage === 'done' || state.finished) {
     // FX15 F8 (D-14, item 1): the end is said by the code, not guessed. "Say what is on the
     // to-do list" with no list made the model invent "change cards still waiting" turn after turn
-    // (donors run); with nothing put off it now ends on the brief's line.
+    // (donors run); with nothing put off it now ends on the brief's line. The line names
+    // finish_turn: "end with exactly" alone got the line as bare prose, shown with the
+    // working-notes warning (donors at 390).
     const todo = (state.todo ?? []).map((t) => t.label);
     lines.push(
       todo.length
         ? 'NEXT: nothing left to ask. Say in one short line what is set. Put off for later, in ' +
-            `the form: ${todo.join(', ')}. End with one next step: the first of those.`
-        : 'NEXT: nothing left to ask, and nothing is waiting for the author. Say in one short ' +
-            'line what is set, then end with exactly: "All done — try it now." Do not mention ' +
-            'cards or a to-do list.',
+            `the form: ${todo.join(', ')}. End with one next step: the first of those. Send it ` +
+            'as the message of finish_turn.'
+        : 'NEXT: nothing left to ask, and nothing is waiting for the author. Call finish_turn ' +
+            'with a message that says in one short line what is set, then ends with exactly: ' +
+            '"All done — try it now." Do not mention cards or a to-do list.',
     );
   }
   lines.push('</interview>');
