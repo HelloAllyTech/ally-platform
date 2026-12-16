@@ -345,9 +345,21 @@ export function computeInterviewState(input: {
   const unlocked = !meta || Boolean(meta.unlockedAt) || unlockReason !== null;
 
   const asked = meta?.asked ?? { essentials: 0, deeper: 0 };
+  // FX15 F8 (D-14): a stage's limit is never below its own topics plus room for two
+  // clarifications. The Donors template has 8 topics in Going deeper (4 template questions, tone,
+  // answer mode, greeting, decline text) against a flat limit of 8, so one re-ask left the last
+  // topic unaskable and the setup could not reach "All done".
   const limits = {
-    essentials: INTERVIEW_LIMITS.essentials.maxQuestions,
-    deeper: INTERVIEW_LIMITS.deeper.maxQuestions,
+    essentials: Math.max(
+      INTERVIEW_LIMITS.essentials.maxQuestions,
+      essentialViews.length + INTERVIEW_LIMITS.clarifications,
+    ),
+    deeper: Math.max(
+      INTERVIEW_LIMITS.deeper.maxQuestions,
+      templateViews.length +
+        deeperViews.length +
+        INTERVIEW_LIMITS.clarifications,
+    ),
   };
 
   const stage: InterviewStageId | 'done' = !allEssentials

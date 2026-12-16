@@ -227,6 +227,30 @@ describe('computeInterviewState', () => {
     expect(renderInterviewBlock(state, blank)).toContain('question limit');
   });
 
+  it('FX15 F8: a stage with as many topics as its flat limit still asks its last topic after a re-ask', () => {
+    const many = Array.from({ length: 6 }, (_, i) => ({
+      key: `q${i}`,
+      ask: `Question ${i}?`,
+      kind: 'text',
+      answered: i < 5,
+    }));
+    const state = computeInterviewState({
+      values: { ...blank, purposeNote: 'x', audience: 'y', name: 'Z' },
+      hasSources: true,
+      meta: {
+        ...emptyInterviewMeta('template'),
+        unlockReason: 'template',
+        unlockedAt: 'x',
+        covered: ['language'],
+        // The flat limit, used up by 5 answers and one re-ask.
+        asked: { essentials: 0, deeper: INTERVIEW_LIMITS.deeper.maxQuestions },
+      },
+      templateQuestions: many,
+    });
+    expect(state.limitReached).toBe(false);
+    expect(state.next?.id).toBe('template:q5');
+  });
+
   it('a template start unlocks at once and asks only the open template questions first', () => {
     const state = computeInterviewState({
       values: blank,
