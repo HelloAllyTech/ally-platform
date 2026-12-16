@@ -338,6 +338,15 @@ export function goalQuestionWithoutField(
   return rest;
 }
 
+/** Whether the trainer's words name a roleplay mode ("practice", "an assessment", "guided"). */
+export function trainerNamedMode(words: string | undefined): boolean {
+  if (!words) return false;
+  // "practise staying calm" names the skill, not the mode: only mode phrases count.
+  return /\b(?:learning mode|practi[cs]e mode|assessment mode|performance mode|(?:for|as|in) practi[cs]e|an assessment|as an assessment|assess(?:ed)? (?:them|the learners|learners)|graded|guided (?:mode|practice|learning))\b|\bmode(?: is|:)? (?:learning|practi[cs]e|assessment|performance)\b/i.test(
+    words,
+  );
+}
+
 /**
  * A language by id, code ("en-IN"), name ("English (India)") or a word that names only one
  * ("English" when the list has one English). The agent hears the trainer's word, not the id,
@@ -1322,6 +1331,25 @@ export class RoleplayInterviewToolsService {
         }
       }
     }
+    // The mode is the trainer's to choose: it was asked in one test and set to Practice or
+    // Learning without asking in three others (Ankita's tests, 2026-12-16). It is recorded from
+    // their card or their words; the agent's own default waits until no questions are left.
+    if (
+      fields.mode !== undefined &&
+      !opts.fromTrainer &&
+      fields.mode !== current.mode &&
+      !trainerNamedMode(
+        `${context.trainerWords ?? ''} ${context.turnWords ?? ''}`,
+      ) &&
+      (roleplayPilotPosition(context)?.questionsLeft ?? 0) > 0
+    ) {
+      delete fields.mode;
+      errors.push(
+        'mode: not recorded. The trainer has not chosen the mode: ask it on the mode card ' +
+          '(ask_trainer with field mode: learning, practice or assessment, one recommended) ' +
+          'when the interview reaches it.',
+      );
+    }
     // After "keep the library one", a goal or client description written again for the
     // set-aside client kept every plan on the wrong person (Ankita's tests, 2026-12-16). The
     // trainer's own words this turn still count: "make it about her exam fears" is theirs.
@@ -1745,6 +1773,28 @@ export class RoleplayInterviewToolsService {
         summary: `Plan rejected: ${result.errors.length} problem(s)`,
       };
     }
+    const reused = await this.libraryCharacterReused(
+      result.plan,
+      brief,
+      context,
+    );
+    if (reused) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'invalid_plan',
+          message:
+            `The plan was not saved: the trainer chose to create a new character, and ` +
+            `"${reused.name}" (${reused.summary}) is a Character Library character. Give the ` +
+            "new client a name of their own and write them from the brief's client " +
+            'description, not from any library story, then call propose_plan again.',
+          errors: [
+            `characterSheet.name: ${reused.name} is from the Character Library, but the trainer chose a new character`,
+          ],
+        },
+        summary: 'Plan rejected: the new character reused a library character',
+      };
+    }
     const keptProblems = keptCharacterPlanProblems(result.plan, brief);
     if (keptProblems.length) {
       return {
@@ -1865,6 +1915,48 @@ export class RoleplayInterviewToolsService {
     } as any);
     context.session.brief = updated;
     return { name: profile!.name, story };
+  }
+
+  /**
+   * "Create a new character" answered with a plan for library Sheetal (32, lawyer, Bhopal), whom
+   * the search had shown, while the Brief said "a caller angry about a delayed refund" (Ankita's
+   * test, 2026-12-16). A new client named like a library character is sent back, unless the
+   * trainer gave that name themselves ("the client is Kamakshi, a 22-year-old student").
+   */
+  private async libraryCharacterReused(
+    plan: RoleplayInterviewPlan,
+    brief: RoleplayInterviewBrief,
+    context: RoleplayInterviewToolContext,
+  ): Promise<{ name: string; summary: string } | null> {
+    if (
+      brief.characterChoice?.decision !== 'new' ||
+      brief.client?.characterId
+    ) {
+      return null;
+    }
+    const first = String(plan.characterSheet?.name ?? '')
+      .trim()
+      .split(/\s+/)[0];
+    if (!first || first.length < 3) return null;
+    const theirs = [
+      brief.client?.description,
+      ...(brief.notes ?? []),
+      context.turnWords,
+      context.trainerWords,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    if (trainerNamedCharacter(first, theirs)) return null;
+    // A lookup that fails never holds the plan back.
+    const found = await Promise.resolve()
+      .then(() => this.library.characterProfilesByName(first))
+      .catch(() => [] as { name: string; summary: string }[]);
+    return (
+      found.find(
+        (c) =>
+          c.name.trim().split(/\s+/)[0].toLowerCase() === first.toLowerCase(),
+      ) ?? null
+    );
   }
 
   private async critiquePlan(

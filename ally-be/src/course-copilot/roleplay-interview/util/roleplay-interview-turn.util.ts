@@ -333,3 +333,33 @@ export function roleplayInterviewPlanEditProblems(
     },
   ];
 }
+
+/**
+ * The trainer reads every card and reply, yet a client card once said "…so the trainer needs to
+ * choose…" (Ankita's test, 2026-12-16): tool guidance names "the trainer", and the agent copied it.
+ */
+export function roleplayInterviewThirdPersonProblems(ending: {
+  name: string;
+  input: Record<string, any>;
+  message: string;
+}): AgentReplyProblem[] {
+  const text = [
+    ending.message,
+    ending.input?.prompt,
+    ...(Array.isArray(ending.input?.options)
+      ? ending.input.options.map((o: { label?: unknown }) => o?.label)
+      : []),
+  ]
+    .filter((value) => typeof value === 'string')
+    .join(' ');
+  if (!/\bthe trainer(?:'s)?\b/i.test(text)) return [];
+  return [
+    {
+      key: 'third_person',
+      toModel:
+        'You are talking to the trainer: address them as "you" in the message, the question ' +
+        'and its options, never as "the trainer". Send the same reply reworded.',
+      toUser: 'The agent called you "the trainer".',
+    },
+  ];
+}
