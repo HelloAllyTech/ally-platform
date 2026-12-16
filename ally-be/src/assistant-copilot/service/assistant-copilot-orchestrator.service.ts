@@ -957,7 +957,7 @@ export class AssistantCopilotOrchestratorService {
             'The interview is not finished and this turn asks nothing. End with the next ' +
             `question: ask about "${state.next.id}" (${state.next.label}: ${state.next.ask}) with ` +
             `${ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool}, after one short line on what was saved.`,
-          // COPY: needs approval (FX15 F8, D-14)
+          // COPY: approved by Shehbaz, 16 Dec (FX15 F8, D-14)
           toUser: `The copilot didn't ask the next question: ${state.next.label}.`,
         });
       }

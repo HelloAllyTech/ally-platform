@@ -75,4 +75,4 @@ Two PRs:
 - The runner's fallback warning, "The copilot didn't end the turn with a reply, so its working notes are shown instead.", still reaches the owner when the model fails twice to end a turn (seen once in the later donors runs). It is existing text in `llm-agent/runtime/validated-turn.runner.ts`, shared with every agent; rewording it for owners is a text change for Shehbaz to approve.
 - After confirming a row of cards higher up the thread, the next question can be below the fold (the thread follows only a reader at the end, item 5). Scrolling to a new question even then is a design call for Shehbaz.
 - No 1024 "before" screenshot: the before set was taken at 1440 and 390 before the layout change.
-- Text waiting for approval: "The copilot didn't ask the next question: {label}." (receipt warning, `interview_no_next`).
+- "The copilot didn’t ask the next question: {label}." (receipt warning, `interview_no_next`): approved by Shehbaz on 16 Dec.
