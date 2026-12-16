@@ -1558,6 +1558,28 @@ export const ApiEndpoints = {
     BENCH_RUN: (id: string) => `/v1/admin/model-router/bench/runs/${encodeURIComponent(id)}`,
     BENCH_CANCEL: (id: string) =>
       `/v1/admin/model-router/bench/runs/${encodeURIComponent(id)}/cancel`,
+    // MESH3: safety models per bot (guarded) and the dress rehearsal. MANAGE_COSTS.
+    RECIPE: {
+      SAFETY: (id: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models`,
+      CHECKS: (id: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models/checks`,
+      CHECK: (id: string, checkId: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models/checks/${encodeURIComponent(checkId)}`,
+      APPLY: (id: string, checkId: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models/checks/${encodeURIComponent(checkId)}/apply`,
+      RESET: (id: string, job: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models/${encodeURIComponent(job)}`,
+      REHEARSAL_PLAN: "/v1/admin/model-router/recipe/rehearsal/plan",
+      REHEARSAL: "/v1/admin/model-router/recipe/rehearsal",
+      ROLLBACK: (id: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/rollback`,
+    },
+  },
+  // MESH3: a bot's recipe (a model per part) and its knowledge re-read, for its builder.
+  RECIPE: {
+    VIEW: (id: string) => `/v1/chatbots/${encodeURIComponent(id)}/recipe`,
+    REREAD: (id: string) => `/v1/chatbots/${encodeURIComponent(id)}/recipe/reread`,
   },
   // Cards on the public product roadmap (app.helloally.ai/blog/roadmap), edited
   // from Settings → Roadmap. Same gate as Terms/Privacy: Settings toggle + system access.
