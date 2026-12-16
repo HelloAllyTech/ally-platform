@@ -66,6 +66,8 @@ vi.mock("@api", async importOriginal => ({
 }));
 
 // eslint-disable-next-line import/first
+import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
+// eslint-disable-next-line import/first
 import { AssistantCopilotPanel } from "../AssistantCopilotPanel";
 
 const S = en.assistantCopilot;
@@ -139,6 +141,18 @@ describe("AssistantCopilotPanel: one box answers the open question (FX15 D-15)",
       expect(h.send).toHaveBeenCalledWith(
         "UPI only",
         expect.objectContaining({ questionId: "q1", answer: { customValues: ["UPI only"] } }),
+      ),
+    );
+  });
+
+  it("the card's own Skip for now typed in the box puts the topic off, not an answer", async () => {
+    h.messages = asking({ kind: "freeText", interview: { topic: "rules", stage: "deeper" } });
+    renderPanel();
+    typeAndSend("skip for now");
+    await waitFor(() =>
+      expect(h.send).toHaveBeenCalledWith(
+        INTERVIEW_COPY.skip,
+        expect.objectContaining({ questionId: "q1", interview: { skip: "rules" } }),
       ),
     );
   });

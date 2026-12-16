@@ -755,6 +755,23 @@ const AssistantCopilotThreadView: React.FC<
       ? openInterviewCard.question.interview
       : null;
 
+  // The open interview question's "put it off" action and its label.
+  const skipLabel = !interviewTopic
+    ? ""
+    : interviewTopic.topic === "knowledge"
+      ? INTERVIEW_COPY.addLater
+      : interviewTopic.stage === "essentials"
+        ? INTERVIEW_COPY.dontKnow
+        : INTERVIEW_COPY.skip;
+  const skipTopic = () => {
+    if (!interviewTopic) return;
+    void stream.send(skipLabel, {
+      context,
+      questionId: openInterviewCard?.question?.id,
+      interview: { skip: interviewTopic.topic },
+    });
+  };
+
   // FX15 F8 (D-15): one box. While a question card waits for an answer, what is typed in the box
   // answers it (the card has no box of its own); its options stay as shortcuts.
   const waitingCard = openQuestion && !readOnly ? openInterviewCard : undefined;
@@ -762,6 +779,12 @@ const AssistantCopilotThreadView: React.FC<
     const question = waitingCard?.question;
     if (!question) {
       send(text);
+      return;
+    }
+    // The card's own "Skip for now" (or "I don't know yet") typed in the box is that action, not
+    // an answer: sent as an answer, the Copilot re-asked the question (FX15 F8, donors at 1024).
+    if (interviewTopic && text.trim().toLowerCase() === skipLabel.toLowerCase()) {
+      skipTopic();
       return;
     }
     const custom =
@@ -795,25 +818,9 @@ const AssistantCopilotThreadView: React.FC<
             variant="ghost"
             disabled={busy}
             data-testid="copilot-interview-skip"
-            onClick={() => {
-              const label =
-                interviewTopic.topic === "knowledge"
-                  ? INTERVIEW_COPY.addLater
-                  : interviewTopic.stage === "essentials"
-                    ? INTERVIEW_COPY.dontKnow
-                    : INTERVIEW_COPY.skip;
-              void stream.send(label, {
-                context,
-                questionId: openInterviewCard?.question?.id,
-                interview: { skip: interviewTopic.topic },
-              });
-            }}
+            onClick={skipTopic}
           >
-            {interviewTopic.topic === "knowledge"
-              ? INTERVIEW_COPY.addLater
-              : interviewTopic.stage === "essentials"
-                ? INTERVIEW_COPY.dontKnow
-                : INTERVIEW_COPY.skip}
+            {skipLabel}
           </Button>
         </div>
       )}
