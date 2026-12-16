@@ -195,6 +195,7 @@
 
 /* The form. */
 .ally-ws__form {
+  container: ws-form / inline-size;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -774,7 +775,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-@media (min-width: 1100px) {
+/* FX15 N11: side by side when the settings form itself is wide, not the window. Beside the
+   Preview and the Copilot the form is about 500px, and a 1100px window put the steps in ~290px,
+   so the notes under them wrapped a word or two a line. */
+@container ws-form (min-width: 760px) {
   .ally-ws__session,
   .ally-ws__beside {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
