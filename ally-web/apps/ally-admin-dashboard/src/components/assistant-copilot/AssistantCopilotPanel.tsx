@@ -636,7 +636,11 @@ const AssistantCopilotThreadView: React.FC<
         // FX15 B-C4: an interview waiting on its cards stalled here: the last one answered, it
         // carries on with its next question, as the full-screen interview does.
         const othersOpen = openCards(messages).some(open => open.card.id !== card.id);
-        if (!othersOpen && !thread.readOnly) {
+        // FX15 F8: a question asked beside the card is already the next step; carrying on as well
+        // made the Copilot ask it again (donors at 1024: the same question re-asked after each card).
+        const asked = [...messages].reverse().find(m => m.role === "assistant" && m.question);
+        const questionWaiting = Boolean(asked && !asked.answeredWith && !asked.answeredAnswer);
+        if (!othersOpen && !questionWaiting && !thread.readOnly) {
           const interview = await readInterview(chatbotId)
             .unwrap()
             .catch(() => null);
