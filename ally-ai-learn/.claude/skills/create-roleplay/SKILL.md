@@ -145,6 +145,13 @@ again (`--out FILE` tries a line without touching the package). Commit it with t
 - To watch whole conversations, play it by text with practice players (ING-027):
   `poetry run python -m app.core.roleplay_lab.practice LAB-0NN --player listener --player fixer`.
 - Play it in the Lab once yourself before asking staff to.
+- **Order matters at the end.** Do every edit first, `make fix` included; then the full case
+  run, the story stamp (`--write`) and the scorecard, last. Any edit after them, formatting
+  too, makes `TESTS.json`, `STORY.json` and `SCORECARD.json` stale.
+- Then run the builder's check and report what it prints, not what you remember running:
+  `poetry run python -m app.core.roleplay_lab.devtools.builder verify LAB-0NN --package
+  <package>`. It checks scope, cases, results, story stamp, scorecard, portrait, the Lab's
+  unit tests and lint itself, with no model calls.
 
 Several roleplays can be built at once, by different people or sessions: each one touches only
 its own package, its own test file and one line in the registry.
