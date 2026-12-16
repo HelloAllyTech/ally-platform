@@ -60,7 +60,10 @@ async function call(method, path, { token, body } = {}) {
   return { status: res.status, json, text };
 }
 
-/** The seed's admin may create bots: Good Bots on (setup only, through the same table the editor writes). */
+/**
+ * The seed's admin may create bots and open the recipe admin: Good Bots and Manage costs on (setup
+ * only, through the same table the editor writes). A fresh database has neither.
+ */
 async function grantGoodBots() {
   const client = new pg.Client({
     host: process.env.DB_HOST,
@@ -73,9 +76,9 @@ async function grantGoodBots() {
   try {
     await client.query(
       `INSERT INTO admin_feature_toggles ("userId", "featureKey", enabled)
-       SELECT id, 'whatsapp_bot', true FROM users WHERE email = $1
+       SELECT id, key, true FROM users, unnest($2::text[]) AS key WHERE email = $1
        ON CONFLICT ("userId", "featureKey") DO UPDATE SET enabled = true`,
-      [email],
+      [email, ['whatsapp_bot', 'manage_costs']],
     );
   } finally {
     await client.end();
