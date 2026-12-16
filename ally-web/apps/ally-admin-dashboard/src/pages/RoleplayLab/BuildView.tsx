@@ -18,6 +18,8 @@ import { TooltipIcon } from "@assets";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
+import { RoleplaySoFar } from "./RoleplaySoFar";
+
 /** How often an open build is re-read while its agent works or its check runs. */
 export const BUILD_POLL_MS = 2500;
 /** How much more a person allows a build at a time, once it has spent its budget. */
@@ -250,7 +252,7 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
+    <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
       <section aria-label={data.title} className="flex min-h-[28rem] flex-col gap-3">
         <h2 className="text-base font-semibold text-typography-900">{data.title}</h2>
         <BuildProgressCard build={data} />
@@ -362,18 +364,7 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
       </section>
       <aside className="flex flex-col gap-4 text-sm">
         <div>
-          <h3 className="flex items-center gap-1 text-xs font-semibold text-typography-500">
-            {t.roleplay} <Help label={t.codeHelp} />
-          </h3>
-          <p className="text-typography-900">
-            {data.roleplay ? (
-              <>
-                <span className="font-mono">{data.roleplay.code}</span> · {data.roleplay.package}
-              </>
-            ) : (
-              t.noRoleplay
-            )}
-          </p>
+          <RoleplaySoFar id={id} sha={data.previewSha} />
           {!data.roleplay && data.code && (
             <p className="text-xs text-typography-500">{t.codeKept(data.code)}</p>
           )}
@@ -383,22 +374,24 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
             </p>
           )}
         </div>
-        <div>
-          <h3 className="flex items-center gap-1 text-xs font-semibold text-typography-500">
-            {t.files} <Help label={t.filesHelp} />
-          </h3>
-          {data.files.length === 0 ? (
-            <p className="text-typography-500">{t.noFiles}</p>
-          ) : (
-            <ul className="flex flex-col gap-0.5 font-mono text-xs text-typography-900">
-              {data.files.map(file => (
-                <li key={file.path} className="break-all">
-                  {file.status} {file.path.replace(/^ally-ai-learn\//, "")}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {showTools && (
+          <div>
+            <h3 className="flex items-center gap-1 text-xs font-semibold text-typography-500">
+              {t.files} <Help label={t.filesHelp} />
+            </h3>
+            {data.files.length === 0 ? (
+              <p className="text-typography-500">{t.noFiles}</p>
+            ) : (
+              <ul className="flex flex-col gap-0.5 font-mono text-xs text-typography-900">
+                {data.files.map(file => (
+                  <li key={file.path} className="break-all">
+                    {file.status} {file.path.replace(/^ally-ai-learn\//, "")}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         <div className="flex flex-col items-start gap-2">
           <div className="flex items-center gap-1">
             <Button

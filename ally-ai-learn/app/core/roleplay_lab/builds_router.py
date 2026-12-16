@@ -97,8 +97,19 @@ async def read_build(
         **summary,
         **convo,
         "progress": progress,
+        "previewSha": await run_in_threadpool(builds.preview_sha, build),
         "files": await run_in_threadpool(builds.files, build),
     }
+
+
+@router.get("/{build_id}/preview")
+async def preview_build(
+    build_id: str, _: None = Depends(verify_api_key)
+) -> Dict[str, Any]:
+    """The roleplay as written so far: who the character is, what they keep
+    back, the twists, the agents and the test situations."""
+    _on()
+    return await run_in_threadpool(builds.preview, _build(build_id))
 
 
 @router.post("/{build_id}/messages")

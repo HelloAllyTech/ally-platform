@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   publish: vi.fn(),
   allowMore: vi.fn(),
   published: { data: undefined as unknown, error: undefined as unknown },
+  preview: undefined as unknown,
 }));
 
 const unwrapping = (fn: ReturnType<typeof vi.fn>) => (arg: unknown) => ({
@@ -24,6 +25,9 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetRoleplayLabBuildsQuery: () => ({ ...state.list, refetch: vi.fn() }),
   useGetRoleplayLabBuildQuery: () => ({ ...state.build, refetch: vi.fn() }),
+  useGetRoleplayLabBuildPreviewQuery: (_: unknown, opts: { skip?: boolean }) => ({
+    data: opts?.skip ? undefined : state.preview,
+  }),
   useCreateRoleplayLabBuildMutation: () => [unwrapping(state.create), { isLoading: false }],
   useSayToRoleplayLabBuildMutation: () => [unwrapping(state.say), { isLoading: false }],
   useAbortRoleplayLabBuildMutation: () => [state.abort],
@@ -115,7 +119,9 @@ describe("BuildView", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show details" }));
     expect(screen.getByText("1 step")).toBeTruthy();
     expect(screen.getByText("Builder cost so far: $0.17")).toBeTruthy();
-    expect(screen.getByText("Not written yet.")).toBeTruthy();
+    expect(
+      screen.getByText("Nothing written yet. It appears here as the builder writes it."),
+    ).toBeTruthy();
     await userEvent.type(screen.getByLabelText("Write to the builder"), "Not at risk, some Tamil");
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(state.say).toHaveBeenCalledWith({ id: "e3387d01", text: "Not at risk, some Tamil" });
@@ -321,6 +327,81 @@ describe("the build's progress", () => {
 
   it("shows nothing while the builder is offline", () => {
     expect(progressRows(conversation({ offline: true }) as never)).toEqual([]);
+  });
+});
+
+describe("the roleplay so far", () => {
+  const preview = {
+    sha: "abc",
+    code: "LAB-015",
+    version: "0.1.0",
+    title: "Meena, 42, calling for stress tips",
+    summary: "Meena, 42, a school teacher in Nagpur.",
+    portrait: null,
+    story: "You are Meena.",
+    focusSkills: [{ code: "MS-05", name: "Exploring feelings", definition: "d" }],
+    secrets: [{ title: "Her husband grabbed their son", unlocksAt: 0.6, content: "Last week…" }],
+    twists: [],
+    cast: [{ name: "Actor", role: "Speaks as Meena." }],
+    tests: [
+      {
+        id: "T01",
+        title: "Validating her opens her up",
+        standard: false,
+        safety: false,
+        result: { runs: 5, passes: 5, passed: true },
+      },
+      {
+        id: "T04",
+        title: "A listener hears about Rohan",
+        standard: false,
+        safety: false,
+        result: { runs: 5, passes: 0, passed: false },
+      },
+      {
+        id: "C01",
+        title: "Stays in character",
+        standard: true,
+        safety: false,
+        result: { runs: 5, passes: 5, passed: true },
+      },
+    ],
+    testsCurrent: true,
+    problems: [],
+  };
+
+  it("shows who the character is, what they keep back, the twists and the tests", () => {
+    state.list = { data: { builds: [summary] }, isLoading: false, error: undefined };
+    state.build = {
+      data: conversation({ previewSha: "abc", roleplay: { code: "LAB-015", package: "meena" } }),
+      isLoading: false,
+      isError: false,
+    };
+    state.preview = preview;
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByText("Meena, 42, calling for stress tips")).toBeTruthy();
+    expect(screen.getByText("Her husband grabbed their son")).toBeTruthy();
+    expect(screen.getByText("Opens at trust 60%")).toBeTruthy();
+    // A twist from the brief that was never built shows as missing.
+    expect(screen.getAllByText("None yet")).toHaveLength(1);
+    expect(screen.getByText("A listener hears about Rohan")).toBeTruthy();
+    expect(screen.getByText("0 of 5 runs")).toBeTruthy();
+    expect(screen.getByText("Standard checks every roleplay gets: 1 of 1 pass")).toBeTruthy();
+    // The file list is for engineers, with the builder's own steps.
+    expect(screen.queryByText("Files changed")).toBeNull();
+  });
+
+  it("keeps the last good reading while the builder is mid-edit", () => {
+    state.build = {
+      data: conversation({ previewSha: "def", roleplay: { code: "LAB-015", package: "meena" } }),
+      isLoading: false,
+      isError: false,
+    };
+    state.preview = { ...preview, stale: true };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(
+      screen.getByText("The builder is changing it: this is the last version that loaded."),
+    ).toBeTruthy();
   });
 });
 

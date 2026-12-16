@@ -29,6 +29,7 @@ builds run in their own sandbox.
 
 from __future__ import annotations
 
+import base64
 import fcntl
 import json
 import os
@@ -855,6 +856,83 @@ def progress(
         "doing": now,
         "readyToPublish": current is None,
     }
+
+
+# -- the roleplay so far ------------------------------------------------------------
+
+#: The describe tool, run from this service (so a build started before it
+#: existed is described too) against the build's own code.
+DESCRIBE = Path(__file__).resolve().parent / "devtools" / "describe.py"
+DESCRIBE_TIMEOUT_S = 120
+PORTRAIT_MAX_BYTES = 2_000_000
+
+_previews: Dict[str, Dict[str, Any]] = {}
+_preview_locks: Dict[str, threading.Lock] = {}
+
+
+def preview_sha(build: Build) -> Optional[str]:
+    """The fingerprint of the roleplay's files, which changes when the
+    roleplay does; None before it is written."""
+    found = roleplay_of(build)
+    return _package_hash(build, found) if found else None
+
+
+def _portrait(folder: Path) -> Optional[str]:
+    image = folder / "portrait.webp"
+    if not image.exists() or image.stat().st_size > PORTRAIT_MAX_BYTES:
+        return None
+    return "data:image/webp;base64," + base64.b64encode(image.read_bytes()).decode()
+
+
+def _describe(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
+    out = builds_dir() / f"{build.id}.preview.json"
+    out.unlink(missing_ok=True)
+    script = (
+        "import runpy, sys; sys.path.insert(0, '.'); "
+        f"sys.argv = ['describe', {found['code']!r}, '--out', {str(out)!r}]; "
+        f"runpy.run_path({str(DESCRIBE)!r}, run_name='__main__')"
+    )
+    try:
+        done = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=_app_dir(build),
+            env=_agent_env(build.model, build.start),
+            capture_output=True,
+            text=True,
+            timeout=DESCRIBE_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired:
+        return {"problems": ["It took too long to read the roleplay."]}
+    if done.returncode != 0 or not out.exists():
+        tail = [line for line in done.stderr.splitlines() if line.strip()][-1:]
+        return {"problems": [f"The roleplay does not load yet: {' '.join(tail)}"]}
+    return json.loads(out.read_text())
+
+
+def preview(build: Build) -> Dict[str, Any]:
+    """The roleplay as the builder has written it so far, for the person
+    designing it: re-read only when its files change. While it does not load
+    (the builder is mid-edit), the last good reading stays, marked stale."""
+    found = roleplay_of(build)
+    if found is None:
+        return {"sha": None}
+    sha = _package_hash(build, found)
+    lock = _preview_locks.setdefault(build.id, threading.Lock())
+    with lock:
+        last = _previews.get(build.id)
+        if last and last["sha"] == sha:
+            return last
+        data = _describe(build, found)
+        if "title" not in data and last and "title" in last:
+            data = {**last, "problems": data.get("problems", []), "stale": True}
+        data |= {
+            "sha": sha,
+            "package": found["package"],
+            "code": found["code"],
+            "portrait": _portrait(_package_dir(build, found)),
+        }
+        _previews[build.id] = data
+        return data
 
 
 def summary(build: Build) -> Dict[str, Any]:

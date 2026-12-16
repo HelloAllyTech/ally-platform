@@ -155,6 +155,12 @@ export class RoleplayLabBuildService {
     return this.call(`/${id}/budget`, 'post', { addUsd });
   }
 
+  /** The roleplay as the build has written it so far (read-only, published builds too). */
+  async preview(id: string): Promise<unknown> {
+    await this.row(id);
+    return this.call(`/${id}/preview`, 'get');
+  }
+
   async verify(id: string): Promise<unknown> {
     await this.open(id);
     return this.call(`/${id}/verify`, 'post', {});

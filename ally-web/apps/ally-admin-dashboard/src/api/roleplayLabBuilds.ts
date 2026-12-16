@@ -53,6 +53,41 @@ export interface BuildProgress {
   readyToPublish: boolean;
 }
 
+/** The roleplay as the builder has written it so far (read from its own code, read-only). */
+export interface BuildPreview {
+  /** The fingerprint of the roleplay's files; null before it is written. */
+  sha: string | null;
+  code?: string;
+  package?: string;
+  version?: string;
+  title?: string;
+  summary?: string;
+  brief?: string | null;
+  languages?: string[];
+  /** A data URL, or null without one. */
+  portrait?: string | null;
+  /** The persona: who they are and how they speak. */
+  story?: string | null;
+  focusSkills?: { code: string; name: string; definition: string }[];
+  /** What they keep back, in the order it opens. */
+  secrets?: { title: string; unlocksAt: number; content: string }[];
+  twists?: { title: string; thought: string; afterTurn: number; atStage: string | null }[];
+  cast?: { name: string; role: string }[];
+  tests?: {
+    id: string;
+    title: string;
+    standard: boolean;
+    safety: boolean;
+    result: { runs: number; passes: number; passed: boolean } | null;
+  }[];
+  /** The results are for the code as it is now. */
+  testsCurrent?: boolean;
+  /** What could not be read, in plain words. */
+  problems?: string[];
+  /** The builder is mid-edit: this is the last reading that loaded. */
+  stale?: boolean;
+}
+
 export interface RoleplayLabBuildSummary {
   id: string;
   title: string;
@@ -86,6 +121,8 @@ export interface RoleplayLabBuild extends RoleplayLabBuildSummary {
   overBudget?: boolean;
   /** Plain steps; missing while the builder service is offline. */
   progress?: BuildProgress;
+  /** Changes whenever the roleplay's files do: the preview is read again then. */
+  previewSha?: string | null;
 }
 
 export interface PublishedBuild {
@@ -105,6 +142,10 @@ export const roleplayLabBuildsApi = baseAPI.injectEndpoints({
     getRoleplayLabBuild: builder.query<RoleplayLabBuild, string>({
       query: id => ({ url: `${BUILDS}/${id}`, method: HttpMethod.GET }),
       providesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    /** `sha` only keys the cache: the preview is fetched again when the roleplay changes. */
+    getRoleplayLabBuildPreview: builder.query<BuildPreview, { id: string; sha: string }>({
+      query: ({ id }) => ({ url: `${BUILDS}/${id}/preview`, method: HttpMethod.GET }),
     }),
     createRoleplayLabBuild: builder.mutation<RoleplayLabBuildSummary, { title: string }>({
       query: body => ({ url: BUILDS, method: HttpMethod.POST, body }),
@@ -148,6 +189,7 @@ export const roleplayLabBuildsApi = baseAPI.injectEndpoints({
 export const {
   useGetRoleplayLabBuildsQuery,
   useGetRoleplayLabBuildQuery,
+  useGetRoleplayLabBuildPreviewQuery,
   useCreateRoleplayLabBuildMutation,
   useSayToRoleplayLabBuildMutation,
   useAbortRoleplayLabBuildMutation,

@@ -243,6 +243,16 @@ export class RoleplayLabController {
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('builds/:id/preview')
+  @ApiOperation({
+    summary:
+      'The roleplay a build has written so far: who the character is, what they keep back, the twists, the agents and the test situations',
+  })
+  previewBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.preview(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
   @Post('builds/:id/messages')
   @ApiOperation({ summary: 'Say something to the build’s agent' })
   sayToBuild(

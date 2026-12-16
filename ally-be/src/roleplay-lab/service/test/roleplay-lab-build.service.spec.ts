@@ -275,6 +275,20 @@ describe('RoleplayLabBuildService', () => {
     );
   });
 
+  it('relays the roleplay so far, published builds included', async () => {
+    const { ai, builds, service } = setup();
+    builds.findOne.mockResolvedValueOnce({ ...openRow(), status: 'published' });
+    ai.roleplayLabBuilds.mockResolvedValueOnce({ title: 'Meena, 42' });
+    await expect(service.preview('abcd1234')).resolves.toEqual({
+      title: 'Meena, 42',
+    });
+    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith(
+      '/abcd1234/preview',
+      'get',
+      undefined,
+    );
+  });
+
   it('says what went wrong upstream in plain words', async () => {
     const { ai, service } = setup();
     ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(422));

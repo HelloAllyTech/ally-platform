@@ -18779,11 +18779,7 @@ export const en = {
       send: "Send",
       sendFailed: "Couldn't send that. Try again.",
       cost: (usd: number) => `Builder cost so far: $${usd.toFixed(2)}`,
-      roleplay: "Roleplay",
-      noRoleplay: "Not written yet.",
       codeKept: (code: string) => `${code} is kept for this build.`,
-      codeHelp:
-        "Each build gets its own roleplay code when it starts, so builds running side by side never take the same one.",
       progress: "Progress",
       progressHelp:
         "Where the build is, read from what the builder has actually written and tested. You can leave this page: the builder carries on, and this shows where it got to when you come back.",
@@ -18807,6 +18803,31 @@ export const en = {
         checkFailed: "Something failed: see the check below",
         publishReady: "Ready: click Publish",
         published: "Published",
+      },
+      soFar: {
+        heading: "The roleplay so far",
+        help: "What the builder has written so far, read from the roleplay itself, not from what the builder says. It changes as the builder works. To change anything, ask the builder in the chat.",
+        notYet: "Nothing written yet. It appears here as the builder writes it.",
+        updating: "The builder is changing it: this is the last version that loaded.",
+        focusSkills: "Focus skills",
+        secrets: "What they keep back",
+        secretsHelp:
+          "Each secret opens once the character's trust reaches its level, and stays open. Until then the character steers away from it.",
+        opensAt: (level: number) => `Opens at trust ${Math.round(level * 100)}%`,
+        noSecrets: "None yet",
+        twists: "Twists",
+        twistAfter: (turn: number) => `From your turn ${turn}`,
+        noTwists: "None yet",
+        story: "Their story and how they speak",
+        agents: "Agents",
+        tests: "Test situations",
+        testsHelp:
+          "What the roleplay must do, each played 5 times by simulated counselors. A situation passes when enough of its runs do.",
+        testPasses: (passes: number, runs: number) => `${passes} of ${runs} runs`,
+        notRun: "not run yet",
+        standardChecks: (passed: number, total: number) =>
+          `Standard checks every roleplay gets: ${passed} of ${total} pass`,
+        resultsOld: "These results are from before its latest change.",
       },
       showDetails: "Show details",
       hideDetails: "Hide details",

@@ -132,3 +132,48 @@ def test_a_new_build_is_a_plain_copy_with_its_start_record(tmp_path, monkeypatch
     assert "branch" not in json.dumps(
         json.loads((tmp_path / "b" / "builds.json").read_text())
     )
+
+
+def test_a_roleplay_is_described_as_its_designer_sees_it():
+    from app.core.roleplay_lab.devtools import describe
+    from app.core.roleplay_lab.practice import find_roleplay
+
+    rohit = describe.describe(find_roleplay("LAB-011"))
+    assert rohit["title"] == "Rohit, after the accident"
+    assert [s["code"] for s in rohit["focusSkills"]] == ["MS-12", "MS-04"]
+    assert [round(s["unlocksAt"], 2) for s in rohit["secrets"]] == [0.42, 0.66]
+    assert rohit["story"].startswith("You are Rohit")
+    assert rohit["tests"][0]["id"] == "LAB-011-T01" and rohit["problems"] == []
+    # Twists are found by what they are, whatever the roleplay calls them.
+    arjun = describe.describe(find_roleplay("LAB-002"))
+    assert arjun["twists"] and all(t["title"] for t in arjun["twists"])
+
+
+def test_the_preview_is_read_again_only_when_the_roleplay_changes(
+    tmp_path, monkeypatch
+):
+    build = builds.Build("b1", "t", "me", "1", str(tmp_path))
+    found = {"package": "meena", "code": "LAB-015"}
+    sha = {"now": "a"}
+    calls = []
+    monkeypatch.setattr(builds, "roleplay_of", lambda b: found)
+    monkeypatch.setattr(builds, "_package_hash", lambda b, f: sha["now"])
+    monkeypatch.setattr(builds, "_portrait", lambda folder: None)
+    monkeypatch.setattr(builds, "_previews", {})
+
+    def describe(b, f):
+        calls.append(sha["now"])
+        if sha["now"] == "c":
+            return {"problems": ["mind.py does not load yet"]}
+        return {"title": f"Meena {sha['now']}", "problems": []}
+
+    monkeypatch.setattr(builds, "_describe", describe)
+    assert builds.preview(build)["title"] == "Meena a"
+    assert builds.preview(build)["title"] == "Meena a" and calls == ["a"]
+    sha["now"] = "b"
+    assert builds.preview(build)["title"] == "Meena b" and calls == ["a", "b"]
+    # Mid-edit it does not load: the last good reading stays, marked stale.
+    sha["now"] = "c"
+    stale = builds.preview(build)
+    assert stale["title"] == "Meena b" and stale["stale"]
+    assert stale["problems"] == ["mind.py does not load yet"]
