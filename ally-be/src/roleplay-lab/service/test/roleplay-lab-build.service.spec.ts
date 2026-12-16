@@ -275,6 +275,14 @@ describe('RoleplayLabBuildService', () => {
     );
   });
 
+  it('says plainly when another build is working', async () => {
+    const { ai, service } = setup();
+    ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(409));
+    await expect(service.say(user, 'abcd1234', 'go on')).rejects.toThrow(
+      'Another build is working right now',
+    );
+  });
+
   it('says what went wrong upstream in plain words', async () => {
     const { ai, service } = setup();
     ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(422));

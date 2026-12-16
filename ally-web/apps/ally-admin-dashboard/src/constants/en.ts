@@ -18804,6 +18804,49 @@ export const en = {
         publishReady: "Ready: click Publish",
         published: "Published",
       },
+      elapsed: (duration: string) => `Building for ${duration}`,
+      duration: (minutes: number) =>
+        minutes < 1
+          ? "under a minute"
+          : minutes < 60
+            ? `${minutes} min`
+            : `${Math.floor(minutes / 60)} h ${minutes % 60} min`,
+      now: {
+        label: "Now",
+        next: "Next",
+        forDuration: (duration: string) => `for ${duration}`,
+        reading: "Looking things up",
+        writing: "Writing the roleplay",
+        fixing: "Changing the roleplay to fix what failed",
+        tests: "Writing the test situations",
+        tidy: "Tidying the code",
+        precheck: "Trying the character out in a few short calls",
+        cases: "Running every test situation (usually 5 to 10 minutes)",
+        retest: (titles: string) => `Testing again: ${titles}`,
+        check: "Running the final check",
+        thinking: "Deciding what to do next",
+      },
+      next: {
+        firstTest: "Try the character out, then run the test situations",
+        retest: "Test the situations that failed again",
+        cases: "Run the test situations",
+        fix: "Fix any situation that fails",
+        allOnce: "Run every situation once more",
+        publish: "Publish",
+      },
+      failing: {
+        heading: "Not passing yet",
+        runs: (passes: number, runs: number, needed: number) =>
+          `${passes} of ${runs} runs pass, needs ${needed}`,
+      },
+      stuck: {
+        retest: (title: string, times: number) =>
+          `The builder has tested “${title}” ${times} times and it still fails. It may be stuck: tell it what to try in the chat, or press Stop.`,
+        tidy: (times: number) =>
+          `The builder has tidied the code ${times} times without testing in between. It may be stuck on formatting: tell it to move on to testing, or press Stop.`,
+        quiet: (minutes: number) =>
+          `Nothing has happened for ${minutes} minutes. Ask the builder what it is doing, or press Stop.`,
+      },
       soFar: {
         heading: "The roleplay so far",
         help: "What the builder has written so far, read from the roleplay itself, not from what the builder says. It changes as the builder works. To change anything, ask the builder in the chat.",

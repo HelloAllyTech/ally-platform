@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   publish: vi.fn(),
   published: { data: undefined as unknown, error: undefined as unknown },
   preview: undefined as unknown,
+  sayState: {} as Record<string, unknown>,
 }));
 
 const unwrapping = (fn: ReturnType<typeof vi.fn>) => (arg: unknown) => ({
@@ -28,7 +29,10 @@ vi.mock("@api", async importOriginal => ({
     data: opts?.skip ? undefined : state.preview,
   }),
   useCreateRoleplayLabBuildMutation: () => [unwrapping(state.create), { isLoading: false }],
-  useSayToRoleplayLabBuildMutation: () => [unwrapping(state.say), { isLoading: false }],
+  useSayToRoleplayLabBuildMutation: () => [
+    unwrapping(state.say),
+    { isLoading: false, ...state.sayState },
+  ],
   useAbortRoleplayLabBuildMutation: () => [state.abort],
   useVerifyRoleplayLabBuildMutation: () => [state.verify, { isLoading: false }],
   usePublishRoleplayLabBuildMutation: () => [
@@ -37,7 +41,14 @@ vi.mock("@api", async importOriginal => ({
   ],
 }));
 
-import { BuildView, plainMarkdown, progressRows, unanswered } from "../BuildView";
+import {
+  BuildProgressCard,
+  BuildView,
+  activityLines,
+  plainMarkdown,
+  progressRows,
+  unanswered,
+} from "../BuildView";
 
 const summary = {
   id: "e3387d01",
@@ -84,6 +95,7 @@ describe("BuildView", () => {
     state.list = { data: { builds: [summary] }, isLoading: false, error: undefined };
     state.build = { data: conversation(), isLoading: false, isError: false };
     [state.create, state.say, state.abort, state.verify].forEach(fn => fn.mockReset());
+    state.sayState = {};
   });
 
   it("says so when the builder is switched off", () => {
@@ -230,6 +242,20 @@ describe("BuildView", () => {
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
     expect(screen.getByRole("alert").textContent).toContain("can't be reached");
   });
+  it("says why a message was refused when the server says so", () => {
+    state.published = { data: undefined, error: undefined };
+    state.build = { data: conversation(), isLoading: false, isError: false };
+    state.sayState = {
+      isError: true,
+      error: {
+        data: { message: "Another build is working right now. Send this once it finishes." },
+      },
+    };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(
+      screen.getByText("Another build is working right now. Send this once it finishes."),
+    ).toBeTruthy();
+  });
   it("never stops a build for what it has spent", async () => {
     state.published = { data: undefined, error: undefined };
     state.build = { data: conversation({ costUsd: 42.5 }), isLoading: false, isError: false };
@@ -237,7 +263,9 @@ describe("BuildView", () => {
     expect(screen.getByText("Builder cost so far: $42.50")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Allow .* more/ })).toBeNull();
     await userEvent.type(screen.getByLabelText("Write to the builder"), "carry on");
-    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
   });
 });
 
@@ -275,6 +303,97 @@ describe("the build's progress", () => {
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
     expect(screen.getByText("Test 6 situations")).toBeTruthy();
     expect(screen.getByText("Running the tests now… · 4 of 6 pass")).toBeTruthy();
+  });
+
+  const T0 = Date.parse("2026-12-16T17:16:53Z");
+  const failing = [
+    {
+      id: "LAB-017-T01",
+      title: "Real warmth takes a little heat out",
+      passes: 3,
+      runs: 5,
+      needed: 4,
+    },
+  ];
+  const working = (activity: Record<string, unknown>) =>
+    withProgress(
+      {
+        steps: steps(["done", "done", "active", "todo"], {
+          total: 16,
+          ran: 16,
+          passed: 15,
+          failing,
+        } as never),
+        activity: { cases: [], sinceMs: T0 + 30 * 60_000, stuck: null, ...activity },
+      },
+      { busy: true, createdAt: "2026-12-16T17:16:53Z" },
+    );
+
+  it("says in plain words what the builder is doing now, what comes next, and for how long", () => {
+    render(
+      <BuildProgressCard
+        build={working({ now: "retest", cases: [failing[0]] }) as never}
+        nowMs={T0 + 38 * 60_000}
+      />,
+    );
+    expect(screen.getByText("Building for 38 min")).toBeTruthy();
+    expect(screen.getByText("Testing again: “Real warmth takes a little heat out”")).toBeTruthy();
+    expect(screen.getByText(/for 8 min/)).toBeTruthy();
+    expect(screen.getByText("Run every situation once more")).toBeTruthy();
+    // The situation still failing, by its title and score.
+    expect(screen.getByText("3 of 5 runs pass, needs 4")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("names each kind of work, and what follows it", () => {
+    const line = (now: string, nowMs = T0 + 31 * 60_000) =>
+      activityLines(
+        { now, cases: [], sinceMs: T0 + 30 * 60_000, stuck: null } as never,
+        working({ now }) as never,
+        nowMs,
+      );
+    expect(line("fixing")).toMatchObject({
+      now: "Changing the roleplay to fix what failed",
+      next: "Test the situations that failed again",
+      since: "for 1 min",
+    });
+    expect(line("tidy").now).toBe("Tidying the code");
+    expect(line("precheck").next).toBe("Run the test situations");
+    expect(line("thinking")).toMatchObject({ now: "Deciding what to do next", next: undefined });
+    expect(line("cases", T0 + 30 * 60_000 + 20_000).since).toBe("for under a minute");
+  });
+
+  it("warns when the builder seems to go in circles", () => {
+    const build = working({
+      now: "retest",
+      stuck: { kind: "retest", id: "LAB-017-T01", title: failing[0].title, times: 3 },
+    });
+    render(<BuildProgressCard build={build as never} nowMs={T0 + 40 * 60_000} />);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "The builder has tested “Real warmth takes a little heat out” 3 times and it still fails. It may be stuck: tell it what to try in the chat, or press Stop.",
+    );
+    const tidy = activityLines(
+      { now: "tidy", cases: [], sinceMs: null, stuck: { kind: "tidy", times: 4 } } as never,
+      build as never,
+      T0,
+    );
+    expect(tidy.stuck).toContain("tidied the code 4 times");
+    const quiet = activityLines(
+      { now: "thinking", cases: [], sinceMs: null, stuck: { kind: "quiet", minutes: 12 } } as never,
+      build as never,
+      T0,
+    );
+    expect(quiet.stuck).toBe(
+      "Nothing has happened for 12 minutes. Ask the builder what it is doing, or press Stop.",
+    );
+  });
+
+  it("shows no Now line, timer or warning while the builder is idle", () => {
+    const idle = { ...working({ now: "retest" }), busy: false };
+    render(<BuildProgressCard build={idle as never} nowMs={T0 + 40 * 60_000} />);
+    expect(screen.queryByText(/Building for/)).toBeNull();
+    expect(screen.queryByText("Now")).toBeNull();
+    expect(screen.getByText("Not passing yet")).toBeTruthy();
   });
 
   it("says when it waits for the person", () => {

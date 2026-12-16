@@ -20,7 +20,7 @@ def _service(root):
     for clutter in (".git", ".venv/bin", "htmlcov", "app/__pycache__"):
         (app / clutter).mkdir(parents=True)
         (app / clutter / "junk").write_text("junk")
-    (app / ".env").write_text("SECRET=1\n")
+    (app / ".env").write_text("OPENAI_API_KEY=sk-1\nDB_PASSWORD=x\n")
     (app / "coverage.xml").write_text("<x/>")
     (app / "run.log").write_text("log")
     return app
@@ -32,8 +32,10 @@ def test_the_copy_is_named_for_the_service_and_leaves_clutter_out(tmp_path):
     assert (copy / "app" / "roleplays" / "rohit" / "roleplay.py").exists()
     for gone in (".git", ".venv", "htmlcov", "app/__pycache__", "coverage.xml"):
         assert not (copy / gone).exists(), gone
-    # The agent's runs need the keys; the record never lists them.
-    assert (copy / ".env").read_text() == "SECRET=1\n"
+    # The agent's runs need the model key, never the others; the record lists none.
+    assert (copy / ".env").read_text() == (
+        f"OPENAI_API_KEY=sk-1\nDB_PASSWORD={workspace.REMOVED}\n"
+    )
     assert not any(".env" in name for name in workspace.fingerprints(copy))
 
 

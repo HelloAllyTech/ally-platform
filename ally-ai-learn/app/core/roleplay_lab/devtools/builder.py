@@ -70,6 +70,24 @@ OPENCODE_CONFIG: Dict[str, Any] = {
             "git": "deny",
             "git *": "deny",
             "rm -rf*": "deny",
+            # It runs on a production server: no other machines, no other
+            # programs' secrets, no admin rights. These are speed bumps, not a
+            # wall (a script can still try); the wall is that its environment
+            # and its copy hold no secrets.
+            "sudo*": "deny",
+            "su *": "deny",
+            "docker*": "deny",
+            "kubectl*": "deny",
+            "systemctl*": "deny",
+            "curl*": "deny",
+            "wget*": "deny",
+            "ssh*": "deny",
+            "scp*": "deny",
+            "nc *": "deny",
+            "printenv*": "deny",
+            "*/proc/*": "deny",
+            "*.env*": "deny",
+            "*credentials*": "deny",
         },
         "webfetch": "deny",
         "websearch": "deny",

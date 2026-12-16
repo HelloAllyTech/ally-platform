@@ -9,6 +9,7 @@ import {
   useSayToRoleplayLabBuildMutation,
   useVerifyRoleplayLabBuildMutation,
   usePublishRoleplayLabBuildMutation,
+  type BuildActivity,
   type BuildStepState,
   type BuildTurn,
   type RoleplayLabBuild,
@@ -115,6 +116,52 @@ export const progressRows = (build: RoleplayLabBuild): StepRow[] => {
   return rows;
 };
 
+const minutesBetween = (fromMs: number, toMs: number): number =>
+  Math.max(0, Math.floor((toMs - fromMs) / 60_000));
+
+type ActivityLines = { now: string; since?: string; next?: string; stuck?: string };
+
+/** What the builder is doing now and next, and whether it seems stuck, in plain words. */
+export const activityLines = (
+  activity: BuildActivity,
+  build: RoleplayLabBuild,
+  nowMs: number,
+): ActivityLines => {
+  const t = en.roleplayLab.build;
+  const named = (title: string | null, id: string) => `“${title ?? id}”`;
+  const tested = (build.progress?.steps.find(s => s.key === "test")?.detail?.ran ?? 0) > 0;
+  const now =
+    activity.now === "retest"
+      ? t.now.retest(activity.cases.map(c => named(c.title, c.id)).join(", "))
+      : t.now[activity.now];
+  const next: Partial<Record<BuildActivity["now"], string>> = {
+    reading: tested ? undefined : t.next.firstTest,
+    writing: t.next.firstTest,
+    tests: tested ? t.next.retest : t.next.firstTest,
+    fixing: t.next.retest,
+    tidy: tested ? t.next.retest : t.next.firstTest,
+    precheck: t.next.cases,
+    cases: t.next.fix,
+    retest: t.next.allOnce,
+    check: t.next.publish,
+  };
+  const stuck = activity.stuck;
+  return {
+    now,
+    since: activity.sinceMs
+      ? t.now.forDuration(t.duration(minutesBetween(activity.sinceMs, nowMs)))
+      : undefined,
+    next: next[activity.now],
+    stuck: !stuck
+      ? undefined
+      : stuck.kind === "retest"
+        ? t.stuck.retest(stuck.title ?? stuck.id, stuck.times)
+        : stuck.kind === "tidy"
+          ? t.stuck.tidy(stuck.times)
+          : t.stuck.quiet(stuck.minutes),
+  };
+};
+
 const STEP_MARK: Record<BuildStepState, { mark: string; className: string }> = {
   done: { mark: "✓", className: "text-success-700" },
   active: { mark: "◌", className: "text-primary-700 animate-pulse" },
@@ -123,14 +170,27 @@ const STEP_MARK: Record<BuildStepState, { mark: string; className: string }> = {
   todo: { mark: "○", className: "text-typography-400" },
 };
 
-export const BuildProgressCard: React.FC<{ build: RoleplayLabBuild }> = ({ build }) => {
+export const BuildProgressCard: React.FC<{ build: RoleplayLabBuild; nowMs?: number }> = ({
+  build,
+  nowMs = Date.now(),
+}) => {
   const t = en.roleplayLab.build;
   const rows = progressRows(build);
   if (rows.length === 0) return null;
+  const activity = build.busy ? build.progress?.activity : null;
+  const lines = activity ? activityLines(activity, build, nowMs) : null;
+  const testStep = build.progress?.steps.find(s => s.key === "test");
+  const failing = testStep && testStep.state !== "done" ? (testStep.detail?.failing ?? []) : [];
+  const started = Date.parse(build.createdAt);
   return (
     <div className="rounded-lg border border-border-light bg-white p-3" aria-live="polite">
       <h3 className="mb-2 flex items-center gap-1 text-xs font-semibold text-typography-500">
         {t.progress} <Help label={t.progressHelp} />
+        {build.busy && !Number.isNaN(started) && (
+          <span className="ml-auto font-normal">
+            {t.elapsed(t.duration(minutesBetween(started, nowMs)))}
+          </span>
+        )}
       </h3>
       <ol className="flex flex-col gap-1.5" aria-label={t.progress}>
         {rows.map(row => {
@@ -154,6 +214,49 @@ export const BuildProgressCard: React.FC<{ build: RoleplayLabBuild }> = ({ build
           );
         })}
       </ol>
+      {failing.length > 0 && (
+        <div className="mt-3">
+          <h4 className="text-xs font-semibold text-typography-500">{t.failing.heading}</h4>
+          <ul className="mt-1 flex flex-col gap-1" aria-label={t.failing.heading}>
+            {failing.map(f => (
+              <li key={f.id} className="text-sm text-typography-900">
+                <span aria-hidden className="mr-1 text-destructive-700">
+                  ✕
+                </span>
+                {f.title ?? f.id}
+                {f.runs != null && f.passes != null && f.needed != null && (
+                  <span className="ml-2 text-xs text-typography-500">
+                    {t.failing.runs(f.passes, f.runs, f.needed)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {lines && (
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 border-t border-border-light pt-2 text-sm">
+          <dt className="font-semibold text-typography-700">{t.now.label}</dt>
+          <dd className="text-typography-900">
+            {lines.now}
+            {lines.since && <span className="text-typography-500"> · {lines.since}</span>}
+          </dd>
+          {lines.next && (
+            <>
+              <dt className="font-semibold text-typography-700">{t.now.next}</dt>
+              <dd className="text-typography-700">{lines.next}</dd>
+            </>
+          )}
+        </dl>
+      )}
+      {lines?.stuck && (
+        <p
+          role="alert"
+          className="mt-2 rounded-md bg-warning-50 px-2 py-1.5 text-sm text-warning-800"
+        >
+          {lines.stuck}
+        </p>
+      )}
     </div>
   );
 };
@@ -200,7 +303,8 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
   const { data, isLoading, isError, refetch } = useGetRoleplayLabBuildQuery(id, {
     pollingInterval: polling ? BUILD_POLL_MS : 0,
   });
-  const [say, { isLoading: sending, isError: sendFailed }] = useSayToRoleplayLabBuildMutation();
+  const [say, { isLoading: sending, isError: sendFailed, error: sendError }] =
+    useSayToRoleplayLabBuildMutation();
   const [abort] = useAbortRoleplayLabBuildMutation();
   const [verify, { isLoading: verifying }] = useVerifyRoleplayLabBuildMutation();
   const [publish, { data: publishedAs, isLoading: publishing, error: publishError }] =
@@ -333,7 +437,8 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
             </Button>
             {sendFailed && (
               <span role="alert" className="text-xs text-destructive-700">
-                {t.sendFailed}
+                {(sendError as { data?: { message?: string } } | undefined)?.data?.message ??
+                  t.sendFailed}
               </span>
             )}
             {data.costUsd > 0 && (

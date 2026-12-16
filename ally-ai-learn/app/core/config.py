@@ -258,6 +258,25 @@ class Settings(BaseSettings):
         description="Case runs a build's agent plays at once (the case runner's "
         "--concurrent; its own default is 6)",
     )
+    ROLEPLAY_LAB_MAX_WORKING_BUILDS: int = Field(
+        default=1,
+        ge=0,
+        description="Builds whose agent may work at once; a message to another "
+        "waits until one finishes (0: no limit). Their test calls share the live "
+        "roleplays' model key, so production keeps this at 1",
+    )
+    ROLEPLAY_LAB_BUILD_IDLE_STOP_MIN: int = Field(
+        default=20,
+        ge=0,
+        description="Stop a build's agent after this many quiet minutes; it starts "
+        "again when someone opens or writes to the build (0: never)",
+    )
+    ROLEPLAY_LAB_BUILD_COST_ALERT_USD: float = Field(
+        default=15.0,
+        ge=0,
+        description="Warn (and so alert on Slack) each time a build's agent spends "
+        "another this much; nothing is stopped (0: never)",
+    )
     SESSION_STALL_WATCHDOG_ENABLED: bool = Field(
         default=True, description="Enable the mid-session stall watchdog"
     )

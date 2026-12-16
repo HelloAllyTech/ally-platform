@@ -51,7 +51,7 @@ import httpx
 
 from app.core.config import settings
 from app.core.logger import get_logger
-from app.core.roleplay_lab import bundles, workspace
+from app.core.roleplay_lab import build_activity, bundles, workspace
 from app.core.roleplay_lab.devtools import builder
 
 logger = get_logger(__name__)
@@ -77,8 +77,11 @@ order, and stop for their answer where it says so:
    their OK.
 2. Propose how you will build it (which existing roleplay it is closest to, which
    ingredients), in plain words, and wait for their OK.
-3. Build it, test it (pre-check, then the cases) and fix what fails. Tell them
-   briefly what you are doing as you go.
+3. Build it, test it (pre-check, then the cases) and fix what fails. Before each
+   step (writing, testing, fixing a situation that fails, testing again), write
+   them one plain sentence on what you are doing and why, for example: "Suresh
+   ignored warmth too often, so I'm making him soften a little." No file names or
+   commands, and never go quiet for long.
 4. Report in plain words: what the character is like, what passed and what did not.
 
 This roleplay's code is {code}, kept for this build alone. Use exactly {code} in
@@ -114,6 +117,8 @@ class Build:
     #: The agent's model (OpenCode's provider/model), fixed when it starts, so a
     #: build keeps its model when the setting changes.
     model: Optional[str] = None
+    #: The cost at which its agent was last reported (see the cost alert).
+    alerted_usd: float = 0.0
 
 
 def enabled() -> bool:
@@ -318,18 +323,23 @@ PROVIDER_KEYS = {
 def _agent_env(
     model: Optional[str] = None, start: Optional[str] = None
 ) -> Dict[str, str]:
-    """This service's environment, with its Python first on the PATH, so the
+    """This service's environment without its secrets, its Python first on the
+    PATH, so the
     agent's ``poetry run`` and ``python`` use the installed dependencies, and
     the build's start record, for the check the agent runs itself."""
     venv_bin = str(Path(sys.executable).parent)
     # Settings read .env without exporting it: the agent's model (and the Lab's
     # case runs it starts) need the key in their environment.
     keys = {"OPENAI_API_KEY": settings.OPENAI_API_KEY or ""}
+    if settings.GOOGLE_API_KEY:
+        keys["GOOGLE_API_KEY"] = settings.GOOGLE_API_KEY
     provider = (model or settings.ROLEPLAY_LAB_BUILDER_MODEL).partition("/")[0]
     if settings.ROLEPLAY_LAB_BUILDER_API_KEY and provider in PROVIDER_KEYS:
         keys[PROVIDER_KEYS[provider]] = settings.ROLEPLAY_LAB_BUILDER_API_KEY
+    # Never the service's own secrets (database, cloud, LiveKit, Slack): the
+    # agent runs commands and sends what it reads to its model.
     return (
-        os.environ
+        workspace.safe_env(os.environ)
         | keys
         | {
             "PATH": venv_bin + os.pathsep + os.environ.get("PATH", ""),
@@ -420,9 +430,46 @@ def _model(build: Build) -> Dict[str, str]:
     return {"providerID": provider, "modelID": model}
 
 
+class TooManyBuilds(Exception):
+    """Another build's agent is working, and only so many may at once."""
+
+
+def _peek(build: Build) -> Optional[Dict[str, Any]]:
+    """A running agent's state and messages, without starting one that is not."""
+    if not _alive(build) or not build.session_id:
+        return None
+    base = f"http://127.0.0.1:{build.port}"
+    try:
+        statuses = httpx.get(f"{base}/session/status", timeout=10).json() or {}
+        messages = httpx.get(
+            f"{base}/session/{build.session_id}/message", timeout=30
+        ).json()
+    except (httpx.HTTPError, ValueError):
+        return None
+    status = (statuses.get(build.session_id) or {}).get("type", "idle")
+    return {"busy": status != "idle", "messages": messages or []}
+
+
+def working(exclude: str = "") -> List[Build]:
+    """The builds whose agent is working right now, but ``exclude``."""
+    found = []
+    for other in list_builds():
+        if other.id == exclude:
+            continue
+        state = _peek(other)
+        if state and state["busy"]:
+            found.append(other)
+    return found
+
+
 def send(build: Build, text: str, person: str) -> None:
     if not build.code:
         build = get(build.id) or build
+    most = settings.ROLEPLAY_LAB_MAX_WORKING_BUILDS
+    if most and len(working(exclude=build.id)) >= most:
+        raise TooManyBuilds(
+            "Another build is working right now. Send this once it finishes."
+        )
     _api(
         build,
         "POST",
@@ -452,6 +499,77 @@ def stop(build: Build) -> None:
             pass
     build.pid = build.port = None
     _update(build)
+
+
+# -- housekeeping: idle agents stopped, spending reported ----------------------------
+
+#: How often housekeeping looks at the running agents.
+HOUSEKEEPING_EVERY_S = 60.0
+_housekeeping = threading.Lock()
+_housekeeping_started = False
+
+
+def _last_activity_ms(messages: List[Dict[str, Any]]) -> Optional[int]:
+    times = [
+        (m.get("info") or {}).get("time") or {} for m in messages or [] if m.get("info")
+    ]
+    stamps = [t.get("completed") or t.get("created") or 0 for t in times]
+    return max(stamps) if stamps else None
+
+
+def look_after(build: Build, now_ms: Optional[int] = None) -> Optional[str]:
+    """Report a build's spending each time it passes another alert step, and
+    stop its agent once it has been quiet long enough. Says what it did."""
+    state = _peek(build)
+    if state is None:
+        return None
+    now_ms = now_ms or int(time.time() * 1000)
+    done = None
+    step = settings.ROLEPLAY_LAB_BUILD_COST_ALERT_USD
+    cost = sum(t["cost"] or 0 for t in to_turns(state["messages"]))
+    if step and cost >= (build.alerted_usd or 0) + step:
+        build.alerted_usd = (cost // step) * step
+        _update(build)
+        logger.warning(
+            "[ROLEPLAY_LAB] build %s (%s, by %s) has spent $%.2f so far%s",
+            build.id,
+            build.title,
+            build.created_by,
+            cost,
+            " and is still working" if state["busy"] else "",
+        )
+        done = "alerted"
+    idle_min = settings.ROLEPLAY_LAB_BUILD_IDLE_STOP_MIN
+    last = _last_activity_ms(state["messages"])
+    if (
+        idle_min
+        and not state["busy"]
+        and last is not None
+        and now_ms - last >= idle_min * 60_000
+    ):
+        stop(build)
+        done = "stopped"
+    return done
+
+
+def _housekeep() -> None:
+    while True:
+        time.sleep(HOUSEKEEPING_EVERY_S)
+        for build in list_builds():
+            try:
+                look_after(build)
+            except Exception:  # noqa: BLE001 - one build must not stop the rest
+                logger.exception("[ROLEPLAY_LAB] housekeeping failed for %s", build.id)
+
+
+def start_housekeeping() -> None:
+    """Start housekeeping once per process."""
+    global _housekeeping_started
+    with _housekeeping:
+        if _housekeeping_started:
+            return
+        _housekeeping_started = True
+    threading.Thread(target=_housekeep, daemon=True, name="lab-builds").start()
 
 
 # -- reading it back ------------------------------------------------------------------
@@ -521,6 +639,9 @@ def conversation(build: Build) -> Dict[str, Any]:
     return {
         "busy": busy,
         "doing": running(messages) if busy else None,
+        "activity": (
+            build_activity.read(messages, int(time.time() * 1000)) if busy else None
+        ),
         "interrupted": not busy and interrupted(messages),
         "turns": turns,
         "costUsd": round(cost, 2),
@@ -712,13 +833,31 @@ def _publish_problems(
 
 CASE_ID = re.compile(r'"(LAB-\d+-[A-Z]+\d+)"')
 TITLE = re.compile(r'title="([^"]+)"')
+#: A case's id and title, the title in one string or several adjacent ones.
+CASE_TITLE = re.compile(r'id="(LAB-[^"]+)",\s*title=\(?((?:\s*"[^"]*")+)')
+#: A build that has run no tool for this long is quiet enough to mention.
+QUIET_MS = 10 * 60 * 1000
+#: Tidied this often with no test between, or a situation re-run this often and
+#: still failing: the agent may be going in circles.
+TIDY_TOO_OFTEN = 3
+RETEST_TOO_OFTEN = 3
+
+
+def case_titles(source: str) -> Dict[str, str]:
+    """Each case's title in ``cases.py``, by id."""
+    return {
+        case: "".join(re.findall(r'"([^"]*)"', title))
+        for case, title in CASE_TITLE.findall(source)
+    }
 
 
 def _tests(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
     """How many cases the roleplay has, and how many passed their latest run."""
     package = _package_dir(build, found)
     source = package / "cases.py"
-    total = len(set(CASE_ID.findall(source.read_text()))) if source.exists() else 0
+    text = source.read_text() if source.exists() else ""
+    total = len(set(CASE_ID.findall(text)))
+    titles = case_titles(text)
     results = package / "TESTS.json"
     try:
         ran = json.loads(results.read_text()).get("cases") or []
@@ -730,7 +869,53 @@ def _tests(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
         "total": len(ran) or total,
         "ran": len(ran),
         "passed": sum(1 for c in ran if c.get("passed")),
+        "failing": [
+            {
+                "id": c.get("id"),
+                "title": titles.get(c.get("id") or ""),
+                "passes": c.get("passes"),
+                "runs": c.get("runs"),
+                "needed": c.get("needed"),
+            }
+            for c in ran
+            if not c.get("passed")
+        ],
+        "titles": titles,
     }
+
+
+def _activity(
+    raw: Optional[Dict[str, Any]], tests: Dict[str, Any], now_ms: int
+) -> Optional[Dict[str, Any]]:
+    """The agent's activity in the person's terms: what it is doing, since when,
+    the situations it re-runs, and whether it seems to be going in circles."""
+    if not raw:
+        return None
+    now = raw["now"]
+    if now == "writing" and tests["ran"]:
+        now = "fixing"  # changing the roleplay after a test run: fixing what failed
+    titles = tests.get("titles") or {}
+    named = [{"id": c, "title": titles.get(c)} for c in raw["cases"]]
+    stuck = None
+    failing = {c["id"] for c in tests["failing"]}
+    looped = [
+        (case, times)
+        for case, times in raw["retests"].items()
+        if case in failing and times >= RETEST_TOO_OFTEN
+    ]
+    if looped:
+        case, times = max(looped, key=lambda item: item[1])
+        stuck = {
+            "kind": "retest",
+            "id": case,
+            "title": titles.get(case),
+            "times": times,
+        }
+    elif raw["tidyRuns"] >= TIDY_TOO_OFTEN:
+        stuck = {"kind": "tidy", "times": raw["tidyRuns"]}
+    elif now == "thinking" and raw["sinceMs"] and now_ms - raw["sinceMs"] >= QUIET_MS:
+        stuck = {"kind": "quiet", "minutes": (now_ms - raw["sinceMs"]) // 60_000}
+    return {"now": now, "cases": named, "sinceMs": raw["sinceMs"], "stuck": stuck}
 
 
 def progress(
@@ -742,7 +927,11 @@ def progress(
     agent's state, never from what the agent says about itself."""
     busy, now = convo["busy"], convo.get("doing")
     written = bool(found)
-    tests = _tests(build, found) if found else {"total": 0, "ran": 0, "passed": 0}
+    tests = (
+        _tests(build, found)
+        if found
+        else {"total": 0, "ran": 0, "passed": 0, "failing": [], "titles": {}}
+    )
     tested = tests["ran"] > 0 and tests["passed"] == tests["total"]
     check = build.verify or {}
     title = None
@@ -775,13 +964,14 @@ def progress(
                 step["state"] = "active" if busy else "waiting"
         else:
             step["state"] = "active" if busy else "waiting"
-    steps[2]["detail"] = tests
+    steps[2]["detail"] = {k: v for k, v in tests.items() if k != "titles"}
     for step in steps:
         del step["done"]
     return {
         "steps": steps,
         "title": title,
         "doing": now,
+        "activity": _activity(convo.get("activity"), tests, int(time.time() * 1000)),
         "readyToPublish": current is None,
     }
 

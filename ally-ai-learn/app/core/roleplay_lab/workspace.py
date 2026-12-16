@@ -21,9 +21,10 @@ import difflib
 import hashlib
 import json
 import os
+import re
 import shutil
 from pathlib import Path
-from typing import Dict, Iterator, List
+from typing import Dict, Iterator, List, Mapping
 
 #: The copy's folder name, whatever this service's own folder is called (the
 #: image's is not ``ally-ai-learn``): paths in checks and tests are named from it.
@@ -67,13 +68,66 @@ def _ignore(folder: str, names: List[str]) -> List[str]:
     return [n for n in names if left_out(n, os.path.isdir(os.path.join(folder, n)))]
 
 
+#: The only secrets a build may hold: the model keys its test calls use.
+MODEL_KEYS = frozenset(
+    {
+        "OPENAI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GOOGLE_GENERATIVE_AI_API_KEY",
+        "ANTHROPIC_API_KEY",
+    }
+)
+#: Names that hold, or point at, a secret: database, cloud, LiveKit, Slack and
+#: every other key or password. A build's agent runs commands and sends what it
+#: reads to its model, so none of these reach it.
+SECRET_NAME = re.compile(
+    r"KEY|SECRET|PASSWORD|PASSWD|TOKEN|CREDENTIAL|PRIVATE|DSN|AUTH|COOKIE"
+    r"|^AWS_|^DB_|DATABASE|POSTGRES|REDIS|SENTRY",
+    re.IGNORECASE,
+)
+#: What a secret's value becomes: settings that must be set still load, and
+#: nothing works with it.
+REMOVED = "removed-for-lab-builds"
+#: A URL with a login in it (``postgres://user:password@host``).
+URL_WITH_LOGIN = re.compile(r"://[^/\s:@]+:[^/\s@]+@")
+
+
+def safe(name: str, value: str) -> bool:
+    """Whether a setting may reach a build: a model key, or no secret at all."""
+    name = name.strip()
+    if name in MODEL_KEYS:
+        return True
+    return not SECRET_NAME.search(name) and not URL_WITH_LOGIN.search(value)
+
+
+def safe_env(env: Mapping[str, str]) -> Dict[str, str]:
+    """``env`` with every secret's value replaced, model keys kept."""
+    return {
+        name: value if safe(name, value) else REMOVED for name, value in env.items()
+    }
+
+
+def safe_dotenv(text: str) -> str:
+    """A ``.env`` file's text with every secret's value replaced, model keys kept."""
+    kept = []
+    for line in text.splitlines():
+        name, sep, value = line.partition("=")
+        bare = name.strip().removeprefix("export ").strip()
+        if line.lstrip().startswith("#") or not sep or safe(bare, value):
+            kept.append(line)
+        else:
+            kept.append(f"{name}={REMOVED}")
+    return "\n".join(kept) + "\n"
+
+
 def make(source: Path, root: Path) -> Path:
-    """Copy the service at ``source`` into ``root``; returns the copy."""
+    """Copy the service at ``source`` into ``root``; returns the copy. Its
+    ``.env`` goes with every secret's value replaced (see ``safe``)."""
     app = root / APP_FOLDER
     shutil.copytree(source, app, ignore=_ignore, symlinks=True)
     env_file = source / ".env"
     if env_file.exists():
-        shutil.copy(env_file, app / ".env")
+        (app / ".env").write_text(safe_dotenv(env_file.read_text()))
     return app
 
 

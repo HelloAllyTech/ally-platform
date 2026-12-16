@@ -275,6 +275,7 @@ def _costing(monkeypatch, cost, busy=True):
 
 def test_a_costly_build_is_never_stopped_for_what_it_spends(tmp_path, monkeypatch):
     calls = _costing(monkeypatch, 40.0)
+    monkeypatch.setattr(builds, "working", lambda exclude="": [])
     build = builds.Build("b1", "t", "me", "1", str(tmp_path))
     build.session_id = "s1"
     state = builds.conversation(build)
@@ -356,7 +357,9 @@ def test_progress_counts_the_situations_that_pass(tmp_path, monkeypatch):
         "test": "active",
         "check": "todo",
     }
-    assert progress["steps"][2]["detail"] == {"total": 3, "ran": 3, "passed": 2}
+    detail = progress["steps"][2]["detail"]
+    assert (detail["total"], detail["ran"], detail["passed"]) == (3, 3, 2)
+    assert [c["passes"] for c in detail["failing"]] == [None]  # the one that failed
     assert progress["title"] == "Meena, 42" and progress["doing"] == "cases"
 
 

@@ -31,6 +31,7 @@ router = APIRouter(prefix="/roleplay-lab/builds", tags=["roleplay-lab"])
 def _on() -> None:
     if not builds.enabled():
         raise HTTPException(status_code=404, detail="The Lab's builder is off")
+    builds.start_housekeeping()
 
 
 def _build(build_id: str) -> builds.Build:
@@ -113,7 +114,10 @@ async def send_message(
     build_id: str, body: Message, _: None = Depends(verify_api_key)
 ) -> Dict[str, bool]:
     _on()
-    await run_in_threadpool(builds.send, _build(build_id), body.text, body.person)
+    try:
+        await run_in_threadpool(builds.send, _build(build_id), body.text, body.person)
+    except builds.TooManyBuilds as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     return {"sent": True}
 
 

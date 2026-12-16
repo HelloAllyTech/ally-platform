@@ -39,8 +39,43 @@ export type BuildStepState = "done" | "active" | "waiting" | "failed" | "todo";
 export interface BuildStep {
   key: "brief" | "write" | "test" | "check";
   state: BuildStepState;
-  /** The test step's situations: how many, how many ran, how many passed. */
-  detail?: { total: number; ran: number; passed: number };
+  /** The test step's situations: how many, how many ran, how many passed, and which failed. */
+  detail?: { total: number; ran: number; passed: number; failing?: FailingSituation[] };
+}
+
+export interface FailingSituation {
+  id: string;
+  title: string | null;
+  passes: number | null;
+  runs: number | null;
+  needed: number | null;
+}
+
+/** What the agent is doing right now, read from its tool calls, never from what it says. */
+export type BuildActivityKind =
+  | "reading"
+  | "writing"
+  | "fixing"
+  | "tests"
+  | "tidy"
+  | "precheck"
+  | "cases"
+  | "retest"
+  | "check"
+  | "thinking";
+
+export interface BuildActivity {
+  now: BuildActivityKind;
+  /** The situations it is re-running (retest only). */
+  cases: { id: string; title: string | null }[];
+  /** When this stretch of work started (ms since the epoch). */
+  sinceMs: number | null;
+  /** It seems to be going in circles. */
+  stuck:
+    | { kind: "retest"; id: string; title: string | null; times: number }
+    | { kind: "tidy"; times: number }
+    | { kind: "quiet"; minutes: number }
+    | null;
 }
 
 /** A build's progress in plain steps, read from its files, never from what the agent says. */
@@ -50,6 +85,8 @@ export interface BuildProgress {
   title: string | null;
   /** What the agent's command in flight is doing. */
   doing: "cases" | "precheck" | "check" | null;
+  /** What the agent is doing right now; null while it is idle. */
+  activity?: BuildActivity | null;
   readyToPublish: boolean;
 }
 

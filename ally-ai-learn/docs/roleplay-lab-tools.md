@@ -122,6 +122,25 @@ head-and-shoulders studio headshot on a plain light-grey backdrop (`#D9DADC`), s
 calm closed-mouth look. Commit the `portrait.webp` with the roleplay. It is the `create-roleplay`
 skill's "Make its portrait" step. Its model call is the AI task `roleplay-lab-portrait`.
 
+## The Build tab's builder on a shared server
+
+The builder (`app/core/roleplay_lab/builds.py`) runs each build's agent on the same machine as
+the service. What keeps that safe:
+
+- **No secrets reach a build.** Its copy's `.env` and its agent's environment keep the model keys
+  (`OPENAI_API_KEY`, `GOOGLE_API_KEY` and the agent's own provider key) and replace every other
+  key, password, token and AWS setting with a placeholder (`workspace.safe_env`). The agent may
+  not run `sudo`, `docker`, `curl`, `ssh`, `printenv` or anything naming `/proc/` or `.env`; those
+  rules slow a careless agent down, but the real protection is that there is nothing to find.
+- **One build's agent works at a time** (`ROLEPLAY_LAB_MAX_WORKING_BUILDS`, default 1): its test
+  calls share the live roleplays' model key, so a message to a second build is refused with a
+  plain "another build is working" until the first goes quiet.
+- **Fewer test calls at once** on a shared server: set `ROLEPLAY_LAB_BUILD_CASE_CONCURRENT=6`.
+- **Quiet agents are stopped** after `ROLEPLAY_LAB_BUILD_IDLE_STOP_MIN` minutes (default 20); one
+  starts again when someone opens or writes to its build.
+- **Spending is reported, never capped**: each time a build passes another
+  `ROLEPLAY_LAB_BUILD_COST_ALERT_USD` (default 15) a warning is logged, which the Slack alerts carry.
+
 ## Where the code is
 
 | Piece | Where |

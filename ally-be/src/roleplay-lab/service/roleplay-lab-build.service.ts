@@ -356,6 +356,12 @@ export class RoleplayLabBuildService {
       if (status === 422) {
         throw new BadRequestException('The builder did not accept that');
       }
+      if (status === 409) {
+        // The only refusal the builder makes: one build's agent works at a time.
+        throw new ConflictException(
+          'Another build is working right now. Send this once it finishes.',
+        );
+      }
       throw new BadGatewayException('The builder could not be reached');
     }
   }
