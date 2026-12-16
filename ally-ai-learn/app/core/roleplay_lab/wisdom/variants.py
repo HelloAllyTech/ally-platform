@@ -21,7 +21,7 @@ when it is not yet.
 counselors: counselors always get the version that shipped. ``--record``
 stores the result in the wisdom store's ledger (``record_lab_experiment``),
 and with ``--revision LAB-002-REV4`` as that revision's evidence. Recording
-needs a key with write scope.
+needs an Ally MCP key with Lab write.
 """
 
 from __future__ import annotations

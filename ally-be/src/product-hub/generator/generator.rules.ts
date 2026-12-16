@@ -1,0 +1,570 @@
+import { PRD_ALL_SECTIONS } from '../prd-document/prd-document.constants';
+import {
+  GENERATOR_LIMITS as L,
+  GENERATOR_PRD_SECTIONS,
+  HUB_AGENT_BOUNDS,
+  HUB_AGENT_DEFAULTS,
+  HUB_AGENT_SOURCES,
+  RECIPIENT_REASONS,
+  SIGNAL_SOURCES,
+  SOURCE_REF_PREFIX,
+  type HubAgentSettings,
+  type HubAgentSource,
+  type RecipientReason,
+  type SignalSource,
+} from './generator.constants';
+
+/**
+ * Chunk 13g: the generator's pure rules: Settings › Hub agent, the weekly schedule in IST, the
+ * budget, and the gate every `submit_drafts` passes through (CONTEXT rule 3: the model proposes,
+ * code decides what is written).
+ */
+
+export class HubAgentRuleError extends Error {}
+const fail = (message: string): never => {
+  throw new HubAgentRuleError(message);
+};
+
+// ── Settings ──────────────────────────────────────────────────────────────────
+
+const within = (
+  key: keyof typeof HUB_AGENT_BOUNDS,
+  value: unknown,
+): number | null => {
+  const n = Number(value);
+  const [lo, hi] = HUB_AGENT_BOUNDS[key];
+  return Number.isFinite(n) && n >= lo && n <= hi ? n : null;
+};
+
+/** The stored jsonb, filled with defaults; a value out of bounds reads as its default. */
+export function hubAgentSettings(raw: unknown): HubAgentSettings {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const num = (k: keyof typeof HUB_AGENT_BOUNDS, whole = true) => {
+    const v = r[k] === undefined ? null : within(k, r[k]);
+    if (v === null) return HUB_AGENT_DEFAULTS[k] as number;
+    return whole ? Math.round(v) : Math.round(v * 100) / 100;
+  };
+  const src = (r.sources ?? {}) as Record<string, unknown>;
+  return {
+    enabled: r.enabled === true,
+    weekday: num('weekday'),
+    hourIst: num('hourIst'),
+    maxDrafts: num('maxDrafts'),
+    queueMax: num('queueMax'),
+    monthlyUsd: num('monthlyUsd', false),
+    evidenceMinSignals: num('evidenceMinSignals'),
+    evidenceMinPersonNotes: num('evidenceMinPersonNotes'),
+    explorationOneIn: num('explorationOneIn'),
+    questionDays: num('questionDays'),
+    sources: Object.fromEntries(
+      HUB_AGENT_SOURCES.map((s) => [
+        s,
+        // A source on by default stays on unless switched off; one off stays off until on.
+        HUB_AGENT_DEFAULTS.sources[s] ? src[s] !== false : src[s] === true,
+      ]),
+    ) as Record<HubAgentSource, boolean>,
+  };
+}
+
+/** A Settings edit: only known keys, each in bounds, or a refusal that says what is allowed. */
+export function patchHubAgentSettings(
+  current: HubAgentSettings,
+  patch: Record<string, unknown>,
+): HubAgentSettings {
+  const next: HubAgentSettings = {
+    ...current,
+    sources: { ...current.sources },
+  };
+  const labels: Record<keyof typeof HUB_AGENT_BOUNDS, string> = {
+    weekday: 'The day',
+    hourIst: 'The hour',
+    maxDrafts: 'Drafts a week',
+    queueMax: 'Drafts waiting at once',
+    monthlyUsd: 'The monthly budget',
+    evidenceMinSignals: 'Signals needed',
+    evidenceMinPersonNotes: "People's notes needed",
+    explorationOneIn: 'Exploration',
+    questionDays: 'Days before questions go to the product owner',
+  };
+  for (const [key, value] of Object.entries(patch ?? {})) {
+    if (value === undefined) continue;
+    if (key === 'enabled') {
+      next.enabled = value === true;
+    } else if (key === 'sources') {
+      if (!value || typeof value !== 'object' || Array.isArray(value))
+        fail('Sources must be a list of switches.');
+      for (const [s, on] of Object.entries(value as Record<string, unknown>)) {
+        if (!(HUB_AGENT_SOURCES as readonly string[]).includes(s))
+          fail(`There is no source called "${s}".`);
+        next.sources[s as HubAgentSource] = on === true;
+      }
+    } else if (key in HUB_AGENT_BOUNDS) {
+      const k = key as keyof typeof HUB_AGENT_BOUNDS;
+      const v = within(k, value);
+      const [lo, hi] = HUB_AGENT_BOUNDS[k];
+      if (v === null) fail(`${labels[k]} must be from ${lo} to ${hi}.`);
+      (next as unknown as Record<string, number>)[k] =
+        k === 'monthlyUsd' ? Math.round(v! * 100) / 100 : Math.round(v!);
+    } else {
+      fail(`There is no Hub agent setting called "${key}".`);
+    }
+  }
+  if (next.evidenceMinPersonNotes > next.evidenceMinSignals)
+    fail("People's notes needed can't be more than the signals needed.");
+  return next;
+}
+
+/** A run's cap: the monthly budget ÷ 4 (owner, 12-15). */
+export const runCapUsd = (s: HubAgentSettings): number =>
+  Math.round((s.monthlyUsd / 4) * 1e4) / 1e4;
+
+/** The sources a run may read, in order. */
+export const enabledSources = (s: HubAgentSettings): HubAgentSource[] =>
+  HUB_AGENT_SOURCES.filter((k) => s.sources[k]);
+
+/** How many exploration drafts one run may write: 1 in `explorationOneIn`, rounded up. */
+export const explorationMax = (s: HubAgentSettings, maxDrafts: number) =>
+  s.explorationOneIn > 0 ? Math.ceil(maxDrafts / s.explorationOneIn) : 0;
+
+// ── Schedule (IST) ────────────────────────────────────────────────────────────
+
+const IST_OFFSET_MS = (5 * 60 + 30) * 60_000;
+
+/** The IST calendar date, weekday and hour of an instant. */
+export function istParts(at: Date): {
+  date: string;
+  weekday: number;
+  hour: number;
+  month: string;
+} {
+  const ist = new Date(at.getTime() + IST_OFFSET_MS);
+  const date = ist.toISOString().slice(0, 10);
+  return {
+    date,
+    weekday: ist.getUTCDay(),
+    hour: ist.getUTCHours(),
+    month: date.slice(0, 7),
+  };
+}
+
+/** The UTC instant the IST month of `at` began (the monthly budget's window). */
+export function istMonthStart(at: Date): Date {
+  const { month } = istParts(at);
+  return new Date(Date.parse(`${month}-01T00:00:00.000Z`) - IST_OFFSET_MS);
+}
+
+/**
+ * The scheduled run due now, by its IST date: on the setting's weekday, from its hour on. Null
+ * when not due. The date is the run's key (unique), so a later tick that day finds it started.
+ */
+export function scheduledRunDue(at: Date, s: HubAgentSettings): string | null {
+  const p = istParts(at);
+  return p.weekday === s.weekday && p.hour >= s.hourIst ? p.date : null;
+}
+
+/** What this run may spend: the cap, or what is left this month, whichever is less. */
+export function runBudget(
+  s: HubAgentSettings,
+  spentThisMonth: number,
+): { budgetUsd: number } | { skip: 'budget_spent' } {
+  const left = Math.max(0, s.monthlyUsd - Math.max(0, spentThisMonth));
+  const budgetUsd = Math.round(Math.min(runCapUsd(s), left) * 1e4) / 1e4;
+  return budgetUsd < L.MIN_RUN_USD ? { skip: 'budget_spent' } : { budgetUsd };
+}
+
+// ── The gate ──────────────────────────────────────────────────────────────────
+
+export interface GateSignal {
+  ref: string;
+  source: SignalSource;
+  sourceRef: string;
+  noteId: string | null;
+  seenAt: string | null;
+  quote: string | null;
+}
+export interface GateQuestion {
+  text: string;
+  proposedAnswers: string[];
+  recipients: { userId: number; why: RecipientReason }[];
+}
+export interface GateDraft {
+  themeKey: string;
+  title: string;
+  summary: string;
+  prd: Record<string, string>;
+  signals: GateSignal[];
+  claims: { section: string; text: string; signalRefs: string[] }[];
+  questions: GateQuestion[];
+  reviewer: {
+    supported: boolean;
+    notDuplicate: boolean;
+    fitsStrategy: boolean;
+    notes: string;
+  };
+  exploration: boolean;
+}
+
+/** What the gate checks a run's drafts against: only what this run was given or was shown. */
+export interface GateContext {
+  runId: string;
+  settings: HubAgentSettings;
+  maxDrafts: number;
+  /** Packed notes: id → whether a person wrote it. */
+  notes: Map<
+    string,
+    { person: boolean; authorUserId: number | null; idea?: boolean }
+  >;
+  decisionIds: Set<string>;
+  /** Hub Opportunity codes, and the drafts open, accepted or rejected (for duplicates). */
+  opportunityCodes: Set<string>;
+  people: Set<number>;
+  /** Source refs a gateway tool returned in this run. */
+  seenRefs: Set<string>;
+  open: { title: string }[];
+  rejected: { title: string; sources: Set<string> }[];
+}
+
+export interface GateOutcome {
+  accepted: GateDraft[];
+  dropped: { themeKey: string; title: string | null; reason: string }[];
+}
+
+const str = (v: unknown, max: number): string | null =>
+  typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : null;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Sentences in a summary (a full stop, question or exclamation mark followed by a space or end). */
+export const sentenceCount = (text: string): number =>
+  text
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean).length;
+
+/** Words two titles share, over the words either has (lower case, words of 3+ letters). */
+export function titleOverlap(a: string, b: string): number {
+  const words = (t: string) =>
+    new Set(
+      t
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length > 2),
+    );
+  const x = words(a);
+  const y = words(b);
+  if (!x.size || !y.size) return 0;
+  let both = 0;
+  for (const w of x) if (y.has(w)) both += 1;
+  return both / (x.size + y.size - both);
+}
+
+/** One draft's shape, or why it isn't one. */
+export function parseDraft(raw: unknown): GateDraft | string {
+  if (!raw || typeof raw !== 'object') return 'not a draft';
+  const d = raw as Record<string, unknown>;
+  const themeKey = str(d.themeKey, L.THEME_KEY_MAX);
+  if (!themeKey) return 'no theme key';
+  const title = str(d.title, L.TITLE_MAX);
+  if (!title || title.length < L.TITLE_MIN) return 'no title';
+  const summary = str(d.summary, L.SUMMARY_MAX);
+  if (!summary) return 'no summary';
+  if (sentenceCount(summary) > L.SUMMARY_SENTENCES_MAX)
+    return 'the summary is longer than two sentences';
+
+  const prdIn = d.prd;
+  if (!prdIn || typeof prdIn !== 'object' || Array.isArray(prdIn))
+    return 'no PRD draft';
+  const prd: Record<string, string> = {};
+  for (const [k, v] of Object.entries(prdIn as Record<string, unknown>)) {
+    if (!(PRD_ALL_SECTIONS as readonly string[]).includes(k))
+      return `unknown PRD section "${String(k).slice(0, 40)}"`;
+    const text = str(v, L.PRD_SECTION_MAX);
+    if (text) prd[k] = text;
+  }
+  const missing = GENERATOR_PRD_SECTIONS.filter((k) => !prd[k]);
+  if (missing.length) return `the PRD draft leaves out ${missing.join(', ')}`;
+
+  if (!Array.isArray(d.signals) || !d.signals.length) return 'no signals';
+  if (d.signals.length > L.SIGNALS_MAX) return 'too many signals';
+  const signals: GateSignal[] = [];
+  for (const s of d.signals as Record<string, unknown>[]) {
+    const ref = str(s?.ref, 60);
+    const source = s?.source as SignalSource;
+    const sourceRef = str(s?.sourceRef, L.SOURCE_REF_MAX);
+    if (!ref || !sourceRef || !SIGNAL_SOURCES.includes(source))
+      return 'a signal without a ref, source or sourceRef';
+    const noteId =
+      s.noteId == null
+        ? null
+        : UUID.test(String(s.noteId))
+          ? String(s.noteId)
+          : '';
+    if (noteId === '') return 'a signal with a bad note id';
+    const seenAt =
+      typeof s.seenAt === 'string' && !Number.isNaN(Date.parse(s.seenAt))
+        ? s.seenAt
+        : null;
+    const quote =
+      typeof s.quote === 'string' && s.quote.trim()
+        ? s.quote.trim().slice(0, L.QUOTE_MAX)
+        : null;
+    signals.push({ ref, source, sourceRef, noteId, seenAt, quote });
+  }
+  if (new Set(signals.map((s) => s.ref)).size !== signals.length)
+    return 'two signals share a ref';
+
+  if (!Array.isArray(d.claims) || !d.claims.length) return 'no claims';
+  if (d.claims.length > L.CLAIMS_MAX) return 'too many claims';
+  const refs = new Set(signals.map((s) => s.ref));
+  const claims: GateDraft['claims'] = [];
+  for (const c of d.claims as Record<string, unknown>[]) {
+    const section = str(c?.section, 40);
+    const text = str(c?.text, L.CLAIM_MAX);
+    const cites = Array.isArray(c?.signalRefs)
+      ? (c.signalRefs as unknown[]).map(String)
+      : [];
+    if (!section || !text) return 'a claim without its section or text';
+    if (!cites.length)
+      return `a claim cites no signal ("${text.slice(0, 60)}")`;
+    if (cites.some((r) => !refs.has(r)))
+      return 'a claim cites a signal the draft does not list';
+    claims.push({ section, text, signalRefs: cites });
+  }
+
+  if (!Array.isArray(d.questions)) return 'no questions';
+  if (d.questions.length > L.QUESTIONS_MAX) return 'too many questions';
+  const questions: GateQuestion[] = [];
+  for (const q of d.questions as Record<string, unknown>[]) {
+    const text = str(q?.text, L.QUESTION_MAX);
+    if (!text) return 'a question without text';
+    const answers = Array.isArray(q.proposedAnswers)
+      ? (q.proposedAnswers as unknown[])
+          .map((a) => str(a, L.ANSWER_OPTION_MAX))
+          .filter((a): a is string => !!a)
+      : [];
+    if (answers.length < L.ANSWERS_MIN || answers.length > L.ANSWERS_MAX)
+      return `a question needs ${L.ANSWERS_MIN} to ${L.ANSWERS_MAX} proposed answers`;
+    const recipients = Array.isArray(q.recipients)
+      ? (q.recipients as Record<string, unknown>[]).map((r) => ({
+          userId: Number(r?.userId),
+          why: r?.why as RecipientReason,
+        }))
+      : [];
+    if (
+      !recipients.length ||
+      recipients.length > L.RECIPIENTS_MAX ||
+      recipients.some(
+        (r) =>
+          !Number.isInteger(r.userId) ||
+          r.userId <= 0 ||
+          !RECIPIENT_REASONS.includes(r.why),
+      )
+    )
+      return 'a question without a named person to ask';
+    questions.push({ text, proposedAnswers: answers, recipients });
+  }
+
+  const rv = (d.reviewer ?? {}) as Record<string, unknown>;
+  return {
+    themeKey,
+    title,
+    summary,
+    prd,
+    signals,
+    claims,
+    questions,
+    reviewer: {
+      supported: rv.supported === true,
+      notDuplicate: rv.notDuplicate === true,
+      fitsStrategy: rv.fitsStrategy === true,
+      notes: typeof rv.notes === 'string' ? rv.notes.slice(0, 600) : '',
+    },
+    exploration: d.exploration === true,
+  };
+}
+
+/** Why a signal can't be cited in this run, or null when it can. */
+function signalProblem(s: GateSignal, ctx: GateContext): string | null {
+  const enabled = new Set<string>(enabledSources(ctx.settings));
+  if (
+    s.source !== 'feedback' &&
+    s.source !== 'opportunity' &&
+    !enabled.has(s.source)
+  )
+    return `a signal from ${s.source}, which is switched off`;
+  const [prefix, ...rest] = s.sourceRef.split(':');
+  const id = rest.join(':');
+  if (s.noteId) {
+    const note = ctx.notes.get(s.noteId);
+    if (!note) return 'a note that was not in the run';
+    const want = note.idea
+      ? 'roadmap_ideas'
+      : note.person
+        ? 'notes'
+        : 'pm_agent';
+    if (s.source !== want) return 'a note cited under the wrong source';
+    const prefix = note.idea ? SOURCE_REF_PREFIX.idea : SOURCE_REF_PREFIX.note;
+    if (s.sourceRef !== `${prefix}:${s.noteId}`)
+      return 'a note signal whose sourceRef is not its note';
+    return null;
+  }
+  switch (s.source) {
+    case 'notes':
+      return 'a note signal without its note';
+    case 'feedback':
+      return prefix === SOURCE_REF_PREFIX.feedback && ctx.decisionIds.has(id)
+        ? null
+        : 'feedback that was not in the run';
+    case 'opportunity':
+      return prefix === SOURCE_REF_PREFIX.opportunity &&
+        ctx.opportunityCodes.has(id)
+        ? null
+        : 'an Opportunity that was not in the run';
+    default:
+      return ctx.seenRefs.has(s.sourceRef)
+        ? null
+        : `a ${s.source} signal no tool returned in this run`;
+  }
+}
+
+/** Why a draft can't be written, or null. Duplicates are checked across the whole submit. */
+function draftProblem(
+  d: GateDraft,
+  ctx: GateContext,
+  noteAuthors: Set<number>,
+): string | null {
+  if (!d.reviewer.supported)
+    return `the reviewer found claims it could not support${d.reviewer.notes ? `: ${d.reviewer.notes}` : ''}`;
+  if (!d.reviewer.notDuplicate)
+    return `the reviewer found it repeats an Opportunity${d.reviewer.notes ? `: ${d.reviewer.notes}` : ''}`;
+  if (!d.reviewer.fitsStrategy && !d.exploration)
+    return 'the reviewer found it fits no strategy goal, and it is not marked exploration';
+  for (const s of d.signals) {
+    const p = signalProblem(s, ctx);
+    if (p) return p;
+  }
+  const distinct = new Set(d.signals.map((s) => s.sourceRef));
+  const personNotes = new Set(
+    d.signals
+      .filter((s) => s.noteId && ctx.notes.get(s.noteId)?.person)
+      .map((s) => s.noteId),
+  );
+  if (
+    distinct.size < ctx.settings.evidenceMinSignals ||
+    personNotes.size < ctx.settings.evidenceMinPersonNotes
+  )
+    return `below the evidence bar (${distinct.size} signals, ${personNotes.size} from people's notes; needs ${ctx.settings.evidenceMinSignals} and ${ctx.settings.evidenceMinPersonNotes})`;
+  for (const q of d.questions)
+    for (const r of q.recipients)
+      if (!ctx.people.has(r.userId) && !noteAuthors.has(r.userId))
+        return 'a question names someone who was not in the run';
+  for (const o of ctx.open)
+    if (titleOverlap(d.title, o.title) >= L.DUPLICATE_OVERLAP)
+      return `a duplicate of "${o.title.slice(0, 80)}", which is open or accepted`;
+  const sources = new Set<string>(d.signals.map((s) => s.source));
+  for (const r of ctx.rejected) {
+    if (titleOverlap(d.title, r.title) < L.NEAR_DUPLICATE_OVERLAP) continue;
+    if (![...sources].some((s) => !r.sources.has(s)))
+      return `close to "${r.title.slice(0, 80)}", which was rejected, with no evidence from a new source`;
+  }
+  return null;
+}
+
+/**
+ * The gate: schema, every cited note, sourceRef and person was in the run's inputs or came back
+ * from a gateway tool in this run, the reviewer, the evidence bar, duplicates, the exploration
+ * share and the cap of N. Passing drafts come back in the order the agent sent them.
+ */
+export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
+  const out: GateOutcome = { accepted: [], dropped: [] };
+  const list = Array.isArray(rawDrafts) ? rawDrafts : [];
+  const noteAuthors = new Set<number>();
+  for (const n of ctx.notes.values())
+    if (n.authorUserId) noteAuthors.add(n.authorUserId);
+  const themes = new Set<string>();
+  const exploreMax = explorationMax(ctx.settings, ctx.maxDrafts);
+  let explored = 0;
+  for (const raw of list) {
+    const parsed = parseDraft(raw);
+    const themeKey =
+      typeof (raw as { themeKey?: unknown })?.themeKey === 'string'
+        ? String((raw as { themeKey: string }).themeKey).slice(
+            0,
+            L.THEME_KEY_MAX,
+          )
+        : '';
+    if (typeof parsed === 'string') {
+      const title = (raw as { title?: unknown })?.title;
+      out.dropped.push({
+        themeKey,
+        title: typeof title === 'string' ? title.slice(0, L.TITLE_MAX) : null,
+        reason: parsed,
+      });
+      continue;
+    }
+    const drop = (reason: string) =>
+      out.dropped.push({
+        themeKey: parsed.themeKey,
+        title: parsed.title,
+        reason,
+      });
+    if (themes.has(parsed.themeKey)) {
+      drop('a second draft for the same theme');
+      continue;
+    }
+    const problem =
+      draftProblem(parsed, ctx, noteAuthors) ??
+      (out.accepted.some(
+        (a) => titleOverlap(a.title, parsed.title) >= L.DUPLICATE_OVERLAP,
+      )
+        ? 'a duplicate of another draft in this run'
+        : null);
+    if (problem) {
+      drop(problem);
+      continue;
+    }
+    if (parsed.exploration && explored >= exploreMax) {
+      drop('over the exploration share');
+      continue;
+    }
+    if (out.accepted.length >= ctx.maxDrafts) {
+      drop(`over this run's limit of ${ctx.maxDrafts}`);
+      continue;
+    }
+    themes.add(parsed.themeKey);
+    if (parsed.exploration) explored += 1;
+    out.accepted.push(parsed);
+  }
+  return out;
+}
+
+/** Signals per source, for the draft's mix. */
+export const signalMix = (d: GateDraft): Record<string, number> => {
+  const mix: Record<string, number> = {};
+  for (const s of d.signals) mix[s.source] = (mix[s.source] ?? 0) + 1;
+  return mix;
+};
+
+/** The note copied in for a PM Agent filing: its own words, no person, no tenant. */
+export function pmFilingNote(card: {
+  title: string;
+  payload: Record<string, unknown> | null;
+}): string {
+  const p = (card.payload ?? {}) as Record<string, unknown>;
+  const line = (label: string, v: unknown) =>
+    typeof v === 'string' && v.trim() ? `${label}: ${v.trim()}` : null;
+  const opp = (p.opportunity ?? {}) as Record<string, unknown>;
+  return [
+    `PM Agent recommendation: ${card.title}`,
+    line('Problem', p.problem),
+    line('Why', p.whyHeadline),
+    line('Opportunity', opp.description),
+    line('Goal', opp.productGoal),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, L.NOTE_BODY_MAX);
+}

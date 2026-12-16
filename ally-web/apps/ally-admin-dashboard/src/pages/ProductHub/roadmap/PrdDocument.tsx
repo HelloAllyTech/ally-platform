@@ -1090,6 +1090,14 @@ export const PrdDocument: React.FC<{
   );
 };
 
+/**
+ * Whether an Opportunity reads as a written PRD document: its interview asked for sections
+ * (chunk 10p), or a product owner accepted it from the Hub agent's draft, whose PRD was written
+ * without an interview (chunk 13g).
+ */
+export const showsAsDocument = (o: HubOpportunity, interviewed: boolean): boolean =>
+  interviewed || !!o.generatedDraftId;
+
 /** The aside's "PRD sections": each needed piece's lock, and the optional ones to add. */
 export const PrdSectionsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   const all = prdSections(o);

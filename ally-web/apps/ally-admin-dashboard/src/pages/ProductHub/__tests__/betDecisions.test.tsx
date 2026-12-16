@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({ decide: vi.fn() }));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
+vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("../bugs/useHubBugs", () => ({
   useHubBugs: () => ({ allowed: false }),
   useBugsWaitingCount: () => 0,

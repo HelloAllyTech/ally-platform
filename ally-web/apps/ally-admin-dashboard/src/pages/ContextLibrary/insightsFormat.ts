@@ -173,7 +173,7 @@ export const connectionOutcome = (status: number, body: unknown): ConnectionOutc
 /**
  * Send the MCP endpoint one JSON-RPC `ping` with the new key, as Claude Code would (§9.2). A
  * plain `fetch`, not an RTK Query endpoint: the app's API slice signs every call with the admin's
- * own session, and this must carry the reader key and nothing else. Never throws.
+ * own session, and this must carry the new key and nothing else. Never throws.
  */
 export const testConnection = async (
   url: string,
@@ -203,13 +203,6 @@ export const testConnection = async (
     if (timer) clearTimeout(timer);
   }
 };
-
-/** The two lines an engineer pastes into their shell. */
-export const shellLines = (url: string, key: string): string =>
-  [`export ALLY_CONTEXT_LIBRARY_URL=${url}`, `export ALLY_CONTEXT_LIBRARY_KEY=${key}`].join("\n");
-
-/** A key's visible start, as listed: `clr_AbC12…`. */
-export const keyHint = (prefix: string): string => `${prefix}…`;
 
 /** "9 Nov 2026". */
 export const formatDay = (iso?: string | null): string => {

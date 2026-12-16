@@ -100,8 +100,8 @@ export interface ManualMcpCaller {
 }
 
 /**
- * The Product Manual's tools for coding agents, as both MCP servers serve them: the manual's own
- * (`pmk_` keys) and the one Ally MCP (`amk_` keys). Read and propose only.
+ * The Product Manual's tools for coding agents, as the one Ally MCP (`amk_` keys, `src/ally-mcp`)
+ * serves them. Read and propose only.
  */
 @Injectable()
 export class ManualMcpToolsService {

@@ -372,7 +372,9 @@ export async function* runValidatedTurn(
       turn,
       ending,
       rewritten ?? message,
-      problems.map((problem) => problem.toUser),
+      problems
+        .filter((problem) => !(rewritten && problem.settledByRewrite))
+        .map((problem) => problem.toUser),
     );
     return;
   }
@@ -600,7 +602,12 @@ async function replyProblems(
 
   if (agent.extraProblems) {
     problems.push(
-      ...(await agent.extraProblems({ name: endingName, input, message })),
+      ...(await agent.extraProblems({
+        name: endingName,
+        input,
+        message,
+        holdsQuestion: turn.held.some(isQuestionFrame),
+      })),
     );
   }
 

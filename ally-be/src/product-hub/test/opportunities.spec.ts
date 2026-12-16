@@ -207,6 +207,9 @@ class MemoryOpportunityStore implements OpportunityStorePort {
   async answers() {
     return this.answerRows;
   }
+  async generatedDraftOf() {
+    return null;
+  }
   async linkedIdeaOwners() {
     return [OTHER];
   }

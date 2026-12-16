@@ -158,6 +158,10 @@ export interface AgentUsage {
   costUsd?: number;
   /** MESH1: the provider OpenRouter routed the call to (e.g. `Azure`). */
   providerServed?: string;
+  /** MESH2: whose OpenRouter key paid (`own`: the builder's), set by the router's logger. */
+  keySource?: 'ally' | 'own';
+  /** MESH2: the call-log row's id, so the ledger row for this call carries the same id. */
+  modelCallId?: string;
 }
 
 export interface AgentTurnResult {

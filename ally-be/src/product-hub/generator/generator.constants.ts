@@ -1,0 +1,227 @@
+import type { PrdDocSectionKey } from '../prd-document/prd-document.constants';
+
+/**
+ * Chunk 13g (plan.md HP12): the weekly Opportunity generator. Every value is defined once here;
+ * migration 1995960000000-CreateProductHubGenerator repeats the enums in its CHECKs.
+ */
+
+export const GENERATION_TRIGGERS = ['schedule', 'manual'] as const;
+export type GenerationTrigger = (typeof GENERATION_TRIGGERS)[number];
+
+export const GENERATION_RUN_STATUSES = [
+  'running',
+  'finished',
+  'failed',
+  /** Nothing ran: the queue was full, the budget was spent, or there was nothing to read. */
+  'skipped',
+] as const;
+export type GenerationRunStatus = (typeof GENERATION_RUN_STATUSES)[number];
+
+export const GENERATED_DRAFT_STATES = [
+  /** Its questions wait on people. */
+  'asking',
+  /** With the product owners (an `agent` row in product_hub_owner_decisions). */
+  'with_owner',
+  'accepted',
+  /** Never reopened; the agent may propose the theme again only with new-source evidence. */
+  'rejected',
+  /** The gate refused it; the reason is on the row and in the run report. */
+  'dropped',
+] as const;
+export type GeneratedDraftState = (typeof GENERATED_DRAFT_STATES)[number];
+
+/** Settings › Hub agent: every source has its own switch (on by default, but Roadmap ideas). */
+export const HUB_AGENT_SOURCES = [
+  /** People's notes. */
+  'notes',
+  /** The product PM Agent's filings, copied in as notes, and its findings. */
+  'pm_agent',
+  'bug_hunter',
+  'ux_signals',
+  /** Report an issue: titles and stage only, never the reporter or their context. */
+  'issue_reports',
+  /** The web, through Gemini grounding on Google Search. */
+  'web',
+  /**
+   * Roadmap ideas nobody has started, read in place as people's notes (owner, 12-16: for
+   * testing the agent on real asks). Off unless switched on; never copied into notes.
+   */
+  'roadmap_ideas',
+] as const;
+
+export type HubAgentSource = (typeof HUB_AGENT_SOURCES)[number];
+
+/** What a signal may name as its source: the switches, plus rejection feedback and Opportunities. */
+export const SIGNAL_SOURCES = [
+  ...HUB_AGENT_SOURCES,
+  'feedback',
+  'opportunity',
+] as const;
+export type SignalSource = (typeof SIGNAL_SOURCES)[number];
+
+export const RECIPIENT_REASONS = [
+  'author',
+  'expertise',
+  'similar_work',
+] as const;
+export type RecipientReason = (typeof RECIPIENT_REASONS)[number];
+
+/** The generator's tools on the shared gateway, under the Hub agent (`product_hub_agent`). */
+export const GENERATOR_TOOLS = {
+  BUG_FINDINGS: 'hub_gen_bug_findings',
+  UX_SIGNALS: 'hub_gen_ux_signals',
+  ISSUE_REPORTS: 'hub_gen_issue_reports',
+  PM_FINDINGS: 'hub_gen_pm_findings',
+  WEB_SEARCH: 'hub_gen_web_search',
+  RENEW_TOKEN: 'hub_gen_renew_token',
+  SUBMIT: 'submit_drafts',
+} as const;
+
+/** The read tool each source switch gives the run (notes arrive packed, not through a tool). */
+export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
+  notes: null,
+  pm_agent: GENERATOR_TOOLS.PM_FINDINGS,
+  bug_hunter: GENERATOR_TOOLS.BUG_FINDINGS,
+  ux_signals: GENERATOR_TOOLS.UX_SIGNALS,
+  issue_reports: GENERATOR_TOOLS.ISSUE_REPORTS,
+  web: GENERATOR_TOOLS.WEB_SEARCH,
+  roadmap_ideas: null,
+};
+
+/** Each tool's sourceRef prefix (`<prefix>:<id>`), which the gate checks a signal against. */
+export const SOURCE_REF_PREFIX = {
+  note: 'note',
+  /** A Roadmap idea read in place: `idea:<ideaId>`, the draft's link back to it. */
+  idea: 'idea',
+  feedback: 'decision',
+  opportunity: 'opportunity',
+  bug_hunter: 'bug_finding',
+  ux_signals: 'ux_signal',
+  issue_reports: 'issue_report',
+  pm_agent: 'pm_finding',
+  web: 'web',
+} as const;
+
+/**
+ * The owner's defaults (2026-12-15). Off until the owner has tested it; weekly, Monday morning
+ * IST; N = 5; at most 5 drafts waiting; $30 a month, a run's cap = monthly ÷ 4; evidence bar 2
+ * signals with at least 1 person's note; exploration 1 in 5; 7 days before unanswered questions go
+ * to the product owner; every source on.
+ */
+export const HUB_AGENT_DEFAULTS = {
+  enabled: false,
+  /** 0 = Sunday … 1 = Monday (IST). */
+  weekday: 1,
+  /** The IST hour the run starts from on that day. */
+  hourIst: 9,
+  maxDrafts: 5,
+  queueMax: 5,
+  monthlyUsd: 30,
+  evidenceMinSignals: 2,
+  evidenceMinPersonNotes: 1,
+  /** One draft in this many may be exploration (0 = none). */
+  explorationOneIn: 5,
+  questionDays: 7,
+  sources: {
+    notes: true,
+    pm_agent: true,
+    bug_hunter: true,
+    ux_signals: true,
+    issue_reports: true,
+    web: true,
+    roadmap_ideas: false,
+  } as Record<HubAgentSource, boolean>,
+};
+export type HubAgentSettings = typeof HUB_AGENT_DEFAULTS;
+
+/** What each number in Settings › Hub agent may be set to (inclusive). */
+export const HUB_AGENT_BOUNDS = {
+  weekday: [0, 6],
+  hourIst: [0, 23],
+  maxDrafts: [1, 10],
+  queueMax: [1, 20],
+  monthlyUsd: [0, 200],
+  evidenceMinSignals: [2, 10],
+  evidenceMinPersonNotes: [0, 5],
+  explorationOneIn: [0, 10],
+  questionDays: [1, 30],
+} as const satisfies Partial<Record<keyof HubAgentSettings, [number, number]>>;
+
+/** The PRD sections every draft must fill (keys from prd-document.constants.ts). */
+export const GENERATOR_PRD_SECTIONS: readonly PrdDocSectionKey[] = [
+  'summary',
+  'problem',
+  'users',
+  'goal',
+  'scope',
+  'success',
+  'evidence',
+  'openQuestions',
+];
+
+export const GENERATOR_LIMITS = {
+  /** A run with less than this left this month does not start. */
+  MIN_RUN_USD: 0.05,
+  /** How far back the packer reads notes and rejection feedback. */
+  NOTES_LOOKBACK_DAYS: 120,
+  FEEDBACK_LOOKBACK_DAYS: 365,
+  NOTES_MAX: 2000,
+  FEEDBACK_MAX: 500,
+  OPPORTUNITIES_MAX: 400,
+  PEOPLE_MAX: 200,
+  GOALS_MAX: 80,
+  NOTE_BODY_MAX: 4000,
+  /** A run that never called submit_drafts is failed after this. */
+  RUN_STALE_MS: 3 * 60 * 60_000,
+  /** A run may renew its 15-minute token for this long from its start. */
+  RENEW_LIFETIME_MS: 2 * 60 * 60_000,
+  /** ally-ai answers the start at once and runs in the background. */
+  START_TIMEOUT_MS: 30_000,
+  THEME_KEY_MAX: 120,
+  TITLE_MIN: 3,
+  TITLE_MAX: 200,
+  SUMMARY_MAX: 600,
+  SUMMARY_SENTENCES_MAX: 2,
+  PRD_SECTION_MAX: 8000,
+  SIGNALS_MAX: 60,
+  QUOTE_MAX: 1000,
+  SOURCE_REF_MAX: 600,
+  CLAIMS_MAX: 60,
+  CLAIM_MAX: 2000,
+  QUESTIONS_MAX: 6,
+  QUESTION_MAX: 500,
+  ANSWERS_MIN: 2,
+  ANSWERS_MAX: 4,
+  ANSWER_OPTION_MAX: 300,
+  RECIPIENTS_MAX: 6,
+  WATCHING_MAX: 30,
+  REPORT_TEXT_MAX: 600,
+  /** A person's own answer, and a pass's note. */
+  ANSWER_MAX: 2000,
+  PASS_NOTE_MAX: 300,
+  /** Items one read tool returns. */
+  TOOL_ITEMS_MAX: 25,
+  /** Grounded web searches one run may make. */
+  WEB_SEARCHES_PER_RUN: 6,
+  /** PM Agent filings copied in as notes per tick. */
+  PM_COPY_BATCH: 50,
+  /** Runs the report list shows. */
+  RUNS_LIST_MAX: 30,
+  /** Near-duplicate: word overlap with an open or rejected Opportunity's title. */
+  DUPLICATE_OVERLAP: 0.8,
+  NEAR_DUPLICATE_OVERLAP: 0.6,
+} as const;
+
+/** The shared scheduler's tick: schedule, sweep stale runs, move drafts on, copy PM filings. */
+export const GENERATOR_TICK = {
+  interval: '15min',
+  task: 'product_hub_generator',
+} as const;
+
+/** AI task registry row for ally-be's own web searches (ally-ai's run is `product-hub-generator`). */
+export const GENERATOR_WEB_TASK_ID = 'product-hub-generator-web';
+
+/** How a person is named on a generated draft: the Hub agent wrote it. */
+export const HUB_AGENT_AUTHOR = 'Hub agent';
+/** The Hub agent's sections of an accepted PRD name no person: no user has id 0. */
+export const HUB_AGENT_EDIT_USER_ID = 0;

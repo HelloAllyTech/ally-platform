@@ -33,6 +33,12 @@ import {
 } from '../entity';
 import { ProductHubAccessService } from './product-hub-access.service';
 import {
+  HubAgentRuleError,
+  hubAgentSettings,
+  patchHubAgentSettings,
+  runCapUsd,
+} from '../generator/generator.rules';
+import {
   assertKey,
   cleanAreas,
   cleanCriteria,
@@ -168,6 +174,8 @@ export class ProductHubSettingsService {
         updatedAt: settings.updatedAt,
         updatedBy: person(settings.updatedBy),
       },
+      /** Chunk 13g: Settings › Hub agent (the weekly generator), defaults filled in. */
+      hubAgent: this.hubAgentView(settings),
       decisions: PRODUCT_HUB_DECISIONS.map((key) => {
         const row = decisions.find((d) => d.key === key);
         return {
@@ -487,6 +495,37 @@ export class ProductHubSettingsService {
       await m.getRepository(ProductHubSettings).save(row);
       await audit('general', 'update', null, null, { before, after });
     });
+  }
+
+  /**
+   * Chunk 13g: Settings › Hub agent. Audited under `general` (action `hub_agent`), so the audit
+   * table's area CHECK stays as it is.
+   */
+  async updateHubAgent(patch: Record<string, unknown>, actor: number) {
+    return this.write(actor, async (m, audit) => {
+      const row = await this.settingsRow(m);
+      const before = hubAgentSettings(row.hubAgent);
+      let after;
+      try {
+        after = patchHubAgentSettings(before, patch);
+      } catch (e) {
+        if (e instanceof HubAgentRuleError)
+          throw new BadRequestException(e.message);
+        throw e;
+      }
+      if (JSON.stringify(before) !== JSON.stringify(after)) {
+        row.hubAgent = after as unknown as Record<string, unknown>;
+        row.updatedBy = actor;
+        await m.getRepository(ProductHubSettings).save(row);
+        await audit('general', 'hub_agent', null, null, { before, after });
+      }
+      return this.hubAgentView(row);
+    });
+  }
+
+  private hubAgentView(row: ProductHubSettings) {
+    const s = hubAgentSettings(row.hubAgent);
+    return { ...s, runCapUsd: runCapUsd(s) };
   }
 
   async updateDecision(

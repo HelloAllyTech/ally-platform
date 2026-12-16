@@ -1297,7 +1297,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'from a single grounded source instead of writing a new help page or wiki entry.',
     extendVia:
       'ManualPageService.write (the single writer: scrub, revision, links) and the proposal-scoped ' +
-      'MCP tools for coding agents; new pages are imported, never committed.',
+      'tools coding agents reach through the Ally MCP; new pages are imported, never committed.',
     modules: ['ally-be:src/product-manual'],
     docs: ['ally-be:docs/product-manual.md'],
     adminRoute: '/roadmap/manual',
@@ -1452,7 +1452,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'Roleplay Lab tab, which shows every agent at work and a live skills report. Each roleplay ' +
       'has a code (LAB-001) and each run a reference (LAB-001-R12); a run keeps its transcript, ' +
       'agent activity and report as text (no score, no audio), staff add feedback on it, and Claude ' +
-      'Code reads runs and feedback through a read-only MCP to improve the roleplay. Staff can ' +
+      'Code reads runs and feedback through the Ally MCP to improve the roleplay. Staff can ' +
       'release a roleplay whose test cases all pass to organizations and pick the groups who see ' +
       'it; counselors then play it from Learn → Simulations (web and mobile) and Courses, scored ' +
       'from its skills report. Dark: switched on per admin, off by default.',

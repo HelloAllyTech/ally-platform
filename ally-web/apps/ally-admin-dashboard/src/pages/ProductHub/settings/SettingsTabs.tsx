@@ -2,6 +2,8 @@ import React from "react";
 
 import { Link, Outlet, useLocation } from "react-router-dom";
 
+import { useGetHubSettingsQuery } from "@api/productHub";
+
 import { hubCopy } from "../copy";
 import { hubPath, HUB_SEGMENTS } from "../hubRoutes";
 import { type HubToolLink, useToolLinks, withToolGate } from "../HubTools";
@@ -106,7 +108,11 @@ export const SettingsTabs: React.FC = () => {
     );
   }
 
-  const own = HUB_SETTINGS_SECTIONS.filter(x => x.key !== "old-roadmap");
+  // Chunk 13g: the Hub agent's tab only for people who edit Settings.
+  const canEdit = !!useGetHubSettingsQuery().data?.canEdit;
+  const own = HUB_SETTINGS_SECTIONS.filter(
+    x => x.key !== "old-roadmap" && (x.key !== "hub-agent" || canEdit),
+  );
   const toolTabs = [
     manual,
     toolTab(tool("strategy")),

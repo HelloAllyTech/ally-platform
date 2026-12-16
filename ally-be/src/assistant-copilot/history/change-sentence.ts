@@ -1101,7 +1101,34 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
     label: 'Safety pack',
     speech: { kind: 'choice', labels: PACKS },
   },
+  // MESH2: AI and costs. The two limits are secret (`secret` on the field): only "changed".
+  privacyLevel: {
+    speech: {
+      kind: 'choice',
+      labels: { strict: 'Strict', standard: 'Standard', open: 'Open' },
+    },
+  },
+  modelChoice: {
+    speech: {
+      kind: 'custom',
+      say: (a, b) => ({
+        change: `${modelChoiceName(a)} → ${modelChoiceName(b)}`,
+        complete: true,
+      }),
+    },
+  },
+  botMonthlyCap: { speech: { kind: 'number', unit: 'dollars' } },
+  conversationCap: { speech: { kind: 'number', unit: 'dollars' } },
 };
+
+/** MESH2: "Standard" (Ally picks) or "Choose my own", as the AI and costs card says. */
+function modelChoiceName(value: unknown): string {
+  const mode =
+    value && typeof value === 'object'
+      ? (value as { mode?: unknown }).mode
+      : value;
+  return mode === 'own' ? 'Choose my own' : 'Standard';
+}
 
 /** The registry fields this file says in words (for the guard test). */
 export const DESCRIBED_FIELDS: readonly string[] = Object.keys(FIELDS);

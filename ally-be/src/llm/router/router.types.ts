@@ -117,4 +117,14 @@ export interface RouteTicket {
   benchModel?: string;
   /** Bench only: the run id, for the call log. */
   benchRun?: string;
+  /**
+   * MESH2: the account paying with its own OpenRouter key. An opaque reference: ally-ai fetches
+   * that account's key from `GET v1/internal/model-router/key?ref=…` (service key). Never a key.
+   */
+  keyRef?: string;
+  /**
+   * MESH2: the jobs that run on the `keyRef` account's key. Only builder-choosable jobs: crisis
+   * and safety jobs are never listed, and run on Ally's key (decision 1).
+   */
+  ownJobs?: string[];
 }

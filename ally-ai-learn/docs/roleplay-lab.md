@@ -119,17 +119,18 @@ comments are appended to the run, never edited. Right after a session the tab sh
 form, then the saved conversation to comment on once the worker's log arrives; the **Runs and
 feedback** view shows every run with its conversation, comments, activity, report and feedback.
 
-**Claude Code.** ally-be serves runs, feedback and comments as a read-only MCP at
-`POST /v1/roleplay-lab/mcp`, with `rlk_` keys made in the Lab tab under **Connect Claude Code** (a
-key stops working when its owner loses the Lab toggle). Its tools are `list_lab_roleplays`, the
+**Claude Code.** ally-be serves runs, feedback and comments as the Roleplay Lab's tools on the
+one Ally MCP (`POST /v1/ally-mcp/mcp`), with an `amk_` key made in the admin's profile menu under
+**Connect Claude Code** with the Roleplay Lab ticked (the Lab's tools stop working when the key's
+owner loses the Lab toggle). Its read tools are `list_lab_roleplays`, the
 stats tools in **Learning from runs**, `list_lab_feedback {code?, version?}` (overall `feedback`
 and transcript `comments`, each with its run; without a code, across every roleplay),
 `list_lab_runs {code?, version?, before?}`, `read_lab_run {ref}` (the run with its signals,
 feedback and comments) and `read_lab_conversations` (below). They return no names: who played or
-wrote feedback stays in the admin. This
-repo's `.mcp.json` declares it as `roleplay-lab`, reading `ALLY_ROLEPLAY_LAB_URL` and
-`ALLY_ROLEPLAY_LAB_KEY`; the `roleplay-lab` skill (`.claude/skills/roleplay-lab/SKILL.md`) is how
-to improve a roleplay from it.
+wrote feedback stays in the admin. On a
+laptop the key is the user-scope `ally` server (the page's **This computer** command); a cloud
+session reads `ALLY_MCP_URL` and `ALLY_MCP_KEY` as the root `.mcp.json`'s `ally-cloud` server. The
+`roleplay-lab` skill (`.claude/skills/roleplay-lab/SKILL.md`) is how to improve a roleplay from it.
 
 **Whole conversations.** Claude Code silently drops the end of a tool answer past its output
 limit, so a long run could be read only in part. Every MCP answer is compact JSON, and one that

@@ -22,6 +22,7 @@ import {
   InterviewsHome,
   NewInterviewNotePage,
 } from "./interviews/InterviewsPages";
+import { GeneratedDraftPage } from "./needs-you/GeneratedDraftPage";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { OwnerDecisionPage } from "./needs-you/OwnerDecisionPage";
 import { RecentChatsRail } from "./RecentChats";
@@ -109,6 +110,7 @@ export const ProductHub: React.FC = () => {
             <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
             {/* 12-15 (HP11): a product owner's decision, under Decisions. */}
             <Route path={`${HUB_SEGMENTS.needsYou}/decide/:id`} element={<OwnerDecisionPage />} />
+            <Route path={`${HUB_SEGMENTS.needsYou}/drafts/:id`} element={<GeneratedDraftPage />} />
             <Route element={<ToolColumn tool="bugs" />}>
               <Route path={HUB_SEGMENTS.bugs} element={<BugsHome />} />
               <Route path={`${HUB_SEGMENTS.bugs}/report/:reportId`} element={<BugReportPage />} />

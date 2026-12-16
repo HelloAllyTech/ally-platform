@@ -14,7 +14,7 @@ today's path.
 from __future__ import annotations
 
 import time
-from typing import Optional
+from typing import Dict, Optional, Tuple
 
 import httpx
 
@@ -82,7 +82,71 @@ async def refresh(client: Optional[httpx.AsyncClient] = None) -> Optional[str]:
     return current()
 
 
+# ── MESH2: a builder's own key, per billing account ───────────────────────
+#
+# The route ticket names the paying account (``keyRef``), never a key. Its key is
+# fetched from the same endpoint with ``?ref=`` and kept here 5 minutes. ally-be
+# answers null when the account doesn't pay with its own key or OpenRouter
+# refused it: then there is no key, and the call is refused (never Ally's key in
+# its place). A failed fetch keeps the last answer for that account.
+
+_OWN_MAX = 256
+_own: Dict[str, Tuple[Optional[str], float]] = {}
+
+
+def own_current(ref: Optional[str]) -> Optional[str]:
+    """The account's own key as last fetched, or None."""
+    if not ref:
+        return None
+    entry = _own.get(ref)
+    return entry[0] if entry else None
+
+
+async def refresh_own(
+    ref: Optional[str], client: Optional[httpx.AsyncClient] = None
+) -> Optional[str]:
+    """Fetch an account's own key when its cached answer is stale. Never raises."""
+    if not ref:
+        return None
+    now = time.monotonic()
+    entry = _own.get(ref)
+    if entry is not None and now - entry[1] < CACHE_SECONDS:
+        return entry[0]
+    endpoint = getattr(settings.ALLY_CORE, "ENDPOINT", None)
+    api_key = getattr(settings.ALLY_CORE, "API_KEY", None)
+    if not endpoint or not api_key:
+        return own_current(ref)
+    value = own_current(ref)
+    try:
+        own = client is None
+        http = client or httpx.AsyncClient(timeout=httpx.Timeout(5.0))
+        try:
+            response = await http.get(
+                f"{endpoint}{KEY_PATH}",
+                params={"ref": ref},
+                headers={"x-api-key": api_key, "Accept": "application/json"},
+            )
+        finally:
+            if own:
+                await http.aclose()
+        if response.status_code == 200:
+            got = (response.json() or {}).get("apiKey")
+            value = got if isinstance(got, str) and got else None
+        else:
+            # The status only: never the body, which could carry the key.
+            logger.warning(
+                "Own key fetch from ally-be answered %s", response.status_code
+            )
+    except Exception as e:  # noqa: BLE001 — keep the last answer on any failure
+        logger.warning("Own key fetch from ally-be failed: %s", type(e).__name__)
+    if len(_own) >= _OWN_MAX and ref not in _own:
+        _own.pop(next(iter(_own)))
+    _own[ref] = (value, now)
+    return value
+
+
 def reset() -> None:
     """Tests only."""
     global _cached, _fetched_at, _fetching
     _cached, _fetched_at, _fetching = None, None, False
+    _own.clear()

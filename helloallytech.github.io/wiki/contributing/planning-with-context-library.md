@@ -10,13 +10,13 @@ last_reconciled: 2026-12-15
 The **Context Library** is Ally's own retrieval library: product, UX and engineering principles
 distilled from documentation the team chose, learning-design principles, and the lessons Ally's
 own agents (Builder and Bug Hunter) write as they work. It is run by ally-be and reaches Claude
-Code over MCP as the `context-library` server, so the guidance is available at the moment a
+Code over MCP through the one Ally MCP (the `ally` server), so the guidance is available at the moment a
 decision is being made rather than in review, when re-deciding is expensive.
 
 Every chunk lives in a **collection** and carries a **code** whose prefix names the collection —
 `FP-0142` is a First Principles item, for example. Each caller of the library reads only the
-collections granted to it. Engineers' keys are read-only, and learner-facing, clinical,
-organisation and tenant content is never granted to them. `list_collections` shows what your key
+collections granted to it. Engineers' access is read-only, and learner-facing, clinical,
+organisation and tenant content is never granted to it. `list_collections` shows what your key
 can search today; the set grows as the library does.
 
 ## The rule
@@ -52,111 +52,84 @@ The split matters. **An agent reaches the library on its own initiative, at the 
 judgement actually comes up** — usually mid-implementation, long after any planning step. The
 prompt is the *human* entry point, for when you want the context in front of you rather than in a
 session's working memory: it takes a whole task description, and Claude Code lists it among the
-slash commands for the `context-library` server.
+slash commands for the `ally` server.
 
 ### Connecting Claude Code (once per engineer)
 
-1. In Ally's admin dashboard, open **Context Library → Connect Claude Code** and create a
-   **read-only key**. The sheet shows the two values you need; the key is shown once, so copy
-   it then. While it is on screen, **Test connection** sends the library a ping with it and says
-   whether it answered, turned the key away, or could not be reached.
-2. Export both in your shell profile, using the values the sheet shows:
+The library's three tools and the `planning_context` prompt come through the **Ally MCP**: one
+server that carries the Context Library, Product Manual, Roleplay Lab and Blog tools behind a single
+key.
 
-   ```bash
-   export ALLY_CONTEXT_LIBRARY_URL="<the URL shown in the sheet>"
-   export ALLY_CONTEXT_LIBRARY_KEY="<the key shown in the sheet>"
-   ```
-
-3. Start a new agent session in an Ally repo and approve the `context-library` server when it
-   prompts — project-scoped MCP servers need approval once per project.
-
-**Using the Claude desktop app?** It is launched from the Dock or Finder, not from a shell, so it
-never reads your shell profile — the two variables expand to nothing and the server fails with
-*"'url' is not a valid URL"*. Give the app's launch environment the same values, from a terminal
-that has them:
-
-```bash
-launchctl setenv ALLY_CONTEXT_LIBRARY_URL "$ALLY_CONTEXT_LIBRARY_URL"; launchctl setenv ALLY_CONTEXT_LIBRARY_KEY "$ALLY_CONTEXT_LIBRARY_KEY"
-```
-
-Then quit the app fully (⌘Q) and reopen it. `launchctl setenv` lasts until you log out or
-restart, so to keep it, have a login item run the same two commands (a LaunchAgent with
-`RunAtLoad` that reads the values from your shell profile, so the key is never copied into a
-second file). Sessions launched from a terminal with `claude` need none of this.
-
-**Want the library outside the app directories too** — the monorepo root, or another repo
-entirely? Add it once at user scope, which every session on your machine sees:
-
-```bash
-claude mcp add --scope user --transport http context-library "$ALLY_CONTEXT_LIBRARY_URL" --header "Authorization: Bearer $ALLY_CONTEXT_LIBRARY_KEY"
-```
-
-This writes both values into your own `~/.claude.json` (private to your account, never a repo), so
-re-run it after you rotate the key. Inside an app directory the committed project entry of the
-same name takes precedence, so the desktop-app step above still applies there.
-
-Never commit either value or paste it into a page, issue or PR. The repos only ever reference the
-variable names.
-
-**Or use one key for all of Ally's tools.** The same three tools and the `planning_context`
-prompt also come through the **Ally MCP**: one server that carries the Context Library, Product
-Manual, Roleplay Lab and Blog tools behind a single key. It is the quicker setup for a new laptop
-or a cloud session:
-
-1. In Ally's admin dashboard, open your **profile menu → Connect Claude Code**. Tick the tools you
-   want (only the ones you have access to can be ticked), name the key and create it. The key is
-   shown once, with **Test connection** beside it.
-2. **On a laptop**, run the one `claude mcp add --scope user … ally …` command the page shows
-   (tab **This computer**). It adds a server named `ally` for every folder, in the terminal and in
-   the desktop app, with no variables to export. **For cloud sessions**, paste the two lines from
-   the **Cloud sessions** tab (`ALLY_MCP_URL`, `ALLY_MCP_KEY`) into the cloud environment's
-   variables; the monorepo root's `.mcp.json` reads them as the `ally-cloud` server.
+1. In Ally's admin dashboard, open your **profile menu → Connect Claude Code**. Tick the Context
+   Library and any other tools you want (only the ones you have access to can be ticked), name the
+   key and create it. The key is shown once, so copy it then. While it is on screen, **Test
+   connection** sends a ping with it and says whether it answered, turned the key away, or could
+   not be reached.
+2. **On a laptop**, run the one `claude mcp add --scope user … ally …` command the page shows (tab
+   **This computer**). It adds a server named `ally` for every folder, in the terminal and in the
+   desktop app. The key goes into your own `~/.claude.json` (private to your account, never a
+   repo), so there is no variable to export and nothing the desktop app can miss; re-run it with
+   a new key after you revoke one. **For cloud sessions**, paste the two lines from the **Cloud
+   sessions** tab (`ALLY_MCP_URL`, `ALLY_MCP_KEY`) into the cloud environment's variables; the
+   monorepo root's `.mcp.json` reads them as the `ally-cloud` server.
+3. Start a new agent session.
 
 The two have different names on purpose: a server in a repo's `.mcp.json` overrides a user-scope
 server of the same name in that repo, even when its variables are unset, which would break the
-laptop setup at the monorepo root.
+laptop setup at the monorepo root. On a laptop, `ally-cloud` itself fails at the monorepo root
+(its variables are unset there); that is expected, and `ally` carries the tools.
 
 The same key can also carry **Ally admin**: tools that find, read and (if you tick "Can make
 changes") change anything you can in the admin dashboard, as you. Every platform admin can tick
 it (there is no toggle); it starts unticked on the page, and a key with it stops working after 90
 days.
 
-Through the Ally MCP the Context Library tools have the same read-only grants as a reader key, and
+Through the Ally MCP the Context Library tools have read-only grants, and
 each call checks that the key's owner still has the Context Library. A key made before you had
-access to a tool never gains it; make a new one. Use the Ally MCP **or** a `context-library` reader
-key in a session, not both, or every tool is listed twice.
+access to a tool never gains it; make a new one.
+
+**Moving from the old setup.** Before the Ally MCP each tool had its own server and key (this
+library's came from **Context Library → Connect Claude Code**). Those were removed, and their keys
+no longer work. Remove
+the old `context-library` server (`claude mcp remove context-library`, with `--scope user` if you
+added it there), and the two variables it read from your shell profile and from anything that set
+them for the desktop app (`launchctl setenv`, a LaunchAgent).
+
+Never commit a key or paste it into a page, issue or PR.
 
 **What each repo commits**, so a session is wired up the moment it starts:
 
 | File | What it does |
 |---|---|
-| `.mcp.json` | Declares the `context-library` HTTP server. It carries **no endpoint and no credential** — it expands `ALLY_CONTEXT_LIBRARY_URL` and `ALLY_CONTEXT_LIBRARY_KEY` from your environment |
 | `CLAUDE.md` / `AGENTS.md` | State the rule above, so it is in context from the first turn |
 | `.claude/skills/context-library/SKILL.md` | A skill whose description names the trigger moments. Its one-line description stays in context every turn, so the rule keeps re-asserting itself deep into a long session |
 
-Every app directory commits all three — `ally-be`, `ally-ai`, `ally-ai-learn`, `ally-web`,
-`ally-mobile` and the wiki source. The monorepo root commits none, so a session started there has
-no library unless you added it at user scope (above).
+Every app directory commits both — `ally-be`, `ally-ai`, `ally-ai-learn`, `ally-web`,
+`ally-mobile` and the wiki source. None commits a `.mcp.json`: on a laptop the user-scope `ally`
+server covers every folder. The monorepo root's `.mcp.json` declares only `ally-cloud`, for cloud
+sessions. It carries **no endpoint and no credential**: it expands `ALLY_MCP_URL` and
+`ALLY_MCP_KEY` from the environment.
 
-**Builder's design runs need no key of their own.** Builder's runner reaches the same MCP
-endpoint with the platform's service-to-service key (the `X-API-Key` it already uses for every
-other ally-be call), which the endpoint accepts in place of a reader key with exactly the same
-read-only grants. It is compared in constant time by ally-be's shared service-key check, the same
-one the Agents v2 tool gateway uses. So the Builder workflow has no Context Library setting to configure; setting
-`ALLY_CONTEXT_LIBRARY_URL` and `ALLY_CONTEXT_LIBRARY_KEY` for it is only an override. Engineers'
-own sessions still use a reader key, as above.
+**Builder's design runs need no key of their own.** Builder's runner reaches the Context Library's
+own MCP endpoint with the platform's service-to-service key (the `X-API-Key` it already uses for
+every other ally-be call), with the same read-only grants. It is compared in constant time by
+ally-be's shared service-key check, the same one the Agents v2 tool gateway uses. So the Builder
+workflow has no Context Library setting to configure. That endpoint accepts only the service key;
+engineers use the Ally MCP.
 
-**Checking it works** — ask the session to list the `context-library` tools. `search_context`,
-`get_chunks` and `list_collections` should all be there, alongside the `planning_context` prompt.
+**Checking it works** — ask the session to list the `ally` server's tools (`ally-cloud` in a cloud
+session). `search_context`, `get_chunks` and `list_collections` should all be there, alongside the
+`planning_context` prompt.
 
 **If the server is missing or every call fails:**
 
 | Symptom | Likely cause |
 |---|---|
-| No `context-library` server in the session | One of the two variables was unset in the shell that launched the session, or the server was never approved. Export both and start a new session — `.mcp.json` is read at startup |
-| The server fails with *"'url' is not a valid URL"* | The session was launched without the variables — almost always the desktop app, which doesn't read your shell profile. See **Using the Claude desktop app?** above |
-| Every call is refused as unauthorised | The key was revoked or mistyped — create a new one in the Connect Claude Code sheet |
-| Calls cannot connect | The URL is wrong, or the network or server is down. Check the URL against the one the sheet shows; **Test connection** on a newly created key tells a refused key from an unreachable library (the sheet can only test a key while it is showing it) |
+| No `ally` server in the session | The page's **This computer** command was never run on this machine, or the session started before it ran. Run it and start a new session; `claude mcp list` shows what is set up |
+| `ally` is there but has no `search_context` | The key does not carry the Context Library, or its owner no longer has it. Make a new key with it ticked |
+| `ally-cloud` fails with *"'url' is not a valid URL"* | In a cloud session, `ALLY_MCP_URL` or `ALLY_MCP_KEY` is missing from the environment. On a laptop at the monorepo root this is expected: use `ally` |
+| Every call is refused as unauthorised | The key was revoked or mistyped, or it is an old per-tool key. Create a new one under **profile menu → Connect Claude Code** |
+| Calls cannot connect | The URL is wrong, or the network or server is down. Check the URL against the one the page shows; **Test connection** on a newly created key tells a refused key from an unreachable server (the page can only test a key while it is showing it) |
 
 None of these says anything about what the library holds. Do not work around a broken connection
 by skipping the library silently: fix it, or say in the plan that the Context Library was
@@ -236,7 +209,8 @@ path any more.
 From 2026-08-07 product guidance came from a third-party MCP server reached through a committed
 bridge script and a skill in every repo. On **2026-11-09** it was replaced by the Context Library,
 as part of moving every retrieval-shaped system at Ally into one library: each repo's `.mcp.json`
-now declares `context-library`, and the bridge, the old skill and the old tools are gone. Older
+declared `context-library`, and the bridge, the old skill and the old tools went. Later the per-tool
+servers and keys gave way to the one Ally MCP (above). Older
 plans that cite guidance items by title are history; those titles are not Context Library codes.
 
 Two lessons from that period still apply:

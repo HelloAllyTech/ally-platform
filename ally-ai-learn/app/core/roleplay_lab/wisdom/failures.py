@@ -11,8 +11,8 @@ rest from a working copy:
 * ``--longcall report.json``: every flagged turn of a long-call report
   (``devtools.longcall --out``): role slips, repetition, early insight.
 
-``--dry-run`` prints the records without writing them. Writing needs a key
-with write scope (``ALLY_ROLEPLAY_LAB_KEY``).
+``--dry-run`` prints the records without writing them. Writing needs an Ally
+MCP key with Lab write (``ALLY_MCP_KEY``).
 """
 
 from __future__ import annotations

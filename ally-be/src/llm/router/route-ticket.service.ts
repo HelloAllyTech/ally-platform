@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { usageContext } from 'src/billing/context/usage-context';
 import { LoggerService } from 'src/logger/logger.service';
 import { BenchRoute, currentBenchRoute } from './bench-route.context';
-import { ModelRouterSettingsService } from './model-router-settings.service';
+import {
+  ModelRouterSettingsService,
+  ownAllowlist,
+} from './model-router-settings.service';
 import {
   allowedModelsFor,
   isAllowedOwnModel,
@@ -36,20 +39,39 @@ export class RouteTicketService {
     const bench = currentBenchRoute();
     if (bench) return this.benchTicket(bench, chatbotId);
     if (!this.settings.enabled()) return null;
-    const state = await this.settings.routing();
-    if (!state.routerEnabled) return null;
-    const jobsOn = state.jobsOn;
+    const botId = chatbotId ?? usageContext.current()?.chatbotId ?? null;
+    const [state, ownKey] = await Promise.all([
+      this.settings.routing(),
+      // MESH2: an account paying with its own key routes its choosable jobs on that key, even
+      // before Ally's own key is set.
+      // A hand-built settings stub without MESH2 means no own key, as before.
+      typeof (this.settings as Partial<ModelRouterSettingsService>)
+        .ownKeyFor === 'function'
+        ? this.settings.ownKeyFor(
+            botId,
+            usageContext.current()?.payerAccountId ?? null,
+          )
+        : null,
+    ]);
+    if (!state.routerEnabled && !ownKey) return null;
+    const jobsOn = state.routerEnabled ? state.jobsOn : new Set<string>();
+    const ownJobs = ownKey
+      ? ROUTER_TABLE.filter(
+          (job) =>
+            job.runtime === 'ally-ai' &&
+            job.path === 'openrouter' &&
+            builderMayChoose(job),
+        ).map((job) => job.id)
+      : [];
     const aiJobs = ROUTER_TABLE.filter(
       (job) =>
         job.runtime === 'ally-ai' &&
         job.path === 'openrouter' &&
-        jobsOn.has(job.id),
+        (jobsOn.has(job.id) || ownJobs.includes(job.id)),
     );
     if (!aiJobs.length) return null;
 
-    const bot = await this.settings.bot(
-      chatbotId ?? usageContext.current()?.chatbotId ?? null,
-    );
+    const bot = await this.settings.bot(botId);
     const privacy = bot?.privacy ?? PrivacyLevel.STANDARD;
     const direct = state.sendAllDirect;
     const unavailable = state.unavailable ?? {
@@ -67,8 +89,10 @@ export class RouteTicketService {
     };
     const models: Record<string, string> = {};
     if (bot?.modelChoice.mode === 'own') {
-      const allowlist =
-        state.allowlist ?? allowedModelsFor(bot.accountId, bot.chatbotId);
+      const allowlist = ownAllowlist(
+        state.allowlist ?? allowedModelsFor(bot.accountId, bot.chatbotId),
+        ownKey,
+      );
       for (const job of aiJobs) {
         const own = bot.modelChoice.jobs?.[job.id];
         if (
@@ -108,6 +132,9 @@ export class RouteTicketService {
       ...(Object.keys(table).length ? { table } : {}),
       language: bot?.language ?? null,
       template: bot?.template ?? null,
+      ...(ownKey && ownJobs.length
+        ? { keyRef: ownKey.accountId, ownJobs }
+        : {}),
     };
   }
 

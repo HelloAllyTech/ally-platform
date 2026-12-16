@@ -1,0 +1,347 @@
+"""Deterministic stand-ins for the generator's models: a rule-following chat model
+(main agent, namer, researcher loop, drafter, reviewer) and a topic embedder.
+
+They test the wiring and every rule code enforces, not model quality: the live eval
+(`scripts/product_hub_generator_eval.py`) measures that on real Gemini.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+from typing import Any, Dict, List, Optional
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.utils.function_calling import convert_to_openai_tool
+from pydantic import Field
+
+TOPICS: Dict[str, List[str]] = {
+    "offline": [
+        "offline",
+        "signal drops",
+        "network",
+        "no connection",
+        "reconnect",
+        "internet",
+        "back online",
+    ],
+    "supervise": [
+        "team view",
+        "my team",
+        "team is doing",
+        "team overview",
+        "supervisors visit",
+        "across my team",
+    ],
+    "pdf": ["pdf"],
+    "leaderboard": ["leaderboard", "ranking"],
+    "calendar": ["calendar"],
+    "darkmode": ["dark mode"],
+}
+TITLES = {
+    "offline": (
+        "Work lost when offline",
+        "Counsellors lose practice work when the network drops.",
+    ),
+    "supervise": (
+        "No view across my team",
+        "Supervisors cannot see trends across my team.",
+    ),
+    "pdf": ("Export reports as pdf", "People want session reports as pdf."),
+    "leaderboard": ("Learner leaderboard ranking", "Learners want a leaderboard."),
+    "calendar": ("Calendar sync for practice", "Practice is not in the calendar."),
+    "darkmode": ("Dark mode", "The screen is too bright: dark mode."),
+}
+GOALS = {"offline": "goal-field", "supervise": "goal-supervise"}
+DIMS = 24
+
+
+def topics_of(text: str) -> List[str]:
+    t = (text or "").lower()
+    return [k for k, words in TOPICS.items() if any(w in t for w in words)]
+
+
+def topic_embed(text: str) -> List[float]:
+    """offline and supervise share a dimension, so a note on both sits close to
+    each (cos 0.82) while the two themes stay apart (cos 0.5)."""
+    v = [0.0] * DIMS
+    found = topics_of(text)
+    index = {k: i for i, k in enumerate(TOPICS)}
+    for k in found:
+        v[index[k]] = 1.0
+        if k in ("offline", "supervise"):
+            v[len(TOPICS)] = 1.0
+    if not found:
+        h = int(hashlib.sha256(text.encode()).hexdigest(), 16)
+        v[len(TOPICS) + 1 + h % (DIMS - len(TOPICS) - 1)] = 1.0
+    n = math.sqrt(sum(x * x for x in v)) or 1.0
+    return [x / n for x in v]
+
+
+async def fake_embedder(model: str, texts: List[str]) -> List[List[float]]:
+    return [topic_embed(t) for t in texts]
+
+
+def _ai(text: str = "", calls: Optional[List[Dict[str, Any]]] = None) -> AIMessage:
+    return AIMessage(
+        content=text,
+        tool_calls=[
+            {
+                "name": c["name"],
+                "args": c.get("args", {}),
+                "id": f"call-{i}-{c['name']}",
+            }
+            for i, c in enumerate(calls or [])
+        ],
+        usage_metadata={
+            "input_tokens": 2000,
+            "output_tokens": 300,
+            "total_tokens": 2300,
+        },
+    )
+
+
+def _payload(messages) -> Dict[str, Any]:
+    text = str(
+        next(m for m in reversed(messages) if isinstance(m, HumanMessage)).content
+    )
+    start = text.find("{")
+    return json.loads(text[start:]) if start >= 0 else {}
+
+
+class RuleModel(BaseChatModel):
+    """Answers from the bound tools and the conversation, like a careful agent."""
+
+    bound: List[str] = Field(default_factory=list)
+    log: List[str] = Field(default_factory=list)
+    fail_main: bool = False
+
+    @property
+    def _llm_type(self) -> str:
+        return "rule"
+
+    def bind_tools(self, tools, *, tool_choice=None, **kwargs):
+        clone = self.model_copy()
+        clone.bound = [convert_to_openai_tool(t)["function"]["name"] for t in tools]
+        clone.log = self.log
+        return clone
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+        msg = self._answer(messages)
+        self.log.append(",".join(self.bound) or "plain")
+        return ChatResult(generations=[ChatGeneration(message=msg)])
+
+    async def _agenerate(self, messages, stop=None, run_manager=None, **kwargs):
+        return self._generate(messages, stop, run_manager, **kwargs)
+
+    # --- policies --------------------------------------------------------------
+
+    def _answer(self, messages) -> AIMessage:
+        b = set(self.bound)
+        if "submit_names" in b:
+            return self._names(_payload(messages))
+        if "submit_draft" in b:
+            return self._draft(_payload(messages))
+        if "submit_review" in b:
+            yes = {"answer": "yes", "evidence": "the cited notes say so"}
+            return _ai(
+                calls=[
+                    {
+                        "name": "submit_review",
+                        "args": {
+                            "supported": yes,
+                            "not_duplicate": yes,
+                            "fits_strategy": yes,
+                        },
+                    }
+                ]
+            )
+        if "submit_findings" in b:
+            return self._research(messages)
+        if "task" in b:
+            if self.fail_main:
+                raise RuntimeError("main agent model is down")
+            return self._main(messages)
+        return _ai("ok")
+
+    def _names(self, p: Dict[str, Any]) -> AIMessage:
+        themes = []
+        for c in p["clusters"]:
+            by_topic: Dict[str, List[str]] = {}
+            for n in c["notes"]:
+                for t in topics_of(n["text"]):
+                    by_topic.setdefault(t, []).append(n["ref"])
+            for n in c.get("nearbyNotesFromOtherClusters") or []:
+                for t in topics_of(n["text"]):
+                    if t in by_topic:
+                        by_topic[t].append(n["ref"])
+            for topic, members in by_topic.items():
+                title, problem = TITLES[topic]
+                themes.append(
+                    {
+                        "cluster": c["cluster"],
+                        "key": topic,
+                        "title": title,
+                        "problem": problem,
+                        "members": members,
+                    }
+                )
+        return _ai(calls=[{"name": "submit_names", "args": {"themes": themes}}])
+
+    def _draft(self, p: Dict[str, Any]) -> AIMessage:
+        key = p["theme"]["key"]
+        refs = [s["ref"] for s in p["signals"] if s.get("bears") != "contradicts"]
+        people = p["peopleYouMayAsk"]
+        recipients = []
+        for why in ("author", "expertise", "similar_work"):
+            hit = next((x for x in people if x["why"] == why), None)
+            if hit:
+                recipients.append({"userId": hit["userId"], "why": why})
+        args = {
+            "title": p["theme"]["title"],
+            "summary": f"{p['theme']['problem']} It matters to those who wrote in.",
+            "strategyGoalId": GOALS.get(re.sub(r"-\d+$", "", key), "none"),
+            "prd": {s: f"{s}: from the notes." for s in p["requiredSections"]},
+            "claims": [
+                {
+                    "section": "problem",
+                    "text": p["theme"]["problem"],
+                    "signalRefs": refs,
+                }
+            ],
+            "questions": [
+                {
+                    "text": "How often does this happen?",
+                    "proposedAnswers": ["Daily", "Weekly"],
+                    "recipients": recipients[:2],
+                }
+            ],
+        }
+        return _ai(calls=[{"name": "submit_draft", "args": args}])
+
+    def _research(self, messages) -> AIMessage:
+        tools = [t for t in self.bound if t != "submit_findings"]
+        results = [m for m in messages if isinstance(m, ToolMessage)]
+        if not results and tools:
+            question = str(messages[-1].content)
+            topic = (topics_of(question) or ["none"])[0]
+            query = " ".join(TOPICS.get(topic, ["x"]))
+            return _ai(calls=[{"name": t, "args": {"query": query}} for t in tools])
+        findings = []
+        for m in results:
+            try:
+                data = json.loads(m.content)
+            except ValueError:
+                continue
+            items = (data.get("items") or []) if isinstance(data, dict) else []
+            for r in items:  # G3's answer: {ok, source, items: [{sourceRef, ...}]}
+                findings.append(
+                    {
+                        "ref": r["sourceRef"],
+                        "quote": r["text"][:80],
+                        "bears": "confirms",
+                    }
+                )
+        return _ai(calls=[{"name": "submit_findings", "args": {"findings": findings}}])
+
+    def _main(self, messages) -> AIMessage:
+        done = [m for m in messages if isinstance(m, ToolMessage)]
+        grouping = next(
+            (str(m.content) for m in done if "over the bar" in str(m.content)), ""
+        )
+        over = re.findall(r"^- ([a-z0-9-]+): .*meets the bar", grouping, re.M)
+        below = re.findall(
+            r"^- ([a-z0-9-]+): .*below the bar: ([^;)]*)", grouping, re.M
+        )
+        research = next(
+            (str(m.content) for m in done if "Research done" in str(m.content)), ""
+        )
+        lifted = re.findall(r"^- ([a-z0-9-]+): .*now meets the bar", research, re.M)
+        to_draft = over + [k for k in lifted if k not in over]
+        step = len(done)
+        if step == 0:
+            return _ai(
+                calls=[
+                    {
+                        "name": "task",
+                        "args": {
+                            "subagent_type": "grouping",
+                            "description": "Group this week's signals.",
+                        },
+                    }
+                ]
+            )
+        if step == 1:
+            return _ai(
+                calls=[
+                    {
+                        "name": "task",
+                        "args": {
+                            "subagent_type": "researcher",
+                            # Over the bar, and below it where research may lift it.
+                            "description": "Research "
+                            + ", ".join(over + [k for k, _ in below]),
+                        },
+                    }
+                ]
+            )
+        if step == 2:
+            return _ai(
+                calls=[
+                    {
+                        "name": "task",
+                        "args": {
+                            "subagent_type": "drafter",
+                            "description": "Draft " + ", ".join(to_draft),
+                        },
+                    }
+                ]
+            )
+        if step == 3:
+            return _ai(
+                calls=[
+                    {
+                        "name": "task",
+                        "args": {
+                            "subagent_type": "reviewer",
+                            "description": "Review " + ", ".join(to_draft),
+                        },
+                    }
+                ]
+            )
+        if step == 4:
+            first = _payload(
+                messages[:1] + [m for m in messages if isinstance(m, HumanMessage)][:1]
+            )
+            lessons = [
+                {
+                    "decisionId": d["decisionId"],
+                    "lesson": "The owner rejected this: " + d["feedback"][:80],
+                }
+                for d in first.get("newOwnerDecisions") or []
+            ]
+            return _ai(
+                calls=[
+                    {
+                        "name": "finish",
+                        "args": {
+                            "watching": [
+                                {"themeKey": k, "missing": m} for k, m in below
+                            ],
+                            "lessons": lessons,
+                        },
+                    }
+                ]
+            )
+        return _ai("Done.")
+
+
+def models_factory(model: RuleModel):
+    def build(name: str, max_tokens: int, **_: Any):
+        return model
+
+    return build

@@ -2001,6 +2001,38 @@ const ENTRIES: LeverEntry[] = [
 
   // ── Channels ───────────────────────────────────────────────────────────────────────────────
   {
+    key: 'ai_privacy',
+    label: 'Privacy',
+    group: 'safety_privacy',
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['privacyLevel'],
+      today:
+        'Stored on the bot; Open is set only on the screen, after its warning is ticked.',
+    },
+    value: { kind: 'choice', values: ['strict', 'standard', 'open'] },
+    default: { from: 'the safety setting: mental health bots start at strict' },
+    changes:
+      'Which models may read people’s messages: only ones that don’t keep or train on them, standard ones, or any on Ally’s list.',
+    worksAs: 'code',
+    whenToUse: ['privacy', 'data', 'which models see', 'keep messages'],
+    control: {
+      class: 'confirm',
+      tighten: 'owner',
+      loosen: 'owner',
+      loosening: 'Moving from Strict to Standard, or to Open.',
+    },
+    cost: NO_COST,
+    howToSee: [
+      { by: 'checkup', kind: 'answer' },
+      { by: 'screen', shows: 'Settings, AI and costs' },
+    ],
+    channels: both('The same on every channel.'),
+    affectsReplies: true,
+    needsSwitch: 'wallet',
+  },
+  {
     key: 'chat_page_look',
     label: 'Chat page look',
     group: 'channels',
@@ -2503,6 +2535,77 @@ const ENTRIES: LeverEntry[] = [
     howToSee: [{ by: 'checkup', kind: 'answer' }],
     channels: both('The same on every channel.'),
     affectsReplies: true,
+  },
+  // ── MESH2: AI and costs (Settings, AI and costs; the creator only) ──
+  {
+    key: 'ai_models',
+    label: 'Models',
+    group: 'running',
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['modelChoice'],
+      today:
+        'Standard (Ally picks), or one model per part from the allowed list; safety checks always use Ally’s.',
+    },
+    value: { kind: 'choice', values: ['standard', 'own'] },
+    default: { value: 'standard' },
+    changes: 'Which models answer, translate and read its knowledge.',
+    worksAs: 'code',
+    whenToUse: ['use this model', 'cheaper model', 'faster', 'gpt', 'claude'],
+    control: { class: 'confirm', tighten: 'owner', loosen: 'owner' },
+    cost: {
+      effect: 'can_raise',
+      note: 'A different model can cost more per reply.',
+    },
+    howToSee: [{ by: 'checkup', kind: 'answer' }],
+    channels: both('The same on every channel.'),
+    affectsReplies: true,
+    needsSwitch: 'wallet',
+  },
+  {
+    key: 'spending_limits',
+    label: 'Spending limits',
+    group: 'running',
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['botMonthlyCap', 'conversationCap'],
+      today:
+        'Separate from the budget; each change is its own confirm card, with the exact amount the person named.',
+    },
+    value: {
+      kind: 'parts',
+      parts: {
+        month: { kind: 'number', min: 0.05, max: 100000, unit: 'dollars' },
+        conversation: {
+          kind: 'number',
+          min: 0.05,
+          max: 100000,
+          unit: 'dollars',
+        },
+      },
+    },
+    default: { from: 'no limit' },
+    changes:
+      'The most it may spend in a month, and in one conversation; at a limit people get a short notice with crisis information.',
+    worksAs: 'code',
+    whenToUse: [
+      'limit',
+      'cap',
+      'no more than',
+      'per month',
+      'per conversation',
+    ],
+    control: { class: 'confirm', tighten: 'owner', loosen: 'owner' },
+    cost: {
+      effect: 'can_raise',
+      note: 'A higher limit lets it spend more.',
+    },
+    howToSee: [{ by: 'screen', shows: 'Settings, AI and costs' }],
+    channels: both('Counts spend on every channel.'),
+    affectsReplies: false,
+    needsSwitch: 'wallet',
   },
   {
     key: 'temperature',

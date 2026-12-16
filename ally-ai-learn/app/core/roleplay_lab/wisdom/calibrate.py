@@ -9,7 +9,7 @@ staff (``lab_judge_calibration``). A judge is *uncalibrated* until 30 lines
 are compared.
 
 Only lines this judge version has not judged are run, so it is cheap to run
-again. Needs the worker's ``.env`` (models) and a write-scoped key.
+again. Needs the worker's ``.env`` (models) and an Ally MCP key with Lab write.
 """
 
 from __future__ import annotations

@@ -10,8 +10,11 @@ import {
   validatePlan,
 } from '../../util/roleplay-interview-brief.util';
 import {
+  ROLEPLAY_INTERVIEW_RECEIPT_VOCABULARY,
+  roleplayInterviewPlanEditProblems,
   roleplayInterviewProseQuestionProblems,
   roleplayInterviewQuestionProblems,
+  roleplayInterviewThirdPersonProblems,
 } from '../../util/roleplay-interview-turn.util';
 import { COMPLETE_BRIEF, PLAN_INPUT } from './roleplay-interview-fixtures';
 import { refusedQuestionReply } from '../roleplay-interview-orchestrator.service';
@@ -676,6 +679,88 @@ describe('a question asked without a card (Ankita, 2026-12-11)', () => {
     expect(outOfQuestions('Which voice should the parent have?')).toEqual([
       'question_in_prose',
     ]);
+  });
+
+  it('does not warn that the agent stopped when a card goes out with the reply', () => {
+    expect(
+      roleplayInterviewProseQuestionProblems(
+        {
+          name: 'finish_turn',
+          message: 'Here is the client.',
+          holdsQuestion: true,
+        },
+        false,
+      ),
+    ).toEqual([]);
+    const [ready] = roleplayInterviewProseQuestionProblems(
+      { name: 'finish_turn', message: "I'm ready to draft the plan now." },
+      false,
+      null,
+      true,
+      true,
+    );
+    expect(ready.toModel).toContain('call propose_plan now');
+    expect(ready.settledByRewrite).toBe(true);
+  });
+
+  it("shows the reviewer's findings, not its note to the model", () => {
+    const line = ROLEPLAY_INTERVIEW_RECEIPT_VOCABULARY.describeFailure!({
+      id: 'c1',
+      name: 'propose_plan',
+      input: {},
+      result: {
+        ok: false,
+        error: 'plan_critique',
+        message:
+          'A reviewer read the plan before the trainer sees it and found problems. The trainer ' +
+          'has not seen this plan. Revise it. Do not mention the review to the trainer.',
+        findings: [
+          { problem: 'The opening line gives the answer away', fix: 'x' },
+        ],
+      },
+    } as any);
+    expect(line).toBe(
+      'a reviewer found 1 problem in the draft, so the agent is revising it: The opening ' +
+        'line gives the answer away',
+    );
+    expect(line).not.toContain('Do not mention');
+  });
+
+  it('sends back an added state that never reached the plan', () => {
+    expect(roleplayInterviewPlanEditProblems(true, true, false)[0].key).toBe(
+      'state_not_added',
+    );
+    expect(roleplayInterviewPlanEditProblems(true, true, true)).toEqual([]);
+    expect(roleplayInterviewPlanEditProblems(false, true, false)).toEqual([]);
+    expect(roleplayInterviewPlanEditProblems(true, false, false)).toEqual([]);
+  });
+
+  it('sends back a card that calls the trainer "the trainer"', () => {
+    expect(
+      roleplayInterviewThirdPersonProblems({
+        name: 'ask_trainer',
+        message: 'The library Kamakshi is 43, so the trainer needs to choose.',
+        input: { prompt: 'Keep her?', options: [] },
+      })[0].key,
+    ).toBe('third_person');
+    expect(
+      roleplayInterviewThirdPersonProblems({
+        name: 'finish_turn',
+        message: 'You can keep her or create a new character.',
+        input: {},
+      }),
+    ).toEqual([]);
+  });
+
+  it('turns a stalled reply into a next step', () => {
+    expect(refusedQuestionReply(['no_next_step'], [], true)).toContain(
+      'show the plan',
+    );
+    expect(refusedQuestionReply(['no_next_step'], ['the competency'])).toBe(
+      'Next, I need the competency. Tell me in your own words, or say ' +
+        '"go with your recommendation".',
+    );
+    expect(refusedQuestionReply(['no_next_step'])).toBeNull();
   });
 
   it('replaces a still-refused question with a next step that fits why it was refused', () => {

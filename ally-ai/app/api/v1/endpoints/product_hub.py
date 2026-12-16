@@ -9,6 +9,9 @@ from fastapi import APIRouter, HTTPException, status
 from langgraph.graph.state import CompiledStateGraph
 
 from app.core.agent_runtime import checkpointer as runtime_checkpointer
+from app.core.pm_agent.store import get_pm_agent_store
+from app.core.product_hub.generator.runner import start_generator_run
+from app.core.product_hub.generator.schemas import GeneratorRunRequest
 from app.core.product_hub.hub_agent import build_hub_agent_graph
 from app.core.product_hub.hub_agent_runner import run_hub_agent
 from app.core.product_hub.interview import build_interview_graph
@@ -53,3 +56,19 @@ async def hub_agent_run(req: HubAgentRunRequest) -> HubAgentRunResponse:
         _hub_agent["graph"] = build_hub_agent_graph()
     result = await run_hub_agent(_hub_agent["graph"], req)
     return HubAgentRunResponse(**result)
+
+
+@router.post("/generation-runs", status_code=status.HTTP_202_ACCEPTED)
+async def generation_run(req: GeneratorRunRequest) -> dict:
+    """Chunk 13g: one weekly generator run. ally-be packed the inputs, reserved the
+    cap and signed a token with read tools plus `submit_drafts`. Answered 202 at once;
+    the run goes on in the background and ends in exactly one `submit_drafts` call.
+    Memory lives in the LangGraph store under `product_hub_agent` (the PM agent's
+    store, its own namespace)."""
+    if not req.gateway_url:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="gatewayUrl is required: the run cannot reach the gateway",
+        )
+    start_generator_run(req, store=get_pm_agent_store())
+    return {"accepted": True}

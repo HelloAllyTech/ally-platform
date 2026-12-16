@@ -5,18 +5,13 @@ description: Write a post for the Ally blog and save it as a draft in Ally admin
 
 # Ally blog
 
-Writes posts for the Ally blog (app.helloally.ai/blog) through the `ally-blog` MCP server and leaves them as **drafts**. A person reviews and publishes in Ally admin → Blog. You cannot publish, unpublish or delete.
+Writes posts for the Ally blog (app.helloally.ai/blog) through the Blog tools on the Ally MCP (server `ally`, or `ally-cloud` in a cloud session) and leaves them as **drafts**. A person reviews and publishes in Ally admin → Blog. You cannot publish, unpublish or delete.
 
 ## Setup (once)
 
-In Ally admin → Blog, choose **Connect Claude**, create a key, then set two environment variables in your shell profile (the sheet shows both lines; the key is shown only once):
+In Ally admin, open your profile menu → **Connect Claude Code**, tick the Blog, create a key (shown only once) and run the page's **This computer** command: it adds the `ally` server at user scope, for every folder. A cloud session reads `ALLY_MCP_URL` and `ALLY_MCP_KEY` instead (the root `.mcp.json`'s `ally-cloud` server).
 
-```bash
-export ALLY_BLOG_URL="<the URL shown in the sheet>"
-export ALLY_BLOG_KEY="bga_…"
-```
-
-The server is declared in this repo's `.mcp.json`. The key writes drafts as you and stops working if you lose the blog edit permission. If the tools are missing, the variables are not set or Claude Code was started before they were: say so and stop.
+The key writes drafts as you, and its Blog tools stop working if you lose the blog edit permission. If the tools are missing, the key does not carry the Blog, the server is not set up, or Claude Code was started before it was: say so and stop.
 
 ## Three passes
 

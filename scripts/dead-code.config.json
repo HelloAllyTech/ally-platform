@@ -71,6 +71,11 @@
   },
   "ignore": [
     {
+      "path": "ally-ai/app/utils/redact.py",
+      "name": "RedactingFormatter",
+      "why": "Used: app/utils/logger.py names it as a string in the logging dictConfig (\"()\": \"app.utils.redact.RedactingFormatter\"), which the scanner cannot follow. It masks keys in every log line (MESH2)."
+    },
+    {
       "path": "ally-ai/app/prompts/contracts.py",
       "why": "Prompt contracts are PromptInputs subclasses found at runtime by _collect_contracts() via __subclasses__(); nothing imports them by name."
     },
