@@ -127,4 +127,15 @@ export interface RouteTicket {
    * and safety jobs are never listed, and run on Ally's key (decision 1).
    */
   ownJobs?: string[];
+  /**
+   * MESH3: the recipe's part models, by part ref (`recipe-resolve.ts`). ally-ai uses one for a call
+   * only while that part leads the turn, as code decides from the run's state. Only builder-
+   * choosable jobs; never crisis or safety.
+   */
+  parts?: Record<string, { model: string; when: 'always' | 'hard' | 'asked' }>;
+  /**
+   * MESH3: safety models Ally staff set through the guarded path (a passing crisis suite in every
+   * language), by safety job id. Never a builder's: they run on Ally's key, Ally pays.
+   */
+  safety?: Record<string, string>;
 }

@@ -121,10 +121,14 @@ export const Analytics: FunctionComponent = () => {
 
   return (
     <div
-      // Below md the page fills the region under the phone top bar and the
+      // Statistics flows with the page, so the app's own scroll moves it and no
+      // box inside the page clips it. An embedded dashboard needs a fixed height:
+      // below md the page fills the region under the phone top bar and the
       // content box takes what's left, instead of a 90vh box clipped at the bottom.
       className={
-        "flex flex-col justify-center m-4 md:m-6 overflow-hidden h-[calc(100%-2rem)] md:h-[calc(100dvh-100px)]"
+        showNativeOrgMetrics
+          ? "flex flex-col m-4 md:m-6"
+          : "flex flex-col justify-center m-4 md:m-6 overflow-hidden h-[calc(100%-2rem)] md:h-[calc(100dvh-100px)]"
       }
       data-testid="analytics-page"
     >
@@ -145,10 +149,7 @@ export const Analytics: FunctionComponent = () => {
         )}
       </div>
       {showNativeOrgMetrics ? (
-        <div
-          className="h-[90vh] max-md:h-auto max-md:flex-1 max-md:min-h-0 w-full overflow-y-auto"
-          data-testid="analytics-content"
-        >
+        <div className="w-full" data-testid="analytics-content">
           <Suspense fallback={null}>
             <OrganizationMetrics />
           </Suspense>

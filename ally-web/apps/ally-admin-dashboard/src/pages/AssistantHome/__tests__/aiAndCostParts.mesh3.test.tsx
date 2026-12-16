@@ -1,0 +1,151 @@
+import React from "react";
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@constants";
+
+const h = vi.hoisted(() => ({
+  recipe: undefined as unknown,
+  error: false,
+  estimate: undefined as unknown,
+  start: vi.fn(),
+}));
+
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useGetRecipeQuery: () => ({ data: h.recipe, isError: h.error }),
+  useStageRecipeMutation: () => [vi.fn(), { isLoading: false }],
+  useGetRereadEstimateQuery: () => ({ data: h.estimate }),
+  useStartRereadMutation: () => [h.start, { isLoading: false }],
+}));
+
+// eslint-disable-next-line import/first
+import { AiAndCostParts } from "../sections/AiAndCostParts";
+
+const part = (over: Record<string, unknown>) => ({
+  ref: "knowledge",
+  screenPart: "knowledge",
+  label: null,
+  hasModel: true,
+  locked: false,
+  setting: null,
+  effective: { model: "openai/gpt-5.4-mini", source: "ally" },
+  costPerReplyMicros: 1_200,
+  pricedOn: "2026-12-16",
+  ...over,
+});
+
+const EMBEDDING = {
+  model: "text-embedding-3-small",
+  pending: null,
+  done: null,
+  total: null,
+  failedAt: null,
+};
+
+const view = (over: Record<string, unknown> = {}) => ({
+  enabled: true,
+  readOnly: false,
+  parts: [
+    part({}),
+    part({ ref: "tables:orders", screenPart: "lists", label: "Orders" }),
+    part({
+      ref: "safety:whatsapp-crisis-classify",
+      screenPart: "safety",
+      label: "whatsapp-crisis-classify",
+      locked: true,
+      costPerReplyMicros: null,
+    }),
+  ],
+  bot: { time_s: null, maxTimeS: 45, minTimeS: 8 },
+  embedding: EMBEDDING,
+  models: [{ model: "openai/gpt-5.4-mini", costPerReplyMicros: 1_200 }],
+  ...over,
+});
+
+const ESTIMATE = {
+  model: "text-embedding-3-large",
+  current: "text-embedding-3-small",
+  documents: 2,
+  passages: 40,
+  tokens: 20_000,
+  costMicros: 2_600,
+  pricedOn: "2026-12-16",
+  allowed: true,
+  reason: null,
+};
+
+const bot = { id: "b1" } as never;
+const props = { bot } as never;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.recipe = view();
+  h.error = false;
+  h.estimate = ESTIMATE;
+  h.start.mockReturnValue({ unwrap: () => Promise.resolve({ jobId: "j1" }) });
+});
+
+describe("MESH3 AI and cost, every part", () => {
+  it("draws nothing while the recipe is off (404)", () => {
+    h.error = true;
+    h.recipe = undefined;
+    const { container } = render(<AiAndCostParts {...props} />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("lists each part by name, and safety once, locked", () => {
+    render(<AiAndCostParts {...props} />);
+    expect(screen.getByTestId("ai-and-cost-part-knowledge")).toHaveTextContent("Knowledge");
+    expect(screen.getByTestId("ai-and-cost-part-tables:orders")).toHaveTextContent("Orders");
+    expect(screen.getByTestId("ai-and-cost-safety")).toHaveAttribute("data-locked", "true");
+    expect(screen.queryByTestId("ai-and-cost-part-safety:whatsapp-crisis-classify")).toBeNull();
+  });
+
+  it("offers the re-read with its one-time cost, and starts it", async () => {
+    render(<AiAndCostParts {...props} />);
+    expect(screen.getByTestId("knowledge-reading-current")).toHaveTextContent(
+      "text-embedding-3-small",
+    );
+    expect(screen.getByTestId("knowledge-reading-cost")).toHaveTextContent("40 passages");
+    fireEvent.click(screen.getByTestId("knowledge-reading-start"));
+    await waitFor(() =>
+      expect(h.start).toHaveBeenCalledWith({ id: "b1", model: "text-embedding-3-large" }),
+    );
+  });
+
+  it("says why a bot reading the organisation's library can't change", () => {
+    h.estimate = { ...ESTIMATE, allowed: false, reason: "organisation_library" };
+    render(<AiAndCostParts {...props} />);
+    expect(screen.getByTestId("knowledge-reading-blocked")).toHaveTextContent(
+      "organisation's whole library",
+    );
+    expect(screen.queryByTestId("knowledge-reading-start")).toBeNull();
+  });
+
+  it("shows progress while re-reading, and a stop", () => {
+    h.recipe = view({
+      embedding: { ...EMBEDDING, pending: "text-embedding-3-large", done: 10, total: 40 },
+    });
+    const { unmount } = render(<AiAndCostParts {...props} />);
+    expect(screen.getByTestId("knowledge-reading-progress")).toHaveTextContent("10 of 40");
+    expect(screen.queryByTestId("knowledge-reading-start")).toBeNull();
+    unmount();
+
+    h.recipe = view({ embedding: { ...EMBEDDING, failedAt: "2026-12-16T10:00:00Z" } });
+    render(<AiAndCostParts {...props} />);
+    expect(screen.getByTestId("knowledge-reading-failed")).toHaveTextContent(
+      "still reads with text-embedding-3-small",
+    );
+  });
+
+  it("only the creator may re-read", () => {
+    h.recipe = view({ readOnly: true });
+    render(<AiAndCostParts {...props} />);
+    expect(screen.queryByTestId("knowledge-reading-start")).toBeNull();
+    expect(screen.getByTestId("knowledge-reading")).toHaveTextContent(
+      "Only the person who made this bot can change this.",
+    );
+  });
+});

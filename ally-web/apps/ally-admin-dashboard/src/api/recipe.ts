@@ -1,0 +1,106 @@
+import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
+
+import { baseAPI } from "./baseApi";
+
+/** MESH3: when a part's own model writes the turn it leads. */
+export type PartWhen = "always" | "hard" | "asked";
+
+export interface PartAi {
+  model?: string;
+  when?: PartWhen;
+  steps?: number;
+}
+
+/** The screen part a recipe part belongs to (FX15 F8's part list). */
+export type ScreenPart =
+  | "knowledge"
+  | "instructions"
+  | "lists"
+  | "flows"
+  | "safety"
+  | "languages"
+  | "channels"
+  | "memory"
+  | "rules";
+
+export interface PartAiView {
+  ref: string;
+  screenPart: ScreenPart;
+  label: string | null;
+  hasModel: boolean;
+  locked: boolean;
+  setting: PartAi | null;
+  effective: { model: string | null; source: "part" | "bot" | "ally" };
+  /** Null for anyone but the bot's creator (only the payer sees amounts). */
+  costPerReplyMicros: number | null;
+  pricedOn: string;
+}
+
+export interface RecipeView {
+  enabled: true;
+  readOnly: boolean;
+  parts: PartAiView[];
+  bot: { time_s: number | null; maxTimeS: number; minTimeS: number };
+  embedding: {
+    model: string;
+    pending: string | null;
+    done: number | null;
+    total: number | null;
+    failedAt: string | null;
+  };
+  models: Array<{ model: string; costPerReplyMicros: number | null }>;
+}
+
+export interface StagedRecipe {
+  parts: Record<string, PartAi>;
+  bot?: { time_s?: number; steps?: number };
+}
+
+export interface RereadEstimate {
+  model: string;
+  current: string;
+  documents: number;
+  passages: number;
+  tokens: number;
+  costMicros: number;
+  pricedOn: string;
+  allowed: boolean;
+  reason: string | null;
+}
+
+const R = () => ApiEndpoints.RECIPE;
+const recipeTag = (id: string) => ({ type: TAG_TYPES.CREDITS, id: `recipe:${id}` });
+
+export const recipeApi = baseAPI.injectEndpoints({
+  endpoints: builder => ({
+    getRecipe: builder.query<RecipeView, string>({
+      query: id => ({ url: R().VIEW(id), method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [recipeTag(id)],
+    }),
+    stageRecipe: builder.mutation<unknown, { id: string; recipe: StagedRecipe }>({
+      query: ({ id, recipe }) => ({ url: R().VIEW(id), method: HttpMethod.PUT, body: { recipe } }),
+      invalidatesTags: (_r, _e, { id }) => [recipeTag(id)],
+    }),
+    getRereadEstimate: builder.query<RereadEstimate, { id: string; model: string }>({
+      query: ({ id, model }) => ({
+        url: R().REREAD(id),
+        method: HttpMethod.GET,
+        params: { model },
+      }),
+    }),
+    startReread: builder.mutation<
+      { estimate: RereadEstimate; jobId: string | null },
+      { id: string; model: string }
+    >({
+      query: ({ id, model }) => ({ url: R().REREAD(id), method: HttpMethod.POST, body: { model } }),
+      invalidatesTags: (_r, _e, { id }) => [recipeTag(id)],
+    }),
+  }),
+});
+
+export const {
+  useGetRecipeQuery,
+  useStageRecipeMutation,
+  useGetRereadEstimateQuery,
+  useStartRereadMutation,
+} = recipeApi;

@@ -1,0 +1,244 @@
+import React, { useState } from "react";
+
+import { useGetRecipeQuery, useStageRecipeMutation } from "@api";
+import type { PartAi, PartAiView, PartWhen, RecipeView } from "@api";
+import { Button, Select } from "@components/v2";
+
+import { moneyMicros } from "../../Credits/format";
+import { fill } from "../copy";
+import { MESH3_COPY } from "../copy/mesh3";
+
+const C = MESH3_COPY.part;
+const S = MESH3_COPY.safety;
+
+/**
+ * MESH3: FX15 F8's `ai-and-cost` slot contract. One block per part: its model, when that model
+ * writes the reply, the steps it may take and about what a reply costs when it leads.
+ *
+ * - `partRef`: the recipe key (`knowledge`, `bot`, `tables:<key>`, `procedures:session`, `memory`,
+ *   `settings:translation`, `settings:tone`), or `safety` for the safety part.
+ * - `partKind`: the screen part (F8's list), for the test id.
+ * - `locked`: read-only with a lock (the safety part; set by Ally only).
+ *
+ * Until F8 merges, today's edit screen mounts it under each matching section (one block, never a
+ * second layout). Draws nothing while `MESH_RECIPE_ENABLED` is off (the server answers 404).
+ */
+export interface AiAndCostPartProps {
+  chatbotId: string;
+  partRef: string;
+  partKind: string;
+  locked?: boolean;
+}
+
+const STEP_CHOICES = [1, 2, 3, 4, 5, 6];
+const WHEN_CHOICES: PartWhen[] = ["always", "hard", "asked"];
+
+const amount = (micros: number | null | undefined) =>
+  micros === null || micros === undefined ? null : moneyMicros(micros);
+
+export const AiAndCostPart: React.FC<AiAndCostPartProps> = ({
+  chatbotId,
+  partRef,
+  partKind,
+  locked,
+}) => {
+  const { data, isError } = useGetRecipeQuery(chatbotId);
+  if (isError || !data?.enabled) return null;
+  if (locked || partRef === "safety") return <SafetyBlock data={data} partKind={partKind} />;
+  const part = data.parts.find(p => p.ref === partRef);
+  if (!part) return null;
+  return (
+    <PartBlock
+      key={JSON.stringify(part.setting)}
+      chatbotId={chatbotId}
+      data={data}
+      part={part}
+      partKind={partKind}
+    />
+  );
+};
+
+const SafetyBlock: React.FC<{ data: RecipeView; partKind: string }> = ({ data, partKind }) => (
+  <div className="ally-field" data-testid={`ai-and-cost-${partKind}`} data-locked="true">
+    <p className="ally-field__label">
+      <span aria-hidden="true">🔒 </span>
+      {S.title}
+    </p>
+    <ul className="ally-body">
+      {data.parts
+        .filter(p => p.locked)
+        .map(p => (
+          <li key={p.ref} data-testid={`ai-and-cost-safety-${p.label}`}>
+            {S.job[p.label ?? ""] ?? p.label}: {p.effective.model ?? C.standard}
+          </li>
+        ))}
+    </ul>
+    <p className="ally-field__hint">{S.locked}</p>
+    <p className="ally-field__hint">{S.paidBy}</p>
+  </div>
+);
+
+const PartBlock: React.FC<{
+  chatbotId: string;
+  data: RecipeView;
+  part: PartAiView;
+  partKind: string;
+}> = ({ chatbotId, data, part, partKind }) => {
+  const [editing, setEditing] = useState(false);
+  const [next, setNext] = useState<PartAi>(part.setting ?? {});
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [stage, { isLoading }] = useStageRecipeMutation();
+  const testId = `ai-and-cost-${partKind}${part.label ? `-${part.ref}` : ""}`;
+
+  if (!part.hasModel) {
+    return (
+      <div className="ally-field" data-testid={testId}>
+        <p className="ally-field__label">{C.title}</p>
+        <p className="ally-field__hint">{C.noModel}</p>
+      </div>
+    );
+  }
+
+  const modelLine = part.setting?.model
+    ? fill(C.own, { model: part.setting.model })
+    : part.effective.model
+      ? fill(C.defaultIs, { model: part.effective.model })
+      : C.default;
+  const cost = amount(part.costPerReplyMicros);
+  const priceOf = (model: string | undefined) =>
+    model ? amount(data.models.find(m => m.model === model)?.costPerReplyMicros) : cost;
+
+  const save = async () => {
+    setNote(null);
+    const parts: Record<string, PartAi> = {};
+    for (const p of data.parts) if (p.setting && !p.locked) parts[p.ref] = p.setting;
+    if (Object.keys(next).length) parts[part.ref] = next;
+    else delete parts[part.ref];
+    try {
+      await stage({
+        id: chatbotId,
+        recipe: {
+          parts,
+          ...(data.bot.time_s ? { bot: { time_s: data.bot.time_s } } : {}),
+        },
+      }).unwrap();
+      setNote({ ok: true, text: C.saved });
+      setEditing(false);
+    } catch (error) {
+      const message = (error as { data?: { message?: unknown } })?.data?.message;
+      setNote({ ok: false, text: typeof message === "string" ? message : C.costUnknown });
+    }
+  };
+
+  return (
+    <div className="ally-field" data-testid={testId}>
+      <p className="ally-field__label">{C.title}</p>
+      <p className="ally-body" data-testid={`${testId}-model`}>
+        {C.model}: {modelLine}
+      </p>
+      {part.setting?.when && (
+        <p className="ally-body">
+          {C.when}: {C.whenOptions[part.setting.when]}
+        </p>
+      )}
+      {part.setting?.steps && (
+        <p className="ally-body">
+          {C.steps}: {fill(C.stepsValue, { n: part.setting.steps })}
+        </p>
+      )}
+      {!data.readOnly && (
+        <p className="ally-field__hint" data-testid={`${testId}-cost`}>
+          {cost ? fill(C.cost, { amount: cost }) : C.costUnknown} ·{" "}
+          {fill(C.pricedOn, { date: part.pricedOn })}
+        </p>
+      )}
+      {data.readOnly && <p className="ally-field__hint">{C.readOnly}</p>}
+
+      {!data.readOnly && !editing && (
+        <Button
+          variant="secondary"
+          onClick={() => setEditing(true)}
+          data-testid={`${testId}-change`}
+        >
+          {C.change}
+        </Button>
+      )}
+
+      {!data.readOnly && editing && (
+        <div data-testid={`${testId}-form`}>
+          <Select
+            label={C.model}
+            value={next.model ?? ""}
+            options={[
+              { value: "", label: C.default },
+              ...data.models.map(m => ({
+                value: m.model,
+                label: m.model,
+                hint: amount(m.costPerReplyMicros)
+                  ? fill(C.costAfter, { amount: amount(m.costPerReplyMicros) as string })
+                  : undefined,
+              })),
+            ]}
+            onChange={value => setNext(n => ({ ...n, model: value || undefined }))}
+            testId={`${testId}-pick-model`}
+          />
+          <Select
+            label={C.when}
+            value={next.when ?? "always"}
+            options={WHEN_CHOICES.map(w => ({
+              value: w,
+              label: C.whenOptions[w],
+              hint: w === "hard" ? C.whenHardHint : undefined,
+            }))}
+            onChange={value =>
+              setNext(n => ({ ...n, when: value === "always" ? undefined : (value as PartWhen) }))
+            }
+            testId={`${testId}-pick-when`}
+          />
+          <Select
+            label={C.steps}
+            value={next.steps ? String(next.steps) : ""}
+            options={[
+              { value: "", label: C.default },
+              ...STEP_CHOICES.map(n => ({ value: String(n), label: fill(C.stepsValue, { n }) })),
+            ]}
+            onChange={value => setNext(n => ({ ...n, steps: value ? Number(value) : undefined }))}
+            testId={`${testId}-pick-steps`}
+          />
+          <p className="ally-field__hint">{C.stepsHint}</p>
+          {cost && (
+            <p className="ally-field__hint" data-testid={`${testId}-before-after`}>
+              {fill(C.costBefore, { amount: cost })}
+              {" · "}
+              {fill(C.costAfter, { amount: priceOf(next.model) ?? cost })}
+            </p>
+          )}
+          <Button
+            variant="primary"
+            onClick={save}
+            disabled={isLoading}
+            data-testid={`${testId}-save`}
+          >
+            {C.save}
+          </Button>{" "}
+          <Button
+            variant="secondary"
+            onClick={() => setNext({})}
+            disabled={isLoading}
+            data-testid={`${testId}-reset`}
+          >
+            {C.reset}
+          </Button>
+        </div>
+      )}
+      {note && (
+        <p
+          className={note.ok ? "ally-field__hint" : "ally-error"}
+          role={note.ok ? "status" : "alert"}
+        >
+          {note.text}
+        </p>
+      )}
+    </div>
+  );
+};

@@ -9,6 +9,7 @@ from contextvars import ContextVar
 from typing import Any, Dict, List, Optional, Sequence
 
 from app.core.agent_runtime.check import Rejection
+from app.core.agent_runtime.recipe import step_cap
 from app.core.agent_runtime.state import AgentState
 from app.core.config import settings
 
@@ -130,7 +131,9 @@ def searches(state: AgentState) -> List[Dict[str, Any]]:
 def steps_left(state: AgentState) -> bool:
     """Whether another tool step of any kind fits: under the 4-step cap and the
     time budget."""
-    return len(state.get("tool_calls") or []) < MAX_TOOL_STEPS and not over_time(state)
+    return len(state.get("tool_calls") or []) < step_cap(
+        state, MAX_TOOL_STEPS
+    ) and not over_time(state)
 
 
 def search_budget(state: AgentState) -> int:
@@ -138,7 +141,7 @@ def search_budget(state: AgentState) -> int:
     added nothing new (another phrasing of the same miss only costs time). Gateway
     tools don't count, and "nothing new" ends searching only."""
     calls = searches(state)
-    if len(state.get("tool_calls") or []) >= MAX_TOOL_STEPS:
+    if len(state.get("tool_calls") or []) >= step_cap(state, MAX_TOOL_STEPS):
         return 0
     if calls and not calls[-1].get("added") and not calls[-1].get("refused"):
         return 0

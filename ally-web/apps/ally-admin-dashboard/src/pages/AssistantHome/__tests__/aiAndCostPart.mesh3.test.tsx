@@ -1,0 +1,125 @@
+import React from "react";
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@constants";
+
+const h = vi.hoisted(() => ({
+  recipe: undefined as unknown,
+  error: false,
+  stage: vi.fn(),
+}));
+
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useGetRecipeQuery: () => ({ data: h.recipe, isError: h.error }),
+  useStageRecipeMutation: () => [h.stage, { isLoading: false }],
+}));
+
+// eslint-disable-next-line import/first
+import { AiAndCostPart } from "../sections/AiAndCostPart";
+
+const ok = (value: unknown = {}) => ({ unwrap: () => Promise.resolve(value) });
+
+const part = (over: Record<string, unknown>) => ({
+  ref: "knowledge",
+  screenPart: "knowledge",
+  label: null,
+  hasModel: true,
+  locked: false,
+  setting: null,
+  effective: { model: "openai/gpt-5.4-mini", source: "ally" },
+  costPerReplyMicros: 1_200,
+  pricedOn: "2026-12-16",
+  ...over,
+});
+
+const VIEW = {
+  enabled: true,
+  readOnly: false,
+  parts: [
+    part({}),
+    part({ ref: "memory", screenPart: "memory", setting: { model: "openai/gpt-5.4" } }),
+    part({ ref: "settings:tone", screenPart: "instructions", hasModel: false }),
+    part({
+      ref: "safety:chatbot-crisis-check",
+      screenPart: "safety",
+      label: "chatbot-crisis-check",
+      locked: true,
+      effective: { model: "openai/gpt-5.4-mini", source: "ally" },
+      costPerReplyMicros: null,
+    }),
+  ],
+  bot: { time_s: null, maxTimeS: 45, minTimeS: 8 },
+  embedding: { model: "text-embedding-3-small", pending: null },
+  models: [
+    { model: "openai/gpt-5.4-mini", costPerReplyMicros: 1_200 },
+    { model: "openai/gpt-5.4", costPerReplyMicros: 9_000 },
+  ],
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.recipe = VIEW;
+  h.error = false;
+  h.stage.mockReturnValue(ok());
+});
+
+describe("MESH3 AI and cost block", () => {
+  it("draws nothing while the recipe is off (404)", () => {
+    h.error = true;
+    h.recipe = undefined;
+    const { container } = render(
+      <AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />,
+    );
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("shows the bot's default and the cost, dated", () => {
+    render(<AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />);
+    expect(screen.getByTestId("ai-and-cost-knowledge-model").textContent).toContain(
+      "Uses the bot's default (openai/gpt-5.4-mini)",
+    );
+    expect(screen.getByTestId("ai-and-cost-knowledge-cost").textContent).toContain(
+      "Prices on 2026-12-16",
+    );
+  });
+
+  it("says a part with no call of its own has no model", () => {
+    render(<AiAndCostPart chatbotId="b1" partRef="settings:tone" partKind="instructions" />);
+    expect(screen.getByText("This part doesn't use a model of its own.")).toBeTruthy();
+  });
+
+  it("shows the safety part read-only, with a lock and no Change", () => {
+    render(<AiAndCostPart chatbotId="b1" partRef="safety" partKind="safety" locked />);
+    const block = screen.getByTestId("ai-and-cost-safety");
+    expect(block.getAttribute("data-locked")).toBe("true");
+    expect(block.textContent).toContain("Set by Ally.");
+    expect(block.textContent).toContain("Spots someone in crisis");
+    expect(screen.queryByText("Change")).toBeNull();
+  });
+
+  it("keeps the other parts' settings when one part is saved, and never sends safety", async () => {
+    render(<AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />);
+    fireEvent.click(screen.getByTestId("ai-and-cost-knowledge-change"));
+    fireEvent.click(screen.getByTestId("ai-and-cost-knowledge-save"));
+    await waitFor(() => expect(h.stage).toHaveBeenCalled());
+    expect(h.stage).toHaveBeenCalledWith({
+      id: "b1",
+      recipe: { parts: { memory: { model: "openai/gpt-5.4" } } },
+    });
+  });
+
+  it("has no Change and no amounts for anyone but the creator", () => {
+    h.recipe = {
+      ...VIEW,
+      readOnly: true,
+      parts: VIEW.parts.map(p => ({ ...p, costPerReplyMicros: null })),
+    };
+    render(<AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />);
+    expect(screen.queryByTestId("ai-and-cost-knowledge-change")).toBeNull();
+    expect(screen.queryByTestId("ai-and-cost-knowledge-cost")).toBeNull();
+    expect(screen.getByText("Only the person who made this bot can change this.")).toBeTruthy();
+  });
+});

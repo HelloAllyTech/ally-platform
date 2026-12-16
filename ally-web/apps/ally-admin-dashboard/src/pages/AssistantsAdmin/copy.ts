@@ -83,6 +83,14 @@ export const ASSISTANTS_ADMIN_COPY = {
           label: "Test bench",
           hint: "Run the crisis suite, answer checks and building checks through each route and compare them: crisis first, then quality, time and cost per job.",
         },
+        safetyModels: {
+          label: "Safety models",
+          hint: "Change the model behind one Assistant's crisis check or safety judges. Every change is checked with the crisis suite in each of its languages first.",
+        },
+        rehearsal: {
+          label: "Dress rehearsal",
+          hint: "Convert Assistants to the new per-part settings on copies first, and see what would change before anything goes live.",
+        },
       },
     },
     safety: {

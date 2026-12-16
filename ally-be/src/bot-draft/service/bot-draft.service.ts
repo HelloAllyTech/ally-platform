@@ -131,6 +131,8 @@ const DRAFT_PATHS: Record<BotDraftActor, readonly string[]> = {
     '/packRules',
     // CP1: the chat page's look.
     '/pageLook',
+    // MESH3: the parts' AI and cost (the builder route checks the creator first).
+    '/recipe',
     '/branding',
     '/access',
     '/design',

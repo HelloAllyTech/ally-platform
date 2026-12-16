@@ -2592,6 +2592,46 @@ const ENTRIES: LeverEntry[] = [
     affectsReplies: true,
     needsSwitch: 'wallet',
   },
+  // ── MESH3: a model per part (Settings, AI and cost; the creator only) ──
+  {
+    key: 'ai_part_models',
+    label: 'Each part’s model',
+    group: 'running',
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['recipe'],
+      today:
+        'Changed on each part’s AI and cost block, or by the copilot on a card, by the person who made the bot only. Safety models are Ally’s.',
+    },
+    value: {
+      kind: 'parts',
+      parts: {
+        model: { kind: 'text', maxChars: 120 },
+        when: { kind: 'choice', values: ['always', 'hard', 'asked'] },
+        steps: { kind: 'number', min: 1, max: 6, unit: 'steps' },
+      },
+    },
+    default: { value: null },
+    changes:
+      'Which model writes the reply while one part leads, when, and how many steps it may take.',
+    worksAs: 'code',
+    whenToUse: [
+      'model for knowledge',
+      'cheaper part',
+      'faster part',
+      'hard questions',
+    ],
+    control: { class: 'confirm', tighten: 'owner', loosen: 'owner' },
+    cost: {
+      effect: 'can_raise',
+      note: 'A different model on a part can cost more per reply.',
+    },
+    howToSee: [{ by: 'checkup', kind: 'answer' }],
+    channels: both('The same on every channel.'),
+    affectsReplies: true,
+    needsSwitch: 'recipe',
+  },
   {
     key: 'spending_limits',
     label: 'Spending limits',

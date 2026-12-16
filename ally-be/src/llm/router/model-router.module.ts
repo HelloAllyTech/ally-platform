@@ -16,6 +16,12 @@ import { RouteTicketService } from './route-ticket.service';
 import { OwnKeyService } from './own-key.service';
 import { BotAiSettingsService } from './bot-ai-settings.service';
 import { OwnKeyController } from './own-key.controller';
+import { KnowledgeRereadService } from './recipe/knowledge-reread.service';
+import { RecipeAdminController } from './recipe/recipe-admin.controller';
+import { RecipeBuilderController } from './recipe/recipe-builder.controller';
+import { RecipeRehearsalService } from './recipe/recipe-rehearsal.service';
+import { RecipeViewService } from './recipe/recipe-view.service';
+import { SafetyModelService } from './recipe/safety-model.service';
 
 /**
  * MESH1: the model router's switches and bot settings, Assistants admin's Models &
@@ -34,6 +40,9 @@ import { OwnKeyController } from './own-key.controller';
     ModelBenchController,
     // MESH2: the builder's own key, on their Credits page.
     OwnKeyController,
+    // MESH3: each part's AI and cost (the builder), and Ally staff's safety models and rehearsal.
+    RecipeBuilderController,
+    RecipeAdminController,
   ],
   providers: [
     GlobalSettingsRepository,
@@ -50,6 +59,10 @@ import { OwnKeyController } from './own-key.controller';
     ModelBenchService,
     OwnKeyService,
     BotAiSettingsService,
+    RecipeViewService,
+    SafetyModelService,
+    RecipeRehearsalService,
+    KnowledgeRereadService,
   ],
   exports: [
     ModelRouterConfigService,
@@ -60,6 +73,8 @@ import { OwnKeyController } from './own-key.controller';
     ModelCallProcessor,
     OwnKeyService,
     BotAiSettingsService,
+    RecipeViewService,
+    KnowledgeRereadService,
   ],
 })
 export class ModelRouterModule {}
