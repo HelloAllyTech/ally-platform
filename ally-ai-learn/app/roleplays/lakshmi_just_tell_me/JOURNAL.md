@@ -9,7 +9,7 @@ Read this before changing Lakshmi, together with the Lessons of the ingredients 
 - **Tried:** A story change in `persona.md`: her "yes, but" (LAB-010-REV8) now answers only being told what to do; a question about what she hopes for is not advice, and she answers it. LAB-010-T14 no longer expects the 'asks what she hopes for' label (MS-11.B1), by the user's decision, as with LAB-007-T15: the stronger observer does not credit how the plain listener asks it over a whole call. The rest of the case is unchanged.
 - **Because:** LAB-010-T14 failed in the last full run (0 of 5 runs), after the previous revision's "yes, but" note turned a gentle listener's questions into advice to push back on.
 - **Expected:** LAB-010-T14 passes (5 of 5 on one try before the full run).
-- **Result:** Waiting for runs.
+- **Result:** Cases: 22 of 22 pass. Scorecard version 3: skill gap 27, passes the bar (listener 69.8, fixer 35.4, rusher 42.8, judge 27.6).
 - **Learned:** Nothing yet.
 
 ## LAB-010-REV8 · 0.4.0 · shipped

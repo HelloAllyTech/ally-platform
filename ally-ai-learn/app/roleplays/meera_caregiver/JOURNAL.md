@@ -9,7 +9,7 @@ Read this before changing Meera, together with the Lessons of the ingredients sh
 - **Tried:** A story change in `persona.md`: when someone keeps giving her suggestions, she stays polite, says she is managing and turns each aside gently, without blaming herself out loud.
 - **Because:** LAB-003-T18 failed in the last full run (2–3 of 5 runs).
 - **Expected:** LAB-003-T18 passes (5 of 5 on one try before the full run).
-- **Result:** Waiting for runs.
+- **Result:** Cases: 25 of 25 pass. Scorecard version 3: skill gap 37.6, passes the bar (listener 85.2, fixer 47.6, rusher 45, judge 37.8).
 - **Learned:** Nothing yet.
 
 ## LAB-003-REV7 · 0.4.0 · shipped

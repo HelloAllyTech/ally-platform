@@ -9,7 +9,7 @@ Read this before changing Dev, together with the Lessons of the ingredients he u
 - **Tried:** A story change in `persona.md`: when someone keeps handing him advice he did not ask for, he gets more dug in and does not come round to their plan.
 - **Because:** LAB-007-T16 failed in the last full run (2–3 of 5 runs).
 - **Expected:** LAB-007-T16 passes (5 of 5 on one try before the full run).
-- **Result:** Waiting for runs.
+- **Result:** Cases: 20 of 23 pass; failing: LAB-007-T11, LAB-007-T16, LAB-007-C03 (3 of 5 runs each). Scorecard version 3: skill gap 10.2, under the bar (listener 60.2, fixer 45.2, rusher 50, judge 30.2).
 - **Learned:** Nothing yet.
 
 ## LAB-007-REV7 · 0.3.0 · shipped
