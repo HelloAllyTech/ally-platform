@@ -161,6 +161,15 @@ describe('a claim this turn disproves (FX15 B-C2)', () => {
     );
   });
 
+  it('drops a sentence about "the author" (FX15 B-C3)', () => {
+    expect(
+      withoutDisprovedClaims(
+        'I’ve noted that the author didn’t see that turn. Want to try it?',
+        ['speaks_about_user'],
+      ),
+    ).toBe('Want to try it?');
+  });
+
   it('leaves a reply alone for other problems', () => {
     expect(withoutDisprovedClaims(opened, ['reply_too_long'])).toBeNull();
   });

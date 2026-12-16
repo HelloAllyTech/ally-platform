@@ -351,6 +351,32 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(receipt.unchangedBecause).toBeUndefined();
   });
 
+  // FX15 B-C3: "Nothing changed: the latest message repeated the clinic details…" reached the
+  // owner; the reason is written for the check, about the author.
+  it('never shows the owner why nothing changed', async () => {
+    const t = setup({
+      passes: [
+        {
+          content: [
+            tool('f1', 'finish_turn', {
+              message:
+                'Those details are already saved. Want to try a question?',
+              unchangedBecause:
+                'the latest message repeated the clinic details the author gave',
+            }),
+          ],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    const out = await frames(
+      t.service.streamTurn('bot', { message: 'Open 9 to 5, Mon to Sat' }, 5),
+    );
+    const receipt = out.find((f) => f.event === 'receipt').data;
+    expect(receipt.unchangedBecause).toBeUndefined();
+    expect(JSON.stringify(receipt)).not.toContain('the author');
+  });
+
   it('RX1 C3: in the interview, a request that is not an answer is handled before NEXT', async () => {
     const t = setup({ interview: true });
     await frames(

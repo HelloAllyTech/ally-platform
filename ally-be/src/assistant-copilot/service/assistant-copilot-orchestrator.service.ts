@@ -31,6 +31,7 @@ import {
 } from 'src/llm-agent/runtime/validated-turn.runner';
 import {
   buildAgentTurnReceipt,
+  clipText,
   joinCallsToResults,
   refusedToolCalls,
 } from 'src/llm-agent/runtime/agent-turn-receipt.util';
@@ -558,6 +559,7 @@ export class AssistantCopilotOrchestratorService {
             turn.confirmations.length > 0,
           rewriteReply: withoutDisprovedClaims,
           rewriteSettles: DISPROVED_CLAIMS,
+          checksSpokenAbout: true,
           extraProblems: async (ending) => [
             ...assistantCopilotVoiceProblems(ending),
             ...openedProblems(String(ending.message ?? ''), {
@@ -668,12 +670,16 @@ export class AssistantCopilotOrchestratorService {
       changed: changed(),
       noted: noted(),
       warnings: turn.warnings,
-      // RX1 C7: a refusal or an opened screen already says why nothing changed.
-      unchangedBecause:
-        turn.refusals.length || turn.openScreens.length
-          ? null
-          : turn.unchangedBecause,
+      // FX15 B-C3: why nothing changed is written for the check, about "the author" or "they"
+      // ("the latest message repeated the clinic details…"); the owner never sees it. The
+      // reply says what happened, and the receipt that nothing changed.
+      unchangedBecause: null,
     });
+    if (turn.unchangedBecause) {
+      this.logger.info(
+        `Copilot ${chatbotId}: unchanged because ${clipText(turn.unchangedBecause, 200)}`,
+      );
+    }
     await checkpoint(true);
     yield {
       event: 'receipt',

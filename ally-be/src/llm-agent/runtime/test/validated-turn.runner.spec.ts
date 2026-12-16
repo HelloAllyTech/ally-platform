@@ -360,6 +360,31 @@ describe('runValidatedTurn', () => {
     expect(turn.warnings).toEqual([]);
   });
 
+  // FX15 B-C3: "I've noted that the author didn't see that turn" reached the owner.
+  it('holds back a reply about "the author", when the agent asks', async () => {
+    passes = [
+      pass([
+        call('f1', 'finish_turn', {
+          message: "I've noted that the author didn't see that turn.",
+        }),
+      ]),
+      pass([call('f2', 'finish_turn', { message: 'Want to try it?' })]),
+    ];
+    await run(makeAgent({ userNoun: 'author', checksSpokenAbout: true }));
+    expect(resultFor('f1').error).toBe('not_delivered');
+    expect(resultFor('f1').message).toContain('never mention it');
+  });
+
+  it('leaves "the trainer" alone for an agent that does not ask', async () => {
+    passes = [
+      pass([
+        call('f1', 'finish_turn', { message: 'The trainer sees the score.' }),
+      ]),
+    ];
+    const { frames } = await run(makeAgent({ userNoun: 'trainer' }));
+    expect(tokens(frames)).toEqual(['The trainer sees the score.']);
+  });
+
   it('never asks for a rewrite when the reply has no problem', async () => {
     passes = [pass([call('f1', 'finish_turn', { message: 'All set.' })])];
     const rewriteReply = jest.fn(() => 'replaced');

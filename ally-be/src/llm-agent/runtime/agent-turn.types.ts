@@ -209,6 +209,11 @@ export interface ValidatedTurnAgent {
    * the reply was rewritten. Others stay on the receipt.
    */
   rewriteSettles?: readonly string[];
+  /**
+   * FX15 B-C3: hold back a reply that calls the person "the {userNoun}" (the builder copilot's
+   * "the author"). Opt-in: a course copilot may rightly write about "the trainer".
+   */
+  checksSpokenAbout?: boolean;
 
   /** Run one tool. A throw becomes a failed result the model can repair from. */
   execute: (

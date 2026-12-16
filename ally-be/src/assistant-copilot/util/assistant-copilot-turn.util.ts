@@ -6,7 +6,10 @@ import {
   plural,
 } from 'src/llm-agent/runtime/agent-turn-receipt.util';
 import { AgentReplyProblem } from 'src/llm-agent/runtime/agent-turn.types';
-import { plainQuotes } from 'src/llm-agent/runtime/agent-turn-words.util';
+import {
+  plainQuotes,
+  speaksAbout,
+} from 'src/llm-agent/runtime/agent-turn-words.util';
 import { ASSISTANT_COPILOT_LIMITS } from '../constants/assistant-copilot.constants';
 import { configField } from '../config/config-fields';
 import { GROUPED_TOOL_NAMES } from '../config/grouped-tools';
@@ -208,6 +211,9 @@ export function describeAssistantCopilotAttempt(
       return 'Say why it can’t';
     case 'open_screen':
       return 'Open a screen';
+    // COPY: FX15 B-C3 (new)
+    case 'answer_template_question':
+      return 'Save a setup answer';
     case 'set_exact_answer':
       return 'Change an exact answer';
     case 'explain_builder':
@@ -232,12 +238,6 @@ const MODEL_MISTAKES: ReadonlySet<string> = new Set([
   'not_now',
   'no_interview',
   'no_question',
-  'unknown_tool',
-  'unknown_field',
-  'unknown_topic',
-  'unknown_step',
-  'unknown_screen',
-  'unknown_reason',
   'wrong_tool',
   'use_set_exact_answer',
   'missing',
@@ -254,6 +254,15 @@ const MODEL_MISTAKES: ReadonlySet<string> = new Set([
   'other_assistant',
   'not_delivered',
 ]);
+
+/**
+ * A failure the model caused, which the owner never sees: a code in MODEL_MISTAKES, or any
+ * `unknown_…` code, which every tool returns when the model names something that isn't there
+ * (FX15 B-C3: "That question isn't in this example" was an invented question key).
+ */
+export function isModelMistake(code: string): boolean {
+  return MODEL_MISTAKES.has(code) || code.startsWith('unknown_');
+}
 
 // COPY: needs approval (RX1 C1)
 const FAILED_STEP = 'It couldn’t do this step.';
@@ -285,7 +294,7 @@ export const ASSISTANT_COPILOT_RECEIPT_VOCABULARY: AgentReceiptVocabulary = {
   isResearch: isAssistantCopilotLookup,
   describeAttempt: describeAssistantCopilotAttempt,
   describeFailure: (call) => ownerFailureLine(call.result ?? {}),
-  hideFailure: (call) => MODEL_MISTAKES.has(String(call.result?.error ?? '')),
+  hideFailure: (call) => isModelMistake(String(call.result?.error ?? '')),
   describeRead: (call: AgentReceiptCall) => {
     if (call.name === 'read_knowledge') {
       const chapter = call.result?.passage?.chapter;
@@ -356,7 +365,11 @@ export function openedProblems(
 }
 
 /** The problems `withoutDisprovedClaims` settles by taking the claim out. */
-export const DISPROVED_CLAIMS = ['claims_change', 'claims_opened'] as const;
+export const DISPROVED_CLAIMS = [
+  'claims_change',
+  'claims_opened',
+  'speaks_about_user',
+] as const;
 
 // COPY: FX15 B-C2 (new): what is left when every sentence of a reply claimed what didn't happen.
 export const NOTHING_CHANGED_YET = 'Nothing has changed yet.';
@@ -375,6 +388,11 @@ export function withoutDisprovedClaims(
   if (problemKeys.includes(DISPROVED_CLAIMS[0]))
     claims.push(claimsAssistantChange);
   if (problemKeys.includes(DISPROVED_CLAIMS[1])) claims.push(claimsOpened);
+  if (problemKeys.includes(DISPROVED_CLAIMS[2])) {
+    claims.push((sentence) =>
+      speaksAbout(sentence, ASSISTANT_COPILOT_TURN_VOCABULARY.userNoun),
+    );
+  }
   if (!claims.length) return null;
   const kept = message
     .split(SENTENCES)

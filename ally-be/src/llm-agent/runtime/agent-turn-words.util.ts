@@ -89,3 +89,14 @@ export function plainQuotes(text: string): string {
     .replace(/[\u2018\u2019\u201B\u2032]/g, "'")
     .replace(/[\u201C\u201D\u201F\u2033]/g, '"');
 }
+
+/**
+ * FX15 B-C3: the reply names the person it is talking to by the agent's word for them ("the
+ * author"): words from its instructions, about the person, not to them.
+ */
+export function speaksAbout(text: string, userNoun: string): boolean {
+  const noun = userNoun.trim();
+  if (!noun) return false;
+  const escaped = noun.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\bthe ${escaped}s?\\b`, 'i').test(text);
+}
