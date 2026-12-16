@@ -43,12 +43,24 @@ export interface RecipeView {
   bot: { time_s: number | null; maxTimeS: number; minTimeS: number };
   embedding: {
     model: string;
-    pending: string | null;
-    done: number | null;
-    total: number | null;
-    failedAt: string | null;
+    /** MESH3-FX B: the bot's latest re-read job, or null when it never had one. */
+    job: RereadJob | null;
   };
   models: Array<{ model: string; costPerReplyMicros: number | null }>;
+}
+
+export type RereadJobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+
+/** One re-read, as the server records it. `done` and `total` are live passages. */
+export interface RereadJob {
+  id: string;
+  model: string;
+  state: RereadJobState;
+  done: number;
+  total: number;
+  failureReason: "documents_failed" | "lease_expired" | "error" | "interrupted" | null;
+  startedAt: string | null;
+  finishedAt: string | null;
 }
 
 export interface StagedRecipe {
@@ -74,6 +86,7 @@ const recipeTag = (id: string) => ({ type: TAG_TYPES.CREDITS, id: `recipe:${id}`
 export const recipeApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getRecipe: builder.query<RecipeView, string>({
+      // A running re-read polls it (`pollingInterval` at the call site) for its progress.
       query: id => ({ url: R().VIEW(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [recipeTag(id)],
     }),

@@ -24,15 +24,18 @@ export async function embeddingMirrorsFor(
   documentId: string,
 ): Promise<string[]> {
   if (!recipeEnabled()) return [];
+  // MESH3-FX B: a re-read in progress is a queued or running job (`chatbot_reread_jobs`), never a
+  // marker in the recipe, so a re-read that died stops the mirror as soon as the sweeper fails it.
   const rows: Array<{ model: string }> = await manager.query(
-    `SELECT DISTINCT m.model FROM chatbots c,
-            LATERAL (VALUES (c.recipe->'embedding'->>'model'),
-                            (c.recipe->'embedding'->'pending'->>'model')) AS m(model)
-      WHERE (c.recipe->'embedding'->'documents' ? $1
-             OR (c.recipe->'embedding'->'pending' IS NOT NULL
-                 AND EXISTS (SELECT 1 FROM chatbot_documents cd
-                              WHERE cd.chatbot_id = c.id AND cd.document_id = $1::uuid)))
-        AND m.model IS NOT NULL AND m.model <> $2`,
+    `SELECT DISTINCT m.model FROM (
+        SELECT c.recipe->'embedding'->>'model' AS model FROM chatbots c
+         WHERE c.recipe->'embedding'->'documents' ? $1
+        UNION
+        SELECT j.model FROM chatbot_reread_jobs j
+          JOIN chatbot_documents cd ON cd.chatbot_id = j.chatbot_id AND cd.document_id = $1::uuid
+         WHERE j.state IN ('queued', 'running')
+      ) m
+      WHERE m.model IS NOT NULL AND m.model <> $2`,
     [documentId, DEFAULT_EMBEDDING_MODEL],
   );
   return rows

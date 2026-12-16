@@ -25,6 +25,7 @@ import {
 } from './recipe.types';
 import { GUARDED_SAFETY_JOBS } from './safety-model.service';
 import { allyModelFor } from './ally-model';
+import { latestRereadJob, RereadJobView } from './reread-jobs';
 
 /**
  * The parts of today's bot document as the edit screen's part list shows them (FX15 F8), and the
@@ -64,13 +65,13 @@ export interface RecipeView {
   readOnly: boolean;
   parts: PartAiView[];
   bot: { time_s: number | null; maxTimeS: number; minTimeS: number };
-  /** How it reads its knowledge; a re-read in progress, with passages done; the last one that stopped. */
+  /**
+   * How it reads its knowledge, and its latest re-read job (MESH3-FX B): queued or running with
+   * passages done, or how the last one ended and why.
+   */
   embedding: {
     model: string;
-    pending: string | null;
-    done: number | null;
-    total: number | null;
-    failedAt: string | null;
+    job: RereadJobView | null;
   };
   /** The models a part may use (Ally's list, as MESH2's bot settings narrow it), with a price. */
   models: Array<{ model: string; costPerReplyMicros: number | null }>;
@@ -196,10 +197,7 @@ export class RecipeViewService {
       },
       embedding: {
         model: recipe.embedding?.model ?? DEFAULT_EMBEDDING_MODEL,
-        pending: recipe.embedding?.pending?.model ?? null,
-        done: recipe.embedding?.pending?.done ?? null,
-        total: recipe.embedding?.pending?.total ?? null,
-        failedAt: recipe.embedding?.failed_at ?? null,
+        job: await latestRereadJob(this.dataSource.manager, chatbotId),
       },
       models: await Promise.all(
         allowed.map(async (model) => ({

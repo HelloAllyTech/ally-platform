@@ -159,3 +159,7 @@ New or changed texts from `chunk-mesh3fx.md`. **None is shown until approved**; 
 | Key | Text | Why | Status |
 |---|---|---|---|
 | `err.reference` | Reference: {id} | Cause A4. Under any "Something went wrong" message, so a builder can quote it and staff can find the log lines (`requestId`). | Proposed |
+| `embed.retry` | Try again | Cause B5. The button under a re-read that stopped. Meanwhile the block shows the approved `embed.start` ("Re-read now") there. | Proposed |
+| `embed.reason.documents_failed` | Some documents couldn't be read. | Cause B5. Under `embed.failed`, when the job's reason is `documents_failed`. Not shown until approved. | Proposed |
+| `embed.reason.interrupted` | It was interrupted before it finished. | Cause B5. For `lease_expired` (its worker stopped) and `interrupted` (the one-time migration). Not shown until approved. | Proposed |
+| `embed.reason.error` | Something went wrong on our side. | Cause B5. For `error`. Not shown until approved. | Proposed |
