@@ -191,12 +191,3 @@ export interface ManualProposal {
   status?: string;
   createdAt?: string;
 }
-
-export interface ManualAgentKey {
-  id: string;
-  label: string;
-  keyPrefix: string;
-  lastUsedAt: string | null;
-  revokedAt: string | null;
-  createdAt: string;
-}

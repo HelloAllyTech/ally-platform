@@ -16,7 +16,7 @@ taught) and its **Journal** (every revision tried, newest first, shipped or not)
 (ING-017) holds lessons for roleplays in general. Together they are the Lab's memory: start from
 them, and add to them (the revision journal, ING-025: `app/ingredients/docs/revision-journal.md`).
 
-Setup is the same as the `roleplay-lab` skill's: the `roleplay-lab` MCP with an `rlk_` key.
+Setup is the same as the `roleplay-lab` skill's: the Ally MCP with a key carrying the Roleplay Lab.
 
 **The wisdom store** (ING-033, private, through the same MCP) is where lessons, failures and
 evidence now live with their confidence: start from `lab_failure_summary` (failures by kind, and

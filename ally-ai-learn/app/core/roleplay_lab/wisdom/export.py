@@ -1,6 +1,6 @@
 """The repo's journals and lessons, as the one-time wisdom import reads them.
 
-ally-be's importer (``import_lab_wisdom`` on the Lab's MCP) calls
+ally-be's importer (the Lab's ``import_lab_wisdom`` tool on the Ally MCP) calls
 ``GET /api/v1/roleplay-lab/wisdom`` on the **deployed** worker, whose image
 still has the journal files, and copies every revision and lesson into its
 private store. That way no prose is ever copied into a migration, a seed or

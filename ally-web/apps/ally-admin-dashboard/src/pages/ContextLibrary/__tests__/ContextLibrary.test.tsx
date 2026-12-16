@@ -9,7 +9,6 @@ import type {
   ContextInsights,
   ContextLoopChange,
   ContextLoopSettings,
-  ContextReaderKey,
   ContextRollout,
   ContextUseCase,
 } from "@types";
@@ -102,10 +101,6 @@ const mocks = vi.hoisted(() => ({
   loops: undefined as unknown,
   setLoops: vi.fn(),
   runLoops: vi.fn(),
-  keys: [] as unknown[],
-  createKey: vi.fn(),
-  revokeKey: vi.fn(),
-  restoreKey: vi.fn(),
   access: { mode: "platform", canEdit: true, orgIds: null } as {
     mode: "platform" | "organisation" | null;
     canEdit: boolean;
@@ -173,10 +168,6 @@ vi.mock("@api", () => {
     useGetContextLoopSettingsQuery: () => query(mocks.loops),
     useSetContextLoopSettingsMutation: mutation(mocks.setLoops),
     useRunContextLoopsMutation: mutation(mocks.runLoops),
-    useGetContextReaderKeysQuery: () => query(mocks.keys),
-    useCreateContextReaderKeyMutation: mutation(mocks.createKey),
-    useRevokeContextReaderKeyMutation: mutation(mocks.revokeKey),
-    useRestoreContextReaderKeyMutation: mutation(mocks.restoreKey),
     useGetContextRolloutQuery: () =>
       mocks.rolloutError
         ? { ...query(undefined), isError: true, isSuccess: false, error: mocks.rolloutError }
@@ -724,123 +715,20 @@ describe("ContextLibrary loop settings", () => {
 });
 
 describe("Connect Claude Code", () => {
-  const key: ContextReaderKey = {
-    id: "k-1",
-    label: "Work laptop",
-    keyPrefix: "clr_AbCdEf",
-    lastUsedAt: null,
-    createdAt: "2026-11-01T09:00:00Z",
-  };
   beforeEach(() => {
     mocks.collections = [firstPrinciples];
     mocks.permissions = ["view:admin:context-library"];
-    mocks.keys = [key];
-    mocks.createKey.mockReset();
-    mocks.revokeKey.mockReset();
-    mocks.restoreKey.mockReset();
-    toastFn.mockReset();
   });
 
-  it("opens from the header as a history entry, with the endpoint derived from the API base", () => {
-    renderAt();
-    fireEvent.click(screen.getByTestId("cl-connect-button"));
-    expect(screen.getByTestId("location")).toHaveTextContent("sheet=connect");
-    const shell = screen.getByTestId("cl-connect-shell");
-    expect(shell.textContent).toMatch(
-      /^export ALLY_CONTEXT_LIBRARY_URL=\S+\/api\/v1\/context-library\/mcp\nexport ALLY_CONTEXT_LIBRARY_KEY=<your key>$/,
-    );
-    const row = screen.getByTestId("cl-key-row");
-    expect(row).toHaveTextContent("Work laptop");
-    expect(row).toHaveTextContent("clr_AbCdEf…");
-    expect(row).toHaveTextContent("never used");
-  });
-
-  it("shows a new key once, in the shell lines too, and forgets it when you're done", async () => {
-    mocks.createKey.mockReturnValue({ ...key, id: "k-2", label: "Desk", key: "clr_secret123" });
+  it("points at the one key in the profile menu instead of making a key here", () => {
     renderAt("?sheet=connect");
-    fireEvent.change(screen.getByTestId("cl-connect-label"), { target: { value: " Desk " } });
-    await act(async () => {
-      fireEvent.click(screen.getByTestId("cl-connect-create"));
-    });
-    expect(mocks.createKey).toHaveBeenCalledWith({ label: "Desk" });
-    expect(screen.getByTestId("cl-connect-key")).toHaveTextContent("clr_secret123");
-    expect(screen.getByTestId("cl-connect-fresh")).toHaveTextContent(
-      "Copy it now. You won't see this key again.",
+    const link = screen.getByRole("link", { name: "Connect Claude Code" });
+    expect(link).toHaveAttribute("href", "/connect-claude-code");
+    expect(screen.getByTestId("connect-claude-code-moved")).toHaveTextContent(
+      "Connect Claude Code is now in your profile menu: one key for every tool.",
     );
-    expect(screen.getByTestId("cl-connect-shell")).toHaveTextContent(
-      "export ALLY_CONTEXT_LIBRARY_KEY=clr_secret123",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "I've copied it" }));
-    expect(screen.queryByText("clr_secret123", { exact: false })).not.toBeInTheDocument();
-  });
-
-  it("tests a new key against the MCP endpoint and says what it found, in plain words", async () => {
-    mocks.createKey.mockReturnValue({ ...key, id: "k-2", label: "Desk", key: "clr_secret123" });
-    const fetchMock = vi.fn(async () => ({
-      status: 200,
-      json: async () => ({ jsonrpc: "2.0", id: 1, result: {} }),
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-    try {
-      renderAt("?sheet=connect");
-      // No key in hand, nothing to test: the button arrives with the key.
-      expect(screen.queryByTestId("cl-connect-test")).not.toBeInTheDocument();
-      fireEvent.change(screen.getByTestId("cl-connect-label"), { target: { value: "Desk" } });
-      await act(async () => {
-        fireEvent.click(screen.getByTestId("cl-connect-create"));
-      });
-      await act(async () => {
-        fireEvent.click(screen.getByTestId("cl-connect-test"));
-      });
-      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-      expect(url).toMatch(/\/api\/v1\/context-library\/mcp$/);
-      expect(init.method).toBe("POST");
-      expect((init.headers as Record<string, string>).Authorization).toBe("Bearer clr_secret123");
-      expect(JSON.parse(String(init.body))).toMatchObject({ jsonrpc: "2.0", method: "ping" });
-      expect(screen.getByTestId("cl-connect-test-result")).toHaveTextContent(
-        "Connected. Claude Code can reach the library with this key.",
-      );
-
-      fetchMock.mockImplementation(async () => ({
-        status: 401,
-        json: async () => ({ jsonrpc: "2.0", id: null, error: { code: -32001 } }),
-      }));
-      await act(async () => {
-        fireEvent.click(screen.getByTestId("cl-connect-test"));
-      });
-      expect(screen.getByTestId("cl-connect-test-result")).toHaveTextContent(
-        "The library turned this key away.",
-      );
-
-      fetchMock.mockImplementation(async () => {
-        throw new TypeError("Failed to fetch");
-      });
-      await act(async () => {
-        fireEvent.click(screen.getByTestId("cl-connect-test"));
-      });
-      expect(screen.getByTestId("cl-connect-test-result")).toHaveTextContent(
-        "Couldn't reach the library from here.",
-      );
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("revokes at once, with a six-second undo that restores the key", async () => {
-    renderAt("?sheet=connect");
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Revoke Work laptop" }));
-    });
-    expect(mocks.revokeKey).toHaveBeenCalledWith("k-1");
-    expect(screen.queryByTestId("cl-key-row")).not.toBeInTheDocument();
-    const [message, options] = toastFn.mock.calls[0];
-    expect(message).toBe("Work laptop revoked");
-    expect(options.duration).toBe(6000);
-    await act(async () => {
-      options.action.onClick();
-    });
-    expect(mocks.restoreKey).toHaveBeenCalledWith("k-1");
-    expect(screen.getByTestId("cl-key-row")).toHaveTextContent("Work laptop");
+    // An old link to the key sheet opens nothing.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
 
@@ -888,7 +776,7 @@ describe("ContextLibrary for an organisation's admin (§10.2)", () => {
   it("shows one organisation's view: no Settings, no Connect, no All, every request scoped", () => {
     renderAt();
     expect(screen.queryByRole("tab", { name: /Settings/ })).not.toBeInTheDocument();
-    expect(screen.queryByTestId("cl-connect-button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("connect-claude-code-moved")).not.toBeInTheDocument();
     const switcher = screen.getByTestId("cl-collection-switcher");
     expect(switcher).toHaveValue("ally_guide_library");
     expect(within(switcher).queryByText("All collections")).not.toBeInTheDocument();

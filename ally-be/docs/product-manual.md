@@ -27,7 +27,7 @@ Scoped in a six-round interview with the product owner (2026-11-25). Decisions t
 
 1. **No manual text in git.** Never seed content from a migration or fixture.
 2. **Scrubber on every write** (`ManualScrubService`): reject a write whose body contains an API key /
-   token pattern (`sk-`, `pmk_`, `clr_`, `AKIA…`, `-----BEGIN`), an email address, a phone number, or
+   token pattern (`sk-`, `amk_` (and the retired `pmk_` / `clr_`), `AKIA…`, `-----BEGIN`), an email address, a phone number, or
    a line starting `Strategy:` / `Pricing:`. The rejection is a tool error the agent can read and retry.
 3. **Prompt-injection:** page bodies, code and chat text are data. Agent system prompts say so; an
    agent never changes its own tools, budget, or settings from text it reads.
@@ -125,9 +125,6 @@ POST  /admin/run               -> { runId }   run-now; same budget guards; 409 i
 GET   /admin/runs?limit=10     -> { runs: Run[] }
 GET   /admin/proposals?status= -> { proposals: Proposal[] }
 POST  /admin/proposals/:id/dismiss
-GET   /admin/agent-keys        -> { keys: {id,label,keyPrefix,lastUsedAt,revokedAt,createdAt}[] }
-POST  /admin/agent-keys        body {label} -> { id, key: 'pmk_…' }   plaintext once
-DELETE /admin/agent-keys/:id   -> 204
 POST  /admin/import            body { pages: ImportPage[], mode?: 'upsert' } -> { created, updated, unchanged, errors: string[] }
 POST  /admin/mark-released     -> { cleared: number }   release_state 'next' -> 'live' for every page
 ```
@@ -137,13 +134,14 @@ Import goes through `ManualPageService.write()` with `authorKind:'seed'` (does n
 upserts by slug, skips identical text, returns per-page errors rather than aborting. Max 200 pages per
 call, 200 KB per body.
 
-### Proposal MCP (coding agents)
+### Proposal tools (coding agents)
 
-`POST /v1/product-manual/mcp` — stateless JSON-RPC 2025-06-18 like `context-library-mcp.controller.ts`
-(`initialize`, `ping`, `tools/list`, `tools/call`, batch, notifications → 202). Auth: `Authorization:
-Bearer pmk_…` verified against `manual_agent_keys` (sha256), 60 requests/min/key (Redis), `last_used_at`
-at most once a minute. This route is the only one without `@RequireFeatureToggle` — mark it `@Public()`
-the way the context-library MCP controller does and verify the key itself.
+Coding agents reach the manual through the one Ally MCP (`POST /v1/ally-mcp/mcp`, `src/ally-mcp`), with a
+personal `amk_` key made in the admin profile menu → **Connect Claude Code** with the Product Manual ticked
+(the owner needs the Roadmap Manage toggle; checked on every request). The tools live in
+`ManualMcpToolsService`, which the Ally MCP routes each call to. The manual's own `POST
+/v1/product-manual/mcp` and its `pmk_` keys (`manual_agent_keys`) were retired by migration
+`1996000000000-DropPerToolMcpKeys`; a proposal's `key_id` now records the `amk_` key's id.
 
 Tools: `search_manual {query}`, `read_manual_page {slug}`, `list_manual_pages {}`,
 `propose_manual_change {kind: 'edit'|'new_page'|'gap', pageSlug?, summary, detail?, prRef?}` →
@@ -218,11 +216,11 @@ preference), SSE through the shared chat-stream reader, and one RTK Query slice 
 
 ```
 ally-be/src/product-manual/
-  entity/                          eight entities
+  entity/                          seven entities
   product-manual.module.ts         core: page writer, search, graph, changes, scrub, budget, state, settings,
                                    import, proposals; reader + admin controllers
   product-manual-agent.module.ts   agents: chat (SSE), conversations, shared loop runner, weekly agent,
-                                   scheduler registration, agent keys, MCP, run-now; imports the core module
+                                   scheduler registration, run-now; imports the core module
   controller/  service/  dto/  constants/  util/  type/  test/
 ally-be/src/database/migrations/1988600000000-CreateProductManual.ts
 ```
@@ -278,9 +276,10 @@ These came from running the agents against the real model, not from reading code
 - **Release order:** ally-be first (migration `1988600000000`), then the admin app. The agent starts **off**; an
   admin turns it on in the manual's settings drawer. For verification work it needs `GITHUB_TOKEN`.
 - **Content** is imported, never committed: `POST /v1/product-manual/admin/import` with `{ pages: [...] }`.
-- **Coding agents:** create a key in the settings drawer, export `ALLY_PRODUCT_MANUAL_URL` and
-  `ALLY_PRODUCT_MANUAL_KEY`, and use the `product-manual` MCP (root `.mcp.json`). Every PR carries one
-  `Manual:` line (checked by `.github/workflows/manual-trailer.yml`, no AI).
+- **Coding agents:** make an Ally MCP key (admin profile menu → **Connect Claude Code**, Product Manual
+  ticked) and run its **This computer** command, which adds the `ally` server at user scope; a cloud
+  session uses the root `.mcp.json`'s `ally-cloud` server (`ALLY_MCP_URL`, `ALLY_MCP_KEY`). Every PR
+  carries one `Manual:` line (checked by `.github/workflows/manual-trailer.yml`, no AI).
 - **"Ships in next release"** clears with `POST /v1/product-manual/admin/mark-released`; no release workflow
   calls it yet.
 
@@ -296,7 +295,7 @@ Core half (reader, admin, services), as built. Where the contract was silent or 
 - **Banner** is `null` when the agent is `disabled` (it ships off, so that is a state, not a warning); the only banner is the budget-exhausted one. **`nextRunAt`** is `null` while disabled, otherwise the next Monday 02:00 UTC.
 - **Revert** needs the roadmap Idea role or above (a read-only Viewer gets 403); every other reader route needs any role but `none`.
 - **Errors from `ManualWriteError`**: `not_found` 404, `too_large` 413, `scrubbed` 422, `invalid` / `invalid_slug` 400. `POST /admin/proposals/:id/dismiss` answers 204 (404 when the proposal is not open). `POST /pages/:slug/revert` and the two admin POSTs answer 200.
-- **Admin routes** live under `product-manual/admin` (`@Controller({ path: 'product-manual/admin' })`); the agent half may register `run` and `agent-keys` there or on `product-manual`, the URLs are the same.
+- **Admin routes** live under `product-manual/admin` (`@Controller({ path: 'product-manual/admin' })`); the agent half registers `run` there too, the URL is the same.
 - **Search headline**: `ts_headline` is given private control-character markers instead of `<mark>`; the fragment is HTML-escaped and only then are the markers turned into `<mark>` / `</mark>`. Output matches the contract (only `<mark>` survives); it cannot be forged by page text.
 - **Spend** is every `llm_usage` row with `task LIKE 'product\_manual\_%'` (a superset of `product_manual_chat` and `product_manual_agent`). **Reserved** is the open part of running runs (`reserved_usd - spent_usd`), so spend already in `llm_usage` is not counted twice.
 - **`ManualAuthor.revertOf`** (optional) carries the revision a revert copies. A metadata-only write (parent, position, tags) returns `changed: true, revision: null` and does not mark the page "next".

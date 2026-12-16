@@ -384,12 +384,6 @@ export const ApiEndpoints = {
     UNPUBLISH_BLOG: (id: string) => `/v1/blog/${id}/unpublish`,
     UPLOAD_IMAGE_URL: "/v1/blog/upload-url",
   },
-  // Keys that let Claude Code write draft posts, and the MCP endpoint they unlock.
-  BLOG_AUTHORING: {
-    KEYS: "/v1/blog-authoring/keys",
-    KEY_BY_ID: (id: string) => `/v1/blog-authoring/keys/${encodeURIComponent(id)}`,
-    MCP: "/v1/blog-authoring/mcp",
-  },
   // Review links for draft posts, and the suggestions people leave through them.
   BLOG_REVIEW: {
     POST: (id: string) => `/v1/blog-review/posts/${encodeURIComponent(id)}`,
@@ -1012,12 +1006,6 @@ export const ApiEndpoints = {
       `/v1/context-library/collections/${encodeURIComponent(collectionId)}/loops`,
     LOOPS_RUN: (collectionId: string) =>
       `/v1/context-library/collections/${encodeURIComponent(collectionId)}/loops/run`,
-    // Read-only keys for engineers' Claude Code, and the MCP endpoint they unlock.
-    READER_KEYS: "/v1/context-library/reader-keys",
-    READER_KEY_BY_ID: (id: string) => `/v1/context-library/reader-keys/${encodeURIComponent(id)}`,
-    READER_KEY_RESTORE: (id: string) =>
-      `/v1/context-library/reader-keys/${encodeURIComponent(id)}/restore`,
-    MCP: "/v1/context-library/mcp",
     // The automatic steps after a release (import or enrichment, smoke check, retirement).
     ROLLOUT: "/v1/context-library/rollout",
   },
@@ -1668,11 +1656,6 @@ export const ApiEndpoints = {
     ADMIN_PROPOSALS: "/v1/product-manual/admin/proposals",
     ADMIN_PROPOSAL_DISMISS: (id: string) =>
       `/v1/product-manual/admin/proposals/${encodeURIComponent(id)}/dismiss`,
-    ADMIN_AGENT_KEYS: "/v1/product-manual/admin/agent-keys",
-    ADMIN_AGENT_KEY: (id: string) =>
-      `/v1/product-manual/admin/agent-keys/${encodeURIComponent(id)}`,
-    /** The proposal MCP a coding agent connects to (no admin session, its own key). */
-    MCP: "/v1/product-manual/mcp",
   },
   // The Handbook (ally-be `src/handbook`): `/v1/handbooks/:slug/*`, gated by the `handbook` toggle.
   // No route accepts or returns a filename: a document is a numbered label.
@@ -1847,10 +1830,6 @@ export const ApiEndpoints = {
     RUN: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}`,
     RUN_FEEDBACK: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}/feedback`,
     RUN_COMMENTS: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}/comments`,
-    AGENT_KEYS: "/v1/roleplay-lab/agent-keys",
-    AGENT_KEY: (id: string) => `/v1/roleplay-lab/agent-keys/${encodeURIComponent(id)}`,
-    // The Lab's read-only MCP for Claude Code (`rlk_` keys, never the admin's session).
-    MCP: "/v1/roleplay-lab/mcp",
     // Releasing Lab roleplays to organizations (staff only; ally-be src/roleplay-lab-release).
     RELEASES: "/v1/roleplay-lab/releases",
     RELEASES_FOR_ORG: (tenantId: string) =>
@@ -2254,8 +2233,6 @@ export const TAG_TYPES = {
   BLOGS: "blogs",
   // Landing pages. Also registered in baseApi.ts's `tagTypes`.
   LANDING_PAGES: "landingPages",
-  // Keys for Claude Code to write blog drafts. Also registered in baseApi.ts's `tagTypes`.
-  BLOG_AUTHORING_KEYS: "blogAuthoringKeys",
   // Review link and suggestions for one blog post. Also registered in baseApi.ts's `tagTypes`.
   BLOG_REVIEW: "blogReview",
   // Product updates. Also registered in baseApi.ts's `tagTypes`.
@@ -2418,7 +2395,6 @@ export const TAG_TYPES = {
   CONTEXT_LIBRARY_USE_CASES: "contextLibraryUseCases",
   CONTEXT_LIBRARY_INSIGHTS: "contextLibraryInsights",
   CONTEXT_LIBRARY_LOOPS: "contextLibraryLoops",
-  CONTEXT_LIBRARY_READER_KEYS: "contextLibraryReaderKeys",
   // Builder's "Principles in play", per session. Also registered in baseApi.ts's `tagTypes`.
   BUILDER_PRINCIPLES: "builderPrinciples",
   // Roadmap → Product Manual. Also registered in baseApi.ts's `tagTypes`.
@@ -2440,7 +2416,6 @@ export const TAG_TYPES = {
   // baseApi.ts's `tagTypes`.
   ROLEPLAY_LAB_ROLEPLAYS: "roleplayLabRoleplays",
   ROLEPLAY_LAB_RUNS: "roleplayLabRuns",
-  ROLEPLAY_LAB_KEYS: "roleplayLabKeys",
   ROLEPLAY_LAB_RELEASES: "roleplayLabReleases",
   ROLEPLAY_LAB_VOICE: "roleplayLabVoice",
   // Your Ally MCP keys (Connect Claude Code). Also registered in baseApi.ts's `tagTypes`.

@@ -36,8 +36,8 @@ class FakeJudge:
 
 def _client(handler):
     return WisdomClient(
-        "https://lab.test/v1/roleplay-lab/mcp",
-        "rlk_x",
+        "https://ally.test/api/v1/ally-mcp/mcp",
+        "amk_x",
         transport=httpx.MockTransport(handler),
     )
 
@@ -61,7 +61,7 @@ class TestClient_:
 
         answer = _client(handler).call("record_lab_failure", {"kind": "repetitive"})
         assert answer == {"ref": "FAIL-3", "created": True}
-        assert seen["auth"] == "Bearer rlk_x"
+        assert seen["auth"] == "Bearer amk_x"
         assert seen["body"]["params"] == {
             "name": "record_lab_failure",
             "arguments": {"kind": "repetitive"},
@@ -105,7 +105,7 @@ class TestClient_:
             _client(handler).call("find_lab_lessons")
 
     def test_it_needs_its_variables(self):
-        with pytest.raises(WisdomError, match="ALLY_ROLEPLAY_LAB_URL"):
+        with pytest.raises(WisdomError, match="ALLY_MCP_URL"):
             WisdomClient("", "").call("find_lab_lessons")
 
 

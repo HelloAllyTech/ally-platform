@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  ParseUUIDPipe,
-  Post,
-} from '@nestjs/common';
+import { Controller, Post } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -19,26 +9,19 @@ import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorat
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
-import { CreateManualAgentKeyDto } from '../dto/manual-chat.dto';
-import {
-  ManualAgentKeyRow,
-  ManualAgentKeyService,
-} from '../service/manual-agent-key.service';
 import { ManualWeeklyAgentService } from '../service/manual-weekly-agent.service';
 
 /**
- * The agent half of the manual's admin surface: Run now and the coding agents' proposal keys. Same
- * gate as the core admin controller (Roadmap Manage toggle, 404 while Roadmap v2 is off).
+ * The agent half of the manual's admin surface: Run now. Same gate as the core admin controller
+ * (Roadmap Manage toggle, 404 while Roadmap v2 is off). Coding agents reach the manual through the
+ * one Ally MCP (`src/ally-mcp`), whose keys are made in the profile menu → Connect Claude Code.
  */
 @ApiTags('Product Manual')
 @ApiBearerAuth()
 @ApiSecurity('access-token')
 @Controller({ path: 'product-manual/admin', version: '1' })
 export class ManualAgentAdminController {
-  constructor(
-    private readonly weekly: ManualWeeklyAgentService,
-    private readonly keys: ManualAgentKeyService,
-  ) {}
+  constructor(private readonly weekly: ManualWeeklyAgentService) {}
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
   @Post('run')
@@ -48,32 +31,5 @@ export class ManualAgentAdminController {
   })
   async runNow(@CurrentUser() user: TokenUser): Promise<{ runId: string }> {
     return this.weekly.start(user.id);
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
-  @Get('agent-keys')
-  @ApiOperation({ summary: 'Coding-agent keys for the proposal MCP' })
-  async listKeys(): Promise<{ keys: ManualAgentKeyRow[] }> {
-    return { keys: await this.keys.list() };
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
-  @Post('agent-keys')
-  @ApiOperation({
-    summary: 'Create a key. The key (pmk_…) is in this response only.',
-  })
-  async createKey(
-    @Body() dto: CreateManualAgentKeyDto,
-    @CurrentUser() user: TokenUser,
-  ): Promise<{ id: string; key: string }> {
-    return this.keys.create(user.id, dto.label);
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
-  @Delete('agent-keys/:id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Revoke a key' })
-  async revokeKey(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    await this.keys.revoke(id);
   }
 }

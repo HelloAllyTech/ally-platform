@@ -1,5 +1,4 @@
 import { ForbiddenException } from '@nestjs/common';
-import { RoleplayLabMcpController } from '../../controller/roleplay-lab-mcp.controller';
 import { RoleplayLabMcpToolsService } from '../../service/roleplay-lab-mcp-tools.service';
 import {
   RoleplayLabWisdomMcp,
@@ -136,94 +135,63 @@ describe('RoleplayLabWisdomMcp', () => {
   });
 });
 
-describe('the Lab MCP with the wisdom tools', () => {
-  const fakeRes = () => {
-    const res: any = {};
-    res.status = jest.fn(() => res);
-    res.json = jest.fn(() => res);
-    res.end = jest.fn(() => res);
-    return res;
-  };
-  const controllerFor = (scope: 'read' | 'write') => {
-    const keys = {
-      verify: jest.fn().mockResolvedValue({ id: 'k', ownerId: 3, scope }),
-    };
+describe('the Lab tools with the wisdom tools', () => {
+  const toolsWith = () => {
     const wisdom = {
       handles: (name: string) =>
         name === 'find_lab_lessons' || name === 'record_lab_lesson',
       call: jest.fn().mockResolvedValue({ ok: true }),
     };
-    const controller = new RoleplayLabMcpController(
-      keys as never,
-      new RoleplayLabMcpToolsService(
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        wisdom as never,
-      ),
+    const tools = new RoleplayLabMcpToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      wisdom as never,
     );
-    return { controller, wisdom };
+    return { tools, wisdom };
   };
 
-  it('lists write tools only to a write-scoped key', async () => {
+  it('lists write tools only to a caller with Lab write', () => {
+    const { tools } = toolsWith();
     for (const scope of ['read', 'write'] as const) {
-      const { controller } = controllerFor(scope);
-      const res = fakeRes();
-      await controller.mcp(
-        'Bearer rlk_x',
-        { jsonrpc: '2.0', id: 1, method: 'tools/list' },
-        res,
-      );
-      const names = res.json.mock.calls[0][0].result.tools.map(
-        (t: any) => t.name,
-      );
+      const names = tools.definitions(scope).map((t) => t.name);
       expect(names).toContain('find_lab_lessons');
       expect(names.includes('record_lab_lesson')).toBe(scope === 'write');
     }
   });
 
-  it('passes the verified key to a wisdom tool', async () => {
-    const { controller, wisdom } = controllerFor('write');
-    const res = fakeRes();
-    await controller.mcp(
-      'Bearer rlk_x',
-      {
-        jsonrpc: '2.0',
-        id: 2,
-        method: 'tools/call',
-        params: { name: 'find_lab_lessons', arguments: { skill: 'MS-06' } },
-      },
-      res,
+  it('passes the caller to a wisdom tool', async () => {
+    const { tools, wisdom } = toolsWith();
+    const caller = { id: 'k', ownerId: 3, scope: 'write' as const };
+    const result = await tools.call(
+      'find_lab_lessons',
+      { skill: 'MS-06' },
+      caller,
     );
     expect(wisdom.call).toHaveBeenCalledWith(
       'find_lab_lessons',
       { skill: 'MS-06' },
-      { id: 'k', ownerId: 3, scope: 'write' },
+      caller,
     );
-    expect(res.json.mock.calls[0][0].result.content[0].text).toBe(
-      '{"ok":true}',
-    );
+    expect(result.content[0].text).toBe('{"ok":true}');
   });
 
   it('answers a refused write as a tool error, not a crash', async () => {
-    const { controller, wisdom } = controllerFor('read');
+    const { tools, wisdom } = toolsWith();
     wisdom.call.mockRejectedValue(
-      new ForbiddenException('needs a key with write scope'),
+      new ForbiddenException('needs a key with Lab write'),
     );
-    const res = fakeRes();
-    await controller.mcp(
-      'Bearer rlk_x',
+    const result = await tools.call(
+      'record_lab_lesson',
+      {},
       {
-        jsonrpc: '2.0',
-        id: 3,
-        method: 'tools/call',
-        params: { name: 'record_lab_lesson', arguments: {} },
+        id: 'k',
+        ownerId: 3,
+        scope: 'read',
       },
-      res,
     );
-    const result = res.json.mock.calls[0][0].result;
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toMatch(/write scope/);
+    expect(result.content[0].text).toMatch(/Lab write/);
   });
 });

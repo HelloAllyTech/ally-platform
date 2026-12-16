@@ -89,17 +89,11 @@ INSTRUCTIONS_JSON="$(
 # key stays in the environment builder-session.yml sets and is never written
 # into this file.
 #
-# By default it is ally-be's own endpoint, authenticated with the service key
-# the job already has (ally-be accepts it there in place of a reader key, with
-# the same read-only grants), so no extra GitHub setting is needed. Setting
-# ALLY_CONTEXT_LIBRARY_URL and ALLY_CONTEXT_LIBRARY_KEY (a reader key) overrides
-# that, for a runner that should search another environment's library.
+# It is ally-be's own Context Library endpoint, authenticated with the service
+# key the job already has (the endpoint takes only that key, with the
+# engineers' read-only grants), so no extra GitHub setting is needed.
 CONTEXT_MCP='{}'
-if [ -n "${ALLY_CONTEXT_LIBRARY_URL:-}" ] && [ -n "${ALLY_CONTEXT_LIBRARY_KEY:-}" ]; then
-  CONTEXT_MCP="$(jq -nc --arg url "$ALLY_CONTEXT_LIBRARY_URL" \
-    '{"context-library": {type: "remote", url: $url, enabled: true,
-      headers: {Authorization: "Bearer {env:ALLY_CONTEXT_LIBRARY_KEY}"}}}')"
-elif [ -n "${ALLY_BE_API_URL:-}" ] && [ -n "${ALLY_BE_API_KEY:-}" ]; then
+if [ -n "${ALLY_BE_API_URL:-}" ] && [ -n "${ALLY_BE_API_KEY:-}" ]; then
   CONTEXT_MCP="$(jq -nc --arg url "${ALLY_BE_API_URL%/}/api/v1/context-library/mcp" \
     '{"context-library": {type: "remote", url: $url, enabled: true,
       headers: {"x-api-key": "{env:ALLY_BE_API_KEY}"}}}')"

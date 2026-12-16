@@ -25,7 +25,7 @@ import { findStyleIssues } from '../util/blog-style-check.util';
 import { BlogReviewService } from './blog-review.service';
 import { BlogService } from './blog.service';
 
-/** What the blog's MCP tells an agent when it connects (both the blog's server and the Ally MCP). */
+/** What the Ally MCP tells an agent about the blog tools when it connects. */
 export const BLOG_AUTHORING_MCP_INSTRUCTIONS =
   'Write posts for the Ally blog as drafts. Call blog_guide first for what the blog supports. ' +
   'Upload pictures with request_image_upload, save with create_draft, fix any issues it reports, then ' +
