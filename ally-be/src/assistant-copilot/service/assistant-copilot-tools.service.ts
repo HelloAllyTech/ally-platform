@@ -1718,9 +1718,26 @@ export class AssistantCopilotToolsService {
         events: [{ event: 'change', data: change }],
       };
     } catch (error) {
-      const message =
-        (error as { response?: { message?: string } })?.response?.message ??
-        (error as Error).message;
+      const response = (
+        error as { response?: { message?: string; errorCode?: string } }
+      )?.response;
+      // FX15 F8: a key that isn't one of the example's questions (the donors run sent "rules"
+      // five times) is the model's mistake, and it is told where that answer goes instead.
+      if (response?.errorCode === 'unknown_question') {
+        return {
+          modelResult: {
+            ok: false,
+            error: 'unknown_question',
+            message:
+              `"${key}" is not one of this example's questions. Answer here only the ` +
+              'topics the interview names "template:<key>", with that key. Save anything ' +
+              'else, such as its own rules or what it says when it cannot answer, with ' +
+              'change_setting.',
+          },
+          summary: `Not saved: ${key}`,
+        };
+      }
+      const message = response?.message ?? (error as Error).message;
       return {
         modelResult: { ok: false, error: 'not_saved', message },
         summary: `Not saved: ${key}`,
