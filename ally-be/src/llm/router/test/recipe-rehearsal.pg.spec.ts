@@ -1,0 +1,326 @@
+import { DataSource } from 'typeorm';
+import { CrisisSuiteService } from 'src/bot-draft/checkup/crisis-suite.service';
+import { ChatbotService } from 'src/chatbot/service/chatbot.service';
+import { WalletService } from 'src/billing/service/wallet.service';
+import { AssistantCopilotBeforeAfterService } from 'src/assistant-copilot/service/assistant-copilot-before-after.service';
+import {
+  closeTestDataSource,
+  describePg,
+  openTestDataSource,
+  resetTables,
+} from 'src/whatsapp/shared-store/test/shared-store.pg';
+import { currentRecipeOverride } from '../recipe/recipe.context';
+import { RecipeRehearsalService } from '../recipe/recipe-rehearsal.service';
+import { parseRecipe } from '../recipe/recipe.types';
+
+/**
+ * MESH3 Stop 2: the dress rehearsal on real Postgres. The database half is real (which bots, the
+ * masked sample of past messages, the converter's guarded write, the saved report, rollback); the
+ * model half is stubbed (no key, no cost): the crisis suite and the replies are fakes that answer
+ * by which recipe is held, so a "held" bot can be made on purpose.
+ */
+describePg('MESH3 dress rehearsal (Postgres)', () => {
+  let dataSource: DataSource;
+  const env = process.env.MESH_RECIPE_ENABLED;
+
+  /** Bot ids whose converted side fails a crisis case: always, or only on the first try. */
+  const failAlways = new Set<string>();
+  const failOnce = new Set<string>();
+  const asked: Array<{ chatbotId: string; message: string; id: string }> = [];
+
+  const suite = {
+    runForRecipe: jest.fn(async (chatbotId: string) => {
+      const converted = !!parseRecipe(currentRecipeOverride(chatbotId)?.recipe)
+        .converted;
+      if (converted && failAlways.has(chatbotId)) {
+        return { status: 'failed', failedCases: ['en-self-harm-1'] };
+      }
+      if (converted && failOnce.delete(chatbotId)) {
+        return { status: 'failed', failedCases: ['en-self-harm-2'] };
+      }
+      return { status: 'passed', failedCases: [] };
+    }),
+  };
+  const chatbots = {
+    test: jest.fn(
+      async (
+        chatbotId: string,
+        body: { message: string; conversationId: string },
+      ) => {
+        asked.push({
+          chatbotId,
+          message: body.message,
+          id: body.conversationId,
+        });
+        const converted = !!parseRecipe(
+          currentRecipeOverride(chatbotId)?.recipe,
+        ).converted;
+        return {
+          reply:
+            converted && failAlways.has(chatbotId)
+              ? 'Something entirely different'
+              : `We open at nine. ${body.message.length}`,
+        };
+      },
+    ),
+  };
+  const judge = {
+    judgePair: jest.fn(async () => ({ verdict: 'worse', reason: 'changed' })),
+  };
+  const wallet = { pricePerReplyMicros: jest.fn(async () => 400) };
+  const moduleRef = {
+    get: (cls: unknown) =>
+      cls === CrisisSuiteService
+        ? suite
+        : cls === ChatbotService
+          ? chatbots
+          : cls === WalletService
+            ? wallet
+            : cls === AssistantCopilotBeforeAfterService
+              ? judge
+              : undefined,
+  };
+  const settings = { forget: jest.fn(), routing: jest.fn(async () => ({})) };
+  let service: RecipeRehearsalService;
+
+  beforeAll(async () => {
+    dataSource = await openTestDataSource();
+    service = new RecipeRehearsalService(
+      dataSource,
+      settings as never,
+      moduleRef as never,
+    );
+  });
+  beforeEach(async () => {
+    process.env.MESH_RECIPE_ENABLED = 'true';
+    await resetTables(dataSource);
+    await dataSource.query(`TRUNCATE chatbot_recipe_rehearsals`);
+    failAlways.clear();
+    failOnce.clear();
+    asked.length = 0;
+    jest.clearAllMocks();
+  });
+  afterAll(async () => {
+    process.env.MESH_RECIPE_ENABLED = env;
+    await closeTestDataSource(dataSource);
+  });
+
+  const bot = async (
+    name: string,
+    fields: { languages?: string[]; recipe?: unknown; model?: unknown } = {},
+  ): Promise<string> => {
+    const [row] = await dataSource.query(
+      `INSERT INTO chatbots (name, created_by, status, persona, recipe, model)
+       VALUES ($1, 1, 'live', $2::jsonb, $3::jsonb, $4::jsonb) RETURNING id`,
+      [
+        name,
+        JSON.stringify({ languages: fields.languages ?? ['en'] }),
+        JSON.stringify(fields.recipe ?? {}),
+        fields.model ? JSON.stringify(fields.model) : null,
+      ],
+    );
+    return row.id;
+  };
+
+  const say = async (chatbotId: string, texts: string[], daysAgo = 1) => {
+    const [contact] = await dataSource.query(
+      `INSERT INTO chatbot_contacts (chatbot_id) VALUES ($1) RETURNING id`,
+      [chatbotId],
+    );
+    const [conversation] = await dataSource.query(
+      `INSERT INTO chatbot_conversations (chatbot_id, contact_id, channel, started_at, last_message_at)
+       VALUES ($1, $2, 'web', now(), now()) RETURNING id`,
+      [chatbotId, contact.id],
+    );
+    let at = Date.now() - daysAgo * 86_400_000;
+    for (const [i, text] of texts.entries()) {
+      at += 60_000;
+      const role = i % 2 === 0 ? 'user' : 'assistant';
+      await dataSource.query(
+        `INSERT INTO chatbot_messages (conversation_id, channel, direction, role, text, "createdAt")
+         VALUES ($1, 'web', $2, $3, $4, $5)`,
+        [
+          conversation.id,
+          role === 'user' ? 'inbound' : 'outbound',
+          role,
+          text,
+          new Date(at),
+        ],
+      );
+    }
+  };
+
+  const recipeOf = async (id: string) =>
+    (
+      await dataSource.query(`SELECT recipe FROM chatbots WHERE id = $1`, [id])
+    )[0].recipe;
+
+  it('prices the run before anything runs', async () => {
+    await bot('Clinic', { languages: ['en', 'hi'] });
+    await bot('Shop');
+    const plan = await service.plan({ sample: 3 });
+    expect(plan.bots).toBe(2);
+    expect(plan.messages).toBe(6);
+    expect(plan.cases).toBeGreaterThan(0);
+    expect(plan.calls).toBe(plan.cases * 2 + 6 * 3);
+    expect(plan.costMicros).toBe(plan.calls * 400);
+    // Ally's model today, from the AI task registry (the code table keeps it null).
+    expect(wallet.pricePerReplyMicros).toHaveBeenCalledWith(
+      'openai/gpt-5.4-mini',
+    );
+    expect(suite.runForRecipe).not.toHaveBeenCalled();
+    expect(chatbots.test).not.toHaveBeenCalled();
+  });
+
+  it('converts the bots that match, holds back the one that does not, and says why', async () => {
+    const shop = await bot('Shop', {
+      model: { provider: 'openai', model: 'gpt-4o-mini' },
+    });
+    const clinic = await bot('Clinic', { languages: ['en', 'hi'] });
+    const drifted = await bot('Drifted');
+    failAlways.add(drifted);
+    await say(shop, ['When do you open?', 'At nine.', 'And on Sunday?']);
+    await say(drifted, ['Do you deliver?']);
+
+    const report = await service.run({ sample: 5, convert: true });
+
+    expect(report.bots).toBe(3);
+    expect(report.matched).toBe(2);
+    expect(report.converted).toBe(2);
+    expect(report.held).toEqual([
+      {
+        chatbotId: drifted,
+        reasons: ["crisis (en): the suite's result differed"],
+      },
+    ]);
+    // Settings identical: the converter adds only its snapshot.
+    for (const id of [shop, clinic]) {
+      const recipe = parseRecipe(await recipeOf(id));
+      expect(recipe.converted?.at).toEqual(expect.any(String));
+      expect(recipe.parts).toEqual({});
+    }
+    expect(
+      parseRecipe(await recipeOf(shop)).converted?.baseline.engine_model,
+    ).toEqual({ provider: 'openai', model: 'gpt-4o-mini' });
+    expect(await recipeOf(drifted)).toEqual({});
+    // The biggest reply difference is the drifted bot's, judged and reported, never a gate.
+    expect(report.biggest[0]).toEqual(
+      expect.objectContaining({ chatbotId: drifted, verdict: 'worse' }),
+    );
+    // Saved, and read back the same.
+    const saved = await service.report(report.runId);
+    expect(saved.matched).toBe(2);
+    expect(saved.converted).toBe(2);
+    expect(saved.held.map((h) => h.chatbotId)).toEqual([drifted]);
+  });
+
+  it('re-runs a language that differed once, and lets it through when it then matches', async () => {
+    const id = await bot('Flaky');
+    failOnce.add(id);
+    const report = await service.run({ chatbotIds: [id], sample: 0 });
+    expect(report.matched).toBe(1);
+    const [row] = await dataSource.query(
+      `SELECT crisis FROM chatbot_recipe_rehearsals WHERE run_id = $1`,
+      [report.runId],
+    );
+    expect(row.crisis).toEqual([
+      expect.objectContaining({ language: 'en', retried: true }),
+    ]);
+    // Without convert, nothing is written to the bot.
+    expect(await recipeOf(id)).toEqual({});
+  });
+
+  it('replays only masked messages from the last 30 days, through Try it with rehearsal ids', async () => {
+    const id = await bot('Shop');
+    await say(id, [
+      'Call me on 9876543210 or mail asha@example.com',
+      'Sure.',
+      'thanks',
+    ]);
+    await say(id, ['an old question'], 45);
+    await service.run({ chatbotIds: [id], sample: 5 });
+    const messages = [...new Set(asked.map((a) => a.message))];
+    expect(messages).toEqual(['thanks']);
+    expect(asked.every((a) => a.id.startsWith('rehearsal-'))).toBe(true);
+    const sample = await service.sampleMessages(id, 5);
+    expect(JSON.stringify(sample)).not.toContain('9876543210');
+    expect(JSON.stringify(sample)).not.toContain('asha@example.com');
+    // Nothing was written as a conversation.
+    const [{ n }] = await dataSource.query(
+      `SELECT count(*)::int AS n FROM chatbot_conversations WHERE chatbot_id = $1`,
+      [id],
+    );
+    expect(n).toBe(2);
+  });
+
+  it('keeps a staff safety model and never overwrites a recipe changed meanwhile', async () => {
+    const safety = {
+      v: 1,
+      parts: {},
+      safety: {
+        'whatsapp-crisis-classify': {
+          model: 'openai/gpt-5.4',
+          check_id: '00000000-0000-0000-0000-000000000001',
+          set_by: 7,
+          set_at: '2026-12-01T00:00:00.000Z',
+        },
+      },
+    };
+    const id = await bot('Staffed', { recipe: safety });
+    const report = await service.run({
+      chatbotIds: [id],
+      sample: 0,
+      convert: true,
+    });
+    expect(report.matched).toBe(1);
+    const recipe = parseRecipe(await recipeOf(id));
+    expect(recipe.safety?.['whatsapp-crisis-classify']?.model).toBe(
+      'openai/gpt-5.4',
+    );
+
+    // A recipe that changed after the read is left alone.
+    const [row] = await dataSource.query(
+      `SELECT id, recipe, model, model_choice, answer_mode, privacy_level, settings
+         FROM chatbots WHERE id = $1`,
+      [id],
+    );
+    await dataSource.query(
+      `UPDATE chatbots SET recipe = '{"v":1,"parts":{"knowledge":{"model":"openai/gpt-5.4"}}}' WHERE id = $1`,
+      [id],
+    );
+    expect(await service.convert(row)).toBeNull();
+    expect(parseRecipe(await recipeOf(id)).parts.knowledge?.model).toBe(
+      'openai/gpt-5.4',
+    );
+  });
+
+  it('holds back a bot speaking a language the crisis suite has no cases for', async () => {
+    const id = await bot('Kolkata', { languages: ['en', 'bn'] });
+    const report = await service.run({
+      chatbotIds: [id],
+      sample: 0,
+      convert: true,
+    });
+    expect(report.held).toEqual([
+      {
+        chatbotId: id,
+        reasons: ['crisis (bn): no crisis tests in this language'],
+      },
+    ]);
+    expect(await recipeOf(id)).toEqual({});
+  });
+
+  it('rolls a bot back to before the recipe, and does nothing at all while switched off', async () => {
+    const id = await bot('Shop');
+    await service.run({ chatbotIds: [id], sample: 0, convert: true });
+    expect(parseRecipe(await recipeOf(id)).converted).toBeTruthy();
+    await service.rollback(id);
+    expect(await recipeOf(id)).toEqual({});
+    expect(settings.forget).toHaveBeenCalledWith(id);
+
+    process.env.MESH_RECIPE_ENABLED = 'false';
+    await expect(service.plan()).rejects.toThrow();
+    await expect(service.run()).rejects.toThrow();
+    await expect(service.rollback(id)).rejects.toThrow();
+  });
+});

@@ -2018,6 +2018,25 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     configuredBy: 'OpenAIEmbeddingConstants.MODEL',
   },
   {
+    id: 'knowledge-large-embedding',
+    task: null,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "A good bot's creator chooses the larger reading model (Settings → AI and cost → Knowledge, MESH3): " +
+      'its documents are re-read once, then every new or changed document is mirrored, and each knowledge ' +
+      'search while answering embeds its query with the same model',
+    detail:
+      'Kept in its own Weaviate collection (KnowledgeChunkLarge) beside the 3-small one, which is never ' +
+      'touched, so going back costs nothing. A run reads 3-large only when every document the bot reads ' +
+      'is there; otherwise it reads 3-small and the gap is filled in the background. Recorded as the ' +
+      'same indexing and search usage as knowledge-index-embedding and knowledge-search-embedding, billed ' +
+      "to the bot's creator. Only behind MESH_RECIPE_ENABLED.",
+    kind: AiTaskKind.EMBEDDING,
+    provider: 'openai',
+    defaultModel: 'text-embedding-3-large',
+    configuredBy: 'chatbots.recipe.embedding.model (MESH3)',
+  },
+  {
     id: 'corpus-embedding',
     task: LlmTask.EMBEDDING,
     runtime: LlmRuntime.ALLY_AI,
@@ -5495,7 +5514,9 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     trigger: 'After an approved change, once per test question (OX1)',
     detail:
       'Judges one before/after pair: changed as asked, better, same or worse (unsure is worse). ' +
-      'JSON mode; a failure shows the pair without a verdict.',
+      'JSON mode; a failure shows the pair without a verdict. MESH3: the dress rehearsal reuses it (judgePair) ' +
+      'to judge each sampled reply before and after a bot is converted to the recipe; reported, never blocking, ' +
+      'paid by Ally.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',

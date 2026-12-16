@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any, Dict, List, Optional, Sequence, Tuple, TypedDict
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, TypedDict
 
 from app.core.config import settings
 from app.core.knowledge_agent.prompt import (
@@ -55,6 +55,10 @@ from app.core.knowledge_agent.schemas import (
     level_from_description,
 )
 from app.core.knowledge_base.corpus import KbCorpus
+from app.core.knowledge_base.embedding_models import (
+    DEFAULT_EMBEDDING_MODEL,
+    current_embedding_model,
+)
 from app.core.knowledge_base.knowledge_chunk_service import (
     ChunkAudience,
     KnowledgeChunkService,
@@ -195,8 +199,25 @@ def resolve_citations(
 class KnowledgeAgentService:
     """Answers a question from the knowledge corpus, or declines."""
 
-    def __init__(self, chunk_service: KnowledgeChunkService) -> None:
+    def __init__(
+        self,
+        chunk_service: KnowledgeChunkService,
+        chunk_service_for: Optional[Callable[[str], KnowledgeChunkService]] = None,
+    ) -> None:
         self.chunk_service = chunk_service
+        # MESH3: the service for another embedding model (3-large), by model name.
+        self.chunk_service_for = chunk_service_for
+
+    def chunks(self) -> KnowledgeChunkService:
+        """The passages this run reads: its bot's embedding model, else 3-small.
+
+        ally-be sends a model only once every document the bot reads has been re-read
+        with it, so a 3-large run never misses a passage 3-small would have found.
+        """
+        model = current_embedding_model()
+        if model == DEFAULT_EMBEDDING_MODEL or not self.chunk_service_for:
+            return self.chunk_service
+        return self.chunk_service_for(model)
 
     # ------------------------------------------------------------------ query prep
 
@@ -725,7 +746,7 @@ class KnowledgeAgentService:
     ) -> Tuple[List[Dict[str, Any]], int]:
         """Search the corpus. Returns ``(hits, latency_ms)``."""
         retrieval_started_at = time.monotonic()
-        hits = await self.chunk_service.search(
+        hits = await self.chunks().search(
             query=search_text,
             limit=limits["top_k"],
             min_similarity=limits["min_similarity"],

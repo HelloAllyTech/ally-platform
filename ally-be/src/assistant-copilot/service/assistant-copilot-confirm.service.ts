@@ -84,9 +84,7 @@ export class AssistantCopilotConfirmService {
             userId,
           )
         : null;
-      const rest = { ...pending };
-      delete rest[confirmationId];
-      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.sessions.dropConfirmation(session.id, confirmationId);
       await this.settleCard(card.messageId, confirmationId, accept, userId);
       return summary
         ? {
@@ -114,9 +112,7 @@ export class AssistantCopilotConfirmService {
       const applied = accept
         ? await this.actions!.apply(chatbotId, card.action, userId)
         : null;
-      const rest = { ...pending };
-      delete rest[confirmationId];
-      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.sessions.dropConfirmation(session.id, confirmationId);
       await this.settleCard(card.messageId, confirmationId, accept, userId);
       return applied
         ? {
@@ -138,9 +134,7 @@ export class AssistantCopilotConfirmService {
     }
     if (card.parts) {
       const answered = await this.answerBatch(chatbotId, card, accept, userId);
-      const rest = { ...pending };
-      delete rest[confirmationId];
-      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.sessions.dropConfirmation(session.id, confirmationId);
       await this.settleCard(card.messageId, confirmationId, accept, userId);
       return answered.finish();
     }
@@ -148,9 +142,7 @@ export class AssistantCopilotConfirmService {
       const change = accept
         ? await this.applyKnowledge(chatbotId, card, userId)
         : null;
-      const rest = { ...pending };
-      delete rest[confirmationId];
-      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.sessions.dropConfirmation(session.id, confirmationId);
       await this.settleCard(card.messageId, confirmationId, accept, userId);
       return change
         ? { accepted: true, change }
@@ -190,9 +182,7 @@ export class AssistantCopilotConfirmService {
         })
       : null;
 
-    const rest = { ...pending };
-    delete rest[confirmationId];
-    await this.sessions.patchMetadata(session.id, { confirmations: rest });
+    await this.sessions.dropConfirmation(session.id, confirmationId);
     await this.settleCard(card.messageId, confirmationId, accept, userId);
 
     // After the card is settled, so the two never write the transcript row at once.

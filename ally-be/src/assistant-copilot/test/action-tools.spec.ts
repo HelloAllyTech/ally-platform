@@ -15,6 +15,7 @@ import {
   effectiveCalls,
 } from '../evals/ox1-copilot-score';
 import { ChatbotMemberRole } from 'src/chatbot/enum/chatbot.enum';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 const { VIEWER, EDITOR, OWNER } = ChatbotMemberRole;
 
@@ -126,7 +127,9 @@ function setup(roles?: ChatbotMemberRole[]) {
     { notes: jest.fn(async () => []), addNote: jest.fn() } as never,
     {
       findOne: jest.fn(async () => ({ metadata: {} })),
-      patchMetadata: jest.fn(async (_id, patch) => patched.push(patch)),
+      ...withConfirmationWrites(
+        jest.fn(async (_id, patch) => patched.push(patch)),
+      ),
     } as never,
     {} as never,
     {} as never,
@@ -509,7 +512,7 @@ describe('Approve runs the card through the screen’s service (OX1 P1a)', () =>
           id: 's1',
           metadata: { confirmations: { c1: card } },
         })),
-        patchMetadata: jest.fn(),
+        ...withConfirmationWrites(jest.fn()),
       } as never,
       { findOne: jest.fn(async () => null) } as never,
       registry as never,

@@ -195,6 +195,7 @@
 
 /* The form. */
 .ally-ws__form {
+  container: ws-form / inline-size;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -774,7 +775,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-@media (min-width: 1100px) {
+/* FX15 N11: side by side when the settings form itself is wide, not the window. Beside the
+   Preview and the Copilot the form is about 500px, and a 1100px window put the steps in ~290px,
+   so the notes under them wrapped a word or two a line. */
+@container ws-form (min-width: 760px) {
   .ally-ws__session,
   .ally-ws__beside {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -1172,8 +1176,9 @@
   background: var(--ally-surface);
 }
 .ally-ws__col-split--preview {
-  flex: 0 0 var(--ws-preview, 26%);
-  min-width: 240px;
+  flex: 0 0 var(--ws-preview, 40%);
+  /* FX15 F8: no column under 420px; the shell stacks below the split's width. */
+  min-width: 420px;
 }
 .ally-ws__split-handle {
   position: relative;
@@ -1265,7 +1270,7 @@
 }
 .ally-ws__col-split--chat {
   flex: 1 1 0;
-  min-width: 260px;
+  min-width: 420px;
 }
 /* With the Copilot off the form takes whatever the preview leaves. */
 .ally-ws--split[data-split="form-only"] .ally-ws__split-form {
@@ -1337,6 +1342,11 @@
 .ally-ws--split .ally-ws__col-split {
   min-height: 0;
 }
+/* FX15 F8: the two columns never go under 420px (the rule above would let them). */
+.ally-ws--split .ally-ws__col-split--preview,
+.ally-ws--split .ally-ws__col-split--chat {
+  min-width: 420px;
+}
 
 /*
  * The builder screen has square corners throughout: the panes, the preview's bubbles and chips,
@@ -1352,4 +1362,29 @@
 .ally-home:has(.ally-home__body--split) *::before,
 .ally-home:has(.ally-home__body--split) *::after {
   border-radius: 0 !important; /* ds-ok: square corners on the builder screen */
+}
+
+/*
+ * FX15 F8 (D-16): one type scale across the builder's panes (Copilot and Settings views). Body text was 14px in a Copilot
+ * reply beside 16px cards; small text went down to 12px (Copilot) and 11px (Settings labels and
+ * badges). Two classes, so a page's own `.ally-small` (14px on list pages) gives way. Body is 15px, small text never under 13px; pane titles stay 16px, section titles 18px.
+ */
+.ally-ws.ally-ws--shell :is(.ally-chat__prose, .ally-md__p, .ally-md__li, .ally-chat__user),
+.ally-ws.ally-ws--shell :is(.ally-copilot__text, .ally-copilot__strong, .ally-copilot__muted),
+.ally-ws.ally-ws--shell :is(.ally-copilot__verdict, .ally-ws__hand-lead, .ally-small),
+.ally-ws.ally-ws--shell :is(.ally-chat__prompt, .ally-chat__option-label, .ally-copilot__turn > p),
+.ally-ws.ally-ws--shell :is(.ally-copilot__card p, .ally-kb__summary p, .ally-kb__tabs .ally-home__part, .cp1-opt__name) {
+  font-size: 15px;
+}
+.ally-ws.ally-ws--shell :is(.ally-md__table, .ally-field__label, .ally-label, label.ally-label),
+.ally-ws.ally-ws--shell :is(.ally-copilot__who, .ally-chat__why-toggle, .ally-chat__option-rec),
+.ally-ws.ally-ws--shell :is(.ally-chat__option-desc, .ally-chat__receipt-summary, .ally-badge),
+.ally-ws.ally-ws--shell :is(.ally-ws__tag, .ally-status-pill, .ally-chat__receipt),
+.ally-ws.ally-ws--shell :is(.ally-chat__receipt-heading, .ally-chat__receipt p, .ally-chat__why p),
+.ally-ws.ally-ws--shell :is(.ally-chat__receipt-list li, .ally-note) {
+  font-size: 13px;
+}
+/* A field's own name (TE1 W7) reads as text, not as a small label: the same selector, so it wins. */
+.ally-ws--shell .ally-ws__field:not(.ally-ws__lever) > .ally-ws__field-head > .ally-label {
+  font-size: 15px;
 }

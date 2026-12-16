@@ -356,6 +356,8 @@ export const WS = {
       hideCopilot: "Hide Copilot",
       showSettings: "Show settings",
       hideSettings: "Hide settings",
+      // FX15 F8: Settings opens in the Copilot's place. COPY: approved by Shehbaz 16 Dec
+      backToCopilot: "Back to Copilot",
     },
     // The icon that opens the form's sections list.
     // COPY: proposed (copilot-first builder, 11 Dec)

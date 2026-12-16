@@ -62,7 +62,6 @@ export const BuildShell: React.FC<{
   // toggle between them, closed on arrival. Without room it is the one side panel as before.
   const split = useMedia(SPLIT_QUERY) && !phone;
   const [form, setForm] = useState(false);
-  const [copilotShown, setCopilotShown] = useState(true);
   const root = useRef<HTMLDivElement>(null);
   const checklist = useGetGoLiveChecklistQuery(chatbotId).data;
   const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live }).data?.length ?? 0;
@@ -116,11 +115,11 @@ export const BuildShell: React.FC<{
       split,
       form,
       setForm,
-      copilot: copilotShown,
-      setCopilot: setCopilotShown,
+      copilot: !form,
+      setCopilot: (shown: boolean) => setForm(!shown),
       menu: split ? menu : undefined,
     }),
-    [screen, target, openScreen, panel, docked, phone, changes, split, form, copilotShown, menu],
+    [screen, target, openScreen, panel, docked, phone, changes, split, form, menu],
   );
 
   const toggle = (next: ShellPanel) => setPanel(current => (current === next ? null : next));
@@ -156,24 +155,16 @@ export const BuildShell: React.FC<{
             </Button>
           )}
           {split ? (
-            <>
-              <Button
-                variant="secondary"
-                aria-expanded={copilotShown}
-                onClick={() => setCopilotShown(open => !open)}
-                data-testid="header-copilot"
-              >
-                {copilotShown ? WS.shell.toggle.hideCopilot : WS.shell.toggle.showCopilot}
-              </Button>
-              <Button
-                variant="secondary"
-                aria-expanded={form}
-                onClick={() => setForm(open => !open)}
-                data-testid="header-form"
-              >
-                {form ? WS.shell.toggle.hideSettings : WS.shell.toggle.showSettings}
-              </Button>
-            </>
+            // FX15 F8 (D-16, D-7, N11): two columns, never three. Settings opens in the Copilot's
+            // place; the same button brings the Copilot back.
+            <Button
+              variant="secondary"
+              aria-expanded={form}
+              onClick={() => setForm(open => !open)}
+              data-testid="header-form"
+            >
+              {form ? WS.shell.toggle.backToCopilot : WS.shell.toggle.showSettings}
+            </Button>
           ) : (
             <>
               <Button

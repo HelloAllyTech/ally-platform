@@ -31,6 +31,10 @@ class VectorDBCollectionNames:
     # (RETIRED_CORPUS_COLLECTIONS). Nothing reads or writes either.
     GUIDE_LIBRARY_CHUNKS = "GuideLibraryChunk"
     DEBRIEF_KNOWLEDGE_CHUNKS = "DebriefKnowledgeChunk"
+    # MESH3: the same passages embedded with text-embedding-3-large, for the bots whose
+    # recipe reads knowledge with it (migration 012). A vector from one model means
+    # nothing next to another's, so they never share a collection.
+    KNOWLEDGE_CHUNKS_LARGE = "KnowledgeChunkLarge"
 
 
 class MigrationHistoryProperties:

@@ -330,3 +330,9 @@
   justify-content: flex-end;
   margin-top: 8px;
 }
+/* FX15 F8 (D-18): the pill's list names the next step under its count. */
+.ally-check__next {
+  margin: 4px 0 0;
+  font: 500 14px/1.4 var(--ally-font-ui);
+  color: var(--ally-ink);
+}

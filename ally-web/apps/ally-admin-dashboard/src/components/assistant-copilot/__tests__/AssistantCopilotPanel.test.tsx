@@ -559,6 +559,36 @@ describe("AssistantCopilotPanel", () => {
       expect(onOpenSetting).toHaveBeenCalledWith("answers");
     });
 
+    it("FX15 D-11: a turn that saves and asks next shows the saved card above the question", async () => {
+      h.thread = thread({
+        messages: [
+          message({
+            id: "a1",
+            content: "Saved. Next one:",
+            questions: [
+              {
+                id: "q2",
+                prompt: "Can people book a session with you?",
+                kind: "singleSelect",
+                options: [
+                  { id: "yes", label: "Yes" },
+                  { id: "no", label: "No" },
+                ],
+              },
+            ],
+            changes: [{ ...setting, summary: "Saved your answer: How can people give?" }],
+          }),
+        ],
+      });
+      renderPanel();
+      const card = await screen.findByTestId("copilot-change");
+      const [question] = await screen.findAllByText("Can people book a session with you?");
+      expect(
+        card.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(screen.getAllByTestId("copilot-change")).toHaveLength(1);
+    });
+
     it("no link without a screen to open, or on a knowledge or batch card", async () => {
       withChanges([setting, { ...setting, eventId: "k1", field: "knowledge", area: "knowledge" }]);
       renderPanel();

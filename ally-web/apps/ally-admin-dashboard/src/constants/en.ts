@@ -6505,7 +6505,7 @@ export const en = {
       setUp: (parts: string) => `It’s already set up with ${parts}.`,
       safe: "Nothing is live yet, and every part of it can be changed.",
       // FX15 B-C14: "on the right" was wrong (Preview is on the left at 1440, "Try it" on a phone).
-      // No place is named: the "Try it first" button is under this line. COPY: needs approval (FX15)
+      // No place is named: the "Try it first" button is under this line. COPY: approved by Shehbaz 16 Dec (FX15)
       ask: "You can try it as it is, or make it yours. Ready to customise it?",
       customise: "Customise it",
       tryFirst: "Try it first",
@@ -6514,7 +6514,7 @@ export const en = {
       checkups: (n: number) => (n === 1 ? "1 test question" : `${n} test questions`),
       // FX15 B-C14: a pack's name says what it is ("Mental health safety", "Facts only"), so it is
       // never wrapped in "safety pack" ("the Mental health safety safety pack").
-      // COPY: needs approval (FX15)
+      // COPY: approved by Shehbaz 16 Dec (FX15)
       pack: (name: string) => `its safety pack, ${name}`,
     },
     // The Copilot's last message asked something in words: this box is where the answer goes.
@@ -6522,6 +6522,9 @@ export const en = {
     placeholderAnswer: "Type your answer here…",
     placeholderWithQuestion:
       "Answer above, or say something else: change a setting, ask why, add a document…",
+    // FX15 F8 (D-15): the box answers the open question. COPY: approved by Shehbaz 16 Dec
+    placeholderAnswerTo: (question: string) =>
+      `Your answer to: ${question.length > 60 ? `${question.slice(0, 57).trimEnd()}…` : question}`,
     empty:
       "Ask about any setting, or say what you want changed. The copilot keeps this conversation for your whole team.",
     // TE1 UI (11 Dec): example asks under the empty line; each sends its own words.
@@ -6783,6 +6786,8 @@ export const en = {
       addCustomPlaceholder: "Your own answer…",
       add: "Add",
       freeTextPlaceholder: "Your answer…",
+      // FX15 F8 (D-15): where the host's own box answers the card. COPY: approved by Shehbaz 16 Dec
+      answerBelow: "Type your answer in the box below.",
       submitAnswer: "Answer",
       selectPlaceholder: "Choose…",
       confirmSelection: "Confirm",

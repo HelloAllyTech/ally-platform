@@ -235,6 +235,9 @@ export function describeAssistantCopilotAttempt(
  * back to the model; the receipt leaves them off.
  */
 const MODEL_MISTAKES: ReadonlySet<string> = new Set([
+  // FX15 F8 (item 4): a settings call with nothing in it; the owner saw "Change settings — Give
+  // at least one of: ownerNotes, alwaysRead." and "An edit failed and nothing repaired it."
+  'nothing_to_change',
   'not_answered',
   'not_now',
   'no_interview',
@@ -273,6 +276,8 @@ const BAD_VALUE = 'It couldn’t use that value.';
 const forTheModel = (message: string): boolean =>
   Boolean(visibleLeak(message)) ||
   /\b[a-z]+_[a-z_]+\b/.test(message) ||
+  // A field name (ownerNotes, alwaysRead) is machine text too.
+  /\b[a-z]+[A-Z][a-zA-Z]+\b/.test(message) ||
   /\b(?:the author|the person|Ask them|Read it first|Offer |Use add|Give the)\b/.test(
     message,
   );

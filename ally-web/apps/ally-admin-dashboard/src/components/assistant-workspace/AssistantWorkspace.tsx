@@ -108,7 +108,8 @@ export const essentialsFrom = (state: InterviewState | null | undefined): Essent
 
 /** Split mode: the preview's share of the width, kept on this device. */
 const PREVIEW_KEY = "ally.goodBots.previewWidth";
-const PREVIEW_DEFAULT = 26;
+// FX15 F8: Preview and Copilot share the width about 40 : 60.
+const PREVIEW_DEFAULT = 40;
 const PREVIEW_MIN = 18;
 const PREVIEW_MAX = 60;
 const clampPreview = (pct: number): number =>

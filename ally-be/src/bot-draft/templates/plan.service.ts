@@ -82,7 +82,7 @@ export interface PutBackItem {
  * FX15 N10: what each goal is, in the owner's words. Every outcome has a line (the type makes a
  * new outcome fail to build without one), so the raw key ("enquiry_left") never reaches a screen.
  * Gentle is every goal's default (ENGINE-SPEC addendum B.3, B.7).
- * COPY: needs approval (the callback line is TEXTS-TE1's; the others are new).
+ * COPY: approved by Shehbaz 16 Dec (FX15); the callback line is TEXTS-TE1's.
  */
 const GENTLE =
   '**Gentle:** it offers once after answering, at most twice in a chat, and never when someone is upset.';

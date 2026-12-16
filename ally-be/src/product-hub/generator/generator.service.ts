@@ -43,6 +43,7 @@ import {
   GENERATOR_PRD_SECTIONS,
   GENERATOR_TICK,
   GENERATOR_TOOLS,
+  GENERATOR_TOOL_DEFS,
   SOURCE_TOOL,
   type GenerationTrigger,
   type HubAgentSettings,
@@ -354,6 +355,10 @@ export class HubGeneratorService
           minPersonNotes: s.evidenceMinPersonNotes,
         },
         sources,
+        tools: toolSources
+          .map((k) => SOURCE_TOOL[k]!)
+          .filter((name) => GENERATOR_TOOL_DEFS[name])
+          .map((name) => ({ name, ...GENERATOR_TOOL_DEFS[name] })),
         notes: packed.notes,
         feedback: packed.feedback,
         opportunities: packed.opportunities,

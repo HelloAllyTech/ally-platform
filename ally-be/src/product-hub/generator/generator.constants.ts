@@ -77,6 +77,43 @@ export const GENERATOR_TOOLS = {
   SUBMIT: 'submit_drafts',
 } as const;
 
+/**
+ * What the researcher model reads about each read tool (12-16: ally-be sent none, so prod runs
+ * researched nothing; ally-ai offers the model only the tools listed in the start body).
+ */
+const QUERY_SCHEMA = (required: boolean) => ({
+  type: 'object',
+  properties: {
+    query: { type: 'string', description: 'Words to search for' },
+  },
+  required: required ? ['query'] : [],
+});
+export const GENERATOR_TOOL_DEFS: Record<
+  string,
+  { description: string; input_schema: Record<string, unknown> }
+> = {
+  [GENERATOR_TOOLS.BUG_FINDINGS]: {
+    description: "Search Bug Hunter's findings (crashes, errors, counts).",
+    input_schema: QUERY_SCHEMA(false),
+  },
+  [GENERATOR_TOOLS.UX_SIGNALS]: {
+    description: 'Search UX signals (usage patterns, drop-offs), aggregates.',
+    input_schema: QUERY_SCHEMA(false),
+  },
+  [GENERATOR_TOOLS.ISSUE_REPORTS]: {
+    description: 'Search Report an issue reports: titles and stage only.',
+    input_schema: QUERY_SCHEMA(false),
+  },
+  [GENERATOR_TOOLS.PM_FINDINGS]: {
+    description: "Search the product PM Agent's findings.",
+    input_schema: QUERY_SCHEMA(false),
+  },
+  [GENERATOR_TOOLS.WEB_SEARCH]: {
+    description: 'Search the web (Gemini grounded on Google Search).',
+    input_schema: QUERY_SCHEMA(true),
+  },
+};
+
 /** The read tool each source switch gives the run (notes arrive packed, not through a tool). */
 export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   notes: null,

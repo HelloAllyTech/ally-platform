@@ -61,6 +61,11 @@ export interface BotDraft {
    * gone live (published by Publish changes). Absent until the working copy first syncs with live.
    */
   pageLook?: import('../../chatbot/bot-page/page-look-value').PageLook;
+  /**
+   * MESH3: the parts' AI and cost settings a builder staged (`{ parts, bot? }`), published by Apply.
+   * Absent until first set; the live bot's `chatbots.recipe` is the source otherwise.
+   */
+  recipe?: Record<string, unknown> | null;
   branding: BotPageBranding;
   access: {
     mode: BotDraftAccessMode;

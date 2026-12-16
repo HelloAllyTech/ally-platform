@@ -57,6 +57,12 @@ const ModelBench = lazy(() =>
 const ModelEmergency = lazy(() =>
   import("./panels/ModelsRouting").then(m => ({ default: m.ModelEmergencyPanel })),
 );
+const SafetyModels = lazy(() =>
+  import("./panels/RecipeAdmin").then(m => ({ default: m.SafetyModelsPanel })),
+);
+const Rehearsal = lazy(() =>
+  import("./panels/RecipeAdmin").then(m => ({ default: m.RehearsalPanel })),
+);
 const Packs = lazy(() => import("./panels/embedded").then(m => ({ default: m.SafetyPacksPanel })));
 const StartingSettings = lazy(() =>
   import("./panels/embedded").then(m => ({ default: m.StartingSettingsView })),
@@ -130,6 +136,8 @@ export const buildSections = (): AdminSection[] => [
       { id: "list", ...S.models.views.list, Panel: ModelList },
       { id: "key", ...S.models.views.key, Panel: ModelKey },
       { id: "bench", ...S.models.views.bench, Panel: ModelBench },
+      { id: "safety-models", ...S.models.views.safetyModels, Panel: SafetyModels },
+      { id: "rehearsal", ...S.models.views.rehearsal, Panel: Rehearsal },
       { id: "emergency", ...S.models.views.emergency, Panel: ModelEmergency },
     ],
   },

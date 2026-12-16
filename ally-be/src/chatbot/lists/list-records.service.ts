@@ -1091,6 +1091,11 @@ export class ListRecordsService {
   }
 
   /** Live records other than this one with these values, under the rule's `where`. */
+  /**
+   * FX15 D-12: a template's untouched example ("Cheque") held its one-per value, so the owner's own
+   * "Cheque" was refused as already taken. Like the find (TF1 F6), an example is the owner's to
+   * replace: it never holds a value against them.
+   */
   private async countOthers(
     m: EntityManager,
     collectionId: string,
@@ -1104,6 +1109,7 @@ export class ListRecordsService {
         WHERE collection_id = ${sql.p(collectionId)} AND deleted_at IS NULL
           AND id <> ${sql.p(recordId)}::uuid
           AND data @> ${sql.p(JSON.stringify(values))}::jsonb
+          AND NOT (COALESCE(created_by, '{}'::jsonb) @> '{"example": true}'::jsonb AND version <= 1)
           AND ${whereSql(sql, where)}`,
       sql.params,
     );

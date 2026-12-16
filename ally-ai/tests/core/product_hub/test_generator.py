@@ -489,9 +489,23 @@ def test_start_body_takes_ally_be_shapes():
                 }
             ],
             "people": [{"userId": 124, "name": "n", "expertise": []}],
+            "tools": [
+                {
+                    "name": "hub_gen_ux_signals",
+                    "description": "Search UX signals (usage patterns, drop-offs).",
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {"query": {"type": "string"}},
+                        "required": [],
+                    },
+                }
+            ],
         }
     )
     assert req.people[0].user_id == "124"
+    # 12-16: prod runs got no tools, so the researcher skipped every theme.
+    assert [t.name for t in req.tools] == ["hub_gen_ux_signals"]
+    assert req.tools[0].input_schema["properties"]["query"]["type"] == "string"
     assert req.notes[0].author_user_id == "124"
     assert req.opportunities[0].code is None
     assert req.opportunities[0].worker_user_ids == ["1", "124"]
