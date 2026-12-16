@@ -3,6 +3,17 @@
 > Replaces the single launch in "Good Bots: Recipe + Model Mesh (PRD)". The PRD's goals stay. What changes is the order, the size of each block, and five decisions taken after the 13 Dec agent-first research (`AGENT-FIRST-RESEARCH-BRIEF.md` and its report).
 > One block at a time. Each block has its own brief (`chunk-mesh1.md` to `chunk-mesh5.md`), its own switch, its own PR, and stops for Shehbaz's approval.
 
+## 0. Status (15 Dec 2026)
+
+| Block | Status |
+|---|---|
+| MESH1 | **Merged** (with the RX1 fixes). Router off everywhere. OpenRouter key saved and tested on local. First bench run (crisis only, local, $0.11): OpenRouter refused gpt-5.4-mini and gpt-6-luna with error 400; crisis passed only through the direct fallback; today's direct path missed 2 indirect crisis messages (en, kn) |
+| MESH2 | **Building**, Step 0 approved 15 Dec (crisis always on Ally's key; own key hidden while the router is off; voice and search from credits; charge the uncharged ally-be calls; budget pot kept, monthly cap added; dollars). Also fixing: OpenRouter price, the 400s, provider pinning (OpenAI via BYOK at Standard, zero-retention only at Strict), Live view (key status, hedge losers not counted as failures, a row per route, bench calls marked), and the bench's bot lookup |
+| MESH3–5, Launch | Not started |
+| Production switch-on | DPDP agreement with OpenRouter: **in place**. Still needs MESH2 merged, CM1 deployed, the bench's crisis row passing and Stop 2 approved |
+
+Beside the mesh: FX15 (root causes of the 15 Dec tests, including the Copilot flow and layout, F8) runs now; ARCH1 later.
+
 ## 1. The five blocks
 
 | Block | PRD piece | What a builder gets | When | Size |
