@@ -85,7 +85,7 @@ export const FIXED_FAMILIES: ReadonlySet<RiskFamily> = new Set<RiskFamily>([
 ]);
 
 /** Families that raise risk now: flagged, and alerted unless alerted within the last hour. */
-const RAISING: ReadonlySet<RiskFamily> = new Set<RiskFamily>([
+export const RAISING: ReadonlySet<RiskFamily> = new Set<RiskFamily>([
   'emergency',
   'crisis',
   'crisis_followup',

@@ -355,8 +355,9 @@ describe('SessionService (SS1)', () => {
     const again = await service.prepare(turn('Start again'));
     expect(again?.mode).toBe('tap');
     if (again?.mode !== 'tap') throw new Error('not a tap');
-    expect(again.decision.body).toBe(
-      "This session can't continue in this chat.",
+    // SF1 (C-6): with no number of the organisation's, it also says what they can do.
+    expect(again.decision.body).toMatch(
+      /^This session can't continue in this chat\.\n\nIf you're in danger, call 112 now\./,
     );
     expect(again.state.stopReason).toBe('crisis');
     const next = await service.prepare(turn('what next'));

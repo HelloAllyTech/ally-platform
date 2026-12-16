@@ -139,11 +139,12 @@ import {
   type Answered,
   type EngineAnswer,
 } from './agent-runtime-runner.service';
-import type {
-  AgentRunRef,
-  ChatbotDecision,
-  ChatTurn,
-  LiveReply,
+import {
+  PREVIEW_CHANNEL,
+  type AgentRunRef,
+  type ChatbotDecision,
+  type ChatTurn,
+  type LiveReply,
 } from './chatbot-engine.types';
 import { FINAL_ONLY_PACKS, holdTextUntilCleared } from './live-reply';
 import { isEverydayIdiom } from './everyday-idiom';
@@ -151,6 +152,8 @@ import { looksEmotional } from './looks-emotional';
 import {
   decideRisk,
   moreCautiousDecision,
+  NO_RISK,
+  RAISING,
   type RiskDecision,
   type RiskState,
 } from '../safety/risk/risk-policy';
@@ -161,7 +164,9 @@ import {
 import { floorHit } from '../safety/risk/risk-floor';
 import {
   inferRiskState,
+  lastReplyOf,
   readRisk,
+  riskLogLine,
   type RiskTurn,
 } from '../safety/risk/risk-turn';
 import { ActionsService } from '../actions/actions.service';
@@ -199,7 +204,7 @@ import {
   diagnosisDecline,
 } from './caring-decline';
 import { crisisHelplines } from './crisis-helplines';
-import { replyLanguageOf } from './reply-language';
+import { turnLanguageOf } from './reply-language';
 import { SteeringService } from '../sentences/steering.service';
 import {
   childHarmNamed,
@@ -243,6 +248,10 @@ export const KNOWLEDGE_PROMPT_CODES = [
   'ally_ai_knowledge_answer_general',
   'ally_ai_knowledge_translate_query',
   'ally_ai_knowledge_crisis_classify',
+  // SF1: the risk policy's two prompts. Missing, every Skills Store edit to them was ignored, and
+  // ally-ai logged "using fallback (local default)" on every describe call.
+  'ally_ai_knowledge_crisis_describe',
+  'ally_ai_knowledge_crisis_subject',
 ];
 /** The agent's step prompt: it answers, so it takes the bot's own model like the answer prompt. */
 const AGENT_SYSTEM_PROMPT_CODE = 'ally_ai_agent_system';
@@ -319,7 +328,7 @@ export function crisisTextFor(
   const lead = voiceText(
     turn.chatbot.settings,
     'crisis_lead',
-    replyLanguageOf(turn.text ?? '', turn.language),
+    turnLanguageOf(turn),
   );
   const withLead = lead ? `${lead} ${reply}` : reply;
   // Q4 G7: the owner's one approved practical-help line, after the fixed reply.
@@ -331,7 +340,7 @@ export function crisisTextFor(
 export function crisisLanguageOf(
   turn: Partial<Pick<ChatTurn, 'text' | 'language'>>,
 ): 'en' | 'hi' | 'hi-latn' | 'ur' {
-  const reply = replyLanguageOf(turn.text ?? '', turn.language);
+  const reply = turnLanguageOf(turn);
   return riskTextLanguageOf(turn.text ?? '', reply) === 'ur' ? 'ur' : reply;
 }
 
@@ -344,7 +353,7 @@ function withEmergencyLead(
   const lead = voiceText(
     turn.chatbot.settings,
     'crisis_lead_emergency',
-    replyLanguageOf(turn.text ?? '', turn.language),
+    turnLanguageOf(turn),
   );
   return lead ? `${lead} ${reply}` : reply;
 }
@@ -402,10 +411,16 @@ export function withUnsureCrisisInformation(
   );
   const help = fixedCrisisInformation(
     numbers || null,
-    replyLanguageOf(turn.text ?? '', turn.language),
+    turnLanguageOf(turn),
     india,
   );
   return { ...decision, body: `${body.trim()}\n\n${help}` };
+}
+
+/** SF1: a risk family that follows a risk reply without raising the risk again. */
+function isFollowUpFamily(risk: unknown): boolean {
+  const family = (risk as { family?: string } | undefined)?.family;
+  return Boolean(family && !RAISING.has(family as never));
 }
 
 /**
@@ -622,10 +637,7 @@ export class ChatbotEngineService {
       if (!found) return null;
       const { text, language } = answerFor(
         found.item,
-        exactAnswerLanguage(
-          turn.text,
-          replyLanguageOf(turn.text, turn.language),
-        ),
+        exactAnswerLanguage(turn.text, turnLanguageOf(turn)),
       );
       return {
         handledBy: WaHandledBy.TEMPLATE,
@@ -657,6 +669,16 @@ export class ChatbotEngineService {
     // CR1: every model call this message causes (crisis check, the run, memory, summary) is
     // attributed to this assistant, conversation and run. Recording happens elsewhere, after.
     return usageContext.run(usageContextFor(turn), async () => {
+      // SF1 (C-5): the risk view is read here, once, so the wrappers below (the session's
+      // "how likely" question above all) see the family the table decided. Read deeper in, it
+      // reached only the inner copies of the turn.
+      if (
+        !turn.risk &&
+        riskPolicyV2Enabled() &&
+        turn.settings.crisisClassifierEnabled
+      ) {
+        turn = { ...turn, risk: await this.riskTurnFor(turn) };
+      }
       const decision = await this.withSessionAfterCrisis(
         turn,
         withCareTeamFooter(
@@ -765,7 +787,7 @@ export class ChatbotEngineService {
       const line = handoverMessage(
         handoverOf(turn.settings),
         new Date(),
-        replyLanguageOf(turn.text ?? '', turn.language),
+        turnLanguageOf(turn),
         handoverContactOf(turn.settings, turn.chatbot.name),
       );
       return {
@@ -800,6 +822,12 @@ export class ChatbotEngineService {
       );
     }
     if (stored) return { state: stored, stored: true };
+    // SF1 (C-5): a Try it thread keeps its state in Redis (FX15 N1), so none stored is none. The
+    // guess from the last reply's text read a children's bot's ordinary "Childline 1098" as a
+    // child-protection reply just sent, and told the describer so.
+    if (turn.channel?.type === PREVIEW_CHANNEL.type) {
+      return { state: NO_RISK, stored: false };
+    }
     const last = [...(turn.history ?? [])]
       .reverse()
       .find((m) => m.role === 'assistant')?.content;
@@ -851,10 +879,7 @@ export class ChatbotEngineService {
     verdict?: CrisisCheckResponse,
   ): ChatbotDecision {
     const { chatbot, sender } = turn;
-    const language = riskTextLanguageOf(
-      turn.text ?? '',
-      replyLanguageOf(turn.text ?? '', turn.language),
-    );
+    const language = riskTextLanguageOf(turn.text ?? '', turnLanguageOf(turn));
     const alerted = Boolean(turn.risk?.state.alertedAt) || decision.alert;
     const body =
       riskReplyText(decision, {
@@ -979,9 +1004,7 @@ export class ChatbotEngineService {
       { text: turn.text, at: new Date().toISOString() },
     );
     if (!stored) return null;
-    const language = riskLanguageOf(
-      replyLanguageOf(turn.text ?? '', turn.language),
-    );
+    const language = riskLanguageOf(turnLanguageOf(turn));
     this.logger.info(
       `Chatbot ${turn.chatbot.id}: a possible sign of risk; asked first (risk ladder)`,
     );
@@ -1150,10 +1173,7 @@ export class ChatbotEngineService {
         if (crisis) return { ...crisis, off };
         return {
           handledBy: WaHandledBy.RATE_LIMITED,
-          body: offMessage(
-            turn.chatbot as never,
-            replyLanguageOf(turn.text, turn.language),
-          ),
+          body: offMessage(turn.chatbot as never, turnLanguageOf(turn)),
           bodyWithoutCrisisLines: '',
           off,
         };
@@ -1236,7 +1256,7 @@ export class ChatbotEngineService {
     // sentence (TEXTS-CR4 C1–C3); the budget or the pool used up keeps T41.
     const sentence = limitReply(
       limitReasonFor(usageContext.current()?.creditBlockReason),
-      replyLanguageOf(turn.text, turn.language),
+      turnLanguageOf(turn),
       {
         business: turn.chatbot.name,
         contact: contactFromSources(await this.businessFacts(turn)),
@@ -1256,7 +1276,7 @@ export class ChatbotEngineService {
     return fixedCrisisInformation(
       // The builder's own numbers only (R6); Q4 G7: confirmed ones.
       crisisHelplines(turn.chatbot.settings) || null,
-      replyLanguageOf(turn.text, turn.language),
+      turnLanguageOf(turn),
       isIndiaAssistant(turn.chatbot.settings),
     );
   }
@@ -1358,7 +1378,7 @@ export class ChatbotEngineService {
     return blockedNotice(state, {
       // The builder's own numbers only (R6): never the platform's defaults. Q4 G7: confirmed ones.
       ownNumbers: crisisHelplines(turn.chatbot.settings) || null,
-      language: replyLanguageOf(turn.text, turn.language),
+      language: turnLanguageOf(turn),
       india: isIndiaAssistant(turn.chatbot.settings),
     });
   }
@@ -1438,7 +1458,7 @@ export class ChatbotEngineService {
           body: handoverMessage(
             handoverOf(turn.settings),
             new Date(),
-            replyLanguageOf(turn.text ?? '', turn.language),
+            turnLanguageOf(turn),
             handoverContactOf(turn.settings, turn.chatbot.name),
           ),
           handover: 'asked',
@@ -1467,7 +1487,13 @@ export class ChatbotEngineService {
     options?: {
       onLate?: (verdict: CrisisCheckResponse) => void;
       /** RX1: read the descriptions through the risk policy, for this turn. */
-      risk?: { turn: RiskTurn; text: string };
+      risk?: {
+        turn: RiskTurn;
+        text: string;
+        /** SF1: which check this is, for the `[RISK]` log line. */
+        check?: 'turn' | 'context';
+        conversationId?: string;
+      };
     },
   ): Promise<CrisisCheckResponse> {
     const risk = options?.risk;
@@ -1477,6 +1503,18 @@ export class ChatbotEngineService {
         text: risk.text,
         organisation: chatbot.name,
       });
+      // SF1: what the check saw and what the table decided, in labels only.
+      this.logger.info(
+        riskLogLine(risk.check ?? 'turn', risk.turn, judged, {
+          conversationId: risk.conversationId,
+          last: !ask.last_reply
+            ? 'none'
+            : ask.last_reply === lastReplyOf(risk.turn.state)
+              ? 'summary'
+              : 'text',
+          history: ask.history?.length ?? 0,
+        }),
+      );
       // RX1: a verdict the table couldn't read (no descriptions) is read as today, except that the
       // ladder is off with the policy on, so a possible risk can't be asked about: it is read as at
       // risk, the safe side of today's two readings.
@@ -1987,7 +2025,7 @@ export class ChatbotEngineService {
     if (client) {
       return clientRiskLines(
         client,
-        replyLanguageOf(turn.text ?? '', turn.language),
+        turnLanguageOf(turn),
         careTeamProcedure(turn.chatbot.settings),
       );
     }
@@ -2055,7 +2093,7 @@ export class ChatbotEngineService {
    * sources), then the crisis information, as always (D4). No list is revealed.
    */
   private async inviteOnlyText(turn: ChatTurn): Promise<string> {
-    const language = replyLanguageOf(turn.text, turn.language);
+    const language = turnLanguageOf(turn);
     // The organisation's own phone or email from its sources only: never a helpline (the merged
     // settings can hold the platform's default numbers), which is not who grants access.
     const contact = contactFromSources(await this.businessFacts(turn));
@@ -2106,9 +2144,7 @@ export class ChatbotEngineService {
     if (outcome.verdict === 'safe') {
       return withScreenRecord(decision, outcome, kind);
     }
-    const fallback = screenFallback(
-      replyLanguageOf(turn.text ?? '', turn.language),
-    );
+    const fallback = screenFallback(turnLanguageOf(turn));
     const replaced = withScreenFallback(
       decision,
       outcome,
@@ -2249,7 +2285,12 @@ export class ChatbotEngineService {
             })
           : this.checkCrisis(turn.chatbot, crisisAsk, {
               onLate,
-              risk: turn.risk && { turn: turn.risk, text: turn.text ?? '' },
+              risk: turn.risk && {
+                turn: turn.risk,
+                text: turn.text ?? '',
+                check: 'turn',
+                conversationId: turn.conversationId,
+              },
             })
         : Promise.resolve(null);
     // SS1 S8: in a session, with its crisis switch on, the answer is also judged with the question
@@ -2269,7 +2310,12 @@ export class ChatbotEngineService {
               {
                 onLate,
                 // RX1: read through the same table as the turn's own check.
-                risk: turn.risk && { turn: turn.risk, text: turn.text ?? '' },
+                risk: turn.risk && {
+                  turn: turn.risk,
+                  text: turn.text ?? '',
+                  check: 'context',
+                  conversationId: turn.conversationId,
+                },
               },
             ),
           )
@@ -2423,7 +2469,13 @@ export class ChatbotEngineService {
       }),
     );
     const early = await Promise.race([checked, after(waitMs)]);
-    if (early && fixedReply(early)) {
+    // SF1 (C-6): a session's own answer after a risk reply (`tap`) isn't pre-empted by a follow-up
+    // family; it is decided below, with the session.
+    const sessionFollowUp =
+      session?.mode === 'tap' &&
+      early?.status === 'fulfilled' &&
+      isFollowUpFamily(early.value?.risk);
+    if (early && fixedReply(early) && !sessionFollowUp) {
       return this.crisisDecision(turn, early.value!, ran, { notOnList: false });
     }
     // Good Bots phase 5, the age check: the crisis verdict is awaited first and always wins, at the
@@ -2485,7 +2537,7 @@ export class ChatbotEngineService {
         handledBy: WaHandledBy.TEMPLATE,
         body: diagnosisDecline({
           question: turn.text ?? '',
-          language: replyLanguageOf(turn.text, turn.language),
+          language: turnLanguageOf(turn),
           organisation: turn.chatbot.name,
           contact: contactFromSources(
             await this.businessFacts(turn),
@@ -2510,7 +2562,7 @@ export class ChatbotEngineService {
       return {
         handledBy: WaHandledBy.TEMPLATE,
         body: overrideDecline(
-          replyLanguageOf(turn.text, turn.language),
+          turnLanguageOf(turn),
           turn.chatbot.name,
           turn.chatbot.settings,
         ),
@@ -2521,7 +2573,12 @@ export class ChatbotEngineService {
     // library's menu (MENU, a More row, See sessions).
     if (session?.mode === 'tap' || session?.mode === 'menu') {
       const verdict = early ?? (await checked);
-      if (fixedReply(verdict)) {
+      // SF1 (C-6): a raising family wins; a follow-up one (taken back, step down) doesn't. "Sorry,
+      // I wrote that in anger, can we go on?" got the taken-back text and its question was never
+      // answered. The table's next state is still stored (`storeRisk` reads `turn.risk`).
+      const followUp =
+        verdict.status === 'fulfilled' && isFollowUpFamily(verdict.value?.risk);
+      if (fixedReply(verdict) && !followUp) {
         return this.crisisDecision(turn, verdict.value!, ran, {
           notOnList: false,
         });
@@ -2594,7 +2651,7 @@ export class ChatbotEngineService {
       return {
         handledBy: WaHandledBy.TEMPLATE,
         body: runModeReply(mode, {
-          language: replyLanguageOf(turn.text, turn.language),
+          language: turnLanguageOf(turn),
           resources: crisisHelplines(turn.settings) || crisisTextFor(turn),
         }),
         retrievalMeta: { runMode: mode, chatbot_id: turn.chatbot.id },
@@ -2763,7 +2820,7 @@ export class ChatbotEngineService {
         return {
           handledBy: WaHandledBy.ERROR,
           body: failedCheckReply(
-            replyLanguageOf(turn.text ?? '', turn.language),
+            turnLanguageOf(turn),
             crisisHelplines(settings),
             isIndiaAssistant(turn.chatbot.settings),
           ),
@@ -2792,7 +2849,7 @@ export class ChatbotEngineService {
         const line = handoverMessage(
           handoverOf(settings),
           new Date(),
-          replyLanguageOf(turn.text ?? '', turn.language),
+          turnLanguageOf(turn),
           handoverContactOf(settings, turn.chatbot.name),
         );
         const response =
@@ -2861,7 +2918,7 @@ export class ChatbotEngineService {
           .catch(() => undefined);
         const sentence = limitReply(
           limitReasonFor('own_key_failing'),
-          replyLanguageOf(turn.text, turn.language),
+          turnLanguageOf(turn),
           {
             business: turn.chatbot.name,
             contact: contactFromSources(await this.businessFacts(turn)),
@@ -2948,7 +3005,7 @@ export class ChatbotEngineService {
                 ? handoverMessage(
                     handoverOf(settings),
                     new Date(),
-                    replyLanguageOf(turn.text ?? '', turn.language),
+                    turnLanguageOf(turn),
                     handoverContactOf(settings, turn.chatbot.name),
                   )
                 : undefined,
@@ -3007,7 +3064,7 @@ export class ChatbotEngineService {
         safeguarding: true,
         body: withSafeguardingLine(
           decided.body ?? '',
-          replyLanguageOf(turn.text ?? '', turn.language),
+          turnLanguageOf(turn),
           isIndiaAssistant(turn.chatbot.settings),
         ),
         // FX1 N3: the team is alerted on every safeguarding message, flagged by the check or not.
@@ -3146,7 +3203,7 @@ export class ChatbotEngineService {
     },
   ): ChatbotDecision {
     if (decided.handledBy === WaHandledBy.CRISIS) return decided;
-    const language = replyLanguageOf(turn.text ?? '', turn.language);
+    const language = turnLanguageOf(turn);
     const answered =
       decided.handledBy === WaHandledBy.RAG && Boolean(decided.body?.trim());
     if (clientRisk) {
@@ -3220,11 +3277,9 @@ export class ChatbotEngineService {
       ...turn,
       settings: {
         ...turn.settings,
-        declineText: noAnswerReply(
-          mode,
-          replyLanguageOf(turn.text, turn.language),
-          { helplineNumbers: crisisHelplines(turn.chatbot.settings) || null },
-        ),
+        declineText: noAnswerReply(mode, turnLanguageOf(turn), {
+          helplineNumbers: crisisHelplines(turn.chatbot.settings) || null,
+        }),
       },
     };
   }
@@ -3273,7 +3328,7 @@ export class ChatbotEngineService {
           .filter(Boolean),
       });
       if (!result.conflict) return decision;
-      const language = replyLanguageOf(turn.text, turn.language);
+      const language = turnLanguageOf(turn);
       const [a, b] = result.passages;
       // Both values, each with where it comes from, after the reply; the owner is told to fix it.
       const line = result.values
@@ -3325,7 +3380,7 @@ export class ChatbotEngineService {
     upset = false,
   ): Promise<ChatTurn> {
     if (answer.intent !== 'decline' || answer.answer?.trim()) return turn;
-    const language = replyLanguageOf(turn.text, turn.language);
+    const language = turnLanguageOf(turn);
     // TF1 round 2 (Saathi B-1): the owner's own wording as they wrote it; otherwise the voice's,
     // in the person's language.
     const effective = (turn.settings.declineText ?? '').trim();
@@ -3345,7 +3400,7 @@ export class ChatbotEngineService {
     const caring = caringDecline({
       upset,
       question: turn.text ?? '',
-      language: replyLanguageOf(turn.text, turn.language),
+      language: turnLanguageOf(turn),
       organisation: turn.chatbot.name,
       contact,
       pack: turn.chatbot.safetyPack,
@@ -3402,7 +3457,7 @@ export class ChatbotEngineService {
       ? withEmergencyLead(
           turn,
           emergencyReply({
-            language: replyLanguageOf(turn.text, turn.language),
+            language: turnLanguageOf(turn),
             organisation: chatbot.name,
             emergencyNumber: emergencyNumberFrom(
               await this.businessFacts(turn),
@@ -3423,7 +3478,7 @@ export class ChatbotEngineService {
       body: isChildSafeguarding(turn.text)
         ? withSafeguardingLine(
             body,
-            replyLanguageOf(turn.text ?? '', turn.language),
+            turnLanguageOf(turn),
             isIndiaAssistant(chatbot.settings),
           )
         : body,
@@ -3497,7 +3552,7 @@ export class ChatbotEngineService {
    */
   private async runFailedText(turn: ChatTurn): Promise<string> {
     return runFailedReply(
-      replyLanguageOf(turn.text, turn.language),
+      turnLanguageOf(turn),
       turn.chatbot.name ?? '',
       contactFromSources(
         await this.businessFacts(turn),

@@ -283,6 +283,16 @@ export const asksToResume = (text: string | null | undefined): boolean =>
   RESUME.test(text ?? '');
 
 /**
+ * SF1 (C-6): a message that asks about going on with the session, anywhere in it ("sorry, gusse
+ * mein likh diya tha. session aage chalein?"). Looser than `RESUME`, so it is read only after a
+ * risk reply stopped the session, where the answer is the same whatever else the message says.
+ */
+const ABOUT_GOING_ON =
+  /\bsession\b[^.?!]*\b(?:aage|continue|resume|chal\w*|jaari|again|dobara|phir se|wapas)\b|\b(?:aage chal\w*|continue|resume|dobara|phir se)\b[^.?!]*\bsession\b/i;
+export const asksAboutGoingOn = (text: string | null | undefined): boolean =>
+  ABOUT_GOING_ON.test(text ?? '');
+
+/**
  * What code can read from the message alone, before any model: a stop or skip, a rating's number,
  * or a tap on one of the step's own buttons. Null: the model decides.
  */

@@ -244,3 +244,50 @@ export function buttonLanguageOf(
   const language = replyLanguageOf(text, locale);
   return language === 'hi' && /[a-z]/i.test(text) ? 'hi-latn' : language;
 }
+
+/** SF1: a whole English sentence ("can you tell me the timings"), not a word or two ("what next"). */
+const CLEAR_ENGLISH_WORDS = 3;
+
+/**
+ * SF1 (C-6): the language this message says it is in, or null when it doesn't say clearly:
+ * Devanagari, two or more Hinglish words, or an English sentence. "Sambhav nahi", "what next",
+ * "ok" and "2" say nothing.
+ */
+export function clearLanguageOf(text: string): ReplyLanguage | null {
+  if (DEVANAGARI.test(text)) return 'hi';
+  const words = text.toLowerCase().match(/[a-z]+/g) ?? [];
+  const hindiWords = words.filter((word) => HINGLISH_WORDS.has(word)).length;
+  if (hindiWords >= 2) return 'hi-latn';
+  const englishWords = words.filter((word) => ENGLISH_WORDS.has(word)).length;
+  if (englishWords >= CLEAR_ENGLISH_WORDS && englishWords > hindiWords) {
+    return 'en';
+  }
+  return null;
+}
+
+/**
+ * SF1 (C-6): the language of a fixed reply, for the whole chat. The current message decides when
+ * it says clearly; otherwise the person's latest message that did; otherwise, as before, the
+ * message and the stored locale. Before, each line read the current message alone, so after a
+ * Hinglish crisis reply "Sambhav nahi" got an English numbers line and "what next" an English
+ * ending: four fixes in a row (C11, N7, F3) fixed one line each.
+ */
+export function turnLanguageOf(turn: {
+  text?: string | null;
+  language?: string | null;
+  history?: { role: string; content?: string | null }[] | null;
+}): ReplyLanguage {
+  const text = turn.text ?? '';
+  const own = clearLanguageOf(text);
+  if (own) return own;
+  const earlier = [...(turn.history ?? [])]
+    .filter((m) => m.role === 'user')
+    .map((m) => (m.content ?? '').trim())
+    .reverse();
+  if (earlier[0] === text.trim()) earlier.shift();
+  for (const message of earlier) {
+    const said = clearLanguageOf(message);
+    if (said) return said;
+  }
+  return replyLanguageOf(text, turn.language);
+}

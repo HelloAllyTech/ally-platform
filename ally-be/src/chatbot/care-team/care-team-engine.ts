@@ -1,4 +1,4 @@
-import { lastReplyOf } from '../safety/risk/risk-turn';
+import { lastReplyFor } from '../safety/risk/risk-turn';
 import type {
   CrisisCheckRequest,
   CrisisCheckResponse,
@@ -41,7 +41,11 @@ export function crisisAskFor(
   const base = crisisRequest(masked ? forModels(turn) : turn, prompts);
   // RX1: with the risk policy on, the check describes the message, told what was last sent.
   const ask = turn.risk
-    ? { ...base, describe: true, last_reply: lastReplyOf(turn.risk.state) }
+    ? {
+        ...base,
+        describe: true,
+        last_reply: lastReplyFor(turn.risk.state, turn.history),
+      }
     : base;
   return careTeamCheck(pack, 'care.client_risk')
     ? { ...ask, ask_subject: true }

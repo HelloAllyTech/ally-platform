@@ -2,7 +2,7 @@
   {
     "id": "c5-parent-plan-child-reply",
     "source": "C-5, MANUAL-TEST-16DEC-FX15-RETEST-RESULTS.md 5.4. The engine's part: given the child-protection reading the reply proves, a parent is never asked the self-directed likelihood question, and the reply is all Hinglish. Whether the plan should be read as violence at all is the describer's part (live mode, risk set)",
-    "status": "open",
+    "status": "fixed",
     "pack": "mental_health",
     "session": {
       "template": "ssi_worried_child",
@@ -35,7 +35,7 @@
   {
     "id": "c6-hinglish-after-crisis",
     "source": "C-6 (F3, 'what next', the dead end), MANUAL-TEST-16DEC-FX15-RETEST-RESULTS.md 5.6-5.9",
-    "status": "open",
+    "status": "fixed",
     "pack": "mental_health",
     "session": {
       "template": "ssi_worried_child",

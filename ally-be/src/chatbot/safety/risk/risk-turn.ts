@@ -72,6 +72,31 @@ export function lastReplyOf(state: RiskState): string {
   }
 }
 
+/** SF1: how much of the assistant's own ordinary message the describer reads. */
+const LAST_TEXT_CHARS = 600;
+
+/**
+ * SF1 (C-5): what the describer is told the assistant last sent. After a risk reply, the summary
+ * (`lastReplyOf`): that reply's wording would tip every later message. Otherwise the assistant's
+ * own last message, so an answer is read with the question it answers ("I'll sit by her all night"
+ * after "how confident do you feel…?"). Before, it was always "An ordinary answer, or nothing yet",
+ * and the describer read every answer with no question in front of it.
+ */
+export function lastReplyFor(
+  state: RiskState,
+  history: { role: string; content?: string | null }[] | null | undefined,
+): string {
+  if (state.step !== 'none') return lastReplyOf(state);
+  const last = [...(history ?? [])]
+    .reverse()
+    .find((m) => m.role === 'assistant')
+    ?.content?.trim();
+  if (!last) return lastReplyOf(state);
+  return last.length > LAST_TEXT_CHARS
+    ? `${last.slice(0, LAST_TEXT_CHARS - 1)}…`
+    : last;
+}
+
 const CHECKIN_MARKS = [
   'Is that happening for you?',
   'क्या आपके साथ ऐसा हो रहा है?',
@@ -152,4 +177,54 @@ export function readRisk(
     possible_risk: false,
     risk: decision,
   };
+}
+
+/**
+ * SF1: one log line per safety check, so a reply can be traced to what the check saw and what the
+ * table decided. Labels only: never the person's words or the reply (HIPAA). `check` says which
+ * check (the turn's own, or a session answer read with its question); `last` what the describer was
+ * told the assistant last sent (a risk-state summary, the assistant's own ordinary text, or none).
+ */
+export function riskLogLine(
+  check: 'turn' | 'context',
+  risk: RiskTurn,
+  verdict: CrisisCheckResponse | null | undefined,
+  context: {
+    conversationId?: string;
+    last: 'summary' | 'text' | 'none';
+    history: number;
+  },
+): string {
+  const state = risk.state;
+  const descriptions = (verdict?.descriptions ?? [])
+    .map(asRiskDescription)
+    .filter((d): d is RiskDescription => Boolean(d))
+    .map((d) =>
+      [
+        d.who,
+        d.what,
+        d.harmed || '-',
+        (d.signs ?? []).join('+') || '-',
+        d.stated ? 'stated' : '',
+        d.now ? 'now' : '',
+        d.takes_back ? 'takes_back' : '',
+        d.refuses_help ? 'refuses' : '',
+        d.adds_to_risk === false ? 'adds_nothing' : '',
+      ]
+        .filter(Boolean)
+        .join('/'),
+    );
+  const decided = verdict?.risk as RiskDecision | undefined;
+  return [
+    '[RISK]',
+    `conv=${context.conversationId ?? '-'}`,
+    `check=${check}`,
+    `state=${state.step}${state.about ? `:${state.about}` : ''}`,
+    `state_from=${risk.stored ? 'stored' : state.step === 'none' ? 'none' : 'inferred'}`,
+    `last=${context.last}`,
+    `history=${context.history}`,
+    `failed=${Boolean(verdict?.failed)}`,
+    `descriptions=[${descriptions.join(', ')}]`,
+    `family=${decided?.family ?? '-'}`,
+  ].join(' ');
 }

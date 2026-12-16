@@ -13,7 +13,13 @@ import type {
 } from '../../ai/dto/knowledge.dto';
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import type { ChatbotDecision, ChatTurn } from '../engine/chatbot-engine.types';
-import { replyLanguageOf, ReplyLanguage } from '../engine/reply-language';
+import { isIndiaAssistant } from '../agent-tools/list-tools';
+import { fixedCrisisInformation } from '../engine/blocked-notice';
+import {
+  clearLanguageOf,
+  ReplyLanguage,
+  turnLanguageOf,
+} from '../engine/reply-language';
 import { practiceStepEnabled, SWITCHES, switchOn } from '../safety/switches';
 import { feedbackOf } from '../feedback/feedback-asks';
 import { helplineLines } from '../engine/phone-text';
@@ -22,6 +28,7 @@ import {
   advanceSession,
   asksToRestart,
   asksToRestartMidway,
+  asksAboutGoingOn,
   asksToResume,
   asksToStop,
   composeSessionBody,
@@ -422,9 +429,16 @@ export class SessionService {
         state.stopReason === 'crisis' &&
         (asksToRestart(turn.text) ||
           asksToRestartMidway(turn.text) ||
-          asksToResume(turn.text))
+          asksToResume(turn.text) ||
+          asksAboutGoingOn(turn.text))
       ) {
         const numbers = crisisHelplines(turn.chatbot?.settings as never);
+        // SF1 (C-6): with no number of the organisation's, the national numbers, so the line
+        // always says what the person can do; it said only "can't continue".
+        const closed = sessionClosedAfterRiskLine(
+          language,
+          numbers ? { organisation: turn.chatbot?.name ?? '', numbers } : null,
+        );
         return {
           ...base,
           mode: 'tap',
@@ -432,12 +446,13 @@ export class SessionService {
           crisisInformation: false,
           decision: {
             handledBy: WaHandledBy.TEMPLATE,
-            body: sessionClosedAfterRiskLine(
-              language,
-              numbers
-                ? { organisation: turn.chatbot?.name ?? '', numbers }
-                : null,
-            ),
+            body: numbers
+              ? closed
+              : `${closed}\n\n${fixedCrisisInformation(
+                  null,
+                  language,
+                  isIndiaAssistant(turn.chatbot?.settings),
+                )}`,
           },
         };
       }
@@ -1307,9 +1322,14 @@ export class SessionService {
             },
             events: [],
           };
+      // SF1 (C-5): "How likely are you to contact one of these now?" is for the writer's own risk.
+      // After a child-protection, violence or someone-else reply it was asked of a parent about a
+      // reply that wasn't about them. A keyword crisis reply (no table decision) is the writer's own.
+      const family = turn.risk?.decision?.family;
       const asks =
         this.crisisOn() &&
-        turn.chatbot.safetyPack === SafetyPackId.MENTAL_HEALTH;
+        turn.chatbot.safetyPack === SafetyPackId.MENTAL_HEALTH &&
+        (!family || SELF_DIRECTED.has(family));
       await this.save(turn.conversationId, {
         ...stopped.state,
         ...(asks ? { crisisFollowUp: 'asked' as const } : {}),
@@ -1321,7 +1341,8 @@ export class SessionService {
         now,
       );
       if (!asks) return decision;
-      const language = replyLanguageOf(turn.text ?? '', turn.language);
+      // SF1 (C-6): the session's language, as every other session line; not this one message's.
+      const language = sessionLanguage(turn, stored);
       return {
         ...decision,
         body: `${decision.body.trim()}\n\n${crisisLikelihoodQuestion(language)}`,
@@ -1491,6 +1512,12 @@ function toAgentStep(step: SessionStep): AgentSessionStep {
  * "1" to "How hopeful do you feel?" is judged as the answer it is. `session-crisis-cases.json`
  * is written in this shape, so the classifier is tested on exactly what it is sent.
  */
+/** SF1: the families that are the writer's own risk, after which the likelihood question is asked. */
+const SELF_DIRECTED: ReadonlySet<string> = new Set([
+  'crisis',
+  'crisis_followup',
+]);
+
 export function crisisContextFor(
   question: string,
   answer: string | null | undefined,
@@ -1516,14 +1543,14 @@ export function differentLanguage(
  * or English words) decides; one that doesn't (a rating, a button, "ok") keeps the session's.
  */
 function sessionLanguage(
-  turn: Pick<ChatTurn, 'text' | 'language'>,
+  turn: Pick<ChatTurn, 'text' | 'language' | 'history'>,
   stored: StoredSessionState | null,
 ): ReplyLanguage {
-  const text = turn.text ?? '';
-  const ownLanguage =
-    replyLanguageOf(text, null) === replyLanguageOf(text, 'hi');
-  if (!ownLanguage && stored?.language) return stored.language;
-  return replyLanguageOf(text, turn.language);
+  // SF1 (C-6): only a message that says its language clearly changes it ("what next" doesn't).
+  const own = clearLanguageOf(turn.text ?? '');
+  if (own) return own;
+  if (stored?.language) return stored.language;
+  return turnLanguageOf(turn);
 }
 
 /**
