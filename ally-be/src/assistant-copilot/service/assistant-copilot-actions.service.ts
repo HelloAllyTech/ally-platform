@@ -56,15 +56,22 @@ import {
  * The card keeps exactly what it showed (`PendingAction`); Approve runs it through the same
  * services the screens use, as the person who pressed it, so their own access checks apply.
  */
-export type ActionTool =
-  | 'set_list'
-  | 'set_test_questions'
-  | 'manage_team'
+export const ACTION_TOOLS = [
+  'set_list',
+  'set_test_questions',
+  'manage_team',
   // Good Bots phase 2: the live levers a chat can safely change that are not registry settings.
-  | 'set_quick_replies'
-  | 'fix_learned_fact'
-  | 'set_media_when'
-  | 'set_helplines';
+  'set_quick_replies',
+  'fix_learned_fact',
+  'set_media_when',
+  'set_helplines',
+] as const;
+export type ActionTool = (typeof ACTION_TOOLS)[number];
+
+/** MESH3-FX C: the one list the copilot dispatches action tools from. */
+export function isActionTool(name: string): name is ActionTool {
+  return (ACTION_TOOLS as readonly string[]).includes(name);
+}
 
 /** What a card runs on Approve. Kept with the card, so Approve runs exactly what it showed. */
 export interface PendingAction {

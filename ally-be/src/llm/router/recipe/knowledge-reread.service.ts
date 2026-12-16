@@ -3,21 +3,33 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  OnModuleDestroy,
+  OnModuleInit,
 } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
-import { randomUUID } from 'crypto';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
+import { KbIngestService } from 'src/knowledge-base/service/kb-ingest.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { ModelRouterSettingsService } from '../model-router-settings.service';
+import { markEmbeddingStale } from './embedding-mirrors';
+import {
+  latestRereadJob,
+  passageCount,
+  REREAD_LEASE_MS,
+  REREAD_SWEEP_MS,
+  RereadFailure,
+  RereadJobState,
+  RereadJobView,
+  rereadJob,
+  sweepExpiredRereads,
+} from './reread-jobs';
 import { recipeEnabled } from './recipe-switch';
+import { updatedRows } from './updated-rows';
 import {
   DEFAULT_EMBEDDING_MODEL,
   EMBEDDING_MODELS,
   EmbeddingModel,
   parseRecipe,
-  Recipe,
 } from './recipe.types';
-import { updatedRows } from './updated-rows';
 
 /** OpenAI's list price per 1M input tokens (micros), checked 16 Dec 2026; Costs bills the real one. */
 export const EMBEDDING_PRICE_PER_1M_MICROS: Record<EmbeddingModel, number> = {
@@ -29,6 +41,7 @@ export interface RereadEstimate {
   model: EmbeddingModel;
   current: EmbeddingModel;
   documents: number;
+  /** Live passages: the same count the progress line counts (`passageCount`). */
   passages: number;
   tokens: number;
   /** About this much, once (micros). */
@@ -48,69 +61,8 @@ export interface ModelIndexer {
   ): Promise<{ passages: number; failed: number }>;
 }
 
-/**
- * The models other than 3-small that read a document now, so the indexer writes every new or
- * edited passage there too (the mirror). Pure SQL, so the knowledge module needs no router import.
- * Empty while `MESH_RECIPE_ENABLED` is off.
- */
-export async function embeddingMirrorsFor(
-  manager: Pick<EntityManager, 'query'>,
-  documentId: string,
-): Promise<string[]> {
-  if (!recipeEnabled()) return [];
-  const rows: Array<{ model: string }> = await manager.query(
-    `SELECT DISTINCT m.model FROM chatbots c,
-            LATERAL (VALUES (c.recipe->'embedding'->>'model'),
-                            (c.recipe->'embedding'->'pending'->>'model')) AS m(model)
-      WHERE (c.recipe->'embedding'->'documents' ? $1
-             OR (c.recipe->'embedding'->'pending' IS NOT NULL
-                 AND EXISTS (SELECT 1 FROM chatbot_documents cd
-                              WHERE cd.chatbot_id = c.id AND cd.document_id = $1::uuid)))
-        AND m.model IS NOT NULL AND m.model <> $2`,
-    [documentId, DEFAULT_EMBEDDING_MODEL],
-  );
-  return rows
-    .map((r) => r.model)
-    .filter((m) => (EMBEDDING_MODELS as readonly string[]).includes(m));
-}
-
-/**
- * A mirror write failed: every bot reading `documentId` with `model` reads 3-small again until the
- * document is re-read (its next run finds it missing and re-reads it).
- */
-export async function markEmbeddingStale(
-  manager: Pick<EntityManager, 'query'>,
-  documentId: string,
-  model: string,
-): Promise<void> {
-  await manager.query(
-    `UPDATE chatbots
-        SET recipe = jsonb_set(recipe, '{embedding,documents}',
-              (recipe->'embedding'->'documents') - $1::text)
-      WHERE recipe->'embedding'->>'model' = $2
-        AND recipe->'embedding'->'documents' ? $1`,
-    [documentId, model],
-  );
-}
-
-/**
- * The embedding model a run reads knowledge with: the bot's own, only once every document it
- * reads has been re-read with it. Otherwise 3-small (always kept current) and the missing
- * documents to re-read. Pure.
- */
-export function embeddingForRun(
-  recipe: Recipe | null,
-  documentIds: readonly string[],
-): { model: EmbeddingModel | null; missing: string[] } {
-  const embedding = recipe?.embedding;
-  if (!embedding || embedding.model === DEFAULT_EMBEDDING_MODEL)
-    return { model: null, missing: [] };
-  const have = new Set(embedding.documents ?? []);
-  const missing = documentIds.filter((id) => !have.has(id));
-  return missing.length
-    ? { model: null, missing }
-    : { model: embedding.model, missing: [] };
-}
+/** The constraint that allows one queued-or-running re-read per bot. */
+const ACTIVE_UNIQUE = 'uq_chatbot_reread_jobs_active';
 
 /**
  * MESH3: reading a bot's knowledge with a different embedding model (decision 6: OpenAI 3-small or
@@ -120,27 +72,61 @@ export function embeddingForRun(
  * flips `recipe.embedding`. New and edited passages reach it through the indexer's mirror; a document
  * added later is re-read on the bot's next run that finds it missing (and that run reads 3-small).
  *
+ * MESH3-FX B: each re-read is a job (`chatbot_reread_jobs`, see `reread-jobs.ts`). Its worker holds
+ * a lease and renews it; whatever way `run` ends, its `finally` writes the outcome; the sweeper
+ * fails a job whose worker died. The 409, the progress and the mirror read the job.
+ *
  * The cost is shown before it starts (Ally admin and the builder's AI and cost block) and is the
  * bot's creator's indexing spend, as re-indexing is today (CR1).
  */
 @Injectable()
-export class KnowledgeRereadService {
+export class KnowledgeRereadService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = LoggerService.getInstance(
     KnowledgeRereadService.name,
   );
   /** Documents being re-read now, per bot, so a run doesn't start a second copy. */
   private readonly syncing = new Set<string>();
+  private sweeper?: NodeJS.Timeout;
+  /** The indexer, through `RecipeKnowledgeModule`'s import of the knowledge module. */
+  private readonly indexer: ModelIndexer;
 
   constructor(
     private readonly dataSource: DataSource,
     private readonly settings: ModelRouterSettingsService,
-    private readonly moduleRef: ModuleRef,
-  ) {}
+    indexer: KbIngestService,
+  ) {
+    this.indexer = indexer;
+  }
 
-  private async indexer(): Promise<ModelIndexer> {
-    const { KbIngestService } =
-      await import('src/knowledge-base/service/kb-ingest.service');
-    return this.moduleRef.get(KbIngestService, { strict: false });
+  /** The sweeper: once at start-up (jobs a deploy or crash left running), then every minute. */
+  onModuleInit(): void {
+    if (process.env.NODE_ENV === 'test') return;
+    void this.sweep();
+    this.sweeper = setInterval(() => void this.sweep(), REREAD_SWEEP_MS);
+    this.sweeper.unref();
+  }
+
+  onModuleDestroy(): void {
+    if (this.sweeper) clearInterval(this.sweeper);
+  }
+
+  /** Fail every job whose worker stopped renewing its lease. Never throws. */
+  async sweep(): Promise<number> {
+    try {
+      const bots = await sweepExpiredRereads(this.dataSource.manager);
+      for (const id of bots) this.settings.forget(id);
+      if (bots.length) {
+        this.logger.warn(
+          `Re-read sweeper: ${bots.length} job(s) whose worker stopped were marked failed`,
+        );
+      }
+      return bots.length;
+    } catch (error) {
+      this.logger.warn(
+        `Re-read sweeper failed: ${error instanceof Error ? error.message : 'unknown'}`,
+      );
+      return 0;
+    }
   }
 
   private async bot(chatbotId: string) {
@@ -165,6 +151,11 @@ export class KnowledgeRereadService {
     return rows.map((r) => r.document_id);
   }
 
+  /** The bot's latest re-read job (the builder's block and Ally admin show it). */
+  latest(chatbotId: string): Promise<RereadJobView | null> {
+    return latestRereadJob(this.dataSource.manager, chatbotId);
+  }
+
   async estimate(
     chatbotId: string,
     model: EmbeddingModel,
@@ -182,13 +173,7 @@ export class KnowledgeRereadService {
     const pricedOn = new Date().toISOString().slice(0, 10);
     const organisation = row.knowledge_source === 'organisation';
     const ids = organisation ? [] : await this.documentIds(chatbotId);
-    const [sum] = ids.length
-      ? await this.dataSource.query(
-          `SELECT count(*)::int AS passages, coalesce(sum(token_count), 0)::int AS tokens
-             FROM kb_document_chunks WHERE document_id = ANY($1::uuid[]) AND state = 'live'`,
-          [ids],
-        )
-      : [{ passages: 0, tokens: 0 }];
+    const sum = await passageCount(this.dataSource.manager, ids);
     // Back to 3-small reads passages that are already there: nothing to pay.
     const costMicros =
       model === DEFAULT_EMBEDDING_MODEL
@@ -208,8 +193,8 @@ export class KnowledgeRereadService {
   }
 
   /**
-   * Start the re-read (returns at once; `run` does the work). Back to 3-small is immediate.
-   * Refused while one is running.
+   * Start the re-read (returns at once; `run` does the work). Back to 3-small is immediate and
+   * cancels a re-read in progress. Refused (409) while one is queued or running.
    */
   async start(
     chatbotId: string,
@@ -224,86 +209,193 @@ export class KnowledgeRereadService {
       });
     }
     if (model === DEFAULT_EMBEDDING_MODEL) {
-      await this.dataSource.query(
-        `UPDATE chatbots SET recipe = recipe - 'embedding' WHERE id = $1`,
-        [chatbotId],
-      );
+      await this.dataSource.transaction(async (manager) => {
+        await manager.query(
+          `UPDATE chatbot_reread_jobs
+              SET state = 'cancelled', lease_expires_at = NULL, finished_at = now(),
+                  updated_at = now()
+            WHERE chatbot_id = $1 AND state IN ('queued', 'running')`,
+          [chatbotId],
+        );
+        await manager.query(
+          `UPDATE chatbots SET recipe = recipe - 'embedding' WHERE id = $1`,
+          [chatbotId],
+        );
+      });
       this.settings.forget(chatbotId);
       return { estimate, jobId: null };
     }
-    const jobId = randomUUID();
-    const pending = {
-      model,
-      started_at: new Date().toISOString(),
-      job_id: jobId,
-      done: 0,
-      total: estimate.documents,
-    };
-    const result: unknown = await this.dataSource.query(
-      `UPDATE chatbots
-          SET recipe = jsonb_set(
-                jsonb_set(coalesce(recipe, '{}'::jsonb), '{v}', '1'::jsonb),
-                '{embedding}',
-                jsonb_build_object(
-                  'model', coalesce(recipe->'embedding'->>'model', $2::text),
-                  'documents', coalesce(recipe->'embedding'->'documents', '[]'::jsonb),
-                  'pending', $3::jsonb))
-        WHERE id = $1 AND (recipe->'embedding'->'pending') IS NULL
-        RETURNING id`,
-      [chatbotId, DEFAULT_EMBEDDING_MODEL, JSON.stringify(pending)],
-    );
-    if (!updatedRows(result)) {
-      throw new ConflictException({
-        errorCode: 'running',
-        message: 'A re-read is already running for this bot.',
-      });
+    let jobId: string;
+    try {
+      const rows: Array<{ id: string }> = await this.dataSource.query(
+        `INSERT INTO chatbot_reread_jobs (chatbot_id, model, state, passages_total)
+         VALUES ($1, $2, 'queued', $3) RETURNING id`,
+        [chatbotId, model, estimate.passages],
+      );
+      jobId = rows[0].id;
+    } catch (error) {
+      if (
+        (
+          error as {
+            constraint?: string;
+            driverError?: { constraint?: string };
+          }
+        )?.driverError?.constraint === ACTIVE_UNIQUE ||
+        (error as { constraint?: string })?.constraint === ACTIVE_UNIQUE
+      ) {
+        throw new ConflictException({
+          errorCode: 'running',
+          message: 'A re-read is already running for this bot.',
+        });
+      }
+      throw error;
     }
+    this.settings.forget(chatbotId);
+    // `run` writes its own outcome in `finally`; this catch only keeps an unexpected throw from
+    // being unhandled.
     void this.run(chatbotId, model, jobId).catch((error) =>
       this.logger.warn(
-        `Re-read of ${chatbotId} with ${model} stopped: ${error instanceof Error ? error.message : 'unknown'}`,
+        `Re-read ${jobId} of ${chatbotId} threw after recording its outcome: ${error instanceof Error ? error.message : 'unknown'}`,
       ),
     );
     return { estimate, jobId };
   }
 
-  /** Every document, one at a time; progress on the recipe; the flip only if still this job. */
-  async run(chatbotId: string, model: EmbeddingModel, jobId: string) {
-    const ids = await this.documentIds(chatbotId);
-    const indexer = await this.indexer();
-    const read: string[] = [];
-    let failed = 0;
-    for (const id of ids) {
-      const result = await indexer
-        .reindexForModel(id, model, chatbotId)
-        .catch(() => ({ passages: 0, failed: 1 }));
-      if (result.failed) failed += 1;
-      else read.push(id);
-      await this.dataSource.query(
-        `UPDATE chatbots
-            SET recipe = jsonb_set(recipe, '{embedding,pending,done}', to_jsonb($3::int))
-          WHERE id = $1 AND recipe->'embedding'->'pending'->>'job_id' = $2`,
-        [chatbotId, jobId, read.length + failed],
-      );
-    }
-    if (failed) {
-      // Nothing flips: it keeps reading with what it read before.
-      await this.dataSource.query(
-        `UPDATE chatbots
-            SET recipe = jsonb_set(recipe #- '{embedding,pending}', '{embedding,failed_at}',
-                                   to_jsonb(now()::text))
-          WHERE id = $1 AND recipe->'embedding'->'pending'->>'job_id' = $2`,
-        [chatbotId, jobId],
-      );
-      return;
-    }
-    await this.dataSource.query(
-      `UPDATE chatbots
-          SET recipe = jsonb_set(recipe, '{embedding}',
-                jsonb_build_object('model', $3::text, 'documents', $4::jsonb))
-        WHERE id = $1 AND recipe->'embedding'->'pending'->>'job_id' = $2`,
-      [chatbotId, jobId, model, JSON.stringify(read)],
+  /**
+   * Every document, one at a time. Claims the job (queued → running) with a lease it renews while it
+   * works; progress is the live passages of the documents done, counted as the estimate counts them.
+   * The flip to the new model and `succeeded` are one transaction. Any other exit (a document that
+   * failed, an error anywhere, including before the loop) is written as `failed` with its reason in
+   * `finally`; a job cancelled meanwhile stays cancelled.
+   */
+  async run(
+    chatbotId: string,
+    model: EmbeddingModel,
+    jobId: string,
+  ): Promise<RereadJobState> {
+    let outcome: { state: RereadJobState; reason: RereadFailure | null } = {
+      state: 'failed',
+      reason: 'error',
+    };
+    const renew = () =>
+      this.dataSource
+        .query(
+          `UPDATE chatbot_reread_jobs
+              SET lease_expires_at = now() + make_interval(secs => $2::double precision),
+                  updated_at = now()
+            WHERE id = $1 AND state = 'running'`,
+          [jobId, REREAD_LEASE_MS / 1000],
+        )
+        .catch(() => undefined);
+    const lease = setInterval(
+      () => void renew(),
+      Math.floor(REREAD_LEASE_MS / 3),
     );
-    this.settings.forget(chatbotId);
+    lease.unref();
+    try {
+      const claimed: unknown = await this.dataSource.query(
+        `UPDATE chatbot_reread_jobs
+            SET state = 'running', started_at = now(), updated_at = now(),
+                lease_expires_at = now() + make_interval(secs => $2::double precision)
+          WHERE id = $1 AND state = 'queued'
+          RETURNING id`,
+        [jobId, REREAD_LEASE_MS / 1000],
+      );
+      if (!updatedRows(claimed)) {
+        outcome = { state: 'cancelled', reason: null };
+        return outcome.state;
+      }
+      const ids = await this.documentIds(chatbotId);
+      const total = await passageCount(this.dataSource.manager, ids);
+      await this.dataSource.query(
+        `UPDATE chatbot_reread_jobs SET passages_total = $2, updated_at = now() WHERE id = $1`,
+        [jobId, total.passages],
+      );
+      const read: string[] = [];
+      const done: string[] = [];
+      let failed = 0;
+      for (const id of ids) {
+        const job = await rereadJob(this.dataSource.manager, jobId);
+        if (job?.state !== 'running') {
+          outcome = { state: job?.state ?? 'cancelled', reason: null };
+          return outcome.state;
+        }
+        const result = await this.indexer
+          .reindexForModel(id, model, chatbotId)
+          .catch(() => ({ passages: 0, failed: 1 }));
+        if (result.failed) failed += 1;
+        else read.push(id);
+        done.push(id);
+        const progress = await passageCount(this.dataSource.manager, done);
+        await this.dataSource.query(
+          `UPDATE chatbot_reread_jobs
+              SET passages_done = $2, documents_read = $3::jsonb, updated_at = now(),
+                  lease_expires_at = now() + make_interval(secs => $4::double precision)
+            WHERE id = $1 AND state = 'running'`,
+          [
+            jobId,
+            progress.passages,
+            JSON.stringify(read),
+            REREAD_LEASE_MS / 1000,
+          ],
+        );
+      }
+      if (failed) {
+        // Nothing flips: it keeps reading with what it read before.
+        outcome = { state: 'failed', reason: 'documents_failed' };
+        return outcome.state;
+      }
+      const flipped = await this.dataSource.transaction(async (manager) => {
+        const finished: unknown = await manager.query(
+          `UPDATE chatbot_reread_jobs
+              SET state = 'succeeded', lease_expires_at = NULL, finished_at = now(),
+                  updated_at = now()
+            WHERE id = $1 AND state = 'running'
+            RETURNING id`,
+          [jobId],
+        );
+        if (!updatedRows(finished)) return false;
+        await manager.query(
+          `UPDATE chatbots
+              SET recipe = jsonb_set(
+                    jsonb_set(coalesce(recipe, '{}'::jsonb), '{v}', '1'::jsonb),
+                    '{embedding}',
+                    jsonb_build_object('model', $2::text, 'documents', $3::jsonb))
+            WHERE id = $1`,
+          [chatbotId, model, JSON.stringify(read)],
+        );
+        return true;
+      });
+      outcome = flipped
+        ? { state: 'succeeded', reason: null }
+        : { state: 'cancelled', reason: null };
+      return outcome.state;
+    } catch (error) {
+      this.logger.warn(
+        `Re-read ${jobId} of ${chatbotId} with ${model} stopped: ${error instanceof Error ? error.message : 'unknown'}`,
+      );
+      outcome = { state: 'failed', reason: 'error' };
+      return outcome.state;
+    } finally {
+      clearInterval(lease);
+      if (outcome.state === 'failed') {
+        await this.dataSource
+          .query(
+            `UPDATE chatbot_reread_jobs
+                SET state = 'failed', failure_reason = $2, lease_expires_at = NULL,
+                    finished_at = now(), updated_at = now()
+              WHERE id = $1 AND state IN ('queued', 'running')`,
+            [jobId, outcome.reason ?? 'error'],
+          )
+          .catch((error) =>
+            // The sweeper fails it when the lease runs out.
+            this.logger.warn(
+              `Re-read ${jobId}: couldn't record its failure (${error instanceof Error ? error.message : 'unknown'})`,
+            ),
+          );
+      }
+      this.settings.forget(chatbotId);
+    }
   }
 
   /**
@@ -317,10 +409,13 @@ export class KnowledgeRereadService {
     if (!fresh.length) return;
     for (const id of fresh) this.syncing.add(`${chatbotId}:${id}`);
     void (async () => {
-      const indexer = await this.indexer();
       for (const id of fresh) {
         try {
-          const result = await indexer.reindexForModel(id, model, chatbotId);
+          const result = await this.indexer.reindexForModel(
+            id,
+            model,
+            chatbotId,
+          );
           if (result.failed) continue;
           await this.dataSource.query(
             `UPDATE chatbots

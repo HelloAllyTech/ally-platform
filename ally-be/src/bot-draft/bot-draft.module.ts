@@ -191,6 +191,8 @@ import { BotDraftService } from './service/bot-draft.service';
     // Good Bots: the copilot module registers the template lever presets' writer and reader.
     TemplateService,
     TemplateAdminService,
+    // MESH3-FX A: the recipe's safety-model guard and dress rehearsal run the crisis suite.
+    CrisisSuiteService,
   ],
 })
 export class BotDraftModule {}

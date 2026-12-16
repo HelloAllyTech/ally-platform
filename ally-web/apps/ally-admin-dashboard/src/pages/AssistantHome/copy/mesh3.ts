@@ -9,6 +9,16 @@ export const MESH3_COPY = {
     model: "Model",
     default: "Uses the bot's default",
     defaultIs: "Uses the bot's default ({model})",
+    /** MESH3-FX D (TEXTS §7): a part that falls through to Ally's model for its job. */
+    allyIs: "Ally's choice ({model})",
+    /** MESH3-FX D (TEXTS §7): why its model can't be chosen now. */
+    pickReason: {
+      router_off: "Models can change once Ally turns on model routing.",
+      not_routed: "This part doesn't go through model routing yet.",
+      unpriced: "No price yet, so it can't be chosen.",
+    } as Record<string, string>,
+    /** MESH3-FX A/D: the block couldn't be read while its switch is on. */
+    loadFailed: "Something went wrong on our side. Please try again.",
     standard: "Standard (Ally chooses)",
     own: "Its own: {model}",
     noModel: "This part doesn't use a model of its own.",
@@ -50,10 +60,6 @@ export const MESH3_COPY = {
     title: "Safety models",
     locked:
       "Set by Ally. To keep people safe, only Ally can change the models that spot someone in crisis and check each reply.",
-    job: {
-      "chatbot-crisis-check": "Spots someone in crisis",
-      "output-screen": "Checks each reply before it's sent",
-    } as Record<string, string>,
     paidBy: "Ally pays for these.",
   },
 
@@ -72,6 +78,8 @@ export const MESH3_COPY = {
     failed: "Failed in {languages}. Nothing changed.",
     error: "The tests couldn't run. Nothing changed. Try again later.",
     apply: "Put it live",
+    /** MESH3-FX C (TEXTS-MESH3 §7, proposed). */
+    notOverridable: "Ally can't change this safety model yet.",
     applied: "Live since {date}, set by {person}",
     reset: "Back to Ally's model",
     history: "Past tests",
@@ -106,7 +114,17 @@ export const MESH3_COPY = {
     title: "Dress rehearsal",
     intro:
       "Each bot is copied to a recipe and run side by side with today's: the same settings, the full crisis tests, and a masked sample of past messages. Nothing is sent and nothing is saved to lists.",
-    plan: "{bots} bots, {messages} past messages, {cases} crisis tests. About {amount}, paid by Ally.",
+    // MESH3-FX E (TEXTS §7): plurals from the counts ("1 bot", "0 past messages").
+    plan: "{bots}, {messages}, {crisis}. About {amount}, paid by Ally.",
+    count: {
+      bots: { one: "{n} bot", other: "{n} bots" },
+      messages: { one: "{n} past message", other: "{n} past messages" },
+      crisis: { one: "{n} crisis test", other: "{n} crisis tests" },
+    },
+    crisisTests: "Crisis tests: {passed} of {run} passed",
+    replies: "Replies compared: {compared}. Skipped: {skipped}",
+    cost: "It cost {amount}",
+    costUnknown: "Cost not known yet",
     planButton: "See what it would run and cost",
     run: "Run the rehearsal",
     runAndConvert: "Run it and convert the bots that match",

@@ -42,7 +42,7 @@ import { In } from 'typeorm';
 import {
   embeddingMirrorsFor,
   markEmbeddingStale,
-} from 'src/llm/router/recipe/knowledge-reread.service';
+} from 'src/llm/router/recipe/embedding-mirrors';
 
 /** The paused-job kind for indexing (stage 6, `credit_paused_jobs.kind`). */
 export const INDEXING_JOB = 'indexing';

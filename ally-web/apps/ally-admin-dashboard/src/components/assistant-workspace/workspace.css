@@ -1373,7 +1373,8 @@
 .ally-ws.ally-ws--shell :is(.ally-copilot__text, .ally-copilot__strong, .ally-copilot__muted),
 .ally-ws.ally-ws--shell :is(.ally-copilot__verdict, .ally-ws__hand-lead, .ally-small),
 .ally-ws.ally-ws--shell :is(.ally-chat__prompt, .ally-chat__option-label, .ally-copilot__turn > p),
-.ally-ws.ally-ws--shell :is(.ally-copilot__card p, .ally-kb__summary p, .ally-kb__tabs .ally-home__part, .cp1-opt__name) {
+.ally-ws.ally-ws--shell
+  :is(.ally-copilot__card p, .ally-kb__summary p, .ally-kb__tabs .ally-home__part, .cp1-opt__name) {
   font-size: 15px;
 }
 .ally-ws.ally-ws--shell :is(.ally-md__table, .ally-field__label, .ally-label, label.ally-label),

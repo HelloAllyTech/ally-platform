@@ -17,7 +17,7 @@ import { Button, Input, Select } from "@components/v2";
 
 import { fill } from "../../AssistantHome/copy";
 import { MESH3_COPY } from "../../AssistantHome/copy/mesh3";
-import { moneyMicros } from "../../Credits/format";
+import { moneyMicros, plural } from "../../Credits/format";
 
 const G = MESH3_COPY.guard;
 const S = MESH3_COPY.safety;
@@ -82,7 +82,7 @@ const SafetyModelsFor: React.FC<{ botId: string }> = ({ botId }) => {
           <ul data-testid="safety-models-history">
             {data.checks.map(c => (
               <li key={c.id}>
-                {S.job[c.job] ?? c.job}: {c.modelTo} · {c.status}
+                {c.label}: {c.modelTo} · {c.status}
                 {c.appliedAt
                   ? ` · ${fill(G.applied, { date: c.appliedAt.slice(0, 10), person: "" })}`
                   : ""}
@@ -109,7 +109,7 @@ const SafetyJob: React.FC<{
   const [start, { isLoading }] = useStartSafetyCheckMutation();
   const [reset] = useResetSafetyModelMutation();
   const current = job.model ?? job.allyModel ?? "";
-  const label = S.job[job.job] ?? job.job;
+  const label = job.label;
   const changing = model && model !== current;
 
   const run = async () => {
@@ -132,9 +132,17 @@ const SafetyJob: React.FC<{
         value={model}
         options={models.map(m => ({ value: m, label: m }))}
         onChange={setModel}
-        disabled={!job.routed}
+        disabled={job.reason !== null}
         testId={`safety-job-${job.job}-model`}
       />
+      {job.reason && (
+        // MESH3-FX D (M3-5): the server's reason, never a silent grey picker.
+        <p className="ally-field__hint" data-testid={`safety-job-${job.job}-reason`}>
+          {job.reason === "not_overridable"
+            ? G.notOverridable
+            : MESH3_COPY.part.pickReason[job.reason]}
+        </p>
+      )}
       {changing && (
         <div role="alert" data-testid={`safety-job-${job.job}-warning`}>
           <p className="ally-field__label">{fill(G.warningTitle, { bot: botName })}</p>
@@ -273,9 +281,9 @@ export const RehearsalPanel: React.FC = () => {
         <div data-testid="rehearsal-plan-result">
           <p>
             {fill(R.plan, {
-              bots: plan.bots,
-              messages: plan.messages,
-              cases: plan.cases,
+              bots: plural(plan.bots, R.count.bots),
+              messages: plural(plan.messages, R.count.messages),
+              crisis: plural(plan.cases, R.count.crisis),
               amount: plan.costMicros === null ? "—" : moneyMicros(plan.costMicros),
             })}
           </p>
@@ -290,6 +298,23 @@ export const RehearsalPanel: React.FC = () => {
       {error && <p className="ally-error">{error}</p>}
       {report && (
         <div data-testid="rehearsal-report">
+          {/* MESH3-FX E: what the run did, from its record. */}
+          <p data-testid="rehearsal-crisis">{fill(R.crisisTests, report.crisisTests)}</p>
+          <p data-testid="rehearsal-replies">
+            {fill(R.replies, {
+              compared: report.replies.compared,
+              skipped: report.replies.skipped,
+            })}
+            {Object.keys(report.replies.reasons).length > 0 &&
+              ` (${Object.entries(report.replies.reasons)
+                .map(([why, n]) => `${why}: ${n}`)
+                .join(", ")})`}
+          </p>
+          <p data-testid="rehearsal-cost">
+            {report.costMicros === null
+              ? R.costUnknown
+              : fill(R.cost, { amount: moneyMicros(report.costMicros) })}
+          </p>
           <h4>{R.biggest}</h4>
           <p className="ally-field__hint">{R.biggestHint}</p>
           <ol data-testid="rehearsal-biggest">

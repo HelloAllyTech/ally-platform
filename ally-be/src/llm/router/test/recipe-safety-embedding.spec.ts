@@ -1,8 +1,8 @@
+import { EMBEDDING_PRICE_PER_1M_MICROS } from '../recipe/knowledge-reread.service';
 import {
-  EMBEDDING_PRICE_PER_1M_MICROS,
   embeddingForRun,
   embeddingMirrorsFor,
-} from '../recipe/knowledge-reread.service';
+} from '../recipe/embedding-mirrors';
 import {
   GUARDED_SAFETY_JOBS,
   SAFETY_CONFIRM_PHRASE,
@@ -35,7 +35,7 @@ describe('MESH3 embedding for a run', () => {
     });
   });
 
-  it('keeps reading 3-small while a re-read runs', () => {
+  it('keeps reading 3-small while a re-read runs, and ignores a leftover marker (MESH3-FX B)', () => {
     const recipe = parseRecipe({
       v: 1,
       parts: {},
@@ -52,6 +52,11 @@ describe('MESH3 embedding for a run', () => {
     expect(embeddingForRun(recipe, ['d1'])).toEqual({
       model: null,
       missing: [],
+    });
+    // A re-read is a job now: the old marker is never read back into the recipe.
+    expect(recipe.embedding).toEqual({
+      model: 'text-embedding-3-small',
+      documents: [],
     });
   });
 

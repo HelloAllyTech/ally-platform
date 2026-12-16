@@ -11,7 +11,6 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import {
   ApiBearerAuth,
@@ -33,6 +32,8 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { ChatbotCapability } from 'src/chatbot/enum/chatbot.enum';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
+import { fieldVersion } from 'src/bot-draft/working-copy/staged-fields';
+import { WorkingCopyService } from 'src/bot-draft/working-copy/working-copy.service';
 import { ModelRouterSettingsService } from '../model-router-settings.service';
 import { KnowledgeRereadService } from './knowledge-reread.service';
 import { recipeEnabled } from './recipe-switch';
@@ -80,16 +81,13 @@ export class RecipeBuilderController {
     private readonly reread: KnowledgeRereadService,
     private readonly settings: ModelRouterSettingsService,
     private readonly dataSource: DataSource,
-    private readonly moduleRef: ModuleRef,
+    private readonly access: ChatbotAccessService,
+    private readonly copies: WorkingCopyService,
   ) {}
-
-  private access(): ChatbotAccessService {
-    return this.moduleRef.get(ChatbotAccessService, { strict: false });
-  }
 
   private async isCreator(chatbotId: string, userId: number) {
     if (!recipeEnabled()) throw new NotFoundException();
-    await this.access().assertCan(chatbotId, ChatbotCapability.VIEW, userId);
+    await this.access.assertCan(chatbotId, ChatbotCapability.VIEW, userId);
     const [bot] = await this.dataSource.query(
       `SELECT created_by AS "createdBy" FROM chatbots WHERE id = $1`,
       [chatbotId],
@@ -137,10 +135,7 @@ export class RecipeBuilderController {
   ) {
     await this.assertCreator(chatbotId, Number(user.id));
     const value = RecipeViewService.builderValue(body.recipe);
-    const { WorkingCopyService } =
-      await import('src/bot-draft/working-copy/working-copy.service');
-    const copies = this.moduleRef.get(WorkingCopyService, { strict: false });
-    const ctx = await copies.forChatbot(chatbotId);
+    const ctx = await this.copies.forChatbot(chatbotId);
     if (!ctx.live) {
       // Not live yet: nothing to publish, so it applies at once, as an unlaunched bot's edits do.
       const [row] = await this.dataSource.query(
@@ -156,9 +151,7 @@ export class RecipeBuilderController {
       return { field: 'recipe', value, staged: false };
     }
     const current = ctx.draft.draftConfig.recipe ?? null;
-    const { fieldVersion } =
-      await import('src/bot-draft/working-copy/staged-fields');
-    return copies.editField(
+    return this.copies.editField(
       ctx,
       'recipe',
       value,

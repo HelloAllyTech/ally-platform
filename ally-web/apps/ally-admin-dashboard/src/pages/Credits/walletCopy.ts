@@ -41,6 +41,7 @@ export const AI_COSTS_COPY = {
   modelsStandard: "Standard: Ally picks the models.", // S16
   modelsOwn: "Choose my own", // S17
   modelsOwnHelp: "Safety checks always use the models Ally picks.", // S18
+  modelsPerPart: "Each part's model is set in its own AI and cost block.", // MESH3-FX ai.modelsPerPart
   pausedAtLimit: "Paused: this month's limit is reached.", // S19
   pausedKeyFailing: "Paused: OpenRouter refused your key.", // S20
 };

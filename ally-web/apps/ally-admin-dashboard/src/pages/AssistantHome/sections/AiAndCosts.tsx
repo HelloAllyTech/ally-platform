@@ -93,6 +93,7 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
   const [privacy, setPrivacy] = useState<PrivacyLevel>(data.privacy);
   const [accepted, setAccepted] = useState(false);
   const [mode, setMode] = useState(data.modelChoice.mode);
+  const byParts = data.modelChoice.setBy === "parts";
   const [picked, setPicked] = useState<Partial<Record<UsageGroup, string>>>(
     data.modelChoice.groups,
   );
@@ -102,9 +103,12 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
   const monthCap = data.limits.month.capMicros;
   const atLimit = monthCap !== null && data.limits.month.usedMicros >= monthCap;
   const keyFailing = ownKey?.fundingMode === "own_key" && Boolean(ownKey.key?.failingSince);
-  // "About $x a reply" for the model answering most messages: the one picked, else the cheapest.
-  const answering = picked.answering ?? data.models[0];
-  const perReply = answering ? data.pricePerReplyMicros[answering] : null;
+  // MESH3-FX E (M12-14): "about $x a reply" for the model that answers: the one picked here, else
+  // the server's estimate on the model really answering. Never the list's first (cheapest) model.
+  const perReply =
+    mode === "own" && picked.answering && !byParts
+      ? data.pricePerReplyMicros[picked.answering]
+      : (data.replyEstimate?.micros ?? null);
 
   const submitLimits = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -127,7 +131,10 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
         id: botId,
         privacyLevel: privacy,
         acceptOpenWarning: privacy === "open" ? accepted : undefined,
-        modelChoice: mode === "own" ? { mode, groups: picked } : { mode: "standard" },
+        // MESH3-FX C: while the parts set models, this card never writes them.
+        ...(byParts
+          ? {}
+          : { modelChoice: mode === "own" ? { mode, groups: picked } : { mode: "standard" } }),
       }).unwrap();
       setAiNote({ ok: true, text: BUDGET_COPY.saved });
     } catch (error) {
@@ -236,46 +243,63 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
           )}
         </fieldset>
 
-        <fieldset>
-          <legend className="ally-field__label">{C.modelsLabel}</legend>
-          <label style={{ display: "block" }}>
-            <Input
-              type="radio"
-              name={`ai-models-${botId}`}
-              checked={mode === "standard"}
-              onChange={() => setMode("standard")}
-              data-testid="ai-costs-models-standard"
-            />{" "}
-            {C.modelsStandard}
-          </label>
-          <label style={{ display: "block" }}>
-            <Input
-              type="radio"
-              name={`ai-models-${botId}`}
-              checked={mode === "own"}
-              onChange={() => setMode("own")}
-              data-testid="ai-costs-models-own"
-            />{" "}
-            {C.modelsOwn}
-          </label>
-          {mode === "own" && (
-            <>
-              <p className="ally-field__hint">{C.modelsOwnHelp}</p>
-              {data.groups.map(({ group }) => (
-                <Select
-                  key={group}
-                  label={USAGE_GROUP_LABELS[group]}
-                  value={picked[group] ?? ""}
-                  options={modelOptions}
-                  onChange={value =>
-                    setPicked(current => ({ ...current, [group]: value || undefined }))
-                  }
-                  testId={`ai-costs-model-${group}`}
-                />
+        {byParts ? (
+          <fieldset data-testid="ai-costs-models-by-parts">
+            <legend className="ally-field__label">{C.modelsLabel}</legend>
+            <p className="ally-body">
+              {data.modelChoice.mode === "own" ? C.modelsOwn : C.modelsStandard}
+            </p>
+            {data.groups
+              .filter(({ group }) => data.modelChoice.groups[group])
+              .map(({ group }) => (
+                <p key={group} className="ally-body" data-testid={`ai-costs-model-${group}`}>
+                  {USAGE_GROUP_LABELS[group]}: {data.modelChoice.groups[group]}
+                </p>
               ))}
-            </>
-          )}
-        </fieldset>
+            <p className="ally-field__hint">{C.modelsPerPart}</p>
+          </fieldset>
+        ) : (
+          <fieldset>
+            <legend className="ally-field__label">{C.modelsLabel}</legend>
+            <label style={{ display: "block" }}>
+              <Input
+                type="radio"
+                name={`ai-models-${botId}`}
+                checked={mode === "standard"}
+                onChange={() => setMode("standard")}
+                data-testid="ai-costs-models-standard"
+              />{" "}
+              {C.modelsStandard}
+            </label>
+            <label style={{ display: "block" }}>
+              <Input
+                type="radio"
+                name={`ai-models-${botId}`}
+                checked={mode === "own"}
+                onChange={() => setMode("own")}
+                data-testid="ai-costs-models-own"
+              />{" "}
+              {C.modelsOwn}
+            </label>
+            {mode === "own" && (
+              <>
+                <p className="ally-field__hint">{C.modelsOwnHelp}</p>
+                {data.groups.map(({ group }) => (
+                  <Select
+                    key={group}
+                    label={USAGE_GROUP_LABELS[group]}
+                    value={picked[group] ?? ""}
+                    options={modelOptions}
+                    onChange={value =>
+                      setPicked(current => ({ ...current, [group]: value || undefined }))
+                    }
+                    testId={`ai-costs-model-${group}`}
+                  />
+                ))}
+              </>
+            )}
+          </fieldset>
+        )}
         <Button variant="secondary" type="submit" disabled={savingAi}>
           {OWN_KEY_CARD_COPY.save}
         </Button>

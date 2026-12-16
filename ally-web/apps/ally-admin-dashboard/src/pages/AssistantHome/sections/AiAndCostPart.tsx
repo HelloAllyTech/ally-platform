@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { useGetRecipeQuery, useStageRecipeMutation } from "@api";
+import { useGetPlatformSwitchesQuery, useGetRecipeQuery, useStageRecipeMutation } from "@api";
 import type { PartAi, PartAiView, PartWhen, RecipeView } from "@api";
 import { Button, Select } from "@components/v2";
 
@@ -36,14 +36,38 @@ const WHEN_CHOICES: PartWhen[] = ["always", "hard", "asked"];
 const amount = (micros: number | null | undefined) =>
   micros === null || micros === undefined ? null : moneyMicros(micros);
 
+/** MESH3-FX D: the model line, written from where the model came from. */
+export const modelLineFor = (part: PartAiView): string => {
+  const model = part.effective.model;
+  if (part.effective.source === "part" && model) return fill(C.own, { model });
+  if (part.effective.source === "bot" && model) return fill(C.defaultIs, { model });
+  return model ? fill(C.allyIs, { model }) : C.standard;
+};
+
+/** Why nothing (or not everything) can be picked: the part's reason, else one every model shares. */
+const pickReasonFor = (part: PartAiView, data: RecipeView) => {
+  if (part.pickReason) return part.pickReason;
+  const reasons = new Set(data.models.map(m => m.reason));
+  return reasons.size === 1 ? [...reasons][0] : null;
+};
+
 export const AiAndCostPart: React.FC<AiAndCostPartProps> = ({
   chatbotId,
   partRef,
   partKind,
   locked,
 }) => {
-  const { data, isError } = useGetRecipeQuery(chatbotId);
-  if (isError || !data?.enabled) return null;
+  const { data: switches } = useGetPlatformSwitchesQuery();
+  const on = Boolean(switches?.recipe);
+  const { data, isError } = useGetRecipeQuery(chatbotId, { skip: !on });
+  if (!on) return null;
+  if (isError)
+    return (
+      <p className="ally-error" role="alert" data-testid={`ai-and-cost-${partKind}-error`}>
+        {C.loadFailed}
+      </p>
+    );
+  if (!data?.enabled) return null;
   if (locked || partRef === "safety") return <SafetyBlock data={data} partKind={partKind} />;
   const part = data.parts.find(p => p.ref === partRef);
   if (!part) return null;
@@ -68,8 +92,8 @@ const SafetyBlock: React.FC<{ data: RecipeView; partKind: string }> = ({ data, p
       {data.parts
         .filter(p => p.locked)
         .map(p => (
-          <li key={p.ref} data-testid={`ai-and-cost-safety-${p.label}`}>
-            {S.job[p.label ?? ""] ?? p.label}: {p.effective.model ?? C.standard}
+          <li key={p.ref} data-testid={`ai-and-cost-${p.ref}`}>
+            {p.label}: {p.effective.model ?? C.standard}
           </li>
         ))}
     </ul>
@@ -99,11 +123,8 @@ const PartBlock: React.FC<{
     );
   }
 
-  const modelLine = part.setting?.model
-    ? fill(C.own, { model: part.setting.model })
-    : part.effective.model
-      ? fill(C.defaultIs, { model: part.effective.model })
-      : C.default;
+  // MESH3-FX D: the label says where the model came from (part, the bot, or Ally's for its job).
+  const modelLine = modelLineFor(part);
   const cost = amount(part.costPerReplyMicros);
   const priceOf = (model: string | undefined) =>
     model ? amount(data.models.find(m => m.model === model)?.costPerReplyMicros) : cost;
@@ -171,7 +192,8 @@ const PartBlock: React.FC<{
             value={next.model ?? ""}
             options={[
               { value: "", label: C.default },
-              ...data.models.map(m => ({
+              // MESH3-FX D: only the models the server says can be chosen now.
+              ...(part.pickReason ? [] : data.models.filter(m => m.available)).map(m => ({
                 value: m.model,
                 label: m.model,
                 hint: amount(m.costPerReplyMicros)
@@ -182,6 +204,11 @@ const PartBlock: React.FC<{
             onChange={value => setNext(n => ({ ...n, model: value || undefined }))}
             testId={`${testId}-pick-model`}
           />
+          {pickReasonFor(part, data) && (
+            <p className="ally-field__hint" data-testid={`${testId}-pick-reason`}>
+              {C.pickReason[pickReasonFor(part, data)!]}
+            </p>
+          )}
           <Select
             label={C.when}
             value={next.when ?? "always"}

@@ -68,10 +68,8 @@ import {
   DEFAULT_EMBEDDING_MODEL,
   recipeIsActive,
 } from 'src/llm/router/recipe/recipe.types';
-import {
-  embeddingForRun,
-  KnowledgeRereadService,
-} from 'src/llm/router/recipe/knowledge-reread.service';
+import { embeddingForRun } from 'src/llm/router/recipe/embedding-mirrors';
+import { KnowledgeRereadService } from 'src/llm/router/recipe/knowledge-reread.service';
 import { countQuestions } from 'src/chatbot/sentences/question-counter';
 import {
   runLimits,

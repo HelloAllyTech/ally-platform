@@ -21,6 +21,10 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetPermissionsQuery: () => ({ data: h.permissions, isLoading: h.loading }),
   useGetFeatureTogglesQuery: () => ({ data: h.features, isLoading: false }),
+  useGetPlatformSwitchesQuery: () => ({
+    data: { recipe: true, wallet: true, router: false },
+    isLoading: false,
+  }),
   useGetCreditAccountsQuery: (_: unknown, o?: { skip?: boolean }) => ({
     data: o?.skip ? undefined : h.accounts,
     isLoading: false,

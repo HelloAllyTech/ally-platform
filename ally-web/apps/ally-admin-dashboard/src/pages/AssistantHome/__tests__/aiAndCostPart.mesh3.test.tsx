@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@constants";
 
 const h = vi.hoisted(() => ({
+  switches: { recipe: true, wallet: true, router: true } as unknown,
   recipe: undefined as unknown,
   error: false,
   stage: vi.fn(),
@@ -13,6 +14,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  useGetPlatformSwitchesQuery: () => ({ data: h.switches }),
   useGetRecipeQuery: () => ({ data: h.recipe, isError: h.error }),
   useStageRecipeMutation: () => [h.stage, { isLoading: false }],
 }));
@@ -43,9 +45,10 @@ const VIEW = {
     part({ ref: "memory", screenPart: "memory", setting: { model: "openai/gpt-5.4" } }),
     part({ ref: "settings:tone", screenPart: "instructions", hasModel: false }),
     part({
-      ref: "safety:chatbot-crisis-check",
+      ref: "safety:crisis-check",
       screenPart: "safety",
-      label: "chatbot-crisis-check",
+      // MESH3-FX C: the server sends the catalogue's label; the screen shows it as sent.
+      label: "Spots someone in crisis",
       locked: true,
       effective: { model: "openai/gpt-5.4-mini", source: "ally" },
       costPerReplyMicros: null,
@@ -60,6 +63,7 @@ const VIEW = {
 };
 
 beforeEach(() => {
+  h.switches = { recipe: true, wallet: true, router: true };
   vi.clearAllMocks();
   h.recipe = VIEW;
   h.error = false;
@@ -67,8 +71,8 @@ beforeEach(() => {
 });
 
 describe("MESH3 AI and cost block", () => {
-  it("draws nothing while the recipe is off (404)", () => {
-    h.error = true;
+  it("draws nothing while the server says the recipe is off (MESH3-FX D)", () => {
+    h.switches = { recipe: false, wallet: true, router: true };
     h.recipe = undefined;
     const { container } = render(
       <AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />,
@@ -76,13 +80,31 @@ describe("MESH3 AI and cost block", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("shows the bot's default and the cost, dated", () => {
+  it("says where its model comes from, and the cost, dated (MESH3-FX D)", () => {
+    // Falling through to Ally's model for its job: never "the bot's default".
     render(<AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />);
     expect(screen.getByTestId("ai-and-cost-knowledge-model").textContent).toContain(
-      "Uses the bot's default (openai/gpt-5.4-mini)",
+      "Ally's choice (openai/gpt-5.4-mini)",
+    );
+    expect(screen.getByTestId("ai-and-cost-knowledge-model").textContent).not.toContain(
+      "the bot's default",
     );
     expect(screen.getByTestId("ai-and-cost-knowledge-cost").textContent).toContain(
       "Prices on 2026-12-16",
+    );
+  });
+
+  it("says why a model can't be chosen while routing is off (MESH3-FX D)", () => {
+    h.recipe = {
+      ...VIEW,
+      parts: VIEW.parts.map((p: any) =>
+        p.ref === "knowledge" ? { ...p, pickReason: "router_off" } : p,
+      ),
+    };
+    render(<AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />);
+    fireEvent.click(screen.getByTestId("ai-and-cost-knowledge-change"));
+    expect(screen.getByTestId("ai-and-cost-knowledge-pick-reason").textContent).toBe(
+      "Models can change once Ally turns on model routing.",
     );
   });
 
@@ -97,6 +119,7 @@ describe("MESH3 AI and cost block", () => {
     expect(block.getAttribute("data-locked")).toBe("true");
     expect(block.textContent).toContain("Set by Ally.");
     expect(block.textContent).toContain("Spots someone in crisis");
+    expect(block.textContent).not.toMatch(/crisis-check|whatsapp-crisis/);
     expect(screen.queryByText("Change")).toBeNull();
   });
 

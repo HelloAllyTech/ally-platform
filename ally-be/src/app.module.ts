@@ -104,6 +104,10 @@ import { FoundationalSkillsModule } from './foundational-skills/foundational-ski
 import { MobileReleasesModule } from './mobile-releases/mobile-releases.module';
 import { HelplineModule } from './helpline/helpline.module';
 import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.module';
+// Last, on purpose: it imports BotDraftModule, ChatbotModule and AssistantCopilotModule, whose files
+// reach the Learn modules' own import cycle. Loaded first, that cycle resolves in an order that
+// leaves one of ScenarioReportModule's imports undefined; loaded after them it is already settled.
+import { RecipeModule } from './llm/router/recipe/recipe.module';
 
 @Module({
   imports: [
@@ -178,6 +182,8 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     BotPageModule,
     BotDraftModule,
     AssistantCopilotModule,
+    // MESH3: each part's AI and cost, safety models and the dress rehearsal (MESH3-FX A).
+    RecipeModule,
     ScenarioReportModule,
     SchedulerModule,
     BillingModule,

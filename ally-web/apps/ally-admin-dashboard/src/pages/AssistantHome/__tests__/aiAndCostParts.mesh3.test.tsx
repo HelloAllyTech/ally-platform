@@ -6,15 +6,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@constants";
 
 const h = vi.hoisted(() => ({
+  switches: { recipe: true, wallet: true, router: true } as unknown,
   recipe: undefined as unknown,
   error: false,
   estimate: undefined as unknown,
   start: vi.fn(),
+  /** The options of the last call that passed any (the list's own query; each block calls it bare). */
+  recipeOptions: undefined as unknown,
 }));
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useGetRecipeQuery: () => ({ data: h.recipe, isError: h.error }),
+  useGetPlatformSwitchesQuery: () => ({ data: h.switches }),
+  useGetRecipeQuery: (_id: string, options?: unknown) => {
+    // Only the group's own call carries polling; each part's block asks without it.
+    if (options && "pollingInterval" in (options as object)) h.recipeOptions = options;
+    return { data: h.recipe, isError: h.error };
+  },
   useStageRecipeMutation: () => [vi.fn(), { isLoading: false }],
   useGetRereadEstimateQuery: () => ({ data: h.estimate }),
   useStartRereadMutation: () => [h.start, { isLoading: false }],
@@ -38,10 +46,18 @@ const part = (over: Record<string, unknown>) => ({
 
 const EMBEDDING = {
   model: "text-embedding-3-small",
-  pending: null,
-  done: null,
-  total: null,
-  failedAt: null,
+  job: null,
+};
+
+const JOB = {
+  id: "j1",
+  model: "text-embedding-3-large",
+  state: "running",
+  done: 10,
+  total: 40,
+  failureReason: null,
+  startedAt: "2026-12-16T10:00:00Z",
+  finishedAt: null,
 };
 
 const view = (over: Record<string, unknown> = {}) => ({
@@ -80,6 +96,7 @@ const bot = { id: "b1" } as never;
 const props = { bot } as never;
 
 beforeEach(() => {
+  h.switches = { recipe: true, wallet: true, router: true };
   vi.clearAllMocks();
   h.recipe = view();
   h.error = false;
@@ -88,8 +105,8 @@ beforeEach(() => {
 });
 
 describe("MESH3 AI and cost, every part", () => {
-  it("draws nothing while the recipe is off (404)", () => {
-    h.error = true;
+  it("draws nothing while the server says the recipe is off (MESH3-FX D)", () => {
+    h.switches = { recipe: false, wallet: true, router: true };
     h.recipe = undefined;
     const { container } = render(<AiAndCostParts {...props} />);
     expect(container.innerHTML).toBe("");
@@ -124,19 +141,47 @@ describe("MESH3 AI and cost, every part", () => {
     expect(screen.queryByTestId("knowledge-reading-start")).toBeNull();
   });
 
-  it("shows progress while re-reading, and a stop", () => {
-    h.recipe = view({
-      embedding: { ...EMBEDDING, pending: "text-embedding-3-large", done: 10, total: 40 },
-    });
-    const { unmount } = render(<AiAndCostParts {...props} />);
-    expect(screen.getByTestId("knowledge-reading-progress")).toHaveTextContent("10 of 40");
+  it("shows progress in passages while re-reading, and asks for it again until it ends", () => {
+    h.recipe = view({ embedding: { ...EMBEDDING, job: JOB } });
+    render(<AiAndCostParts {...props} />);
+    expect(screen.getByTestId("knowledge-reading-progress")).toHaveTextContent(
+      "Re-reading… 10 of 40 passages",
+    );
     expect(screen.queryByTestId("knowledge-reading-start")).toBeNull();
-    unmount();
+    expect(h.recipeOptions).toEqual(expect.objectContaining({ pollingInterval: 3_000 }));
+  });
 
-    h.recipe = view({ embedding: { ...EMBEDDING, failedAt: "2026-12-16T10:00:00Z" } });
+  it("says plainly when a re-read stopped, and offers it again (MESH3-FX B)", async () => {
+    h.recipe = view({
+      embedding: {
+        ...EMBEDDING,
+        job: { ...JOB, state: "failed", failureReason: "lease_expired", done: 0 },
+      },
+    });
     render(<AiAndCostParts {...props} />);
     expect(screen.getByTestId("knowledge-reading-failed")).toHaveTextContent(
-      "still reads with text-embedding-3-small",
+      "The re-read stopped. It still reads with text-embedding-3-small.",
+    );
+    expect(screen.queryByTestId("knowledge-reading-progress")).toBeNull();
+    // One way to start again, not two.
+    expect(screen.queryByTestId("knowledge-reading-start")).toBeNull();
+    expect(h.recipeOptions).toEqual(expect.objectContaining({ pollingInterval: 0 }));
+    fireEvent.click(screen.getByTestId("knowledge-reading-retry"));
+    await waitFor(() =>
+      expect(h.start).toHaveBeenCalledWith({ id: "b1", model: "text-embedding-3-large" }),
+    );
+  });
+
+  it("says when a re-read finished", () => {
+    h.recipe = view({
+      embedding: {
+        model: "text-embedding-3-large",
+        job: { ...JOB, state: "succeeded", done: 40, finishedAt: "2026-12-16T10:05:00Z" },
+      },
+    });
+    render(<AiAndCostParts {...props} />);
+    expect(screen.getByTestId("knowledge-reading-done")).toHaveTextContent(
+      "It now reads with text-embedding-3-large",
     );
   });
 

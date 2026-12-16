@@ -105,6 +105,7 @@ import {
 } from './assistant-copilot-interview.service';
 import {
   ActionTool,
+  isActionTool,
   AssistantCopilotActionsService,
   PendingAction,
 } from './assistant-copilot-actions.service';
@@ -466,7 +467,10 @@ const changeSettingTool = (): AgentToolDefinition => ({
  * OX1 §2a: the grouped tools, one per area. Each proposes one card per field; nothing is written
  * until the person approves. `chatbotId` is the MG1 seam: OX1 only ever passes the current one.
  */
-const groupedDefinition = (tool: GroupedTool): AgentToolDefinition => ({
+const groupedDefinition = (
+  tool: GroupedTool,
+  recipeParts?: readonly string[],
+): AgentToolDefinition => ({
   name: tool.name,
   description:
     `${tool.purpose} Proposes a change card for each field (a confirm card for safety, ` +
@@ -488,7 +492,9 @@ const groupedDefinition = (tool: GroupedTool): AgentToolDefinition => ({
         properties: Object.fromEntries(
           tool.fields.map((name) => [
             name,
-            { description: configField(name)?.label ?? name },
+            name === 'recipe' && recipeParts
+              ? recipeSchema(recipeParts)
+              : { description: configField(name)?.label ?? name },
           ]),
         ),
         additionalProperties: false,
@@ -499,16 +505,53 @@ const groupedDefinition = (tool: GroupedTool): AgentToolDefinition => ({
   },
 });
 
+/**
+ * MESH3-FX C (M3-3): `recipe.parts` takes only this bot's own part ids, so a model can't be aimed
+ * at a part (or a MESH2 group) the bot doesn't have.
+ */
+const recipeSchema = (parts: readonly string[]) => ({
+  type: 'object',
+  description:
+    (configField('recipe')?.label ?? 'recipe') +
+    '. Start from the current value and change only what was asked.',
+  properties: {
+    parts: {
+      type: 'object',
+      description: "A part's model and when it runs. Only this bot's parts.",
+      properties: Object.fromEntries(
+        parts.map((ref) => [
+          ref,
+          {
+            type: 'object',
+            properties: {
+              model: { type: ['string', 'null'] },
+              when: { type: 'string', enum: ['always', 'hard', 'asked'] },
+              steps: { type: 'integer', minimum: 1, maximum: 6 },
+            },
+          },
+        ]),
+      ),
+      additionalProperties: false,
+    },
+    bot: { type: 'object', properties: { time_s: { type: 'number' } } },
+  },
+});
+
 /** SS1: a field waiting for a platform switch is left out of its tool while the switch is off. */
-const groupedDefinitions = (): AgentToolDefinition[] =>
+const groupedDefinitions = (
+  recipeParts?: readonly string[],
+): AgentToolDefinition[] =>
   GROUPED_TOOLS.map((tool) =>
-    groupedDefinition({
-      ...tool,
-      fields: tool.fields.filter((name) => {
-        const field = configField(name);
-        return Boolean(field && fieldAvailable(field));
-      }),
-    }),
+    groupedDefinition(
+      {
+        ...tool,
+        fields: tool.fields.filter((name) => {
+          const field = configField(name);
+          return Boolean(field && fieldAvailable(field));
+        }),
+      },
+      recipeParts,
+    ),
   );
 
 const SET_STATUS: AgentToolDefinition = {
@@ -985,7 +1028,11 @@ export class AssistantCopilotToolsService {
   }
 
   definitions(
-    options: { book?: boolean } & Pick<CopilotToolContext, 'interview'> = {},
+    options: {
+      book?: boolean;
+      /** MESH3-FX C: this bot's part ids, for the `recipe` field's schema. */
+      recipeParts?: readonly string[];
+    } & Pick<CopilotToolContext, 'interview'> = {},
   ): AgentToolDefinition[] {
     const knowledge = options.book
       ? [
@@ -1016,7 +1063,7 @@ export class AssistantCopilotToolsService {
       CATCH_UP,
       // The onboarding interview saves each answer with change_setting (interview.txt).
       ...(options.interview && this.interview ? [changeSettingTool()] : []),
-      ...groupedDefinitions(),
+      ...groupedDefinitions(options.recipeParts),
       SET_STATUS,
       RECORD_DECISION,
       offerTryItTool(),
@@ -1126,6 +1173,11 @@ export class AssistantCopilotToolsService {
     input: Record<string, any>,
     ctx: CopilotToolContext,
   ): Promise<AgentToolOutcome> {
+    // MESH3-FX C (M3-3): grouped and action tools dispatch from the same lists their offer is
+    // built from, so a tool the copilot is offered can never come back `unknown_tool`.
+    const grouped = groupedTool(name);
+    if (grouped) return this.groupedChange(grouped, input, ctx);
+    if (isActionTool(name)) return this.actionTool(name, input, ctx);
     switch (name) {
       case 'read_config':
         return this.readConfig(input, ctx);
@@ -1384,23 +1436,6 @@ export class AssistantCopilotToolsService {
         return this.proposeStatus(input, ctx);
       case 'propose_changes':
         return this.proposeChanges(input, ctx);
-      case 'set_list':
-      case 'set_test_questions':
-      case 'manage_team':
-      case 'set_quick_replies':
-      case 'fix_learned_fact':
-      case 'set_media_when':
-      case 'set_helplines':
-        return this.actionTool(name, input, ctx);
-      case 'set_profile':
-      case 'set_answer_style':
-      case 'set_hours_and_contact':
-      case 'set_topics_and_rules':
-      case 'set_chat_page':
-      case 'set_access':
-      case 'set_safety_settings':
-      case 'edit_knowledge':
-        return this.groupedChange(groupedTool(name)!, input, ctx);
       case 'record_decision': {
         const note = await this.thread.addNote(
           ctx.chatbotId,

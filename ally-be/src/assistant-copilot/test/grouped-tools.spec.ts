@@ -9,6 +9,7 @@ import {
   groupingProblems,
 } from '../config/grouped-tools';
 import { describeAssistantCopilotAttempt } from '../util/assistant-copilot-turn.util';
+import { ACTION_TOOLS } from '../service/assistant-copilot-actions.service';
 import { withConfirmationWrites } from './session-writes.fixture';
 
 function setup(write: (...args: any[]) => Promise<any>) {
@@ -349,5 +350,48 @@ describe('dropsAccessChecks (OX1, 9 Dec)', () => {
     ]) {
       expect(dropsAccessChecks(text)).toBe(false);
     }
+  });
+});
+
+describe('every tool the copilot is offered dispatches (MESH3-FX C, M3-3)', () => {
+  const prev = { ...process.env };
+  beforeAll(() => {
+    process.env.MESH_RECIPE_ENABLED = 'true';
+    process.env.MESH_WALLET_ENABLED = 'true';
+  });
+  afterAll(() => {
+    process.env = prev;
+  });
+
+  it('never answers unknown_tool for a name it offered or a grouped tool', async () => {
+    const { service } = setup(proposeFirst);
+    const offered = service
+      .definitions({ book: true, interview: true })
+      .map((tool) => tool.name);
+    const names = new Set([...offered, ...GROUPED_TOOL_NAMES]);
+    // Action tools are offered only with the actions service; each one is on the dispatch list.
+    expect(ACTION_TOOLS.filter((n) => offered.includes(n))).toEqual(
+      offered.filter((n) => (ACTION_TOOLS as readonly string[]).includes(n)),
+    );
+    expect(names).toContain('set_ai_and_costs');
+    const undispatched: string[] = [];
+    for (const name of names) {
+      const out = await service.execute(name, {}, ctx() as never).catch(
+        () => null, // a throw past the router still means it was dispatched
+      );
+      if (out?.modelResult?.message === `No tool ${name}.`)
+        undispatched.push(name);
+    }
+    expect(undispatched).toEqual([]);
+  });
+
+  it('set_ai_and_costs proposes a change instead of unknown_tool', async () => {
+    const t = setup(proposeFirst);
+    const out = await t.service.execute(
+      'set_ai_and_costs',
+      { botMonthlyCap: 5 },
+      ctx() as never,
+    );
+    expect(out.modelResult.error).not.toBe('unknown_tool');
   });
 });

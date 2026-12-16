@@ -1566,6 +1566,8 @@ export const ApiEndpoints = {
   },
   // MESH3: a bot's recipe (a model per part) and its knowledge re-read, for its builder.
   RECIPE: {
+    /** MESH3-FX D: which platform switches are on. */
+    SWITCHES: "/v1/platform/switches",
     VIEW: (id: string) => `/v1/chatbots/${encodeURIComponent(id)}/recipe`,
     REREAD: (id: string) => `/v1/chatbots/${encodeURIComponent(id)}/recipe/reread`,
   },

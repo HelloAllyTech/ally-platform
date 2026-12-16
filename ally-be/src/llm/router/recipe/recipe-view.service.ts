@@ -15,6 +15,12 @@ import {
 } from '../openrouter-model';
 import { recipeEnabled } from './recipe-switch';
 import {
+  ModelSource,
+  partPickReason,
+  PickReason,
+  resolvePartModel,
+} from './recipe-resolve';
+import {
   DEFAULT_EMBEDDING_MODEL,
   jobsForPart,
   PartAi,
@@ -23,8 +29,9 @@ import {
   Recipe,
   RECIPE_LIMITS,
 } from './recipe.types';
-import { GUARDED_SAFETY_JOBS } from './safety-model.service';
+import { SAFETY_CATALOGUE } from './safety-catalogue';
 import { allyModelFor } from './ally-model';
+import { latestRereadJob, RereadJobView } from './reread-jobs';
 
 /**
  * The parts of today's bot document as the edit screen's part list shows them (FX15 F8), and the
@@ -53,7 +60,12 @@ export interface PartAiView {
   locked: boolean;
   setting: PartAi | null;
   /** The model that writes this part's calls: its own, else the bot's default, else Ally's. */
-  effective: { model: string | null; source: 'part' | 'bot' | 'ally' };
+  effective: { model: string | null; source: ModelSource };
+  /**
+   * MESH3-FX D (M3-5): why its own model can't be chosen now (the router is off, or none of its
+   * jobs is routed), or null. The picker shows the reason instead of greying out silently.
+   */
+  pickReason: PickReason | null;
   /** About this much a reply when this part leads (micros), and the date of the price. */
   costPerReplyMicros: number | null;
   pricedOn: string;
@@ -64,16 +76,46 @@ export interface RecipeView {
   readOnly: boolean;
   parts: PartAiView[];
   bot: { time_s: number | null; maxTimeS: number; minTimeS: number };
-  /** How it reads its knowledge; a re-read in progress, with passages done; the last one that stopped. */
+  /**
+   * How it reads its knowledge, and its latest re-read job (MESH3-FX B): queued or running with
+   * passages done, or how the last one ended and why.
+   */
   embedding: {
     model: string;
-    pending: string | null;
-    done: number | null;
-    total: number | null;
-    failedAt: string | null;
+    job: RereadJobView | null;
   };
   /** The models a part may use (Ally's list, as MESH2's bot settings narrow it), with a price. */
-  models: Array<{ model: string; costPerReplyMicros: number | null }>;
+  /** Each model on the bot's list, whether it can be chosen, and why not (MESH3-FX D). */
+  models: Array<{
+    model: string;
+    costPerReplyMicros: number | null;
+    available: boolean;
+    reason: PickReason | null;
+  }>;
+}
+
+/**
+ * MESH3-FX C: the parts a bot has, in screen order: the one list the AI and cost blocks and the
+ * copilot's `recipe` schema (its part ids) are both built from.
+ */
+export function botParts(
+  lists: ReadonlyArray<{ key: string }>,
+  session: boolean,
+): Array<{ ref: PartRef; screenPart: ScreenPart }> {
+  return [
+    { ref: 'knowledge', screenPart: 'knowledge' },
+    { ref: 'bot', screenPart: 'instructions' },
+    ...lists.map((l) => ({
+      ref: `tables:${l.key}`,
+      screenPart: 'lists' as ScreenPart,
+    })),
+    ...(session
+      ? [{ ref: 'procedures:session', screenPart: 'flows' as ScreenPart }]
+      : []),
+    { ref: 'memory', screenPart: 'memory' },
+    { ref: 'settings:translation', screenPart: 'languages' },
+    { ref: 'settings:tone', screenPart: 'instructions' },
+  ];
 }
 
 @Injectable()
@@ -86,6 +128,24 @@ export class RecipeViewService {
 
   private wallet(): WalletService {
     return this.moduleRef.get(WalletService, { strict: false });
+  }
+
+  /** The part ids a builder may set a model on for this bot (never a safety job). */
+  async partRefs(chatbotId: string): Promise<PartRef[]> {
+    const rows: Array<Record<string, any>> = await this.dataSource.query(
+      `SELECT c.settings,
+              coalesce((SELECT jsonb_agg(jsonb_build_object('key', l.key))
+                          FROM collections l
+                         WHERE l.chatbot_id = c.id AND l.deleted_at IS NULL AND l.kind = 'list'),
+                       '[]'::jsonb) AS lists
+         FROM chatbots c WHERE c.id = $1`,
+      [chatbotId],
+    );
+    const row = rows[0];
+    if (!row) return [];
+    return botParts(row.lists ?? [], !!row.settings?.session)
+      .map((p) => p.ref)
+      .filter((ref) => jobsForPart(ref).length > 0);
   }
 
   async view(chatbotId: string, readOnly: boolean): Promise<RecipeView> {
@@ -121,15 +181,13 @@ export class RecipeViewService {
       return priceCache.get(id) ?? null;
     };
 
-    const effective = (ref: PartRef): PartAiView['effective'] => {
-      const own = recipe.parts[ref]?.model;
-      if (own) return { model: own, source: 'part' };
-      const job = jobsForPart(ref)[0];
-      const bot = job && choice.mode === 'own' ? choice.jobs?.[job] : undefined;
-      if (bot) return { model: bot, source: 'bot' };
-      const ally = job ? allyModelFor(job, state.table) : null;
-      return { model: ally, source: 'ally' };
-    };
+    const effective = (ref: PartRef): PartAiView['effective'] =>
+      resolvePartModel(
+        ref,
+        recipe,
+        choice.mode === 'own' ? choice.jobs : undefined,
+        (job) => allyModelFor(job, state.table),
+      );
 
     const part = async (
       ref: PartRef,
@@ -148,37 +206,36 @@ export class RecipeViewService {
         locked: false,
         setting: recipe.parts[ref] ?? null,
         effective: eff,
+        pickReason: has ? partPickReason(ref, state) : null,
         costPerReplyMicros: has ? await price(eff.model) : null,
         pricedOn,
       };
     };
 
     const lists = (row.lists ?? []) as Array<{ key: string; name: string }>;
-    const parts: PartAiView[] = [
-      await part('knowledge', 'knowledge'),
-      await part('bot', 'instructions'),
-      ...(await Promise.all(
-        lists.map((l) => part(`tables:${l.key}`, 'lists', l.name)),
-      )),
-      ...(row.settings?.session
-        ? [await part('procedures:session', 'flows')]
-        : []),
-      await part('memory', 'memory'),
-      await part('settings:translation', 'languages'),
-      await part('settings:tone', 'instructions'),
-    ];
+    const names = new Map(lists.map((l) => [`tables:${l.key}`, l.name]));
+    const parts: PartAiView[] = [];
+    for (const { ref, screenPart } of botParts(
+      lists,
+      !!row.settings?.session,
+    )) {
+      parts.push(await part(ref, screenPart, names.get(ref) ?? null));
+    }
     // Safety: read-only with a lock, showing the models that run (Ally's, or staff's).
-    for (const job of GUARDED_SAFETY_JOBS) {
+    // MESH3-FX C: one row per catalogue entry, with its label; never a job id.
+    for (const entry of SAFETY_CATALOGUE) {
+      const job = entry.jobs[0];
       const staff = recipe.safety?.[job]?.model ?? null;
       const ally = allyModelFor(job, state.table);
       parts.push({
-        ref: `safety:${job}`,
+        ref: `safety:${entry.key}`,
         screenPart: 'safety',
-        label: job,
+        label: entry.label,
         hasModel: true,
         locked: true,
         setting: null,
         effective: { model: staff ?? ally, source: staff ? 'part' : 'ally' },
+        pickReason: null,
         costPerReplyMicros: null,
         pricedOn,
       });
@@ -196,16 +253,23 @@ export class RecipeViewService {
       },
       embedding: {
         model: recipe.embedding?.model ?? DEFAULT_EMBEDDING_MODEL,
-        pending: recipe.embedding?.pending?.model ?? null,
-        done: recipe.embedding?.pending?.done ?? null,
-        total: recipe.embedding?.pending?.total ?? null,
-        failedAt: recipe.embedding?.failed_at ?? null,
+        job: await latestRereadJob(this.dataSource.manager, chatbotId),
       },
       models: await Promise.all(
-        allowed.map(async (model) => ({
-          model,
-          costPerReplyMicros: await price(model),
-        })),
+        allowed.map(async (model) => {
+          const cost = await price(model);
+          const reason: PickReason | null = !state.routerEnabled
+            ? 'router_off'
+            : cost === null
+              ? 'unpriced'
+              : null;
+          return {
+            model,
+            costPerReplyMicros: cost,
+            available: reason === null,
+            reason,
+          };
+        }),
       ),
     };
   }

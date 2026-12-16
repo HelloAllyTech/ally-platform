@@ -4,7 +4,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import { CrisisSuiteService } from 'src/bot-draft/checkup/crisis-suite.service';
 import { LoggerService } from 'src/logger/logger.service';
@@ -13,8 +12,9 @@ import {
   BUILDER_MODEL_ALLOWLIST,
   toOpenRouterModel,
 } from '../openrouter-model';
-import { ROUTER_TABLE, routerJob } from '../router-table.constants';
+import { routerJob } from '../router-table.constants';
 import { withRecipeOverride } from './recipe.context';
+import { SAFETY_CATALOGUE, SafetyEntry, safetyEntry } from './safety-catalogue';
 import { recipeEnabled } from './recipe-switch';
 import { parseRecipe, Recipe } from './recipe.types';
 import { allyModelFor } from './ally-model';
@@ -34,16 +34,26 @@ import { allyModelFor } from './ally-model';
  * model needs no suite. Every attempt is a `chatbot_recipe_safety_checks` row.
  */
 
-/** The safety jobs a staff member may set per bot: ally-ai's crisis and judges, and the reply check. */
-export const GUARDED_SAFETY_JOBS: readonly string[] = ROUTER_TABLE.filter(
-  (job) => (job.crisis || job.safety) && job.path === 'openrouter',
-).map((job) => job.id);
+/**
+ * The safety jobs a staff member may set per bot: those of the catalogue's overridable entries
+ * (MESH3-FX C). A job outside them keeps Ally's model whatever is stored.
+ */
+export const GUARDED_SAFETY_JOBS: readonly string[] = SAFETY_CATALOGUE.filter(
+  (e) => e.overridable,
+).flatMap((e) => e.jobs);
 
 /** What staff type to confirm a weaker safety model. Plain and hard to type by accident. */
 export const SAFETY_CONFIRM_PHRASE = 'use a weaker safety model';
 
 export interface SafetyJobView {
+  /** The catalogue entry's key (MESH3-FX C); what `start` and `reset` take. */
   job: string;
+  /** What staff see. Never a job id. */
+  label: string;
+  /** False: staff can't set a model here yet (its call doesn't read one). */
+  overridable: boolean;
+  /** MESH3-FX D (M3-5): why the picker is off, or null; the screen shows it. */
+  reason: 'not_overridable' | 'router_off' | 'not_routed' | null;
   /** The model Ally staff set for this bot (OpenRouter id), or null: Ally's. */
   model: string | null;
   /** The router table's model for the job (null: today's resolution). */
@@ -57,6 +67,8 @@ export interface SafetyCheckView {
   id: string;
   chatbotId: string;
   job: string;
+  /** The catalogue label for `job` (MESH3-FX C). */
+  label: string;
   modelFrom: string | null;
   modelTo: string;
   weaker: boolean;
@@ -97,12 +109,11 @@ export class SafetyModelService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly settings: ModelRouterSettingsService,
-    private readonly moduleRef: ModuleRef,
+    private readonly crisisSuite: CrisisSuiteService,
   ) {}
 
   private suite(): RecipeCrisisSuite {
-    // Resolved at call time (as the bench does): the crisis suite's module imports the router.
-    return this.moduleRef.get(CrisisSuiteService, { strict: false });
+    return this.crisisSuite;
   }
 
   private assertOn(): void {
@@ -143,14 +154,26 @@ export class SafetyModelService {
     const row = await this.botRow(chatbotId);
     const recipe = parseRecipe(row.recipe);
     const state = await this.settings.routing();
-    const jobs = GUARDED_SAFETY_JOBS.map((id) => {
+    const jobs = SAFETY_CATALOGUE.map((entry) => {
+      const id = entry.jobs[0];
       const code = routerJob(id)!;
       const set = recipe.safety?.[id];
+      const routed =
+        state.routerEnabled && entry.jobs.every((j) => state.jobsOn.has(j));
       return {
-        job: id,
+        job: entry.key,
+        label: entry.label,
+        overridable: entry.overridable,
+        reason: !entry.overridable
+          ? ('not_overridable' as const)
+          : !state.routerEnabled
+            ? ('router_off' as const)
+            : !routed
+              ? ('not_routed' as const)
+              : null,
         model: set?.model ?? null,
         allyModel: allyModelFor(id, state.table) ?? code.model,
-        routed: state.routerEnabled && state.jobsOn.has(id),
+        routed,
         checkId: set?.check_id ?? null,
       };
     });
@@ -175,13 +198,8 @@ export class SafetyModelService {
     userId: number,
   ): Promise<SafetyCheckView> {
     this.assertOn();
-    const job = routerJob(input.job);
-    if (!job || !GUARDED_SAFETY_JOBS.includes(job.id)) {
-      throw new BadRequestException({
-        errorCode: 'not_a_safety_job',
-        message: 'That isn’t a safety job.',
-      });
-    }
+    const entry = this.overridable(input.job);
+    const job = routerJob(entry.jobs[0])!;
     const state = await this.settings.routing();
     const models = state.allowlist ?? BUILDER_MODEL_ALLOWLIST;
     const model = toOpenRouterModel(input.model);
@@ -191,7 +209,9 @@ export class SafetyModelService {
         message: 'That model isn’t on Ally’s list.',
       });
     }
-    if (!(state.routerEnabled && state.jobsOn.has(job.id))) {
+    if (
+      !(state.routerEnabled && entry.jobs.every((j) => state.jobsOn.has(j)))
+    ) {
       throw new BadRequestException({
         errorCode: 'not_routed',
         message:
@@ -230,7 +250,7 @@ export class SafetyModelService {
        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8) RETURNING id`,
       [
         chatbotId,
-        job.id,
+        entry.key,
         from,
         model,
         weaker,
@@ -240,7 +260,7 @@ export class SafetyModelService {
       ],
     );
     const id = inserted[0].id;
-    void this.run(id, chatbotId, job.id, model, recipe, languages);
+    void this.run(id, chatbotId, entry.key, model, recipe, languages);
     return this.check(id);
   }
 
@@ -266,7 +286,13 @@ export class SafetyModelService {
     try {
       for (const language of languages) {
         const result = await withRecipeOverride(
-          { chatbotId, recipe, candidateSafety: { [job]: model } },
+          {
+            chatbotId,
+            recipe,
+            candidateSafety: Object.fromEntries(
+              (safetyEntry(job)?.jobs ?? [job]).map((j) => [j, model]),
+            ),
+          },
           () =>
             this.suite().runForRecipe(
               chatbotId,
@@ -331,12 +357,14 @@ export class SafetyModelService {
       );
       const stored = (rows[0]?.recipe ?? {}) as Record<string, any>;
       const safety = { ...(stored.safety ?? {}) };
-      safety[check.job] = {
-        model: check.modelTo,
-        check_id: check.id,
-        set_by: userId,
-        set_at: new Date().toISOString(),
-      };
+      for (const job of safetyEntry(check.job)?.jobs ?? [check.job]) {
+        safety[job] = {
+          model: check.modelTo,
+          check_id: check.id,
+          set_by: userId,
+          set_at: new Date().toISOString(),
+        };
+      }
       await manager.query(
         `UPDATE chatbots SET recipe = $2::jsonb WHERE id = $1`,
         [chatbotId, JSON.stringify({ v: 1, parts: {}, ...stored, safety })],
@@ -350,19 +378,37 @@ export class SafetyModelService {
     return this.check(checkId);
   }
 
-  /** Back to Ally's model for a job. No suite: Ally's model is the one the suite gates on. */
-  async reset(chatbotId: string, job: string): Promise<void> {
-    this.assertOn();
-    if (!GUARDED_SAFETY_JOBS.includes(job)) {
+  /**
+   * The catalogue entry for a key (or one of its jobs), refused when it isn't in the catalogue or
+   * isn't overridable yet (`output-screen`: its call doesn't read a staff model).
+   */
+  private overridable(keyOrJob: string): SafetyEntry {
+    const entry = safetyEntry(keyOrJob);
+    if (!entry) {
       throw new BadRequestException({
         errorCode: 'not_a_safety_job',
         message: 'That isn’t a safety job.',
       });
     }
-    await this.dataSource.query(
-      `UPDATE chatbots SET recipe = recipe #- ARRAY['safety', $2::text] WHERE id = $1`,
-      [chatbotId, job],
-    );
+    if (!entry.overridable) {
+      throw new BadRequestException({
+        errorCode: 'not_overridable',
+        message: 'Ally can’t change this safety model yet.',
+      });
+    }
+    return entry;
+  }
+
+  /** Back to Ally's model for a job. No suite: Ally's model is the one the suite gates on. */
+  async reset(chatbotId: string, job: string): Promise<void> {
+    this.assertOn();
+    const entry = this.overridable(job);
+    for (const id of entry.jobs) {
+      await this.dataSource.query(
+        `UPDATE chatbots SET recipe = recipe #- ARRAY['safety', $2::text] WHERE id = $1`,
+        [chatbotId, id],
+      );
+    }
     this.settings.forget(chatbotId);
   }
 
@@ -389,6 +435,7 @@ const toView = (r: Record<string, any>): SafetyCheckView => ({
   id: r.id,
   chatbotId: r.chatbot_id,
   job: r.job,
+  label: safetyEntry(r.job)?.label ?? r.job,
   modelFrom: r.model_from ?? null,
   modelTo: r.model_to,
   weaker: !!r.weaker,

@@ -99,6 +99,8 @@ export const AI_SETTINGS_COPY = {
   /** W23 */
   capTooLow: (min: string) =>
     `Set a limit of at least ${min}: a lower one would stop even one reply.`,
+  /** MESH3-FX C (approved, TEXTS-MESH3 §7): models live on each part while the recipe is on. */
+  modelsPerPart: "Each part's model is set in its own AI and cost block.",
 } as const;
 
 /** MESH2 S4 (approved): someone other than the creator changing a bot's AI and costs (copilot). */

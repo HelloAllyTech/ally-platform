@@ -57,16 +57,7 @@ export interface EmbeddingSetting {
    * document it may answer from is here; otherwise 3-small, which is always kept current.
    */
   documents?: string[];
-  /** A re-read in progress: the bot answers from `model` until it finishes. */
-  pending?: {
-    model: EmbeddingModel;
-    started_at: string;
-    job_id: string;
-    done?: number;
-    total?: number;
-  };
-  /** When the last re-read stopped short (nothing flipped). */
-  failed_at?: string;
+  // MESH3-FX B: a re-read in progress or stopped is a job (`chatbot_reread_jobs`), not a key here.
 }
 
 /** What a bot ran before it was converted: the pre-recipe state, for rollback and the rehearsal. */
@@ -222,22 +213,6 @@ export function parseRecipe(raw: unknown): Recipe {
     const e = r.embedding as Record<string, unknown>;
     if (EMBEDDING_MODELS.includes(e.model as EmbeddingModel)) {
       const embedding: EmbeddingSetting = { model: e.model as EmbeddingModel };
-      const p = e.pending as Record<string, unknown> | undefined;
-      if (
-        p &&
-        EMBEDDING_MODELS.includes(p.model as EmbeddingModel) &&
-        typeof p.started_at === 'string' &&
-        typeof p.job_id === 'string'
-      ) {
-        embedding.pending = {
-          model: p.model as EmbeddingModel,
-          started_at: p.started_at,
-          job_id: p.job_id,
-          ...(typeof p.done === 'number' ? { done: p.done } : {}),
-          ...(typeof p.total === 'number' ? { total: p.total } : {}),
-        };
-      }
-      if (typeof e.failed_at === 'string') embedding.failed_at = e.failed_at;
       if (Array.isArray(e.documents)) {
         embedding.documents = e.documents.filter(
           (d): d is string => typeof d === 'string',

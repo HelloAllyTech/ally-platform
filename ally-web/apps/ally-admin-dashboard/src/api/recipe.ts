@@ -30,7 +30,9 @@ export interface PartAiView {
   hasModel: boolean;
   locked: boolean;
   setting: PartAi | null;
-  effective: { model: string | null; source: "part" | "bot" | "ally" };
+  effective: { model: string | null; source: ModelSource };
+  /** MESH3-FX D: why its own model can't be chosen now, or null. */
+  pickReason: PickReason | null;
   /** Null for anyone but the bot's creator (only the payer sees amounts). */
   costPerReplyMicros: number | null;
   pricedOn: string;
@@ -43,12 +45,41 @@ export interface RecipeView {
   bot: { time_s: number | null; maxTimeS: number; minTimeS: number };
   embedding: {
     model: string;
-    pending: string | null;
-    done: number | null;
-    total: number | null;
-    failedAt: string | null;
+    /** MESH3-FX B: the bot's latest re-read job, or null when it never had one. */
+    job: RereadJob | null;
   };
-  models: Array<{ model: string; costPerReplyMicros: number | null }>;
+  models: Array<{
+    model: string;
+    costPerReplyMicros: number | null;
+    /** MESH3-FX D: false with a reason the picker shows. */
+    available: boolean;
+    reason: PickReason | null;
+  }>;
+}
+
+/** MESH3-FX D: where a part's model comes from. Labels are written from it. */
+export type ModelSource = "part" | "bot" | "ally";
+export type PickReason = "router_off" | "not_routed" | "unpriced";
+
+/** MESH3-FX D (M3-6): which platform switches are on, from the server. */
+export interface PlatformSwitches {
+  recipe: boolean;
+  wallet: boolean;
+  router: boolean;
+}
+
+export type RereadJobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+
+/** One re-read, as the server records it. `done` and `total` are live passages. */
+export interface RereadJob {
+  id: string;
+  model: string;
+  state: RereadJobState;
+  done: number;
+  total: number;
+  failureReason: "documents_failed" | "lease_expired" | "error" | "interrupted" | null;
+  startedAt: string | null;
+  finishedAt: string | null;
 }
 
 export interface StagedRecipe {
@@ -73,7 +104,11 @@ const recipeTag = (id: string) => ({ type: TAG_TYPES.CREDITS, id: `recipe:${id}`
 
 export const recipeApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
+    getPlatformSwitches: builder.query<PlatformSwitches, void>({
+      query: () => ({ url: R().SWITCHES, method: HttpMethod.GET }),
+    }),
     getRecipe: builder.query<RecipeView, string>({
+      // A running re-read polls it (`pollingInterval` at the call site) for its progress.
       query: id => ({ url: R().VIEW(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [recipeTag(id)],
     }),
@@ -99,6 +134,7 @@ export const recipeApi = baseAPI.injectEndpoints({
 });
 
 export const {
+  useGetPlatformSwitchesQuery,
   useGetRecipeQuery,
   useStageRecipeMutation,
   useGetRereadEstimateQuery,

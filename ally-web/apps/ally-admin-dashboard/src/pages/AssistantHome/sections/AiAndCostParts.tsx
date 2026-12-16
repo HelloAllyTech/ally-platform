@@ -1,7 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
-import { useGetRecipeQuery, useGetRereadEstimateQuery, useStartRereadMutation } from "@api";
-import type { RecipeView } from "@api";
+import {
+  useGetPlatformSwitchesQuery,
+  useGetRecipeQuery,
+  useGetRereadEstimateQuery,
+  useStartRereadMutation,
+} from "@api";
+import type { RecipeView, RereadJob } from "@api";
 import { Button, Select } from "@components/v2";
 
 import { moneyMicros } from "../../Credits/format";
@@ -17,14 +22,36 @@ const C = MESH3_COPY.part;
 
 const EMBEDDING_MODELS = ["text-embedding-3-small", "text-embedding-3-large"];
 
+/** How often the block asks for a running re-read's progress. */
+const REREAD_POLL_MS = 3_000;
+
+const isActive = (job: RereadJob | null | undefined) =>
+  job?.state === "queued" || job?.state === "running";
+
 /**
  * MESH3: every part's `ai-and-cost` block in one group, until FX15 F8's parts layout merges and
  * mounts each block in its own part's slot. Not a second layout: the same AiAndCostPart blocks,
- * listed. Draws nothing while `MESH_RECIPE_ENABLED` is off (the server answers 404).
+ * listed. Drawn only while the server says the recipe switch is on (MESH3-FX D): off, it never
+ * asks; on, a failed read is an error, not a hidden block.
  */
 export const AiAndCostParts: React.FC<SectionProps> = ({ bot }) => {
-  const { data, isError } = useGetRecipeQuery(bot.id);
-  if (isError || !data?.enabled) return null;
+  // MESH3-FX B: while a re-read runs, ask for its progress; stop when it ends (whatever way).
+  const [pollingInterval, setPollingInterval] = useState(0);
+  const { data: switches } = useGetPlatformSwitchesQuery();
+  const on = Boolean(switches?.recipe);
+  const { data, isError } = useGetRecipeQuery(bot.id, { pollingInterval, skip: !on });
+  const active = isActive(data?.embedding.job);
+  useEffect(() => setPollingInterval(active ? REREAD_POLL_MS : 0), [active]);
+  if (!on) return null;
+  if (isError)
+    return (
+      <Group title={C.title} testId="ai-and-cost-parts">
+        <p className="ally-error" role="alert" data-testid="ai-and-cost-parts-error">
+          {C.loadFailed}
+        </p>
+      </Group>
+    );
+  if (!data?.enabled) return null;
   const hasSafety = data.parts.some(p => p.locked);
   return (
     <Group title={C.title} testId="ai-and-cost-parts">
@@ -52,17 +79,21 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
     EMBEDDING_MODELS.find(m => m !== current) ?? EMBEDDING_MODELS[0],
   );
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const pending = data.embedding.pending;
+  // MESH3-FX B: the job says what is happening, never a marker in the recipe.
+  const job = data.embedding.job;
+  const pending = isActive(job);
+  const failed = job?.state === "failed";
+  const finished = job?.state === "succeeded" && job.model === current;
   const { data: estimate } = useGetRereadEstimateQuery(
     { id: chatbotId, model },
-    { skip: data.readOnly || !!pending || model === current },
+    { skip: data.readOnly || pending || failed || model === current },
   );
   const [start, { isLoading }] = useStartRereadMutation();
 
-  const go = async () => {
+  const go = async (which: string = model) => {
     setNote(null);
     try {
-      await start({ id: chatbotId, model }).unwrap();
+      await start({ id: chatbotId, model: which }).unwrap();
     } catch (error) {
       const message = (error as { data?: { message?: unknown } })?.data?.message;
       setNote({ ok: false, text: typeof message === "string" ? message : C.costUnknown });
@@ -75,20 +106,38 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
       <p className="ally-body" data-testid="knowledge-reading-current">
         {fill(E.current, { model: current })}
       </p>
-      {pending && (
-        <p className="ally-field__hint" role="status" data-testid="knowledge-reading-progress">
-          {data.embedding.done !== null && data.embedding.total !== null
-            ? fill(E.progress, { done: data.embedding.done, total: data.embedding.total })
-            : E.costNote}
+      {pending && job && (
+        <>
+          <p className="ally-field__hint" role="status" data-testid="knowledge-reading-progress">
+            {fill(E.progress, { done: job.done, total: job.total })}
+          </p>
+          <p className="ally-field__hint">{E.costNote}</p>
+        </>
+      )}
+      {finished && (
+        <p className="ally-field__hint" role="status" data-testid="knowledge-reading-done">
+          {fill(E.done, { model: current })}
         </p>
       )}
-      {!pending && data.embedding.failedAt && (
-        <p className="ally-error" role="alert" data-testid="knowledge-reading-failed">
-          {fill(E.failed, { model: current })}
-        </p>
+      {failed && job && (
+        <div data-testid="knowledge-reading-failed">
+          <p className="ally-error" role="alert">
+            {fill(E.failed, { model: current })}
+          </p>
+          {!data.readOnly && (
+            <Button
+              variant="secondary"
+              onClick={() => go(job.model)}
+              disabled={isLoading}
+              data-testid="knowledge-reading-retry"
+            >
+              {E.start}
+            </Button>
+          )}
+        </div>
       )}
       {data.readOnly && <p className="ally-field__hint">{C.readOnly}</p>}
-      {!data.readOnly && !pending && (
+      {!data.readOnly && !pending && !failed && (
         <>
           <Select
             label={fill(E.offer, { model })}
@@ -114,7 +163,7 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
               <p className="ally-field__hint">{E.costNote}</p>
               <Button
                 variant="primary"
-                onClick={go}
+                onClick={() => go()}
                 disabled={isLoading}
                 data-testid="knowledge-reading-start"
               >
