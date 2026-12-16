@@ -88,6 +88,7 @@ export const LEVER_KEYS = [
   'crisis_check_switch',
   'age_check',
   'audience_age',
+  'about_children',
   'start_notice',
   'consent_switch',
   'what_it_keeps',

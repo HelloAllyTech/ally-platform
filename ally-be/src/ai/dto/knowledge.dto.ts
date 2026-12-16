@@ -341,6 +341,8 @@ export interface AgentSessionResult {
     what?: string | null;
     when?: string | null;
     where?: string | null;
+    /** FX15 N2: what the plan could harm, as the step read it, in any language. */
+    risk?: string | null;
   } | null;
   /** `upcoming_text` in the person's language, checked like a reply. */
   next_text?: string | null;

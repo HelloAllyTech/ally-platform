@@ -265,6 +265,36 @@ describe('ActionsService (BT1: taps answered in code)', () => {
     );
   });
 
+  it("FX15 B-C9: a waiting list's request says it isn't an appointment yet, in Try it too", async () => {
+    const shown = offer({
+      card: {
+        action: 'create',
+        list: 'Appointment requests',
+        title: 'Meera Joshi',
+        headline: 'sent',
+        details: [],
+        next_step: 'call_not_appointment',
+      },
+    });
+    // Try it saves nothing: no stored entry to read, so the card carries the next step.
+    const { service, listTools } = setup({
+      ok: true,
+      replayed: false,
+      result: { passages: [{ record_id: 'r-1' }] },
+    });
+    listTools.confirmation.mockResolvedValue(null);
+    const decision = await service.perform(
+      turn({
+        ok: true,
+        firstUse: true,
+        claims: { kind: 'confirm', text: '', offer: shown, ...where },
+      }),
+    );
+    expect(decision?.body).toBe(
+      "Done: it has been sent to the team (Meera Joshi). The team will call you. This isn't an appointment yet.",
+    );
+  });
+
   it('a withdrawn application says so, never "Kamla Devi Yadav is cancelled" (FX1 N9)', async () => {
     const shown = offer({
       card: {

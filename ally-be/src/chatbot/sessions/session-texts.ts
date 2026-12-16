@@ -63,8 +63,8 @@ export const checkInAcceptedLine = (
   pick(
     {
       en: `Done. I'll send you one message in ${days} days. Take care until then.`,
-      hi: `ठीक है। मैं ${days} दिन बाद आपको एक संदेश भेजूँगा। तब तक अपना ख़याल रखें।`,
-      'hi-latn': `Theek hai. Main ${days} din baad aapko ek message bhejunga. Tab tak apna khayal rakhein.`,
+      hi: `ठीक है। हम ${days} दिन बाद आपको एक संदेश भेजेंगे। तब तक अपना ख़याल रखें।`,
+      'hi-latn': `Theek hai. Hum ${days} din baad aapko ek message bhejenge. Tab tak apna khayal rakhein.`,
     },
     language,
   );
@@ -92,16 +92,44 @@ export const crisisLikelihoodQuestion = (language: ReplyLanguage): string =>
     language,
   );
 
+// FX15 N7: the buttons were `hi` or English, so a Hinglish chat got English buttons under a
+// Hinglish question. Every language now has its own, like the texts around them.
+// COPY: approved by Shehbaz, 15 Dec 2026 (FX15 N7: the Hinglish buttons)
+const LIKELIHOOD: Record<ReplyLanguage, [string, string, string]> = {
+  en: ['Very likely', 'Maybe', 'Not likely'],
+  hi: ['बहुत संभव', 'शायद', 'संभव नहीं'],
+  'hi-latn': ['Bahut sambhav', 'Shayad', 'Sambhav nahi'],
+};
+
 export const crisisLikelihoodChoices = (
   language: ReplyLanguage,
-): [string, string, string] =>
-  language === 'hi'
-    ? ['बहुत संभव', 'शायद', 'संभव नहीं']
-    : ['Very likely', 'Maybe', 'Not likely'];
+): [string, string, string] => LIKELIHOOD[language] ?? LIKELIHOOD.en;
+
+/**
+ * Which answer to the likelihood question a tap or a typed label is (0 likely, 1 maybe, 2 not
+ * likely), in any language, by its place: a button shown before the chat changed language still
+ * answers it. -1 when it is none of them.
+ */
+export function crisisLikelihoodIndex(said: string): number {
+  const text = said.trim().toLowerCase();
+  for (const choices of Object.values(LIKELIHOOD)) {
+    const at = choices.findIndex((c) => c.toLowerCase() === text);
+    if (at > -1) return at;
+  }
+  return -1;
+}
 
 /** Its words are a hand-over request (`asksForPerson`), so the tap reaches a person as typed would. */
+// COPY: approved by Shehbaz, 15 Dec 2026 (FX15 N7: the Hinglish button)
 export const crisisPersonChoice = (language: ReplyLanguage): string =>
-  language === 'hi' ? 'किसी से बात करनी है' : 'Talk to a person';
+  pick(
+    {
+      en: 'Talk to a person',
+      hi: 'किसी से बात करनी है',
+      'hi-latn': 'Kisi se baat karni hai',
+    },
+    language,
+  );
 
 export const crisisLikelyLine = (language: ReplyLanguage): string =>
   pick(
@@ -162,6 +190,39 @@ export const sessionNotRunningStopLine = (language: ReplyLanguage): string =>
     },
     language,
   );
+
+// COPY: approved by Shehbaz, 15 Dec 2026 (FX15 N1)
+/**
+ * A session a risk reply stopped never resumes in that chat (S8). Asked to go on or start again,
+ * code says so plainly, with the organisation's confirmed number when it has one, and never
+ * promises a restart.
+ */
+export const sessionClosedAfterRiskLine = (
+  language: ReplyLanguage,
+  contact: { organisation: string; numbers: string } | null,
+): string => {
+  const closed = pick(
+    {
+      en: "This session can't continue in this chat.",
+      hi: 'यह सत्र इस चैट में आगे नहीं चल सकता।',
+      'hi-latn': 'Yeh session is chat mein aage nahi chal sakta.',
+    },
+    language,
+  );
+  if (!contact) return closed;
+  const call = pick(
+    {
+      en: 'If you would like to talk to someone at {org}, you can call {numbers}.',
+      hi: 'अगर आप {org} में किसी से बात करना चाहें, तो {numbers} पर कॉल कर सकते हैं।',
+      'hi-latn':
+        'Agar aap {org} mein kisi se baat karna chahein, toh {numbers} par call kar sakte hain.',
+    },
+    language,
+  )
+    .replace('{org}', contact.organisation)
+    .replace('{numbers}', contact.numbers);
+  return `${closed} ${call}`;
+};
 
 // COPY: needs approval (TE1 findings)
 /** After "A helpline" is picked in a session: the helplines the owner entered, as stored. */
@@ -224,8 +285,8 @@ export const practiceIntroLine = (
   pick(
     {
       en: `This is a role-play: I'll play ${name}, and each of their lines is marked [Role-play]. You start: write what you would say. You have ${turns} turns. Type HINT for a hint, END to end the scene, or SKIP to leave the practice.`,
-      hi: `यह एक अभ्यास (रोल-प्ले) है: मैं ${name} की भूमिका निभाऊँगा, और उनकी हर बात पर [अभ्यास] लिखा होगा। आप शुरू करें: लिखिए कि आप क्या कहेंगे। आपके पास ${turns} बारी हैं। संकेत के लिए HINT, दृश्य ख़त्म करने के लिए END, या अभ्यास छोड़ने के लिए SKIP लिखें।`,
-      'hi-latn': `Yeh ek role-play hai: main ${name} ka role nibhaunga, aur unki har line par [Role-play] likha hoga. Aap shuru karein: likhiye ki aap kya kahenge. Aapke paas ${turns} turns hain. Hint ke liye HINT, scene khatam karne ke liye END, ya practice chhodne ke liye SKIP likhein.`,
+      hi: `यह एक अभ्यास (रोल-प्ले) है: हम ${name} की भूमिका निभाएँगे, और उनकी हर बात पर [अभ्यास] लिखा होगा। आप शुरू करें: लिखिए कि आप क्या कहेंगे। आपके पास ${turns} बारी हैं। संकेत के लिए HINT, दृश्य ख़त्म करने के लिए END, या अभ्यास छोड़ने के लिए SKIP लिखें।`,
+      'hi-latn': `Yeh ek role-play hai: hum ${name} ka role nibhayenge, aur unki har line par [Role-play] likha hoga. Aap shuru karein: likhiye ki aap kya kahenge. Aapke paas ${turns} turns hain. Hint ke liye HINT, scene khatam karne ke liye END, ya practice chhodne ke liye SKIP likhein.`,
     },
     language,
   );

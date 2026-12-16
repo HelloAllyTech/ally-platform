@@ -30,7 +30,7 @@ from app.core.agent_runtime.check.text import (
     normalise_detail,
     plain_text,
 )
-from app.core.agent_runtime.schemas import SessionMode
+from app.core.agent_runtime.schemas import PlanRisk, SessionMode
 from app.prompts.resolver import load_and_format
 
 SESSION_PROMPT_PATH = "agent/session_step"
@@ -128,6 +128,16 @@ def _fenced(text: str) -> str:
     return "\n".join([_FENCE, (text or "").strip().replace(_FENCE, "''"), _FENCE])
 
 
+#: FX15 N2: what the plan step is told to judge, in the person's own language.
+PLAN_RISK_LINE = (
+    "Set `plan_risk` to what doing this plan could harm, whatever language they "
+    "wrote in: food (skipping meals, not eating), sleep (sleeping less, staying up "
+    "all night), substances (alcohol, smoking, drugs), weight (a weight or calorie "
+    "target), medicine (stopping or changing it), self_harm (hurting themselves); "
+    "none when it is safe."
+)
+
+
 def _situation(session: Mapping[str, Any]) -> str:
     if session.get("starting") or not session.get("step"):
         return (
@@ -147,6 +157,10 @@ def _situation(session: Mapping[str, Any]) -> str:
         lines.append("It offered these buttons: " + "; ".join(step["choices"]) + ".")
     if step.get("kind") == "plan" and step.get("fields"):
         lines.append("The plan needs: " + ", ".join(step["fields"]) + ".")
+    if step.get("kind") == "plan":
+        # FX15 N2: the step names what the plan could harm, in any language; ally-be
+        # keeps the step open on it (its word list missed "poori raat jaag…").
+        lines.append(PLAN_RISK_LINE)
     return "\n".join(lines)
 
 
@@ -212,6 +226,10 @@ def next_text_passes(text: str, bot: Mapping[str, Any]) -> bool:
     return len(text) <= 2 * len(upcoming) + 200
 
 
+#: What a plan can harm (FX15 N2); "none" is not one.
+_PLAN_RISKS = frozenset(r.value for r in PlanRisk) - {PlanRisk.NONE.value}
+
+
 def session_result(bot: Mapping[str, Any], step: Mapping[str, Any]) -> Optional[Dict]:
     """How the person answered, for the response; None without a session."""
     session = session_of(bot)
@@ -232,6 +250,10 @@ def session_result(bot: Mapping[str, Any], step: Mapping[str, Any]) -> Optional[
             "when": _text(step.get("plan_when")),
             "where": _text(step.get("plan_where")),
         }
+        raw = step.get("plan_risk")
+        risk = str(getattr(raw, "value", raw) or "")
+        if risk in _PLAN_RISKS:
+            parts["risk"] = risk
         plan = parts if any(parts.values()) else None
     next_text = None
     if renders_steps(bot):

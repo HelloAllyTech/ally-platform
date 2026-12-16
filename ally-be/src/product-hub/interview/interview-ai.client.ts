@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 import { AppConfigService } from 'src/config/config.service';
+import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import { INTERVIEW_LIMITS } from './interview.constants';
 
 /**
@@ -58,14 +59,19 @@ export const INTERVIEW_AI = Symbol('INTERVIEW_AI');
 
 @Injectable()
 export class InterviewAiClient implements InterviewAiPort {
-  constructor(private readonly config: AppConfigService) {}
+  constructor(
+    private readonly config: AppConfigService,
+    private readonly privacy: HubPrivacyFence,
+  ) {}
 
   async run(body: InterviewRunRequest): Promise<InterviewRunResult> {
+    // No end user's personal data reaches a model (owner, 12-16).
+    const safe = await this.privacy.scrubBody(body);
     const { apiUrl, outboundApiKey } = this.config.ai;
     try {
       const res = await axios.post<InterviewRunResult>(
         `${apiUrl}/api/v1/product-hub/interview-runs`,
-        body,
+        safe,
         {
           headers: { 'x-api-key': outboundApiKey },
           timeout: INTERVIEW_LIMITS.RUN_TIMEOUT_MS,

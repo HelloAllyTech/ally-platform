@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
-import { Collection, CollectionSettings } from '../entity/collection.entity';
+import {
+  Collection,
+  CollectionSettings,
+  LIST_NEXT_STEPS,
+  type ListNextStep,
+} from '../entity/collection.entity';
 import { CollectionConstraint } from '../entity/collection-constraint.entity';
 import {
   CollectionField,
@@ -926,6 +931,15 @@ export class ListDefinitionsService {
           );
         }
         out.person_field = field.key;
+      } else if (k === 'next_step') {
+        if (!(LIST_NEXT_STEPS as readonly string[]).includes(String(v))) {
+          throw refuse.invalidValue(
+            'settings',
+            'What happens next',
+            `it is one of ${LIST_NEXT_STEPS.join(', ')}`,
+          );
+        }
+        out.next_step = String(v) as ListNextStep;
       } else {
         throw refuse.invalidValue(
           'settings',
@@ -933,6 +947,14 @@ export class ListDefinitionsService {
           `${k} isn't a setting`,
         );
       }
+    }
+    // FX15 B-C9: the owner's settings screen sends the three field settings only; a list's next
+    // step stays unless the call names it (null or "" removes it).
+    if (
+      !Object.prototype.hasOwnProperty.call(settings, 'next_step') &&
+      list.collection.settings?.next_step
+    ) {
+      out.next_step = list.collection.settings.next_step;
     }
     const before = list.collection.settings?.person_field;
     if (before !== out.person_field && (await this.hasRecords(m, list))) {

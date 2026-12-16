@@ -72,6 +72,10 @@ REJECT = {
 DUPLICATE = {"dev": ("pdf", "leaderboard"), "holdout": ("certificate", "push")}
 
 USAGE: List[Dict[str, Any]] = []
+#: --fenced: every other note carries what ally-be's privacy fence leaves of an end
+#: user's name and email (12-16), to measure what the placeholders do to the agent.
+FENCED = False
+FENCE_TAIL = " (raised by [person], [email], [phone])"
 
 
 def _capture(provider, model, task, tokens, **kw):
@@ -88,6 +92,10 @@ def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
     w = json.loads(WEEKS[week].read_text())
     body = copy.deepcopy(w["request"])
     topics = {n["id"]: n.pop("topics") for n in body["notes"]}
+    if FENCED:
+        for i, n in enumerate(body["notes"]):
+            if i % 2 == 0:
+                n["body"] = n["body"] + FENCE_TAIL
     authors = {n["id"]: n.get("authorUserId") for n in body["notes"]}
     body["tools"] = tool_defs()
     corpus = {
@@ -317,7 +325,14 @@ async def main() -> None:
     ap.add_argument("--week", choices=["dev", "holdout", "both"], default="dev")
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--out", required=True)
+    ap.add_argument(
+        "--fenced",
+        action="store_true",
+        help="plant the privacy fence's placeholders in every other note",
+    )
     a = ap.parse_args()
+    global FENCED
+    FENCED = a.fenced
     weeks = ["dev", "holdout"] if a.week == "both" else [a.week]
     rows = []
     with open(a.out, "a") as fh:

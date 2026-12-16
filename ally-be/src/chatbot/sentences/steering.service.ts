@@ -3,7 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import { PERSON_LINES } from '../blueprint/person-lines';
-import { handoverMessage, handoverOf } from '../handover/handover';
+import {
+  handoverContactOf,
+  handoverMessage,
+  handoverOf,
+} from '../handover/handover';
 import type { ChatTurn, ChatbotDecision } from '../engine/chatbot-engine.types';
 import { replyLanguageOf } from '../engine/reply-language';
 import { OPT_IN_SWITCHES, optInSwitchOn } from '../safety/switches';
@@ -96,6 +100,7 @@ export class SteeringService {
         handoverOf(turn.settings),
         new Date(),
         language,
+        handoverContactOf(turn.settings, turn.chatbot.name),
       );
       out = {
         ...out,

@@ -95,6 +95,39 @@ describe('computeInterviewState', () => {
     });
   });
 
+  it('numbers only what is asked: an essential set before the start is not a step (FX15 B-C15)', () => {
+    const values = {
+      ...blank,
+      purposeNote: 'Workshops and events',
+      purpose: 'enquiries',
+    };
+    const state = computeInterviewState({
+      values,
+      hasSources: false,
+      meta: { ...scratch(), before: ['purpose'] },
+    });
+    expect(state.next).toMatchObject({ id: 'audience', position: 1, total: 4 });
+    // An old interview with no record of it numbers as before.
+    const old = computeInterviewState({
+      values,
+      hasSources: false,
+      meta: scratch(),
+    });
+    expect(old.next).toMatchObject({ id: 'audience', position: 2, total: 5 });
+  });
+
+  it('with the knowledge book, the facts given are knowledge (FX15 D-1)', () => {
+    const state = computeInterviewState({
+      values: blank,
+      hasSources: false,
+      meta: scratch(),
+    });
+    expect(renderInterviewBlock(state, blank, { book: true })).toContain(
+      'add_passage',
+    );
+    expect(renderInterviewBlock(state, blank)).not.toContain('FACTS:');
+  });
+
   it('the default English is not an answer until confirmed; confirming it counts', () => {
     const values = {
       ...blank,

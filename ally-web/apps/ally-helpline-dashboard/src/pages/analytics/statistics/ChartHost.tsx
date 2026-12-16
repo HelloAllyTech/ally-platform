@@ -128,7 +128,12 @@ export const ChartHost: FunctionComponent<ChartHostProps> = ({
             ))}
           </div>
         ) : (
-          <DataComponent entry={entry} data={data.data} sparse={data.state === "sparse"} />
+          <DataComponent
+            entry={entry}
+            data={data.data}
+            sparse={data.state === "sparse"}
+            range={range}
+          />
         )}
         {entry.basis && <BasisDisclosure basis={entry.basis} title={entry.question} />}
       </div>
@@ -192,7 +197,12 @@ export const ChartHost: FunctionComponent<ChartHostProps> = ({
                 {t("statisticsLibrary.card.sparseNote")}
               </p>
             )}
-            <DataComponent entry={entry} data={data.data} sparse={data.state === "sparse"} />
+            <DataComponent
+              entry={entry}
+              data={data.data}
+              sparse={data.state === "sparse"}
+              range={range}
+            />
           </>
         )}
       </StatCard>

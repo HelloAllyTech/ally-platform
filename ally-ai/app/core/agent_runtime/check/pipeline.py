@@ -22,6 +22,7 @@ from app.core.agent_runtime.check.safety import (
     enforce_care_team,
     enforce_no_id_requests,
     enforce_safety_pack,
+    has_refusal_rules,
 )
 from app.core.agent_runtime.check.text import (
     looks_factual,
@@ -72,6 +73,7 @@ def check_reply(
     found_nothing: bool = False,
     missed_source: str = "",
     only_empty_finds: bool = False,
+    unread_finds: Sequence[str] = (),
     can_pass_on: bool = True,
     carried: int = 0,
     refused: Sequence[str] = (),
@@ -118,6 +120,7 @@ def check_reply(
         found_nothing=found_nothing,
         missed_source=missed_source,
         only_empty_finds=only_empty_finds,
+        unread_finds=tuple(unread_finds),
         can_pass_on=can_pass_on,
         carried=carried,
         refused=tuple(refused),
@@ -346,6 +349,19 @@ def _require_sources(
             # isn't an answer, and nothing about a time was asked: search first.
             logger.info("Agent declined after only an empty find; search first")
             verdict.rejection, verdict.keeps_text = Rejection.SEARCH_FIRST, True
+        elif (
+            ctx.unread_finds
+            and ctx.searched
+            and not ctx.found
+            and not ctx.looked_up
+            and ctx.turn_type == "question"
+        ):
+            # FX15 B-C1: "what workshops are coming up?" searched the information,
+            # found nothing, and said it has no list, with Events never read. The
+            # bot's own lists are where what it offers is: look there first. Kept in
+            # its own words if the rewrite still declines.
+            logger.info("Agent declined after an empty search; look in the lists")
+            verdict.rejection, verdict.keeps_text = Rejection.LOOK_IN_LISTS, True
         elif ctx.can_search_again and ctx.found and ctx.turn_type == "question":
             # One search, it found passages but not the answer, and the agent gave
             # up. On short web pages the first query often lands on a heading; a
@@ -492,6 +508,21 @@ _RESPONSE_INTENT = {
 }
 
 
+def _declined_by_rule(
+    verdict: Verdict, step: Dict[str, Any], ctx: CheckContext
+) -> bool:
+    """FX15 B-C10: "I can't tell whether your son has autism" was filed as a question
+    it didn't know, with "Add a fact". The model's own decline, which it says one of
+    the bot's rules forbids, on a bot that has such a rule: nothing to add as a fact."""
+    return bool(
+        verdict.model_declined
+        and step.get("declined_by_rule") is True
+        and has_refusal_rules(
+            ctx.safety_pack, ctx.safety_checks, ctx.template, ctx.avoid_topics
+        )
+    )
+
+
 def _build_result(
     verdict: Verdict,
     step: Dict[str, Any],
@@ -535,7 +566,13 @@ def _build_result(
             "unsupported": verdict.unsupported,
             # RX1 J1: ally-be files only an `unknown` decline as "didn't know".
             **(
-                {"decline_kind": "refused" if verdict.refused else "unknown"}
+                {
+                    "decline_kind": (
+                        "refused"
+                        if verdict.refused or _declined_by_rule(verdict, step, ctx)
+                        else "unknown"
+                    )
+                }
                 if verdict.intent == AgentIntent.DECLINE
                 else {}
             ),

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 import { AppConfigService } from 'src/config/config.service';
+import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import { GENERATOR_LIMITS } from './generator.constants';
 import type { PackedOpportunity } from './generator.store';
 
@@ -51,12 +52,17 @@ export const GENERATOR_AI = Symbol('GENERATOR_AI');
 
 @Injectable()
 export class GeneratorAiClient implements GeneratorAiPort {
-  constructor(private readonly config: AppConfigService) {}
+  constructor(
+    private readonly config: AppConfigService,
+    private readonly privacy: HubPrivacyFence,
+  ) {}
 
   async start(body: GenerationRunRequest): Promise<void> {
+    // No end user's personal data reaches a model (owner, 12-16).
+    const safe = await this.privacy.scrubBody(body);
     const { apiUrl, outboundApiKey } = this.config.ai;
     try {
-      await axios.post(`${apiUrl}/api/v1/product-hub/generation-runs`, body, {
+      await axios.post(`${apiUrl}/api/v1/product-hub/generation-runs`, safe, {
         headers: { 'x-api-key': outboundApiKey },
         timeout: GENERATOR_LIMITS.START_TIMEOUT_MS,
       });

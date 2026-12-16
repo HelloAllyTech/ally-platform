@@ -65,6 +65,9 @@ export function ownerHelplineFields(
 // COPY: approved 3 Dec (FX1 N31)
 export const INDIA_STOP_NUMBERS = ['112', 'Tele-MANAS 14416'];
 
+/** FX15 B-C16: added for a good bot about children (`aboutChildren`), as the approved texts name it. */
+export const CHILDLINE_STOP_NUMBER = 'Childline 1098';
+
 /**
  * FX1 N31 (decided 3 Dec, replacing R6's "no India-only defaults" for these screens): the numbers
  * every screen that stops a person shows (sign-in, paused, limits, not on the list), in one order.
@@ -73,7 +76,10 @@ export const INDIA_STOP_NUMBERS = ['112', 'Tele-MANAS 14416'];
  * the screen. Null when there is nothing to call (the screen then gives its general line).
  */
 export function stopScreenNumbers(
-  settings: Partial<HelplineSettings> | null | undefined,
+  settings:
+    | (Partial<HelplineSettings> & { aboutChildren?: boolean })
+    | null
+    | undefined,
   india: boolean,
 ): string | null {
   const own = crisisHelplines(settings)
@@ -81,11 +87,16 @@ export function stopScreenNumbers(
     .map((line) => line.trim())
     .filter(Boolean);
   if (!india) return own.length ? own.join(', ') : null;
+  // FX15 B-C16: a good bot about children adds Childline after the national numbers.
+  const national = [
+    ...INDIA_STOP_NUMBERS,
+    ...(settings?.aboutChildren === true ? [CHILDLINE_STOP_NUMBER] : []),
+  ];
   const digits = (text: string) => text.replace(/\D/g, '');
-  const known = INDIA_STOP_NUMBERS.map(digits);
+  const known = national.map(digits);
   const extra = own.filter(
     (line) =>
       !known.some((k) => digits(line) === k || digits(line).endsWith(k)),
   );
-  return [...INDIA_STOP_NUMBERS, ...extra].join(', ');
+  return [...national, ...extra].join(', ');
 }

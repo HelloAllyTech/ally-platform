@@ -15,6 +15,7 @@ import { AnalyticsBucket } from '../repository/platform-analytics.repository';
 import {
   BucketCountRow,
   TenantAnalyticsRepository,
+  LearnerUsageOptions,
 } from '../repository/tenant-analytics.repository';
 import {
   generateBucketLabels,
@@ -259,6 +260,15 @@ export class TenantAnalyticsService {
   async getLearnerUsage(
     tenantId: string,
     query: LearnerUsageQueryDto,
+    /** Narrowing the Statistics learner table adds (course, inactivity, sessions). */
+    extra: Pick<
+      LearnerUsageOptions,
+      | 'courseId'
+      | 'courseStates'
+      | 'inactiveDaysMin'
+      | 'sessionsMin'
+      | 'sessionsMax'
+    > = {},
   ): Promise<LearnerUsageResponseDto> {
     const range: AnalyticsRange = query.range ?? '30d';
     const allTimeStart =
@@ -284,6 +294,7 @@ export class TenantAnalyticsService {
         order: query.order,
         limit,
         offset,
+        ...extra,
       },
     );
 

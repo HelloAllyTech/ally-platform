@@ -91,6 +91,11 @@ export interface AssistantConfigSnapshot {
    * on); absent from an older server, which means no.
    */
   practiceSteps?: boolean;
+  /**
+   * FX15 N10: what `{name}` in a guided session reads as to a person ("the organisation" while
+   * the bot has no name); absent from an older server.
+   */
+  orgName?: string;
 }
 
 /** A row of "Waiting to go live". */

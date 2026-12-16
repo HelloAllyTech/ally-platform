@@ -134,6 +134,14 @@ def _format_list_call(record: Dict[str, Any]) -> str:
             f"{tool}: none at that time; the nearest free → {_numbers(added)} "
             "(tell them that time isn't free and offer these)"
         )
+    if record.get("without_words") and added:
+        # FX15 B-C1: no entry is named with their words ("workshop"); these fit the
+        # rest of what they asked (from now, open), and are often what they meant.
+        return (
+            f"{tool}: no entry named with those words; what fits the rest of what "
+            f"they asked → {_numbers(added)} (say none is named that, then offer "
+            "the ones that match what they meant)"
+        )
     total = record.get("total")
     found = f"{total} found" if isinstance(total, int) else f"{len(added)} found"
     return f"{tool}: {found} → {_numbers(added)}" if added else f"{tool}: none found"
