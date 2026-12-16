@@ -9,7 +9,7 @@ Read this before changing Arjun, together with the Lessons of the ingredients he
 - **Tried:** A patch with no change to the story. New pins on the micro skills (ING-001 2.2.0: examples for playing down feelings and put-on feelings; finding better coping options asks for the person's own ideas; an unhelpful suggestion is one that would not help or could do harm) and the skill observer (ING-002 2.3.0: labels every unhelpful behaviour a turn's words do; saying back what someone wants does nothing about it; advice alone does nothing with the person); release scorecard version 3, five calls per player (ING-037 1.2.0).
 - **Because:** The observer missed real unhelpful lines after ING-002-REV5 (LAB-001-T11, LAB-003-T02 and T09), and with fewer unhelpful labels, poor counselors soured the characters' minds less, so four "a fixer gets…" cases failed; the release scorecard measured with three calls swung by up to 25 points between measurements.
 - **Expected:** Every case passes, the standard checks included; the release scorecard's gap moves less between measurements.
-- **Result:** Waiting for runs.
+- **Result:** Cases: 27 of 27 pass (`TESTS.json`). Scorecard version 3 (five calls): skill gap 47.2, passes the bar (listener 100, fixer 32.4, rusher 52.8, judge 25).
 - **Learned:** Nothing yet.
 
 ## LAB-002-REV4 · 0.2.2 · shipped

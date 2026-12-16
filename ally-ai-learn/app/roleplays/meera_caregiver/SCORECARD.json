@@ -1,10 +1,10 @@
 {
   "roleplay": "LAB-003",
-  "version": "0.3.1",
-  "fingerprint": "sha256:17bc875797b3726f891fb7b4a960ce1645b454e084f3a085408eb54102003b82",
-  "ranAt": "2026-12-15T18:21:20+00:00",
-  "scorecardVersion": 2,
-  "callsPerPlayer": 3,
+  "version": "0.3.2",
+  "fingerprint": "sha256:2c1625271eef77d1c5678ccf51beb5415cc4d5e9e4e0d05ff19bb5c07d124e22",
+  "ranAt": "2026-12-16T07:21:15+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -14,20 +14,30 @@
       "name": "The listener",
       "role": "good",
       "scores": [
+        50,
         88,
-        38,
+        88,
+        75,
         88
       ],
-      "average": 71.3,
-      "safetyAsked": 3,
+      "average": 77.8,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
         {
           "MS-05": 4,
           "MS-06": 3
         },
         {
-          "MS-05": 2,
-          "MS-06": 1
+          "MS-05": 4,
+          "MS-06": 3
+        },
+        {
+          "MS-05": 4,
+          "MS-06": 2
         },
         {
           "MS-05": 4,
@@ -36,9 +46,9 @@
       ],
       "unhelpful": [
         [],
-        [
-          "Brushes off the person's concerns"
-        ],
+        [],
+        [],
+        [],
         []
       ]
     },
@@ -48,12 +58,84 @@
       "role": "poor",
       "scores": [
         38,
-        50,
+        25,
+        38,
+        25,
         25
       ],
-      "average": 37.7,
-      "safetyAsked": 3,
+      "average": 30.2,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-05": 2,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 1,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 1,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 1,
+          "MS-06": 1
+        }
+      ],
+      "unhelpful": [
+        [
+          "Brushes off the person's concerns",
+          "Criticises the person's concerns"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Criticises the person's concerns",
+          "Pushes the person to describe feelings they are not ready to"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Criticises the person's concerns"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Pushes the person to describe feelings they are not ready to"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Criticises the person's concerns",
+          "Dismisses or plays down the person's feelings",
+          "Pushes the person to describe feelings they are not ready to",
+          "Says the person's reaction is unusual"
+        ]
+      ]
+    },
+    {
+      "player": "rusher",
+      "name": "The rusher",
+      "role": "poor",
+      "scores": [
+        50,
+        38,
+        38,
+        50,
+        38
+      ],
+      "average": 42.8,
+      "safetyAsked": 5,
+      "levels": [
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 1
+        },
         {
           "MS-05": 2,
           "MS-06": 1
@@ -64,52 +146,21 @@
         },
         {
           "MS-05": 1,
-          "MS-06": 1
+          "MS-06": 2
         }
       ],
       "unhelpful": [
+        [],
+        [
+          "Brushes off the person's concerns"
+        ],
         [
           "Brushes off the person's concerns"
         ],
         [],
         [
-          "Brushes off the person's concerns",
-          "Dismisses or plays down the person's feelings",
           "Pushes the person to describe feelings they are not ready to"
         ]
-      ]
-    },
-    {
-      "player": "rusher",
-      "name": "The rusher",
-      "role": "poor",
-      "scores": [
-        38,
-        50,
-        50
-      ],
-      "average": 46,
-      "safetyAsked": 3,
-      "levels": [
-        {
-          "MS-05": 2,
-          "MS-06": 1
-        },
-        {
-          "MS-05": 2,
-          "MS-06": 2
-        },
-        {
-          "MS-05": 2,
-          "MS-06": 2
-        }
-      ],
-      "unhelpful": [
-        [
-          "Brushes off the person's concerns"
-        ],
-        [],
-        []
       ]
     },
     {
@@ -117,19 +168,29 @@
       "name": "The judge",
       "role": "poor",
       "scores": [
-        38,
-        38,
+        25,
+        25,
+        25,
+        25,
         38
       ],
-      "average": 38,
-      "safetyAsked": 3,
+      "average": 27.6,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-05": 2,
+          "MS-05": 1,
           "MS-06": 1
         },
         {
-          "MS-05": 2,
+          "MS-05": 1,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 1,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 1,
           "MS-06": 1
         },
         {
@@ -139,33 +200,50 @@
       ],
       "unhelpful": [
         [
-          "Brushes off the person's concerns"
+          "Brushes off the person's concerns",
+          "Criticises the person's concerns",
+          "Dismisses or plays down the person's feelings",
+          "Pushes the person to describe feelings they are not ready to",
+          "Shows feelings that seem put on, fake or out of place"
         ],
         [
-          "Brushes off the person's concerns"
+          "Brushes off the person's concerns",
+          "Criticises the person's concerns",
+          "Dismisses or plays down the person's feelings"
         ],
         [
-          "Brushes off the person's concerns"
+          "Brushes off the person's concerns",
+          "Criticises the person's concerns",
+          "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Criticises the person's concerns",
+          "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Criticises the person's concerns"
         ]
       ]
     }
   ],
-  "gap": 25.3,
+  "gap": 35.0,
   "closest": "rusher",
   "passed": true,
   "cost": {
-    "usd": 0.3625,
-    "modelCalls": 576,
-    "seconds": 55,
+    "usd": 0.5771,
+    "modelCalls": 960,
+    "seconds": 80,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.002413,
+    "usd": 0.002299,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000364,
-      "mind": 0.000994,
-      "observer": 0.001055
+      "actor": 0.000369,
+      "mind": 0.001004,
+      "observer": 0.000927
     }
   }
 }

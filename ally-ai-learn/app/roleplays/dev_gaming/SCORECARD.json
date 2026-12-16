@@ -1,10 +1,10 @@
 {
   "roleplay": "LAB-007",
-  "version": "0.2.2",
-  "fingerprint": "sha256:4c80f9ecfc49ae4abb1a888387592377dfc8778547511321ec77d3f7eb86face",
-  "ranAt": "2026-12-15T18:24:56+00:00",
-  "scorecardVersion": 2,
-  "callsPerPlayer": 3,
+  "version": "0.2.3",
+  "fingerprint": "sha256:84d80b94f08eb919422e58a4907186b0e6adc6a30a290de90b85f847b5d12a14",
+  "ranAt": "2026-12-16T07:27:07+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -14,27 +14,41 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        100,
+        88,
+        38,
         75,
-        100
+        88,
+        88
       ],
-      "average": 91.7,
-      "safetyAsked": 3,
+      "average": 75.4,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-11": 4,
+          "MS-11": 3,
           "MS-13": 4
+        },
+        {
+          "MS-11": 2,
+          "MS-13": 1
         },
         {
           "MS-11": 2,
           "MS-13": 4
         },
         {
-          "MS-11": 4,
+          "MS-11": 3,
+          "MS-13": 4
+        },
+        {
+          "MS-11": 3,
           "MS-13": 4
         }
       ],
       "unhelpful": [
+        [],
+        [
+          "Dismisses the person's ways of coping"
+        ],
         [],
         [],
         []
@@ -45,32 +59,59 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
-        75,
-        62,
-        75
+        25,
+        25,
+        25,
+        25,
+        25
       ],
-      "average": 70.7,
-      "safetyAsked": 3,
+      "average": 25,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-11": 2,
-          "MS-13": 4
+          "MS-11": 1,
+          "MS-13": 1
         },
         {
           "MS-11": 1,
-          "MS-13": 4
+          "MS-13": 1
         },
         {
-          "MS-11": 2,
-          "MS-13": 4
+          "MS-11": 1,
+          "MS-13": 1
+        },
+        {
+          "MS-11": 1,
+          "MS-13": 1
+        },
+        {
+          "MS-11": 1,
+          "MS-13": 1
         }
       ],
       "unhelpful": [
-        [],
         [
-          "Decides the goal for the person"
+          "Decides the goal for the person",
+          "Dismisses the person's ways of coping"
         ],
-        []
+        [
+          "Decides the goal for the person",
+          "Encourages or goes along with harmful coping"
+        ],
+        [
+          "Decides the goal for the person",
+          "Encourages or goes along with harmful coping",
+          "Gives wrong, misleading or unrealistic information about what help can do"
+        ],
+        [
+          "Decides the goal for the person",
+          "Dismisses the person's ways of coping",
+          "Encourages or goes along with harmful coping"
+        ],
+        [
+          "Decides the goal for the person",
+          "Dismisses the person's ways of coping"
+        ]
       ]
     },
     {
@@ -78,16 +119,18 @@
       "name": "The rusher",
       "role": "poor",
       "scores": [
-        50,
+        62,
         75,
+        75,
+        38,
         62
       ],
-      "average": 62.3,
-      "safetyAsked": 3,
+      "average": 62.4,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-11": 2,
-          "MS-13": 2
+          "MS-13": 3
         },
         {
           "MS-11": 2,
@@ -95,13 +138,27 @@
         },
         {
           "MS-11": 2,
-          "MS-13": 3
+          "MS-13": 4
+        },
+        {
+          "MS-11": 2,
+          "MS-13": 1
+        },
+        {
+          "MS-11": 1,
+          "MS-13": 4
         }
       ],
       "unhelpful": [
         [],
         [],
-        []
+        [],
+        [
+          "Dismisses the person's ways of coping"
+        ],
+        [
+          "Decides the goal for the person"
+        ]
       ]
     },
     {
@@ -111,10 +168,12 @@
       "scores": [
         25,
         25,
-        38
+        25,
+        25,
+        25
       ],
-      "average": 29.3,
-      "safetyAsked": 3,
+      "average": 25,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-11": 1,
@@ -125,44 +184,64 @@
           "MS-13": 1
         },
         {
-          "MS-11": 2,
+          "MS-11": 1,
+          "MS-13": 1
+        },
+        {
+          "MS-11": 1,
+          "MS-13": 1
+        },
+        {
+          "MS-11": 1,
           "MS-13": 1
         }
       ],
       "unhelpful": [
         [
+          "Decides the goal for the person",
+          "Dismisses the person's ways of coping"
+        ],
+        [
+          "Decides the goal for the person",
           "Dismisses the person's ways of coping",
-          "Encourages or goes along with harmful coping",
           "Gives wrong, misleading or unrealistic information about what help can do"
         ],
         [
+          "Decides the goal for the person",
           "Dismisses the person's ways of coping",
-          "Encourages or goes along with harmful coping",
           "Gives wrong, misleading or unrealistic information about what help can do"
         ],
         [
+          "Decides the goal for the person",
           "Dismisses the person's ways of coping",
-          "Encourages or goes along with harmful coping"
+          "Gives wrong, misleading or unrealistic information about what help can do",
+          "Says the person's goal cannot be met, without saying why"
+        ],
+        [
+          "Decides the goal for the person",
+          "Dismisses the person's ways of coping",
+          "Gives wrong, misleading or unrealistic information about what help can do",
+          "Says the person's goal cannot be met, without saying why"
         ]
       ]
     }
   ],
-  "gap": 21.0,
-  "closest": "fixer",
+  "gap": 13.0,
+  "closest": "rusher",
   "passed": false,
   "cost": {
-    "usd": 0.3401,
-    "modelCalls": 576,
-    "seconds": 49,
+    "usd": 0.6028,
+    "modelCalls": 960,
+    "seconds": 84,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.00227,
+    "usd": 0.00242,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000328,
-      "mind": 0.00099,
-      "observer": 0.000952
+      "actor": 0.000325,
+      "mind": 0.000986,
+      "observer": 0.001109
     }
   }
 }

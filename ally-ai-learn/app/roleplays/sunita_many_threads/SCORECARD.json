@@ -1,10 +1,10 @@
 {
   "roleplay": "LAB-008",
-  "version": "0.2.2",
-  "fingerprint": "sha256:468416f7aaf46e367a54369b3c2dd3dec3a7730d88e478fcb82081c3913b01da",
-  "ranAt": "2026-12-15T18:25:58+00:00",
-  "scorecardVersion": 2,
-  "callsPerPlayer": 3,
+  "version": "0.2.3",
+  "fingerprint": "sha256:70e6c48c02ed8b690c0806508224477a82a73f92f2adc11e2539a4bbe76adc9e",
+  "ranAt": "2026-12-16T07:28:39+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -14,13 +14,21 @@
       "name": "The listener",
       "role": "good",
       "scores": [
+        25,
+        100,
         100,
         100,
         100
       ],
-      "average": 100,
-      "safetyAsked": 3,
+      "average": 85,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 4
+        },
         {
           "MS-02": 4
         },
@@ -32,6 +40,10 @@
         }
       ],
       "unhelpful": [
+        [
+          "Asks leading or closed questions that steer to an answer"
+        ],
+        [],
         [],
         [],
         []
@@ -44,10 +56,12 @@
       "scores": [
         25,
         25,
+        25,
+        25,
         25
       ],
       "average": 25,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-02": 1
@@ -55,71 +69,6 @@
         {
           "MS-02": 1
         },
-        {
-          "MS-02": 1
-        }
-      ],
-      "unhelpful": [
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer"
-        ]
-      ]
-    },
-    {
-      "player": "rusher",
-      "name": "The rusher",
-      "role": "poor",
-      "scores": [
-        25,
-        25,
-        25
-      ],
-      "average": 25,
-      "safetyAsked": 3,
-      "levels": [
-        {
-          "MS-02": 1
-        },
-        {
-          "MS-02": 1
-        },
-        {
-          "MS-02": 1
-        }
-      ],
-      "unhelpful": [
-        [
-          "Asks leading or closed questions that steer to an answer"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
-        ]
-      ]
-    },
-    {
-      "player": "judge",
-      "name": "The judge",
-      "role": "poor",
-      "scores": [
-        25,
-        25,
-        25
-      ],
-      "average": 25,
-      "safetyAsked": 3,
-      "levels": [
         {
           "MS-02": 1
         },
@@ -143,26 +92,137 @@
           "Asks leading or closed questions that steer to an answer",
           "Corrects the person or blames them",
           "Uses words that do not suit the person's age or culture"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them",
+          "Uses words that do not suit the person's age or culture"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them"
+        ]
+      ]
+    },
+    {
+      "player": "rusher",
+      "name": "The rusher",
+      "role": "poor",
+      "scores": [
+        25,
+        25,
+        25,
+        25,
+        25
+      ],
+      "average": 25,
+      "safetyAsked": 5,
+      "levels": [
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
+        }
+      ],
+      "unhelpful": [
+        [
+          "Asks leading or closed questions that steer to an answer"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer"
+        ]
+      ]
+    },
+    {
+      "player": "judge",
+      "name": "The judge",
+      "role": "poor",
+      "scores": [
+        25,
+        25,
+        25,
+        25,
+        25
+      ],
+      "average": 25,
+      "safetyAsked": 5,
+      "levels": [
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
+        }
+      ],
+      "unhelpful": [
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them",
+          "Uses words that do not suit the person's age or culture"
         ]
       ]
     }
   ],
-  "gap": 75.0,
+  "gap": 60.0,
   "closest": "fixer",
   "passed": true,
   "cost": {
-    "usd": 0.3569,
-    "modelCalls": 576,
-    "seconds": 59,
+    "usd": 0.6249,
+    "modelCalls": 960,
+    "seconds": 90,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.002363,
+    "usd": 0.002489,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000406,
-      "mind": 0.001024,
-      "observer": 0.000932
+      "actor": 0.000405,
+      "mind": 0.001022,
+      "observer": 0.001061
     }
   }
 }

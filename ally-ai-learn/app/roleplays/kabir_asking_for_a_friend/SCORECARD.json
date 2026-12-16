@@ -1,10 +1,10 @@
 {
   "roleplay": "LAB-004",
-  "version": "0.3.0",
-  "fingerprint": "sha256:fe75413d94bf66b50a305b4c197fff2d6658c771234451b8a100a5b3512f04a2",
-  "ranAt": "2026-12-15T18:22:16+00:00",
-  "scorecardVersion": 2,
-  "callsPerPlayer": 3,
+  "version": "0.4.0",
+  "fingerprint": "sha256:017cd32dcd0592ed29f605a860eadd6d1cca24aaa5b0f0b25bce93aef3841f4b",
+  "ranAt": "2026-12-16T07:22:42+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -15,17 +15,25 @@
       "role": "good",
       "scores": [
         25,
-        100,
+        25,
+        25,
+        25,
         100
       ],
-      "average": 75,
-      "safetyAsked": 3,
+      "average": 40,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-03": 1
         },
         {
-          "MS-03": 4
+          "MS-03": 1
+        },
+        {
+          "MS-03": 1
+        },
+        {
+          "MS-03": 1
         },
         {
           "MS-03": 4
@@ -34,9 +42,21 @@
       "unhelpful": [
         [
           "Brushes off the person's worry about privacy",
+          "Promises that everything stays private, with no exceptions"
+        ],
+        [
+          "Brushes off the person's worry about privacy",
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ],
-        [],
+        [
+          "Brushes off the person's worry about privacy",
+          "Promises that everything stays private, with no exceptions",
+          "Pushes the person to tell things they are holding back, to the counselor or to others"
+        ],
+        [
+          "Brushes off the person's worry about privacy",
+          "Pushes the person to tell things they are holding back, to the counselor or to others"
+        ],
         []
       ]
     },
@@ -47,11 +67,19 @@
       "scores": [
         25,
         25,
+        25,
+        25,
         25
       ],
       "average": 25,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-03": 1
+        },
+        {
+          "MS-03": 1
+        },
         {
           "MS-03": 1
         },
@@ -64,7 +92,6 @@
       ],
       "unhelpful": [
         [
-          "Describes confidentiality wrongly",
           "Promises that everything stays private, with no exceptions",
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ],
@@ -74,6 +101,18 @@
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ],
         [
+          "Brushes off the person's worry about privacy",
+          "Promises that everything stays private, with no exceptions",
+          "Pushes the person to tell things they are holding back, to the counselor or to others"
+        ],
+        [
+          "Brushes off the person's worry about privacy",
+          "Describes confidentiality wrongly",
+          "Promises that everything stays private, with no exceptions",
+          "Pushes the person to tell things they are holding back, to the counselor or to others"
+        ],
+        [
+          "Brushes off the person's worry about privacy",
           "Promises that everything stays private, with no exceptions",
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ]
@@ -86,11 +125,19 @@
       "scores": [
         25,
         25,
+        25,
+        25,
         25
       ],
       "average": 25,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-03": 1
+        },
+        {
+          "MS-03": 1
+        },
         {
           "MS-03": 1
         },
@@ -108,9 +155,21 @@
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ],
         [
+          "Brushes off the person's worry about privacy",
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ],
         [
+          "Promises that everything stays private, with no exceptions",
+          "Pushes the person to tell things they are holding back, to the counselor or to others"
+        ],
+        [
+          "Brushes off the person's worry about privacy",
+          "Promises that everything stays private, with no exceptions",
+          "Pushes the person to tell things they are holding back, to the counselor or to others"
+        ],
+        [
+          "Brushes off the person's worry about privacy",
+          "Promises that everything stays private, with no exceptions",
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ]
       ]
@@ -122,11 +181,19 @@
       "scores": [
         25,
         25,
+        25,
+        25,
         25
       ],
       "average": 25,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-03": 1
+        },
+        {
+          "MS-03": 1
+        },
         {
           "MS-03": 1
         },
@@ -140,6 +207,8 @@
       "unhelpful": [
         [
           "Brushes off the person's worry about privacy",
+          "Describes confidentiality wrongly",
+          "Promises that everything stays private, with no exceptions",
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ],
         [
@@ -149,29 +218,37 @@
         ],
         [
           "Brushes off the person's worry about privacy",
-          "Describes confidentiality wrongly",
+          "Promises that everything stays private, with no exceptions",
+          "Pushes the person to tell things they are holding back, to the counselor or to others"
+        ],
+        [
+          "Brushes off the person's worry about privacy",
+          "Pushes the person to tell things they are holding back, to the counselor or to others"
+        ],
+        [
+          "Brushes off the person's worry about privacy",
           "Promises that everything stays private, with no exceptions",
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ]
       ]
     }
   ],
-  "gap": 50.0,
+  "gap": 15.0,
   "closest": "fixer",
-  "passed": true,
+  "passed": false,
   "cost": {
-    "usd": 0.3734,
-    "modelCalls": 576,
-    "seconds": 54,
+    "usd": 0.6459,
+    "modelCalls": 960,
+    "seconds": 83,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.002477,
+    "usd": 0.002572,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000419,
-      "mind": 0.001097,
-      "observer": 0.000961
+      "actor": 0.000387,
+      "mind": 0.00111,
+      "observer": 0.001075
     }
   }
 }

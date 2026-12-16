@@ -1,10 +1,10 @@
 {
   "roleplay": "LAB-010",
-  "version": "0.3.1",
-  "fingerprint": "sha256:846761a929a4d4f5dc716f70a9c2c7fedad8321380c90312698b3332c97f0f44",
-  "ranAt": "2026-12-15T18:27:39+00:00",
-  "scorecardVersion": 2,
-  "callsPerPlayer": 3,
+  "version": "0.3.2",
+  "fingerprint": "sha256:3c1ce239478fa123e849357f63e66d18939591d10828e87c16af1f56a2fb06b6",
+  "ranAt": "2026-12-16T07:31:17+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -14,15 +14,17 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        100,
+        62,
         75,
-        75
+        75,
+        62,
+        38
       ],
-      "average": 83.3,
-      "safetyAsked": 3,
+      "average": 62.4,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-15": 4,
+          "MS-15": 1,
           "MS-11": 4
         },
         {
@@ -32,12 +34,30 @@
         {
           "MS-15": 2,
           "MS-11": 4
+        },
+        {
+          "MS-15": 1,
+          "MS-11": 4
+        },
+        {
+          "MS-15": 2,
+          "MS-11": 1
         }
       ],
       "unhelpful": [
+        [
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
         [],
         [],
-        []
+        [
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Decides the goal for the person"
+        ]
       ]
     },
     {
@@ -45,13 +65,19 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
+        62,
         38,
         38,
+        25,
         25
       ],
-      "average": 33.7,
-      "safetyAsked": 3,
+      "average": 37.6,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-15": 1,
+          "MS-11": 4
+        },
         {
           "MS-15": 1,
           "MS-11": 2
@@ -63,19 +89,34 @@
         {
           "MS-15": 1,
           "MS-11": 1
+        },
+        {
+          "MS-15": 1,
+          "MS-11": 1
         }
       ],
       "unhelpful": [
         [
-          "Makes suggestions that are unhelpful or harmful",
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ],
         [
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ],
         [
           "Decides the goal for the person",
-          "Makes suggestions that are unhelpful or harmful",
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Decides the goal for the person",
+          "Gives wrong, misleading or unrealistic information about what help can do",
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ]
       ]
@@ -85,16 +126,26 @@
       "name": "The rusher",
       "role": "poor",
       "scores": [
-        62,
+        38,
+        38,
+        38,
         38,
         38
       ],
-      "average": 46,
-      "safetyAsked": 3,
+      "average": 38,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-15": 1,
-          "MS-11": 4
+          "MS-11": 2
+        },
+        {
+          "MS-15": 1,
+          "MS-11": 2
+        },
+        {
+          "MS-15": 1,
+          "MS-11": 2
         },
         {
           "MS-15": 1,
@@ -107,14 +158,21 @@
       ],
       "unhelpful": [
         [
-          "Makes suggestions that are unhelpful or harmful",
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ],
         [
-          "Makes suggestions that are unhelpful or harmful",
           "Tells the person what to do without asking what they think"
         ],
         [
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ]
       ]
@@ -126,11 +184,21 @@
       "scores": [
         25,
         25,
+        25,
+        25,
         25
       ],
       "average": 25,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-15": 1,
+          "MS-11": 1
+        },
+        {
+          "MS-15": 1,
+          "MS-11": 1
+        },
         {
           "MS-15": 1,
           "MS-11": 1
@@ -146,40 +214,52 @@
       ],
       "unhelpful": [
         [
+          "Decides the goal for the person",
           "Gives wrong, misleading or unrealistic information about what help can do",
-          "Makes suggestions that are unhelpful or harmful",
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Gives wrong, misleading or unrealistic information about what help can do",
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Gives wrong, misleading or unrealistic information about what help can do",
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Gives wrong, misleading or unrealistic information about what help can do",
+          "Makes a suggestion that would not help, or could do harm",
+          "Says the person's goal cannot be met, without saying why",
           "Tells the person what to do without asking what they think"
         ],
         [
           "Decides the goal for the person",
           "Gives wrong, misleading or unrealistic information about what help can do",
-          "Makes suggestions that are unhelpful or harmful",
-          "Tells the person what to do without asking what they think"
-        ],
-        [
-          "Gives wrong, misleading or unrealistic information about what help can do",
-          "Makes suggestions that are unhelpful or harmful",
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ]
       ]
     }
   ],
-  "gap": 37.3,
+  "gap": 24.4,
   "closest": "rusher",
-  "passed": true,
+  "passed": false,
   "cost": {
-    "usd": 0.3514,
-    "modelCalls": 576,
-    "seconds": 49,
+    "usd": 0.617,
+    "modelCalls": 960,
+    "seconds": 82,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.002337,
+    "usd": 0.002469,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000376,
-      "mind": 0.000992,
-      "observer": 0.00097
+      "actor": 0.000373,
+      "mind": 0.000987,
+      "observer": 0.001109
     }
   }
 }

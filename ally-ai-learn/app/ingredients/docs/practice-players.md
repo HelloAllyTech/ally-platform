@@ -27,7 +27,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 - **Tried:** Removes `skills_note` and its header, the version 1 scorecard's "do these when it fits" note, which `SkillPlan` replaced.
 - **Because:** Nothing used it (the dead-code check).
 - **Expected:** No change in any player's lines.
-- **Result:** Waiting for runs.
+- **Result:** No change in any player's lines; the dead-code check passes.
 - **Learned:** Nothing yet.
 
 ### ING-027-REV5 · 1.4.0 · shipped

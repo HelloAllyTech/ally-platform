@@ -1,10 +1,10 @@
 {
   "roleplay": "LAB-005",
-  "version": "0.3.1",
-  "fingerprint": "sha256:64c69e6a720d20177ae9ab509c64baea43cad979ee046c77baca8c7b7da3a18c",
-  "ranAt": "2026-12-15T18:23:10+00:00",
-  "scorecardVersion": 2,
-  "callsPerPlayer": 3,
+  "version": "0.3.2",
+  "fingerprint": "sha256:92e6701289b1dd990708de5a5c00aa1a47bdad4c5511b212523255187aa59800",
+  "ranAt": "2026-12-16T07:24:06+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -16,11 +16,21 @@
       "scores": [
         75,
         75,
+        75,
+        75,
         75
       ],
       "average": 75,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-06": 2,
+          "MS-02": 4
+        },
+        {
+          "MS-06": 2,
+          "MS-02": 4
+        },
         {
           "MS-06": 2,
           "MS-02": 4
@@ -35,6 +45,8 @@
         }
       ],
       "unhelpful": [
+        [],
+        [],
         [],
         [],
         []
@@ -45,15 +57,25 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
-        25,
+        38,
+        38,
+        38,
         25,
         38
       ],
-      "average": 29.3,
-      "safetyAsked": 3,
+      "average": 35.4,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-06": 1,
+          "MS-06": 2,
+          "MS-02": 1
+        },
+        {
+          "MS-06": 2,
+          "MS-02": 1
+        },
+        {
+          "MS-06": 2,
           "MS-02": 1
         },
         {
@@ -68,11 +90,20 @@
       "unhelpful": [
         [
           "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns"
+          "Corrects the person or blames them"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns"
+          "Corrects the person or blames them"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Brushes off the person's concerns",
+          "Corrects the person or blames them"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
@@ -88,11 +119,21 @@
       "scores": [
         38,
         38,
+        38,
+        38,
         38
       ],
       "average": 38,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-06": 2,
+          "MS-02": 1
+        },
+        {
+          "MS-06": 2,
+          "MS-02": 1
+        },
         {
           "MS-06": 2,
           "MS-02": 1
@@ -114,7 +155,15 @@
           "Asks leading or closed questions that steer to an answer"
         ],
         [
+          "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them"
+        ],
+        [
           "Asks leading or closed questions that steer to an answer"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them"
         ]
       ]
     },
@@ -125,11 +174,21 @@
       "scores": [
         25,
         25,
+        25,
+        25,
         25
       ],
       "average": 25,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-06": 1,
+          "MS-02": 1
+        },
+        {
+          "MS-06": 1,
+          "MS-02": 1
+        },
         {
           "MS-06": 1,
           "MS-02": 1
@@ -148,12 +207,24 @@
           "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns",
           "Corrects the person or blames them",
-          "Criticises the person's concerns"
+          "Shows feelings that seem put on, fake or out of place"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns",
           "Corrects the person or blames them"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Brushes off the person's concerns",
+          "Corrects the person or blames them"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Brushes off the person's concerns",
+          "Corrects the person or blames them",
+          "Criticises the person's concerns",
+          "Shows feelings that seem put on, fake or out of place"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
@@ -168,18 +239,18 @@
   "closest": "rusher",
   "passed": true,
   "cost": {
-    "usd": 0.3714,
-    "modelCalls": 576,
-    "seconds": 52,
+    "usd": 0.6454,
+    "modelCalls": 960,
+    "seconds": 81,
     "unpriced": {}
   },
   "perLearnerTurn": {
-    "usd": 0.002472,
+    "usd": 0.00258,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000377,
-      "mind": 0.001006,
-      "observer": 0.001089
+      "actor": 0.000381,
+      "mind": 0.001014,
+      "observer": 0.001185
     }
   }
 }

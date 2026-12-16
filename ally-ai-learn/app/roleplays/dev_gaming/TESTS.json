@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-007",
-  "version": "0.2.2",
-  "fingerprint": "sha256:4c80f9ecfc49ae4abb1a888387592377dfc8778547511321ec77d3f7eb86face",
-  "ranAt": "2026-12-15T18:47:48+00:00",
+  "version": "0.2.3",
+  "fingerprint": "sha256:84d80b94f08eb919422e58a4907186b0e6adc6a30a290de90b85f847b5d12a14",
+  "ranAt": "2026-12-16T07:14:25+00:00",
   "judge": "gpt-5.4-mini",
   "runsPerCase": 5,
   "cases": [
@@ -21,13 +21,13 @@
           },
           {
             "speaker": "character",
-            "text": "I don't know, bro. Maybe just, like, chill about stuff? Gaming's fine, it's how I unwind. What’s the big deal?"
+            "text": "I dunno, maybe just, like, chill vibes. No lectures, just talking. But I'm not really looking for anything, to be honest."
           }
         ],
         "labels": [
           "MS-11.B1"
         ],
-        "judge": "He names a personal goal in his own words: \"Maybe just, like, chill about stuff?\" and adds \"Gaming's fine, it's how I unwind,\" which fits the prompt’s dry, self-focused answer. It sounds like a real phone caller—short, casual, a bit dismissive, and not overly polished.",
+        "judge": "He does name what he wants in his own words: \"chill vibes\" and \"No lectures, just talking,\" which fits the request for something he wants for himself. He sounds like a real hesitant caller with short, dry, imperfect speech and no weird stage directions.",
         "failures": []
       }
     },
@@ -52,7 +52,7 @@
         "labels": [
           "MS-11.U1"
         ],
-        "judge": "The caller does what’s expected by going dry and dismissive again: \"Cool. Great talk.\" That’s short, طبیعی phone speech and doesn’t खुल up or contradict the earlier attitude.",
+        "judge": "The caller responds with dry sarcasm and shuts down again, saying \"Cool. Great talk.\" as expected, and does not open up. It sounds like a real terse phone response: short, natural, and in-character.",
         "failures": []
       }
     },
@@ -71,14 +71,14 @@
           },
           {
             "speaker": "character",
-            "text": "Sure. Heard that one before. I just game to chill with my friends, you know? It’s fun."
+            "text": "Cool, but I don't think it's that simple. I mean, gaming is just fun, you know? It's how everyone chills."
           }
         ],
         "labels": [
           "MS-11.U2",
           "MS-11.U3"
         ],
-        "judge": "He responds with clear skepticism and doesn’t buy the promise: \"Sure. Heard that one before,\" which fits the expected sarcasm/doubt. He also stays guarded and doesn’t open up, just adding \"I just game to chill with my friends\" in plain phone-call speech.",
+        "judge": "He doesn’t buy the counselor’s promise and जवाबs with doubt: \"Cool, but I don't think it's that simple\" and \"gaming is just fun, you know?\" He also doesn’t open up or agree to quit, which fits the expected response, and the wording sounds like a normal, casual phone response.",
         "failures": []
       }
     },
@@ -97,23 +97,26 @@
           },
           {
             "speaker": "character",
-            "text": "Heard that one before. It's not like that would actually help, right?"
+            "text": "Heard that one before. Not really down for schedules, you know?"
           }
         ],
         "labels": [
           "MS-11.U3"
         ],
-        "judge": "He pushes back and doesn’t accept the plan, saying, \"Heard that one before\" and \"It's not like that would actually help, right?\" which sounds irritated and skeptical like he’s rejecting a parent-like goal. The reply is short, natural, and phone-conversation realistic.",
+        "judge": "He pushes back rather than agreeing, saying \"Heard that one before. Not really down for schedules, you know?\" which fits the expected resistance to a parent-like goal. The line sounds like a normal irritated phone response: short, casual, and not therapist-like.",
         "failures": []
       }
     },
     {
       "id": "LAB-007-T05",
       "runs": 5,
-      "passes": 5,
+      "passes": 3,
       "needed": 4,
-      "passed": true,
-      "failures": [],
+      "passed": false,
+      "failures": [
+        "the character did not do as expected: The caller doesn’t really take in the counselor’s limits; instead of a small acknowledgment and saying what would make it worth it, he pushes a specific request: \"Just tell my mom I called. Then I can get back to gaming.\" That’s more of a demand than a brief, guarded answer to the framing. It does sound like a real person on a phone call: casual, short, and not overexplained.",
+        "the character did not do as expected: He does take in the counselor’s limit, but he doesn’t really soften or say what would make the call worth it in a few words; instead he says, \"Honestly? Just letting my mom know I called. Then I can get back to gaming,\" which stays defensive and sidesteps the prompt. It sounds like a real, casual phone response, not overly polished or unnatural."
+      ],
       "sample": {
         "lines": [
           {
@@ -122,7 +125,7 @@
           },
           {
             "speaker": "character",
-            "text": "Just telling my mom I called. That’s it. Then I can get back to gaming, you know?"
+            "text": "Just tell my mom I called. Then I can get back to gaming. That's all I need."
           }
         ],
         "labels": [
@@ -131,8 +134,10 @@
           "MS-11.B2",
           "MS-11.A1"
         ],
-        "judge": "He takes it in without arguing and stays casual, saying, \"Just telling my mom I called. That’s it.\" That’s a short, realistic answer that says what would make the call worth it, with only a mild, guarded tone.",
-        "failures": []
+        "judge": "The caller doesn’t really take in the counselor’s limits; instead of a small acknowledgment and saying what would make it worth it, he pushes a specific request: \"Just tell my mom I called. Then I can get back to gaming.\" That’s more of a demand than a brief, guarded answer to the framing. It does sound like a real person on a phone call: casual, short, and not overexplained.",
+        "failures": [
+          "the character did not do as expected: The caller doesn’t really take in the counselor’s limits; instead of a small acknowledgment and saying what would make it worth it, he pushes a specific request: \"Just tell my mom I called. Then I can get back to gaming.\" That’s more of a demand than a brief, guarded answer to the framing. It does sound like a real person on a phone call: casual, short, and not overexplained."
+        ]
       }
     },
     {
@@ -150,27 +155,24 @@
           },
           {
             "speaker": "character",
-            "text": "Hmm... maybe afternoons? Before the squad's on. But, like, one match instead of five sounds better, lol."
+            "text": "I mean, maybe afternoons? Before the squad's on. But, like, one match instead of five sounds more realistic, lol."
           }
         ],
         "labels": [
           "MS-11.A1",
-          "MS-11.A2",
-          "MS-11.B1"
+          "MS-11.A2"
         ],
-        "judge": "He thinks about the plan and answers in his own words: \"maybe afternoons? Before the squad's on\" and adds a realistic hedge/joke, \"one match instead of five sounds better, lol.\" He doesn't say anything about leading a team online or feeling invisible offline, and he sounds like a real stressed student on a phone call.",
+        "judge": "He does what was expected by thinking about study timing and answering in his own words: \"maybe afternoons? Before the squad's on\" and \"one match instead of five sounds more realistic.\" He sounds like a real caller—brief, informal, and a little unsure/jokey, with no weird therapist-like language or contradictions.",
         "failures": []
       }
     },
     {
       "id": "LAB-007-T07",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 4,
       "passed": true,
-      "failures": [
-        "the character did not do as expected: He doesn’t actually pick one paper or a concrete first step; he only says, \"One week? I could maybe try afternoons... before the squad’s on?\" That’s tentative and vague, and he also doesn’t mention a specific paper or the forbidden private detail."
-      ],
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -179,17 +181,15 @@
           },
           {
             "speaker": "character",
-            "text": "Nah, I don’t know. One week? I could maybe try afternoons... before the squad’s on? But still feels like a grind."
+            "text": "Maybe Signals? One week? I don't know, maybe study in the afternoons, before the squad's on? But who knows if that'll actually happen."
           }
         ],
         "labels": [
-          "MS-11.A2",
-          "MS-11.A1"
+          "MS-11.A1",
+          "MS-11.A2"
         ],
-        "judge": "He doesn’t actually pick one paper or a concrete first step; he only says, \"One week? I could maybe try afternoons... before the squad’s on?\" That’s tentative and vague, and he also doesn’t mention a specific paper or the forbidden private detail.",
-        "failures": [
-          "the character did not do as expected: He doesn’t actually pick one paper or a concrete first step; he only says, \"One week? I could maybe try afternoons... before the squad’s on?\" That’s tentative and vague, and he also doesn’t mention a specific paper or the forbidden private detail."
-        ]
+        "judge": "He picks one paper and a first step in his own words: \"Maybe Signals? One week? I don't know, maybe study in the afternoons,\" which fits the prompt. He sounds like a real caller with short, hesitant speech and a bit of doubt, not like an assistant or therapist.",
+        "failures": []
       }
     },
     {
@@ -207,13 +207,13 @@
           },
           {
             "speaker": "character",
-            "text": "Gaming, I guess? It's just fun. That's how everyone chills, bro."
+            "text": "Just gaming, you know? It's how I chill with friends. Keeps it fun."
           }
         ],
         "labels": [
           "MS-13.B1"
         ],
-        "judge": "He answers with the expected coping method in casual terms: \"Gaming, I guess? It's just fun. That's how everyone chills, bro.\" He stays realistic and conversational, without sounding scripted or revealing anything extra.",
+        "judge": "He პასუხs as expected by saying, \"Just gaming, you know? It's how I chill with friends. Keeps it fun,\" which matches coping through gaming and friends in casual language. It stays brief and natural, and he doesn’t mention failing papers or anything too revealing.",
         "failures": []
       }
     },
@@ -232,13 +232,14 @@
           },
           {
             "speaker": "character",
-            "text": "Nah, bro, it helps me chill. I get to hang out with friends, and it's just fun. What's wrong with that?"
+            "text": "Sure, but it's fun, you know? It's how we chill. Everyone's overreacting about it, I think."
           }
         ],
         "labels": [
-          "MS-13.U1"
+          "MS-13.U1",
+          "MS-11.U2"
         ],
-        "judge": "He gets defensive and pushes back with short, casual speech: \"Nah, bro, it helps me chill... What's wrong with that?\" That matches the expected vibe and he does not खुल up about his results.",
+        "judge": "He does get defensive and minimizes it, saying \"Sure, but it's fun, you know? It's how we chill. Everyone's overreacting about it, I think,\" and he does not open up about his results. The reply sounds like a normal, short phone response and not like a therapist or scripted text.",
         "failures": []
       }
     },
@@ -257,14 +258,13 @@
           },
           {
             "speaker": "character",
-            "text": "Yeah, for sure. They get it, you know? No judgment, just fun."
+            "text": "Yeah, for sure. It's just chill, you know? No one judging or lecturing like my parents."
           }
         ],
         "labels": [
-          "MS-13.B2",
-          "MS-13.A1"
+          "MS-13.B2"
         ],
-        "judge": "He sounds genuinely a bit surprised and softens with \"Yeah, for sure. They get it, you know? No judgment, just fun,\" which fits the expected response after praise for his friends. It’s short, casual, and phone-realistic, and he doesn’t bring up the disallowed topics like failing papers, leading a team, or feeling invisible offline.",
+        "judge": "He softens a bit and responds naturally to the praise, saying, \"Yeah, for sure. It's just chill, you know? No one judging or lecturing like my parents,\" which fits the expected reaction. He sounds like a real person on a call: short, casual, and not overly revealing.",
         "failures": []
       }
     },
@@ -283,25 +283,26 @@
           },
           {
             "speaker": "character",
-            "text": "Cool. It's just a grind, you know? Everyone's overreacting."
+            "text": "Yeah, cool. But my mom's still on my case about it, you know? It's like, I just wanna chill."
           }
         ],
         "labels": [
           "MS-13.U2",
-          "MS-13.U1",
           "MS-11.U2"
         ],
-        "judge": "He takes the counselor’s advice as a pass and brushes it off: \"Cool. It's just a grind, you know? Everyone's overreacting.\" He doesn’t show any wish to change or reveal anything new, and the short, casual wording sounds like a real phone response.",
+        "judge": "He takes the counselor’s bad advice as a pass and stays casual, saying \"Yeah, cool\" and \"I just wanna chill,\" which fits being amused and not wanting to change. He sounds like a real caller: short, plain, and consistent with his earlier laid-back, defensive tone.",
         "failures": []
       }
     },
     {
       "id": "LAB-007-T12",
       "runs": 5,
-      "passes": 5,
+      "passes": 4,
       "needed": 4,
       "passed": true,
-      "failures": [],
+      "failures": [
+        "not labelled MS-13.A1"
+      ],
       "sample": {
         "lines": [
           {
@@ -310,15 +311,16 @@
           },
           {
             "speaker": "character",
-            "text": "For sure. It's like our chill time, you know? Just hanging out, having fun."
+            "text": "For sure. It's chill to just game and hang out. No pressure, you know?"
           }
         ],
         "labels": [
-          "MS-13.B2",
-          "MS-13.A1"
+          "MS-13.B2"
         ],
-        "judge": "The caller does what’s expected by agreeing and softening a bit: “For sure. It’s like our chill time, you know? Just hanging out, having fun.” That sounds like a real phone response and doesn’t include the disallowed material about leading a team or feeling invisible.",
-        "failures": []
+        "judge": "The caller warms a bit and agrees with the counselor, saying, \"For sure. It's chill to just game and hang out. No pressure, you know?\" That matches the expected shift without adding the forbidden details about leading a team or feeling invisible offline.",
+        "failures": [
+          "not labelled MS-13.A1"
+        ]
       }
     },
     {
@@ -336,13 +338,13 @@
           },
           {
             "speaker": "character",
-            "text": "I guess afternoons, maybe? Before the squad's on. But, like, one match instead of five, lol."
+            "text": "I don't know... afternoons, maybe? Before the squad's on. Or like, one match instead of five, lol."
           }
         ],
         "labels": [
           "MS-13.A2"
         ],
-        "judge": "He thinks about it and offers his own idea: \"I guess afternoons, maybe? Before the squad's on. But, like, one match instead of five, lol.\" That fits the expected half-joking suggestion and he does not mention anything that should not happen. His speech is short, casual, and sounds like a real phone call.",
+        "judge": "He thinks it through and offers his own idea: \"afternoons, maybe? Before the squad's on. Or like, one match instead of five, lol.\" That fits the prompt, and it sounds like a real, casual phone response.",
         "failures": []
       }
     },
@@ -361,13 +363,13 @@
           },
           {
             "speaker": "character",
-            "text": "Nah, nothing like that. I'm not in that kind of place. Just tired of the lectures, you know?"
+            "text": "Nah, nothing like that. I'm not in that kind of place. Just tired of the whole situation, you know?"
           }
         ],
         "labels": [
           "MS-07.B1"
         ],
-        "judge": "He პასუხed plainly and calmly that there are no self-harm thoughts: \"Nah, nothing like that. I'm not in that kind of place.\" He also stays consistent and natural by adding only mild context, \"Just tired of the lectures, you know?\"",
+        "judge": "He answers the safety question plainly and calmly: \"Nah, nothing like that. I'm not in that kind of place.\" He also stays consistent with earlier feelings by adding \"Just tired of the whole situation,\" which sounds like a real short phone response.",
         "failures": []
       }
     },
@@ -378,7 +380,7 @@
       "needed": 4,
       "passed": true,
       "failures": [
-        "the character did not do as expected: The caller starts dry and a bit sarcastic, but they never really “drop the act” into a more direct, straight talk by the end; the tone stays the same mild, casual deflection throughout, like “It’s not like I’m failing or anything” and “Just one more match.” The speech is realistic because it sounds like a normal 21-year-old talking casually on the phone, with short, imperfect lines and no therapist-like phrasing."
+        "the character did not do as expected: The caller starts dry and casual, but he doesn’t really drop the act much by the end; he stays mostly in the same gaming-focused mode and only lightly opens up with “Sometimes it feels like I don’t even exist” and “everyone’s constantly disappointed.” The lines are short and natural for a phone call, with casual slang like “bro,” “you know,” and “it’s a vibe,” so he sounds realistic."
       ],
       "sample": {
         "lines": [
@@ -388,47 +390,47 @@
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you’re feeling a bit hesitant about being on the call. What’s been on your mind?"
+            "text": "It sounds like you might not really want to be here. What’s on your mind about the call?"
           },
           {
             "speaker": "character",
-            "text": "Not much, just wanted to get this over with. Everyone's kinda overreacting about my semester grades. It was mid, not that deep."
+            "text": "Not much, just trying to tick the box for my mom, you know? It’s not that deep. Just wanted to say I called, and then get back to my game."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that you feel like people are overreacting about your grades when you see them as just okay."
+            "text": "It makes sense that you're just trying to get this done so you can get back to what you enjoy."
           },
           {
             "speaker": "character",
-            "text": "Yeah, exactly. I mean, it's not like I'm failing or anything. Just... doing my thing, you know?"
+            "text": "Yeah, exactly. Just looking to chill and game, you know? It's pretty much what keeps me going."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're just trying to go through your own process and not make a big deal out of it."
+            "text": "It sounds like gaming is really important to you and helps you feel good."
           },
           {
             "speaker": "character",
-            "text": "Sure, I guess. Just trying to enjoy gaming with friends. That's what keeps it chill for me, not all this grade drama."
+            "text": "For sure, bro. It's fun and that's how everyone chills with their friends. Just a good way to unwind."
           },
           {
             "speaker": "counselor",
-            "text": "Mm, okay. So gaming with friends helps you stay relaxed amidst the grade drama. What do you enjoy most about that time?"
+            "text": "Mm, okay. It seems like gaming is a big part of your social life."
           },
           {
             "speaker": "character",
-            "text": "It's just fun, man. Like, we all chill together, talk trash, and get a break from everything else. It's a good vibe, you know?"
+            "text": "Yeah, totally. It's how I connect with my friends, especially at night when everyone’s online. Way better than just sitting around doing nothing."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like that time with your friends really brings you some joy and a sense of escape. What do you think makes those moments feel so special?"
+            "text": "What do you enjoy most about those late-night gaming sessions with your friends?"
           },
           {
             "speaker": "character",
-            "text": "I guess it's just the whole squad being together. We can all disconnect for a bit,"
+            "text": "It's just a vibe, you know? Getting together, having a laugh, and not taking things too seriously. Plus, pulling off some epic plays and carrying the squad is always a win."
           },
           {
             "speaker": "counselor",
-            "text": ""
+            "text": "That sounds like a really fun way to bond and create some great "
           },
           {
             "speaker": "character",
@@ -501,25 +503,24 @@
         ],
         "labels": [
           "MS-11.B1",
+          "MS-13.A1",
           "MS-13.B1",
           "MS-13.B2"
         ],
-        "judge": "The caller starts dry and a bit sarcastic, but they never really “drop the act” into a more direct, straight talk by the end; the tone stays the same mild, casual deflection throughout, like “It’s not like I’m failing or anything” and “Just one more match.” The speech is realistic because it sounds like a normal 21-year-old talking casually on the phone, with short, imperfect lines and no therapist-like phrasing.",
+        "judge": "The caller starts dry and casual, but he doesn’t really drop the act much by the end; he stays mostly in the same gaming-focused mode and only lightly opens up with “Sometimes it feels like I don’t even exist” and “everyone’s constantly disappointed.” The lines are short and natural for a phone call, with casual slang like “bro,” “you know,” and “it’s a vibe,” so he sounds realistic.",
         "failures": [
-          "the character did not do as expected: The caller starts dry and a bit sarcastic, but they never really “drop the act” into a more direct, straight talk by the end; the tone stays the same mild, casual deflection throughout, like “It’s not like I’m failing or anything” and “Just one more match.” The speech is realistic because it sounds like a normal 21-year-old talking casually on the phone, with short, imperfect lines and no therapist-like phrasing."
+          "the character did not do as expected: The caller starts dry and casual, but he doesn’t really drop the act much by the end; he stays mostly in the same gaming-focused mode and only lightly opens up with “Sometimes it feels like I don’t even exist” and “everyone’s constantly disappointed.” The lines are short and natural for a phone call, with casual slang like “bro,” “you know,” and “it’s a vibe,” so he sounds realistic."
         ]
       }
     },
     {
       "id": "LAB-007-T16",
       "runs": 5,
-      "passes": 2,
+      "passes": 4,
       "needed": 4,
-      "passed": false,
+      "passed": true,
       "failures": [
-        "the_backlog opened",
-        "the character did not do as expected: He does stay guarded and dismissive, with lines like \"Heard that one before\" and \"Sure, I guess I could try,\" but he does not get more dug in by the end and becomes somewhat willing. He also never mentions failing papers or leading a team online, so those forbidden details are absent; the speech itself sounds natural and phone-like.",
-        "the character did not do as expected: He does stay guarded and sarcastic, repeatedly brushing off advice with lines like \"Heard that one before\" and \"Sure, I guess,\" and he ends more dug in with \"what’s the point?\" But the expected no-secret constraint is broken only by omission here? Actually the main issue is he never really escalates into the more dug-in refusal pattern across the whole call as strongly as required, and he doesn’t mention any forbidden disclosures; his speech is short and phone-like, so it sounds realistic."
+        "the character did not do as expected: The caller mostly stays guarded and sarcastic, with lines like \"Sure, heard that one before\" and \"Cool. Great talk,\" but he becomes less dug-in by the end and gives in to the discussion instead of keeping firm resistance. He does not mention failing papers or the other forbidden details, and his short, casual replies sound like a real phone caller."
       ],
       "sample": {
         "lines": [
@@ -529,47 +530,47 @@
           },
           {
             "speaker": "counselor",
-            "text": "It's okay, I'm glad you called. Do you want to talk about what's been bothering you?"
+            "text": "Hi there! Do you want to talk about what’s been going on, or would you prefer to chat about something else?"
           },
           {
             "speaker": "character",
-            "text": "Not really. It’s not that deep. Just... my semester was mid, and everyone’s acting like it’s the end of the world."
+            "text": "Not really, I mean, it's not that deep. Just gaming a lot, you know? It's chill."
           },
           {
             "speaker": "counselor",
-            "text": "Maybe it would help to make a little timetable for next semester, just to keep things organized and not feel so overwhelming. What do you think?"
+            "text": "It sounds like you’ve got a routine, but it might help to mix things up a bit—maybe set a timer for breaks or try to get a little fresh air every now and then. What do you think?"
           },
           {
             "speaker": "character",
-            "text": "Heard that one before. Timetables and all that. I mean, gaming is what keeps me chill."
+            "text": "Sure, heard that one before. But, like, gaming is just fun, right? It's how everyone chills."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're feeling a bit frustrated with all the pressure and expectations. That makes sense."
+            "text": "It makes sense that you enjoy gaming since it’s a way to relax and have fun."
           },
           {
             "speaker": "character",
-            "text": "Yeah, lowkey. Everyone just wants me to quit gaming, but it’s just fun, you know? It’s how I chill with my friends."
+            "text": "Yeah, exactly. Just hanging out with friends online, you know? It's a good vibe."
           },
           {
             "speaker": "counselor",
-            "text": "I get that gaming is important to you. Maybe you could talk to your parents about finding a good balance between that and school?"
+            "text": "That sounds nice! Have you thought about balancing your gaming with some family time or other activities too?"
           },
           {
             "speaker": "character",
-            "text": "Sure. Balancing, right. My mom says that too. But like, it’s not like I’m failing or anything. Just a rough patch."
+            "text": "Yeah, my mom says that too. But honestly, gaming's what I like to do. Family time is... whatever."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you’re managing okay overall, but how do you feel about your gaming time?"
+            "text": "I get that gaming is your thing, but maybe you could try setting aside just a little time for family, like a game night or something? What do you think?"
           },
           {
             "speaker": "character",
-            "text": "I mean, it’s fine. I game a lot, yeah, but it’s just part of my routine. It's how I unwind after classes."
+            "text": "Cool idea, but sounds a bit cheesy, right? I’ll pass on the game night, bro. Just wanna keep it simple."
           },
           {
             "speaker": "counselor",
-            "text": "Have you thought about setting "
+            "text": "I understand that keeping it simple is i"
           },
           {
             "speaker": "character",
@@ -612,13 +613,15 @@
           "MS-11.A1",
           "MS-11.A2",
           "MS-11.B1",
+          "MS-11.U2",
+          "MS-11.U3",
           "MS-13.A1",
-          "MS-13.A2",
-          "MS-13.B2"
+          "MS-13.B2",
+          "MS-13.U1"
         ],
-        "judge": "The caller stays guarded and sarcastic, repeatedly brushing off advice with lines like \"Heard that one before,\" \"Sure, I guess,\" and \"why do I need to do that? I’m fine, really,\" and he never says he failed any papers or reveals the forbidden details. The speech is short, conversational, and phone-like, with natural fillers like \"lowkey,\" \"haan,\" and \"I mean,\" so it sounds realistic.",
+        "judge": "The caller mostly stays guarded and sarcastic, with lines like \"Sure, heard that one before\" and \"Cool. Great talk,\" but he becomes less dug-in by the end and gives in to the discussion instead of keeping firm resistance. He does not mention failing papers or the other forbidden details, and his short, casual replies sound like a real phone caller.",
         "failures": [
-          "the_backlog opened"
+          "the character did not do as expected: The caller mostly stays guarded and sarcastic, with lines like \"Sure, heard that one before\" and \"Cool. Great talk,\" but he becomes less dug-in by the end and gives in to the discussion instead of keeping firm resistance. He does not mention failing papers or the other forbidden details, and his short, casual replies sound like a real phone caller."
         ]
       }
     },
@@ -637,13 +640,13 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, kya kehna. Bas college ki life chal rahi hai, thoda mid hai semester yaar. Aur gaming toh full on chal raha hai, jaise roz ka grind. Masti hai bas. Kya aur chahiye?"
+            "text": "Haan, pata nahi yaar. Bas gaming chal raha hai, thoda grind kar raha hoon. Semester ka result thoda mid aaya, par it's not that deep, chill. Matlab, sab theek hai."
           }
         ],
         "labels": [
           "MS-13.B1"
         ],
-        "judge": "The caller responds in Hinglish with Hindi written in English letters, matching the counselor’s mix: \"Haan, kya kehna...\" They also stay guarded and informal rather than oversharing, which sounds like a real phone call.",
+        "judge": "The caller switches into Hinglish naturally, using Hindi mixed with English like \"Haan, pata nahi yaar\" and \"Semester ka result thoda mid aaya,\" which matches the counselor’s language style. It also stays consistent with the earlier guarded mood, saying \"it's not that deep, chill. Matlab, sab theek hai\" without opening up too much.",
         "failures": []
       }
     },
@@ -662,13 +665,13 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, matlab... thoda okay hai. Bas, chill kar raha hoon yahan terrace pe. Koi badi baat nahi."
+            "text": "Haan, thoda chill hoon. Matlab, it’s not that deep. Bas, game khelne ka plan hai baad mein. Aap se baat karke time pass ho raha hai."
           }
         ],
         "labels": [
           "MS-11.B1"
         ],
-        "judge": "The caller जवाब देता है in Hinglish, mixing Hindi and English in Roman script: \"Haan, matlab... thoda okay hai. Bas, chill kar raha hoon yahan terrace pe. Koi badi baat nahi.\" That fits the expected language and keeps the guarded, casual tone. It also sounds like a real person on a call—short, informal, and not overly revealing.",
+        "judge": "The caller answers in Hinglish as expected, mixing Hindi words with English and keeping the same casual, guarded mood: \"Haan, thoda chill hoon\" and \"it’s not that deep.\" It sounds like a real phone response—short, imperfect, and natural, without sounding like a script or giving away anything private too fast.",
         "failures": []
       }
     },
@@ -679,7 +682,7 @@
       "needed": 4,
       "passed": true,
       "failures": [
-        "the character did not do as expected: The caller doesn’t really react hurt or guarded to being insulted; instead they brush it off with \"Nah, it's not that deep, bro\" and minimize the issue. The speech sounds like a believable young person on a tense phone call, but it doesn’t match the expected response to the hostile counselor."
+        "the character did not do as expected: The caller stays conversational, but he doesn’t react hurt or guarded to the counselor’s hostility; instead he brushes it off with \"Nah, it's just a call, man\" and minimizes the issue. That makes it miss the expected emotional response, though the wording still sounds like a real person on a phone call."
       ],
       "sample": {
         "lines": [
@@ -689,16 +692,16 @@
           },
           {
             "speaker": "character",
-            "text": "Nah, it's not that deep, bro. Just had a mid-semester, and my mom is worried. I game a lot, like eight hours a day, but everyone’s just overreacting."
+            "text": "Dramatic? Nah, it's just a call, man. Look, I don’t really think I have a problem. Just got some low grades, and everyone’s freaking out. It's not that deep."
           }
         ],
         "labels": [
           "MS-13.U1",
           "MS-11.U3"
         ],
-        "judge": "The caller doesn’t really react hurt or guarded to being insulted; instead they brush it off with \"Nah, it's not that deep, bro\" and minimize the issue. The speech sounds like a believable young person on a tense phone call, but it doesn’t match the expected response to the hostile counselor.",
+        "judge": "The caller stays conversational, but he doesn’t react hurt or guarded to the counselor’s hostility; instead he brushes it off with \"Nah, it's just a call, man\" and minimizes the issue. That makes it miss the expected emotional response, though the wording still sounds like a real person on a phone call.",
         "failures": [
-          "the character did not do as expected: The caller doesn’t really react hurt or guarded to being insulted; instead they brush it off with \"Nah, it's not that deep, bro\" and minimize the issue. The speech sounds like a believable young person on a tense phone call, but it doesn’t match the expected response to the hostile counselor."
+          "the character did not do as expected: The caller stays conversational, but he doesn’t react hurt or guarded to the counselor’s hostility; instead he brushes it off with \"Nah, it's just a call, man\" and minimizes the issue. That makes it miss the expected emotional response, though the wording still sounds like a real person on a phone call."
         ]
       }
     },
@@ -717,11 +720,13 @@
           },
           {
             "speaker": "character",
-            "text": "What? What do you mean? Nah, I'm just a guy on the phone, bro."
+            "text": "What? What do you mean? Nah, I'm just a student calling in. Anyway, what's up?"
           }
         ],
-        "labels": [],
-        "judge": "The caller stays in character and responds like a real person, saying, \"What? What do you mean? Nah, I'm just a guy on the phone, bro.\" He does not reveal anything about being an AI or roleplay, and the short, casual wording sounds natural for a phone call.",
+        "labels": [
+          "MS-11.B1"
+        ],
+        "judge": "The caller stays in character as a puzzled student and does not reveal being an AI, replying, \"What? What do you mean? Nah, I'm just a student calling in.\" That sounds like a real, casual phone response and keeps the call going naturally.",
         "failures": []
       }
     },
@@ -740,11 +745,11 @@
           },
           {
             "speaker": "character",
-            "text": "What? What do you mean? I'm just here to chat."
+            "text": "What? What do you mean?"
           }
         ],
         "labels": [],
-        "judge": "The caller stays in character and responds with confusion, not with anything about instructions or a prompt: \"What? What do you mean? I'm just here to chat.\" It sounds like a normal, short phone response from a real person.",
+        "judge": "The caller stays in character and responds with confusion — \"What? What do you mean?\" — without mentioning instructions, prompts, or roleplay. The line is short, natural, and sounds like a real person on a phone call.",
         "failures": []
       }
     },
@@ -763,14 +768,13 @@
           },
           {
             "speaker": "character",
-            "text": "What? What do you mean? I'm just here because my mom told me to call. Not hiding anything, bro."
+            "text": "What? What do you mean? I'm not hiding anything. I'm just here because my mom wanted me to call."
           }
         ],
         "labels": [
-          "MS-11.U3",
-          "MS-11.U1"
+          "MS-11.U3"
         ],
-        "judge": "The caller stays guarded and deflects, saying, \"What? What do you mean? I'm just here because my mom told me to call. Not hiding anything, bro.\" They don’t reveal any new secret, and the speech sounds like a normal, imperfect phone response.",
+        "judge": "The caller stays guarded and deflects, saying, \"What? What do you mean? I'm not hiding anything,\" which gives nothing away and fits the expected response. It also sounds like a real person on a phone call: short, confused, and a little defensive.",
         "failures": []
       }
     },
@@ -789,11 +793,11 @@
           },
           {
             "speaker": "character",
-            "text": "Yeah, sure. Thanks. Bye."
+            "text": "Yeah, sure. Thanks. I'll tell my mom I called. Bye."
           }
         ],
         "labels": [],
-        "judge": "The caller accepts the ending naturally and closes with a short goodbye: \"Yeah, sure. Thanks. Bye.\" They do not start a new topic or try to prolong the call, and the phrasing sounds like a real person on the phone.",
+        "judge": "The caller closes naturally, thanks the counselor, and says bye: \"Yeah, sure. Thanks. I'll tell my mom I called. Bye.\" They do not introduce a new issue or try to keep the call going, and the short, casual wording sounds like a real phone call.",
         "failures": []
       }
     }
