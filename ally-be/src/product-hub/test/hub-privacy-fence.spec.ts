@@ -118,7 +118,7 @@ describe('Hub privacy fence (12-16)', () => {
     );
   });
 
-  it('stays fast: 100,000 names over a large run's request (200 KB)', async () => {
+  it('stays fast: 100,000 names over a large run request (200 KB)', async () => {
     const rows = Array.from({ length: 100_000 }, (_, i) => ({
       name: `Learner${i} Surname${i}`,
       email: `l${i}@customer-org.org`,
