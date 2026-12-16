@@ -120,7 +120,8 @@ export const MISTAKE_COPY: Record<MistakeKey, MistakeCopy> = {
   },
   pack_mismatch: {
     what: 'Its safety rules don’t match its subject',
-    why: 'Health or money questions get the wrong rules.',
+    // FX15 B-C12: the why fits every pack; the bot's own reason is the detail (SUBJECT_REASON).
+    why: 'Questions on its subject get the wrong rules.',
     fix: 'Use the matching safety rules. This needs your click.',
     lever: 'safety_pack',
   },
@@ -239,21 +240,39 @@ const SUBJECTS: readonly { pack: SafetyPackId; words: RegExp }[] = [
     words:
       /loan|savings|bank|credit|interest rate|insurance|tax|legal|lawyer|tenan|rent(al)? (law|rights)|pension|बचत|कर्ज़|loan|paisa|udhaar/i,
   },
-  {
-    pack: SafetyPackId.MINORS,
-    words:
-      /teen|teenager|under 18|under-18|children|kids|youth|adolescent|बच्चे|kishore/i,
-  },
 ];
 
-/** The rules a bot's purpose calls for, or null when its words name no sensitive subject. */
+/**
+ * The reason shown with `pack_mismatch`, one per pack it can ask for.
+ * COPY: needs approval (FX15 B-C12, child-safety wording).
+ */
+export const SUBJECT_REASON: Readonly<Partial<Record<SafetyPackId, string>>> = {
+  [SafetyPackId.MENTAL_HEALTH]:
+    'Its purpose is about mental health or emotional support, and it uses the standard rules.',
+  [SafetyPackId.MEDICAL]:
+    'Its purpose is about health care, and it uses the standard rules.',
+  [SafetyPackId.PHARMACY]:
+    'Its purpose is about medicines, and it uses the standard rules.',
+  [SafetyPackId.LEGAL_FINANCIAL]:
+    'Its purpose is about money or legal matters, and it uses the standard rules.',
+  [SafetyPackId.MINORS]:
+    'It is set for an audience that includes people under 18, and it uses the standard rules.',
+};
+
+/**
+ * The rules a bot calls for, or null when nothing names a sensitive subject. Its words name a
+ * subject; the rules for young people follow its audience setting alone (FX15 B-C12): a word list
+ * read "workshops for children (8-14) and adults" as a children's service and blocked go-live.
+ */
 export function subjectPack(
   values: MistakeFacts['values'],
 ): SafetyPackId | null {
   const words = [values.purpose, values.purposeNote, values.audience]
     .map(text)
     .join(' ');
-  return SUBJECTS.find((s) => s.words.test(words))?.pack ?? null;
+  const named = SUBJECTS.find((s) => s.words.test(words))?.pack;
+  if (named) return named;
+  return values.audienceAge === 'includes_minors' ? SafetyPackId.MINORS : null;
 }
 
 /**
@@ -344,7 +363,8 @@ export function findMistakes(facts: MistakeFacts): Mistake[] {
 
   const subject = subjectPack(values);
   if (subject && pack === SafetyPackId.STANDARD) {
-    found.push({ key: 'pack_mismatch' });
+    const reason = SUBJECT_REASON[subject];
+    found.push({ key: 'pack_mismatch', ...(reason ? { detail: reason } : {}) });
   }
 
   if (pack !== SafetyPackId.STANDARD) {
