@@ -147,7 +147,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="skills",
         status="ready",
         scope="recipe",
-        version="2.0.0",
+        version="2.3.0",
         summary=(
             "Fifteen micro skills a roleplay can focus on, one per ENACT "
             "competency, each with helpful and unhelpful behaviours in our "
@@ -164,7 +164,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="skills",
         status="ready",
         scope="recipe",
-        version="2.1.0",
+        version="2.4.0",
         summary=(
             "A warm-lane agent that labels each counselor turn with the helpful "
             "and unhelpful behaviours of the roleplay's focus skills, with the "
@@ -553,7 +553,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="story",
         status="ready",
         scope="recipe",
-        version="1.3.0",
+        version="1.4.0",
         summary=(
             "One phone call with one character: the opening line, the warm lane "
             "after every counselor turn, the report on the focus skills, the live "
@@ -573,7 +573,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="testing",
         status="ready",
         scope="lab",
-        version="1.3.0",
+        version="1.4.1",
         summary=(
             "AI counselors that play any roleplay by text, each following a "
             "synthetic learner's style turn by turn. Test cases use them to play "
@@ -764,7 +764,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="testing",
         status="ready",
         scope="lab",
-        version="1.0.0",
+        version="1.2.0",
         summary=(
             "Before counselors: the skill gap (a good listener must beat every "
             "poor practice player by a full skill level), the story stamp that "

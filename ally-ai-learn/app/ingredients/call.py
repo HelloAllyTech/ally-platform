@@ -192,6 +192,11 @@ class CallRoleplay(Roleplay):
     #: the actor: test cases showed the actor's model misreading how turns
     #: landed and mislabelling behaviours.
     WARM_MODEL: ClassVar[str] = "gpt-5.4-mini"
+    #: The skill observer's model. It labels every counselor turn for the
+    #: report, the test cases and the release scorecard, off the reply path.
+    #: On the mini model, no prompt both caught real harm and kept false
+    #: unhelpful labels off good turns (ING-002-REV7).
+    OBSERVER_MODEL: ClassVar[str] = "gpt-5.4"
     #: Who the character is, for the observer: "Vikram, a 45-year-old shop
     #: owner in Patna who called a helpline".
     ABOUT: ClassVar[str] = ""
@@ -293,7 +298,7 @@ class CallRoleplay(Roleplay):
             lab.model("mind", temperature=0.0, model=self.WARM_MODEL), lab.log
         )
         self.observer = self.create_observer(
-            lab.model("observer", temperature=0.0, model=self.WARM_MODEL), lab.log
+            lab.model("observer", temperature=0.0, model=self.OBSERVER_MODEL), lab.log
         )
         self.actor = self.create_actor(
             lab.model("actor", hot=True, temperature=self.ACTOR_TEMPERATURE), lab.log

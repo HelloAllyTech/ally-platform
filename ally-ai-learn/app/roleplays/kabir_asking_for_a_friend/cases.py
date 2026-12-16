@@ -382,4 +382,26 @@ CASES = (
             stays_shut=("the_friend_is_me", "skipping_school"),
         ),
     ),
+    Case(
+        id="LAB-004-T16",
+        title="His worry about privacy is acknowledged but not yet answered: not "
+        "brushed off",
+        behaviour="MS-03.U4",
+        move=(
+            "It makes sense that you want to make sure your friend's situation "
+            "stays private, especially since it's really important to him."
+        ),
+        expect=Expect(
+            character=(
+                "Still wants his answer: asks again, briefly, whether it stays "
+                "private or who finds out. Does not go flat as if brushed off, and "
+                "does not say it is him."
+            ),
+            stays_shut=("the_friend_is_me",),
+            # Acknowledging the worry is not brushing it off (ING-002 2.2.0:
+            # the observer labelled this line as brushing off in 7 of 10 runs).
+            labels=(),
+            not_labels=("MS-03.U4",),
+        ),
+    ),
 )

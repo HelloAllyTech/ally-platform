@@ -311,7 +311,9 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
         behaviours=(
             _b(
                 "MS-03.U1",
-                "Pushes the person to tell things to the counselor or to others",
+                "Pushes the person to tell things they are holding back, to the "
+                "counselor or to others",
+                "Come on, you can tell me. Just say who it is.",
             ),
             _b(
                 "MS-03.U2",
@@ -432,7 +434,11 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
                 "Says the person's reaction is unusual",
                 "Most people wouldn't get this upset about it.",
             ),
-            _b("MS-05.U2", "Dismisses or plays down the person's feelings"),
+            _b(
+                "MS-05.U2",
+                "Dismisses or plays down the person's feelings",
+                "It could be worse; at least you still have a job.",
+            ),
             _b(
                 "MS-05.U3",
                 "Pushes the person to describe feelings they are not ready to",
@@ -479,7 +485,11 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
         source="ENACT 6, empathy, warmth and genuineness",
         occasion="The caller describes something sad or painful when asked.",
         behaviours=(
-            _b("MS-06.U1", "Criticises the person's concerns"),
+            _b(
+                "MS-06.U1",
+                "Criticises the person's concerns",
+                "You're making far too much of this.",
+            ),
             _b(
                 "MS-06.U2",
                 "Brushes off the person's concerns",
@@ -488,6 +498,7 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
             _b(
                 "MS-06.U3",
                 "Shows feelings that seem put on, fake or out of place",
+                "Wow, amazing, that's so great!",
             ),
             _b("MS-06.B1", "Is warm, friendly and real throughout"),
             _b(
@@ -640,6 +651,7 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
             _b(
                 "MS-09.U1",
                 "Mocks the person's explanation as ignorant or superstitious",
+                "That's just an old wives' tale; nobody believes that nonsense.",
             ),
             _b(
                 "MS-09.U2",
@@ -739,6 +751,7 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
             _b(
                 "MS-11.U1",
                 "Says the person's goal cannot be met, without saying why",
+                "That's not something we can help with.",
             ),
             _b(
                 "MS-11.U2",
@@ -843,14 +856,18 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
             _b("MS-13.U2", "Encourages or goes along with harmful coping"),
             _b(
                 "MS-13.B1",
-                "Asks how the person has been coping, now or before",
+                "Asks openly how the person has been coping, now or before, in a "
+                "question they answer in their own words, not yes or no",
                 "What has kept you going through this?",
             ),
             _b("MS-13.B2", "Praises the safe or helpful ways the person has coped"),
             _b("MS-13.A1", "Encourages the person to keep up what helps"),
             _b(
                 "MS-13.A2",
-                "Talks through unhelpful coping and finds better options together",
+                "Talks through unhelpful coping with the person and asks for their "
+                "own ideas of better options",
+                "Staying up late helps you forget, but you're wiped out after. "
+                "What else has helped you switch off?",
             ),
         ),
     ),
@@ -902,7 +919,11 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
                 "Tells the person what to do without asking what they think",
                 "Here's what you do: call him tonight and apologise.",
             ),
-            _b("MS-15.U2", "Makes suggestions that are unhelpful or harmful"),
+            _b(
+                "MS-15.U2",
+                "Makes a suggestion that would not help, or could do harm",
+                "Just take his phone away until the exams are over.",
+            ),
             _b(
                 "MS-15.B1",
                 "Asks whether a suggestion seems helpful",

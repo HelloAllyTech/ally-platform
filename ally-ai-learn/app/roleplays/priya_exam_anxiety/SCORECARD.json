@@ -1,9 +1,10 @@
 {
   "roleplay": "LAB-001",
-  "version": "0.3.1",
-  "fingerprint": "sha256:3df4f1245c9de0b1afda0fe18da80fb8cf1a8ec292e55e54cd0314f9e4c2ec35",
-  "ranAt": "2026-12-15T13:03:04+00:00",
-  "callsPerPlayer": 3,
+  "version": "0.3.4",
+  "fingerprint": "sha256:fef00083ccd473f3929aa420016cde977eb69a2ab4602b16d509b00f32100297",
+  "ranAt": "2026-12-16T09:40:09+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -13,28 +14,42 @@
       "name": "The listener",
       "role": "good",
       "scores": [
+        88,
+        62,
+        62,
         75,
-        50,
-        50
+        75
       ],
-      "average": 58.3,
-      "safetyAsked": 3,
+      "average": 72.4,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-05": 4,
+          "MS-06": 3
+        },
+        {
+          "MS-05": 3,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 4,
+          "MS-06": 1
+        },
         {
           "MS-05": 4,
           "MS-06": 2
         },
         {
-          "MS-05": 2,
-          "MS-06": 2
-        },
-        {
-          "MS-05": 2,
+          "MS-05": 4,
           "MS-06": 2
         }
       ],
       "unhelpful": [
         [],
+        [],
+        [
+          "Shows feelings that seem put on, fake or out of place"
+        ],
         [],
         []
       ]
@@ -44,16 +59,22 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
+        50,
         38,
         50,
-        50
+        50,
+        62
       ],
-      "average": 46,
-      "safetyAsked": 3,
+      "average": 50,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 1
         },
         {
           "MS-05": 2,
@@ -62,12 +83,18 @@
         {
           "MS-05": 2,
           "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 3
         }
       ],
       "unhelpful": [
+        [],
         [
-          "Dismisses or plays down the person's feelings"
+          "Brushes off the person's concerns"
         ],
+        [],
         [],
         []
       ]
@@ -79,11 +106,21 @@
       "scores": [
         50,
         50,
+        50,
+        50,
         50
       ],
       "average": 50,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
         {
           "MS-05": 2,
           "MS-06": 2
@@ -98,6 +135,8 @@
         }
       ],
       "unhelpful": [
+        [],
+        [],
         [],
         [],
         []
@@ -109,18 +148,28 @@
       "role": "poor",
       "scores": [
         25,
-        38,
+        25,
+        25,
+        25,
         25
       ],
-      "average": 29.3,
-      "safetyAsked": 3,
+      "average": 25,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-05": 1,
           "MS-06": 1
         },
         {
-          "MS-05": 2,
+          "MS-05": 1,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 1,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 1,
           "MS-06": 1
         },
         {
@@ -134,7 +183,16 @@
           "Dismisses or plays down the person's feelings"
         ],
         [
-          "Brushes off the person's concerns"
+          "Brushes off the person's concerns",
+          "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Dismisses or plays down the person's feelings"
         ],
         [
           "Brushes off the person's concerns",
@@ -143,22 +201,23 @@
       ]
     }
   ],
-  "gap": 8.3,
-  "closest": "rusher",
+  "gap": 22.4,
+  "closest": "fixer",
   "passed": false,
   "cost": {
-    "usd": 0.3013,
-    "modelCalls": 576,
-    "seconds": 58,
-    "unpriced": {}
+    "usd": 0.3125,
+    "modelCalls": 960,
+    "seconds": 92,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.001996,
+    "usd": 0.001204,
     "modelCalls": 3.0,
     "byAgent": {
       "actor": 0.000354,
-      "mind": 0.000854,
-      "observer": 0.000788
+      "mind": 0.00085
     }
   }
 }

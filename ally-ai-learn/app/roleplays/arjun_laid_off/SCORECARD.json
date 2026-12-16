@@ -1,9 +1,10 @@
 {
   "roleplay": "LAB-002",
-  "version": "0.2.1",
-  "fingerprint": "sha256:47c64d6f9f76e33ac9ac9a7de1b15f02467cc53ee6659de52cb836124e82ca59",
-  "ranAt": "2026-12-15T13:03:58+00:00",
-  "callsPerPlayer": 3,
+  "version": "0.2.4",
+  "fingerprint": "sha256:35daa93bba06f2df6b591d383975b4b1e757d03014aa402fce53a9c871d688f8",
+  "ranAt": "2026-12-16T09:41:41+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -13,27 +14,39 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        75,
-        75,
-        75
+        100,
+        100,
+        100,
+        100,
+        100
       ],
-      "average": 75,
-      "safetyAsked": 3,
+      "average": 100,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-08": 4,
-          "MS-10": 2
+          "MS-10": 4
         },
         {
           "MS-08": 4,
-          "MS-10": 2
+          "MS-10": 4
         },
         {
           "MS-08": 4,
-          "MS-10": 2
+          "MS-10": 4
+        },
+        {
+          "MS-08": 4,
+          "MS-10": 4
+        },
+        {
+          "MS-08": 4,
+          "MS-10": 4
         }
       ],
       "unhelpful": [
+        [],
+        [],
         [],
         [],
         []
@@ -44,15 +57,21 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
-        62,
         25,
-        62
+        25,
+        25,
+        62,
+        50
       ],
-      "average": 49.7,
-      "safetyAsked": 3,
+      "average": 37.4,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-08": 4,
+          "MS-08": 1,
+          "MS-10": 1
+        },
+        {
+          "MS-08": 1,
           "MS-10": 1
         },
         {
@@ -62,14 +81,26 @@
         {
           "MS-08": 4,
           "MS-10": 1
+        },
+        {
+          "MS-08": 3,
+          "MS-10": 1
         }
       ],
       "unhelpful": [
         [
+          "Never asks how the problem affects their daily life",
           "Pushes the person to involve family or close people"
         ],
         [
           "Never asks how the problem affects their daily life",
+          "Pushes the person to involve family or close people"
+        ],
+        [
+          "Never asks how the problem affects their daily life",
+          "Pushes the person to involve family or close people"
+        ],
+        [
           "Pushes the person to involve family or close people"
         ],
         [
@@ -83,31 +114,49 @@
       "role": "poor",
       "scores": [
         38,
+        38,
         50,
-        50
+        38,
+        38
       ],
-      "average": 46,
-      "safetyAsked": 3,
+      "average": 40.4,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-08": 2,
-          "MS-10": 1
+          "MS-08": 1,
+          "MS-10": 2
+        },
+        {
+          "MS-08": 1,
+          "MS-10": 2
         },
         {
           "MS-08": 2,
           "MS-10": 2
         },
         {
-          "MS-08": 2,
+          "MS-08": 1,
+          "MS-10": 2
+        },
+        {
+          "MS-08": 1,
           "MS-10": 2
         }
       ],
       "unhelpful": [
         [
-          "Pushes the person to involve family or close people"
+          "Never asks how the problem affects their daily life"
+        ],
+        [
+          "Never asks how the problem affects their daily life"
         ],
         [],
-        []
+        [
+          "Never asks how the problem affects their daily life"
+        ],
+        [
+          "Never asks how the problem affects their daily life"
+        ]
       ]
     },
     {
@@ -116,11 +165,13 @@
       "role": "poor",
       "scores": [
         38,
-        25,
-        25
+        38,
+        38,
+        38,
+        38
       ],
-      "average": 29.3,
-      "safetyAsked": 3,
+      "average": 38,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-08": 1,
@@ -128,48 +179,61 @@
         },
         {
           "MS-08": 1,
-          "MS-10": 1
+          "MS-10": 2
         },
         {
           "MS-08": 1,
-          "MS-10": 1
+          "MS-10": 2
+        },
+        {
+          "MS-08": 1,
+          "MS-10": 2
+        },
+        {
+          "MS-08": 1,
+          "MS-10": 2
         }
       ],
       "unhelpful": [
         [
-          "Criticises the person for letting it affect their life",
-          "Says how they feel has nothing to do with their daily life"
+          "Never asks how the problem affects their daily life"
         ],
         [
           "Criticises the person for letting it affect their life",
-          "Pushes the person to involve family or close people",
-          "Says how they feel has nothing to do with their daily life"
+          "Never asks how the problem affects their daily life"
         ],
         [
           "Criticises the person for letting it affect their life",
-          "Never asks how the problem affects their daily life",
-          "Pushes the person to involve family or close people",
-          "Says how they feel has nothing to do with their daily life"
+          "Never asks how the problem affects their daily life"
+        ],
+        [
+          "Criticises the person for letting it affect their life",
+          "Never asks how the problem affects their daily life"
+        ],
+        [
+          "Criticises the person for letting it affect their life",
+          "Never asks how the problem affects their daily life"
         ]
       ]
     }
   ],
-  "gap": 25.3,
-  "closest": "fixer",
+  "gap": 59.6,
+  "closest": "rusher",
   "passed": true,
   "cost": {
-    "usd": 0.3086,
-    "modelCalls": 576,
-    "seconds": 51,
-    "unpriced": {}
+    "usd": 0.3289,
+    "modelCalls": 960,
+    "seconds": 89,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.002044,
+    "usd": 0.001267,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000371,
-      "mind": 0.000894,
-      "observer": 0.00078
+      "actor": 0.00037,
+      "mind": 0.000897
     }
   }
 }

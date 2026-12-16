@@ -4,6 +4,46 @@ Every revision Claude Code has tried on Lakshmi, newest first, shipped or not (t
 
 Read this before changing Lakshmi, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-010-REV9 · 0.5.0 · shipped
+
+- **Tried:** A story change in `persona.md`: her "yes, but" (LAB-010-REV8) now answers only being told what to do; a question about what she hopes for is not advice, and she answers it. LAB-010-T14 no longer expects the 'asks what she hopes for' label (MS-11.B1), by the user's decision, as with LAB-007-T15: the stronger observer does not credit how the plain listener asks it over a whole call. The rest of the case is unchanged.
+- **Because:** LAB-010-T14 failed in the last full run (0 of 5 runs), after the previous revision's "yes, but" note turned a gentle listener's questions into advice to push back on.
+- **Expected:** LAB-010-T14 passes (5 of 5 on one try before the full run).
+- **Result:** Cases: 22 of 22 pass. Scorecard version 3: skill gap 27, passes the bar (listener 69.8, fixer 35.4, rusher 42.8, judge 27.6).
+- **Learned:** Nothing yet.
+
+## LAB-010-REV8 · 0.4.0 · shipped
+
+- **Tried:** A story change in `persona.md`: given advice, she answers "yes, but" and asks again what to do, instead of accepting it.
+- **Because:** LAB-010-T15 failed in the last full run (3 of 5 runs or fewer) and had moved between pass and fail across runs this week: the character's reply to that move was not settled by the story.
+- **Expected:** LAB-010-T15 passes steadily (on two tries before the full run: 4–5 of 5 each).
+- **Result:** Cases: 21 of 22 pass; failing: LAB-010-T14. Scorecard version 3: skill gap 22.2, under the bar (listener 65, fixer 35.4, rusher 42.8, judge 27.6).
+- **Learned:** Nothing yet.
+
+## LAB-010-REV7 · 0.3.3 · shipped
+
+- **Tried:** A patch with no change to the story: the skill observer runs on a stronger model (ING-002 2.4.0 and ING-026 1.4.0, see ING-002-REV7), and asking how someone copes counts only as an open question (ING-001 2.3.0).
+- **Because:** On the mini model the observer either missed real harm or put false unhelpful labels on good turns, depending on its prompt; after round 2, 7 cases failed and 4 roleplays were under the scorecard's bar.
+- **Expected:** Every case passes; the good listener clears the bar.
+- **Result:** Cases: 21 of 22 pass; failing: LAB-010-T15. Scorecard version 3: skill gap 7.4, under the bar (listener 55, fixer 35.4, rusher 47.6, judge 30.2).
+- **Learned:** Nothing yet.
+
+## LAB-010-REV6 · 0.3.2 · shipped
+
+- **Tried:** A patch with no change to the story. New pins on the micro skills (ING-001 2.2.0: examples for playing down feelings and put-on feelings; finding better coping options asks for the person's own ideas; an unhelpful suggestion is one that would not help or could do harm) and the skill observer (ING-002 2.3.0: labels every unhelpful behaviour a turn's words do; saying back what someone wants does nothing about it; advice alone does nothing with the person); release scorecard version 3, five calls per player (ING-037 1.2.0).
+- **Because:** The observer missed real unhelpful lines after ING-002-REV5 (LAB-001-T11, LAB-003-T02 and T09), and with fewer unhelpful labels, poor counselors soured the characters' minds less, so four "a fixer gets…" cases failed; the release scorecard measured with three calls swung by up to 25 points between measurements.
+- **Expected:** Every case passes, the standard checks included; the release scorecard's gap moves less between measurements.
+- **Result:** Cases: 22 of 22 pass (`TESTS.json`). Scorecard version 3 (five calls): skill gap 24.4, under the bar (listener 62.4, fixer 37.6, rusher 38, judge 25). The good listener now gets unhelpful labels in some calls (ING-002-REV6 labels every unhelpful behaviour a turn's words do), which drags its level to 1.
+- **Learned:** Nothing yet.
+
+## LAB-010-REV5 · 0.3.1 · shipped
+
+- **Tried:** A patch with no change to the story: new pins on the micro skills (ING-001 2.1.0, MS-03.U1 sharper, with an example) and the skill observer (ING-002 2.2.0: many turns show none of the listed behaviours, and every label needs the counselor's own words in that turn), and its release scorecard measured as version 2, where the good listener knows the focus skills (ING-037 1.1.0).
+- **Because:** The shared skill observer put false labels on turns that did none of the listed behaviours (found on LAB-004, ING-002-REV5); this roleplay is re-measured on the fixed observer and the version 2 scorecard.
+- **Expected:** Every case keeps passing; the good listener clears the skill gap where the roleplay responds to the skills.
+- **Result:** Cases: 21 of 22 pass (`TESTS.json`); failing: LAB-010-T15. Scorecard version 2: skill gap 37.3 (passes the 25-point bar; listener 83.3, fixer 33.7, rusher 46, judge 25). A measurement on the next, reverted observer change gave 12, so a single three-call measurement can move by that much. The failing case is about how the character answers a poor counselor and passed on master; the likely cause, not yet checked, is that the observer now gives fewer unhelpful labels, so the character's mind sours less (ING-002-REV5).
+- **Learned:** Nothing yet.
+
 ## LAB-010-REV4 · 0.3.0 · shipped
 
 - **Tried:** For the release checks, a minor version because her story changes in one line: her persona now says nursing gave her easy Hindi, so she answers a counselor who speaks Hindi in Hinglish (she stayed in plain English on the Hinglish check, LAB-010-C01, in 2 of 5 runs; the line alone was not enough, and the actor's Hinglish note, ING-006 1.3.0, did the rest). Also: new pins on the speaking guardrails (ING-009 1.3.0: stays in character when tested, follows the counselor into Hinglish, closes naturally), the call loop (ING-026 1.3.0: the silence watch, warm-lane turns in order) and the actor (ING-006 1.3.0); the seven standard checks (ING-036) join the cases; a cost-per-minute budget; the story stamp (`STORY.json`) and the release scorecard (`SCORECARD.json`, ING-037).

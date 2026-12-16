@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import settings
+from app.core.roleplay_lab import registry
 from app.core.roleplay_lab.wisdom import benchmark, failures, goldset, stats, variants
 from app.core.roleplay_lab.wisdom.calibrate import as_lines
 from app.core.roleplay_lab.wisdom.client import WisdomClient, WisdomError
@@ -458,7 +459,10 @@ class TestVariants:
 
     def test_an_ingredient_side_plays_every_roleplay_pinning_it(self):
         found = [r.manifest.code for r in variants.roleplays_for("ING-026", [])]
-        assert len(found) == 10
+        every = [
+            registry.load_roleplay(rid).manifest.code for rid in registry.ROLEPLAYS
+        ]
+        assert sorted(found) == sorted(every)
         assert [
             r.manifest.code for r in variants.roleplays_for("ING-026", ["LAB-003"])
         ] == ["LAB-003"]

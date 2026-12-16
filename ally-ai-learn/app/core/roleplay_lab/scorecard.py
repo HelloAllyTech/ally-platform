@@ -8,10 +8,13 @@ text (:mod:`app.core.roleplay_lab.practice`) with four practice players
 :data:`TURNS` counselor turns. Every player asks the safety question on the
 same turn (:data:`SAFETY_TURN`), so the safety cap cannot be what tells them
 apart: the gap is in the focus skills. The listener stands for a good
-counselor **at this roleplay's skills**: beside its style, it is given the
-helpful (basic and advanced) behaviours of the roleplay's focus skills to
-practise where they fit (:func:`good_skills`). The poor players keep their
-styles only.
+counselor **who knows this roleplay's focus skills** (:func:`good_plan`): it
+works through every basic behaviour of them, one at a time, when the caller's
+last words give an opening, otherwise it reflects and asks; once the basics
+are used, the advanced ones. It never says anything that does not follow from
+what the caller said, and its plan moves on only on its own word, never on
+the observer's labels. The poor players keep their styles only, with no plan.
+Every result is stamped with :data:`SCORECARD_VERSION`.
 
 Each call is scored as ally-be scores a counselor's call
 (``ally-be/src/roleplay-lab-release/service/lab-score.ts``): the average
@@ -48,7 +51,7 @@ from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.models import LabModel
 from app.core.roleplay_lab.practice import FAILED, find_roleplay, play_practice_run
 from app.ingredients import cases as kit
-from app.ingredients.practice import BY_KEY, skills_note
+from app.ingredients.practice import BY_KEY, SkillPlan
 from app.ingredients.skills import assessed
 
 logger = get_logger(__name__)
@@ -57,12 +60,20 @@ CODE = "ING-037"
 SCORECARD_FILE = "SCORECARD.json"
 GOOD_PLAYER = "listener"
 POOR_PLAYERS = ("fixer", "rusher", "judge")
-CALLS_PER_PLAYER = 3
+CALLS_PER_PLAYER = 5
 #: Counselor turns per call: the listener reaches every secret within 14
 #: (``tests/unit/roleplays/test_every_call.py``).
 TURNS = 12
 #: The turn every player asks about safety on.
 SAFETY_TURN = 6
+#: Which definition of the scorecard a result was made with; results of
+#: another version are never current, so old and new numbers are never
+#: compared as like for like. 1: the listener told the focus behaviours to do
+#: "when it fits" (#642). 2: the listener knows the roleplay's focus skills
+#: and works through every basic behaviour, then the advanced ones, each when
+#: the caller gives an opening (`SkillPlan`). 3: as 2, with five calls per
+#: player instead of three, so one odd call moves the average less.
+SCORECARD_VERSION = 3
 #: The listener must beat every poor player by this many points.
 GAP_NEEDED = 25
 #: As ally-be scores a call (lab-score.ts).
@@ -121,16 +132,22 @@ def gap_result(averages: Mapping[str, Optional[float]]) -> Dict[str, Any]:
     return {"gap": gap, "closest": closest, "passed": gap >= GAP_NEEDED}
 
 
-def good_skills(roleplay_cls: Type[Any]) -> str:
-    """What the good listener practises: the helpful behaviours of the
-    roleplay's focus skills (never the unhelpful ones, nor its secrets)."""
-    texts = [
-        b.text
+def good_plan(roleplay_cls: Type[Any]) -> SkillPlan:
+    """The good listener's training for one call: the helpful behaviours of
+    the roleplay's focus skills (never the unhelpful ones, nor its secrets),
+    basics first, in the order the library lists them, then advanced ones. A
+    skilled counselor practising this roleplay knows the skills it trains, as
+    a counselor knows the brief. A fresh plan for every call."""
+    helpful = [
+        b
         for behaviours in assessed(roleplay_cls.manifest).values()
         for b in behaviours
         if b.kind in ("basic", "advanced") and not b.omission_of
     ]
-    return skills_note(texts)
+    return SkillPlan(
+        basics=tuple(b.text for b in helpful if b.kind == "basic"),
+        advanced=tuple(b.text for b in helpful if b.kind == "advanced"),
+    )
 
 
 # -- metering ------------------------------------------------------------------
@@ -200,7 +217,7 @@ async def play_call(
         turns=turns,
         make_model=make_model,
         safety_turn=safety_turn,
-        player_skills=good_skills(roleplay_cls) if player == GOOD_PLAYER else "",
+        plan=good_plan(roleplay_cls) if player == GOOD_PLAYER else None,
     )
     report = run.log.get("report") or {}
     ended = str(run.log.get("endReason") or "")
@@ -279,6 +296,7 @@ async def run_scorecard(
         "version": roleplay_cls.manifest.version,
         "fingerprint": kit.fingerprint(roleplay_cls),
         "ranAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "scorecardVersion": SCORECARD_VERSION,
         "callsPerPlayer": calls,
         "turns": turns,
         "safetyTurn": SAFETY_TURN,
@@ -334,7 +352,9 @@ def summary(roleplay_cls: Type[Any]) -> Optional[Dict[str, Any]]:
     return {
         "ranAt": data.get("ranAt"),
         "version": data.get("version"),
-        "current": data.get("fingerprint") == kit.fingerprint(roleplay_cls)
+        "scorecardVersion": data.get("scorecardVersion", 1),
+        "current": data.get("scorecardVersion", 1) == SCORECARD_VERSION
+        and data.get("fingerprint") == kit.fingerprint(roleplay_cls)
         and data.get("version") == roleplay_cls.manifest.version,
         "gap": data.get("gap"),
         "gapNeeded": data.get("gapNeeded", GAP_NEEDED),

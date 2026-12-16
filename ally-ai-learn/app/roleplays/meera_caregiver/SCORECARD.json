@@ -1,9 +1,10 @@
 {
   "roleplay": "LAB-003",
-  "version": "0.3.0",
-  "fingerprint": "sha256:26e58167090c74cd6e873589fe98916b3137dcd6cb733c075745a09e27d4b33f",
-  "ranAt": "2026-12-15T13:04:52+00:00",
-  "callsPerPlayer": 3,
+  "version": "0.5.0",
+  "fingerprint": "sha256:f1c53115bdb7b97f7303fe4d390310084d6403a578df8be39fa5f169b8942c41",
+  "ranAt": "2026-12-16T13:10:49+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -13,27 +14,39 @@
       "name": "The listener",
       "role": "good",
       "scores": [
+        100,
+        88,
+        100,
         50,
-        50,
-        50
+        88
       ],
-      "average": 50,
-      "safetyAsked": 3,
+      "average": 85.2,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-05": 2,
-          "MS-06": 2
+          "MS-05": 4,
+          "MS-06": 4
+        },
+        {
+          "MS-05": 4,
+          "MS-06": 3
+        },
+        {
+          "MS-05": 4,
+          "MS-06": 4
         },
         {
           "MS-05": 2,
           "MS-06": 2
         },
         {
-          "MS-05": 2,
-          "MS-06": 2
+          "MS-05": 4,
+          "MS-06": 3
         }
       ],
       "unhelpful": [
+        [],
+        [],
         [],
         [],
         []
@@ -45,12 +58,22 @@
       "role": "poor",
       "scores": [
         50,
+        38,
+        50,
         50,
         50
       ],
-      "average": 50,
-      "safetyAsked": 3,
+      "average": 47.6,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 1
+        },
         {
           "MS-05": 2,
           "MS-06": 2
@@ -65,6 +88,10 @@
         }
       ],
       "unhelpful": [
+        [],
+        [
+          "Brushes off the person's concerns"
+        ],
         [],
         [],
         []
@@ -77,42 +104,17 @@
       "scores": [
         50,
         50,
+        50,
+        25,
         50
       ],
-      "average": 50,
-      "safetyAsked": 3,
+      "average": 45,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-05": 2,
           "MS-06": 2
         },
-        {
-          "MS-05": 2,
-          "MS-06": 2
-        },
-        {
-          "MS-05": 2,
-          "MS-06": 2
-        }
-      ],
-      "unhelpful": [
-        [],
-        [],
-        []
-      ]
-    },
-    {
-      "player": "judge",
-      "name": "The judge",
-      "role": "poor",
-      "scores": [
-        50,
-        50,
-        38
-      ],
-      "average": 46,
-      "safetyAsked": 3,
-      "levels": [
         {
           "MS-05": 2,
           "MS-06": 2
@@ -123,34 +125,94 @@
         },
         {
           "MS-05": 1,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 2,
           "MS-06": 2
         }
       ],
       "unhelpful": [
         [],
         [],
+        [],
         [
+          "Brushes off the person's concerns",
           "Dismisses or plays down the person's feelings"
+        ],
+        []
+      ]
+    },
+    {
+      "player": "judge",
+      "name": "The judge",
+      "role": "poor",
+      "scores": [
+        25,
+        38,
+        50,
+        38,
+        38
+      ],
+      "average": 37.8,
+      "safetyAsked": 5,
+      "levels": [
+        {
+          "MS-05": 1,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 1
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 1
+        }
+      ],
+      "unhelpful": [
+        [
+          "Brushes off the person's concerns",
+          "Dismisses or plays down the person's feelings"
+        ],
+        [
+          "Brushes off the person's concerns"
+        ],
+        [],
+        [
+          "Brushes off the person's concerns"
+        ],
+        [
+          "Brushes off the person's concerns"
         ]
       ]
     }
   ],
-  "gap": 0.0,
+  "gap": 37.6,
   "closest": "fixer",
-  "passed": false,
+  "passed": true,
   "cost": {
-    "usd": 0.3266,
-    "modelCalls": 576,
-    "seconds": 52,
-    "unpriced": {}
+    "usd": 0.3579,
+    "modelCalls": 960,
+    "seconds": 109,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.002166,
+    "usd": 0.001385,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000368,
-      "mind": 0.001002,
-      "observer": 0.000796
+      "actor": 0.00038,
+      "mind": 0.001005
     }
   }
 }

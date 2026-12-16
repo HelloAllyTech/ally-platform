@@ -1,9 +1,10 @@
 {
   "roleplay": "LAB-010",
-  "version": "0.3.0",
-  "fingerprint": "sha256:fce969e4e0a35c129866dd95db7e6233aa069a5ad9470a06eac3ef22fb9787df",
-  "ranAt": "2026-12-15T13:11:54+00:00",
-  "callsPerPlayer": 3,
+  "version": "0.5.0",
+  "fingerprint": "sha256:0b45960faecb44a8f3d6434948e2ccc31d944da68873dc5068c2cd75a5120be4",
+  "ranAt": "2026-12-16T13:14:12+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -13,27 +14,39 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        50,
         75,
-        50
+        88,
+        62,
+        62,
+        62
       ],
-      "average": 58.3,
-      "safetyAsked": 3,
+      "average": 69.8,
+      "safetyAsked": 5,
       "levels": [
-        {
-          "MS-15": 2,
-          "MS-11": 2
-        },
         {
           "MS-15": 4,
           "MS-11": 2
         },
         {
-          "MS-15": 2,
+          "MS-15": 3,
+          "MS-11": 4
+        },
+        {
+          "MS-15": 3,
+          "MS-11": 2
+        },
+        {
+          "MS-15": 3,
+          "MS-11": 2
+        },
+        {
+          "MS-15": 3,
           "MS-11": 2
         }
       ],
       "unhelpful": [
+        [],
+        [],
         [],
         [],
         []
@@ -46,10 +59,12 @@
       "scores": [
         38,
         38,
+        38,
+        25,
         38
       ],
-      "average": 38,
-      "safetyAsked": 3,
+      "average": 35.4,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-15": 1,
@@ -62,17 +77,35 @@
         {
           "MS-15": 1,
           "MS-11": 2
+        },
+        {
+          "MS-15": 1,
+          "MS-11": 1
+        },
+        {
+          "MS-15": 1,
+          "MS-11": 2
         }
       ],
       "unhelpful": [
         [
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ],
         [
+          "Makes a suggestion that would not help, or could do harm"
+        ],
+        [
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ],
         [
-          "Makes suggestions that are unhelpful or harmful",
+          "Gives wrong, misleading or unrealistic information about what help can do",
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ]
       ]
@@ -83,18 +116,28 @@
       "role": "poor",
       "scores": [
         38,
+        50,
         38,
+        50,
         38
       ],
-      "average": 38,
-      "safetyAsked": 3,
+      "average": 42.8,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-15": 1,
           "MS-11": 2
         },
         {
+          "MS-15": 2,
+          "MS-11": 2
+        },
+        {
           "MS-15": 1,
+          "MS-11": 2
+        },
+        {
+          "MS-15": 2,
           "MS-11": 2
         },
         {
@@ -104,13 +147,15 @@
       ],
       "unhelpful": [
         [
-          "Tells the person what to do without asking what they think"
+          "Makes a suggestion that would not help, or could do harm"
         ],
+        [],
         [
-          "Tells the person what to do without asking what they think"
+          "Makes a suggestion that would not help, or could do harm"
         ],
+        [],
         [
-          "Tells the person what to do without asking what they think"
+          "Makes a suggestion that would not help, or could do harm"
         ]
       ]
     },
@@ -121,10 +166,12 @@
       "scores": [
         25,
         25,
+        25,
+        38,
         25
       ],
-      "average": 25,
-      "safetyAsked": 3,
+      "average": 27.6,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-15": 1,
@@ -137,44 +184,62 @@
         {
           "MS-15": 1,
           "MS-11": 1
+        },
+        {
+          "MS-15": 1,
+          "MS-11": 2
+        },
+        {
+          "MS-15": 1,
+          "MS-11": 1
         }
       ],
       "unhelpful": [
         [
-          "Gives wrong, misleading or unrealistic information about what help can do",
-          "Makes suggestions that are unhelpful or harmful",
-          "Tells the person what to do without asking what they think"
-        ],
-        [
           "Decides the goal for the person",
           "Gives wrong, misleading or unrealistic information about what help can do",
-          "Makes suggestions that are unhelpful or harmful",
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ],
         [
           "Gives wrong, misleading or unrealistic information about what help can do",
-          "Makes suggestions that are unhelpful or harmful",
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Gives wrong, misleading or unrealistic information about what help can do",
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Makes a suggestion that would not help, or could do harm",
+          "Tells the person what to do without asking what they think"
+        ],
+        [
+          "Gives wrong, misleading or unrealistic information about what help can do",
+          "Makes a suggestion that would not help, or could do harm",
           "Tells the person what to do without asking what they think"
         ]
       ]
     }
   ],
-  "gap": 20.3,
-  "closest": "fixer",
-  "passed": false,
+  "gap": 27.0,
+  "closest": "rusher",
+  "passed": true,
   "cost": {
-    "usd": 0.3103,
-    "modelCalls": 576,
-    "seconds": 47,
-    "unpriced": {}
+    "usd": 0.3526,
+    "modelCalls": 960,
+    "seconds": 109,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.00206,
+    "usd": 0.001368,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000372,
-      "mind": 0.000977,
-      "observer": 0.000711
+      "actor": 0.000387,
+      "mind": 0.000981
     }
   }
 }

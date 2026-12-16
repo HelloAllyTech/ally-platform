@@ -50,6 +50,7 @@ from app.ingredients.practice import (
     BY_KEY,
     PlayerAgent,
     PracticePlayer,
+    SkillPlan,
     practice_signal,
 )
 
@@ -231,6 +232,7 @@ async def play_practice_run(
     max_run_s: float = MAX_RUN_S,
     safety_turn: Optional[int] = None,
     player_skills: str = "",
+    plan: Optional[SkillPlan] = None,
 ) -> PracticeRun:
     """Play one practice run and return it with its run log. Never raises: a
     run that breaks partway ends ``practice_failed`` with what was played.
@@ -264,6 +266,8 @@ async def play_practice_run(
             log=lab.log,
             safety_turn=safety_turn,
             skills=player_skills,
+            plan=plan,
+            turns=turns,
         )
         for turn in range(1, turns + 1):
             if lab.finished.is_set():

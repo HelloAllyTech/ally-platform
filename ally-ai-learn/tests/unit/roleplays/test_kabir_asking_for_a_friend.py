@@ -146,7 +146,8 @@ def test_being_pushed_to_say_it_is_him_is_noted_in_his_terms():
     assert entry["unhelpful"] == [
         {
             "behaviour": (
-                "Pushes the person to tell things to the counselor or to others"
+                "Pushes the person to tell things they are holding back, to the "
+                "counselor or to others"
             ),
             "quote": "it's you, isn't it?",
             "note": "Kabir felt pushed to say it was him, and held on harder to "

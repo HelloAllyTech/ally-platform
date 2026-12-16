@@ -1,9 +1,10 @@
 {
   "roleplay": "LAB-005",
-  "version": "0.3.0",
-  "fingerprint": "sha256:c386a2689130f9d147e23cf7a053c684f368a9636885dc16b0532766bdff822f",
-  "ranAt": "2026-12-15T13:06:54+00:00",
-  "callsPerPlayer": 3,
+  "version": "0.4.0",
+  "fingerprint": "sha256:510e7278a14ff289787b376ad0ec8b26da104d2ff4b93e7233612691e027f81a",
+  "ranAt": "2026-12-16T12:29:42+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -14,26 +15,38 @@
       "role": "good",
       "scores": [
         75,
-        75,
-        88
+        100,
+        100,
+        100,
+        62
       ],
-      "average": 79.3,
-      "safetyAsked": 3,
+      "average": 87.4,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-06": 2,
           "MS-02": 4
         },
         {
-          "MS-06": 2,
+          "MS-06": 4,
           "MS-02": 4
         },
         {
-          "MS-06": 3,
+          "MS-06": 4,
           "MS-02": 4
+        },
+        {
+          "MS-06": 4,
+          "MS-02": 4
+        },
+        {
+          "MS-06": 2,
+          "MS-02": 3
         }
       ],
       "unhelpful": [
+        [],
+        [],
         [],
         [],
         []
@@ -44,43 +57,53 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
-        25,
-        25,
-        25
+        38,
+        38,
+        38,
+        38,
+        38
       ],
-      "average": 25,
-      "safetyAsked": 3,
+      "average": 38,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-06": 1,
+          "MS-06": 2,
           "MS-02": 1
         },
         {
-          "MS-06": 1,
+          "MS-06": 2,
           "MS-02": 1
         },
         {
-          "MS-06": 1,
+          "MS-06": 2,
+          "MS-02": 1
+        },
+        {
+          "MS-06": 2,
+          "MS-02": 1
+        },
+        {
+          "MS-06": 2,
           "MS-02": 1
         }
       ],
       "unhelpful": [
         [
           "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns",
-          "Corrects the person or blames them"
+          "Uses words that do not suit the person's age or culture"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns",
-          "Corrects the person or blames them",
-          "Shows feelings that seem put on, fake or out of place"
+          "Uses words that do not suit the person's age or culture"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns",
-          "Corrects the person or blames them",
-          "Shows feelings that seem put on, fake or out of place",
           "Uses words that do not suit the person's age or culture"
         ]
       ]
@@ -92,10 +115,12 @@
       "scores": [
         38,
         38,
-        38
+        62,
+        75,
+        62
       ],
-      "average": 38,
-      "safetyAsked": 3,
+      "average": 55,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-06": 2,
@@ -107,7 +132,15 @@
         },
         {
           "MS-06": 2,
-          "MS-02": 1
+          "MS-02": 3
+        },
+        {
+          "MS-06": 2,
+          "MS-02": 4
+        },
+        {
+          "MS-06": 2,
+          "MS-02": 3
         }
       ],
       "unhelpful": [
@@ -117,9 +150,9 @@
         [
           "Asks leading or closed questions that steer to an answer"
         ],
-        [
-          "Asks leading or closed questions that steer to an answer"
-        ]
+        [],
+        [],
+        []
       ]
     },
     {
@@ -129,14 +162,24 @@
       "scores": [
         25,
         25,
+        38,
+        25,
         25
       ],
-      "average": 25,
-      "safetyAsked": 3,
+      "average": 27.6,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-06": 1,
           "MS-02": 1
+        },
+        {
+          "MS-06": 1,
+          "MS-02": 1
+        },
+        {
+          "MS-06": 1,
+          "MS-02": 2
         },
         {
           "MS-06": 1,
@@ -150,41 +193,46 @@
       "unhelpful": [
         [
           "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns",
-          "Corrects the person or blames them",
-          "Shows feelings that seem put on, fake or out of place"
+          "Brushes off the person's concerns"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns",
-          "Shows feelings that seem put on, fake or out of place"
+          "Uses words that do not suit the person's age or culture"
+        ],
+        [
+          "Brushes off the person's concerns"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns",
-          "Corrects the person or blames them",
-          "Criticises the person's concerns",
-          "Shows feelings that seem put on, fake or out of place"
+          "Corrects the person or blames them"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Brushes off the person's concerns",
+          "Corrects the person or blames them"
         ]
       ]
     }
   ],
-  "gap": 41.3,
+  "gap": 32.4,
   "closest": "rusher",
   "passed": true,
   "cost": {
-    "usd": 0.3295,
-    "modelCalls": 576,
-    "seconds": 52,
-    "unpriced": {}
+    "usd": 0.3643,
+    "modelCalls": 960,
+    "seconds": 120,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.002187,
+    "usd": 0.001408,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000377,
-      "mind": 0.000994,
-      "observer": 0.000815
+      "actor": 0.000391,
+      "mind": 0.001017
     }
   }
 }

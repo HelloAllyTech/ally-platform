@@ -81,7 +81,7 @@ class FatimaNewMother(CallRoleplay):
     manifest = RoleplayManifest(
         id="fatima-new-mother",
         code="LAB-006",
-        version="0.2.1",
+        version="0.4.0",
         title="Fatima, awake at 3am with her new baby",
         summary=(
             "Fatima, 28, calls at 3am from her flat in Mumbai, whispering while her "
@@ -153,8 +153,8 @@ class FatimaNewMother(CallRoleplay):
             cost_per_minute_usd=0.055,
         ),
         ingredients=[
-            "ING-001@2.0.0",  # micro skills
-            "ING-002@2.1.0",  # skill observer
+            "ING-001@2.3.0",  # micro skills
+            "ING-002@2.4.0",  # skill observer
             "ING-003@2.0.0",  # skills report
             "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
@@ -162,7 +162,7 @@ class FatimaNewMother(CallRoleplay):
             "ING-007@1.0.0",  # curveballs
             "ING-009@1.3.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.3.0",  # call loop
+            "ING-026@1.4.0",  # call loop
             "ING-029@1.0.0",  # live coach
         ],
     )

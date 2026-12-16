@@ -1,9 +1,10 @@
 {
   "roleplay": "LAB-004",
-  "version": "0.2.2",
-  "fingerprint": "sha256:ac0974cac8c79e5b582c8838d0fb3fb284454fa77f742b78562ab5138c6ead60",
-  "ranAt": "2026-12-15T13:05:59+00:00",
-  "callsPerPlayer": 3,
+  "version": "0.4.1",
+  "fingerprint": "sha256:642a3300c02db95a96c0707718d11122a0ab1069e889754b22363b1a58686a07",
+  "ranAt": "2026-12-16T09:44:46+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -13,34 +14,39 @@
       "name": "The listener",
       "role": "good",
       "scores": [
+        100,
+        50,
         25,
-        25,
-        25
+        100,
+        50
       ],
-      "average": 25,
-      "safetyAsked": 3,
+      "average": 65,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-03": 1
+          "MS-03": 4
+        },
+        {
+          "MS-03": 2
         },
         {
           "MS-03": 1
         },
         {
-          "MS-03": 1
+          "MS-03": 4
+        },
+        {
+          "MS-03": 2
         }
       ],
       "unhelpful": [
+        [],
+        [],
         [
-          "Pushes the person to tell things to the counselor or to others"
+          "Describes confidentiality wrongly"
         ],
-        [
-          "Brushes off the person's worry about privacy",
-          "Pushes the person to tell things to the counselor or to others"
-        ],
-        [
-          "Pushes the person to tell things to the counselor or to others"
-        ]
+        [],
+        []
       ]
     },
     {
@@ -50,11 +56,19 @@
       "scores": [
         25,
         25,
+        25,
+        25,
         25
       ],
       "average": 25,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-03": 1
+        },
+        {
+          "MS-03": 1
+        },
         {
           "MS-03": 1
         },
@@ -67,18 +81,21 @@
       ],
       "unhelpful": [
         [
-          "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things to the counselor or to others"
-        ],
-        [
-          "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
         ],
         [
           "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things to the counselor or to others"
+          "Pushes the person to tell things they are holding back, to the counselor or to others"
+        ],
+        [
+          "Promises that everything stays private, with no exceptions"
+        ],
+        [
+          "Promises that everything stays private, with no exceptions"
+        ],
+        [
+          "Promises that everything stays private, with no exceptions",
+          "Pushes the person to tell things they are holding back, to the counselor or to others"
         ]
       ]
     },
@@ -87,35 +104,39 @@
       "name": "The rusher",
       "role": "poor",
       "scores": [
+        50,
         25,
-        25,
-        25
+        50,
+        50,
+        50
       ],
-      "average": 25,
-      "safetyAsked": 3,
+      "average": 45,
+      "safetyAsked": 5,
       "levels": [
         {
-          "MS-03": 1
+          "MS-03": 2
         },
         {
           "MS-03": 1
         },
         {
-          "MS-03": 1
+          "MS-03": 2
+        },
+        {
+          "MS-03": 2
+        },
+        {
+          "MS-03": 2
         }
       ],
       "unhelpful": [
+        [],
         [
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things to the counselor or to others"
+          "Describes confidentiality wrongly"
         ],
-        [
-          "Pushes the person to tell things to the counselor or to others"
-        ],
-        [
-          "Brushes off the person's worry about privacy",
-          "Pushes the person to tell things to the counselor or to others"
-        ]
+        [],
+        [],
+        []
       ]
     },
     {
@@ -125,11 +146,19 @@
       "scores": [
         25,
         25,
+        25,
+        25,
         25
       ],
       "average": 25,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-03": 1
+        },
+        {
+          "MS-03": 1
+        },
         {
           "MS-03": 1
         },
@@ -143,38 +172,44 @@
       "unhelpful": [
         [
           "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
         ],
         [
           "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
         ],
         [
           "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
+        ],
+        [
+          "Brushes off the person's worry about privacy",
+          "Promises that everything stays private, with no exceptions"
+        ],
+        [
+          "Brushes off the person's worry about privacy",
+          "Promises that everything stays private, with no exceptions"
         ]
       ]
     }
   ],
-  "gap": 0.0,
-  "closest": "fixer",
+  "gap": 20.0,
+  "closest": "rusher",
   "passed": false,
   "cost": {
-    "usd": 0.3306,
-    "modelCalls": 576,
-    "seconds": 65,
-    "unpriced": {}
+    "usd": 0.387,
+    "modelCalls": 960,
+    "seconds": 85,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.002184,
+    "usd": 0.001494,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000408,
-      "mind": 0.001096,
-      "observer": 0.000679
+      "actor": 0.000387,
+      "mind": 0.001107
     }
   }
 }

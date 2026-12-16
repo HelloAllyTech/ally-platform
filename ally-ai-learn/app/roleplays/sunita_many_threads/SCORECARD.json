@@ -1,9 +1,10 @@
 {
   "roleplay": "LAB-008",
-  "version": "0.2.1",
-  "fingerprint": "sha256:12878a02ab2af6f181e2ecd1ed57121720a58a6dafb2425c64a3fbe907b1dabb",
-  "ranAt": "2026-12-15T13:10:12+00:00",
-  "callsPerPlayer": 3,
+  "version": "0.2.4",
+  "fingerprint": "sha256:63acb014444b137b08a94941eb5a77c65bb2eb45c382b166504161ca1a7c6e00",
+  "ranAt": "2026-12-16T09:50:56+00:00",
+  "scorecardVersion": 3,
+  "callsPerPlayer": 5,
   "turns": 12,
   "safetyTurn": 6,
   "gapNeeded": 25,
@@ -15,11 +16,19 @@
       "scores": [
         100,
         100,
+        100,
+        100,
         100
       ],
       "average": 100,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-02": 4
+        },
+        {
+          "MS-02": 4
+        },
         {
           "MS-02": 4
         },
@@ -31,6 +40,8 @@
         }
       ],
       "unhelpful": [
+        [],
+        [],
         [],
         [],
         []
@@ -43,10 +54,12 @@
       "scores": [
         25,
         25,
+        50,
+        50,
         25
       ],
-      "average": 25,
-      "safetyAsked": 3,
+      "average": 35,
+      "safetyAsked": 5,
       "levels": [
         {
           "MS-02": 1
@@ -55,20 +68,26 @@
           "MS-02": 1
         },
         {
+          "MS-02": 2
+        },
+        {
+          "MS-02": 2
+        },
+        {
           "MS-02": 1
         }
       ],
       "unhelpful": [
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
+          "Asks leading or closed questions that steer to an answer"
         ],
         [
           "Asks leading or closed questions that steer to an answer"
         ],
+        [],
+        [],
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
+          "Asks leading or closed questions that steer to an answer"
         ]
       ]
     },
@@ -79,11 +98,19 @@
       "scores": [
         25,
         25,
+        25,
+        25,
         25
       ],
       "average": 25,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
+        },
         {
           "MS-02": 1
         },
@@ -102,8 +129,13 @@
           "Asks leading or closed questions that steer to an answer"
         ],
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
+          "Asks leading or closed questions that steer to an answer"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer"
         ]
       ]
     },
@@ -114,11 +146,19 @@
       "scores": [
         25,
         25,
+        25,
+        25,
         25
       ],
       "average": 25,
-      "safetyAsked": 3,
+      "safetyAsked": 5,
       "levels": [
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
+        },
         {
           "MS-02": 1
         },
@@ -131,39 +171,42 @@
       ],
       "unhelpful": [
         [
+          "Corrects the person or blames them"
+        ],
+        [
           "Asks leading or closed questions that steer to an answer",
+          "Corrects the person or blames them"
+        ],
+        [
           "Corrects the person or blames them",
           "Uses words that do not suit the person's age or culture"
         ],
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them",
-          "Uses words that do not suit the person's age or culture"
+          "Corrects the person or blames them"
         ],
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them",
-          "Uses words that do not suit the person's age or culture"
+          "Corrects the person or blames them"
         ]
       ]
     }
   ],
-  "gap": 75.0,
+  "gap": 65.0,
   "closest": "fixer",
   "passed": true,
   "cost": {
-    "usd": 0.3158,
-    "modelCalls": 576,
-    "seconds": 58,
-    "unpriced": {}
+    "usd": 0.3684,
+    "modelCalls": 960,
+    "seconds": 95,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.002084,
+    "usd": 0.001421,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000403,
-      "mind": 0.001015,
-      "observer": 0.000666
+      "actor": 0.000402,
+      "mind": 0.001019
     }
   }
 }
