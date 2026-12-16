@@ -14,6 +14,7 @@ import {
   roleplayInterviewPlanEditProblems,
   roleplayInterviewProseQuestionProblems,
   roleplayInterviewQuestionProblems,
+  roleplayInterviewThirdPersonProblems,
 } from '../../util/roleplay-interview-turn.util';
 import { COMPLETE_BRIEF, PLAN_INPUT } from './roleplay-interview-fixtures';
 import { refusedQuestionReply } from '../roleplay-interview-orchestrator.service';
@@ -732,6 +733,23 @@ describe('a question asked without a card (Ankita, 2026-12-11)', () => {
     expect(roleplayInterviewPlanEditProblems(true, true, true)).toEqual([]);
     expect(roleplayInterviewPlanEditProblems(false, true, false)).toEqual([]);
     expect(roleplayInterviewPlanEditProblems(true, false, false)).toEqual([]);
+  });
+
+  it('sends back a card that calls the trainer "the trainer"', () => {
+    expect(
+      roleplayInterviewThirdPersonProblems({
+        name: 'ask_trainer',
+        message: 'The library Kamakshi is 43, so the trainer needs to choose.',
+        input: { prompt: 'Keep her?', options: [] },
+      })[0].key,
+    ).toBe('third_person');
+    expect(
+      roleplayInterviewThirdPersonProblems({
+        name: 'finish_turn',
+        message: 'You can keep her or create a new character.',
+        input: {},
+      }),
+    ).toEqual([]);
   });
 
   it('turns a stalled reply into a next step', () => {

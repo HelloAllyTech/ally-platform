@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  IsArray,
   IsIn,
   IsInt,
   IsUUID,
@@ -12,6 +13,16 @@ import {
   Min,
 } from 'class-validator';
 import { ANALYTICS_RANGES, AnalyticsRange } from './platform-analytics.dto';
+import {
+  LEARNER_USAGE_SORT_FIELDS,
+  LEARNER_USAGE_STATUSES,
+  LearnerUsageSortField,
+  LearnerUsageStatus,
+} from './tenant-analytics.dto';
+import {
+  COURSE_STATES,
+  CourseState,
+} from '../repository/tenant-analytics.repository';
 import {
   CHART_GROUPS,
   CHART_SHAPES,
@@ -154,6 +165,13 @@ export class TenantCapabilitiesResponseDto {
   capabilities!: Record<string, number>;
 }
 
+/** A comma-separated or repeated query value as a list; empty means no filter. */
+const splitList = (value: unknown): string[] | undefined => {
+  if (value === undefined) return undefined;
+  const parts = Array.isArray(value) ? value : String(value).split(',');
+  return parts.map((v) => String(v).trim()).filter(Boolean);
+};
+
 export class TenantChartQueryDto {
   @ApiProperty({
     enum: ANALYTICS_RANGES,
@@ -231,6 +249,78 @@ export class TenantChartQueryDto {
   @IsInt()
   @Min(0)
   offset?: number;
+
+  // ── Learner table (TSQ-009) only: the filters a person stacks on it ──
+
+  @ApiProperty({
+    required: false,
+    enum: LEARNER_USAGE_STATUSES,
+    isArray: true,
+    description: 'Learner table: comma-separated statuses to keep',
+  })
+  @IsOptional()
+  @Transform(({ value }) => splitList(value))
+  @IsArray()
+  @IsIn(LEARNER_USAGE_STATUSES, { each: true })
+  status?: LearnerUsageStatus[];
+
+  @ApiProperty({ required: false, enum: LEARNER_USAGE_SORT_FIELDS })
+  @IsOptional()
+  @IsIn(LEARNER_USAGE_SORT_FIELDS)
+  sortBy?: LearnerUsageSortField;
+
+  @ApiProperty({ required: false, enum: ['ASC', 'DESC'] })
+  @IsOptional()
+  @IsIn(['ASC', 'DESC'])
+  order?: 'ASC' | 'DESC';
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Learner table: only learners who can take this course (with courseState, only those in one of the states on it)',
+  })
+  @IsOptional()
+  @IsUUID()
+  filterCourseId?: string;
+
+  @ApiProperty({
+    required: false,
+    enum: COURSE_STATES,
+    isArray: true,
+    description: 'Learner table: comma-separated states on filterCourseId',
+  })
+  @IsOptional()
+  @Transform(({ value }) => splitList(value))
+  @IsArray()
+  @IsIn(COURSE_STATES, { each: true })
+  courseState?: CourseState[];
+
+  @ApiProperty({
+    required: false,
+    minimum: 0,
+    description:
+      'Learner table: last activity at least this many days ago (or never)',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(3650)
+  inactiveDays?: number;
+
+  @ApiProperty({ required: false, minimum: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  sessionsMin?: number;
+
+  @ApiProperty({ required: false, minimum: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  sessionsMax?: number;
 }
 
 export class TenantChartScopeDto {

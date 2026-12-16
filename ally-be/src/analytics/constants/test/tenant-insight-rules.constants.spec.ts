@@ -5,16 +5,28 @@ import {
 } from '../tenant-insight-rules.constants';
 import { STATISTICS_VIEWS } from '../tenant-statistics-views.constants';
 
+/**
+ * A rule whose `evaluate` gives its first finding, or null; `evaluateAll` gives
+ * what the rule returned (a list, for the course rules).
+ */
 const rule = (id: string) => {
   const found = INSIGHT_RULES.find((r) => r.id === id);
   if (!found) throw new Error(`no rule ${id}`);
-  return found;
+  return {
+    ...found,
+    evaluate: (data: unknown) => one(found.evaluate(data)),
+    evaluateAll: (data: unknown) => found.evaluate(data),
+  };
 };
 
 const status = (over: Partial<Record<string, number>> = {}, total = 40) => ({
   total,
   counts: { active: 20, at_risk: 5, dormant: 5, never_started: 5, ...over },
 });
+
+/** A rule's first finding, or null: course rules return a list. */
+const one = <T>(found: T | T[] | null): T | null =>
+  Array.isArray(found) ? (found[0] ?? null) : found;
 
 describe('INSIGHT_RULES', () => {
   it('has a unique id for every rule', () => {
@@ -55,7 +67,7 @@ describe('INSIGHT_RULES', () => {
       INSIGHT_RULES.map((r) => r.id).sort(),
     );
     INSIGHT_RULES.forEach((r) => {
-      const draft = r.evaluate(firing[r.id]);
+      const draft = one(r.evaluate(firing[r.id]));
       expect({ id: r.id, found: draft !== null }).toEqual({
         id: r.id,
         found: true,
@@ -103,17 +115,41 @@ describe('INSIGHT_RULES', () => {
       rows: [{ id: 'course-1', title: 'Basics', count }],
     });
 
-    it('name the course, and point at it', () => {
-      const draft = rule('courses.stalled').evaluate(rows(7));
-      expect(draft?.params).toEqual({ title: 'Basics', count: 7 });
-      expect(draft?.evidence.filters).toEqual({ course: 'course-1' });
-      expect(draft?.subjectKey).toBe('course-1');
+    it('name the course, and open its learner list narrowed to them', () => {
+      const stalled = rule('courses.stalled').evaluate(rows(7));
+      expect(stalled?.params).toEqual({ title: 'Basics', count: 7 });
+      expect(stalled?.evidence).toEqual({
+        view: 'course',
+        chartId: 'TSQ-089',
+        filters: { course: 'course-1' },
+        show: 'stalled',
+      });
+      expect(stalled?.subjectKey).toBe('course-1');
+      expect(rule('courses.notStarted').evaluate(rows(7))?.evidence.show).toBe(
+        'not_started',
+      );
+    });
+
+    it('name each course with enough learners, biggest first, up to the cap', () => {
+      const found = rule('courses.notStarted').evaluateAll({
+        rows: [
+          { id: 'a', title: 'A', count: 4 },
+          { id: 'b', title: 'B', count: 12 },
+          { id: 'c', title: 'C', count: 1 },
+          { id: 'd', title: 'D', count: 6 },
+          { id: 'e', title: 'E', count: 5 },
+        ],
+      }) as Array<{ subjectKey?: string }>;
+      expect(found.map((d) => d.subjectKey)).toEqual(['b', 'd', 'e']);
+      expect(found).toHaveLength(INSIGHT_THRESHOLDS.coursesPerRule);
     });
 
     it('say nothing for a few learners, or no course', () => {
       expect(
-        rule('courses.stalled').evaluate(
-          rows(INSIGHT_THRESHOLDS.courseLearnersMin - 1),
+        one(
+          rule('courses.stalled').evaluate(
+            rows(INSIGHT_THRESHOLDS.courseLearnersMin - 1),
+          ),
         ),
       ).toBeNull();
       expect(rule('courses.stalled').evaluate({ rows: [] })).toBeNull();

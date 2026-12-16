@@ -88,6 +88,7 @@ import {
   roleplayInterviewPlanEditProblems,
   roleplayInterviewProseQuestionProblems,
   roleplayInterviewQuestionProblems,
+  roleplayInterviewThirdPersonProblems,
 } from '../util/roleplay-interview-turn.util';
 import { stillNeeded } from '../util/roleplay-interview-brief.util';
 
@@ -401,6 +402,7 @@ export class RoleplayInterviewOrchestratorService {
         claimsChange: claimsRoleplayInterviewChange,
         extraProblems: async (ending) => [
           ...roleplayInterviewQuestionProblems(ending),
+          ...roleplayInterviewThirdPersonProblems(ending),
           ...roleplayInterviewPlanEditProblems(
             hadPlan,
             trainerAskedToAddState(typedWords || undefined),

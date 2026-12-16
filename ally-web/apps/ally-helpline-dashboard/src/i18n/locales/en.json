@@ -3999,7 +3999,9 @@
       "none": "No learners yet.",
       "truncated": "Showing the first {{count}} learners.",
       "seeLearners_one": "See the learner who has stopped or not started",
-      "seeLearners_other": "See the {{count}} learners who have stopped or not started"
+      "seeLearners_other": "See the {{count}} learners who have stopped or not started",
+      "seeStatus_one": "See the {{count}} learner who is {{status}}",
+      "seeStatus_other": "See the {{count}} learners who are {{status}}"
     },
     "top": {
       "none": "No practice in this period yet."
@@ -4073,7 +4075,12 @@
       "cohorts": "The latest cohort finished at {{latest}}%, against {{first}}% for the first.",
       "behaviourGroup": "“{{text}}” is shown in {{learner}}% of this learner's practices, against {{group}}% of everyone's.",
       "waiting": "The oldest has waited {{days}} days.",
-      "courseLearners": "{{done}} finished, {{inProgress}} part-way through, {{notStarted}} not begun."
+      "courseLearners": "{{done}} finished, {{inProgress}} part-way through, {{notStarted}} not begun.",
+      "learnerTableNarrowed_one": "{{count}} learner matches.",
+      "learnerTableNarrowed_other": "{{count}} learners match.",
+      "courseLearnersAudience": "{{count}} can take this course: {{done}} finished, {{inProgress}} in progress, {{stalled}} stalled, {{notStarted}} not started.",
+      "participationEach": "Of {{learners}} learners with courses, {{notStarted}} have not started any.",
+      "courseFactsAudience": "{{completed}} of the {{count}} learners who can take this course have finished it. {{notStarted}} have not started."
     },
     "table": {
       "learner": "Learner",
@@ -4091,7 +4098,11 @@
       "searchPlaceholder": "Name or email",
       "showing": "Showing {{from}} to {{to}} of {{total}}",
       "previous": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "canTake": "Can take it",
+      "notStartedYet": "Not started",
+      "completedOfAll": "Finished (of all who can take it)",
+      "lastActive": "Last active"
     },
     "courses": {
       "inUse": "In use",
@@ -4245,7 +4256,12 @@
       "cohorts": "Cohorts",
       "scored": "Conversations scored",
       "checked": "Checked by a clinician",
-      "checkedPercent": "Share checked by a clinician"
+      "checkedPercent": "Share checked by a clinician",
+      "canTake": "Can take it",
+      "completedShare": "Finished, of all who can take it",
+      "learnersWithCourses": "Learners with courses",
+      "partWay": "Part-way through a course",
+      "notStartedAny": "Not started any course"
     },
     "performance": {
       "started": "Started",
@@ -4338,7 +4354,9 @@
       "acrossCourses": "Across courses",
       "modules": "Modules",
       "profile": "About this learner",
-      "reviewsAndRatings": "Reviews and ratings"
+      "reviewsAndRatings": "Reviews and ratings",
+      "glance": "At a glance",
+      "followUp": "Who needs a follow-up"
     },
     "subject": {
       "label": {
@@ -4406,7 +4424,8 @@
         "typicalScore": "Typical session score",
         "liveCourses": "Live courses",
         "learnersOnCourses": "Learners on a course",
-        "coursesInUse": "Courses in use"
+        "coursesInUse": "Courses in use",
+        "learnersWithCourses": "Learners with courses"
       },
       "captions": {
         "ofLearners": "of {{total}} learners",
@@ -4416,7 +4435,9 @@
         "ratings": "from {{count}} ratings",
         "sessions": "across {{count}} sessions",
         "ofCourses": "of {{courses}} courses",
-        "inProgress": "{{count}} in progress"
+        "inProgress": "{{count}} in progress",
+        "notStartedAny_one": "{{count}} has not started any",
+        "notStartedAny_other": "{{count}} have not started any"
       }
     },
     "insights": {
@@ -4456,12 +4477,14 @@
           "stalled": {
             "title_one": "{{count}} learner is stalled in {{title}}",
             "title_other": "{{count}} learners are stalled in {{title}}",
-            "evidence": "They started it and stopped. See where they stop."
+            "evidence": "They started it and stopped. See where they stop.",
+            "evidenceList": "They opened it but have done nothing in it for 14 days. See who."
           },
           "notStarted": {
             "title_one": "{{count}} learner has not started {{title}}",
             "title_other": "{{count}} learners have not started {{title}}",
-            "evidence": "Open the course to see who has taken it."
+            "evidence": "Open the course to see who has taken it.",
+            "evidenceList": "They can take it but have not opened it. See who, and copy their emails to follow up."
           }
         },
         "reviews": {
@@ -4490,7 +4513,8 @@
             "evidence": "Weekly active learners are at their highest in this period."
           }
         }
-      }
+      },
+      "seeWho": "See who"
     },
     "learnerCourses": {
       "none": "This learner has not been given a course.",
@@ -4745,7 +4769,6 @@
       "who": "Learners in your organisation. Suspended accounts are left out.",
       "counts": {
         "activity": "Practice sessions that were completed, and the learners who completed them.",
-        "learnerStatus": "Each learner, grouped by how recently they last completed a session.",
         "courseAssignments": "Courses assigned to learners. One learner on one course counts once.",
         "courseList": "The courses in your organisation and whether anyone has started them.",
         "courseItems": "The parts of a course (articles, quizzes, roleplays) and whether each learner started or finished them.",
@@ -4754,7 +4777,9 @@
         "behaviours": "Helpful and unhelpful behaviours found in scored sessions.",
         "ratings": "Star ratings that learners gave their own sessions.",
         "reviews": "Completed sessions shared for review, and the reviews they received.",
-        "learnerProfile": "One learner's details and the courses they are on."
+        "learnerProfile": "One learner's details and the courses they are on.",
+        "learnerActivity": "Each learner, grouped by how recently they last did anything: a session, or an item in a course.",
+        "courseAudience": "Everyone who can take each course and how far they have got. One learner on one course counts once."
       },
       "period": {
         "selected": "The period chosen at the top of this tab.",
@@ -4795,11 +4820,6 @@
           "short": "A completed session with a score from 0 to 100.",
           "body": "A completed session that has been scored from 0 to 100. The score comes from Ally's automatic assessment of the conversation against the skills the roleplay practises, so scores can be compared across roleplays."
         },
-        "learnerStatus": {
-          "title": "Learner status",
-          "short": "Active, at risk, dormant or never started.",
-          "body": "From the learner's last completed session: Active is within the last 14 days, At risk is 15 to 30 days ago, Dormant is more than 30 days ago, and Never started means no completed session yet."
-        },
         "typical": {
           "title": "Typical",
           "short": "The middle value, not the average.",
@@ -4834,6 +4854,16 @@
           "title": "Small samples",
           "short": "Few learners or sessions: counts instead of percentages.",
           "body": "When there are few learners or sessions, a percentage or average can mislead. A card then shows counts only, or waits until there is enough data, and says what it needs. A table cell needs at least 3 learners behind it, and a score spread needs at least 5 sessions."
+        },
+        "learnerStatusActivity": {
+          "title": "Learner status",
+          "short": "Active, at risk, dormant or never started, from their last activity.",
+          "body": "From the last time the learner did anything: completed a session, or opened or finished an item in a course. Active is within the last 14 days, At risk is 15 to 30 days ago, Dormant is more than 30 days ago, and Never started means neither yet. Pressing Start on a course without opening anything does not count."
+        },
+        "courseStarted": {
+          "title": "Started a course",
+          "short": "Opened or finished at least one item in it.",
+          "body": "A learner has started a course once they open or finish one of its items. Pressing Start only adds it to their list, so they still count as not started. Not started also includes learners who can take the course and have not pressed Start: it is shared with your organisation and, if it is limited to some cohorts, one of them is theirs."
         }
       }
     },
@@ -4853,7 +4883,9 @@
         "modulesDone": "Modules done",
         "modulesTotal": "Modules in the course",
         "times": "Time per module",
-        "moduleMinutes": "{{module}} (minutes)"
+        "moduleMinutes": "{{module}} (minutes)",
+        "email": "Email",
+        "inTheirList": "Pressed Start"
       },
       "items": "{{done}} of {{total}} items · {{percent}}%",
       "searchPlaceholder": "Search by name",
@@ -4872,7 +4904,85 @@
         "hours": "{{value}} h",
         "days_one": "{{count}} day",
         "days_other": "{{count}} days"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "state": {
+        "notStarted": "Not started",
+        "stalled": "Stalled",
+        "inProgress": "In progress",
+        "completed": "Finished"
+      },
+      "stateCount": {
+        "notStarted": "Not started · {{count}}",
+        "stalled": "Stalled · {{count}}",
+        "inProgress": "In progress · {{count}}",
+        "completed": "Finished · {{count}}"
+      },
+      "allStates": "Everyone · {{count}}",
+      "filterBy": "Show learners who are",
+      "searchNameOrEmail": "Search by name or email",
+      "copyEmails_one": "Copy {{count}} email",
+      "copyEmails_other": "Copy {{count}} emails",
+      "copied": "Emails copied",
+      "noneInState": "No learner is here right now.",
+      "pressedStart": "Pressed Start, opened nothing yet",
+      "notInList": "Has not pressed Start yet"
+    },
+    "resetLayout": "Reset to recommended layout",
+    "jumpTo": "Jump to a section",
+    "finder": {
+      "label": "Find a chart",
+      "placeholder": "Find a chart, such as “not started”",
+      "none": "No chart matches those words.",
+      "terms": {
+        "courseLearners": "not started, stalled, who has started a course, follow up, learner emails, progress per learner",
+        "learnerTable": "not started, inactive, never started, follow up, learner emails, filter learners"
       }
+    },
+    "courseLinks": {
+      "seeWho": "See who, in {{title}}",
+      "hint": "Select a course to see who it is."
+    },
+    "learnerFilters": {
+      "which": "Filter on",
+      "kind": {
+        "course": "A course",
+        "inactive": "Time since last active",
+        "sessions": "Sessions completed"
+      },
+      "course": "Course",
+      "pickCourse": "Choose a course",
+      "whereOnIt": "Where they are on it",
+      "state": {
+        "not_started": "Not started",
+        "stalled": "Stalled",
+        "in_progress": "In progress",
+        "completed": "Finished"
+      },
+      "anyState": "can take it",
+      "onCourse": "{{title}}: {{where}}",
+      "inactiveFor": "Inactive for at least",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "inactiveChip_one": "Inactive {{count}}+ day",
+      "inactiveChip_other": "Inactive {{count}}+ days",
+      "atLeast": "At least",
+      "atMost": "At most",
+      "sessionsBetween": "{{min}} to {{max}} sessions",
+      "sessionsAtLeast_one": "{{count}}+ session",
+      "sessionsAtLeast_other": "{{count}}+ sessions",
+      "sessionsAtMost_one": "At most {{count}} session",
+      "sessionsAtMost_other": "At most {{count}} sessions",
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "add": "Add filter",
+      "clear": "Clear filters",
+      "remove": "Remove filter: {{filter}}",
+      "status": "Status",
+      "preparing": "Preparing…",
+      "noneMatch": "No learner matches these filters.",
+      "never": "Never"
     }
   }
 }

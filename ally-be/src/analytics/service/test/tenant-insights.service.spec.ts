@@ -125,8 +125,9 @@ describe('TenantInsightsService', () => {
       out.attention.find((f) => f.ruleId === 'courses.stalled'),
     ).toMatchObject({
       view: 'course',
-      chartId: 'TSQ-045',
+      chartId: 'TSQ-089',
       filters: { course: 'c1' },
+      show: 'stalled',
     });
     expect(
       out.attention.find((f) => f.ruleId === 'reviews.backlog'),

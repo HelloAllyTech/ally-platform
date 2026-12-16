@@ -320,6 +320,8 @@ export class HubGeneratorService
         personNotes: packed.notes.filter((n) => n.source === 'person').length,
         pmAgentNotes: packed.notes.filter((n) => n.source === 'pm_agent')
           .length,
+        roadmapIdeas: packed.notes.filter((n) => n.source === 'roadmap_ideas')
+          .length,
         feedback: packed.feedback.length,
         opportunities: packed.opportunities.length,
         people: packed.people.length,
@@ -357,6 +359,8 @@ export class HubGeneratorService
         people: packed.people,
         strategy: { goals: packed.goals },
         prdSections: [...GENERATOR_PRD_SECTIONS],
+        // Someone pressed Run now: look again even when nothing new came in.
+        freshLook: trigger === 'manual',
       });
     } catch (e) {
       await this.store.finishRun(run.id, {
@@ -406,6 +410,23 @@ export class HubGeneratorService
       }
       cursor = page.next;
     }
+    // Roadmap ideas nobody has started, read in place as their owner's notes (off by default).
+    const ideaIds = new Set<string>();
+    if (s.sources.roadmap_ideas)
+      for (const i of await this.store.notStartedIdeas(L.NOTES_MAX)) {
+        ideaIds.add(i.id);
+        notes.push({
+          id: i.id,
+          source: 'roadmap_ideas',
+          authorUserId: i.ownerUserId,
+          authorName: i.ownerName,
+          body: [i.title, i.words]
+            .filter(Boolean)
+            .join('\n')
+            .slice(0, L.NOTE_BODY_MAX),
+          createdAt: new Date(i.createdAt).toISOString(),
+        });
+      }
     const feedback = (
       await this.decisions.rejectionFeedbackSince(
         new Date(now - L.FEEDBACK_LOOKBACK_DAYS * day),
@@ -454,8 +475,9 @@ export class HubGeneratorService
     const refs: GenerationInputRefs = {
       notes: notes.map((n) => ({
         id: n.id,
-        person: n.source === 'person',
+        person: n.source === 'person' || ideaIds.has(n.id),
         authorUserId: n.authorUserId,
+        ...(ideaIds.has(n.id) ? { idea: true } : {}),
       })),
       decisionIds: feedback.map((f) => f.decisionId),
       opportunityCodes: opportunities
@@ -671,7 +693,7 @@ export class HubGeneratorService
       notes: new Map(
         (refs.notes ?? []).map((n) => [
           n.id,
-          { person: n.person, authorUserId: n.authorUserId },
+          { person: n.person, authorUserId: n.authorUserId, idea: n.idea },
         ]),
       ),
       decisionIds: new Set(refs.decisionIds ?? []),

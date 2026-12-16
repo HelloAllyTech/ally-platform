@@ -339,12 +339,44 @@ describe('TenantChartLibraryService', () => {
         count: 0,
       } as never);
       await service.getChartData(TENANT, 'TSQ-009', { limit: 5, offset: 5 });
-      expect(analytics.getLearnerUsage).toHaveBeenCalledWith(TENANT, {
-        range: '90d',
-        search: undefined,
-        limit: 5,
-        offset: 5,
+      expect(analytics.getLearnerUsage).toHaveBeenCalledWith(
+        TENANT,
+        expect.objectContaining({ range: '90d', limit: 5, offset: 5 }),
+        expect.any(Object),
+      );
+    });
+
+    it('passes the learner table filters and sort on', async () => {
+      enabled();
+      analytics.getLearnerUsage.mockResolvedValue({
+        data: [],
+        count: 0,
+      } as never);
+      await service.getChartData(TENANT, 'TSQ-009', {
+        status: ['dormant', 'never_started'],
+        sortBy: 'name',
+        order: 'DESC',
+        filterCourseId: '00000000-0000-4000-8000-000000000001',
+        courseState: ['not_started'],
+        inactiveDays: 30,
+        sessionsMin: 1,
+        sessionsMax: 4,
       });
+      expect(analytics.getLearnerUsage).toHaveBeenCalledWith(
+        TENANT,
+        expect.objectContaining({
+          status: ['dormant', 'never_started'],
+          sortBy: 'name',
+          order: 'DESC',
+        }),
+        {
+          courseId: '00000000-0000-4000-8000-000000000001',
+          courseStates: ['not_started'],
+          inactiveDaysMin: 30,
+          sessionsMin: 1,
+          sessionsMax: 4,
+        },
+      );
     });
   });
 

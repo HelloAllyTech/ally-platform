@@ -6,6 +6,7 @@ import {
   keptCharacterPlanProblems,
   matchLanguage,
   statedBasics,
+  trainerNamedMode,
   libraryIdentity,
   RoleplayInterviewToolContext,
   RoleplayInterviewToolsService,
@@ -1171,6 +1172,85 @@ describe('RoleplayInterviewToolsService', () => {
           'learners',
         ).field,
       ).toBe('competencyIds');
+    });
+
+    it('sends back a new character that reuses a library character', async () => {
+      library.characterProfilesByName = jest.fn().mockResolvedValue([
+        {
+          id: 'ch-s',
+          name: 'Sheetal Verma',
+          summary: '32, female, lawyer, Bhopal',
+          profileText: '',
+          hasVoices: true,
+        },
+      ]);
+      const brief = {
+        ...COMPLETE_BRIEF,
+        client: { description: 'A caller angry about a delayed refund' },
+        characterChoice: {
+          searched: true,
+          matches: 1,
+          decision: 'new' as const,
+          trainerChose: true,
+        },
+      };
+      const sheet = {
+        ...PLAN_INPUT.characterSheet,
+        name: 'Sheetal',
+        age: 32,
+        gender: 'female',
+      };
+      const ctx = context({ brief });
+      ctx.trainerWords = 'For new helpline volunteers. Create a new character';
+      const out = await service.proposePlan(
+        { ...PLAN_INPUT, characterSheet: sheet },
+        ctx,
+      );
+      expect(out.modelResult.ok).toBe(false);
+      expect(out.modelResult.errors[0]).toContain(
+        'Sheetal Verma is from the Character Library',
+      );
+      // A name the trainer gave the new client is theirs.
+      const named = context({
+        brief: {
+          ...brief,
+          client: {
+            description: 'Sheetal, a caller angry about a delayed refund',
+          },
+        },
+      });
+      named.trainerWords = 'The caller is Sheetal';
+      const ok = await service.proposePlan(
+        { ...PLAN_INPUT, characterSheet: sheet },
+        named,
+      );
+      expect(ok.modelResult.error).not.toBe('invalid_plan');
+    });
+
+    it('records the mode only from the trainer while questions are left', async () => {
+      expect(trainerNamedMode('practise staying calm with a caller')).toBe(
+        false,
+      );
+      expect(trainerNamedMode('Make it an assessment')).toBe(true);
+      expect(trainerNamedMode('use practice mode')).toBe(true);
+      const ctx = context({ brief: { goal: 'x' } });
+      ctx.trainerWords = 'Goal: practise staying calm with an angry caller';
+      const out = await service.updateBrief(
+        { mode: 'learning', lengthMinutes: 15 },
+        ctx,
+      );
+      expect(ctx.session.brief.lengthMinutes).toBe(15);
+      if (out.modelResult.ok) {
+        // Stages off in this fixture: no question budget, so the default is kept.
+        expect(ctx.session.brief.mode).toBe('learning');
+      } else {
+        expect(ctx.session.brief.mode).toBeUndefined();
+      }
+      const fromCard = context({ brief: { goal: 'x' } });
+      await service.updateBrief({ mode: 'practice' }, fromCard, {
+        fromTrainer: true,
+      });
+      expect(fromCard.session.brief.mode).toBe('practice');
     });
 
     it('matches "panic" in a goal to "panicking" in the set-aside description', () => {

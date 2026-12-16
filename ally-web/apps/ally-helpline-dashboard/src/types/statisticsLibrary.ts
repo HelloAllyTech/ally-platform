@@ -2,6 +2,7 @@ import type {
   GetCourseUsageTableResponse,
   GetLearnerUsageTableResponse,
   GetOrganizationMetricsResponse,
+  LearnerUsageSortField,
   LearnerUsageStatus,
   OrganizationMetricsRange,
 } from "./analytics";
@@ -127,7 +128,21 @@ export interface GetStatisticsChartRequest {
   search?: string;
   limit?: number;
   offset?: number;
+  /** Learner table (TSQ-009) only: the filters and sort a person stacks on it. */
+  status?: string;
+  sortBy?: LearnerUsageSortField;
+  order?: "ASC" | "DESC";
+  filterCourseId?: string;
+  /** Comma-separated: not_started, in_progress, stalled, completed. */
+  courseState?: string;
+  inactiveDays?: number;
+  sessionsMin?: number;
+  sessionsMax?: number;
 }
+
+/** Where a learner is on one course, as the learner table's course filter reads it. */
+export const COURSE_STATES = ["not_started", "stalled", "in_progress", "completed"] as const;
+export type CourseState = (typeof COURSE_STATES)[number];
 
 /** TSQ-001 */
 export type HeadlineNumbersData = GetOrganizationMetricsResponse["summary"] & {
@@ -400,6 +415,8 @@ export interface StatisticsInsight {
   view: StatisticsViewId;
   /** The course or learner that shows the finding, when it is about one. */
   filters?: Partial<Record<StatisticsFilterKey, string>>;
+  /** The rows of a list chart the finding is about (`not_started`), so it opens narrowed to them. */
+  show?: string;
 }
 
 export interface StatisticsInsights {
@@ -505,8 +522,18 @@ export interface LearnersAcrossModulesData {
 export interface CourseLearnersData {
   rows: Array<{
     learnerId: number;
+    /** Their name, or their email while they have not set one. */
     name: string;
+    email: string;
+    /**
+     * `notStarted` covers everyone who can take the course and has not opened
+     * an item, whether or not they pressed Start (`enrolled`).
+     */
     status: "completed" | "inProgress" | "notStarted";
+    /** Pressed Start: the course is in their list. */
+    enrolled: boolean;
+    /** In progress with nothing done in the last 14 days. */
+    stalled: boolean;
     completedItems: number;
     totalItems: number;
     /** ISO time the learner finished; only for a finished one. */

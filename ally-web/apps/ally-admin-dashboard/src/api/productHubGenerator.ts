@@ -14,7 +14,9 @@ export type HubAgentSource =
   | "bug_hunter"
   | "ux_signals"
   | "issue_reports"
-  | "web";
+  | "web"
+  /** Roadmap ideas nobody has started, read as their owner's notes. Off by default. */
+  | "roadmap_ideas";
 
 export interface HubAgentSettings {
   enabled: boolean;
