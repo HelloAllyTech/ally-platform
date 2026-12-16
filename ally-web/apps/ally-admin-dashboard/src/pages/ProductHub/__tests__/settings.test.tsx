@@ -87,8 +87,16 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
   it("offers only the sections that exist: no Agents or Budget yet", () => {
     open("people");
     const nav = screen.getByRole("navigation");
+    expect(nav.textContent).toBe(
+      "People & decisionsPieces & criteriaTypesHub agentOld Roadmap import",
+    );
+    expect(within(nav).getAllByRole("link")).toHaveLength(5);
+  });
+
+  it("chunk 13g: the Hub agent tab is only for people who edit Settings", () => {
+    open("people", false);
+    const nav = screen.getByRole("navigation");
     expect(nav.textContent).toBe("People & decisionsPieces & criteriaTypesOld Roadmap import");
-    expect(within(nav).getAllByRole("link")).toHaveLength(4);
   });
 
   it("12-15: carries the tools the person can open as tabs, after the Hub's own sections", () => {
@@ -115,6 +123,7 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
       "People & decisions",
       "Pieces & criteria",
       "Types",
+      "Hub agent",
       "Strategy",
       "Interviews",
       "Updates",

@@ -183,8 +183,10 @@ vi.mock("@constants", () => ({
     MANAGE_PROMPTS: "/manage-prompts",
     MANAGE_TRANSLATIONS: "/manage-translations",
     LOGIN: "/login",
+    CONNECT_CLAUDE_CODE: "/connect-claude-code",
   },
   en: {
+    allyMcp: { menuItem: "Connect Claude Code" },
     nav: {
       mainNavLabel: "Main navigation",
       expandSection: (label: string) => `Expand ${label}`,
@@ -252,6 +254,7 @@ const renderWithProvider = (component: React.ReactElement) => {
 describe("Sidebar", () => {
   beforeEach(() => {
     navState.empty = false;
+    navState.permissions = ["system:access"];
     navigateMock.mockReset();
     logoutMock.mockReset();
     localStorage.clear();
@@ -332,6 +335,21 @@ describe("Sidebar", () => {
 
     expect(logoutMock).toHaveBeenCalled();
     expect(navigateMock).toHaveBeenCalledWith("/login");
+  });
+
+  it("offers Connect Claude Code to every platform admin, with no toggle", () => {
+    renderWithProvider(<Sidebar />);
+    fireEvent.click(screen.getByText("Alice"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Connect Claude Code" }));
+    expect(navigateMock).toHaveBeenCalledWith("/connect-claude-code");
+  });
+
+  it("keeps Connect Claude Code from someone who is not a platform admin", () => {
+    navState.permissions = ["view:users"];
+    renderWithProvider(<Sidebar />);
+    fireEvent.click(screen.getByText("Alice"));
+    expect(screen.getByText("Logout")).toBeInTheDocument();
+    expect(screen.queryByText("Connect Claude Code")).not.toBeInTheDocument();
   });
 
   it("has no Plan and usage item in the account menu (CR4: credits are the only limit)", () => {

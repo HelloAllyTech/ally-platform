@@ -39,7 +39,7 @@ import { HowDecided, linkButton, metaLine } from "./OpportunityParts";
 import { StageStrip, StageTag, card, cardHead, hubStageOfIdea } from "./OpportunityStage";
 import { OpportunityWorkspace } from "./OpportunityWorkspace";
 import { PrdRow } from "./Prd";
-import { PrdDocument, PrdSectionsCard } from "./PrdDocument";
+import { PrdDocument, PrdSectionsCard, showsAsDocument } from "./PrdDocument";
 
 /**
  * An Opportunity's own page (board HubOppInList): the Roadmap list stays on the left, so there is
@@ -147,7 +147,8 @@ const OpportunityBody: React.FC<{
   };
   const title = item?.title ?? o.title;
   // Chunk 10p: an Opportunity whose PRD was interviewed shows it as a written document.
-  const asDocument = !!o.ideaId && !!o.prd?.sections.some(s => s.needed);
+  // Chunk 13g: or one accepted from the Hub agent's draft, with a written PRD and no interview.
+  const asDocument = showsAsDocument(o, !!o.ideaId && !!o.prd?.sections.some(s => s.needed));
   const decidedHref = asDocument ? hubPath.opportunityPrd(o.code) : interviewHref;
   return (
     <>

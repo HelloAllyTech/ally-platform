@@ -6,6 +6,9 @@ import { LoggerService } from 'src/logger/logger.service';
 import { ModelRouterConfigService } from './model-router-config.service';
 import { ModelRouterKeyService } from './model-router-key.service';
 import { asPrivacyLevel } from './privacy';
+import { walletEnabled } from 'src/billing/service/spend-caps';
+import { BUILDER_MODEL_ALLOWLIST } from './openrouter-model';
+import type { RouteDecision } from './route-decision';
 import {
   ModelChoice,
   PrivacyLevel,
@@ -43,6 +46,24 @@ export interface ModelRouterGlobalSettings {
   updatedBy?: number | null;
   updatedAt?: string | null;
 }
+
+/** MESH2: the account whose own OpenRouter key pays, and the builder's own model list. */
+export interface OwnKeyRoute {
+  accountId: string;
+  /** Narrows Ally's list (never widens it); null: everything Ally allows. */
+  allowlist: string[] | null;
+}
+
+/** MESH2: Ally's model list, narrowed to the builder's own when they set one. */
+export const ownAllowlist = (
+  ally: readonly string[] | undefined,
+  own: OwnKeyRoute | null,
+): readonly string[] | undefined =>
+  own?.allowlist
+    ? (ally ?? BUILDER_MODEL_ALLOWLIST).filter((m) =>
+        own.allowlist!.includes(m),
+      )
+    : ally;
 
 /** What the router needs to know about one bot. */
 export interface BotRouteSettings {
@@ -104,6 +125,16 @@ export class ModelRouterSettingsService {
   private readonly botCache = new Map<
     string,
     { at: number; value: BotRouteSettings | null }
+  >();
+  /** MESH2: which account's own key pays, per chatbot (and payer hint). */
+  private readonly ownKeyCache = new Map<
+    string,
+    { at: number; value: OwnKeyRoute | null }
+  >();
+  /** MESH2: decrypted own keys, in memory only, per account. Never logged. */
+  private readonly ownKeyPlain = new Map<
+    string,
+    { at: number; enc: string; plain: string | undefined }
   >();
 
   constructor(
@@ -358,6 +389,106 @@ export class ModelRouterSettingsService {
   /** Drop a bot's cached settings, after its privacy level or model choice changes. */
   forget(chatbotId: string): void {
     this.botCache.delete(chatbotId);
+    for (const key of this.ownKeyCache.keys()) {
+      if (key.startsWith(`${chatbotId}|`)) this.ownKeyCache.delete(key);
+    }
+  }
+
+  /** MESH2: drop every cached own-key answer (a key saved, removed, refused, or a switch). */
+  forgetOwnKeys(): void {
+    this.ownKeyCache.clear();
+    this.ownKeyPlain.clear();
+  }
+
+  /**
+   * MESH2: the account whose own OpenRouter key pays for this chatbot's model calls, or null
+   * (Ally credits). Only with the wallet and the env router on (decision 2: hidden, and never
+   * used, where `MODEL_ROUTER_ENABLED` is off), a saved key that OpenRouter hasn't refused, and
+   * the account switched to it. The payer is the run's (`payerAccountId`), else the account
+   * holding the bot's budget, else its creator's, as the ledger picks it.
+   */
+  async ownKeyFor(
+    chatbotId: string | null | undefined,
+    payerAccountId?: string | null,
+  ): Promise<OwnKeyRoute | null> {
+    if (!walletEnabled() || !this.enabled()) return null;
+    if (!chatbotId && !payerAccountId) return null;
+    const cacheKey = `${chatbotId ?? ''}|${payerAccountId ?? ''}`;
+    const now = Date.now();
+    const hit = this.ownKeyCache.get(cacheKey);
+    if (hit && now - hit.at < CACHE_MS) return hit.value;
+    let value: OwnKeyRoute | null = null;
+    try {
+      const rows: Array<Record<string, any>> = await this.dataSource.query(
+        `WITH payer AS (
+           SELECT coalesce(
+             $2::uuid,
+             (SELECT b.account_id FROM chatbot_budgets b
+               WHERE b.chatbot_id = $1::uuid AND b.archived_at IS NULL LIMIT 1),
+             (SELECT a.id FROM billing_accounts a JOIN chatbots c ON c.created_by = a.owner_user_id
+               WHERE c.id = $1::uuid)) AS id)
+         SELECT a.id, k.allowlist FROM payer p
+           JOIN billing_accounts a ON a.id = p.id
+           JOIN account_model_keys k ON k.account_id = a.id
+          WHERE a.funding_mode = 'own_key' AND k.failing_since IS NULL`,
+        [chatbotId ?? null, payerAccountId ?? null],
+      );
+      const row = rows[0];
+      value = row
+        ? {
+            accountId: String(row.id),
+            allowlist: Array.isArray(row.allowlist)
+              ? (row.allowlist as unknown[]).filter(
+                  (m): m is string => typeof m === 'string',
+                )
+              : null,
+          }
+        : null;
+    } catch (error) {
+      // Unreadable: Ally's key and credits, today's behaviour, never a call that can't run.
+      this.logger.warn(
+        `Own key lookup failed; using Ally's key: ${error instanceof Error ? error.name : 'error'}`,
+      );
+    }
+    this.ownKeyCache.set(cacheKey, { at: now, value });
+    return value;
+  }
+
+  /** MESH2: an account's own key, decrypted in memory. Never logged, never returned by an API. */
+  async ownKeyPlainFor(accountId: string): Promise<string | undefined> {
+    const [row] = await this.dataSource.query(
+      `SELECT key_enc FROM account_model_keys WHERE account_id = $1`,
+      [accountId],
+    );
+    if (!row?.key_enc || !this.keys) return undefined;
+    const hit = this.ownKeyPlain.get(accountId);
+    if (hit && hit.enc === row.key_enc && Date.now() - hit.at < CACHE_MS) {
+      return hit.plain;
+    }
+    const plain = await this.keys.decryptKey(String(row.key_enc));
+    this.ownKeyPlain.set(accountId, {
+      at: Date.now(),
+      enc: String(row.key_enc),
+      plain,
+    });
+    return plain;
+  }
+
+  /** The key and base URL for one routed call: the builder's own when the decision says so. */
+  async openRouterFor(
+    decision: Pick<RouteDecision, 'keySource'>,
+    ownKey: OwnKeyRoute | null,
+  ): Promise<{ apiKey?: string; baseUrl: string }> {
+    const ally = await this.openRouter();
+    if (decision.keySource !== 'own' || !ownKey) return ally;
+    const apiKey = await this.ownKeyPlainFor(ownKey.accountId);
+    if (!apiKey) {
+      // Never Ally's key in its place: an own-key call that can't read the key is refused.
+      const error = new Error('own key unavailable');
+      (error as any).status = 401;
+      throw error;
+    }
+    return { apiKey, baseUrl: ally.baseUrl };
   }
 
   private mergeGlobal(

@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link, useSearchParams } from "react-router-dom";
 
+import { useGetHubDraftQuestionsQuery } from "@api/productHubGenerator";
 import type { HubNeedsYou } from "@api/productHubNeedsYou";
 import {
   useGetHubMyDecisionsQuery,
@@ -9,7 +10,7 @@ import {
 } from "@api/productHubOwnerDecisions";
 
 import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
-import { ownerDecisionCopy, shortDate } from "../copy";
+import { hubAgentCopy, ownerDecisionCopy, shortDate } from "../copy";
 import { homeNeeds, type HomeNeedKind } from "../home/HomeNeeds";
 import { HubLoadingLine, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
@@ -17,7 +18,8 @@ import { useHubSignedIn } from "../useHubSignedIn";
 
 const d = ownerDecisionCopy.decisions;
 
-type Kind = "owner" | "assigned" | HomeNeedKind;
+/** Chunk 13g: `draftQuestion` and `generated` are the Hub agent's drafts. */
+type Kind = "owner" | "assigned" | "draftQuestion" | "generated" | HomeNeedKind;
 
 interface Row {
   id: string;
@@ -43,6 +45,8 @@ const TONE: Record<Kind, string> = {
   ready: "bg-success-50 text-success-600",
   stuck: "bg-destructive-50 text-destructive-600",
   bug: "bg-destructive-50 text-destructive-600",
+  draftQuestion: "bg-warning-50 text-warning-600",
+  generated: "bg-primary-50 text-primary-600",
 };
 
 const ACTION: Record<Kind, string> = {
@@ -55,6 +59,8 @@ const ACTION: Record<Kind, string> = {
   ready: d.actions.send,
   stuck: d.actions.open,
   bug: d.actions.decide,
+  draftQuestion: d.actions.answer,
+  generated: d.actions.decide,
 };
 
 const oldestFirst = <T extends { at: string | null }>(list: T[]): T[] =>
@@ -86,23 +92,47 @@ export const DecisionsList: React.FC<{
   const { userId: me } = useHubSignedIn();
   const myQuery = useGetHubMyDecisionsQuery(null, hubWatch(true, 60_000));
   const mine = myQuery.data;
+  const draftQuestions = useGetHubDraftQuestionsQuery(undefined, hubWatch(true, 60_000)).data;
   const bugsAllowed = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
   const [params, setParams] = useSearchParams();
   const [seen] = useSeenHubOwnerDecisionMutation();
   const rows: Row[] = [
     ...(mine?.owner ?? []).map(
-      (r): Row => ({
-        id: `owner:${r.id}`,
-        kind: "owner",
-        title: r.title,
-        meta:
-          r.round > 1
-            ? d.sentAgainLine(r.from.name ?? "")
-            : d.fromLine(r.from.name ?? "", shortDate(r.since) ?? ""),
-        at: r.since,
-        to: hubPath.ownerDecision(r.id),
-        action: ACTION.owner,
+      (r): Row =>
+        r.origin === "agent" && r.generatedDraftId
+          ? {
+              id: `owner:${r.id}`,
+              kind: "generated",
+              title: r.title,
+              meta: hubAgentCopy.decisions.generatedLine(shortDate(r.since) ?? ""),
+              at: r.since,
+              to: hubPath.generatedDraft(r.generatedDraftId),
+              action: ACTION.generated,
+            }
+          : {
+              id: `owner:${r.id}`,
+              kind: "owner",
+              title: r.title,
+              meta:
+                r.round > 1
+                  ? d.sentAgainLine(r.from?.name ?? "")
+                  : d.fromLine(r.from?.name ?? "", shortDate(r.since) ?? ""),
+              at: r.since,
+              to: hubPath.ownerDecision(r.id),
+              action: ACTION.owner,
+            },
+    ),
+    // Chunk 13g: questions on drafts the Hub agent wrote, waiting on me.
+    ...(draftQuestions ?? []).map(
+      (q): Row => ({
+        id: `draft-question:${q.questionId}`,
+        kind: "draftQuestion",
+        title: q.text,
+        meta: hubAgentCopy.decisions.questionLine(q.draftTitle),
+        at: q.since,
+        to: hubPath.generatedDraft(q.draftId),
+        action: ACTION.draftQuestion,
       }),
     ),
     ...(mine?.assigned ?? []).map(

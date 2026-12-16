@@ -157,6 +157,17 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
     fields: ['ownerNotes', 'alwaysRead'],
     role: 'editor',
   },
+  {
+    // MESH2: only while MESH_WALLET_ENABLED is on; the creator confirms each card.
+    name: 'set_ai_and_costs',
+    purpose:
+      'Privacy (which models may read people’s messages), the models it uses, and its spending ' +
+      'limits: per month and per conversation, in dollars. A limit is proposed only as the exact ' +
+      'amount the author named, one card each. The account’s own limits and an OpenRouter key ' +
+      'are set in Credits (open_screen), never here.',
+    fields: ['privacyLevel', 'modelChoice', 'botMonthlyCap', 'conversationCap'],
+    role: 'editor',
+  },
 ];
 
 export const GROUPED_TOOL_NAMES = GROUPED_TOOLS.map((tool) => tool.name);

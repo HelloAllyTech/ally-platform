@@ -87,7 +87,9 @@ MANIFEST = RoleplayManifest(
     focus=[FocusSkill(skill="MS-02")],
     languages=["en", "hi"],
     cast=[CastMember(name="Actor", role="Speaks.", lane="hot")],
-    budgets=Budgets(first_audio_p95_s=2.0, model_calls_per_learner_turn=1),
+    budgets=Budgets(
+        first_audio_p95_s=2.0, model_calls_per_learner_turn=1, cost_per_minute_usd=0.05
+    ),
 )
 
 

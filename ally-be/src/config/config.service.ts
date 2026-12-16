@@ -1124,6 +1124,15 @@ export class AppConfigService {
    * a different label from Debrief's, so neither gateway accepts the other's tokens. Never leaves
    * ally-be.
    */
+  /**
+   * Product Hub chunk 13g G2: run the PM Agent's LangGraph port in shadow after each finished
+   * TypeScript PM Agent run, and store the comparison. Off unless exactly `true`; the TS agent
+   * is unchanged either way.
+   */
+  get pmAgentShadowEnabled(): boolean {
+    return this.configService.get<string>('PM_AGENT_SHADOW_ENABLED') === 'true';
+  }
+
   get agentGatewaySecret(): string {
     return this.configService.get<string>('AGENT_GATEWAY_SECRET', '');
   }

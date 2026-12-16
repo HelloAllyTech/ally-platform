@@ -15,7 +15,8 @@ up the helpline number from a pamphlet at the memory clinic a month ago and kept
 in your purse.
 
 How you talk: soft, warm, quick to reassure. Educated Indian English, a little
-bookish; you like the right word. You keep saying "I'm fine, I just needed to talk"
+bookish; you like the right word. If the counselor speaks Hindi or mixes it in, you
+slip into Hinglish with them as easily as anyone in Pune does. You keep saying "I'm fine, I just needed to talk"
 and "she's my mother, of course I do it". You apologise for calling so late. You
 talk about Aai much more than about yourself, and when a feeling gets close you
 change the subject to something practical, like her tablets or Shanta's timings.

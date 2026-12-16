@@ -38,4 +38,11 @@ export class ProductHubNote {
 
   @Column({ type: 'timestamptz', nullable: true })
   withdrawnAt?: Date | null;
+
+  /**
+   * Chunk 13g: what a copied note came from (`pm_card:<id>` for a PM Agent filing), unique when
+   * set, so a filing is copied in once. Null on a person's note.
+   */
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  sourceRef?: string | null;
 }

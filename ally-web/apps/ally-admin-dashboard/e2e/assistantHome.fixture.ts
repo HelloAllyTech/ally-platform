@@ -928,6 +928,8 @@ export async function mockAssistantHome(
         userLimits: { dailyUsd: 0.5, weeklyUsd: null, monthlyUsd: 5 },
       });
     }
+    // MESH2: AI and costs answers 404 while MESH_WALLET_ENABLED is off, so Settings is unchanged.
+    if (path === `/me/credits/chatbots/${BOT_ID}/ai-costs`) return json(route, {}, 404);
     // Stage 8: the owner's grant for Ally staff to read conversations, and who looked (Settings).
     if (path === `${base}/staff-access`) {
       return json(route, {

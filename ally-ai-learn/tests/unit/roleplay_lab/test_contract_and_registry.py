@@ -27,7 +27,11 @@ def _manifest(**overrides):
         focus=[FocusSkill(skill="MS-02")],
         languages=["en", "hi"],
         cast=[CastMember(name="Actor", role="Speaks.", lane="hot")],
-        budgets=Budgets(first_audio_p95_s=2.0, model_calls_per_learner_turn=2),
+        budgets=Budgets(
+            first_audio_p95_s=2.0,
+            model_calls_per_learner_turn=2,
+            cost_per_minute_usd=0.05,
+        ),
     )
     fields.update(overrides)
     return RoleplayManifest(**fields)
@@ -120,13 +124,23 @@ class TestManifest:
             {"first_audio_p95_s": 6},
             {"model_calls_per_learner_turn": 0},
             {"model_calls_per_learner_turn": 11},
+            {"cost_per_minute_usd": 0},
+            {"cost_per_minute_usd": 2},
         ],
     )
     def test_budgets_are_bounded(self, overrides):
-        fields = {"first_audio_p95_s": 2.0, "model_calls_per_learner_turn": 2}
+        fields = {
+            "first_audio_p95_s": 2.0,
+            "model_calls_per_learner_turn": 2,
+            "cost_per_minute_usd": 0.05,
+        }
         fields.update(overrides)
         with pytest.raises(ValidationError):
             Budgets(**fields)
+
+    def test_cost_per_minute_is_required(self):
+        with pytest.raises(ValidationError):
+            Budgets(first_audio_p95_s=2.0, model_calls_per_learner_turn=2)
 
     def test_an_unknown_lane_is_refused(self):
         with pytest.raises(ValidationError):

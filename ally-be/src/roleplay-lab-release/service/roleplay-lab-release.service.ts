@@ -24,9 +24,15 @@ import {
   RoleplayLabReleaseEvent,
 } from '../entity/roleplay-lab-release-event.entity';
 import { RoleplayLabRelease } from '../entity/roleplay-lab-release.entity';
-import { LabRoleplayDigest } from '../type/roleplay-lab-release.types';
+import { RoleplayLabSignoff } from '../entity/roleplay-lab-signoff.entity';
+import {
+  LabReleaseScorecard,
+  LabRoleplayDigest,
+  LabSignoffView,
+} from '../type/roleplay-lab-release.types';
 import { ReleaseGate } from './release-gate';
 import { labDebriefOn, withLabDebrief } from './lab-debrief-input';
+import { signoffView } from './release-scorecard';
 import {
   RoleplayLabAvailabilityService,
   playStateOf,
@@ -68,6 +74,8 @@ export interface LabReleaseOverviewItem {
   /** For counselors: available, or paused while it is being updated. */
   playState: 'available' | 'updating' | 'unavailable';
   release: LabReleaseView | null;
+  /** Everything the gate checks, as one scorecard; null when the worker no longer has it. */
+  scorecard: LabReleaseScorecard | null;
 }
 
 export interface LabReleaseHistoryItem {
@@ -134,6 +142,8 @@ export class RoleplayLabReleaseService {
     private readonly tenants: Repository<Tenant>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
+    @InjectRepository(RoleplayLabSignoff)
+    private readonly signoffs: Repository<RoleplayLabSignoff>,
   ) {}
 
   // -- reading -----------------------------------------------------------------
@@ -160,6 +170,7 @@ export class RoleplayLabReleaseService {
         gate: d.gate,
         playState: playStateOf(d),
         release: release ? (views.get(release.scenarioId) ?? null) : null,
+        scorecard: d.scorecard ?? null,
       };
     });
     // A released roleplay the worker no longer has stays visible (paused).
@@ -179,9 +190,11 @@ export class RoleplayLabReleaseService {
           cases: 0,
           blocking: [],
           failingSafety: [],
+          warnings: [],
         },
         playState: 'updating',
         release: views.get(release.scenarioId) ?? null,
+        scorecard: null,
       });
     }
     items.sort((a, b) =>
@@ -282,7 +295,93 @@ export class RoleplayLabReleaseService {
     };
   }
 
+  /** Every staff sign-off on a roleplay, newest first. */
+  async signoffHistory(
+    roleplayId: string,
+  ): Promise<{ signoffs: LabSignoffView[] }> {
+    const rows = await this.signoffs.find({
+      where: { roleplayId },
+      order: { createdAt: 'DESC' },
+      take: 100,
+    });
+    const ids = [
+      ...new Set(rows.map((r) => r.signedBy).filter((x): x is number => !!x)),
+    ];
+    const users = ids.length
+      ? await this.users.find({
+          where: { id: In(ids) },
+          select: ['id', 'name'],
+        })
+      : [];
+    const names = new Map(users.map((u) => [u.id, u.name || `User ${u.id}`]));
+    return { signoffs: rows.map((r) => signoffView(r, names)) };
+  }
+
   // -- changing ----------------------------------------------------------------
+
+  /**
+   * Staff sign-off on the story version the Lab runs now (any staff with Lab
+   * access). Refused unless every automated check passes for that version, it
+   * is the version the person read, and no sign-off already holds for it.
+   */
+  async signOff(
+    actorId: number,
+    input: { roleplayId: string; version: string; note?: string },
+  ): Promise<LabSignoffView> {
+    const digests = await this.availability.digests({ fresh: true });
+    if (!digests) {
+      throw new ServiceUnavailableException(
+        "The roleplay worker isn't reachable right now. Try again in a minute.",
+      );
+    }
+    const digest = digests.get(input.roleplayId);
+    if (!digest) {
+      throw new NotFoundException(
+        `No roleplay called '${input.roleplayId}' in the Lab`,
+      );
+    }
+    if (digest.version !== input.version) {
+      throw new ConflictException(
+        `The Lab now runs version ${digest.version} of ${digest.code ?? digest.id}, not ${input.version}. Reload and read it again before signing.`,
+      );
+    }
+    const card = digest.scorecard;
+    const story = card?.story;
+    if (!card || !story) {
+      throw new ConflictException(
+        'The roleplay worker did not say which story version it runs, so it cannot be signed off yet.',
+      );
+    }
+    if (!card.signoff.canSign) {
+      throw new ConflictException(
+        card.signoff.why ?? 'It cannot be signed off right now.',
+      );
+    }
+    const note = input.note?.trim() || null;
+    const row = await this.signoffs.save(
+      this.signoffs.create({
+        roleplayId: digest.id,
+        roleplayCode: digest.code,
+        version: digest.version,
+        storyVersion: story.version,
+        storyFingerprint: story.fingerprint,
+        note,
+        signedBy: actorId,
+      }),
+    );
+    await this.availability.forget();
+    this.logger.info(
+      `Roleplay Lab: ${digest.code ?? digest.id} story ${story.version} signed off by user ${actorId}`,
+    );
+    const user = await this.users.findOne({
+      where: { id: actorId },
+      select: ['id', 'name'],
+    });
+    return signoffView(
+      row,
+      new Map(user ? [[user.id, user.name || `User ${user.id}`]] : []),
+    );
+  }
 
   /**
    * Send a Lab roleplay to organizations (or send it again after a

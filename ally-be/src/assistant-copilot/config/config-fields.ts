@@ -34,7 +34,9 @@ export type ConfigSource =
   | 'home'
   | 'chatbot'
   | 'settings'
-  | 'pack';
+  | 'pack'
+  // MESH2: a bot's AI and costs (privacy, models, its limits), through `BotWalletFieldsService`.
+  | 'wallet';
 
 export type ConfigGroup =
   | 'personality'
@@ -80,6 +82,11 @@ export interface ConfigFieldDef {
    * confirm card); it says why and points to the screen.
    */
   copilotNever?: string;
+  /**
+   * MESH2: it reaches money (a spending limit). Never on a batch card: each change is its own
+   * confirm card, and the copilot only proposes the exact amount the person named.
+   */
+  ownCard?: boolean;
   /** Raising it raises cost: the copilot shows a cost note and the History keeps it. */
   costRaising?: boolean;
   /**
@@ -463,6 +470,58 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     confirm: true,
     affectsAnswers: true,
   },
+  // ── AI and costs (MESH2; the creator only, checked by BotWalletFieldsService) ──
+  {
+    name: 'privacyLevel',
+    label: 'Privacy',
+    group: 'settings',
+    source: 'wallet',
+    key: 'privacyLevel',
+    role: 'build',
+    confirm: true,
+    affectsAnswers: true,
+    hint: 'strict | standard | open',
+    needs: 'wallet',
+  },
+  {
+    name: 'modelChoice',
+    label: 'Models',
+    group: 'settings',
+    source: 'wallet',
+    key: 'modelChoice',
+    role: 'build',
+    confirm: true,
+    costRaising: true,
+    affectsAnswers: true,
+    needs: 'wallet',
+  },
+  {
+    name: 'botMonthlyCap',
+    label: 'Monthly limit for this bot',
+    group: 'settings',
+    source: 'wallet',
+    key: 'botMonthlyCap',
+    role: 'build',
+    confirm: true,
+    ownCard: true,
+    // Amounts are for the creator: the History, which every builder reads, says only that it changed.
+    secret: true,
+    affectsAnswers: false,
+    needs: 'wallet',
+  },
+  {
+    name: 'conversationCap',
+    label: 'Limit per conversation',
+    group: 'settings',
+    source: 'wallet',
+    key: 'conversationCap',
+    role: 'build',
+    confirm: true,
+    ownCard: true,
+    secret: true,
+    affectsAnswers: false,
+    needs: 'wallet',
+  },
 ];
 
 const BY_NAME = new Map(CONFIG_FIELDS.map((field) => [field.name, field]));
@@ -475,7 +534,7 @@ export function fieldAvailable(
   field: ConfigFieldDef,
   features: BuilderFeatures = builderFeatures(),
 ): boolean {
-  return !field.retired && (!field.needs || features[field.needs]);
+  return !field.retired && (!field.needs || Boolean(features[field.needs]));
 }
 
 /** The fields offered on this platform, in registry order (no retired ones). */

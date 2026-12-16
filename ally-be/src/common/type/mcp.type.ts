@@ -4,11 +4,24 @@
  * stateless JSON-RPC over one POST; these are the parts of its answers a tool set supplies.
  */
 
+/**
+ * Hints a client may use to decide which calls need a person's yes (MCP tool annotations).
+ * Claude Code shows them; a person can then allow the read-only tools and be asked for the rest.
+ */
+export interface McpToolAnnotations {
+  title?: string;
+  readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+  openWorldHint?: boolean;
+}
+
 /** One tool as `tools/list` describes it. */
 export interface McpToolDefinition {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  annotations?: McpToolAnnotations;
 }
 
 /** A `tools/call` result: text, flagged when it is an error the agent should read and fix. */

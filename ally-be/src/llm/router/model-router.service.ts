@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { usageContext } from 'src/billing/context/usage-context';
 import { IAgentLlmProvider } from 'src/llm-agent/provider/agent-llm-provider.interface';
 import {
@@ -13,7 +14,12 @@ import { errorCodeOf, ModelCallService } from '../service/model-call.service';
 import {
   BotRouteSettings,
   ModelRouterSettingsService,
+  ownAllowlist,
+  OwnKeyRoute,
 } from './model-router-settings.service';
+import { ownKeyErrorCode } from './own-key.constants';
+
+export { ownKeyErrorCode };
 import { benchRouteFor } from './bench-route.context';
 import { decideRoute, ResolvedSource, RouteDecision } from './route-decision';
 import { routerJob } from './router-table.constants';
@@ -49,12 +55,18 @@ export class ModelRouterService {
     private readonly modelCalls: ModelCallService,
   ) {}
 
-  async decide(
-    request: RoutedProviderRequest,
-  ): Promise<{ decision: RouteDecision; bot: BotRouteSettings | null }> {
-    const [bot, state] = await Promise.all([
+  async decide(request: RoutedProviderRequest): Promise<{
+    decision: RouteDecision;
+    bot: BotRouteSettings | null;
+    ownKey: OwnKeyRoute | null;
+  }> {
+    const [bot, state, ownKey] = await Promise.all([
       this.settings.bot(request.chatbotId),
       this.settings.routing(),
+      this.settings.ownKeyFor(
+        request.chatbotId,
+        usageContext.current()?.payerAccountId,
+      ),
     ]);
     const decision = decideRoute({
       jobId: request.jobId,
@@ -70,24 +82,25 @@ export class ModelRouterService {
       unavailable: state.unavailable,
       job: state.table?.get(request.jobId),
       mapped: state.mapped?.has(request.jobId),
-      allowlist: state.allowlist,
+      allowlist: ownAllowlist(state.allowlist, ownKey),
+      ownKey: !!ownKey,
       bench: benchRouteFor(request.jobId),
       canGoDirect: (model) => {
         const vendor = providerForModel(model);
         return !!vendor && this.factory.isConfigured(vendor);
       },
     });
-    return { decision, bot };
+    return { decision, bot, ownKey };
   }
 
   async provider(request: RoutedProviderRequest): Promise<RoutedProvider> {
-    const { decision, bot } = await this.decide(request);
+    const { decision, bot, ownKey } = await this.decide(request);
     let inner: IAgentLlmProvider;
     if (decision.route === RouteTaken.OPENROUTER) {
       inner = this.factory.createForRoute(
         decision,
         request.provider,
-        await this.settings.openRouter(),
+        await this.settings.openRouterFor(decision, ownKey),
       );
     } else {
       const directProvider =
@@ -149,8 +162,15 @@ class LoggedProvider implements IAgentLlmProvider {
       for await (const event of this.inner.stream(request)) {
         if (event.type === 'final') {
           const usage = event.message.usage;
+          // MESH2: one id for this call on the call log and its ledger row, and whose key paid.
+          const id = randomUUID();
+          usage.modelCallId = id;
+          if (this.decision.keySource)
+            usage.keySource = this.decision.keySource;
           void this.modelCalls.record({
             ...base,
+            id,
+            keySource: this.decision.keySource ?? null,
             providerServed: usage.providerServed ?? this.inner.name,
             inputTokens: usage.inputTokens,
             outputTokens: usage.outputTokens,
@@ -166,9 +186,10 @@ class LoggedProvider implements IAgentLlmProvider {
     } catch (error) {
       void this.modelCalls.record({
         ...base,
+        keySource: this.decision.keySource ?? null,
         latencyMs: Date.now() - started,
         ok: false,
-        errorCode: errorCodeOf(error),
+        errorCode: ownKeyErrorCode(this.decision, error) ?? errorCodeOf(error),
       });
       throw error;
     }

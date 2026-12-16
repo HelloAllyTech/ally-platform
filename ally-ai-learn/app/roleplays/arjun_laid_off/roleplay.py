@@ -66,7 +66,7 @@ class ArjunLaidOff(CallRoleplay):
     manifest = RoleplayManifest(
         id="arjun-laid-off",
         code="LAB-002",
-        version="0.2.0",
+        version="0.2.1",
         title="Arjun, three weeks after the layoff",
         summary=(
             "Arjun, 34, calls from a park bench in Bengaluru in the middle of a "
@@ -143,18 +143,22 @@ class ArjunLaidOff(CallRoleplay):
                 lane="warm",
             ),
         ],
-        budgets=Budgets(first_audio_p95_s=2.5, model_calls_per_learner_turn=4),
+        budgets=Budgets(
+            first_audio_p95_s=2.5,
+            model_calls_per_learner_turn=4,
+            cost_per_minute_usd=0.055,
+        ),
         ingredients=[
             "ING-001@2.0.0",  # micro skills
             "ING-002@2.1.0",  # skill observer
             "ING-003@2.0.0",  # skills report
             "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
-            "ING-006@1.2.0",  # character actor
+            "ING-006@1.3.0",  # character actor
             "ING-007@1.0.0",  # curveballs
-            "ING-009@1.2.0",  # speaking guardrails
+            "ING-009@1.3.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.2.0",  # call loop
+            "ING-026@1.3.0",  # call loop
             "ING-029@1.0.0",  # live coach
         ],
     )

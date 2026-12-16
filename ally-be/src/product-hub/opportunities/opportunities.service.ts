@@ -347,6 +347,9 @@ export class OpportunitiesService {
         }),
     );
     const linkedOwners = await this.store.linkedIdeaOwners(facts.ideaId);
+    const generatedDraftId = facts.imported
+      ? null
+      : await this.store.generatedDraftOf(facts.id);
     const events = await this.store.events(facts.id);
     const leaderSettings = await this.store.leaderSettings();
     const now = new Date();
@@ -509,6 +512,9 @@ export class OpportunitiesService {
       },
       /** The agents that write a piece today: anything else is not shown or counted. */
       interviewAgents: [...INTERVIEW_AGENTS],
+      // Chunk 13g: set when a product owner accepted it from the Hub agent's draft; its PRD is
+      // that draft, written without an interview.
+      generatedDraftId,
       /** Each interviewed piece the idea needs, as before (an older admin build reads it). */
       documents: this.sections(loaded)
         .filter((s) => s.needed)

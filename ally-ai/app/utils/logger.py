@@ -97,6 +97,8 @@ logging_config = {
     "disable_existing_loggers": False,
     "formatters": {
         "simple": {
+            # MESH2: keys never reach a log line (app/utils/redact.py).
+            "()": "app.utils.redact.RedactingFormatter",
             "format": (
                 "[%(asctime)s] [%(levelname)s] [%(name)s] "
                 "[%(filename)s:%(lineno)d] [TraceID:%(trace_id)s] - %(message)s"

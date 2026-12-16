@@ -98,7 +98,7 @@ import { AssistantHome } from "../pages/AssistantHome";
 import { AssistantInvite } from "../pages/AssistantInvite";
 import { CreateGate } from "../pages/BuilderHome/CreateGate";
 import { CHATBOT_SUPPORT_ROUTE, ChatbotSupport } from "../pages/ChatbotSupport/ChatbotSupport";
-import { ALLY_MCP_FEATURES } from "../pages/ConnectClaudeCode/connectSnippets";
+import { ALLY_MCP_PERMISSIONS } from "../pages/ConnectClaudeCode/connectSnippets";
 import { Demos } from "../pages/Demos";
 import { OrLearning } from "../pages/Learning/OrLearning";
 import { NewAssistantSession, OnboardingStart } from "../pages/Onboarding";
@@ -1022,11 +1022,11 @@ export const RouteLayout: React.FC = () => {
               </PrivateLayout>
             }
           />
-          {/* Connect Claude Code: any one of the tool sets an Ally MCP key can carry opens it. */}
+          {/* Connect Claude Code: every platform admin, the same gate as ally-be's key routes. */}
           <Route
             path={ROUTES.CONNECT_CLAUDE_CODE}
             element={
-              <PrivateLayout requiredFeature={ALLY_MCP_FEATURES}>
+              <PrivateLayout requiredPermissions={ALLY_MCP_PERMISSIONS}>
                 <ConnectClaudeCode />
               </PrivateLayout>
             }

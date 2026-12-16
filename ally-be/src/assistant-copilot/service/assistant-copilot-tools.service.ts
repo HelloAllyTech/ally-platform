@@ -257,6 +257,8 @@ export const batchFieldNames = (): string[] =>
         !field.retired &&
         !field.readOnly &&
         !field.copilotNever &&
+        // MESH2: a spending limit is always its own confirm card.
+        !field.ownCard &&
         field.name !== 'exactAnswers' &&
         Boolean(toolForField(field.name)),
     )

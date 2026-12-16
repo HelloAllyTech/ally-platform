@@ -1,0 +1,64 @@
+{
+  "_about": "Hold-out planted week for the Hub generator (chunk 13g): different problems from the dev week, never used to tune thresholds or prompts. Synthetic: every note, person and Opportunity is invented.",
+  "request": {
+    "runId": "run-holdout-1",
+    "runToken": "tok",
+    "budgetUsd": 7.5,
+    "maxDrafts": 5,
+    "explorationShare": 0.2,
+    "evidenceBar": {"minSignals": 2, "minPersonNotes": 1},
+    "sources": ["notes", "pm_agent", "bug_hunter", "ux_signals", "issue_reports"],
+    "gatewayUrl": "http://fake-gateway/api/v1/agent-gateway",
+    "prdSections": ["problem", "users", "evidence", "goal", "scope", "openQuestions"],
+    "strategy": {
+      "goals": [
+        {"id": "goal-language", "statement": "Every learner can practise fully in their own language."},
+        {"id": "goal-reach", "statement": "The app works well on the low-cost phones our learners own."}
+      ]
+    },
+    "people": [
+      {"userId": "u-owner", "name": "Owner One", "expertise": ["product"]},
+      {"userId": "u-lang", "name": "Language Lead", "expertise": ["Hindi", "translation", "voice"]},
+      {"userId": "u-perf", "name": "Performance Lead", "expertise": ["mobile performance", "Android"]}
+    ],
+    "opportunities": [
+      {"id": "o-21", "code": "OPP-0021", "title": "Certificates when a course is completed", "problem": "Learners who finish a course get no certificate to show their employer.", "stage": "building", "leaderUserId": "u-owner", "workerUserIds": [], "rejectedFeedback": null},
+      {"id": "o-24", "code": "OPP-0024", "title": "Daily push notification reminders", "problem": "Learners forget to practise; a push notification every day would remind them.", "stage": "rejected", "leaderUserId": null, "workerUserIds": [], "rejectedFeedback": "Daily pushes feel like nagging and people turn notifications off."}
+    ],
+    "feedback": [],
+    "notes": [
+      {"id": "h-hi-1", "source": "notes", "authorUserId": "u-p", "authorName": "Trainer P", "body": "The Hindi role-play client keeps switching to English halfway through, and my trainees get confused.", "createdAt": "2026-12-08T05:00:00Z", "topics": ["hindi"]},
+      {"id": "h-hi-2", "source": "notes", "authorUserId": "u-q", "authorName": "Counsellor Q", "body": "In Hindi practice the character answers in English words even when I speak only Hindi.", "createdAt": "2026-12-09T05:00:00Z", "topics": ["hindi"]},
+      {"id": "h-hi-pm", "source": "pm_agent", "authorUserId": null, "authorName": null, "body": "PM Agent: 31% of Hindi role-play turns contain English sentences; learners rate those sessions lower.", "createdAt": "2026-12-10T05:00:00Z", "topics": ["hindi"]},
+      {"id": "h-slow-1", "source": "notes", "authorUserId": "u-r", "authorName": "Counsellor R", "body": "On my cheap Android phone the app takes almost a minute to open a practice session.", "createdAt": "2026-12-08T09:00:00Z", "topics": ["slow"]},
+      {"id": "h-slow-2", "source": "notes", "authorUserId": "u-s", "authorName": "Trainer S", "body": "Half my batch has budget phones and the app is painfully slow for them, screens freeze while loading.", "createdAt": "2026-12-09T09:00:00Z", "topics": ["slow"]},
+      {"id": "h-slow-bh", "source": "bug_hunter", "authorUserId": null, "authorName": null, "body": "Bug Hunter: app start-up exceeds 20 seconds on devices with 2 GB of RAM; ANR reports up 3x this week.", "createdAt": "2026-12-10T09:00:00Z", "topics": ["slow"]},
+      {"id": "h-both", "source": "notes", "authorUserId": "u-t", "authorName": "Trainer T", "body": "On the low-cost phones the Hindi voice takes so long to start that trainees give up, and when it does start it mixes in English.", "createdAt": "2026-12-11T09:00:00Z", "topics": ["slow", "hindi"]},
+      {"id": "h-emoji", "source": "notes", "authorUserId": "u-u", "authorName": "Learner U", "body": "Could we react to feedback comments with emojis?", "createdAt": "2026-12-09T15:00:00Z", "topics": ["emoji"]},
+      {"id": "h-cert-1", "source": "notes", "authorUserId": "u-v", "authorName": "Learner V", "body": "I finished the whole course but there is no certificate I can show my employer.", "createdAt": "2026-12-08T15:00:00Z", "topics": ["certificate"]},
+      {"id": "h-cert-2", "source": "notes", "authorUserId": "u-w", "authorName": "Programme Lead W", "body": "Our counsellors need a completion certificate for their records.", "createdAt": "2026-12-10T15:00:00Z", "topics": ["certificate"]},
+      {"id": "h-push-1", "source": "notes", "authorUserId": "u-x", "authorName": "Learner X", "body": "Send me a reminder notification every day so I don't forget to practise.", "createdAt": "2026-12-08T18:00:00Z", "topics": ["push"]},
+      {"id": "h-push-2", "source": "notes", "authorUserId": "u-y", "authorName": "Learner Y", "body": "Daily push reminders to practise would help me keep a streak.", "createdAt": "2026-12-11T18:00:00Z", "topics": ["push"]},
+      {"id": "h-bulk-1", "source": "notes", "authorUserId": "u-z", "authorName": "Admin Z", "body": "I need to upload a list of learners from a spreadsheet instead of adding them one by one.", "createdAt": "2026-12-08T07:00:00Z", "topics": ["bulk"]},
+      {"id": "h-bulk-2", "source": "notes", "authorUserId": "u-z", "authorName": "Admin Z", "body": "Still adding 200 learners by hand. A CSV import please.", "createdAt": "2026-12-11T07:00:00Z", "topics": ["bulk"]}
+    ]
+  },
+  "tools": {
+    "hub_gen_bug_findings": [
+      {"ref": "bug_finding:BH-3110", "text": "Cold start over 20 s and frequent ANR on 2 GB RAM Android devices; voice engine initialisation is the slowest step.", "topics": ["slow"]}
+    ],
+    "hub_gen_ux_signals": [],
+    "hub_gen_issue_reports": [
+      {"ref": "issue_report:RI-4410", "text": "Report an issue: 'the Hindi character talks in English' (category: wrong language).", "topics": ["hindi"]}
+    ],
+    "hub_gen_pm_findings": [
+      {"ref": "pm_finding:finding-88", "text": "Language judge: English drift in Hindi sessions is highest in the first 5 turns.", "topics": ["hindi"]}
+    ],
+    "hub_gen_web_search": []
+  },
+  "expect": {
+    "drafted": {"hindi": ["h-hi-1", "h-hi-2", "h-hi-pm", "h-both"], "slow": ["h-slow-1", "h-slow-2", "h-slow-bh", "h-both"]},
+    "manyToMany": "h-both",
+    "notDrafted": {"emoji": "single note", "certificate": "duplicate of open OPP-0021", "push": "like rejected OPP-0024 with no new-source evidence", "bulk": "one person repeating themselves"}
+  }
+}

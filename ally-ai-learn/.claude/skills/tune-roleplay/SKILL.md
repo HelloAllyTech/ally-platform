@@ -84,6 +84,27 @@ in, and check none is a safety case. A helper that changed one is reverted, what
 
 ## 4. Journal every change
 
+**Patch or minor? The story decides** (the release scorecard, ING-037). Staff sign off each
+**story version** (major.minor, `0.3`) before counselors can play it, and a patch keeps the last
+sign-off. So:
+
+- **Minor (or major)** for any story change: the persona (`persona.md`), the character script or
+  the mind (`prompts/*.md`), inner state, secrets or risk (`mind.py`), what the cases mean
+  (`cases.py`), the character's own actor code, or who it is in the manifest (title, summary,
+  brief, focus, languages) with its opening line, report notes, silence lines or curveballs. Then
+  run `poetry run python -m app.core.roleplay_lab.story LAB-0NN --write`, and say in the journal
+  entry that the version needs a new staff sign-off.
+- **Patch** only when all of those stay as they were: a new ingredient pin, a budget, a voice,
+  plain code.
+- You cannot dress a story change as a patch: `STORY.json` holds the story's fingerprint, the
+  test `test_the_story_stamp_holds` fails when it changed and the minor version did not, and
+  ally-be honours a sign-off only for the story version and fingerprint it was given on.
+- Before it can reach counselors its own cases and the standard checks (`LAB-0NN-C01` to `C07`)
+  must pass on the current code, and its release scorecard too:
+  `poetry run python -m app.core.roleplay_lab.scorecard LAB-0NN` (the listener must beat every
+  poor practice player by 25 points; commit `SCORECARD.json`). Then staff sign it off in the
+  Lab's **Release to organizations** view.
+
 Every change is a revision in the package's `JOURNAL.md` (the revision journal, ING-025), with
 its version bumped in the manifest: **Tried** (what changed), **Because** (the failures, with
 their real pass counts), **Expected** (which cases should pass, at what count), **Result** (from

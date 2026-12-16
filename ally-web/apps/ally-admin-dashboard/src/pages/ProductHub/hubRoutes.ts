@@ -30,6 +30,9 @@ export const hubPath = {
   /** 12-15 (HP11): a product owner's decision on a manual Opportunity, under Decisions. */
   ownerDecision: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/decide/${encodeURIComponent(id)}`,
+  /** Chunk 13g: a draft the Hub agent wrote: its questions, and the product owners' decision. */
+  generatedDraft: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/drafts/${encodeURIComponent(id)}`,
   roadmap: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}`,
   /** An Opportunity's full page (chunk 08). */
   opportunity: (code: string): string =>
@@ -76,6 +79,9 @@ export const hubPath = {
   /** Strategy (11 Dec): the strategy agent's page; `view` is one of its views (`?view=`). */
   strategy: (view?: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.strategy}${view ? `?view=${encodeURIComponent(view)}` : ""}`,
+  /** Chunk 13g: one Hub agent run's report, under Settings › Hub agent. */
+  hubAgentRun: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/hub-agent/runs/${encodeURIComponent(id)}`,
   settings: (section?: string): string =>
     section
       ? `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/${section}`

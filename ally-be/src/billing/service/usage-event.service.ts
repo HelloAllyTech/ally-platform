@@ -16,6 +16,8 @@ import {
   priceAt,
 } from '../util/pricing.util';
 import { fallbackCostMicros } from '../constants/credits.constants';
+import { OPENROUTER_FEE } from './spend-caps';
+import { toOpenRouterModel } from 'src/llm/router/openrouter-model';
 import { AI_TASK_REGISTRY } from 'src/llm/constants/ai-task-registry.constants';
 
 /** One metered call, as ally-ai reports it (an `llm_usage` SQS message with CR1's attribution). */
@@ -48,6 +50,12 @@ export interface MeteredCall {
   endPersonId?: string | null;
   /** Stage 6: the AI task registry id, or the raw `llm_usage.task` label when it has no row. */
   task?: string | null;
+  /** MESH2: the model call attempt (`model_calls.id`), the same id on both tables. */
+  modelCallId?: string | null;
+  /** MESH2: whose OpenRouter key paid (`own`: the builder's; no credits are charged). */
+  keySource?: 'ally' | 'own' | null;
+  /** MESH2: what OpenRouter reported the call cost, in micros (its `usage.cost`). */
+  reportedCostMicros?: number | null;
 }
 
 /**
@@ -115,6 +123,9 @@ export class UsageEventService {
     | 'conversationId'
     | 'payerAccountId'
     | 'endPersonId'
+    | 'modelCallId'
+    | 'keySource'
+    | 'reportedCostMicros'
   > | null {
     if (!metadata) return null;
     const runId = str(metadata.run_id);
@@ -139,6 +150,12 @@ export class UsageEventService {
       conversationId: str(metadata.conversation_id)?.slice(0, 120) ?? null,
       payerAccountId: uuidOrNull(metadata.payer_account_id),
       endPersonId: uuidOrNull(metadata.end_person_id),
+      modelCallId: uuidOrNull(metadata.model_call_id),
+      keySource:
+        metadata.key_source === 'own' || metadata.key_source === 'ally'
+          ? metadata.key_source
+          : null,
+      reportedCostMicros: usdMicrosOrNull(metadata.cost_usd),
     };
   }
 
@@ -156,15 +173,32 @@ export class UsageEventService {
     const provider = call.provider
       ? canonicalBillingProvider(call.provider)
       : null;
+    // MESH2: a call through OpenRouter has no `openrouter/…` price of its own. Its cost is what
+    // OpenRouter reported; failing that, the vendor's price for the same model ("openai/gpt-5.4"
+    // is priced as openai / gpt-5.4). Before MESH2 every routed call was unpriced: charged the
+    // pessimistic fallback, with an alert to Ally.
+    // A call with a key source went through OpenRouter whatever its adapter calls itself (the
+    // copilot's names our spelling, "gpt-5.4", not OpenRouter's "openai/gpt-5.4").
+    const routed = provider === 'openrouter' || !!call.keySource;
+    const vendorModel = routed
+      ? (splitRoutedModel(call.model) ??
+        (call.model ? splitRoutedModel(toOpenRouterModel(call.model)) : null))
+      : null;
     const priced = await this.priceFor(
-      provider,
-      call.model ?? null,
+      vendorModel?.provider ?? provider,
+      vendorModel?.model ?? call.model ?? null,
       occurredAt,
     );
 
     let cost: number | null;
     if (call.fixedCostMicros !== undefined) {
       cost = call.fixedCostMicros;
+    } else if (
+      routed &&
+      call.reportedCostMicros !== null &&
+      call.reportedCostMicros !== undefined
+    ) {
+      cost = call.reportedCostMicros;
     } else {
       cost = costMicros(
         {
@@ -179,7 +213,14 @@ export class UsageEventService {
     }
     // Stage 6: an unpriced call is charged a pessimistic fallback, never nothing. `costMicros`
     // stays NULL so `reprice` still finds it; the ledger reads `chargedMicros`.
-    const charged = cost ?? fallbackCostMicros(call);
+    // MESH2 decision 2: Ally credits pay OpenRouter's 5.5% fee at cost, no margin. A call on the
+    // builder's own key charges nothing (they pay OpenRouter themselves).
+    const charged =
+      call.keySource === 'own'
+        ? 0
+        : cost !== null && routed
+          ? Math.round(cost * (1 + OPENROUTER_FEE) * 1000) / 1000
+          : (cost ?? fallbackCostMicros(call));
     const task =
       call.task ?? UsageEventService.taskIdFor(call.detail?.task ?? null);
 
@@ -190,8 +231,8 @@ export class UsageEventService {
            ("createdAt", "creatorUserId", "chatbotId", "draftId", "conversationId", "channel",
             "runId", "step", "seq", "kind", "provider", "modelName", "modelId", "priceId",
             "inputTokens", "cachedTokens", "outputTokens", "units", "unit", "costMicros", "detail",
-            "payerAccountId", "endPersonId", "task", "chargedMicros")
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
+            "payerAccountId", "endPersonId", "task", "chargedMicros", "modelCallId", "keySource")
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)
          ON CONFLICT ("runId", "kind", "step", "seq") DO NOTHING
          RETURNING *`,
         [
@@ -220,6 +261,8 @@ export class UsageEventService {
           call.endPersonId ?? null,
           task,
           charged,
+          call.modelCallId ?? null,
+          call.keySource ?? null,
         ],
       );
       if (!rows.length) return null;
@@ -232,6 +275,13 @@ export class UsageEventService {
             ? null
             : Number(rows[0].chargedMicros),
       } as Partial<UsageEvent>);
+      // MESH2: the call log takes the ledger's cost for the same attempt (one id on both).
+      if (call.modelCallId && cost !== null) {
+        await manager.query(
+          `UPDATE model_calls SET cost_micros = round($2::numeric), cost_source = 'ledger' WHERE id = $1`,
+          [call.modelCallId, cost],
+        );
+      }
       for (const listener of this.listeners) {
         await listener.onUsageRecorded(manager, event);
       }
@@ -433,4 +483,31 @@ export function isDatedSnapshotOf(model: string, base: string): boolean {
   if (!model.startsWith(`${base}-`)) return false;
   const suffix = model.slice(base.length);
   return /^-\d{4}-\d{2}-\d{2}$/.test(suffix) || /^-\d{8}$/.test(suffix);
+}
+
+/** MESH2: OpenRouter's model id as the vendor's ("openai/gpt-5.4" → openai, gpt-5.4). */
+export function splitRoutedModel(
+  model: string | null | undefined,
+): { provider: string; model: string } | null {
+  const text = str(model);
+  const slash = text ? text.indexOf('/') : -1;
+  if (!text || slash <= 0) return null;
+  const vendor = canonicalBillingProvider(
+    text.slice(0, slash) === 'google' ? 'gemini' : text.slice(0, slash),
+  );
+  return { provider: vendor, model: text.slice(slash + 1) };
+}
+
+/** A dollar amount (OpenRouter's `usage.cost`) as micros, or null. */
+export function usdMicrosOrNull(value: unknown): number | null {
+  const usd = typeof value === 'number' ? value : Number(value);
+  if (
+    value === null ||
+    value === undefined ||
+    value === '' ||
+    !Number.isFinite(usd) ||
+    usd < 0
+  )
+    return null;
+  return Math.round(usd * 1e6);
 }

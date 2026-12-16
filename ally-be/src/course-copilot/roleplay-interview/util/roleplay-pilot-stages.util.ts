@@ -137,7 +137,14 @@ function missingFor(
     case 'learners':
       if (!filled(brief.learners?.who)) missing.push('who the learners are');
       if (!filled(brief.goal))
-        missing.push('what the learner should be able to do');
+        missing.push(
+          brief.characterChoice?.setAsideDescription &&
+            brief.client?.characterId
+            ? // Cleared when the trainer kept the library character over their description.
+              'the goal, rewritten from the library character’s story: write it yourself with ' +
+                'update_brief, do not ask'
+            : 'what the learner should be able to do',
+        );
       break;
     case 'skill': {
       const ids = brief.competencyIds ?? [];

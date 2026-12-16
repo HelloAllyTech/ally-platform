@@ -657,12 +657,15 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     task: LlmTask.ROLEPLAY_LAB_PRACTICE,
     runtime: LlmRuntime.AI_LEARN,
     trigger:
-      "Claude Code runs a Lab roleplay's test cases or long-call checks, or plays a roleplay by text from the command line; or the Roleplay Lab cases workflow runs the cases in GitHub Actions",
+      "Claude Code runs a Lab roleplay's test cases, release scorecard or long-call checks, or plays a roleplay by text from the command line; or the Roleplay Lab cases workflow runs the cases in GitHub Actions",
     detail:
       "A practice player (an AI counselor in one of five set styles) writes the counselor's line, " +
       'one call per counselor turn, through app/ingredients/practice.py. Practice players play only ' +
-      "inside a roleplay's test cases (the whole-call ones, ING-028) and on the command line, run by " +
+      "inside a roleplay's test cases (the whole-call ones, ING-028), its release scorecard (ING-037: " +
+      'three calls each of the listener, fixer, rusher and judge, every one asking about safety on ' +
+      'the same turn, about $0.30 a roleplay) and on the command line, run by ' +
       'an engineer from a working copy: python -m app.core.roleplay_lab.case_runner LAB-009, or ' +
+      'python -m app.core.roleplay_lab.scorecard LAB-009, or ' +
       'python -m app.core.roleplay_lab.practice, or python -m app.core.roleplay_lab.devtools.longcall ' +
       '(long calls of 16 or more turns), or by the roleplay-lab-cases.yml workflow (on request or a PR ' +
       'label, never on a push). No staff button and no daily limit; no run or result ' +
@@ -2587,6 +2590,42 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_agent_answer',
   },
   {
+    id: 'product-hub-generator',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The weekly Hub agent run (Settings › Hub agent: off by default; Monday morning IST) or Run now',
+    detail:
+      'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
+      'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
+      'researches each theme through read tools on the agent gateway (Bug Hunter findings, UX signals, Report ' +
+      'an issue titles, PM Agent findings, the web), drafts a PRD with a two-sentence summary and questions, and ' +
+      'a reviewer checks each draft. Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
+      "Capped per run at a quarter of the monthly budget ($30 by default) by the run guard in ally-ai, inside ally-be's reservation.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      'Fixed in code in ally-ai (Google models only, owner 12-10); the run ally-be sends carries the budget',
+  },
+  {
+    id: 'product-hub-generator-web',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The Hub agent's web read tool (hub_gen_web_search) during a weekly run, when the web source is on",
+    detail:
+      'Gemini grounded on Google Search (chunk 13g), at most 6 searches a run, charged to the run: the pages ' +
+      'the grounding metadata names come back as web:<url>, and a draft may cite only those. One llm_usage row a call.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Gemini Flash)",
+  },
+  {
     id: 'product-hub-dictation',
     task: LlmTask.PRODUCT_HUB_DICTATION,
     runtime: LlmRuntime.ALLY_BE,
@@ -2926,6 +2965,59 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-5.4-mini',
     configuredBy: 'LLM_REASONING_MODEL',
     promptOverride: 'pm_agent_lessons',
+  },
+  // PM Agent LangGraph port in SHADOW (Product Hub chunk 13g G2, ally-ai app/core/product_pm_agent,
+  // ally-be src/pm-agent/shadow). Off unless PM_AGENT_SHADOW_ENABLED=true. Labelled
+  // `product_hub_pm_agent_shadow`, never `pm_agent_*`, so it does not count against the PM Agent's budget.
+  {
+    id: 'pm-agent-shadow-lane',
+    task: LlmTask.PRODUCT_HUB_PM_AGENT_SHADOW,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'After a TypeScript PM Agent run finishes, while PM_AGENT_SHADOW_ENABLED=true: the shadow re-runs the lanes that run ran',
+    detail:
+      'The same lane prompts (pm_agent_lane_*), shared block, memory and tools as the TS lane, through the agent ' +
+      'gateway (agent pm_agent_shadow): a read-only tool loop of at most 10 passes ending in one submit_candidates ' +
+      'call. Files nothing: its findings are stored in pm_agent_shadow_runs for the comparison. Capped at the TS ' +
+      "run's reserve (at most $5), every call reserved first. Google models only.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      'Fixed in code (PM_SHADOW_MODELS.LANE = HUB_GOOGLE_MODELS.DRAFTER, src/pm-agent/shadow), backup gemini-2.5-flash; never the OpenAI tier',
+    promptOverride: 'pm_agent_lane_analytics',
+  },
+  {
+    id: 'pm-agent-shadow-critic',
+    task: LlmTask.PRODUCT_HUB_PM_AGENT_SHADOW,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A PM Agent shadow run has candidates that passed the gate (ally-be code through the gateway)',
+    detail:
+      'One call per shadow run reviewing up to 12 candidates with the pm_agent_critic prompt (submit_verdicts, ' +
+      '12,000 output tokens), on a different model from the shadow lanes. Fail-closed. Files nothing.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'Fixed in code (PM_SHADOW_MODELS.CRITIC = HUB_GOOGLE_MODELS.CRITIC), backup gemini-2.5-flash; never the OpenAI tier',
+    promptOverride: 'pm_agent_critic',
+  },
+  {
+    id: 'pm-agent-shadow-compare',
+    task: LlmTask.PRODUCT_HUB_PM_AGENT_SHADOW,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'Offline only: a developer runs ally-ai scripts/pm_agent_shadow_compare.py over stored shadow rows',
+    detail:
+      'The comparison judge: one call per TS run (plus one per planted pair that checks the judge), pairing ' +
+      'each TypeScript card with the shadow finding that ' +
+      'proposes the same change (or none), with a quoted reason. Reads only the two sets of findings (titles, ' +
+      'headlines, Roadmap entries), never learner or patient data. Not on any request path.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-pro',
+    configuredBy: 'Fixed in the script (PM_SHADOW_MODELS.JUDGE); temperature 0',
   },
   // Product Manual (src/product-manual, docs/product-manual.md). The system prompts are code
   // constants (src/product-manual/constants/manual-agent.constants.ts), not Skills Store rows, so

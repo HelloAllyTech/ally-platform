@@ -38,6 +38,15 @@ import {
   splitSettingsOf,
 } from './budget-split';
 import { UsageEventListener, UsageEventService } from './usage-event.service';
+import {
+  CapBlockReason,
+  CAP_COMPUTED,
+  chargeCaps,
+  holdCaps,
+  isSafetyCharge,
+  releaseCaps,
+  walletEnabled,
+} from './spend-caps';
 
 /** Per-user dollar limits on one chatbot (chatbot setting `userLimits`); null or absent = none. */
 export interface UserLimits {
@@ -63,7 +72,11 @@ export type CreditBlockReason =
   /** The usage feed has stopped: spend could not be counted, so none is allowed. */
   | 'feed_off'
   /** The ledger could not be read and the grace ran out: fail closed. */
-  | 'ledger_unavailable';
+  | 'ledger_unavailable'
+  /** MESH2: a cap was reached (account month or quarter, bot month, conversation ceiling). */
+  | CapBlockReason
+  /** MESH2: the account pays with its own key, and OpenRouter refused that key. */
+  | 'own_key_failing';
 
 export interface ReserveInput {
   /** The run id ally-ai is sent: a retried message finds its reservation instead of a new one. */
@@ -83,6 +96,8 @@ export interface ReserveInput {
   timeZone?: string | null;
   /** CR4: a customer turn on a budget: hold it against the person's share or the pool. */
   split?: boolean;
+  /** MESH2: the conversation, for its cost ceiling. */
+  conversationId?: string | null;
   now?: Date;
 }
 
@@ -124,7 +139,12 @@ export interface PausedJob {
 
 /** A listener told after money moved, outside the transaction (the warning emails). */
 export interface LedgerWatcher {
-  afterSpend(subject: { accountId?: string; budgetId?: string }): void;
+  afterSpend(subject: {
+    accountId?: string;
+    budgetId?: string;
+    /** MESH2: the bot the spend was on, for its monthly cap's alerts. */
+    chatbotId?: string | null;
+  }): void;
 }
 
 /**
@@ -600,17 +620,32 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
           if (!accountId) throw new Refused('no_payer');
         }
 
+        const wallet = walletEnabled();
         const [account] = await manager.query(
-          `SELECT status FROM billing_accounts WHERE id = $1`,
+          wallet
+            ? `SELECT a.status, a.funding_mode, k.failing_since
+                 FROM billing_accounts a LEFT JOIN account_model_keys k ON k.account_id = a.id
+                WHERE a.id = $1`
+            : `SELECT status FROM billing_accounts WHERE id = $1`,
           [accountId],
         );
         if (!account) throw new Refused('no_payer');
         if (account.status !== 'active') throw new Refused('account_suspended');
+        // MESH2: a refused own key stops the account's model calls until a passing Test key (or a
+        // switch back to Ally credits). The crisis check still runs, on Ally's key (M2).
+        if (
+          wallet &&
+          account.funding_mode === 'own_key' &&
+          account.failing_since
+        ) {
+          throw new Refused('own_key_failing');
+        }
 
         const [claimed] = await manager.query(
           `INSERT INTO credit_reservations
-             (run_id, account_id, chatbot_id, end_person_id, funding, reserved_micros, expires_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)
+             (run_id, account_id, chatbot_id, end_person_id, funding, reserved_micros, expires_at,
+              conversation_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
            ON CONFLICT (run_id) DO NOTHING RETURNING id`,
           [
             input.runId,
@@ -620,6 +655,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
             input.funding,
             estimate,
             new Date(now.getTime() + CREDITS.RESERVATION_TTL_MS),
+            input.conversationId?.slice(0, 120) ?? null,
           ],
         );
         if (!claimed) {
@@ -635,6 +671,24 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
             reused: true,
           };
         }
+
+        // MESH2: the caps come before the budget: account month and quarter, then (customers) the
+        // bot's month and the conversation's ceiling.
+        const capHeld = wallet
+          ? await holdCaps(
+              manager,
+              {
+                accountId,
+                chatbotId: input.chatbotId ?? null,
+                conversationId: input.conversationId ?? null,
+                customer: input.funding === 'budget',
+                timeZone: input.timeZone ?? null,
+                at: now,
+              },
+              estimate,
+            )
+          : { held: [] };
+        if ('refused' in capHeld) throw new Refused(capHeld.refused);
 
         if (budgetId) {
           const held = await manager.query(
@@ -667,11 +721,14 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
           if (!returned(held).length) throw new Refused('free_balance_empty');
         }
 
-        const periods: Array<{
-          kind: SpendPeriodKind | 'split';
-          start: string;
-          budgetId?: string;
-        }> = [];
+        const periods: Array<
+          | {
+              kind: SpendPeriodKind | 'split';
+              start: string;
+              budgetId?: string;
+            }
+          | (typeof capHeld.held)[number]
+        > = [...capHeld.held];
         if (splitBucket && budgetId) {
           periods.push({ kind: 'split', start: splitBucket, budgetId });
         }
@@ -760,6 +817,11 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
       0,
       n(res.reserved_micros) - n(res.consumed_micros),
     );
+    // MESH2: a cap's hold is given back whole when the run ends; charges count as spent on their
+    // own (a run on the builder's key consumes nothing from credits but still spends).
+    if (res.state === 'reserved') {
+      await releaseCaps(manager, res.periods ?? [], n(res.reserved_micros));
+    }
     if (leftover > 0) {
       if (res.funding === 'budget') {
         // An archived budget also lets go of the set-aside it kept for this run.
@@ -786,6 +848,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
         start: string;
         budgetId?: string;
       }>) {
+        if (period.kind === 'cap') continue;
         if (period.kind === 'split') {
           await manager.query(
             `UPDATE budget_split_spend SET reserved_micros = greatest(0, reserved_micros - $3), updated_at = now()
@@ -819,7 +882,10 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     // R4: indexing an Ally template's knowledge is Ally's cost, never a builder's.
     // Stage 9: so is the safety-pack release suite.
     if (ALLY_PAID_USAGE_KINDS.has(event.kind as string)) return;
-    const charge = n(event.chargedMicros ?? event.costMicros);
+    let charge = n(event.chargedMicros ?? event.costMicros);
+    const wallet = walletEnabled();
+    // MESH2: a call on the builder's own key draws no credits; its cost still counts toward caps.
+    const ownKey = event.keySource === 'own';
     const [res] = await manager.query(
       `SELECT * FROM credit_reservations WHERE run_id = $1 FOR UPDATE`,
       [event.runId],
@@ -865,6 +931,28 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     const endPersonId: string | null =
       res?.end_person_id ?? event.endPersonId ?? null;
 
+    // MESH2 decision 1: on an own-key account, crisis and safety checks run on Ally's key and
+    // Ally pays: nothing charged, nothing counted toward the builder's caps.
+    let allyPaidSafety = false;
+    if (
+      wallet &&
+      accountId &&
+      !ownKey &&
+      isSafetyCharge(event.kind as string, event.task ?? null)
+    ) {
+      const [acc] = await manager.query(
+        `SELECT funding_mode FROM billing_accounts WHERE id = $1`,
+        [accountId],
+      );
+      allyPaidSafety = acc?.funding_mode === 'own_key';
+    }
+    const capCost = allyPaidSafety ? 0 : ownKey ? n(event.costMicros) : charge;
+    const customerSpend = funding === 'budget';
+    if (ownKey || allyPaidSafety) {
+      charge = 0;
+      budgetId = null;
+    }
+
     // CR4: the share or the pool this budget spend counts against. The reservation names it; spend
     // with none (a blocked turn's crisis check, never refused) goes to the person's share when they
     // are invited, otherwise to the pool.
@@ -888,19 +976,48 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
       }
     }
 
+    const paidOutside = ownKey || allyPaidSafety;
     await manager.query(
       `UPDATE usage_events SET "payerAccountId" = $2, "endPersonId" = $3, funding = $4,
-              "chargedMicros" = coalesce("chargedMicros", "costMicros"), "splitBucket" = $5
+              "chargedMicros" = CASE WHEN $6 THEN 0 ELSE coalesce("chargedMicros", "costMicros") END,
+              "splitBucket" = $5
         WHERE id = $1`,
       [
         event.id,
         accountId,
         endPersonId,
-        accountId ? funding : null,
-        splitBucket,
+        !accountId
+          ? null
+          : ownKey
+            ? 'own_key'
+            : allyPaidSafety
+              ? 'ally'
+              : funding,
+        paidOutside ? null : splitBucket,
+        paidOutside,
       ],
     );
-    if (!accountId || !(charge > 0)) return;
+    if (wallet && accountId && capCost > 0) {
+      await chargeCaps(
+        manager,
+        {
+          accountId,
+          chatbotId: event.chatbotId ?? null,
+          conversationId: event.conversationId ?? res?.conversation_id ?? null,
+          customer: customerSpend,
+          timeZone: event.chatbotId
+            ? await this.timeZoneOf(manager, event.chatbotId)
+            : null,
+          at: event.createdAt ?? new Date(),
+        },
+        capCost,
+      );
+    }
+    if (!accountId || !(charge > 0)) {
+      if (wallet && accountId && capCost > 0)
+        this.notifyWatchers({ accountId, chatbotId: event.chatbotId ?? null });
+      return;
+    }
 
     // Only a live reservation still holds money; a released one already gave its leftover back.
     const take =
@@ -976,7 +1093,18 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
       }
     }
 
-    const subject = budgetId ? { budgetId } : { accountId };
+    this.notifyWatchers(
+      budgetId
+        ? { budgetId, accountId, chatbotId: event.chatbotId ?? null }
+        : { accountId, chatbotId: event.chatbotId ?? null },
+    );
+  }
+
+  private notifyWatchers(subject: {
+    accountId?: string;
+    budgetId?: string;
+    chatbotId?: string | null;
+  }): void {
     setImmediate(() => {
       for (const watcher of this.watchers) {
         try {
@@ -1583,7 +1711,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     const spend = (group: string) =>
       this.dataSource.query(
         `SELECT ${group} AS key,
-                coalesce(sum(coalesce(e."costMicros", e."chargedMicros")), 0) AS cost
+                coalesce(sum(coalesce(e."chargedMicros", e."costMicros")), 0) AS cost
            FROM usage_events e
            LEFT JOIN bot_drafts d ON d.id = e."draftId"
           WHERE e."payerAccountId" = $1 AND e."createdAt" >= now() - interval '90 days'
@@ -1968,7 +2096,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
         SELECT a.id, a.owner_user_id,
           a.granted_micros AS granted, coalesce((SELECT sum(amount_micros) FROM credit_grants g WHERE g.account_id = a.id), 0) AS granted_c,
           a.set_aside_micros AS set_aside, coalesce((SELECT sum(set_aside_micros) FROM chatbot_budgets b WHERE b.account_id = a.id), 0) AS set_aside_c,
-          a.builder_spent_micros AS spent, coalesce((SELECT sum(coalesce(e."costMicros", e."chargedMicros")) FROM usage_events e
+          a.builder_spent_micros AS spent, coalesce((SELECT sum(coalesce(e."chargedMicros", e."costMicros")) FROM usage_events e
                                                      WHERE e."payerAccountId" = a.id AND e.funding = 'free'), 0) AS spent_c,
           a.reserved_micros AS reserved, coalesce((SELECT sum(greatest(0, r.reserved_micros - r.consumed_micros)) FROM credit_reservations r
                                                     WHERE r.account_id = a.id AND r.funding = 'free' AND r.state = 'reserved'), 0) AS reserved_c
@@ -1978,7 +2106,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     const budgets: Array<Record<string, unknown>> = await manager.query(`
       WITH computed AS (
         SELECT b.id, b.chatbot_id, b.account_id,
-          b.spent_micros AS spent, coalesce((SELECT sum(coalesce(e."costMicros", e."chargedMicros")) FROM usage_events e
+          b.spent_micros AS spent, coalesce((SELECT sum(coalesce(e."chargedMicros", e."costMicros")) FROM usage_events e
                                              WHERE e."chatbotId" = b.chatbot_id AND e."payerAccountId" = b.account_id
                                                AND e.funding = 'budget' AND e."recordedAt" >= b.created_at), 0) AS spent_c,
           b.reserved_micros AS reserved, coalesce((SELECT sum(greatest(0, r.reserved_micros - r.consumed_micros)) FROM credit_reservations r
@@ -2043,6 +2171,30 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
         }
       }
     }
+    // MESH2: the cap counters. Checked only with the wallet on (off, nothing keeps them; the
+    // nightly rebuild still sets them, so turning the wallet on starts from true numbers).
+    if (walletEnabled()) {
+      const caps: Array<Record<string, unknown>> = await manager.query(
+        `SELECT * FROM (${CAP_COMPUTED}) x WHERE spent <> spent_c OR reserved <> reserved_c`,
+      );
+      for (const cap of caps) {
+        for (const [field, stored, rows] of [
+          ['spent', cap.spent, cap.spent_c],
+          ['reserved', cap.reserved, cap.reserved_c],
+        ] as const) {
+          if (n(stored) !== n(rows)) {
+            out.push({
+              subject: 'cap',
+              id: `${String(cap.subject_type)}/${String(cap.subject_id)}/${String(cap.period_kind)}/${String(cap.period_start instanceof Date ? cap.period_start.toISOString().slice(0, 10) : cap.period_start)}`,
+              ...(cap.chatbot_id ? { chatbotId: String(cap.chatbot_id) } : {}),
+              field,
+              storedMicros: n(stored),
+              fromRowsMicros: n(rows),
+            });
+          }
+        }
+      }
+    }
     return out;
   }
 
@@ -2085,14 +2237,14 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
       UPDATE billing_accounts a SET
         granted_micros = coalesce((SELECT sum(amount_micros) FROM credit_grants g WHERE g.account_id = a.id), 0),
         set_aside_micros = coalesce((SELECT sum(set_aside_micros) FROM chatbot_budgets b WHERE b.account_id = a.id), 0),
-        builder_spent_micros = coalesce((SELECT sum(coalesce(e."costMicros", e."chargedMicros")) FROM usage_events e
+        builder_spent_micros = coalesce((SELECT sum(coalesce(e."chargedMicros", e."costMicros")) FROM usage_events e
                                           WHERE e."payerAccountId" = a.id AND e.funding = 'free'), 0),
         reserved_micros = coalesce((SELECT sum(greatest(0, r.reserved_micros - r.consumed_micros)) FROM credit_reservations r
                                      WHERE r.account_id = a.id AND r.funding = 'free' AND r.state = 'reserved'), 0),
         updated_at = now()`);
     await manager.query(`
       UPDATE chatbot_budgets b SET
-        spent_micros = coalesce((SELECT sum(coalesce(e."costMicros", e."chargedMicros")) FROM usage_events e
+        spent_micros = coalesce((SELECT sum(coalesce(e."chargedMicros", e."costMicros")) FROM usage_events e
                                   WHERE e."chatbotId" = b.chatbot_id AND e."payerAccountId" = b.account_id
                                     AND e.funding = 'budget' AND e."recordedAt" >= b.created_at), 0),
         reserved_micros = coalesce((SELECT sum(greatest(0, r.reserved_micros - r.consumed_micros)) FROM credit_reservations r
@@ -2116,7 +2268,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
         `INSERT INTO end_person_spend (end_person_id, period_kind, period_start, chatbot_id, spent_micros)
          SELECT e."endPersonId", $1,
                 date_trunc('${trunc}', (e."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE coalesce(c.settings->>'timeZone', 'Asia/Kolkata'))::date,
-                e."chatbotId", sum(coalesce(e."costMicros", e."chargedMicros"))
+                e."chatbotId", sum(coalesce(e."chargedMicros", e."costMicros"))
            FROM usage_events e JOIN chatbots c ON c.id = e."chatbotId"
           WHERE e."endPersonId" IS NOT NULL AND e."createdAt" >= now() - interval '40 days'
           GROUP BY 1, 3, 4
@@ -2125,6 +2277,15 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
         [kind],
       );
     }
+    // MESH2: the cap counters, from their events and live reservations.
+    await manager.query(
+      `INSERT INTO cap_spend (subject_type, subject_id, period_kind, period_start, chatbot_id, spent_micros, reserved_micros)
+       SELECT subject_type, subject_id, period_kind, period_start, chatbot_id, spent_c, reserved_c
+         FROM (${CAP_COMPUTED}) x
+        WHERE spent <> spent_c OR reserved <> reserved_c
+       ON CONFLICT (subject_type, subject_id, period_kind, period_start) DO UPDATE SET
+         spent_micros = EXCLUDED.spent_micros, reserved_micros = EXCLUDED.reserved_micros, updated_at = now()`,
+    );
   }
 }
 
@@ -2132,7 +2293,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
 const SPLIT_COMPUTED = `
   WITH open_budgets AS (SELECT id, chatbot_id, account_id, created_at FROM chatbot_budgets WHERE archived_at IS NULL),
   ev AS (
-    SELECT b.id AS budget_id, b.chatbot_id, e."splitBucket" AS bucket, sum(coalesce(e."costMicros", e."chargedMicros")) AS spent
+    SELECT b.id AS budget_id, b.chatbot_id, e."splitBucket" AS bucket, sum(coalesce(e."chargedMicros", e."costMicros")) AS spent
       FROM open_budgets b JOIN usage_events e
         ON e."chatbotId" = b.chatbot_id AND e."payerAccountId" = b.account_id AND e.funding = 'budget'
        AND e."recordedAt" >= b.created_at AND e."splitBucket" IS NOT NULL
@@ -2194,8 +2355,8 @@ export function budgetStatusOf(
 
 /** FX2 M6: a stored ledger counter that differs from what its rows add up to. */
 export interface LedgerDrift {
-  subject: 'account' | 'budget' | 'split';
-  /** For `split` (CR4): `<budget id>/<bucket>`. */
+  subject: 'account' | 'budget' | 'split' | 'cap';
+  /** For `split` (CR4): `<budget id>/<bucket>`. For `cap` (MESH2): `<subject>/<id>/<period>/<start>`. */
   id: string;
   ownerUserId?: number;
   chatbotId?: string;

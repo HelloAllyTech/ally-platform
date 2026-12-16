@@ -204,4 +204,8 @@ export class ModelCall {
   /** The test bench run that made this call (Models & routing → Test bench); null for live. */
   @Column({ name: 'bench_run_id', type: 'uuid', nullable: true })
   benchRunId?: string | null;
+
+  /** MESH2: whose OpenRouter key paid for a routed call: `ally` or `own` (the builder's). */
+  @Column({ name: 'key_source', type: 'varchar', length: 8, nullable: true })
+  keySource?: 'ally' | 'own' | null;
 }

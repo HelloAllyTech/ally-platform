@@ -1,0 +1,291 @@
+import { randomUUID } from 'crypto';
+import 'reflect-metadata';
+import { DataSource } from 'typeorm';
+import type { DraftQuestion } from '../generator/generator.store';
+import { GeneratorStore } from '../generator/generator.store';
+import type { GateDraft } from '../generator/generator.rules';
+
+/**
+ * Chunk 13g, against real Postgres: the generator's raw SQL (camelCase columns, the weekly
+ * partial unique index, CHECKs, the advisory lock, the `agent` owner decision and the accepted
+ * Opportunity). Rows it commits are deleted afterwards; the Opportunity write is rolled back.
+ *
+ * Runs only when `PRODUCT_HUB_TEST_DB` is a connection URL to a database migrated to the latest
+ * migration with at least one user, and is skipped otherwise (as in CI).
+ */
+const URL = process.env.PRODUCT_HUB_TEST_DB;
+const describePg = URL ? describe : describe.skip;
+
+class Rollback extends Error {}
+
+describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
+  let ds: DataSource;
+  let store: GeneratorStore;
+  let user: number;
+  const runs: string[] = [];
+  const draftIds: string[] = [];
+  const pmCard = randomUUID();
+  // A week far ahead, so it never meets a real scheduled run.
+  const week = '2099-01-05';
+
+  const draft = (themeKey: string): GateDraft => ({
+    themeKey,
+    title: `[TEST] ${themeKey}`,
+    summary: 'A test draft. It cites one note.',
+    prd: {
+      summary: 's',
+      problem: 'p',
+      users: 'u',
+      goal: 'g',
+      scope: 'sc',
+      success: 'su',
+      evidence: 'e',
+      openQuestions: 'o',
+    },
+    signals: [
+      {
+        ref: 's1',
+        source: 'web',
+        sourceRef: 'web:https://example.org',
+        noteId: null,
+        seenAt: null,
+        quote: 'q',
+      },
+      {
+        ref: 's2',
+        source: 'bug_hunter',
+        sourceRef: 'bug_finding:x',
+        noteId: null,
+        seenAt: null,
+        quote: null,
+      },
+    ],
+    claims: [{ section: 'problem', text: 'p', signalRefs: ['s1'] }],
+    questions: [],
+    reviewer: {
+      supported: true,
+      notDuplicate: true,
+      fitsStrategy: true,
+      notes: '',
+    },
+    exploration: false,
+  });
+  const question = (holder: number): DraftQuestion => ({
+    id: randomUUID(),
+    text: 'Which step?',
+    proposedAnswers: ['A', 'B'],
+    recipients: [{ userId: holder, why: 'author' }],
+    holders: [holder],
+    status: 'asked',
+    answer: null,
+    passes: [],
+    askedAt: new Date().toISOString(),
+  });
+
+  beforeAll(async () => {
+    ds = new DataSource({ type: 'postgres', url: URL });
+    await ds.initialize();
+    [{ user }] = await ds.query(`SELECT min(id)::int AS user FROM users`);
+    store = new GeneratorStore(ds);
+  }, 60_000);
+
+  afterAll(async () => {
+    if (draftIds.length)
+      await ds.query(
+        `DELETE FROM "product_hub_owner_decisions" WHERE "generatedDraftId" = ANY($1)`,
+        [draftIds],
+      );
+    if (runs.length)
+      await ds.query(
+        `DELETE FROM "product_hub_generation_runs" WHERE "id" = ANY($1)`,
+        [runs],
+      );
+    await ds.query(`DELETE FROM "product_hub_notes" WHERE "sourceRef" = $1`, [
+      `pm_card:${pmCard}`,
+    ]);
+    if (ds?.isInitialized) await ds.destroy();
+  });
+
+  it('reads the Hub agent setting (an empty object by default)', async () => {
+    expect(typeof (await store.settingsRaw())).toBe('object');
+  });
+
+  it('writes one scheduled run per week, reserves its cap, and finishes it once', async () => {
+    const since = new Date(Date.now() - 1000);
+    const base = {
+      trigger: 'schedule' as const,
+      scheduledFor: week,
+      requestedBy: null,
+      capUsd: 7.5,
+      maxDrafts: 3,
+      inputCounts: { notes: 1 },
+      inputRefs: {
+        notes: [],
+        decisionIds: [],
+        opportunityCodes: [],
+        people: [user],
+        open: [],
+        rejected: [],
+      },
+      settings: { enabled: true },
+    };
+    const run = await store.insertRun({ ...base, status: 'running' });
+    expect(run).toMatchObject({
+      status: 'running',
+      capUsd: 7.5,
+      scheduledFor: week,
+      seenRefs: [],
+    });
+    runs.push(run!.id);
+    // The same week again is refused by the partial unique index.
+    expect(
+      await store.insertRun({
+        ...base,
+        status: 'skipped',
+        stopReason: 'run_going',
+      }),
+    ).toBeNull();
+
+    await store.addSeenRefs(run!.id, [
+      'bug_finding:x',
+      'web:https://example.org',
+    ]);
+    await store.addSeenRefs(run!.id, ['bug_finding:x']);
+    await store.addToolSpend(run!.id, 0.04);
+    const seen = await store.run(run!.id);
+    expect(seen!.seenRefs.sort()).toEqual([
+      'bug_finding:x',
+      'web:https://example.org',
+    ]);
+    expect(seen!.toolSpendUsd).toBeCloseTo(0.04);
+    expect((await store.runningRun())?.id).toBe(run!.id);
+    expect(
+      (await store.staleRuns(new Date(Date.now() + 60_000))).map((r) => r.id),
+    ).toContain(run!.id);
+
+    // Drafts: one asking with its signals, one dropped with its reason, in one transaction.
+    const written = await store.transaction(async (m) => {
+      const out = await store.insertDrafts(
+        m,
+        run!.id,
+        [{ draft: draft('asks'), questions: [question(user)] }],
+        [{ themeKey: 'thin', title: null, reason: 'Below the evidence bar.' }],
+      );
+      expect(
+        await store.finishRun(
+          run!.id,
+          {
+            status: 'finished',
+            stopReason: 'drafts_written',
+            spendUsd: 1.5,
+            report: { written: out },
+          },
+          m,
+        ),
+      ).toBe(true);
+      return out;
+    });
+    draftIds.push(written[0].draftId);
+    expect(
+      await store.finishRun(run!.id, {
+        status: 'failed',
+        stopReason: 'no_submit',
+      }),
+    ).toBe(false);
+    // A finished run counts what it spent plus its tool spend.
+    expect(await store.spentSince(since)).toBeCloseTo(1.54);
+
+    const all = await store.draftsOfRun(run!.id);
+    expect(all.map((d) => [d.themeKey, d.state, d.dropReason]).sort()).toEqual([
+      ['asks', 'asking', null],
+      ['thin', 'dropped', 'Below the evidence bar.'],
+    ]);
+    const id = written[0].draftId;
+    expect(
+      (await store.signals(id)).map((s) => [s.ref, s.source]).sort(),
+    ).toEqual([
+      ['s1', 'web'],
+      ['s2', 'bug_hunter'],
+    ]);
+    expect((await store.draft(id))!.signalMix).toEqual({
+      web: 1,
+      bug_hunter: 1,
+    });
+    expect((await store.askingDrafts()).map((d) => d.id)).toContain(id);
+
+    // Questions change under the draft's lock.
+    const answered = await store.withQuestions(id, async (d) => ({
+      questions: d.questions.map((q) => ({
+        ...q,
+        status: 'answered' as const,
+      })),
+      out: d.questions.length,
+    }));
+    expect(answered).toBe(1);
+    expect((await store.draft(id))!.questions[0].status).toBe('answered');
+
+    // To the owners: once, with its `agent` decision row.
+    expect(await store.sendToOwners(id)).toBe(true);
+    expect(await store.sendToOwners(id)).toBe(false);
+    const rows = await ds.query(
+      `SELECT "origin", "round", "status" FROM "product_hub_owner_decisions" WHERE "generatedDraftId" = $1`,
+      [id],
+    );
+    expect(rows).toEqual([{ origin: 'agent', round: 1, status: 'waiting' }]);
+    expect((await store.draft(id))!.state).toBe('with_owner');
+
+    // Accept writes an idea, the Opportunity and its first PRD version; rolled back here.
+    await expect(
+      store.transaction(async (m) => {
+        const d = (await store.draft(id))!;
+        const out = await store.writeOpportunity(m, {
+          draft: d,
+          decidedBy: user,
+          leaderUserId: user,
+        });
+        expect(out.code).toMatch(/^OPP-/);
+        const [opp] = await m.query(
+          `SELECT "stageOverride", "leaderUserId" FROM "product_hub_opportunities" WHERE "id" = $1`,
+          [out.opportunityId],
+        );
+        expect(opp).toEqual({ stageOverride: 'accepted', leaderUserId: user });
+        const prd = await m.query(
+          `SELECT "version", "label" FROM "product_hub_prd_versions" WHERE "ideaId" = $1`,
+          [out.ideaId],
+        );
+        expect(prd).toEqual([
+          { version: 1, label: 'Draft from the Hub agent' },
+        ]);
+        const marked = await store.markDecided(
+          m,
+          id,
+          'accepted',
+          out.opportunityId,
+        );
+        expect(marked).toMatchObject({
+          state: 'accepted',
+          opportunityId: out.opportunityId,
+        });
+        expect(await store.markDecided(m, id, 'rejected', null)).toBeNull();
+        throw new Rollback();
+      }),
+    ).rejects.toMatchObject({ constructor: Rollback });
+    expect((await store.draft(id))!.state).toBe('with_owner');
+  });
+
+  it('copies a PM Agent filing once, and the packer and read tools run', async () => {
+    expect(
+      await store.insertPmNote(pmCard, '[TEST] PM Agent recommendation'),
+    ).toBe(true);
+    expect(await store.insertPmNote(pmCard, '[TEST] again')).toBe(false);
+    await expect(store.pmFilingsToCopy(5)).resolves.toBeInstanceOf(Array);
+    await expect(store.opportunities(5)).resolves.toBeInstanceOf(Array);
+    await expect(store.people(5)).resolves.toBeInstanceOf(Array);
+    expect((await store.names([user])).has(user)).toBe(true);
+    const issues = await store.issueReports('login', 3);
+    for (const i of issues) expect(i.sourceRef).toMatch(/^issue_report:/);
+    await expect(store.pmFindings('', 3)).resolves.toBeInstanceOf(Array);
+    expect(typeof (await store.openDraftCount())).toBe('number');
+    await expect(store.runs(3)).resolves.toBeInstanceOf(Array);
+  });
+});

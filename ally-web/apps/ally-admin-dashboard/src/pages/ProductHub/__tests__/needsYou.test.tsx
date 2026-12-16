@@ -22,6 +22,7 @@ const api = vi.hoisted(() => {
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
+vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("../bugs/useHubBugs", () => ({
   useHubBugs: () => ({ data: undefined }),
   useBugsWaitingCount: () => 0,

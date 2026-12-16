@@ -1,6 +1,9 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { LimitsService } from 'src/billing/service/limits.service';
-import { UsageEventService } from 'src/billing/service/usage-event.service';
+import {
+  UsageEventService,
+  usdMicrosOrNull,
+} from 'src/billing/service/usage-event.service';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
@@ -82,6 +85,10 @@ export class AssistantCopilotMeteringService {
         outputTokens: output,
         task: pass.taskId,
         detail: { task: pass.taskId },
+        // MESH2: the same id as the call-log row, whose key paid, and OpenRouter's own cost.
+        modelCallId: pass.usage?.modelCallId ?? null,
+        keySource: pass.usage?.keySource ?? null,
+        reportedCostMicros: usdMicrosOrNull(pass.usage?.costUsd),
       });
     } catch (error) {
       this.logger.error(

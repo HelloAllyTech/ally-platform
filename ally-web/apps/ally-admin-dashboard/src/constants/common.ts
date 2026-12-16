@@ -1345,6 +1345,16 @@ export const ApiEndpoints = {
     TOP_UP: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/budget/top-up`,
     /** CR4: the pool and per-visitor cap (creator only). */
     SHARING: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/sharing`,
+    /** MESH2: account limits, usage by group, a bot's AI and costs, and the own OpenRouter key. */
+    LIMITS: "/v1/me/credits/limits",
+    USAGE: "/v1/me/credits/usage",
+    AI_COSTS: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/ai-costs`,
+    BOT_LIMITS: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/limits`,
+    AI_SETTINGS: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/ai-settings`,
+    OWN_KEY: "/v1/me/credits/own-key",
+    OWN_KEY_TEST: "/v1/me/credits/own-key/test",
+    OWN_KEY_FUNDING: "/v1/me/credits/own-key/funding",
+    OWN_KEY_MODELS: "/v1/me/credits/own-key/models",
     ADMIN_ACCOUNTS: "/v1/admin/billing/credits/accounts",
     ADMIN_ACCOUNT: (accountId: string) => `/v1/admin/billing/credits/accounts/${accountId}`,
     ADMIN_GRANTS: "/v1/admin/billing/credits/grants",
@@ -1679,6 +1689,15 @@ export const ApiEndpoints = {
     IDEA_DRAFT_CHANGES: (id: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft/changes`,
     SETTINGS: "/v1/product-hub/settings",
+    // Chunk 13g: Settings › Hub agent, its runs, and the drafts it writes.
+    SETTINGS_HUB_AGENT: "/v1/product-hub/settings/hub-agent",
+    HUB_AGENT_RUNS: "/v1/product-hub/hub-agent/runs",
+    HUB_AGENT_RUN: (id: string) => `/v1/product-hub/hub-agent/runs/${encodeURIComponent(id)}`,
+    HUB_AGENT_QUESTIONS: "/v1/product-hub/hub-agent/questions",
+    HUB_AGENT_PASS_OPTIONS: "/v1/product-hub/hub-agent/pass-options",
+    HUB_AGENT_DRAFT: (id: string) => `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}`,
+    HUB_AGENT_DRAFT_QUESTION: (id: string, questionId: string, act: "answer" | "pass") =>
+      `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}/${act}`,
     SETTINGS_PEOPLE_OPTIONS: "/v1/product-hub/settings/people-options",
     SETTINGS_GENERAL: "/v1/product-hub/settings/general",
     SETTINGS_DECISION: (key: string) =>
@@ -1843,6 +1862,10 @@ export const ApiEndpoints = {
       `/v1/roleplay-lab/releases/${scenarioId}/organizations/${encodeURIComponent(tenantId)}/audience`,
     RELEASE_WITHDRAW: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/withdraw`,
     RELEASE_DEBRIEF: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/debrief`,
+    // Staff sign-off on a Lab roleplay's story version (any staff with Lab access).
+    RELEASE_SIGNOFFS: "/v1/roleplay-lab/releases/signoffs",
+    RELEASE_SIGNOFF_HISTORY: (roleplayId: string) =>
+      `/v1/roleplay-lab/releases/signoffs/${encodeURIComponent(roleplayId)}`,
     // A roleplay's picture, and the voice staff chose for it over the catalog of voices.
     ROLEPLAY_PORTRAIT: (id: string) =>
       `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/portrait`,

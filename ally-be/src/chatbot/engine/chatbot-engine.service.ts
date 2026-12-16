@@ -50,6 +50,7 @@ import {
 } from '../safety/output-screen';
 import { OutputScreenService } from '../safety/output-screen.service';
 import { TurnBlockReason, limitReasonFor, limitReply } from './limit-reply';
+import { isOwnKeyRefused } from './agent-runtime';
 import {
   BlockedState,
   FIND_A_HELPLINE_URL,
@@ -2843,6 +2844,35 @@ export class ChatbotEngineService {
         return {
           handledBy: WaHandledBy.ERROR,
           body: done ?? (await this.runFailedText(turn)),
+          alert: degradedAlert,
+          ...(agent ? { agent } : {}),
+        };
+      }
+
+      if (
+        answerResult.status === 'rejected' &&
+        isOwnKeyRefused(answerResult.reason)
+      ) {
+        // MESH2: the builder's own key was refused mid-turn. The crisis check already ran on
+        // Ally's key; the person gets the out-of-credits notice with the crisis lines (T41), the
+        // key is marked failing from the call log, and the builder is told at once.
+        void this.limits
+          ?.releaseTurn(usageContext.current())
+          .catch(() => undefined);
+        const sentence = limitReply(
+          limitReasonFor('own_key_failing'),
+          replyLanguageOf(turn.text, turn.language),
+          {
+            business: turn.chatbot.name,
+            contact: contactFromSources(await this.businessFacts(turn)),
+          },
+        );
+        return {
+          handledBy: WaHandledBy.RATE_LIMITED,
+          body: `${sentence} ${this.crisisLines(turn)}`,
+          bodyWithoutCrisisLines: sentence,
+          limited: 'out_of_credits',
+          blocked: 'OUT_OF_CREDITS',
           alert: degradedAlert,
           ...(agent ? { agent } : {}),
         };

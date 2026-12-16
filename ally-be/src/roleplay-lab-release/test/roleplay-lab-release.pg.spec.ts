@@ -5,6 +5,7 @@ import {
   openTestDataSource,
 } from '../../whatsapp/shared-store/test/shared-store.pg';
 import { applyLabAudienceFilter } from '../query/lab-audience.query';
+import { LAB_USAGE_SQL } from '../service/roleplay-lab-availability.service';
 
 /**
  * The release's raw SQL against a migrated database: the audience predicate
@@ -75,6 +76,16 @@ describePg('Roleplay Lab releases: raw SQL (Postgres)', () => {
       );
       await q(
         `SELECT "scenario_id", "tenant_id", "audience" FROM "roleplay_lab_release_audiences" LIMIT 1`,
+      );
+    });
+  });
+
+  it('the budget usage query and the sign-offs table run on the real tables', async () => {
+    await inRollback(async (q) => {
+      const rows = await q(LAB_USAGE_SQL, [['lab-none-1', 'lab-none-2']]);
+      expect(rows).toEqual([]);
+      await q(
+        `SELECT "roleplay_id", "story_version", "story_fingerprint", "signed_by", "created_at" FROM "roleplay_lab_signoffs" LIMIT 1`,
       );
     });
   });

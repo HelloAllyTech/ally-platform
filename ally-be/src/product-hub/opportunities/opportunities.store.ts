@@ -218,6 +218,8 @@ export interface OpportunityStorePort {
   answers(ideaId: string): Promise<AnswerRow[]>;
   events(opportunityId: string): Promise<OpportunityEventRow[]>;
   linkedIdeaOwners(ideaId: string): Promise<number[]>;
+  /** Chunk 13g: the Hub agent's draft this Opportunity was accepted from, if any. */
+  generatedDraftOf(opportunityId: string): Promise<string | null>;
   /**
    * Hub-fixes 12-10: the latest written PRD version's Summary (a person's edit wins), or null.
    * The PRD is written again when an answer is corrected, so it is the summary that is current.
@@ -603,6 +605,15 @@ export class OpportunityStore implements OpportunityStorePort {
       [ideaId],
     );
     return rows.map((r) => Number(r.ownerUserId));
+  }
+
+  /** Chunk 13g: the Hub agent's draft this Opportunity was accepted from, if any. */
+  async generatedDraftOf(opportunityId: string): Promise<string | null> {
+    const [row]: { id: string }[] = await this.db.query(
+      `SELECT "id" FROM "product_hub_generated_drafts" WHERE "opportunityId" = $1 LIMIT 1`,
+      [opportunityId],
+    );
+    return row?.id ?? null;
   }
 
   async leaderSettings(): Promise<LeaderSettings | null> {
