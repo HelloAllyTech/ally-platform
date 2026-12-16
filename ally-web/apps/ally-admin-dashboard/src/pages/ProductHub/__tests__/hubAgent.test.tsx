@@ -1,0 +1,352 @@
+import React from "react";
+
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { generatorApi } from "./generatorMock";
+import { ownerApi } from "./ownerDecisionsMock";
+
+vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
+vi.mock("../bugs/useHubBugs", () => ({
+  useHubBugs: () => ({ allowed: false }),
+  useBugsWaitingCount: () => 0,
+}));
+vi.mock("../useHubSignedIn", () => ({
+  useHubSignedIn: () => ({ name: "Me", initials: "M", userId: 3 }),
+}));
+vi.mock("@api/productHub", () => ({
+  hubErrorMessage: (_e: unknown, fallback: string) => fallback,
+  useGetHubPeopleOptionsQuery: () => ({ data: [{ userId: 7, name: "Shubham" }] }),
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
+
+const { DecisionsList } = await import("../needs-you/DecisionsList");
+const { GeneratedDraftPage } = await import("../needs-you/GeneratedDraftPage");
+const { HubAgentSettings, HubAgentRunPage } = await import("../settings/HubAgentSettings");
+
+const empty = { items: [], secondsPerCard: 30, updates: [], unread: 0 };
+
+const draft = (over: Record<string, unknown> = {}) => ({
+  id: "d1",
+  runId: "r1",
+  title: "Shorter first-run setup",
+  summary: "Setup is slow. People say so.",
+  state: "asking",
+  exploration: false,
+  prd: { summary: "S", problem: "P", users: "U" },
+  claims: [{ section: "problem", text: "P", signalRefs: ["s1", "s2"] }],
+  signalMix: { notes: 1, web: 1 },
+  code: null,
+  opportunityId: null,
+  createdAt: "2026-12-14T03:30:00Z",
+  withOwnerAt: null,
+  decidedAt: null,
+  waitingDecisionId: null,
+  signals: [
+    {
+      ref: "s1",
+      source: "notes",
+      sourceRef: "note:n1",
+      noteId: "n1",
+      seenAt: null,
+      quote: null,
+      note: { body: "setup took forever", authorName: "Ajey" },
+    },
+    {
+      ref: "s2",
+      source: "web",
+      sourceRef: "web:javascript:alert(1)",
+      noteId: null,
+      seenAt: null,
+      quote: "x",
+      note: null,
+    },
+  ],
+  questions: [
+    {
+      id: "q1",
+      text: "Which step loses people?",
+      proposedAnswers: ["Voices", "Profile"],
+      status: "asked",
+      answer: null,
+      askedAt: "2026-12-14T03:30:00Z",
+      waitingOn: [{ userId: 3, name: "Me" }],
+      recipients: [{ userId: 3, name: "Me", why: "author" }],
+      mine: true,
+    },
+  ],
+  ...over,
+});
+
+const settings = (over: Record<string, unknown> = {}) =>
+  ({
+    canEdit: true,
+    hubAgent: {
+      enabled: false,
+      weekday: 1,
+      hourIst: 9,
+      maxDrafts: 5,
+      queueMax: 5,
+      monthlyUsd: 30,
+      evidenceMinSignals: 2,
+      evidenceMinPersonNotes: 1,
+      explorationOneIn: 5,
+      questionDays: 7,
+      sources: {
+        notes: true,
+        pm_agent: true,
+        bug_hunter: true,
+        ux_signals: true,
+        issue_reports: true,
+        web: true,
+      },
+      runCapUsd: 7.5,
+      ...over,
+    },
+  }) as never;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  generatorApi.questions.current = [];
+  generatorApi.draft.current = undefined;
+  generatorApi.runs.current = undefined;
+  generatorApi.run.current = undefined;
+  ownerApi.mine.current = { owner: [], assigned: [] };
+  ownerApi.detail.current = undefined;
+});
+
+describe("Hub agent (chunk 13g)", () => {
+  it("Decisions lists a question on a generated draft and a generated draft, each opening the draft", () => {
+    generatorApi.questions.current = [
+      {
+        draftId: "d1",
+        draftTitle: "Shorter first-run setup",
+        summary: "",
+        questionId: "q1",
+        text: "Which step loses people?",
+        proposedAnswers: [],
+        why: "author",
+        since: "2026-12-14T03:30:00Z",
+      },
+    ];
+    ownerApi.mine.current = {
+      owner: [
+        {
+          id: "o1",
+          origin: "agent",
+          ideaId: null,
+          generatedDraftId: "d2",
+          title: "Debrief scores by email",
+          round: 1,
+          since: "2026-12-15T03:30:00Z",
+          from: null,
+          earlierFeedback: null,
+        },
+      ],
+      assigned: [],
+    };
+    render(
+      <MemoryRouter>
+        <DecisionsList data={empty as never} />
+      </MemoryRouter>,
+    );
+    const rows = screen.getAllByTestId("hub-decision-row");
+    const byKind = Object.fromEntries(rows.map(r => [r.dataset.kind, r]));
+    expect(within(byKind.generated).getByText("Generated draft")).toBeTruthy();
+    expect(within(byKind.generated).getByText(/From the Hub agent/)).toBeTruthy();
+    expect(
+      within(byKind.generated).getByRole("link", { name: "Decide" }).getAttribute("href"),
+    ).toBe("/product-hub/needs-you/drafts/d2");
+    expect(within(byKind.draftQuestion).getByText("Question on a generated draft")).toBeTruthy();
+    expect(
+      within(byKind.draftQuestion).getByRole("link", { name: "Answer" }).getAttribute("href"),
+    ).toBe("/product-hub/needs-you/drafts/d1");
+  });
+
+  it("a generated draft is marked as the Hub agent's, and a question waiting on me is answered with a proposed answer", async () => {
+    generatorApi.draft.current = draft();
+    generatorApi.answer.mockReturnValue({
+      unwrap: () => Promise.resolve({ status: "answered", sentToOwners: false }),
+    });
+    render(
+      <MemoryRouter initialEntries={["/d/d1"]}>
+        <Routes>
+          <Route path="/d/:id" element={<GeneratedDraftPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByTestId("hub-agent-written").length).toBeGreaterThan(0);
+    expect(screen.getByText("You're asked because this draft quotes your note.")).toBeTruthy();
+    // The problem section cites two sources; the others none yet.
+    expect(screen.getByText("2 sources")).toBeTruthy();
+    // A web source that isn't http(s) is never a link.
+    expect(screen.queryByRole("link", { name: /alert/ })).toBeNull();
+    fireEvent.click(screen.getByLabelText("Profile"));
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+    await waitFor(() =>
+      expect(generatorApi.answer).toHaveBeenCalledWith({
+        draftId: "d1",
+        questionId: "q1",
+        chosen: 1,
+      }),
+    );
+    // Not waiting on the owners: no Accept or Reject.
+    expect(screen.queryByTestId("hub-generated-decide")).toBeNull();
+  });
+
+  it("while it waits on the product owners, an owner accepts it for a person", async () => {
+    generatorApi.draft.current = draft({
+      state: "with_owner",
+      waitingDecisionId: "o1",
+      questions: [],
+    });
+    ownerApi.detail.current = { canDecide: true };
+    ownerApi.accept.mockReturnValue({
+      unwrap: () => Promise.resolve({ code: "OPP-0099", opportunityId: "x", assignee: "person" }),
+    });
+    render(
+      <MemoryRouter initialEntries={["/d/d1"]}>
+        <Routes>
+          <Route path="/d/:id" element={<GeneratedDraftPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Accept…" }));
+    const dialog = screen.getByTestId("hub-generated-accept");
+    fireEvent.change(within(dialog).getByRole("combobox"), { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: "Accept and assign" }));
+    await waitFor(() =>
+      expect(ownerApi.accept).toHaveBeenCalledWith({
+        id: "o1",
+        assignee: "person",
+        assigneeUserId: 7,
+      }),
+    );
+  });
+
+  it("Settings › Hub agent is off by default and says so; switching it on saves at once", async () => {
+    generatorApi.runs.current = {
+      runs: [],
+      monthSpentUsd: 0,
+      monthlyUsd: 30,
+      openDrafts: 0,
+      queueMax: 5,
+      running: false,
+    };
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    render(
+      <MemoryRouter>
+        <HubAgentSettings settings={settings()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("hub-agent-off")).toBeTruthy();
+    expect(screen.getByText("No runs yet.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("hub-agent-enabled"));
+    await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ enabled: true }));
+  });
+
+  it("runs read in plain words, and Run now starts one", async () => {
+    generatorApi.runs.current = {
+      runs: [
+        {
+          id: "r1",
+          trigger: "schedule",
+          requestedBy: null,
+          status: "skipped",
+          stopReason: "queue_full",
+          capUsd: 0,
+          spendUsd: null,
+          maxDrafts: 0,
+          inputCounts: {},
+          startedAt: "2026-12-14T03:30:00Z",
+          finishedAt: "2026-12-14T03:30:00Z",
+          written: 0,
+        },
+      ],
+      monthSpentUsd: 4.12,
+      monthlyUsd: 30,
+      openDrafts: 5,
+      queueMax: 5,
+      running: false,
+    };
+    generatorApi.runNow.mockReturnValue({ unwrap: () => Promise.resolve({ status: "running" }) });
+    render(
+      <MemoryRouter>
+        <HubAgentSettings settings={settings({ enabled: true })} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Skipped: the drafts waiting are at the limit")).toBeTruthy();
+    expect(screen.queryByText(/queue_full/)).toBeNull();
+    fireEvent.click(screen.getByTestId("hub-agent-run-now"));
+    await waitFor(() => expect(generatorApi.runNow).toHaveBeenCalled());
+    expect(await screen.findByText(/Started\./)).toBeTruthy();
+  });
+
+  it("a run's report lists drafts written and not written", () => {
+    generatorApi.run.current = {
+      id: "r1",
+      trigger: "manual",
+      requestedBy: { userId: 3, name: "Me" },
+      status: "finished",
+      stopReason: "drafts_written",
+      capUsd: 7.5,
+      spendUsd: 1.2,
+      maxDrafts: 5,
+      inputCounts: { notes: 12, opportunities: 30 },
+      startedAt: "2026-12-14T03:30:00Z",
+      finishedAt: "2026-12-14T03:40:00Z",
+      report: {
+        dropped: [
+          {
+            themeKey: "bulk",
+            reason: "below the evidence bar (1 signals, 1 from people's notes; needs 2 and 1)",
+            by: "gate",
+          },
+          { themeKey: "x", reason: "a note signal whose sourceRef is not its note", by: "gate" },
+        ],
+        watching: [],
+      },
+      drafts: [
+        {
+          id: "d1",
+          themeKey: "setup",
+          title: "Shorter first-run setup",
+          summary: "",
+          state: "asking",
+          dropReason: null,
+          signalMix: { notes: 2, web: 1 },
+          exploration: false,
+          code: null,
+        },
+      ],
+    };
+    render(
+      <MemoryRouter initialEntries={["/r/r1"]}>
+        <Routes>
+          <Route path="/r/:id" element={<HubAgentRunPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByTestId("hub-agent-run-draft")).toHaveLength(1);
+    expect(screen.getByText("1 draft written")).toBeTruthy();
+    expect(screen.getByText("2 notes, 1 web page")).toBeTruthy();
+    // The Hub's own checks read in plain words, never their internal detail.
+    expect(screen.getByText("Too little evidence")).toBeTruthy();
+    expect(screen.getByText("It didn't pass the Hub's checks on its sources")).toBeTruthy();
+    expect(screen.queryByText(/sourceRef/)).toBeNull();
+  });
+
+  it("an Opportunity accepted from the Hub agent's draft reads as its written PRD, with no interview", async () => {
+    const { showsAsDocument } = await import("../roadmap/PrdDocument");
+    const o = (generatedDraftId: string | null) => ({ code: "OPP-1", generatedDraftId }) as never;
+    expect(showsAsDocument(o("d1"), false)).toBe(true);
+    // Toggle off: an Opportunity no draft became stays as it was.
+    expect(showsAsDocument(o(null), false)).toBe(false);
+    expect(showsAsDocument(o(null), true)).toBe(true);
+  });
+});

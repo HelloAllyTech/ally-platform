@@ -614,10 +614,12 @@ describe('Product owner decisions (HP11)', () => {
       expect(w.feedbackLimits).toEqual([500, 500, 500]);
     });
 
-    it("an agent row stays out of the owner's idea list until the generator adds its kind", async () => {
+    it("chunk 13g: an agent row is in the owner's list as a generated draft, from nobody", async () => {
       const w = world({ generated: true });
       w.addAgentRow();
-      expect((await w.service.decisionsFor(OWNER)).owner).toEqual([]);
+      const owner = (await w.service.decisionsFor(OWNER)).owner;
+      expect(owner).toHaveLength(1);
+      expect(owner[0]).toMatchObject({ generatedDraftId: DRAFT, from: null });
     });
   });
 

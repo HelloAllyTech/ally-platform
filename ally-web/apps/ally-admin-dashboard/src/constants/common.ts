@@ -1689,6 +1689,15 @@ export const ApiEndpoints = {
     IDEA_DRAFT_CHANGES: (id: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft/changes`,
     SETTINGS: "/v1/product-hub/settings",
+    // Chunk 13g: Settings › Hub agent, its runs, and the drafts it writes.
+    SETTINGS_HUB_AGENT: "/v1/product-hub/settings/hub-agent",
+    HUB_AGENT_RUNS: "/v1/product-hub/hub-agent/runs",
+    HUB_AGENT_RUN: (id: string) => `/v1/product-hub/hub-agent/runs/${encodeURIComponent(id)}`,
+    HUB_AGENT_QUESTIONS: "/v1/product-hub/hub-agent/questions",
+    HUB_AGENT_PASS_OPTIONS: "/v1/product-hub/hub-agent/pass-options",
+    HUB_AGENT_DRAFT: (id: string) => `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}`,
+    HUB_AGENT_DRAFT_QUESTION: (id: string, questionId: string, act: "answer" | "pass") =>
+      `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}/${act}`,
     SETTINGS_PEOPLE_OPTIONS: "/v1/product-hub/settings/people-options",
     SETTINGS_GENERAL: "/v1/product-hub/settings/general",
     SETTINGS_DECISION: (key: string) =>

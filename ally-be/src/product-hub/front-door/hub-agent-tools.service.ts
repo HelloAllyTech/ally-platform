@@ -35,6 +35,10 @@ import { hubPaths, refOf, type Asker, type Citation } from './front-door.rules';
 import { FrontDoorService } from './front-door.service';
 import { FRONT_DOOR_STORE, type FrontDoorStorePort } from './front-door.store';
 import { HubAgentSourceAccess } from './hub-agent-sources';
+import {
+  HUB_GENERATOR_GATEWAY,
+  type HubGeneratorGatewayPort,
+} from '../generator/generator-gateway.port';
 
 const text = (v: unknown, max = 200): string =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
@@ -77,15 +81,28 @@ export class HubAgentTools implements OnModuleInit {
     @Optional() private readonly sourceAccess?: HubAgentSourceAccess,
     /** hub-qa 12-11: the interview researcher's own reads of them (absent in older specs). */
     @Optional() private readonly research?: HubResearchSources,
+    /** Chunk 13g: the weekly generator's tools, on the same agent (absent in older specs). */
+    @Optional()
+    @Inject(HUB_GENERATOR_GATEWAY)
+    private readonly generator?: HubGeneratorGatewayPort,
   ) {}
 
   onModuleInit(): void {
+    const generator = this.generator;
+    const ownedByGenerator = async (runId: string) =>
+      !!generator && (await generator.owns(runId).catch(() => false));
     this.registry.register({
       agent: HUB_AGENT_GATEWAY,
-      tools: this.tools(),
-      isRunning: (runId) => this.isRunning(runId),
+      tools: [...this.tools(), ...(generator?.tools() ?? [])],
+      isRunning: async (runId) =>
+        (await ownedByGenerator(runId))
+          ? generator!.isRunning(runId)
+          : this.isRunning(runId),
       fence: (value) => fenceScrubDeep(value),
-      record: (runId, call) => this.record(runId, call),
+      record: async (runId, call) =>
+        (await ownedByGenerator(runId))
+          ? generator!.record(runId, call)
+          : this.record(runId, call),
     });
   }
 

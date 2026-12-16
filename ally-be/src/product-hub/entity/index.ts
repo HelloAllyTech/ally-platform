@@ -33,8 +33,14 @@ import { ProductHubOldRoadmapRefresh } from './product-hub-old-roadmap-refresh.e
 import { ProductHubPrdVersion } from './product-hub-prd-version.entity';
 import { ProductHubDraftNote } from './product-hub-draft-note.entity';
 import { ProductHubOwnerDecision } from './product-hub-owner-decision.entity';
+import { ProductHubGenerationRun } from './product-hub-generation-run.entity';
+import { ProductHubGeneratedDraft } from './product-hub-generated-draft.entity';
+import { ProductHubDraftSignal } from './product-hub-draft-signal.entity';
 
 export {
+  ProductHubGenerationRun,
+  ProductHubGeneratedDraft,
+  ProductHubDraftSignal,
   ProductHubAssessmentItem,
   ProductHubAssessmentRun,
   ProductHubCriteriaSet,
@@ -108,4 +114,7 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubCheckReopen,
   ProductHubDraftNote,
   ProductHubOwnerDecision,
+  ProductHubGenerationRun,
+  ProductHubGeneratedDraft,
+  ProductHubDraftSignal,
 ];

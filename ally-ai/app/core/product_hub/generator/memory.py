@@ -1,0 +1,131 @@
+"""The Hub agent's memory: LangGraph's Postgres store (the PM agent's store, on the
+checkpointer's pool; in memory without that database), under its own namespace.
+
+- `("product_hub_agent", "memories")`: the agent's own files under `/memories/`
+  (`AGENTS.md`: lessons it wrote, in its own words). Loaded into every run.
+- `("product_hub_agent", "themes")`: one item per theme key, written by code at the
+  end of a run: watching / drafted, its title and problem, the sources and note ids it
+  used, the rejection feedback once the product owner rejects its draft.
+- `("product_hub_agent", "feedback")`: one item per owner decision learned from, with
+  the agent's lesson; a decision is learned once.
+- `("product_hub_agent", "seen")`: the note ids earlier finished runs considered, so a
+  week with nothing new stays quiet without a model call.
+
+Nothing else in ally-ai reads or writes these namespaces. No learner or patient data
+is ever written here: only Hub notes' ids, theme text the agent wrote and the owner's
+feedback.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Dict, Iterable, List, Optional, Set
+
+from deepagents.backends.utils import create_file_data
+from langgraph.store.base import BaseStore
+
+ROOT = "product_hub_agent"
+MEMORY_NAMESPACE = (ROOT, "memories")
+THEMES_NAMESPACE = (ROOT, "themes")
+FEEDBACK_NAMESPACE = (ROOT, "feedback")
+SEEN_NAMESPACE = (ROOT, "seen")
+MEMORY_FILE = "/memories/AGENTS.md"
+#: Seen note ids kept (newest last); older ids fall off, so a very old note that
+#: comes back counts as new again.
+SEEN_CAP = 5000
+
+MEMORY_SEED = """\
+# Hub agent memory
+
+Nothing recorded yet. Keep here, briefly: what the product owner accepted and rejected \
+and why (in your words), which sources helped, and themes worth watching. Rewrite \
+rather than append forever.
+"""
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+async def seed_memory(store: BaseStore) -> None:
+    if await store.aget(MEMORY_NAMESPACE, "/AGENTS.md") is None:
+        await store.aput(MEMORY_NAMESPACE, "/AGENTS.md", create_file_data(MEMORY_SEED))
+
+
+async def themes(store: BaseStore) -> Dict[str, Dict[str, Any]]:
+    items = await store.asearch(THEMES_NAMESPACE, limit=1000)
+    return {i.key: dict(i.value) for i in items}
+
+
+async def learned_decisions(store: BaseStore) -> Dict[str, Dict[str, Any]]:
+    items = await store.asearch(FEEDBACK_NAMESPACE, limit=5000)
+    return {i.key: dict(i.value) for i in items}
+
+
+async def seen_notes(store: BaseStore) -> List[str]:
+    item = await store.aget(SEEN_NAMESPACE, "notes")
+    return list((item.value or {}).get("ids") or []) if item else []
+
+
+async def mark_seen(store: BaseStore, note_ids: Iterable[str]) -> None:
+    ids = await seen_notes(store)
+    have = set(ids)
+    ids.extend(i for i in note_ids if i not in have)
+    await store.aput(SEEN_NAMESPACE, "notes", {"ids": ids[-SEEN_CAP:]})
+
+
+async def put_theme(store: BaseStore, key: str, value: Dict[str, Any]) -> None:
+    old = await store.aget(THEMES_NAMESPACE, key)
+    merged = {**(dict(old.value) if old else {}), **value, "updatedAt": now_iso()}
+    await store.aput(THEMES_NAMESPACE, key, merged)
+
+
+async def learn_decision(
+    store: BaseStore, decision_id: str, value: Dict[str, Any]
+) -> None:
+    await store.aput(FEEDBACK_NAMESPACE, decision_id, {**value, "learnedAt": now_iso()})
+
+
+def theme_for_draft(
+    memory_themes: Dict[str, Dict[str, Any]], generated_draft_id: Optional[str]
+) -> Optional[str]:
+    if not generated_draft_id:
+        return None
+    for key, t in memory_themes.items():
+        if t.get("generatedDraftId") == generated_draft_id:
+            return key
+    return None
+
+
+def note_ids_of(refs: Iterable[str]) -> Set[str]:
+    return {r.split(":", 1)[1] for r in refs if str(r).startswith("note:")}
+
+
+def match_by_notes(
+    memory_themes: Dict[str, Dict[str, Any]],
+    note_ids: Set[str],
+    statuses: Iterable[str] = ("rejected", "drafted"),
+) -> Optional[str]:
+    """The remembered theme that cites the same notes, whatever the namer called it.
+
+    A theme renamed between weeks is still the same theme when it shares at least
+    two notes, or at least half of the smaller set, with what memory recorded.
+    Rejected beats drafted beats anything else; more shared notes break ties.
+    """
+    if not note_ids:
+        return None
+    order = {s: i for i, s in enumerate(statuses)}
+    best: Optional[tuple] = None
+    for key, t in memory_themes.items():
+        if t.get("status") not in order:
+            continue
+        theirs = set(t.get("noteIds") or [])
+        shared = len(theirs & note_ids)
+        if not shared:
+            continue
+        if shared < 2 and shared * 2 < min(len(theirs), len(note_ids)):
+            continue
+        rank = (-order[t["status"]], shared)
+        if best is None or rank > best[0]:
+            best = (rank, key)
+    return best[1] if best else None

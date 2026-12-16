@@ -328,6 +328,19 @@ export class PmLaneToolsService implements PmToolbox {
     };
   }
 
+  /**
+   * Where a tool's evidence goes: `pm_agent_evidence` for a real run (unchanged), or the
+   * caller's sink when it gives one (the shadow port, which must not write PM Agent rows).
+   */
+  private recordFor(
+    ctx: PmToolContext,
+    draft: PmEvidenceDraft,
+  ): Promise<PmEvidenceRef> {
+    return ctx.evidenceSink
+      ? ctx.evidenceSink(draft)
+      : this.record(ctx.runId, draft);
+  }
+
   private wrap(ref: PmEvidenceRef, body: unknown): PmToolOutcome {
     return {
       ok: true,
@@ -391,7 +404,7 @@ export class PmLaneToolsService implements PmToolbox {
     const allTime = ALL_TIME.has(section);
     const data = compact(await runners[section]());
     const body = allTime ? { allTime: true, data } : { range, data };
-    const ref = await this.record(ctx.runId, {
+    const ref = await this.recordFor(ctx, {
       source: 'analytics',
       kind: 'chart',
       label: `Analytics: ${section}${allTime ? ' (all time)' : ` (${range})`}`,
@@ -455,7 +468,7 @@ export class PmLaneToolsService implements PmToolbox {
         firstSeenAt: row.firstSeenAt,
         lastSeenAt: row.lastSeenAt,
       };
-      const ref = await this.record(ctx.runId, {
+      const ref = await this.recordFor(ctx, {
         source: row.source,
         kind: 'finding',
         label:
@@ -523,7 +536,7 @@ export class PmLaneToolsService implements PmToolbox {
         row,
         DEAD_CODE_LIMITS.SNAPSHOT_MAX_CHARS,
       );
-      const ref = await this.record(ctx.runId, {
+      const ref = await this.recordFor(ctx, {
         source: DEAD_CODE_SIGNAL_SOURCE,
         kind: 'finding',
         label: `Dead code: ${row.key}`,
@@ -602,7 +615,7 @@ export class PmLaneToolsService implements PmToolbox {
       unpricedRows: priced.filter((row) => !row.priced).length,
       top: priced.slice(0, 15),
     };
-    const ref = await this.record(ctx.runId, {
+    const ref = await this.recordFor(ctx, {
       source: 'llm_usage',
       kind: 'metric',
       label: `Model spend by task, last ${days} days`,
@@ -641,7 +654,7 @@ export class PmLaneToolsService implements PmToolbox {
         : rows
     ).slice(0, 25);
     const body = { total: rows.length, rows: picked };
-    const ref = await this.record(ctx.runId, {
+    const ref = await this.recordFor(ctx, {
       source: 'registry',
       kind: 'list',
       label: query ? `AI task registry: ${query}` : 'AI task registry',
@@ -654,7 +667,7 @@ export class PmLaneToolsService implements PmToolbox {
   private async goals(ctx: PmToolContext): Promise<PmToolOutcome> {
     const goals = await this.productGoals.findAllOrdered();
     const body = { goals: goals.map((goal) => goal.name) };
-    const ref = await this.record(ctx.runId, {
+    const ref = await this.recordFor(ctx, {
       source: 'roadmap',
       kind: 'list',
       label: 'Roadmap product goals',
@@ -691,7 +704,7 @@ export class PmLaneToolsService implements PmToolbox {
       // A truncated result stays text.
     }
     const meta = DELEGATED_SOURCE[name] ?? { source: 'tool', kind: 'lookup' };
-    const ref = await this.record(ctx.runId, {
+    const ref = await this.recordFor(ctx, {
       source: meta.source,
       kind: meta.kind,
       label: tools.describe(name, input).slice(0, 200),

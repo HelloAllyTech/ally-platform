@@ -16,9 +16,9 @@ import {
  * platform's target, and a tenant filter silently changing what "the goal"
  * means is exactly the ambiguity a fixed target exists to avoid.
  *
- * Rows are written by migration, not through this application's API — see
- * `CreateAnalyticsXpGoals` for why. A missing row for a period is a fact ("no
- * goal was set"), not an error: GoalsXpAnalyticsRepository returns `null` for
+ * Rows are set with `PUT /v1/analytics/xp-goals` (platform admins) or seeded
+ * by migration. A missing row for a period is a fact ("no goal was set"), not
+ * an error: GoalsXpAnalyticsRepository returns `null` for
  * it rather than 0.
  */
 @Index('analytics_xp_goals_grain_period_uq', ['grain', 'periodStart'], {

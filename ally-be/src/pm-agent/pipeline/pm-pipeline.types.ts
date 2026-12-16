@@ -43,6 +43,11 @@ export interface PmToolOutcome {
 export interface PmToolContext {
   runId: string;
   lane: PmLane;
+  /**
+   * Optional: store evidence here instead of `pm_agent_evidence`. Only the shadow port
+   * (pm-agent/shadow) sets it; the pipeline never does, so a real run is unchanged.
+   */
+  evidenceSink?: (draft: PmEvidenceDraft) => Promise<PmEvidenceRef>;
 }
 
 /** The lanes' read-only tool belt. No tool here writes anything except evidence rows. */

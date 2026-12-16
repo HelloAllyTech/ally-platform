@@ -1,0 +1,206 @@
+import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
+
+import { baseAPI } from "./baseApi";
+
+/**
+ * Chunk 13g: the Hub agent. Once a week it proposes Opportunities as draft PRDs with questions;
+ * ally-be decides what it reads and writes everything (`ally-be src/product-hub/generator`).
+ * Settings › Hub agent (off by default) and its runs are for people who edit Hub Settings; a
+ * draft's questions wait on people who hold the Hub, then the draft goes to the product owners.
+ */
+export type HubAgentSource =
+  | "notes"
+  | "pm_agent"
+  | "bug_hunter"
+  | "ux_signals"
+  | "issue_reports"
+  | "web";
+
+export interface HubAgentSettings {
+  enabled: boolean;
+  /** 0 = Sunday … 6 = Saturday, India time. */
+  weekday: number;
+  hourIst: number;
+  maxDrafts: number;
+  queueMax: number;
+  monthlyUsd: number;
+  evidenceMinSignals: number;
+  evidenceMinPersonNotes: number;
+  /** One draft in this many may try something new (0 = none). */
+  explorationOneIn: number;
+  questionDays: number;
+  sources: Record<HubAgentSource, boolean>;
+  /** What one run may spend: a quarter of the month. */
+  runCapUsd?: number;
+}
+
+export type HubAgentRunStatus = "running" | "finished" | "failed" | "skipped";
+
+export interface HubAgentRun {
+  id: string;
+  trigger: "schedule" | "manual";
+  requestedBy: { userId: number; name: string | null } | null;
+  status: HubAgentRunStatus;
+  stopReason: string | null;
+  capUsd: number;
+  spendUsd: number | null;
+  maxDrafts: number;
+  inputCounts: Record<string, number>;
+  startedAt: string;
+  finishedAt: string | null;
+  /** In the list: how many drafts it wrote. */
+  written?: number;
+}
+
+export type HubGeneratedDraftState = "asking" | "with_owner" | "accepted" | "rejected" | "dropped";
+
+export interface HubAgentRunDetail extends HubAgentRun {
+  report: {
+    inputs?: Record<string, number>;
+    watching?: { themeKey?: string; summary?: string; missing?: string }[];
+    written?: { themeKey: string; draftId: string; title: string | null }[];
+    dropped?: { themeKey: string; title?: string | null; reason: string; by: "agent" | "gate" }[];
+    error?: string;
+  } | null;
+  drafts: {
+    id: string;
+    themeKey: string;
+    title: string;
+    summary: string;
+    state: HubGeneratedDraftState;
+    dropReason: string | null;
+    signalMix: Record<string, number> | null;
+    exploration: boolean;
+    code: string | null;
+  }[];
+}
+
+export interface HubAgentRuns {
+  runs: HubAgentRun[];
+  monthSpentUsd: number;
+  monthlyUsd: number;
+  openDrafts: number;
+  queueMax: number;
+  running: boolean;
+}
+
+export interface HubDraftQuestionRow {
+  draftId: string;
+  draftTitle: string;
+  summary: string;
+  questionId: string;
+  text: string;
+  proposedAnswers: string[];
+  why: "author" | "expertise" | "similar_work" | null;
+  since: string;
+}
+
+export interface HubGeneratedDraft {
+  id: string;
+  runId: string;
+  title: string;
+  summary: string;
+  state: HubGeneratedDraftState;
+  exploration: boolean;
+  prd: Record<string, string>;
+  claims: { section: string; text: string; signalRefs: string[] }[];
+  signalMix: Record<string, number> | null;
+  code: string | null;
+  opportunityId: string | null;
+  createdAt: string;
+  withOwnerAt: string | null;
+  decidedAt: string | null;
+  /** The product owners' decision row while it waits on them. */
+  waitingDecisionId: string | null;
+  signals: {
+    ref: string;
+    source: string;
+    sourceRef: string;
+    noteId: string | null;
+    seenAt: string | null;
+    quote: string | null;
+    note: { body: string | null; authorName: string | null } | null;
+  }[];
+  questions: {
+    id: string;
+    text: string;
+    proposedAnswers: string[];
+    status: "asked" | "answered" | "expired";
+    answer: { text: string; userId: number; name: string | null; at: string } | null;
+    askedAt: string;
+    waitingOn: { userId: number; name: string | null }[];
+    recipients: { userId: number; name: string | null; why: string }[];
+    /** Waiting on me now. */
+    mine: boolean;
+  }[];
+}
+
+const tag = TAG_TYPES.PRODUCT_HUB_IDEAS;
+const all = [tag];
+const P = ApiEndpoints.PRODUCT_HUB;
+
+export const productHubGeneratorApi = baseAPI.injectEndpoints({
+  endpoints: builder => ({
+    updateHubAgentSettings: builder.mutation<HubAgentSettings, Partial<HubAgentSettings>>({
+      query: body => ({ url: P.SETTINGS_HUB_AGENT, method: HttpMethod.PATCH, body }),
+      invalidatesTags: (_r, error) => (error ? [] : [TAG_TYPES.PRODUCT_HUB_SETTINGS, tag]),
+    }),
+    getHubAgentRuns: builder.query<HubAgentRuns, void>({
+      query: () => ({ url: P.HUB_AGENT_RUNS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    runHubAgentNow: builder.mutation<HubAgentRun | null, void>({
+      query: () => ({ url: P.HUB_AGENT_RUNS, method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    getHubAgentRun: builder.query<HubAgentRunDetail, string>({
+      query: id => ({ url: P.HUB_AGENT_RUN(id), method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    getHubDraftQuestions: builder.query<HubDraftQuestionRow[], void>({
+      query: () => ({ url: P.HUB_AGENT_QUESTIONS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    getHubDraftPassOptions: builder.query<{ userId: number; name: string | null }[], void>({
+      query: () => ({ url: P.HUB_AGENT_PASS_OPTIONS, method: HttpMethod.GET }),
+    }),
+    getHubGeneratedDraft: builder.query<HubGeneratedDraft, string>({
+      query: id => ({ url: P.HUB_AGENT_DRAFT(id), method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    answerHubDraftQuestion: builder.mutation<
+      { status: "answered"; sentToOwners: boolean },
+      { draftId: string; questionId: string; chosen?: number | null; text?: string }
+    >({
+      query: ({ draftId, questionId, ...body }) => ({
+        url: P.HUB_AGENT_DRAFT_QUESTION(draftId, questionId, "answer"),
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    passHubDraftQuestion: builder.mutation<
+      { status: "passed" },
+      { draftId: string; questionId: string; toUserId: number; note?: string }
+    >({
+      query: ({ draftId, questionId, ...body }) => ({
+        url: P.HUB_AGENT_DRAFT_QUESTION(draftId, questionId, "pass"),
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+  }),
+});
+
+export const {
+  useUpdateHubAgentSettingsMutation,
+  useGetHubAgentRunsQuery,
+  useRunHubAgentNowMutation,
+  useGetHubAgentRunQuery,
+  useGetHubDraftQuestionsQuery,
+  useGetHubDraftPassOptionsQuery,
+  useGetHubGeneratedDraftQuery,
+  useAnswerHubDraftQuestionMutation,
+  usePassHubDraftQuestionMutation,
+} = productHubGeneratorApi;

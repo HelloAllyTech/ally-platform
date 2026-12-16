@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 
 import { GoalsXpAnalyticsRepository } from '../repository/goals-xp-analytics.repository';
 import {
   GoalsXpPointDto,
   GoalsXpQueryDto,
   GoalsXpResponseDto,
+  SetXpGoalDto,
+  SetXpGoalResponseDto,
   XpBucketGrain,
   XpChartGrain,
   XpGoalGrain,
@@ -109,17 +111,54 @@ function deriveGrainGoals(
 }
 
 /**
+ * Whether `periodStart` (yyyy-mm-dd) is a real calendar date that is the
+ * first day of a period at `grain`: the 1st of a month, of Jan/Apr/Jul/Oct for
+ * a quarter, or 1 January for a year.
+ */
+function isPeriodStart(periodStart: string, grain: XpGoalGrain): boolean {
+  const date = new Date(`${periodStart}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || isoDate(date) !== periodStart) {
+    return false;
+  }
+  return isoDate(truncToGrain(date, grain)) === periodStart;
+}
+
+/**
  * Actual XP earned vs. a goal, per day/week/month/quarter/year or all time.
  * Goals exist only at month/quarter/year; the other grains are actual only.
  *
- * Goals are read-only here — see {@link AnalyticsXpGoal} for why they are set
- * by migration rather than through this API. A period with no goal row comes
- * back with `goalXp: null`, not 0, so the chart can render an explicit
- * "no goal set" placeholder rather than a fabricated target.
+ * A period with no goal row comes back with `goalXp: null`, not 0, so the
+ * chart can render an explicit "no goal set" placeholder rather than a
+ * fabricated target. Goals are set through {@link setXpGoal}; migrations
+ * remain the way to seed them in bulk.
  */
 @Injectable()
 export class GoalsXpAnalyticsService {
   constructor(private readonly repository: GoalsXpAnalyticsRepository) {}
+
+  /**
+   * Sets (or replaces) the XP goal for one period. Rejects a `periodStart`
+   * that is not the first day of a period at `grain`, so the row always lines
+   * up with the bucket the chart reads it from.
+   */
+  async setXpGoal(dto: SetXpGoalDto): Promise<SetXpGoalResponseDto> {
+    if (!isPeriodStart(dto.periodStart, dto.grain)) {
+      throw new BadRequestException(
+        `periodStart ${dto.periodStart} is not the first day of a ${dto.grain}`,
+      );
+    }
+    const { previousTargetXp } = await this.repository.upsertGoal(
+      dto.grain,
+      dto.periodStart,
+      dto.targetXp,
+    );
+    return {
+      grain: dto.grain,
+      periodStart: dto.periodStart,
+      targetXp: dto.targetXp,
+      previousTargetXp,
+    };
+  }
 
   async getGoalsXp(query: GoalsXpQueryDto): Promise<GoalsXpResponseDto> {
     const grain = query.grain ?? DEFAULT_GRAIN;
