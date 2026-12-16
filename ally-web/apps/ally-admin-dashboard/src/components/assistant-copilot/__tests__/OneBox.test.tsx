@@ -238,4 +238,20 @@ describe("AssistantCopilotPanel: newest at the bottom, in view (FX15 F8 item 5)"
     );
     expect(log.scrollTop).toBe(3400);
   });
+
+  it("at the end, follows growth that isn't a new message (a confirmed card's result)", async () => {
+    h.messages = [turn("a1", "assistant", "Hi")];
+    renderPanel();
+    const log = screen.getByTestId("copilot-log");
+    scrollable(log);
+    sized(log, 1000);
+    fireEvent.scroll(log); // at the end: 1000 - 500 - 0 > 160, so scroll there first
+    log.scrollTop = 500;
+    fireEvent.scroll(log);
+    sized(log, 1600);
+    const grown = document.createElement("p");
+    grown.textContent = "Confirmed: Ways to give, 3 entries";
+    log.appendChild(grown);
+    await waitFor(() => expect(log.scrollTop).toBe(1600));
+  });
 });

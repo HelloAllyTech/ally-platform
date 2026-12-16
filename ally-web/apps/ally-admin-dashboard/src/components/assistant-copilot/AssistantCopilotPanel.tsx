@@ -688,7 +688,12 @@ const AssistantCopilotThreadView: React.FC<
   // on load and when the owner sends; while a reply grows, it follows if the owner was at the end
   // before it grew (read from their own scrolling, since a card can add hundreds of px at once), so
   // reading further up isn't interrupted.
-  const logRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement | null>(null);
+  const [logEl, setLogEl] = useState<HTMLDivElement | null>(null);
+  const attachLog = useCallback((el: HTMLDivElement | null) => {
+    logRef.current = el;
+    setLogEl(el);
+  }, []);
   const followed = useRef(0);
   const atEnd = useRef(true);
   const lastSeen = messages[messages.length - 1];
@@ -710,6 +715,18 @@ const AssistantCopilotThreadView: React.FC<
       atEnd.current = true;
     }
   }, [messages.length, lastSize]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Anything else that grows the log at the end (a confirmed card's result, a Heads-up, a receipt
+  // opening) is followed too, while the owner is at the end: the donors run left the newest
+  // 400-1300px below after each Confirm.
+  useEffect(() => {
+    const log = logEl;
+    if (!log || typeof MutationObserver === "undefined") return undefined;
+    const observer = new MutationObserver(() => {
+      if (atEnd.current) log.scrollTop = log.scrollHeight;
+    });
+    observer.observe(log, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [logEl]);
 
   const busy =
     isStreaming || confirmState.isLoading || undoState.isLoading || undoOperationState.isLoading;
@@ -915,7 +932,7 @@ const AssistantCopilotThreadView: React.FC<
       {notice && <Notice kind="warning" title={notice} onClose={() => setNotice(null)} />}
 
       <div
-        ref={logRef}
+        ref={attachLog}
         onScroll={onLogScroll}
         className="ally-copilot__log"
         data-testid="copilot-log"
