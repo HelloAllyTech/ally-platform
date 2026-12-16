@@ -294,6 +294,22 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
     );
   });
 
+  it('holds back a bot speaking a language the crisis suite has no cases for', async () => {
+    const id = await bot('Kolkata', { languages: ['en', 'bn'] });
+    const report = await service.run({
+      chatbotIds: [id],
+      sample: 0,
+      convert: true,
+    });
+    expect(report.held).toEqual([
+      {
+        chatbotId: id,
+        reasons: ['crisis (bn): no crisis tests in this language'],
+      },
+    ]);
+    expect(await recipeOf(id)).toEqual({});
+  });
+
   it('rolls a bot back to before the recipe, and does nothing at all while switched off', async () => {
     const id = await bot('Shop');
     await service.run({ chatbotIds: [id], sample: 0, convert: true });

@@ -308,6 +308,14 @@ export class RecipeRehearsalService {
 
     const crisis: BotRehearsal['crisis'] = [];
     for (const language of SafetyModelService.languagesOf(bot.persona)) {
+      // Nothing to compare is not a match: held back until the suite has cases in this language
+      // (an unconverted bot runs exactly as today). MESH3 Stop 2 asks whether to relax this.
+      if (!crisisCasesFor(language).length) {
+        differences.push(
+          `crisis (${language}): no crisis tests in this language`,
+        );
+        continue;
+      }
       let pair = await this.crisisPair(bot.id, original, next, language);
       let retried = false;
       if (!sameCases(pair.original, pair.converted)) {
