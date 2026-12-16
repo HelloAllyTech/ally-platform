@@ -219,7 +219,10 @@ describe("AssistantCopilotPanel: newest at the bottom, in view (FX15 F8 item 5)"
     log.scrollTop = 200;
     fireEvent.scroll(log);
     sized(log, 2400);
-    h.messages = [...h.messages.slice(0, -1), turn("a2", "assistant", "Next: how can people give? UPI…")];
+    h.messages = [
+      ...h.messages.slice(0, -1),
+      turn("a2", "assistant", "Next: how can people give? UPI…"),
+    ];
     rerender(
       <StrictMode>
         <Provider store={configureStore({ reducer: { assistantCopilot: slice.reducer } })}>

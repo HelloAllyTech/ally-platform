@@ -25,6 +25,8 @@ function setup(
     interview?: boolean;
     /** FX15 F8: the interview state the checks read (else snapshot throws, as before). */
     interviewState?: Record<string, any>;
+    history?: any[];
+    markAnswered?: jest.Mock;
   } = {},
 ) {
   const passes = [...(options.passes ?? [])];
@@ -48,7 +50,7 @@ function setup(
   };
   const messages = {
     closeInterruptedMessages: jest.fn(),
-    listBySession: jest.fn(async () => []),
+    listBySession: jest.fn(async () => options.history ?? []),
     appendMessage: jest.fn(async (_s, row) => {
       const saved = { id: `m${rows.length + 1}`, seq: rows.length + 1, ...row };
       rows.push(saved);
@@ -189,6 +191,8 @@ function setup(
       ? ({
           applyTurnInput: async () => undefined,
           active: async () => true,
+          markAnswered:
+            options.markAnswered ?? jest.fn(async () => ({ ok: true })),
           snapshot: async () => {
             if (options.interviewState)
               return { state: options.interviewState, values: {}, meta: null };
@@ -513,7 +517,66 @@ describe('AssistantCopilotOrchestratorService', () => {
     );
     expect(out.filter((f) => f.event === 'question')).toHaveLength(1);
     const receipt = out.find((f) => f.event === 'receipt').data;
-    expect(JSON.stringify(receipt.warnings ?? [])).not.toContain('next question');
+    expect(JSON.stringify(receipt.warnings ?? [])).not.toContain(
+      'next question',
+    );
+  });
+
+  it('FX15 F8: choosing an interview card’s option marks its topic answered', async () => {
+    const markAnswered = jest.fn(async () => ({ ok: true }));
+    const t = setup({
+      interview: true,
+      markAnswered,
+      history: [
+        {
+          id: 'm0',
+          role: 'assistant',
+          content: 'It answers only from your documents. Is that still right?',
+          metadata: {
+            questions: [
+              {
+                id: 'q9',
+                kind: 'singleSelect',
+                interview: { topic: 'answerMode', stage: 'deeper' },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        {
+          message: 'Keep only documents',
+          questionId: 'q9',
+          answer: { selectedOptionIds: ['documents_only'] },
+        },
+        5,
+      ),
+    );
+    expect(markAnswered).toHaveBeenCalledWith('bot', 5, 'answerMode');
+  });
+
+  it('FX15 F8: a typed answer leaves the topic to the Copilot', async () => {
+    const markAnswered = jest.fn(async () => ({ ok: true }));
+    const t = setup({
+      interview: true,
+      markAnswered,
+      history: [
+        {
+          id: 'm0',
+          role: 'assistant',
+          metadata: {
+            questions: [{ id: 'q9', interview: { topic: 'greeting' } }],
+          },
+        },
+      ],
+    });
+    await frames(
+      t.service.streamTurn('bot', { message: 'Warm', questionId: 'q9' }, 5),
+    );
+    expect(markAnswered).not.toHaveBeenCalled();
   });
 
   it('RX1 C3: outside the interview nothing is added', async () => {

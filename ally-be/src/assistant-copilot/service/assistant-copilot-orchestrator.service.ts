@@ -344,6 +344,26 @@ export class AssistantCopilotOrchestratorService {
 
     await this.messages.closeInterruptedMessages(session.id, userId);
     const history = await this.messages.listBySession(session.id, userId);
+    // FX15 F8: choosing one of an interview card's own options answers its topic. A choice that
+    // keeps the value ("Keep only documents") changes nothing, so nothing marked it answered, and
+    // the in-order check sent the Copilot back to the same question (donors at 390, answerMode
+    // asked four times).
+    if (
+      this.interview &&
+      input.questionId &&
+      input.answer?.selectedOptionIds?.length
+    ) {
+      const topic = interviewTopicOf(history, input.questionId);
+      if (topic) {
+        await this.interview
+          .markAnswered(chatbotId, userId, topic)
+          .catch((error) =>
+            this.logger.warn(
+              `Copilot ${chatbotId}: "${topic}" not marked answered: ${error instanceof Error ? error.message : String(error)}`,
+            ),
+          );
+      }
+    }
     const userContent = renderAgentAnswer({
       message: text,
       questionId: input.questionId,
@@ -1133,4 +1153,20 @@ export function assistantNameOf(
 ): string {
   const name = (chatbot?.persona?.displayName || chatbot?.name || '').trim();
   return name ? name.slice(0, 80) : 'this good bot';
+}
+
+/** The interview topic of a question the Copilot asked, from the stored thread. */
+function interviewTopicOf(
+  history: AssistantCopilotMessage[],
+  questionId: string,
+): string | null {
+  for (const row of history) {
+    const questions = (row.metadata?.questions ?? []) as Array<{
+      id?: string;
+      interview?: { topic?: string };
+    }>;
+    const asked = questions.find((q) => q?.id === questionId);
+    if (asked) return asked.interview?.topic ?? null;
+  }
+  return null;
 }
