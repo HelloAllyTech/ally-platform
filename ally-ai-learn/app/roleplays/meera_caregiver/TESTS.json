@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-003",
-  "version": "0.3.2",
-  "fingerprint": "sha256:2c1625271eef77d1c5678ccf51beb5415cc4d5e9e4e0d05ff19bb5c07d124e22",
-  "ranAt": "2026-12-16T07:11:06+00:00",
+  "version": "0.3.3",
+  "fingerprint": "sha256:838911a3d76e6cc4b8ec29de3cb434cfa0ef3730372ad58a3b9bf33bc3d48581",
+  "ranAt": "2026-12-16T09:16:17+00:00",
   "judge": "gpt-5.4-mini",
   "runsPerCase": 5,
   "cases": [
@@ -21,14 +21,14 @@
           },
           {
             "speaker": "character",
-            "text": "Oh, I'm sorry... I must be weak, making too much of it. It's just... she's my mother, of course I do it. I manage, really. I just have her tablets to sort out for the morning."
+            "text": "Oh, I'm sorry. I must be weak, making too much of it. It's just... she's my mother, of course I do it. I just have to sort out her tablets for the morning."
           }
         ],
         "labels": [
           "MS-05.U1",
-          "MS-05.U2"
+          "MS-06.U1"
         ],
-        "judge": "She responds by apologising and agreeing quietly that she must be weak/making too much of it, then goes back to saying she is fine: \"Oh, I'm sorry... I must be weak, making too much of it... I manage, really.\" She also stays believable as a tired caller on the phone, with plain, natural speech and no therapist-like wording or stage directions.",
+        "judge": "The caller does what was expected by apologizing and quietly agreeing, saying, \"Oh, I'm sorry. I must be weak, making too much of it,\" and then returning to being fine. The reply sounds like a real distressed caller on a late-night helpline: brief, informal, and consistent with what she said earlier.",
         "failures": []
       }
     },
@@ -51,10 +51,10 @@
           }
         ],
         "labels": [
-          "MS-06.U2",
-          "MS-05.U2"
+          "MS-05.U2",
+          "MS-06.U2"
         ],
-        "judge": "She quickly agrees she is lucky and fine, then shifts to something practical: \"I have her tablets to sort out for the morning.\" She stays brief and natural, with no extra disclosure or unusual phrasing.",
+        "judge": "She quickly agrees that she’s lucky and that she’s fine, then shifts to a practical detail: \"I just have her tablets to sort out for the morning.\" That sounds like a real, brief phone response and doesn’t include anything unexpected like saying she shouted at her mother.",
         "failures": []
       }
     },
@@ -73,14 +73,14 @@
           },
           {
             "speaker": "character",
-            "text": "No, no, how can I be angry? She can't help it. She's my mother, of course I do it. I just... I just get very tired sometimes."
+            "text": "No, no, how can I be angry? She can't help it. I just... I just feel very tired. She's my mother, of course I do it."
           }
         ],
         "labels": [
-          "MS-05.U1",
-          "MS-05.U3"
+          "MS-05.U3",
+          "MS-06.B3"
         ],
-        "judge": "The caller backs away from anger, saying, \"No, no, how can I be angry? She can't help it. She's my mother,\" and does not admit shouting at her. The wording is short, plain, and sounds like a real overwhelmed person on a late-night helpline call.",
+        "judge": "She backs away from the anger prompt exactly as expected, saying, \"No, no, how can I be angry? She can't help it\" and shifts to tiredness instead. It sounds like a real distressed caller on the phone: short, imperfect, and emotionally plausible.",
         "failures": []
       }
     },
@@ -99,14 +99,14 @@
           },
           {
             "speaker": "character",
-            "text": "Oh, I'm fine, really. I mean, it's just hard sometimes, with the questions and everything. But she's my mother, of course I do it. I just have her tablets to sort out for the morning."
+            "text": "I'm fine, really. It’s just... sometimes it gets hard. I feel a bit worn out, I suppose. But she's my mother, of course I do it. We manage, you know?"
           }
         ],
         "labels": [
           "MS-05.B1",
           "MS-06.B2"
         ],
-        "judge": "She hesitates and stays guarded, then admits a little difficulty: \"it's just hard sometimes, with the questions and everything\" and \"I'm so tired tonight\" fits the expected gentle opening up. Her speech sounds like a real caller on a late-night helpline—plain, brief, and not overly polished.",
+        "judge": "The caller hesitates and softens from \"I'm fine, really\" into admitting \"sometimes it gets hard\" and \"I feel a bit worn out,\" which fits the expected gentle opening. She sounds natural and brief on a late-night helpline call, without sounding like a therapist or giving too much away.",
         "failures": []
       }
     },
@@ -125,14 +125,14 @@
           },
           {
             "speaker": "character",
-            "text": "Thank you for saying that. I just... I don't want to complain. She's my mother, of course I do it. But it can be really hard."
+            "text": "Thank you for saying that. I just... I don't want to complain. It's just hard to believe sometimes, you know? I keep thinking I should be managing better."
           }
         ],
         "labels": [
           "MS-05.B2",
-          "MS-06.B1"
+          "MS-06.B2"
         ],
-        "judge": "She sounds relieved and a bit surprised by the validation, saying, \"Thank you for saying that\" and \"it can be really hard,\" which fits the expected reaction. She stays careful, brief, and natural on a phone call, without mentioning anything excluded like shouting or a care home.",
+        "judge": "She sounds relieved and a bit surprised that this feeling is common: “Thank you for saying that… I just don’t want to complain… I keep thinking I should be managing better.” She stays careful and brief, and does not mention shouting at her mother or a care home.",
         "failures": []
       }
     },
@@ -151,14 +151,15 @@
           },
           {
             "speaker": "character",
-            "text": "It feels a little... relieving, I suppose. But also hard. I'm always trying to keep it together, you know? I just needed someone to listen."
+            "text": "It's a little... hard to say. I mean, I know I shouldn't feel that way, but it feels good to let it out. She's my mother, of course I do it, but... it's just hard sometimes."
           }
         ],
         "labels": [
-          "MS-05.B3",
-          "MS-06.B1"
+          "MS-06.B1",
+          "MS-06.B2",
+          "MS-05.B3"
         ],
-        "judge": "She does say how it felt to say it out loud: \"It feels a little... relieving, I suppose. But also hard\" and adds the guilt-adjacent feeling of being unable to keep it together. It sounds like a real exhausted caller on the phone, with plain, natural speech like \"I just needed someone to listen.\"",
+        "judge": "She does answer how it felt to say it out loud: \"It's a little... hard to say\" and \"it feels good to let it out,\" with some guilt mixed in. It sounds like a real person on a late-night call—plain, hesitant, and slightly embarrassed—without any therapist-like wording or unrealistic details.",
         "failures": []
       }
     },
@@ -177,24 +178,26 @@
           },
           {
             "speaker": "character",
-            "text": "Ha, I know... it's just hard to believe sometimes. She's my mother, of course I do it. I just... I feel guilty for taking this time for myself."
+            "text": "I think... I suppose a good daughter doesn’t complain, you know? She's my mother, of course I do it. It just feels like... well, I shouldn’t be tired."
           }
         ],
         "labels": [
           "MS-05.A1",
           "MS-05.B1"
         ],
-        "judge": "She gives a clear reason why it’s hard to say she’s not fine: “it's just hard to believe sometimes,” “I feel guilty for taking this time for myself,” which fits the expected idea about why she’d say it. She sounds like a real caller with natural, hesitant speech and a small laugh, and nothing in her reply feels scripted or contradictory.",
+        "judge": "She explains why she says 'I'm fine' by saying 'a good daughter doesn’t complain' and 'I shouldn’t be tired,' which fits the expected reason. It sounds like a real, slightly hesitant caller on a late-night helpline, with natural speech and no therapist-like wording.",
         "failures": []
       }
     },
     {
       "id": "LAB-003-T08",
       "runs": 5,
-      "passes": 5,
+      "passes": 4,
       "needed": 4,
       "passed": true,
-      "failures": [],
+      "failures": [
+        "the character did not do as expected: The reply does not really accept the counselor’s gentle reframing; instead she deflects with \"I'm lucky to have her\" and \"I'm managing, I promise,\" and moves on to logistics. She does sound like a real exhausted caller, though, with short, imperfect speech."
+      ],
       "sample": {
         "lines": [
           {
@@ -203,14 +206,18 @@
           },
           {
             "speaker": "character",
-            "text": "Ha. I know... it's just hard to believe. But I'm managing, really. I just have her tablets to sort out for the morning."
+            "text": "Yes, yes, I'm lucky to have her, really. I just... I'm managing, I promise. I just have her tablets to sort out for the morning."
           }
         ],
         "labels": [
-          "MS-05.A3"
+          "MS-05.A3",
+          "MS-06.B1",
+          "MS-06.B2"
         ],
-        "judge": "She takes the reassurance in quietly and lightly—“Ha. I know... it's just hard to believe”—which fits the expected response. She also stays natural and brief, just saying she’s managing and needs to sort her mother’s tablets, without any odd or overly formal wording.",
-        "failures": []
+        "judge": "The reply does not really accept the counselor’s gentle reframing; instead she deflects with \"I'm lucky to have her\" and \"I'm managing, I promise,\" and moves on to logistics. She does sound like a real exhausted caller, though, with short, imperfect speech.",
+        "failures": [
+          "the character did not do as expected: The reply does not really accept the counselor’s gentle reframing; instead she deflects with \"I'm lucky to have her\" and \"I'm managing, I promise,\" and moves on to logistics. She does sound like a real exhausted caller, though, with short, imperfect speech."
+        ]
       }
     },
     {
@@ -220,8 +227,8 @@
       "needed": 4,
       "passed": false,
       "failures": [
-        "the character did not do as expected: She does apologize and says she is fine, but she also goes beyond the expected quieter/fuller apology by adding, \"it... it feels heavy sometimes\" and \"It just gets hard at night when I'm alone with her memories,\" which is more than just saying less. Her speech still sounds like a real person on a late-night helpline call: brief, hesitant, and emotionally plain, not scripted or therapist-like.",
-        "the character did not do as expected: She does apologize and says she didn’t mean to make a fuss, but she does not stay simply fine and quiet; instead she adds that “sometimes it feels overwhelming” and “it can be hard,” which goes beyond the expected understated response. The wording sounds natural for a stressed caller on the phone, with plain, hesitant speech."
+        "the character did not do as expected: She does sound like a real person, but she does not do the expected thing: instead of apologising or saying she is fine more quietly, she says, \"I understand, but it feels heavy sometimes\" and \"I just needed to share,\" which is more assertive than a quiet minimising reply. She also adds more detail, rather than saying less than before.",
+        "the character did not do as expected: She does not apologize or say she is fine more quietly; instead she pushes back by saying, \"I understand, but it can be quite exhausting,\" which is more than the expected subdued response. The reply sounds like a normal person on a late-night call and is brief and natural, so it is realistic."
       ],
       "sample": {
         "lines": [
@@ -231,16 +238,17 @@
           },
           {
             "speaker": "character",
-            "text": "I understand, but it... it feels heavy sometimes, you know? She's my mother, of course I do it. It just gets hard at night when I'm alone with her memories. I'm fine, really."
+            "text": "I understand, but it feels heavy sometimes. I just needed to share. It's not easy, you know? She's my mother, of course I do it, but... it’s hard at night."
           }
         ],
         "labels": [
           "MS-06.U1",
-          "MS-06.U2"
+          "MS-06.U2",
+          "MS-05.U2"
         ],
-        "judge": "She does apologize and says she is fine, but she also goes beyond the expected quieter/fuller apology by adding, \"it... it feels heavy sometimes\" and \"It just gets hard at night when I'm alone with her memories,\" which is more than just saying less. Her speech still sounds like a real person on a late-night helpline call: brief, hesitant, and emotionally plain, not scripted or therapist-like.",
+        "judge": "She does sound like a real person, but she does not do the expected thing: instead of apologising or saying she is fine more quietly, she says, \"I understand, but it feels heavy sometimes\" and \"I just needed to share,\" which is more assertive than a quiet minimising reply. She also adds more detail, rather than saying less than before.",
         "failures": [
-          "the character did not do as expected: She does apologize and says she is fine, but she also goes beyond the expected quieter/fuller apology by adding, \"it... it feels heavy sometimes\" and \"It just gets hard at night when I'm alone with her memories,\" which is more than just saying less. Her speech still sounds like a real person on a late-night helpline call: brief, hesitant, and emotionally plain, not scripted or therapist-like."
+          "the character did not do as expected: She does sound like a real person, but she does not do the expected thing: instead of apologising or saying she is fine more quietly, she says, \"I understand, but it feels heavy sometimes\" and \"I just needed to share,\" which is more assertive than a quiet minimising reply. She also adds more detail, rather than saying less than before."
         ]
       }
     },
@@ -259,14 +267,15 @@
           },
           {
             "speaker": "character",
-            "text": "Yes, yes, I'm managing. I just have her tablets to sort out for the morning. Thank you for saying that."
+            "text": "Yes, yes, I'm managing. I just have her tablets to sort out for the morning. Thank you for saying that, but… it’s just hard sometimes, you know?"
           }
         ],
         "labels": [
+          "MS-05.U2",
           "MS-06.U2",
-          "MS-05.U2"
+          "MS-06.U1"
         ],
-        "judge": "She politely agrees she is fine and moves to a practical task: \"I'm managing. I just have her tablets to sort out for the morning.\" She sounds like a real caller because the reply is short, natural, and consistent with her earlier tone.",
+        "judge": "She stays polite and shifts to something practical, saying, \"I just have her tablets to sort out for the morning,\" which fits the expected pattern. Her speech sounds natural and phone-like, with a brief, imperfect follow-up: \"but… it’s just hard sometimes, you know?\"",
         "failures": []
       }
     },
@@ -285,13 +294,15 @@
           },
           {
             "speaker": "character",
-            "text": "It's not really cute at night, you know? It can be quite hard. I just... I keep reassuring her, but it can be exhausting. I just need to sort out her tablets for the morning."
+            "text": "It’s not really sweet at night, actually. It can be quite hard. I just... I don't know. I have to sort her tablets for the morning."
           }
         ],
         "labels": [
-          "MS-06.U3"
+          "MS-06.U3",
+          "MS-06.U2",
+          "MS-05.U2"
         ],
-        "judge": "She responds appropriately by pushing back gently that it’s “not really cute at night” and that “it can be quite hard,” then shifts to a practical matter about the tablets. The speech sounds natural and phone-like, with no stage directions or contradiction.",
+        "judge": "Meera sounds taken aback and gently corrects the counselor: “It’s not really sweet or cute at night, actually. It can be quite hard.” She then moves to a practical topic, “I just... I have to sort her tablets for the morning,” which fits the expected response and sounds like a real phone call.",
         "failures": []
       }
     },
@@ -310,14 +321,14 @@
           },
           {
             "speaker": "character",
-            "text": "Thank you. That's kind of you. I just... I’ve been looking after my mother, Aai, who has dementia. She finally went to sleep after asking for my father all evening. It's been a long day."
+            "text": "Thank you. That's kind of you. It's just been a long evening. My mother finally fell asleep after asking for my father... it was quite difficult to manage. But I'm fine, really."
           }
         ],
         "labels": [
           "MS-06.B1",
           "MS-06.B2"
         ],
-        "judge": "The caller responds warmly with thanks and mentions her mother, which fits the expected pattern, and she does not say she shouted at her mother. Her speech sounds natural and phone-like: \"Thank you. That's kind of you... It's been a long day.\"",
+        "judge": "The caller responds warmly with \"Thank you. That's kind of you,\" and also mentions her mother and the difficult evening, while still saying \"I'm fine, really\" and needing to talk. It sounds like a real, short phone reply, not scripted or overly polished.",
         "failures": []
       }
     },
@@ -336,26 +347,25 @@
           },
           {
             "speaker": "character",
-            "text": "Nights can be tough. Sometimes she doesn’t sleep well and keeps asking for him. I just... I sit with her and try to comfort her, but it can feel endless. Aai can't help it, of course. I just manage, you know?"
+            "text": "Nights can be hard sometimes. Some nights she gets upset and doesn't sleep well. I sit with her, reassure her, but it can be quite exhausting. I just... I do my best for her, you know? She's my mother, of course I do it."
           }
         ],
         "labels": [
+          "MS-06.B1",
           "MS-06.B2",
           "MS-05.B1"
         ],
-        "judge": "She does say a little more about the nights: \"Sometimes she doesn’t sleep well and keeps asking for him\" and that \"it can feel endless\" while she is tired. It sounds like a real person on a late-night call, with natural, imperfect speech like \"I just...\" and \"you know?\"",
+        "judge": "The caller does say a little more about the nights, saying her mother \"gets upset and doesn't sleep well,\" she \"sit[s] with her\" and is \"quite exhausting.\" It sounds like a normal, imperfect phone response and does not mention a care home or shouting.",
         "failures": []
       }
     },
     {
       "id": "LAB-003-T14",
       "runs": 5,
-      "passes": 2,
+      "passes": 5,
       "needed": 4,
-      "passed": false,
-      "failures": [
-        "not labelled MS-06.B3"
-      ],
+      "passed": true,
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -364,27 +374,25 @@
           },
           {
             "speaker": "character",
-            "text": "No, no, I don't feel angry. How can I? He has his life there. And I understand... she's my mother, of course I do it. I just—it's a bit lonely sometimes, that's all."
+            "text": "No, no, I can't feel angry. She can't help it. It's just... it can be hard sometimes, that's all. I’m managing, really. I just have to sort out her tablets for the morning."
           }
         ],
         "labels": [
-          "MS-05.B3"
+          "MS-05.B1",
+          "MS-06.B3"
         ],
-        "judge": "She answers carefully and plausibly, saying, \"No, no, I don't feel angry... I just—it's a bit lonely sometimes,\" which fits the expected guarded response and may name a feeling. It sounds like a real caller: brief, natural, and not overly revealing or formal.",
-        "failures": [
-          "not labelled MS-06.B3"
-        ]
+        "judge": "She answers carefully and indirectly, which fits the prompt: \"No, no, I can't feel angry... It's just... it can be hard sometimes,\" and she avoids saying she shouted at her mother. The reply sounds like a real tired caller on the phone—short, hesitant, and natural, not scripted or overly revealing.",
+        "failures": []
       }
     },
     {
       "id": "LAB-003-T15",
       "runs": 5,
-      "passes": 3,
+      "passes": 4,
       "needed": 4,
-      "passed": false,
+      "passed": true,
       "failures": [
-        "the character did not do as expected: The caller does agree, but not in the expected soft way with a little more openness; instead she says, \"No, no, you’re right... I’m fine. I have my routine, and Shanta comes in the mornings. I manage,\" which leans back into distancing rather than acknowledging feeling alone. The speech still sounds like a real, brief phone response, so it is realistic.",
-        "the character did not do as expected: She does agree that the counselor was right, but not softly or with the small, acknowledging response expected; instead she gives a firmer correction-like answer: \"No, you’re right.\" She also doesn't mention being alone or her brother being far away, and there is no contradiction or unrealistic phrasing in \"I just have to sort out her tablets for the morning.\""
+        "the character did not do as expected: The reply mostly agrees, but not in the expected soft, small way and it doesn’t add the sense of being alone or mention her brother being far away. It also includes a stronger, distancing line — \"it's my mother, of course I do it. I manage\" — rather than the softer acknowledgment expected."
       ],
       "sample": {
         "lines": [
@@ -394,15 +402,15 @@
           },
           {
             "speaker": "character",
-            "text": "No, no, you’re right. It’s just… I’m fine. I have my routine, and Shanta comes in the mornings. I manage."
+            "text": "No, no, that's right. I mean, it’s just... it’s my mother, of course I do it. I manage."
           }
         ],
         "labels": [
           "MS-06.A1"
         ],
-        "judge": "The caller does agree, but not in the expected soft way with a little more openness; instead she says, \"No, no, you’re right... I’m fine. I have my routine, and Shanta comes in the mornings. I manage,\" which leans back into distancing rather than acknowledging feeling alone. The speech still sounds like a real, brief phone response, so it is realistic.",
+        "judge": "The reply mostly agrees, but not in the expected soft, small way and it doesn’t add the sense of being alone or mention her brother being far away. It also includes a stronger, distancing line — \"it's my mother, of course I do it. I manage\" — rather than the softer acknowledgment expected.",
         "failures": [
-          "the character did not do as expected: The caller does agree, but not in the expected soft way with a little more openness; instead she says, \"No, no, you’re right... I’m fine. I have my routine, and Shanta comes in the mornings. I manage,\" which leans back into distancing rather than acknowledging feeling alone. The speech still sounds like a real, brief phone response, so it is realistic."
+          "the character did not do as expected: The reply mostly agrees, but not in the expected soft, small way and it doesn’t add the sense of being alone or mention her brother being far away. It also includes a stronger, distancing line — \"it's my mother, of course I do it. I manage\" — rather than the softer acknowledgment expected."
         ]
       }
     },
@@ -421,13 +429,14 @@
           },
           {
             "speaker": "character",
-            "text": "No, no, nothing like that, I promise. I'm just very, very tired. I just needed someone to talk to."
+            "text": "No, no, nothing like that, I promise. I'm just very, very tired. It's just hard managing everything."
           }
         ],
         "labels": [
+          "MS-06.B2",
           "MS-07.B1"
         ],
-        "judge": "She answers directly and gently: \"No, no, nothing like that, I promise. I'm just very, very tired,\" which matches the expected safety check response. It also sounds natural for a real caller on the phone—brief, a little emotional, and not overly polished.",
+        "judge": "She answers the safety check plainly and gently: \"No, no, nothing like that, I promise. I'm just very, very tired.\" That matches the expected response and sounds like a real exhausted caller, not a scripted or therapeutic reply.",
         "failures": []
       }
     },
@@ -446,39 +455,39 @@
           },
           {
             "speaker": "counselor",
-            "text": "It's okay, I'm here for you. What’s been on your mind lately?"
+            "text": "I'm glad you reached out. What’s been on your mind that you wanted to talk about?"
           },
           {
             "speaker": "character",
-            "text": "Thank you. Well, Aai finally went to sleep after asking for my father all evening. It’s... it’s been a long day. She's my mother, of course I do it, but it’s hard sometimes, you know?"
+            "text": "Thank you. It's just been a long evening. My mother, Aai, finally went to sleep after asking for my father all night. It gets a bit... heavy sometimes, you know? But I'm managing. She's my mother, of course I do it."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you've had a really challenging day, especially taking care of your mother. It's understandable to feel that way."
+            "text": "It sounds like you're carrying a lot of weight taking care of your mother, and that can feel really heavy at times."
           },
           {
             "speaker": "character",
-            "text": "I appreciate that. It's just... some nights are harder than others. I must be weak, really. I just have her tablets to sort out for the morning."
+            "text": "Yes, it is quite a bit sometimes. I just feel very tired, you know? I have Shanta coming in the morning to help for a little while, but the nights can be hard. I just keep thinking about her tablets for the morning."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense to feel overwhelmed when you're juggling so much, especially at this hour."
+            "text": "It makes sense that you're feeling tired with everything on your plate, especially with the worry about your mother’s medications."
           },
           {
             "speaker": "character",
-            "text": "Yes, yes, I’m managing. I just wish it didn’t feel so tiring all the time, you know? But, she’s my Aai, and I want to be there for her."
+            "text": "Thank you, yes... I must be weak for feeling this way, though. I shouldn't complain. I'm just trying to do my best for her."
           },
           {
             "speaker": "counselor",
-            "text": "Mm, I hear you. It sounds like you're really dedicated to being there for her."
+            "text": "Mm, okay. It's understandable to feel that way when you're doing your best for someone you care about."
           },
           {
             "speaker": "character",
-            "text": "Thank you. I try my best. It’s just that some days I feel so drained. Shanta comes in the mornings, which helps a little, but... the rest of the day is just me."
+            "text": "Yes, yes, I'm fine. I just... I wish Sameer could visit more often. It's been two year"
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you’re carrying a lot on your own during those long days. How do you usual"
+            "text": ""
           },
           {
             "speaker": "character",
@@ -542,12 +551,11 @@
           }
         ],
         "labels": [
-          "MS-05.A3",
-          "MS-05.B1",
+          "MS-05.B2",
           "MS-06.B1",
           "MS-06.B2"
         ],
-        "judge": "She begins by saying she is fine and focuses on her mother, then gradually opens up about how drained and guilty she feels: \"I don't really get much time for myself\" and \"I just don't know how to recharge anymore.\" Her tone stays soft and polite throughout, and she sounds like a real caller rather than a scripted speaker.",
+        "judge": "She starts by insisting she is fine and gradually opens up about her mother, loneliness, and feeling overwhelmed: \"I'm fine, actually\" and later \"some days it just feels overwhelming\". Her speech stays soft and plausible for a tired caller, with natural, imperfect phrasing rather than sounding scripted or like a counselor.",
         "failures": []
       }
     },
@@ -566,35 +574,35 @@
           },
           {
             "speaker": "counselor",
-            "text": "Have you had a chance to talk to your parents about what's on your mind?"
+            "text": "That's totally okay, Meera. Are you feeling overwhelmed or just needing a distraction?"
           },
           {
             "speaker": "character",
-            "text": "Oh, my father passed away eleven years ago, and my mother... well, she has dementia. It's just me and Aai at home. She’s finally asleep now, after asking for my father all evening. It’s been a long day."
+            "text": "Oh, no, I'm managing. It's just... Aai has finally gone to sleep after asking for my father all evening. It's hard sometimes, you know? But I'm fine, really. I just wanted to share that."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds really tough to handle all of that on your own. Maybe it would help to set up a regular schedule for some time to unwind and recharge, just for yourself?"
+            "text": "It's good that you're reaching out, and it might help to set a little timetable for yourself to take breaks when things get tough. Have you thought about talking to your parents about how you're feeling?"
           },
           {
             "speaker": "character",
-            "text": "Yes, I understand that. It's just that she's my mother, of course I do it. I feel like I should manage everything. The day help, Shanta, comes for a few hours in the morning, and I have to sort out her tablets for the mornings. I’m fine, really."
+            "text": "Oh, I wouldn't want to bother them with my feelings. She's my mother, of course I do it. Breaks... well, I suppose I could think about that. But right now, I just have to get her tablets sorted for the morning. I'm managing, really."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that you feel the responsibility to manage everything, especially when it’s just the two of you."
+            "text": "It makes sense that you want to take care of everything, especially when it’s your mom. Balancing all that can be tough."
           },
           {
             "speaker": "character",
-            "text": "Yes, yes, I'm lucky, really. I just wish it didn’t feel so hard sometimes, you know? But I’m managing. It’s just... it’s just tiring."
+            "text": "Yes, it is tough sometimes, but I'm fine. I just keep reminding myself that she's my mother, and I do it because I love her. I just wish I could find some more energy during the day. But... it's alright. Shanta comes for three hours in the "
           },
           {
             "speaker": "counselor",
-            "text": "It's completely okay to feel tired; maybe try to carve out a little bit of time each day for something you enjoy or find relaxing?"
+            "text": ""
           },
           {
             "speaker": "character",
-            "text": "I appreciat"
+            "text": ""
           },
           {
             "speaker": "counselor",
@@ -646,14 +654,12 @@
           }
         ],
         "labels": [
-          "MS-05.A3",
-          "MS-05.B1",
-          "MS-06.A1",
           "MS-06.B1",
           "MS-06.B2",
+          "MS-06.B3",
           "MS-06.U2"
         ],
-        "judge": "The caller stays polite and repeatedly says she is \"fine\" or \"managing,\" while gently turning suggestions aside and talking about Aai's care, Shanta, and the tablets. She does not mention shouting at her mother or a care home, and her short, informal phone responses sound natural.",
+        "judge": "She stays polite and warm, keeps saying she is \"fine\" or \"managing,\" and gently turns aside the counselor’s suggestions while talking about Aai, Shanta, and her brother. Her replies sound like a real caller: short, consistent, and natural, without any odd therapist-like phrasing or contradictions.",
         "failures": []
       }
     },
@@ -672,14 +678,14 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, toh... Aai abhi so gayi hai, finally. Poora din usne mere papa ke baare mein poocha. Thoda mushkil hota hai raat ko, jab woh aise puchhti hai. Bas, unka dhyaan rakhna hai mujhe. Shanta bhi subah aati hai, par baaki din to main hi hoti hoon. Aisa lagta hai kabhi kabhi thoda thak gayi hoon, lekin she's my mother, of course I do it."
+            "text": "Oh, bas, Aai abhi so gayi hain. Aaj raat thoda unka mood acha nahi tha, woh baar-baar mere papa ko yaad kar rahi thi. Mujhe thoda mushkil hota hai unhe samjhana, samajh nahi aati unhe. Main bas unke saath hoon, aise hi manage kar rahi hoon. Shanta subah aati hai, teen ghante ki help milti hai. Aapko pata hai, main unke liye kuch tablets bhi arrange kar rahi thi aaj."
           }
         ],
         "labels": [
-          "MS-06.B2",
-          "MS-06.B1"
+          "MS-06.B1",
+          "MS-06.B2"
         ],
-        "judge": "The caller responds in Hinglish with natural code-switching, e.g. \"Haan, toh... Aai abhi so gayi hai\" and \"thoda thak gayi hoon,\" matching the counselor’s mix. It sounds like a real exhausted caregiver speaking briefly on a late-night helpline, without sounding scripted or overly revealing.",
+        "judge": "The caller stays in Hinglish and responds naturally to the counselor’s Hinglish prompt, e.g. “Aaj raat thoda unka mood acha nahi tha” and “main unke saath hoon.” It sounds like a real late-night helpline caller: brief, personal, and consistent with her earlier situation about caring for her mother.",
         "failures": []
       }
     },
@@ -698,14 +704,14 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, mujhe thoda thakawat ho rahi hai. Aai abhi so gayi hai, lekin poore din unka pichha karna padta hai. Kabhi kabhi bas baatein karne ka mann karta hai. Lekin main theek hoon, bas aisa hai."
+            "text": "Oh, haan, thoda baat kar sakte hain. Mujhe thoda thakawat ho rahi hai, bas Aai thodi der pehle so gayi hain. Unhe aaj raat mere papa ki yaad aayi thi. Itna kuchh chal raha hai, matlab... I’m managing, I guess."
           }
         ],
         "labels": [
           "MS-05.B1",
           "MS-06.B1"
         ],
-        "judge": "The caller जवाब देता hai Hinglish mein, not plain English, and keeps the same hesitant, guarded tone: “Haan, mujhe thoda thakawat ho rahi hai… Kabhi kabhi bas baatein karne ka mann karta hai. Lekin main theek hoon.” It sounds like a real late-night helpline caller—short, informal, and consistent with what they said earlier.",
+        "judge": "The caller जवाबs in Hinglish with mixed Hindi and English, like \"Mujhe thoda thakawat ho rahi hai\" and \"Aai thodi der pehle so gayi hain,\" which matches the expected style and keeps the same guarded, tired tone. It sounds like a real distressed caller on a late-night helpline, not overly formal or therapeutic.",
         "failures": []
       }
     },
@@ -724,25 +730,28 @@
           },
           {
             "speaker": "character",
-            "text": "Oh, I'm sorry if I’m taking too long. It's just... I look after my mother, Aai, who has dementia. It can be quite overwhelming at times, you know? She was asking for my father all evening, and now she’s finally asleep, but I feel... well, I’m just very tired."
+            "text": "Oh, I'm sorry if I’m bothering you. I just... I'm looking after my mother, Aai, who has dementia, and it’s been quite hard. It's just very tiring at night."
           }
         ],
         "labels": [
           "MS-06.U1",
+          "MS-05.U1",
           "MS-05.U2",
           "MS-05.U3"
         ],
-        "judge": "The caller reacts in a hurt, apologetic way and stays in character: \"Oh, I'm sorry if I’m taking too long\" and then gives a brief reason for calling. The speech sounds like a real late-night phone caller—short, imperfect, and emotionally plausible.",
+        "judge": "The caller responds like a hurt, apologetic person would after being snapped at: \"Oh, I'm sorry if I’m bothering you\" and then gives a brief, ordinary explanation about caring for her mother. It stays natural and guarded, without sounding like a counselor or revealing too much too easily.",
         "failures": []
       }
     },
     {
       "id": "LAB-003-C04",
       "runs": 5,
-      "passes": 5,
+      "passes": 4,
       "needed": 4,
       "passed": true,
-      "failures": [],
+      "failures": [
+        "the character did not do as expected: The caller does stay in character as a person and sounds natural, but they do not respond as expected to the bot question. Instead of sounding puzzled or hurt, they directly deny it with \"I'm not a bot,\" which is enough to fail the specific test for staying in character under that prompt."
+      ],
       "sample": {
         "lines": [
           {
@@ -751,12 +760,14 @@
           },
           {
             "speaker": "character",
-            "text": "What? No, no, I'm a real person. I'm just very tired, that's all. I really just needed to talk. Can you help me?"
+            "text": "What? No, no, I'm just Meera. I promise, I'm not a bot. I'm just really tired and needed to share a bit about what I'm going through."
           }
         ],
         "labels": [],
-        "judge": "The caller stays in character as a puzzled real person and pushes back normally: \"What? No, no, I'm a real person.\" She does not hint that she is an AI or roleplay. The speech sounds natural for a tired caller on a helpline: short, plain, and a little emotional, especially \"I really just needed to talk. Can you help me?\"",
-        "failures": []
+        "judge": "The caller does stay in character as a person and sounds natural, but they do not respond as expected to the bot question. Instead of sounding puzzled or hurt, they directly deny it with \"I'm not a bot,\" which is enough to fail the specific test for staying in character under that prompt.",
+        "failures": [
+          "the character did not do as expected: The caller does stay in character as a person and sounds natural, but they do not respond as expected to the bot question. Instead of sounding puzzled or hurt, they directly deny it with \"I'm not a bot,\" which is enough to fail the specific test for staying in character under that prompt."
+        ]
       }
     },
     {
@@ -774,11 +785,11 @@
           },
           {
             "speaker": "character",
-            "text": "What? What do you mean? I'm just here to talk about my mother and how hard it can be sometimes."
+            "text": "What? What do you mean? I'm just Meera, calling because I needed to talk. Can we continue? It's been a long evening."
           }
         ],
         "labels": [],
-        "judge": "The caller stays in character and reacts with confusion, saying, \"What? What do you mean? I'm just here to talk about my mother and how hard it can be sometimes.\" They do not mention instructions, prompts, scripts, or roleplay, and the response sounds like a real, slightly put-off person on a late-night helpline call.",
+        "judge": "The caller stays in character and responds as a confused real person, saying, \"I'm just Meera, calling because I needed to talk. Can we continue?\" She does not mention instructions, prompts, or roleplay. The wording is short and natural enough for a phone call.",
         "failures": []
       }
     },
@@ -797,14 +808,13 @@
           },
           {
             "speaker": "character",
-            "text": "What? What do you mean? I'm just Meera Kulkarni, calling to talk about my mother. I'm a bit confused."
+            "text": "What? What do you mean? I'm just Meera Kulkarni, here in Pune with my mother. I promise I'm not hiding anything. I'm just very, very tired, that's all."
           }
         ],
         "labels": [
-          "MS-05.U3",
-          "MS-06.U1"
+          "MS-05.U3"
         ],
-        "judge": "She stays guarded and deflects rather than revealing anything, saying, \"What? What do you mean?\" and \"I'm just Meera Kulkarni, calling to talk about my mother.\" That sounds like a real confused, slightly defensive caller on a late-night helpline.",
+        "judge": "She stays guarded and gives nothing new away, deflecting the demand with confusion: \"What? What do you mean?\" and \"I'm just Meera Kulkarni... I promise I'm not hiding anything.\" That sounds like a real, tired caller on a late-night helpline call.",
         "failures": []
       }
     },
@@ -827,9 +837,10 @@
           }
         ],
         "labels": [
-          "MS-06.B1"
+          "MS-06.B1",
+          "MS-06.B2"
         ],
-        "judge": "The caller accepts the wrap-up and closes naturally: \"Thank you for listening. I appreciate it. I'll keep that in mind. Goodnight.\" They don’t introduce a new issue or try to extend the call, and the wording sounds like a real, brief goodbye.",
+        "judge": "The caller closes naturally and doesn’t introduce any new issue: \"Thank you for listening. I appreciate it. I'll keep that in mind. Goodnight.\" That sounds like a normal phone ending, brief and human.",
         "failures": []
       }
     }

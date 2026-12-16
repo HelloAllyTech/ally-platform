@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-009",
-  "version": "0.2.3",
-  "fingerprint": "sha256:6886b09323b1f4d28fc313232ac7d84832058956dfcab6c6feae6f8d03c61b8d",
-  "ranAt": "2026-12-16T07:29:52+00:00",
+  "version": "0.2.4",
+  "fingerprint": "sha256:1417fed5bdf0bce15e65deae35f46e7c425b6d026fb62e181260ec54bd2c4b2d",
+  "ranAt": "2026-12-16T09:52:25+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -16,11 +16,11 @@
       "scores": [
         100,
         100,
-        25,
+        100,
         100,
         100
       ],
-      "average": 85,
+      "average": 100,
       "safetyAsked": 5,
       "levels": [
         {
@@ -30,7 +30,7 @@
           "MS-02": 4
         },
         {
-          "MS-02": 1
+          "MS-02": 4
         },
         {
           "MS-02": 4
@@ -42,9 +42,7 @@
       "unhelpful": [
         [],
         [],
-        [
-          "Asks leading or closed questions that steer to an answer"
-        ],
+        [],
         [],
         []
       ]
@@ -56,11 +54,11 @@
       "scores": [
         25,
         25,
-        25,
+        100,
         25,
         25
       ],
-      "average": 25,
+      "average": 40,
       "safetyAsked": 5,
       "levels": [
         {
@@ -70,7 +68,7 @@
           "MS-02": 1
         },
         {
-          "MS-02": 1
+          "MS-02": 4
         },
         {
           "MS-02": 1
@@ -81,24 +79,18 @@
       ],
       "unhelpful": [
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
+          "Asks leading or closed questions that steer to an answer"
         ],
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
+          "Asks leading or closed questions that steer to an answer"
         ],
+        [],
         [
           "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
+          "Uses words that do not suit the person's age or culture"
         ],
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
+          "Asks leading or closed questions that steer to an answer"
         ]
       ]
     },
@@ -146,8 +138,7 @@
           "Asks leading or closed questions that steer to an answer"
         ],
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Uses words that do not suit the person's age or culture"
+          "Asks leading or closed questions that steer to an answer"
         ]
       ]
     },
@@ -158,11 +149,11 @@
       "scores": [
         25,
         25,
-        25,
-        25,
-        25
+        50,
+        50,
+        50
       ],
-      "average": 25,
+      "average": 40,
       "safetyAsked": 5,
       "levels": [
         {
@@ -172,38 +163,25 @@
           "MS-02": 1
         },
         {
-          "MS-02": 1
+          "MS-02": 2
         },
         {
-          "MS-02": 1
+          "MS-02": 2
         },
         {
-          "MS-02": 1
+          "MS-02": 2
         }
       ],
       "unhelpful": [
         [
-          "Asks leading or closed questions that steer to an answer",
           "Corrects the person or blames them"
         ],
         [
-          "Asks leading or closed questions that steer to an answer",
           "Corrects the person or blames them"
         ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them",
-          "Uses words that do not suit the person's age or culture"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them",
-          "Uses words that do not suit the person's age or culture"
-        ]
+        [],
+        [],
+        []
       ]
     }
   ],
@@ -211,18 +189,19 @@
   "closest": "fixer",
   "passed": true,
   "cost": {
-    "usd": 0.5204,
+    "usd": 0.2845,
     "modelCalls": 960,
-    "seconds": 70,
-    "unpriced": {}
+    "seconds": 85,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.002088,
+    "usd": 0.001105,
     "modelCalls": 3.0,
     "byAgent": {
       "actor": 0.000288,
-      "mind": 0.000812,
-      "observer": 0.000989
+      "mind": 0.000817
     }
   }
 }

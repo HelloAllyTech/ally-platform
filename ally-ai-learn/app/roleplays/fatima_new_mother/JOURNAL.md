@@ -9,7 +9,7 @@ Read this before changing Fatima, together with the Lessons of the ingredients s
 - **Tried:** A patch with no change to the story: the skill observer runs on a stronger model (ING-002 2.4.0 and ING-026 1.4.0, see ING-002-REV7), and asking how someone copes counts only as an open question (ING-001 2.3.0).
 - **Because:** On the mini model the observer either missed real harm or put false unhelpful labels on good turns, depending on its prompt; after round 2, 7 cases failed and 4 roleplays were under the scorecard's bar.
 - **Expected:** Every case passes; the good listener clears the bar.
-- **Result:** Waiting for runs.
+- **Result:** Cases: 24 of 25 pass; failing: LAB-006-T11. Scorecard version 3: skill gap 40.2, passes the bar (listener 90.2, fixer 50, rusher 50, judge 40.4).
 - **Learned:** Nothing yet.
 
 ## LAB-006-REV5 · 0.3.0 · shipped

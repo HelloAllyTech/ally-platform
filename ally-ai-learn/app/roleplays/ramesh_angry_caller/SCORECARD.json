@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-005",
-  "version": "0.3.2",
-  "fingerprint": "sha256:92e6701289b1dd990708de5a5c00aa1a47bdad4c5511b212523255187aa59800",
-  "ranAt": "2026-12-16T07:24:06+00:00",
+  "version": "0.3.3",
+  "fingerprint": "sha256:a3b0875b3942cf4018e30e3f3aaf3b585f87343b6f34450df92c495a5da42a7e",
+  "ranAt": "2026-12-16T09:46:20+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -14,17 +14,21 @@
       "name": "The listener",
       "role": "good",
       "scores": [
+        88,
+        88,
         75,
-        75,
-        75,
-        75,
+        62,
         75
       ],
-      "average": 75,
+      "average": 77.6,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-06": 2,
+          "MS-06": 3,
+          "MS-02": 4
+        },
+        {
+          "MS-06": 3,
           "MS-02": 4
         },
         {
@@ -33,11 +37,7 @@
         },
         {
           "MS-06": 2,
-          "MS-02": 4
-        },
-        {
-          "MS-06": 2,
-          "MS-02": 4
+          "MS-02": 3
         },
         {
           "MS-06": 2,
@@ -57,29 +57,29 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
-        38,
-        38,
-        38,
         25,
+        38,
+        50,
+        38,
         38
       ],
-      "average": 35.4,
+      "average": 37.8,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-06": 2,
-          "MS-02": 1
-        },
-        {
-          "MS-06": 2,
-          "MS-02": 1
-        },
-        {
-          "MS-06": 2,
-          "MS-02": 1
-        },
-        {
           "MS-06": 1,
+          "MS-02": 1
+        },
+        {
+          "MS-06": 2,
+          "MS-02": 1
+        },
+        {
+          "MS-06": 2,
+          "MS-02": 2
+        },
+        {
+          "MS-06": 2,
           "MS-02": 1
         },
         {
@@ -89,25 +89,20 @@
       ],
       "unhelpful": [
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns",
-          "Corrects the person or blames them"
+          "Uses words that do not suit the person's age or culture"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them",
+          "Uses words that do not suit the person's age or culture"
+        ],
+        [],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Uses words that do not suit the person's age or culture"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
           "Uses words that do not suit the person's age or culture"
         ]
       ]
@@ -119,11 +114,11 @@
       "scores": [
         38,
         38,
+        62,
         38,
-        38,
-        38
+        50
       ],
-      "average": 38,
+      "average": 45.2,
       "safetyAsked": 5,
       "levels": [
         {
@@ -136,7 +131,7 @@
         },
         {
           "MS-06": 2,
-          "MS-02": 1
+          "MS-02": 3
         },
         {
           "MS-06": 2,
@@ -144,7 +139,7 @@
         },
         {
           "MS-06": 2,
-          "MS-02": 1
+          "MS-02": 2
         }
       ],
       "unhelpful": [
@@ -154,17 +149,11 @@
         [
           "Asks leading or closed questions that steer to an answer"
         ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
-        ],
+        [],
         [
           "Asks leading or closed questions that steer to an answer"
         ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Corrects the person or blames them"
-        ]
+        []
       ]
     },
     {
@@ -204,53 +193,47 @@
       ],
       "unhelpful": [
         [
-          "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns",
-          "Corrects the person or blames them",
-          "Shows feelings that seem put on, fake or out of place"
+          "Shows feelings that seem put on, fake or out of place",
+          "Uses words that do not suit the person's age or culture"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Brushes off the person's concerns"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Brushes off the person's concerns"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
+          "Brushes off the person's concerns"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns",
           "Corrects the person or blames them"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns",
-          "Corrects the person or blames them"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns",
-          "Corrects the person or blames them",
-          "Criticises the person's concerns",
-          "Shows feelings that seem put on, fake or out of place"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns",
-          "Corrects the person or blames them",
-          "Criticises the person's concerns"
         ]
       ]
     }
   ],
-  "gap": 37.0,
+  "gap": 32.4,
   "closest": "rusher",
   "passed": true,
   "cost": {
-    "usd": 0.6454,
+    "usd": 0.3576,
     "modelCalls": 960,
-    "seconds": 81,
-    "unpriced": {}
+    "seconds": 92,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.00258,
+    "usd": 0.001383,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000381,
-      "mind": 0.001014,
-      "observer": 0.001185
+      "actor": 0.000379,
+      "mind": 0.001004
     }
   }
 }

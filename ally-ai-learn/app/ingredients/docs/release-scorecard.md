@@ -31,7 +31,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 - **Tried:** Scorecard version 3: five calls per player instead of three. The bar, the turns, the poor players and the scoring are unchanged. Results carry `scorecardVersion` 3, so version 2's three-call numbers are never compared with them as like for like.
 - **Because:** With three calls, a single odd call moved a player's average by up to 25 points: two measurements of LAB-001 on code that differed only in one coping behaviour's wording gave gaps of 33.3 and 8.3, and LAB-010 37.3 and 12.0.
 - **Expected:** Gaps move less between measurements of the same code; a roleplay's pass or fail on the bar is the same on a second measurement more often.
-- **Result:** Version 3 results for all ten: LAB-001 27.6, 002 47.2, 003 35.0, 004 15.0, 005 37.0, 006 19.8, 007 13.0, 008 60, 009 60, 010 24.4 (6 of 10 clear the bar), on the observer of ING-002-REV6; one measurement each, so how much less they move than version 2 is not yet known.
+- **Result:** Version 3 results for all ten: LAB-001 27.6, 002 47.2, 003 35.0, 004 15.0, 005 37.0, 006 19.8, 007 13.0, 008 60, 009 60, 010 24.4 (6 of 10 clear the bar), on the observer of ING-002-REV6; one measurement each. On the stronger observer (ING-002-REV7): LAB-001 22.4, 002 59.6, 003 32.6, 004 20.0, 005 32.4, 006 40.2, 007 10.0, 008 65, 009 60, 010 7.4, again 6 of 10. The poor players are lower; the good listener is now held back by basics the stricter observer does not see it do, not by false unhelpful labels.
 - **Learned:** Nothing yet.
 
 ### ING-037-REV2 · 1.1.0 · shipped

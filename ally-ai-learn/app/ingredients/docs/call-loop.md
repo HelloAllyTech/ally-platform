@@ -46,7 +46,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 - **Tried:** The skill observer gets its own model setting, `OBSERVER_MODEL`, set to `gpt-5.4`; the mind stays on `WARM_MODEL` (`gpt-5.4-mini`). It has its own row in the AI task registry (`roleplay-lab-observer`).
 - **Because:** See ING-002-REV7: on the mini model, no observer prompt both caught real harm and kept false unhelpful labels off good turns.
 - **Expected:** Every case passes and every roleplay's good listener clears the scorecard. Each live counselor turn costs about $0.0026 more (about $0.008 a minute at three turns a minute), off the reply path, so no waiting.
-- **Result:** Waiting for runs.
+- **Result:** See ING-002-REV7. The observer's median time per turn rose from about 1.0 s to 1.8 s, beside the reply; time to first audio is unchanged.
 - **Learned:** Nothing yet.
 
 ### ING-026-REV4 · 1.3.0 · shipped

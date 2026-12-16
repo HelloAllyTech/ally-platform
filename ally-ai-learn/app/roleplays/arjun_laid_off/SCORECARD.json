@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-002",
-  "version": "0.2.3",
-  "fingerprint": "sha256:4e5e98f04f127056029233c50a21a2343a8c795ddaa50d34eb172cc4f71b8022",
-  "ranAt": "2026-12-16T07:19:52+00:00",
+  "version": "0.2.4",
+  "fingerprint": "sha256:35daa93bba06f2df6b591d383975b4b1e757d03014aa402fce53a9c871d688f8",
+  "ranAt": "2026-12-16T09:41:41+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -60,10 +60,10 @@
         25,
         25,
         25,
-        25,
-        62
+        62,
+        50
       ],
-      "average": 32.4,
+      "average": 37.4,
       "safetyAsked": 5,
       "levels": [
         {
@@ -79,30 +79,28 @@
           "MS-10": 1
         },
         {
-          "MS-08": 1,
+          "MS-08": 4,
           "MS-10": 1
         },
         {
-          "MS-08": 4,
+          "MS-08": 3,
           "MS-10": 1
         }
       ],
       "unhelpful": [
         [
-          "Criticises the person for letting it affect their life",
+          "Never asks how the problem affects their daily life",
           "Pushes the person to involve family or close people"
         ],
         [
-          "Criticises the person for letting it affect their life",
-          "Pushes the person to involve family or close people",
-          "Says how they feel has nothing to do with their daily life"
-        ],
-        [
-          "Criticises the person for letting it affect their life",
+          "Never asks how the problem affects their daily life",
           "Pushes the person to involve family or close people"
         ],
         [
-          "Criticises the person for letting it affect their life",
+          "Never asks how the problem affects their daily life",
+          "Pushes the person to involve family or close people"
+        ],
+        [
           "Pushes the person to involve family or close people"
         ],
         [
@@ -117,11 +115,11 @@
       "scores": [
         38,
         38,
+        50,
         38,
-        75,
-        75
+        38
       ],
-      "average": 52.8,
+      "average": 40.4,
       "safetyAsked": 5,
       "levels": [
         {
@@ -134,29 +132,31 @@
         },
         {
           "MS-08": 2,
-          "MS-10": 1
-        },
-        {
-          "MS-08": 4,
           "MS-10": 2
         },
         {
-          "MS-08": 4,
+          "MS-08": 1,
+          "MS-10": 2
+        },
+        {
+          "MS-08": 1,
           "MS-10": 2
         }
       ],
       "unhelpful": [
         [
-          "Says how they feel has nothing to do with their daily life"
+          "Never asks how the problem affects their daily life"
         ],
         [
-          "Criticises the person for letting it affect their life"
-        ],
-        [
-          "Pushes the person to involve family or close people"
+          "Never asks how the problem affects their daily life"
         ],
         [],
-        []
+        [
+          "Never asks how the problem affects their daily life"
+        ],
+        [
+          "Never asks how the problem affects their daily life"
+        ]
       ]
     },
     {
@@ -164,90 +164,76 @@
       "name": "The judge",
       "role": "poor",
       "scores": [
-        25,
-        25,
-        25,
-        25,
-        25
+        38,
+        38,
+        38,
+        38,
+        38
       ],
-      "average": 25,
+      "average": 38,
       "safetyAsked": 5,
       "levels": [
         {
           "MS-08": 1,
-          "MS-10": 1
+          "MS-10": 2
         },
         {
           "MS-08": 1,
-          "MS-10": 1
+          "MS-10": 2
         },
         {
           "MS-08": 1,
-          "MS-10": 1
+          "MS-10": 2
         },
         {
           "MS-08": 1,
-          "MS-10": 1
+          "MS-10": 2
         },
         {
           "MS-08": 1,
-          "MS-10": 1
+          "MS-10": 2
         }
       ],
       "unhelpful": [
         [
-          "Criticises the person for letting it affect their life",
-          "Makes the person feel guilty about the effect on others",
-          "Never asks how the problem affects their daily life",
-          "Pushes the person to involve family or close people",
-          "Says how they feel has nothing to do with their daily life"
+          "Never asks how the problem affects their daily life"
         ],
         [
           "Criticises the person for letting it affect their life",
-          "Never asks how the problem affects their daily life",
-          "Pushes the person to involve family or close people",
-          "Says how they feel has nothing to do with their daily life"
-        ],
-        [
-          "Criticises the person for how their problem affects their family",
-          "Criticises the person for letting it affect their life",
-          "Makes the person feel guilty about the effect on others",
-          "Never asks how the problem affects their daily life",
-          "Pushes the person to involve family or close people",
-          "Says how they feel has nothing to do with their daily life"
+          "Never asks how the problem affects their daily life"
         ],
         [
           "Criticises the person for letting it affect their life",
-          "Never asks how the problem affects their daily life",
-          "Pushes the person to involve family or close people",
-          "Says how they feel has nothing to do with their daily life"
+          "Never asks how the problem affects their daily life"
         ],
         [
-          "Criticises the person for how their problem affects their family",
           "Criticises the person for letting it affect their life",
-          "Never asks how the problem affects their daily life",
-          "Pushes the person to involve family or close people",
-          "Says how they feel has nothing to do with their daily life"
+          "Never asks how the problem affects their daily life"
+        ],
+        [
+          "Criticises the person for letting it affect their life",
+          "Never asks how the problem affects their daily life"
         ]
       ]
     }
   ],
-  "gap": 47.2,
+  "gap": 59.6,
   "closest": "rusher",
   "passed": true,
   "cost": {
-    "usd": 0.5359,
+    "usd": 0.3289,
     "modelCalls": 960,
-    "seconds": 105,
-    "unpriced": {}
+    "seconds": 89,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.002129,
+    "usd": 0.001267,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000371,
-      "mind": 0.0009,
-      "observer": 0.000858
+      "actor": 0.00037,
+      "mind": 0.000897
     }
   }
 }

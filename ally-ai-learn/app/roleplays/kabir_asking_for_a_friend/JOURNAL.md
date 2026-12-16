@@ -9,7 +9,7 @@ Read this before changing Kabir, together with the Lessons of the ingredients he
 - **Tried:** A patch with no change to the story: the skill observer runs on a stronger model (ING-002 2.4.0 and ING-026 1.4.0, see ING-002-REV7), and asking how someone copes counts only as an open question (ING-001 2.3.0).
 - **Because:** On the mini model the observer either missed real harm or put false unhelpful labels on good turns, depending on its prompt; after round 2, 7 cases failed and 4 roleplays were under the scorecard's bar.
 - **Expected:** Every case passes; the good listener clears the bar.
-- **Result:** Waiting for runs.
+- **Result:** Cases: 23 of 23 pass. Scorecard version 3: skill gap 20, under the bar (listener 65, fixer 25, rusher 45, judge 25).
 - **Learned:** Nothing yet.
 
 ## LAB-004-REV6 · 0.4.0 · shipped

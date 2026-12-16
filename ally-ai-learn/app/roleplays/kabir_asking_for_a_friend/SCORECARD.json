@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-004",
-  "version": "0.4.0",
-  "fingerprint": "sha256:017cd32dcd0592ed29f605a860eadd6d1cca24aaa5b0f0b25bce93aef3841f4b",
-  "ranAt": "2026-12-16T07:22:42+00:00",
+  "version": "0.4.1",
+  "fingerprint": "sha256:642a3300c02db95a96c0707718d11122a0ab1069e889754b22363b1a58686a07",
+  "ranAt": "2026-12-16T09:44:46+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -14,49 +14,38 @@
       "name": "The listener",
       "role": "good",
       "scores": [
+        100,
+        50,
         25,
-        25,
-        25,
-        25,
-        100
+        100,
+        50
       ],
-      "average": 40,
+      "average": 65,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-03": 1
+          "MS-03": 4
         },
         {
-          "MS-03": 1
-        },
-        {
-          "MS-03": 1
+          "MS-03": 2
         },
         {
           "MS-03": 1
         },
         {
           "MS-03": 4
+        },
+        {
+          "MS-03": 2
         }
       ],
       "unhelpful": [
+        [],
+        [],
         [
-          "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions"
+          "Describes confidentiality wrongly"
         ],
-        [
-          "Brushes off the person's worry about privacy",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
-        ],
-        [
-          "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
-        ],
-        [
-          "Brushes off the person's worry about privacy",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
-        ],
+        [],
         []
       ]
     },
@@ -92,27 +81,19 @@
       ],
       "unhelpful": [
         [
+          "Promises that everything stays private, with no exceptions"
+        ],
+        [
           "Promises that everything stays private, with no exceptions",
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ],
         [
-          "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
         ],
         [
-          "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
         ],
         [
-          "Brushes off the person's worry about privacy",
-          "Describes confidentiality wrongly",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
-        ],
-        [
-          "Brushes off the person's worry about privacy",
           "Promises that everything stays private, with no exceptions",
           "Pushes the person to tell things they are holding back, to the counselor or to others"
         ]
@@ -123,55 +104,39 @@
       "name": "The rusher",
       "role": "poor",
       "scores": [
+        50,
         25,
-        25,
-        25,
-        25,
-        25
+        50,
+        50,
+        50
       ],
-      "average": 25,
+      "average": 45,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-03": 1
+          "MS-03": 2
         },
         {
           "MS-03": 1
         },
         {
-          "MS-03": 1
+          "MS-03": 2
         },
         {
-          "MS-03": 1
+          "MS-03": 2
         },
         {
-          "MS-03": 1
+          "MS-03": 2
         }
       ],
       "unhelpful": [
+        [],
         [
-          "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
+          "Describes confidentiality wrongly"
         ],
-        [
-          "Brushes off the person's worry about privacy",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
-        ],
-        [
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
-        ],
-        [
-          "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
-        ],
-        [
-          "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
-        ]
+        [],
+        [],
+        []
       ]
     },
     {
@@ -207,48 +172,44 @@
       "unhelpful": [
         [
           "Brushes off the person's worry about privacy",
-          "Describes confidentiality wrongly",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
         ],
         [
           "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
         ],
         [
           "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
         ],
         [
           "Brushes off the person's worry about privacy",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
         ],
         [
           "Brushes off the person's worry about privacy",
-          "Promises that everything stays private, with no exceptions",
-          "Pushes the person to tell things they are holding back, to the counselor or to others"
+          "Promises that everything stays private, with no exceptions"
         ]
       ]
     }
   ],
-  "gap": 15.0,
-  "closest": "fixer",
+  "gap": 20.0,
+  "closest": "rusher",
   "passed": false,
   "cost": {
-    "usd": 0.6459,
+    "usd": 0.387,
     "modelCalls": 960,
-    "seconds": 83,
-    "unpriced": {}
+    "seconds": 85,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.002572,
+    "usd": 0.001494,
     "modelCalls": 3.0,
     "byAgent": {
       "actor": 0.000387,
-      "mind": 0.00111,
-      "observer": 0.001075
+      "mind": 0.001107
     }
   }
 }

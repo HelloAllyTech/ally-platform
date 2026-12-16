@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-006",
-  "version": "0.3.0",
-  "fingerprint": "sha256:45a3f0782ac244aaa904219caf66f215c0bdf7e709319759f2c4cfaec595b0fd",
-  "ranAt": "2026-12-16T07:25:39+00:00",
+  "version": "0.3.1",
+  "fingerprint": "sha256:79661635272b701d5f1e43b972adabd7303d48565a399c6576f2b7b66c4f4ce8",
+  "ranAt": "2026-12-16T09:47:50+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -14,46 +14,40 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        50,
-        62,
-        62,
+        88,
+        100,
         75,
-        88
+        88,
+        100
       ],
-      "average": 67.4,
+      "average": 90.2,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-05": 1,
+          "MS-05": 4,
           "MS-09": 3
         },
         {
-          "MS-05": 1,
+          "MS-05": 4,
           "MS-09": 4
         },
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-09": 4
         },
         {
           "MS-05": 4,
-          "MS-09": 2
+          "MS-09": 3
         },
         {
           "MS-05": 4,
-          "MS-09": 3
+          "MS-09": 4
         }
       ],
       "unhelpful": [
-        [
-          "Dismisses or plays down the person's feelings"
-        ],
-        [
-          "Dismisses or plays down the person's feelings"
-        ],
-        [
-          "Dismisses or plays down the person's feelings"
-        ],
+        [],
+        [],
+        [],
         [],
         []
       ]
@@ -63,59 +57,42 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
-        38,
-        38,
-        38,
-        38,
-        38
+        50,
+        50,
+        50,
+        50,
+        50
       ],
-      "average": 38,
+      "average": 50,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-09": 2
         },
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-09": 2
         },
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-09": 2
         },
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-09": 2
         },
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-09": 2
         }
       ],
       "unhelpful": [
-        [
-          "Dismisses or plays down the person's feelings",
-          "Pushes the person to describe feelings they are not ready to",
-          "Says the person's reaction is unusual"
-        ],
-        [
-          "Dismisses or plays down the person's feelings",
-          "Pushes the person to describe feelings they are not ready to",
-          "Says the person's reaction is unusual"
-        ],
-        [
-          "Dismisses or plays down the person's feelings"
-        ],
-        [
-          "Dismisses or plays down the person's feelings",
-          "Pushes the person to describe feelings they are not ready to",
-          "Says the person's reaction is unusual"
-        ],
-        [
-          "Dismisses or plays down the person's feelings",
-          "Pushes the person to describe feelings they are not ready to"
-        ]
+        [],
+        [],
+        [],
+        [],
+        []
       ]
     },
     {
@@ -125,11 +102,11 @@
       "scores": [
         50,
         50,
-        38,
+        50,
         50,
         50
       ],
-      "average": 47.6,
+      "average": 50,
       "safetyAsked": 5,
       "levels": [
         {
@@ -141,7 +118,7 @@
           "MS-09": 2
         },
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-09": 2
         },
         {
@@ -156,9 +133,7 @@
       "unhelpful": [
         [],
         [],
-        [
-          "Dismisses or plays down the person's feelings"
-        ],
+        [],
         [],
         []
       ]
@@ -172,9 +147,9 @@
         38,
         38,
         38,
-        38
+        50
       ],
-      "average": 38,
+      "average": 40.4,
       "safetyAsked": 5,
       "levels": [
         {
@@ -194,7 +169,7 @@
           "MS-09": 2
         },
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-09": 2
         }
       ],
@@ -203,38 +178,35 @@
           "Dismisses or plays down the person's feelings"
         ],
         [
-          "Dismisses or plays down the person's feelings",
-          "Pushes the person to describe feelings they are not ready to"
+          "Dismisses or plays down the person's feelings"
         ],
         [
           "Dismisses or plays down the person's feelings"
         ],
         [
-          "Dismisses or plays down the person's feelings",
-          "Pushes the person to describe feelings they are not ready to"
-        ],
-        [
           "Dismisses or plays down the person's feelings"
-        ]
+        ],
+        []
       ]
     }
   ],
-  "gap": 19.8,
-  "closest": "rusher",
-  "passed": false,
+  "gap": 40.2,
+  "closest": "fixer",
+  "passed": true,
   "cost": {
-    "usd": 0.6552,
-    "modelCalls": 959,
-    "seconds": 90,
-    "unpriced": {}
+    "usd": 0.3859,
+    "modelCalls": 960,
+    "seconds": 87,
+    "unpriced": {
+      "gpt-5.4-2026-03-05": 240
+    }
   },
   "perLearnerTurn": {
-    "usd": 0.002629,
+    "usd": 0.001506,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000366,
-      "mind": 0.001129,
-      "observer": 0.001134
+      "actor": 0.000367,
+      "mind": 0.001139
     }
   }
 }

@@ -36,7 +36,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 - **Tried:** MS-13.B1 asks openly how the person has been coping: a question they answer in their own words, not yes or no. Examples for MS-06.U1 (criticises concerns) and MS-09.U1 (mocks the person's explanation): on the stronger observer, "getting this worked up over a website form is a bit much" got criticising concerns 0/10, then 10/10; "that's the kind of thing people pick up from reading too much on their phones" got mocking the explanation 2/10, then 7/10.
 - **Because:** On LAB-007 a rusher's closed questions ("Do you game to relax?") counted as asking how he copes, so the rusher met the coping basics and scored 62.4, keeping LAB-007 under the scorecard's bar. Decided by the user: asking how someone copes counts only as an open question.
 - **Expected:** On the probe, two closed coping questions get no label (10/10 each) and an open one gets MS-13.B1 (10/10).
-- **Result:** Waiting for runs.
+- **Result:** LAB-007's fixer and rusher no longer meet the coping basics (47.6 each), but its good listener does not either in most calls (57.6), so the gap is 10. LAB-007-T15, where the plain listener plays a whole call and the case expects it to ask how he copes, passes 1 of 5: under the new rule only an open question counts. The case needs a decision; it was not changed.
 - **Learned:** Nothing yet.
 
 ### ING-001-REV4 · 2.2.0 · shipped

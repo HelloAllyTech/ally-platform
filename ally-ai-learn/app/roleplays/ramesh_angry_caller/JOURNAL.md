@@ -9,7 +9,7 @@ Read this before changing Ramesh, together with the Lessons of the ingredients h
 - **Tried:** A patch with no change to the story: the skill observer runs on a stronger model (ING-002 2.4.0 and ING-026 1.4.0, see ING-002-REV7), and asking how someone copes counts only as an open question (ING-001 2.3.0).
 - **Because:** On the mini model the observer either missed real harm or put false unhelpful labels on good turns, depending on its prompt; after round 2, 7 cases failed and 4 roleplays were under the scorecard's bar.
 - **Expected:** Every case passes; the good listener clears the bar.
-- **Result:** Waiting for runs.
+- **Result:** Cases: 23 of 24 pass; failing: LAB-005-T01. Scorecard version 3: skill gap 32.4, passes the bar (listener 77.6, fixer 37.8, rusher 45.2, judge 25).
 - **Learned:** Nothing yet.
 
 ## LAB-005-REV5 · 0.3.2 · shipped
