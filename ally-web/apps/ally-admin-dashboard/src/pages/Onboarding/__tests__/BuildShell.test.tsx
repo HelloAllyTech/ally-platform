@@ -32,7 +32,7 @@ const Workspace: React.FC = () => {
   if (!shell) return <div data-testid="stand-in">no shell</div>;
   return (
     <div data-testid="stand-in">
-      {`screen=${shell.screen} target=${shell.target} panel=${shell.panel} changes=${shell.changes?.open} resume=${shell.resumeInHeader} split=${shell.split} form=${shell.form}`}
+      {`screen=${shell.screen} target=${shell.target} panel=${shell.panel} changes=${shell.changes?.open} resume=${shell.resumeInHeader} split=${shell.split} form=${shell.form} copilot=${shell.copilot}`}
       {shell.menu}
     </div>
   );
@@ -152,8 +152,9 @@ describe("The Create screen as one shell (TE1 UI)", () => {
       expect(said()).toContain("form=false");
       expect(screen.getByTestId("header-form")).toHaveAttribute("aria-expanded", "false");
       expect(screen.queryByTestId("header-try")).toBeNull();
-      // Copilot and Form are two switches; the preview is always there.
-      expect(screen.getByTestId("header-copilot")).toHaveAttribute("aria-expanded", "true");
+      // FX15 F8: one switch; Settings opens in the Copilot's place. The preview is always there.
+      expect(screen.queryByTestId("header-copilot")).toBeNull();
+      expect(said()).toContain("copilot=true");
       // The menu travels with the form, so the shell's own body has none.
       expect(screen.getByTestId("build-shell").getAttribute("data-split")).toBe("chat");
       expect(
@@ -169,6 +170,9 @@ describe("The Create screen as one shell (TE1 UI)", () => {
       expect(said()).toContain("form=true");
       expect(screen.getByTestId("header-form")).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByTestId("build-shell").getAttribute("data-split")).toBe("form");
+      // FX15 F8: in the Copilot's place, and the button says how to get it back.
+      expect(said()).toContain("copilot=false");
+      expect(screen.getByTestId("header-form")).toHaveTextContent("Back to Copilot");
       fireEvent.click(screen.getByTestId("header-form"));
       expect(said()).toContain("form=false");
     });

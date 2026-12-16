@@ -38,6 +38,24 @@ export const TemplatePreview: React.FC<{
           {rich(fillIn(P.lead, { template: plan?.template?.name ?? name }))}
         </p>
 
+        {/* FX15 D-17: the choice first, pinned while the details scroll; it was under all of them. */}
+        <div
+          className="ally-btn-row ally-plan__actions ally-plan__actions--top"
+          data-testid="template-preview-actions"
+        >
+          <Button
+            variant="primary"
+            type="button"
+            onClick={onUse}
+            data-testid="template-preview-use"
+          >
+            {P.use}
+          </Button>
+          <Button variant="ghost" type="button" onClick={onClose}>
+            {P.back}
+          </Button>
+        </div>
+
         {preview.isLoading && <Skeleton />}
         {preview.isError && (
           <div role="alert" data-testid="template-preview-error">
@@ -64,20 +82,6 @@ export const TemplatePreview: React.FC<{
             </div>
           </>
         )}
-
-        <div className="ally-btn-row ally-plan__actions">
-          <Button
-            variant="primary"
-            type="button"
-            onClick={onUse}
-            data-testid="template-preview-use"
-          >
-            {P.use}
-          </Button>
-          <Button variant="ghost" type="button" onClick={onClose}>
-            {P.back}
-          </Button>
-        </div>
       </div>
     </Sheet>
   );

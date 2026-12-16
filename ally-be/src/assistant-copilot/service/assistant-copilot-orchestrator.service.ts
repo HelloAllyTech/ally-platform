@@ -73,6 +73,7 @@ import {
   describeAssistantCopilotAttempt,
   isAssistantCopilotEdit,
   isAssistantCopilotLookup,
+  isModelMistake,
   renderCopilotRequest,
 } from '../util/assistant-copilot-turn.util';
 import { AssistantCopilotAccessService } from './assistant-copilot-access.service';
@@ -208,6 +209,9 @@ const ERRORS = {
     'That turn came back empty. Nothing was changed. Send your message again.',
   provider:
     'The copilot could not reach its AI model. Nothing was lost; try again in a minute.',
+  // FX15 F8 (D-14). COPY: approved by Shehbaz 16 Dec
+  interrupted:
+    'This reply stopped when the page closed. Anything it saved is listed under this message. Send your message again to carry on.',
 };
 
 interface CopilotTurnState extends ValidatedTurnState {
@@ -340,6 +344,26 @@ export class AssistantCopilotOrchestratorService {
 
     await this.messages.closeInterruptedMessages(session.id, userId);
     const history = await this.messages.listBySession(session.id, userId);
+    // FX15 F8: choosing one of an interview card's own options answers its topic. A choice that
+    // keeps the value ("Keep only documents") changes nothing, so nothing marked it answered, and
+    // the in-order check sent the Copilot back to the same question (donors at 390, answerMode
+    // asked four times).
+    if (
+      this.interview &&
+      input.questionId &&
+      input.answer?.selectedOptionIds?.length
+    ) {
+      const topic = interviewTopicOf(history, input.questionId);
+      if (topic) {
+        await this.interview
+          .markAnswered(chatbotId, userId, topic)
+          .catch((error) =>
+            this.logger.warn(
+              `Copilot ${chatbotId}: "${topic}" not marked answered: ${error instanceof Error ? error.message : String(error)}`,
+            ),
+          );
+      }
+    }
     const userContent = renderAgentAnswer({
       message: text,
       questionId: input.questionId,
@@ -515,180 +539,210 @@ export class AssistantCopilotOrchestratorService {
         .filter((r) => r.name === 'record_decision' && r.result?.ok)
         .map(() => 'Decision note added');
 
+    // FX15 F8 (D-14): a turn always settles its row. The page closing mid-turn (a reload, a
+    // closed tab, a dropped connection) ends this generator at a `yield`, before the final
+    // checkpoint below; the row then stayed `streaming` and every reload showed "Thinking".
+    let settled = false;
     try {
-      yield* runValidatedTurn(
-        {
-          agentName: 'The copilot',
-          userNoun: ASSISTANT_COPILOT_TURN_VOCABULARY.userNoun,
-          logTag: `[ASSISTANT_COPILOT] chatbot=${chatbotId}`,
-          provider,
-          model,
-          system,
-          messages,
-          tools: () =>
-            this.tools.definitions({ interview: ctx.interview, book }),
-          maxIterations: ASSISTANT_COPILOT_LIMITS.maxToolIterations,
-          maxTokens: ASSISTANT_COPILOT_LIMITS.maxTokens,
-          maxRetries: ASSISTANT_COPILOT_LIMITS.maxRetries,
-          closingTool: ASSISTANT_COPILOT_TURN_VOCABULARY.closingTool,
-          askingTool: ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool,
-          isEdit: isAssistantCopilotEdit,
-          isResearch: isAssistantCopilotLookup,
-          // P5: an interview step (skip, resume, change an earlier answer) is a move in the
-          // interview, not words the copilot must apply to a setting.
-          userWordsToApply:
-            input.interview?.skip ||
-            input.interview?.resume ||
-            input.interview?.revisit
-              ? null
-              : userWordsToApply(userContent, input.answer),
-          unchangedField: ASSISTANT_COPILOT_TURN_VOCABULARY.unchangedField,
-          // A confirm card is a change the person is now deciding on.
-          stateMoved: () =>
-            changed().length > 0 ||
-            noted().length > 0 ||
-            turn.confirmations.length > 0 ||
-            turn.refusals.length > 0 ||
-            turn.openScreens.length > 0,
-          claimsChange: claimsAssistantChange,
-          // FX15 B-C2: an opened screen or a refusal changes nothing; "I've added them" needs
-          // a change, a note or a card the person is deciding on.
-          claimsAgainst: () =>
-            changed().length > 0 ||
-            noted().length > 0 ||
-            turn.confirmations.length > 0,
-          rewriteReply: withoutDisprovedClaims,
-          rewriteSettles: DISPROVED_CLAIMS,
-          checksSpokenAbout: true,
-          extraProblems: async (ending) => [
-            ...assistantCopilotVoiceProblems(ending),
-            ...openedProblems(String(ending.message ?? ''), {
-              interview: interviewActive,
-              openedScreen: turn.openScreens.length > 0,
-            }),
-            ...(interviewActive
-              ? await this.interviewProblems(chatbotId, userId, ending)
-              : []),
-          ],
-          execute: (name, toolInput) =>
-            this.tools.execute(name, toolInput, ctx),
-          describeAttempt: describeAssistantCopilotAttempt,
-          // Confirm cards wait for the reply, like questions.
-          holdUntilDelivered: (frame) =>
-            frame.event === 'question' || frame.event === 'confirm',
-          onToolFrame: (frame) => {
-            if (frame.event === 'change') turn.changes.push(frame.data);
-            if (frame.event === 'confirm') turn.confirmations.push(frame.data);
-            if (frame.event === 'try_it') turn.tryIts.push(frame.data);
-            if (frame.event === 'open_step') turn.openSteps.push(frame.data);
-            // RX1 C6: the fixed line and its button reach the owner, live and after a reload.
-            if (frame.event === 'refusal') turn.refusals.push(frame.data);
-            if (frame.event === 'open_screen')
-              turn.openScreens.push(frame.data);
-            if (frame.event === 'heads_up') turn.headsUps.push(frame.data);
-            if (frame.event === 'quotes') {
-              for (const q of (frame.data?.quotes ?? []) as {
-                id: string;
-                ref: string;
-              }[]) {
-                turn.quotes.push({ id: q.id, ref: q.ref });
+      try {
+        yield* runValidatedTurn(
+          {
+            agentName: 'The copilot',
+            userNoun: ASSISTANT_COPILOT_TURN_VOCABULARY.userNoun,
+            logTag: `[ASSISTANT_COPILOT] chatbot=${chatbotId}`,
+            provider,
+            model,
+            system,
+            messages,
+            tools: () =>
+              this.tools.definitions({ interview: ctx.interview, book }),
+            maxIterations: ASSISTANT_COPILOT_LIMITS.maxToolIterations,
+            maxTokens: ASSISTANT_COPILOT_LIMITS.maxTokens,
+            maxRetries: ASSISTANT_COPILOT_LIMITS.maxRetries,
+            closingTool: ASSISTANT_COPILOT_TURN_VOCABULARY.closingTool,
+            askingTool: ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool,
+            isEdit: isAssistantCopilotEdit,
+            isResearch: isAssistantCopilotLookup,
+            // P5: an interview step (skip, resume, change an earlier answer) is a move in the
+            // interview, not words the copilot must apply to a setting.
+            userWordsToApply:
+              input.interview?.skip ||
+              input.interview?.resume ||
+              input.interview?.revisit
+                ? null
+                : userWordsToApply(userContent, input.answer),
+            unchangedField: ASSISTANT_COPILOT_TURN_VOCABULARY.unchangedField,
+            // A confirm card is a change the person is now deciding on.
+            stateMoved: () =>
+              changed().length > 0 ||
+              noted().length > 0 ||
+              turn.confirmations.length > 0 ||
+              turn.refusals.length > 0 ||
+              turn.openScreens.length > 0,
+            claimsChange: claimsAssistantChange,
+            // FX15 B-C2: an opened screen or a refusal changes nothing; "I've added them" needs
+            // a change, a note or a card the person is deciding on.
+            claimsAgainst: () =>
+              changed().length > 0 ||
+              noted().length > 0 ||
+              turn.confirmations.length > 0,
+            rewriteReply: withoutDisprovedClaims,
+            isModelMistake: (result) =>
+              isModelMistake(String(result?.error ?? '')),
+            rewriteSettles: DISPROVED_CLAIMS,
+            checksSpokenAbout: true,
+            extraProblems: async (ending) => [
+              ...assistantCopilotVoiceProblems(ending),
+              ...openedProblems(String(ending.message ?? ''), {
+                interview: interviewActive,
+                openedScreen: turn.openScreens.length > 0,
+              }),
+              ...(interviewActive
+                ? await this.interviewProblems(chatbotId, userId, ending, {
+                    cardsThisTurn: turn.confirmations.length,
+                  })
+                : []),
+            ],
+            execute: (name, toolInput) =>
+              this.tools.execute(name, toolInput, ctx),
+            describeAttempt: describeAssistantCopilotAttempt,
+            // Confirm cards wait for the reply, like questions.
+            holdUntilDelivered: (frame) =>
+              frame.event === 'question' || frame.event === 'confirm',
+            onToolFrame: (frame) => {
+              if (frame.event === 'change') turn.changes.push(frame.data);
+              if (frame.event === 'confirm')
+                turn.confirmations.push(frame.data);
+              if (frame.event === 'try_it') turn.tryIts.push(frame.data);
+              if (frame.event === 'open_step') turn.openSteps.push(frame.data);
+              // RX1 C6: the fixed line and its button reach the owner, live and after a reload.
+              if (frame.event === 'refusal') turn.refusals.push(frame.data);
+              if (frame.event === 'open_screen')
+                turn.openScreens.push(frame.data);
+              if (frame.event === 'heads_up') turn.headsUps.push(frame.data);
+              if (frame.event === 'quotes') {
+                for (const q of (frame.data?.quotes ?? []) as {
+                  id: string;
+                  ref: string;
+                }[]) {
+                  turn.quotes.push({ id: q.id, ref: q.ref });
+                }
               }
-            }
-          },
-          toolResultData: (name, outcome) => ({
-            name,
-            summary: outcome.summary,
-            ok: outcome.modelResult?.ok !== false,
-          }),
-          recordUsage: (usage, iteration) => {
-            void this.metering.record({
-              chatbotId,
-              creatorUserId,
-              runId: assistantRow.id,
-              step: iteration,
-              provider: providerName,
-              model,
-              usage,
-              taskId: interviewActive
-                ? ASSISTANT_COPILOT_AI_TASKS.INTERVIEW_TURN
-                : ASSISTANT_COPILOT_AI_TASKS.TURN,
-              llmTask: interviewActive
-                ? LlmTask.ASSISTANT_COPILOT_INTERVIEW_TURN
-                : LlmTask.ASSISTANT_COPILOT_TURN,
-            });
-          },
-          checkpoint,
-          truncationNudge: TRUNCATION_NUDGE,
-          errors: {
-            truncated: {
-              code: ASSISTANT_COPILOT_ERROR_CODES.TRUNCATED,
-              message: ERRORS.truncated,
             },
-            invalidToolCall: {
-              code: ASSISTANT_COPILOT_ERROR_CODES.INVALID_TOOL_CALL,
-              message: ERRORS.invalidToolCall,
+            toolResultData: (name, outcome) => ({
+              name,
+              summary: outcome.summary,
+              ok: outcome.modelResult?.ok !== false,
+            }),
+            recordUsage: (usage, iteration) => {
+              void this.metering.record({
+                chatbotId,
+                creatorUserId,
+                runId: assistantRow.id,
+                step: iteration,
+                provider: providerName,
+                model,
+                usage,
+                taskId: interviewActive
+                  ? ASSISTANT_COPILOT_AI_TASKS.INTERVIEW_TURN
+                  : ASSISTANT_COPILOT_AI_TASKS.TURN,
+                llmTask: interviewActive
+                  ? LlmTask.ASSISTANT_COPILOT_INTERVIEW_TURN
+                  : LlmTask.ASSISTANT_COPILOT_TURN,
+              });
+            },
+            checkpoint,
+            truncationNudge: TRUNCATION_NUDGE,
+            errors: {
+              truncated: {
+                code: ASSISTANT_COPILOT_ERROR_CODES.TRUNCATED,
+                message: ERRORS.truncated,
+              },
+              invalidToolCall: {
+                code: ASSISTANT_COPILOT_ERROR_CODES.INVALID_TOOL_CALL,
+                message: ERRORS.invalidToolCall,
+              },
             },
           },
-        },
-        turn,
-      );
-    } catch (error) {
-      const failure = classifyAgentProviderError(error);
-      this.logger.error(
-        `Copilot turn failed for ${chatbotId} on ${providerName}/${model} (${failure}): ${describeAgentProviderError(error)}`,
-      );
-      turn.errored = true;
-      turn.error = ERRORS.provider;
-      turn.errorCode = ASSISTANT_COPILOT_ERROR_CODES.PROVIDER_FAILED;
-      yield errorFrame(turn.errorCode, turn.error);
-    }
+          turn,
+        );
+      } catch (error) {
+        const failure = classifyAgentProviderError(error);
+        this.logger.error(
+          `Copilot turn failed for ${chatbotId} on ${providerName}/${model} (${failure}): ${describeAgentProviderError(error)}`,
+        );
+        turn.errored = true;
+        turn.error = ERRORS.provider;
+        turn.errorCode = ASSISTANT_COPILOT_ERROR_CODES.PROVIDER_FAILED;
+        yield errorFrame(turn.errorCode, turn.error);
+      }
 
-    if (!turn.delivered) yield* flushHeldFrames(turn);
-    if (!turn.errored && changed().length && mistakesBefore) {
-      for (const frame of await this.headsUpsAfter(
-        chatbotId,
-        mistakesBefore,
-        turn,
-      )) {
-        turn.headsUps.push(frame.data);
-        yield frame;
+      if (!turn.delivered) yield* flushHeldFrames(turn);
+      if (!turn.errored && changed().length && mistakesBefore) {
+        for (const frame of await this.headsUpsAfter(
+          chatbotId,
+          mistakesBefore,
+          turn,
+        )) {
+          turn.headsUps.push(frame.data);
+          yield frame;
+        }
+      }
+      if (!turn.errored && !turn.reply && !turn.questions.length) {
+        const worked = turn.toolCalls.length > 0;
+        turn.errored = true;
+        turn.errorCode = worked
+          ? ASSISTANT_COPILOT_ERROR_CODES.NO_REPLY
+          : ASSISTANT_COPILOT_ERROR_CODES.PROVIDER_FAILED;
+        turn.error = worked ? ERRORS.noReply : ERRORS.empty;
+        yield errorFrame(turn.errorCode, turn.error);
+      }
+
+      turn.receipt = buildAgentTurnReceipt({
+        calls: joinCallsToResults(turn.toolCalls, turn.toolResults),
+        vocabulary: ASSISTANT_COPILOT_RECEIPT_VOCABULARY,
+        changed: changed(),
+        noted: noted(),
+        warnings: turn.warnings,
+        // FX15 B-C3: why nothing changed is written for the check, about "the author" or "they"
+        // ("the latest message repeated the clinic details…"); the owner never sees it. The
+        // reply says what happened, and the receipt that nothing changed.
+        unchangedBecause: null,
+      });
+      if (turn.unchangedBecause) {
+        this.logger.info(
+          `Copilot ${chatbotId}: unchanged because ${clipText(turn.unchangedBecause, 200)}`,
+        );
+      }
+      await checkpoint(true);
+      settled = true;
+      yield {
+        event: 'receipt',
+        data: turn.receipt as unknown as Record<string, any>,
+      };
+      yield {
+        event: 'done',
+        data: { messageSeq: assistantRow.seq, messageId: assistantRow.id },
+      };
+    } finally {
+      if (!settled) {
+        this.logger.info(
+          `Copilot ${chatbotId}: the stream closed mid-turn; row ${assistantRow.id} settled as interrupted`,
+        );
+        turn.errored = true;
+        turn.errorCode = ASSISTANT_COPILOT_ERROR_CODES.INTERRUPTED;
+        turn.error = ERRORS.interrupted;
+        turn.receipt = buildAgentTurnReceipt({
+          calls: joinCallsToResults(turn.toolCalls, turn.toolResults),
+          vocabulary: ASSISTANT_COPILOT_RECEIPT_VOCABULARY,
+          changed: changed(),
+          noted: noted(),
+          warnings: turn.warnings,
+          unchangedBecause: null,
+        });
+        await checkpoint(true);
       }
     }
-    if (!turn.errored && !turn.reply && !turn.questions.length) {
-      const worked = turn.toolCalls.length > 0;
-      turn.errored = true;
-      turn.errorCode = worked
-        ? ASSISTANT_COPILOT_ERROR_CODES.NO_REPLY
-        : ASSISTANT_COPILOT_ERROR_CODES.PROVIDER_FAILED;
-      turn.error = worked ? ERRORS.noReply : ERRORS.empty;
-      yield errorFrame(turn.errorCode, turn.error);
-    }
-
-    turn.receipt = buildAgentTurnReceipt({
-      calls: joinCallsToResults(turn.toolCalls, turn.toolResults),
-      vocabulary: ASSISTANT_COPILOT_RECEIPT_VOCABULARY,
-      changed: changed(),
-      noted: noted(),
-      warnings: turn.warnings,
-      // FX15 B-C3: why nothing changed is written for the check, about "the author" or "they"
-      // ("the latest message repeated the clinic details…"); the owner never sees it. The
-      // reply says what happened, and the receipt that nothing changed.
-      unchangedBecause: null,
-    });
-    if (turn.unchangedBecause) {
-      this.logger.info(
-        `Copilot ${chatbotId}: unchanged because ${clipText(turn.unchangedBecause, 200)}`,
-      );
-    }
-    await checkpoint(true);
-    yield {
-      event: 'receipt',
-      data: turn.receipt as unknown as Record<string, any>,
-    };
-    yield {
-      event: 'done',
-      data: { messageSeq: assistantRow.seq, messageId: assistantRow.id },
-    };
   }
 
   // ── pieces ─────────────────────────────────────────────────────────────
@@ -879,11 +933,34 @@ export class AssistantCopilotOrchestratorService {
     chatbotId: string,
     userId: number,
     ending: { name: string; input: Record<string, any>; message: string },
+    turnSoFar: { cardsThisTurn: number } = { cardsThisTurn: 0 },
   ) {
     if (!this.interview) return [];
     try {
       const { state } = await this.interview.snapshot(chatbotId, userId);
       const problems: { key: string; toModel: string; toUser: string }[] = [];
+      // FX15 F8 (D-14, item 1): the Copilot always leads. While the interview has a next topic,
+      // a turn that ends without a question (no card waiting) is sent back to ask it; the plan is
+      // the code's NEXT, not the model's memory. Donors run: "The next step is the greeting, so
+      // I'll ask that next." ended the turn, and the owner was left with nothing to answer.
+      if (
+        ending.name === ASSISTANT_COPILOT_TURN_VOCABULARY.closingTool &&
+        state.started &&
+        !state.finished &&
+        state.next &&
+        !state.waitingOnCard &&
+        turnSoFar.cardsThisTurn === 0
+      ) {
+        problems.push({
+          key: 'interview_no_next',
+          toModel:
+            'The interview is not finished and this turn asks nothing. End with the next ' +
+            `question: ask about "${state.next.id}" (${state.next.label}: ${state.next.ask}) with ` +
+            `${ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool}, after one short line on what was saved.`,
+          // COPY: approved by Shehbaz, 16 Dec (FX15 F8, D-14)
+          toUser: `The copilot didn't ask the next question: ${state.next.label}.`,
+        });
+      }
       if (ending.name === ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool) {
         const problem = questionProblem(state, ending.input?.topic);
         if (problem) {
@@ -1076,4 +1153,20 @@ export function assistantNameOf(
 ): string {
   const name = (chatbot?.persona?.displayName || chatbot?.name || '').trim();
   return name ? name.slice(0, 80) : 'this good bot';
+}
+
+/** The interview topic of a question the Copilot asked, from the stored thread. */
+function interviewTopicOf(
+  history: AssistantCopilotMessage[],
+  questionId: string,
+): string | null {
+  for (const row of history) {
+    const questions = (row.metadata?.questions ?? []) as Array<{
+      id?: string;
+      interview?: { topic?: string };
+    }>;
+    const asked = questions.find((q) => q?.id === questionId);
+    if (asked) return asked.interview?.topic ?? null;
+  }
+  return null;
 }

@@ -66,7 +66,7 @@ export interface OfferCard {
 export interface OfferQuestions {
   en: string;
   hi: string;
-  // COPY: needs approval (FX15 B-C6: the Hinglish confirm questions, in TE1's "hum" form).
+  // COPY: approved by Shehbaz 16 Dec (FX15 B-C6: the Hinglish confirm questions, in TE1's "hum" form).
   /**
    * FX15 B-C6: Hinglish, in Latin letters and TE1's "hum" form. Absent on offers stored before it,
    * which a Hinglish chat then gets in English (its Latin script), never in Devanagari.

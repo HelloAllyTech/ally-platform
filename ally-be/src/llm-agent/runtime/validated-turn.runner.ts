@@ -574,7 +574,13 @@ async function replyProblems(
 
   // An edit that failed in an earlier step, with no successful edit since.
   const edits = joinCallsToResults(turn.toolCalls, turn.toolResults).filter(
-    (call) => agent.isEdit(call.name) && call.result && !call.result.notRun,
+    (call) =>
+      agent.isEdit(call.name) &&
+      call.result &&
+      !call.result.notRun &&
+      // FX15 F8: a call the model got wrong (sent back to it, nothing was ever going to change)
+      // is not an edit that needs repairing.
+      !(call.result.ok === false && agent.isModelMistake?.(call.result)),
   );
   const lastFailure = edits
     .map((call) => call.result?.ok === false)

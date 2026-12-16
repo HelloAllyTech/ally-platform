@@ -21,6 +21,7 @@ import {
   renderInterviewBlock,
   templateAnswerFound,
 } from '../util/interview-state.util';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 const blank = {
   name: 'Your new Ally Chatbot 2911261',
@@ -285,9 +286,11 @@ function interviewHarness(
     { assertMember: jest.fn(async () => ({})) } as never,
     {
       ensure: jest.fn(async () => session),
-      patchMetadata: jest.fn(async (_id: string, patch: object) => {
-        session.metadata = { ...session.metadata, ...patch };
-      }),
+      ...withConfirmationWrites(
+        jest.fn(async (_id: string, patch: object) => {
+          session.metadata = { ...session.metadata, ...patch };
+        }),
+      ),
     } as never,
     { appendMessage: jest.fn() } as never,
     {
@@ -445,7 +448,7 @@ function toolsHarness(
     { notes: jest.fn(async () => []), addNote: jest.fn() } as never,
     {
       findOne: jest.fn(async () => ({ metadata: {} })),
-      patchMetadata: jest.fn(),
+      ...withConfirmationWrites(jest.fn()),
     } as never,
     {} as never,
     {} as never,
@@ -614,7 +617,7 @@ describe('RX1 C8g: propose_changes in the first draft keeps the template lines',
       { notes: jest.fn(async () => []), addNote: jest.fn() } as never,
       {
         findOne: jest.fn(async () => ({ metadata: {} })),
-        patchMetadata: jest.fn(),
+        ...withConfirmationWrites(jest.fn()),
       } as never,
       {} as never,
       {} as never,

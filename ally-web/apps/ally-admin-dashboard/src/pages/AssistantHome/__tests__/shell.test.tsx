@@ -328,17 +328,18 @@ describe("the Inbox on a wide screen (FIX-14DEC 1)", () => {
   });
 
   // FIX-14DEC 12 (UI5): the middle is never empty.
-  it("hiding the Copilot with the settings hidden opens the settings, and back", () => {
+  // FX15 F8: two columns, never three. One button: Settings opens in the Copilot's place, and
+  // "Back to Copilot" brings it back (it replaced Hide Copilot and Hide settings).
+  it("Show settings puts Settings in the Copilot's place, and Back to Copilot brings it back", () => {
     show("?section=build");
-    const copilot = screen.getByTestId("header-copilot");
+    expect(screen.queryByTestId("header-copilot")).toBeNull();
     const settings = screen.getByTestId("header-form");
-    expect(copilot).toHaveAttribute("aria-expanded", "true");
     expect(settings).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(copilot);
-    expect(copilot).toHaveAttribute("aria-expanded", "false");
-    expect(settings).toHaveAttribute("aria-expanded", "true");
+    expect(settings).toHaveTextContent("Show settings");
     fireEvent.click(settings);
-    expect(copilot).toHaveAttribute("aria-expanded", "true");
+    expect(settings).toHaveAttribute("aria-expanded", "true");
+    expect(settings).toHaveTextContent("Back to Copilot");
+    fireEvent.click(settings);
     expect(settings).toHaveAttribute("aria-expanded", "false");
   });
 

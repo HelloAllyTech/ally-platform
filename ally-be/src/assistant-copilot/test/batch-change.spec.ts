@@ -15,6 +15,7 @@ import {
   FIRST_DRAFT_LINE,
   renderInterviewBlock,
 } from '../util/interview-state.util';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 /** The registry over faked services: the working copy, the change log and the access check. */
 function registry(
@@ -275,8 +276,8 @@ describe('Good Bots phase 2: one batch card', () => {
       };
       const sessions = {
         findOne: jest.fn(async () => ({ metadata: {} })),
-        patchMetadata: jest.fn(async (_id, patch) =>
-          Object.assign(kept, patch),
+        ...withConfirmationWrites(
+          jest.fn(async (_id, patch) => Object.assign(kept, patch)),
         ),
       };
       const dep = {} as never;
@@ -407,7 +408,7 @@ describe('Good Bots phase 2: one batch card', () => {
     const session = { id: 's', metadata: { confirmations: { c1: card } } };
     const sessions = {
       ensure: jest.fn(async () => session),
-      patchMetadata: jest.fn(),
+      ...withConfirmationWrites(jest.fn()),
     };
     const messages = { findOne: jest.fn(async () => null) };
     const result = (field: string, id: string) => ({

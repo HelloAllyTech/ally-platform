@@ -13,8 +13,8 @@ import {
 
 /**
  * Good Bots phase 3, the release gate: the builder's flows on the new screen, from fixtures, since
- * it reaches every organisation at once. A new bot starts in the copilot; the header's Try it and
- * Copilot share one side panel; a change the copilot proposes is applied and proved; Undo; Apply; go-live. Every call is
+ * it reaches every organisation at once. A new bot starts in the copilot; "Show settings" swaps the settings into the
+ * Copilot's place (FX15 F8); a change the copilot proposes is applied and proved; Undo; Apply; go-live. Every call is
  * answered by `goodBotsBuilder.fixture.ts`, which records what the screen sent.
  */
 
@@ -55,37 +55,39 @@ test("a new bot starts in the copilot, and Show settings opens the form beside t
   expect(state.modes).toContain("form");
 });
 
-test("the header shows or hides the Copilot and the settings, and the preview always stays", async ({
+test("Show settings puts the settings in the Copilot's place, and the preview always stays", async ({
   page,
 }) => {
+  // FX15 F8 (D-16, D-7, N11): two columns, never three. One header button swaps the Copilot
+  // column for the settings and back; the preview stays beside both.
   await open(page, "/assistants/new/d1");
   await expect(page.getByTestId("assistant-workspace")).toBeVisible();
 
-  const copilot = page.getByTestId("header-copilot");
   const form = page.getByTestId("header-form");
   const preview = page.getByTestId("workspace-preview");
   const copilotPane = page.getByTestId("workspace-copilot");
   const formPane = page.getByTestId("workspace-form");
 
-  // On arrival: the Copilot and the preview; the settings are hidden.
-  await expect(copilot).toHaveAttribute("aria-expanded", "true");
+  // On arrival: the preview and the Copilot; the settings are hidden.
   await expect(form).toHaveAttribute("aria-expanded", "false");
+  await expect(form).toHaveText("Show settings");
   await expect(preview).toBeVisible();
   await expect(copilotPane).toBeVisible();
   await expect(formPane).toBeHidden();
 
-  // Hide the Copilot: the preview stays.
-  await copilot.click();
-  await expect(copilot).toHaveAttribute("aria-expanded", "false");
+  // Show settings: they take the Copilot's place; the preview stays.
+  await form.click();
+  await expect(form).toHaveAttribute("aria-expanded", "true");
+  await expect(form).toHaveText("Back to Copilot");
+  await expect(formPane).toBeVisible();
   await expect(copilotPane).toBeHidden();
   await expect(preview).toBeVisible();
 
-  // Show the settings, then the Copilot beside them: all three at once.
+  // Back to Copilot.
   await form.click();
-  await expect(formPane).toBeVisible();
-  await copilot.click();
+  await expect(form).toHaveAttribute("aria-expanded", "false");
   await expect(copilotPane).toBeVisible();
-  await expect(formPane).toBeVisible();
+  await expect(formPane).toBeHidden();
   await expect(preview).toBeVisible();
 });
 

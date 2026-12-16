@@ -267,6 +267,33 @@ describe('runValidatedTurn', () => {
     expect(tokens(frames)).toEqual(['The title edit did not land.']);
   });
 
+  it('FX15 F8: a failed call the agent marks as its own mistake is not an edit to repair', async () => {
+    execute.mockImplementationOnce(() =>
+      Promise.resolve({
+        modelResult: {
+          ok: false,
+          error: 'nothing_to_change',
+          message: 'Give at least one of: a, b.',
+        },
+        summary: 'Not changed',
+      }),
+    );
+    passes = [
+      pass([call('e1', 'edit')]),
+      pass([
+        call('f1', 'finish_turn', {
+          message: 'Done.',
+          unchangedBecause: 'nothing to record',
+        }),
+      ]),
+    ];
+    const { frames } = await run(
+      makeAgent({ isModelMistake: (r) => r?.error === 'nothing_to_change' }),
+    );
+    expect(tokens(frames)).toEqual(['Done.']);
+    expect(requests).toHaveLength(2);
+  });
+
   it('checks a claimed change against the state, and after two rejections delivers with warnings', async () => {
     passes = [
       pass([call('f1', 'finish_turn', { message: "I've updated the brief." })]),

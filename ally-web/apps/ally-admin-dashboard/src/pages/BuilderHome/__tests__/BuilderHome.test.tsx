@@ -592,6 +592,13 @@ describe("BuilderHome", () => {
           .getAllByRole("listitem")
           .map(li => li.textContent),
       ).toEqual(["Who is this helpline for, in your own words?", "What number can people call?"]);
+      // FX15 D-17: the choice comes before the details, not under them.
+      expect(
+        screen
+          .getByTestId("template-preview-use")
+          .compareDocumentPosition(screen.getByTestId("template-preview-asks")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
       // Nothing is made yet.
       expect(screen.getByTestId("where").textContent).toBe("/assistants?tab=create");
       fireEvent.click(within(sheet).getByRole("button", { name: "Back to templates" }));

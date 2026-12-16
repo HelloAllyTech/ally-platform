@@ -216,7 +216,7 @@ export const NEXT_STEP: Record<
  * list's line promised "the team will call and it isn't an appointment yet"; the generic "The team
  * will be in touch." never said the second part.
  */
-// COPY: needs approval (FX15 B-C9)
+// COPY: approved by Shehbaz 16 Dec (FX15 B-C9)
 export const LIST_NEXT_STEP: Record<
   ReplyLanguage,
   Record<ListNextStep, string>

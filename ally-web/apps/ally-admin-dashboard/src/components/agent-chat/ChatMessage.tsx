@@ -42,6 +42,8 @@ export interface ChatMessageProps {
   citations?: boolean;
   /** Question cards with less to read (see QuestionCard's `compact`). */
   compactQuestions?: boolean;
+  /** FX15 F8: the host's message box answers question cards (see QuestionCard's `answerOutside`). */
+  answerOutside?: boolean;
   /** Good Bots phase 3: the question card's "Help me decide" (the host sends the message). */
   onHelpDecide?: (question: AgentQuestionEvent) => void;
   /** Good Bots phase 3: the question card's "Use your recommendation". */
@@ -69,6 +71,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   formatToolNote,
   citations = false,
   compactQuestions = false,
+  answerOutside = false,
   onHelpDecide,
   offerRecommendation = false,
 }) => {
@@ -83,6 +86,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         onAnswer={onAnswerQuestion}
         disabled={disabled}
         compact={compactQuestions}
+        answerOutside={answerOutside}
         onHelpDecide={onHelpDecide}
         offerRecommendation={offerRecommendation}
       />

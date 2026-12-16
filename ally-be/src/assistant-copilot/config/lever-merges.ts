@@ -587,7 +587,9 @@ const WHEN_IT_DOESNT_KNOW: LeverMerge = {
       ) {
         invalid(
           'noAnswerMode',
-          `What it does must be one of: ${NO_ANSWER_MODES.join(', ')}, or null.`,
+          // For the model, so it can repair the call: each value with what it does, and null for
+          // the author's own words (FX15 F8: `does: "say"` with a custom line failed unrepaired).
+          `What it does must be one of: ${NO_ANSWER_MODES.map((m) => `${m} (${NO_ANSWER_LABELS[m]})`).join(', ')}, or null (reply with the words in says). For the author's own line, send { does: null, says: "<the line>" }.`,
         );
       }
       out.noAnswerMode = next.does ?? null;

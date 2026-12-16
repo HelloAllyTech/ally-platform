@@ -202,6 +202,8 @@ export const INTERVIEW_STAGE_LABELS: Record<InterviewStageId, string> = {
 export const INTERVIEW_LIMITS = {
   essentials: { maxQuestions: 12 },
   deeper: { maxQuestions: 8 },
+  /** FX15 F8: a stage's limit is at least its topics plus this many follow-ups. */
+  clarifications: 2,
 } as const;
 
 /** How an interview was started: from scratch, or "make it yours" after a template (A3, G5). */
