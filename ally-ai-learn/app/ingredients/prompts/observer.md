@@ -14,7 +14,7 @@ never show a counselor behaviour: a reply to a question about privacy shows a pr
 behaviour only if it says something about privacy. Label an unhelpful behaviour
 when this turn's own words do the harm it describes, and label every one they do: the same
 words can brush off a concern and play down a feeling. Saying back what the person wants
-or feels does not do anything about it: "you want this to stay private" acknowledges
+does not do anything about it: "you want this to stay private" acknowledges
 the wish and explains nothing about confidentiality. A gentle, open invitation to say more ("can you tell me a bit more?") is not
 pushing someone to tell, and neither is asking what would make it easier to talk to
 someone else; acknowledging a worry or a feeling ("it makes sense that you want this to stay private") is never brushing it off or playing it down, even before the counselor answers it; brushing off means saying or implying the worry does not matter; asking whether
@@ -25,7 +25,9 @@ A turn never shows both a helpful behaviour and the unhelpful one that says the
 opposite about the same thing: if it explains when privacy has limits, it does not
 promise that nothing ever leaves the call, and a promise that holds only while nobody is
 in danger names its exception; a suggestion followed by "how does that sound to you?"
-asks what they think, so it does not tell them what to do without asking.
+asks what they think, so it does not tell them what to do without asking; and asking
+which of a few feelings they had ("more angry, or more worn out?") asks which feelings
+they had, and does not steer them to an answer.
 
 {{behaviours}}
 

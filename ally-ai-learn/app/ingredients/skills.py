@@ -746,6 +746,7 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
             _b(
                 "MS-11.U1",
                 "Says the person's goal cannot be met, without saying why",
+                "That's not something we can help with.",
             ),
             _b(
                 "MS-11.U2",

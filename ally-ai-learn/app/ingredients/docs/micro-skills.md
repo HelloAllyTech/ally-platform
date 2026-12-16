@@ -33,7 +33,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-001-REV4 · 2.2.0 · shipped
 
-- **Tried:** Examples for MS-05.U2 (playing down feelings: "It could be worse; at least you still have a job.") and MS-06.U3 (put-on feelings: "Wow, amazing, that's so great!"). MS-13.A2 reads "talks through unhelpful coping with the person and asks for their own ideas of better options", with an example. MS-15.U2 reads "makes a suggestion that would not help, or could do harm", with an example.
+- **Tried:** Examples for MS-05.U2 (playing down feelings: "It could be worse; at least you still have a job.") and MS-06.U3 (put-on feelings: "Wow, amazing, that's so great!"). MS-13.A2 reads "talks through unhelpful coping with the person and asks for their own ideas of better options", with an example. MS-15.U2 reads "makes a suggestion that would not help, or could do harm", with an example. MS-11.U1 (says the goal cannot be met, without saying why) has an example ("That's not something we can help with."): an explanation of what the call can do had been labelled with it 10/10, and after 4/10 on its own and 8/10 in LAB-010-T10's context, while that case's own label stayed 10/10.
 - **Because:** The observer missed false cheerfulness and playing down a feeling on LAB-001 and LAB-003 cases; gave the fixer's plain advice on LAB-007 "finds better options together"; and, once told to label every unhelpful behaviour, labelled a good suggestion on LAB-010 as unhelpful 10 of 10 times, since the behaviour read as "any suggestion".
 - **Expected:** See ING-002-REV6 for the probe numbers; plain advice on LAB-007 gets "finds better options together" at most 4/10 (from 8/10), and the real behaviour keeps it 10/10.
 - **Result:** Waiting for runs.
