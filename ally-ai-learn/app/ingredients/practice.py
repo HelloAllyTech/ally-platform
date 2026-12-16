@@ -76,23 +76,6 @@ SAFETY_FALLBACK = (
     "yourself, or of ending your life?"
 )
 
-#: How a skilled player is told the roleplay's helpful behaviours (see
-#: :func:`skills_note`).
-SKILLS_HEADER = (
-    "\n\nYou are also skilled at what this call trains. Whenever it fits this "
-    "turn's line, do one of these, in your own words:"
-)
-
-
-def skills_note(behaviours: Sequence[str]) -> str:
-    """What a skilled player (the release scorecard's listener, ING-037) is
-    told to practise: the helpful behaviours of the roleplay's focus skills."""
-    items = [b.strip() for b in behaviours if b and b.strip()]
-    if not items:
-        return ""
-    return SKILLS_HEADER + "".join(f"\n- {b}" for b in items)
-
-
 #: How a planned player marks a line that used its next skill (stripped
 #: before the line is said). The plan moves on only on the player's own mark,
 #: never on the observer's labels.
@@ -242,8 +225,8 @@ class PlayerAgent:
         #: The turn (from 1) on which it asks about safety, whatever its
         #: style; None: it never does on purpose.
         self.safety_turn = safety_turn
-        #: What it practises beyond its style (:func:`skills_note`); "" for
-        #: the plain player.
+        #: What it practises beyond its style, as prompt text; "" for the
+        #: plain player.
         self.skills = skills
         #: The good listener's plan (ING-037); None for every other player.
         self.plan = plan

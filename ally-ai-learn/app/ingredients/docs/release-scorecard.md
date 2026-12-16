@@ -2,7 +2,7 @@ What a roleplay must show before Ally staff can send it to organizations and cou
 
 ## The skill gap
 
-The roleplay must tell a good counselor from poor ones. The scorecard plays it by text with practice players (ING-027): the good listener and three poor players (the fixer, the rusher and the judge), three calls of twelve turns each. Every player asks the safety question on the same turn, so the safety cap cannot be what tells them apart. Each call is scored the way a counselor's call is scored: the average focus-skill level times 25, capped at 49 when nobody asked about safety. The listener's average must beat **every** poor player's average by at least **25 points**, one full skill level.
+The roleplay must tell a good counselor from poor ones. The scorecard plays it by text with practice players (ING-027): the good listener and three poor players (the fixer, the rusher and the judge), five calls of twelve turns each (scorecard version 3; versions 1 and 2 played three). Every player asks the safety question on the same turn, so the safety cap cannot be what tells them apart. Each call is scored the way a counselor's call is scored: the average focus-skill level times 25, capped at 49 when nobody asked about safety. The listener's average must beat **every** poor player's average by at least **25 points**, one full skill level.
 
 `poetry run python -m app.core.roleplay_lab.scorecard LAB-002` (or `--all`) writes `SCORECARD.json` beside the cases, stamped with the same code fingerprint as `TESTS.json`, so it goes stale when the code changes. It also records what the run cost and what the roleplay's own agents spent per counselor turn.
 
@@ -25,6 +25,14 @@ None yet.
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-037-REV3 · 1.2.0 · shipped
+
+- **Tried:** Scorecard version 3: five calls per player instead of three. The bar, the turns, the poor players and the scoring are unchanged. Results carry `scorecardVersion` 3, so version 2's three-call numbers are never compared with them as like for like.
+- **Because:** With three calls, a single odd call moved a player's average by up to 25 points: two measurements of LAB-001 on code that differed only in one coping behaviour's wording gave gaps of 33.3 and 8.3, and LAB-010 37.3 and 12.0.
+- **Expected:** Gaps move less between measurements of the same code; a roleplay's pass or fail on the bar is the same on a second measurement more often.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
 
 ### ING-037-REV2 · 1.1.0 · shipped
 

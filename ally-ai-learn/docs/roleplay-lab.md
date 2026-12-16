@@ -373,7 +373,7 @@ one scorecard per roleplay.
    ending. The text ones are cases `LAB-0NN-C01` to `C07`, added to every roleplay's cases and
    results; silence and interruptions are tested on the call loop and tried once by voice.
 2. **The skill gap** (ING-037, `app/core/roleplay_lab/scorecard.py`). Practice players play it by
-   text, three calls each: the good listener, who knows the roleplay's focus skills and works
+   text, five calls each (scorecard version 3): the good listener, who knows the roleplay's focus skills and works
    through every basic behaviour of them, then the advanced ones, each when the caller gives an
    opening (scorecard version 2), and the fixer, the rusher and the judge, with no plan.
    Every player asks about safety on the same turn. Each call is scored as a counselor's call is

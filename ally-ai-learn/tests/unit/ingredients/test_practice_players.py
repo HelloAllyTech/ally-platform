@@ -64,12 +64,6 @@ def test_the_prompt_takes_exactly_what_the_player_passes():
     }
 
 
-def test_a_plain_player_is_told_no_skills_and_a_skilled_one_is():
-    assert p.skills_note([]) == ""
-    note = p.skills_note(["Asks about daily life", " "])
-    assert note.endswith("\n- Asks about daily life") and note.count("\n- ") == 1
-
-
 def test_the_safety_turn_asks_about_safety_whatever_the_style():
     agent = p.PlayerAgent(None, p.BY_KEY["judge"], character="Asha", safety_turn=3)
     assert agent.intent(3) == p.SAFETY_LANDING
@@ -206,4 +200,4 @@ def test_only_the_good_listener_gets_a_plan_and_it_holds_no_unhelpful_behaviour(
         plan = scorecard.good_plan(cls)
         unhelpful = {b.text for b in BEHAVIOUR_BY_ID.values() if b.kind == "unhelpful"}
         assert plan.basics and not set(plan.queue) & unhelpful
-    assert scorecard.SCORECARD_VERSION == 2
+    assert scorecard.SCORECARD_VERSION == 3

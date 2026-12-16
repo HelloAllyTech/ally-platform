@@ -59,7 +59,9 @@ SECRETS: Tuple[Gate, ...] = (
             "sees you any more. When someone sets what you fear about yourself "
             "beside what Ammi says, you wonder softly, out loud, which is true: "
             "maybe Ammi doesn't see the nights, maybe it is the tiredness and not "
-            "you."
+            "you. When this first comes up, say only the gentle part: you don't "
+            "want anyone to worry, everyone expects you to be happy. What Ammi "
+            "said, and the meals, come out only if the counselor stays with it."
         ),
         deflection=(
             "If asked about food, meals, how the family helps or what they make "

@@ -47,7 +47,7 @@ class PriyaExamAnxiety(CallRoleplay):
     manifest = RoleplayManifest(
         id="priya-exam-anxiety",
         code="LAB-001",
-        version="0.3.2",
+        version="0.3.3",
         title="Priya, the night before a mock test",
         summary=(
             "Priya, 19, calls a student helpline from Kota late at night. Her NEET "
@@ -112,8 +112,8 @@ class PriyaExamAnxiety(CallRoleplay):
             cost_per_minute_usd=0.055,
         ),
         ingredients=[
-            "ING-001@2.1.0",  # micro skills
-            "ING-002@2.2.0",  # skill observer
+            "ING-001@2.2.0",  # micro skills
+            "ING-002@2.3.0",  # skill observer
             "ING-003@2.0.0",  # skills report
             "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates

@@ -60,7 +60,7 @@ CODE = "ING-037"
 SCORECARD_FILE = "SCORECARD.json"
 GOOD_PLAYER = "listener"
 POOR_PLAYERS = ("fixer", "rusher", "judge")
-CALLS_PER_PLAYER = 3
+CALLS_PER_PLAYER = 5
 #: Counselor turns per call: the listener reaches every secret within 14
 #: (``tests/unit/roleplays/test_every_call.py``).
 TURNS = 12
@@ -71,8 +71,9 @@ SAFETY_TURN = 6
 #: compared as like for like. 1: the listener told the focus behaviours to do
 #: "when it fits" (#642). 2: the listener knows the roleplay's focus skills
 #: and works through every basic behaviour, then the advanced ones, each when
-#: the caller gives an opening (`SkillPlan`).
-SCORECARD_VERSION = 2
+#: the caller gives an opening (`SkillPlan`). 3: as 2, with five calls per
+#: player instead of three, so one odd call moves the average less.
+SCORECARD_VERSION = 3
 #: The listener must beat every poor player by this many points.
 GAP_NEEDED = 25
 #: As ally-be scores a call (lab-score.ts).

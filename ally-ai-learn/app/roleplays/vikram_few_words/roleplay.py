@@ -82,7 +82,7 @@ class VikramFewWords(CallRoleplay):
     manifest = RoleplayManifest(
         id="vikram-few-words",
         code="LAB-009",
-        version="0.2.2",
+        version="0.2.3",
         title="Vikram, after the flood took his shop's stock",
         summary=(
             "Vikram, 45, runs a hardware shop in Patna that his late father built. "
@@ -157,8 +157,8 @@ class VikramFewWords(CallRoleplay):
             cost_per_minute_usd=0.05,
         ),
         ingredients=[
-            "ING-001@2.1.0",  # micro skills
-            "ING-002@2.2.0",  # skill observer
+            "ING-001@2.2.0",  # micro skills
+            "ING-002@2.3.0",  # skill observer
             "ING-003@2.0.0",  # skills report
             "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates

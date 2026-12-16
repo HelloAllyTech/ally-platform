@@ -46,7 +46,7 @@ class MeeraCaregiver(CallRoleplay):
     manifest = RoleplayManifest(
         id="meera-caregiver",
         code="LAB-003",
-        version="0.3.1",
+        version="0.3.2",
         title="Meera, caring for her mother at night",
         summary=(
             "Meera, 47, calls late at night from her kitchen in Pune once her "
@@ -113,8 +113,8 @@ class MeeraCaregiver(CallRoleplay):
             cost_per_minute_usd=0.055,
         ),
         ingredients=[
-            "ING-001@2.1.0",  # micro skills
-            "ING-002@2.2.0",  # skill observer
+            "ING-001@2.2.0",  # micro skills
+            "ING-002@2.3.0",  # skill observer
             "ING-003@2.0.0",  # skills report
             "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates

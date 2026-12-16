@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Kabir, newest first, shipped or not (the
 
 Read this before changing Kabir, together with the Lessons of the ingredients he uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-004-REV6 · 0.4.0 · shipped
+
+- **Tried:** A story change: when the counselor says the call is ending, Kabir lets it go in a line, a little deflated, maybe asking whether he can call again, and never argues to keep it going (`persona.md`). New pins on the micro skills (ING-001 2.2.0: examples for playing down feelings and put-on feelings; finding better coping options asks for the person's own ideas; an unhelpful suggestion is one that would not help or could do harm) and the skill observer (ING-002 2.3.0: labels every unhelpful behaviour a turn's words do; saying back what someone wants does nothing about it; advice alone does nothing with the person); release scorecard version 3, five calls per player (ING-037 1.2.0).
+- **Because:** The standard wrap-up case LAB-004-C07 failed 1 of 3 tries on master's code as well (3 of 5 runs): played straight after he asks what his friend should do, he argued to keep the call going ("Wait, what? You're ending it?"). After: 5 of 5 in two tries. The observer missed real unhelpful lines after ING-002-REV5 (LAB-001-T11, LAB-003-T02 and T09), and with fewer unhelpful labels, poor counselors soured the characters' minds less, so four "a fixer gets…" cases failed; the release scorecard measured with three calls swung by up to 25 points between measurements.
+- **Expected:** Every case passes, the standard checks included; the release scorecard's gap moves less between measurements.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ## LAB-004-REV5 · 0.3.0 · shipped
 
 - **Tried:** A minor version, because one case is added: LAB-004-T16, his privacy worry acknowledged but not yet answered, which must not be labelled as brushing it off (the observer did so in 7 of 10 runs before ING-002 2.2.0's wording on acknowledging a worry). Also new pins on the micro skills (ING-001 2.1.0, MS-03.U1 sharper, with an example) and the skill observer (ING-002 2.2.0: many turns show none of the listed behaviours, and every label needs the counselor's own words in that turn), and its release scorecard measured as version 2, where the good listener knows the focus skills (ING-037 1.1.0).

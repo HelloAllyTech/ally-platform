@@ -31,6 +31,14 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-001-REV4 · 2.2.0 · shipped
+
+- **Tried:** Examples for MS-05.U2 (playing down feelings: "It could be worse; at least you still have a job.") and MS-06.U3 (put-on feelings: "Wow, amazing, that's so great!"). MS-13.A2 reads "talks through unhelpful coping with the person and asks for their own ideas of better options", with an example. MS-15.U2 reads "makes a suggestion that would not help, or could do harm", with an example.
+- **Because:** The observer missed false cheerfulness and playing down a feeling on LAB-001 and LAB-003 cases; gave the fixer's plain advice on LAB-007 "finds better options together"; and, once told to label every unhelpful behaviour, labelled a good suggestion on LAB-010 as unhelpful 10 of 10 times, since the behaviour read as "any suggestion".
+- **Expected:** See ING-002-REV6 for the probe numbers; plain advice on LAB-007 gets "finds better options together" at most 4/10 (from 8/10), and the real behaviour keeps it 10/10.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ### ING-001-REV3 · 2.1.0 · shipped
 
 - **Tried:** MS-03.U1 now reads "pushes the person to tell things they are holding back, to the counselor or to others", with an example ("Come on, you can tell me. Just say who it is."); before, it had no example and no word on holding back.

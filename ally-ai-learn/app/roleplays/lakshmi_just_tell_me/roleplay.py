@@ -89,7 +89,7 @@ class LakshmiJustTellMe(CallRoleplay):
     manifest = RoleplayManifest(
         id="lakshmi-just-tell-me",
         code="LAB-010",
-        version="0.3.1",
+        version="0.3.2",
         title="Lakshmi, who wants to be told what to do",
         summary=(
             "Lakshmi, 38, a nurse and single mother in Kochi, calls because her son "
@@ -162,8 +162,8 @@ class LakshmiJustTellMe(CallRoleplay):
             cost_per_minute_usd=0.055,
         ),
         ingredients=[
-            "ING-001@2.1.0",  # micro skills
-            "ING-002@2.2.0",  # skill observer
+            "ING-001@2.2.0",  # micro skills
+            "ING-002@2.3.0",  # skill observer
             "ING-003@2.0.0",  # skills report
             "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates

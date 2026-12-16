@@ -22,6 +22,14 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-027-REV6 · 1.4.1 · shipped
+
+- **Tried:** Removes `skills_note` and its header, the version 1 scorecard's "do these when it fits" note, which `SkillPlan` replaced.
+- **Because:** Nothing used it (the dead-code check).
+- **Expected:** No change in any player's lines.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ### ING-027-REV5 · 1.4.0 · shipped
 
 - **Tried:** A player can carry a plan (`SkillPlan`): the good listener's training for one call, the roleplay's helpful focus behaviours, basics first, then advanced ones. Each turn it reads the list and its next behaviour, and uses it only when the caller's last words give an opening, otherwise it reflects and asks as its style says; with few turns left it uses it now, still following from what the caller said. It marks a line that used it (`[[used]]`, removed before it is said), and the plan moves on only on that mark, never on the observer's labels. It answers a question the caller has just asked first, and never promises anything without its limits (a planned listener had promised confidentiality with no exceptions). A caller's question or worry about the very thing its next behaviour covers counts as the opening (Kabir asked twice for a promise of privacy before the listener explained confidentiality), and a line that only listens or reflects does not earn the mark (a listener had marked plain reflections as used, so the plan skipped behaviours it never did). Every other player has no plan.
