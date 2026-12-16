@@ -6505,7 +6505,7 @@ export const en = {
       setUp: (parts: string) => `It’s already set up with ${parts}.`,
       safe: "Nothing is live yet, and every part of it can be changed.",
       // FX15 B-C14: "on the right" was wrong (Preview is on the left at 1440, "Try it" on a phone).
-      // No place is named: the "Try it first" button is under this line. COPY: needs approval (FX15)
+      // No place is named: the "Try it first" button is under this line. COPY: approved by Shehbaz 16 Dec (FX15)
       ask: "You can try it as it is, or make it yours. Ready to customise it?",
       customise: "Customise it",
       tryFirst: "Try it first",
@@ -6514,7 +6514,7 @@ export const en = {
       checkups: (n: number) => (n === 1 ? "1 test question" : `${n} test questions`),
       // FX15 B-C14: a pack's name says what it is ("Mental health safety", "Facts only"), so it is
       // never wrapped in "safety pack" ("the Mental health safety safety pack").
-      // COPY: needs approval (FX15)
+      // COPY: approved by Shehbaz 16 Dec (FX15)
       pack: (name: string) => `its safety pack, ${name}`,
     },
     // The Copilot's last message asked something in words: this box is where the answer goes.
