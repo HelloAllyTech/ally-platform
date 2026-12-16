@@ -11,18 +11,9 @@
  * path (`safety-model.service.ts`), which is the only writer of `safety`.
  */
 
-/** The part kinds of today's bot document (`Blueprint`), plus the bot-wide settings that have a call. */
-export const PART_KINDS = [
-  'knowledge',
-  'tables',
-  'procedures',
-  'sentences',
-  'memory',
-  'settings',
-] as const;
-export type PartKind = (typeof PART_KINDS)[number];
-
 /**
+ * The kinds are those of today's bot document (`Blueprint`) plus the bot-wide settings that have a
+ * call: `knowledge`, `tables`, `procedures`, `sentences`, `memory`, `settings`.
  * `<kind>` or `<kind>:<id>`: `knowledge`, `memory`, `tables:volunteer_shifts`, `procedures:session`,
  * `sentences:<key>`, `settings:translation`. Any kind added to the document later is keyed the same way.
  */
@@ -97,8 +88,6 @@ export interface Recipe {
   embedding?: EmbeddingSetting;
   converted?: { at: string; baseline: RecipeBaseline };
 }
-
-export const EMPTY_RECIPE: Recipe = { v: 1, parts: {} };
 
 /** Decision 6 (16 Dec): direct OpenAI embedding models only. */
 export const EMBEDDING_MODELS = [

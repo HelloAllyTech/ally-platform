@@ -9,7 +9,6 @@ from app.core.knowledge_base.embedding_models import (
     current_embedding_model,
     normalise,
     set_embedding_model,
-    using_embedding_model,
 )
 from app.core.vector_db.constants import VectorDBCollectionNames
 
@@ -32,10 +31,12 @@ def test_default_outside_a_run():
     assert current_embedding_model() == DEFAULT_EMBEDDING_MODEL
 
 
-def test_block_sets_and_restores():
-    with using_embedding_model(LARGE_EMBEDDING_MODEL) as model:
-        assert model == LARGE_EMBEDDING_MODEL
-        assert current_embedding_model() == LARGE_EMBEDDING_MODEL
+def test_a_run_sets_it_for_its_own_context_only():
+    async def run():
+        set_embedding_model(LARGE_EMBEDDING_MODEL)
+        return current_embedding_model()
+
+    assert asyncio.run(run()) == LARGE_EMBEDDING_MODEL
     assert current_embedding_model() == DEFAULT_EMBEDDING_MODEL
 
 

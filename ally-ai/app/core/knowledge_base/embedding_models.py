@@ -11,9 +11,8 @@ scale, so the same `min_similarity` may keep more or fewer passages; it is flagg
 in CHUNK-MESH3-NOTES.md for calibration before a bot is moved for real.
 """
 
-from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Iterator, Optional
+from typing import Optional
 
 from app.core.constants import EmbeddingConstants
 from app.core.vector_db.constants import VectorDBCollectionNames
@@ -45,13 +44,3 @@ def current_embedding_model() -> str:
 def set_embedding_model(model: Optional[str]) -> None:
     """Set for the rest of this run's context (the runner, at the start of a run)."""
     _CURRENT.set(normalise(model))
-
-
-@contextmanager
-def using_embedding_model(model: Optional[str]) -> Iterator[str]:
-    """Within the block, knowledge is read with `model`."""
-    token = _CURRENT.set(normalise(model))
-    try:
-        yield _CURRENT.get()
-    finally:
-        _CURRENT.reset(token)

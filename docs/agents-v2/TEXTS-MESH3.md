@@ -3,7 +3,7 @@
 Every fixed text MESH3 adds, for approval **before** it ships. Status is **Proposed** until Shehbaz approves. The code reads them from:
 
 - `ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/copy/mesh3.ts` (`MESH3`): the builder's AI and cost block, and Ally admin's Safety models, Re-read and Rehearsal views.
-- `ally-be/src/llm/router/recipe/mesh3-copy.ts`: the server's refusals and the copilot's change sentences.
+- The server's refusals live in the `ally-be/src/llm/router/recipe/` services that raise them, and the copilot's texts in `ally-be/src/assistant-copilot/config/config-fields.ts`.
 
 English only (admin dashboard). **Nothing here is sent to people chatting with a bot.** Words in `{braces}` are filled in.
 

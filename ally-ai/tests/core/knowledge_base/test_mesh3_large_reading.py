@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 from app.core import dependencies
 from app.core.knowledge_agent.agent import KnowledgeAgentService
 from app.core.knowledge_base.corpus import KbCorpus
-from app.core.knowledge_base.embedding_models import using_embedding_model
+from app.core.knowledge_base.embedding_models import set_embedding_model
 from app.core.vector_db.constants import (
     KnowledgeChunkProperties,
     VectorDBCollectionNames,
@@ -76,8 +76,8 @@ def test_a_run_reads_the_bots_model():
     agent, small, large, asked = _agent()
 
     async def run():
-        with using_embedding_model(LARGE):
-            await agent.retrieve("q", MagicMock(), limits=LIMITS)
+        set_embedding_model(LARGE)
+        await agent.retrieve("q", MagicMock(), limits=LIMITS)
 
     asyncio.run(run())
     large.search.assert_awaited_once()
