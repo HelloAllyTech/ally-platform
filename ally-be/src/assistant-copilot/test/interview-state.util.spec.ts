@@ -301,6 +301,22 @@ describe('computeInterviewState', () => {
     expect(state.finished).toBe(true);
     expect(state.next).toBeNull();
   });
+
+  it('FX15 F8: a finished interview with nothing put off ends on "All done — try it now."', () => {
+    const state = computeInterviewState({
+      values: { ...blank, purposeNote: 'x', audience: 'y', name: 'Z' },
+      hasSources: true,
+      meta: scratch({ covered: ['language'], finishedAt: 'x' }),
+    });
+    const block = renderInterviewBlock({ ...state, todo: [] }, blank);
+    expect(block).toContain('end with exactly: "All done — try it now."');
+    expect(block).toContain('Do not mention cards');
+    const later = renderInterviewBlock(
+      { ...state, todo: [{ id: 'tone', label: 'Tone' }] },
+      blank,
+    );
+    expect(later).toContain('Put off for later, in the form: Tone');
+  });
 });
 
 describe('readInterviewMeta', () => {
