@@ -644,7 +644,7 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       '(ING-028) and the release scorecard (ING-037). One call per counselor turn, at temperature 0 ' +
       'where the model takes one, beside the reply, never in front of it. It takes a stronger model ' +
       'than the mind: on the mini model it missed real harm or put false unhelpful labels on good ' +
-      'turns, depending on its prompt. metadata.agent is "observer".',
+      'turns, depending on its prompt. About $0.0034 a call (about $0.0008 on the mini model), so about $0.01 a minute more in a live call at four counselor turns a minute. metadata.agent is "observer".',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4',

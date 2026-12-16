@@ -33,7 +33,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-001-REV5 · 2.3.0 · shipped
 
-- **Tried:** MS-13.B1 asks openly how the person has been coping: a question they answer in their own words, not yes or no.
+- **Tried:** MS-13.B1 asks openly how the person has been coping: a question they answer in their own words, not yes or no. Examples for MS-06.U1 (criticises concerns) and MS-09.U1 (mocks the person's explanation): on the stronger observer, "getting this worked up over a website form is a bit much" got criticising concerns 0/10, then 10/10; "that's the kind of thing people pick up from reading too much on their phones" got mocking the explanation 2/10, then 7/10.
 - **Because:** On LAB-007 a rusher's closed questions ("Do you game to relax?") counted as asking how he copes, so the rusher met the coping basics and scored 62.4, keeping LAB-007 under the scorecard's bar. Decided by the user: asking how someone copes counts only as an open question.
 - **Expected:** On the probe, two closed coping questions get no label (10/10 each) and an open one gets MS-13.B1 (10/10).
 - **Result:** Waiting for runs.

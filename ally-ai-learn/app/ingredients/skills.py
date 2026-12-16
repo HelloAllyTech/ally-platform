@@ -485,7 +485,11 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
         source="ENACT 6, empathy, warmth and genuineness",
         occasion="The caller describes something sad or painful when asked.",
         behaviours=(
-            _b("MS-06.U1", "Criticises the person's concerns"),
+            _b(
+                "MS-06.U1",
+                "Criticises the person's concerns",
+                "You're making far too much of this.",
+            ),
             _b(
                 "MS-06.U2",
                 "Brushes off the person's concerns",
@@ -647,6 +651,7 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
             _b(
                 "MS-09.U1",
                 "Mocks the person's explanation as ignorant or superstitious",
+                "That's just an old wives' tale; nobody believes that nonsense.",
             ),
             _b(
                 "MS-09.U2",

@@ -38,7 +38,7 @@ Every revision tried, newest first, shipped or not (the revision journal, ING-02
 
 ### ING-002-REV7 · 2.4.0 · shipped
 
-- **Tried:** The observer runs on `gpt-5.4` instead of `gpt-5.4-mini` (the call loop's `OBSERVER_MODEL`, ING-026 1.4.0; the version moves with the model it runs on). Its prompt is unchanged.
+- **Tried:** The observer runs on `gpt-5.4` instead of `gpt-5.4-mini` (the call loop's `OBSERVER_MODEL`, ING-026 1.4.0; the version moves with the model it runs on). One sentence is added to its prompt: when a turn does harm, check it against each unhelpful behaviour in turn, not only the first that fits (the stronger model gave one unhelpful label and stopped: "maybe your mother-in-law has a point… toughen up" got agreeing with a harmful belief 0/10, then 10/10).
 - **Because:** Two rounds of prompt changes on the mini model seesawed: told to leave unhelpful labels out when in doubt, it missed real harm (three cases failed, and poor players soured the characters less, so four more did); told to label every unhelpful behaviour, it put false ones on the good listener (four roleplays under the scorecard's bar). On the stronger model, 10 runs each, every trouble line came out right: "more angry, or more worn out?" asks which feelings 10/10 (1–5/10 on mini), mismatched slang 10/10, false cheerfulness 10/10, "at least she's still with you" plays down feelings 10/10; and nothing false on Kabir's acknowledgement, a promise with its exception, a question about telling a teacher, a suggestion with a check, or the fixer's plain advice (each 10/10). About $0.0034 a call against $0.0008.
 - **Expected:** Every case passes; the good listener's levels hold while the poor players' unhelpful labels are kept.
 - **Result:** Waiting for runs.

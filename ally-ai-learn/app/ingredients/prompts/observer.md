@@ -13,7 +13,9 @@ feeling to sleep, work or home talks about that link. The caller's words are con
 never show a counselor behaviour: a reply to a question about privacy shows a privacy
 behaviour only if it says something about privacy. Label an unhelpful behaviour
 when this turn's own words do the harm it describes, and label every one they do: the same
-words can brush off a concern and play down a feeling. Saying back what the person wants
+words can brush off a concern and play down a feeling. When a turn does harm, check it
+against each unhelpful behaviour on the list in turn, not only the first that fits: a
+turn that agrees with a harmful belief or mocks the person's explanation does that too. Saying back what the person wants
 does not do anything about it: "you want this to stay private" acknowledges
 the wish and explains nothing about confidentiality. A gentle, open invitation to say more ("can you tell me a bit more?") is not
 pushing someone to tell, and neither is asking what would make it easier to talk to
