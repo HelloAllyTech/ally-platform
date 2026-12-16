@@ -23,6 +23,8 @@ function setup(
     gate?: () => Promise<void>;
     toolResults?: Record<string, any>;
     interview?: boolean;
+    /** FX15 F8: the interview state the checks read (else snapshot throws, as before). */
+    interviewState?: Record<string, any>;
   } = {},
 ) {
   const passes = [...(options.passes ?? [])];
@@ -105,6 +107,18 @@ function setup(
           ],
         };
       }
+      if (name === 'ask_author') {
+        return {
+          modelResult: { ok: true, delivered: true },
+          summary: 'Asked',
+          events: [
+            {
+              event: 'question',
+              data: { id: 'q9', prompt: 'How should it sound?' },
+            },
+          ],
+        };
+      }
       if (name === 'record_decision') {
         return { modelResult: { ok: true, id: 'n1' }, summary: 'Noted' };
       }
@@ -176,6 +190,8 @@ function setup(
           applyTurnInput: async () => undefined,
           active: async () => true,
           snapshot: async () => {
+            if (options.interviewState)
+              return { state: options.interviewState, values: {}, meta: null };
             throw new Error('no state in this spec');
           },
         } as never)
@@ -286,7 +302,11 @@ describe('AssistantCopilotOrchestratorService', () => {
       ],
     });
     // The SSE helper stops reading when the client goes (`break` returns the generator).
-    const stream = t.service.streamTurn('bot', { message: 'make it formal' }, 5);
+    const stream = t.service.streamTurn(
+      'bot',
+      { message: 'make it formal' },
+      5,
+    );
     for await (const frame of stream) {
       if (frame.event === 'change') break;
     }
@@ -437,6 +457,63 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(JSON.stringify(answered.requests[0].messages)).not.toContain(
       'kind=\\"new\\"',
     );
+  });
+
+  it('FX15 F8 (D-14): in the interview, a turn that asks nothing is sent back to ask NEXT', async () => {
+    const topic = {
+      id: 'tone',
+      label: 'How it sounds',
+      stage: 'essentials',
+      done: false,
+      later: false,
+      skipped: false,
+    };
+    const t = setup({
+      interview: true,
+      interviewState: {
+        started: true,
+        finished: false,
+        unlocked: true,
+        waitingOnCard: false,
+        canFinish: false,
+        essentials: [topic],
+        templateQuestions: [],
+        deeper: [],
+        next: { ...topic, ask: 'how it should sound', revisit: false },
+      },
+      passes: [
+        {
+          content: [
+            tool('f1', 'finish_turn', {
+              message:
+                'Saved. The next step is the tone, so I’ll ask that next.',
+            }),
+          ],
+          stopReason: 'tool_use',
+        },
+        {
+          content: [
+            tool('a1', 'ask_author', {
+              topic: 'tone',
+              kind: 'freeText',
+              prompt: 'How should it sound?',
+              message: 'Saved.',
+            }),
+          ],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    const out = await frames(
+      t.service.streamTurn('bot', { message: 'Arjun', questionId: 'q1' }, 5),
+    );
+    expect(t.requests).toHaveLength(2);
+    expect(JSON.stringify(t.requests[1].messages)).toContain(
+      'End with the next question: ask about',
+    );
+    expect(out.filter((f) => f.event === 'question')).toHaveLength(1);
+    const receipt = out.find((f) => f.event === 'receipt').data;
+    expect(JSON.stringify(receipt.warnings ?? [])).not.toContain('next question');
   });
 
   it('RX1 C3: outside the interview nothing is added', async () => {

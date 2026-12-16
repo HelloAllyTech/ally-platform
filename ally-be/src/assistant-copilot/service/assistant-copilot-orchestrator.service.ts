@@ -575,7 +575,9 @@ export class AssistantCopilotOrchestratorService {
                 openedScreen: turn.openScreens.length > 0,
               }),
               ...(interviewActive
-                ? await this.interviewProblems(chatbotId, userId, ending)
+                ? await this.interviewProblems(chatbotId, userId, ending, {
+                    cardsThisTurn: turn.confirmations.length,
+                  })
                 : []),
             ],
             execute: (name, toolInput) =>
@@ -908,11 +910,34 @@ export class AssistantCopilotOrchestratorService {
     chatbotId: string,
     userId: number,
     ending: { name: string; input: Record<string, any>; message: string },
+    turnSoFar: { cardsThisTurn: number } = { cardsThisTurn: 0 },
   ) {
     if (!this.interview) return [];
     try {
       const { state } = await this.interview.snapshot(chatbotId, userId);
       const problems: { key: string; toModel: string; toUser: string }[] = [];
+      // FX15 F8 (D-14, item 1): the Copilot always leads. While the interview has a next topic,
+      // a turn that ends without a question (no card waiting) is sent back to ask it; the plan is
+      // the code's NEXT, not the model's memory. Donors run: "The next step is the greeting, so
+      // I'll ask that next." ended the turn, and the owner was left with nothing to answer.
+      if (
+        ending.name === ASSISTANT_COPILOT_TURN_VOCABULARY.closingTool &&
+        state.started &&
+        !state.finished &&
+        state.next &&
+        !state.waitingOnCard &&
+        turnSoFar.cardsThisTurn === 0
+      ) {
+        problems.push({
+          key: 'interview_no_next',
+          toModel:
+            'The interview is not finished and this turn asks nothing. End with the next ' +
+            `question: ask about "${state.next.id}" (${state.next.label}: ${state.next.ask}) with ` +
+            `${ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool}, after one short line on what was saved.`,
+          // COPY: needs approval (FX15 F8, D-14)
+          toUser: `The copilot didn't ask the next question: ${state.next.label}.`,
+        });
+      }
       if (ending.name === ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool) {
         const problem = questionProblem(state, ending.input?.topic);
         if (problem) {
