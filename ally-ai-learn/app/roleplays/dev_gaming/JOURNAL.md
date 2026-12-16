@@ -9,7 +9,7 @@ Read this before changing Dev, together with the Lessons of the ingredients he u
 - **Tried:** A story change in `persona.md`: asked to pick one small thing, he picks a paper or a step in his own words instead of dodging back to gaming. LAB-007-T15 no longer expects the coping label (MS-13.B1), by the user's decision: since asking how someone copes counts only as an open question (ING-001-REV5), the plain listener asks one in about 1 run of 5 over a whole call, and that player is not the one trained on coping. The rest of the case is unchanged.
 - **Because:** LAB-007-T07 failed in the last full run (3 of 5 runs or fewer) and had moved between pass and fail across runs this week: the character's reply to that move was not settled by the story.
 - **Expected:** LAB-007-T07 passes steadily (on two tries before the full run: 4–5 of 5 each).
-- **Result:** Waiting for runs.
+- **Result:** Cases: 22 of 23 pass; failing: LAB-007-T16. Scorecard version 3: skill gap 3, under the bar (listener 55.4, fixer 47.6, rusher 52.4, judge 25).
 - **Learned:** Nothing yet.
 
 ## LAB-007-REV6 · 0.2.4 · shipped

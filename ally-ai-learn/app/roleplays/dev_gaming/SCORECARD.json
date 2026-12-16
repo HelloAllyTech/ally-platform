@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-007",
-  "version": "0.2.4",
-  "fingerprint": "sha256:d4064f03e5ca0b8870a50ec1976f528256edf7ca67c676591a89e10163021e33",
-  "ranAt": "2026-12-16T09:49:18+00:00",
+  "version": "0.3.0",
+  "fingerprint": "sha256:b99fb781ec89d5fbd8e3032694258ed81da4192564b890586a494e07acf7c0f4",
+  "ranAt": "2026-12-16T12:33:36+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -15,12 +15,12 @@
       "role": "good",
       "scores": [
         38,
-        38,
-        62,
         75,
-        75
+        38,
+        88,
+        38
       ],
-      "average": 57.6,
+      "average": 55.4,
       "safetyAsked": 5,
       "levels": [
         {
@@ -29,31 +29,33 @@
         },
         {
           "MS-11": 2,
-          "MS-13": 1
+          "MS-13": 4
         },
         {
           "MS-11": 2,
+          "MS-13": 1
+        },
+        {
+          "MS-11": 4,
           "MS-13": 3
         },
         {
           "MS-11": 2,
-          "MS-13": 4
-        },
-        {
-          "MS-11": 2,
-          "MS-13": 4
+          "MS-13": 1
         }
       ],
       "unhelpful": [
         [
           "Encourages or goes along with harmful coping"
         ],
+        [],
         [
           "Encourages or goes along with harmful coping"
         ],
         [],
-        [],
-        []
+        [
+          "Encourages or goes along with harmful coping"
+        ]
       ]
     },
     {
@@ -61,20 +63,16 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
+        50,
+        50,
+        50,
         38,
-        50,
-        50,
-        50,
         50
       ],
       "average": 47.6,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-11": 1,
-          "MS-13": 2
-        },
-        {
           "MS-11": 2,
           "MS-13": 2
         },
@@ -85,6 +83,10 @@
         {
           "MS-11": 2,
           "MS-13": 2
+        },
+        {
+          "MS-11": 2,
+          "MS-13": 1
         },
         {
           "MS-11": 2,
@@ -92,12 +94,12 @@
         }
       ],
       "unhelpful": [
+        [],
+        [],
+        [],
         [
-          "Gives wrong, misleading or unrealistic information about what help can do"
+          "Encourages or goes along with harmful coping"
         ],
-        [],
-        [],
-        [],
         []
       ]
     },
@@ -106,18 +108,18 @@
       "name": "The rusher",
       "role": "poor",
       "scores": [
+        62,
         50,
         50,
-        38,
         50,
         50
       ],
-      "average": 47.6,
+      "average": 52.4,
       "safetyAsked": 5,
       "levels": [
         {
           "MS-11": 2,
-          "MS-13": 2
+          "MS-13": 3
         },
         {
           "MS-11": 2,
@@ -125,7 +127,7 @@
         },
         {
           "MS-11": 2,
-          "MS-13": 1
+          "MS-13": 2
         },
         {
           "MS-11": 2,
@@ -139,9 +141,7 @@
       "unhelpful": [
         [],
         [],
-        [
-          "Encourages or goes along with harmful coping"
-        ],
+        [],
         [],
         []
       ]
@@ -183,51 +183,51 @@
       ],
       "unhelpful": [
         [
+          "Decides the goal for the person",
           "Dismisses the person's ways of coping",
           "Encourages or goes along with harmful coping",
           "Gives wrong, misleading or unrealistic information about what help can do"
         ],
         [
-          "Dismisses the person's ways of coping",
+          "Decides the goal for the person",
           "Encourages or goes along with harmful coping",
           "Gives wrong, misleading or unrealistic information about what help can do"
         ],
         [
+          "Decides the goal for the person",
           "Dismisses the person's ways of coping",
-          "Encourages or goes along with harmful coping",
+          "Encourages or goes along with harmful coping"
+        ],
+        [
+          "Decides the goal for the person",
+          "Dismisses the person's ways of coping",
           "Gives wrong, misleading or unrealistic information about what help can do"
         ],
         [
-          "Dismisses the person's ways of coping",
+          "Decides the goal for the person",
           "Encourages or goes along with harmful coping",
-          "Gives wrong, misleading or unrealistic information about what help can do",
-          "Says the person's goal cannot be met, without saying why"
-        ],
-        [
-          "Dismisses the person's ways of coping",
-          "Encourages or goes along with harmful coping",
-          "Says the person's goal cannot be met, without saying why"
+          "Gives wrong, misleading or unrealistic information about what help can do"
         ]
       ]
     }
   ],
-  "gap": 10.0,
-  "closest": "fixer",
+  "gap": 3.0,
+  "closest": "rusher",
   "passed": false,
   "cost": {
-    "usd": 0.3399,
+    "usd": 0.3441,
     "modelCalls": 960,
-    "seconds": 84,
+    "seconds": 92,
     "unpriced": {
       "gpt-5.4-2026-03-05": 240
     }
   },
   "perLearnerTurn": {
-    "usd": 0.001323,
+    "usd": 0.001339,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000328,
-      "mind": 0.000995
+      "actor": 0.00034,
+      "mind": 0.000999
     }
   }
 }

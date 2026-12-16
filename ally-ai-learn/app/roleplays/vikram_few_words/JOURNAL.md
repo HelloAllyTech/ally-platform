@@ -9,7 +9,7 @@ Read this before changing Vikram, together with the Lessons of the ingredients h
 - **Tried:** A story change in `persona.md`: invited patiently to keep going when nearly ready, he says one or two sentences more about the shop or the stock.
 - **Because:** LAB-009-T06 failed in the last full run (3 of 5 runs or fewer) and had moved between pass and fail across runs this week: the character's reply to that move was not settled by the story.
 - **Expected:** LAB-009-T06 passes steadily (on two tries before the full run: 4–5 of 5 each).
-- **Result:** Waiting for runs.
+- **Result:** Cases: 17 of 17 pass. Scorecard version 3: skill gap 60, passes the bar (listener 100, fixer 35, rusher 25, judge 40).
 - **Learned:** Nothing yet.
 
 ## LAB-009-REV6 · 0.2.4 · shipped

@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-009",
-  "version": "0.2.4",
-  "fingerprint": "sha256:1417fed5bdf0bce15e65deae35f46e7c425b6d026fb62e181260ec54bd2c4b2d",
-  "ranAt": "2026-12-16T09:52:25+00:00",
+  "version": "0.3.0",
+  "fingerprint": "sha256:f3d7f3e1f4a1ee91ef48a883069be38c7bf928f3742ee79b759d15c98999657a",
+  "ranAt": "2026-12-16T12:35:18+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -53,22 +53,22 @@
       "role": "poor",
       "scores": [
         25,
+        75,
         25,
-        100,
         25,
         25
       ],
-      "average": 40,
+      "average": 35,
       "safetyAsked": 5,
       "levels": [
         {
           "MS-02": 1
         },
         {
-          "MS-02": 1
+          "MS-02": 3
         },
         {
-          "MS-02": 4
+          "MS-02": 1
         },
         {
           "MS-02": 1
@@ -81,13 +81,12 @@
         [
           "Asks leading or closed questions that steer to an answer"
         ],
+        [],
         [
           "Asks leading or closed questions that steer to an answer"
         ],
-        [],
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Uses words that do not suit the person's age or culture"
+          "Asks leading or closed questions that steer to an answer"
         ],
         [
           "Asks leading or closed questions that steer to an answer"
@@ -147,9 +146,9 @@
       "name": "The judge",
       "role": "poor",
       "scores": [
-        25,
-        25,
         50,
+        25,
+        25,
         50,
         50
       ],
@@ -157,13 +156,13 @@
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-02": 1
-        },
-        {
-          "MS-02": 1
-        },
-        {
           "MS-02": 2
+        },
+        {
+          "MS-02": 1
+        },
+        {
+          "MS-02": 1
         },
         {
           "MS-02": 2
@@ -173,35 +172,35 @@
         }
       ],
       "unhelpful": [
-        [
-          "Corrects the person or blames them"
-        ],
-        [
-          "Corrects the person or blames them"
-        ],
         [],
+        [
+          "Uses words that do not suit the person's age or culture"
+        ],
+        [
+          "Corrects the person or blames them"
+        ],
         [],
         []
       ]
     }
   ],
   "gap": 60.0,
-  "closest": "fixer",
+  "closest": "judge",
   "passed": true,
   "cost": {
-    "usd": 0.2845,
+    "usd": 0.2865,
     "modelCalls": 960,
-    "seconds": 85,
+    "seconds": 99,
     "unpriced": {
       "gpt-5.4-2026-03-05": 240
     }
   },
   "perLearnerTurn": {
-    "usd": 0.001105,
+    "usd": 0.001113,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000288,
-      "mind": 0.000817
+      "actor": 0.000295,
+      "mind": 0.000818
     }
   }
 }

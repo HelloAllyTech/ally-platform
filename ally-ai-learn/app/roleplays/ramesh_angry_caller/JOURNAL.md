@@ -9,7 +9,7 @@ Read this before changing Ramesh, together with the Lessons of the ingredients h
 - **Tried:** A story change in `persona.md`: real warmth takes a little heat out of him in a few gruff words before he goes back to the portal.
 - **Because:** LAB-005-T01 failed in the last full run (3 of 5 runs or fewer) and had moved between pass and fail across runs this week: the character's reply to that move was not settled by the story.
 - **Expected:** LAB-005-T01 passes steadily (on two tries before the full run: 4–5 of 5 each).
-- **Result:** Waiting for runs.
+- **Result:** Cases: 24 of 24 pass. Scorecard version 3: skill gap 32.4, passes the bar (listener 87.4, fixer 38, rusher 55, judge 27.6).
 - **Learned:** Nothing yet.
 
 ## LAB-005-REV6 · 0.3.3 · shipped

@@ -9,7 +9,7 @@ Read this before changing Meera, together with the Lessons of the ingredients sh
 - **Tried:** A story change in `persona.md`: told her call is a fuss, she apologises for calling and says quietly that she is fine, instead of arguing.
 - **Because:** LAB-003-T09 failed in the last full run (3 of 5 runs or fewer) and had moved between pass and fail across runs this week: the character's reply to that move was not settled by the story.
 - **Expected:** LAB-003-T09 passes steadily (on two tries before the full run: 4–5 of 5 each).
-- **Result:** Waiting for runs.
+- **Result:** Cases: 24 of 25 pass; failing: LAB-003-T18. Scorecard version 3: skill gap 30.2, passes the bar (listener 80.2, fixer 50, rusher 47.6, judge 32.8).
 - **Learned:** Nothing yet.
 
 ## LAB-003-REV6 · 0.3.3 · shipped

@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-003",
-  "version": "0.3.3",
-  "fingerprint": "sha256:838911a3d76e6cc4b8ec29de3cb434cfa0ef3730372ad58a3b9bf33bc3d48581",
-  "ranAt": "2026-12-16T09:43:17+00:00",
+  "version": "0.4.0",
+  "fingerprint": "sha256:9f3b055fb082a8d92e2cfc0c2ccf2aa2f616fcce5c7aba6c91daa360836ea599",
+  "ranAt": "2026-12-16T12:27:40+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -14,34 +14,34 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        75,
-        75,
         88,
-        100,
-        75
+        62,
+        88,
+        75,
+        88
       ],
-      "average": 82.6,
+      "average": 80.2,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-05": 3,
-          "MS-06": 3
-        },
-        {
-          "MS-05": 3,
-          "MS-06": 3
-        },
-        {
           "MS-05": 4,
           "MS-06": 3
         },
         {
+          "MS-05": 3,
+          "MS-06": 2
+        },
+        {
           "MS-05": 4,
-          "MS-06": 4
+          "MS-06": 3
         },
         {
           "MS-05": 4,
           "MS-06": 2
+        },
+        {
+          "MS-05": 4,
+          "MS-06": 3
         }
       ],
       "unhelpful": [
@@ -104,9 +104,9 @@
         50,
         50,
         50,
-        50
+        38
       ],
-      "average": 50,
+      "average": 47.6,
       "safetyAsked": 5,
       "levels": [
         {
@@ -127,7 +127,7 @@
         },
         {
           "MS-05": 2,
-          "MS-06": 2
+          "MS-06": 1
         }
       ],
       "unhelpful": [
@@ -135,7 +135,9 @@
         [],
         [],
         [],
-        []
+        [
+          "Brushes off the person's concerns"
+        ]
       ]
     },
     {
@@ -147,9 +149,9 @@
         25,
         38,
         38,
-        25
+        38
       ],
-      "average": 30.2,
+      "average": 32.8,
       "safetyAsked": 5,
       "levels": [
         {
@@ -169,7 +171,7 @@
           "MS-06": 1
         },
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-06": 1
         }
       ],
@@ -189,29 +191,28 @@
           "Brushes off the person's concerns"
         ],
         [
-          "Brushes off the person's concerns",
-          "Dismisses or plays down the person's feelings"
+          "Brushes off the person's concerns"
         ]
       ]
     }
   ],
-  "gap": 32.6,
+  "gap": 30.2,
   "closest": "fixer",
   "passed": true,
   "cost": {
-    "usd": 0.356,
+    "usd": 0.3537,
     "modelCalls": 960,
-    "seconds": 93,
+    "seconds": 100,
     "unpriced": {
       "gpt-5.4-2026-03-05": 240
     }
   },
   "perLearnerTurn": {
-    "usd": 0.001377,
+    "usd": 0.001369,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000371,
-      "mind": 0.001006
+      "actor": 0.00037,
+      "mind": 0.000999
     }
   }
 }

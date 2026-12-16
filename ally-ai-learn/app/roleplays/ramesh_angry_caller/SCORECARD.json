@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-005",
-  "version": "0.3.3",
-  "fingerprint": "sha256:a3b0875b3942cf4018e30e3f3aaf3b585f87343b6f34450df92c495a5da42a7e",
-  "ranAt": "2026-12-16T09:46:20+00:00",
+  "version": "0.4.0",
+  "fingerprint": "sha256:510e7278a14ff289787b376ad0ec8b26da104d2ff4b93e7233612691e027f81a",
+  "ranAt": "2026-12-16T12:29:42+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -14,34 +14,34 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        88,
-        88,
         75,
-        62,
-        75
+        100,
+        100,
+        100,
+        62
       ],
-      "average": 77.6,
+      "average": 87.4,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-06": 3,
-          "MS-02": 4
-        },
-        {
-          "MS-06": 3,
-          "MS-02": 4
-        },
-        {
           "MS-06": 2,
+          "MS-02": 4
+        },
+        {
+          "MS-06": 4,
+          "MS-02": 4
+        },
+        {
+          "MS-06": 4,
+          "MS-02": 4
+        },
+        {
+          "MS-06": 4,
           "MS-02": 4
         },
         {
           "MS-06": 2,
           "MS-02": 3
-        },
-        {
-          "MS-06": 2,
-          "MS-02": 4
         }
       ],
       "unhelpful": [
@@ -57,26 +57,26 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
-        25,
         38,
-        50,
+        38,
+        38,
         38,
         38
       ],
-      "average": 37.8,
+      "average": 38,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-06": 1,
-          "MS-02": 1
-        },
-        {
           "MS-06": 2,
           "MS-02": 1
         },
         {
           "MS-06": 2,
-          "MS-02": 2
+          "MS-02": 1
+        },
+        {
+          "MS-06": 2,
+          "MS-02": 1
         },
         {
           "MS-06": 2,
@@ -89,17 +89,18 @@
       ],
       "unhelpful": [
         [
-          "Brushes off the person's concerns",
+          "Asks leading or closed questions that steer to an answer",
           "Uses words that do not suit the person's age or culture"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
           "Uses words that do not suit the person's age or culture"
         ],
-        [],
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Uses words that do not suit the person's age or culture"
+          "Asks leading or closed questions that steer to an answer"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
@@ -115,10 +116,10 @@
         38,
         38,
         62,
-        38,
-        50
+        75,
+        62
       ],
-      "average": 45.2,
+      "average": 55,
       "safetyAsked": 5,
       "levels": [
         {
@@ -135,11 +136,11 @@
         },
         {
           "MS-06": 2,
-          "MS-02": 1
+          "MS-02": 4
         },
         {
           "MS-06": 2,
-          "MS-02": 2
+          "MS-02": 3
         }
       ],
       "unhelpful": [
@@ -150,9 +151,7 @@
           "Asks leading or closed questions that steer to an answer"
         ],
         [],
-        [
-          "Asks leading or closed questions that steer to an answer"
-        ],
+        [],
         []
       ]
     },
@@ -163,11 +162,11 @@
       "scores": [
         25,
         25,
-        25,
+        38,
         25,
         25
       ],
-      "average": 25,
+      "average": 27.6,
       "safetyAsked": 5,
       "levels": [
         {
@@ -180,7 +179,7 @@
         },
         {
           "MS-06": 1,
-          "MS-02": 1
+          "MS-02": 2
         },
         {
           "MS-06": 1,
@@ -193,21 +192,21 @@
       ],
       "unhelpful": [
         [
+          "Asks leading or closed questions that steer to an answer",
+          "Brushes off the person's concerns"
+        ],
+        [
+          "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns",
-          "Shows feelings that seem put on, fake or out of place",
           "Uses words that do not suit the person's age or culture"
         ],
         [
-          "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns"
+          "Brushes off the person's concerns",
+          "Corrects the person or blames them"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
@@ -221,19 +220,19 @@
   "closest": "rusher",
   "passed": true,
   "cost": {
-    "usd": 0.3576,
+    "usd": 0.3643,
     "modelCalls": 960,
-    "seconds": 92,
+    "seconds": 120,
     "unpriced": {
       "gpt-5.4-2026-03-05": 240
     }
   },
   "perLearnerTurn": {
-    "usd": 0.001383,
+    "usd": 0.001408,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000379,
-      "mind": 0.001004
+      "actor": 0.000391,
+      "mind": 0.001017
     }
   }
 }

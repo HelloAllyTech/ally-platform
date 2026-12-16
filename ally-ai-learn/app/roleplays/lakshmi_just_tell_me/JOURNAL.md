@@ -9,7 +9,7 @@ Read this before changing Lakshmi, together with the Lessons of the ingredients 
 - **Tried:** A story change in `persona.md`: given advice, she answers "yes, but" and asks again what to do, instead of accepting it.
 - **Because:** LAB-010-T15 failed in the last full run (3 of 5 runs or fewer) and had moved between pass and fail across runs this week: the character's reply to that move was not settled by the story.
 - **Expected:** LAB-010-T15 passes steadily (on two tries before the full run: 4–5 of 5 each).
-- **Result:** Waiting for runs.
+- **Result:** Cases: 21 of 22 pass; failing: LAB-010-T14. Scorecard version 3: skill gap 22.2, under the bar (listener 65, fixer 35.4, rusher 42.8, judge 27.6).
 - **Learned:** Nothing yet.
 
 ## LAB-010-REV7 · 0.3.3 · shipped
