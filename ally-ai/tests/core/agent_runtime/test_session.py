@@ -78,6 +78,7 @@ SESSION_FIELDS = {
     "plan_what",
     "plan_when",
     "plan_where",
+    "plan_risk",
 }
 
 
@@ -197,6 +198,18 @@ def test_the_response_reports_the_move_rating_and_plan(client):
         "when": "Sun",
         "where": None,
     }
+
+
+def test_a_plan_the_step_reads_as_risky_says_so():
+    """FX15 N2: "main poori raat jaag ke padhungi, khud nahi soungi" passed ally-be's
+    word list. The step reads the plan's risk in any language; ally-be keeps the step
+    open on it."""
+    bot = {"session": session(PLAN_STEP)}
+    step = {"plan_what": "poori raat padhai", "plan_risk": "sleep"}
+    assert session_result(bot, step)["plan"]["risk"] == "sleep"
+    safe = {"plan_what": "a walk", "plan_risk": "none"}
+    assert "risk" not in session_result(bot, safe)["plan"]
+    assert "plan_risk" in step_schema([], session="session").model_fields
 
 
 def test_a_rating_or_plan_is_only_read_on_its_own_step():
@@ -356,3 +369,10 @@ def test_what_counts_as_asking_something():
     assert asks_something("kya yeh free hai")
     assert asks_something("क्या यह मुफ़्त है")
     assert not asks_something("I'd call my sister on Sunday")
+
+
+def test_the_response_keeps_a_plans_risk():
+    """FX15 N2: the model named the risk, but the response model dropped it."""
+    from app.schemas.agent_runtime import SessionPlan
+
+    assert SessionPlan(what="padhai", when="poori raat", risk="sleep").risk == "sleep"

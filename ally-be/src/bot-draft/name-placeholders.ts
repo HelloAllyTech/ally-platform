@@ -55,6 +55,9 @@ export function realName(
  * is read, from the bot's current name, so a rename reaches it. A bot with no real name yet reads
  * `fallback` ("this organisation" in prompts, "the organisation" where a person reads it).
  */
+/** What `{name}` reads as, where a person reads it, while the bot has no real name. */
+export const UNNAMED_ORG = 'the organisation';
+
 export function withOrgName(
   text: string,
   name: string | null | undefined,

@@ -1,4 +1,4 @@
-import { withOrgName } from '../../bot-draft/name-placeholders';
+import { UNNAMED_ORG, withOrgName } from '../../bot-draft/name-placeholders';
 import { Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -36,7 +36,7 @@ import {
   upcomingTexts,
   waitingStep,
 } from './session-progress';
-import { planRisk, planRiskReply } from './session-plan-safety';
+import { asPlanRisk, planRisk, planRiskReply } from './session-plan-safety';
 import { PracticeModelService } from './practice-model.service';
 import {
   type OutputScreenKind,
@@ -825,12 +825,14 @@ export class SessionService {
       const resolved = resolveMove(step, prepared.fromCode, model);
       move = resolved.move;
       if (step.kind === 'plan' && move === 'answered') {
-        const risk = planRisk(
-          turn.text,
-          model?.plan?.what,
-          model?.plan?.when,
-          model?.plan?.where,
-        );
+        // FX15 N2: the word list, and the step's own reading of the plan in any language.
+        const risk =
+          planRisk(
+            turn.text,
+            model?.plan?.what,
+            model?.plan?.when,
+            model?.plan?.where,
+          ) ?? asPlanRisk(model?.plan?.risk);
         if (risk) {
           // S6: the step stays open; the person is asked, kindly, for another small step.
           return {
@@ -1532,7 +1534,7 @@ function named(
   script: SessionScript,
   name: string | null | undefined,
 ): SessionScript {
-  const fill = (text: string) => withOrgName(text, name, 'the organisation');
+  const fill = (text: string) => withOrgName(text, name, UNNAMED_ORG);
   return carryTranslations(
     script,
     {

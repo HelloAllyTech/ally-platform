@@ -14,6 +14,7 @@ import {
   ConfigRegistryService,
   ConfirmRequired,
   loosensSafety,
+  purposeChoices,
   safetyWriteRule,
 } from '../service/config-registry.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
@@ -2441,5 +2442,30 @@ describe('ConfigRegistryService: practice steps on this platform (Good Bots phas
         GOOD_BOTS_OUTPUT_SCREEN_ENABLED: 'true',
       }),
     ).toBe(true);
+  });
+});
+
+/** FX15 N10: raw values on the owner's screens ("session", "{name}"). */
+describe('the form gets words, never raw values (FX15 N10)', () => {
+  it('What it is for is a choice; a guided session only where one may be chosen or is set', () => {
+    const before = process.env.ASSISTANT_SESSIONS_ENABLED;
+    try {
+      process.env.ASSISTANT_SESSIONS_ENABLED = 'false';
+      expect(purposeChoices('answer').split(' | ')).not.toContain('session');
+      expect(purposeChoices('session').split(' | ')).toContain('session');
+      expect(purposeChoices('answer')).toContain(' | ');
+    } finally {
+      if (before === undefined) delete process.env.ASSISTANT_SESSIONS_ENABLED;
+      else process.env.ASSISTANT_SESSIONS_ENABLED = before;
+    }
+  });
+
+  it('the snapshot offers the purpose as a choice and says what {name} reads as', async () => {
+    const t = setup();
+    const snap = await t.service.snapshot('bot', 5);
+    expect(snap.fields.find((f) => f.name === 'purpose')!.hint).toContain(
+      ' | ',
+    );
+    expect(snap.orgName).toBe('Saathi');
   });
 });

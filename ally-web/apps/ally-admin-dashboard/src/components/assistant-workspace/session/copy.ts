@@ -9,8 +9,12 @@ export const SESSION_COPY = {
     "A guided session takes a person through a few steps in order, sent exactly as you write them. Ask the copilot to draft one with you, or start here.",
   title: "Title",
   language: "Language of the steps",
-  languageHint:
-    "A language code, such as en or hi. People writing in another language get the steps translated.",
+  // FX15 N10: what `{name}` reads as in the preview while the bot has no name (ally-be's words).
+  unnamedOrg: "the organisation",
+  // FX15 N10: under a step that uses {name}. COPY: needs approval (FX15)
+  nameBecomes: "{token} becomes “{org}” when it is sent, and follows a rename.",
+  // FX15 N10: never a code. COPY: needs approval (FX15)
+  languageHint: "People writing in another language get the steps translated.",
   steps: "Steps",
   step: "Step {n}",
   kindOf: "Kind of step {n}",

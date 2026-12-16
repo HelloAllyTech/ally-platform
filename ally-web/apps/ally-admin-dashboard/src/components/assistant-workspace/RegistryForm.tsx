@@ -237,6 +237,7 @@ export const RegistryForm: React.FC<{
                   save={(value, version) => save(field.name, value, version)}
                   isOwner={snapshot.isAuthor}
                   practice={snapshot.practiceSteps === true}
+                  orgName={snapshot.orgName}
                 />
               );
             }

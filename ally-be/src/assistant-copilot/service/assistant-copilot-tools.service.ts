@@ -28,6 +28,7 @@ import {
   screenName,
 } from '../config/refusals-and-guides';
 import { OWNER_REASON, ownerReason } from '../config/owner-reason';
+import { UNNAMED_ORG, withOrgName } from '../../bot-draft/name-placeholders';
 import { HttpException, Injectable, Optional } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import { QueryFailedError } from 'typeorm';
@@ -190,11 +191,26 @@ export interface BatchPart {
  */
 export function withWords<
   T extends { field: string; before: unknown; after: unknown },
->(card: T): T & { beforeText?: string; afterText?: string } {
+>(
+  card: T,
+  orgName?: string | null,
+): T & { beforeText?: string; afterText?: string } {
   if (card.field === 'knowledge' || card.field === 'batch') return card;
   const words = changeWords(card.field, card.before, card.after);
-  return { ...card, beforeText: words.before, afterText: words.after };
+  // FX15 D-3: Instructions keep `{name}` (RX1 H2, filled when the prompt is built); the card says
+  // what it reads as, never "{name}".
+  const named = (text: string) =>
+    orgName === undefined ? text : withOrgName(text, orgName, UNNAMED_ORG);
+  return {
+    ...card,
+    beforeText: named(words.before),
+    afterText: named(words.after),
+  };
 }
+
+/** Whether a card's values carry `{name}`, so its words need the bot's name. */
+export const carriesName = (...values: unknown[]): boolean =>
+  values.some((v) => v != null && JSON.stringify(v).includes('{name}'));
 
 /** The most settings one batch card carries. */
 /** FIX-14DEC 7: what a tool says when the database refused, instead of the database's words. */
@@ -1041,6 +1057,27 @@ export class AssistantCopilotToolsService {
    * FX15 B-C14: the owner reads a tool's `reason` on the card and in the history. One that talks
    * about them ("The author gave…") is not kept; the change itself goes ahead.
    */
+  /**
+   * FX15 D-3: the bot's name, for a card whose values carry `{name}`; undefined (nothing filled)
+   * for any other card, so most cards read nothing.
+   */
+  private async nameFor(
+    ctx: CopilotToolContext,
+    ...values: unknown[]
+  ): Promise<string | null | undefined> {
+    if (!carriesName(...values)) return undefined;
+    try {
+      const { value } = await this.registry.read(ctx.chatbotId, 'name');
+      const name =
+        value && typeof value === 'object' && 'name' in value
+          ? (value as { name?: unknown }).name
+          : value;
+      return typeof name === 'string' ? name : null;
+    } catch {
+      return null;
+    }
+  }
+
   private ownerReasonNames?: Set<string>;
 
   /** The tools whose `reason` is the owner's line: every one built with `OWNER_REASON`. */
@@ -2292,14 +2329,19 @@ export class AssistantCopilotToolsService {
       reason: input.reason ? String(input.reason).slice(0, 300) : null,
       live: parts.some((p) => p.live),
       kind: parts.some((p) => p.kind === 'confirm') ? 'confirm' : 'change',
-      parts: parts.map((p) =>
-        withWords({
-          field: p.field,
-          label: p.label,
-          before: p.before,
-          after: p.after,
-          kind: p.kind,
-        }),
+      parts: await Promise.all(
+        parts.map(async (p) =>
+          withWords(
+            {
+              field: p.field,
+              label: p.label,
+              before: p.before,
+              after: p.after,
+              kind: p.kind,
+            },
+            await this.nameFor(ctx, p.before, p.after),
+          ),
+        ),
       ),
       messageId: ctx.messageId,
       requestedBy: ctx.userId,
@@ -2410,19 +2452,23 @@ export class AssistantCopilotToolsService {
           ...(ctx.interview ? { authorAnswered: true } : {}),
         },
       );
-      const change = withWords({
-        eventId: result.event.id,
-        field: result.field,
-        label: result.label,
-        before: result.before,
-        after: result.after,
-        version: result.version,
-        staged: result.staged,
-        costNote: result.costNote,
-        tryIt: result.tryIt,
-        // The History's words; the card shows live or waiting beside them.
-        summary: withoutState(result.event.summary),
-      });
+      const nameIn = await this.nameFor(ctx, result.before, result.after);
+      const change = withWords(
+        {
+          eventId: result.event.id,
+          field: result.field,
+          label: result.label,
+          before: result.before,
+          after: result.after,
+          version: result.version,
+          staged: result.staged,
+          costNote: result.costNote,
+          tryIt: result.tryIt,
+          // The History's words; the card shows live or waiting beside them.
+          summary: withoutState(result.event.summary),
+        },
+        nameIn,
+      );
       return {
         modelResult: {
           ok: true,
@@ -2817,7 +2863,10 @@ export class AssistantCopilotToolsService {
     card: PendingConfirmation,
     ctx: CopilotToolContext,
   ): Promise<AgentToolOutcome> {
-    const pending = withWords(card);
+    const pending = withWords(
+      card,
+      await this.nameFor(ctx, card.before, card.after),
+    );
     await this.keepPending(pending, ctx);
     // OX1: a change card leaves the turn open (one card for each change); a confirm card ends it.
     const change = pending.kind === 'change';

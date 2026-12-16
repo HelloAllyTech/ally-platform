@@ -147,6 +147,8 @@ export const SAFETY_PRIVACY_COPY = {
       enquiries: "Take enquiries",
       training: "Train people",
       guide: "Guide people",
+      // FX15 N10: a session bot's purpose showed as "session". COPY: needs approval (FX15)
+      session: "Run a guided session",
       custom: "Something else",
     } as Record<string, string>,
     contactSaved: "Contact saved.",

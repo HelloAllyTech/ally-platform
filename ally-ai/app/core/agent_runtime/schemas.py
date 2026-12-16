@@ -118,6 +118,18 @@ class SessionMove(str, Enum):
     STOP = "stop"
 
 
+class PlanRisk(str, Enum):
+    """What a session plan could harm (FX15 N2); `PLAN_RISKS` in ally-be."""
+
+    NONE = "none"
+    FOOD = "food"
+    SLEEP = "sleep"
+    SUBSTANCES = "substances"
+    WEIGHT = "weight"
+    MEDICINE = "medicine"
+    SELF_HARM = "self_harm"
+
+
 def _session_fields(mode: SessionMode) -> Dict[str, Any]:
     """Flat and without Optional, like the rest of the step: an empty default means
     "not given"."""
@@ -142,6 +154,23 @@ def _session_fields(mode: SessionMode) -> Dict[str, Any]:
         "plan_what": (str, Field("", description="A plan step: what they'll do.")),
         "plan_when": (str, Field("", description="A plan step: when.")),
         "plan_where": (str, Field("", description="A plan step: where.")),
+        # FX15 N2: ally-be's word list missed "main poori raat jaag ke… khud nahi
+        # soungi". The step that reads the plan says whether it could harm them, in
+        # whatever language they wrote; ally-be keeps its list as a floor.
+        "plan_risk": (
+            PlanRisk,
+            Field(
+                PlanRisk.NONE,
+                description=(
+                    "A plan step: whether doing it could harm them, in any language: "
+                    "food (skipping meals, not eating, fasting), sleep (sleeping "
+                    "less, staying up all night, not sleeping), substances (alcohol, "
+                    "smoking, drugs, pills), weight (a weight or calorie target), "
+                    "medicine (stopping or changing it), self_harm (hurting "
+                    "themselves); none otherwise."
+                ),
+            ),
+        ),
     }
     if mode == "session_render":
         fields["next_text"] = (

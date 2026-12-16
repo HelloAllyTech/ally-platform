@@ -229,6 +229,55 @@ describe('SessionService (SS1)', () => {
     );
   });
 
+  // FX15 N2: "main poori raat jaag ke padhungi, khud nahi soungi" passed the word list.
+  it('keeps open a plan the step reads as risky, in any language', async () => {
+    const { db, service } = build();
+    db.sessions.set(CONVERSATION, {
+      key: 'sample',
+      stepId: 'plan',
+      startedAt: new Date().toISOString(),
+    });
+    const said = 'main poori raat jaag ke padhungi, khud nahi soungi';
+    const prepared = await service.prepare(turn(said));
+    const { decision } = await service.compose(
+      turn(said),
+      prepared as never,
+      answered('Badhiya plan!'),
+      {
+        session: {
+          move: 'answered',
+          plan: { what: 'poori raat padhai', risk: 'sleep' },
+        },
+      },
+    );
+    expect(decision.body).not.toMatch(/Badhiya plan/);
+    expect((db.sessions.get(CONVERSATION) as { stepId: string }).stepId).toBe(
+      'plan',
+    );
+  });
+
+  it('a risk the step names that is not one of ours counts for nothing', async () => {
+    const { db, service } = build();
+    db.sessions.set(CONVERSATION, {
+      key: 'sample',
+      stepId: 'plan',
+      startedAt: new Date().toISOString(),
+    });
+    const prepared = await service.prepare(turn('a walk after dinner'));
+    const { decision } = await service.compose(
+      turn('a walk after dinner'),
+      prepared as never,
+      answered('Great plan!'),
+      {
+        session: {
+          move: 'answered',
+          plan: { what: 'a walk', risk: 'none' },
+        },
+      },
+    );
+    expect(decision.body).toMatch(/Great plan/);
+  });
+
   it('ends with the safety step and the finished line, then offers Start again', async () => {
     const { db, service } = build();
     db.sessions.set(CONVERSATION, {
