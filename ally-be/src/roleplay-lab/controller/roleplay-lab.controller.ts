@@ -29,6 +29,7 @@ import {
   ListRoleplayLabRunsDto,
   PreviewRoleplayLabVoiceDto,
   SendRoleplayLabBuildMessageDto,
+  AllowRoleplayLabBuildBudgetDto,
   SetRoleplayLabVoiceDto,
   StartRoleplayLabSessionDto,
 } from '../dto/roleplay-lab.dto';
@@ -266,6 +267,18 @@ export class RoleplayLabController {
   })
   verifyBuild(@Param('id') id: string): Promise<unknown> {
     return this.builds.verify(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/budget')
+  @ApiOperation({
+    summary: 'Let the build spend more: its agent stops at its budget',
+  })
+  allowBuildMore(
+    @Param('id') id: string,
+    @Body() dto: AllowRoleplayLabBuildBudgetDto,
+  ): Promise<unknown> {
+    return this.builds.allowMore(id, dto.addUsd);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)

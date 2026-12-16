@@ -9,6 +9,7 @@ import {
   useSayToRoleplayLabBuildMutation,
   useVerifyRoleplayLabBuildMutation,
   usePublishRoleplayLabBuildMutation,
+  useAllowRoleplayLabBuildMoreMutation,
   type BuildTurn,
   type RoleplayLabBuild,
 } from "@api";
@@ -18,6 +19,8 @@ import { formatDateTime } from "@utils";
 
 /** How often an open build is re-read while its agent works or its check runs. */
 export const BUILD_POLL_MS = 2500;
+/** How much more a person allows a build at a time, once it has spent its budget. */
+export const BUDGET_STEP_USD = 5;
 
 const fieldClass =
   "w-full rounded-lg border border-border-light bg-white p-2 text-sm text-typography-900 focus:outline-none focus:ring-2 focus:ring-primary-300";
@@ -93,12 +96,14 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
   const [verify, { isLoading: verifying }] = useVerifyRoleplayLabBuildMutation();
   const [publish, { data: publishedAs, isLoading: publishing, error: publishError }] =
     usePublishRoleplayLabBuildMutation();
+  const [allowMore, { isLoading: allowing }] = useAllowRoleplayLabBuildMoreMutation();
   const [draft, setDraft] = useState("");
   const end = useRef<HTMLDivElement>(null);
 
   const checking = data?.verify?.status === "running";
   const published = data?.status === "published";
   const frozen = published || Boolean(data?.offline);
+  const overBudget = Boolean(data?.overBudget) && !published;
   useEffect(() => {
     setPolling(!data || data.busy || checking || sending);
   }, [data, checking, sending]);
@@ -161,6 +166,19 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
               {t.stop}
             </Button>
           </div>
+        ) : overBudget ? (
+          <div role="alert" className="flex items-center gap-3 text-sm text-destructive-700">
+            <span>{t.overBudget(data.budgetUsd ?? 0)}</span>
+            <Button
+              kind="tertiary"
+              size="sm"
+              disabled={allowing}
+              onClick={() => void allowMore({ id, addUsd: BUDGET_STEP_USD })}
+            >
+              {t.allowMore(BUDGET_STEP_USD)}
+            </Button>
+            <Help label={t.allowMoreHelp} />
+          </div>
         ) : data.interrupted ? (
           <div role="alert" className="flex items-center gap-3 text-sm text-destructive-700">
             <span>{t.interrupted}</span>
@@ -198,7 +216,7 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
             <Button
               kind="primary"
               size="sm"
-              disabled={!draft.trim() || sending || data.busy || frozen}
+              disabled={!draft.trim() || sending || data.busy || frozen || overBudget}
               onClick={() => void send()}
             >
               {t.send}
@@ -209,7 +227,9 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
               </span>
             )}
             {data.costUsd > 0 && (
-              <span className="text-xs text-typography-500">{t.cost(data.costUsd)}</span>
+              <span className="text-xs text-typography-500">
+                {data.budgetUsd ? t.budget(data.costUsd, data.budgetUsd) : t.cost(data.costUsd)}
+              </span>
             )}
           </div>
         </div>

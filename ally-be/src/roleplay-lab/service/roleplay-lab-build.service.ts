@@ -149,6 +149,12 @@ export class RoleplayLabBuildService {
     return this.call(`/${id}/abort`, 'post', {});
   }
 
+  /** Let the build spend `addUsd` more than it has so far (it stops at its budget). */
+  async allowMore(id: string, addUsd: number): Promise<unknown> {
+    await this.open(id);
+    return this.call(`/${id}/budget`, 'post', { addUsd });
+  }
+
   async verify(id: string): Promise<unknown> {
     await this.open(id);
     return this.call(`/${id}/verify`, 'post', {});
@@ -349,6 +355,11 @@ export class RoleplayLabBuildService {
       }
       if (status === 422) {
         throw new BadRequestException('The builder did not accept that');
+      }
+      if (status === 409) {
+        throw new ConflictException(
+          'This build has spent its budget. Allow it more to carry on.',
+        );
       }
       throw new BadGatewayException('The builder could not be reached');
     }

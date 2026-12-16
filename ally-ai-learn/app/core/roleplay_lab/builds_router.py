@@ -52,6 +52,10 @@ class PackageRequest(BaseModel):
     draft: bool = False
 
 
+class MoreBudget(BaseModel):
+    addUsd: float = Field(gt=0, le=50)
+
+
 class Message(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
     person: str = Field(default="", max_length=200)
@@ -96,7 +100,10 @@ async def send_message(
     build_id: str, body: Message, _: None = Depends(verify_api_key)
 ) -> Dict[str, bool]:
     _on()
-    await run_in_threadpool(builds.send, _build(build_id), body.text, body.person)
+    try:
+        await run_in_threadpool(builds.send, _build(build_id), body.text, body.person)
+    except builds.OverBudget as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     return {"sent": True}
 
 
@@ -124,3 +131,13 @@ async def package_build(
     """The build's roleplay, packed for ally-be to keep (``draft``) or publish."""
     _on()
     return await run_in_threadpool(builds.package, _build(build_id), body.draft)
+
+
+@router.post("/{build_id}/budget")
+async def allow_more(
+    build_id: str, body: MoreBudget, _: None = Depends(verify_api_key)
+) -> Dict[str, Any]:
+    """Let the build spend ``addUsd`` more than it has so far."""
+    _on()
+    build = await run_in_threadpool(builds.allow_more, _build(build_id), body.addUsd)
+    return {"budgetUsd": builds.budget(build)}

@@ -261,6 +261,20 @@ describe('RoleplayLabBuildService', () => {
     );
   });
 
+  it('relays more budget, and says plainly when the budget is spent', async () => {
+    const { ai, service } = setup();
+    await service.allowMore('abcd1234', 5);
+    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith(
+      '/abcd1234/budget',
+      'post',
+      { addUsd: 5 },
+    );
+    ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(409));
+    await expect(service.say(user, 'abcd1234', 'go on')).rejects.toThrow(
+      'This build has spent its budget',
+    );
+  });
+
   it('says what went wrong upstream in plain words', async () => {
     const { ai, service } = setup();
     ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(422));

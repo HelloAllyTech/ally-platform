@@ -259,3 +259,14 @@ export class SendRoleplayLabBuildMessageDto {
   @MaxLength(8000)
   text!: string;
 }
+
+export class AllowRoleplayLabBuildBudgetDto {
+  @ApiProperty({
+    example: 5,
+    description: 'How much more (USD) the build may spend than it has so far',
+  })
+  @IsNumber()
+  @Min(1)
+  @Max(50)
+  addUsd!: number;
+}
