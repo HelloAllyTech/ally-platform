@@ -2930,6 +2930,59 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configuredBy: 'LLM_REASONING_MODEL',
     promptOverride: 'pm_agent_lessons',
   },
+  // PM Agent LangGraph port in SHADOW (Product Hub chunk 13g G2, ally-ai app/core/product_pm_agent,
+  // ally-be src/pm-agent/shadow). Off unless PM_AGENT_SHADOW_ENABLED=true. Labelled
+  // `product_hub_pm_agent_shadow`, never `pm_agent_*`, so it does not count against the PM Agent's budget.
+  {
+    id: 'pm-agent-shadow-lane',
+    task: LlmTask.PRODUCT_HUB_PM_AGENT_SHADOW,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'After a TypeScript PM Agent run finishes, while PM_AGENT_SHADOW_ENABLED=true: the shadow re-runs the lanes that run ran',
+    detail:
+      'The same lane prompts (pm_agent_lane_*), shared block, memory and tools as the TS lane, through the agent ' +
+      'gateway (agent pm_agent_shadow): a read-only tool loop of at most 10 passes ending in one submit_candidates ' +
+      'call. Files nothing: its findings are stored in pm_agent_shadow_runs for the comparison. Capped at the TS ' +
+      "run's reserve (at most $5), every call reserved first. Google models only.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      'Fixed in code (PM_SHADOW_MODELS.LANE = HUB_GOOGLE_MODELS.DRAFTER, src/pm-agent/shadow), backup gemini-2.5-flash; never the OpenAI tier',
+    promptOverride: 'pm_agent_lane_analytics',
+  },
+  {
+    id: 'pm-agent-shadow-critic',
+    task: LlmTask.PRODUCT_HUB_PM_AGENT_SHADOW,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A PM Agent shadow run has candidates that passed the gate (ally-be code through the gateway)',
+    detail:
+      'One call per shadow run reviewing up to 12 candidates with the pm_agent_critic prompt (submit_verdicts, ' +
+      '12,000 output tokens), on a different model from the shadow lanes. Fail-closed. Files nothing.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'Fixed in code (PM_SHADOW_MODELS.CRITIC = HUB_GOOGLE_MODELS.CRITIC), backup gemini-2.5-flash; never the OpenAI tier',
+    promptOverride: 'pm_agent_critic',
+  },
+  {
+    id: 'pm-agent-shadow-compare',
+    task: LlmTask.PRODUCT_HUB_PM_AGENT_SHADOW,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'Offline only: a developer runs ally-ai scripts/pm_agent_shadow_compare.py over stored shadow rows',
+    detail:
+      'The comparison judge: one call per TS run (plus one per planted pair that checks the judge), pairing ' +
+      'each TypeScript card with the shadow finding that ' +
+      'proposes the same change (or none), with a quoted reason. Reads only the two sets of findings (titles, ' +
+      'headlines, Roadmap entries), never learner or patient data. Not on any request path.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-pro',
+    configuredBy: 'Fixed in the script (PM_SHADOW_MODELS.JUDGE); temperature 0',
+  },
   // Product Manual (src/product-manual, docs/product-manual.md). The system prompts are code
   // constants (src/product-manual/constants/manual-agent.constants.ts), not Skills Store rows, so
   // there is no promptOverride: the model is the tier's unless the resolver is given one. Both

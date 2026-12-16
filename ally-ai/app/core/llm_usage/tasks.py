@@ -84,6 +84,11 @@ class LLMTask(str, Enum):
     # Chunk 13g: the weekly generator (the Hub Deep Agent and its subagents: grouping
     # embeddings and namer, researchers, drafter, reviewer). Under ally-be's run cap.
     PRODUCT_HUB_GENERATOR = "product_hub_generator"
+    # Chunk 13g G2: the PM Agent's LangGraph port in shadow (app/core/product_pm_agent):
+    # its lanes, critic and the offline comparison judge. NOT `pm_agent_*`: the
+    # TypeScript PM Agent's budget sums `pm_agent` and `pm_agent_%`, and shadow spend
+    # must never move it.
+    PRODUCT_HUB_PM_AGENT_SHADOW = "product_hub_pm_agent_shadow"
     # RAG-quality judge: one call per retrieval, labelling each returned
     # passage's relevance and the set's sufficiency. Priced separately because
     # its volume tracks retrievals rather than sessions.

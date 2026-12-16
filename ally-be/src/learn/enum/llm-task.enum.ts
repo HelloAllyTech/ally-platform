@@ -191,6 +191,10 @@ export enum LlmTask {
   // read from llm_usage rows carrying it (PmAgentBudgetService, IST month). The pipeline
   // may add finer `pm_agent_*` labels per lane; the budget sums those too.
   PM_AGENT = 'pm_agent',
+  // Product Hub chunk 13g G2: the PM Agent's LangGraph port in shadow (ally-ai
+  // app/core/product_pm_agent). Deliberately NOT `pm_agent_*`: the TypeScript PM Agent's
+  // budget sums `pm_agent` and `pm_agent_%`, and shadow spend must never move it.
+  PRODUCT_HUB_PM_AGENT_SHADOW = 'product_hub_pm_agent_shadow',
   // Product Manual (src/product-manual, docs/product-manual.md): one pass of the staff chat's tool
   // loop, and one pass of the weekly maintenance agent. Both labels start `product_manual_` because
   // the manual's monthly budget is read from llm_usage rows carrying that prefix (ManualBudgetService,

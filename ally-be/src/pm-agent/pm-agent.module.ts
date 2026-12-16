@@ -75,6 +75,12 @@ import {
 import { PmLessonsSqlStore } from './lessons/pm-lessons.store';
 import { PmImpactStore } from './impact/pm-impact.store';
 import { PmMetricSourcesService } from './impact/pm-metric-sources.service';
+import { AgentGatewayModule } from 'src/agent-gateway/agent-gateway.module';
+import { PmAgentShadowRun } from './entity/pm-agent-shadow-run.entity';
+import { PmAgentShadowEvidence } from './entity/pm-agent-shadow-evidence.entity';
+import { PmAgentShadowPackerService } from './shadow/pm-agent-shadow-packer.service';
+import { PmAgentShadowService } from './shadow/pm-agent-shadow.service';
+import { PmAgentShadowGatewayService } from './shadow/pm-agent-shadow-gateway.service';
 
 /**
  * PM Agent (docs/pm-agent.md): the admin AI product manager. It proposes; it never builds.
@@ -103,6 +109,9 @@ import { PmMetricSourcesService } from './impact/pm-metric-sources.service';
       PmAgentSignal,
       PmAgentOutcome,
       PmAgentLaneStat,
+      // Chunk 13g G2: the LangGraph port's shadow (its own two tables only).
+      PmAgentShadowRun,
+      PmAgentShadowEvidence,
     ]),
     // RoadmapOpportunityRepository + RoadmapProductGoalRepository (already exported); the
     // roadmap's create, readiness-token and duplicate services via ModuleRef (PmAgentRoadmapPort).
@@ -117,6 +126,8 @@ import { PmMetricSourcesService } from './impact/pm-metric-sources.service';
     LlmModule,
     LlmAgentModule,
     LlmUsageModule,
+    // Chunk 13g G2: the shadow reads and reports through the shared agent gateway.
+    AgentGatewayModule,
   ],
   controllers: [
     PmAgentController,
@@ -170,6 +181,10 @@ import { PmMetricSourcesService } from './impact/pm-metric-sources.service';
     PmLessonsSqlStore,
     PmAgentLessonsService,
     PmAgentLessonsScheduler,
+    // The LangGraph port in shadow (chunk 13g G2): off unless PM_AGENT_SHADOW_ENABLED=true.
+    PmAgentShadowPackerService,
+    PmAgentShadowService,
+    PmAgentShadowGatewayService,
   ],
   exports: [
     PmAgentSettingsRepository,
