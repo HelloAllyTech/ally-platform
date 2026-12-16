@@ -58,6 +58,13 @@ export class ProductHubSettings extends BaseWithoutTenantEntity {
   @Column({ type: 'int', array: true, default: () => "'{}'" })
   decisionOwnerUserIds!: number[];
 
+  /**
+   * Chunk 13g: Settings › Hub agent, the weekly generator's values. `{}` reads as every default
+   * (off); `hubAgentSettings` in generator.rules.ts fills and checks them.
+   */
+  @Column({ type: 'jsonb', default: () => `'{}'::jsonb` })
+  hubAgent!: Record<string, unknown>;
+
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
 }

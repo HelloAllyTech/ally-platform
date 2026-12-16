@@ -235,6 +235,8 @@ export enum LlmTask {
   PRODUCT_HUB_COMPOSER_INTENT = 'product_hub_composer_intent',
   PRODUCT_HUB_AGENT = 'product_hub_agent',
   PRODUCT_HUB_COMPOSER_AGENT = 'product_hub_composer_agent',
+  /** Chunk 13g: the weekly Opportunity generator (the Hub Deep Agent's run and its web searches). */
+  PRODUCT_HUB_GENERATOR = 'product_hub_generator',
   // Foundational helping skills (src/foundational-skills): one call per
   // 5,000-character cut of a learner's roleplay speech, scoring it against the
   // fixed foundational helping skills rubric. Scheduled, never on a request path. Its own

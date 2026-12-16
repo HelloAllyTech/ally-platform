@@ -2590,6 +2590,42 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_agent_answer',
   },
   {
+    id: 'product-hub-generator',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The weekly Hub agent run (Settings › Hub agent: off by default; Monday morning IST) or Run now',
+    detail:
+      'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
+      'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
+      'researches each theme through read tools on the agent gateway (Bug Hunter findings, UX signals, Report ' +
+      'an issue titles, PM Agent findings, the web), drafts a PRD with a two-sentence summary and questions, and ' +
+      'a reviewer checks each draft. Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
+      "Capped per run at a quarter of the monthly budget ($30 by default) by the run guard in ally-ai, inside ally-be's reservation.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      'Fixed in code in ally-ai (Google models only, owner 12-10); the run ally-be sends carries the budget',
+  },
+  {
+    id: 'product-hub-generator-web',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The Hub agent's web read tool (hub_gen_web_search) during a weekly run, when the web source is on",
+    detail:
+      'Gemini grounded on Google Search (chunk 13g), at most 6 searches a run, charged to the run: the pages ' +
+      'the grounding metadata names come back as web:<url>, and a draft may cite only those. One llm_usage row a call.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Gemini Flash)",
+  },
+  {
     id: 'product-hub-dictation',
     task: LlmTask.PRODUCT_HUB_DICTATION,
     runtime: LlmRuntime.ALLY_BE,

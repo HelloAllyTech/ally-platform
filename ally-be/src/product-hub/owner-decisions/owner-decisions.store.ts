@@ -163,11 +163,13 @@ const LIST_SQL = `
   SELECT d."id", d."origin", d."ideaId", d."generatedDraftId", d."round", d."submittedBy", d."submittedAt", d."status",
          d."decidedBy", d."decidedAt", d."assignee", d."assigneeUserId", d."assigneeSeenAt",
          d."feedback", d."opportunityId",
-         i."title", i."state" AS "ideaState", i."ownerUserId",
+         COALESCE(i."title", g."title") AS "title", i."state" AS "ideaState", i."ownerUserId",
          ou."name" AS "ownerName", du."name" AS "decidedByName", au."name" AS "assigneeName",
          o."code"
     FROM "product_hub_owner_decisions" d
     LEFT JOIN "product_hub_ideas" i ON i."id" = d."ideaId" AND i."archivedAt" IS NULL
+    -- Chunk 13g: an agent row takes its title from its generated draft.
+    LEFT JOIN "product_hub_generated_drafts" g ON g."id" = d."generatedDraftId"
     LEFT JOIN "users" ou ON ou."id" = i."ownerUserId"
     LEFT JOIN "users" du ON du."id" = d."decidedBy"
     LEFT JOIN "users" au ON au."id" = d."assigneeUserId"

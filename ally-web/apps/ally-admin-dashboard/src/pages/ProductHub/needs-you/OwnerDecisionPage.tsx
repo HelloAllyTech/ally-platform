@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Modal } from "@ally-ui-mono/ui-shared";
@@ -43,13 +43,16 @@ export const OwnerDecisionPage: React.FC = () => {
         failed={d.notFound}
         notFound={<p className="p-6">{d.notFound}</p>}
       >
-        {r && (
+        {r && r.origin === "agent" && r.generatedDraftId ? (
+          // Chunk 13g: a draft the Hub agent wrote is decided on its own page.
+          <Navigate to={hubPath.generatedDraft(r.generatedDraftId)} replace />
+        ) : r && r.ideaId ? (
           <>
             <div className="hidden min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-background-secondary px-4 py-4 md:flex md:px-6">
               <IdeaDraftDocument
                 ideaId={r.ideaId}
                 title={r.title}
-                headerNote={d.from(r.from.name ?? "", shortDate(r.submittedAt) ?? "")}
+                headerNote={d.from(r.from?.name ?? "", shortDate(r.submittedAt) ?? "")}
               />
             </div>
             <aside className="flex min-h-0 w-full flex-col border-0 border-solid border-border-light bg-white md:w-[min(460px,42%)] md:flex-none md:border-l">
@@ -71,12 +74,12 @@ export const OwnerDecisionPage: React.FC = () => {
                   <span className="text-xs text-typography-700">
                     {r.round > 1
                       ? d.round(r.round)
-                      : d.from(r.from.name ?? "", shortDate(r.submittedAt) ?? "")}
+                      : d.from(r.from?.name ?? "", shortDate(r.submittedAt) ?? "")}
                   </span>
                 </div>
                 {r.status === "waiting" ? (
                   <p className="m-0 border border-solid border-border-light px-4 py-3 text-sm">
-                    {d.intro(r.from.name ?? "")}
+                    {d.intro(r.from?.name ?? "")}
                   </p>
                 ) : (
                   <p className="m-0 text-sm text-typography-900" data-testid="owner-decision-done">
@@ -123,10 +126,14 @@ export const OwnerDecisionPage: React.FC = () => {
             </aside>
             {dialog === "accept" && <AcceptDialog id={r.id} onClose={() => setDialog(null)} />}
             {dialog === "reject" && (
-              <RejectDialog id={r.id} creator={r.from.name ?? ""} onClose={() => setDialog(null)} />
+              <RejectDialog
+                id={r.id}
+                creator={r.from?.name ?? ""}
+                onClose={() => setDialog(null)}
+              />
             )}
           </>
-        )}
+        ) : null}
       </HubQueryState>
     </main>
   );

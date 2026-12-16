@@ -21,7 +21,7 @@ import {
 import { HowDecided, metaLine } from "./OpportunityParts";
 import { StageTag, card, cardHead } from "./OpportunityStage";
 import { PrdRow } from "./Prd";
-import { PrdDocument, PrdSectionsCard } from "./PrdDocument";
+import { PrdDocument, PrdSectionsCard, showsAsDocument } from "./PrdDocument";
 import { IdeaInterview, useInterview } from "../home/IdeaInterview";
 import { OpportunityChat, OpportunityChatComposer, SHOW_PRD_EVENT } from "../home/OpportunityChat";
 import { hubPath } from "../hubRoutes";
@@ -67,7 +67,8 @@ export const OpportunityWorkspace: React.FC<{
     }
   };
   // Chunk 10p: an Opportunity whose PRD was interviewed reads as a written document.
-  const asDocument = !!o.prd?.sections.some(s => s.needed);
+  // Chunk 13g: or one accepted from the Hub agent's draft, with a written PRD and no interview.
+  const asDocument = showsAsDocument(o, !!o.prd?.sections.some(s => s.needed));
   const [pane, setPane] = React.useState<"chat" | "prd">("chat");
   React.useEffect(() => {
     const show = () => setPane("prd");

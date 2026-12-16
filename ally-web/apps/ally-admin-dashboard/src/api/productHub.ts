@@ -2,6 +2,8 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";
 
+import type { HubAgentSettings } from "./productHubGenerator";
+
 /**
  * The Product Hub's Settings (docs/product-hub, chunk 01's API; CHUNK-01-NOTES.md "API").
  * ally-be `src/product-hub`, `/v1/product-hub/settings/*`. Every route is behind the per-user
@@ -123,6 +125,8 @@ export interface HubMatrixCell {
 
 export interface HubSettings {
   canEdit: boolean;
+  /** Chunk 13g: Settings › Hub agent (off by default). Older ally-be: absent. */
+  hubAgent?: HubAgentSettings;
   general: {
     productOwner: HubPersonRef | null;
     ownerAssignsLeaders: boolean;

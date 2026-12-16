@@ -1,0 +1,447 @@
+import { randomUUID } from 'crypto';
+import {
+  HUB_AGENT_DEFAULTS,
+  type HubAgentSettings,
+} from '../generator/generator.constants';
+import {
+  gateDrafts,
+  hubAgentSettings,
+  istMonthStart,
+  patchHubAgentSettings,
+  pmFilingNote,
+  runBudget,
+  runCapUsd,
+  scheduledRunDue,
+  sentenceCount,
+  type GateContext,
+} from '../generator/generator.rules';
+
+/** Chunk 13g: the generator's pure rules (Settings › Hub agent, the IST schedule, the gate). */
+describe('Hub agent rules (chunk 13g)', () => {
+  describe('Settings › Hub agent', () => {
+    it("reads {} as the owner's defaults: off, Monday 09:00 IST, N 5, $30, bar 2/1, 1 in 5, 7 days, every source on", () => {
+      const s = hubAgentSettings({});
+      expect(s).toEqual(HUB_AGENT_DEFAULTS);
+      expect(s.enabled).toBe(false);
+      expect(runCapUsd(s)).toBe(7.5);
+    });
+
+    it('reads a value out of bounds as its default, and a source switched off as off', () => {
+      const s = hubAgentSettings({ maxDrafts: 99, sources: { web: false } });
+      expect(s.maxDrafts).toBe(5);
+      expect(s.sources.web).toBe(false);
+      expect(s.sources.notes).toBe(true);
+    });
+
+    it('refuses unknown keys, unknown sources and out-of-bounds numbers with a plain reason', () => {
+      const s = hubAgentSettings({});
+      expect(() => patchHubAgentSettings(s, { foo: 1 })).toThrow(
+        /no Hub agent setting/,
+      );
+      expect(() =>
+        patchHubAgentSettings(s, { sources: { slack: true } }),
+      ).toThrow(/no source/);
+      expect(() => patchHubAgentSettings(s, { maxDrafts: 0 })).toThrow(
+        /from 1 to 10/,
+      );
+      expect(() => patchHubAgentSettings(s, { evidenceMinSignals: 1 })).toThrow(
+        /from 2/,
+      );
+      expect(() =>
+        patchHubAgentSettings(s, {
+          evidenceMinSignals: 2,
+          evidenceMinPersonNotes: 3,
+        }),
+      ).toThrow(/can't be more/);
+      expect(
+        patchHubAgentSettings(s, { enabled: true, monthlyUsd: 12.345 }),
+      ).toMatchObject({ enabled: true, monthlyUsd: 12.35 });
+    });
+  });
+
+  describe('schedule and budget', () => {
+    const s = { ...HUB_AGENT_DEFAULTS, enabled: true };
+
+    it('is due on Monday from 09:00 IST, keyed by the IST date, and not before or on other days', () => {
+      // 2026-12-21 is a Monday. 03:30 UTC = 09:00 IST.
+      expect(scheduledRunDue(new Date('2026-12-21T03:29:00Z'), s)).toBeNull();
+      expect(scheduledRunDue(new Date('2026-12-21T03:30:00Z'), s)).toBe(
+        '2026-12-21',
+      );
+      expect(scheduledRunDue(new Date('2026-12-21T19:00:00Z'), s)).toBeNull(); // 00:30 Tue IST
+      expect(scheduledRunDue(new Date('2026-12-22T05:00:00Z'), s)).toBeNull();
+    });
+
+    it('starts the month at IST midnight on the 1st', () => {
+      expect(
+        istMonthStart(new Date('2026-12-31T20:00:00Z')).toISOString(),
+      ).toBe('2026-12-31T18:30:00.000Z');
+    });
+
+    it('a run gets the cap, or what is left this month; under 5 cents skips', () => {
+      expect(runBudget(s, 0)).toEqual({ budgetUsd: 7.5 });
+      expect(runBudget(s, 27)).toEqual({ budgetUsd: 3 });
+      expect(runBudget(s, 29.97)).toEqual({ skip: 'budget_spent' });
+    });
+  });
+
+  describe('the gate', () => {
+    const personNote = randomUUID();
+    const personNote2 = randomUUID();
+    const pmNote = randomUUID();
+    const decisionId = randomUUID();
+    const settings: HubAgentSettings = { ...HUB_AGENT_DEFAULTS, enabled: true };
+    const ctx = (over: Partial<GateContext> = {}): GateContext => ({
+      runId: 'run',
+      settings,
+      maxDrafts: 5,
+      notes: new Map([
+        [personNote, { person: true, authorUserId: 7 }],
+        [personNote2, { person: true, authorUserId: 8 }],
+        [pmNote, { person: false, authorUserId: null }],
+      ]),
+      decisionIds: new Set([decisionId]),
+      opportunityCodes: new Set(['OPP-0001']),
+      people: new Set([3]),
+      seenRefs: new Set(['bug_finding:b1', 'web:https://example.org/a']),
+      open: [{ title: 'Offline voice notes for field workers' }],
+      rejected: [
+        {
+          title: 'Weekly digest email for supervisors',
+          sources: new Set(['notes']),
+        },
+      ],
+      ...over,
+    });
+    const prd = {
+      summary: 'S',
+      problem: 'P',
+      users: 'U',
+      goal: 'G',
+      scope: 'Sc',
+      success: 'Su',
+      evidence: 'E',
+      openQuestions: 'Q',
+    };
+    const draft = (over: Record<string, unknown> = {}) => ({
+      themeKey: 'onboarding-drop',
+      title: 'Shorter first-run setup for new counsellors',
+      summary: 'New counsellors stall on setup. Two notes and a bug say so.',
+      prd,
+      signals: [
+        {
+          ref: 's1',
+          source: 'notes',
+          sourceRef: `note:${personNote}`,
+          noteId: personNote,
+          seenAt: null,
+          quote: 'setup took forever',
+        },
+        {
+          ref: 's2',
+          source: 'bug_hunter',
+          sourceRef: 'bug_finding:b1',
+          noteId: null,
+          seenAt: null,
+          quote: null,
+        },
+      ],
+      claims: [
+        {
+          section: 'problem',
+          text: 'Setup is slow.',
+          signalRefs: ['s1', 's2'],
+        },
+      ],
+      questions: [
+        {
+          text: 'Which step is slowest?',
+          proposedAnswers: ['Profile', 'Voice check'],
+          recipients: [{ userId: 7, why: 'author' }],
+        },
+      ],
+      reviewer: {
+        supported: true,
+        notDuplicate: true,
+        fitsStrategy: true,
+        notes: '',
+      },
+      exploration: false,
+      ...over,
+    });
+
+    it('lets a well-sourced draft through', () => {
+      const out = gateDrafts([draft()], ctx());
+      expect(out.dropped).toEqual([]);
+      expect(out.accepted).toHaveLength(1);
+    });
+
+    it('drops one note → one Opportunity: below the evidence bar', () => {
+      const d = draft({
+        signals: [draft().signals[0]],
+        claims: [{ section: 'problem', text: 'x', signalRefs: ['s1'] }],
+      });
+      expect(gateDrafts([d], ctx()).dropped[0].reason).toMatch(/evidence bar/);
+    });
+
+    it("needs a person's note: two non-person signals are not enough", () => {
+      const d = draft({
+        signals: [
+          {
+            ref: 's1',
+            source: 'pm_agent',
+            sourceRef: `note:${pmNote}`,
+            noteId: pmNote,
+          },
+          {
+            ref: 's2',
+            source: 'bug_hunter',
+            sourceRef: 'bug_finding:b1',
+            noteId: null,
+          },
+        ],
+      });
+      expect(gateDrafts([d], ctx()).dropped[0].reason).toMatch(/evidence bar/);
+    });
+
+    it('drops invented citations: a note, a sourceRef or a person not in the run', () => {
+      const unknownNote = randomUUID();
+      const cases = [
+        draft({
+          signals: [
+            {
+              ref: 's1',
+              source: 'notes',
+              sourceRef: `note:${unknownNote}`,
+              noteId: unknownNote,
+            },
+            draft().signals[1],
+          ],
+        }),
+        draft({
+          signals: [
+            draft().signals[0],
+            {
+              ref: 's2',
+              source: 'bug_hunter',
+              sourceRef: 'bug_finding:zzz',
+              noteId: null,
+            },
+          ],
+        }),
+        draft({
+          questions: [
+            {
+              text: 'Q?',
+              proposedAnswers: ['a', 'b'],
+              recipients: [{ userId: 999, why: 'expertise' }],
+            },
+          ],
+        }),
+      ];
+      const out = gateDrafts(cases, ctx());
+      expect(out.accepted).toEqual([]);
+      expect(out.dropped.map((d) => d.reason)).toEqual([
+        'a note that was not in the run',
+        'a bug_hunter signal no tool returned in this run',
+        'a question names someone who was not in the run',
+      ]);
+    });
+
+    it('accepts feedback and Opportunity signals only when packed', () => {
+      const ok = draft({
+        signals: [
+          ...draft().signals,
+          {
+            ref: 's3',
+            source: 'feedback',
+            sourceRef: `decision:${decisionId}`,
+            noteId: null,
+          },
+          {
+            ref: 's4',
+            source: 'opportunity',
+            sourceRef: 'opportunity:OPP-0001',
+            noteId: null,
+          },
+        ],
+      });
+      expect(gateDrafts([ok], ctx()).accepted).toHaveLength(1);
+      const bad = draft({
+        signals: [
+          ...draft().signals,
+          {
+            ref: 's3',
+            source: 'feedback',
+            sourceRef: `decision:${randomUUID()}`,
+            noteId: null,
+          },
+        ],
+      });
+      expect(gateDrafts([bad], ctx()).dropped[0].reason).toMatch(/feedback/);
+    });
+
+    it('drops a signal from a source switched off', () => {
+      const off = ctx({
+        settings: {
+          ...settings,
+          sources: { ...settings.sources, bug_hunter: false },
+        },
+      });
+      expect(gateDrafts([draft()], off).dropped[0].reason).toMatch(
+        /switched off/,
+      );
+    });
+
+    it('checks the schema: summary of two sentences at most, PRD sections, 2–4 answers, cited claims', () => {
+      const cases = [
+        draft({ summary: 'One. Two. Three.' }),
+        draft({ prd: { ...prd, users: '' } }),
+        draft({
+          questions: [
+            {
+              text: 'Q?',
+              proposedAnswers: ['only one'],
+              recipients: [{ userId: 7, why: 'author' }],
+            },
+          ],
+        }),
+        draft({
+          claims: [{ section: 'problem', text: 'x', signalRefs: ['nope'] }],
+        }),
+        draft({ claims: [{ section: 'problem', text: 'x', signalRefs: [] }] }),
+      ];
+      const reasons = gateDrafts(cases, ctx()).dropped.map((d) => d.reason);
+      expect(reasons[0]).toMatch(/two sentences/);
+      expect(reasons[1]).toMatch(/leaves out users/);
+      expect(reasons[2]).toMatch(/2 to 4/);
+      expect(reasons[3]).toMatch(/does not list/);
+      expect(reasons[4]).toMatch(/cites no signal/);
+      expect(sentenceCount('A b. C d?')).toBe(2);
+    });
+
+    it('drops what fails the reviewer, with its notes', () => {
+      const out = gateDrafts(
+        [
+          draft({
+            reviewer: {
+              supported: false,
+              notDuplicate: true,
+              fitsStrategy: true,
+              notes: 'claim 2 unsourced',
+            },
+          }),
+        ],
+        ctx(),
+      );
+      expect(out.dropped[0].reason).toMatch(
+        /could not support: claim 2 unsourced/,
+      );
+      // No strategy goal: only an exploration draft may say so.
+      expect(
+        gateDrafts(
+          [
+            draft({
+              reviewer: {
+                supported: true,
+                notDuplicate: true,
+                fitsStrategy: false,
+              },
+            }),
+          ],
+          ctx(),
+        ).dropped[0].reason,
+      ).toMatch(/strategy/);
+      expect(
+        gateDrafts(
+          [
+            draft({
+              exploration: true,
+              reviewer: {
+                supported: true,
+                notDuplicate: true,
+                fitsStrategy: false,
+              },
+            }),
+          ],
+          ctx(),
+        ).accepted,
+      ).toHaveLength(1);
+    });
+
+    it('never duplicates an open Opportunity; a rejected one only with evidence from a new source', () => {
+      expect(
+        gateDrafts(
+          [draft({ title: 'Offline voice notes for field workers' })],
+          ctx(),
+        ).dropped[0].reason,
+      ).toMatch(/open or accepted/);
+      // Rejected used only notes; this one brings Bug Hunter: allowed.
+      expect(
+        gateDrafts(
+          [draft({ title: 'Weekly digest email for supervisors' })],
+          ctx(),
+        ).accepted,
+      ).toHaveLength(1);
+      const onlyNotes = draft({
+        title: 'Weekly digest email for supervisors',
+        signals: [
+          draft().signals[0],
+          {
+            ref: 's2',
+            source: 'notes',
+            sourceRef: `note:${personNote2}`,
+            noteId: personNote2,
+          },
+        ],
+        claims: [{ section: 'problem', text: 'x', signalRefs: ['s1', 's2'] }],
+      });
+      expect(gateDrafts([onlyNotes], ctx()).dropped[0].reason).toMatch(
+        /rejected/,
+      );
+    });
+
+    it('holds the cap of N, the exploration share and one draft per theme', () => {
+      const titles = [
+        'Faster roleplay scoring feedback',
+        'Supervisor review queue clean-up',
+        'Hindi voice quality in simulations',
+      ];
+      const many = titles.map((title, i) =>
+        draft({ themeKey: `t${i}`, title }),
+      );
+      const out = gateDrafts(many, ctx({ maxDrafts: 2 }));
+      expect(out.accepted).toHaveLength(2);
+      expect(out.dropped[0].reason).toMatch(/limit of 2/);
+      const explore = [0, 1].map((i) =>
+        draft({
+          themeKey: `e${i}`,
+          exploration: true,
+          title: ['Peer mentoring circles', 'Offline course downloads'][i],
+        }),
+      );
+      expect(gateDrafts(explore, ctx()).dropped[0].reason).toMatch(
+        /exploration/,
+      );
+      expect(
+        gateDrafts(
+          [draft(), draft({ title: 'Something else entirely here' })],
+          ctx(),
+        ).dropped[0].reason,
+      ).toMatch(/same theme/);
+    });
+  });
+
+  it("copies a PM Agent filing as the card's own words, no person or tenant", () => {
+    const body = pmFilingNote({
+      title: 'Cache the catalog',
+      payload: {
+        problem: 'Slow lists',
+        whyHeadline: 'p95 4s',
+        opportunity: { description: 'Cache it' },
+      },
+    });
+    expect(body).toContain('PM Agent recommendation: Cache the catalog');
+    expect(body).toContain('Problem: Slow lists');
+  });
+});

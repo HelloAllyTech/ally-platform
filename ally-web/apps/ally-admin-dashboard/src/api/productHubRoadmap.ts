@@ -158,6 +158,8 @@ export interface HubOpportunity {
     /** The leader is the old Roadmap's builder (or its owner, read-only). */
     fromOldRoadmap?: boolean;
   };
+  /** Chunk 13g: the Hub agent's draft it was accepted from; its PRD was written without an interview. */
+  generatedDraftId?: string | null;
   documents: {
     pieceKey: string;
     name: string;
