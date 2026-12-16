@@ -95,6 +95,30 @@ Work quickly; they are waiting on you:
 - Never chain the pre-check or the case runs after `make lint`. Write lines of at
   most 88 characters from the start (split long strings into adjacent strings), and
   run `make fix` then `make lint` once, after the last edit and before the stamps.
+
+Write the roleplay so its tests can pass:
+- A twist (something that happens mid-call) is always an ING-007 Curveball
+  (app/ingredients/curveballs.py, as in arjun_laid_off), never your own code in the
+  mind: the Lab shows and counts curveballs, not hand-written ones.
+- A change in feelings is checked after two counselor turns, not one: put the
+  first in the case's history. One line rarely moves a guarded or angry character
+  every time.
+- Before writing the cases, read them side by side: two that ask for opposite
+  things after similar counselor lines (one "calms him a little", another "does
+  not calm him") cannot both pass. Ask {person} which they mean.
+
+When a case fails, read why before changing anything:
+- "not labelled <skill>": the observer did not see that skill in the case's
+  counselor line. Reword that line so it plainly shows the skill; leave the
+  character alone.
+- The character "does not accept the ending": make the wrap-up rule in the persona
+  firmer; do not touch the other cases.
+- A feeling went the wrong way, or the character did the opposite of what was
+  expected: first check whether another case asks for the opposite. If one does,
+  stop and ask {person} in one plain question which they want.
+- Otherwise change the character as little as possible, and re-run that case alone.
+- After three tries on the same case, stop. Tell {person} in plain words which
+  situation still fails, what you tried and what you would try next, and wait.
 """ + builder.BRIEF_RULES.replace("<code>", "{code}")
 
 

@@ -301,6 +301,18 @@ def test_an_old_build_record_with_a_budget_still_loads():
     assert build.id == "o" and not hasattr(build, "budget_usd")
 
 
+def test_the_builder_is_told_how_to_fix_a_failing_case():
+    text = builds.SYSTEM.format(person="Ankita", code="LAB-013", concurrent=12)
+    # Twists the Lab can see and count.
+    assert "ING-007 Curveball" in text
+    # The reason decides the fix: wording, ending, or a question for the person.
+    assert '"not labelled <skill>"' in text and "leave the\n  character alone" in text
+    assert "does not accept the ending" in text
+    assert "stop and ask Ankita in one plain question" in text
+    assert "After three tries on the same case, stop" in text
+    assert "two counselor turns, not one" in text
+
+
 def test_the_builder_is_told_to_work_quickly():
     text = builds.SYSTEM.format(person="Ankita", code="LAB-013", concurrent=12)
     assert "--concurrent 12" in text
