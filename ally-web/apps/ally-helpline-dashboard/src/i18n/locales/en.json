@@ -4983,6 +4983,7 @@
       "preparing": "Preparing…",
       "noneMatch": "No learner matches these filters.",
       "never": "Never"
-    }
+    },
+    "period": "Period"
   }
 }

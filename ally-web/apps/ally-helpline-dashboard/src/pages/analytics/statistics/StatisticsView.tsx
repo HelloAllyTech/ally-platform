@@ -17,7 +17,6 @@ import {
 } from "@dnd-kit/sortable";
 import { useTranslation } from "react-i18next";
 
-import { ToggleButtonGroup } from "@components";
 import { OrganizationMetricsRange, ORGANIZATION_METRICS_RANGES } from "@types";
 import type {
   StatisticsChartEntry,
@@ -332,22 +331,55 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
   return (
     <DashboardContext.Provider value={{ learnerTableOnPage: ids.includes("TSQ-009") }}>
       <div className="flex flex-col gap-4 py-4" data-testid={`statistics-view-${view.id}`}>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-wrap items-end gap-4">
-            <ToggleButtonGroup
-              data-testid="statistics-range-toggle"
+        {/* One slim row, held at the top while scrolling: where to go on this tab
+            on the left, the period and Customise on the right. */}
+        <div
+          className="sticky top-0 z-20 flex flex-wrap items-center gap-x-3 border-b border-border-light bg-white/95 backdrop-blur md:flex-nowrap"
+          data-testid="statistics-toolbar"
+        >
+          {!editing && jumpSections.length > 2 ? (
+            <nav
+              aria-label={t("statisticsLibrary.jumpTo")}
+              className="flex min-w-0 flex-1 gap-1 overflow-x-auto whitespace-nowrap max-md:basis-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              data-testid="statistics-section-links"
+            >
+              {jumpSections.map(section => (
+                <button
+                  key={section}
+                  type="button"
+                  onClick={() => jumpTo(section)}
+                  className="min-h-11 flex-none px-2 text-sm text-typography-600 hover:text-typography-900 hover:underline"
+                  data-testid={`statistics-jump-${section}`}
+                >
+                  {t(`statisticsLibrary.sections.${section}`)}
+                </button>
+              ))}
+            </nav>
+          ) : (
+            <div className="flex-1" />
+          )}
+          <label className="flex flex-none items-center gap-2 py-1 text-sm text-typography-600 max-md:ml-auto">
+            <span className="sr-only">{t("statisticsLibrary.period")}</span>
+            <select
               value={range}
-              onValueChange={value => onRangeChange(value as OrganizationMetricsRange)}
-              items={rangeOptions}
-            />
-          </div>
+              onChange={e => onRangeChange(e.target.value as OrganizationMetricsRange)}
+              className="min-h-9 rounded border border-border-light bg-white px-2 text-sm text-typography-900"
+              data-testid="statistics-range-select"
+            >
+              {rangeOptions.map(option => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
           {editing ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-none items-center gap-2 py-1">
               {onResetLayout && (
                 <button
                   type="button"
                   onClick={onResetLayout}
-                  className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900"
+                  className="min-h-9 rounded border border-border-light bg-white px-3 text-sm font-medium text-typography-900"
                   data-testid="statistics-reset-layout"
                 >
                   {t("statisticsLibrary.resetLayout")}
@@ -356,7 +388,7 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setEditing(false)}
-                className="min-h-11 rounded border border-[#264d8e] bg-[#264d8e] px-4 text-sm font-medium text-white"
+                className="min-h-9 rounded border border-[#264d8e] bg-[#264d8e] px-3 text-sm font-medium text-white"
                 data-testid="statistics-done"
               >
                 {t("statisticsLibrary.done")}
@@ -366,33 +398,13 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="min-h-11 rounded border border-[#264d8e] bg-white px-4 text-sm font-medium text-[#264d8e]"
+              className="min-h-9 flex-none rounded border border-border-light bg-white px-3 text-sm font-medium text-[#264d8e] hover:border-[#264d8e]"
               data-testid="statistics-customise"
             >
               {t("statisticsLibrary.customise")}
             </button>
           )}
         </div>
-
-        {!editing && jumpSections.length > 2 && (
-          <nav
-            aria-label={t("statisticsLibrary.jumpTo")}
-            className="sticky top-0 z-20 -mx-1 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border-light bg-white/95 px-1 py-2 backdrop-blur"
-            data-testid="statistics-section-links"
-          >
-            {jumpSections.map(section => (
-              <button
-                key={section}
-                type="button"
-                onClick={() => jumpTo(section)}
-                className="min-h-11 flex-none rounded-full border border-border-light bg-white px-3 text-sm text-typography-700 hover:text-typography-900"
-                data-testid={`statistics-jump-${section}`}
-              >
-                {t(`statisticsLibrary.sections.${section}`)}
-              </button>
-            ))}
-          </nav>
-        )}
 
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
           <div className="min-w-0 flex-1">
