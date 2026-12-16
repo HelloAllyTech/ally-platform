@@ -261,20 +261,6 @@ describe('RoleplayLabBuildService', () => {
     );
   });
 
-  it('relays more budget, and says plainly when the budget is spent', async () => {
-    const { ai, service } = setup();
-    await service.allowMore('abcd1234', 5);
-    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith(
-      '/abcd1234/budget',
-      'post',
-      { addUsd: 5 },
-    );
-    ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(409));
-    await expect(service.say(user, 'abcd1234', 'go on')).rejects.toThrow(
-      'This build has spent its budget',
-    );
-  });
-
   it('relays the roleplay so far, published builds included', async () => {
     const { ai, builds, service } = setup();
     builds.findOne.mockResolvedValueOnce({ ...openRow(), status: 'published' });

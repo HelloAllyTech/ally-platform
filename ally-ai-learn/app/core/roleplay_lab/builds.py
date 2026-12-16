@@ -85,11 +85,6 @@ This roleplay's code is {code}, kept for this build alone. Use exactly {code} in
 its manifest and everywhere a code is asked for; never pick another, even if it
 looks free here: other builds are running in their own copies.
 
-Every model call costs money: this build may spend ${budget:.2f} in all, and you are
-stopped there. Run the full case suite at most twice per request. If a case still
-passes only some of the time, stop and tell them which case and what you tried,
-rather than running everything again.
-
 Work quickly; they are waiting on you:
 - Run the pre-check and the cases with --concurrent {concurrent}.
 - After a full case run, re-run only the cases that failed, with --case <id> (one
@@ -119,10 +114,6 @@ class Build:
     #: The agent's model (OpenCode's provider/model), fixed when it starts, so a
     #: build keeps its model when the setting changes.
     model: Optional[str] = None
-    #: What its agent may spend in all; None is the setting's default.
-    budget_usd: Optional[float] = None
-    #: Its agent was stopped on reaching the budget.
-    stopped_for_budget: bool = False
 
 
 def enabled() -> bool:
@@ -429,61 +420,9 @@ def _model(build: Build) -> Dict[str, str]:
     return {"providerID": provider, "modelID": model}
 
 
-class OverBudget(Exception):
-    """The build has spent its budget: a person must allow more first."""
-
-
-def budget(build: Build) -> float:
-    return float(build.budget_usd or settings.ROLEPLAY_LAB_BUILD_BUDGET_USD)
-
-
-def spent(build: Build) -> float:
-    messages = _api(build, "GET", f"/session/{build.session_id}/message")
-    return sum(t["cost"] or 0 for t in to_turns(messages))
-
-
-def allow_more(build: Build, add_usd: float) -> Build:
-    """Raise the build's budget to what it has spent plus ``add_usd``."""
-    build.budget_usd = round(max(budget(build), spent(build)) + add_usd, 2)
-    build.stopped_for_budget = False
-    _update(build)
-    return build
-
-
-#: How often the budget watcher reads a working build's cost.
-WATCH_EVERY_S = 10.0
-
-
-def _watch(build_id: str) -> None:
-    """Stop the build's agent once it reaches its budget; ends when it is quiet."""
-    while True:
-        time.sleep(WATCH_EVERY_S)
-        build = get(build_id)
-        if build is None:
-            return
-        try:
-            state = conversation(build)
-        except Exception:  # noqa: BLE001 - its server may be restarting
-            continue
-        if state["costUsd"] >= budget(build) and state["busy"]:
-            logger.info(
-                "[ROLEPLAY_LAB] build %s reached its $%.2f budget: stopping it",
-                build_id,
-                budget(build),
-            )
-            abort(build)
-            build.stopped_for_budget = True
-            _update(build)
-            return
-        if not state["busy"]:
-            return
-
-
 def send(build: Build, text: str, person: str) -> None:
     if not build.code:
         build = get(build.id) or build
-    if spent(build) >= budget(build):
-        raise OverBudget(f"This build has spent its ${budget(build):.2f} budget.")
     _api(
         build,
         "POST",
@@ -494,12 +433,10 @@ def send(build: Build, text: str, person: str) -> None:
             "system": SYSTEM.format(
                 person=person or "a Lab user",
                 code=build.code or "LAB-0NN",
-                budget=budget(build),
                 concurrent=settings.ROLEPLAY_LAB_BUILD_CASE_CONCURRENT,
             ),
         },
     )
-    threading.Thread(target=_watch, args=(build.id,), daemon=True).start()
 
 
 def abort(build: Build) -> None:
@@ -581,21 +518,12 @@ def conversation(build: Build) -> Dict[str, Any]:
     turns = to_turns(messages)
     cost = sum(t["cost"] or 0 for t in turns)
     busy = status != "idle"
-    if busy and cost >= budget(build):
-        # The watcher's job, done here too: it does not outlive a restart.
-        abort(build)
-        build.stopped_for_budget = True
-        _update(build)
-        busy = False
     return {
         "busy": busy,
         "doing": running(messages) if busy else None,
         "interrupted": not busy and interrupted(messages),
         "turns": turns,
         "costUsd": round(cost, 2),
-        "budgetUsd": budget(build),
-        "overBudget": cost >= budget(build),
-        "stoppedForBudget": build.stopped_for_budget,
     }
 
 

@@ -115,10 +115,6 @@ export interface RoleplayLabBuild extends RoleplayLabBuildSummary {
   files: { status: string; path: string }[];
   /** The builder service could not be reached: this is the copy kept in the database. */
   offline?: boolean;
-  /** What the agent may spend in all; it is stopped there. */
-  budgetUsd?: number;
-  /** It has spent its budget: nothing more is sent until someone allows more. */
-  overBudget?: boolean;
   /** Plain steps; missing while the builder service is offline. */
   progress?: BuildProgress;
   /** Changes whenever the roleplay's files do: the preview is read again then. */
@@ -167,17 +163,6 @@ export const roleplayLabBuildsApi = baseAPI.injectEndpoints({
       query: id => ({ url: `${BUILDS}/${id}/verify`, method: HttpMethod.POST }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
     }),
-    allowRoleplayLabBuildMore: builder.mutation<
-      { budgetUsd: number },
-      { id: string; addUsd: number }
-    >({
-      query: ({ id, addUsd }) => ({
-        url: `${BUILDS}/${id}/budget`,
-        method: HttpMethod.POST,
-        body: { addUsd },
-      }),
-      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
-    }),
     publishRoleplayLabBuild: builder.mutation<PublishedBuild, string>({
       query: id => ({ url: `${BUILDS}/${id}/publish`, method: HttpMethod.POST }),
       // A published roleplay joins the Lab's list of roleplays.
@@ -195,5 +180,4 @@ export const {
   useAbortRoleplayLabBuildMutation,
   useVerifyRoleplayLabBuildMutation,
   usePublishRoleplayLabBuildMutation,
-  useAllowRoleplayLabBuildMoreMutation,
 } = roleplayLabBuildsApi;

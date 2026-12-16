@@ -251,11 +251,6 @@ class Settings(BaseSettings):
         "not OpenAI (Google or Anthropic); given to the builder agent only",
     )
     ROLEPLAY_LAB_BUILDS_DIR: str = Field(default="~/.ally-lab-builds")
-    ROLEPLAY_LAB_BUILD_BUDGET_USD: float = Field(
-        default=5.0,
-        description="What a build's agent may spend before it is stopped; a person "
-        "can allow more, a step at a time",
-    )
     ROLEPLAY_LAB_BUILD_CASE_CONCURRENT: int = Field(
         default=12,
         ge=1,

@@ -18853,13 +18853,6 @@ export const en = {
         `Published as version ${version}. Find it in the Roleplays tab.`,
       publishedBuild: "This build is published, so it can't change any more.",
       publishedTag: "Published",
-      overBudget: (usd: number) =>
-        `The builder stopped at this build's $${usd.toFixed(2)} budget. Its work so far is kept.`,
-      allowMore: (usd: number) => `Allow $${usd} more`,
-      allowMoreHelp:
-        "Every message to the builder costs money, and running the roleplay's tests costs more. Each build stops at its budget so a builder stuck retrying can't run up a bill; allow more only if it is close to done.",
-      budget: (spent: number, budget: number) =>
-        `Builder cost so far: $${spent.toFixed(2)} of $${budget.toFixed(2)}`,
       offline:
         "The builder can't be reached just now, so this is the copy kept when it was last read. You can't send messages until it is back.",
     },

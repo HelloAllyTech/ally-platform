@@ -204,9 +204,7 @@ def test_a_code_the_repository_already_uses_is_a_clash(tmp_path, monkeypatch):
 
 
 def test_the_builder_is_told_its_code():
-    text = builds.SYSTEM.format(
-        person="Ankita", code="LAB-013", budget=5, concurrent=12
-    )
+    text = builds.SYSTEM.format(person="Ankita", code="LAB-013", concurrent=12)
     assert "This roleplay's code is LAB-013" in text
     assert "builder verify LAB-013" in text and "LAB-0NN" not in text
 
@@ -254,7 +252,7 @@ def test_a_turn_cut_off_by_a_restart_reads_as_interrupted():
     assert not builds.interrupted([])
 
 
-# -- the budget: a build's agent stops when it has spent it -----------------------
+# -- no spending cap: a build runs until its work is done ------------------------
 
 
 def _costing(monkeypatch, cost, busy=True):
@@ -275,63 +273,35 @@ def _costing(monkeypatch, cost, busy=True):
     return calls
 
 
-def _budgeted(tmp_path, **over):
+def test_a_costly_build_is_never_stopped_for_what_it_spends(tmp_path, monkeypatch):
+    calls = _costing(monkeypatch, 40.0)
     build = builds.Build("b1", "t", "me", "1", str(tmp_path))
     build.session_id = "s1"
-    for key, value in over.items():
-        setattr(build, key, value)
-    return build
-
-
-def test_a_build_over_its_budget_is_stopped_and_refuses_more(tmp_path, monkeypatch):
-    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILD_BUDGET_USD", 5.0)
-    calls = _costing(monkeypatch, 5.2)
-    build = _budgeted(tmp_path)
     state = builds.conversation(build)
-    assert "/session/s1/abort" in calls
-    assert state["busy"] is False and state["overBudget"] and build.stopped_for_budget
-    assert state["budgetUsd"] == 5.0
-    try:
-        builds.send(build, "carry on", "Ankita")
-        raise AssertionError("sent over budget")
-    except builds.OverBudget as error:
-        assert "$5.00 budget" in str(error)
-
-
-def test_allowing_more_lets_it_carry_on(tmp_path, monkeypatch):
-    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILD_BUDGET_USD", 5.0)
-    monkeypatch.setattr(
-        builds.threading,
-        "Thread",
-        lambda **kw: type("T", (), {"start": lambda self: None})(),
-    )
-    calls = _costing(monkeypatch, 5.2, busy=False)
-    build = _budgeted(tmp_path, stopped_for_budget=True)
-    builds.allow_more(build, 5)
-    assert build.budget_usd == 10.2 and not build.stopped_for_budget
+    assert state["busy"] and state["costUsd"] == 40.0
+    assert "/session/s1/abort" not in calls
+    assert not {"budgetUsd", "overBudget", "stoppedForBudget"} & set(state)
     builds.send(build, "carry on", "Ankita")
     assert calls[-1] == "/session/s1/prompt_async"
 
 
-def test_a_build_within_budget_is_left_alone(tmp_path, monkeypatch):
-    calls = _costing(monkeypatch, 1.0)
-    state = builds.conversation(_budgeted(tmp_path, budget_usd=5.0))
-    assert state["busy"] and not state["overBudget"]
-    assert "/session/s1/abort" not in calls
-
-
-def test_the_builder_is_told_its_budget_and_not_to_loop():
-    text = builds.SYSTEM.format(
-        person="Ankita", code="LAB-013", budget=5, concurrent=12
+def test_an_old_build_record_with_a_budget_still_loads():
+    build = builds._build(
+        {
+            "id": "o",
+            "title": "t",
+            "created_by": "me",
+            "created_at": "1",
+            "folder": "/x",
+            "budget_usd": 5.0,
+            "stopped_for_budget": True,
+        }
     )
-    assert "may spend $5.00 in all" in text
-    assert "full case suite at most twice" in text
+    assert build.id == "o" and not hasattr(build, "budget_usd")
 
 
 def test_the_builder_is_told_to_work_quickly():
-    text = builds.SYSTEM.format(
-        person="Ankita", code="LAB-013", budget=5, concurrent=12
-    )
+    text = builds.SYSTEM.format(person="Ankita", code="LAB-013", concurrent=12)
     assert "--concurrent 12" in text
     # Only the failing cases again, then one full run.
     assert "re-run only the cases that failed, with --case <id>" in text

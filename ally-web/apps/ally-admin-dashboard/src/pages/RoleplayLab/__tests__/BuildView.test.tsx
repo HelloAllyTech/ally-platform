@@ -12,7 +12,6 @@ const state = vi.hoisted(() => ({
   abort: vi.fn(),
   verify: vi.fn(),
   publish: vi.fn(),
-  allowMore: vi.fn(),
   published: { data: undefined as unknown, error: undefined as unknown },
   preview: undefined as unknown,
 }));
@@ -32,7 +31,6 @@ vi.mock("@api", async importOriginal => ({
   useSayToRoleplayLabBuildMutation: () => [unwrapping(state.say), { isLoading: false }],
   useAbortRoleplayLabBuildMutation: () => [state.abort],
   useVerifyRoleplayLabBuildMutation: () => [state.verify, { isLoading: false }],
-  useAllowRoleplayLabBuildMoreMutation: () => [state.allowMore, { isLoading: false }],
   usePublishRoleplayLabBuildMutation: () => [
     state.publish,
     { ...state.published, isLoading: false },
@@ -232,20 +230,14 @@ describe("BuildView", () => {
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
     expect(screen.getByRole("alert").textContent).toContain("can't be reached");
   });
-  it("stops at the budget, and lets a person allow more", async () => {
+  it("never stops a build for what it has spent", async () => {
     state.published = { data: undefined, error: undefined };
-    state.build = {
-      data: conversation({ costUsd: 5.2, budgetUsd: 5, overBudget: true }),
-      isLoading: false,
-      isError: false,
-    };
+    state.build = { data: conversation({ costUsd: 42.5 }), isLoading: false, isError: false };
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
-    expect(screen.getByRole("alert").textContent).toContain("stopped at this build's $5.00 budget");
-    expect(screen.getByText("Builder cost so far: $5.20 of $5.00")).toBeTruthy();
+    expect(screen.getByText("Builder cost so far: $42.50")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Allow .* more/ })).toBeNull();
     await userEvent.type(screen.getByLabelText("Write to the builder"), "carry on");
-    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Allow $5 more" }));
-    expect(state.allowMore).toHaveBeenCalledWith({ id: "e3387d01", addUsd: 5 });
+    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
