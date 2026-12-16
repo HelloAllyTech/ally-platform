@@ -59,5 +59,3 @@ export const PM_SHADOW = {
   /** Similarity at which a TS card and a shadow finding count as the same idea (code check). */
   MATCH_THRESHOLD: 0.45,
 } as const;
-
-export { PmShadowStatus } from '../entity/pm-agent-shadow-run.entity';

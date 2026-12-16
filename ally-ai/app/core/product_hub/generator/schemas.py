@@ -198,16 +198,3 @@ class SubmitDrafts(_Camel):
 
     def wire(self) -> Dict[str, Any]:
         return self.model_dump(by_alias=True, mode="json")
-
-
-# --- The endpoint's answer to ally-be --------------------------------------------
-
-
-class GeneratorRunResponse(_Camel):
-    status: Literal["finished", "quiet", "budget_spent", "failed"]
-    submitted: bool = False
-    drafts: int = 0
-    estimated_cost_usd: float = 0.0
-    steps: List[Dict[str, Any]] = Field(default_factory=list)
-    refusals: List[Dict[str, Any]] = Field(default_factory=list)
-    error: Optional[str] = None
