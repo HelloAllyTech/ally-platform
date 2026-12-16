@@ -66,6 +66,9 @@ import {
   ASSISTANT_COPILOT_TURN_VOCABULARY,
   assistantCopilotVoiceProblems,
   claimsAssistantChange,
+  openedProblems,
+  withoutDisprovedClaims,
+  DISPROVED_CLAIMS,
   describeAssistantCopilotAttempt,
   isAssistantCopilotEdit,
   isAssistantCopilotLookup,
@@ -547,8 +550,20 @@ export class AssistantCopilotOrchestratorService {
             turn.refusals.length > 0 ||
             turn.openScreens.length > 0,
           claimsChange: claimsAssistantChange,
+          // FX15 B-C2: an opened screen or a refusal changes nothing; "I've added them" needs
+          // a change, a note or a card the person is deciding on.
+          claimsAgainst: () =>
+            changed().length > 0 ||
+            noted().length > 0 ||
+            turn.confirmations.length > 0,
+          rewriteReply: withoutDisprovedClaims,
+          rewriteSettles: DISPROVED_CLAIMS,
           extraProblems: async (ending) => [
             ...assistantCopilotVoiceProblems(ending),
+            ...openedProblems(String(ending.message ?? ''), {
+              interview: interviewActive,
+              openedScreen: turn.openScreens.length > 0,
+            }),
             ...(interviewActive
               ? await this.interviewProblems(chatbotId, userId, ending)
               : []),

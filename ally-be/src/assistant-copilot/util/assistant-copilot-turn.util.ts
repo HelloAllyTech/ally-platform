@@ -6,6 +6,7 @@ import {
   plural,
 } from 'src/llm-agent/runtime/agent-turn-receipt.util';
 import { AgentReplyProblem } from 'src/llm-agent/runtime/agent-turn.types';
+import { plainQuotes } from 'src/llm-agent/runtime/agent-turn-words.util';
 import { ASSISTANT_COPILOT_LIMITS } from '../constants/assistant-copilot.constants';
 import { configField } from '../config/config-fields';
 import { GROUPED_TOOL_NAMES } from '../config/grouped-tools';
@@ -319,7 +320,66 @@ const CLAIMS_A_CHANGE =
 export function claimsAssistantChange(
   text: string | null | undefined,
 ): boolean {
-  return CLAIMS_A_CHANGE.test(String(text ?? ''));
+  return CLAIMS_A_CHANGE.test(plainQuotes(String(text ?? '')));
+}
+
+/** "I've opened Events for you" (FX15 B-C2): the copilot saying it opened a screen. */
+const CLAIMS_OPENED = /\b(I'?ve|I have|I)\s+(just\s+)?opened\b/i;
+
+export function claimsOpened(text: string | null | undefined): boolean {
+  return CLAIMS_OPENED.test(plainQuotes(String(text ?? '')));
+}
+
+/**
+ * FX15 B-C2: a screen is opened only by open_screen, outside the first-time interview (whose
+ * screen opens nothing). A reply saying it opened one otherwise is held back once.
+ */
+export function openedProblems(
+  message: string,
+  turn: { interview: boolean; openedScreen: boolean },
+): AgentReplyProblem[] {
+  if (!claimsOpened(message) || (turn.openedScreen && !turn.interview)) {
+    return [];
+  }
+  return [
+    {
+      key: 'claims_opened',
+      toModel:
+        (turn.interview
+          ? 'Nothing opens during the first-time interview: the person sees where it is done ' +
+            'and goes there themselves.'
+          : 'You opened no screen this turn.') +
+        ' Do not say you opened it; say where they can do it.',
+      toUser: 'The copilot said it opened a screen, but none opened.',
+    },
+  ];
+}
+
+/** The problems `withoutDisprovedClaims` settles by taking the claim out. */
+export const DISPROVED_CLAIMS = ['claims_change', 'claims_opened'] as const;
+
+// COPY: FX15 B-C2 (new): what is left when every sentence of a reply claimed what didn't happen.
+export const NOTHING_CHANGED_YET = 'Nothing has changed yet.';
+
+const SENTENCES = /(?<=[.!?])\s+/;
+
+/**
+ * FX15 B-C2, B-C5: a reply still claiming, after being sent back once, a change or an opened
+ * screen this turn disproves: its claiming sentences are dropped, never shown with a warning.
+ */
+export function withoutDisprovedClaims(
+  message: string,
+  problemKeys: string[],
+): string | null {
+  const claims: ((sentence: string) => boolean)[] = [];
+  if (problemKeys.includes(DISPROVED_CLAIMS[0]))
+    claims.push(claimsAssistantChange);
+  if (problemKeys.includes(DISPROVED_CLAIMS[1])) claims.push(claimsOpened);
+  if (!claims.length) return null;
+  const kept = message
+    .split(SENTENCES)
+    .filter((sentence) => !claims.some((claim) => claim(sentence)));
+  return kept.join(' ').trim() || NOTHING_CHANGED_YET;
 }
 
 /** Prose that says the assistant went live, or that the copilot will put it live. */
@@ -327,7 +387,7 @@ const CLAIMS_GO_LIVE =
   /\b(I'?ve|I have|I'?ll|I will|I)\s+(just\s+)?(publish(ed)?|put (it|your (?:good bot|assistant)) live|made (it|your (?:good bot|assistant)) live|go(ne)? live|launch(ed)?)\b/i;
 
 export function claimsWentLive(text: string | null | undefined): boolean {
-  return CLAIMS_GO_LIVE.test(String(text ?? ''));
+  return CLAIMS_GO_LIVE.test(plainQuotes(String(text ?? '')));
 }
 
 /** An open-ended close the voice guide rules out (C3): "anything else?", "let me know". */

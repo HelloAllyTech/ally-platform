@@ -98,7 +98,7 @@ function setup(
               data: {
                 screen: 'safety',
                 name: 'Safety',
-                line: "I can't do that from here, but I've opened Safety for you.",
+                line: "I can't do that from here. It's done in Safety.",
                 button: 'Open Safety',
               },
             },

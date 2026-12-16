@@ -622,7 +622,7 @@ const REFUSE: AgentToolDefinition = {
 const OPEN_SCREEN: AgentToolDefinition = {
   name: 'open_screen',
   description:
-    'Open the screen where the person does it, pre-filled where possible. `screen`: one of ' +
+    'Open the screen where the person does it. Nothing on it is filled in for them. `screen`: one of ' +
     "G1–G13's screens.",
   input_schema: {
     type: 'object',
@@ -632,15 +632,6 @@ const OPEN_SCREEN: AgentToolDefinition = {
       source: {
         type: 'string',
         description: 'The source, for screen "knowledge_source".',
-      },
-      prefill: {
-        type: 'object',
-        description: 'What to fill in on that screen, as field: value.',
-      },
-      filled: {
-        type: 'string',
-        description:
-          'What you filled in, in a few plain words ("the 26 January date").',
       },
     },
     required: ['screen'],
@@ -1436,16 +1427,18 @@ export class AssistantCopilotToolsService {
           list: input.list ? String(input.list).slice(0, 80) : null,
           source: input.source ? String(input.source).slice(0, 80) : null,
         });
-        const filled = input.filled ? String(input.filled).slice(0, 120) : null;
-        const prefill =
-          input.prefill && typeof input.prefill === 'object'
-            ? (input.prefill as Record<string, unknown>)
-            : null;
         return {
           modelResult: {
             ok: true,
             shown: true,
-            note: 'The screen opens with a fixed line. Do not repeat it.',
+            // FX15 B-C2: the interview opens no screen, and no screen is filled in for them.
+            note:
+              `They see "${guideLine(name)}"` +
+              (ctx.interview
+                ? ' and nothing opens here.'
+                : `, and ${name} opens beside the chat.`) +
+              ' Do not repeat it, and do not say you opened it, filled anything in or added ' +
+              'anything: they add it there themselves.',
           },
           summary: `Opened: ${name}`,
           events: [
@@ -1454,7 +1447,7 @@ export class AssistantCopilotToolsService {
               data: {
                 screen,
                 name,
-                line: guideLine(name, prefill ? filled : null),
+                line: guideLine(name),
                 button: openButton(name),
                 ...(input.list
                   ? { list: String(input.list).slice(0, 80) }
@@ -1462,7 +1455,6 @@ export class AssistantCopilotToolsService {
                 ...(input.source
                   ? { source: String(input.source).slice(0, 80) }
                   : {}),
-                ...(prefill ? { prefill } : {}),
               },
             },
           ],

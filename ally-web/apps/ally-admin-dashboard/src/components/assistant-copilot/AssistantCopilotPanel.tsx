@@ -503,7 +503,7 @@ const AssistantCopilotThreadView: React.FC<
     onCreditsOut?.();
   }, [messages, onCreditsOut]);
 
-  // RX1 C6: "I've opened Safety for you": a screen the copilot opens in this turn opens once.
+  // RX1 C6: a screen the copilot opens in this turn opens once ("It's done in Safety.").
   const opened = useRef(new Set<string>());
   useEffect(() => {
     for (const message of messages) {

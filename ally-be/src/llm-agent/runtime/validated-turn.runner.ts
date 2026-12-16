@@ -17,6 +17,7 @@ import {
   describeToolFailure,
   joinCallsToResults,
 } from './agent-turn-receipt.util';
+import { plainQuotes } from './agent-turn-words.util';
 
 /**
  * A validated turn: the reply reaches the person only once it is true.
@@ -372,7 +373,12 @@ export async function* runValidatedTurn(
       turn,
       ending,
       rewritten ?? message,
-      problems.map((problem) => problem.toUser),
+      problems
+        .filter(
+          (problem) =>
+            !rewritten || !agent.rewriteSettles?.includes(problem.key),
+        )
+        .map((problem) => problem.toUser),
     );
     return;
   }
@@ -588,7 +594,8 @@ async function replyProblems(
   }
 
   const moved = agent.stateMoved();
-  if (agent.claimsChange(message) && !moved) {
+  const changed = agent.claimsAgainst ? agent.claimsAgainst() : moved;
+  if (agent.claimsChange(plainQuotes(message)) && !changed) {
     problems.push({
       key: 'claims_change',
       toModel:

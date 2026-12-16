@@ -189,8 +189,13 @@ export interface ValidatedTurnAgent {
   unchangedField?: string;
   /** Whether what the agent builds has moved since the turn started. */
   stateMoved: () => boolean;
-  /** The reply says something changed. Checked against `stateMoved`. */
+  /** The reply says something changed. Checked against `claimsAgainst`, else `stateMoved`. */
   claimsChange: (message: string) => boolean;
+  /**
+   * FX15 B-C2: what a claimed change is checked against, when narrower than `stateMoved`: an
+   * opened screen moves the turn on but changes nothing, so "I've added them" stays a claim.
+   */
+  claimsAgainst?: () => boolean;
   /** The agent's own checks on a reply (a claim it can verify against its state). */
   extraProblems?: (ending: AgentTurnEnding) => Promise<AgentReplyProblem[]>;
   /**
@@ -199,6 +204,11 @@ export interface ValidatedTurnAgent {
    * claim the agent can disprove in code, such as "Done" while its own confirm card waits.
    */
   rewriteReply?: (message: string, problemKeys: string[]) => string | null;
+  /**
+   * FX15 B-C2: the problems a rewrite settles (it took the claim out): shown as no warning when
+   * the reply was rewritten. Others stay on the receipt.
+   */
+  rewriteSettles?: readonly string[];
 
   /** Run one tool. A throw becomes a failed result the model can repair from. */
   execute: (

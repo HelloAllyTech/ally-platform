@@ -78,3 +78,14 @@ export function userWordsToApply(
   }
   return text && !isAcknowledgement(text) ? text : null;
 }
+
+/**
+ * FX15 B-C2, B-C5: the text with typographic quotes made plain, for checks written with `'` and
+ * `"`. Models write "I’ve noted…" as often as "I've noted…", and a check that reads only one
+ * spelling lets the other through. Only the checks read it; the reply goes out as written.
+ */
+export function plainQuotes(text: string): string {
+  return text
+    .replace(/[\u2018\u2019\u201B\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u201F\u2033]/g, '"');
+}

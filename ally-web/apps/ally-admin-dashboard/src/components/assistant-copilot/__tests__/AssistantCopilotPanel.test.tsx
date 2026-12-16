@@ -307,7 +307,7 @@ describe("AssistantCopilotPanel", () => {
             {
               screen: "contacts",
               name: "Contacts",
-              line: "I can't do that from here, but I've opened Contacts for you.",
+              line: "I can't do that from here. It's done in Contacts.",
               button: "Open Contacts",
             },
           ],
