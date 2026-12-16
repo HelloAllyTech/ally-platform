@@ -9,6 +9,10 @@ jest.mock('../new-analytical-agent.service', () => ({
 jest.mock('langchain', () => ({
   createAgent: jest.fn(),
   toolStrategy: jest.fn((schema: unknown) => schema),
+  createMiddleware: jest.fn((config: unknown) => config),
+  ToolMessage: class {
+    constructor(public fields: unknown) {}
+  },
   HumanMessage: class {
     constructor(public content: string) {}
   },
@@ -664,6 +668,19 @@ describe('AnalyticsAuditAgentService', () => {
       expect(tools.map((t) => t.name)).toEqual([
         'bigQuery_execute_sql_readonly',
       ]);
+    });
+
+    it('puts the personal-data guard on the auditor, which runs queries too', async () => {
+      const { service } = build([row('m1', 'Q?', 'A.')]);
+
+      await (
+        await service.startAudit()
+      )?.done;
+
+      const { middleware } = (createAgent as jest.Mock).mock.calls[0][0] as {
+        middleware: { name: string }[];
+      };
+      expect(middleware.map((m) => m.name)).toEqual(['PersonalDataGuard']);
     });
   });
 

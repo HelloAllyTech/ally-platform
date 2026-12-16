@@ -32,6 +32,7 @@ import {
   getLlm,
   getMcpClient,
 } from './new-analytical-agent.service';
+import { createPersonalDataGuardMiddleware } from '../util/personal-data-guard.util';
 
 const auditSchema = z.object({
   verdict: z.enum(['correct', 'minor_issues', 'incorrect', 'unverifiable']),
@@ -430,6 +431,8 @@ export class AnalyticsAuditAgentService {
       ),
       responseFormat: toolStrategy(auditSchema),
       tools,
+      // The auditor re-runs queries too, so it gets the same personal-data guard.
+      middleware: [createPersonalDataGuardMiddleware()],
     });
   }
 

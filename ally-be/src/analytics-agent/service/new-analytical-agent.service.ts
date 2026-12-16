@@ -28,6 +28,7 @@ import {
 } from './analytical-agent-trace';
 import { createDatalyzeTaskTokenMiddleware } from '../util/datalyze-task-token.util';
 import { analyticsGoogleAuthOptions } from '../util/analytics-google-credentials.util';
+import { createPersonalDataGuardMiddleware } from '../util/personal-data-guard.util';
 
 const logger = new Logger('AnalyticalAgent');
 
@@ -442,7 +443,6 @@ export const AVAILABLE_TABLES = {
     'stg_user_groups_pk_test.yml',
   'ally-analytics-prod.dbt_dev_staging.stg_user_progress':
     'stg_user_progress_pk_test.yml',
-  'ally-analytics-prod.dbt_dev_staging.stg_users': 'stg_users_pk_test.yml',
   'ally-analytics-prod.dbt_dev_staging.stg_wm_recall_judgments':
     'stg_wm_recall_judgments_pk_test.yml',
   'ally-analytics-prod.dbt_dev_staging.stg_wm_recall_selections':
@@ -497,7 +497,8 @@ function buildInputMessages(
   return [
     new HumanMessage(
       'Earlier in this conversation (context only - use it to resolve references like "that" or "the same period"; ' +
-        're-run queries rather than reusing numbers from it):\n\n' +
+        're-run queries rather than reusing numbers from it. If an earlier answer was questions put to the user and the current ' +
+        'question is their reply, what the reply says is settled: do not ask about it again):\n\n' +
         `${transcript}\n\n---\n\nCurrent question: ${query}`,
     ),
   ];
@@ -623,6 +624,9 @@ export async function invokeAnalyticalAgent(
   const systemPrompt = AGENT_SYSTEM_PROMPT.replace(
     '{{AVAILABLE_TABLES}}',
     Object.keys(AVAILABLE_TABLES).join('\n'),
+  ).replace('{{TODAY}}', () =>
+    // IST, the zone the warehouse's *_date_ist columns use; en-CA formats as YYYY-MM-DD.
+    new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
   );
   const agent = createAgent({
     model: getLlm(),
@@ -630,7 +634,11 @@ export async function invokeAnalyticalAgent(
     responseFormat: toolStrategy(outputSchema),
     tools,
     // Fills in Datalyze's task token itself; a hand-copied token kept failing its signature check.
-    middleware: [createDatalyzeTaskTokenMiddleware()],
+    // Plus the personal-data guard: no name or contact details leave through a query, whoever asks.
+    middleware: [
+      createDatalyzeTaskTokenMiddleware(),
+      createPersonalDataGuardMiddleware(),
+    ],
   });
 
   const inputMessages = buildInputMessages(query, history);
