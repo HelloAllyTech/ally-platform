@@ -208,6 +208,9 @@ const ERRORS = {
     'That turn came back empty. Nothing was changed. Send your message again.',
   provider:
     'The copilot could not reach its AI model. Nothing was lost; try again in a minute.',
+  // FX15 F8 (D-14). COPY: needs approval
+  interrupted:
+    'This reply stopped when the page closed. Anything it saved is listed under this message. Send your message again to carry on.',
 };
 
 interface CopilotTurnState extends ValidatedTurnState {
@@ -515,180 +518,206 @@ export class AssistantCopilotOrchestratorService {
         .filter((r) => r.name === 'record_decision' && r.result?.ok)
         .map(() => 'Decision note added');
 
+    // FX15 F8 (D-14): a turn always settles its row. The page closing mid-turn (a reload, a
+    // closed tab, a dropped connection) ends this generator at a `yield`, before the final
+    // checkpoint below; the row then stayed `streaming` and every reload showed "Thinking".
+    let settled = false;
     try {
-      yield* runValidatedTurn(
-        {
-          agentName: 'The copilot',
-          userNoun: ASSISTANT_COPILOT_TURN_VOCABULARY.userNoun,
-          logTag: `[ASSISTANT_COPILOT] chatbot=${chatbotId}`,
-          provider,
-          model,
-          system,
-          messages,
-          tools: () =>
-            this.tools.definitions({ interview: ctx.interview, book }),
-          maxIterations: ASSISTANT_COPILOT_LIMITS.maxToolIterations,
-          maxTokens: ASSISTANT_COPILOT_LIMITS.maxTokens,
-          maxRetries: ASSISTANT_COPILOT_LIMITS.maxRetries,
-          closingTool: ASSISTANT_COPILOT_TURN_VOCABULARY.closingTool,
-          askingTool: ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool,
-          isEdit: isAssistantCopilotEdit,
-          isResearch: isAssistantCopilotLookup,
-          // P5: an interview step (skip, resume, change an earlier answer) is a move in the
-          // interview, not words the copilot must apply to a setting.
-          userWordsToApply:
-            input.interview?.skip ||
-            input.interview?.resume ||
-            input.interview?.revisit
-              ? null
-              : userWordsToApply(userContent, input.answer),
-          unchangedField: ASSISTANT_COPILOT_TURN_VOCABULARY.unchangedField,
-          // A confirm card is a change the person is now deciding on.
-          stateMoved: () =>
-            changed().length > 0 ||
-            noted().length > 0 ||
-            turn.confirmations.length > 0 ||
-            turn.refusals.length > 0 ||
-            turn.openScreens.length > 0,
-          claimsChange: claimsAssistantChange,
-          // FX15 B-C2: an opened screen or a refusal changes nothing; "I've added them" needs
-          // a change, a note or a card the person is deciding on.
-          claimsAgainst: () =>
-            changed().length > 0 ||
-            noted().length > 0 ||
-            turn.confirmations.length > 0,
-          rewriteReply: withoutDisprovedClaims,
-          rewriteSettles: DISPROVED_CLAIMS,
-          checksSpokenAbout: true,
-          extraProblems: async (ending) => [
-            ...assistantCopilotVoiceProblems(ending),
-            ...openedProblems(String(ending.message ?? ''), {
-              interview: interviewActive,
-              openedScreen: turn.openScreens.length > 0,
-            }),
-            ...(interviewActive
-              ? await this.interviewProblems(chatbotId, userId, ending)
-              : []),
-          ],
-          execute: (name, toolInput) =>
-            this.tools.execute(name, toolInput, ctx),
-          describeAttempt: describeAssistantCopilotAttempt,
-          // Confirm cards wait for the reply, like questions.
-          holdUntilDelivered: (frame) =>
-            frame.event === 'question' || frame.event === 'confirm',
-          onToolFrame: (frame) => {
-            if (frame.event === 'change') turn.changes.push(frame.data);
-            if (frame.event === 'confirm') turn.confirmations.push(frame.data);
-            if (frame.event === 'try_it') turn.tryIts.push(frame.data);
-            if (frame.event === 'open_step') turn.openSteps.push(frame.data);
-            // RX1 C6: the fixed line and its button reach the owner, live and after a reload.
-            if (frame.event === 'refusal') turn.refusals.push(frame.data);
-            if (frame.event === 'open_screen')
-              turn.openScreens.push(frame.data);
-            if (frame.event === 'heads_up') turn.headsUps.push(frame.data);
-            if (frame.event === 'quotes') {
-              for (const q of (frame.data?.quotes ?? []) as {
-                id: string;
-                ref: string;
-              }[]) {
-                turn.quotes.push({ id: q.id, ref: q.ref });
+      try {
+        yield* runValidatedTurn(
+          {
+            agentName: 'The copilot',
+            userNoun: ASSISTANT_COPILOT_TURN_VOCABULARY.userNoun,
+            logTag: `[ASSISTANT_COPILOT] chatbot=${chatbotId}`,
+            provider,
+            model,
+            system,
+            messages,
+            tools: () =>
+              this.tools.definitions({ interview: ctx.interview, book }),
+            maxIterations: ASSISTANT_COPILOT_LIMITS.maxToolIterations,
+            maxTokens: ASSISTANT_COPILOT_LIMITS.maxTokens,
+            maxRetries: ASSISTANT_COPILOT_LIMITS.maxRetries,
+            closingTool: ASSISTANT_COPILOT_TURN_VOCABULARY.closingTool,
+            askingTool: ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool,
+            isEdit: isAssistantCopilotEdit,
+            isResearch: isAssistantCopilotLookup,
+            // P5: an interview step (skip, resume, change an earlier answer) is a move in the
+            // interview, not words the copilot must apply to a setting.
+            userWordsToApply:
+              input.interview?.skip ||
+              input.interview?.resume ||
+              input.interview?.revisit
+                ? null
+                : userWordsToApply(userContent, input.answer),
+            unchangedField: ASSISTANT_COPILOT_TURN_VOCABULARY.unchangedField,
+            // A confirm card is a change the person is now deciding on.
+            stateMoved: () =>
+              changed().length > 0 ||
+              noted().length > 0 ||
+              turn.confirmations.length > 0 ||
+              turn.refusals.length > 0 ||
+              turn.openScreens.length > 0,
+            claimsChange: claimsAssistantChange,
+            // FX15 B-C2: an opened screen or a refusal changes nothing; "I've added them" needs
+            // a change, a note or a card the person is deciding on.
+            claimsAgainst: () =>
+              changed().length > 0 ||
+              noted().length > 0 ||
+              turn.confirmations.length > 0,
+            rewriteReply: withoutDisprovedClaims,
+            rewriteSettles: DISPROVED_CLAIMS,
+            checksSpokenAbout: true,
+            extraProblems: async (ending) => [
+              ...assistantCopilotVoiceProblems(ending),
+              ...openedProblems(String(ending.message ?? ''), {
+                interview: interviewActive,
+                openedScreen: turn.openScreens.length > 0,
+              }),
+              ...(interviewActive
+                ? await this.interviewProblems(chatbotId, userId, ending)
+                : []),
+            ],
+            execute: (name, toolInput) =>
+              this.tools.execute(name, toolInput, ctx),
+            describeAttempt: describeAssistantCopilotAttempt,
+            // Confirm cards wait for the reply, like questions.
+            holdUntilDelivered: (frame) =>
+              frame.event === 'question' || frame.event === 'confirm',
+            onToolFrame: (frame) => {
+              if (frame.event === 'change') turn.changes.push(frame.data);
+              if (frame.event === 'confirm')
+                turn.confirmations.push(frame.data);
+              if (frame.event === 'try_it') turn.tryIts.push(frame.data);
+              if (frame.event === 'open_step') turn.openSteps.push(frame.data);
+              // RX1 C6: the fixed line and its button reach the owner, live and after a reload.
+              if (frame.event === 'refusal') turn.refusals.push(frame.data);
+              if (frame.event === 'open_screen')
+                turn.openScreens.push(frame.data);
+              if (frame.event === 'heads_up') turn.headsUps.push(frame.data);
+              if (frame.event === 'quotes') {
+                for (const q of (frame.data?.quotes ?? []) as {
+                  id: string;
+                  ref: string;
+                }[]) {
+                  turn.quotes.push({ id: q.id, ref: q.ref });
+                }
               }
-            }
-          },
-          toolResultData: (name, outcome) => ({
-            name,
-            summary: outcome.summary,
-            ok: outcome.modelResult?.ok !== false,
-          }),
-          recordUsage: (usage, iteration) => {
-            void this.metering.record({
-              chatbotId,
-              creatorUserId,
-              runId: assistantRow.id,
-              step: iteration,
-              provider: providerName,
-              model,
-              usage,
-              taskId: interviewActive
-                ? ASSISTANT_COPILOT_AI_TASKS.INTERVIEW_TURN
-                : ASSISTANT_COPILOT_AI_TASKS.TURN,
-              llmTask: interviewActive
-                ? LlmTask.ASSISTANT_COPILOT_INTERVIEW_TURN
-                : LlmTask.ASSISTANT_COPILOT_TURN,
-            });
-          },
-          checkpoint,
-          truncationNudge: TRUNCATION_NUDGE,
-          errors: {
-            truncated: {
-              code: ASSISTANT_COPILOT_ERROR_CODES.TRUNCATED,
-              message: ERRORS.truncated,
             },
-            invalidToolCall: {
-              code: ASSISTANT_COPILOT_ERROR_CODES.INVALID_TOOL_CALL,
-              message: ERRORS.invalidToolCall,
+            toolResultData: (name, outcome) => ({
+              name,
+              summary: outcome.summary,
+              ok: outcome.modelResult?.ok !== false,
+            }),
+            recordUsage: (usage, iteration) => {
+              void this.metering.record({
+                chatbotId,
+                creatorUserId,
+                runId: assistantRow.id,
+                step: iteration,
+                provider: providerName,
+                model,
+                usage,
+                taskId: interviewActive
+                  ? ASSISTANT_COPILOT_AI_TASKS.INTERVIEW_TURN
+                  : ASSISTANT_COPILOT_AI_TASKS.TURN,
+                llmTask: interviewActive
+                  ? LlmTask.ASSISTANT_COPILOT_INTERVIEW_TURN
+                  : LlmTask.ASSISTANT_COPILOT_TURN,
+              });
+            },
+            checkpoint,
+            truncationNudge: TRUNCATION_NUDGE,
+            errors: {
+              truncated: {
+                code: ASSISTANT_COPILOT_ERROR_CODES.TRUNCATED,
+                message: ERRORS.truncated,
+              },
+              invalidToolCall: {
+                code: ASSISTANT_COPILOT_ERROR_CODES.INVALID_TOOL_CALL,
+                message: ERRORS.invalidToolCall,
+              },
             },
           },
-        },
-        turn,
-      );
-    } catch (error) {
-      const failure = classifyAgentProviderError(error);
-      this.logger.error(
-        `Copilot turn failed for ${chatbotId} on ${providerName}/${model} (${failure}): ${describeAgentProviderError(error)}`,
-      );
-      turn.errored = true;
-      turn.error = ERRORS.provider;
-      turn.errorCode = ASSISTANT_COPILOT_ERROR_CODES.PROVIDER_FAILED;
-      yield errorFrame(turn.errorCode, turn.error);
-    }
+          turn,
+        );
+      } catch (error) {
+        const failure = classifyAgentProviderError(error);
+        this.logger.error(
+          `Copilot turn failed for ${chatbotId} on ${providerName}/${model} (${failure}): ${describeAgentProviderError(error)}`,
+        );
+        turn.errored = true;
+        turn.error = ERRORS.provider;
+        turn.errorCode = ASSISTANT_COPILOT_ERROR_CODES.PROVIDER_FAILED;
+        yield errorFrame(turn.errorCode, turn.error);
+      }
 
-    if (!turn.delivered) yield* flushHeldFrames(turn);
-    if (!turn.errored && changed().length && mistakesBefore) {
-      for (const frame of await this.headsUpsAfter(
-        chatbotId,
-        mistakesBefore,
-        turn,
-      )) {
-        turn.headsUps.push(frame.data);
-        yield frame;
+      if (!turn.delivered) yield* flushHeldFrames(turn);
+      if (!turn.errored && changed().length && mistakesBefore) {
+        for (const frame of await this.headsUpsAfter(
+          chatbotId,
+          mistakesBefore,
+          turn,
+        )) {
+          turn.headsUps.push(frame.data);
+          yield frame;
+        }
+      }
+      if (!turn.errored && !turn.reply && !turn.questions.length) {
+        const worked = turn.toolCalls.length > 0;
+        turn.errored = true;
+        turn.errorCode = worked
+          ? ASSISTANT_COPILOT_ERROR_CODES.NO_REPLY
+          : ASSISTANT_COPILOT_ERROR_CODES.PROVIDER_FAILED;
+        turn.error = worked ? ERRORS.noReply : ERRORS.empty;
+        yield errorFrame(turn.errorCode, turn.error);
+      }
+
+      turn.receipt = buildAgentTurnReceipt({
+        calls: joinCallsToResults(turn.toolCalls, turn.toolResults),
+        vocabulary: ASSISTANT_COPILOT_RECEIPT_VOCABULARY,
+        changed: changed(),
+        noted: noted(),
+        warnings: turn.warnings,
+        // FX15 B-C3: why nothing changed is written for the check, about "the author" or "they"
+        // ("the latest message repeated the clinic details…"); the owner never sees it. The
+        // reply says what happened, and the receipt that nothing changed.
+        unchangedBecause: null,
+      });
+      if (turn.unchangedBecause) {
+        this.logger.info(
+          `Copilot ${chatbotId}: unchanged because ${clipText(turn.unchangedBecause, 200)}`,
+        );
+      }
+      await checkpoint(true);
+      settled = true;
+      yield {
+        event: 'receipt',
+        data: turn.receipt as unknown as Record<string, any>,
+      };
+      yield {
+        event: 'done',
+        data: { messageSeq: assistantRow.seq, messageId: assistantRow.id },
+      };
+    } finally {
+      if (!settled) {
+        this.logger.info(
+          `Copilot ${chatbotId}: the stream closed mid-turn; row ${assistantRow.id} settled as interrupted`,
+        );
+        turn.errored = true;
+        turn.errorCode = ASSISTANT_COPILOT_ERROR_CODES.INTERRUPTED;
+        turn.error = ERRORS.interrupted;
+        turn.receipt = buildAgentTurnReceipt({
+          calls: joinCallsToResults(turn.toolCalls, turn.toolResults),
+          vocabulary: ASSISTANT_COPILOT_RECEIPT_VOCABULARY,
+          changed: changed(),
+          noted: noted(),
+          warnings: turn.warnings,
+          unchangedBecause: null,
+        });
+        await checkpoint(true);
       }
     }
-    if (!turn.errored && !turn.reply && !turn.questions.length) {
-      const worked = turn.toolCalls.length > 0;
-      turn.errored = true;
-      turn.errorCode = worked
-        ? ASSISTANT_COPILOT_ERROR_CODES.NO_REPLY
-        : ASSISTANT_COPILOT_ERROR_CODES.PROVIDER_FAILED;
-      turn.error = worked ? ERRORS.noReply : ERRORS.empty;
-      yield errorFrame(turn.errorCode, turn.error);
-    }
-
-    turn.receipt = buildAgentTurnReceipt({
-      calls: joinCallsToResults(turn.toolCalls, turn.toolResults),
-      vocabulary: ASSISTANT_COPILOT_RECEIPT_VOCABULARY,
-      changed: changed(),
-      noted: noted(),
-      warnings: turn.warnings,
-      // FX15 B-C3: why nothing changed is written for the check, about "the author" or "they"
-      // ("the latest message repeated the clinic details…"); the owner never sees it. The
-      // reply says what happened, and the receipt that nothing changed.
-      unchangedBecause: null,
-    });
-    if (turn.unchangedBecause) {
-      this.logger.info(
-        `Copilot ${chatbotId}: unchanged because ${clipText(turn.unchangedBecause, 200)}`,
-      );
-    }
-    await checkpoint(true);
-    yield {
-      event: 'receipt',
-      data: turn.receipt as unknown as Record<string, any>,
-    };
-    yield {
-      event: 'done',
-      data: { messageSeq: assistantRow.seq, messageId: assistantRow.id },
-    };
   }
 
   // ── pieces ─────────────────────────────────────────────────────────────

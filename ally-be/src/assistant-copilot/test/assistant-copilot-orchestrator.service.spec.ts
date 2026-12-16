@@ -270,6 +270,37 @@ describe('AssistantCopilotOrchestratorService', () => {
     });
   });
 
+  it('FX15 F8 (D-14): the page closing mid-turn settles the row, never leaves it "Thinking"', async () => {
+    const t = setup({
+      passes: [
+        {
+          content: [
+            tool('c1', 'change_setting', { field: 'tone', value: 'formal' }),
+          ],
+          stopReason: 'tool_use',
+        },
+        {
+          content: [tool('f1', 'finish_turn', { message: 'Done.' })],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    // The SSE helper stops reading when the client goes (`break` returns the generator).
+    const stream = t.service.streamTurn('bot', { message: 'make it formal' }, 5);
+    for await (const frame of stream) {
+      if (frame.event === 'change') break;
+    }
+    const assistant = t.rows[1];
+    expect(assistant.metadata).toMatchObject({
+      streaming: false,
+      errored: true,
+      errorCode: 'interrupted',
+      changes: [expect.anything()],
+    });
+    expect(assistant.metadata.errorMessage).toMatch(/page closed/);
+    expect(assistant.metadata.receipt.changed).toEqual(['Tone updated']);
+  });
+
   it('RX1 C6: keeps a refusal and an opened screen on the turn, so the owner sees the line and its button', async () => {
     const t = setup({
       passes: [
