@@ -1176,8 +1176,9 @@
   background: var(--ally-surface);
 }
 .ally-ws__col-split--preview {
-  flex: 0 0 var(--ws-preview, 26%);
-  min-width: 240px;
+  flex: 0 0 var(--ws-preview, 40%);
+  /* FX15 F8: no column under 420px; the shell stacks below the split's width. */
+  min-width: 420px;
 }
 .ally-ws__split-handle {
   position: relative;
@@ -1269,7 +1270,7 @@
 }
 .ally-ws__col-split--chat {
   flex: 1 1 0;
-  min-width: 260px;
+  min-width: 420px;
 }
 /* With the Copilot off the form takes whatever the preview leaves. */
 .ally-ws--split[data-split="form-only"] .ally-ws__split-form {
@@ -1340,6 +1341,11 @@
 }
 .ally-ws--split .ally-ws__col-split {
   min-height: 0;
+}
+/* FX15 F8: the two columns never go under 420px (the rule above would let them). */
+.ally-ws--split .ally-ws__col-split--preview,
+.ally-ws--split .ally-ws__col-split--chat {
+  min-width: 420px;
 }
 
 /*
