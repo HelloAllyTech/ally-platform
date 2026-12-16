@@ -73,6 +73,7 @@ import {
   describeAssistantCopilotAttempt,
   isAssistantCopilotEdit,
   isAssistantCopilotLookup,
+  isModelMistake,
   renderCopilotRequest,
 } from '../util/assistant-copilot-turn.util';
 import { AssistantCopilotAccessService } from './assistant-copilot-access.service';
@@ -566,6 +567,8 @@ export class AssistantCopilotOrchestratorService {
               noted().length > 0 ||
               turn.confirmations.length > 0,
             rewriteReply: withoutDisprovedClaims,
+            isModelMistake: (result) =>
+              isModelMistake(String(result?.error ?? '')),
             rewriteSettles: DISPROVED_CLAIMS,
             checksSpokenAbout: true,
             extraProblems: async (ending) => [
