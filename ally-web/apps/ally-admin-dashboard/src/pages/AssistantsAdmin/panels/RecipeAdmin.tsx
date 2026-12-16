@@ -82,7 +82,7 @@ const SafetyModelsFor: React.FC<{ botId: string }> = ({ botId }) => {
           <ul data-testid="safety-models-history">
             {data.checks.map(c => (
               <li key={c.id}>
-                {S.job[c.job] ?? c.job}: {c.modelTo} · {c.status}
+                {c.label}: {c.modelTo} · {c.status}
                 {c.appliedAt
                   ? ` · ${fill(G.applied, { date: c.appliedAt.slice(0, 10), person: "" })}`
                   : ""}
@@ -109,7 +109,7 @@ const SafetyJob: React.FC<{
   const [start, { isLoading }] = useStartSafetyCheckMutation();
   const [reset] = useResetSafetyModelMutation();
   const current = job.model ?? job.allyModel ?? "";
-  const label = S.job[job.job] ?? job.job;
+  const label = job.label;
   const changing = model && model !== current;
 
   const run = async () => {
@@ -132,9 +132,14 @@ const SafetyJob: React.FC<{
         value={model}
         options={models.map(m => ({ value: m, label: m }))}
         onChange={setModel}
-        disabled={!job.routed}
+        disabled={!job.routed || !job.overridable}
         testId={`safety-job-${job.job}-model`}
       />
+      {!job.overridable && (
+        <p className="ally-field__hint" data-testid={`safety-job-${job.job}-fixed`}>
+          {G.notOverridable}
+        </p>
+      )}
       {changing && (
         <div role="alert" data-testid={`safety-job-${job.job}-warning`}>
           <p className="ally-field__label">{fill(G.warningTitle, { bot: botName })}</p>

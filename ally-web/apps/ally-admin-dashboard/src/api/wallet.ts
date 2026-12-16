@@ -59,6 +59,8 @@ export type PrivacyLevel = "strict" | "standard" | "open";
 export interface ModelChoiceView {
   mode: "standard" | "own";
   groups: Partial<Record<UsageGroup, string>>;
+  /** MESH3-FX C: `parts` while each part's AI and cost block sets its model; read-only here. */
+  setBy?: "groups" | "parts";
 }
 
 /** The creator's view of a bot's AI and costs card. */

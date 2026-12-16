@@ -43,9 +43,10 @@ const VIEW = {
     part({ ref: "memory", screenPart: "memory", setting: { model: "openai/gpt-5.4" } }),
     part({ ref: "settings:tone", screenPart: "instructions", hasModel: false }),
     part({
-      ref: "safety:chatbot-crisis-check",
+      ref: "safety:crisis-check",
       screenPart: "safety",
-      label: "chatbot-crisis-check",
+      // MESH3-FX C: the server sends the catalogue's label; the screen shows it as sent.
+      label: "Spots someone in crisis",
       locked: true,
       effective: { model: "openai/gpt-5.4-mini", source: "ally" },
       costPerReplyMicros: null,
@@ -97,6 +98,7 @@ describe("MESH3 AI and cost block", () => {
     expect(block.getAttribute("data-locked")).toBe("true");
     expect(block.textContent).toContain("Set by Ally.");
     expect(block.textContent).toContain("Spots someone in crisis");
+    expect(block.textContent).not.toMatch(/crisis-check|whatsapp-crisis/);
     expect(screen.queryByText("Change")).toBeNull();
   });
 

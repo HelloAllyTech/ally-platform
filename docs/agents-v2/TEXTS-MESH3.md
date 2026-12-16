@@ -152,14 +152,17 @@ English only (admin dashboard). **Nothing here is sent to people chatting with a
 | `lever.ai_bot_time` | Replies within {n} seconds | Approved |
 | `lever.refusedSafety` | I can't change the safety models. Only Ally can, to keep people safe. | Approved |
 
-## 7. MESH3-FX: proposed, waiting for approval
+## 7. MESH3-FX: approved by Shehbaz on 16 Dec ("everything approved"), rows marked Proposed since then wait for the next look
 
 New or changed texts from `chunk-mesh3fx.md`. **None is shown until approved**; the code keeps today's words meanwhile.
 
 | Key | Text | Why | Status |
 |---|---|---|---|
-| `err.reference` | Reference: {id} | Cause A4. Under any "Something went wrong" message, so a builder can quote it and staff can find the log lines (`requestId`). | Proposed |
-| `embed.retry` | Try again | Cause B5. The button under a re-read that stopped. Meanwhile the block shows the approved `embed.start` ("Re-read now") there. | Proposed |
-| `embed.reason.documents_failed` | Some documents couldn't be read. | Cause B5. Under `embed.failed`, when the job's reason is `documents_failed`. Not shown until approved. | Proposed |
-| `embed.reason.interrupted` | It was interrupted before it finished. | Cause B5. For `lease_expired` (its worker stopped) and `interrupted` (the one-time migration). Not shown until approved. | Proposed |
-| `embed.reason.error` | Something went wrong on our side. | Cause B5. For `error`. Not shown until approved. | Proposed |
+| `err.reference` | Reference: {id} | Cause A4. Under any "Something went wrong" message, so a builder can quote it and staff can find the log lines (`requestId`). | Approved |
+| `embed.retry` | Try again | Cause B5. The button under a re-read that stopped. Meanwhile the block shows the approved `embed.start` ("Re-read now") there. | Approved |
+| `embed.reason.documents_failed` | Some documents couldn't be read. | Cause B5. Under `embed.failed`, when the job's reason is `documents_failed`. Not shown until approved. | Approved |
+| `embed.reason.interrupted` | It was interrupted before it finished. | Cause B5. For `lease_expired` (its worker stopped) and `interrupted` (the one-time migration). Not shown until approved. | Approved |
+| `embed.reason.error` | Something went wrong on our side. | Cause B5. For `error`. Not shown until approved. | Approved |
+| `ai.modelsPerPart` | Each part's model is set in its own AI and cost block. | Cause C2. On the MESH2 AI and costs card, under its read-only models, while the recipe is on. | Proposed |
+| `safety.entry.rule-check` | Checks answers keep to the safety rules | Cause C3. The catalogue label for the safety judges (`apply-safety-judge`, `safety-rule-judge`), which showed as raw ids. | Proposed |
+| `guard.notOverridable` | Ally can't change this safety model yet. | Cause C3. Under the reply check's picker in Ally admin (and the server's `not_overridable` refusal). | Proposed |

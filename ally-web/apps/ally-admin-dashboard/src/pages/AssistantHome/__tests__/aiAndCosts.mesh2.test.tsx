@@ -135,6 +135,24 @@ describe("MESH2 AI and costs card", () => {
     expect(screen.queryByTestId("ai-costs-model-safety")).toBeNull();
   });
 
+  it("shows the models read-only while each part sets its own, and never sends them (MESH3-FX C)", async () => {
+    h.setAi.mockReturnValue(ok({}));
+    h.aiCosts = {
+      ...FULL,
+      modelChoice: { mode: "own", groups: { answering: "openai/gpt-5.4-mini" }, setBy: "parts" },
+    };
+    render(<AiAndCosts {...props} />);
+    expect(screen.getByTestId("ai-costs-models-by-parts")).toBeTruthy();
+    expect(screen.queryByTestId("ai-costs-models-own")).toBeNull();
+    expect(screen.getByTestId("ai-costs-model-answering").textContent).toContain(
+      "openai/gpt-5.4-mini",
+    );
+    expect(screen.getByText("Each part's model is set in its own AI and cost block.")).toBeTruthy();
+    fireEvent.submit(screen.getByTestId("ai-costs-settings"));
+    await waitFor(() => expect(h.setAi).toHaveBeenCalled());
+    expect(h.setAi.mock.calls[0][0]).not.toHaveProperty("modelChoice");
+  });
+
   it("says when the bot is paused at its limit or on a refused key", () => {
     h.aiCosts = {
       ...FULL,

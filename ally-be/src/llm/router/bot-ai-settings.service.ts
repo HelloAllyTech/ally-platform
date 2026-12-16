@@ -16,6 +16,8 @@ import {
 import { asPrivacyLevel, defaultPrivacyForPack } from './privacy';
 import { builderMayChoose, ROUTER_TABLE } from './router-table.constants';
 import { ModelChoice, PrivacyLevel } from './router.types';
+import { recipeEnabled } from './recipe/recipe-switch';
+import { jobsForPart, parseRecipe, Recipe } from './recipe/recipe.types';
 
 /** A group of jobs a builder may pick one model for. Never crisis or safety. */
 export interface ChoosableGroup {
@@ -44,6 +46,12 @@ export interface BotAiSettingsView {
     mode: 'standard' | 'own';
     /** The model picked per group (OpenRouter id); a group left out uses Ally's. */
     groups: Partial<Record<UsageGroup, string>>;
+    /**
+     * MESH3-FX C: where models are set. `parts` while the recipe is on: each part's AI and cost
+     * block is the one home of its model, these groups are worked out from the parts, and a
+     * write here is refused.
+     */
+    setBy: 'groups' | 'parts';
   };
   groups: ChoosableGroup[];
   /** The models this bot may use: Ally's list, narrowed by the account's own list. */
@@ -58,6 +66,41 @@ export interface BotAiSettingsInput {
     mode: 'standard' | 'own';
     groups?: Partial<Record<string, string | null>>;
   };
+}
+
+/** MESH2: the model picked per group, from the stored model per job. */
+function groupsFromChoice(
+  choice: ModelChoice,
+): Partial<Record<UsageGroup, string>> {
+  const groups: Partial<Record<UsageGroup, string>> = {};
+  if (choice.mode !== 'own') return groups;
+  for (const { group, jobs } of CHOOSABLE_GROUPS) {
+    const picked = jobs.map((job) => choice.jobs?.[job]).find(Boolean);
+    if (picked) groups[group] = toOpenRouterModel(picked);
+  }
+  return groups;
+}
+
+/**
+ * MESH3-FX C: the groups worked out from the recipe's parts while it is on. A group shows the
+ * model of the first part that routes one of its jobs, else what MESH2 stored for that job (the
+ * part's "bot default"), so the card and the parts never disagree.
+ */
+export function groupsFromParts(
+  recipe: Recipe,
+  choice: ModelChoice,
+): Partial<Record<UsageGroup, string>> {
+  const fallback = groupsFromChoice(choice);
+  const groups: Partial<Record<UsageGroup, string>> = {};
+  for (const { group, jobs } of CHOOSABLE_GROUPS) {
+    const part = Object.entries(recipe.parts).find(
+      ([ref, setting]) =>
+        setting?.model && jobsForPart(ref).some((job) => jobs.includes(job)),
+    );
+    const model = part?.[1]?.model ?? fallback[group];
+    if (model) groups[group] = toOpenRouterModel(model);
+  }
+  return groups;
 }
 
 /**
@@ -75,22 +118,24 @@ export class BotAiSettingsService {
 
   async view(chatbotId: string): Promise<BotAiSettingsView> {
     const [row] = await this.dataSource.query(
-      `SELECT privacy_level, model_choice, safety_pack FROM chatbots WHERE id = $1`,
+      `SELECT privacy_level, model_choice, safety_pack, recipe FROM chatbots WHERE id = $1`,
       [chatbotId],
     );
     const choice = asModelChoice(row?.model_choice);
-    const groups: Partial<Record<UsageGroup, string>> = {};
-    if (choice.mode === 'own') {
-      for (const { group, jobs } of CHOOSABLE_GROUPS) {
-        const picked = jobs.map((job) => choice.jobs?.[job]).find(Boolean);
-        if (picked) groups[group] = toOpenRouterModel(picked);
-      }
-    }
+    const byParts = recipeEnabled();
+    const groups = byParts
+      ? groupsFromParts(parseRecipe(row?.recipe), choice)
+      : groupsFromChoice(choice);
+    const mode = byParts
+      ? Object.keys(groups).length
+        ? 'own'
+        : 'standard'
+      : choice.mode;
     return {
       privacy: asPrivacyLevel(row?.privacy_level),
       packDefault: defaultPrivacyForPack(row?.safety_pack ?? null),
       safetyPack: row?.safety_pack ?? null,
-      modelChoice: { mode: choice.mode, groups },
+      modelChoice: { mode, groups, setBy: byParts ? 'parts' : 'groups' },
       groups: CHOOSABLE_GROUPS,
       models: [...(await this.allowedModels(chatbotId))],
     };
@@ -117,6 +162,12 @@ export class BotAiSettingsService {
       }
       params.push(level);
       changes.push(`privacy_level = $${params.length}`);
+    }
+    if (input.modelChoice !== undefined && recipeEnabled()) {
+      throw new BadRequestException({
+        errorCode: 'models_set_per_part',
+        message: AI_SETTINGS_COPY.modelsPerPart,
+      });
     }
     if (input.modelChoice !== undefined) {
       const choice = await this.toChoice(chatbotId, input.modelChoice);

@@ -50,10 +50,6 @@ export const MESH3_COPY = {
     title: "Safety models",
     locked:
       "Set by Ally. To keep people safe, only Ally can change the models that spot someone in crisis and check each reply.",
-    job: {
-      "chatbot-crisis-check": "Spots someone in crisis",
-      "output-screen": "Checks each reply before it's sent",
-    } as Record<string, string>,
     paidBy: "Ally pays for these.",
   },
 
@@ -72,6 +68,8 @@ export const MESH3_COPY = {
     failed: "Failed in {languages}. Nothing changed.",
     error: "The tests couldn't run. Nothing changed. Try again later.",
     apply: "Put it live",
+    /** MESH3-FX C (TEXTS-MESH3 §7, proposed). */
+    notOverridable: "Ally can't change this safety model yet.",
     applied: "Live since {date}, set by {person}",
     reset: "Back to Ally's model",
     history: "Past tests",

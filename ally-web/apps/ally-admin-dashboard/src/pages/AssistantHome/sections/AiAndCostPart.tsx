@@ -68,8 +68,8 @@ const SafetyBlock: React.FC<{ data: RecipeView; partKind: string }> = ({ data, p
       {data.parts
         .filter(p => p.locked)
         .map(p => (
-          <li key={p.ref} data-testid={`ai-and-cost-safety-${p.label}`}>
-            {S.job[p.label ?? ""] ?? p.label}: {p.effective.model ?? C.standard}
+          <li key={p.ref} data-testid={`ai-and-cost-${p.ref}`}>
+            {p.label}: {p.effective.model ?? C.standard}
           </li>
         ))}
     </ul>

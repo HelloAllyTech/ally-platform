@@ -3,7 +3,12 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { baseAPI } from "./baseApi";
 
 export interface SafetyJobView {
+  /** The safety catalogue entry's key (MESH3-FX C). */
   job: string;
+  /** What staff see; never a job id. */
+  label: string;
+  /** False: Ally can't set a model here yet. */
+  overridable: boolean;
   model: string | null;
   allyModel: string | null;
   routed: boolean;
@@ -22,6 +27,7 @@ export interface SafetyCheckView {
   id: string;
   chatbotId: string;
   job: string;
+  label: string;
   modelFrom: string | null;
   modelTo: string;
   weaker: boolean;

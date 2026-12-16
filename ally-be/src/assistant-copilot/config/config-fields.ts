@@ -112,6 +112,11 @@ export interface ConfigFieldDef {
    */
   needs?: keyof BuilderFeatures;
   /**
+   * MESH3-FX C: no longer offered while this feature is on, because the feature's field is then
+   * the one home of the value (MESH2 `modelChoice` → MESH3 `recipe` parts).
+   */
+  supersededBy?: keyof BuilderFeatures;
+  /**
    * Good Bots phase 1: no longer a setting of its own. `into`: now a part of the lever written
    * through that field (`config/lever-merges.ts`); `cut`: removed, with what covers it. Not in the
    * snapshot, the copilot's tools or the form, and a fresh write to it is refused; its History rows
@@ -503,6 +508,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     costRaising: true,
     affectsAnswers: true,
     needs: 'wallet',
+    supersededBy: 'recipe',
   },
   {
     name: 'botMonthlyCap',
@@ -543,7 +549,11 @@ export function fieldAvailable(
   field: ConfigFieldDef,
   features: BuilderFeatures = builderFeatures(),
 ): boolean {
-  return !field.retired && (!field.needs || Boolean(features[field.needs]));
+  return (
+    !field.retired &&
+    (!field.needs || Boolean(features[field.needs])) &&
+    !(field.supersededBy && features[field.supersededBy])
+  );
 }
 
 /** The fields offered on this platform, in registry order (no retired ones). */

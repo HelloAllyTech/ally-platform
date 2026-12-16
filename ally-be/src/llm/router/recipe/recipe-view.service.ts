@@ -23,7 +23,7 @@ import {
   Recipe,
   RECIPE_LIMITS,
 } from './recipe.types';
-import { GUARDED_SAFETY_JOBS } from './safety-model.service';
+import { SAFETY_CATALOGUE } from './safety-catalogue';
 import { allyModelFor } from './ally-model';
 import { latestRereadJob, RereadJobView } from './reread-jobs';
 
@@ -77,6 +77,30 @@ export interface RecipeView {
   models: Array<{ model: string; costPerReplyMicros: number | null }>;
 }
 
+/**
+ * MESH3-FX C: the parts a bot has, in screen order: the one list the AI and cost blocks and the
+ * copilot's `recipe` schema (its part ids) are both built from.
+ */
+export function botParts(
+  lists: ReadonlyArray<{ key: string }>,
+  session: boolean,
+): Array<{ ref: PartRef; screenPart: ScreenPart }> {
+  return [
+    { ref: 'knowledge', screenPart: 'knowledge' },
+    { ref: 'bot', screenPart: 'instructions' },
+    ...lists.map((l) => ({
+      ref: `tables:${l.key}`,
+      screenPart: 'lists' as ScreenPart,
+    })),
+    ...(session
+      ? [{ ref: 'procedures:session', screenPart: 'flows' as ScreenPart }]
+      : []),
+    { ref: 'memory', screenPart: 'memory' },
+    { ref: 'settings:translation', screenPart: 'languages' },
+    { ref: 'settings:tone', screenPart: 'instructions' },
+  ];
+}
+
 @Injectable()
 export class RecipeViewService {
   constructor(
@@ -87,6 +111,24 @@ export class RecipeViewService {
 
   private wallet(): WalletService {
     return this.moduleRef.get(WalletService, { strict: false });
+  }
+
+  /** The part ids a builder may set a model on for this bot (never a safety job). */
+  async partRefs(chatbotId: string): Promise<PartRef[]> {
+    const rows: Array<Record<string, any>> = await this.dataSource.query(
+      `SELECT c.settings,
+              coalesce((SELECT jsonb_agg(jsonb_build_object('key', l.key))
+                          FROM collections l
+                         WHERE l.chatbot_id = c.id AND l.deleted_at IS NULL AND l.kind = 'list'),
+                       '[]'::jsonb) AS lists
+         FROM chatbots c WHERE c.id = $1`,
+      [chatbotId],
+    );
+    const row = rows[0];
+    if (!row) return [];
+    return botParts(row.lists ?? [], !!row.settings?.session)
+      .map((p) => p.ref)
+      .filter((ref) => jobsForPart(ref).length > 0);
   }
 
   async view(chatbotId: string, readOnly: boolean): Promise<RecipeView> {
@@ -155,27 +197,24 @@ export class RecipeViewService {
     };
 
     const lists = (row.lists ?? []) as Array<{ key: string; name: string }>;
-    const parts: PartAiView[] = [
-      await part('knowledge', 'knowledge'),
-      await part('bot', 'instructions'),
-      ...(await Promise.all(
-        lists.map((l) => part(`tables:${l.key}`, 'lists', l.name)),
-      )),
-      ...(row.settings?.session
-        ? [await part('procedures:session', 'flows')]
-        : []),
-      await part('memory', 'memory'),
-      await part('settings:translation', 'languages'),
-      await part('settings:tone', 'instructions'),
-    ];
+    const names = new Map(lists.map((l) => [`tables:${l.key}`, l.name]));
+    const parts: PartAiView[] = [];
+    for (const { ref, screenPart } of botParts(
+      lists,
+      !!row.settings?.session,
+    )) {
+      parts.push(await part(ref, screenPart, names.get(ref) ?? null));
+    }
     // Safety: read-only with a lock, showing the models that run (Ally's, or staff's).
-    for (const job of GUARDED_SAFETY_JOBS) {
+    // MESH3-FX C: one row per catalogue entry, with its label; never a job id.
+    for (const entry of SAFETY_CATALOGUE) {
+      const job = entry.jobs[0];
       const staff = recipe.safety?.[job]?.model ?? null;
       const ally = allyModelFor(job, state.table);
       parts.push({
-        ref: `safety:${job}`,
+        ref: `safety:${entry.key}`,
         screenPart: 'safety',
-        label: job,
+        label: entry.label,
         hasModel: true,
         locked: true,
         setting: null,

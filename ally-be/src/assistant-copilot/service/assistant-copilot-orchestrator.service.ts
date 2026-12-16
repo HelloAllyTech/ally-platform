@@ -1,3 +1,5 @@
+import { RecipeViewService } from 'src/llm/router/recipe/recipe-view.service';
+import { recipeEnabled } from 'src/llm/router/recipe/recipe-switch';
 import { ModelRouterService } from 'src/llm/router/model-router.service';
 import { exactAnswersOf } from 'src/bot-draft/working-copy/staged-fields';
 import { builderFeatures, builderIndex } from '../config/capability-guide';
@@ -263,6 +265,8 @@ export class AssistantCopilotOrchestratorService {
     @Optional() private readonly mistakes?: MistakesService,
     // MESH1: the model router. Optional for specs, which keep today's direct adapter.
     @Optional() private readonly modelRouter?: ModelRouterService,
+    // MESH3-FX C: the bot's own part ids for the `recipe` field's schema. Optional for specs.
+    @Optional() private readonly recipeView?: RecipeViewService,
   ) {}
 
   /** The kill switch and the per-agent validated-turns key, read per turn. */
@@ -434,6 +438,10 @@ export class AssistantCopilotOrchestratorService {
     const mistakesBefore = await this.openMistakes(chatbotId);
     // K10: the knowledge tools ride only on assistants with the knowledge book on.
     const book = await this.tools.bookEnabled(chatbotId).catch(() => false);
+    const recipeParts =
+      recipeEnabled() && this.recipeView
+        ? await this.recipeView.partRefs(chatbotId).catch(() => undefined)
+        : undefined;
     const messages: any[] = [
       ...(await this.replay(session, history, ctx)),
       {
@@ -526,7 +534,11 @@ export class AssistantCopilotOrchestratorService {
           system,
           messages,
           tools: () =>
-            this.tools.definitions({ interview: ctx.interview, book }),
+            this.tools.definitions({
+              interview: ctx.interview,
+              book,
+              recipeParts,
+            }),
           maxIterations: ASSISTANT_COPILOT_LIMITS.maxToolIterations,
           maxTokens: ASSISTANT_COPILOT_LIMITS.maxTokens,
           maxRetries: ASSISTANT_COPILOT_LIMITS.maxRetries,
