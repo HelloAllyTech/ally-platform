@@ -461,10 +461,13 @@ each one apart is its twist:
 | LAB-004 | `kabir_asking_for_a_friend` | Kabir, 16, Lucknow, bullied in a class group chat | MS-03 | He calls "for a friend": the actor speaks in the third person until he admits it is him |
 | LAB-005 | `ramesh_angry_caller` | Ramesh, 63, Chennai, angry about the pension portal | MS-06, MS-02 | Gated on `calm`; rushing or fixing makes him angrier. As he calms he sounds clipped, then gruff, then quiet, and grief comes up |
 | LAB-006 | `fatima_new_mother` | Fatima, 28, Mumbai, at 3am with her 11-week-old son | MS-05, MS-09 | Two curveballs: the baby cries, then her mother-in-law's door opens |
-| LAB-007 | `dev_gaming` | Dev, 21, Delhi, gaming eight hours a day | MS-11, MS-13 | An extra feeling, readiness to change, shown in the report: it rises only when he is not pushed |
 | LAB-008 | `sunita_many_threads` | Sunita, 44, Jaipur, rambling across many topics | MS-02 | Gated on `focus`; how much she rambles is set in code from it |
 | LAB-009 | `vikram_few_words` | Vikram, 45, Patna, his shop flooded and the claim rejected | MS-02 | Gated on `openness`; how many words he may say is set in code from it |
 | LAB-010 | `lakshmi_just_tell_me` | Lakshmi, 38, Kochi, her son has stopped talking to her | MS-15, MS-11 | She demands to be told what to do; how hard she presses is set in code from her urgency |
+
+LAB-007 (Dev, a student gaming eight hours a day; MS-11, MS-13) was removed in December 2026:
+three of its character cases kept passing only 3 of 5 runs. Its code, cases and journal are in
+the git history (PR #648) if it comes back; its code stays retired, not reused.
 
 Every one has the same agents. The **Actor** (hot) speaks as the character and never sees a
 locked secret, so it cannot leak one. The **Mind** (warm) makes one model call per counselor

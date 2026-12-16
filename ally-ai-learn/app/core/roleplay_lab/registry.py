@@ -37,7 +37,6 @@ ROLEPLAYS: Dict[str, str] = {
     ),
     "ramesh-angry-caller": "app.roleplays.ramesh_angry_caller:RameshAngryCaller",
     "fatima-new-mother": "app.roleplays.fatima_new_mother:FatimaNewMother",
-    "dev-gaming": "app.roleplays.dev_gaming:DevGaming",
     "sunita-many-threads": "app.roleplays.sunita_many_threads:SunitaManyThreads",
     "vikram-few-words": "app.roleplays.vikram_few_words:VikramFewWords",
     "lakshmi-just-tell-me": "app.roleplays.lakshmi_just_tell_me:LakshmiJustTellMe",

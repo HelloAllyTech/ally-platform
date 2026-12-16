@@ -10,8 +10,8 @@ Every roleplay after the first: LAB-002 to LAB-010 were built with it, starting 
 
 - **Do:** For one character on a call, subclass `CallRoleplay` (ING-026) with `PromptMind` and `PromptActor`, and copy the shape of Arjun's package. Put what is new in a twist: a value added in `prompt_values()`, or code in `after_turn()`.
 - **Because:** Nine roleplays were built this way in one change, each touching only its own package, its own test file and one registry line. The shared promises are tested once for all of them (`test_every_call.py`), so each roleplay's own tests are about its twist.
-- **From:** ING-026-REV1, LAB-002-REV1, LAB-003-REV1, LAB-004-REV1, LAB-005-REV1, LAB-006-REV1, LAB-007-REV1, LAB-008-REV1, LAB-009-REV1, LAB-010-REV1.
-- **Seen in:** LAB-002 to LAB-010, each at 0.1.0 (LAB-002, LAB-003, LAB-004, LAB-005, LAB-006, LAB-007, LAB-008, LAB-009, LAB-010).
+- **From:** ING-026-REV1, LAB-002-REV1, LAB-003-REV1, LAB-004-REV1, LAB-005-REV1, LAB-006-REV1, LAB-008-REV1, LAB-009-REV1, LAB-010-REV1.
+- **Seen in:** LAB-002 to LAB-010, each at 0.1.0 (LAB-002, LAB-003, LAB-004, LAB-005, LAB-006, LAB-008, LAB-009, LAB-010).
 
 ### In a call test, drain after each turn
 
