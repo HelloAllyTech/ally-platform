@@ -208,7 +208,7 @@ const ERRORS = {
     'That turn came back empty. Nothing was changed. Send your message again.',
   provider:
     'The copilot could not reach its AI model. Nothing was lost; try again in a minute.',
-  // FX15 F8 (D-14). COPY: needs approval
+  // FX15 F8 (D-14). COPY: approved by Shehbaz 16 Dec
   interrupted:
     'This reply stopped when the page closed. Anything it saved is listed under this message. Send your message again to carry on.',
 };

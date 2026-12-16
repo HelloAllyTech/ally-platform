@@ -244,7 +244,7 @@ const SUBJECTS: readonly { pack: SafetyPackId; words: RegExp }[] = [
 
 /**
  * The reason shown with `pack_mismatch`, one per pack it can ask for.
- * COPY: needs approval (FX15 B-C12, child-safety wording).
+ * COPY: approved by Shehbaz 16 Dec (FX15 B-C12, child-safety wording).
  */
 export const SUBJECT_REASON: Readonly<Partial<Record<SafetyPackId, string>>> = {
   [SafetyPackId.MENTAL_HEALTH]:

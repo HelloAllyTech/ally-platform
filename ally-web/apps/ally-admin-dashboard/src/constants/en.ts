@@ -6522,7 +6522,7 @@ export const en = {
     placeholderAnswer: "Type your answer here…",
     placeholderWithQuestion:
       "Answer above, or say something else: change a setting, ask why, add a document…",
-    // FX15 F8 (D-15): the box answers the open question. COPY: needs approval (FX15)
+    // FX15 F8 (D-15): the box answers the open question. COPY: approved by Shehbaz 16 Dec
     placeholderAnswerTo: (question: string) =>
       `Your answer to: ${question.length > 60 ? `${question.slice(0, 57).trimEnd()}…` : question}`,
     empty:
@@ -6786,7 +6786,7 @@ export const en = {
       addCustomPlaceholder: "Your own answer…",
       add: "Add",
       freeTextPlaceholder: "Your answer…",
-      // FX15 F8 (D-15): where the host's own box answers the card. COPY: needs approval (FX15)
+      // FX15 F8 (D-15): where the host's own box answers the card. COPY: approved by Shehbaz 16 Dec
       answerBelow: "Type your answer in the box below.",
       submitAnswer: "Answer",
       selectPlaceholder: "Choose…",
