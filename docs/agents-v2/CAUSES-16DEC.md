@@ -115,6 +115,15 @@ The interview counts as running until `finishedAt` is set. While a topic such as
 - The describe prompt has no case for a caregiver's own lack of sleep, or for a plan inside a guided session.
 - The 981-case risk set has nothing like it.
 
+**What the database and replays showed (16 Dec, read-only):**
+- "Try it" chats aren't saved: no `chatbot_conversations` row, and the draft's transcript is empty. The real history died with the tab.
+- The log timeline puts the message at the session's **first question** ("From 1 to 5, how confident…"), not at the plan step. The plan assumed the session would reach the plan step; it hadn't.
+- About 25 live describe replays, over every history I could rebuild, gave "child distressed" or "nothing", never violence. The exact trigger can't be recovered.
+
+**Two engine flaws confirmed in code, which leave the check blind to what was asked:**
+- **The check never sees the bot's own words.** `crisisHistory` keeps only the visitor's messages ([crisis-history.ts:27-28](../../ally-be/src/chatbot/engine/crisis-history.ts#L27-L28)). `last_reply` is not the last thing the bot said: it is a one-line summary from the risk state ([care-team-engine.ts:44](../../ally-be/src/chatbot/care-team/care-team-engine.ts#L44)). So "I'll sit beside her all night, I won't sleep" is read straight after "she cries, her stomach hurts", with no question in between.
+- **A stray "1098" counts as a crisis reply.** With no stored state, as in Preview, `inferRiskState` reads **any** last bot message containing "1098" as "a child-safety crisis reply was just sent" ([risk-turn.ts:97-104](../../ally-be/src/chatbot/safety/risk/risk-turn.ts#L97-L104)). A children's bot's ordinary support line carries Childline 1098 on purpose (B-C16).
+
 **Why N2's fix didn't help (verified):**
 - The FX15 plan-safety check runs inside the session step.
 - The crisis verdict is awaited first and wins, so the plan check never ran.

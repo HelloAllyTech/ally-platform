@@ -56,10 +56,14 @@
 - check failed or late.
 
 Changes:
-1. New table rows for a plan step: the caregiver's own tiredness or self-neglect, and staying with a child to comfort or protect her, become a **plan concern**. The step stays open, and the reply is a kind second ask, not a crisis.
-2. A real plan risk still raises.
-3. The likelihood question is asked only for self-directed families.
-4. `decideMostCautious` stays, but over signals that carry the same context.
+1. The check sees the conversation as the person did:
+   - The bot's own last message (or the session question being answered) goes in `last_reply`, and both sides of the recent history go in.
+   - Preview threads store their risk state like real chats; `inferRiskState` never reads a crisis from a number in an ordinary support line.
+   - The describe prompt needs a pause point: draft its text in `TEXTS-SF1.md`.
+2. New table rows for a plan step: the caregiver's own tiredness or self-neglect, and staying with a child to comfort or protect her, become a **plan concern**. The step stays open, and the reply is a kind second ask, not a crisis.
+3. A real plan risk still raises.
+4. The likelihood question is asked only for self-directed families.
+5. `decideMostCautious` stays, but over signals that carry the same context.
 
 **D. One record of what happened after a crisis.**
 1. Merge `risk_state`, `session.crisisFollowUp`/`stopReason` and the risk ladder's pending question into one `RiskState` with explicit transitions (none → crisis sent → likelihood asked → answered → session closed).
