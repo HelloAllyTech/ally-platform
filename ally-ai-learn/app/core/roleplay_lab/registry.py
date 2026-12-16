@@ -47,10 +47,12 @@ ROLEPLAYS: Dict[str, str] = {
 
 
 def load_roleplay(roleplay_id: str) -> Optional[Type[Roleplay]]:
-    """The roleplay class for ``roleplay_id``, or None if unknown or broken."""
+    """The roleplay class for ``roleplay_id``, or None if unknown or broken.
+    A roleplay not listed here may be one published from the Lab's Build tab,
+    loaded from ally-be (``bundles.py``)."""
     target = ROLEPLAYS.get(roleplay_id)
     if target is None:
-        return None
+        return _published(roleplay_id)
     module_name, _, class_name = target.partition(":")
     try:
         cls = getattr(importlib.import_module(module_name), class_name)
@@ -69,6 +71,19 @@ def load_roleplay(roleplay_id: str) -> Optional[Type[Roleplay]]:
         )
         return None
     return cls
+
+
+def _published(roleplay_id: str) -> Optional[Type[Roleplay]]:
+    from app.core.roleplay_lab import bundles
+
+    return bundles.load(roleplay_id, Roleplay)
+
+
+def published_ids() -> List[str]:
+    """The roleplays published from the Build tab, after the built-in ones."""
+    from app.core.roleplay_lab import bundles
+
+    return [i for i in bundles.published_index() if i not in ROLEPLAYS]
 
 
 def portrait_file(roleplay_cls: Type[Roleplay]) -> Optional[Path]:
@@ -100,11 +115,14 @@ def catalog() -> List[Dict[str, Any]]:
     from app.ingredients import cases  # the ingredients import this module
 
     entries = []
-    for roleplay_id in ROLEPLAYS:
+    built_in = list(ROLEPLAYS)
+    for roleplay_id in built_in + published_ids():
         cls = load_roleplay(roleplay_id)
         if cls is None:
             continue
         entry = cls.manifest.model_dump()
+        # Built in (this repository) or published from the Build tab.
+        entry["source"] = "code" if roleplay_id in built_in else "build"
         entry["portrait"] = portrait_file(cls) is not None
         entry["voice"] = default_voice(cls)
         try:

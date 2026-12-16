@@ -1,0 +1,287 @@
+import {
+  BadGatewayException,
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { AiUpstreamError } from 'src/ai/exception/ai-upstream.exception';
+import { RoleplayLabBuildStatus } from '../../entity/roleplay-lab-build.entity';
+import { RoleplayLabBundleStatus } from '../../entity/roleplay-lab-bundle.entity';
+import {
+  nextCode,
+  personName,
+  RoleplayLabBuildService,
+} from '../roleplay-lab-build.service';
+
+const user = { id: 7, username: 'ankita@helloally.ai', tenantId: 't1' };
+
+const openRow = (over: Record<string, unknown> = {}) => ({
+  id: 'abcd1234',
+  title: 'A widow in Chennai',
+  code: 'LAB-012',
+  model: 'openai/gpt-5.5',
+  status: RoleplayLabBuildStatus.OPEN,
+  createdBy: 'ankita@helloally.ai',
+  createdAt: new Date('2026-12-16T12:00:00Z'),
+  roleplayId: null,
+  turns: [],
+  costUsd: '0',
+  draftFiles: null,
+  ...over,
+});
+
+const packed = (over: Record<string, unknown> = {}) => ({
+  ok: true,
+  problems: [],
+  roleplayId: 'jayanthi-after-loss',
+  code: 'LAB-012',
+  package: 'jayanthi_after_loss',
+  files: { 'roleplay.py': { text: 'x' } },
+  sha256: 'f'.repeat(64),
+  sizeBytes: 10,
+  checkReport: '- PASS',
+  ...over,
+});
+
+const setup = () => {
+  const ai = { roleplayLabBuilds: jest.fn().mockResolvedValue({}) };
+  const lab = {
+    catalog: jest.fn().mockResolvedValue([
+      { id: 'priya-exam-anxiety', code: 'LAB-001' },
+      { id: 'rohit-after-the-accident', code: 'LAB-011' },
+    ]),
+  };
+  const builds = {
+    find: jest.fn().mockResolvedValue([]),
+    findOne: jest.fn().mockResolvedValue(openRow()),
+    create: jest.fn((row) => row),
+    insert: jest.fn().mockResolvedValue(undefined),
+    save: jest.fn(async (row) => row),
+    delete: jest.fn(),
+    update: jest.fn(),
+  };
+  const bundles = {
+    find: jest.fn().mockResolvedValue([]),
+    update: jest.fn(),
+    insert: jest.fn(),
+  };
+  const manager = {
+    getRepository: jest.fn((entity: { name: string }) =>
+      entity.name === 'RoleplayLabBundle' ? bundles : builds,
+    ),
+  };
+  const dataSource = {
+    transaction: jest.fn((work: (m: unknown) => unknown) => work(manager)),
+  };
+  const service = new RoleplayLabBuildService(
+    ai as never,
+    lab as never,
+    dataSource as never,
+    builds as never,
+    bundles as never,
+  );
+  return { ai, lab, builds, bundles, service };
+};
+
+const upstream = (status?: number) =>
+  new AiUpstreamError('failed', 'UPSTREAM' as never, status);
+
+describe('RoleplayLabBuildService', () => {
+  it('keeps the next free code for a new build, past built-in, built and published ones', async () => {
+    const { ai, builds, bundles, service } = setup();
+    builds.find.mockResolvedValue([{ code: 'LAB-012' }, { code: 'LAB-014' }]);
+    bundles.find.mockResolvedValue([{ code: 'LAB-013' }]);
+    ai.roleplayLabBuilds.mockResolvedValue({ model: 'google/gemini' });
+    const made = await service.create(user, '  A farmer  ');
+    const row = builds.insert.mock.calls[0][0];
+    expect(row).toMatchObject({
+      code: 'LAB-015',
+      title: 'A farmer',
+      createdByUserId: 7,
+    });
+    expect(row.id).toMatch(/^[a-f0-9]{8}$/);
+    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith('', 'post', {
+      id: row.id,
+      code: 'LAB-015',
+      title: 'A farmer',
+      createdBy: 'ankita@helloally.ai',
+    });
+    expect(made).toMatchObject({ code: 'LAB-015', model: 'google/gemini' });
+  });
+
+  it('takes the next code when another build took this one meanwhile', async () => {
+    const { builds, service } = setup();
+    builds.insert
+      .mockRejectedValueOnce({ code: '23505' })
+      .mockResolvedValueOnce(undefined);
+    builds.find
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ code: 'LAB-012' }]);
+    await service.create(user, 'x');
+    expect(builds.insert.mock.calls.map((c) => c[0].code)).toEqual([
+      'LAB-012',
+      'LAB-013',
+    ]);
+  });
+
+  it('forgets a build the builder could not start', async () => {
+    const { ai, builds, service } = setup();
+    ai.roleplayLabBuilds.mockRejectedValue(upstream(500));
+    await expect(service.create(user, 'x')).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
+    expect(builds.delete).toHaveBeenCalledWith({
+      id: builds.insert.mock.calls[0][0].id,
+    });
+  });
+
+  it('keeps the chat and, once quiet, the draft files', async () => {
+    const { ai, builds, service } = setup();
+    ai.roleplayLabBuilds
+      .mockResolvedValueOnce({
+        busy: false,
+        turns: [{ role: 'user' }, { role: 'assistant' }],
+        costUsd: 1.5,
+        roleplay: { code: 'LAB-012', package: 'jayanthi_after_loss' },
+      })
+      .mockResolvedValueOnce(packed());
+    const read = await service.read('abcd1234');
+    expect(ai.roleplayLabBuilds).toHaveBeenLastCalledWith(
+      '/abcd1234/package',
+      'post',
+      { draft: true },
+    );
+    expect(builds.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        costUsd: '1.5',
+        roleplayId: 'jayanthi-after-loss',
+        draftFiles: { 'roleplay.py': { text: 'x' } },
+      }),
+    );
+    expect(read).toMatchObject({ code: 'LAB-012', busy: false });
+  });
+
+  it('shows the kept copy when the builder is gone', async () => {
+    const { ai, builds, service } = setup();
+    builds.findOne.mockResolvedValue(openRow({ turns: [{ role: 'user' }] }));
+    ai.roleplayLabBuilds.mockRejectedValue(upstream(503));
+    await expect(service.read('abcd1234')).resolves.toMatchObject({
+      offline: true,
+      turns: [{ role: 'user' }],
+    });
+  });
+
+  it('publishes the next version and retires the one before', async () => {
+    const { ai, bundles, builds, service } = setup();
+    ai.roleplayLabBuilds.mockResolvedValue(packed());
+    bundles.find.mockResolvedValue([{ version: 2, code: 'LAB-012' }]);
+    await expect(service.publish(user, 'abcd1234')).resolves.toEqual({
+      roleplayId: 'jayanthi-after-loss',
+      code: 'LAB-012',
+      version: 3,
+    });
+    expect(bundles.update).toHaveBeenCalledWith(
+      {
+        roleplayId: 'jayanthi-after-loss',
+        status: RoleplayLabBundleStatus.PUBLISHED,
+      },
+      { status: RoleplayLabBundleStatus.RETIRED },
+    );
+    expect(bundles.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        version: 3,
+        status: RoleplayLabBundleStatus.PUBLISHED,
+        buildId: 'abcd1234',
+        publishedByUserId: 7,
+      }),
+    );
+    expect(builds.update).toHaveBeenCalledWith(
+      { id: 'abcd1234' },
+      {
+        status: RoleplayLabBuildStatus.PUBLISHED,
+        roleplayId: 'jayanthi-after-loss',
+      },
+    );
+  });
+
+  it('refuses to publish what the builder will not vouch for', async () => {
+    const cases: [Record<string, unknown>, unknown][] = [
+      [
+        { ok: false, problems: ['The check has not passed.'] },
+        BadRequestException,
+      ],
+      [{ code: 'LAB-099' }, BadRequestException],
+      [{ sizeBytes: 5 * 1024 * 1024 }, BadRequestException],
+      [{ roleplayId: 'priya-exam-anxiety' }, ConflictException],
+    ];
+    for (const [over, error] of cases) {
+      const { ai, bundles, service } = setup();
+      ai.roleplayLabBuilds.mockResolvedValue(packed(over));
+      await expect(service.publish(user, 'abcd1234')).rejects.toBeInstanceOf(
+        error,
+      );
+      expect(bundles.insert).not.toHaveBeenCalled();
+    }
+  });
+
+  it('will not publish over another code, nor change a published build', async () => {
+    const { ai, bundles, builds, service } = setup();
+    ai.roleplayLabBuilds.mockResolvedValue(packed());
+    bundles.find.mockResolvedValue([{ version: 1, code: 'LAB-003' }]);
+    await expect(service.publish(user, 'abcd1234')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    builds.findOne.mockResolvedValue(
+      openRow({ status: RoleplayLabBuildStatus.PUBLISHED }),
+    );
+    await expect(service.say(user, 'abcd1234', 'hi')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+  });
+
+  it('never sends an id that is not a build’s', async () => {
+    const { ai, builds, service } = setup();
+    for (const id of ['../etc', 'ABCD1234', 'abcd123', 'abcd1234/abort']) {
+      await expect(service.read(id)).rejects.toBeInstanceOf(NotFoundException);
+    }
+    builds.findOne.mockResolvedValue(null);
+    await expect(service.verify('abcd1234')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(ai.roleplayLabBuilds).not.toHaveBeenCalled();
+  });
+
+  it('relays messages with the person’s name', async () => {
+    const { ai, service } = setup();
+    await service.say(user, 'abcd1234', 'Use a few Tamil phrases');
+    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith(
+      '/abcd1234/messages',
+      'post',
+      { text: 'Use a few Tamil phrases', person: 'ankita' },
+    );
+  });
+
+  it('says what went wrong upstream in plain words', async () => {
+    const { ai, service } = setup();
+    ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(422));
+    await expect(service.abort('abcd1234')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+});
+
+describe('the next code', () => {
+  it('counts past every code given, ignoring anything else', () => {
+    expect(nextCode([])).toBe('LAB-001');
+    expect(nextCode(['LAB-011', 'LAB-002', null, 'X-99', 'LAB-100'])).toBe(
+      'LAB-101',
+    );
+  });
+});
+
+describe('personName', () => {
+  it('is the login before the @', () => {
+    expect(personName(user)).toBe('ankita');
+    expect(personName({ ...user, username: '' })).toBe('a Lab user');
+  });
+});

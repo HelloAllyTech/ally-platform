@@ -72,6 +72,11 @@ OPENCODE_CONFIG: Dict[str, Any] = {
         "webfetch": "deny",
         "websearch": "deny",
         "external_directory": "deny",
+        # Nobody sits at OpenCode's own screen: a pop-up question, or its
+        # "you are repeating yourself, carry on?" prompt, would wait forever.
+        # The builder asks in its reply instead.
+        "question": "deny",
+        "doom_loop": "deny",
     },
 }
 

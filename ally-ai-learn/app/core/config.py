@@ -233,6 +233,27 @@ class Settings(BaseSettings):
     # captured, ends the session cleanly, and — if the loop is truly blocked —
     # force-exits the (per-job) process so the room frees. See
     # app/core/session_watchdog.py.
+    # The Roleplay Lab's Build tab (a coding agent that writes a roleplay from a
+    # chat). Off by default: it runs OpenCode with the repo and this service's
+    # keys on the same machine, which is fine on a laptop and not in production
+    # until builds run in their own sandbox.
+    ROLEPLAY_LAB_BUILDER_ENABLED: bool = Field(default=False)
+    ROLEPLAY_LAB_BUILDER_MODEL: str = Field(
+        default="openai/gpt-5.5",
+        description="The Build tab's agent, as OpenCode's provider/model: "
+        "openai/gpt-5.5, google/gemini-3.1-pro-preview-customtools or "
+        "anthropic/claude-opus-5-5. Non-OpenAI models need "
+        "ROLEPLAY_LAB_BUILDER_API_KEY",
+    )
+    ROLEPLAY_LAB_BUILDER_API_KEY: Optional[str] = Field(
+        default=None,
+        description="The key for ROLEPLAY_LAB_BUILDER_MODEL's provider when it is "
+        "not OpenAI (Google or Anthropic); given to the builder agent only",
+    )
+    ROLEPLAY_LAB_BUILDS_DIR: str = Field(default="~/.ally-lab-builds")
+    ROLEPLAY_LAB_BUILDER_BASE: str = Field(
+        default="HEAD", description="What each build's branch starts from"
+    )
     SESSION_STALL_WATCHDOG_ENABLED: bool = Field(
         default=True, description="Enable the mid-session stall watchdog"
     )

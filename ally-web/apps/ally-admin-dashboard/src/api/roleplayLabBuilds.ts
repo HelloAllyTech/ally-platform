@@ -1,0 +1,119 @@
+import { HttpMethod, TAG_TYPES } from "@constants";
+
+import { baseAPI } from "./baseApi";
+
+/**
+ * The Roleplay Lab's Build tab (ally-be `roleplay-lab/builds`, behind the `roleplay_lab` toggle;
+ * 404 until ally-ai-learn's builder is switched on): a person chats with a coding agent that writes
+ * the roleplay on its own branch. Nothing is committed or released from here.
+ */
+
+export interface BuildToolLine {
+  tool: string;
+  status: string;
+  text: string;
+}
+
+export interface BuildTurn {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  tools: BuildToolLine[];
+  error: string | null;
+  at: number | null;
+  cost: number | null;
+}
+
+export interface BuildVerify {
+  status?: "none" | "running" | "done";
+  ok?: boolean;
+  markdown?: string;
+  code?: string;
+  package?: string;
+}
+
+export interface RoleplayLabBuildSummary {
+  id: string;
+  title: string;
+  createdBy: string;
+  createdAt: string;
+  branch: string;
+  roleplay: { code: string; package: string } | null;
+  /** The code kept for this build alone, given when it started. */
+  code: string | null;
+  /** Why the roleplay's code would clash with another, in plain words. */
+  codeProblem: string | null;
+  verify?: BuildVerify;
+  running?: boolean;
+  /** Being written, or published (then read-only). */
+  status?: "open" | "published";
+  /** The agent's model, e.g. `google/gemini-3.1-pro-preview-customtools`. */
+  model?: string;
+}
+
+export interface RoleplayLabBuild extends RoleplayLabBuildSummary {
+  busy: boolean;
+  /** The builder stopped part-way (its service restarted); a message resumes it. */
+  interrupted?: boolean;
+  turns: BuildTurn[];
+  costUsd: number;
+  files: { status: string; path: string }[];
+  /** The builder service could not be reached: this is the copy kept in the database. */
+  offline?: boolean;
+}
+
+export interface PublishedBuild {
+  roleplayId: string;
+  code: string;
+  version: number;
+}
+
+const BUILDS = "/v1/roleplay-lab/builds";
+
+export const roleplayLabBuildsApi = baseAPI.injectEndpoints({
+  endpoints: builder => ({
+    getRoleplayLabBuilds: builder.query<{ builds: RoleplayLabBuildSummary[] }, void>({
+      query: () => ({ url: BUILDS, method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    getRoleplayLabBuild: builder.query<RoleplayLabBuild, string>({
+      query: id => ({ url: `${BUILDS}/${id}`, method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    createRoleplayLabBuild: builder.mutation<RoleplayLabBuildSummary, { title: string }>({
+      query: body => ({ url: BUILDS, method: HttpMethod.POST, body }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    sayToRoleplayLabBuild: builder.mutation<{ sent: boolean }, { id: string; text: string }>({
+      query: ({ id, text }) => ({
+        url: `${BUILDS}/${id}/messages`,
+        method: HttpMethod.POST,
+        body: { text },
+      }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    abortRoleplayLabBuild: builder.mutation<{ aborted: boolean }, string>({
+      query: id => ({ url: `${BUILDS}/${id}/abort`, method: HttpMethod.POST }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    verifyRoleplayLabBuild: builder.mutation<BuildVerify, string>({
+      query: id => ({ url: `${BUILDS}/${id}/verify`, method: HttpMethod.POST }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    publishRoleplayLabBuild: builder.mutation<PublishedBuild, string>({
+      query: id => ({ url: `${BUILDS}/${id}/publish`, method: HttpMethod.POST }),
+      // A published roleplay joins the Lab's list of roleplays.
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
+    }),
+  }),
+});
+
+export const {
+  useGetRoleplayLabBuildsQuery,
+  useGetRoleplayLabBuildQuery,
+  useCreateRoleplayLabBuildMutation,
+  useSayToRoleplayLabBuildMutation,
+  useAbortRoleplayLabBuildMutation,
+  useVerifyRoleplayLabBuildMutation,
+  usePublishRoleplayLabBuildMutation,
+} = roleplayLabBuildsApi;

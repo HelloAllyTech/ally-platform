@@ -125,3 +125,9 @@ def test_build_runs_opencode_locked_down_with_the_rules_added(tmp_path, monkeypa
     assert seen["env"]["OPENCODE_DISABLE_EXTERNAL_SKILLS"] == "1"
     assert seen["cwd"] == builder.APP_DIR
     assert built["cost_usd"] == 2.0 and built["exit_code"] == 0
+
+
+def test_nothing_in_the_agents_config_waits_for_a_person():
+    permission = builder.OPENCODE_CONFIG["permission"]
+    assert permission["question"] == "deny" and permission["doom_loop"] == "deny"
+    assert "ask" not in json.dumps(permission)

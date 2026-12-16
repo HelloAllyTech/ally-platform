@@ -241,3 +241,21 @@ export class PreviewRoleplayLabVoiceDto {
   @MaxLength(ROLEPLAY_LAB_LIMITS.VOICE_PREVIEW_TEXT_MAX)
   text?: string;
 }
+
+/** POST /v1/roleplay-lab/builds. */
+export class CreateRoleplayLabBuildDto {
+  @ApiPropertyOptional({ example: 'A widow in Chennai' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  title?: string;
+}
+
+/** POST /v1/roleplay-lab/builds/:id/messages. */
+export class SendRoleplayLabBuildMessageDto {
+  @ApiProperty({ example: 'She should use a few Tamil phrases.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(8000)
+  text!: string;
+}

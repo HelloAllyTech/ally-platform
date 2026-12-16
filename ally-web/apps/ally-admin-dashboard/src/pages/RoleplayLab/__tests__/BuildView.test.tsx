@@ -1,0 +1,241 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@constants";
+
+const state = vi.hoisted(() => ({
+  list: { data: undefined as unknown, isLoading: false, error: undefined as unknown },
+  build: { data: undefined as unknown, isLoading: false, isError: false },
+  create: vi.fn(),
+  say: vi.fn(),
+  abort: vi.fn(),
+  verify: vi.fn(),
+  publish: vi.fn(),
+  published: { data: undefined as unknown, error: undefined as unknown },
+}));
+
+const unwrapping = (fn: ReturnType<typeof vi.fn>) => (arg: unknown) => ({
+  unwrap: () => Promise.resolve(fn(arg)),
+});
+
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useGetRoleplayLabBuildsQuery: () => ({ ...state.list, refetch: vi.fn() }),
+  useGetRoleplayLabBuildQuery: () => ({ ...state.build, refetch: vi.fn() }),
+  useCreateRoleplayLabBuildMutation: () => [unwrapping(state.create), { isLoading: false }],
+  useSayToRoleplayLabBuildMutation: () => [unwrapping(state.say), { isLoading: false }],
+  useAbortRoleplayLabBuildMutation: () => [state.abort],
+  useVerifyRoleplayLabBuildMutation: () => [state.verify, { isLoading: false }],
+  usePublishRoleplayLabBuildMutation: () => [
+    state.publish,
+    { ...state.published, isLoading: false },
+  ],
+}));
+
+import { BuildView, plainMarkdown, unanswered } from "../BuildView";
+
+const summary = {
+  id: "e3387d01",
+  title: "A widow in Chennai",
+  createdBy: "ankita@helloally.ai",
+  createdAt: "2026-12-16T12:08:08.000Z",
+  branch: "lab-build/e3387d01",
+  roleplay: null,
+  code: "LAB-012",
+  codeProblem: null,
+  verify: {},
+  running: true,
+};
+
+const conversation = (over: Record<string, unknown> = {}) => ({
+  ...summary,
+  busy: false,
+  costUsd: 0.17,
+  files: [],
+  turns: [
+    {
+      id: "m1",
+      role: "user",
+      text: "A widow in Chennai",
+      tools: [],
+      error: null,
+      at: 1,
+      cost: null,
+    },
+    {
+      id: "m2",
+      role: "assistant",
+      text: "Should the risk level be **not at risk**?",
+      tools: [{ tool: "read", status: "completed", text: "SKILL.md" }],
+      error: null,
+      at: 2,
+      cost: 0.17,
+    },
+  ],
+  ...over,
+});
+
+describe("BuildView", () => {
+  beforeEach(() => {
+    state.list = { data: { builds: [summary] }, isLoading: false, error: undefined };
+    state.build = { data: conversation(), isLoading: false, isError: false };
+    [state.create, state.say, state.abort, state.verify].forEach(fn => fn.mockReset());
+  });
+
+  it("says so when the builder is switched off", () => {
+    state.list = { data: undefined, isLoading: false, error: { status: 404 } };
+    render(<BuildView open={null} onOpen={vi.fn()} />);
+    expect(screen.getByText("The builder is not switched on here.")).toBeTruthy();
+  });
+
+  it("lists builds and asks to pick one", () => {
+    render(<BuildView open={null} onOpen={vi.fn()} />);
+    expect(screen.getByText("A widow in Chennai")).toBeTruthy();
+    expect(screen.getByText("Pick a build, or start one.")).toBeTruthy();
+  });
+
+  it("starts a build and opens it", async () => {
+    const onOpen = vi.fn();
+    state.create.mockReturnValue({ ...summary, id: "abcd1234" });
+    render(<BuildView open={null} onOpen={onOpen} />);
+    await userEvent.type(screen.getByLabelText("What is it about?"), "A rider in Pune");
+    await userEvent.click(screen.getByRole("button", { name: "Start a build" }));
+    expect(state.create).toHaveBeenCalledWith({ title: "A rider in Pune" });
+    expect(onOpen).toHaveBeenCalledWith("abcd1234");
+  });
+
+  it("shows the conversation, the builder's steps and its cost, and sends a reply", async () => {
+    state.say.mockReturnValue({ sent: true });
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByText("not at risk").tagName).toBe("STRONG");
+    expect(screen.getByText("1 step")).toBeTruthy();
+    expect(screen.getByText("Builder cost so far: $0.17")).toBeTruthy();
+    expect(screen.getByText("Not written yet.")).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Write to the builder"), "Not at risk, some Tamil");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(state.say).toHaveBeenCalledWith({ id: "e3387d01", text: "Not at risk, some Tamil" });
+  });
+
+  it("can stop the builder while it works, and won't send meanwhile", async () => {
+    state.build = { data: conversation({ busy: true }), isLoading: false, isError: false };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByText("The builder is working…")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(state.abort).toHaveBeenCalledWith("e3387d01");
+    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("checks a build only once it has a roleplay, and shows the verdict", async () => {
+    state.build = {
+      data: conversation({
+        roleplay: { code: "LAB-012", package: "meena_after_the_loss" },
+        verify: { status: "done", ok: false, markdown: "- FAIL story stamp" },
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByText("Not ready")).toBeTruthy();
+    expect(screen.getByText("- FAIL story stamp")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Check the build" }));
+    expect(state.verify).toHaveBeenCalledWith("e3387d01");
+  });
+  it("shows the code kept for the build, and names a clash", () => {
+    state.build = { data: conversation(), isLoading: false, isError: false };
+    const { unmount } = render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByText("LAB-012 is kept for this build.")).toBeTruthy();
+    unmount();
+    const clash = "The roleplay uses LAB-012, but this build's code is LAB-013.";
+    state.build = {
+      data: conversation({
+        roleplay: { code: "LAB-012", package: "ananya_exam_loan" },
+        code: "LAB-013",
+        codeProblem: clash,
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toBe(clash);
+  });
+  it("offers to continue a build a restart cut off", async () => {
+    state.build = {
+      data: conversation({ interrupted: true }),
+      isLoading: false,
+      isError: false,
+    };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toContain("stopped part-way");
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(state.say).toHaveBeenCalledWith({
+      id: "e3387d01",
+      text: "You were interrupted by a restart. Please continue where you left off.",
+    });
+  });
+  it("publishes only once the check has passed", async () => {
+    state.published = { data: undefined, error: undefined };
+    state.build = {
+      data: conversation({
+        roleplay: { code: "LAB-012", package: "meena_after_the_loss" },
+        verify: { status: "done", ok: false, markdown: "- FAIL" },
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    const { unmount } = render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    const button = () => screen.getByRole("button", { name: "Publish" }) as HTMLButtonElement;
+    expect(button().disabled).toBe(true);
+    unmount();
+    state.build = {
+      data: conversation({
+        roleplay: { code: "LAB-012", package: "meena_after_the_loss" },
+        verify: { status: "done", ok: true, markdown: "- PASS" },
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    state.published = {
+      data: { roleplayId: "meena", code: "LAB-012", version: 1 },
+      error: undefined,
+    };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    await userEvent.click(button());
+    expect(state.publish).toHaveBeenCalledWith("e3387d01");
+    expect(screen.getByRole("status").textContent).toContain("Published as version 1");
+  });
+
+  it("freezes a published build, and says when it shows the kept copy", () => {
+    state.published = { data: undefined, error: undefined };
+    state.build = {
+      data: conversation({ status: "published" }),
+      isLoading: false,
+      isError: false,
+    };
+    const { unmount } = render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByText("This build is published, so it can't change any more.")).toBeTruthy();
+    expect((screen.getByLabelText("Write to the builder") as HTMLTextAreaElement).disabled).toBe(
+      true,
+    );
+    unmount();
+    state.build = { data: conversation({ offline: true }), isLoading: false, isError: false };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toContain("can't be reached");
+  });
+});
+
+describe("the chat's helpers", () => {
+  it("knows when the builder never answered", () => {
+    const user = { role: "user" } as never;
+    const reply = { role: "assistant" } as never;
+    expect(unanswered({ busy: false, turns: [reply, user] })).toBe(true);
+    expect(unanswered({ busy: true, turns: [user] })).toBe(false);
+    expect(unanswered({ busy: false, turns: [user, reply] })).toBe(false);
+    expect(unanswered({ busy: false, turns: [] })).toBe(false);
+  });
+
+  it("shows bold and nothing else of markdown", () => {
+    const { container } = render(<p>{plainMarkdown("a **b** c ** d")}</p>);
+    expect(container.innerHTML).toBe("<p>a <strong>b</strong> c ** d</p>");
+  });
+});

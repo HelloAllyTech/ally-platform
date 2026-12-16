@@ -100,6 +100,7 @@ export * from "./assistantPlan";
 export * from "./handbook";
 export * from "./allyMcp";
 export * from "./roleplayLab";
+export * from "./roleplayLabBuilds";
 export * from "./roleplayLabReleases";
 export * from "./roleplayLabWisdom";
 export * from "./productHub";

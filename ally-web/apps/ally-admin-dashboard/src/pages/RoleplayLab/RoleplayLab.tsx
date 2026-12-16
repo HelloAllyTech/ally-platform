@@ -8,6 +8,7 @@ import { useGetRoleplayLabRoleplaysQuery, type RoleplayLabRoleplay } from "@api"
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
 import { en } from "@constants";
 
+import { BuildView } from "./BuildView";
 import { CallScreen } from "./CallScreen";
 import { IngredientsView } from "./IngredientsView";
 import { JoinScreen } from "./JoinScreen";
@@ -20,8 +21,8 @@ import { TestsView } from "./TestsView";
 import { useRoleplayLabSession, type UseRoleplayLabSession } from "./useRoleplayLabSession";
 import { WisdomView } from "./WisdomView";
 
-type LabView = "roleplays" | "runs" | "ingredients" | "wisdom" | "releases";
-const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "wisdom", "releases"];
+type LabView = "roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "build";
+const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "wisdom", "releases", "build"];
 
 /**
  * Roleplay Lab: play a roleplay written as code (ally-ai-learn `app/roleplays/`) by voice, like a
@@ -54,6 +55,7 @@ export const RoleplayLab: React.FC = () => {
   const ingredient = params.get("ingredient");
   const forRoleplay = params.get("for") ?? "";
   const testsFor = params.get("tests");
+  const buildId = params.get("build");
 
   const go = (next: Record<string, string>) => setParams(next);
 
@@ -163,6 +165,9 @@ export const RoleplayLab: React.FC = () => {
           )}
           {view === "wisdom" && <WisdomView />}
           {view === "releases" && <ReleasesView />}
+          {view === "build" && (
+            <BuildView open={buildId} onOpen={id => go({ view: "build", build: id })} />
+          )}
         </>
       )}
     </div>

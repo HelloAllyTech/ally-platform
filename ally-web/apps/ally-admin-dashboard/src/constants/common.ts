@@ -2441,6 +2441,7 @@ export const TAG_TYPES = {
   ROLEPLAY_LAB_ROLEPLAYS: "roleplayLabRoleplays",
   ROLEPLAY_LAB_RUNS: "roleplayLabRuns",
   ROLEPLAY_LAB_RELEASES: "roleplayLabReleases",
+  ROLEPLAY_LAB_BUILDS: "roleplayLabBuilds",
   ROLEPLAY_LAB_VOICE: "roleplayLabVoice",
   // Your Ally MCP keys (Connect Claude Code). Also registered in baseApi.ts's `tagTypes`.
   ALLY_MCP_KEYS: "allyMcpKeys",

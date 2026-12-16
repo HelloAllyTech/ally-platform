@@ -19,6 +19,10 @@ import { RoleplayLabRunService } from './service/roleplay-lab-run.service';
 import { RoleplayLabConversationService } from './service/roleplay-lab-conversation.service';
 import { RoleplayLabStatsService } from './service/roleplay-lab-stats.service';
 import { RoleplayLabVoiceService } from './service/roleplay-lab-voice.service';
+import { RoleplayLabBuildService } from './service/roleplay-lab-build.service';
+import { RoleplayLabBundleService } from './service/roleplay-lab-bundle.service';
+import { RoleplayLabBuild } from './entity/roleplay-lab-build.entity';
+import { RoleplayLabBundle } from './entity/roleplay-lab-bundle.entity';
 import { RoleplayLabService } from './service/roleplay-lab.service';
 import { RoleplayLabWisdomController } from './wisdom/roleplay-lab-wisdom.controller';
 import { RoleplayLabWisdomMcp } from './wisdom/roleplay-lab-wisdom-mcp';
@@ -48,6 +52,9 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
     VoicePreviewModule,
     TypeOrmModule.forFeature([
       RoleplayLabRun,
+      // The Build tab: builds, and the roleplays published from them.
+      RoleplayLabBuild,
+      RoleplayLabBundle,
       RoleplayLabFeedback,
       RoleplayLabComment,
       // The private wisdom store (ally-ai-learn/docs/roleplay-lab-wisdom.md).
@@ -74,6 +81,8 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
   ],
   providers: [
     RoleplayLabMcpToolsService,
+    RoleplayLabBuildService,
+    RoleplayLabBundleService,
     RoleplayLabService,
     RoleplayLabRunService,
     RoleplayLabStatsService,

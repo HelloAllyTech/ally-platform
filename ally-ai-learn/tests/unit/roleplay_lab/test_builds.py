@@ -1,0 +1,251 @@
+"""The Lab's Build tab (builds.py): how a session reads back as a chat, which
+roleplay a build is writing, and that the builder is off unless switched on."""
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.api.dependencies import verify_api_key
+from app.core.roleplay_lab import builds
+from app.core.roleplay_lab.builds_router import router
+
+
+def _message(role, parts, **info):
+    return {"info": {"id": f"msg_{role}", "role": role, **info}, "parts": parts}
+
+
+def test_a_session_reads_back_as_turns_with_one_line_per_tool():
+    messages = [
+        _message("user", [{"type": "text", "text": "A rider after an accident"}]),
+        _message(
+            "assistant",
+            [
+                {"type": "step-start"},
+                {"type": "reasoning", "text": "thinking"},
+                {"type": "text", "text": "Who is he calling?"},
+                {"type": "text", "text": "hidden", "synthetic": True},
+                {
+                    "type": "tool",
+                    "tool": "read",
+                    "state": {
+                        "status": "completed",
+                        "input": {"filePath": f"{builds.builder.REPO_DIR}/x.md"},
+                    },
+                },
+                {
+                    "type": "tool",
+                    "tool": "bash",
+                    "state": {
+                        "status": "running",
+                        "input": {"command": "pytest", "description": "Run tests"},
+                    },
+                },
+            ],
+            cost=0.01234,
+            time={"created": 5},
+        ),
+        _message("assistant", [{"type": "step-start"}]),
+        _message("assistant", [], error={"name": "MessageAbortedError"}),
+    ]
+    turns = builds.to_turns(messages)
+    assert [t["role"] for t in turns] == ["user", "assistant", "assistant"]
+    assert turns[0]["text"] == "A rider after an accident"
+    reply = turns[1]
+    assert reply["text"] == "Who is he calling?"
+    assert reply["tools"] == [
+        {"tool": "read", "status": "completed", "text": "/x.md"},
+        {"tool": "bash", "status": "running", "text": "Run tests"},
+    ]
+    assert reply["cost"] == 0.0123 and reply["at"] == 5
+    assert turns[2]["error"] == "MessageAbortedError"
+
+
+def test_it_finds_the_roleplay_a_build_writes(tmp_path, monkeypatch):
+    app = tmp_path / builds.builder.APP
+    package = app / "app" / "roleplays" / "rohit_after_the_accident"
+    package.mkdir(parents=True)
+    (package / "roleplay.py").write_text('manifest = M(code="LAB-011", id="rohit")\n')
+    build = builds.Build("b1", "t", "me", "now", str(tmp_path), "lab-build/b1", "abc")
+    monkeypatch.setattr(
+        builds,
+        "files",
+        lambda b: [
+            {"status": "M", "path": f"{builds.builder.APP}/app/core/x.py"},
+            {
+                "status": "??",
+                "path": f"{builds.builder.APP}/app/roleplays/"
+                "rohit_after_the_accident/roleplay.py",
+            },
+        ],
+    )
+    assert builds.roleplay_of(build) == {
+        "package": "rohit_after_the_accident",
+        "code": "LAB-011",
+    }
+    monkeypatch.setattr(builds, "files", lambda b: [])
+    assert builds.roleplay_of(build) is None
+
+
+def test_every_route_is_closed_while_the_builder_is_off(monkeypatch):
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDER_ENABLED", False)
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[verify_api_key] = lambda: None
+    client = TestClient(app)
+    assert client.get("/roleplay-lab/builds").status_code == 404
+    assert client.post("/roleplay-lab/builds", json={}).status_code == 404
+    assert client.get("/roleplay-lab/builds/abc").status_code == 404
+    assert (
+        client.post(
+            "/roleplay-lab/builds/abc/messages", json={"text": "hi"}
+        ).status_code
+        == 404
+    )
+
+
+def test_it_is_off_by_default():
+    from app.core.config import Settings
+
+    assert Settings.model_fields["ROLEPLAY_LAB_BUILDER_ENABLED"].default is False
+
+
+def test_a_build_lives_in_its_store(tmp_path, monkeypatch):
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDS_DIR", str(tmp_path))
+    old = builds.Build("a", "Old", "me", "2026-12-15", "/w/a", "lab-build/a", "c")
+    new = builds.Build("b", "New", "me", "2026-12-16", "/w/b", "lab-build/b", "c")
+    builds._update(old)
+    builds._update(new)
+    assert [b.id for b in builds.list_builds()] == ["b", "a"]
+    new.verify = {"status": "done", "ok": True}
+    builds._update(new)
+    assert builds.get("b").verify == {"status": "done", "ok": True}
+    assert builds.get("missing") is None
+
+
+# -- roleplay codes: builds side by side never take the same one ---------------------
+
+
+def _roleplay(app_dir, package, code):
+    folder = app_dir / "app" / "roleplays" / package
+    folder.mkdir(parents=True)
+    (folder / "roleplay.py").write_text(f'manifest = M(code="{code}")\n')
+
+
+def _codes_setup(tmp_path, monkeypatch, written):
+    """A repository with LAB-001..LAB-011, and ``written``: what each build's
+    roleplay already says (build id -> code)."""
+    repo_app = tmp_path / "repo" / builds.builder.APP
+    for n in range(1, 12):
+        _roleplay(repo_app, f"r{n}", f"LAB-{n:03d}")
+    monkeypatch.setattr(builds.builder, "APP_DIR", repo_app)
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDS_DIR", str(tmp_path / "b"))
+    monkeypatch.setattr(
+        builds,
+        "_written",
+        lambda b: (
+            {"package": f"p_{b.id}", "code": written[b.id]}
+            if written.get(b.id)
+            else None
+        ),
+    )
+
+
+def _build(tmp_path, build_id, at, code=None):
+    return builds.Build(
+        build_id,
+        f"Build {build_id}",
+        "me",
+        at,
+        str(tmp_path / build_id),
+        f"lab-build/{build_id}",
+        "abc",
+        code=code,
+    )
+
+
+def test_builds_started_together_reserve_different_codes(tmp_path, monkeypatch):
+    _codes_setup(tmp_path, monkeypatch, {})
+    saved = {}
+    for build_id, at in (("one", "1"), ("two", "2")):
+        build = _build(tmp_path, build_id, at)
+        build.code = builds._reserve(saved, build)
+        saved[build_id] = build
+    assert [saved["one"].code, saved["two"].code] == ["LAB-012", "LAB-013"]
+
+
+def test_older_builds_get_codes_and_the_later_clash_is_named(tmp_path, monkeypatch):
+    # Both wrote LAB-012 before codes were reserved: the first keeps it.
+    _codes_setup(tmp_path, monkeypatch, {"widow": "LAB-012", "student": "LAB-012"})
+    builds._save(
+        {
+            "widow": _build(tmp_path, "widow", "2026-12-16T12:08"),
+            "student": _build(tmp_path, "student", "2026-12-16T12:32"),
+        }
+    )
+    widow, student = builds.get("widow"), builds.get("student")
+    assert (widow.code, student.code) == ("LAB-012", "LAB-013")
+    assert builds.code_problem(widow) is None
+    assert builds.code_problem(student) == (
+        "The roleplay uses LAB-012, but this build's code is LAB-013. "
+        "Ask the builder to change it to LAB-013."
+    )
+    # A new build skips both.
+    new = _build(tmp_path, "new", "2026-12-16T13:00")
+    assert builds._reserve(builds._load(), new) == "LAB-014"
+
+
+def test_a_code_the_repository_already_uses_is_a_clash(tmp_path, monkeypatch):
+    _codes_setup(tmp_path, monkeypatch, {"late": "LAB-011"})
+    late = _build(tmp_path, "late", "1", code="LAB-011")
+    builds._save({"late": late})
+    assert builds.code_problem(late) == "LAB-011 is already used by the roleplay r11."
+
+
+def test_the_builder_is_told_its_code():
+    text = builds.SYSTEM.format(person="Ankita", code="LAB-013")
+    assert "This roleplay's code is LAB-013" in text
+    assert "builder verify LAB-013" in text and "LAB-0NN" not in text
+
+
+def test_the_agent_gets_its_providers_key_and_only_that(monkeypatch):
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDER_API_KEY", "k-1")
+    monkeypatch.delenv("GOOGLE_GENERATIVE_AI_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(
+        builds.settings, "ROLEPLAY_LAB_BUILDER_MODEL", "google/gemini-3.1-pro"
+    )
+    env = builds._agent_env()
+    assert env["GOOGLE_GENERATIVE_AI_API_KEY"] == "k-1"
+    assert "ANTHROPIC_API_KEY" not in env
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDER_MODEL", "openai/gpt-5.5")
+    assert "GOOGLE_GENERATIVE_AI_API_KEY" not in builds._agent_env()
+
+
+def test_a_build_keeps_the_model_it_started_with(tmp_path):
+    old = builds.Build("o", "t", "me", "1", str(tmp_path), "lab-build/o", "abc")
+    new = builds.Build(
+        "n",
+        "t",
+        "me",
+        "2",
+        str(tmp_path),
+        "lab-build/n",
+        "abc",
+        model="google/gemini-3.1-pro-preview-customtools",
+    )
+    assert builds._model(old) == {"providerID": "openai", "modelID": "gpt-5.5"}
+    assert builds._model(new) == {
+        "providerID": "google",
+        "modelID": "gemini-3.1-pro-preview-customtools",
+    }
+
+
+def test_a_turn_cut_off_by_a_restart_reads_as_interrupted():
+    def last(**info):
+        return [_message("user", []), _message("assistant", [], **info)]
+
+    assert builds.interrupted(last(finish="tool-calls"))
+    assert builds.interrupted(last())  # never finished
+    assert not builds.interrupted(last(finish="stop"))
+    assert not builds.interrupted(last(error={"name": "MessageAbortedError"}))
+    assert not builds.interrupted([_message("user", [])])  # "didn't answer"
+    assert not builds.interrupted([])

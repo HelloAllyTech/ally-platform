@@ -303,6 +303,10 @@ export class AppConfigService {
     return {
       apiUrl: this.configService.get<string>('AI_SERVICE_API_URL'),
       learnApiUrl: this.configService.get<string>('AI_LEARN_SERVICE_API_URL'),
+      // The Roleplay Lab's builder service, when it runs apart from ally-ai-learn
+      // (its own machine in production); unset, ally-ai-learn's own API.
+      roleplayLabBuilderUrl:
+        this.configService.get<string>('ROLEPLAY_LAB_BUILDER_URL') || undefined,
       sentenceCompletionRequired:
         this.configService.get<string>('SENTENCE_COMPLETION_REQUIRED') ===
         'true',

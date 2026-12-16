@@ -673,6 +673,28 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       'WARM_MODEL on the call loop (ally-ai-learn app/ingredients/call.py)',
   },
   {
+    id: 'roleplay-lab-builder',
+    task: LlmTask.ROLEPLAY_LAB_AGENT,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      "Someone chats with the builder in the admin Roleplay Lab's Build tab",
+    detail:
+      'A coding agent (OpenCode, run by ally-ai-learn app/core/roleplay_lab/builds.py) writes a ' +
+      'roleplay from the conversation, in its own git worktree and branch: many model calls per ' +
+      'message while it reads, writes and runs the Lab tests (those tests then make their own ' +
+      'roleplay-lab-agent and roleplay-lab-practice calls). The same agent runs one-shot from ' +
+      'app/core/roleplay_lab/devtools/builder.py (build). Not metered by the usage pipeline: ' +
+      'OpenCode calls the provider itself and reports the cost per message, shown in the chat. ' +
+      'Off unless ROLEPLAY_LAB_BUILDER_ENABLED, and behind FeatureToggleKey.ROLEPLAY_LAB. ' +
+      'ROLEPLAY_LAB_BUILDER_MODEL can point it at Gemini (google/gemini-3.1-pro-preview-customtools) ' +
+      'or Claude (anthropic/claude-opus-5-5), with that provider key in ROLEPLAY_LAB_BUILDER_API_KEY.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.5',
+    configuredBy:
+      'ROLEPLAY_LAB_BUILDER_MODEL (ally-ai-learn), an OpenCode model id',
+  },
+  {
     id: 'roleplay-lab-practice',
     task: LlmTask.ROLEPLAY_LAB_PRACTICE,
     runtime: LlmRuntime.AI_LEARN,

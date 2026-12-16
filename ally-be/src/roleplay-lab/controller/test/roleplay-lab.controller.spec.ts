@@ -42,12 +42,21 @@ const build = () => {
     forRoleplay: jest.fn().mockResolvedValue({ override: null, history: [] }),
     previewAudio: jest.fn().mockResolvedValue(Buffer.from('mp3')),
   };
+  const builds = {
+    list: jest.fn().mockResolvedValue({ builds: [] }),
+    create: jest.fn().mockResolvedValue({ id: 'abcd1234' }),
+    read: jest.fn().mockResolvedValue({ id: 'abcd1234', turns: [] }),
+    say: jest.fn().mockResolvedValue({ sent: true }),
+    abort: jest.fn().mockResolvedValue({ aborted: true }),
+    verify: jest.fn().mockResolvedValue({ status: 'running' }),
+  };
   const controller = new RoleplayLabController(
     lab as never,
     runs as never,
     voices as never,
+    builds as never,
   );
-  return { controller, lab, runs, voices };
+  return { controller, lab, runs, voices, builds };
 };
 
 describe('RoleplayLabController', () => {

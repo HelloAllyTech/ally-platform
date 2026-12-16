@@ -1791,6 +1791,8 @@ export class AiService {
     alertOnFailure = true,
     // Cancels the request (Q3-fast Part 1: a crisis reply that no longer waits for the run).
     signal?: AbortSignal,
+    // Another base URL for the service (the Lab's builder service, run apart).
+    baseUrl?: string,
   ): Promise<R> {
     const requestTimeout = timeoutMs ?? this.maxTimeout;
     const execId = uuidv4();
@@ -1805,9 +1807,9 @@ export class AiService {
       }
     })();
     try {
-      const apiUrl = isLearnService
-        ? this.config.ai.learnApiUrl
-        : this.config.ai.apiUrl;
+      const apiUrl =
+        baseUrl ??
+        (isLearnService ? this.config.ai.learnApiUrl : this.config.ai.apiUrl);
       const url = `${apiUrl}/${endpoint}`;
       this.logger.info(
         `AI Request START | execId=${execId} | endpoint=${endpoint} | url=${url} | ` +
@@ -2124,6 +2126,31 @@ export class AiService {
       undefined,
       true, // isLearnService — routes to ally-ai-learn
       15_000,
+    );
+  }
+
+  /**
+   * The Lab's Build tab: ally-ai-learn holds the builds and their agents, and
+   * answers 404 while its builder is switched off. No Slack alert: a builder
+   * switched off is down by design.
+   */
+  async roleplayLabBuilds<R>(
+    path: string,
+    method: 'get' | 'post' = 'get',
+    data?: Record<string, unknown>,
+  ): Promise<R> {
+    return this.makeRequest<R, Record<string, unknown> | undefined>(
+      `api/v1/roleplay-lab/builds${path}`,
+      data,
+      true,
+      method,
+      undefined,
+      true, // isLearnService — ally-ai-learn's key
+      120_000, // a new build makes a worktree and starts its agent
+      false,
+      false,
+      undefined,
+      this.config.ai.roleplayLabBuilderUrl, // its own service, when set
     );
   }
 
