@@ -15,6 +15,7 @@ import {
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { fenceScrubDeep } from 'src/strategy-agent/util/strategy-fence.util';
+import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import { CaptureService } from '../capture/capture.service';
 import {
   InterviewService,
@@ -85,6 +86,8 @@ export class HubAgentTools implements OnModuleInit {
     @Optional()
     @Inject(HUB_GENERATOR_GATEWAY)
     private readonly generator?: HubGeneratorGatewayPort,
+    /** 12-16: end users' names too, beyond emails and phones (absent in older specs). */
+    @Optional() private readonly privacy?: HubPrivacyFence,
   ) {}
 
   onModuleInit(): void {
@@ -98,7 +101,8 @@ export class HubAgentTools implements OnModuleInit {
         (await ownedByGenerator(runId))
           ? generator!.isRunning(runId)
           : this.isRunning(runId),
-      fence: (value) => fenceScrubDeep(value),
+      fence: (value) =>
+        this.privacy ? this.privacy.scrubDeep(value) : fenceScrubDeep(value),
       record: async (runId, call) =>
         (await ownedByGenerator(runId))
           ? generator!.record(runId, call)

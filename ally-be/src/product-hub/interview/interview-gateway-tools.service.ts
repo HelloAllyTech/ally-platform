@@ -12,6 +12,7 @@ import { FeatureToggleService } from 'src/authorization/service/feature-toggle.s
 import { CodeToolsService } from 'src/builder/service/code-tools.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { fenceScrubDeep } from 'src/strategy-agent/util/strategy-fence.util';
+import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import type { ModelVerdict } from '../old-roadmap/old-roadmap.rules';
 import { PieceStateService } from '../pieces/piece-state.service';
 import {
@@ -375,6 +376,8 @@ export class InterviewGatewayTools implements OnModuleInit {
     @Optional() private readonly sources?: HubResearchSources,
     /** Chunk 10q: the role and org-type catalog and the strategy read (absent in older specs). */
     @Optional() private readonly reads?: HubAnswerFirstReads,
+    /** 12-16: end users' names too, beyond emails and phones (absent in older specs). */
+    @Optional() private readonly privacy?: HubPrivacyFence,
   ) {}
 
   onModuleInit(): void {
@@ -382,7 +385,8 @@ export class InterviewGatewayTools implements OnModuleInit {
       agent: HUB_GATEWAY_AGENT,
       tools: this.tools(),
       isRunning: (runId) => this.isRunning(runId),
-      fence: (value) => fenceScrubDeep(value),
+      fence: (value) =>
+        this.privacy ? this.privacy.scrubDeep(value) : fenceScrubDeep(value),
       record: (runId, call) => this.record(runId, call),
     });
   }
