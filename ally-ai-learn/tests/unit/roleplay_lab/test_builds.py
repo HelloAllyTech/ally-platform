@@ -301,6 +301,14 @@ def test_an_old_build_record_with_a_budget_still_loads():
     assert build.id == "o" and not hasattr(build, "budget_usd")
 
 
+def test_the_progress_names_the_roleplay_not_its_twist():
+    source = (
+        'MOTHER = Curveball(key="m", title="Mother calls")\n'
+        'manifest = RoleplayManifest(\n    id="k", title="Kavya, exam stress",\n)\n'
+    )
+    assert builds.manifest_title(source).group(1) == "Kavya, exam stress"
+
+
 def test_the_builder_is_told_how_to_fix_a_failing_case():
     text = builds.SYSTEM.format(person="Ankita", code="LAB-013", concurrent=12)
     # Twists the Lab can see and count.

@@ -857,6 +857,15 @@ def _publish_problems(
 
 CASE_ID = re.compile(r'"(LAB-\d+-[A-Z]+\d+)"')
 TITLE = re.compile(r'title="([^"]+)"')
+
+
+def manifest_title(source: str) -> Optional[re.Match]:
+    """The roleplay's own title: the first after its manifest starts, not a
+    curveball's or a case's earlier in the file."""
+    start = source.find("RoleplayManifest(")
+    return TITLE.search(source, max(start, 0))
+
+
 #: A case's id and title, the title in one string or several adjacent ones.
 CASE_TITLE = re.compile(r'id="(LAB-[^"]+)",\s*title=\(?((?:\s*"[^"]*")+)')
 #: A build that has run no tool for this long is quiet enough to mention.
@@ -961,7 +970,7 @@ def progress(
     title = None
     if found:
         source = _package_dir(build, found) / "roleplay.py"
-        match = TITLE.search(source.read_text()) if source.exists() else None
+        match = manifest_title(source.read_text()) if source.exists() else None
         title = match.group(1) if match else None
 
     steps = [
