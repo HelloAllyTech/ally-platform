@@ -29,6 +29,17 @@ vi.mock("@api", () => ({
     customers.asked = !o?.skip;
     return { data: o?.skip ? undefined : customers.data };
   },
+  // The Course tab opens on the first course listed when none was chosen.
+  useGetStatisticsScopeOptionsQuery: (_a: unknown, o?: { skip?: boolean }) => ({
+    data: o?.skip ? undefined : [{ id: "c-first", label: "Most learners" }],
+  }),
+}));
+vi.mock("../ChartFinder", () => ({
+  ChartFinder: (props: { onPick: (id: string) => void }) => (
+    <button type="button" onClick={() => props.onPick("TSQ-041")}>
+      find-chart
+    </button>
+  ),
 }));
 vi.mock("../StaffForYouView", () => ({
   StaffForYouView: (props: { saved: unknown; onLayoutChange: (ids: string[]) => void }) => (
@@ -345,6 +356,24 @@ describe("the Statistics page", () => {
     expect(where).toContain("chart=TSQ-041");
     expect(where).not.toContain("learner=");
     expect(screen.getByTestId("focus").textContent).toBe("TSQ-041");
+  });
+
+  it("opens the Course tab on the first course listed when none was chosen", () => {
+    renderPage("/?tab=course");
+    expect(screen.getByTestId("subject").textContent).toBe("c-first");
+  });
+
+  it("finds a chart and opens it on its own tab", () => {
+    renderPage("/?tab=organisation");
+    fireEvent.click(screen.getByText("find-chart"));
+    const where = screen.getByTestId("where").textContent ?? "";
+    expect(where).toContain("tab=course");
+    expect(where).toContain("chart=TSQ-041");
+  });
+
+  it("keeps the period in the address", () => {
+    renderPage("/?tab=organisation&range=12m");
+    expect(screen.getByTestId("where").textContent).toContain("range=12m");
   });
 
   it("forgets the chart to look at when another tab is chosen", () => {

@@ -43,6 +43,13 @@ export class TenantInsightDto {
       'The course or learner that shows the finding, when it is about one',
   })
   filters?: Record<string, string>;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'The rows of a list chart the finding is about (a status such as not_started), so the link opens the list narrowed to them',
+  })
+  show?: string;
 }
 
 export class TenantInsightsResponseDto {

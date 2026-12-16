@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { StatisticsChartEntry } from "@types";
 
+import { StatisticsNavContext } from "../navigation";
 import { CHART_RENDERERS } from "../renderers";
 
 // Show the translation key and its values, so a test can see what the chart said.
@@ -23,6 +24,8 @@ vi.mock("@api", () => ({
     isError: false,
     refetch: vi.fn(),
   }),
+  useLazyGetStatisticsChartQuery: () => [vi.fn()],
+  useGetStatisticsScopeOptionsQuery: () => ({ data: [] }),
 }));
 
 const entry = (id: string): StatisticsChartEntry => ({
@@ -43,6 +46,20 @@ const draw = (id: string, data: unknown) => {
   if (renderer.kind !== "data") throw new Error(`${id} is not a data chart`);
   const Component = renderer.Component;
   return render(<Component entry={entry(id)} data={data} sparse={false} />);
+};
+
+/** Draws a chart inside a page that can open other charts, as if a link pointed at `focus`. */
+const drawLinked = (id: string, data: unknown, focus?: { chartId: string; show?: string }) => {
+  const openChart = vi.fn();
+  const renderer = CHART_RENDERERS[id];
+  if (renderer.kind !== "data") throw new Error(`${id} is not a data chart`);
+  const Component = renderer.Component;
+  render(
+    <StatisticsNavContext.Provider value={{ openChart, focus }}>
+      <Component entry={entry(id)} data={data} sparse={false} />
+    </StatisticsNavContext.Provider>,
+  );
+  return openChart;
 };
 
 const takeaway = (id: string, data: unknown): string | null => {
@@ -357,14 +374,17 @@ describe("the remaining release-set charts", () => {
     expect(takeaway("TSQ-038", data)).toContain('"live":4');
   });
 
-  it("TSQ-039 names how many learners are on a course", () => {
+  it("TSQ-039 says how many learners with courses have not started any", () => {
     const data = {
       measures: [
-        { key: "learnersOnCourses", value: 12, format: "count" },
-        { key: "inProgress", value: 7, format: "count" },
+        { key: "learnersWithCourses", value: 12, format: "count" },
+        { key: "finishedACourse", value: 2, format: "count" },
+        { key: "partWay", value: 3, format: "count" },
+        { key: "notStartedAny", value: 7, format: "count" },
       ],
     };
-    expect(takeaway("TSQ-039", data)).toContain('"inProgress":7');
+    expect(takeaway("TSQ-039", data)).toContain("participationEach");
+    expect(takeaway("TSQ-039", data)).toContain('"notStarted":7');
   });
 
   it("TSQ-042 reports finished enrolments out of all of them", () => {
@@ -536,14 +556,16 @@ describe("the behaviour and attempt charts", () => {
 });
 
 describe("the course and learner overviews", () => {
-  it("TSQ-041 says how many of those enrolled have finished, or that nobody is enrolled", () => {
-    const facts = (enrolled: number, completed: number) => ({
+  it("TSQ-041 says how many who can take the course have finished, or that nobody can", () => {
+    const facts = (canTake: number, completed: number) => ({
       measures: [
-        { key: "enrolled", value: enrolled, format: "count" },
+        { key: "canTake", value: canTake, format: "count" },
+        { key: "notStarted", value: canTake - completed, format: "count" },
         { key: "completed", value: completed, format: "count" },
       ],
     });
     expect(takeaway("TSQ-041", facts(20, 12))).toContain('"completed":12');
+    expect(takeaway("TSQ-041", facts(20, 12))).toContain('"notStarted":8');
     expect(takeaway("TSQ-041", facts(0, 0))).toBe("statisticsLibrary.takeaway.courseFactsNone");
     draw("TSQ-041", facts(20, 12));
     expect(screen.getByTestId("statistics-measures")).toBeTruthy();
@@ -644,7 +666,9 @@ describe("pinned cards", () => {
       ],
     };
     expect(pin("TSQ-038", courses)?.value).toBe("9");
-    const participation = { measures: [{ key: "learnersOnCourses", value: 30, format: "count" }] };
+    const participation = {
+      measures: [{ key: "learnersWithCourses", value: 30, format: "count" }],
+    };
     expect(pin("TSQ-039", participation)?.value).toBe("30");
   });
 
@@ -660,7 +684,10 @@ describe("TSQ-089 completion by learner", () => {
   const row = (i: number, status: "completed" | "inProgress" | "notStarted") => ({
     learnerId: i,
     name: `Learner ${i}`,
+    email: `learner${i}@example.test`,
     status,
+    enrolled: status !== "notStarted",
+    stalled: false,
     completedItems: status === "completed" ? 10 : status === "inProgress" ? 4 : 0,
     totalItems: 10,
     completedAt: status === "completed" ? "2026-12-02T10:00:00.000Z" : null,
@@ -754,5 +781,93 @@ describe("TSQ-089 completion by learner", () => {
     expect(text).toContain('"done":9');
     expect(text).toContain('"inProgress":2');
     expect(text).toContain('"notStarted":1');
+    expect(text).toContain('"count":12');
+  });
+
+  const followUp = {
+    rows: [
+      row(1, "completed"),
+      { ...row(2, "inProgress"), stalled: true },
+      row(3, "inProgress"),
+      { ...row(4, "notStarted"), enrolled: true },
+      row(5, "notStarted"),
+    ],
+    truncated: false,
+  };
+
+  it("narrows to one state with a chip, and counts each", () => {
+    draw("TSQ-089", followUp);
+    expect(screen.getByTestId("statistics-course-learners-state-notStarted").textContent).toContain(
+      '"count":2',
+    );
+    fireEvent.click(screen.getByTestId("statistics-course-learners-state-stalled"));
+    expect(screen.getByText("Learner 2")).toBeTruthy();
+    expect(screen.queryByText("Learner 3")).toBeNull();
+    fireEvent.click(screen.getByTestId("statistics-course-learners-state-all"));
+    expect(screen.getByText("Learner 3")).toBeTruthy();
+  });
+
+  it("opens on the learners a link asked for, and says who pressed Start", () => {
+    drawLinked("TSQ-089", followUp, { chartId: "TSQ-089", show: "not_started" });
+    expect(screen.getByText("Learner 4")).toBeTruthy();
+    expect(screen.getByText("Learner 5")).toBeTruthy();
+    expect(screen.queryByText("Learner 1")).toBeNull();
+    expect(screen.getByText("statisticsLibrary.courseLearners.pressedStart")).toBeTruthy();
+    expect(screen.getByText("statisticsLibrary.courseLearners.notInList")).toBeTruthy();
+  });
+
+  it("finds a learner by email, and copies the emails of those listed", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    draw("TSQ-089", followUp);
+    fireEvent.click(screen.getByTestId("statistics-course-learners-state-notStarted"));
+    fireEvent.click(screen.getByTestId("statistics-course-learners-copy"));
+    await vi.waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith("learner4@example.test, learner5@example.test"),
+    );
+    fireEvent.click(screen.getByTestId("statistics-course-learners-state-all"));
+    fireEvent.change(screen.getByTestId("statistics-course-learners-search"), {
+      target: { value: "learner3@" },
+    });
+    expect(screen.getByText("Learner 3")).toBeTruthy();
+    expect(screen.queryByText("Learner 4")).toBeNull();
+  });
+});
+
+describe("course rankings open who it is", () => {
+  const data = { rows: [{ id: "c1", title: "Basics", count: 6 }], truncated: false };
+
+  it("TSQ-016 opens the course's not-started learners", () => {
+    const openChart = drawLinked("TSQ-016", data);
+    fireEvent.click(screen.getByTestId("statistics-bar-open-c1"));
+    expect(openChart).toHaveBeenCalledWith({
+      chartId: "TSQ-089",
+      filters: { course: "c1" },
+      show: "not_started",
+    });
+  });
+
+  it("TSQ-015 opens the course's stalled learners", () => {
+    const openChart = drawLinked("TSQ-015", data);
+    fireEvent.click(screen.getByTestId("statistics-bar-open-c1"));
+    expect(openChart).toHaveBeenCalledWith(expect.objectContaining({ show: "stalled" }));
+  });
+});
+
+describe("TSQ-007 learner status", () => {
+  it("opens the learner table on a status, and on everyone who has stopped or not started", () => {
+    const data = {
+      total: 10,
+      counts: { active: 4, at_risk: 2, dormant: 3, never_started: 1 },
+      truncated: false,
+    };
+    const openChart = drawLinked("TSQ-007", data);
+    fireEvent.click(screen.getByTestId("statistics-status-dormant"));
+    expect(openChart).toHaveBeenLastCalledWith({ chartId: "TSQ-009", show: "dormant" });
+    fireEvent.click(screen.getByTestId("statistics-see-learners"));
+    expect(openChart).toHaveBeenLastCalledWith({
+      chartId: "TSQ-009",
+      show: "dormant,never_started",
+    });
   });
 });
