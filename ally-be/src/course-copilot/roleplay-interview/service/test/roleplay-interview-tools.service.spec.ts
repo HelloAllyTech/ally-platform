@@ -1,6 +1,10 @@
 import {
   characterChoiceProblem,
+  describesSomeoneElse,
   goalNamesSetAsideClient,
+  goalQuestionWithoutField,
+  keptCharacterPlanProblems,
+  matchLanguage,
   statedBasics,
   libraryIdentity,
   RoleplayInterviewToolContext,
@@ -1072,6 +1076,262 @@ describe('RoleplayInterviewToolsService', () => {
       );
       expect(out.modelResult.ok).toBe(false);
       expect(out.modelResult.errors[0]).toContain('chose to keep Kamakshi');
+    });
+
+    it('treats a card pick of a library character over a different description as kept', async () => {
+      expect(
+        describesSomeoneElse(
+          'Suresh Bhandari, a 22-year-old engineering student panicking before exams',
+          '61, male, retired bank manager. Suresh Bhandari, 61, lives in Pune.',
+          'Suresh Bhandari',
+        ),
+      ).toBe(true);
+      expect(
+        describesSomeoneElse(
+          'A widow farmer grieving her husband',
+          '43, female, farmer, Poondi. A widow farmer grieving her husband after the harvest failed.',
+          'Kamakshi',
+        ),
+      ).toBe(false);
+      library.characterProfiles = jest.fn().mockResolvedValue([
+        {
+          id: 'ch-9',
+          name: 'Suresh Bhandari',
+          summary: '61, male, retired bank manager',
+          profileText:
+            'Suresh Bhandari, 61, retired from the bank and feels lost at home.',
+          hasVoices: true,
+        },
+      ]);
+      // Straight from a search by name: no clash recorded before the card.
+      const ctx = context({
+        brief: {
+          ...COMPLETE_BRIEF,
+          goal: 'Assess and normalise exam panic',
+          client: {
+            description:
+              'Suresh Bhandari, a 22-year-old engineering student panicking before exams',
+          },
+          characterChoice: { searched: true, matches: 1 },
+          notes: [
+            'The library Suresh does not match: use a new character for the student',
+            'Keep it in English',
+          ],
+        },
+      });
+      await service.updateBrief({ client: { characterId: 'ch-9' } }, ctx, {
+        fromTrainer: true,
+      });
+      const brief = ctx.session.brief;
+      expect(brief.notes).toEqual(['Keep it in English']);
+      expect(brief.client?.description).toContain(
+        'as in the Character Library',
+      );
+      expect(brief.characterChoice?.setAsideDescription).toContain(
+        'engineering student',
+      );
+      expect(brief.goal).toBeUndefined();
+      // The agent writing the student back in is refused.
+      ctx.trainerWords = 'Go ahead and show the plan.';
+      const back = await service.updateBrief(
+        {
+          client: {
+            description:
+              'Suresh, a 22-year-old engineering student before exams',
+          },
+        },
+        ctx,
+      );
+      expect(back.modelResult.ok).toBe(false);
+      expect(ctx.session.brief.client?.description).toContain(
+        'as in the Character Library',
+      );
+    });
+
+    it('lets the goal question through when it was asked on a later stage card', () => {
+      const asked = {
+        kind: 'singleSelect',
+        field: 'competencyIds',
+        prompt: 'What should the learner be able to do after this roleplay?',
+        options: [],
+      };
+      expect(
+        goalQuestionWithoutField(asked, {}, 'learners').field,
+      ).toBeUndefined();
+      expect(
+        goalQuestionWithoutField(asked, { goal: 'x' }, 'learners').field,
+      ).toBe('competencyIds');
+      expect(goalQuestionWithoutField(asked, {}, 'skill').field).toBe(
+        'competencyIds',
+      );
+      expect(
+        goalQuestionWithoutField(
+          { ...asked, prompt: 'Which competency should this train?' },
+          {},
+          'learners',
+        ).field,
+      ).toBe('competencyIds');
+    });
+
+    it('matches "panic" in a goal to "panicking" in the set-aside description', () => {
+      expect(
+        goalNamesSetAsideClient(
+          "Explore what's driving the panic",
+          'Kamakshi, a 22-year-old engineering student panicking before exams',
+          '43, female, farmer, Poondi. Worries about the failed harvest and her loan.',
+        ),
+      ).toBe(true);
+    });
+
+    it('sends back a plan for a kept library character that still describes the set-aside client', () => {
+      const brief = {
+        ...COMPLETE_BRIEF,
+        client: {
+          characterId: 'ch-9',
+          characterName: 'Kamakshi',
+          characterStory:
+            'Kamakshi is a 43-year-old farmer in Poondi who worries about the failed harvest.',
+        },
+        characterChoice: {
+          searched: true,
+          matches: 1,
+          decision: 'library' as const,
+          trainerChose: true,
+          setAsideDescription:
+            'A 22-year-old engineering student panicking before exams',
+        },
+      };
+      const wrong = keptCharacterPlanProblems(
+        {
+          characterSheet: {
+            name: 'Kamakshi',
+            summary:
+              'You are a 22-year-old engineering student panicking before your exams.',
+            hides: 'Fear of failing',
+            opensUpWhen: 'Heard',
+            speaks: 'Fast',
+          },
+          scenario: 'A college counselling room',
+          openingLine: 'I cannot sleep before exams.',
+        },
+        brief,
+      );
+      expect(wrong.join(' ')).toContain('age 22');
+      expect(wrong.join(' ')).toContain('exam');
+      expect(
+        keptCharacterPlanProblems(
+          {
+            characterSheet: {
+              name: 'Kamakshi',
+              summary:
+                'You are a 43-year-old farmer worried about the failed harvest.',
+              hides: 'The loan',
+              opensUpWhen: 'Heard',
+              speaks: 'Slowly',
+            },
+            scenario: 'A village health camp',
+            openingLine: 'The rains did not come.',
+          },
+          brief,
+        ),
+      ).toEqual([]);
+    });
+
+    it('refuses a goal for the set-aside client once the library character is kept', async () => {
+      const ctx = context({
+        brief: {
+          ...COMPLETE_BRIEF,
+          goal: 'Help the farmer talk about the failed harvest',
+          client: {
+            characterId: 'ch-9',
+            characterName: 'Kamakshi',
+            characterStory: 'Kamakshi, 43, farmer in Poondi; failed harvest.',
+          },
+          characterChoice: {
+            searched: true,
+            matches: 1,
+            decision: 'library',
+            trainerChose: true,
+            setAsideDescription:
+              'A 22-year-old engineering student panicking before exams',
+          },
+        },
+      });
+      ctx.trainerWords = 'Go ahead and show the plan.';
+      const out = await service.updateBrief(
+        { goal: 'Explore what is driving her exam panic', lengthMinutes: 12 },
+        ctx,
+      );
+      expect(out.modelResult.ok).toBe(true);
+      expect(out.modelResult.notRecorded?.[0]).toContain('goal: not changed');
+      expect(ctx.session.brief.goal).toBe(
+        'Help the farmer talk about the failed harvest',
+      );
+      expect(ctx.session.brief.lengthMinutes).toBe(12);
+      // The trainer asking for it in their own words is theirs to ask.
+      ctx.trainerWords = 'Make it about her exam panic instead';
+      const theirs = await service.updateBrief(
+        { goal: 'Explore what is driving her exam panic' },
+        ctx,
+      );
+      expect(theirs.modelResult.ok).toBe(true);
+      expect(ctx.session.brief.goal).toBe(
+        'Explore what is driving her exam panic',
+      );
+    });
+
+    it('records the language card by id, and does not ask for the language again', async () => {
+      const languages = [
+        { id: 'l-1', name: 'English (US)', code: 'en-US' },
+        { id: 'l-2', name: 'English (India)', code: 'en-IN' },
+        { id: 'l-3', name: 'Hindi', code: 'hi-IN' },
+      ];
+      expect(matchLanguage(languages, 'English (India)')?.id).toBe('l-2');
+      expect(matchLanguage(languages, 'en-IN')?.id).toBe('l-2');
+      expect(matchLanguage(languages, 'English')).toBeUndefined();
+      expect(matchLanguage(languages, 'hindi')?.id).toBe('l-3');
+      library.listLanguages.mockResolvedValue(languages);
+      const ctx = context({ brief: { goal: 'x' } });
+      const { input, refusal } = await service.questionRefusal(
+        {
+          kind: 'singleSelect',
+          prompt: 'Which language should the roleplay be in?',
+          options: [
+            {
+              id: 'a',
+              label: 'English (India)',
+              value: 'english_india',
+              recommended: true,
+            },
+            { id: 'b', label: 'Hindi', value: 'hindi' },
+          ],
+        },
+        ctx,
+      );
+      expect(refusal?.error).not.toBe('already_answered');
+      expect(input.field).toBe('languageIds');
+      expect(input.options.map((o: { value: string }) => o.value)).toEqual([
+        'l-2',
+        'l-3',
+      ]);
+      const held = context({
+        brief: {
+          goal: 'x',
+          languages: [
+            { languageId: 'l-2', label: 'English (India)', code: 'en-IN' },
+          ],
+        },
+      });
+      const again = await service.questionRefusal(
+        {
+          kind: 'singleSelect',
+          field: 'languageIds',
+          prompt: 'Which language?',
+          options: [{ id: 'a', label: 'English (India)', value: 'l-2' }],
+        },
+        held,
+      );
+      expect(again.refusal?.error).toBe('already_answered');
     });
 
     it('reads a stated length and difficulty, and does not ask for them again', async () => {
