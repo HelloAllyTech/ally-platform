@@ -18784,10 +18784,37 @@ export const en = {
       codeKept: (code: string) => `${code} is kept for this build.`,
       codeHelp:
         "Each build gets its own roleplay code when it starts, so builds running side by side never take the same one.",
-      branch: "Branch",
-      branchHelp:
-        "The builder's own working copy, where it writes and tests. Nothing in it reaches the live roleplays until you publish.",
+      progress: "Progress",
+      progressHelp:
+        "Where the build is, read from what the builder has actually written and tested. You can leave this page: the builder carries on, and this shows where it got to when you come back.",
+      steps: {
+        brief: "Agree the brief",
+        write: (title: string | null) => (title ? `Write ${title}` : "Write the roleplay"),
+        test: (total: number) =>
+          total > 0 ? `Test ${total === 1 ? "1 situation" : `${total} situations`}` : "Test it",
+        check: "Final check",
+        publish: "Publish",
+      },
+      stepState: {
+        waitingForYou: "Waiting for you: read the builder's last message",
+        stoppedPartWay: "Stopped part-way: press Continue",
+        working: "Working on it…",
+        testsRunning: "Running the tests now…",
+        notRunYet: "Not run yet",
+        passCount: (passed: number, total: number) => `${passed} of ${total} pass`,
+        checkWaiting: "Click “Check the build” below",
+        checkRunning: "Checking…",
+        checkFailed: "Something failed: see the check below",
+        publishReady: "Ready: click Publish",
+        published: "Published",
+      },
+      showDetails: "Show details",
+      hideDetails: "Hide details",
+      detailsHelp:
+        "The builder's own steps: each file it read or wrote and each command it ran. Useful for engineers; you don't need them to follow the build.",
       files: "Files changed",
+      filesHelp:
+        "What the builder changed in its own working copy, where it writes and tests. Nothing in it reaches the live roleplays until you publish.",
       noFiles: "Nothing yet.",
       check: "Check the build",
       checkHelp:

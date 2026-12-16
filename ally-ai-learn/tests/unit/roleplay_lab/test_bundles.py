@@ -174,8 +174,6 @@ def _build_with_rohit(tmp_path, monkeypatch, verify):
         "me",
         "1",
         str(tmp_path),
-        "lab-build/b1",
-        "abc",
         code="LAB-011",
         verify=verify,
     )

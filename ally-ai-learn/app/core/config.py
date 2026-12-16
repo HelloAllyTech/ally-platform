@@ -256,8 +256,12 @@ class Settings(BaseSettings):
         description="What a build's agent may spend before it is stopped; a person "
         "can allow more, a step at a time",
     )
-    ROLEPLAY_LAB_BUILDER_BASE: str = Field(
-        default="HEAD", description="What each build's branch starts from"
+    ROLEPLAY_LAB_BUILD_CASE_CONCURRENT: int = Field(
+        default=12,
+        ge=1,
+        le=20,
+        description="Case runs a build's agent plays at once (the case runner's "
+        "--concurrent; its own default is 6)",
     )
     SESSION_STALL_WATCHDOG_ENABLED: bool = Field(
         default=True, description="Enable the mid-session stall watchdog"

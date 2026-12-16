@@ -35,14 +35,13 @@ vi.mock("@api", async importOriginal => ({
   ],
 }));
 
-import { BuildView, plainMarkdown, unanswered } from "../BuildView";
+import { BuildView, plainMarkdown, progressRows, unanswered } from "../BuildView";
 
 const summary = {
   id: "e3387d01",
   title: "A widow in Chennai",
   createdBy: "ankita@helloally.ai",
   createdAt: "2026-12-16T12:08:08.000Z",
-  branch: "lab-build/e3387d01",
   roleplay: null,
   code: "LAB-012",
   codeProblem: null,
@@ -111,6 +110,9 @@ describe("BuildView", () => {
     state.say.mockReturnValue({ sent: true });
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
     expect(screen.getByText("not at risk").tagName).toBe("STRONG");
+    // The builder's own steps are for engineers: hidden until asked for.
+    expect(screen.queryByText("1 step")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Show details" }));
     expect(screen.getByText("1 step")).toBeTruthy();
     expect(screen.getByText("Builder cost so far: $0.17")).toBeTruthy();
     expect(screen.getByText("Not written yet.")).toBeTruthy();
@@ -238,6 +240,87 @@ describe("BuildView", () => {
     expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: "Allow $5 more" }));
     expect(state.allowMore).toHaveBeenCalledWith({ id: "e3387d01", addUsd: 5 });
+  });
+});
+
+describe("the build's progress", () => {
+  const steps = (
+    states: [string, string, string, string],
+    detail = { total: 6, ran: 6, passed: 4 },
+  ) =>
+    ["brief", "write", "test", "check"].map((key, i) => ({
+      key,
+      state: states[i],
+      ...(key === "test" ? { detail } : {}),
+    }));
+  const withProgress = (over: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    conversation({
+      progress: { title: "Meena, 42", doing: null, readyToPublish: false, ...over },
+      ...extra,
+    });
+
+  it("shows plain steps while the tests run", () => {
+    const build = withProgress(
+      { steps: steps(["done", "done", "active", "todo"]), doing: "cases" },
+      { busy: true },
+    );
+    const rows = progressRows(build as never);
+    expect(rows.map(r => [r.label, r.state])).toEqual([
+      ["Agree the brief", "done"],
+      ["Write Meena, 42", "done"],
+      ["Test 6 situations", "active"],
+      ["Final check", "todo"],
+      ["Publish", "todo"],
+    ]);
+    expect(rows[2].note).toBe("Running the tests now… · 4 of 6 pass");
+    state.build = { data: build, isLoading: false, isError: false };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByText("Test 6 situations")).toBeTruthy();
+    expect(screen.getByText("Running the tests now… · 4 of 6 pass")).toBeTruthy();
+  });
+
+  it("says when it waits for the person", () => {
+    const rows = progressRows(
+      withProgress({ steps: steps(["waiting", "todo", "todo", "todo"]), title: null }) as never,
+    );
+    expect(rows[0].note).toBe("Waiting for you: read the builder's last message");
+    expect(rows[1].label).toBe("Write the roleplay");
+    const cut = progressRows(
+      withProgress(
+        { steps: steps(["done", "done", "waiting", "todo"]) },
+        { interrupted: true },
+      ) as never,
+    );
+    expect(cut[2].note).toBe("4 of 6 pass · Stopped part-way: press Continue");
+  });
+
+  it("asks for the check, then for publishing, then says published", () => {
+    const check = progressRows(
+      withProgress({ steps: steps(["done", "done", "done", "waiting"]) }) as never,
+    );
+    expect(check[3].note).toBe("Click “Check the build” below");
+    const failed = progressRows(
+      withProgress({ steps: steps(["done", "done", "done", "failed"]) }) as never,
+    );
+    expect(failed[3].note).toBe("Something failed: see the check below");
+    const ready = progressRows(
+      withProgress({
+        steps: steps(["done", "done", "done", "done"]),
+        readyToPublish: true,
+      }) as never,
+    );
+    expect(ready[4]).toMatchObject({ state: "waiting", note: "Ready: click Publish" });
+    const live = progressRows(
+      withProgress(
+        { steps: steps(["done", "done", "done", "done"]), readyToPublish: true },
+        { status: "published" },
+      ) as never,
+    );
+    expect(live[4]).toMatchObject({ state: "done", note: "Published" });
+  });
+
+  it("shows nothing while the builder is offline", () => {
+    expect(progressRows(conversation({ offline: true }) as never)).toEqual([]);
   });
 });
 

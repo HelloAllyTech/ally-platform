@@ -7,19 +7,20 @@ report still counted one failure fewer than there were. So the build ends with
 ``verify``, which trusts only the files and the commands it runs itself.
 
 * ``python -m app.core.roleplay_lab.devtools.builder verify LAB-011
-  --package rohit_after_the_accident [--base origin/master] [--out DIR]``
-  checks a built roleplay: the change stays inside its package, its own test
-  file and one registry entry; its cases, coverage and results hold on the
-  current code; the story stamp and the release scorecard; its portrait; then
-  the Lab's unit tests and ``make lint``. No model calls. Exit 0 only when
-  every check passes.
+  --package rohit_after_the_accident [--base START.json] [--out DIR]``
+  checks a built roleplay: the change, against the record of where the build
+  started (``workspace.record``; ``--base``, or ``ROLEPLAY_LAB_BUILD_BASE``),
+  stays inside its package, its own test file and one registry entry; its
+  cases, coverage and results hold on the current code; the story stamp and
+  the release scorecard; its portrait; then the Lab's unit tests and ``make
+  lint``. No model calls. Exit 0 only when every check passes.
 * ``python -m app.core.roleplay_lab.devtools.builder build BRIEF.md --code
   LAB-011 --package rohit_after_the_accident --out DIR`` runs OpenCode on the
-  brief (``opencode run``, permissions locked: no git commit, push, reset or
-  checkout, no web, nothing outside the repo), records its time and cost, then
-  runs ``verify`` and writes ``DIR/report.md`` and ``DIR/report.json``.
+  brief (``opencode run``, permissions locked: no git, no web, nothing outside
+  the service's folder), records its time and cost, then runs ``verify`` and
+  writes ``DIR/report.md`` and ``DIR/report.json``.
 
-It never commits or pushes: a person reads the report and the diff.
+No git anywhere: what a build changed is read against the record of its start.
 """
 
 from __future__ import annotations
@@ -34,10 +35,14 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Type
 
-#: ally-ai-learn, and the repository around it.
+from app.core.roleplay_lab import workspace
+
+#: This service's folder, and the name paths are given from (``ally-ai-learn``,
+#: whatever the folder is called).
 APP_DIR = Path(__file__).resolve().parents[4]
-REPO_DIR = APP_DIR.parent
-APP = APP_DIR.name
+APP = workspace.APP_FOLDER
+#: Where a build's record of its start is, for the agent's own ``verify``.
+BASE_ENV = "ROLEPLAY_LAB_BUILD_BASE"
 
 #: The Lab's unit tests, as the create-roleplay skill runs them.
 TEST_SUITES = (
@@ -52,8 +57,8 @@ REGISTRY_MAX_ADDED = 3
 #: The model the builder uses unless told otherwise (an OpenCode model id).
 DEFAULT_MODEL = "openai/gpt-5.5"
 
-#: What OpenCode may do while it builds: edit and run commands in the repo, but
-#: never change git history, reach the web or touch anything outside the repo.
+#: What OpenCode may do while it builds: edit and run commands in its copy of
+#: the service, but never run git, reach the web or touch anything outside it.
 OPENCODE_CONFIG: Dict[str, Any] = {
     "$schema": "https://opencode.ai/config.json",
     "share": "disabled",
@@ -62,11 +67,8 @@ OPENCODE_CONFIG: Dict[str, Any] = {
         "edit": "allow",
         "bash": {
             "*": "allow",
-            "git push*": "deny",
-            "git commit*": "deny",
-            "git reset*": "deny",
-            "git checkout*": "deny",
-            "git stash*": "deny",
+            "git": "deny",
+            "git *": "deny",
             "rm -rf*": "deny",
         },
         "webfetch": "deny",
@@ -86,7 +88,7 @@ BRIEF_RULES = """
 ## Rules for this build
 
 - Change only the roleplay's own package, its own test file and one registry entry.
-- Never run git commit, push, reset, checkout or stash.
+- Never run git: there is no repository here, only your copy of the service.
 - Run `make fix` and every other edit before stamping: the story stamp
   (`python -m app.core.roleplay_lab.story <code> --write`) and the scorecard come
   last,
@@ -155,23 +157,10 @@ def registry_problems(diff: str) -> List[str]:
     return found
 
 
-def _git(*args: str) -> str:
-    return subprocess.run(
-        ["git", *args], cwd=REPO_DIR, capture_output=True, text=True, check=True
-    ).stdout
-
-
-def fork_point(base: str) -> str:
-    """Where this branch left ``base``: later changes on ``base`` are not the
-    build's."""
-    return _git("merge-base", base, "HEAD").strip()
-
-
-def changed_files(base: str) -> List[str]:
-    """Files changed since the branch left ``base``, untracked ones included."""
-    tracked = _git("diff", "--name-only", fork_point(base), "--", APP).split()
-    untracked = _git("ls-files", "--others", "--exclude-standard", "--", APP).split()
-    return sorted(set(tracked) | set(untracked))
+def base_path(base: Optional[str] = None) -> Optional[Path]:
+    """The record of where the build started: ``--base``, or the build's own."""
+    given = base or os.environ.get(BASE_ENV)
+    return Path(given) if given else None
 
 
 # -- the roleplay's own files ------------------------------------------------------
@@ -241,19 +230,31 @@ def command_checks() -> List[Check]:
 # -- verify --------------------------------------------------------------------------
 
 
-def verify(
-    code: str, package: str, *, base: str = "origin/master", commands: bool = True
-) -> Report:
-    from app.core.roleplay_lab.practice import find_roleplay
-
-    changed = changed_files(base)
-    checks = [
+def start_checks(package: str, base: Optional[Path]) -> List[Check]:
+    """Scope and registry, against the record of where the build started."""
+    if base is None or not base.exists():
+        missing = [
+            "no record of where the build started: pass --base, or start the "
+            "build from the Build tab"
+        ]
+        return [Check("scope", False, missing), Check("registry", False, missing)]
+    start = workspace.load(base)
+    changed = workspace.changed_paths(APP_DIR, start)
+    return [
         Check("scope", *_none(scope_problems(changed, package))),
         Check(
             "registry",
-            *_none(registry_problems(_git("diff", fork_point(base), "--", REGISTRY))),
+            *_none(registry_problems(workspace.diff(APP_DIR, start, REGISTRY))),
         ),
     ]
+
+
+def verify(
+    code: str, package: str, *, base: Optional[str] = None, commands: bool = True
+) -> Report:
+    from app.core.roleplay_lab.practice import find_roleplay
+
+    checks = start_checks(package, base_path(base))
     roleplay_cls = find_roleplay(code)
     if roleplay_cls is None:
         checks.append(Check("registered", False, [f"{code} is not in the registry"]))
@@ -316,6 +317,8 @@ def build(
 ) -> Dict[str, Any]:
     folder = Path(out)
     folder.mkdir(parents=True, exist_ok=True)
+    # Where it starts, for verify to compare with afterwards.
+    workspace.record(APP_DIR, folder / "start.json")
     rules = BRIEF_RULES.replace("<code>", code).replace("<package>", package)
     prompt = Path(brief).read_text() + rules
     env = os.environ | {
@@ -364,18 +367,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     make.add_argument("--model", default=DEFAULT_MODEL)
     for p in (check, make):
         p.add_argument("--package", required=True, help="its package folder")
-        p.add_argument("--base", default="origin/master")
+        p.add_argument(
+            "--base",
+            help="the record of where the build started (start.json); a build "
+            f"from the Build tab finds its own in {BASE_ENV}",
+        )
         p.add_argument("--out", required=p is make, help="write report.md/.json here")
         p.add_argument("--skip-commands", action="store_true", help="no pytest or lint")
     args = parser.parse_args(argv)
     built: Dict[str, Any] = {}
+    base = args.base
     if args.command == "build":
         built = build(
             args.brief, args.code, args.package, model=args.model, out=args.out
         )
-    report = verify(
-        args.code, args.package, base=args.base, commands=not args.skip_commands
-    )
+        base = base or str(Path(args.out) / "start.json")
+    report = verify(args.code, args.package, base=base, commands=not args.skip_commands)
     report.build = built
     write_report(report, args.out)
     return 0 if report.ok else 1

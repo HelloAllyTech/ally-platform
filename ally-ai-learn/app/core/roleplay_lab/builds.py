@@ -1,12 +1,14 @@
 """The Roleplay Lab's Build tab: a person chats, a coding agent writes the roleplay.
 
-Each build is its own git worktree on its own branch (``lab-build/<id>``), with
-its own OpenCode server (``opencode serve``) running in it, locked down as
-``devtools.builder`` locks a one-shot build: no git commit, push, reset or
-checkout, no web, nothing outside the worktree. ally-be relays the chat; this
-module only starts, talks to and reads the agent.
+Each build is its own copy of this service (``workspace.make``: the same in
+production, where the service runs from its image, as on a laptop), with its
+own OpenCode server (``opencode serve``) running in it, locked down as
+``devtools.builder`` locks a one-shot build: no git, no web, nothing outside its
+copy. What the build changed is read against a record of the copy as it started
+(``workspace.record``), kept outside the copy. ally-be relays the chat and keeps
+the build in its database; this module only starts, talks to and reads the agent.
 
-* ``create`` makes the worktree and a session; ``send`` posts the person's
+* ``create`` makes the copy, its start record and a session; ``send`` posts the person's
   words (with the builder's standing instructions as the system prompt);
 * ``conversation`` reads the session back as plain turns: what each side said,
   and the tools the agent used, as one line each;
@@ -15,11 +17,11 @@ module only starts, talks to and reads the agent.
 
 Every build reserves its roleplay's code (``LAB-0NN``) when it starts, under a
 file lock, and the builder is told to use exactly that one: builds run side by
-side on their own branches, and two picking "the next free code" from their
-own copy would take the same one and clash when merged. ``code_problem`` says
+side in their own copies, and two picking "the next free code" from their own
+copy would take the same one and clash when published. ``code_problem`` says
 when a build's roleplay uses another code, or one another build holds.
 
-Nothing is committed or pushed: an engineer takes a build's branch from here.
+No git anywhere: a roleplay leaves a build only by being published (``package``).
 Off unless ``ROLEPLAY_LAB_BUILDER_ENABLED``: it runs a coding agent with this
 service's keys on the same machine, fine on a laptop, not in production until
 builds run in their own sandbox.
@@ -31,7 +33,6 @@ import fcntl
 import json
 import os
 import re
-import shutil
 import signal
 import socket
 import subprocess
@@ -49,7 +50,7 @@ import httpx
 
 from app.core.config import settings
 from app.core.logger import get_logger
-from app.core.roleplay_lab import bundles
+from app.core.roleplay_lab import bundles, workspace
 from app.core.roleplay_lab.devtools import builder
 
 logger = get_logger(__name__)
@@ -58,6 +59,8 @@ logger = get_logger(__name__)
 START_TIMEOUT_S = 30
 #: One line per tool call, at most this long.
 TOOL_LINE = 140
+#: How long one of the agent's shell commands may run (a full case run).
+COMMAND_TIMEOUT_MS = 30 * 60 * 1000
 
 #: The builder's standing instructions, sent with every message.
 SYSTEM = """You are the Roleplay Lab's builder. You work with {person}, who designs
@@ -79,12 +82,20 @@ order, and stop for their answer where it says so:
 
 This roleplay's code is {code}, kept for this build alone. Use exactly {code} in
 its manifest and everywhere a code is asked for; never pick another, even if it
-looks free here: other builds are running on their own branches.
+looks free here: other builds are running in their own copies.
 
 Every model call costs money: this build may spend ${budget:.2f} in all, and you are
 stopped there. Run the full case suite at most twice per request. If a case still
 passes only some of the time, stop and tell them which case and what you tried,
 rather than running everything again.
+
+Work quickly; they are waiting on you:
+- Run the pre-check and the cases with --concurrent {concurrent}.
+- After a full case run, re-run only the cases that failed, with --case <id> (one
+  --case per failing case), until they pass; then run the full suite once more.
+- Never chain the pre-check or the case runs after `make lint`. Write lines of at
+  most 88 characters from the start (split long strings into adjacent strings), and
+  run `make fix` then `make lint` once, after the last edit and before the stamps.
 """ + builder.BRIEF_RULES.replace("<code>", "{code}")
 
 
@@ -94,9 +105,10 @@ class Build:
     title: str
     created_by: str
     created_at: str
-    worktree: str
-    branch: str
-    base_commit: str
+    #: The build's own copy of the service is ``<folder>/ally-ai-learn``.
+    folder: str
+    #: The record of the copy as it started (``workspace.record``).
+    start: Optional[str] = None
     session_id: Optional[str] = None
     port: Optional[int] = None
     pid: Optional[int] = None
@@ -145,7 +157,19 @@ def _load() -> Dict[str, Build]:
     if not _store().exists():
         return {}
     data = json.loads(_store().read_text() or "[]")
-    return {b["id"]: Build(**b) for b in data}
+    return {b["id"]: _build(b) for b in data}
+
+
+_FIELDS = set(Build.__dataclass_fields__)
+
+
+def _build(data: Dict[str, Any]) -> Build:
+    """A build from the store; one kept before builds were plain copies named
+    its folder ``worktree`` and had a branch, which no longer exists."""
+    data = dict(data)
+    if "folder" not in data and "worktree" in data:
+        data["folder"] = data["worktree"]
+    return Build(**{k: v for k, v in data.items() if k in _FIELDS})
 
 
 def _save(builds: Dict[str, Build]) -> None:
@@ -194,8 +218,8 @@ def _codes_in(app_dir: Path, skip: str = "") -> Dict[str, str]:
 def _written(build: Build) -> Optional[Dict[str, str]]:
     try:
         return roleplay_of(build)
-    except (OSError, subprocess.CalledProcessError):
-        return None  # its worktree is gone
+    except (OSError, ValueError, KeyError):
+        return None  # its copy, or its start record, is gone
 
 
 def _held(builds: Dict[str, Build], build: Build) -> Dict[str, str]:
@@ -270,17 +294,11 @@ def code_problem(build: Build) -> Optional[str]:
     return None
 
 
-# -- the worktree and its agent -----------------------------------------------------
-
-
-def _git(*args: str, cwd: Path = builder.REPO_DIR) -> str:
-    return subprocess.run(
-        ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
-    ).stdout
+# -- the copy and its agent ---------------------------------------------------------
 
 
 def _app_dir(build: Build) -> Path:
-    return Path(build.worktree) / builder.APP
+    return Path(build.folder) / workspace.APP_FOLDER
 
 
 def _free_port() -> int:
@@ -305,9 +323,12 @@ PROVIDER_KEYS = {
 }
 
 
-def _agent_env(model: Optional[str] = None) -> Dict[str, str]:
+def _agent_env(
+    model: Optional[str] = None, start: Optional[str] = None
+) -> Dict[str, str]:
     """This service's environment, with its Python first on the PATH, so the
-    agent's ``poetry run`` and ``python`` use the installed dependencies."""
+    agent's ``poetry run`` and ``python`` use the installed dependencies, and
+    the build's start record, for the check the agent runs itself."""
     venv_bin = str(Path(sys.executable).parent)
     # Settings read .env without exporting it: the agent's model (and the Lab's
     # case runs it starts) need the key in their environment.
@@ -323,7 +344,12 @@ def _agent_env(model: Optional[str] = None) -> Dict[str, str]:
             "VIRTUAL_ENV": str(Path(venv_bin).parent),
             "OPENCODE_CONFIG_CONTENT": json.dumps(builder.OPENCODE_CONFIG),
             "OPENCODE_DISABLE_EXTERNAL_SKILLS": "1",
+            # OpenCode stops a shell command after 2 minutes unless the agent
+            # asks for longer; a full case run takes 5 to 10, so the run was
+            # paid for, cut off and lost, and the agent ran it again.
+            "OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS": str(COMMAND_TIMEOUT_MS),
         }
+        | ({builder.BASE_ENV: start} if start else {})
     )
 
 
@@ -335,7 +361,7 @@ def _start_server(build: Build) -> Build:
     proc = subprocess.Popen(
         ["opencode", "serve", "--port", str(port)],
         cwd=_app_dir(build),
-        env=_agent_env(build.model),
+        env=_agent_env(build.model, build.start),
         stdout=log,
         stderr=subprocess.STDOUT,
         start_new_session=True,
@@ -370,21 +396,18 @@ def create(
     build_id = build_id or uuid.uuid4().hex[:8]
     if get(build_id) is not None:
         raise ValueError(f"build {build_id} already exists")
-    base = _git("rev-parse", settings.ROLEPLAY_LAB_BUILDER_BASE).strip()
-    worktree = builds_dir() / build_id
-    branch = f"lab-build/{build_id}"
-    _git("worktree", "add", "-q", "-b", branch, str(worktree), base)
-    env_file = builder.APP_DIR / ".env"
-    if env_file.exists():
-        shutil.copy(env_file, worktree / builder.APP / ".env")
+    folder = builds_dir() / build_id
+    if folder.exists():
+        raise ValueError(f"build {build_id} already has a folder")
+    start = builds_dir() / f"{build_id}.start.json"
+    workspace.record(workspace.make(builder.APP_DIR, folder), start)
     build = Build(
         id=build_id,
         title=title.strip()[:120] or "New roleplay",
         created_by=created_by,
         created_at=datetime.now(timezone.utc).isoformat(),
-        worktree=str(worktree),
-        branch=branch,
-        base_commit=base,
+        folder=str(folder),
+        start=str(start),
         model=settings.ROLEPLAY_LAB_BUILDER_MODEL,
     )
     with _locked():
@@ -471,6 +494,7 @@ def send(build: Build, text: str, person: str) -> None:
                 person=person or "a Lab user",
                 code=build.code or "LAB-0NN",
                 budget=budget(build),
+                concurrent=settings.ROLEPLAY_LAB_BUILD_CASE_CONCURRENT,
             ),
         },
     )
@@ -482,7 +506,7 @@ def abort(build: Build) -> None:
 
 
 def stop(build: Build) -> None:
-    """Stop a build's agent (its worktree and session stay)."""
+    """Stop a build's agent (its copy and session stay)."""
     if build.pid:
         try:
             os.killpg(build.pid, signal.SIGTERM)
@@ -493,6 +517,10 @@ def stop(build: Build) -> None:
 
 
 # -- reading it back ------------------------------------------------------------------
+
+
+#: A build's own folder, left out of the lines the chat shows.
+OWN_FOLDER = re.compile(r"\S*/[a-f0-9]{8}/" + re.escape(workspace.APP_FOLDER) + "/")
 
 
 def _tool_line(part: Dict[str, Any]) -> Dict[str, str]:
@@ -506,7 +534,8 @@ def _tool_line(part: Dict[str, Any]) -> Dict[str, str]:
         or given.get("pattern")
         or ""
     )
-    what = str(what).replace(str(builder.REPO_DIR), "").strip()
+    what = OWN_FOLDER.sub("", str(what)).replace(str(builder.APP_DIR) + "/", "")
+    what = what.strip()
     return {
         "tool": str(part.get("tool") or ""),
         "status": str(state.get("status") or ""),
@@ -559,6 +588,7 @@ def conversation(build: Build) -> Dict[str, Any]:
         busy = False
     return {
         "busy": busy,
+        "doing": running(messages) if busy else None,
         "interrupted": not busy and interrupted(messages),
         "turns": turns,
         "costUsd": round(cost, 2),
@@ -566,6 +596,29 @@ def conversation(build: Build) -> Dict[str, Any]:
         "overBudget": cost >= budget(build),
         "stoppedForBudget": build.stopped_for_budget,
     }
+
+
+#: What a running shell command is doing, from words in it (the first match wins).
+RUNNING = (
+    ("case_runner", "cases"),
+    ("precheck", "precheck"),
+    ("builder verify", "check"),
+)
+
+
+def running(messages: List[Dict[str, Any]]) -> Optional[str]:
+    """What the agent's command in flight is doing (``cases``, ``precheck``,
+    ``check``), or None: the agent is thinking or writing."""
+    for message in reversed(messages or []):
+        for part in message.get("parts") or []:
+            state = part.get("state") or {}
+            if part.get("type") != "tool" or state.get("status") != "running":
+                continue
+            command = str((state.get("input") or {}).get("command") or "")
+            for words, what in RUNNING:
+                if words in command:
+                    return what
+    return None
 
 
 def interrupted(messages: List[Dict[str, Any]]) -> bool:
@@ -583,15 +636,11 @@ ROLEPLAY_DIR = re.compile(rf"^{builder.APP}/app/roleplays/([a-z0-9_]+)/")
 
 
 def files(build: Build) -> List[Dict[str, str]]:
-    """What the build changed since it started, untracked files included."""
-    cwd = Path(build.worktree)
-    changed = []
-    for line in _git("status", "--porcelain", "-uall", cwd=cwd).splitlines():
-        path = line[3:]
-        if "__pycache__" in path or path.endswith((".pyc", "/.env")):
-            continue
-        changed.append({"status": line[:2].strip(), "path": path})
-    return changed
+    """What the build changed since it started: ``A`` added, ``M`` modified,
+    ``D`` deleted. Nothing for a build with no start record."""
+    if not build.start or not Path(build.start).exists():
+        return []
+    return workspace.changes(_app_dir(build), workspace.load(Path(build.start)))
 
 
 def roleplay_of(build: Build) -> Optional[Dict[str, str]]:
@@ -636,7 +685,7 @@ def verify(build: Build) -> Dict[str, Any]:
                 "--package",
                 found["package"],
                 "--base",
-                build.base_commit,
+                build.start or "",
                 "--out",
                 str(out),
             ],
@@ -730,13 +779,90 @@ def _publish_problems(
     return problems
 
 
+# -- plain progress ----------------------------------------------------------------
+
+CASE_ID = re.compile(r'"(LAB-\d+-[A-Z]+\d+)"')
+TITLE = re.compile(r'title="([^"]+)"')
+
+
+def _tests(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
+    """How many cases the roleplay has, and how many passed their latest run."""
+    package = _package_dir(build, found)
+    source = package / "cases.py"
+    total = len(set(CASE_ID.findall(source.read_text()))) if source.exists() else 0
+    results = package / "TESTS.json"
+    try:
+        ran = json.loads(results.read_text()).get("cases") or []
+    except (OSError, ValueError):
+        ran = []
+    # Once they have run, the results name every case, the standard checks
+    # every roleplay gets included; before that, only its own are countable.
+    return {
+        "total": len(ran) or total,
+        "ran": len(ran),
+        "passed": sum(1 for c in ran if c.get("passed")),
+    }
+
+
+def progress(
+    build: Build, convo: Dict[str, Any], found: Optional[Dict[str, str]]
+) -> Dict[str, Any]:
+    """Where the build is, in plain steps for the person who asked for it: each
+    ``done``, ``active`` (the builder is on it), ``waiting`` (on them),
+    ``failed`` or ``todo``, with a detail line. Read from the files and the
+    agent's state, never from what the agent says about itself."""
+    busy, now = convo["busy"], convo.get("doing")
+    written = bool(found)
+    tests = _tests(build, found) if found else {"total": 0, "ran": 0, "passed": 0}
+    tested = tests["ran"] > 0 and tests["passed"] == tests["total"]
+    check = build.verify or {}
+    title = None
+    if found:
+        source = _package_dir(build, found) / "roleplay.py"
+        match = TITLE.search(source.read_text()) if source.exists() else None
+        title = match.group(1) if match else None
+
+    steps = [
+        {"key": "brief", "done": written or bool(files(build))},
+        {"key": "write", "done": written and (tests["ran"] > 0 or now == "cases")},
+        {"key": "test", "done": tested and now != "cases"},
+        {
+            "key": "check",
+            "done": check.get("status") == "done" and bool(check.get("ok")),
+        },
+    ]
+    current = next((i for i, step in enumerate(steps) if not step["done"]), None)
+    for i, step in enumerate(steps):
+        if step["done"]:
+            step["state"] = "done"
+        elif i != current:
+            step["state"] = "todo"
+        elif step["key"] == "check":
+            if check.get("status") == "running":
+                step["state"] = "active"
+            elif check.get("status") == "done":
+                step["state"] = "failed"
+            else:
+                step["state"] = "active" if busy else "waiting"
+        else:
+            step["state"] = "active" if busy else "waiting"
+    steps[2]["detail"] = tests
+    for step in steps:
+        del step["done"]
+    return {
+        "steps": steps,
+        "title": title,
+        "doing": now,
+        "readyToPublish": current is None,
+    }
+
+
 def summary(build: Build) -> Dict[str, Any]:
     return {
         "id": build.id,
         "title": build.title,
         "createdBy": build.created_by,
         "createdAt": build.created_at,
-        "branch": build.branch,
         "roleplay": roleplay_of(build),
         "code": build.code,
         "model": build.model or "openai/gpt-5.5",

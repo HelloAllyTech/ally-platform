@@ -680,7 +680,7 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       "Someone chats with the builder in the admin Roleplay Lab's Build tab",
     detail:
       'A coding agent (OpenCode, run by ally-ai-learn app/core/roleplay_lab/builds.py) writes a ' +
-      'roleplay from the conversation, in its own git worktree and branch: many model calls per ' +
+      'roleplay from the conversation, in its own copy of the service: many model calls per ' +
       'message while it reads, writes and runs the Lab tests (those tests then make their own ' +
       'roleplay-lab-agent and roleplay-lab-practice calls). The same agent runs one-shot from ' +
       'app/core/roleplay_lab/devtools/builder.py (build). Not metered by the usage pipeline: ' +

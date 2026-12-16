@@ -91,10 +91,9 @@ def test_the_agent_cost_adds_up_its_steps(tmp_path):
     assert builder.agent_cost(tmp_path / "missing.jsonl") == 0.0
 
 
-def test_the_agent_may_not_rewrite_history_or_reach_out():
+def test_the_agent_may_not_run_git_or_reach_out():
     rules = builder.OPENCODE_CONFIG["permission"]
-    for command in ("git push*", "git commit*", "git reset*", "git checkout*"):
-        assert rules["bash"][command] == "deny"
+    assert rules["bash"]["git"] == rules["bash"]["git *"] == "deny"
     assert rules["webfetch"] == rules["websearch"] == "deny"
     assert rules["external_directory"] == "deny"
     assert "stamp" in builder.BRIEF_RULES and "devtools.builder verify" in (

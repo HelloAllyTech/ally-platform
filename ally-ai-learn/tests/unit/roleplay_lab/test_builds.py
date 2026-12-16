@@ -1,6 +1,8 @@
 """The Lab's Build tab (builds.py): how a session reads back as a chat, which
 roleplay a build is writing, and that the builder is off unless switched on."""
 
+import json
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -28,7 +30,10 @@ def test_a_session_reads_back_as_turns_with_one_line_per_tool():
                     "tool": "read",
                     "state": {
                         "status": "completed",
-                        "input": {"filePath": f"{builds.builder.REPO_DIR}/x.md"},
+                        "input": {
+                            "filePath": "/home/lab/builds/baae7c5a/"
+                            "ally-ai-learn/app/x.md"
+                        },
                     },
                 },
                 {
@@ -52,7 +57,7 @@ def test_a_session_reads_back_as_turns_with_one_line_per_tool():
     reply = turns[1]
     assert reply["text"] == "Who is he calling?"
     assert reply["tools"] == [
-        {"tool": "read", "status": "completed", "text": "/x.md"},
+        {"tool": "read", "status": "completed", "text": "app/x.md"},
         {"tool": "bash", "status": "running", "text": "Run tests"},
     ]
     assert reply["cost"] == 0.0123 and reply["at"] == 5
@@ -64,7 +69,7 @@ def test_it_finds_the_roleplay_a_build_writes(tmp_path, monkeypatch):
     package = app / "app" / "roleplays" / "rohit_after_the_accident"
     package.mkdir(parents=True)
     (package / "roleplay.py").write_text('manifest = M(code="LAB-011", id="rohit")\n')
-    build = builds.Build("b1", "t", "me", "now", str(tmp_path), "lab-build/b1", "abc")
+    build = builds.Build("b1", "t", "me", "now", str(tmp_path))
     monkeypatch.setattr(
         builds,
         "files",
@@ -110,8 +115,8 @@ def test_it_is_off_by_default():
 
 def test_a_build_lives_in_its_store(tmp_path, monkeypatch):
     monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDS_DIR", str(tmp_path))
-    old = builds.Build("a", "Old", "me", "2026-12-15", "/w/a", "lab-build/a", "c")
-    new = builds.Build("b", "New", "me", "2026-12-16", "/w/b", "lab-build/b", "c")
+    old = builds.Build("a", "Old", "me", "2026-12-15", "/w/a")
+    new = builds.Build("b", "New", "me", "2026-12-16", "/w/b")
     builds._update(old)
     builds._update(new)
     assert [b.id for b in builds.list_builds()] == ["b", "a"]
@@ -156,8 +161,6 @@ def _build(tmp_path, build_id, at, code=None):
         "me",
         at,
         str(tmp_path / build_id),
-        f"lab-build/{build_id}",
-        "abc",
         code=code,
     )
 
@@ -201,7 +204,9 @@ def test_a_code_the_repository_already_uses_is_a_clash(tmp_path, monkeypatch):
 
 
 def test_the_builder_is_told_its_code():
-    text = builds.SYSTEM.format(person="Ankita", code="LAB-013", budget=5)
+    text = builds.SYSTEM.format(
+        person="Ankita", code="LAB-013", budget=5, concurrent=12
+    )
     assert "This roleplay's code is LAB-013" in text
     assert "builder verify LAB-013" in text and "LAB-0NN" not in text
 
@@ -221,15 +226,13 @@ def test_the_agent_gets_its_providers_key_and_only_that(monkeypatch):
 
 
 def test_a_build_keeps_the_model_it_started_with(tmp_path):
-    old = builds.Build("o", "t", "me", "1", str(tmp_path), "lab-build/o", "abc")
+    old = builds.Build("o", "t", "me", "1", str(tmp_path))
     new = builds.Build(
         "n",
         "t",
         "me",
         "2",
         str(tmp_path),
-        "lab-build/n",
-        "abc",
         model="google/gemini-3.1-pro-preview-customtools",
     )
     assert builds._model(old) == {"providerID": "openai", "modelID": "gpt-5.5"}
@@ -273,7 +276,7 @@ def _costing(monkeypatch, cost, busy=True):
 
 
 def _budgeted(tmp_path, **over):
-    build = builds.Build("b1", "t", "me", "1", str(tmp_path), "lab-build/b1", "abc")
+    build = builds.Build("b1", "t", "me", "1", str(tmp_path))
     build.session_id = "s1"
     for key, value in over.items():
         setattr(build, key, value)
@@ -318,6 +321,100 @@ def test_a_build_within_budget_is_left_alone(tmp_path, monkeypatch):
 
 
 def test_the_builder_is_told_its_budget_and_not_to_loop():
-    text = builds.SYSTEM.format(person="Ankita", code="LAB-013", budget=5)
+    text = builds.SYSTEM.format(
+        person="Ankita", code="LAB-013", budget=5, concurrent=12
+    )
     assert "may spend $5.00 in all" in text
     assert "full case suite at most twice" in text
+
+
+def test_the_builder_is_told_to_work_quickly():
+    text = builds.SYSTEM.format(
+        person="Ankita", code="LAB-013", budget=5, concurrent=12
+    )
+    assert "--concurrent 12" in text
+    # Only the failing cases again, then one full run.
+    assert "re-run only the cases that failed, with --case <id>" in text
+    # The style check never gates the real one.
+    assert "Never chain the pre-check or the case runs after `make lint`" in text
+    assert builds.settings.ROLEPLAY_LAB_BUILD_CASE_CONCURRENT == 12
+
+
+def test_the_agents_commands_may_run_as_long_as_a_case_run():
+    env = builds._agent_env("openai/gpt-5.5")
+    assert int(env["OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS"]) >= 15 * 60 * 1000
+
+
+def _progress_build(tmp_path, tests=None, cases=3, verify=None):
+    app = tmp_path / "ally-ai-learn" / "app" / "roleplays" / "meena"
+    app.mkdir(parents=True)
+    (app / "roleplay.py").write_text('M(code="LAB-015", title="Meena, 42")\n')
+    ids = ", ".join(f'"LAB-015-T0{n}"' for n in range(1, cases + 1))
+    (app / "cases.py").write_text(f"CASES = [{ids}]\n")
+    if tests is not None:
+        (app / "TESTS.json").write_text(json.dumps({"cases": tests}))
+    build = builds.Build("b1", "t", "me", "1", str(tmp_path), verify=verify or {})
+    return build, {"package": "meena", "code": "LAB-015"}
+
+
+def _states(progress):
+    return {s["key"]: s["state"] for s in progress["steps"]}
+
+
+def test_progress_waits_on_the_person_while_the_brief_is_agreed(tmp_path, monkeypatch):
+    build = builds.Build("b1", "t", "me", "1", str(tmp_path))
+    monkeypatch.setattr(builds, "files", lambda b: [])
+    progress = builds.progress(build, {"busy": False, "doing": None}, None)
+    assert _states(progress) == {
+        "brief": "waiting",
+        "write": "todo",
+        "test": "todo",
+        "check": "todo",
+    }
+    progress = builds.progress(build, {"busy": True, "doing": None}, None)
+    assert _states(progress)["brief"] == "active"
+
+
+def test_progress_counts_the_situations_that_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(builds, "files", lambda b: [{"status": "A", "path": "x"}])
+    ran = [{"passed": True}, {"passed": False}, {"passed": True}]
+    build, found = _progress_build(tmp_path, tests=ran)
+    progress = builds.progress(build, {"busy": True, "doing": "cases"}, found)
+    assert _states(progress) == {
+        "brief": "done",
+        "write": "done",
+        "test": "active",
+        "check": "todo",
+    }
+    assert progress["steps"][2]["detail"] == {"total": 3, "ran": 3, "passed": 2}
+    assert progress["title"] == "Meena, 42" and progress["doing"] == "cases"
+
+
+def test_progress_asks_for_the_check_then_says_ready(tmp_path, monkeypatch):
+    monkeypatch.setattr(builds, "files", lambda b: [{"status": "A", "path": "x"}])
+    ran = [{"passed": True}] * 3
+    build, found = _progress_build(tmp_path, tests=ran)
+    idle = {"busy": False, "doing": None}
+    progress = builds.progress(build, idle, found)
+    assert _states(progress)["check"] == "waiting" and not progress["readyToPublish"]
+    build.verify = {"status": "done", "ok": False}
+    assert _states(builds.progress(build, idle, found))["check"] == "failed"
+    build.verify = {"status": "done", "ok": True}
+    progress = builds.progress(build, idle, found)
+    assert set(_states(progress).values()) == {"done"} and progress["readyToPublish"]
+
+
+def test_it_says_what_the_running_command_is_doing():
+    def tool(command, status="running"):
+        part = {
+            "type": "tool",
+            "state": {"status": status, "input": {"command": command}},
+        }
+        return {"info": {}, "parts": [part]}
+
+    assert (
+        builds.running([tool("poetry run python -m x.case_runner LAB-015")]) == "cases"
+    )
+    assert builds.running([tool("python -m x.devtools.precheck LAB-015")]) == "precheck"
+    assert builds.running([tool("make lint")]) is None
+    assert builds.running([tool("x.case_runner", status="completed")]) is None

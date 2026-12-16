@@ -10,6 +10,7 @@ import {
   useVerifyRoleplayLabBuildMutation,
   usePublishRoleplayLabBuildMutation,
   useAllowRoleplayLabBuildMoreMutation,
+  type BuildStepState,
   type BuildTurn,
   type RoleplayLabBuild,
 } from "@api";
@@ -49,7 +50,116 @@ export const plainMarkdown = (text: string): React.ReactNode[] =>
 export const unanswered = (build: Pick<RoleplayLabBuild, "busy" | "turns">): boolean =>
   !build.busy && build.turns.length > 0 && build.turns[build.turns.length - 1].role === "user";
 
-const Turn: React.FC<{ turn: BuildTurn }> = ({ turn }) => {
+type StepRow = { key: string; label: string; state: BuildStepState; note?: string };
+
+/** The build's plain steps, the publish step added from whether it is published. */
+export const progressRows = (build: RoleplayLabBuild): StepRow[] => {
+  const t = en.roleplayLab.build;
+  const progress = build.progress;
+  if (!progress) return [];
+  const yourTurn = build.interrupted ? t.stepState.stoppedPartWay : t.stepState.waitingForYou;
+  const rows: StepRow[] = progress.steps.map(step => {
+    const waiting = step.state === "waiting";
+    const active = step.state === "active";
+    if (step.key === "brief" || step.key === "write") {
+      return {
+        key: step.key,
+        label: step.key === "brief" ? t.steps.brief : t.steps.write(progress.title),
+        state: step.state,
+        note: waiting ? yourTurn : active ? t.stepState.working : undefined,
+      };
+    }
+    if (step.key === "test") {
+      const d = step.detail ?? { total: 0, ran: 0, passed: 0 };
+      const count = d.ran > 0 ? t.stepState.passCount(d.passed, d.total) : undefined;
+      return {
+        key: step.key,
+        label: t.steps.test(d.total),
+        state: step.state,
+        note:
+          active && progress.doing === "cases"
+            ? [t.stepState.testsRunning, count].filter(Boolean).join(" · ")
+            : waiting
+              ? [count, yourTurn].filter(Boolean).join(" · ")
+              : step.state === "todo"
+                ? undefined
+                : (count ?? (active ? t.stepState.working : t.stepState.notRunYet)),
+      };
+    }
+    return {
+      key: step.key,
+      label: t.steps.check,
+      state: step.state,
+      note:
+        step.state === "failed"
+          ? t.stepState.checkFailed
+          : active
+            ? build.verify?.status === "running"
+              ? t.stepState.checkRunning
+              : t.stepState.working
+            : waiting
+              ? t.stepState.checkWaiting
+              : undefined,
+    };
+  });
+  const published = build.status === "published";
+  rows.push({
+    key: "publish",
+    label: t.steps.publish,
+    state: published ? "done" : progress.readyToPublish ? "waiting" : "todo",
+    note: published
+      ? t.stepState.published
+      : progress.readyToPublish
+        ? t.stepState.publishReady
+        : undefined,
+  });
+  return rows;
+};
+
+const STEP_MARK: Record<BuildStepState, { mark: string; className: string }> = {
+  done: { mark: "✓", className: "text-success-700" },
+  active: { mark: "◌", className: "text-primary-700 animate-pulse" },
+  waiting: { mark: "●", className: "text-warning-700" },
+  failed: { mark: "✕", className: "text-destructive-700" },
+  todo: { mark: "○", className: "text-typography-400" },
+};
+
+export const BuildProgressCard: React.FC<{ build: RoleplayLabBuild }> = ({ build }) => {
+  const t = en.roleplayLab.build;
+  const rows = progressRows(build);
+  if (rows.length === 0) return null;
+  return (
+    <div className="rounded-lg border border-border-light bg-white p-3" aria-live="polite">
+      <h3 className="mb-2 flex items-center gap-1 text-xs font-semibold text-typography-500">
+        {t.progress} <Help label={t.progressHelp} />
+      </h3>
+      <ol className="flex flex-col gap-1.5" aria-label={t.progress}>
+        {rows.map(row => {
+          const mark = STEP_MARK[row.state];
+          return (
+            <li key={row.key} data-state={row.state} className="flex items-start gap-2 text-sm">
+              <span aria-hidden className={`w-4 text-center font-semibold ${mark.className}`}>
+                {mark.mark}
+              </span>
+              <span className="flex flex-col">
+                <span
+                  className={
+                    row.state === "todo" ? "text-typography-400" : "text-typography-900 font-medium"
+                  }
+                >
+                  {row.label}
+                </span>
+                {row.note && <span className="text-xs text-typography-500">{row.note}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+};
+
+const Turn: React.FC<{ turn: BuildTurn; showTools: boolean }> = ({ turn, showTools }) => {
   const t = en.roleplayLab.build;
   const mine = turn.role === "user";
   return (
@@ -64,7 +174,7 @@ const Turn: React.FC<{ turn: BuildTurn }> = ({ turn }) => {
           {plainMarkdown(turn.text)}
         </div>
       )}
-      {turn.tools.length > 0 && (
+      {showTools && turn.tools.length > 0 && (
         <details className="max-w-[75ch] text-xs text-typography-500">
           <summary className="cursor-pointer">{t.tools(turn.tools.length)}</summary>
           <ul className="pl-4 pt-1 flex flex-col gap-0.5">
@@ -98,6 +208,7 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
     usePublishRoleplayLabBuildMutation();
   const [allowMore, { isLoading: allowing }] = useAllowRoleplayLabBuildMoreMutation();
   const [draft, setDraft] = useState("");
+  const [showTools, setShowTools] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
   const checking = data?.verify?.status === "running";
@@ -142,11 +253,26 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
     <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
       <section aria-label={data.title} className="flex min-h-[28rem] flex-col gap-3">
         <h2 className="text-base font-semibold text-typography-900">{data.title}</h2>
+        <BuildProgressCard build={data} />
+        <div className="flex items-center gap-1">
+          <Button kind="tertiary" size="sm" onClick={() => setShowTools(on => !on)}>
+            {showTools ? t.hideDetails : t.showDetails}
+          </Button>
+          <Help label={t.detailsHelp} />
+        </div>
         <ol className="flex flex-col gap-3 overflow-y-auto max-h-[60vh] pr-1">
           {data.turns.length === 0 && <p className="text-sm text-typography-500">{t.first}</p>}
-          {data.turns.map(turn => (
-            <Turn key={turn.id} turn={turn} />
-          ))}
+          {data.turns
+            .filter(
+              turn =>
+                showTools ||
+                turn.role === "user" ||
+                Boolean(turn.text) ||
+                Boolean(turn.error && turn.error !== "MessageAbortedError"),
+            )
+            .map(turn => (
+              <Turn key={turn.id} turn={turn} showTools={showTools} />
+            ))}
           <div ref={end} />
         </ol>
         {published && (
@@ -259,12 +385,8 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
         </div>
         <div>
           <h3 className="flex items-center gap-1 text-xs font-semibold text-typography-500">
-            {t.branch} <Help label={t.branchHelp} />
+            {t.files} <Help label={t.filesHelp} />
           </h3>
-          <p className="font-mono text-xs text-typography-900 break-all">{data.branch}</p>
-        </div>
-        <div>
-          <h3 className="text-xs font-semibold text-typography-500">{t.files}</h3>
           {data.files.length === 0 ? (
             <p className="text-typography-500">{t.noFiles}</p>
           ) : (

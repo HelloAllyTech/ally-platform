@@ -88,9 +88,15 @@ async def read_build(
 ) -> Dict[str, Any]:
     _on()
     build = _build(build_id)
+    summary = await run_in_threadpool(builds.summary, build)
+    convo = await run_in_threadpool(builds.conversation, build)
+    progress = await run_in_threadpool(
+        builds.progress, build, convo, summary["roleplay"]
+    )
     return {
-        **(await run_in_threadpool(builds.summary, build)),
-        **(await run_in_threadpool(builds.conversation, build)),
+        **summary,
+        **convo,
+        "progress": progress,
         "files": await run_in_threadpool(builds.files, build),
     }
 

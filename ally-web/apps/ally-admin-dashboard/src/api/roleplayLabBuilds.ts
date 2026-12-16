@@ -5,7 +5,8 @@ import { baseAPI } from "./baseApi";
 /**
  * The Roleplay Lab's Build tab (ally-be `roleplay-lab/builds`, behind the `roleplay_lab` toggle;
  * 404 until ally-ai-learn's builder is switched on): a person chats with a coding agent that writes
- * the roleplay on its own branch. Nothing is committed or released from here.
+ * the roleplay in its own copy of the service, kept in the database. Nothing goes live until it
+ * is published.
  */
 
 export interface BuildToolLine {
@@ -32,12 +33,31 @@ export interface BuildVerify {
   package?: string;
 }
 
+/** Where one plain step of a build stands, for the person who asked for it. */
+export type BuildStepState = "done" | "active" | "waiting" | "failed" | "todo";
+
+export interface BuildStep {
+  key: "brief" | "write" | "test" | "check";
+  state: BuildStepState;
+  /** The test step's situations: how many, how many ran, how many passed. */
+  detail?: { total: number; ran: number; passed: number };
+}
+
+/** A build's progress in plain steps, read from its files, never from what the agent says. */
+export interface BuildProgress {
+  steps: BuildStep[];
+  /** The roleplay's title, once written. */
+  title: string | null;
+  /** What the agent's command in flight is doing. */
+  doing: "cases" | "precheck" | "check" | null;
+  readyToPublish: boolean;
+}
+
 export interface RoleplayLabBuildSummary {
   id: string;
   title: string;
   createdBy: string;
   createdAt: string;
-  branch: string;
   roleplay: { code: string; package: string } | null;
   /** The code kept for this build alone, given when it started. */
   code: string | null;
@@ -64,6 +84,8 @@ export interface RoleplayLabBuild extends RoleplayLabBuildSummary {
   budgetUsd?: number;
   /** It has spent its budget: nothing more is sent until someone allows more. */
   overBudget?: boolean;
+  /** Plain steps; missing while the builder service is offline. */
+  progress?: BuildProgress;
 }
 
 export interface PublishedBuild {

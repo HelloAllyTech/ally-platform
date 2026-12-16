@@ -223,7 +223,8 @@ export class RoleplayLabController {
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
   @Post('builds')
   @ApiOperation({
-    summary: 'Start a build: its own branch, and a coding agent to chat with',
+    summary:
+      'Start a build: its own copy of the service, and a coding agent to chat with',
   })
   createBuild(
     @Body() dto: CreateRoleplayLabBuildDto,
