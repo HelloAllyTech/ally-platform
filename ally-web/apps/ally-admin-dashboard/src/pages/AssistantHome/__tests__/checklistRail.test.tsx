@@ -215,6 +215,14 @@ describe("ChecklistPill (OX1, 8 Dec)", () => {
     expect(screen.queryByTestId("checklist")).toBeNull();
   });
 
+  it("FX15 D-18: says which step is next and marks it, done or not", () => {
+    render(<ChecklistPill checklist={LIST} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByTestId("checklist-pill"));
+    expect(screen.getByTestId("checklist-next").textContent).toBe("Next: Its lists");
+    expect(screen.getByTestId("checklist-lists").hasAttribute("data-next")).toBe(true);
+    expect(screen.getByTestId("checklist-sources").hasAttribute("data-next")).toBe(false);
+  });
+
   it("closes on Escape, and says All done when nothing is left", () => {
     render(
       <ChecklistPill
