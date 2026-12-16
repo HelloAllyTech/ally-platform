@@ -710,6 +710,17 @@ const AssistantCopilotThreadView: React.FC<
       ? openInterviewCard.question.interview
       : null;
 
+  const renderChanges = (message: AssistantCopilotFeedItem) =>
+    (message.changes ?? []).map(change => (
+      <ChangeCard
+        key={change.eventId}
+        change={change}
+        onUndo={onUndo}
+        busy={busy || readOnly}
+        onOpenSetting={onOpenSetting}
+      />
+    ));
+
   const renderExtras = (message: AssistantCopilotFeedItem) => (
     <div className="ally-copilot__extras">
       {interviewTopic && message.id === openInterviewCard?.id && !readOnly && (
@@ -741,15 +752,7 @@ const AssistantCopilotThreadView: React.FC<
         </div>
       )}
       <AssistantCopilotQuotes quotes={message.quotes ?? []} />
-      {(message.changes ?? []).map(change => (
-        <ChangeCard
-          key={change.eventId}
-          change={change}
-          onUndo={onUndo}
-          busy={busy || readOnly}
-          onOpenSetting={onOpenSetting}
-        />
-      ))}
+      {!message.question && renderChanges(message)}
       {(message.confirmations ?? []).map(card => (
         <ConfirmCard
           key={card.id}
@@ -913,21 +916,30 @@ const AssistantCopilotThreadView: React.FC<
                 </a>
               </p>
             ) : (
-              <ChatMessage
-                message={
-                  // Suggested replies under the latest message only, and never for a read-only member.
-                  index === messages.length - 1 && !readOnly
-                    ? { ...message, suggestedActions: suggestedReplies(message) }
-                    : message
-                }
-                onSendSuggestion={send}
-                onAnswerQuestion={answer}
-                onRetry={() => void stream.retry()}
-                disabled={busy || readOnly}
-                compactQuestions
-                onHelpDecide={q => send(S.helpDecideMessage(q.prompt))}
-                offerRecommendation
-              />
+              <>
+                {/* FX15 D-11: a turn that saved something and asks the next question shows what was
+                  saved first, so the question is last and the owner reads down to it. */}
+                {message.question && (message.changes?.length ?? 0) > 0 && (
+                  <div className="ally-copilot__extras" data-testid="copilot-turn-changes">
+                    {renderChanges(message)}
+                  </div>
+                )}
+                <ChatMessage
+                  message={
+                    // Suggested replies under the latest message only, and never for a read-only member.
+                    index === messages.length - 1 && !readOnly
+                      ? { ...message, suggestedActions: suggestedReplies(message) }
+                      : message
+                  }
+                  onSendSuggestion={send}
+                  onAnswerQuestion={answer}
+                  onRetry={() => void stream.retry()}
+                  disabled={busy || readOnly}
+                  compactQuestions
+                  onHelpDecide={q => send(S.helpDecideMessage(q.prompt))}
+                  offerRecommendation
+                />
+              </>
             )}
             {renderExtras(message)}
           </div>

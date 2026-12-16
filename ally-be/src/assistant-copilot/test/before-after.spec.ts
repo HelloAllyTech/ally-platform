@@ -111,6 +111,8 @@ describe('before/after after Approve (OX1 §2)', () => {
       name: 'working',
       // Good Bots phase 5: compared on answers, never stopped by the age check.
       skipAgeCheck: true,
+      // FX15 D-8: and without the start notice, the same in both.
+      withoutNotice: true,
     });
   });
 

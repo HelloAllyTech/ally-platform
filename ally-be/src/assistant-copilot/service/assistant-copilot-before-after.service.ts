@@ -377,8 +377,9 @@ export class AssistantCopilotBeforeAfterService {
       chatbotId,
       { message: question, conversationId: `copilot-check-${randomUUID()}` },
       undefined,
-      // Compared on their answers, so the age check doesn't come first.
-      { ...override, skipAgeCheck: true },
+      // Compared on their answers, so the age check doesn't come first and the start notice,
+      // the same in both, is left out (FX15 D-8).
+      { ...override, skipAgeCheck: true, withoutNotice: true },
     );
     return String(result.reply ?? '').slice(0, BEFORE_AFTER_LIMITS.answerChars);
   }
