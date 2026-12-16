@@ -156,3 +156,73 @@ describe("AssistantCopilotPanel: one box answers the open question (FX15 D-15)",
     );
   });
 });
+
+describe("AssistantCopilotPanel: newest at the bottom, in view (FX15 F8 item 5)", () => {
+  // jsdom has no layout: give the log a height so "scrolled to the end" means something.
+  const sized = (log: HTMLElement, height: number) => {
+    Object.defineProperty(log, "scrollHeight", { configurable: true, get: () => height });
+    Object.defineProperty(log, "clientHeight", { configurable: true, get: () => 500 });
+  };
+  const scrollable = (log: HTMLElement) => {
+    let top = 0;
+    Object.defineProperty(log, "scrollTop", {
+      configurable: true,
+      get: () => top,
+      set: (v: number) => {
+        top = v;
+      },
+    });
+  };
+  const turn = (id: string, role: "user" | "assistant", content: string) => ({
+    id,
+    serverId: id,
+    role,
+    content,
+    isStreaming: false,
+  });
+
+  it("opens at the newest, follows a new message, and leaves a reader who scrolled up", () => {
+    // The thread arrives after the first draw (hydrate), as it does for real.
+    const { rerender } = renderPanel();
+    const log = screen.getByTestId("copilot-log");
+    scrollable(log);
+    sized(log, 2000);
+    h.messages = [
+      turn("a1", "assistant", "Hi"),
+      turn("u1", "user", "Hello"),
+      turn("a2", "assistant", "Next: how can people give?"),
+    ];
+    rerender(
+      <StrictMode>
+        <Provider store={configureStore({ reducer: { assistantCopilot: slice.reducer } })}>
+          <AssistantCopilotPanel chatbotId="b1" context={{ screen: "workspace" }} />
+        </Provider>
+      </StrictMode>,
+    );
+    expect(log.scrollTop).toBe(2000);
+
+    // The owner scrolls up to read; a growing reply doesn't pull them down.
+    log.scrollTop = 200;
+    sized(log, 2400);
+    h.messages = [...h.messages.slice(0, -1), turn("a2", "assistant", "Next: how can people give? UPI…")];
+    rerender(
+      <StrictMode>
+        <Provider store={configureStore({ reducer: { assistantCopilot: slice.reducer } })}>
+          <AssistantCopilotPanel chatbotId="b1" context={{ screen: "workspace" }} />
+        </Provider>
+      </StrictMode>,
+    );
+    expect(log.scrollTop).toBe(200);
+
+    // They send: back to the newest.
+    h.messages = [...h.messages, turn("u2", "user", "UPI and cheque")];
+    rerender(
+      <StrictMode>
+        <Provider store={configureStore({ reducer: { assistantCopilot: slice.reducer } })}>
+          <AssistantCopilotPanel chatbotId="b1" context={{ screen: "workspace" }} />
+        </Provider>
+      </StrictMode>,
+    );
+    expect(log.scrollTop).toBe(2400);
+  });
+});

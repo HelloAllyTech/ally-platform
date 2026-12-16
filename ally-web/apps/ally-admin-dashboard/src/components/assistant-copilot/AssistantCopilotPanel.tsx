@@ -683,6 +683,26 @@ const AssistantCopilotThreadView: React.FC<
     },
     [chatbotId, dispatch, leaveMistake],
   );
+  // FX15 F8 (D-14, item 5): newest at the bottom, and in view. The log never followed the thread,
+  // so after a reload or a long reply the next question sat below the fold. It goes to the newest
+  // on load and when the owner sends; while a reply grows, only if they're already near the end
+  // (reading further up isn't interrupted).
+  const logRef = useRef<HTMLDivElement>(null);
+  const followed = useRef(0);
+  const lastSeen = messages[messages.length - 1];
+  const lastSize = lastSeen
+    ? `${lastSeen.content?.length ?? 0}:${lastSeen.isStreaming ? 1 : 0}:${lastSeen.question ? 1 : 0}`
+    : "";
+  useEffect(() => {
+    const log = logRef.current;
+    if (!log || !messages.length) return;
+    const firstLoad = followed.current === 0;
+    const sent = messages.length > followed.current && lastSeen?.role === "user";
+    const nearEnd = log.scrollHeight - log.clientHeight - log.scrollTop < 160;
+    followed.current = messages.length;
+    if (firstLoad || sent || nearEnd) log.scrollTop = log.scrollHeight;
+  }, [messages.length, lastSize]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const busy =
     isStreaming || confirmState.isLoading || undoState.isLoading || undoOperationState.isLoading;
 
@@ -887,7 +907,9 @@ const AssistantCopilotThreadView: React.FC<
       {notice && <Notice kind="warning" title={notice} onClose={() => setNotice(null)} />}
 
       <div
+        ref={logRef}
         className="ally-copilot__log"
+        data-testid="copilot-log"
         role="log"
         aria-label={S.region}
         // The announcer below speaks each finished reply once; the log itself stays quiet, so a
