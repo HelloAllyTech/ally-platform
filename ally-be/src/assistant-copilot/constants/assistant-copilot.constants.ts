@@ -73,6 +73,8 @@ export const ASSISTANT_COPILOT_ERROR_CODES = {
   TRUNCATED: 'response_truncated',
   INVALID_TOOL_CALL: 'invalid_tool_call',
   NO_REPLY: 'no_reply',
+  /** FX15 F8: the page closed before the turn finished; the row was settled, not left streaming. */
+  INTERRUPTED: 'interrupted',
 } as const;
 
 /**

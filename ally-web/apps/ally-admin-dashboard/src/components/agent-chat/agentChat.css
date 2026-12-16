@@ -55,6 +55,10 @@
   background: var(--ally-surface);
   color: var(--ally-ink);
 }
+/* FX15 D-7: a reply with a table takes the column's full width, so the table has room. */
+.ally-chat__tile:has(.ally-md__table-wrap) {
+  max-width: 100%;
+}
 .ally-chat__prose {
   max-width: none;
   overflow-wrap: break-word;

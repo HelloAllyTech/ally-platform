@@ -140,6 +140,25 @@ describe("AssistantCopilotPanel interview carry-on (FX15 B-C4)", () => {
     expect(h.send).not.toHaveBeenCalled();
   });
 
+  it("says nothing when a question asked beside the card is still waiting (FX15 F8)", async () => {
+    h.messages = [
+      ...withCards("k1"),
+      {
+        id: "m2",
+        serverId: "m2",
+        role: "assistant",
+        content: "",
+        isStreaming: false,
+        question: { id: "q1", kind: "freeText", prompt: "What should its greeting say?" },
+      },
+    ];
+    h.interview = interview({ id: "greeting" });
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: S.confirm.confirm }));
+    await new Promise(r => setTimeout(r, 20));
+    expect(h.send).not.toHaveBeenCalled();
+  });
+
   it("says nothing when no interview has a next question", async () => {
     h.messages = withCards("k1");
     h.interview = interview(null);

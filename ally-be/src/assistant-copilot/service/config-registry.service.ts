@@ -1661,8 +1661,9 @@ export class ConfigRegistryService {
       });
     }
     if (event.state === ChangeState.WAITING) {
-      // A change still waiting to go live: Undo takes it out of the waiting list.
-      return this.discard(chatbotId, eventId, userId);
+      // A change still waiting to go live: Undo takes it out of the waiting list. FX15 N12: only
+      // it: earlier changes to the field still waiting stay, and its before comes back.
+      return this.undoWaiting(chatbotId, event, userId);
     }
     // The person's Undo click confirms a confirm-first field (the row shows the value it puts
     // back), but it is still their write: one that loosens safety is an owner's.
@@ -1832,9 +1833,12 @@ export class ConfigRegistryService {
         await this.changes.markUndone(row.id, result.events![i].id);
       }
     }
-    // A change still waiting to go live: Undo takes it out of the waiting list.
+    // A change still waiting to go live: Undo takes it out of the waiting list, and only it
+    // (FX15 N12): an earlier waiting change to the same part stays.
     for (const row of waiting) {
-      const discarded = await this.discardOne(chatbotId, row, userId);
+      const discarded =
+        (await this.stepBack(chatbotId, row, userId)) ??
+        (await this.discardOne(chatbotId, row, userId));
       result ??= discarded;
     }
     return result!;
@@ -2213,6 +2217,81 @@ export class ConfigRegistryService {
       }
     }
     return result;
+  }
+
+  /**
+   * FX15 N12: Undo of the newest change still waiting to go live. With earlier changes to the same
+   * field waiting too, the field goes back to this change's before and those stay waiting; only
+   * Discard (the Waiting list) takes a field back to its live value. One Undo used to drop all
+   * three of a session's unpublished edits without saying so.
+   */
+  private async undoWaiting(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    userId: number,
+  ): Promise<ConfigWriteResult> {
+    await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
+    return (
+      (await this.stepBack(chatbotId, event, userId)) ??
+      this.discard(chatbotId, event.id, userId)
+    );
+  }
+
+  /**
+   * FX15 N12: a waiting change undone while earlier changes to its field still wait: the working
+   * copy takes this change's before and only this change is dropped. Null when it is the field's
+   * only waiting change (or the field isn't held in the working copy): then it is discarded.
+   */
+  private async stepBack(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    userId: number,
+  ): Promise<ConfigWriteResult | null> {
+    const field = event.field ? configField(event.field) : null;
+    if (!field || !isStagedField(field)) return null;
+    const earlier = (await this.changes.waiting(chatbotId)).filter(
+      (row) => row.field === field.name && row.id !== event.id && !row.undoneBy,
+    );
+    if (!earlier.length) return null;
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    const working = (
+      ctx.draft.draftConfig as unknown as Record<string, unknown>
+    )?.[field.key];
+    await this.workingCopy.editField(
+      ctx,
+      field.key,
+      event.before,
+      versionOf(working ?? null),
+      BotDraftActor.OWNER,
+      { record: false },
+    );
+    await this.changes.setState([event.id], ChangeState.DISCARDED);
+    const record = await this.changes.record({
+      chatbotId,
+      area: ChangeArea.SETTING,
+      origin: ChangeOrigin.FORM,
+      actor: ChangeActor.PERSON,
+      userId,
+      field: field.name,
+      label: labelNow(field.name, event.label ?? null) ?? field.label,
+      before: event.after,
+      after: event.before,
+      prefix: 'undo',
+      state: ChangeState.DISCARDED,
+      undoes: event.id,
+    });
+    await this.changes.markUndone(event.id, record.id);
+    return {
+      event: record,
+      field: field.name,
+      label: field.label,
+      before: event.after,
+      after: event.before,
+      version: versionOf(event.before),
+      staged: true,
+      costNote: null,
+      tryIt: false,
+    };
   }
 
   private async discardOne(

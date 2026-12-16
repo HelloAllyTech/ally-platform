@@ -13,6 +13,7 @@ import {
   SOURCES_FIELD,
   topicById,
 } from '../config/interview.config';
+import { valueWords } from '../history/change-sentence';
 
 /**
  * The interview's stage machine (book plan P5), pure. Everything it decides comes from the SAVED
@@ -244,6 +245,19 @@ const currentOf = (topic: InterviewTopic, values: Record<string, unknown>) =>
 export const templateTopicId = (key: string) => `template:${key}`;
 
 /**
+ * FX15 F8: the current value in the owner's words, as the change cards say it ("Only its
+ * documents", "Warm"), never the stored one: the model cites it, and "Should it stay
+ * documents_only?" reached the owner in the donors run.
+ */
+const spokenCurrent = (n: InterviewNext): unknown => {
+  const field =
+    topicById(n.id)?.fields.find((f) => f !== SOURCES_FIELD) ?? null;
+  return typeof n.current === 'string' || Array.isArray(n.current)
+    ? valueWords(field, n.current)
+    : n.current;
+};
+
+/**
  * The interview's state. `values` are the config registry's current values by field name;
  * `hasSources` whether the assistant has any knowledge source; `meta` the session's record (null
  * when no interview was started); `templateQuestions` a template start's setup questions.
@@ -331,9 +345,21 @@ export function computeInterviewState(input: {
   const unlocked = !meta || Boolean(meta.unlockedAt) || unlockReason !== null;
 
   const asked = meta?.asked ?? { essentials: 0, deeper: 0 };
+  // FX15 F8 (D-14): a stage's limit is never below its own topics plus room for two
+  // clarifications. The Donors template has 8 topics in Going deeper (4 template questions, tone,
+  // answer mode, greeting, decline text) against a flat limit of 8, so one re-ask left the last
+  // topic unaskable and the setup could not reach "All done".
   const limits = {
-    essentials: INTERVIEW_LIMITS.essentials.maxQuestions,
-    deeper: INTERVIEW_LIMITS.deeper.maxQuestions,
+    essentials: Math.max(
+      INTERVIEW_LIMITS.essentials.maxQuestions,
+      essentialViews.length + INTERVIEW_LIMITS.clarifications,
+    ),
+    deeper: Math.max(
+      INTERVIEW_LIMITS.deeper.maxQuestions,
+      templateViews.length +
+        deeperViews.length +
+        INTERVIEW_LIMITS.clarifications,
+    ),
   };
 
   const stage: InterviewStageId | 'done' = !allEssentials
@@ -571,7 +597,9 @@ export function renderInterviewBlock(
   lines.push('Essentials:', ...state.essentials.map(known));
   if (state.templateQuestions.length) {
     lines.push(
-      'Template questions still open (ask in your own words, all skippable):',
+      'Template questions still open (ask in your own words, all skippable). FX15 D-10: when ' +
+        'what it knows or what they told you already answers one, do not ask it: propose that ' +
+        'answer with answer_template_question, in their words, and say where it came from.',
       ...state.templateQuestions.map(
         (v) =>
           `- ${v.id}: ${v.label} — ${v.done ? 'done' : v.proposed ? 'on the waiting card' : v.skipped ? 'skipped' : 'open'}`,
@@ -603,7 +631,7 @@ export function renderInterviewBlock(
         `"I don't know yet": ${n.dontKnow}. Position: ${n.stage === 'essentials' ? 'Essentials' : 'Going deeper'} ${n.position} of ${n.total}.` +
         (n.revisit ? ' The author asked to change this earlier answer.' : '') +
         (n.current !== null && n.current !== undefined && n.current !== ''
-          ? ` Current value: ${short(n.current)} — cite it and ask if it is still right.`
+          ? ` Current value: ${short(spokenCurrent(n))} — cite it and ask if it is still right.`
           : '') +
         (n.id === 'language' ? ` ${LANGUAGE_LINE}` : ''),
     );
@@ -615,8 +643,20 @@ export function renderInterviewBlock(
         'still missing and that they can fill it in the form.',
     );
   } else if (state.stage === 'done' || state.finished) {
+    // FX15 F8 (D-14, item 1): the end is said by the code, not guessed. "Say what is on the
+    // to-do list" with no list made the model invent "change cards still waiting" turn after turn
+    // (donors run); with nothing put off it now ends on the brief's line. The line names
+    // finish_turn: "end with exactly" alone got the line as bare prose, shown with the
+    // working-notes warning (donors at 390).
+    const todo = (state.todo ?? []).map((t) => t.label);
     lines.push(
-      'NEXT: nothing left to ask. Say what is set and what is on the to-do list.',
+      todo.length
+        ? 'NEXT: nothing left to ask. Say in one short line what is set. Put off for later, in ' +
+            `the form: ${todo.join(', ')}. End with one next step: the first of those. Send it ` +
+            'as the message of finish_turn.'
+        : 'NEXT: nothing left to ask, and nothing is waiting for the author. Call finish_turn ' +
+            'with a message that says in one short line what is set, then ends with exactly: ' +
+            '"All done — try it now." Do not mention cards or a to-do list.',
     );
   }
   lines.push('</interview>');

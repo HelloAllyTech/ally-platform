@@ -205,6 +205,42 @@ describePg('Setup answers given after the install (Postgres)', () => {
     expect(n).toBe(3);
   });
 
+  it('an answer naming a giving method the list already has still saves (FX15 D-12)', async () => {
+    const { bot, draft } = await newBot('Annapurna');
+    await templates.installOnDraft(await readDraft(draft), 'supporters', {});
+    const first = await templates.applySetupAnswer(
+      bot,
+      'give',
+      'UPI - annapurnalko@sbi',
+    );
+    expect(first.entries).toBe(1);
+    // "Use your recommendation" restates UPI in other words and adds a cheque.
+    const again = await templates.applySetupAnswer(
+      bot,
+      'give',
+      'UPI - scan the code at the warehouse\nCheque - to Annapurna Food Bank Trust',
+    );
+    expect(again.entries).toBe(1);
+    const rows = (await ds.query(
+      `SELECT r.data->>'method' AS method FROM collection_records r
+         JOIN collections c ON c.id = r.collection_id
+        WHERE c.chatbot_id = $1 AND c.key = 'ways_to_give' AND r.deleted_at IS NULL
+          AND NOT coalesce((r.created_by->>'example')::boolean, false)`,
+      [bot],
+    )) as { method: string }[];
+    expect(rows.map((r) => r.method).sort()).toEqual(['Cheque', 'UPI']);
+    // The template's example "Cheque" made way for theirs; the other examples stay.
+    const examples = (await ds.query(
+      `SELECT r.data->>'method' AS method FROM collection_records r
+         JOIN collections c ON c.id = r.collection_id
+        WHERE c.chatbot_id = $1 AND c.key = 'ways_to_give' AND r.deleted_at IS NULL
+          AND (r.created_by->>'example')::boolean`,
+      [bot],
+    )) as { method: string }[];
+    expect(examples.map((r) => r.method)).not.toContain('Cheque');
+    expect(examples.length).toBeGreaterThan(0);
+  });
+
   it('a number read from their pages, not in their words, still waits for confirming', async () => {
     const setup = await newBot('Umeed');
     await templates.installOnDraft(await readDraft(setup.draft), 'helpline', {

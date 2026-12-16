@@ -170,3 +170,26 @@ describe('answer_template_question', () => {
     expect(text.events?.[0].data).not.toHaveProperty('note');
   });
 });
+
+describe('answer_template_question: a key the example does not have (FX15 F8)', () => {
+  it('is the model’s mistake, and says to save other answers with change_setting', async () => {
+    const { service, templates } = setup();
+    // Seen in the donors run: the own-rules answer sent as key "rules", five times.
+    templates.applySetupAnswer.mockRejectedValueOnce({
+      response: {
+        errorCode: 'unknown_question',
+        message: 'That question isn’t in this example.',
+      },
+    } as never);
+    const out = await service.execute(
+      'answer_template_question',
+      { key: 'rules', answer: 'Never accept cash.' },
+      ctx,
+    );
+    expect(out.modelResult).toMatchObject({
+      ok: false,
+      error: 'unknown_question',
+    });
+    expect(String(out.modelResult.message)).toContain('change_setting');
+  });
+});

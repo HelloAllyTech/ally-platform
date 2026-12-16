@@ -50,10 +50,13 @@ describe('every copilot tool has a plain label (FX15 B-C3)', () => {
 });
 
 describe('a model naming something that is not there is never a failure line (FX15 B-C3)', () => {
-  it.each(['unknown_question', 'unknown_list', 'unknown_tool', 'not_a_name'])(
-    '%s',
-    (code) => expect(isModelMistake(code)).toBe(true),
-  );
+  it.each([
+    'unknown_question',
+    'unknown_list',
+    'unknown_tool',
+    'not_a_name',
+    'nothing_to_change',
+  ])('%s', (code) => expect(isModelMistake(code)).toBe(true));
   it('a real failure stays', () => {
     expect(isModelMistake('invalid_value')).toBe(false);
     expect(isModelMistake('locked')).toBe(false);

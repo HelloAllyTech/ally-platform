@@ -810,6 +810,21 @@ const LIST_CHAPTERS: AgentToolDefinition = {
   input_schema: { type: 'object', properties: {} },
 };
 
+/** Equal values, whatever the order of an object's keys. */
+export const sameValue = (a: unknown, b: unknown): boolean => {
+  const stable = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(stable)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.keys(v as Record<string, unknown>)
+              .sort()
+              .map((k) => [k, stable((v as Record<string, unknown>)[k])]),
+          )
+        : v;
+  return JSON.stringify(stable(a)) === JSON.stringify(stable(b));
+};
+
 const ADD_PASSAGE: AgentToolDefinition = {
   name: 'add_passage',
   description:
@@ -1738,9 +1753,26 @@ export class AssistantCopilotToolsService {
         events: [{ event: 'change', data: change }],
       };
     } catch (error) {
-      const message =
-        (error as { response?: { message?: string } })?.response?.message ??
-        (error as Error).message;
+      const response = (
+        error as { response?: { message?: string; errorCode?: string } }
+      )?.response;
+      // FX15 F8: a key that isn't one of the example's questions (the donors run sent "rules"
+      // five times) is the model's mistake, and it is told where that answer goes instead.
+      if (response?.errorCode === 'unknown_question') {
+        return {
+          modelResult: {
+            ok: false,
+            error: 'unknown_question',
+            message:
+              `"${key}" is not one of this example's questions. Answer here only the ` +
+              'topics the interview names "template:<key>", with that key. Save anything ' +
+              'else, such as its own rules or what it says when it cannot answer, with ' +
+              'change_setting.',
+          },
+          summary: `Not saved: ${key}`,
+        };
+      }
+      const message = response?.message ?? (error as Error).message;
       return {
         modelResult: { ok: false, error: 'not_saved', message },
         summary: `Not saved: ${key}`,
@@ -2475,6 +2507,24 @@ export class AssistantCopilotToolsService {
         summary: `Not changed: ${field}`,
       };
     }
+    // FX15: "Chat page limits: saved with no change" and a time zone card Asia/Kolkata →
+    // Asia/Kolkata. A value it already has is no change: nothing is written and no card shown.
+    const held = await Promise.resolve()
+      .then(() => this.registry.read(ctx.chatbotId, field))
+      .then((r) => r?.value)
+      .catch(() => undefined);
+    if (held !== undefined && sameValue(held, input.value)) {
+      return {
+        modelResult: {
+          ok: true,
+          unchanged: true,
+          note: 'It already has that value: nothing changed. Do not say it changed.',
+        },
+        summary: `Not changed: ${configField(field)?.label ?? field} already set`,
+        // Confirming a value it already has still answers its interview question.
+        ...(await this.coverInterviewTopic(ctx, field)),
+      };
+    }
     try {
       const result = await this.registry.write(
         ctx.chatbotId,
@@ -2800,17 +2850,7 @@ export class AssistantCopilotToolsService {
     pending: PendingConfirmation,
     ctx: CopilotToolContext,
   ): Promise<void> {
-    const session = await this.sessions.findOne({
-      where: { id: ctx.sessionId },
-    });
-    const confirmations = {
-      ...((session?.metadata?.confirmations as Record<
-        string,
-        PendingConfirmation
-      >) ?? {}),
-      [pending.id]: pending,
-    };
-    await this.sessions.patchMetadata(ctx.sessionId, { confirmations });
+    await this.sessions.keepConfirmation(ctx.sessionId, pending);
   }
 
   /**

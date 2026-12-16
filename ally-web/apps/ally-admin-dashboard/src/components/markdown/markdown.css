@@ -76,7 +76,13 @@
   padding: 12px;
   overflow-x: auto;
 }
+/*
+ * FX15 D-4, D-7: in a narrow column (the Copilot beside Settings) a table was squeezed until each
+ * cell held a word or a few letters ("distr / ibuti / on", "Now :" running down). A cell now keeps
+ * a readable width and whole words; a table wider than its column scrolls sideways in its own box.
+ */
 .ally-md__table-wrap {
+  max-width: 100%;
   margin-bottom: 8px;
   overflow-x: auto;
 }
@@ -87,6 +93,10 @@
 }
 .ally-md__th,
 .ally-md__td {
+  min-width: 8rem;
+  overflow-wrap: normal;
+  word-break: normal;
+  vertical-align: top;
   padding: 4px 8px;
   border: 1px solid var(--ally-line);
   color: var(--ally-ink);

@@ -190,7 +190,6 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const [panel, setPanel] = useState<Panel>(fromUrl.tryIt && !readOnly ? "try" : null);
   // Split: whether the form (the menu and the page it has open) is shown between the two.
   const [form, setForm] = useState(false);
-  const [copilotShown, setCopilotShown] = useState(true);
   const [tryQuestion, setTryQuestion] = useState<string | undefined>();
   const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
 
@@ -297,8 +296,8 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       split: wantSplit,
       form,
       setForm,
-      copilot: copilotShown,
-      setCopilot: setCopilotShown,
+      copilot: !form,
+      setCopilot: (shown: boolean) => setForm(!shown),
     }),
     [
       screen,
@@ -311,7 +310,6 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       attach,
       wantSplit,
       form,
-      copilotShown,
     ],
   );
 
@@ -440,34 +438,17 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const actions = canEdit ? (
     split ? (
       <>
-        <Button
-          variant="secondary"
-          type="button"
-          aria-expanded={copilotShown}
-          onClick={() => {
-            // FIX-14DEC 12 (UI5): the middle is never empty; hiding the Copilot with the settings
-            // hidden opens the settings.
-            if (copilotShown && !form) setForm(true);
-            setCopilotShown(!copilotShown);
-          }}
-          data-testid="header-copilot"
-        >
-          {copilotShown
-            ? WORKSPACE_COPY.shell.toggle.hideCopilot
-            : WORKSPACE_COPY.shell.toggle.showCopilot}
-        </Button>
+        {/* FX15 F8 (D-16, D-7, N11): two columns, never three. Settings opens in the Copilot's
+            place; the same button brings the Copilot back. */}
         <Button
           variant="secondary"
           type="button"
           aria-expanded={form}
-          onClick={() => {
-            if (form && !copilotShown) setCopilotShown(true);
-            setForm(!form);
-          }}
+          onClick={() => setForm(!form)}
           data-testid="header-form"
         >
           {form
-            ? WORKSPACE_COPY.shell.toggle.hideSettings
+            ? WORKSPACE_COPY.shell.toggle.backToCopilot
             : WORKSPACE_COPY.shell.toggle.showSettings}
         </Button>
         <MoreMenu

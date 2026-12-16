@@ -10,6 +10,7 @@ import {
 } from '../config/grouped-tools';
 import { describeAssistantCopilotAttempt } from '../util/assistant-copilot-turn.util';
 import { ACTION_TOOLS } from '../service/assistant-copilot-actions.service';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 function setup(write: (...args: any[]) => Promise<any>) {
   const registry = {
@@ -25,7 +26,9 @@ function setup(write: (...args: any[]) => Promise<any>) {
     { notes: jest.fn(async () => []), addNote: jest.fn() } as never,
     {
       findOne: jest.fn(async () => ({ metadata: {} })),
-      patchMetadata: jest.fn(async (_id, patch) => patched.push(patch)),
+      ...withConfirmationWrites(
+        jest.fn(async (_id, patch) => patched.push(patch)),
+      ),
     } as never,
     {} as never,
     {} as never,
