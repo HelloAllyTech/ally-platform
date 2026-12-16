@@ -14,11 +14,16 @@ covers the question, compose a reply — lives at /knowledge-agent and is the Wh
 bot's loop specifically, not a shared one.
 """
 
+from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.core.dependencies import get_knowledge_chunk_service, get_vector_db
+from app.core.dependencies import (
+    get_knowledge_chunk_mirrors,
+    get_knowledge_chunk_service,
+    get_vector_db,
+)
 from app.core.knowledge_base.corpus import RETIRED_CORPUS_COLLECTIONS
 from app.core.knowledge_base.knowledge_chunk_service import (
     ChunkAudience,
@@ -144,6 +149,7 @@ async def list_knowledge_chunk_ids(
 async def delete_document_chunks(
     document_id: UUID,
     service: KnowledgeChunkService = Depends(get_knowledge_chunk_service),
+    mirrors: List[KnowledgeChunkService] = Depends(get_knowledge_chunk_mirrors),
 ):
     """
     Remove every chunk of one document. Called when ally-be re-chunks, archives or
@@ -159,6 +165,9 @@ async def delete_document_chunks(
     """
     try:
         deleted = await service.delete_document_chunks(str(document_id))
+        # MESH3: the same passages in 3-large go too (a failure is a 503, retried).
+        for mirror in mirrors:
+            await mirror.delete_document_chunks(str(document_id))
         return KnowledgeChunkDeleteResponse(document_id=document_id, deleted=deleted)
     except VectorDBDeleteFailedException as e:
         # Surfaced rather than swallowed: ally-be must not proceed to write the new
@@ -233,6 +242,7 @@ async def delete_retired_collection(
 async def delete_retired_document_chunks(
     document_id: UUID,
     service: KnowledgeChunkService = Depends(get_knowledge_chunk_service),
+    mirrors: List[KnowledgeChunkService] = Depends(get_knowledge_chunk_mirrors),
 ):
     """
     Remove one document's RETIRED chunks, and only those (assistant book P9): the
@@ -242,6 +252,8 @@ async def delete_retired_document_chunks(
     """
     try:
         deleted = await service.delete_retired_document_chunks(str(document_id))
+        for mirror in mirrors:
+            await mirror.delete_retired_document_chunks(str(document_id))
         return KnowledgeChunkRetiredDeleteResponse(
             document_id=document_id, deleted=deleted
         )
@@ -267,6 +279,7 @@ async def set_document_audience(
     document_id: UUID,
     payload: KnowledgeChunkAudienceRequest,
     service: KnowledgeChunkService = Depends(get_knowledge_chunk_service),
+    mirrors: List[KnowledgeChunkService] = Depends(get_knowledge_chunk_mirrors),
 ):
     """
     Retarget an already-indexed document at one, some or all organisations.
@@ -288,6 +301,12 @@ async def set_document_audience(
             is_global=payload.is_global,
             tenant_ids=payload.tenant_ids,
         )
+        for mirror in mirrors:
+            await mirror.set_document_audience(
+                str(document_id),
+                is_global=payload.is_global,
+                tenant_ids=payload.tenant_ids,
+            )
         return KnowledgeChunkAudienceResponse(document_id=document_id, updated=updated)
     except VectorDBUpdateFailedException as e:
         # Surfaced, not swallowed. A partial retarget is the dangerous state: some
@@ -314,6 +333,7 @@ async def set_document_state(
     document_id: UUID,
     payload: KnowledgeChunkStateRequest,
     service: KnowledgeChunkService = Depends(get_knowledge_chunk_service),
+    mirrors: List[KnowledgeChunkService] = Depends(get_knowledge_chunk_mirrors),
 ):
     """
     Activate (live) or retire a document's chunks, optionally one chunk_version only
@@ -321,18 +341,23 @@ async def set_document_state(
     re-embedding. Always 200; `updated: 0` is legitimate.
     """
     try:
-        if payload.except_chunk_version is not None:
-            # Assistant book P7: the migration retires (or brings back) every version
-            # but its own, including chunks written before migration 011.
-            updated = await service.set_document_state(
-                str(document_id),
-                payload.state,
-                except_chunk_version=payload.except_chunk_version,
-            )
-        else:
-            updated = await service.set_document_state(
-                str(document_id), payload.state, payload.chunk_version
-            )
+        updated = 0
+        for index, target in enumerate([service, *mirrors]):
+            if payload.except_chunk_version is not None:
+                # Assistant book P7: the migration retires (or brings back) every
+                # version but its own, including chunks written before migration 011.
+                count = await target.set_document_state(
+                    str(document_id),
+                    payload.state,
+                    except_chunk_version=payload.except_chunk_version,
+                )
+            else:
+                count = await target.set_document_state(
+                    str(document_id), payload.state, payload.chunk_version
+                )
+            # The count is 3-small's, as before; a mirror only follows it.
+            if index == 0:
+                updated = count
         return KnowledgeChunkStateResponse(document_id=document_id, updated=updated)
     except VectorDBUpdateFailedException as e:
         # Surfaced: a half-applied state change leaves two versions answering, or none.
@@ -404,6 +429,7 @@ async def search_knowledge_chunks(
 async def delete_knowledge_chunk(
     chunk_id: UUID,
     service: KnowledgeChunkService = Depends(get_knowledge_chunk_service),
+    mirrors: List[KnowledgeChunkService] = Depends(get_knowledge_chunk_mirrors),
 ):
     """
     Remove one chunk's vector (assistant book P2): a chunk deleted by hand, or the old
@@ -412,6 +438,8 @@ async def delete_knowledge_chunk(
     """
     try:
         deleted = await service.delete_chunk(str(chunk_id))
+        for mirror in mirrors:
+            await mirror.delete_chunk(str(chunk_id))
         return KnowledgeChunkSingleDeleteResponse(chunk_id=chunk_id, deleted=deleted)
     except VectorDBDeleteFailedException as e:
         raise HTTPException(

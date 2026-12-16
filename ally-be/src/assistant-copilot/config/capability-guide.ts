@@ -6,6 +6,7 @@ import {
 } from '../../chatbot/safety/switches';
 import { MAX_PRACTICE_ATTEMPTS } from '../../chatbot/sessions/session-practice';
 import { walletEnabled } from '../../billing/service/spend-caps';
+import { recipeEnabled } from '../../llm/router/recipe/recipe-switch';
 import {
   PLAN_FIELDS,
   PRACTICE_DIFFICULTIES,
@@ -37,6 +38,8 @@ export interface BuilderFeatures {
   practiceStep: boolean;
   /** MESH2: a bot's AI and costs (privacy, models, its limits), behind `MESH_WALLET_ENABLED`. */
   wallet?: boolean;
+  /** MESH3: a model per part (each part's AI and cost block), behind `MESH_RECIPE_ENABLED`. */
+  recipe?: boolean;
 }
 
 export function builderFeatures(
@@ -50,6 +53,7 @@ export function builderFeatures(
     practiceStep: practiceStepEnabled(env),
     // Only while on, so the feature list stays exactly today's while it's off.
     ...(walletEnabled(env) ? { wallet: true } : {}),
+    ...(recipeEnabled(env) ? { recipe: true } : {}),
   };
 }
 
@@ -341,6 +345,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'Only when the author asks for a particular model, or to make it cheaper or faster. A different model can change cost; say so.',
     example: '{"mode":"own","groups":{"answering":"openai/gpt-5.4-mini"}}',
     needs: 'wallet',
+  },
+  recipe: {
+    about:
+      'A model per part (knowledge, each list, the session flow, memory, languages): which model writes the reply when that part leads, when (always, only hard questions, only when asked about that part) and how many steps it may take. Safety models are Ally’s and never shown as changeable. Read-only to the copilot for now.',
+    when: 'When the author asks for a different model on one part, or to make one part cheaper or faster. Point them to Settings → AI and cost; a different model can change cost.',
+    needs: 'recipe',
   },
   botMonthlyCap: {
     about:

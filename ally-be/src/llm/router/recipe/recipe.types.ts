@@ -61,8 +61,21 @@ export interface SafetyModelSetting {
 /** The embedding model the bot's knowledge is read with (direct OpenAI only). */
 export interface EmbeddingSetting {
   model: EmbeddingModel;
+  /**
+   * The documents already read with `model` (not 3-small). A run reads `model` only when every
+   * document it may answer from is here; otherwise 3-small, which is always kept current.
+   */
+  documents?: string[];
   /** A re-read in progress: the bot answers from `model` until it finishes. */
-  pending?: { model: EmbeddingModel; started_at: string; job_id: string };
+  pending?: {
+    model: EmbeddingModel;
+    started_at: string;
+    job_id: string;
+    done?: number;
+    total?: number;
+  };
+  /** When the last re-read stopped short (nothing flipped). */
+  failed_at?: string;
 }
 
 /** What a bot ran before it was converted: the pre-recipe state, for rollback and the rehearsal. */
@@ -231,7 +244,15 @@ export function parseRecipe(raw: unknown): Recipe {
           model: p.model as EmbeddingModel,
           started_at: p.started_at,
           job_id: p.job_id,
+          ...(typeof p.done === 'number' ? { done: p.done } : {}),
+          ...(typeof p.total === 'number' ? { total: p.total } : {}),
         };
+      }
+      if (typeof e.failed_at === 'string') embedding.failed_at = e.failed_at;
+      if (Array.isArray(e.documents)) {
+        embedding.documents = e.documents.filter(
+          (d): d is string => typeof d === 'string',
+        );
       }
       out.embedding = embedding;
     }

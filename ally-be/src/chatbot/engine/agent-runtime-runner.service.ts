@@ -62,7 +62,14 @@ import { sessionsEnabled } from '../safety/switches';
 import { buildAgentRunRequest, NO_DOCUMENTS } from './knowledge-request';
 import { contactFromSources } from './run-failed-reply';
 import { recipeFor } from 'src/llm/router/recipe/recipe.context';
-import { recipeIsActive } from 'src/llm/router/recipe/recipe.types';
+import {
+  DEFAULT_EMBEDDING_MODEL,
+  recipeIsActive,
+} from 'src/llm/router/recipe/recipe.types';
+import {
+  embeddingForRun,
+  KnowledgeRereadService,
+} from 'src/llm/router/recipe/knowledge-reread.service';
 import { countQuestions } from 'src/chatbot/sentences/question-counter';
 import {
   runLimits,
@@ -199,6 +206,8 @@ export class AgentRuntimeRunner {
     @Optional() private readonly consent?: ListConsentService,
     // The media library (MM1). Without it no run is offered `send_media`.
     @Optional() private readonly media?: MediaLibraryService,
+    // MESH3: reading a bot's knowledge with its own embedding model. Without it: 3-small.
+    @Optional() private readonly reread?: KnowledgeRereadService,
   ) {}
 
   /**
@@ -404,6 +413,32 @@ export class AgentRuntimeRunner {
   }
 
   /**
+   * MESH3: the bot's own embedding model, once every document it reads has been re-read with it.
+   * Otherwise nothing (3-small, always current), and the missing documents are re-read in the
+   * background for its next run. Nothing at all while the recipe is off.
+   */
+  private embeddingFor(
+    turn: ChatTurn,
+    knowledge: Pick<KnowledgeAnswerRequest, 'document_ids'>,
+  ): Pick<AgentRunRequest, 'embedding_model'> {
+    const recipe = recipeFor(turn.chatbot);
+    const ids = (knowledge.document_ids ?? []).filter(
+      (id) => id !== NO_DOCUMENTS,
+    );
+    // The organisation's whole library (no document list) is never re-read: 3-small.
+    if (!recipe?.embedding || !knowledge.document_ids) return {};
+    const { model, missing } = embeddingForRun(recipe, ids);
+    if (missing.length && recipe.embedding.model !== DEFAULT_EMBEDDING_MODEL) {
+      this.reread?.syncMissing(
+        turn.chatbot.id,
+        recipe.embedding.model,
+        missing,
+      );
+    }
+    return model ? { embedding_model: model } : {};
+  }
+
+  /**
    * The body `/agent/run` gets for this turn. One place, so the owner's "How it works"
    * (chunk 20d-2, `describe`) is built from exactly what a run sends.
    */
@@ -468,6 +503,7 @@ export class AgentRuntimeRunner {
       ...(contact ? { business_contact: contact.slice(0, 200) } : {}),
       ...(keyFacts ? { key_facts: keyFacts } : {}),
       ...(pinned?.length ? { pinned_passages: pinned } : {}),
+      ...this.embeddingFor(turn, knowledge),
       run_timeout_s: run.capS ?? AGENT_RUN_LIMITS.streamedCapS,
       ...(run.limits
         ? {

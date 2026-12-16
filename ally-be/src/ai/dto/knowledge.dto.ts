@@ -206,6 +206,11 @@ export interface AgentRunRequest extends KnowledgeAnswerRequest {
    * MESH3: the recipe's step limits: per reply, and while a part leads (by part ref). They lower
    * the run's caps, never raise them. Absent: today's limits.
    */
+  /**
+   * MESH3: the embedding model the bot's knowledge is read with, sent only once every document it
+   * reads has been re-read with it. Absent: 3-small, as before.
+   */
+  embedding_model?: 'text-embedding-3-small' | 'text-embedding-3-large';
   recipe_limits?: {
     steps?: number;
     parts?: Record<string, number>;

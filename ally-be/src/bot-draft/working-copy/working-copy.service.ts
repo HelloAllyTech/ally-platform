@@ -10,6 +10,7 @@ import {
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -80,6 +81,8 @@ import {
   DraftPatchRefused,
 } from '../service/bot-draft.service';
 import type { BotDraft } from '../type/bot-draft.type';
+import { ModelRouterSettingsService } from '../../llm/router/model-router-settings.service';
+import { RecipeViewService } from '../../llm/router/recipe/recipe-view.service';
 import {
   CREDITS_GATE,
   CREDITS_REQUIRED,
@@ -104,6 +107,7 @@ import {
   isLiveDraft,
   type PendingChange,
   type StagedField,
+  builderRecipeOf,
 } from './staged-fields';
 import { packRulesOf } from '../safety-pack/owner-rules';
 import { enabledLanguagesOf } from '../../chatbot/languages/reply-language-for';
@@ -201,6 +205,8 @@ export class WorkingCopyService {
     @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
     // Good Bots phase 2: passages the copilot adds to a live bot wait for Apply.
     @Optional() private readonly book?: KbBookService,
+    // MESH3: forget a bot's cached route settings when Apply writes its recipe.
+    @Optional() private readonly routerSettings?: ModelRouterSettingsService,
   ) {}
 
   // ── loading ────────────────────────────────────────────────────────────
@@ -306,6 +312,8 @@ export class WorkingCopyService {
         : [],
       // CP1: the published look (the page view computes it; null for a view without one).
       pageLook: view.look ?? null,
+      // MESH3: the live recipe's parts and limits (null while the recipe is off).
+      recipe: builderRecipeOf((chatbot as { recipe?: unknown }).recipe ?? {}),
     };
   }
 
@@ -494,8 +502,16 @@ export class WorkingCopyService {
        * Discard puts back what people already get, so neither asks for it.
        */
       ownerRule?: boolean;
+      /** MESH3: the recipe is the creator's (they pay); only the builder route, which checks, sets this. */
+      creatorChecked?: boolean;
     } = {},
   ) {
+    if (field === 'recipe' && !options.creatorChecked) {
+      throw new ForbiddenException({
+        errorCode: 'only_creator',
+        message: 'Only the person who made this bot can change this.',
+      });
+    }
     if (!isEditableField(field)) {
       throw new BadRequestException({
         errorCode: 'unknown_field',
@@ -1361,6 +1377,21 @@ export class WorkingCopyService {
           source: { ...fresh.source, answersDocumentId: id },
         });
       }
+      return;
+    }
+    if (field === 'recipe') {
+      // Unset (or the recipe off): the live recipe stays as it is.
+      if (change.working == null) return;
+      const fresh =
+        (await this.chatbots.findOne({ where: { id: chatbot.id } })) ?? chatbot;
+      // Lenient: a model taken off Ally's list since it was staged falls back to the default;
+      // the live safety models, embedding and conversion are always kept.
+      const next = RecipeViewService.merge(
+        (fresh as { recipe?: unknown }).recipe,
+        change.working,
+      );
+      await this.chatbots.update({ id: chatbot.id }, { recipe: next } as never);
+      this.routerSettings?.forget(chatbot.id);
       return;
     }
     if (field === 'pageLook') {

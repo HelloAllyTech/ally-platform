@@ -375,6 +375,16 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             "only lower the run's caps. Absent: today's limits, exactly."
         ),
     )
+    embedding_model: Optional[
+        Literal["text-embedding-3-small", "text-embedding-3-large"]
+    ] = Field(
+        None,
+        description=(
+            "MESH3: the embedding model this bot's knowledge is read with. ally-be "
+            "sends it only once every document the bot reads has been re-read with "
+            "it. Absent: 3-small, as before."
+        ),
+    )
 
     def to_bot(self) -> BotConfig:
         """The `bot` block of the run's state. It names the gateway's tools but

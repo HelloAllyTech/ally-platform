@@ -117,6 +117,7 @@ export const LEVER_KEYS = [
   // MESH2: a bot's AI and costs.
   'ai_privacy',
   'ai_models',
+  'ai_part_models',
   'spending_limits',
   'temperature',
   'time_zone',

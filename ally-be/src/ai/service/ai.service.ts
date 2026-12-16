@@ -513,12 +513,17 @@ export class AiService {
   async bulkUpsertKnowledgeChunks(
     request: KnowledgeChunkBulkUpsertRequest,
     corpus: KnowledgeCorpus,
+    /** MESH3: another model's collection (3-large); absent: the corpus's own (3-small). */
+    embeddingModel?: string,
   ) {
+    const url = withCorpus(ENDPOINTS.KNOWLEDGE_CHUNK_BULK_UPSERT, corpus);
     return this.makeRequest<
       KnowledgeChunkBulkUpsertResponse,
       KnowledgeChunkBulkUpsertRequest
     >(
-      withCorpus(ENDPOINTS.KNOWLEDGE_CHUNK_BULK_UPSERT, corpus),
+      embeddingModel
+        ? `${url}&embedding_model=${encodeURIComponent(embeddingModel)}`
+        : url,
       request,
       true,
       'post',

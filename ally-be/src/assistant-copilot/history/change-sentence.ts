@@ -1117,6 +1117,8 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
       }),
     },
   },
+  // MESH3: one part's model, when and steps; the card names the part, the History says it changed.
+  recipe: { speech: opaque },
   botMonthlyCap: { speech: { kind: 'number', unit: 'dollars' } },
   conversationCap: { speech: { kind: 'number', unit: 'dollars' } },
 };
