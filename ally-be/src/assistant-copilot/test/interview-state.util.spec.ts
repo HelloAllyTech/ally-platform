@@ -308,6 +308,27 @@ describe('renderInterviewBlock', () => {
     expect(block).toContain('Essentials 1 of 5');
     expect(block).toContain('formUnlocked="false"');
   });
+
+  it("FX15 F8: cites the current value in the owner's words, never the stored one", () => {
+    const state = computeInterviewState({
+      values: blank,
+      hasSources: false,
+      meta: scratch(),
+    });
+    const block = renderInterviewBlock(
+      {
+        ...state,
+        next: {
+          ...state.next!,
+          id: 'answerMode',
+          current: 'documents_only',
+        },
+      },
+      blank,
+    );
+    expect(block).toContain('Current value: Only its documents');
+    expect(block).not.toContain('documents_only');
+  });
 });
 
 describe('questionProblem and claimsInterviewReady (the turn checks)', () => {

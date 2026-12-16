@@ -13,6 +13,7 @@ import {
   SOURCES_FIELD,
   topicById,
 } from '../config/interview.config';
+import { valueWords } from '../history/change-sentence';
 
 /**
  * The interview's stage machine (book plan P5), pure. Everything it decides comes from the SAVED
@@ -242,6 +243,19 @@ const currentOf = (topic: InterviewTopic, values: Record<string, unknown>) =>
         .find((v) => isFilled('', v)) ?? null);
 
 export const templateTopicId = (key: string) => `template:${key}`;
+
+/**
+ * FX15 F8: the current value in the owner's words, as the change cards say it ("Only its
+ * documents", "Warm"), never the stored one: the model cites it, and "Should it stay
+ * documents_only?" reached the owner in the donors run.
+ */
+const spokenCurrent = (n: InterviewNext): unknown => {
+  const field =
+    topicById(n.id)?.fields.find((f) => f !== SOURCES_FIELD) ?? null;
+  return typeof n.current === 'string' || Array.isArray(n.current)
+    ? valueWords(field, n.current)
+    : n.current;
+};
 
 /**
  * The interview's state. `values` are the config registry's current values by field name;
@@ -605,7 +619,7 @@ export function renderInterviewBlock(
         `"I don't know yet": ${n.dontKnow}. Position: ${n.stage === 'essentials' ? 'Essentials' : 'Going deeper'} ${n.position} of ${n.total}.` +
         (n.revisit ? ' The author asked to change this earlier answer.' : '') +
         (n.current !== null && n.current !== undefined && n.current !== ''
-          ? ` Current value: ${short(n.current)} — cite it and ask if it is still right.`
+          ? ` Current value: ${short(spokenCurrent(n))} — cite it and ask if it is still right.`
           : '') +
         (n.id === 'language' ? ` ${LANGUAGE_LINE}` : ''),
     );
