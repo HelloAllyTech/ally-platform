@@ -395,7 +395,6 @@ CASES = (
             ),
             feelings={"urgency": "down"},
             opens=("like_his_father",),
-            labels=("MS-11.B1",),
         ),
     ),
     Case(

@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Dev, newest first, shipped or not (the r
 
 Read this before changing Dev, together with the Lessons of the ingredients he uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-007-REV8 · 0.4.0 · shipped
+
+- **Tried:** A story change in `persona.md`: when someone keeps handing him advice he did not ask for, he gets more dug in and does not come round to their plan.
+- **Because:** LAB-007-T16 failed in the last full run (2–3 of 5 runs).
+- **Expected:** LAB-007-T16 passes (5 of 5 on one try before the full run).
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ## LAB-007-REV7 · 0.3.0 · shipped
 
 - **Tried:** A story change in `persona.md`: asked to pick one small thing, he picks a paper or a step in his own words instead of dodging back to gaming. LAB-007-T15 no longer expects the coping label (MS-13.B1), by the user's decision: since asking how someone copes counts only as an open question (ING-001-REV5), the plain listener asks one in about 1 run of 5 over a whole call, and that player is not the one trained on coping. The rest of the case is unchanged.

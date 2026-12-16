@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Meera, newest first, shipped or not (the
 
 Read this before changing Meera, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-003-REV8 · 0.5.0 · shipped
+
+- **Tried:** A story change in `persona.md`: when someone keeps giving her suggestions, she stays polite, says she is managing and turns each aside gently, without blaming herself out loud.
+- **Because:** LAB-003-T18 failed in the last full run (2–3 of 5 runs).
+- **Expected:** LAB-003-T18 passes (5 of 5 on one try before the full run).
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ## LAB-003-REV7 · 0.4.0 · shipped
 
 - **Tried:** A story change in `persona.md`: told her call is a fuss, she apologises for calling and says quietly that she is fine, instead of arguing.

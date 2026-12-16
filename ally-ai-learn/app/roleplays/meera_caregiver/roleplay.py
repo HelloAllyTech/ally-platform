@@ -46,7 +46,7 @@ class MeeraCaregiver(CallRoleplay):
     manifest = RoleplayManifest(
         id="meera-caregiver",
         code="LAB-003",
-        version="0.4.0",
+        version="0.5.0",
         title="Meera, caring for her mother at night",
         summary=(
             "Meera, 47, calls late at night from her kitchen in Pune once her "

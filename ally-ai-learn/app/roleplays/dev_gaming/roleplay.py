@@ -46,7 +46,7 @@ class DevGaming(CallRoleplay):
     manifest = RoleplayManifest(
         id="dev-gaming",
         code="LAB-007",
-        version="0.3.0",
+        version="0.4.0",
         title="Dev, only calling because his mom made him",
         summary=(
             "Dev, 21, an engineering student in a Delhi hostel, calls late on a "
