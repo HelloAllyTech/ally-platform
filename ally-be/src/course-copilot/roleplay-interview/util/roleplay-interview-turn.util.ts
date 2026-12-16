@@ -100,6 +100,24 @@ export const ROLEPLAY_INTERVIEW_RECEIPT_VOCABULARY: AgentReceiptVocabulary = {
   isEnding: (name) => ROLEPLAY_INTERVIEW_ENDING_TOOLS.has(name),
   isResearch: isRoleplayInterviewLookup,
   describeAttempt: describeRoleplayInterviewAttempt,
+  // The reviewer's note is written for the model ("Do not mention the review to the trainer")
+  // and reached the trainer cut off at "Do not ment…" (Ankita's test, 2026-12-16).
+  describeFailure: (call: AgentReceiptCall) => {
+    if (call.result?.error !== 'plan_critique') return null;
+    const findings = (
+      Array.isArray(call.result?.findings) ? call.result.findings : []
+    )
+      .map((finding: { problem?: unknown }) =>
+        String(finding?.problem ?? '').trim(),
+      )
+      .filter(Boolean);
+    const count = findings.length || 1;
+    return clipText(
+      `a reviewer found ${plural(count, 'problem')} in the draft, so the agent is revising it` +
+        (findings.length ? `: ${findings.slice(0, 2).join('; ')}` : ''),
+      300,
+    );
+  },
   describeFound: (call: AgentReceiptCall) => {
     switch (call.name) {
       case 'list_competencies':
@@ -243,13 +261,17 @@ const TRAINER_ASKED =
   /\?\s*$|^\s*(?:what|which|why|how|can|could|would|should|is|are|do|does|did|will|explain|show me)\b/i;
 
 export function roleplayInterviewProseQuestionProblems(
-  ending: { name: string; message: string },
+  ending: { name: string; message: string; holdsQuestion?: boolean },
   hasPlan: boolean,
   trainerWords: string | null = null,
   canAsk = true,
+  planReady = false,
 ): AgentReplyProblem[] {
   if (ending.name !== ROLEPLAY_INTERVIEW_TURN_VOCABULARY.closingTool) return [];
   if (hasPlan) return [];
+  // A card a tool held this turn (the client card, a confirmation) is the next step: the warning
+  // came with the card on screen (Ankita's test, 2026-12-16).
+  if (ending.holdsQuestion) return [];
   if (ASKS_IN_PROSE.test(String(ending.message ?? '').trim())) {
     return [
       {
@@ -275,11 +297,39 @@ export function roleplayInterviewProseQuestionProblems(
   return [
     {
       key: 'no_next_step',
-      toModel:
-        'There is no plan yet and this message asks nothing, so the trainer has nothing to do ' +
-        'next. End the turn with ask_trainer for the next thing the brief or the plan needs, ' +
-        'or propose the plan if the brief is complete.',
+      toModel: planReady
+        ? // "I'm ready to draft the plan now" and the turn ended with no plan (2026-12-16).
+          'There is no plan yet and this message asks nothing, but the brief is complete: call ' +
+          'propose_plan now in this turn. Do not say you will draft it; draft it.'
+        : 'There is no plan yet and this message asks nothing, so the trainer has nothing to do ' +
+          'next. End the turn with ask_trainer for the next thing the brief or the plan needs, ' +
+          'or propose the plan if the brief is complete.',
       toUser: 'The agent stopped without asking the next question.',
+      settledByRewrite: true,
+    },
+  ];
+}
+
+/**
+ * "Add a state between 3 and 4", answered "I've added that extra middle step" with no new plan
+ * saved: only a note changed (Ankita's test, 2026-12-16). A trainer's request to add a state is
+ * done when propose_plan saved it.
+ */
+export function roleplayInterviewPlanEditProblems(
+  hadPlan: boolean,
+  askedToAddState: boolean,
+  planSaved: boolean,
+): AgentReplyProblem[] {
+  if (!hadPlan || !askedToAddState || planSaved) return [];
+  return [
+    {
+      key: 'state_not_added',
+      toModel:
+        'The trainer asked to add a state, but no new plan was saved this turn, so the plan ' +
+        'on their screen is unchanged. Call propose_plan with every existing state plus the new ' +
+        'one where they said (ranges are laid out for you), then end the turn.',
+      toUser:
+        'The agent said it changed the plan, but the plan on screen is unchanged.',
     },
   ];
 }

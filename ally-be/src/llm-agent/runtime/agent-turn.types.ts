@@ -49,6 +49,11 @@ export interface AgentReplyProblem {
   toModel: string;
   /** On the receipt, when the reply goes out anyway. */
   toUser: string;
+  /**
+   * Left off the receipt when the agent's rewriteReply replaced the reply: the rewrite already
+   * gives the person the next step the warning would say was missing.
+   */
+  settledByRewrite?: boolean;
 }
 
 /** A call as the transcript stores it. */
@@ -145,6 +150,8 @@ export interface AgentTurnEnding {
   name: string;
   input: Record<string, any>;
   message: string;
+  /** A question card a tool held this turn goes out under this reply. */
+  holdsQuestion?: boolean;
 }
 
 /** An agent, as the validated runner needs to know it. Fixed for one turn. */
