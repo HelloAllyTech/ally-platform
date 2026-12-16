@@ -82,7 +82,7 @@ class VikramFewWords(CallRoleplay):
     manifest = RoleplayManifest(
         id="vikram-few-words",
         code="LAB-009",
-        version="0.2.4",
+        version="0.3.0",
         title="Vikram, after the flood took his shop's stock",
         summary=(
             "Vikram, 45, runs a hardware shop in Patna that his late father built. "

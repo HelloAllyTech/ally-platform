@@ -89,7 +89,7 @@ class LakshmiJustTellMe(CallRoleplay):
     manifest = RoleplayManifest(
         id="lakshmi-just-tell-me",
         code="LAB-010",
-        version="0.3.3",
+        version="0.4.0",
         title="Lakshmi, who wants to be told what to do",
         summary=(
             "Lakshmi, 38, a nurse and single mother in Kochi, calls because her son "

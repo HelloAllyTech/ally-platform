@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Meera, newest first, shipped or not (the
 
 Read this before changing Meera, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-003-REV7 · 0.4.0 · shipped
+
+- **Tried:** A story change in `persona.md`: told her call is a fuss, she apologises for calling and says quietly that she is fine, instead of arguing.
+- **Because:** LAB-003-T09 failed in the last full run (3 of 5 runs or fewer) and had moved between pass and fail across runs this week: the character's reply to that move was not settled by the story.
+- **Expected:** LAB-003-T09 passes steadily (on two tries before the full run: 4–5 of 5 each).
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ## LAB-003-REV6 · 0.3.3 · shipped
 
 - **Tried:** A patch with no change to the story: the skill observer runs on a stronger model (ING-002 2.4.0 and ING-026 1.4.0, see ING-002-REV7), and asking how someone copes counts only as an open question (ING-001 2.3.0).

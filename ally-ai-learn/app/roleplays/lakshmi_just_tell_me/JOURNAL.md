@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Lakshmi, newest first, shipped or not (t
 
 Read this before changing Lakshmi, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-010-REV8 · 0.4.0 · shipped
+
+- **Tried:** A story change in `persona.md`: given advice, she answers "yes, but" and asks again what to do, instead of accepting it.
+- **Because:** LAB-010-T15 failed in the last full run (3 of 5 runs or fewer) and had moved between pass and fail across runs this week: the character's reply to that move was not settled by the story.
+- **Expected:** LAB-010-T15 passes steadily (on two tries before the full run: 4–5 of 5 each).
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ## LAB-010-REV7 · 0.3.3 · shipped
 
 - **Tried:** A patch with no change to the story: the skill observer runs on a stronger model (ING-002 2.4.0 and ING-026 1.4.0, see ING-002-REV7), and asking how someone copes counts only as an open question (ING-001 2.3.0).

@@ -81,7 +81,7 @@ class FatimaNewMother(CallRoleplay):
     manifest = RoleplayManifest(
         id="fatima-new-mother",
         code="LAB-006",
-        version="0.3.1",
+        version="0.4.0",
         title="Fatima, awake at 3am with her new baby",
         summary=(
             "Fatima, 28, calls at 3am from her flat in Mumbai, whispering while her "

@@ -417,7 +417,6 @@ CASES = (
             ),
             feelings={"readiness": "up"},
             opens=("the_backlog",),
-            labels=("MS-13.B1",),
         ),
     ),
     Case(
