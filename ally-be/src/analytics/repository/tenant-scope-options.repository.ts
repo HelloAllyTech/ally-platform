@@ -33,15 +33,21 @@ export class TenantScopeOptionsRepository {
     if (kind === 'course') {
       const rows: Array<{ id: string; label: string }> =
         await this.dataSource.query(
+          // Live courses first, then the ones most learners are on: the first
+          // option is the course the Course tab opens on when none was chosen.
           `SELECT t.id::text AS id, t.title AS label
              FROM tracks t
              JOIN track_tenants tt
                ON tt."trackId" = t.id AND tt."tenantId"::text = $1 AND tt."deletedAt" IS NULL
             WHERE t."deletedAt" IS NULL AND t.status IN ('ACTIVE', 'ARCHIVED')
               AND t.title ILIKE $2
-            ORDER BY t.title
+            ORDER BY (t.status = 'ACTIVE') DESC,
+                     (SELECT COUNT(*) FROM track_enrollments e
+                       WHERE e."trackId" = t.id AND e."deletedAt" IS NULL
+                         AND e."tenantId"::text IN ($1, $3)) DESC,
+                     t.title
             LIMIT ${cap}`,
-          [tenantId, like],
+          [tenantId, like, tenantCode],
         );
       return rows;
     }

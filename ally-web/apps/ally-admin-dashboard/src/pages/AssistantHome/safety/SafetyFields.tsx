@@ -50,6 +50,34 @@ export const AudienceAgeField: React.FC<{
   );
 };
 
+/** FX15 B-C16: the good bot is about children; the support box then adds Childline 1098. Saves at once. */
+export const AboutChildrenField: React.FC<{
+  value?: boolean;
+  disabled: boolean;
+  save: Save;
+}> = ({ value, disabled, save }) => {
+  const [problem, setProblem] = useState<string | null>(null);
+  const hint = useId();
+  return (
+    <div className="ally-field" data-testid="safety-about-children">
+      <label className="ally-build__choice">
+        <Input
+          type="checkbox"
+          checked={value ?? SAFETY_DEFAULTS.aboutChildren}
+          disabled={disabled}
+          aria-describedby={hint}
+          onChange={e => void save({ aboutChildren: e.target.checked }).then(setProblem)}
+        />
+        <span>{C.aboutChildren.label}</span>
+      </label>
+      <p className="ally-small" id={hint}>
+        {C.aboutChildren.hint}
+      </p>
+      <Problem text={problem} />
+    </div>
+  );
+};
+
 /** The first number of the stored helpline ("+91 20 4860 2525, iCall 9152987821" → the first). */
 const firstHelpline = (numbers?: string | null): string =>
   (numbers ?? "").split(/\s*(?:,(?!\d)|;|\n|\s\/\s)\s*/)[0]?.trim() ?? "";
@@ -360,6 +388,7 @@ export const SafetyPrivacyFields: React.FC<{
 }> = ({ values, disabled, save, careTeam = false, safeguarding = false }) => (
   <>
     <AudienceAgeField value={values.audienceAge} disabled={disabled} save={save} />
+    <AboutChildrenField value={values.aboutChildren} disabled={disabled} save={save} />
     <HumanContactField
       value={values.humanContact}
       helpline={values.helplineNumbers}

@@ -2810,6 +2810,7 @@ export const hubAgentCopy = {
       ux_signals: "UX signal",
       issue_reports: "Reported issue",
       web: "Web",
+      roadmap_ideas: "Roadmap idea",
       feedback: "Earlier feedback",
       opportunity: "Opportunity",
     } as Record<string, string>,
@@ -2823,6 +2824,7 @@ export const hubAgentCopy = {
         ux_signals: ["UX signal", "UX signals"],
         issue_reports: ["reported issue", "reported issues"],
         web: ["web page", "web pages"],
+        roadmap_ideas: ["Roadmap idea", "Roadmap ideas"],
         feedback: ["earlier feedback", "earlier feedback"],
         opportunity: ["Opportunity", "Opportunities"],
       }[kind] ?? ["source", "sources"];
@@ -2914,6 +2916,7 @@ export const hubAgentCopy = {
       ux_signals: "UX signals",
       issue_reports: "Report an issue (titles only, never who reported)",
       web: "The web",
+      roadmap_ideas: "Roadmap ideas nobody has started (read as their owner's notes)",
     } as Record<string, string>,
     save: "Save",
     saving: "Saving…",
@@ -2965,7 +2968,8 @@ export const hubAgentCopy = {
       budget_spent: "Skipped: this month's spend is used up",
       run_going: "Skipped: another run was going",
       nothing_to_read: "Skipped: nothing to read",
-      start_failed: "Didn't start: try Run now again later",
+      start_failed:
+        "Didn't start: the Hub agent turned the run down. Nothing was spent; an engineer needs to look.",
       no_submit: "Didn't finish in time",
     } as Record<string, string>,
     /** Why the Hub's checks didn't write a draft, in plain words. */

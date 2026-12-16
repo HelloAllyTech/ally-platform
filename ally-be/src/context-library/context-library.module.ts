@@ -18,7 +18,6 @@ import {
 import { ClChunk } from './entity/cl-chunk.entity';
 import { ClCollection } from './entity/cl-collection.entity';
 import {
-  ClReaderKey,
   ClRetrieval,
   ClRetrievalHit,
   ClUsageEvent,
@@ -41,7 +40,6 @@ import { ContextBriefService } from './service/context-brief.service';
 import { ContextCatalogueSubscriber } from './service/context-catalogue.subscriber';
 import { ContextCatalogueSyncService } from './service/context-catalogue-sync.service';
 import { ContextCitationService } from './service/context-citation.service';
-import { ContextReaderKeyService } from './service/context-reader-key.service';
 import { ContextRetrievalService } from './service/context-retrieval.service';
 import { ContextToolsService } from './service/context-tools.service';
 import { ContextChunkService } from './service/context-chunk.service';
@@ -85,7 +83,6 @@ import { ContextTuningService } from './service/context-tuning.service';
       ClRetrieval,
       ClRetrievalHit,
       ClUsageEvent,
-      ClReaderKey,
       ClJudgment,
       ClLoopAction,
       ClGapTopic,
@@ -110,7 +107,6 @@ import { ContextTuningService } from './service/context-tuning.service';
     ContextBriefService,
     ContextChunkService,
     ContextCitationService,
-    ContextReaderKeyService,
     ContextRetrievalService,
     ContextToolsService,
     ContextExtractionService,

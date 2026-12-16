@@ -37,6 +37,7 @@ from app.core.agent_runtime.tools.lists import (
     may_book,
     offers_change,
     takes_details,
+    unread_finds,
 )
 from app.core.agent_runtime.tools.send_media import sent_media
 from app.core.agent_runtime.trace import Node, traced
@@ -171,6 +172,9 @@ def make_agent_check_node(service: KnowledgeAgentService) -> Node:
             found_nothing=found_nothing,
             missed_source=missed_source,
             only_empty_finds=only_empty,
+            unread_finds=unread_finds(
+                state.get("tool_calls") or [], state["bot"].get("gateway_definitions")
+            ),
             can_search_again=len(searches(state)) == 1
             and search_budget(state) > 0
             and (state.get("revisions") or 0) < MAX_REVISIONS

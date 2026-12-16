@@ -414,6 +414,7 @@ export class CopilotEvalStores {
             : this.view(field, this.values[field.name]);
         }),
         practiceSteps: false,
+        orgName: 'the organisation',
       };
     },
     read: async (chatbotId: string, name: string) => {

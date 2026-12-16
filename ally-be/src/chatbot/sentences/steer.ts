@@ -185,10 +185,12 @@ export function steer(
     );
   }
   if (out.maxQuestions !== null) {
+    // FX15 B-C8: "send your name and the best phone number" is one sentence and two questions:
+    // the counter after the reply sees neither, so the run is told a detail counts as one.
     out.directives.push(
       out.maxQuestions === 1
-        ? 'Ask at most one question in this reply, and only at the end.'
-        : `Ask at most ${out.maxQuestions} questions in this reply.`,
+        ? 'Ask at most one question in this reply, and only at the end. Each detail you ask for counts as a question: ask for one (their name), wait for it, then the next.'
+        : `Ask at most ${out.maxQuestions} questions in this reply; each detail you ask for counts as one.`,
     );
   }
   for (const id of out.checks) {

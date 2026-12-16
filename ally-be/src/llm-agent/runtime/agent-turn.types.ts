@@ -49,6 +49,11 @@ export interface AgentReplyProblem {
   toModel: string;
   /** On the receipt, when the reply goes out anyway. */
   toUser: string;
+  /**
+   * Left off the receipt when the agent's rewriteReply replaced the reply: the rewrite already
+   * gives the person the next step the warning would say was missing.
+   */
+  settledByRewrite?: boolean;
 }
 
 /** A call as the transcript stores it. */
@@ -145,6 +150,8 @@ export interface AgentTurnEnding {
   name: string;
   input: Record<string, any>;
   message: string;
+  /** A question card a tool held this turn goes out under this reply. */
+  holdsQuestion?: boolean;
 }
 
 /** An agent, as the validated runner needs to know it. Fixed for one turn. */
@@ -189,8 +196,13 @@ export interface ValidatedTurnAgent {
   unchangedField?: string;
   /** Whether what the agent builds has moved since the turn started. */
   stateMoved: () => boolean;
-  /** The reply says something changed. Checked against `stateMoved`. */
+  /** The reply says something changed. Checked against `claimsAgainst`, else `stateMoved`. */
   claimsChange: (message: string) => boolean;
+  /**
+   * FX15 B-C2: what a claimed change is checked against, when narrower than `stateMoved`: an
+   * opened screen moves the turn on but changes nothing, so "I've added them" stays a claim.
+   */
+  claimsAgainst?: () => boolean;
   /** The agent's own checks on a reply (a claim it can verify against its state). */
   extraProblems?: (ending: AgentTurnEnding) => Promise<AgentReplyProblem[]>;
   /**
@@ -199,6 +211,16 @@ export interface ValidatedTurnAgent {
    * claim the agent can disprove in code, such as "Done" while its own confirm card waits.
    */
   rewriteReply?: (message: string, problemKeys: string[]) => string | null;
+  /**
+   * FX15 B-C2: the problems a rewrite settles (it took the claim out): shown as no warning when
+   * the reply was rewritten. Others stay on the receipt.
+   */
+  rewriteSettles?: readonly string[];
+  /**
+   * FX15 B-C3: hold back a reply that calls the person "the {userNoun}" (the builder copilot's
+   * "the author"). Opt-in: a course copilot may rightly write about "the trainer".
+   */
+  checksSpokenAbout?: boolean;
 
   /** Run one tool. A throw becomes a failed result the model can repair from. */
   execute: (

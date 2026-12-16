@@ -118,6 +118,18 @@ class SessionMove(str, Enum):
     STOP = "stop"
 
 
+class PlanRisk(str, Enum):
+    """What a session plan could harm (FX15 N2); `PLAN_RISKS` in ally-be."""
+
+    NONE = "none"
+    FOOD = "food"
+    SLEEP = "sleep"
+    SUBSTANCES = "substances"
+    WEIGHT = "weight"
+    MEDICINE = "medicine"
+    SELF_HARM = "self_harm"
+
+
 def _session_fields(mode: SessionMode) -> Dict[str, Any]:
     """Flat and without Optional, like the rest of the step: an empty default means
     "not given"."""
@@ -142,6 +154,23 @@ def _session_fields(mode: SessionMode) -> Dict[str, Any]:
         "plan_what": (str, Field("", description="A plan step: what they'll do.")),
         "plan_when": (str, Field("", description="A plan step: when.")),
         "plan_where": (str, Field("", description="A plan step: where.")),
+        # FX15 N2: ally-be's word list missed "main poori raat jaag ke… khud nahi
+        # soungi". The step that reads the plan says whether it could harm them, in
+        # whatever language they wrote; ally-be keeps its list as a floor.
+        "plan_risk": (
+            PlanRisk,
+            Field(
+                PlanRisk.NONE,
+                description=(
+                    "A plan step: whether doing it could harm them, in any language: "
+                    "food (skipping meals, not eating, fasting), sleep (sleeping "
+                    "less, staying up all night, not sleeping), substances (alcohol, "
+                    "smoking, drugs, pills), weight (a weight or calorie target), "
+                    "medicine (stopping or changing it), self_harm (hurting "
+                    "themselves); none otherwise."
+                ),
+            ),
+        ),
     }
     if mode == "session_render":
         fields["next_text"] = (
@@ -154,12 +183,20 @@ def _session_fields(mode: SessionMode) -> Dict[str, Any]:
     return fields
 
 
+_RULE_DECLINE_HELP = (
+    "With intent decline: true only when one of your rules forbids answering it "
+    "(you never diagnose, advise on medicines, say who qualifies, or talk about a "
+    "topic you avoid); false when the information just doesn't say."
+)
+
+
 @lru_cache(maxsize=32)
 def _step_schema(
     tools: Tuple[Tuple[str, Type[BaseModel]], ...],
     reply: bool = True,
     remember: Optional[RememberMode] = None,
     session: Optional[SessionMode] = None,
+    rule_decline: bool = False,
 ) -> Type[BaseModel]:
     names = ((REPLY_ACTION,) if reply else ()) + tuple(name for name, _ in tools)
     # An Enum rather than a Literal: a one-value Literal renders as JSON Schema
@@ -183,6 +220,12 @@ def _step_schema(
     if session and reply:
         # SS1: only on a step that can reply, so a search-only step is unchanged.
         fields.update(_session_fields(session))
+    if rule_decline and reply:
+        # FX15 B-C10: only on a bot with a rule that refuses some questions.
+        fields["declined_by_rule"] = (
+            bool,
+            Field(False, description=_RULE_DECLINE_HELP),
+        )
     return create_model("AgentStep", **fields)
 
 
@@ -192,6 +235,7 @@ def step_schema(
     reply: bool = True,
     remember: Optional[RememberMode] = None,
     session: Optional[SessionMode] = None,
+    rule_decline: bool = False,
 ) -> Type[BaseModel]:
     """The step schema for these tools (`Tool` objects); reply-only when empty, and
     tools-only when `reply` is false.
@@ -205,4 +249,5 @@ def step_schema(
         reply=reply or not tools,
         remember=remember,
         session=session,
+        rule_decline=rule_decline,
     )

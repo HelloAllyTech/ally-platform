@@ -1,5 +1,9 @@
 import type { CollectionField } from '../entity/collection-field.entity';
 import { ListFieldType } from '../enum/list.enum';
+import {
+  LANGUAGE_REGISTRY,
+  languageCodeOf,
+} from '../languages/language-registry';
 import { refuse } from './list-refusals';
 
 /** List keys and field keys: lower case, digits and `_`, at most 40 characters. */
@@ -68,6 +72,21 @@ export const isContactRelation = (
   field: Pick<CollectionField, 'type' | 'options'>,
 ): boolean =>
   field.type === ListFieldType.RELATION && relationTarget(field) === 'contact';
+/**
+ * The choice a value names: itself, the same in another case ("Evening"), or, on a choice of
+ * languages, a code's name (FX15 B-C6: the agent wrote its own tag, "hi", where the card then
+ * showed it raw). Null when it names none.
+ */
+export function choiceOf(values: string[], text: string): string | null {
+  if (values.includes(text)) return text;
+  const lower = text.trim().toLowerCase();
+  const same = values.find((v) => v.toLowerCase() === lower);
+  if (same !== undefined) return same;
+  const code = languageCodeOf(text);
+  const label = LANGUAGE_REGISTRY.find((e) => e.code === code)?.label;
+  return label && values.includes(label) ? label : null;
+}
+
 export const selectValues = (field: Pick<CollectionField, 'options'>) =>
   ((field.options as { values?: unknown }).values as string[]) ?? [];
 
@@ -201,10 +220,11 @@ export function normaliseValue(
     }
     case ListFieldType.SELECT: {
       const values = selectValues(field);
-      if (text === null || !values.includes(text)) {
+      const chosen = text === null ? null : choiceOf(values, text);
+      if (chosen === null) {
         throw bad(`it should be one of ${values.join(', ')}`);
       }
-      return text;
+      return chosen;
     }
     case ListFieldType.BOOLEAN: {
       if (typeof raw === 'boolean') return raw;

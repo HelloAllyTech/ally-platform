@@ -60,7 +60,11 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
     explorationOneIn: num('explorationOneIn'),
     questionDays: num('questionDays'),
     sources: Object.fromEntries(
-      HUB_AGENT_SOURCES.map((s) => [s, src[s] !== false]),
+      HUB_AGENT_SOURCES.map((s) => [
+        s,
+        // A source on by default stays on unless switched off; one off stays off until on.
+        HUB_AGENT_DEFAULTS.sources[s] ? src[s] !== false : src[s] === true,
+      ]),
     ) as Record<HubAgentSource, boolean>,
   };
 }
@@ -209,7 +213,10 @@ export interface GateContext {
   settings: HubAgentSettings;
   maxDrafts: number;
   /** Packed notes: id → whether a person wrote it. */
-  notes: Map<string, { person: boolean; authorUserId: number | null }>;
+  notes: Map<
+    string,
+    { person: boolean; authorUserId: number | null; idea?: boolean }
+  >;
   decisionIds: Set<string>;
   /** Hub Opportunity codes, and the drafts open, accepted or rejected (for duplicates). */
   opportunityCodes: Set<string>;
@@ -393,9 +400,14 @@ function signalProblem(s: GateSignal, ctx: GateContext): string | null {
   if (s.noteId) {
     const note = ctx.notes.get(s.noteId);
     if (!note) return 'a note that was not in the run';
-    if (s.source !== (note.person ? 'notes' : 'pm_agent'))
-      return 'a note cited under the wrong source';
-    if (s.sourceRef !== `${SOURCE_REF_PREFIX.note}:${s.noteId}`)
+    const want = note.idea
+      ? 'roadmap_ideas'
+      : note.person
+        ? 'notes'
+        : 'pm_agent';
+    if (s.source !== want) return 'a note cited under the wrong source';
+    const prefix = note.idea ? SOURCE_REF_PREFIX.idea : SOURCE_REF_PREFIX.note;
+    if (s.sourceRef !== `${prefix}:${s.noteId}`)
       return 'a note signal whose sourceRef is not its note';
     return null;
   }

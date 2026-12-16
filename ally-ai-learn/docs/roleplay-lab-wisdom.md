@@ -18,8 +18,8 @@ holds is never written here, in the wiki or in a pull request.
 
 ```
 admin run review ──ratings, turn labels──► ally-be  roleplay_lab_* tables (src/roleplay-lab/wisdom/)
-Claude Code ──roleplay-lab MCP (rlk_ key)──► read tools: lessons, golden lines, failures, gold set…
-            ──write-scoped key─────────────► write tools: revisions, lessons, evidence, failures,
+Claude Code ──Ally MCP (amk_ key, Lab ticked)──► read tools: lessons, golden lines, failures, gold set…
+            ──the same, with Lab write─────────► write tools: revisions, lessons, evidence, failures,
                                              experiments, briefs, judge verdicts, import
 wisdom commands (app/core/roleplay_lab/wisdom/) ── same MCP over HTTP (client.py)
 ```
@@ -101,13 +101,13 @@ Read tools (any Lab key):
 | `list_staff_rated_lines {judge?, judgeVersion?}` | Lines staff agree about, with the call before them |
 | `list_lab_experiments {kind?, subject?, withResults?}` | Variants (`VAR-n`) and benchmark rounds (`BENCH-n`) |
 
-Write tools need a key created with **write scope** (Roleplay Lab → Connect Claude Code); a
-read-only key is not even offered them. Every write records the key and its owner:
+Write tools need an Ally MCP key made with **Lab write** ticked (profile menu → Connect Claude
+Code); a key without it is not even offered them. Every write records the key and its owner:
 `record_lab_revision`, `record_lab_lesson`, `add_lab_evidence`, `record_lab_failure`,
 `record_lab_experiment`, `save_benchmark_brief`, `list_benchmark_briefs` (private, so behind
-write scope), `record_judge_verdicts` and `import_lab_wisdom`.
+Lab write), `record_judge_verdicts` and `import_lab_wisdom`.
 
-## Commands (from `ally-ai-learn`, with the worker's `.env`, `ALLY_ROLEPLAY_LAB_URL` and a key)
+## Commands (from `ally-ai-learn`, with the worker's `.env`, `ALLY_MCP_URL` and `ALLY_MCP_KEY`)
 
 ```bash
 poetry run python -m app.core.roleplay_lab.wisdom.variants LAB-002 --a origin/master --b WORKTREE --runs 10 --record --revision LAB-002-REV4
@@ -128,7 +128,7 @@ In this order, so nothing is lost and nothing private lands in a file:
 1. **Deploy** this change. The worker serves `GET /api/v1/roleplay-lab/wisdom` (its journals and
    lessons, read from its own files); ally-be has the store.
 2. **Import** from the deployed worker: `import_lab_wisdom {dryRun: true}`, then without
-   `dryRun`, with a write-scoped key. It never reads a migration or seed, and it is idempotent: an
+   `dryRun`, with a Lab write key. It never reads a migration or seed, and it is idempotent: an
    entry written since through the MCP is left alone.
 3. **Confirm**: `list_lab_revisions` for each roleplay and ingredient shows every revision with its
    prose.

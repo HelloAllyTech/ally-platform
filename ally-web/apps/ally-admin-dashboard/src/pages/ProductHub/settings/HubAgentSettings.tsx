@@ -35,6 +35,7 @@ const SOURCES: HubAgentSource[] = [
   "ux_signals",
   "issue_reports",
   "web",
+  "roadmap_ideas",
 ];
 const NUMBERS: { key: keyof Values; label: string; step?: number; hint?: string }[] = [
   { key: "maxDrafts", label: c.maxDrafts },

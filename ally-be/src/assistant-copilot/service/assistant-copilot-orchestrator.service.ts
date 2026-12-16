@@ -31,6 +31,7 @@ import {
 } from 'src/llm-agent/runtime/validated-turn.runner';
 import {
   buildAgentTurnReceipt,
+  clipText,
   joinCallsToResults,
   refusedToolCalls,
 } from 'src/llm-agent/runtime/agent-turn-receipt.util';
@@ -66,6 +67,9 @@ import {
   ASSISTANT_COPILOT_TURN_VOCABULARY,
   assistantCopilotVoiceProblems,
   claimsAssistantChange,
+  openedProblems,
+  withoutDisprovedClaims,
+  DISPROVED_CLAIMS,
   describeAssistantCopilotAttempt,
   isAssistantCopilotEdit,
   isAssistantCopilotLookup,
@@ -547,8 +551,21 @@ export class AssistantCopilotOrchestratorService {
             turn.refusals.length > 0 ||
             turn.openScreens.length > 0,
           claimsChange: claimsAssistantChange,
+          // FX15 B-C2: an opened screen or a refusal changes nothing; "I've added them" needs
+          // a change, a note or a card the person is deciding on.
+          claimsAgainst: () =>
+            changed().length > 0 ||
+            noted().length > 0 ||
+            turn.confirmations.length > 0,
+          rewriteReply: withoutDisprovedClaims,
+          rewriteSettles: DISPROVED_CLAIMS,
+          checksSpokenAbout: true,
           extraProblems: async (ending) => [
             ...assistantCopilotVoiceProblems(ending),
+            ...openedProblems(String(ending.message ?? ''), {
+              interview: interviewActive,
+              openedScreen: turn.openScreens.length > 0,
+            }),
             ...(interviewActive
               ? await this.interviewProblems(chatbotId, userId, ending)
               : []),
@@ -653,12 +670,16 @@ export class AssistantCopilotOrchestratorService {
       changed: changed(),
       noted: noted(),
       warnings: turn.warnings,
-      // RX1 C7: a refusal or an opened screen already says why nothing changed.
-      unchangedBecause:
-        turn.refusals.length || turn.openScreens.length
-          ? null
-          : turn.unchangedBecause,
+      // FX15 B-C3: why nothing changed is written for the check, about "the author" or "they"
+      // ("the latest message repeated the clinic details…"); the owner never sees it. The
+      // reply says what happened, and the receipt that nothing changed.
+      unchangedBecause: null,
     });
+    if (turn.unchangedBecause) {
+      this.logger.info(
+        `Copilot ${chatbotId}: unchanged because ${clipText(turn.unchangedBecause, 200)}`,
+      );
+    }
     await checkpoint(true);
     yield {
       event: 'receipt',
@@ -828,7 +849,7 @@ export class AssistantCopilotOrchestratorService {
             { parts?: unknown }
           >,
         ).some((card) => Array.isArray(card?.parts));
-        parts.push(renderInterviewBlock(state, values, { draftWaiting }));
+        parts.push(renderInterviewBlock(state, values, { draftWaiting, book }));
       } catch {
         parts.push('<interview>state unavailable this turn</interview>');
       }

@@ -38,7 +38,11 @@ import {
 } from '../actions/action-parts.service';
 import { isIndiaAssistant } from '../agent-tools/list-tools';
 import { StartCardsService, type PageStartCards } from './start-cards.service';
-import { buttonLanguageOf, replyLanguageOf } from '../engine/reply-language';
+import {
+  buttonLanguageOf,
+  languageSource,
+  replyLanguageOf,
+} from '../engine/reply-language';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import {
   HttpException,
@@ -119,7 +123,11 @@ import {
 import { cleanPageUrl } from './widget-host';
 import { WidgetSitesService, widgetSiteHost } from './widget-sites.service';
 import { SseWriter } from '../../common/sse/sse-writer';
-import { handoverMessage, handoverOf } from '../handover/handover';
+import {
+  handoverContactOf,
+  handoverMessage,
+  handoverOf,
+} from '../handover/handover';
 import { HandoverService } from '../handover/handover.service';
 import { InboxEventsService } from '../inbox/inbox-events.service';
 import { MemoryService } from '../memory/memory.service';
@@ -1436,13 +1444,18 @@ export class BotPagePublicService {
     );
     // BT1: chips and cards from what this run's tools did, never from the reply's words; none on
     // a crisis, blocked or fixed reply.
+    const history = await this.conversations.recentHistory(conversation.id);
     const parts = await this.parts?.partsFor({
       chatbotId: chatbot.id,
       conversationId: conversation.id,
       contactId: contact.id,
       runId: decision.agent?.runId,
-      // RX1 B7: never Devanagari buttons for a message typed in Latin letters.
-      language: buttonLanguageOf(text, decision.language),
+      // RX1 B7: never Devanagari buttons for a message typed in Latin letters. FX15 B-C6: a message
+      // with no language of its own (a number, a name) keeps the chat's.
+      language: buttonLanguageOf(
+        languageSource(text, history),
+        decision.language,
+      ),
       suppressed:
         Boolean(fixed) ||
         decision.handledBy === WaHandledBy.CRISIS ||
@@ -1453,9 +1466,7 @@ export class BotPagePublicService {
         ? { sessionChoices: decision.sessionChoices }
         : {}),
       starters: available.settings.suggestedQuestions ?? [],
-      asked: (await this.conversations.recentHistory(conversation.id))
-        .filter((m) => m.role === 'user')
-        .map((m) => m.content),
+      asked: history.filter((m) => m.role === 'user').map((m) => m.content),
     });
     // MM1: the library file the run chose, if this reply may carry one.
     const chosen = fixed
@@ -1625,6 +1636,8 @@ export class BotPagePublicService {
     const reply = handoverMessage(
       handoverOf(available.botSettings),
       new Date(),
+      'en',
+      handoverContactOf(available.botSettings as never, available.chatbot.name),
     );
     const stored = await this.conversations.appendMessage(conversation.id, {
       channel: ConversationChannel.WEB,

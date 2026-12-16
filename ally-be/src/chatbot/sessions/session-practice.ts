@@ -1,5 +1,6 @@
 import type { ReplyLanguage } from '../engine/reply-language';
 import {
+  carryTranslations,
   PracticeDifficulty,
   SessionScript,
   SessionStep,
@@ -221,9 +222,13 @@ export function parseFeedback(
  * session ends kindly with its safety step, as when a script is edited under them.
  */
 export function withoutPracticeSteps(script: SessionScript): SessionScript {
-  return script.steps.some((s) => s.kind === 'practice')
-    ? { ...script, steps: script.steps.filter((s) => s.kind !== 'practice') }
-    : script;
+  if (!script.steps.some((s) => s.kind === 'practice')) return script;
+  // FX15 N7: still in Hindi or Hinglish without its practice steps (the translation keeps its
+  // entries for them; only the script's own steps are read).
+  return carryTranslations(script, {
+    ...script,
+    steps: script.steps.filter((s) => s.kind !== 'practice'),
+  });
 }
 
 /** How a character brief is read by the owner-text check: framed as the labelled role-play it is. */

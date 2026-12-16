@@ -1,10 +1,7 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
@@ -28,18 +25,15 @@ import { ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL } from '../constants/roleplay-lab.c
 import {
   AddRoleplayLabCommentDto,
   AddRoleplayLabFeedbackDto,
-  CreateRoleplayLabAgentKeyDto,
   ListRoleplayLabRunsDto,
   PreviewRoleplayLabVoiceDto,
   SetRoleplayLabVoiceDto,
   StartRoleplayLabSessionDto,
 } from '../dto/roleplay-lab.dto';
-import { RoleplayLabAgentKeyService } from '../service/roleplay-lab-agent-key.service';
 import { RoleplayLabRunService } from '../service/roleplay-lab-run.service';
 import { RoleplayLabVoiceService } from '../service/roleplay-lab-voice.service';
 import { RoleplayLabService } from '../service/roleplay-lab.service';
 import {
-  RoleplayLabAgentKeyRow,
   RoleplayLabCatalog,
   RoleplayLabCommentItem,
   RoleplayLabFeedbackItem,
@@ -63,7 +57,6 @@ export class RoleplayLabController {
   constructor(
     private readonly lab: RoleplayLabService,
     private readonly runs: RoleplayLabRunService,
-    private readonly keys: RoleplayLabAgentKeyService,
     private readonly voices: RoleplayLabVoiceService,
   ) {}
 
@@ -210,33 +203,5 @@ export class RoleplayLabController {
     @CurrentUser() user: TokenUser,
   ): Promise<RoleplayLabCommentItem> {
     return this.runs.addComment(ref, user.id, dto);
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
-  @Get('agent-keys')
-  @ApiOperation({ summary: "Claude Code keys for the Lab's MCP" })
-  async listKeys(): Promise<{ keys: RoleplayLabAgentKeyRow[] }> {
-    return { keys: await this.keys.list() };
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
-  @Post('agent-keys')
-  @ApiOperation({
-    summary:
-      'Create a key: read-only, or with write scope for the wisdom store. The key (rlk_…) is in this response only.',
-  })
-  createKey(
-    @Body() dto: CreateRoleplayLabAgentKeyDto,
-    @CurrentUser() user: TokenUser,
-  ): Promise<{ id: string; key: string; scope: 'read' | 'write' }> {
-    return this.keys.create(user.id, dto.label, dto.scope);
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
-  @Delete('agent-keys/:id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Revoke a key' })
-  async revokeKey(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    await this.keys.revoke(id);
   }
 }

@@ -155,6 +155,22 @@ describe('agent turn receipts', () => {
     );
   });
 
+  it('ends a long message at a whole sentence, not mid-word', () => {
+    const line = describeToolFailure({
+      ok: false,
+      message:
+        'Not proposed: record the language first, with update_brief. Use sensible defaults ' +
+        'where the trainer has no view (difficulty MEDIUM unless their words say otherwise, the ' +
+        'language they write in, a pass mark of 70). Then call propose_plan again.',
+    });
+    expect(line).toBe(
+      'Not proposed: record the language first, with update_brief.',
+    );
+    expect(
+      describeToolFailure({ ok: false, message: 'x'.repeat(300) }),
+    ).toHaveLength(200);
+  });
+
   it('renders one history line and knows an empty receipt', () => {
     const receipt = buildAgentTurnReceipt({
       calls,

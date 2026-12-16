@@ -50,6 +50,8 @@ export interface LibraryTemplate {
    * SS1 S1: the titles of the documents the assistant reads on every answer (at most 3). Set only
    * on a session version (v3), served while guided sessions are on.
    */
+  /** FX15 B-C16: the good bot is about children (`aboutChildren` in its safety settings). */
+  aboutChildren?: boolean;
   alwaysRead?: string[];
 }
 
@@ -1097,6 +1099,8 @@ export const LIBRARY_TEMPLATES: LibraryTemplate[] = [
     version: 1,
     base: 'ssi_worried_child',
     name: 'For parents: helping a worried child',
+    // FX15 B-C16: about children, so the chat page's support box adds Childline 1098.
+    aboutChildren: true,
     oneLiner:
       'A guided 15-minute session for parents and carers: how to support a worried child, and one small step to try.',
     for: 'Schools, NGOs, paediatric and child mental health services, and their waitlists: parents and carers.',

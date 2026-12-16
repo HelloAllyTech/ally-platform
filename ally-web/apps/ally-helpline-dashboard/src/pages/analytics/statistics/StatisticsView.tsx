@@ -40,6 +40,30 @@ import { LibraryDrawer } from "./LibraryDrawer";
 import { CHART_RENDERERS, DashboardContext } from "./renderers";
 import { SubjectSelector } from "./SubjectSelector";
 
+/** Where a linked card settles below the top of the window. */
+const FOCUS_OFFSET_PX = 72;
+/** How long a linked card is held in view while the cards above it load. */
+const FOCUS_SETTLE_MS = 4000;
+
+/**
+ * What scrolls the card: the app shell scrolls a panel, not the window, so the
+ * nearest ancestor that can scroll, or the window when none can.
+ */
+const scrollerOf = (el: HTMLElement): HTMLElement | Window => {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) {
+      return p;
+    }
+  }
+  return window;
+};
+
+/** The top of what scrolls the card, in window coordinates (0 for the window). */
+const scrollerTop = (el: HTMLElement): number => {
+  const scroller = scrollerOf(el);
+  return scroller === window ? 0 : (scroller as HTMLElement).getBoundingClientRect().top;
+};
+
 interface StatisticsViewProps {
   view: StatisticsViewConfig;
   /** Every chart the backend offers this tenant. */
@@ -50,6 +74,8 @@ interface StatisticsViewProps {
   layoutKeys: readonly string[];
   /** Saves a new layout. */
   onLayoutChange: (keys: string[]) => void;
+  /** Forgets the saved layout, so the tab's recommended one applies again. */
+  onResetLayout?: () => void;
   /** The course or learner the tab is about, when it has one. */
   subjectId?: string;
   onSubjectChange: (id: string) => void;
@@ -73,6 +99,7 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
   onRangeChange,
   layoutKeys,
   onLayoutChange,
+  onResetLayout,
   subjectId,
   onSubjectChange,
   pinnedIds,
@@ -96,15 +123,51 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
     );
   const ids = items.map(item => item.id);
   const keys = items.map(item => item.key);
-  const runs = sectionRuns(view, items);
+  // A tab about a course or learner leads with that course or learner: its
+  // sections come first even in a layout saved before they did.
+  const allRuns = sectionRuns(view, items);
+  const runs = view.sections[0]?.subject
+    ? [...allRuns.filter(r => r.subject), ...allRuns.filter(r => !r.subject)]
+    : allRuns;
 
-  // A link from For you names a chart: bring its card into view once the tab has drawn.
+  // A link names a chart: bring its card into view, and keep it there while the
+  // cards above it load and grow, until the person scrolls themselves.
   useEffect(() => {
-    if (!focusChart) return;
-    document
-      .querySelector(`[data-testid="statistics-card-${focusChart}"]`)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!focusChart) return undefined;
+    let stopped = false;
+    const stop = () => {
+      stopped = true;
+    };
+    const events = ["wheel", "touchstart", "keydown", "mousedown"] as const;
+    events.forEach(e => window.addEventListener(e, stop, { passive: true }));
+    let end: number | undefined;
+    const align = () => {
+      if (stopped) return;
+      const el = document.querySelector<HTMLElement>(
+        `[data-testid="statistics-card-${focusChart}"]`,
+      );
+      if (!el) return;
+      // Hold it from when it first appears, however long the page took to get there.
+      if (end === undefined) end = window.setTimeout(stop, FOCUS_SETTLE_MS);
+      const top = el.getBoundingClientRect().top - scrollerTop(el);
+      if (Math.abs(top - FOCUS_OFFSET_PX) > 4) {
+        scrollerOf(el).scrollBy({ top: top - FOCUS_OFFSET_PX, behavior: "auto" });
+      }
+    };
+    align();
+    const timer = window.setInterval(align, 250);
+    return () => {
+      stop();
+      window.clearInterval(timer);
+      if (end !== undefined) window.clearTimeout(end);
+      events.forEach(e => window.removeEventListener(e, stop));
+    };
   }, [focusChart, subjectId]);
+
+  const jumpTo = (section: string) =>
+    document
+      .querySelector(`[data-testid="statistics-section-${section}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -148,6 +211,10 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
 
   const subjectKind = view.subject;
   const needsSubject = !!subjectKind && !subjectId;
+  // The sections a person can jump to: those drawn with a heading, once each.
+  const jumpSections = [
+    ...new Set(runs.filter(r => !r.subject || !needsSubject).map(r => r.section)),
+  ];
   // Each section is its own grid, so "dense" packing can fill a gap with a card of the
   // same section only: a card can never jump up past another section's heading.
   const gridClass = "grid grid-cols-1 xl:grid-cols-2 gap-4 grid-flow-row-dense";
@@ -216,7 +283,7 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
             )}
             {showCards && (
               <h2
-                className="col-span-full mt-2 font-secondary text-xl font-medium text-typography-900 xl:col-span-2"
+                className="col-span-full mt-2 scroll-mt-20 font-secondary text-xl font-medium text-typography-900 xl:col-span-2"
                 data-testid={`statistics-section-${run.section}`}
               >
                 {t(`statisticsLibrary.sections.${run.section}`)}
@@ -275,14 +342,26 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
             />
           </div>
           {editing ? (
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="min-h-11 rounded border border-[#264d8e] bg-[#264d8e] px-4 text-sm font-medium text-white"
-              data-testid="statistics-done"
-            >
-              {t("statisticsLibrary.done")}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {onResetLayout && (
+                <button
+                  type="button"
+                  onClick={onResetLayout}
+                  className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900"
+                  data-testid="statistics-reset-layout"
+                >
+                  {t("statisticsLibrary.resetLayout")}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="min-h-11 rounded border border-[#264d8e] bg-[#264d8e] px-4 text-sm font-medium text-white"
+                data-testid="statistics-done"
+              >
+                {t("statisticsLibrary.done")}
+              </button>
+            </div>
           ) : (
             <button
               type="button"
@@ -294,6 +373,26 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
             </button>
           )}
         </div>
+
+        {!editing && jumpSections.length > 2 && (
+          <nav
+            aria-label={t("statisticsLibrary.jumpTo")}
+            className="sticky top-0 z-20 -mx-1 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border-light bg-white/95 px-1 py-2 backdrop-blur"
+            data-testid="statistics-section-links"
+          >
+            {jumpSections.map(section => (
+              <button
+                key={section}
+                type="button"
+                onClick={() => jumpTo(section)}
+                className="min-h-11 flex-none rounded-full border border-border-light bg-white px-3 text-sm text-typography-700 hover:text-typography-900"
+                data-testid={`statistics-jump-${section}`}
+              >
+                {t(`statisticsLibrary.sections.${section}`)}
+              </button>
+            ))}
+          </nav>
+        )}
 
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
           <div className="min-w-0 flex-1">

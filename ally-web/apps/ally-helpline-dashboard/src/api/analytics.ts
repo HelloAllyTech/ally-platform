@@ -352,6 +352,7 @@ export const {
   useGetOrganizationMetricsQuery,
   useGetStatisticsChartLibraryQuery,
   useGetStatisticsChartQuery,
+  useLazyGetStatisticsChartQuery,
   useGetLearnerUsageTableQuery,
   useGetCourseUsageTableQuery,
   useGetCourseAssessmentPairsQuery,

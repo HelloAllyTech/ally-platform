@@ -1,3 +1,4 @@
+import type { ListNextStep } from '../entity/collection.entity';
 import { isContactRelation } from '../lists/list-fields';
 import type { ListDefinitionView } from '../lists/list-definitions.service';
 import type { ListRecordView } from '../lists/list-types';
@@ -58,11 +59,19 @@ export interface OfferCard {
   title: string;
   headline: CardHeadline;
   details: { label: string; value: string }[];
+  /** FX15 B-C9: the list's next step, said after the done line. */
+  next_step?: ListNextStep;
 }
 
 export interface OfferQuestions {
   en: string;
   hi: string;
+  // COPY: needs approval (FX15 B-C6: the Hinglish confirm questions, in TE1's "hum" form).
+  /**
+   * FX15 B-C6: Hinglish, in Latin letters and TE1's "hum" form. Absent on offers stored before it,
+   * which a Hinglish chat then gets in English (its Latin script), never in Devanagari.
+   */
+  hl?: string;
 }
 
 /** How long an unanswered question stays answerable. */
@@ -141,14 +150,44 @@ export function questionShown(
 ): boolean {
   const said = normal(message ?? '');
   if (!said) return false;
-  return [questions.en, questions.hi].some((q) => said.includes(normal(q)));
+  return variants(questions).some((q) => said.includes(normal(q)));
 }
 
-/** The question in the reply's language: Hindi for a Hindi reply, otherwise English. */
+const variants = (questions: OfferQuestions): string[] =>
+  [questions.en, questions.hi, questions.hl].filter(
+    (q): q is string => typeof q === 'string' && q.trim().length > 0,
+  );
+
+/**
+ * The question in the person's language: Hindi (Devanagari) for `hi`, Hinglish for `hi-latn`,
+ * otherwise English. FX15 B-C6: `hi-latn` got the Devanagari question under "Confirm karein".
+ */
 export const questionIn = (
   questions: OfferQuestions,
   language: string | null | undefined,
-): string => (/^hi/i.test(language ?? '') ? questions.hi : questions.en);
+): string => {
+  const tag = (language ?? '').toLowerCase();
+  if (tag === 'hi-latn') return questions.hl || questions.en;
+  return tag.startsWith('hi') ? questions.hi : questions.en;
+};
+
+/**
+ * FX15 B-C6: a reply that asks the offer's question in another language than the person's ("Shall
+ * I…?" in a Hinglish chat) asks it in theirs instead; the rest of the reply is kept. Unchanged when
+ * the reply already asks it in their language, or asks none of them as written.
+ */
+export function withQuestionIn(
+  answer: string,
+  questions: OfferQuestions,
+  language: string | null | undefined,
+): string {
+  const wanted = questionIn(questions, language);
+  if (answer.includes(wanted)) return answer;
+  const shown = variants(questions).find(
+    (q) => q !== wanted && answer.includes(q),
+  );
+  return shown ? answer.replace(shown, wanted) : answer;
+}
 
 interface Described {
   title: string;
@@ -215,6 +254,9 @@ function describe(
   // (Q4 G5, Round 8: "Shall I add this… for Try it").
   if (person && !isRealName(person)) person = undefined;
   if (bookedFor && isRealName(bookedFor)) person = bookedFor;
+  // FX15 B-C6: an entry titled with the person's own name ("Meera Joshi") was said back as
+  // "Meera Joshi, … for Meera Joshi". Named once.
+  if (person && sameName(person, record.title)) person = undefined;
   const places = placesFor(list, record.data ?? {});
   return {
     title: record.title,
@@ -240,6 +282,13 @@ const whenWhereHi = (d: Described): string =>
     d.when ? ` ${d.when}` : '',
     d.where ? `, ${d.where}` : '',
     d.places ? ` (${placesWordsHi(d.places)})` : '',
+  ].join('');
+
+const whenWhereHl = (d: Described): string =>
+  [
+    d.when ? ` ${d.when}` : '',
+    d.where ? `, ${d.where}` : '',
+    d.places ? ` (${d.places} jagah)` : '',
   ].join('');
 
 const said = (d: Described, fallback: string): string =>
@@ -278,6 +327,8 @@ export function offerFor(
 ): { key: string; questions: OfferQuestions } {
   const a = describe(list, after, related);
   if (forPerson) a.person = forPerson;
+  // FX15 B-C6: named once when the entry's title is their name ("Meera Joshi, … for Meera Joshi").
+  if (a.person && sameName(a.person, a.title)) delete a.person;
   // The person isn't in the key: the token pins every write to the person in the chat, and their
   // name can change between the question and the yes (it is saved after a reply).
   const personKey = list.settings?.person_field;
@@ -310,6 +361,7 @@ export function offerFor(
           questions: {
             en: `Shall I cancel your callback request${when ? ` for ${when}` : ''}?`,
             hi: `क्या मैं आपका कॉल बैक का अनुरोध${when ? ` (${when})` : ''} रद्द कर दूँ?`,
+            hl: `Kya hum aapki callback request${when ? ` (${when})` : ''} cancel kar dein?`,
           },
         };
       }
@@ -324,6 +376,7 @@ export function offerFor(
           questions: {
             en: `Shall I ${withdraw ? 'withdraw' : 'cancel'} your ${named.en}${named.whenEn}?`,
             hi: `क्या मैं ${[named.whenHi.trim(), named.mineHi, named.hi].filter(Boolean).join(' ')} ${withdraw ? 'वापस ले लूँ' : 'रद्द कर दूँ'}?`,
+            hl: `Kya hum ${[named.whenHl.trim(), named.mineHl, named.hl].filter(Boolean).join(' ')} ${withdraw ? 'wapas le lein' : 'cancel kar dein'}?`,
           },
         };
       }
@@ -332,6 +385,7 @@ export function offerFor(
         questions: {
           en: `Shall I cancel your ${said(b, 'entry')} on ${b.title}?`,
           hi: `क्या मैं ${b.title} का आपका ${said(b, 'एंट्री')} रद्द कर दूँ?`,
+          hl: `Kya hum ${b.title} ka aapka ${said(b, 'entry')} cancel kar dein?`,
         },
       };
     }
@@ -344,6 +398,7 @@ export function offerFor(
         questions: {
           en: `Shall I move your ${named.en} from ${b.when} to ${a.when}?`,
           hi: `क्या मैं ${[named.mineHi, named.hi].filter(Boolean).join(' ')} ${b.when} से बदलकर ${a.when} कर दूँ?`,
+          hl: `Kya hum ${[named.mineHl, named.hl].filter(Boolean).join(' ')} ${b.when} se badalkar ${a.when} kar dein?`,
         },
       };
     }
@@ -353,15 +408,18 @@ export function offerFor(
         ? {
             en: `Shall I move your ${said(b, 'entry')} on ${b.title} to ${a.title}?`,
             hi: `क्या मैं ${b.title} का आपका ${said(b, 'एंट्री')} बदलकर ${a.title} कर दूँ?`,
+            hl: `Kya hum ${b.title} ka aapka ${said(b, 'entry')} badalkar ${a.title} kar dein?`,
           }
         : {
             en: `Shall I change your ${said(b, 'entry')} on ${b.title} to ${said(a, 'entry')} on ${a.title}?`,
             hi: `क्या मैं ${b.title} का आपका ${said(b, 'एंट्री')} बदलकर ${a.title} पर ${said(a, 'एंट्री')} कर दूँ?`,
+            hl: `Kya hum ${b.title} ka aapka ${said(b, 'entry')} badalkar ${a.title} par ${said(a, 'entry')} kar dein?`,
           },
     };
   }
   const forWhom = a.person ? ` for ${a.person}` : '';
   const forWhomHi = a.person ? `${a.person} के लिए ` : '';
+  const forWhomHl = a.person ? `${a.person} ke liye ` : '';
   // Q4 G5 (approved 23 Nov): the verb follows what the list is for, as the card's headline does.
   const asked = askedByKind(list, a, booking);
   if (asked) return { key, questions: asked };
@@ -379,6 +437,7 @@ export function offerFor(
         questions: {
           en: `Shall I book ${named.join(', ') || 'this'}${whenWhere(a)}${forWhom}?`,
           hi: `क्या मैं ${forWhomHi}${named.join(', ') || 'यह'}${whenWhereHi(a)} बुक कर दूँ?`,
+          hl: `Kya hum ${forWhomHl}${named.join(', ') || 'yeh'}${whenWhereHl(a)} book kar dein?`,
         },
       };
     }
@@ -388,6 +447,7 @@ export function offerFor(
       questions: {
         en: `Shall I book ${said(a, 'this')} on ${a.title}${places}${forWhom}?`,
         hi: `क्या मैं ${forWhomHi}${a.title} पर ${said(a, 'यह')} बुक कर दूँ?`,
+        hl: `Kya hum ${forWhomHl}${a.title} par ${said(a, 'yeh')} book kar dein?`,
       },
     };
   }
@@ -397,6 +457,7 @@ export function offerFor(
     questions: {
       en: `Shall I add this to ${list.name}: ${what}${forWhom}?`,
       hi: `क्या मैं इसे ${list.name} में जोड़ दूँ: ${what}${a.person ? ` (${a.person})` : ''}?`,
+      hl: `Kya hum ise ${list.name} mein jod dein: ${what}${a.person ? ` (${a.person})` : ''}?`,
     },
   };
 }
@@ -421,9 +482,11 @@ function askedByKind(
   if (kind === 'registered') {
     const who = a.person ?? 'you';
     const whoHi = a.person ? `${a.person} को` : 'आपको';
+    const whoHl = a.person ? `${a.person} ko` : 'aapko';
     return {
       en: `Shall I register ${who} for ${what}${whenWhere(a)}?`,
       hi: `क्या मैं ${whoHi} ${what}${whenWhereHi(a)} के लिए रजिस्टर कर दूँ?`,
+      hl: `Kya hum ${whoHl} ${what}${whenWhereHl(a)} ke liye register kar dein?`,
     };
   }
   if (kind === 'callback') {
@@ -436,6 +499,7 @@ function askedByKind(
     return {
       en: `Shall I request a callback for ${a.person ?? 'you'}${en}?`,
       hi: `क्या मैं ${a.person ? `${a.person} के लिए` : 'आपके लिए'} कॉलबैक का अनुरोध भेज दूँ${hi ? ` (${hi})` : ''}?`,
+      hl: `Kya hum ${a.person ? `${a.person} ke liye` : 'aapke liye'} callback request bhej dein${hi ? ` (${hi})` : ''}?`,
     };
   }
   // TF1 round 2 (Sahyog N-11, Saathi B-4): "Shall I send an application for aids and appliances
@@ -473,6 +537,9 @@ function askedByKind(
     hi:
       `क्या मैं ${forName ? `${forName} के लिए ` : ''}${place ? `${place} में ` : ''}` +
       `${namedHi ? `${namedHi} का ` : ''}${forName ? '' : 'आपका '}आवेदन भेज दूँ${tel}?`,
+    hl:
+      `Kya hum ${forName ? `${forName} ke liye ` : ''}${place ? `${place} mein ` : ''}` +
+      `${namedHi ? `${namedHi} ka ` : ''}${forName ? '' : 'aapka '}application bhej dein${tel}?`,
   };
 }
 
@@ -493,10 +560,15 @@ export function entryName(
   mineHi: string;
   whenEn: string;
   whenHi: string;
+  /** FX15 B-C6: the same in Hinglish ("aapki", "{when} ki "). */
+  hl: string;
+  mineHl: string;
+  whenHl: string;
 } | null {
   const kind = headlineFor(list, 'create', booking || Boolean(d.when));
   const forWho = d.person ? ` for ${d.person}` : '';
   const forWhoHi = d.person ? `${d.person} के लिए ` : '';
+  const forWhoHl = d.person ? `${d.person} ke liye ` : '';
   if (kind === 'application') {
     const service = d.fields.find(
       (f) =>
@@ -513,6 +585,9 @@ export function entryName(
       mineHi: '',
       whenEn: '',
       whenHi: '',
+      hl: `${who ? `${who} ke liye ` : ''}${service ? `${shortService(service, false)} ka ` : ''}aapka application`,
+      mineHl: '',
+      whenHl: '',
     };
   }
   if (/question/i.test(`${list.key} ${list.name}`)) {
@@ -525,6 +600,9 @@ export function entryName(
       mineHi: 'आपका',
       whenEn: '',
       whenHi: '',
+      hl: `sawaal “${asked}”`,
+      mineHl: 'aapka',
+      whenHl: '',
     };
   }
   if (kind === 'booked' || kind === 'registered') {
@@ -540,10 +618,17 @@ export function entryName(
       mineHi: kind === 'booked' ? 'आपकी' : 'आपका',
       whenEn: d.when ? ` on ${d.when}` : '',
       whenHi: d.when ? `${d.when} की ` : '',
+      hl: `${forWhoHl}${name ? `${name} ki ` : ''}${noun}`,
+      mineHl: kind === 'booked' ? 'aapki' : 'aapka',
+      whenHl: d.when ? `${d.when} ki ` : '',
     };
   }
   return null;
 }
+
+const sameName = (a: string, b: string): boolean =>
+  a.trim().toLowerCase().replace(/\s+/g, ' ') ===
+  b.trim().toLowerCase().replace(/\s+/g, ' ');
 
 /** Whether an entry's title is a person's name: its title field is a name ("Name"), as on Applications. */
 function titleIsPersonName(list: ListDefinitionView, title: string): boolean {
@@ -598,9 +683,23 @@ const callbackWhen = (d: Described): string =>
   d.details.filter((x) => x && !PHONE_LIKE.test(x) && x !== d.person).join(' ');
 
 /** What the agent reads when a write waits for a yes. */
-export const askFirstMessage = (question: string): string =>
+export const askFirstMessage = (
+  question: string,
+  questions?: OfferQuestions,
+): string =>
   `Not done yet: nothing is saved until the person says yes. Ask them exactly this, and nothing ` +
-  `else about it: "${question}"`;
+  `else about it: "${question}"` +
+  // FX15 B-C6: in a Hinglish chat the English question was copied as it is ("the next one was
+  // English"). The same question, word for word, in the person's language and script.
+  (questions?.hi || questions?.hl
+    ? `. If they write in Hindi, ask it word for word in their script instead: ` +
+      [
+        questions.hi ? `in Devanagari "${questions.hi}"` : '',
+        questions.hl ? `in Latin letters (Hinglish) "${questions.hl}"` : '',
+      ]
+        .filter(Boolean)
+        .join('; ')
+    : '');
 
 /** A number field, or a field for a name: what the model may still fill after the question. */
 function isQuantityOrName(list: ListDefinitionView, key: string): boolean {

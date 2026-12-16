@@ -38,6 +38,7 @@ import {
   fill,
   HANDOVER_COPY,
   handoverLanguageOf,
+  handoverContactOf,
   handoverMessage,
   handoverOf,
   type NeedsPersonReason,
@@ -138,7 +139,8 @@ export class HandoverService implements OnModuleInit {
    * Never throws: the visitor's reply comes first.
    */
   async afterDecision(
-    chatbot: Pick<Chatbot, 'id' | 'settings' | 'safetyPack'>,
+    chatbot: Pick<Chatbot, 'id' | 'settings' | 'safetyPack'> &
+      Partial<Pick<Chatbot, 'name'>>,
     conversationId: string,
     decision: ChatbotDecision,
     now = new Date(),
@@ -206,6 +208,7 @@ export class HandoverService implements OnModuleInit {
             handoverOf(settings),
             now,
             handoverLanguageOf(decision.language),
+            handoverContactOf(settings, chatbot.name),
           ),
         };
         await this.markNeedsPerson(

@@ -107,4 +107,20 @@ describe('safety settings', () => {
     ).toEqual({ enabledLanguages: ['en', 'hi'], retentionDays: 30 });
     expect(cleanOverride({ enabledLanguages: [] })).toEqual({});
   });
+
+  it('FX15 B-C16: about children parses, validates, and turning it off is a loosening', () => {
+    expect(safetySettingsOf({}).aboutChildren).toBe(false);
+    expect(safetySettingsOf({ aboutChildren: true }).aboutChildren).toBe(true);
+    expect(safetySettingsOf({ aboutChildren: 'yes' }).aboutChildren).toBe(
+      false,
+    );
+    expect(validateSafetySettings({ aboutChildren: 'yes' })).toMatch(
+      /aboutChildren/,
+    );
+    expect(validateSafetySettings({ aboutChildren: true })).toBeNull();
+    expect(loosensSafetySetting({}, { aboutChildren: true })).toBe(false);
+    expect(
+      loosensSafetySetting({ aboutChildren: true }, { aboutChildren: false }),
+    ).toBe(true);
+  });
 });

@@ -32,7 +32,9 @@ from app.core.product_hub.generator.signals import (
     CONTEXT_TOOLS,
     NEVER_MODEL_TOOLS,
     TOOL_SOURCES,
+    bar_counts,
     keys_named,
+    meets_bar,
     quote_in,
 )
 from app.core.product_hub.generator.state import SubagentState
@@ -92,7 +94,17 @@ def build_researcher_graph(run: HubRun):
     def plan(state: SubagentState):
         themes = state.get("themes") or {}
         asked = state["messages"][-1].content if state.get("messages") else ""
-        eligible = [k for k, t in themes.items() if t.get("meetsBar")]
+        # Every theme may be researched: a theme below the bar can reach it with what
+        # the tools find (that is how bug findings, UX signals and issues count). Over
+        # the bar first, then the closest to it.
+        eligible = sorted(
+            themes,
+            key=lambda k: (
+                not themes[k].get("meetsBar"),
+                -((themes[k].get("counts") or {}).get("signals") or 0),
+                k,
+            ),
+        )
         keys = keys_named(str(asked), eligible) or eligible
         keys = keys[:MAX_THEMES]
         if not keys or not read_tools(run):
@@ -163,12 +175,39 @@ def build_researcher_graph(run: HubRun):
         )
         return {"findings": {key: kept}}
 
+    def rebar(state: SubagentState) -> Dict[str, Dict[str, Any]]:
+        """Each researched theme's bar again, with what research kept (code, rule 3).
+        Evidence that contradicts a theme never counts toward it."""
+        themes = state.get("themes") or {}
+        out: Dict[str, Dict[str, Any]] = {}
+        for key, kept in (state.get("findings") or {}).items():
+            theme = themes.get(key)
+            if not theme or not kept:
+                continue
+            sigs = list(theme["signals"].values()) + [
+                f for f in kept if f.get("bears") != "contradicts"
+            ]
+            missing = meets_bar(sigs, req.evidence_bar)
+            out[key] = {
+                **theme,
+                "counts": bar_counts(sigs),
+                "meetsBar": missing is None,
+                "missing": missing,
+                **(
+                    {"liftedByResearch": True}
+                    if missing is None and not theme.get("meetsBar")
+                    else {}
+                ),
+            }
+        return out
+
     def report(state: SubagentState) -> Dict[str, Any]:
         findings = state.get("findings") or {}
+        rebarred = rebar(state)
         if not read_tools(run):
             text = "No read tools in this run: research skipped."
         elif not findings:
-            text = "Nothing researched (no theme over the bar was named)."
+            text = "Nothing researched (no theme was named)."
         else:
             text = "Research done:\n" + "\n".join(
                 f"- {k}: {len(v)} new signal{'s' if len(v) != 1 else ''}"
@@ -178,11 +217,23 @@ def build_researcher_graph(run: HubRun):
                     if any(s.get("bears") == "contradicts" for s in v)
                     else ""
                 )
+                + (
+                    (
+                        "; now meets the bar"
+                        if rebarred[k]["meetsBar"]
+                        else f"; still below the bar: {rebarred[k]['missing']}"
+                    )
+                    if k in rebarred
+                    else ""
+                )
                 for k, v in findings.items()
             )
         if run.stopped_for_budget:
             text += "\nThe run's budget is spent: finish now."
-        return {"messages": [AIMessage(content=text)]}
+        out: Dict[str, Any] = {"messages": [AIMessage(content=text)]}
+        if rebarred:
+            out["themes"] = rebarred
+        return out
 
     g = StateGraph(SubagentState)
     g.add_node("research_one", research_one)

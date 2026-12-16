@@ -453,3 +453,141 @@ async def test_lost_submit_answer_counts_as_submitted_without_guessing(usage):
     remembered = await mem.themes(store)
     assert not any(t.get("status") == "drafted" for t in remembered.values())
     assert await mem.seen_notes(store) == []
+
+
+def test_start_body_takes_ally_be_shapes():
+    """ally-be sends user ids as numbers and an Opportunity without a code as null.
+    The first prod run (12-16) was refused with 422 on exactly these."""
+    from app.core.product_hub.generator.schemas import GeneratorRunRequest
+
+    req = GeneratorRunRequest.model_validate(
+        {
+            "runId": "r1",
+            "runToken": "t",
+            "gatewayUrl": "http://gw",
+            "budgetUsd": 7.5,
+            "notes": [
+                {
+                    "id": "n1",
+                    "source": "person",
+                    "authorUserId": 124,
+                    "authorName": "A",
+                    "body": "b",
+                    "createdAt": "2026-12-16T00:00:00Z",
+                }
+            ],
+            "opportunities": [
+                {
+                    "id": "o1",
+                    "code": None,
+                    "title": "t",
+                    "problem": "p",
+                    "stage": "accepted",
+                    "leaderUserId": 124,
+                    "workerUserIds": [1, 124],
+                    "rejectedFeedback": None,
+                }
+            ],
+            "people": [{"userId": 124, "name": "n", "expertise": []}],
+        }
+    )
+    assert req.people[0].user_id == "124"
+    assert req.notes[0].author_user_id == "124"
+    assert req.opportunities[0].code is None
+    assert req.opportunities[0].worker_user_ids == ["1", "124"]
+
+
+@pytest.mark.asyncio
+async def test_research_lifts_a_theme_below_the_bar(usage, monkeypatch):
+    """One person's note plus a UX signal research finds meets 2 signals / 1 note:
+    the tools' evidence counts toward the bar (prod 12-16: it never could)."""
+    extra = corpus()
+    extra["hub_gen_ux_signals"] = extra["hub_gen_ux_signals"] + [
+        {
+            "ref": "ux_signal:night-brightness",
+            "text": "Dark mode: 41% of evening sessions turn screen brightness down.",
+        }
+    ]
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
+    assert dark["research"] >= 1 and dark["meetsBar"] is True
+    assert "darkmode" not in {b["themeKey"] for b in p.report.below_bar}
+    drafted = {d.theme_key: d for d in p.drafts}
+    dropped = {d.theme_key: d.reason for d in p.report.dropped}
+    assert "darkmode" in drafted or "evidence bar" not in dropped.get("darkmode", "")
+    if "darkmode" in drafted:
+        refs = {s.source_ref for s in drafted["darkmode"].signals}
+        assert "ux_signal:night-brightness" in refs
+
+
+@pytest.mark.asyncio
+async def test_research_never_lifts_with_contradicting_evidence(usage, monkeypatch):
+    from tests.core.product_hub import generator_fakes as fakes
+
+    extra = corpus()
+    extra["hub_gen_ux_signals"] = extra["hub_gen_ux_signals"] + [
+        {
+            "ref": "ux_signal:night-brightness",
+            "text": "Dark mode: almost nobody turns brightness down at night.",
+        }
+    ]
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+    original = fakes.RuleModel._research
+
+    def contradicting(self, messages):
+        out = original(self, messages)
+        for c in out.tool_calls:
+            for f in (c.get("args") or {}).get("findings") or []:
+                f["bears"] = "contradicts"
+        return out
+
+    monkeypatch.setattr(fakes.RuleModel, "_research", contradicting)
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
+    assert dark["meetsBar"] is False
+    assert "darkmode" not in {d.theme_key for d in p.drafts}
+
+
+@pytest.mark.asyncio
+async def test_roadmap_ideas_count_as_peoples_notes_and_link_back(usage):
+    body = week()
+    body["sources"] = list(body["sources"]) + ["roadmap_ideas"]
+    body["notes"] = body["notes"] + [
+        {
+            "id": "idea-dark-1",
+            "source": "roadmap_ideas",
+            "authorUserId": 41,
+            "authorName": "Owner A",
+            "body": "Dark mode for night shifts",
+            "createdAt": "2026-12-08T00:00:00Z",
+        },
+        {
+            "id": "idea-dark-2",
+            "source": "roadmap_ideas",
+            "authorUserId": 42,
+            "authorName": "Owner B",
+            "body": "A dark mode option in settings",
+            "createdAt": "2026-12-08T00:00:00Z",
+        },
+    ]
+    _, gw, _ = await run_week(InMemoryStore(), body)
+    p = submitted(gw)
+    dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
+    assert dark["personNotes"] == 3 and dark["meetsBar"] is True
+    for d in p.drafts:
+        for s in d.signals:
+            if s.note_id and s.note_id.startswith("idea-"):
+                assert s.source == "roadmap_ideas"
+                assert s.source_ref == f"idea:{s.note_id}"
+
+
+@pytest.mark.asyncio
+async def test_run_now_takes_a_fresh_look_with_nothing_new(usage):
+    store = InMemoryStore()
+    await run_week(store, week())
+    result, gw, model = await run_week(store, week(runId="run-week-2", freshLook=True))
+    assert result["status"] != "quiet"
+    assert model.log, "a fresh look calls the models again"

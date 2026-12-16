@@ -176,7 +176,8 @@ def build_subagents(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]) -> Li
             name="researcher",
             description=(
                 "Researches themes side by side with the read tools and adds the "
-                "signals they return. Name the theme keys to research (over the bar)."
+                "signals they return; a theme below the bar can reach it this way. "
+                "Name the theme keys to research."
             ),
             runnable=build_researcher_graph(run),
         ),

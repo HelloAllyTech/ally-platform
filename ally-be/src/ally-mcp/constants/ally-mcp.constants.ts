@@ -5,8 +5,8 @@ import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 export const ALLY_MCP_KEY_PREFIX = 'amk_';
 
 /**
- * Requests per key per minute, across every tool set. Each of the four servers it replaces
- * allows 60; one key now carries all four, so it gets twice that, still small for a leaked key.
+ * Requests per key per minute, across every tool set. Each of the four per-tool servers it
+ * replaced allowed 60; one key carries all four, so it gets twice that, still small for a leaked key.
  */
 export const ALLY_MCP_RATE_PER_MINUTE = 120;
 export const ALLY_MCP_RATE_PREFIX = 'ally-mcp:rate:';
@@ -43,10 +43,9 @@ export interface AllyMcpToolsetGate {
 }
 
 /**
- * Who may put a tool set on a key, and keep using it: the same gate as that tool set's own key
- * routes (Context Library → Connect Claude Code, Product Manual agent keys, Roleplay Lab →
- * Connect Claude Code, Blog → Connect Claude). Checked again on every request, so a key stops
- * carrying a tool set the moment its owner loses the toggle or the permission.
+ * Who may put a tool set on a key, and keep using it: the toggle and permissions that tool set's
+ * own per-tool keys needed before they were retired. Checked again on every request, so a key
+ * stops carrying a tool set the moment its owner loses the toggle or the permission.
  */
 export const ALLY_MCP_TOOLSET_GATES: AllyMcpToolsetGate[] = [
   {

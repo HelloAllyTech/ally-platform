@@ -742,6 +742,34 @@ export function scriptFingerprint(script: SessionScript): string {
   return createHash('sha256').update(source).digest('hex').slice(0, 16);
 }
 
+/**
+ * FX15 N7: a change the code makes to a script before it is read (the bot's name filled in, steps
+ * left out while a switch is off) keeps a translation current, when the translation was current
+ * for the script before it. `rewrite` makes the same change to the translation's own words.
+ * Without this, a script with `{name}` never matched its Hindi or Hinglish version.
+ */
+export function carryTranslations(
+  before: SessionScript,
+  after: SessionScript,
+  rewrite: (
+    translation: SessionScriptTranslation,
+    language: SessionTranslationLanguage,
+  ) => SessionScriptTranslation = (t) => t,
+): SessionScript {
+  if (!before.translations) return after;
+  const was = scriptFingerprint(before);
+  const now = scriptFingerprint(after);
+  const translations: SessionScriptTranslations = { ...before.translations };
+  for (const language of Object.keys(
+    translations,
+  ) as SessionTranslationLanguage[]) {
+    const t = translations[language];
+    if (!t || t.basedOn !== was) continue;
+    translations[language] = { ...rewrite(t, language), basedOn: now };
+  }
+  return { ...after, translations };
+}
+
 /** The stored translation for a person's language (`hi`, `hi-latn`), or null. */
 export function translationFor(
   script: SessionScript,

@@ -38,6 +38,8 @@ export interface GenerationRunRequest {
   people: { userId: number; name: string; expertise: string[] }[];
   strategy: { goals: { id: string; statement: string }[] };
   prdSections: string[];
+  /** Run now: look at every input again, even with nothing new since the last run. */
+  freshLook?: boolean;
 }
 
 export interface GeneratorAiPort {

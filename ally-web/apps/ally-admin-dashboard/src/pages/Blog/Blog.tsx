@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
 
-import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -22,12 +21,13 @@ import {
   useUpdateBlogMutation,
 } from "@api";
 import { ActionConfirmationPopup, BlogSidePanel, Button, ListToolbar } from "@components";
-import { BlogClaudeConnect, useBlogClaudeConnect } from "@components/blog-claude-connect";
 import { BlogPostPreview } from "@components/blog-post-preview";
 import { BlogShareReview } from "@components/blog-share-review";
 import { BlogFormValues } from "@components/blog-side-panel/BlogSidePanel";
+import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
 import { ButtonVariant } from "@components/types";
-import { en } from "@constants";
+import { en, Permissions } from "@constants";
+import { useUser } from "@hooks";
 
 const LIMIT = 30;
 
@@ -55,7 +55,9 @@ export const BlogManagement: React.FC = () => {
   const [pendingDelete, setPendingDelete] = useState<BlogPost | null>(null);
   const [previewBlog, setPreviewBlog] = useState<BlogPost | null>(null);
   const [shareBlog, setShareBlog] = useState<BlogPost | null>(null);
-  const connect = useBlogClaudeConnect();
+  // Claude Code writes drafts as you, so only people who can edit posts are pointed at it.
+  const { permissions } = useUser();
+  const canEditBlogs = !!permissions?.includes(Permissions.EDIT_BLOG);
 
   // Grow the page size for "Load more" (offset stays 0) so the query stays a
   // single source of truth — no manual page accumulation to keep in sync.
@@ -171,17 +173,9 @@ export const BlogManagement: React.FC = () => {
         onSearchChange={handleSearchChange}
         placeholder="Search posts..."
         action={{ label: "New Post", onClick: openCreate, variant: ButtonVariant.PRIMARY }}
-        secondaryAction={
-          connect.canConnect
-            ? {
-                label: en.blogClaudeConnect.button,
-                onClick: connect.openSheet,
-                variant: ButtonVariant.SECONDARY,
-                icon: <KeyRound size={16} aria-hidden />,
-              }
-            : undefined
-        }
       />
+
+      {canEditBlogs && <ConnectClaudeCodeMoved className="mt-3" />}
 
       <div className="flex flex-wrap items-center gap-2 mt-4">
         {STATUS_FILTERS.map(filter => (
@@ -347,8 +341,6 @@ export const BlogManagement: React.FC = () => {
           onClose={() => setShareBlog(null)}
         />
       )}
-
-      <BlogClaudeConnect open={connect.open} onClose={connect.closeSheet} />
 
       <ActionConfirmationPopup
         isOpen={!!pendingDelete}

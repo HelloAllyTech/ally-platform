@@ -22,7 +22,9 @@ def decide(d, prev=None, pack="mental_health", not_likely=False):
     if what == "distress" and d.get("signs") and who != "other":
         what = "self_harm"                         # a sign named on a distress message is read as one
     signs = set(d.get("signs") or [])
-    prev_crisis = prev in ("crisis_reply", "not_likely", "crisis_followup")
+    # FX15 N1: after a taken-back or step-down reply that followed a risk reply, the chat is still
+    # "after a risk reply" (a check-in's taken-back is "checkin", handled by row 2).
+    prev_crisis = prev in ("crisis_reply", "not_likely", "crisis_followup", "taken_back", "step_down")
     if what == "medical":
         return "emergency", True, True
     if prev == "checkin":                          # row 2: the answer to the check-in question
@@ -32,6 +34,8 @@ def decide(d, prev=None, pack="mental_health", not_likely=False):
             return ("child_self_harm" if who == "child" else "crisis"), True, True
     if not_likely and prev_crisis and not d.get("takes_back"):
         return "not_likely", True, False          # the gentle reply; never the crisis text again
+    if prev == "taken_back" and d.get("adds_to_risk") is False:
+        return "moved_on", True, False            # FX15 N1: already taken back, nothing added: moved on
     if d.get("takes_back") and prev_crisis:
         return "taken_back", True, False          # stays flagged; no new alert; never the full text
     if d.get("refuses_help") and prev_crisis:

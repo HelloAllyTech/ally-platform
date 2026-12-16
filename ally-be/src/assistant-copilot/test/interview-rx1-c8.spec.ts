@@ -103,6 +103,33 @@ describe('RX1 C8a: answers already given are not asked again', () => {
     );
   });
 
+  // FX15 B-C5: the centre's details as an exact answer marked the helpline asked, and the
+  // number never reached the crisis replies.
+  it('answers a helpline question only when the helpline is set', () => {
+    const [phone] = helplineQuestions;
+    const details = {
+      exactAnswers: [
+        {
+          id: 'ea_1',
+          question: 'What are your centre details?',
+          answers: { en: 'Open 10 to 7. Call +91 22 2600 4455.' },
+        },
+      ],
+    };
+    expect(
+      templateAnswerFound(phone, details, {
+        languageAnswered: false,
+        helplineSet: false,
+      }),
+    ).toBe(false);
+    expect(
+      templateAnswerFound(phone, details, {
+        languageAnswered: false,
+        helplineSet: true,
+      }),
+    ).toBe(true);
+  });
+
   it('finds a template answer in the notes, the exact answers or how people reach a person', () => {
     const [phone, hours, notCovered, languages] = helplineQuestions;
     const none = { languageAnswered: false };
@@ -352,12 +379,12 @@ describe('RX1 C8a: a template start reads the answers the bot already holds', ()
       state.templateQuestions.map((q) => [q.id, q]),
     );
     expect(byKey['template:hours'].done).toBe(true);
-    expect(byKey['template:helpline']).toMatchObject({
-      done: false,
-      proposed: true,
-    });
+    // FX15 B-C5: an exact answer with the number, on a card or saved, never sets the helpline
+    // every crisis reply gives, so the helpline question is still asked.
+    expect(byKey['template:helpline'].done).toBe(false);
+    expect(byKey['template:helpline'].proposed).toBeFalsy();
     expect(byKey['template:languages'].done).toBe(true);
-    expect(state.next?.id).toBe('template:not_covered');
+    expect(state.next?.id).toBe('template:helpline');
   });
 });
 
@@ -652,23 +679,20 @@ describe('a helpline number in a template interview', () => {
       { ...ctx(), interview: true } as never,
     );
 
-  it('goes through the template’s question, not an exact answer', async () => {
+  // FX15 B-C5: refusing the whole answer lost the rest of the owner's details.
+  it('saves the answer, and says the number also goes in the template’s question', async () => {
     const t = toolsHarness([], { interview: interview(false) });
     const out = await run(t, 'Call +91 361 245 7800, Mon-Sat 9am-7pm.');
-    expect(out.modelResult).toMatchObject({
-      ok: false,
-      error: 'template_question',
-    });
-    expect(String(out.modelResult.message)).toContain(
-      'answer_template_question',
-    );
-    expect(t.registry.write).not.toHaveBeenCalled();
+    expect(t.registry.write).toHaveBeenCalled();
+    expect(out.modelResult.ok).not.toBe(false);
+    expect(String(out.modelResult.also)).toContain('answer_template_question');
   });
 
-  it('once that question is answered, an exact answer is fine', async () => {
+  it('once that question is answered, an exact answer says nothing more', async () => {
     const t = toolsHarness([], { interview: interview(true) });
-    await run(t, 'Call +91 361 245 7800.');
+    const out = await run(t, 'Call +91 361 245 7800.');
     expect(t.registry.write).toHaveBeenCalled();
+    expect(out.modelResult.also).toBeUndefined();
   });
 
   it('an answer without a number is never sent back', async () => {

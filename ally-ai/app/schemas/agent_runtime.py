@@ -182,6 +182,15 @@ class SessionPlan(BaseModel):
     what: Optional[str] = None
     when: Optional[str] = None
     where: Optional[str] = None
+    # FX15 N2: what doing the plan could harm, as the step read it (left out when safe).
+    risk: Optional[str] = Field(None, max_length=32)
+
+    @model_serializer(mode="wrap")
+    def _left_out_when_safe(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        if data.get("risk") is None:
+            data.pop("risk", None)
+        return data
 
 
 class SessionResult(BaseModel):

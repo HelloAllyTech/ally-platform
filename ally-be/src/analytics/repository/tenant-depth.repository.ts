@@ -5,6 +5,8 @@ import {
   FHS_RUBRIC_VERSION,
 } from 'src/foundational-skills/constants/helping-skills-rubric.constants';
 import { inModuleOrder } from '../util/module-order.util';
+import { courseAudienceCtes } from './course-audience.sql';
+import { COURSE_IN_PROGRESS_ACTIVE_WITHIN_DAYS } from './tenant-analytics.repository';
 import type { MeasureRow } from './tenant-scope-summary.repository';
 
 /** A cell needs this many learners behind it before it is drawn. */
@@ -17,6 +19,9 @@ const MODULE_LIMIT = 30;
 const LEARNER_ROWS = 25;
 /** Completion by learner lists every learner on a course, up to this many. */
 const COURSE_LEARNER_ROWS = 500;
+/** In progress with nothing done for this long counts as stalled (the course table's rule). */
+const STALLED_AFTER_MS =
+  COURSE_IN_PROGRESS_ACTIVE_WITHIN_DAYS * 24 * 60 * 60 * 1000;
 const CHANGE_ROWS_EACH_END = 12;
 const WAITING_ROWS = 10;
 const COHORT_ROWS = 12;
@@ -59,9 +64,19 @@ export interface LearnersAcrossModulesData {
 export interface CourseLearnersData {
   rows: Array<{
     learnerId: number;
+    /** The learner's name, or their email while they have not set a name. */
     name: string;
-    /** `completed` when finished, `inProgress` when started, otherwise `notStarted`. */
+    email: string;
+    /**
+     * `completed` when finished; `inProgress` once they have opened or finished
+     * an item; otherwise `notStarted`, which includes everyone who can take the
+     * course but has not opened it (see `course-audience.sql.ts`).
+     */
     status: 'completed' | 'inProgress' | 'notStarted';
+    /** Pressed Start on the course (it is in their list) but has not opened an item. */
+    enrolled: boolean;
+    /** In progress, with nothing done in the last 14 days. */
+    stalled: boolean;
     completedItems: number;
     totalItems: number;
     /** ISO time the learner finished the course; only for a finished one. */
@@ -336,32 +351,34 @@ export class TenantDepthRepository {
     tenantCode: string,
     courseId: string,
   ): Promise<CourseLearnersData> {
+    // Everyone who can take the course, not only those who pressed Start: the
+    // ones who have not begun are who an admin follows up with.
     const rows: Array<{
       uid: number;
       name: string | null;
+      email: string | null;
       completed_items: number | string | null;
       total_items: number | string | null;
-      started_at: Date | null;
+      enrolled: boolean;
+      begun: boolean;
       completed_at: Date | null;
       last_at: Date | null;
     }> = await this.dataSource.query(
-      `SELECT e."userId" AS uid, u.name,
-              e."completedItems" AS completed_items, t."totalItems" AS total_items,
-              e."startedAt" AS started_at, e."completedAt" AS completed_at,
-              e."lastActivityAt" AS last_at
-         FROM track_enrollments e
-         JOIN tracks t ON t.id = e."trackId"
-         JOIN users u ON u.id = e."userId"
-        WHERE e."trackId" = $3::uuid AND e."deletedAt" IS NULL
-          AND e."tenantId"::text IN ($1, $2)
-          AND ${LEARNER_ONLY}
-        ORDER BY (e."completedAt" IS NULL),
-                 e."completedAt" DESC NULLS LAST,
-                 e."completedItems" DESC,
-                 e."lastActivityAt" DESC NULLS LAST,
-                 u.name
+      `WITH ${courseAudienceCtes('$1', 'AND t.id = $2::uuid')}
+       SELECT a.uid, a.name, a.email,
+              a.completed_items, t."totalItems" AS total_items,
+              (a.enrollment_id IS NOT NULL) AS enrolled, a.begun,
+              a.completed_at, a.last_at
+         FROM course_audience a
+         JOIN tracks t ON t.id = a.track_id
+        ORDER BY (a.completed_at IS NULL),
+                 a.completed_at DESC NULLS LAST,
+                 a.begun DESC,
+                 a.completed_items DESC NULLS LAST,
+                 a.last_at DESC NULLS LAST,
+                 COALESCE(a.name, a.email)
         LIMIT ${COURSE_LEARNER_ROWS + 1}`,
-      [tenantId, tenantCode, courseId],
+      [tenantId, courseId],
     );
     const listed = rows.slice(0, COURSE_LEARNER_ROWS);
     const modules = await this.getCourseModuleProgress(
@@ -375,11 +392,11 @@ export class TenantDepthRepository {
       rows: listed.map((r) => {
         const completedItems = num(r.completed_items);
         const status: CourseLearnersData['rows'][number]['status'] =
-          r.completed_at
-            ? 'completed'
-            : r.started_at || completedItems > 0
-              ? 'inProgress'
-              : 'notStarted';
+          r.completed_at ? 'completed' : r.begun ? 'inProgress' : 'notStarted';
+        const lastAt = r.last_at ? new Date(r.last_at).getTime() : null;
+        const stalled =
+          status === 'inProgress' &&
+          (lastAt === null || Date.now() - lastAt > STALLED_AFTER_MS);
         const cells = modules.cellsByLearner.get(Number(r.uid));
         const moduleTimes = modules.order.map(
           (m) => cells?.get(m.sectionId) ?? NOT_STARTED_CELL,
@@ -389,12 +406,16 @@ export class TenantDepthRepository {
         );
         return {
           learnerId: Number(r.uid),
-          name: r.name ?? '',
+          name: r.name || r.email || '',
+          email: r.email ?? '',
           status,
+          enrolled: r.enrolled === true,
+          stalled,
           completedItems,
           totalItems: num(r.total_items),
           completedAt: iso(r.completed_at),
-          lastActivityAt: iso(r.last_at),
+          lastActivityAt:
+            status === 'notStarted' && !r.enrolled ? null : iso(r.last_at),
           modulesDone: moduleTimes.filter((c) => c.status === 'completed')
             .length,
           modulesTotal: modules.order.length,

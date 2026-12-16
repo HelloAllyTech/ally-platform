@@ -88,10 +88,6 @@ export const MANUAL_WEEKLY_TASK = 'product-manual-weekly';
 export const MANUAL_DAILY_PROPOSALS_TASK = 'product-manual-daily-proposals';
 /** Redis key prefix for the per-conversation chat lock. */
 export const MANUAL_CHAT_LOCK_PREFIX = 'product-manual:chat:';
-/** Redis key prefix for the MCP per-key rate counter. */
-export const MANUAL_MCP_RATE_PREFIX = 'product-manual:mcp:rate:';
-/** MCP requests per key per minute. */
-export const MANUAL_MCP_RATE_PER_MINUTE = 60;
 /** pg advisory lock key for starting a weekly run ("PMAN" as four ASCII bytes). */
 export const MANUAL_RUN_ADVISORY_LOCK = 0x504d414e;
 

@@ -6504,13 +6504,18 @@ export const en = {
       who: (who: string) => `It’s for ${who.replace(/\.$/, "")}.`,
       setUp: (parts: string) => `It’s already set up with ${parts}.`,
       safe: "Nothing is live yet, and every part of it can be changed.",
-      ask: "You can try it on the right as it is, or make it yours. Ready to customise it?",
+      // FX15 B-C14: "on the right" was wrong (Preview is on the left at 1440, "Try it" on a phone).
+      // No place is named: the "Try it first" button is under this line. COPY: needs approval (FX15)
+      ask: "You can try it as it is, or make it yours. Ready to customise it?",
       customise: "Customise it",
       tryFirst: "Try it first",
       lists: (n: number) => (n === 1 ? "1 list of information" : `${n} lists of information`),
       documents: (n: number) => (n === 1 ? "1 starter document" : `${n} starter documents`),
       checkups: (n: number) => (n === 1 ? "1 test question" : `${n} test questions`),
-      pack: (name: string) => `the ${name} safety pack`,
+      // FX15 B-C14: a pack's name says what it is ("Mental health safety", "Facts only"), so it is
+      // never wrapped in "safety pack" ("the Mental health safety safety pack").
+      // COPY: needs approval (FX15)
+      pack: (name: string) => `its safety pack, ${name}`,
     },
     // The Copilot's last message asked something in words: this box is where the answer goes.
     // COPY: proposed (copilot-first builder, 11 Dec)
@@ -16964,89 +16969,6 @@ export const en = {
           `Shown ${surfaced} ${surfaced === 1 ? "time" : "times"} · judged off-topic ${offTopic} of ${judged}`,
       },
     },
-    connect: {
-      button: "Connect Claude Code",
-      title: "Connect Claude Code",
-      intro:
-        "Lets engineers' Claude Code search this library while it works, and cite what it used.",
-      introKeys:
-        "Keys are personal and read-only. They reach only what engineers may read: nothing clinical, learner-facing or organisation-specific.",
-      createHeading: "Create a key",
-      labelLabel: "Name it after the machine it's for",
-      labelPlaceholder: "My laptop",
-      create: "Create key",
-      creating: "Creating…",
-      createFailed: "Couldn't create a key. Nothing changed.",
-      newKeyHeading: (label: string) => `Your key for ${label}`,
-      newKeyWarning: "Copy it now. You won't see this key again.",
-      copyKey: "Copy key",
-      copied: "Copied",
-      copyFailed: "Couldn't copy. Select the text and copy it yourself.",
-      done: "I've copied it",
-      testConnection: "Test connection",
-      testing: "Testing…",
-      testHelp: "Checks this key against the library the way Claude Code will.",
-      testResult: {
-        reachable: "Connected. Claude Code can reach the library with this key.",
-        refused: "The library turned this key away. Revoke it, create a new one and test again.",
-        unreachable:
-          "Couldn't reach the library from here. Check the address in the first line, then test again.",
-      } as Record<"reachable" | "refused" | "unreachable", string>,
-      shellHeading: "Set these in your shell",
-      shellHelp:
-        "Add both lines to your shell profile, then restart Claude Code. Never commit either.",
-      keyPlaceholder: "<your key>",
-      copyCommands: "Copy both lines",
-      keysHeading: "Your keys",
-      noKeys: "No keys yet.",
-      created: (date: string) => `Created ${date}`,
-      lastUsed: (date: string) => `last used ${date}`,
-      neverUsed: "never used",
-      revoke: "Revoke",
-      revokeLabel: (label: string) => `Revoke ${label}`,
-      revoked: (label: string) => `${label} revoked`,
-    },
-  },
-  blogClaudeConnect: {
-    button: "Connect Claude",
-    title: "Connect Claude",
-    intro: "Lets Claude Code write blog posts as drafts.",
-    introKeys: "A person always publishes them here.",
-    createHeading: "Create a key",
-    labelLabel: "Name it after the machine it's for",
-    labelPlaceholder: "My laptop",
-    create: "Create key",
-    creating: "Creating…",
-    createFailed: "Couldn't create a key. Nothing changed.",
-    newKeyHeading: (label: string) => `Your key for ${label}`,
-    newKeyWarning: "Copy it now. You won't see this key again.",
-    copyKey: "Copy key",
-    copied: "Copied",
-    copyFailed: "Couldn't copy. Select the text and copy it yourself.",
-    done: "I've copied it",
-    testConnection: "Test connection",
-    testing: "Testing…",
-    testHelp: "Checks this key the way Claude Code will use it.",
-    testResult: {
-      reachable: "Connected. Claude Code can write drafts with this key.",
-      refused: "The blog turned this key away. Revoke it, create a new one and test again.",
-      unreachable:
-        "Couldn't reach the blog from here. Check the address in the first line, then test again.",
-    } as Record<"reachable" | "refused" | "unreachable", string>,
-    shellHeading: "Set these in your shell",
-    shellHelp:
-      "Add both lines to your shell profile, then restart Claude Code. Never commit either.",
-    keyPlaceholder: "<your key>",
-    copyCommands: "Copy both lines",
-    keysHeading: "Your keys",
-    noKeys: "No keys yet.",
-    created: (date: string) => `Created ${date}`,
-    lastUsed: (date: string) => `last used ${date}`,
-    neverUsed: "never used",
-    revoke: "Revoke",
-    revokeLabel: (label: string) => `Revoke ${label}`,
-    revoked: (label: string) => `${label} revoked`,
-    revokeFailed: "Couldn't revoke that key. Nothing changed.",
   },
   blogPostPreview: {
     button: "Preview",
@@ -17720,62 +17642,6 @@ export const en = {
       keys: "Connect a coding agent",
       keysHelp:
         "Lets Claude Code, Cursor, Codex or any coding agent that supports MCP suggest manual updates when it changes the product. It can read the manual and send suggestions. It can't edit pages.",
-      stepCreate: "1. Create a key",
-      stepCreateHelp: "One key per machine, so you can revoke a lost laptop on its own.",
-      keyLabel: "Name it after the machine it's for",
-      keyPlaceholder: "My laptop",
-      createKey: "Create key",
-      creatingKey: "Creating…",
-      newKeyHeading: (label: string) => `Your key for ${label}`,
-      keyWarning:
-        "Copy it now. You won't see this key again. The commands in step 2 already contain it.",
-      copyKey: "Copy key",
-      stepAdd: "2. Add it to your agent",
-      stepAddNoKey: "Create a key first and the commands below fill in with it.",
-      targets: {
-        "claude-code": "Claude Code",
-        repo: "ally-platform repo",
-        other: "Cursor and others",
-      } as Record<"claude-code" | "repo" | "other", string>,
-      targetHelp: {
-        "claude-code": [
-          "Run this once, in any terminal. It works in every folder.",
-          "Then restart Claude Code, type /mcp and check product-manual says connected.",
-        ],
-        repo: [
-          "This repo already declares the server in .mcp.json. Add both lines to ~/.zshrc, then open a new terminal and restart Claude Code.",
-          "Opening Claude Code from the desktop app? It doesn't read ~/.zshrc, so use the Claude Code tab instead.",
-        ],
-        other: [
-          "Cursor: paste this into ~/.cursor/mcp.json (or add the server in Cursor's MCP settings).",
-          "Any other agent needs three things: a remote HTTP server (not stdio) named product-manual, the URL above, and the header Authorization: Bearer plus your key.",
-        ],
-      } as Record<"claude-code" | "repo" | "other", string[]>,
-      copySnippet: "Copy",
-      keepSecret: "The key is a password. Keep it out of git and chat.",
-      stepTest: "3. Check it works",
-      testConnection: "Test connection",
-      testing: "Testing…",
-      testNeedsKey: "Testing needs the key, which only this page has right after you create it.",
-      testResult: {
-        reachable: "Connected. A coding agent can use this key.",
-        refused: "The manual turned this key away. Revoke it, create a new one and test again.",
-        unreachable: "Couldn't reach the manual from here. Try again in a moment.",
-      } as Record<"reachable" | "refused" | "unreachable", string>,
-      askAgent:
-        "Then ask your agent: “List the Product Manual pages.” It should answer with a list.",
-      whatHappens:
-        "From then on, when your agent changes something people see, it proposes a manual update and adds a “Manual: proposal …” line to the pull request.",
-      keysHeading: "Your keys",
-      noKeys: "No keys yet.",
-      revoke: "Revoke",
-      revoked: "Revoked",
-      lastUsed: (when: string) => `Last used ${when}`,
-      neverUsed: "Never used",
-      copy: "Copy",
-      copied: "Copied.",
-      copyFailed: "Couldn't copy. Select the text and copy it yourself.",
-      done: "I've copied it",
       loadFailed: "This didn't load.",
     },
   },
@@ -18875,9 +18741,8 @@ export const en = {
       runs: "Runs and feedback",
       ingredients: "Ingredients",
       wisdom: "Wisdom",
-      connect: "Connect Claude Code",
       releases: "Release to organizations",
-    } as Record<"roleplays" | "runs" | "ingredients" | "wisdom" | "connect" | "releases", string>,
+    } as Record<"roleplays" | "runs" | "ingredients" | "wisdom" | "releases", string>,
     codeHelp: (code: string) =>
       `This roleplay's code. Use it with Claude Code, for example: “Read the feedback on ${code} and improve it.”`,
     runHelp: "This run's reference. Claude Code can open it by this name.",
@@ -19096,59 +18961,6 @@ export const en = {
       feedbackBy: (name: string, when: string) => `${name} · ${when}`,
       ratingValue: (n: number) => `${n}/5`,
     },
-    connect: {
-      intro:
-        "Let Claude Code read every run and all the feedback, so you can ask it to improve a roleplay by its code. For example: “Read the feedback on LAB-001 and improve the roleplay.”",
-      privacy:
-        "Claude Code sees conversations, what the agents did, and feedback, but never who played or wrote them. It can read only: it can't change anything here.",
-      stepCreate: "1. Create a key",
-      stepCreateHelp:
-        "Name it after the computer you'll use it on. Anyone with the key can read the Lab.",
-      writeScope: "Can also write to the wisdom store",
-      writeScopeHelp:
-        "Lets Claude Code record revisions, lessons, failures and experiments in the Lab's private wisdom store, each under your name. Leave it off for a key that only reads.",
-      scopeWrite: "Can write",
-      scopeRead: "Read only",
-      keyLabel: "Key name",
-      keyPlaceholder: "e.g. Asha's laptop",
-      createKey: "Create key",
-      creatingKey: "Creating…",
-      createFailed: "The key wasn't created. Try again.",
-      newKeyHeading: (label: string) => `Your key for ${label}`,
-      keyWarning: "Copy it now. It won't be shown again.",
-      done: "Done",
-      stepAdd: "2. Add it to Claude Code",
-      stepAddNoKey: "Create a key first; the commands below then include it.",
-      targets: {
-        "claude-code": "Any folder",
-        repo: "In ally-platform",
-      } as Record<"claude-code" | "repo", string>,
-      targetHelp: {
-        "claude-code": [
-          "Run this once in a terminal. Claude Code then has the Lab in every folder.",
-        ],
-        repo: [
-          "Add these to your shell profile. The ally-ai-learn folder's .mcp.json reads them.",
-          "Work in ally-ai-learn, where the roleplays' code lives.",
-        ],
-      } as Record<"claude-code" | "repo", string[]>,
-      test: "Test connection",
-      testing: "Testing…",
-      outcomes: {
-        reachable: "Connected. Claude Code can read the Lab with this key.",
-        refused: "The Lab turned this key away. Create a new one.",
-        unreachable:
-          "Couldn't reach the Lab from this browser. The key may still work from Claude Code.",
-      } as Record<"reachable" | "refused" | "unreachable", string>,
-      keysTitle: "Keys",
-      keysEmpty: "No keys yet.",
-      keyMeta: (prefix: string, owner: string) => `${prefix}… · ${owner}`,
-      lastUsed: (when: string) => `Last used ${when}`,
-      neverUsed: "Never used",
-      revoked: "Revoked",
-      revoke: "Revoke",
-      revokeFailed: "The key wasn't revoked. Try again.",
-    },
     loading: "Loading roleplays…",
     loadFailed:
       "The roleplays didn't load. The roleplay service may be restarting. Try again in a minute.",
@@ -19301,6 +19113,11 @@ export const en = {
   allyMcp: {
     menuItem: "Connect Claude Code",
     title: "Connect Claude Code",
+    // Shown where the Context Library, Product Manual, Roleplay Lab and Blog made their own keys.
+    moved: {
+      link: "Connect Claude Code",
+      rest: "is now in your profile menu: one key for every tool.",
+    },
     intro:
       "One key gives Claude Code every Ally tool you choose, on your laptop or in a cloud session from your phone. Each tool works only while you still have access to it here.",
     loading: "Loading…",
@@ -19367,7 +19184,7 @@ export const en = {
     targetHelp: {
       "claude-code": [
         "Run this once in a terminal. Claude Code then has the tools in every folder, in the terminal and in the desktop app.",
-        "Already connected the Context Library, Product Manual, Roleplay Lab or Blog with their own keys? Remove those servers, or Claude Code lists each tool twice.",
+        "Still have the Context Library, Product Manual, Roleplay Lab or Blog connected with their own keys? Remove those servers: their keys no longer work.",
       ],
       cloud: [
         "For coding from the Claude app with your computer off. At claude.ai/code, open your cloud environment's settings and paste these into Environment variables.",
