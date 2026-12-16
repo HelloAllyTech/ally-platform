@@ -1,9 +1,10 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 
-import { BarChart3, Building2, Library, PlugZap, Settings2 } from "lucide-react";
+import { BarChart3, Building2, Library, Settings2 } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useGetContextCollectionsQuery, useGetPermissionsQuery, useGetTenantsQuery } from "@api";
+import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
 import { Permissions, en } from "@constants";
 import { ContextCollection } from "@types";
 
@@ -21,7 +22,6 @@ import {
 } from "./AddDocuments";
 import { BulkUpload } from "./BulkUpload";
 import { ChunkSheet } from "./ChunkSheet";
-import { ConnectSheet } from "./ConnectSheet";
 import { capitalise, errorReason, nounsFor, takesEntries } from "./contextLibraryFormat";
 import { ContextLibraryScopeContext, useContextLibraryAccess } from "./contextLibraryScope";
 import { InlineError, LoadingRows, Segmented } from "./ContextLibraryUi";
@@ -45,7 +45,7 @@ export const parseView = (value: string | null): ContextLibraryView =>
 /**
  * The Context Library: Library (default) · Insights · Settings, deep-linked with `?view=`, and
  * a collection switcher remembered in `?collection=`. Every overlay is a URL parameter pushed
- * as a history entry (`?chunk=`, `?document=`, `?sheet=new|bulk|connect`), so Back closes it and a
+ * as a history entry (`?chunk=`, `?document=`, `?sheet=new|bulk`), so Back closes it and a
  * link to one opens it.
  *
  * Documents can be dropped anywhere on the page. The upload dock that follows them lives in
@@ -306,16 +306,7 @@ export const ContextLibrary: React.FC = () => {
             </select>
           </label>
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            {!orgMode && (
-              <button
-                type="button"
-                onClick={() => pushOverlay({ sheet: "connect" })}
-                className="inline-flex h-10 items-center gap-2 rounded border border-border-light bg-white px-3 text-sm hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-                data-testid="cl-connect-button"
-              >
-                <PlugZap size={16} aria-hidden /> {strings.connect.button}
-              </button>
-            )}
+            {!orgMode && <ConnectClaudeCodeMoved />}
             {canEdit && (
               <AddMenu
                 canUpload={current ? current.takesDocuments : documentCollections.length > 0}
@@ -385,12 +376,7 @@ export const ContextLibrary: React.FC = () => {
             />
           )}
           {view === "settings" && !orgMode && (
-            <SettingsView
-              collections={collections}
-              collection={current}
-              canEdit={canEdit}
-              onConnect={() => pushOverlay({ sheet: "connect" })}
-            />
+            <SettingsView collections={collections} collection={current} canEdit={canEdit} />
           )}
         </div>
 
@@ -438,7 +424,6 @@ export const ContextLibrary: React.FC = () => {
             }
           />
         )}
-        {sheet === "connect" && !orgMode && <ConnectSheet onClose={() => closeOverlay("sheet")} />}
         {sheet === "bulk" && canEdit && (
           <BulkUpload
             collections={collections}

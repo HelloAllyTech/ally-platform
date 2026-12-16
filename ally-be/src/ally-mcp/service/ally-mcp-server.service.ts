@@ -83,8 +83,8 @@ const nameOf = (id: AllyMcpToolset) =>
 
 /**
  * The one Ally MCP: every tool set a key carries, behind one server and one key. The tools, their
- * names and their answers are exactly those of each tool set's own server; this only decides which
- * of them a caller sees, and routes each call to its tool set. Stateless JSON-RPC, like the others.
+ * names and their answers come from each tool set's own module; this only decides which of them a
+ * caller sees, and routes each call to its tool set. Stateless JSON-RPC over one POST.
  */
 @Injectable()
 export class AllyMcpServerService {

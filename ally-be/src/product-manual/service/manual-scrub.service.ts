@@ -16,8 +16,9 @@ const RULES: Rule[] = [
     reason: 'looks like an API key (sk-…)',
   },
   {
-    re: /(?<![A-Za-z0-9])(?:pmk|clr)_[A-Za-z0-9]{8,}/,
-    reason: 'looks like an Ally access key (pmk_… / clr_…)',
+    // amk_ is the Ally MCP's key; pmk_ and clr_ are retired per-tool keys, still not page text.
+    re: /(?<![A-Za-z0-9])(?:amk|pmk|clr)_[A-Za-z0-9]{8,}/,
+    reason: 'looks like an Ally access key (amk_…)',
   },
   {
     re: /(?<![A-Za-z0-9])(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])/,

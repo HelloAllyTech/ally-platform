@@ -66,10 +66,6 @@ export const ALLY_MCP_ADMIN_DENY_RULES: readonly AllyMcpAdminDenyRule[] = [
   // Keys, secrets and the MCP servers (an agent must not mint itself more access).
   { pattern: /^\/v1\/ally-mcp(\/|$)/, reason: KEYS },
   { pattern: /\/mcp$/, reason: KEYS },
-  { pattern: /^\/v1\/context-library\/reader-keys(\/|$)/, reason: KEYS },
-  { pattern: /^\/v1\/blog-authoring\/keys(\/|$)/, reason: KEYS },
-  { pattern: /^\/v1\/product-manual\/admin\/agent-keys(\/|$)/, reason: KEYS },
-  { pattern: /^\/v1\/roleplay-lab\/agent-keys(\/|$)/, reason: KEYS },
   { pattern: /^\/v1\/skills-store\/keys(\/|$)/, reason: KEYS },
   { pattern: /^\/v1\/admin\/model-router\/key(\/|$)/, reason: KEYS },
   { pattern: /\/gupshup-key$/, reason: KEYS },

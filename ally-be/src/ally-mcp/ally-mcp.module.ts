@@ -19,8 +19,8 @@ import { AllyMcpServerService } from './service/ally-mcp-server.service';
 
 /**
  * The one Ally MCP: one server and one key for every tool set ally-be serves to coding agents.
- * The tool sets come from their own modules, exactly as each module's own server serves them; the
- * admin tool set is its own: the whole Ally API, as the key's owner, through `ally-mcp-admin-tools`.
+ * The per-tool sets come from their own modules' tools services; the admin tool set is its own: the
+ * whole Ally API, as the key's owner, through `ally-mcp-admin-tools`.
  */
 @Module({
   imports: [

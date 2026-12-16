@@ -74,11 +74,3 @@ export class DismissManualDraftDto {
   @IsUUID()
   draftId!: string;
 }
-
-export class CreateManualAgentKeyDto {
-  @ApiProperty({ maxLength: 80 })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(80)
-  label!: string;
-}

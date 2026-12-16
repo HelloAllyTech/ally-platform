@@ -10,13 +10,11 @@ import {
   gapAction,
   isLoopOn,
   judgeIdle,
-  keyHint,
   mayHaveMore,
   mcpEndpoint,
   oldestChange,
   sampleRatePercent,
   setupRows,
-  shellLines,
   testConnection,
   weeklyLines,
   weeklySpark,
@@ -151,29 +149,22 @@ describe("gapAction", () => {
 });
 
 describe("Connect Claude Code", () => {
-  const path = "/v1/context-library/mcp";
+  const path = "/v1/ally-mcp/mcp";
 
   it("derives the MCP endpoint from the configured API base, never a fixed host", () => {
     expect(mcpEndpoint("https://api.example.test", "https://admin.example.test", path)).toBe(
-      "https://api.example.test/api/v1/context-library/mcp",
+      "https://api.example.test/api/v1/ally-mcp/mcp",
     );
     expect(mcpEndpoint("https://api.example.test/", "https://admin.example.test", path)).toBe(
-      "https://api.example.test/api/v1/context-library/mcp",
+      "https://api.example.test/api/v1/ally-mcp/mcp",
     );
     // A relative or missing base is served from the page's own origin.
     expect(mcpEndpoint("", "https://admin.example.test", path)).toBe(
-      "https://admin.example.test/api/v1/context-library/mcp",
+      "https://admin.example.test/api/v1/ally-mcp/mcp",
     );
     expect(mcpEndpoint(undefined, "https://admin.example.test", path)).toBe(
-      "https://admin.example.test/api/v1/context-library/mcp",
+      "https://admin.example.test/api/v1/ally-mcp/mcp",
     );
-  });
-
-  it("writes the two shell lines and a key's visible start", () => {
-    expect(shellLines("https://x.test/api/v1/context-library/mcp", "clr_abc")).toBe(
-      "export ALLY_CONTEXT_LIBRARY_URL=https://x.test/api/v1/context-library/mcp\nexport ALLY_CONTEXT_LIBRARY_KEY=clr_abc",
-    );
-    expect(keyHint("clr_AbCdEf")).toBe("clr_AbCdEf…");
   });
 });
 
@@ -192,11 +183,11 @@ describe("Test connection", () => {
       status: 200,
       json: async () => ({ result: {} }),
     })) as unknown as typeof fetch;
-    expect(
-      await testConnection("https://x.test/api/v1/context-library/mcp", "clr_k", fetchImpl),
-    ).toBe("reachable");
+    expect(await testConnection("https://x.test/api/v1/ally-mcp/mcp", "amk_k", fetchImpl)).toBe(
+      "reachable",
+    );
     const [, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(init.headers.Authorization).toBe("Bearer clr_k");
+    expect(init.headers.Authorization).toBe("Bearer amk_k");
     expect(init.credentials).toBe("omit");
     expect(JSON.parse(init.body)).toEqual({ jsonrpc: "2.0", id: 1, method: "ping" });
   });
@@ -205,13 +196,13 @@ describe("Test connection", () => {
     const down = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     }) as unknown as typeof fetch;
-    expect(await testConnection("https://x.test/mcp", "clr_k", down)).toBe("unreachable");
+    expect(await testConnection("https://x.test/mcp", "amk_k", down)).toBe("unreachable");
     const html = vi.fn(async () => ({
       status: 200,
       json: async () => {
         throw new SyntaxError("Unexpected token <");
       },
     })) as unknown as typeof fetch;
-    expect(await testConnection("https://x.test/mcp", "clr_k", html)).toBe("unreachable");
+    expect(await testConnection("https://x.test/mcp", "amk_k", html)).toBe("unreachable");
   });
 });
