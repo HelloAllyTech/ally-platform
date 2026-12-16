@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Fatima, newest first, shipped or not (th
 
 Read this before changing Fatima, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-006-REV6 · 0.3.1 · shipped
+
+- **Tried:** A patch with no change to the story: the skill observer runs on a stronger model (ING-002 2.4.0 and ING-026 1.4.0, see ING-002-REV7), and asking how someone copes counts only as an open question (ING-001 2.3.0).
+- **Because:** On the mini model the observer either missed real harm or put false unhelpful labels on good turns, depending on its prompt; after round 2, 7 cases failed and 4 roleplays were under the scorecard's bar.
+- **Expected:** Every case passes; the good listener clears the bar.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ## LAB-006-REV5 · 0.3.0 · shipped
 
 - **Tried:** A story change: when her hiding first comes up, Fatima says only the gentle part (she doesn't want anyone to worry, everyone expects her to be happy); what Ammi said and the meals come out only if the counselor stays with it (`mind.py`). New pins on the micro skills (ING-001 2.2.0: examples for playing down feelings and put-on feelings; finding better coping options asks for the person's own ideas; an unhelpful suggestion is one that would not help or could do harm) and the skill observer (ING-002 2.3.0: labels every unhelpful behaviour a turn's words do; saying back what someone wants does nothing about it; advice alone does nothing with the person); release scorecard version 3, five calls per player (ING-037 1.2.0).

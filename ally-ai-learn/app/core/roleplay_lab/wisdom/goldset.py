@@ -73,7 +73,7 @@ async def rerun(
                 agent="observer",
                 hot=False,
                 temperature=0.0,
-                model=getattr(roleplay, "WARM_MODEL", None),
+                model=getattr(roleplay, "OBSERVER_MODEL", None),
                 language_code="en-IN",
             )
             observer = roleplay.create_observer(model, _QuietLog())

@@ -82,7 +82,7 @@ class SunitaManyThreads(CallRoleplay):
     manifest = RoleplayManifest(
         id="sunita-many-threads",
         code="LAB-008",
-        version="0.2.3",
+        version="0.2.4",
         title="Sunita, many threads at once",
         summary=(
             "Sunita, 44, a Hindi teacher in Jaipur, calls late at night and talks "
@@ -156,15 +156,15 @@ class SunitaManyThreads(CallRoleplay):
             cost_per_minute_usd=0.055,
         ),
         ingredients=[
-            "ING-001@2.2.0",  # micro skills
-            "ING-002@2.3.0",  # skill observer
+            "ING-001@2.3.0",  # micro skills
+            "ING-002@2.4.0",  # skill observer
             "ING-003@2.0.0",  # skills report
             "ING-004@1.1.0",  # persona card
             "ING-005@1.1.0",  # inner state and disclosure gates
             "ING-006@1.3.0",  # character actor
             "ING-009@1.3.0",  # speaking guardrails
             "ING-013@1.0.0",  # synthetic learners
-            "ING-026@1.3.0",  # call loop
+            "ING-026@1.4.0",  # call loop
             "ING-029@1.0.0",  # live coach
         ],
     )

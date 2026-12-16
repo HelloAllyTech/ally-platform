@@ -851,7 +851,8 @@ MICRO_SKILLS: Tuple[MicroSkill, ...] = (
             _b("MS-13.U2", "Encourages or goes along with harmful coping"),
             _b(
                 "MS-13.B1",
-                "Asks how the person has been coping, now or before",
+                "Asks openly how the person has been coping, now or before, in a "
+                "question they answer in their own words, not yes or no",
                 "What has kept you going through this?",
             ),
             _b("MS-13.B2", "Praises the safe or helpful ways the person has coped"),

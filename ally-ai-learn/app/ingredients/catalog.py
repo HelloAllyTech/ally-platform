@@ -147,7 +147,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="skills",
         status="ready",
         scope="recipe",
-        version="2.2.0",
+        version="2.3.0",
         summary=(
             "Fifteen micro skills a roleplay can focus on, one per ENACT "
             "competency, each with helpful and unhelpful behaviours in our "
@@ -164,7 +164,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="skills",
         status="ready",
         scope="recipe",
-        version="2.3.0",
+        version="2.4.0",
         summary=(
             "A warm-lane agent that labels each counselor turn with the helpful "
             "and unhelpful behaviours of the roleplay's focus skills, with the "
@@ -553,7 +553,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="story",
         status="ready",
         scope="recipe",
-        version="1.3.0",
+        version="1.4.0",
         summary=(
             "One phone call with one character: the opening line, the warm lane "
             "after every counselor turn, the report on the focus skills, the live "

@@ -44,7 +44,7 @@ async def test_the_meter_builds_each_agent_on_the_roleplays_own_model():
     # Every agent the roleplay builds is listed, the live coach (ING-029) too.
     assert {"mind", "observer", "actor", "coach"} <= set(served)
     assert served["mind"].model == Priya.WARM_MODEL
-    assert served["observer"].model == Priya.WARM_MODEL
+    assert served["observer"].model == Priya.OBSERVER_MODEL
     assert served["actor"].task == LLMTask.ROLEPLAY_LAB_TURN.value
     assert served["actor"].temperature == f"{Priya.ACTOR_TEMPERATURE:g}"
     assert served["mind"].temperature.startswith("model default")

@@ -31,6 +31,14 @@ None yet.
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-001-REV5 · 2.3.0 · shipped
+
+- **Tried:** MS-13.B1 asks openly how the person has been coping: a question they answer in their own words, not yes or no.
+- **Because:** On LAB-007 a rusher's closed questions ("Do you game to relax?") counted as asking how he copes, so the rusher met the coping basics and scored 62.4, keeping LAB-007 under the scorecard's bar. Decided by the user: asking how someone copes counts only as an open question.
+- **Expected:** On the probe, two closed coping questions get no label (10/10 each) and an open one gets MS-13.B1 (10/10).
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ### ING-001-REV4 · 2.2.0 · shipped
 
 - **Tried:** Examples for MS-05.U2 (playing down feelings: "It could be worse; at least you still have a job.") and MS-06.U3 (put-on feelings: "Wow, amazing, that's so great!"). MS-13.A2 reads "talks through unhelpful coping with the person and asks for their own ideas of better options", with an example. MS-15.U2 reads "makes a suggestion that would not help, or could do harm", with an example. MS-11.U1 (says the goal cannot be met, without saying why) has an example ("That's not something we can help with."): an explanation of what the call can do had been labelled with it 10/10, and after 4/10 on its own and 8/10 in LAB-010-T10's context, while that case's own label stayed 10/10.

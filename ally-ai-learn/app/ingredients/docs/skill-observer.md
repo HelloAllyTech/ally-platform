@@ -36,6 +36,14 @@ The prompt is a file beside the code (`app/ingredients/prompts/observer.md`). A 
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-002-REV7 · 2.4.0 · shipped
+
+- **Tried:** The observer runs on `gpt-5.4` instead of `gpt-5.4-mini` (the call loop's `OBSERVER_MODEL`, ING-026 1.4.0; the version moves with the model it runs on). Its prompt is unchanged.
+- **Because:** Two rounds of prompt changes on the mini model seesawed: told to leave unhelpful labels out when in doubt, it missed real harm (three cases failed, and poor players soured the characters less, so four more did); told to label every unhelpful behaviour, it put false ones on the good listener (four roleplays under the scorecard's bar). On the stronger model, 10 runs each, every trouble line came out right: "more angry, or more worn out?" asks which feelings 10/10 (1–5/10 on mini), mismatched slang 10/10, false cheerfulness 10/10, "at least she's still with you" plays down feelings 10/10; and nothing false on Kabir's acknowledgement, a promise with its exception, a question about telling a teacher, a suggestion with a check, or the fixer's plain advice (each 10/10). About $0.0034 a call against $0.0008.
+- **Expected:** Every case passes; the good listener's levels hold while the poor players' unhelpful labels are kept.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ### ING-002-REV6 · 2.3.0 · shipped
 
 - **Tried:** The prompt no longer says to leave an unhelpful label out when in doubt: it labels an unhelpful behaviour when the turn's own words do the harm, and every one they do (the same words can brush off a concern and play down a feeling). Saying back what the person wants or feels does nothing about it ("you want this to stay private" explains nothing about confidentiality). Telling the person what to do, or suggesting a plan for them, does not explore, talk through, shape or work on anything with them. A suggestion followed by "how does that sound to you?" asks what they think. Asking which of a few feelings someone had ("more angry, or more worn out?") asks which feelings they had and does not steer them (on LAB-005-T03's line, in its case, the feelings label went from 3/10 to 5/10; it stays unsteady).

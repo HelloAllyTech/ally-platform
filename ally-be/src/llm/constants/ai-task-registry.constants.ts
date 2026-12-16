@@ -621,8 +621,9 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       '(its manifest budgets model calls per turn). On the call loop (ING-026), which every Lab ' +
       "roleplay uses, they are the character's mind and the skill observer, both at temperature 0 " +
       "where the model takes one, on a stronger model than the reply's: they run beside it, so it " +
-      'costs no waiting. metadata.agent names the agent. The live coach is metered under this ' +
-      "label too and has its own row (roleplay-lab-coach). Claude Code's probe, pre-check and chat " +
+      'costs no waiting. metadata.agent names the agent. The skill observer and the live coach are ' +
+      'metered under this label too and have their own rows (roleplay-lab-observer, ' +
+      "roleplay-lab-coach). Claude Code's probe, pre-check and chat " +
       'tools (app/core/roleplay_lab/devtools) build the same agents the same way and call them from a ' +
       'working copy: the pre-check calls only the observer, 20 times per scripted case.',
     kind: AiTaskKind.COMPLETION,
@@ -630,6 +631,25 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-5.4-mini',
     configuredBy:
       'WARM_MODEL on the call loop (ally-ai-learn app/ingredients/call.py), which a roleplay can override',
+  },
+  {
+    id: 'roleplay-lab-observer',
+    task: LlmTask.ROLEPLAY_LAB_AGENT,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      'A counselor (or a practice player, in test cases and the release scorecard) finishes a turn in a Lab roleplay',
+    detail:
+      'The skill observer (ING-002) labels each counselor turn with the helpful and unhelpful ' +
+      "behaviours of the roleplay's focus skills, for the live skills report, the test cases " +
+      '(ING-028) and the release scorecard (ING-037). One call per counselor turn, at temperature 0 ' +
+      'where the model takes one, beside the reply, never in front of it. It takes a stronger model ' +
+      'than the mind: on the mini model it missed real harm or put false unhelpful labels on good ' +
+      'turns, depending on its prompt. metadata.agent is "observer".',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4',
+    configuredBy:
+      'OBSERVER_MODEL on the call loop (ally-ai-learn app/ingredients/call.py), which a roleplay can override',
   },
   {
     id: 'roleplay-lab-coach',

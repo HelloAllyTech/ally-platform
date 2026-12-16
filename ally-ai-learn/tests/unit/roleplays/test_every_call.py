@@ -114,7 +114,7 @@ def test_every_registered_roleplay_but_none_is_a_call():
 def test_the_call_is_fully_described(cls):
     assert cls.CHARACTER and cls.OPENING_LINE.strip() and cls.START_NOTE.strip()
     assert cls.VOICE.gender in ("female", "male")
-    assert "ING-026@1.3.0" in cls.manifest.ingredients
+    assert "ING-026@1.4.0" in cls.manifest.ingredients
     assert "ING-029@1.0.0" in cls.manifest.ingredients
     assert cls.manifest.languages == ["en"]
     assert cls.manifest.setting == "phone"
@@ -237,7 +237,11 @@ async def test_the_call_opens_and_runs_the_warm_lane_after_each_turn(cls):
     assert lab.voice is cls.VOICE and lab.agent is roleplay.actor
     assert lab.model_args["actor"]["hot"] is True
     warm = {"temperature": 0.0, "model": cls.WARM_MODEL}
-    assert lab.model_args["mind"] == warm and lab.model_args["observer"] == warm
+    assert lab.model_args["mind"] == warm
+    assert lab.model_args["observer"] == {
+        "temperature": 0.0,
+        "model": cls.OBSERVER_MODEL,
+    }
     assert lab.model_args["coach"] == {"temperature": 0.2, "model": cls.WARM_MODEL}
     assert "model" not in lab.model_args["actor"]
     assert len(lab.model_args) <= cls.manifest.budgets.model_calls_per_learner_turn
