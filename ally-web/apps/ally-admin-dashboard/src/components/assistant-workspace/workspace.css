@@ -1363,3 +1363,22 @@
 .ally-home:has(.ally-home__body--split) *::after {
   border-radius: 0 !important; /* ds-ok: square corners on the builder screen */
 }
+
+/*
+ * FX15 F8 (D-16): one type scale across the split screen's panes. Body text was 14px in a Copilot
+ * reply beside 16px cards; small text went down to 12px (Copilot) and 11px (Settings labels and
+ * badges). Body is 15px, small text never under 13px; pane titles stay 16px, section titles 18px.
+ */
+.ally-ws--split :is(.ally-chat__prose, .ally-md__p, .ally-md__li, .ally-chat__user),
+.ally-ws--split :is(.ally-copilot__text, .ally-copilot__strong, .ally-copilot__muted),
+.ally-ws--split :is(.ally-copilot__verdict, .ally-ws__hand-lead, .ally-small),
+.ally-ws--split :is(.ally-chat__prompt, .ally-chat__option-label) {
+  font-size: 15px;
+}
+.ally-ws--split :is(.ally-md__table, .ally-field__label, .ally-label, label.ally-label),
+.ally-ws--split :is(.ally-copilot__who, .ally-chat__why-toggle, .ally-chat__option-rec),
+.ally-ws--split :is(.ally-chat__option-desc, .ally-chat__receipt-summary, .ally-badge),
+.ally-ws--split :is(.ally-ws__tag, .ally-status-pill, .ally-chat__receipt),
+.ally-ws--split :is(.ally-chat__receipt-heading, .ally-chat__receipt p, .ally-chat__why p) {
+  font-size: 13px;
+}

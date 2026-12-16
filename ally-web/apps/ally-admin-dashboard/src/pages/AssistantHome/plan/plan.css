@@ -63,7 +63,7 @@
   border-bottom: 1px solid var(--ally-line);
   /* The sheet's own colour, also over the sheet's padding above it, so no text shows through. */
   background: var(--ally-bg);
-  box-shadow: 0 -32px 0 var(--ally-bg);
+  box-shadow: 0 -32px 0 var(--ally-bg); /* ds-ok: paints the sheet colour over its padding, not a shadow */
 }
 .ally-plan__gone,
 .ally-plan__muted {
