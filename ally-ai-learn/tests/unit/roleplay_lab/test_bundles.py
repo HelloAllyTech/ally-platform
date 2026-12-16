@@ -10,17 +10,17 @@ import app.roleplays as roleplays
 from app.core.roleplay_lab import builds, bundles, registry
 from app.core.roleplay_lab.contract import Roleplay
 
-ROHIT = Path(roleplays.__path__[0]) / "rohit_after_the_accident"
+VIKRAM = Path(roleplays.__path__[0]) / "vikram_few_words"
 
 
 def _as_published(package: str, roleplay_id: str, persona_extra: str = ""):
-    """Rohit's files as if the Build tab had written them as ``package``."""
-    files = bundles.pack(ROHIT)["files"]
+    """Vikram's files as if the Build tab had written them as ``package``."""
+    files = bundles.pack(VIKRAM)["files"]
     out = {}
     for name, entry in files.items():
         if "text" in entry:
-            text = entry["text"].replace("rohit_after_the_accident", package)
-            text = text.replace('"rohit-after-the-accident"', f'"{roleplay_id}"')
+            text = entry["text"].replace("vikram_few_words", package)
+            text = text.replace('"vikram-few-words"', f'"{roleplay_id}"')
             if name == "persona.md":
                 text += persona_extra
             entry = {"text": text}
@@ -117,28 +117,30 @@ def test_code_that_reaches_outside_the_ingredients_is_refused():
 
 def test_the_worker_plays_a_published_roleplay(ally_be):
     ally_be(
-        "zz-published-rohit",
-        "zz_published_rohit",
-        _as_published("zz_published_rohit", "zz-published-rohit"),
+        "zz-published-vikram",
+        "zz_published_vikram",
+        _as_published("zz_published_vikram", "zz-published-vikram"),
     )
-    cls = registry.load_roleplay("zz-published-rohit")
+    cls = registry.load_roleplay("zz-published-vikram")
     assert cls is not None and issubclass(cls, Roleplay)
-    assert cls.manifest.id == "zz-published-rohit"
+    assert cls.manifest.id == "zz-published-vikram"
     assert registry.portrait_file(cls) is not None  # files beside it load too
-    assert "zz-published-rohit" in registry.published_ids()
+    assert "zz-published-vikram" in registry.published_ids()
 
 
 def test_a_new_version_replaces_the_old_one_in_the_same_process(ally_be):
-    package = "zz_published_rohit"
-    ally_be("zz-published-rohit", package, _as_published(package, "zz-published-rohit"))
-    first = registry.load_roleplay("zz-published-rohit")
+    package = "zz_published_vikram"
+    ally_be(
+        "zz-published-vikram", package, _as_published(package, "zz-published-vikram")
+    )
+    first = registry.load_roleplay("zz-published-vikram")
     first_dir = registry.portrait_file(first).parent
     ally_be(
-        "zz-published-rohit",
+        "zz-published-vikram",
         package,
-        _as_published(package, "zz-published-rohit", "\nVersion two.\n"),
+        _as_published(package, "zz-published-vikram", "\nVersion two.\n"),
     )
-    second = registry.load_roleplay("zz-published-rohit")
+    second = registry.load_roleplay("zz-published-vikram")
     second_dir = registry.portrait_file(second).parent
     assert second is not first and second_dir != first_dir
     assert "Version two." in (second_dir / "persona.md").read_text()
@@ -157,15 +159,15 @@ def test_the_worker_refuses_tampered_or_unsafe_files(ally_be):
     escape = dict(files, **{"../../evil.py": {"text": "x = 1\n"}})
     ally_be("zz-c", "zz_published_c", escape)
     assert registry.load_roleplay("zz-c") is None
-    ally_be("zz-d", "rohit_after_the_accident", files)  # a built-in's name
+    ally_be("zz-d", "vikram_few_words", files)  # a built-in's name
     assert registry.load_roleplay("zz-d") is None
 
 
-def _build_with_rohit(tmp_path, monkeypatch, verify):
+def _build_with_vikram(tmp_path, monkeypatch, verify):
     app = tmp_path / builds.builder.APP / "app" / "roleplays"
-    target = app / "rohit_after_the_accident"
+    target = app / "vikram_few_words"
     target.mkdir(parents=True)
-    for name, entry in bundles.pack(ROHIT)["files"].items():
+    for name, entry in bundles.pack(VIKRAM)["files"].items():
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         (target / name).write_bytes(bundles._raw(entry))
     build = builds.Build(
@@ -174,27 +176,27 @@ def _build_with_rohit(tmp_path, monkeypatch, verify):
         "me",
         "1",
         str(tmp_path),
-        code="LAB-011",
+        code="LAB-009",
         verify=verify,
     )
-    found = {"package": "rohit_after_the_accident", "code": "LAB-011"}
+    found = {"package": "vikram_few_words", "code": "LAB-009"}
     monkeypatch.setattr(builds, "roleplay_of", lambda b: found)
     monkeypatch.setattr(builds, "code_problem", lambda b: None)
     return build, bundles.pack(target)["sha256"]
 
 
 def test_a_build_publishes_only_what_its_check_passed_on(tmp_path, monkeypatch):
-    build, sha = _build_with_rohit(tmp_path, monkeypatch, {})
+    build, sha = _build_with_vikram(tmp_path, monkeypatch, {})
     assert builds.package(build)["problems"] == [
         "Run the check, and publish once it passes."
     ]
     draft = builds.package(build, draft=True)
-    assert draft["ok"] and draft["roleplayId"] == "rohit-after-the-accident"
+    assert draft["ok"] and draft["roleplayId"] == "vikram-few-words"
     build.verify = {"status": "done", "ok": True, "sha256": "0" * 64}
     assert builds.package(build)["problems"] == [
         "The roleplay changed since its check passed: run it again."
     ]
     build.verify = {"status": "done", "ok": True, "sha256": sha, "markdown": "ok"}
     ready = builds.package(build)
-    assert ready["ok"] and ready["code"] == "LAB-011" and ready["sha256"] == sha
+    assert ready["ok"] and ready["code"] == "LAB-009" and ready["sha256"] == sha
     assert ready["checkReport"] == "ok"

@@ -40,9 +40,6 @@ ROLEPLAYS: Dict[str, str] = {
     "sunita-many-threads": "app.roleplays.sunita_many_threads:SunitaManyThreads",
     "vikram-few-words": "app.roleplays.vikram_few_words:VikramFewWords",
     "lakshmi-just-tell-me": "app.roleplays.lakshmi_just_tell_me:LakshmiJustTellMe",
-    "rohit-after-the-accident": (
-        "app.roleplays.rohit_after_the_accident:RohitAfterTheAccident"
-    ),
 }
 
 

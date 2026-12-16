@@ -140,12 +140,12 @@ def test_a_roleplay_is_described_as_its_designer_sees_it():
     from app.core.roleplay_lab.devtools import describe
     from app.core.roleplay_lab.practice import find_roleplay
 
-    rohit = describe.describe(find_roleplay("LAB-011"))
-    assert rohit["title"] == "Rohit, after the accident"
-    assert [s["code"] for s in rohit["focusSkills"]] == ["MS-12", "MS-04"]
-    assert [round(s["unlocksAt"], 2) for s in rohit["secrets"]] == [0.42, 0.66]
-    assert rohit["story"].startswith("You are Rohit")
-    assert rohit["tests"][0]["id"] == "LAB-011-T01" and rohit["problems"] == []
+    vikram = describe.describe(find_roleplay("LAB-009"))
+    assert vikram["title"] == "Vikram, after the flood took his shop's stock"
+    assert [s["code"] for s in vikram["focusSkills"]] == ["MS-02"]
+    assert [round(s["unlocksAt"], 2) for s in vikram["secrets"]] == [0.45, 0.7]
+    assert vikram["story"].startswith("You are Vikram")
+    assert vikram["tests"][0]["id"] == "LAB-009-T01" and vikram["problems"] == []
     # Twists are found by what they are, whatever the roleplay calls them.
     arjun = describe.describe(find_roleplay("LAB-002"))
     assert arjun["twists"] and all(t["title"] for t in arjun["twists"])
