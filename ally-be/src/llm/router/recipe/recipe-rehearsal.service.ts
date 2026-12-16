@@ -10,7 +10,7 @@ import { maskForStaff } from 'src/chatbot/privacy/staff-quotes';
 import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { LoggerService } from 'src/logger/logger.service';
 import { ModelRouterSettingsService } from '../model-router-settings.service';
-import { ROUTER_TABLE, routerJob } from '../router-table.constants';
+import { ROUTER_TABLE } from '../router-table.constants';
 import { toOpenRouterModel } from '../openrouter-model';
 import { WalletService } from 'src/billing/service/wallet.service';
 import { crisisCasesFor } from 'src/chatbot/safety/crisis-suite/crisis-suite';
@@ -23,7 +23,9 @@ import { withRecipeOverride } from './recipe.context';
 import { convertedRecipe, ConverterBot } from './recipe-converter';
 import { recipeEnabled } from './recipe-switch';
 import { parseRecipe, Recipe } from './recipe.types';
+import { updatedRows } from './updated-rows';
 import { SafetyModelService } from './safety-model.service';
+import { allyModelFor } from './ally-model';
 
 /**
  * MESH3: the converter's dress rehearsal (`MESH3-STEP0.md` §4, decision 5, 16 Dec).
@@ -198,7 +200,7 @@ export class RecipeRehearsalService {
               privacy_level, settings
          FROM chatbots
         WHERE archived_at IS NULL ${ids?.length ? 'AND id = ANY($1::uuid[])' : ''}
-        ORDER BY created_at`,
+        ORDER BY "createdAt"`,
       ids?.length ? [ids] : [],
     );
   }
@@ -224,11 +226,15 @@ export class RecipeRehearsalService {
     const messages = bots.length * sample;
     // Both sides of every case and reply, plus one judge call per reply pair.
     const calls = cases * 2 + messages * 2 + messages;
-    const job = routerJob('whatsapp-agent-step');
-    const perReply = job?.model
+    // Priced on the model Ally answers with today (a bot's own model may cost more or less).
+    const model = allyModelFor(
+      'whatsapp-agent-step',
+      (await this.settings.routing().catch(() => null))?.table,
+    );
+    const perReply = model
       ? await this.moduleRef
           .get(WalletService, { strict: false })
-          .pricePerReplyMicros(toOpenRouterModel(job.model))
+          .pricePerReplyMicros(toOpenRouterModel(model))
           .catch(() => null)
       : null;
     return {
@@ -363,12 +369,12 @@ export class RecipeRehearsalService {
     if (sample <= 0) return [];
     const picked: Array<{ id: string; conversation_id: string; at: Date }> =
       await this.dataSource.query(
-        `SELECT DISTINCT ON (m.conversation_id) m.id, m.conversation_id, m.created_at AS at
+        `SELECT DISTINCT ON (m.conversation_id) m.id, m.conversation_id, m."createdAt" AS at
            FROM chatbot_messages m
            JOIN chatbot_conversations c ON c.id = m.conversation_id
           WHERE c.chatbot_id = $1 AND m.role = 'user'
-            AND m.created_at > now() - interval '30 days'
-          ORDER BY m.conversation_id, m.created_at DESC
+            AND m."createdAt" > now() - interval '30 days'
+          ORDER BY m.conversation_id, m."createdAt" DESC
           LIMIT $2`,
         [chatbotId, sample],
       );
@@ -377,9 +383,9 @@ export class RecipeRehearsalService {
       const turns: Array<{ id: string; role: string; text: string }> =
         await this.dataSource.query(
           `SELECT id, role, text FROM chatbot_messages
-            WHERE conversation_id = $1 AND created_at <= $2
+            WHERE conversation_id = $1 AND "createdAt" <= $2
               AND role IN ('user', 'assistant')
-            ORDER BY created_at DESC LIMIT 7`,
+            ORDER BY "createdAt" DESC LIMIT 7`,
           [row.conversation_id, row.at],
         );
       const [last, ...before] = turns;
@@ -468,13 +474,13 @@ export class RecipeRehearsalService {
   /** Write the converted recipe, only onto a bot whose recipe hasn't changed since. */
   async convert(bot: BotRow): Promise<string | null> {
     const next = convertedRecipe(bot, new Date());
-    const rows: Array<{ id: string }> = await this.dataSource.query(
+    const result: unknown = await this.dataSource.query(
       `UPDATE chatbots SET recipe = $2::jsonb
         WHERE id = $1 AND recipe = $3::jsonb RETURNING id`,
       [bot.id, JSON.stringify(next), JSON.stringify(bot.recipe ?? {})],
     );
     this.settings.forget(bot.id);
-    return rows.length ? next.converted!.at : null;
+    return updatedRows(result) ? next.converted!.at : null;
   }
 
   /** Admin's "Back to before the recipe": the bot's recipe is empty again. */

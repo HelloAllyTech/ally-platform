@@ -13,7 +13,6 @@ import {
   isAllowedOwnModel,
   toOpenRouterModel,
 } from '../openrouter-model';
-import { routerJob } from '../router-table.constants';
 import { recipeEnabled } from './recipe-switch';
 import {
   DEFAULT_EMBEDDING_MODEL,
@@ -25,6 +24,7 @@ import {
   RECIPE_LIMITS,
 } from './recipe.types';
 import { GUARDED_SAFETY_JOBS } from './safety-model.service';
+import { allyModelFor } from './ally-model';
 
 /**
  * The parts of today's bot document as the edit screen's part list shows them (FX15 F8), and the
@@ -127,9 +127,7 @@ export class RecipeViewService {
       const job = jobsForPart(ref)[0];
       const bot = job && choice.mode === 'own' ? choice.jobs?.[job] : undefined;
       if (bot) return { model: bot, source: 'bot' };
-      const ally = job
-        ? (state.table?.get(job)?.model ?? routerJob(job)?.model ?? null)
-        : null;
+      const ally = job ? allyModelFor(job, state.table) : null;
       return { model: ally, source: 'ally' };
     };
 
@@ -172,8 +170,7 @@ export class RecipeViewService {
     // Safety: read-only with a lock, showing the models that run (Ally's, or staff's).
     for (const job of GUARDED_SAFETY_JOBS) {
       const staff = recipe.safety?.[job]?.model ?? null;
-      const ally =
-        state.table?.get(job)?.model ?? routerJob(job)?.model ?? null;
+      const ally = allyModelFor(job, state.table);
       parts.push({
         ref: `safety:${job}`,
         screenPart: 'safety',

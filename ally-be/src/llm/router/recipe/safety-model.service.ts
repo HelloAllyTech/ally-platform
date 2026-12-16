@@ -17,6 +17,7 @@ import { ROUTER_TABLE, routerJob } from '../router-table.constants';
 import { withRecipeOverride } from './recipe.context';
 import { recipeEnabled } from './recipe-switch';
 import { parseRecipe, Recipe } from './recipe.types';
+import { allyModelFor } from './ally-model';
 
 /**
  * MESH3: the guarded path for a bot's safety models (decision 1, 16 Dec). Only Ally staff, in Ally
@@ -148,7 +149,7 @@ export class SafetyModelService {
       return {
         job: id,
         model: set?.model ?? null,
-        allyModel: state.table?.get(id)?.model ?? code.model,
+        allyModel: allyModelFor(id, state.table) ?? code.model,
         routed: state.routerEnabled && state.jobsOn.has(id),
         checkId: set?.check_id ?? null,
       };

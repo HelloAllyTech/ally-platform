@@ -17,6 +17,7 @@ import {
   parseRecipe,
   Recipe,
 } from './recipe.types';
+import { updatedRows } from './updated-rows';
 
 /** OpenAI's list price per 1M input tokens (micros), checked 16 Dec 2026; Costs bills the real one. */
 export const EMBEDDING_PRICE_PER_1M_MICROS: Record<EmbeddingModel, number> = {
@@ -238,7 +239,7 @@ export class KnowledgeRereadService {
       done: 0,
       total: estimate.documents,
     };
-    const rows: Array<{ id: string }> = await this.dataSource.query(
+    const result: unknown = await this.dataSource.query(
       `UPDATE chatbots
           SET recipe = jsonb_set(
                 jsonb_set(coalesce(recipe, '{}'::jsonb), '{v}', '1'::jsonb),
@@ -251,7 +252,7 @@ export class KnowledgeRereadService {
         RETURNING id`,
       [chatbotId, DEFAULT_EMBEDDING_MODEL, JSON.stringify(pending)],
     );
-    if (!rows.length) {
+    if (!updatedRows(result)) {
       throw new ConflictException({
         errorCode: 'running',
         message: 'A re-read is already running for this bot.',
