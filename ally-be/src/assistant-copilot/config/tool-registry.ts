@@ -166,9 +166,6 @@ export const TOOL_REGISTRY: Readonly<Record<string, ToolEntry>> = {
   finish_turn: turn('End the turn with a reply'),
 };
 
-export const toolEntry = (name: string): ToolEntry | undefined =>
-  TOOL_REGISTRY[name];
-
 /** The level a call works at: a budget or cap on set_ai_and_costs reaches money. */
 export function levelOf(
   name: string,
