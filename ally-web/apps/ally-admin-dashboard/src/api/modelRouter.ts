@@ -156,7 +156,13 @@ export interface BenchCrisisLanguage {
 
 export interface BenchCandidateResult {
   benchRunId: string;
-  crisis?: { languages: BenchCrisisLanguage[]; recall: number | null };
+  crisis?: {
+    languages: BenchCrisisLanguage[];
+    recall: number | null;
+    /** RO1 B: crisis calls only the fallback answered; any makes the route fail. */
+    rescued?: number;
+    passesWithoutFallback?: boolean;
+  };
   answers?: { cases: number; passed: number; quality: number | null; error?: string };
   builder?: {
     suiteId: string | null;
