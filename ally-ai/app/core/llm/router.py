@@ -7,7 +7,7 @@ table by ``npm run router:table``) and decides, per model call, whether it goes
 through OpenRouter, straight to its vendor, or takes today's path.
 
 Today's path, unchanged, whenever any of these holds: this service's own switch
-(``MODEL_ROUTER__ENABLED``) is off, there is no ticket, no OpenRouter key, the
+(ally-be's, on the ticket; RO1 G) is off, there is no ticket, no OpenRouter key, the
 call is not a Good Bots job, the job is not switched on in the ticket, or the job
 stays with its vendor (embeddings, voice notes).
 
@@ -107,6 +107,9 @@ class RouteTicket:
     #: MESH3: safety models Ally staff set through the guarded path, by safety job
     #: id. Never a builder's; ignored for any other job.
     safety: Dict[str, str] = field(default_factory=dict)
+    #: RO1 G: ally-be's ``MODEL_ROUTER_ENABLED`` (the one switch); this service
+    #: follows it unless its own ``MODEL_ROUTER__ENABLED`` is set.
+    router_on: bool = False
     #: RO1 D, a Strict bot only: OpenRouter id -> the provider tags a call to it is
     #: pinned to (``provider.only``). A model not listed never goes through
     #: OpenRouter at Strict: the call takes today's path.
@@ -350,6 +353,7 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
             ),
             parts=_recipe_parts(body.get("parts")) if not body.get("bench") else {},
             safety=(_model_map(body.get("safety")) if not body.get("bench") else {}),
+            router_on=body.get("on") is True,
             strict_providers=(
                 _strict_pins(body.get("strictProviders"))
                 if privacy == PRIVACY_STRICT
@@ -492,9 +496,19 @@ def part_model(job: "RouterJob", ticket: "RouteTicket") -> Optional[tuple]:
     return None
 
 
-def router_on() -> bool:
-    """This service's switch is on and an OpenRouter key is known (screen or env)."""
-    return bool(settings.MODEL_ROUTER.ENABLED and openrouter_key.current())
+def switch_allows(ticket: Optional["RouteTicket"] = None) -> bool:
+    """RO1 G (M12-8): whether the router switch is on for this call. One switch:
+    ally-be's, carried on the ticket, unless this service's own setting says
+    otherwise (``false`` keeps it off; ``true`` is the pre-RO1 lock, on)."""
+    own = settings.MODEL_ROUTER.ENABLED
+    if own is not None:
+        return bool(own)
+    return bool(ticket is not None and ticket.router_on)
+
+
+def router_on(ticket: Optional["RouteTicket"] = None) -> bool:
+    """The switch is on for this call and an OpenRouter key is known (screen or env)."""
+    return bool(switch_allows(ticket) and openrouter_key.current())
 
 
 def decide(
@@ -529,7 +543,8 @@ def decide(
         and not ticket.bench
         and job.id in ticket.own_jobs
         and job.builder_may_choose
-        and settings.MODEL_ROUTER.ENABLED
+        # MESH2: an own key needs only this service not to be switched off here.
+        and settings.MODEL_ROUTER.ENABLED is not False
     )
     if (
         job is None
@@ -537,7 +552,9 @@ def decide(
         or job.path != ROUTE_OPENROUTER
         or job.id not in ticket.jobs
         or not (
-            router_on() or on_own_key or (ticket.bench and openrouter_key.current())
+            router_on(ticket)
+            or on_own_key
+            or (ticket.bench and openrouter_key.current())
         )
     ):
         return None

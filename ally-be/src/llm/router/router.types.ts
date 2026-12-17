@@ -88,6 +88,11 @@ export interface RouteTicket {
   /** Ticket format version, so ally-ai can refuse one it doesn't understand. */
   v: 1;
   privacy: PrivacyLevel;
+  /**
+   * RO1 G (M12-8): ally-be's `MODEL_ROUTER_ENABLED` (with a key): the one router switch.
+   * ally-ai follows it unless its own `MODEL_ROUTER__ENABLED` is set.
+   */
+  on?: true;
   /** Resolved own models, by job id. Only the builder's own choices; never crisis or safety jobs. */
   models?: Record<string, string>;
   /** The emergency switch: everything direct. */

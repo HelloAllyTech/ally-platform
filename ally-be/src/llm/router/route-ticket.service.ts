@@ -190,6 +190,8 @@ export class RouteTicketService {
     return {
       v: 1,
       privacy,
+      // RO1 G (M12-8): the one switch. ally-ai follows it unless its own setting is set.
+      ...(state.routerEnabled ? { on: true as const } : {}),
       ...(Object.keys(models).length ? { models } : {}),
       ...(Object.keys(parts).length ? { parts } : {}),
       ...(Object.keys(safety).length ? { safety } : {}),

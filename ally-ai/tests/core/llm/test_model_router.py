@@ -686,7 +686,7 @@ class TestStrictPinning:
                     model_router.parse_ticket(json.dumps(body))
                 )
                 try:
-                    with patch.object(model_router, "router_on", lambda: True):
+                    with patch.object(model_router, "router_on", lambda *_: True):
                         decision = model_router.decide(job.task, "gpt-5.4-mini")
                 finally:
                     model_router._TICKET.reset(token)
@@ -694,3 +694,34 @@ class TestStrictPinning:
                     assert decision.provider_prefs.get("only"), job.id
                     routed += 1
         assert routed > 0
+
+
+class TestOneSwitch:
+    """RO1 G (M12-8): the router needed both ally-be's ``MODEL_ROUTER_ENABLED`` and
+    ally-ai's ``MODEL_ROUTER__ENABLED``. Now ally-be's switch, carried on the
+    ticket, is the one switch; this service's own setting, when set, overrides."""
+
+    @pytest.mark.parametrize(
+        "own, ticket_on, routes",
+        [
+            (None, True, True),  # unset here: follows ally-be
+            (None, False, False),
+            (False, True, False),  # a local off
+            (True, False, True),  # the pre-RO1 lock, on
+        ],
+    )
+    async def test_follows_ally_bes_switch_unless_set_here(
+        self, logged, own, ticket_on, routes
+    ):
+        body = {"on": True} if ticket_on else {}
+        with patch.object(dispatch.settings.MODEL_ROUTER, "ENABLED", own):
+            _, _, openai, openrouter = await run(
+                AGENT_STEP, the_ticket=ticket(**body), router_on=own
+            )
+        assert (openrouter.chat.completions.create.await_count == 1) is routes
+        assert (openai.chat.completions.create.await_count == 1) is not routes
+
+    def test_reads_on_only_as_true(self):
+        assert ticket(on=True).router_on is True
+        assert ticket(on="true").router_on is False
+        assert ticket().router_on is False
