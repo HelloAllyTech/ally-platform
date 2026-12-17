@@ -404,9 +404,54 @@ def _agent_env(
     )
 
 
+#: One agent start at a time per build: the housekeeping thread and requests
+#: could otherwise each start one.
+_starting: Dict[str, threading.Lock] = {}
+_starting_lock = threading.Lock()
+
+
+def _is_agent(pid: Optional[int]) -> bool:
+    """Whether ``pid`` is still one of our builder agents (not a reused pid)."""
+    if not pid or not _pid_alive(pid):
+        return False
+    try:
+        cmdline = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        # No /proc (a laptop): the pid alone has to do.
+        return True
+    return b"opencode" in cmdline and b"serve" in cmdline
+
+
 def _start_server(build: Build) -> Build:
-    if _alive(build):
-        return build
+    """The build's agent, started if it is not running. An agent that is still
+    there but slow to answer (a busy server) is waited for, never doubled: a
+    second agent per build is how a slow server once ended up with six, whose
+    disk reads stalled it. One that never answers is stopped first."""
+    with _starting_lock:
+        lock = _starting.setdefault(build.id, threading.Lock())
+    with lock:
+        build = get(build.id) or build
+        if _alive(build):
+            return build
+        if _is_agent(build.pid):
+            deadline = time.monotonic() + START_TIMEOUT_S
+            while time.monotonic() < deadline:
+                if _alive(build):
+                    return build
+                time.sleep(1)
+            logger.warning(
+                "[ROLEPLAY_LAB] build %s: agent %s did not answer; stopping it",
+                build.id,
+                build.pid,
+            )
+            try:
+                os.killpg(build.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+        return _spawn(build)
+
+
+def _spawn(build: Build) -> Build:
     port = _free_port()
     log = (builds_dir() / f"{build.id}.serve.log").open("a")
     proc = subprocess.Popen(
