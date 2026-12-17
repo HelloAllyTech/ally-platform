@@ -15,6 +15,7 @@ import {
   StrictProvider,
   strictProvidersFrom,
 } from './model-router-check.util';
+import { FAILED_CALL_SQL, LIVE_CALL_SQL } from './model-call-sql';
 import { ModelRouterConfigService } from './model-router-config.service';
 import { ModelRouterSettingsService } from './model-router-settings.service';
 import { BUILDER_MODEL_ALLOWLIST, toOpenRouterModel } from './openrouter-model';
@@ -125,8 +126,10 @@ export class ModelRouterCheckService implements OnModuleInit {
     const rows: Array<{ job: string; calls: string; failed: string }> =
       await this.dataSource
         .query(
-          `SELECT job, count(*) AS calls, count(*) FILTER (WHERE NOT ok) AS failed
+          // RO1 F (M12-4): live traffic only; a hedge's cancelled loser is not a failure.
+          `SELECT job, count(*) AS calls, count(*) FILTER (WHERE ${FAILED_CALL_SQL}) AS failed
              FROM model_calls WHERE occurred_at > now() - interval '1 hour'
+              AND ${LIVE_CALL_SQL}
             GROUP BY job`,
         )
         .catch(() => []);

@@ -78,6 +78,8 @@ export interface ModelRouterOverview {
 
 export interface ModelRouterLiveJob {
   job: string;
+  /** RO1 F: one row per job and route (`openrouter`, `direct`, …); bench calls left out. */
+  route?: string;
   calls: number;
   failed: number;
   fallbacks: number;

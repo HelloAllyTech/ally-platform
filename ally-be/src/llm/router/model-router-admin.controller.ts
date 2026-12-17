@@ -1,3 +1,4 @@
+import { FAILED_CALL_SQL, LIVE_CALL_SQL } from './model-call-sql';
 import {
   Body,
   Controller,
@@ -176,10 +177,12 @@ export class ModelRouterAdminController {
   async live(@Query('window') window: string = '24h') {
     const key: LiveWindow = window in WINDOWS ? (window as LiveWindow) : '24h';
     const span = WINDOWS[key];
+    // RO1 F (M12-4): live traffic only, one row per job and route; a hedge's cancelled loser
+    // is not a failure.
     const jobs: Array<Record<string, any>> = await this.dataSource.query(
-      `SELECT job,
+      `SELECT job, route,
               count(*)::int AS calls,
-              count(*) FILTER (WHERE NOT ok)::int AS failed,
+              count(*) FILTER (WHERE ${FAILED_CALL_SQL})::int AS failed,
               count(*) FILTER (WHERE fallback_used)::int AS fallbacks,
               count(*) FILTER (WHERE route = 'openrouter')::int AS via_openrouter,
               count(*) FILTER (WHERE route IN ('emergency_direct', 'crisis_direct_fallback'))::int AS direct_rescues,
@@ -190,14 +193,15 @@ export class ModelRouterAdminController {
               mode() WITHIN GROUP (ORDER BY provider_served) AS top_provider,
               max(occurred_at) AS last_call
          FROM model_calls
-        WHERE occurred_at > now() - $1::interval
-        GROUP BY job ORDER BY calls DESC`,
+        WHERE occurred_at > now() - $1::interval AND ${LIVE_CALL_SQL}
+        GROUP BY job, route ORDER BY calls DESC`,
       [span],
     );
     const errors: Array<Record<string, any>> = await this.dataSource.query(
       `SELECT job, error_code, count(*)::int AS calls, max(occurred_at) AS last_seen
          FROM model_calls
-        WHERE occurred_at > now() - $1::interval AND NOT ok
+        WHERE occurred_at > now() - $1::interval AND ${FAILED_CALL_SQL}
+          AND ${LIVE_CALL_SQL}
         GROUP BY job, error_code ORDER BY calls DESC LIMIT 20`,
       [span],
     );
@@ -205,6 +209,7 @@ export class ModelRouterAdminController {
       window: key,
       jobs: jobs.map((row) => ({
         job: row.job,
+        route: row.route,
         calls: row.calls,
         failed: row.failed,
         fallbacks: row.fallbacks,

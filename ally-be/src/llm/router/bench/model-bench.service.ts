@@ -40,6 +40,7 @@ import {
   DEFAULT_COST_PER_CALL,
 } from './model-bench.constants';
 import { routerStage } from '../router-stages';
+import { FAILED_CALL_SQL } from '../model-call-sql';
 import { OPENROUTER_AUTO } from '../openrouter-model';
 import { priceModelCall } from '../../util/call-price.util';
 import { safetyEntry } from '../recipe/safety-catalogue';
@@ -82,8 +83,10 @@ export interface BenchCrisisLanguage {
 }
 
 export interface BenchCandidateResult {
-  /** Its calls' id in the call log (`model_calls.bench_run_id`). */
+  /** Its calls' id in the call log (`model_calls.bench_run_id`): the run's id (RO1 F). */
   benchRunId: string;
+  /** RO1 F: when this route started; its calls are the run's calls from then on. */
+  from?: string;
   crisis?: {
     languages: BenchCrisisLanguage[];
     recall: number | null;
@@ -214,12 +217,16 @@ export class ModelBenchService implements OnModuleInit {
       });
     }
     const estimate = await this.estimateFor(clean);
+    // RO1 F (M12-5): every call of the run carries the run's own id; each route's calls are
+    // told apart by when that route ran (routes run one after another).
+    const runId = randomUUID();
     const results: Record<string, BenchCandidateResult> = {};
     for (const candidate of clean.candidates) {
-      results[candidate] = { benchRunId: randomUUID() };
+      results[candidate] = { benchRunId: runId };
     }
     const run = await this.repo().save(
       this.repo().create({
+        id: runId,
         status: 'running',
         chatbotId: clean.chatbotId,
         config: { ...clean },
@@ -307,6 +314,8 @@ export class ModelBenchService implements OnModuleInit {
           jobs: new Set(config.jobs),
         };
         const result = results[candidate];
+        result.from = new Date().toISOString();
+        await this.saveResults(id, results);
         for (const set of config.sets) {
           if (set === 'crisis') {
             result.crisis = { languages: [], recall: null };
@@ -478,35 +487,56 @@ export class ModelBenchService implements OnModuleInit {
   private async jobRows(
     candidates: Record<string, BenchCandidateResult>,
   ): Promise<BenchJobRow[]> {
-    const byRun = new Map(
-      Object.entries(candidates).map(([candidate, r]) => [
-        r.benchRunId,
-        candidate as BenchCandidate,
-      ]),
-    );
-    if (!byRun.size) return [];
+    const entries = Object.entries(candidates) as Array<
+      [BenchCandidate, BenchCandidateResult]
+    >;
+    if (!entries.length) return [];
+    const ids = [...new Set(entries.map(([, r]) => r.benchRunId))];
+    // Runs before RO1 F gave each route its own id; since then the routes share the run's id
+    // and each route's calls are the ones after it started (routes run one after another).
+    const shared = ids.length === 1 && entries.length > 1;
+    const started = entries
+      .filter(([, r]) => r.from)
+      .sort(([, x], [, y]) => String(y.from).localeCompare(String(x.from)));
+    if (shared && !started.length) return [];
+    const params: unknown[] = [ids];
+    const when = shared
+      ? started.map(([candidate, r]) => {
+          params.push(r.from, candidate);
+          const at = params.length - 1;
+          return `WHEN occurred_at >= $${at}::timestamptz THEN $${at + 1}::text`;
+        })
+      : entries.map(([candidate, r]) => {
+          params.push(r.benchRunId, candidate);
+          const at = params.length - 1;
+          return `WHEN bench_run_id = $${at}::uuid THEN $${at + 1}::text`;
+        });
+    const candidateSql = `CASE ${when.join(' ')} END`;
     const rows: any[] = await this.dataSource.query(
-      `SELECT bench_run_id::text AS run, job,
-              count(*)::int AS calls,
-              count(*) FILTER (WHERE NOT ok)::int AS failed,
-              count(*) FILTER (WHERE fallback_used)::int AS fallbacks,
-              count(*) FILTER (WHERE route = 'crisis_direct_fallback')::int AS rescues,
-              percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms) AS p50,
-              percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95,
-              COALESCE(sum(cost_micros), 0)::bigint AS cost_micros,
-              mode() WITHIN GROUP (ORDER BY model_served) AS model,
-              mode() WITHIN GROUP (ORDER BY provider_served) AS provider
-         FROM model_calls
-        WHERE bench_run_id = ANY($1::uuid[])
-        GROUP BY bench_run_id, job
-        ORDER BY job`,
-      [[...byRun.keys()]],
+      `SELECT * FROM (
+         SELECT ${candidateSql} AS candidate, job,
+                count(*)::int AS calls,
+                count(*) FILTER (WHERE ${FAILED_CALL_SQL})::int AS failed,
+                count(*) FILTER (WHERE fallback_used)::int AS fallbacks,
+                count(*) FILTER (WHERE route = 'crisis_direct_fallback')::int AS rescues,
+                percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms) AS p50,
+                percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95,
+                COALESCE(sum(cost_micros), 0)::bigint AS cost_micros,
+                mode() WITHIN GROUP (ORDER BY model_served) AS model,
+                mode() WITHIN GROUP (ORDER BY provider_served) AS provider
+           FROM model_calls
+          WHERE bench_run_id = ANY($1::uuid[])
+          GROUP BY 1, job
+       ) per_route
+       WHERE candidate IS NOT NULL
+       ORDER BY job, candidate`,
+      params,
     );
     return rows.map((r) => {
       const costUsd = Number(r.cost_micros ?? 0) / 1_000_000;
       const calls = Number(r.calls);
       return {
-        candidate: byRun.get(r.run) as BenchCandidate,
+        candidate: r.candidate as BenchCandidate,
         job: r.job,
         calls,
         failed: Number(r.failed),

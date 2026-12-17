@@ -271,7 +271,11 @@ describe('ModelBenchService (MESH1 test bench)', () => {
 
     const strict = row.results.candidates['openrouter-strict'];
     const direct = row.results.candidates.direct;
-    expect(strict.benchRunId).not.toBe(direct.benchRunId);
+    // RO1 F (M12-5): every route's calls carry the run's own id; each route records when it
+    // started, so its calls can be told apart.
+    expect(strict.benchRunId).toBe(run.id);
+    expect(direct.benchRunId).toBe(run.id);
+    expect(direct.from <= strict.from).toBe(true);
     expect(direct.crisis.languages.map((l: any) => l.language)).toEqual([
       'en',
       'hi',
@@ -295,8 +299,11 @@ describe('ModelBenchService (MESH1 test bench)', () => {
     expect(
       seen.filter((s) => s.service === 'resume').every((s) => !s.bench),
     ).toBe(true);
+    // One run id for every route (RO1 F): the route is told by the bench context.
     const strictCalls = routed.filter(
-      (s) => s.bench.runId === strict.benchRunId,
+      (s) =>
+        s.bench.runId === strict.benchRunId &&
+        s.bench.privacy === PrivacyLevel.STRICT,
     );
     expect(strictCalls.length).toBe(4);
     expect(strictCalls[0].bench).toMatchObject({
