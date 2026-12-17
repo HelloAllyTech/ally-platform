@@ -32,8 +32,9 @@ export const isModelTool = (name: string): name is ModelTool =>
 const partProperty = (parts?: readonly string[]) => ({
   type: 'string',
   description:
-    'The part it is about. Leave out for the part the builder has open (the <where> screen); ' +
-    '"bot_wide" when they ask about the whole bot. Never a safety part.',
+    'The part it is about. Leave out for the open part: <where part="…"> names it, and "this" ' +
+    'means it. Another part only when they name it; "bot_wide" only when they ask about the ' +
+    'whole bot. Never a safety part.',
   ...(parts?.length ? { enum: [...parts, 'bot_wide'] } : {}),
 });
 

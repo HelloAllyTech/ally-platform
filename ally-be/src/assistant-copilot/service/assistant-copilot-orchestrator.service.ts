@@ -88,6 +88,8 @@ import { AssistantCopilotMeteringService } from './assistant-copilot-metering.se
 import { ConfigRegistryService } from './config-registry.service';
 import { MistakesService } from '../mistakes/mistakes.service';
 import { headsUpFrame, Mistake, newMistakes } from '../mistakes/mistakes';
+import { CopilotModelsService } from '../models/copilot-models.service';
+import { partForScreen } from '../models/part-screens';
 import {
   AssistantCopilotInterviewService,
   InterviewTurnInput,
@@ -274,6 +276,8 @@ export class AssistantCopilotOrchestratorService {
     @Optional() private readonly modelRouter?: ModelRouterService,
     // MESH3-FX C: the bot's own part ids for the `recipe` field's schema. Optional for specs.
     @Optional() private readonly recipeView?: RecipeViewService,
+    // MESH4: the open screen's part, from the one section → part map. Optional for specs.
+    @Optional() private readonly copilotModels?: CopilotModelsService,
   ) {}
 
   /** The kill switch and the per-agent validated-turns key, read per turn. */
@@ -875,6 +879,27 @@ export class AssistantCopilotOrchestratorService {
     ];
   }
 
+  /**
+   * MESH4: ` part="<ref>"` for the open screen, resolved in code by the one map the model and
+   * cost tools scope with, so the model is told the part instead of working it out from the
+   * screen id. Empty when the tools are off, the screen is no single part, or lookup fails.
+   */
+  private async openPartAttr(
+    chatbotId: string,
+    screen: string,
+  ): Promise<string> {
+    if (!this.copilotModels?.enabled()) return '';
+    try {
+      const ref = partForScreen(
+        screen,
+        await this.copilotModels.parts(chatbotId),
+      );
+      return ref ? ` part="${escapeAttr(ref)}"` : '';
+    } catch {
+      return '';
+    }
+  }
+
   /** The state the model works from rides on the newest user turn, never in the cached prefix. */
   private async liveUserTurn(
     chatbotId: string,
@@ -910,6 +935,7 @@ export class AssistantCopilotOrchestratorService {
         where.field ? ` field="${escapeAttr(where.field)}"` : '',
         where.passageId ? ` passage="${escapeAttr(where.passageId)}"` : '',
         where.passageId && where.ask ? ` ask="${escapeAttr(where.ask)}"` : '',
+        where.screen ? await this.openPartAttr(chatbotId, where.screen) : '',
       ].join('');
       parts.push(`<where${attrs} />`);
       if (where.passageId) {
