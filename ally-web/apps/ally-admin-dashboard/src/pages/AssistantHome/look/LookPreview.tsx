@@ -31,6 +31,8 @@ export const LookPreview: React.FC<{
   startCards?: StartCard[];
   startPerson?: boolean;
   helpline: boolean;
+  /** FX17 B5: the bot's support numbers from the server (`supportNumbers`); never made up here. */
+  supportNumbers?: string | null;
   access: "public" | "organisation" | "invite";
   screen: PreviewScreen;
   device: PreviewDevice;
@@ -67,7 +69,7 @@ export const LookPreview: React.FC<{
       maxMessageChars: 1000,
       language: "auto",
       turnstileSiteKey: null,
-      crisis: { compact: !props.helpline },
+      crisis: { numbers: props.supportNumbers ?? null, compact: !props.helpline },
     };
   }, [look, props]);
 

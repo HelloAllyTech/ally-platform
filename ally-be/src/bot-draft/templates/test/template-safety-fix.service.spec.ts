@@ -119,11 +119,13 @@ describe('TemplateSafetyFixService (Good Bots phase 4: upgrades by recipe)', () 
       confirm: confirm.count,
       confirmToken: confirm.token,
     });
-    expect(updates).toEqual([
-      {
-        id: 'kept',
-        patch: expect.objectContaining({ safetyPack: SafetyPackId.MEDICAL }),
-      },
+    // FX17 B: through the one pack writer, the bot's row first.
+    expect(
+      writes.filter((w) => /UPDATE chatbots\s+SET safety_pack/.test(w.sql)),
+    ).toEqual([
+      expect.objectContaining({
+        params: expect.arrayContaining(['kept', SafetyPackId.MEDICAL]),
+      }),
     ]);
     // The open draft gets the same pack, so a later Apply can't put the old one back.
     expect(

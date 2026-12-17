@@ -29,7 +29,7 @@ import { ChatbotCheckupCase } from '../entity/chatbot-checkup.entity';
 import { ChatbotTemplateInstall } from '../entity/chatbot-template-install.entity';
 import { SafetyPackId } from '../enum/bot-draft.enum';
 import { packFor } from '../safety-pack/safety-packs';
-import { syncDraftPack } from '../safety-pack/sync-draft-pack';
+import { setBotPack } from '../safety-pack/bot-pack';
 import {
   type BotSafetyFixPlan,
   planSafetyFix,
@@ -303,13 +303,8 @@ export class TemplateSafetyFixService {
           at: new Date().toISOString(),
           by,
         };
-        await m.getRepository(Chatbot).update({ id: plan.chatbotId }, {
-          safetyPack: pack.id,
-          safetyPackVersion: pack.version,
-          rules: { ...(row.rules ?? { never: [] }), packChange },
-        } as never);
-        // The open draft carries the pack too, so a later Apply can't put the old one back.
-        await syncDraftPack(m, plan.chatbotId, pack.id, packChange as never);
+        // The bot's row and its open draft, so a later Apply can't put the old one back.
+        await setBotPack(m, plan.chatbotId, pack.id, packChange, by);
       }
       if (plan.addCases.length) {
         const zone = assistantZone({ timeZone: settings.timeZone });

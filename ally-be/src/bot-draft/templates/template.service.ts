@@ -1,6 +1,6 @@
 import { isDefaultName, realName } from '../name-placeholders';
 import { withTemplateVoice } from '../../chatbot/voice/template-voices';
-import { syncDraftPack } from '../safety-pack/sync-draft-pack';
+import { setBotPack } from '../safety-pack/bot-pack';
 import {
   BadRequestException,
   ForbiddenException,
@@ -1019,13 +1019,8 @@ export class TemplateService {
           at: new Date().toISOString(),
           by: userId,
         };
-        await m.getRepository(Chatbot).update({ id: chatbotId }, {
-          safetyPack: next.id,
-          safetyPackVersion: next.version,
-          rules: { ...(row.rules ?? { never: [] }), packChange },
-        } as never);
         // TF1 S3: publishing writes the working copy's pack, so it carries this one too.
-        await syncDraftPack(m, chatbotId, next.id, packChange as never);
+        await setBotPack(m, chatbotId, next.id, packChange, userId);
       }
 
       // Starter checkup questions: the assistant's own, kept when questions are generated again.

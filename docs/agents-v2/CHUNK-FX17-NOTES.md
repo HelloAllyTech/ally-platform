@@ -20,6 +20,8 @@ Off Docker, own ports and database. ally-be `node dist/main` on :8017; Postgres 
 |---|---|---|
 | W1 | Migration `1996120000000-RehearsalRecipeHash` (cause A): one additive nullable column on `chatbot_recipe_rehearsals` | Migrations are a pause point. A conversion needs the recipe the run rehearsed; without the column, "changed since the run" can't be told |
 | W2 | Texts in `TEXTS-FX17.md` §A (convert button and dialog, below-spend question) | New text. In code with `awaiting approval` until said |
+| W3 | Migration `1996130000000-BackfillBotSafetyPack` (cause B2): gives each bot with no pack on its row its open draft's pack; privacy follows the pack's default through the existing trigger, except where a builder set privacy (an `ai_settings` row in `billing_audit`), which is put back. It prints every bot it changes. On the sandbox: one bot (the M12-1 repro), Standard → Strict | Migrations are a pause point, and this one changes real bots' data (MT Saathi 17Dec `1a982f07…` and `276d23b1…` should come out Strict). Not run anywhere but FX17's sandbox and test databases |
+| W4 | Childline 1098 in the crisis reply of a good bot about children (India) | The support box names it (FX15 B-C16, approved) but the crisis reply doesn't. Adding it changes crisis text: Shehbaz and the RX1 reviewer. The B5 comparison test pins this one difference until then |
 
 ## Patch notes for RO1's area
 
@@ -30,6 +32,8 @@ Off Docker, own ports and database. ally-be `node dist/main` on :8017; Postgres 
 (Added per cause.)
 
 ## Found on the way (not FX17's)
+
+- `template-install.pg.spec.ts`: "care_team installs on a fresh assistant" (`care_team_pack_fixed`) and "raises a less strict pack" (the helpline's hours not kept, `"1800-123-4567"` for `"1800-123-4567, open 24 hours"`) fail on the base commit too. Postgres specs are skipped in CI, so nobody saw them. Not touched.
 
 - `kb-book-history.pg.spec.ts` "shows knowledge changes in the History as Live now" fails on this branch's base too: the History summary now ends with the passage text and "Live now.", the spec expects the short form. Not touched.
 - A rehearsal with ally-ai down still reported 7 of 8 crisis tests passing on both sides (so "matched"): the keyword backstop answers without ally-ai. The run's verdict is "the two sides agree", which they did. Worth a look in RO1/E: a rehearsal with the classifier unreachable should say so.
