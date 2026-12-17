@@ -110,6 +110,12 @@ import {
   PendingAction,
 } from './assistant-copilot-actions.service';
 import { readyRecipes } from '../recipes/recipes';
+import { CopilotModelsService } from '../models/copilot-models.service';
+import {
+  isModelTool,
+  modelToolDefinitions,
+  runModelTool,
+} from '../models/copilot-models.tools';
 
 /** What a turn's tools run with. Fixed for the turn. */
 export interface CopilotToolContext {
@@ -128,6 +134,10 @@ export interface CopilotToolContext {
    * times, phone numbers) must come from here, never from the notes.
    */
   personWords?: string;
+  /** MESH4: the screen the builder has open (`<where screen>`), to scope the model tools. */
+  screen?: string | null;
+  /** MESH4: work started after the turn's last save (a test run), so the two never race. */
+  afterTurn?: Array<() => void>;
 }
 
 /**
@@ -1014,6 +1024,8 @@ export class AssistantCopilotToolsService {
     @Optional() private readonly templates?: TemplateService,
     // RX1 C8h: Hindi and Hinglish answers for an exact answer the copilot proposes.
     @Optional() private readonly drafts?: ExactAnswerDraftService,
+    // MESH4: the model and cost tools. Optional for specs and the eval sandbox.
+    @Optional() private readonly models?: CopilotModelsService,
   ) {}
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
@@ -1071,6 +1083,10 @@ export class AssistantCopilotToolsService {
       SET_EXACT_ANSWER,
       proposeChangesTool(),
       ...(this.actions?.definitions() ?? []),
+      // MESH4: only while MESH_COPILOT_MODELS_ENABLED (and the recipe and wallet) are on.
+      ...(this.models?.enabled()
+        ? modelToolDefinitions(options.recipeParts)
+        : []),
       REFUSE,
       OPEN_SCREEN,
       EXPLAIN_BUILDER,
@@ -1178,6 +1194,28 @@ export class AssistantCopilotToolsService {
     const grouped = groupedTool(name);
     if (grouped) return this.groupedChange(grouped, input, ctx);
     if (isActionTool(name)) return this.actionTool(name, input, ctx);
+    if (isModelTool(name)) {
+      if (!this.models) {
+        return {
+          modelResult: { ok: false, error: 'unavailable' },
+          summary: 'Not available',
+        };
+      }
+      return runModelTool(name, input, {
+        models: this.models,
+        chatbotId: ctx.chatbotId,
+        userId: ctx.userId,
+        messageId: ctx.messageId,
+        screen: ctx.screen ?? null,
+        afterTurn: (ctx.afterTurn ??= []),
+        proposeRecipe: (value, reason) =>
+          this.groupedChange(
+            groupedTool('set_ai_and_costs')!,
+            { changes: { recipe: value }, reason },
+            ctx,
+          ),
+      });
+    }
     switch (name) {
       case 'read_config':
         return this.readConfig(input, ctx);
@@ -2151,6 +2189,19 @@ export class AssistantCopilotToolsService {
       results.push({ field, ...outcome.modelResult });
       summaries.push(outcome.summary);
       events.push(...(outcome.events ?? []));
+      // MESH4: a recipe card shows its cost per reply and per month, before and after.
+      if (
+        field === 'recipe' &&
+        outcome.modelResult?.ok !== false &&
+        this.models?.enabled()
+      ) {
+        const previews = await this.models
+          .previewRecipe(ctx.chatbotId, value, ctx.messageId)
+          .catch(() => []);
+        for (const card of previews) {
+          events.push({ event: 'ai_cost', data: card as never });
+        }
+      }
       endTurn = endTurn || Boolean(outcome.endTurn);
     }
     return {

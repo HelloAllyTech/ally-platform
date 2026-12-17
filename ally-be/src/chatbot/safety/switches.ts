@@ -165,6 +165,12 @@ export const OPT_IN_SWITCHES = {
    * Off: `chatbots.recipe` is never read, and every route, limit and screen is today's.
    */
   meshRecipe: 'MESH_RECIPE_ENABLED',
+  /**
+   * MESH4: the Copilot's model and cost tools (model options, cost by part, cost preview, tests on
+   * past chats, head-to-head compares, roll back). Needs `meshRecipe` and `meshWallet` on too. Off:
+   * the Copilot is offered none of them and their routes answer `{ enabled: false }`.
+   */
+  meshCopilotModels: 'MESH_COPILOT_MODELS_ENABLED',
 } as const;
 
 export function optInSwitchOn(

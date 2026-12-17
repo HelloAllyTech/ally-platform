@@ -37,6 +37,30 @@ export interface CapView {
   periodStart: string | null;
 }
 
+/** MESH4: "per month" is the bot's own pace over this many days. */
+export const MONTH_BASIS_DAYS = 30;
+/** MESH4: fewer replies than this in those days and a card says so instead of a monthly figure. */
+export const MONTH_BASIS_MIN_REPLIES = 20;
+
+/** MESH4: one model's cost for one bot, from the one cost function, with its basis and date. */
+export interface CostEstimate {
+  perReplyMicros: number | null;
+  /** Null when the model has no price or the bot has too few replies to go on. */
+  perMonthMicros: number | null;
+  basis: { replies: number; days: number; enough: boolean };
+  /** yyyy-mm-dd: the price list's date. */
+  pricedOn: string;
+}
+
+/** Per reply × the bot's replies in the basis days; null with no price or too few replies. */
+export const perMonth = (
+  perReplyMicros: number | null,
+  replies: number,
+): number | null =>
+  perReplyMicros === null || replies < MONTH_BASIS_MIN_REPLIES
+    ? null
+    : Math.round(perReplyMicros * replies);
+
 export interface UsageReport {
   currency: typeof BUILDER_CURRENCY;
   from: string;
@@ -253,6 +277,47 @@ export class WalletService {
       { inputTokens: 3_000, outputTokens: 300 },
       priced?.price ?? null,
     );
+  }
+
+  /**
+   * MESH4: the one cost function's answer for a bot on a model: per reply (as above) and per month
+   * at the bot's own pace, with its basis and date, so a card can say "based on N replies in the
+   * last 30 days". Pass `replies` to price several models on one count.
+   */
+  async costEstimate(
+    openRouterModel: string | null,
+    chatbotId: string,
+    options: { replies?: number; at?: Date } = {},
+  ): Promise<CostEstimate> {
+    const at = options.at ?? new Date();
+    const replies =
+      options.replies ?? (await this.repliesLastDays(chatbotId, at));
+    const perReply = openRouterModel
+      ? await this.pricePerReplyMicros(openRouterModel, at).catch(() => null)
+      : null;
+    return {
+      perReplyMicros: perReply,
+      perMonthMicros: perMonth(perReply, replies),
+      basis: {
+        replies,
+        days: MONTH_BASIS_DAYS,
+        enough: replies >= MONTH_BASIS_MIN_REPLIES,
+      },
+      pricedOn: at.toISOString().slice(0, 10),
+    };
+  }
+
+  /** The bot's replies to people in the last 30 days (test chats are never stored here). */
+  async repliesLastDays(chatbotId: string, at = new Date()): Promise<number> {
+    const [row] = await this.dataSource.query(
+      `SELECT count(*)::int AS n
+         FROM chatbot_messages m
+         JOIN chatbot_conversations c ON c.id = m.conversation_id
+        WHERE c.chatbot_id = $1 AND m.role = 'assistant'
+          AND m."createdAt" > $2::timestamptz - make_interval(days => $3)`,
+      [chatbotId, at.toISOString(), MONTH_BASIS_DAYS],
+    );
+    return n(row?.n);
   }
 
   // ── usage report ─────────────────────────────────────────────────────

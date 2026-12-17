@@ -46,6 +46,8 @@ import { SessionScriptController } from './session/session-script.controller';
 import { TemplateLeverService } from './template-levers/template-lever.service';
 import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
 import { CopilotEvalModule } from './eval/copilot-eval.module';
+import { CopilotModelsService } from './models/copilot-models.service';
+import { CopilotModelsController } from './models/copilot-models.controller';
 
 /**
  * The assistant copilot (assistant book plan, P4): one saved copilot per assistant, the config
@@ -86,6 +88,8 @@ import { CopilotEvalModule } from './eval/copilot-eval.module';
     // Good Bots phase 3: the mistakes checklist and Leave it.
     MistakesController,
     CheckController,
+    // MESH4: the model and cost cards and the one section → part map.
+    CopilotModelsController,
   ],
   providers: [
     AssistantCopilotSessionRepository,
@@ -110,6 +114,8 @@ import { CopilotEvalModule } from './eval/copilot-eval.module';
     TemplateUpgradeService,
     // Good Bots: template lever presets, written and read through the registry.
     TemplateLeverService,
+    // MESH4: the Copilot's model and cost tools.
+    CopilotModelsService,
   ],
   exports: [
     ChangeEventService,

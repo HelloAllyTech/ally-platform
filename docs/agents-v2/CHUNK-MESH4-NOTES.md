@@ -27,7 +27,31 @@ Switch: `MESH_COPILOT_MODELS_ENABLED`, off by default. The tools also need `MESH
 
 ## Decisions
 
-(Filled in as Shehbaz answers the stops.)
+Stop 1, answered 17 Dec 2026 (PROMPT-MESH4-PLUS.md §1):
+
+- **Tool list** approved as posted. The two existing write tools (`set_ai_and_costs` for the
+  recipe and caps) are registered, not duplicated: `config/tool-registry.ts` lists every tool once
+  with its plain name, level, change sentence and undo, and `mesh4-tools.spec.ts` checks it both
+  ways (no tool without a row, no row without a tool). The caps reach money.
+- **Test cost:** under $0.05 runs, $0.05 to $1 asks first ("Run it"), over $1 is refused
+  (`TEST_COST`, `testGate`). Sample 10 by default, 20 at most (`TEST_SAMPLE`). Creator only.
+- **Layout (1):** PL1 builds the parts layout. MESH4 keeps the AI and cost block a self-contained
+  component on the slot contract, with "Undo to last published" in its header. The section → part
+  map lives in one place, `models/part-screens.ts`, and the web reads it from
+  `GET v1/chatbots/:id/copilot-models/parts`, so PL1 and the Copilot can't disagree.
+- **Router off (2):** a model test or compare that needs a model the router doesn't serve yet is
+  refused before it runs, with the server's reason (`router_off`, MESH3-FX's approved line). Tests of
+  limits run now. Model tests need no MESH4 change once the router is on (spec: "router on plans").
+- **Per-part spend (3):** `see_costs` reads `model_calls.part` when RO1 H has added it (checked
+  in `information_schema`), else the grouped card ("Answering: knowledge, instructions, lists and
+  sessions together").
+- **Per month (4):** inside the one cost function, `WalletService.costEstimate`, with its basis
+  ("based on N replies in the last 30 days"). Under 20 replies it says so and shows no number.
+- **Window (5):** 30 days, worded "chats from the last 30 days". Asked for "last week", the Copilot
+  says what it will use.
+- **Bench (6):** "No test-bench score yet" where none. Per-model bench runs are a MESH5 note.
+- **Order:** MESH4's router-free parts first, then RO1 A–H in its own worktree, then PL1 on top of
+  this branch, then the router-on checks locally.
 
 ## Code map
 

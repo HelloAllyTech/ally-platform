@@ -431,11 +431,13 @@ export class AssistantCopilotBeforeAfterService {
   /**
    * MESH3: the same compare judge on one pair of replies, for the dress rehearsal (a bot before and
    * after conversion). Reported, never a gate. Paid as the caller's usage context says (the
-   * rehearsal's is Ally's); no card, no transcript, nothing stored here.
+   * rehearsal's is Ally's); no card, no transcript, nothing stored here. MESH4: a Copilot test
+   * passes `meter`, so its judge calls are charged like the before/after's.
    */
   async judgePair(
     chatbotId: string,
     pair: { change: string; question: string; before: string; after: string },
+    meter?: { creatorUserId: number; runId: string },
   ): Promise<{ verdict: BeforeAfterVerdict | null; reason: string | null }> {
     const template = await this.prompts.getPromptByCode(
       ASSISTANT_COPILOT_COMPARE.code,
@@ -456,6 +458,17 @@ export class AssistantCopilotBeforeAfterService {
       jsonMode: true,
       usageMetadata: { chatbotId },
     });
+    if (meter) {
+      await this.meter(
+        chatbotId,
+        meter.creatorUserId,
+        meter.runId,
+        2_200,
+        TASKS.COMPARE,
+        LlmTask.ASSISTANT_COPILOT_COMPARE,
+        result,
+      );
+    }
     return parseVerdict(result.text);
   }
 

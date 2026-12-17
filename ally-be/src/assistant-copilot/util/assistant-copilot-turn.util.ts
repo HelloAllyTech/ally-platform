@@ -49,6 +49,12 @@ export const ASSISTANT_COPILOT_TURN_RULES = [
 
 export const ASSISTANT_COPILOT_LOOKUP_TOOLS = new Set([
   'read_config',
+  // MESH4: they read figures and change nothing on the bot.
+  'see_model_options',
+  'see_costs',
+  'preview_cost',
+  'test_on_past_chats',
+  'compare_models',
   'list_knowledge',
   'read_knowledge',
   'research_knowledge',
@@ -82,6 +88,8 @@ export const ASSISTANT_COPILOT_EDIT_TOOLS = new Set([
   'edit_passage',
   'delete_passages',
   'archive_source',
+  // MESH4: proposes the published recipe back as a card.
+  'roll_back_ai',
 ]);
 
 export const ASSISTANT_COPILOT_ENDING_TOOLS = new Set([
@@ -223,6 +231,19 @@ export function describeAssistantCopilotAttempt(
       return 'A guided session check';
     case 'check_upgrade':
       return 'A template upgrade check';
+    // MESH4: model and cost (TEXTS-MESH4).
+    case 'see_model_options':
+      return 'Model options';
+    case 'see_costs':
+      return 'What it cost this month';
+    case 'preview_cost':
+      return 'Cost before and after';
+    case 'test_on_past_chats':
+      return 'Test on past chats';
+    case 'compare_models':
+      return 'Two models, head to head';
+    case 'roll_back_ai':
+      return 'Put back the published AI and cost settings';
     // RX1 C1: never the tool's name.
     // COPY: needs approval (RX1 C1)
     default:
