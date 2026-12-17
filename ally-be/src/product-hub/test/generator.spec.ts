@@ -8,6 +8,7 @@ import {
   HUB_AGENT_DEFAULTS,
 } from '../generator/generator.constants';
 import { HubGeneratorService } from '../generator/generator.service';
+import { HubModelsService } from '../hub-models';
 import type {
   DraftQuestion,
   GeneratedDraftRow,
@@ -175,7 +176,12 @@ class FakeStore {
 }
 
 function world(
-  opts: { on?: boolean; hub?: number[]; editors?: number[] } = {},
+  opts: {
+    on?: boolean;
+    hub?: number[];
+    editors?: number[];
+    models?: HubModelsService;
+  } = {},
 ) {
   const store = new FakeStore();
   (store as any).opportunities = jest.fn(async () => store.oppRows);
@@ -289,6 +295,7 @@ function world(
     strategy as never,
     strategyTools as never,
     web,
+    opts.models,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -581,6 +588,57 @@ describe('Hub agent generator (chunk 13g)', () => {
         (await w.service.tick(new Date('2026-12-21T05:00:00Z'))).started,
       ).toBeNull();
       expect(w.ai.start).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('12-17: Settings › Models', () => {
+    const modelsService = (stored: Record<string, string>) =>
+      new HubModelsService(
+        {
+          getRepository: () => ({
+            findOne: async () => ({ models: stored }),
+          }),
+        } as never,
+        {
+          resolve: async (o: { fallbackModel: string }) => ({
+            model: o.fallbackModel,
+          }),
+        } as never,
+        { getModels: async () => [] } as never,
+      );
+
+    it('sends each generator role the Hub drafter, its backup and their prices', async () => {
+      const w = world({ models: modelsService({ drafter: 'gpt-4.1-mini' }) });
+      await w.service.runNow(OWNER);
+      const body = w.posted[0];
+      expect(Object.keys(body.roles!)).toEqual([
+        'agent',
+        'namer',
+        'researcher',
+        'drafter',
+        'reviewer',
+      ]);
+      expect(body.roles!.drafter).toEqual({
+        model: 'gpt-4.1-mini',
+        backupModel: 'gemini-2.5-flash',
+      });
+      expect(body.prices!['gpt-4.1-mini']).toBeDefined();
+      expect(body.prices!['gemini-2.5-flash']).toBeDefined();
+    });
+
+    it("an empty setting sends today's models", async () => {
+      const w = world({ models: modelsService({}) });
+      await w.service.runNow(OWNER);
+      expect(w.posted[0].roles!.agent).toEqual({
+        model: 'gemini-3-flash-preview',
+        backupModel: 'gemini-2.5-flash',
+      });
+    });
+
+    it('without the service the body carries no roles (ally-ai keeps its defaults)', async () => {
+      const w = world();
+      await w.service.runNow(OWNER);
+      expect(w.posted[0].roles).toBeUndefined();
     });
   });
 

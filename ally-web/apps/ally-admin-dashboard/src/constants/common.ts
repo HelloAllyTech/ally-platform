@@ -1698,6 +1698,8 @@ export const ApiEndpoints = {
     SETTINGS: "/v1/product-hub/settings",
     // Chunk 13g: Settings › Hub agent, its runs, and the drafts it writes.
     SETTINGS_HUB_AGENT: "/v1/product-hub/settings/hub-agent",
+    /** 12-17: Settings › Models. */
+    SETTINGS_MODELS: "/v1/product-hub/settings/models",
     HUB_AGENT_RUNS: "/v1/product-hub/hub-agent/runs",
     HUB_AGENT_RUN: (id: string) => `/v1/product-hub/hub-agent/runs/${encodeURIComponent(id)}`,
     HUB_AGENT_QUESTIONS: "/v1/product-hub/hub-agent/questions",

@@ -15,9 +15,7 @@ import { AgentGatewayTokenService } from 'src/agent-gateway/agent-gateway-token.
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { modelPrices } from 'src/debrief/util/debrief-budget.util';
-import { LlmModelTier } from 'src/llm/constants/llm-tier.constants';
 import { LlmTargetResolverService } from 'src/llm/service/llm-target-resolver.service';
-import { providerForModel } from 'src/llm-agent/service/agent-llm.factory';
 import { LoggerService } from 'src/logger/logger.service';
 import {
   PRODUCT_HUB_GRADE_PIECE,
@@ -75,7 +73,11 @@ import {
   type HubWebResearchPort,
 } from './research-sources.service';
 import { WEB_SEARCH_USD, WEB_SEARCHES_PER_RUN } from './research-sources';
-import { HUB_GOOGLE_MODELS } from '../hub-models';
+import {
+  HUB_MODEL_DEFAULTS,
+  HubModelsService,
+  pickHubModel,
+} from '../hub-models';
 import {
   GRADE_SCHEMA,
   QUESTIONS_SCHEMA,
@@ -202,13 +204,6 @@ export function pieceStatus(p: {
   return p.waits ? 'waiting' : 'next';
 }
 
-/** A critic model on another provider than the drafter's (CONTEXT rule 10 of the port). */
-const OTHER_PROVIDER_CRITIC: Record<string, string> = {
-  openai: 'gemini-2.5-flash',
-  gemini: 'gpt-4.1-mini',
-  anthropic: 'gpt-4.1-mini',
-};
-
 /**
  * The Opportunity case interview (chunk 06, HP4). ally-be holds every piece of interview state:
  * runs and question cards. Each run of the Idea agent (ally-ai) starts from these tables, so a card
@@ -242,6 +237,8 @@ export class InterviewService {
     @Optional()
     @Inject(PRD_DOCUMENT_HOOK)
     private readonly prdDocument?: PrdDocumentHook,
+    /** 12-17: Settings › Models (absent in older specs: today's models). */
+    @Optional() private readonly models?: HubModelsService,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -1393,24 +1390,17 @@ export class InterviewService {
       GRADE_SCHEMA.schema,
       8000,
     );
-    const writerProvider = providerForModel(questions.model);
-    // Chunk 10q, Google models only (owner, 12-10): the critic stays on Gemini, independent of
-    // the drafter by model rather than provider. Any other provider keeps the old rule.
-    const googleOnly =
-      writerProvider === 'gemini' &&
-      providerForModel(critic.model) === 'gemini';
-    if (googleOnly && critic.model === questions.model) {
+    // Grading stays independent of writing by model (ally-ai's `critic_independence: model`):
+    // when the critic resolved to the drafter's model (a prompt's own model can do that), it takes
+    // the next Hub role model that differs, and gets no backup.
+    if (critic.model === questions.model) {
+      const roles = this.models
+        ? await this.models.roles()
+        : HUB_MODEL_DEFAULTS;
       critic.model =
-        questions.model === HUB_GOOGLE_MODELS.CRITIC
-          ? HUB_GOOGLE_MODELS.DRAFTER
-          : HUB_GOOGLE_MODELS.CRITIC;
-      critic.backup_model = null;
-    } else if (
-      !googleOnly &&
-      writerProvider &&
-      providerForModel(critic.model) === writerProvider
-    ) {
-      critic.model = OTHER_PROVIDER_CRITIC[writerProvider] ?? critic.model;
+        [roles.critic, roles.drafter, roles.backup].find(
+          (m) => m !== questions.model,
+        ) ?? critic.model;
       critic.backup_model = null;
     }
     // Chunk 10o: a deep pass may search the web (at most WEB_SEARCHES_PER_RUN searches), on the
@@ -1464,9 +1454,10 @@ export class InterviewService {
       settings: {
         agent,
         usage_task: spec.usageTask,
-        // Google only: the critic is independent by model (ally-ai `critic_independence`).
-        writer_provider: googleOnly ? null : (writerProvider ?? null),
-        critic_independence: googleOnly ? 'model' : 'provider',
+        // 12-17: the critic is independent by model (ally-ai `critic_independence`), whichever
+        // providers Settings › Models picks.
+        writer_provider: null,
+        critic_independence: 'model',
         // 12-15: more room to look further than the sweep (was 8).
         researcher_max_steps: RESEARCHER_MAX_STEPS,
         precheck_max_steps: 5,
@@ -1501,21 +1492,13 @@ export class InterviewService {
     if (!system.trim()) throw new Error(`No text for prompt ${promptCode}.`);
     // Chunk 10q, Google models only: every Hub interview role names its Gemini model, which beats
     // a prompt row's model (the resolver's REQUEST layer). The critic names its own.
-    const model =
-      taskId === INTERVIEW_TASK_IDS.CRITIC
-        ? HUB_GOOGLE_MODELS.CRITIC
-        : HUB_GOOGLE_MODELS.DRAFTER;
-    const target = await this.resolver.resolve({
+    // 12-17: the prompt's model, else Settings › Models' role, else today's; the backup from
+    // Settings › Models (none when it is the same model).
+    const target = await pickHubModel(this.models, {
       taskId,
-      tier: LlmModelTier.FAST,
+      role: taskId === INTERVIEW_TASK_IDS.CRITIC ? 'critic' : 'drafter',
       promptCode,
-      model,
-      fallbackModel: HUB_GOOGLE_MODELS.BACKUP,
     });
-    const backup =
-      target.tierModel && target.tierModel !== target.model
-        ? target.tierModel
-        : null;
     return {
       task_id: taskId,
       prompt_code: promptCode,
@@ -1523,7 +1506,7 @@ export class InterviewService {
       schema_name: schemaName,
       answer_schema: schema,
       model: target.model,
-      backup_model: backup,
+      backup_model: target.backup,
       max_tokens: maxTokens,
     };
   }

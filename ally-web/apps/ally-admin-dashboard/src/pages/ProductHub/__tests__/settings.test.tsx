@@ -88,12 +88,12 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
     open("people");
     const nav = screen.getByRole("navigation");
     expect(nav.textContent).toBe(
-      "People & decisionsPieces & criteriaTypesHub agentOld Roadmap import",
+      "People & decisionsPieces & criteriaTypesHub agentModelsOld Roadmap import",
     );
-    expect(within(nav).getAllByRole("link")).toHaveLength(5);
+    expect(within(nav).getAllByRole("link")).toHaveLength(6);
   });
 
-  it("chunk 13g: the Hub agent tab is only for people who edit Settings", () => {
+  it("chunk 13g, 12-17: the Hub agent and Models tabs are only for people who edit Settings", () => {
     open("people", false);
     const nav = screen.getByRole("navigation");
     expect(nav.textContent).toBe("People & decisionsPieces & criteriaTypesOld Roadmap import");
@@ -124,6 +124,7 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
       "Pieces & criteria",
       "Types",
       "Hub agent",
+      "Models",
       "Strategy",
       "Interviews",
       "Updates",

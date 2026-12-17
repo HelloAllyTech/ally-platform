@@ -369,14 +369,26 @@ def test_submit_drafts_never_offered_to_a_model():
     assert "submit_drafts" not in {t.name for t in read_tools(run)}
 
 
-def test_google_models_only_whatever_ally_be_sends():
+def test_runs_the_models_ally_be_picks():
+    """12-17: Settings › Models picks the model; any provider, no longer Gemini only."""
     req = GeneratorRunRequest.model_validate(
-        week(
-            roles={"drafter": {"model": "gpt-4.1", "backupModel": "claude-sonnet-4-5"}}
-        )
+        week(roles={"drafter": {"model": "gpt-4.1", "backupModel": "gemini-2.5-flash"}})
     )
     spec = role_spec(req, "drafter")
-    assert spec.model.startswith("gemini") and spec.backup_model.startswith("gemini")
+    assert spec.model == "gpt-4.1" and spec.backup_model == "gemini-2.5-flash"
+
+
+def test_no_backup_when_ally_be_sends_none():
+    req = GeneratorRunRequest.model_validate(
+        week(roles={"namer": {"model": "gemini-2.5-flash", "backupModel": None}})
+    )
+    assert role_spec(req, "namer").backup_model is None
+
+
+def test_defaults_when_ally_be_sends_no_roles():
+    spec = role_spec(GeneratorRunRequest.model_validate(week()), "agent")
+    assert spec.model == "gemini-3-flash-preview"
+    assert spec.backup_model == "gemini-2.5-flash"
 
 
 def test_contract_round_trip_and_exploration_share():

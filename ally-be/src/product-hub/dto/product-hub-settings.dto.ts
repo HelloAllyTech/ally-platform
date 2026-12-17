@@ -360,3 +360,34 @@ export class ProductHubCreateTypeDto {
   @Type(() => ProductHubTypeCellDto)
   cells!: ProductHubTypeCellDto[];
 }
+
+/** 12-17: Settings › Models. A model id from the Language Models list; `null` or `''` clears it. */
+export class ProductHubModelsDto {
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'Drafter: interviews, the Hub agent, the composer, capture, the PRD writer and the weekly generator',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  drafter?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Critic: grading; must differ from the drafter',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  critic?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Backup: the one retry when a model call fails',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  backup?: string | null;
+}

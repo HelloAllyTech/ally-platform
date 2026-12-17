@@ -123,8 +123,30 @@ export interface HubMatrixCell {
   requirement: HubRequirement;
 }
 
+/** 12-17: a Hub role whose model Settings › Models picks. */
+export type HubModelRole = "drafter" | "critic" | "backup";
+
+export interface HubModelChoice {
+  model: string;
+  label: string;
+  provider: string;
+}
+
+/** 12-17: Settings › Models: each role's model (defaults filled in) and what may be picked. */
+export interface HubModelsView {
+  drafter: string;
+  critic: string;
+  backup: string;
+  /** Roles someone picked; the rest read `defaults`. */
+  picked: HubModelRole[];
+  defaults: Record<HubModelRole, string>;
+  choices: HubModelChoice[];
+}
+
 export interface HubSettings {
   canEdit: boolean;
+  /** 12-17: Settings › Models. Older ally-be: absent. */
+  models?: HubModelsView;
   /** Chunk 13g: Settings › Hub agent (off by default). Older ally-be: absent. */
   hubAgent?: HubAgentSettings;
   general: {
@@ -195,6 +217,15 @@ export const productHubApi = baseAPI.injectEndpoints({
         url: ApiEndpoints.PRODUCT_HUB.SETTINGS_PEOPLE_OPTIONS,
         method: HttpMethod.GET,
       }),
+    }),
+    /** 12-17: `null` puts a role back on its default. */
+    updateHubModels: builder.mutation<HubModelsView, Partial<Record<HubModelRole, string | null>>>({
+      query: body => ({
+        url: ApiEndpoints.PRODUCT_HUB.SETTINGS_MODELS,
+        method: HttpMethod.PATCH,
+        body,
+      }),
+      invalidatesTags: onSuccess,
     }),
     updateHubGeneral: builder.mutation<
       unknown,
@@ -334,6 +365,7 @@ export const {
   useUpdateHubPieceMutation,
   useSaveHubCriteriaMutation,
   useSaveHubMatrixMutation,
+  useUpdateHubModelsMutation,
 } = productHubApi;
 
 /** The message an ally-be refusal carries (written for the person editing), or a fallback. */

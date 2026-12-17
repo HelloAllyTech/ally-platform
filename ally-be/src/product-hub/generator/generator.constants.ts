@@ -262,3 +262,12 @@ export const GENERATOR_WEB_TASK_ID = 'product-hub-generator-web';
 export const HUB_AGENT_AUTHOR = 'Hub agent';
 /** The Hub agent's sections of an accepted PRD name no person: no user has id 0. */
 export const HUB_AGENT_EDIT_USER_ID = 0;
+
+/** 12-17: the generator's model roles in ally-ai (`ROLE_DEFAULTS` in runtime.py), each on the Hub's drafter. */
+export const GENERATOR_MODEL_ROLES = [
+  'agent',
+  'namer',
+  'researcher',
+  'drafter',
+  'reviewer',
+] as const;

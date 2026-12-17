@@ -35,7 +35,11 @@ import {
   type OwnerDecisionStorePort,
 } from '../owner-decisions/owner-decisions.store';
 import { ProductHubAccessService } from '../service/product-hub-access.service';
-import { GENERATOR_AI, type GeneratorAiPort } from './generator-ai.client';
+import {
+  GENERATOR_AI,
+  type GenerationRunRequest,
+  type GeneratorAiPort,
+} from './generator-ai.client';
 import type { HubGeneratorGatewayPort } from './generator-gateway.port';
 import { GENERATOR_WEB, type GeneratorWebPort } from './generator-web';
 import {
@@ -43,6 +47,7 @@ import {
   GENERATOR_PRD_SECTIONS,
   GENERATOR_TICK,
   GENERATOR_TOOLS,
+  GENERATOR_MODEL_ROLES,
   GENERATOR_TOOL_DEFS,
   SOURCE_TOOL,
   type GenerationTrigger,
@@ -69,6 +74,8 @@ import {
   type GeneratorStorePort,
   type SourceItem,
 } from './generator.store';
+import { HubModelsService, pickHubModel } from '../hub-models';
+import { modelPrices } from 'src/debrief/util/debrief-budget.util';
 
 const OFF = 'The Product Hub is not available for your account.';
 const NOT_FOUND = 'That draft does not exist.';
@@ -149,6 +156,8 @@ export class HubGeneratorService
     private readonly strategy?: StrategyLinkPort,
     @Optional() private readonly strategyTools?: StrategyToolsService,
     @Optional() @Inject(GENERATOR_WEB) private readonly web?: GeneratorWebPort,
+    /** 12-17: Settings › Models (absent in older specs: ally-ai's own models). */
+    @Optional() private readonly models?: HubModelsService,
   ) {}
 
   onModuleInit(): void {
@@ -367,6 +376,7 @@ export class HubGeneratorService
         prdSections: [...GENERATOR_PRD_SECTIONS],
         // Someone pressed Run now: look again even when nothing new came in.
         freshLook: trigger === 'manual',
+        ...(await this.roleModels()),
       });
     } catch (e) {
       await this.store.finishRun(run.id, {
@@ -1198,5 +1208,29 @@ export class HubGeneratorService
       throw new ConflictException(
         'That draft is no longer waiting for a decision.',
       );
+  }
+
+  /**
+   * 12-17: each generator role's model and backup (the prompt's model, else Settings › Models'
+   * drafter) and their prices, so ally-ai runs what the Hub picked rather than its own list.
+   * Absent the service (older specs) the body carries none and ally-ai uses its defaults.
+   */
+  private async roleModels(): Promise<
+    Pick<GenerationRunRequest, 'roles' | 'prices'>
+  > {
+    if (!this.models) return {};
+    const roles: NonNullable<GenerationRunRequest['roles']> = {};
+    for (const role of GENERATOR_MODEL_ROLES) {
+      const pick = await pickHubModel(this.models, {
+        taskId: `product-hub-generator-${role}`,
+        role: 'drafter',
+        promptCode: `product_hub_generator_${role}`,
+      });
+      roles[role] = { model: pick.model, backupModel: pick.backup };
+    }
+    const prices = modelPrices(
+      Object.values(roles).flatMap((r) => [r.model, r.backupModel]),
+    );
+    return { roles, prices };
   }
 }
