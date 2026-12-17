@@ -55,12 +55,34 @@ Stop 1, answered 17 Dec 2026 (PROMPT-MESH4-PLUS.md §1):
 
 ## Code map
 
-(Written at the end.)
+| What | Where |
+|---|---|
+| The switch | `MESH_COPILOT_MODELS_ENABLED` (`chatbot/safety/switches.ts` `meshCopilotModels`), read by `models/copilot-models.ts` with the recipe and wallet switches; `/v1/platform/switches` reports it |
+| One tool registry | `assistant-copilot/config/tool-registry.ts`: every tool once (plain name, level, change sentence, undo, AI task). `test/mesh4-tools.spec.ts` checks it both ways |
+| The tools | `models/copilot-models.tools.ts` (definitions), `models/copilot-models.service.ts` (model options, costs, cost preview, test on past chats, compare, roll back), offered from `assistant-copilot-tools.service.ts` only while the switch is on |
+| The one map | `models/part-screens.ts` (`partForScreen`, `partScreens`), served at `GET v1/chatbots/:id/copilot-models/parts`; the orchestrator adds `part="…"` to `<where>` (`openPartAttr`) |
+| Cost | `WalletService.costEstimate` (per reply and per month, with its basis; under 20 replies no number). Per part from `model_calls.part` (RO1 H) when the column exists, else the grouped card |
+| Tests on past chats | the rehearsal's own `sampleCount` / `sampleMessages` (30 days), answered read-only, judged by `judgePair`; the gate `TEST_COST` / `TEST_SAMPLE` |
+| Web | `components/assistant-copilot/AiCostCardView.tsx` (cards), `pages/AssistantHome/sections/AiAndCostPart.tsx` ("Undo to last published" in the header), `copy/mesh4.ts` |
+| Request set | `evals/mesh4-copilot-cases.json` (42 cases, en/hi/Hinglish), `evals/mesh4-copilot-evals.spec.ts`, recorder `scripts/ox1-copilot-evals.mjs --cases mesh4` |
 
 ## How to test
 
-(Written at the end.)
+1. Unit: `cd ally-be && npx jest src/assistant-copilot src/llm src/billing`; web `npx vitest run --config apps/ally-admin-dashboard/vite.config.ts apps/ally-admin-dashboard/src/components/assistant-copilot apps/ally-admin-dashboard/src/pages/AssistantHome`.
+2. Locally on the compiled build (`nest build && node dist/main`) with `MESH_COPILOT_MODELS_ENABLED`, `MESH_RECIPE_ENABLED` and `MESH_WALLET_ENABLED` true in your own `.env`: open an MT bot, Settings → AI and cost (each part's block has "Undo to last published"), then in the Copilot ask "what does this bot cost?", "show cheaper models for knowledge", "try it on past chats". Check at 1440, 1024 and 390.
+3. Request set: `node scripts/ox1-copilot-evals.mjs --cases mesh4 --chatbot <MT bot>` then the spec scores the recording (keep recordings out of the repo).
+
+## Results so far (17 Dec, router off)
+
+- Browser on the compiled build: the AI and cost block and the cost card render at 1440, 1024 and 390, no console errors, no sideways scroll; Undo with nothing changed says "Already the same as what's published."
+- Request set: 26 of 42 pass. The 16 misses are mostly the part on the Knowledge screen ("this" read as the whole bot) and a few turns with no tool call. "This" = the open part was my default, approved with the rest on 17 Dec; 47afd9e87a tells the model the open part. Re-record after the merge.
+- Found: while the setup interview is unfinished, the Copilot steers cost and model questions back to setup (interview mode). Not changed here; a note for the interview's owner.
+- Per-part cost: RO1 H (`b2930d0a68`) adds `model_calls.part`. Calls before it have no part, so the first month's split adds up to less than the total. The total comes from the ledger and stays right; only the split is partial until a full month has passed.
 
 ## Router-on cases still to run
 
-(Listed at the end; every router-on case is "not run" until M12-2 is fixed.)
+- A model test and compare on past chats (cost shown first; under $0.05 runs, to $1 asks).
+- A model change through the Copilot, then roll back.
+- Cost by part with `model_calls.part` filled by live replies.
+- MESH3's four checks (RO1 notes).
+- Crisis suite and RX1 risk set 3 of 3 in every language with the router on.
