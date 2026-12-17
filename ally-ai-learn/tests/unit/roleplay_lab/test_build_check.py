@@ -97,9 +97,17 @@ def test_a_check_past_the_time_limit_is_stopped_with_its_output(
     assert check["code"] == "LAB-011"
 
 
-def test_the_check_runs_without_the_servers_case_tuning(monkeypatch):
-    """A build's copy keeps the unit tests it started with; the check plays no
-    cases, so the server's tuning of how many run at once must not reach it."""
+def test_the_check_runs_with_the_default_case_tuning(monkeypatch, tmp_path):
+    """A build's copy keeps the unit tests it started with, and its own .env
+    carries the server's tuning; the check plays no cases, so it runs with the
+    default, which an environment variable sets over the .env file."""
     monkeypatch.setenv("ROLEPLAY_LAB_BUILD_CASE_CONCURRENT", "6")
     monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILD_CASE_CONCURRENT", 6)
-    assert "ROLEPLAY_LAB_BUILD_CASE_CONCURRENT" not in builds._check_env(None)
+    assert builds._check_env(None)["ROLEPLAY_LAB_BUILD_CASE_CONCURRENT"] == "12"
+    # The environment wins over a copy's .env file.
+    from app.core.config import Settings
+
+    (tmp_path / ".env").write_text("ROLEPLAY_LAB_BUILD_CASE_CONCURRENT=6\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ROLEPLAY_LAB_BUILD_CASE_CONCURRENT", "12")
+    assert Settings().ROLEPLAY_LAB_BUILD_CASE_CONCURRENT == 12

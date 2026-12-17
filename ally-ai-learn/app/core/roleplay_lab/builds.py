@@ -982,12 +982,14 @@ def _pid_alive(pid: int) -> bool:
 
 
 def _check_env(model: Optional[str]) -> Dict[str, str]:
-    """The check's environment: the agent's, less the server's own tuning of
-    how many cases the agent plays at once. The check plays no cases, and a
+    """The check's environment: the agent's, with how many cases the agent
+    plays at once set back to its default. The check plays no cases, and a
     build's copy holds the unit tests as they were when it started, which may
-    expect the default."""
+    expect the default; the copy's own ``.env`` carries the server's tuning,
+    so the default is set here, where it wins over that file."""
     env = _agent_env(model)
-    env.pop("ROLEPLAY_LAB_BUILD_CASE_CONCURRENT", None)
+    default = type(settings).model_fields["ROLEPLAY_LAB_BUILD_CASE_CONCURRENT"]
+    env["ROLEPLAY_LAB_BUILD_CASE_CONCURRENT"] = str(default.default)
     return env
 
 
