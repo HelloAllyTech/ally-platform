@@ -131,6 +131,13 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
     outputPer1MUsd: 8,
     cachedInputPer1MUsd: 0.5,
   },
+  // 12-17: TypeSafe's Jev decision model through OpenRouter (`/systemone`), which
+  // answers as `typesafe/jev-<version>`. Priced at the upstream rate OpenRouter reports
+  // (about 2x what it bills today), so the estimate never undercounts; output is free.
+  'typesafe/jev': {
+    inputPer1MUsd: 0.042,
+    outputPer1MUsd: 0,
+  },
   'gpt-4.1-mini': {
     inputPer1MUsd: 0.4,
     outputPer1MUsd: 1.6,

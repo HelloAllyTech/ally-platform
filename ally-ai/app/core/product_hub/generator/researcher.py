@@ -27,6 +27,7 @@ from app.core.agent_parts.researcher import (
     ToolSpec,
     research,
 )
+from app.core.product_hub.generator.decisions import BUG_HELD
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.signals import (
     CONTEXT_TOOLS,
@@ -97,8 +98,9 @@ def build_researcher_graph(run: HubRun):
         # Every theme may be researched: a theme below the bar can reach it with what
         # the tools find (that is how bug findings, UX signals and issues count). Over
         # the bar first, then the closest to it.
+        # A theme held as a bug (decisions.py) is Bug Hunter's: never researched.
         eligible = sorted(
-            themes,
+            (k for k in themes if not themes[k].get("heldAsBug")),
             key=lambda k: (
                 not themes[k].get("meetsBar"),
                 -((themes[k].get("counts") or {}).get("signals") or 0),
@@ -187,7 +189,11 @@ def build_researcher_graph(run: HubRun):
             sigs = list(theme["signals"].values()) + [
                 f for f in kept if f.get("bears") != "contradicts"
             ]
-            missing = meets_bar(sigs, req.evidence_bar)
+            missing = (
+                BUG_HELD
+                if theme.get("heldAsBug")
+                else meets_bar(sigs, req.evidence_bar)
+            )
             out[key] = {
                 **theme,
                 "counts": bar_counts(sigs),
