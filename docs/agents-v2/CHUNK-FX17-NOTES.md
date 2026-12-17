@@ -26,11 +26,21 @@ Off Docker, own ports and database. ally-be `node dist/main` on :8017; Postgres 
 
 ## Patch notes for RO1's area
 
-(Added per cause.)
+### D. Model end dates and the stuck reply-check model (T16-12): patch notes for RO1's area
+
+Waiting on Shehbaz (brief §4: RO1's area is a pause point). Deadline 14 Jan 2027 (`gpt-4o-mini`'s end date). FX17 changed none of these files.
+
+| # | Change | Files (RO1's) | Guard |
+|---|---|---|---|
+| D1 | Each allowlisted model gets `retiresOn` (ISO date, from the provider's notice; `gpt-4o-mini`: 2027-01-14). The hourly router check logs a warning, and alerts once a day, for any model in use that retires within 60 days. The admin Model map shows "Retires {date}" on every row whose model has one | the model allowlist / catalogue under `ally-be/src/llm/`, the hourly router check, `ally-ai/app/core/llm/` (it already logs the date for `gpt-4o-mini`; read it from the catalogue instead) | A spec that walks every job default (`ROUTER_TABLE`), every `SAFETY_CATALOGUE` job's model and every stored bot recipe shape, and fails if any uses a model retiring within 30 days of the test's run date |
+| D2 | The reply check (`output-screen`) reads its model the way the crisis jobs do: `OutputScreenService` asks the bot's route ticket for its safety model (`resolveSafetyModels`, passed checks only) and passes it to `LlmCompletionService.complete`. Then `SAFETY_CATALOGUE`'s `reply-check` becomes `overridable: true` (FX17 owns that one line in `recipe/safety-catalogue.ts` and will flip it in the same PR as RO1's wiring, never before) | `llm/router/route-ticket.service.ts`, `LlmCompletionService` (a `model` the caller may pass for safety jobs only), `chatbot/safety/output-screen.service.ts` | A spec: a staff model with a passed check reaches the output screen's completion call; one without a passed check doesn't |
+| D3 | Move the reply check off `gpt-4o-mini` through the guarded path (`SafetyModelService`: crisis suite in every language, then apply). FX17 benches the candidates on the reply-check set and gives Shehbaz the scores and cost; **he picks**. Not run yet: the bench needs ally-ai on :3017 and costs money (estimate before running; stop above $0.25) | none (the guarded path exists) | The guarded path's own crisis suite |
+| D4 | The similarity threshold belongs to the embedding model in the catalogue, not a global constant. Calibrate `text-embedding-3-large` on the existing answer set (estimate first; stop above $0.25). Until it has a threshold, the re-read offer hides 3-large with the server's reason | the embedding catalogue under `llm/`; the re-read offer in `llm/router/recipe/` (FX17's: hides 3-large by the catalogue's missing threshold) | A spec: every embedding model offered for re-reading has a threshold |
+
 
 ## Decisions taken on the brief's defaults
 
-(Added per cause.)
+- **D5 (saved part models with routing off): accept and save.** The router being off is no longer a reason a part's model can't be chosen; the part says "Takes effect when model routing is on." from the server's `waitsFor`. `not_routed` and `unpriced` still block. The Copilot's change card gets the same line with F3's card work.
 
 ## Found on the way (not FX17's)
 

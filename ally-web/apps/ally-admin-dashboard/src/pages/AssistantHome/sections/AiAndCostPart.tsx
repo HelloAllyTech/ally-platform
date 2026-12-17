@@ -157,6 +157,12 @@ const PartBlock: React.FC<{
       <p className="ally-body" data-testid={`${testId}-model`}>
         {C.model}: {modelLine}
       </p>
+      {part.waitsFor === "routing" && part.setting?.model && (
+        // FX17 D5: saved, and waits for routing (the server's `waitsFor`).
+        <p className="ally-field__hint" data-testid={`${testId}-waits`}>
+          {C.waitsForRouting}
+        </p>
+      )}
       {part.setting?.when && (
         <p className="ally-body">
           {C.when}: {C.whenOptions[part.setting.when]}
@@ -207,6 +213,11 @@ const PartBlock: React.FC<{
           {pickReasonFor(part, data) && (
             <p className="ally-field__hint" data-testid={`${testId}-pick-reason`}>
               {C.pickReason[pickReasonFor(part, data)!]}
+            </p>
+          )}
+          {!pickReasonFor(part, data) && part.waitsFor === "routing" && (
+            <p className="ally-field__hint" data-testid={`${testId}-waits-hint`}>
+              {C.waitsForRouting}
             </p>
           )}
           <Select

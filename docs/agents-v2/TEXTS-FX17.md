@@ -43,3 +43,13 @@ Hindi and Hinglish for A9–A12: to follow once the English is approved (the Cre
 
 Removed from the "don't know" reply: the self-harm footer ("If you're thinking of harming yourself…"). The crisis check decides that footer, never the reply type (C5).
 
+## D. Models
+
+| Id | Where | Text |
+|---|---|---|
+| D1 | Builder: a part's AI and cost, a model chosen while routing is off (the brief's own words) | "Takes effect when model routing is on." |
+| D2 | Ally staff: Models & routing → Safety models, the opening line (CL-9) | "The models that spot someone in crisis and check each reply on this bot. To change one, pick a model: the crisis tests run in every language the bot uses, and nothing changes unless they all pass." |
+| D3 | Ally staff: Safety models, routing off (the brief's own words) | "Turn the router on in Models & routing to change this." |
+
+The builder's own lines ("Set by Ally…", "Models can change once Ally turns on model routing.") stay for builders; staff no longer see them.
+

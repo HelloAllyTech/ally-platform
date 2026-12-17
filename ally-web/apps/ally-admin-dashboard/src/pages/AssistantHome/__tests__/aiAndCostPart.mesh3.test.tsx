@@ -94,17 +94,38 @@ describe("MESH3 AI and cost block", () => {
     );
   });
 
-  it("says why a model can't be chosen while routing is off (MESH3-FX D)", () => {
+  it("FX17 D5: with routing off a model can still be chosen, and says it takes effect later", () => {
     h.recipe = {
       ...VIEW,
       parts: VIEW.parts.map((p: any) =>
-        p.ref === "knowledge" ? { ...p, pickReason: "router_off" } : p,
+        p.ref === "knowledge" ? { ...p, pickReason: null, waitsFor: "routing" } : p,
       ),
     };
     render(<AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />);
     fireEvent.click(screen.getByTestId("ai-and-cost-knowledge-change"));
-    expect(screen.getByTestId("ai-and-cost-knowledge-pick-reason").textContent).toBe(
-      "Models can change once Ally turns on model routing.",
+    expect(screen.queryByTestId("ai-and-cost-knowledge-pick-reason")).toBeNull();
+    expect(screen.getByTestId("ai-and-cost-knowledge-waits-hint").textContent).toBe(
+      "Takes effect when model routing is on.",
+    );
+  });
+
+  it("FX17 D5: a model saved while routing is off says it waits", () => {
+    h.recipe = {
+      ...VIEW,
+      parts: VIEW.parts.map((p: any) =>
+        p.ref === "knowledge"
+          ? {
+              ...p,
+              waitsFor: "routing",
+              setting: { model: "openai/gpt-5.4" },
+              effective: { model: "openai/gpt-5.4", source: "part" },
+            }
+          : p,
+      ),
+    };
+    render(<AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />);
+    expect(screen.getByTestId("ai-and-cost-knowledge-waits").textContent).toBe(
+      "Takes effect when model routing is on.",
     );
   });
 

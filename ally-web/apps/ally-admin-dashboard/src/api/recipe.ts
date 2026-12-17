@@ -33,6 +33,8 @@ export interface PartAiView {
   effective: { model: string | null; source: ModelSource };
   /** MESH3-FX D: why its own model can't be chosen now, or null. */
   pickReason: PickReason | null;
+  /** FX17 D5: a saved model takes effect once model routing is on ("routing"); null: now. */
+  waitsFor?: "routing" | null;
   /** Null for anyone but the bot's creator (only the payer sees amounts). */
   costPerReplyMicros: number | null;
   pricedOn: string;

@@ -17,6 +17,11 @@ export const MESH3_COPY = {
       not_routed: "This part doesn't go through model routing yet.",
       unpriced: "No price yet, so it can't be chosen.",
     } as Record<string, string>,
+    /**
+     * FX17 D5 (the brief's default decision): a model chosen while routing is off is saved and
+     * waits. Approved by Shehbaz 17 Dec (TEXTS-FX17 D1).
+     */
+    waitsForRouting: "Takes effect when model routing is on.",
     /** MESH3-FX A/D: the block couldn't be read while its switch is on. */
     loadFailed: "Something went wrong on our side. Please try again.",
     standard: "Standard (Ally chooses)",
@@ -80,6 +85,13 @@ export const MESH3_COPY = {
     apply: "Put it live",
     /** MESH3-FX C (TEXTS-MESH3 §7, proposed). */
     notOverridable: "Ally can't change this safety model yet.",
+    /**
+     * FX17 D6 (CL-9): this screen is Ally staff's, so it names what to do, not "only Ally".
+     * Approved by Shehbaz 17 Dec (TEXTS-FX17 D2, D3).
+     */
+    staffLede:
+      "The models that spot someone in crisis and check each reply on this bot. To change one, pick a model: the crisis tests run in every language the bot uses, and nothing changes unless they all pass.",
+    staffRouterOff: "Turn the router on in Models & routing to change this.",
     applied: "Live since {date}, set by {person}",
     reset: "Back to Ally's model",
     history: "Past tests",

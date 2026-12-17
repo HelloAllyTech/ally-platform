@@ -36,3 +36,13 @@ Brief `chunk-fx17.md`. One row per sheet ID: cause, fix, guard, how it was teste
 | **M12-19** (safe side): a plain question on a blocked turn after a crisis gets the crisis reply again | The blocked turn's history check alone said "at risk" | The follow-up window is the one rule: inside it, a message that checks clean on its own gets the limit reply (which carries the helplines), not the whole crisis reply again. A new crisis message still gets it; outside the window, and on an abuse block (empty notice), the history alone still sends it | `chatbot-engine-blocked-crisis.spec.ts` (3 new): plain question in the window, new crisis in the window, no crisis reply in the window. The first fails with the rule switched off | Unit specs |
 | **W4** | The support box named Childline 1098 for a bot about children; the crisis reply didn't | `crisisReply` and the C3 follow-up take `aboutChildren` | `support-numbers.spec.ts`: box = crisis reply for every case, no exception | Unit specs |
 
+## D. Model end dates and the stuck reply-check model
+
+**Cause.** D1–D4 sit in `ally-be/src/llm/` and `ally-ai/app/core/llm/`, RO1's while RO1 runs: patch notes in `CHUNK-FX17-NOTES.md`, waiting on Shehbaz (do after RO1 merges, or hand to RO1). The two parts in FX17's area: the part view (`llm/router/recipe/`) refused every model while the router was off, and the staff Safety models screen used the builder's "only Ally" wording.
+
+| Finding | Cause | Fix | Guard | Re-test |
+|---|---|---|---|---|
+| **T16-12** (D1–D4) | No end dates in the catalogue; the reply check doesn't read the safety catalogue | Patch notes for RO1 (D1 end dates + CI guard, D2 output screen wiring then `overridable: true`, D3 bench for Shehbaz to pick, D4 per-model thresholds) | (in the notes) | — |
+| **MESH3-FX open item** (D5): a part model can't be saved with routing off | `partPickReason` and the models list turned "router off" into "can't be chosen" | Router off is no longer a block: the part view carries `waitsFor: 'routing'`, and the block says "Takes effect when model routing is on." `not_routed` and `unpriced` still block | `server-decides.spec.ts`: router off is not a pick reason; `waitsFor` follows the switch. `aiAndCostPart.mesh3.test.tsx`: the picker offers models with routing off and shows the line; a saved model shows it | Unit and component tests |
+| **CL-9**: staff read "only Ally can change" | The staff panel reused the builder's copy | Staff lede and "Turn the router on in Models & routing to change this." (TEXTS D2, D3) | `safetyModelsStaff.test.tsx`: no "only Ally" on the staff screen; the router-off line names the action | Component test |
+

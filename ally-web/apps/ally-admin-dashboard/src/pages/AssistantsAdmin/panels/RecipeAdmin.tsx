@@ -22,7 +22,6 @@ import { MESH3_COPY } from "../../AssistantHome/copy/mesh3";
 import { moneyMicros, plural } from "../../Credits/format";
 
 const G = MESH3_COPY.guard;
-const S = MESH3_COPY.safety;
 const R = MESH3_COPY.rehearsal;
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -45,7 +44,7 @@ export const SafetyModelsPanel: React.FC = () => {
   const botId = raw.match(UUID)?.[0] ?? null;
   return (
     <section data-testid="safety-models-panel">
-      <p className="aa__lede">{S.locked}</p>
+      <p className="aa__lede">{G.staffLede}</p>
       <Input
         aria-label="Good Bot link or id"
         placeholder="Good Bot link or id"
@@ -142,7 +141,9 @@ const SafetyJob: React.FC<{
         <p className="ally-field__hint" data-testid={`safety-job-${job.job}-reason`}>
           {job.reason === "not_overridable"
             ? G.notOverridable
-            : MESH3_COPY.part.pickReason[job.reason]}
+            : job.reason === "router_off"
+              ? G.staffRouterOff
+              : MESH3_COPY.part.pickReason[job.reason]}
         </p>
       )}
       {changing && (
