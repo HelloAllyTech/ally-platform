@@ -3695,7 +3695,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'The bench for trying a model (a fixed one-word prompt) or an edited, unsaved prompt ' +
       'against a sample input on a chosen catalog model, before saving it. Nothing is stored; ' +
-      'replies are capped at 1,024 tokens for prompt tests.',
+      'replies are capped at 1,024 tokens for prompt tests. An OpenRouter row (12-17) is tested ' +
+      "through OpenRouter with Ally's key, as its real calls run.",
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'chosen in the UI',
