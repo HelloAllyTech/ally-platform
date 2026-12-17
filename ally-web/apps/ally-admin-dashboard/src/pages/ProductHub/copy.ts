@@ -2772,6 +2772,43 @@ export const ownerDecisionCopy = {
  * proposes Opportunities as draft PRDs with questions; the product owners decide. Plain words only:
  * no run ids, no source refs, no gate.
  */
+/** 12-17: Settings › Models. */
+export const hubModelsCopy = {
+  tab: "Models",
+  title: "Models",
+  intro:
+    "Which AI model the Hub uses for each job. A job left on its default keeps the model it uses today.",
+  promptWins:
+    "A model set on one of the Hub's prompts in the Skills Store still wins, for that one step.",
+  addModels: "Add or turn off models in Providers › Language Models.",
+  roles: {
+    drafter: {
+      label: "Writing and research",
+      hint: "Interviews, the Hub agent, Home, capture, PRDs and the weekly drafts.",
+    },
+    critic: {
+      label: "Grading",
+      hint: "Checks interview answers against the criteria. Must be a different model from writing and research.",
+    },
+    backup: {
+      label: "Backup",
+      hint: "Tried once when a call on the main model fails.",
+    },
+  },
+  defaultOption: (label: string) => `Default: ${label}`,
+  sameModel: "Grading must use a different model from writing and research.",
+  /** 12-17: an OpenRouter catalog model, labelled so it reads apart from the same model direct. */
+  viaOpenRouter: (label: string) => `${label} · via OpenRouter`,
+  backupSameRoute:
+    "Writing and Backup both go through OpenRouter, so if OpenRouter is down both fail. Pick a direct model for Backup.",
+  noChoices:
+    "No models to pick yet. Models need a price and must run in both the AI service and the backend.",
+  save: "Save",
+  saving: "Saving…",
+  saved: "Models saved. New Hub calls use them from now on.",
+  failed: "Couldn't save the models. Try again.",
+};
+
 export const hubAgentCopy = {
   written: "Written by the Hub agent",
   from: "From the Hub agent",

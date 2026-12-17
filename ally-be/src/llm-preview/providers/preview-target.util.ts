@@ -13,6 +13,8 @@ export enum PreviewableLlmProvider {
   OPENAI = 'openai',
   GEMINI = 'gemini',
   ANTHROPIC = 'anthropic',
+  /** 12-17: an OpenRouter catalog row, tested through OpenRouter as real calls run. */
+  OPENROUTER = 'openrouter',
 }
 
 /** Providers that exist in config but cannot be previewed from ally-be. */

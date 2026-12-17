@@ -8,7 +8,7 @@ import {
   useGetRoleplayLabBuildsQuery,
   useSayToRoleplayLabBuildMutation,
   useVerifyRoleplayLabBuildMutation,
-  usePublishRoleplayLabBuildMutation,
+  useSubmitRoleplayLabBuildMutation,
   type BuildActivity,
   type BuildStepState,
   type BuildTurn,
@@ -103,15 +103,18 @@ export const progressRows = (build: RoleplayLabBuild): StepRow[] => {
     };
   });
   const published = build.status === "published";
+  const inReview = build.status === "in_review";
   rows.push({
     key: "publish",
     label: t.steps.publish,
-    state: published ? "done" : progress.readyToPublish ? "waiting" : "todo",
+    state: published ? "done" : inReview ? "active" : progress.readyToPublish ? "waiting" : "todo",
     note: published
       ? t.stepState.published
-      : progress.readyToPublish
-        ? t.stepState.publishReady
-        : undefined,
+      : inReview
+        ? t.stepState.inReview
+        : progress.readyToPublish
+          ? t.stepState.publishReady
+          : undefined,
   });
   return rows;
 };
@@ -297,7 +300,10 @@ const Turn: React.FC<{ turn: BuildTurn; showTools: boolean }> = ({ turn, showToo
   );
 };
 
-const Conversation: React.FC<{ id: string }> = ({ id }) => {
+const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => void }> = ({
+  id,
+  onOpenReview,
+}) => {
   const t = en.roleplayLab.build;
   const [polling, setPolling] = useState(true);
   const { data, isLoading, isError, refetch } = useGetRoleplayLabBuildQuery(id, {
@@ -307,15 +313,18 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
     useSayToRoleplayLabBuildMutation();
   const [abort] = useAbortRoleplayLabBuildMutation();
   const [verify, { isLoading: verifying }] = useVerifyRoleplayLabBuildMutation();
-  const [publish, { data: publishedAs, isLoading: publishing, error: publishError }] =
-    usePublishRoleplayLabBuildMutation();
+  const [submit, { data: submitted, isLoading: submitting, error: submitError }] =
+    useSubmitRoleplayLabBuildMutation();
   const [draft, setDraft] = useState("");
   const [showTools, setShowTools] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
   const checking = data?.verify?.status === "running";
   const published = data?.status === "published";
-  const frozen = published || Boolean(data?.offline);
+  const inReview = data?.status === "in_review";
+  const frozen = published || inReview || Boolean(data?.offline);
+  const sentBack =
+    data?.status === "open" && data.review?.status === "rejected" ? data.review : null;
   useEffect(() => {
     setPolling(!data || data.busy || checking || sending);
   }, [data, checking, sending]);
@@ -380,6 +389,27 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
           <p role="status" className="text-sm text-typography-500">
             {t.publishedBuild}
           </p>
+        )}
+        {inReview && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-3 text-sm text-typography-500"
+          >
+            <span>{t.inReviewBuild}</span>
+            {data.review && onOpenReview && (
+              <Button kind="tertiary" size="sm" onClick={() => onOpenReview(data.review!.id)}>
+                {t.openReview}
+              </Button>
+            )}
+          </div>
+        )}
+        {sentBack && (
+          <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm">
+            <p className="font-semibold text-typography-900">
+              {t.sentBack(sentBack.decidedBy?.split("@")[0] ?? "a reviewer")}
+            </p>
+            <p className="mt-1 whitespace-pre-wrap text-typography-900">{sentBack.reason}</p>
+          </div>
         )}
         {data.offline && (
           <p role="alert" className="text-sm text-destructive-700">
@@ -514,22 +544,22 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
                 !(data.verify?.status === "done" && data.verify.ok) ||
                 data.busy ||
                 frozen ||
-                publishing
+                submitting
               }
-              onClick={() => void publish(id)}
+              onClick={() => void submit(id)}
             >
-              {publishing ? t.publishing : t.publish}
+              {submitting ? t.submitting : t.submit}
             </Button>
-            <Help label={t.publishHelp} />
+            <Help label={t.submitHelp} />
           </div>
-          {publishedAs && (
+          {submitted && (
             <p role="status" className="text-sm text-success-700">
-              {t.published(publishedAs.version)}
+              {t.submitted}
             </p>
           )}
-          {publishError && (
+          {submitError && (
             <p role="alert" className="text-sm text-destructive-700">
-              {(publishError as { data?: { message?: string } }).data?.message ?? t.publishFailed}
+              {(submitError as { data?: { message?: string } }).data?.message ?? t.submitFailed}
             </p>
           )}
         </div>
@@ -542,13 +572,15 @@ const Conversation: React.FC<{ id: string }> = ({ id }) => {
  * The Lab's Build tab: a person describes a roleplay and a coding agent writes it, asking
  * about the brief first (ally-ai-learn's builds.py drives OpenCode; ally-be keeps each build,
  * its chat and its files). The chat re-reads the build while the agent works. "Check the
- * build" runs the Lab's own checks; once they pass on the files as they are, Publish makes the
- * roleplay's next version, which the voice worker loads: no pull request or release.
+ * build" runs the Lab's own checks; once they pass on the files as they are, "Send for review"
+ * freezes them in the Review tab, where approving makes the roleplay's next version, which the
+ * voice worker loads: no pull request or release.
  */
-export const BuildView: React.FC<{ open: string | null; onOpen: (id: string) => void }> = ({
-  open,
-  onOpen,
-}) => {
+export const BuildView: React.FC<{
+  open: string | null;
+  onOpen: (id: string) => void;
+  onOpenReview?: (reviewId: string) => void;
+}> = ({ open, onOpen, onOpenReview }) => {
   const t = en.roleplayLab.build;
   const { data, isLoading, error, refetch } = useGetRoleplayLabBuildsQuery();
   const [create, { isLoading: creating, isError: createFailed }] =
@@ -586,29 +618,38 @@ export const BuildView: React.FC<{ open: string | null; onOpen: (id: string) => 
       <p className="text-sm text-typography-500 max-w-[80ch]">{t.intro}</p>
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
         <nav aria-label={en.roleplayLab.views.build} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold text-typography-500" htmlFor="new-build">
-              {t.newTitle}
-            </label>
-            <input
-              id="new-build"
-              className={fieldClass}
-              value={title}
-              maxLength={120}
-              placeholder={t.newPlaceholder}
-              onChange={event => setTitle(event.target.value)}
-            />
-            <Button kind="primary" size="sm" disabled={creating} onClick={() => void start()}>
-              {creating ? t.starting : t.start}
-            </Button>
-            {createFailed && (
-              <p role="alert" className="text-xs text-destructive-700">
-                {t.startFailed}
-              </p>
-            )}
-          </div>
+          {data.builderOn === false ? (
+            <div role="status" className="flex flex-col gap-1">
+              <p className="text-sm font-semibold">{t.off}</p>
+              <p className="text-sm text-typography-500">{t.offHint}</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-semibold text-typography-500" htmlFor="new-build">
+                {t.newTitle}
+              </label>
+              <input
+                id="new-build"
+                className={fieldClass}
+                value={title}
+                maxLength={120}
+                placeholder={t.newPlaceholder}
+                onChange={event => setTitle(event.target.value)}
+              />
+              <Button kind="primary" size="sm" disabled={creating} onClick={() => void start()}>
+                {creating ? t.starting : t.start}
+              </Button>
+              {createFailed && (
+                <p role="alert" className="text-xs text-destructive-700">
+                  {t.startFailed}
+                </p>
+              )}
+            </div>
+          )}
           {data.builds.length === 0 ? (
-            <p className="text-sm text-typography-500">{t.empty}</p>
+            data.builderOn === false ? null : (
+              <p className="text-sm text-typography-500">{t.empty}</p>
+            )
           ) : (
             <ul className="flex flex-col gap-1">
               {data.builds.map(build => (
@@ -628,6 +669,16 @@ export const BuildView: React.FC<{ open: string | null; onOpen: (id: string) => 
                           {t.publishedTag}
                         </span>
                       )}
+                      {build.status === "in_review" && (
+                        <span className="ml-2 rounded bg-primary-50 px-1.5 text-xs text-primary-700">
+                          {t.inReviewTag}
+                        </span>
+                      )}
+                      {build.status === "open" && build.review?.status === "rejected" && (
+                        <span className="ml-2 rounded bg-warning-50 px-1.5 text-xs text-warning-700">
+                          {t.sentBackTag}
+                        </span>
+                      )}
                     </span>
                     <span className="block text-xs text-typography-500">
                       {build.roleplay?.code ? `${build.roleplay.code} · ` : ""}
@@ -640,7 +691,7 @@ export const BuildView: React.FC<{ open: string | null; onOpen: (id: string) => 
           )}
         </nav>
         {open ? (
-          <Conversation key={open} id={open} />
+          <Conversation key={open} id={open} onOpenReview={onOpenReview} />
         ) : (
           <p className="text-sm text-typography-500">{t.pick}</p>
         )}

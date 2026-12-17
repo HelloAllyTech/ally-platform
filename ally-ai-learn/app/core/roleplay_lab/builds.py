@@ -107,6 +107,16 @@ Write the roleplay so its tests can pass:
   things after similar counselor lines (one "calms him a little", another "does
   not calm him") cannot both pass. Ask {person} which they mean.
 
+What the final check needs: do these while you write, not at the end, where
+each one found late costs a full re-test:
+- JOURNAL.md in the package, with its first revision (as in priya_exam_anxiety).
+- portrait.webp (scripts/make_portrait.py).
+- Its own default voice, which no other roleplay uses.
+- A "Facts that never change" part in the persona, with at least four facts.
+- A case for every behaviour of its focus skills, besides the standard checks.
+- Last of all: the story stamp, then the release scorecard (a skill gap of at
+  least 25 between the good listener and the poor counselors).
+
 When a case fails, read why before changing anything:
 - "not labelled <skill>": the observer did not see that skill in the case's
   counselor line. Reword that line so it plainly shows the skill; leave the
@@ -143,6 +153,14 @@ class Build:
     model: Optional[str] = None
     #: The cost at which its agent was last reported (see the cost alert).
     alerted_usd: float = 0.0
+    #: The agent was working when housekeeping last looked: if it is gone at
+    #: the next look (the service restarted), it is started again.
+    working: bool = False
+    #: When it was started again after being cut off (seconds since the epoch).
+    resumes: List[float] = field(default_factory=list)
+    #: Situations the agent was stopped on for going in circles, with how many
+    #: times each had been re-run then.
+    halted: Dict[str, int] = field(default_factory=dict)
 
 
 def enabled() -> bool:
@@ -210,12 +228,16 @@ def _update(build: Build) -> None:
 
 def list_builds() -> List[Build]:
     _reserve_missing()
-    return sorted(_load().values(), key=lambda b: b.created_at, reverse=True)
+    builds = _load().values()
+    return sorted(
+        (_settle_check(b) for b in builds), key=lambda b: b.created_at, reverse=True
+    )
 
 
 def get(build_id: str) -> Optional[Build]:
     _reserve_missing()
-    return _load().get(build_id)
+    build = _load().get(build_id)
+    return _settle_check(build) if build is not None else None
 
 
 # -- roleplay codes ------------------------------------------------------------------
@@ -370,6 +392,9 @@ def _agent_env(
             "VIRTUAL_ENV": str(Path(venv_bin).parent),
             "OPENCODE_CONFIG_CONTENT": json.dumps(builder.OPENCODE_CONFIG),
             "OPENCODE_DISABLE_EXTERNAL_SKILLS": "1",
+            # The agent's own sessions sit with the builds, so a build's chat
+            # outlives a deploy when that folder is mounted from the host.
+            "XDG_DATA_HOME": str(builds_dir() / "agent-data"),
             # OpenCode stops a shell command after 2 minutes unless the agent
             # asks for longer; a full case run takes 5 to 10, so the run was
             # paid for, cut off and lost, and the agent ran it again.
@@ -494,6 +519,11 @@ def send(build: Build, text: str, person: str) -> None:
         raise TooManyBuilds(
             "Another build is working right now. Send this once it finishes."
         )
+    _prompt(build, text, person)
+
+
+def _prompt(build: Build, text: str, person: str) -> None:
+    """Give the agent a message, starting it if it is not running."""
     _api(
         build,
         "POST",
@@ -541,13 +571,112 @@ def _last_activity_ms(messages: List[Dict[str, Any]]) -> Optional[int]:
     return max(stamps) if stamps else None
 
 
+#: Re-runs of one failing situation before the agent is stopped and must ask
+#: the person what to change (its standing instructions say three tries).
+LOOP_LIMIT = 4
+#: At most this many automatic restarts of a cut-off agent in RESUME_WINDOW_S,
+#: so a service that keeps crashing does not keep starting it.
+MAX_RESUMES = 2
+RESUME_WINDOW_S = 6 * 60 * 60
+
+RESUME_MESSAGE = (
+    "You were interrupted by a restart. Please continue where you left off."
+)
+HALT_MESSAGE = """Stop here and run nothing else. The situation {case} ("{title}") \
+still fails after you re-ran it {times} times, so more tries are not the answer.
+
+Write {person} one short message in plain words, with no file names or \
+commands: what this situation checks, what you tried, and ask them to choose:
+1. change what the situation expects (say how, in one line), or
+2. change how the character behaves (say how, in one line), or
+3. drop the situation.
+Then wait for their answer before you change anything."""
+
+
+def _person(build: Build) -> str:
+    return (build.created_by or "").split("@")[0] or "the person"
+
+
+def _halt_loop(build: Build, state: Dict[str, Any], now_ms: int) -> Optional[str]:
+    """Stop an agent re-running a failing situation again and again: it must
+    ask the person what to change. Each situation is stopped on again only
+    after LOOP_LIMIT more re-runs."""
+    found = roleplay_of(build)
+    if not found:
+        return None
+    tests = _tests(build, found)
+    failing = {c["id"] for c in tests["failing"]}
+    raw = build_activity.read(state["messages"], now_ms)
+    looping = sorted(raw["retests"].items(), key=lambda item: -item[1])
+    for case, times in looping:
+        halted_at = build.halted.get(case)
+        limit = LOOP_LIMIT if halted_at is None else halted_at + LOOP_LIMIT
+        if case not in failing or times < limit:
+            continue
+        abort(build)
+        build.halted[case] = times
+        _update(build)
+        title = (tests.get("titles") or {}).get(case) or case
+        # Past the one-agent-at-a-time limit: it is a short stop, not new work.
+        _prompt(
+            build,
+            HALT_MESSAGE.format(
+                case=case, title=title, times=times, person=_person(build)
+            ),
+            _person(build),
+        )
+        logger.warning(
+            "[ROLEPLAY_LAB] build %s: stopped after %s re-runs of %s; asking %s",
+            build.id,
+            times,
+            case,
+            build.created_by,
+        )
+        return "halted"
+    return None
+
+
+def _resume(build: Build) -> Optional[str]:
+    """Start again an agent that was working when it went away (the service
+    restarted under it), so a release does not leave a build stopped until
+    someone notices. At most MAX_RESUMES times in RESUME_WINDOW_S."""
+    if not build.working or not build.session_id:
+        return None
+    now = time.time()
+    recent = [t for t in build.resumes if now - t < RESUME_WINDOW_S]
+    if len(recent) >= MAX_RESUMES:
+        return None
+    try:
+        send(build, RESUME_MESSAGE, _person(build))
+    except TooManyBuilds:
+        return None  # another build is working: next time round
+    build = get(build.id) or build
+    build.resumes = recent + [now]
+    _update(build)
+    logger.warning("[ROLEPLAY_LAB] build %s: started again after a restart", build.id)
+    return "resumed"
+
+
 def look_after(build: Build, now_ms: Optional[int] = None) -> Optional[str]:
-    """Report a build's spending each time it passes another alert step, and
-    stop its agent once it has been quiet long enough. Says what it did."""
+    """Report a build's spending each time it passes another alert step, stop
+    an agent going in circles on one situation, start again an agent the
+    service's restart cut off, and stop an agent once it has been quiet long
+    enough. Says what it did."""
     state = _peek(build)
     if state is None:
-        return None
+        return _resume(build)
+    if not state["busy"] and build.working and interrupted(state["messages"]):
+        # Restarted under it, then started again idle (opening the build does
+        # that): it stopped mid-work, so it carries on.
+        return _resume(build)
+    if build.working != state["busy"]:
+        build.working = state["busy"]
+        _update(build)
     now_ms = now_ms or int(time.time() * 1000)
+    if state["busy"]:
+        halted = _halt_loop(build, state, now_ms)
+        if halted:
+            return halted
     done = None
     step = settings.ROLEPLAY_LAB_BUILD_COST_ALERT_USD
     cost = sum(t["cost"] or 0 for t in to_turns(state["messages"]))
@@ -744,45 +873,183 @@ def verify(build: Build) -> Dict[str, Any]:
         _update(build)
         return build.verify
     started_on = _package_hash(build, found)
-    build.verify = {"status": "running", "startedAt": time.time()}
+    started_at = time.time()
+    build.verify = {"status": "running", "startedAt": started_at}
     _update(build)
     out = builds_dir() / f"{build.id}.verify"
 
     def run() -> None:
-        done = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "app.core.roleplay_lab.devtools.builder",
-                "verify",
-                found["code"],
-                "--package",
-                found["package"],
-                "--base",
-                build.start or "",
-                "--out",
-                str(out),
-            ],
-            cwd=_app_dir(build),
-            env=_agent_env(build.model),
-            capture_output=True,
-            text=True,
-        )
-        report = out / "report.md"
-        latest = get(build.id) or build
-        ended_on = _package_hash(build, found)
-        latest.verify = {
-            "status": "done",
-            "ok": done.returncode == 0,
-            "markdown": report.read_text() if report.exists() else done.stderr[-2000:],
-            # What it passed on; nothing when the files changed while it ran.
-            "sha256": ended_on if ended_on == started_on else None,
-            **found,
-        }
-        _update(latest)
+        try:
+            _run_check(build, found, out, started_on, started_at)
+        finally:
+            _checking.discard(build.id)
 
+    _checking.add(build.id)
     threading.Thread(target=run, daemon=True).start()
     return build.verify
+
+
+def _run_check(
+    build: Build,
+    found: Dict[str, str],
+    out: Path,
+    started_on: Optional[str],
+    started_at: float,
+) -> None:
+    """Run the check to the end or to VERIFY_TIMEOUT_S, and record either."""
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "app.core.roleplay_lab.devtools.builder",
+            "verify",
+            found["code"],
+            "--package",
+            found["package"],
+            "--base",
+            build.start or "",
+            "--out",
+            str(out),
+        ],
+        cwd=_app_dir(build),
+        env=_check_env(build.model),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        # Its own process group, so a timeout stops pytest and lint with it.
+        start_new_session=True,
+    )
+    _record_check_pid(build.id, started_at, proc.pid)
+    try:
+        _, stderr = proc.communicate(timeout=VERIFY_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            proc.kill()
+        _, stderr = proc.communicate()
+        logger.warning(
+            "Roleplay Lab build %s: final check stopped after %ss",
+            build.id,
+            VERIFY_TIMEOUT_S,
+        )
+        _stop_check(build.id, started_at, CHECK_TIMED_OUT, stderr, found)
+        return
+    report = out / "report.md"
+    latest = get(build.id) or build
+    ended_on = _package_hash(build, found)
+    latest.verify = {
+        "status": "done",
+        "ok": proc.returncode == 0,
+        "markdown": report.read_text() if report.exists() else stderr[-2000:],
+        # What it passed on; nothing when the files changed while it ran.
+        "sha256": ended_on if ended_on == started_on else None,
+        **found,
+    }
+    _update(latest)
+
+
+#: The longest the final check may run. Its unit tests and lint take a minute
+#: or two; past this something hung, and it is stopped and reported, never
+#: left "running" with the Check button greyed out.
+VERIFY_TIMEOUT_S = 15 * 60
+#: How long past the limit a check still saved as running counts as lost:
+#: its process died with the service, or the service restarted meanwhile.
+VERIFY_GRACE_S = 120
+
+CHECK_TIMED_OUT = (
+    "The final check ran for more than 15 minutes and was stopped. Its unit "
+    "tests and lint usually take a minute or two, so something hung. Run the "
+    "check again; if it stops again, tell an engineer."
+)
+CHECK_LOST = (
+    "The final check stopped before it finished, most likely because the "
+    "service restarted. Run the check again."
+)
+
+#: Builds whose check runs in a thread of this process.
+_checking: set = set()
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _check_env(model: Optional[str]) -> Dict[str, str]:
+    """The check's environment: the agent's, with how many cases the agent
+    plays at once set back to its default. The check plays no cases, and a
+    build's copy holds the unit tests as they were when it started, which may
+    expect the default; the copy's own ``.env`` carries the server's tuning,
+    so the default is set here, where it wins over that file."""
+    env = _agent_env(model)
+    default = type(settings).model_fields["ROLEPLAY_LAB_BUILD_CASE_CONCURRENT"]
+    env["ROLEPLAY_LAB_BUILD_CASE_CONCURRENT"] = str(default.default)
+    return env
+
+
+def _record_check_pid(build_id: str, started_at: float, pid: int) -> None:
+    """Note the check's process on the build, so any API worker can tell a
+    check still running from one whose process is gone."""
+    with _locked():
+        builds = _load()
+        build = builds.get(build_id)
+        check = build.verify if build else {}
+        if check.get("status") == "running" and check.get("startedAt") == started_at:
+            check["pid"] = pid
+            _save(builds)
+
+
+def _stop_check(
+    build_id: str,
+    started_at: float,
+    reason: str,
+    output: str = "",
+    found: Optional[Dict[str, str]] = None,
+) -> Optional[Build]:
+    """Record the check as stopped, unless it has finished or been started
+    again meanwhile."""
+    with _locked():
+        builds = _load()
+        build = builds.get(build_id)
+        if build is None:
+            return None
+        check = build.verify or {}
+        if check.get("status") != "running" or check.get("startedAt") != started_at:
+            return build
+        tail = "\n".join(output.strip().splitlines()[-20:])
+        markdown = reason + (f"\n\n```\n{tail}\n```" if tail else "")
+        build.verify = {
+            "status": "done",
+            "ok": False,
+            "stopped": True,
+            "markdown": markdown,
+            **(found or {}),
+        }
+        _save(builds)
+        return build
+
+
+def _settle_check(build: Build) -> Build:
+    """A check saved as running that no process is running any more (the
+    service restarted, or its thread died) is recorded as stopped, so the
+    Build tab offers to run it again instead of waiting for ever."""
+    check = build.verify or {}
+    if check.get("status") != "running" or build.id in _checking:
+        return build
+    started_at = check.get("startedAt") or 0
+    pid = check.get("pid")
+    overdue = time.time() - started_at > VERIFY_TIMEOUT_S + VERIFY_GRACE_S
+    gone = isinstance(pid, int) and not _pid_alive(pid)
+    if not (overdue or gone):
+        return build
+    logger.warning("Roleplay Lab build %s: final check lost; marked stopped", build.id)
+    return _stop_check(build.id, started_at, CHECK_LOST) or build
 
 
 # -- publishing ---------------------------------------------------------------------

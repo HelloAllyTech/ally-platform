@@ -10,7 +10,6 @@ import { AgentGatewayTokenService } from 'src/agent-gateway/agent-gateway-token.
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { modelPrices } from 'src/debrief/util/debrief-budget.util';
-import { LlmModelTier } from 'src/llm/constants/llm-tier.constants';
 import { LlmTargetResolverService } from 'src/llm/service/llm-target-resolver.service';
 import { LoggerService } from 'src/logger/logger.service';
 import {
@@ -18,7 +17,7 @@ import {
   PRODUCT_HUB_AGENT_REQUEST,
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
-import { HUB_GOOGLE_MODELS } from '../hub-models';
+import { HubModelsService, pickHubModel } from '../hub-models';
 import type { ReporterContextDto } from 'src/product-roadmap/dto/roadmap-opportunity.dto';
 import { CaptureService } from '../capture/capture.service';
 import {
@@ -164,6 +163,8 @@ export class FrontDoorService {
     @Optional() private readonly sources?: HubAgentSourceAccess,
     /** 12-15: the Note kind. Absent (a test world) means a note can't be saved. */
     @Optional() private readonly notes?: NotesService,
+    /** 12-17: Settings › Models (absent in older specs: today's models). */
+    @Optional() private readonly models?: HubModelsService,
   ) {}
 
   // ── The composer ────────────────────────────────────────────────────────────
@@ -841,18 +842,12 @@ export class FrontDoorService {
   private async role(promptCode: string): Promise<InterviewRoleSpec> {
     const system = (await this.prompts.getPromptByCode(promptCode)) ?? '';
     if (!system.trim()) throw new Error(`No text for prompt ${promptCode}.`);
-    // Chunk 10q: Google only (the named model beats a prompt row's and the tier).
-    const target = await this.resolver.resolve({
+    // 12-17: the prompt's model, else Settings › Models' drafter; the backup from Settings › Models.
+    const target = await pickHubModel(this.models, {
       taskId: PRODUCT_HUB_AGENT_TASK_ID,
-      tier: LlmModelTier.FAST,
+      role: 'drafter',
       promptCode,
-      model: HUB_GOOGLE_MODELS.DRAFTER,
-      fallbackModel: HUB_GOOGLE_MODELS.BACKUP,
     });
-    const backup =
-      target.tierModel && target.tierModel !== target.model
-        ? target.tierModel
-        : null;
     return {
       task_id: PRODUCT_HUB_AGENT_TASK_ID,
       prompt_code: promptCode,
@@ -860,7 +855,7 @@ export class FrontDoorService {
       schema_name: 'submit_answer',
       answer_schema: {},
       model: target.model,
-      backup_model: backup,
+      backup_model: target.backup,
       max_tokens: FRONT_DOOR_LIMITS.AGENT_MAX_TOKENS,
     };
   }

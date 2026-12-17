@@ -15,14 +15,23 @@ import { JoinScreen } from "./JoinScreen";
 import { ErrorNote } from "./LabPanels";
 import { ReleasesView } from "./ReleasesView";
 import { ResultsScreen } from "./ResultsScreen";
+import { ReviewView } from "./ReviewView";
 import { RoleplayCard } from "./RoleplayCard";
 import { RunDetail, RunsList } from "./RunsView";
 import { TestsView } from "./TestsView";
 import { useRoleplayLabSession, type UseRoleplayLabSession } from "./useRoleplayLabSession";
 import { WisdomView } from "./WisdomView";
 
-type LabView = "roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "build";
-const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "wisdom", "releases", "build"];
+type LabView = "roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "build" | "review";
+const VIEWS: LabView[] = [
+  "roleplays",
+  "runs",
+  "ingredients",
+  "wisdom",
+  "releases",
+  "build",
+  "review",
+];
 
 /**
  * Roleplay Lab: play a roleplay written as code (ally-ai-learn `app/roleplays/`) by voice, like a
@@ -56,6 +65,7 @@ export const RoleplayLab: React.FC = () => {
   const forRoleplay = params.get("for") ?? "";
   const testsFor = params.get("tests");
   const buildId = params.get("build");
+  const reviewId = params.get("review");
 
   const go = (next: Record<string, string>) => setParams(next);
 
@@ -166,7 +176,18 @@ export const RoleplayLab: React.FC = () => {
           {view === "wisdom" && <WisdomView />}
           {view === "releases" && <ReleasesView />}
           {view === "build" && (
-            <BuildView open={buildId} onOpen={id => go({ view: "build", build: id })} />
+            <BuildView
+              open={buildId}
+              onOpen={id => go({ view: "build", build: id })}
+              onOpenReview={id => go({ view: "review", review: id })}
+            />
+          )}
+          {view === "review" && (
+            <ReviewView
+              open={reviewId}
+              onOpen={id => go(id ? { view: "review", review: id } : { view: "review" })}
+              onOpenBuild={id => go({ view: "build", build: id })}
+            />
           )}
         </>
       )}

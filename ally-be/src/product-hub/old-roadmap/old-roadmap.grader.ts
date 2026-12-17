@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
-import { HUB_GOOGLE_MODELS } from '../hub-models';
+import { HubModelsService, pickHubModel } from '../hub-models';
 import { LlmTargetResolverService } from 'src/llm/service/llm-target-resolver.service';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import { PRODUCT_HUB_ASSESS_ITEM, renderPrompt } from 'src/prompt/contracts';
@@ -40,16 +40,19 @@ export class OldRoadmapGrader implements OldRoadmapGraderPort {
     private readonly prompts: PromptSharedService,
     private readonly completion: LlmCompletionService,
     private readonly resolver: LlmTargetResolverService,
+    /** 12-17: Settings › Models (absent in older specs: today's model). */
+    @Optional() private readonly models?: HubModelsService,
   ) {}
 
+  /** 12-17: the prompt's model, else Settings › Models' drafter, else today's. */
   async model(): Promise<string> {
-    const target = await this.resolver.resolve({
+    const { model } = await pickHubModel(this.models, {
       taskId: PRODUCT_HUB_ASSESS_TASK_ID,
+      role: 'drafter',
       promptCode: PRODUCT_HUB_ASSESS_ITEM.code,
-      // Chunk 10q: Google only.
-      model: HUB_GOOGLE_MODELS.DRAFTER,
+      backup: false,
     });
-    return target.model;
+    return model;
   }
 
   async render(pieces: PieceDef[], sources: ItemSource[]): Promise<string> {
@@ -66,7 +69,7 @@ export class OldRoadmapGrader implements OldRoadmapGraderPort {
       taskId: PRODUCT_HUB_ASSESS_TASK_ID,
       task: LlmTask.PRODUCT_HUB_ASSESS_ITEM,
       promptCode: PRODUCT_HUB_ASSESS_ITEM.code,
-      model: HUB_GOOGLE_MODELS.DRAFTER,
+      model: await this.model(),
       system: call.system,
       prompt: 'Grade every criterion now.',
       maxTokens: OLD_ROADMAP_LIMITS.MAX_OUTPUT_TOKENS,

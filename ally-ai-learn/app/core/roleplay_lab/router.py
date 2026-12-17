@@ -6,6 +6,8 @@
   default voice live;
 * ``GET /api/v1/roleplay-lab/roleplays/{roleplay_id}/portrait`` — the
   character's portrait (``image/webp``), 404 when it has none;
+* ``GET /api/v1/roleplay-lab/roleplays/{roleplay_id}/practice-calls`` — one
+  whole call per practice player from its release scorecard, 404 before one;
 * ``GET /api/v1/roleplay-lab/ingredients`` — the shared ingredients roleplays
   are built from (``app/ingredients/``), with their docs and who uses them;
 * ``GET /api/v1/roleplay-lab/wisdom`` — the revision journals and lessons, for
@@ -50,6 +52,21 @@ async def roleplay_portrait(
     if path is None:
         raise HTTPException(status_code=404, detail="No portrait for this roleplay")
     return FileResponse(path, media_type="image/webp")
+
+
+@router.get("/roleplays/{roleplay_id}/practice-calls")
+async def roleplay_practice_calls(
+    roleplay_id: str, _: None = Depends(verify_api_key)
+) -> Dict[str, Any]:
+    """One whole call per practice player from the roleplay's latest release
+    scorecard, for the Lab's tests page; 404 before it has been run."""
+    from app.core.roleplay_lab import scorecard
+
+    cls = load_roleplay(roleplay_id)
+    calls = scorecard.practice_calls(cls) if cls is not None else None
+    if calls is None:
+        raise HTTPException(status_code=404, detail="No practice calls yet")
+    return calls
 
 
 @router.get("/ingredients", response_model=IngredientCatalog)

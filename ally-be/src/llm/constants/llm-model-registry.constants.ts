@@ -16,7 +16,10 @@ export type LlmProviderName =
   | 'gemini'
   | 'anthropic'
   | 'ollama'
-  | 'vllm';
+  | 'vllm'
+  // 12-17: OpenRouter, beside the direct vendors. A catalog row's id is OpenRouter's own
+  // (`google/gemini-2.5-flash`), so the same model can be listed direct and through OpenRouter.
+  | 'openrouter';
 
 /** Runtimes that execute LLM calls. A model is only usable on a prompt whose
  *  consuming runtime appears in the model's `runtimes`. */
@@ -68,6 +71,9 @@ export const PROVIDER_RUNTIME_MATRIX: Record<LlmProviderName, LlmRuntime[]> = {
   // reports them as un-testable from here rather than failing obscurely.
   ollama: [LlmRuntime.AI_LEARN],
   vllm: [LlmRuntime.AI_LEARN],
+  // 12-17: ally-be (LlmCompletionService) and ally-ai (the Hub's run guard) call it with the key
+  // set in Good Bots admin → Models & routing. The voice agent has no OpenRouter client yet.
+  openrouter: [LlmRuntime.ALLY_AI, LlmRuntime.ALLY_BE],
 };
 
 /**

@@ -1,3 +1,4 @@
+import { bareModelId } from 'src/llm/router/openrouter-model';
 import { LlmTask } from '../../learn/enum/llm-task.enum';
 
 /**
@@ -130,6 +131,13 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
     outputPer1MUsd: 8,
     cachedInputPer1MUsd: 0.5,
   },
+  // 12-17: TypeSafe's Jev decision model through OpenRouter (`/systemone`), which
+  // answers as `typesafe/jev-<version>`. Priced at the upstream rate OpenRouter reports
+  // (about 2x what it bills today), so the estimate never undercounts; output is free.
+  'typesafe/jev': {
+    inputPer1MUsd: 0.042,
+    outputPer1MUsd: 0,
+  },
   'gpt-4.1-mini': {
     inputPer1MUsd: 0.4,
     outputPer1MUsd: 1.6,
@@ -221,7 +229,9 @@ const PRICING_KEYS_BY_LENGTH = Object.keys(MODEL_PRICING).sort(
 function resolvePricing(model: string): ModelPricing | undefined {
   // The Gemini SDK sometimes reports the resource name (`models/gemini-2.5-
   // flash`) instead of the bare id; strip it rather than duplicate entries.
-  const id = model.replace(/^models\//, '');
+  // 12-17: an OpenRouter id (`google/gemini-2.5-flash`) is priced as its model. OpenRouter passes
+  // the vendor's token price through; its fee is on buying credit, not per token.
+  const id = bareModelId(model).replace(/^models\//, '');
   if (MODEL_PRICING[id]) return MODEL_PRICING[id];
   return PRICING_KEYS_BY_LENGTH.map((key) =>
     id.startsWith(key) ? MODEL_PRICING[key] : undefined,

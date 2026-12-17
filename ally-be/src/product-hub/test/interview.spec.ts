@@ -1547,12 +1547,13 @@ describe('Opportunity case interview (chunk 06)', () => {
       );
     });
 
-    it('sends the critic on another provider than the drafter', async () => {
+    it('sends the critic on a different model from the drafter (12-17: by model, any provider)', async () => {
       await make().start(ME, IDEA);
-      const roles = ai.requests[0].roles;
-      expect(roles.questions.model).toBe('gpt-4o-mini');
-      expect(roles.critic.model).toBe('gemini-2.5-flash');
-      expect(ai.requests[0].prices['gemini-2.5-flash']).toBeDefined();
+      const req = ai.requests[0];
+      expect(req.roles.questions.model).toBe('gemini-3-flash-preview');
+      expect(req.roles.critic.model).toBe('gemini-2.5-flash');
+      expect(req.settings.critic_independence).toBe('model');
+      expect(req.prices['gemini-2.5-flash']).toBeDefined();
     });
   });
 

@@ -8,10 +8,9 @@
 export const PRD_WRITER_TASK_ID = 'product-hub-prd-writer';
 
 /**
- * The writer runs on Gemini only (owner, 12-10): no Anthropic and no OpenAI fallback. A model the
- * Skills Store names for the prompt is used only when it is a Gemini model; otherwise this one.
+ * The writer's code default. 12-17: Hub Settings › Models (writing and research) replaces it when
+ * set, and a model the Skills Store names for the prompt wins over both.
  */
-export const PRD_WRITER_PROVIDER = 'gemini';
 export const PRD_WRITER_MODEL = 'gemini-2.5-flash';
 
 export const PRD_WRITER_LIMITS = {

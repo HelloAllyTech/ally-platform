@@ -64,6 +64,8 @@ export const ApiEndpoints = {
     // model serves it. Read-only — ally-be derives it from code.
     AI_TASKS: "/v1/llm/tasks",
     LLM_MODEL_CATALOG_BY_ID: (id: string) => `/v1/llm/catalog/${id}`,
+    /** 12-17: whether OpenRouter lists a model id (name and prices). */
+    LLM_MODEL_CATALOG_OPENROUTER_CHECK: "/v1/llm/catalog/openrouter-check",
     PREVIEW_LLM_MODEL: (id: string) => `/v1/llm-preview/model/${id}`,
     PREVIEW_PROMPT: "/v1/llm-preview/prompt",
     UPDATE_LLM_CONFIG: (id: string) => `/v1/learn/llm-configs/${id}`,
@@ -1705,6 +1707,8 @@ export const ApiEndpoints = {
     SETTINGS: "/v1/product-hub/settings",
     // Chunk 13g: Settings › Hub agent, its runs, and the drafts it writes.
     SETTINGS_HUB_AGENT: "/v1/product-hub/settings/hub-agent",
+    /** 12-17: Settings › Models. */
+    SETTINGS_MODELS: "/v1/product-hub/settings/models",
     HUB_AGENT_RUNS: "/v1/product-hub/hub-agent/runs",
     HUB_AGENT_RUN: (id: string) => `/v1/product-hub/hub-agent/runs/${encodeURIComponent(id)}`,
     HUB_AGENT_QUESTIONS: "/v1/product-hub/hub-agent/questions",
@@ -1880,6 +1884,8 @@ export const ApiEndpoints = {
     ROLEPLAY_PORTRAIT: (id: string) =>
       `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/portrait`,
     ROLEPLAY_VOICE: (id: string) => `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/voice`,
+    PRACTICE_CALLS: (id: string) =>
+      `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/practice-calls`,
     VOICES: "/v1/roleplay-lab/voices",
     VOICE_PREVIEW: (voiceId: string) =>
       `/v1/roleplay-lab/voices/${encodeURIComponent(voiceId)}/preview`,

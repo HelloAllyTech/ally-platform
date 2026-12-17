@@ -1,0 +1,292 @@
+"""Decision-model checks on the namer's themes (12-17).
+
+The 12-16 prod run showed two failures a decision model answers well:
+
+- **Lumping.** The namer may put unrelated notes in one theme ("Reduce compliance and
+  onboarding friction" held a consent screen, phone login and a walkthrough), so two
+  notes about two problems made "2 signals" and passed the bar. Asking a note against
+  the theme's own description does not catch it (the description lists every need, so
+  each note "matches": 0.86-0.96 measured). Asking note against note does: each member
+  of a theme of two or more is compared with the theme's other members ("does this
+  note raise the other's problem?"); notes linked at ``PAIR_MIN`` or more form
+  groups, the largest keeps the theme and every other group becomes a theme of its
+  own (so a pair of bugs inside a bigger theme comes out together). Measured 12-17
+  on the planted weeks and paraphrases of the prod lumps (best of both directions):
+  real pairs 0.44-0.99, unrelated pairs 0.00-0.10 (one borderline, leaderboard vs
+  team trends, 0.40).
+- **Bugs drafted as Opportunities.** Each grouped note is also asked whether it is a
+  bug, something to build or a question. A theme whose members are mostly bugs is
+  held below the bar (``BUG_HELD``) and never researched or drafted: bugs go to Bug
+  Hunter. AI behaviour (wrong language), speed and offline needs are product work,
+  not bugs. Measured: bugs 0.62-1.00, everything else 0.00-0.32.
+
+One request per grouped note: its kind, and one pair question per other member of
+its themes (up to ``MAX_PAIRS``). Code does every count; the model only answers
+"same problem?" and "what is this?".
+
+Optional by design: no key, a failed call or a spent budget skips the check for that
+note (the namer's grouping stands), and the ``decisions`` step records why.
+Thresholds belong to the model (``jev-latest``): re-measure on a model change.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Tuple
+
+from app.core.llm import decision as dm
+from app.core.llm_usage.emitter import emit_llm_usage
+from app.core.product_hub.generator.runtime import FEATURE, USAGE_TASK, HubRun
+
+TASK_ID = "product-hub-generator-decisions"
+#: A held theme's reason, wherever the bar is checked (grouping and research).
+BUG_HELD = "reads as a bug: bugs go to Bug Hunter, not a draft"
+#: A member stays when some other member is the same problem at this P(yes) or more.
+PAIR_MIN = 0.3
+#: A note reads as a bug at this probability or more.
+BUG_MIN = 0.5
+#: A theme is held as a bug when at least this share of its checked notes are bugs.
+BUG_SHARE = 0.5
+#: Pair questions per note (one request holds 32 questions, one is the kind).
+MAX_PAIRS = dm.MAX_QUESTIONS - 1
+CONCURRENCY = 8
+#: Characters of a note sent, as the state and inside a pair question.
+NOTE_CHARS = 1200
+PAIR_CHARS = 600
+
+KINDS = {
+    "bug": (
+        "A software defect: something that errors, crashes, loses or shows wrong or "
+        "missing data, or a step that fails, in a feature that worked before or was "
+        "built to do this. Often: 'since Monday', 'it worked before', 'again'."
+    ),
+    "build": (
+        "A need the product does not meet well yet: something new, a change in how "
+        "it works, or making it better at what it does, including speed on slow "
+        "phones, working without internet, and how well the AI characters behave "
+        "(their language, accuracy or tone), even when the note describes the "
+        "problem as something going wrong."
+    ),
+    "question": "Someone asking how something works or what to do.",
+}
+KIND_QUESTION = dm.Choice(instructions="What is this product note?", criteria=KINDS)
+
+
+def pair_question(other: str) -> dm.Noul:
+    # "even if this note also raises other problems": a note that raises two
+    # problems (the planted many-to-many note) half-matches each single-problem
+    # note under a plain "same problem?" (0.10-0.33 measured); asked this way, and
+    # both ways round, its best match is 0.44 or more.
+    return dm.Noul(
+        instructions=(
+            "Does this note raise the same problem as the following other note, even "
+            "if this note also raises other problems? Other note: "
+            f'"{other[:PAIR_CHARS]}"'
+        ),
+        true=(
+            "Yes: this note describes the other note's problem, or a case of it, "
+            "alone or alongside other problems; work on that problem would address "
+            "part of this note."
+        ),
+        false=(
+            "No: different problems that would need different changes, even if "
+            "both are about the same users, the same screen or the same stage (such "
+            "as onboarding)."
+        ),
+    )
+
+
+@dataclass
+class NoteVerdicts:
+    """What the model said about one note: P(same problem) per other note; its kind."""
+
+    same: Dict[str, float] = field(default_factory=dict)
+    kind: Optional[str] = None
+    bug: float = 0.0
+
+
+@dataclass
+class CheckReport:
+    checked: int = 0
+    skipped: int = 0
+    removed: List[Dict[str, Any]] = field(default_factory=list)
+    bug_themes: List[str] = field(default_factory=list)
+    cost_usd: float = 0.0
+    model: Optional[str] = None
+    error: Optional[str] = None
+
+
+async def _ask(
+    run: HubRun, ref: str, text_of_ref: Dict[str, str], others: List[str]
+) -> Tuple[str, Optional[NoteVerdicts], float, Optional[str], Optional[str]]:
+    """One note's request. Returns (ref, verdicts or None, cost, model, error)."""
+    others = others[:MAX_PAIRS]
+    questions: Dict[str, dm.Question] = {"kind": KIND_QUESTION}
+    for i, o in enumerate(others):
+        questions[f"p{i}"] = pair_question(text_of_ref.get(o, ""))
+    # A request costs about $0.00005 at most; refuse once the run's cap is reached.
+    if run.guard.remaining_usd <= 0.0001:
+        return ref, None, 0.0, None, "budget"
+    try:
+        d = await dm.decide(f"Note: {text_of_ref.get(ref, '')[:NOTE_CHARS]}", questions)
+    except dm.DecisionError as e:
+        return ref, None, 0.0, None, str(e)[:160]
+    v = NoteVerdicts()
+    for i, o in enumerate(others):
+        v.same[o] = d.answers[f"p{i}"].yes
+    k = d.answers["kind"]
+    v.kind = k.choice
+    v.bug = k.probabilities.get("bug", 1.0 if k.choice == "bug" else 0.0)
+    run.guard.charge(d.cost_usd)
+    emit_llm_usage(
+        dm.PROVIDER,
+        d.model,
+        USAGE_TASK,
+        (d.input_tokens, d.output_tokens, d.input_tokens + d.output_tokens),
+        metadata={
+            "feature": FEATURE,
+            "aiTaskId": TASK_ID,
+            "runId": run.request.run_id,
+            "role": "grouping",
+            "engine": "ai",
+        },
+    )
+    return ref, v, d.cost_usd, d.model, None
+
+
+def _pair(a: str, b: str, verdicts: Dict[str, NoteVerdicts]) -> Optional[float]:
+    """P(same problem) for two notes, the higher of the two ways round; None when
+    neither was answered."""
+    ps = [
+        verdicts[x].same[y]
+        for x, y in ((a, b), (b, a))
+        if x in verdicts and y in verdicts[x].same
+    ]
+    return max(ps) if ps else None
+
+
+def _groups(members: List[str], verdicts: Dict[str, NoteVerdicts]) -> List[List[str]]:
+    """The theme's members in connected groups: two notes are linked when they share
+    a problem (or when neither was answered: the namer's grouping stands). A pair of
+    bugs put inside a bigger theme matches only each other, so it comes out as a
+    group of its own rather than riding on each other (12-17 eval)."""
+    parent = {m: m for m in members}
+
+    def root(m: str) -> str:
+        while parent[m] != m:
+            parent[m] = parent[parent[m]]
+            m = parent[m]
+        return m
+
+    for i, a in enumerate(members):
+        for b in members[i + 1 :]:
+            p = _pair(a, b, verdicts)
+            if p is None or p >= PAIR_MIN:
+                parent[root(a)] = root(b)
+    groups: Dict[str, List[str]] = {}
+    for m in members:
+        groups.setdefault(root(m), []).append(m)
+    # Largest first; on a tie, the group holding the earliest member.
+    return sorted(groups.values(), key=lambda g: (-len(g), members.index(g[0])))
+
+
+async def check_themes(
+    run: HubRun,
+    raw_themes: List[Dict[str, Any]],
+    text_of_ref: Dict[str, str],
+) -> Tuple[List[Dict[str, Any]], Dict[str, bool], CheckReport]:
+    """Check every theme of two or more members.
+
+    Returns the themes split into their connected groups (the largest keeps the
+    theme; each other group becomes a theme named from its first note's text) with
+    ``readsAsBug`` set, a map key -> True for themes
+    held as bugs, and a report for the run's steps.
+    """
+    report = CheckReport()
+    grouped = [t for t in raw_themes if len(t["members"]) >= 2]
+    if not grouped:
+        return raw_themes, {}, report
+    others_of: Dict[str, List[str]] = {}
+    for t in grouped:
+        for r in t["members"]:
+            seen = others_of.setdefault(r, [])
+            seen.extend(o for o in t["members"] if o != r and o not in seen)
+    sem = asyncio.Semaphore(CONCURRENCY)
+
+    async def one(ref: str):
+        async with sem:
+            return await _ask(run, ref, text_of_ref, others_of[ref])
+
+    results = await asyncio.gather(*(one(r) for r in others_of))
+    verdicts: Dict[str, NoteVerdicts] = {}
+    for ref, v, cost, model, error in results:
+        report.cost_usd += cost
+        if v is None:
+            report.skipped += 1
+            report.error = report.error or error
+            continue
+        report.checked += 1
+        report.model = report.model or model
+        verdicts[ref] = v
+
+    out: List[Dict[str, Any]] = []
+    held: Dict[str, bool] = {}
+    for t in raw_themes:
+        if len(t["members"]) < 2:
+            out.append(t)
+            continue
+        groups = _groups(t["members"], verdicts)
+        for i, group in enumerate(groups):
+            kinds = [verdicts[r] for r in group if r in verdicts]
+            bug = bool(kinds) and (
+                sum(1 for v in kinds if v.bug >= BUG_MIN) / len(kinds) >= BUG_SHARE
+            )
+            if i == 0:
+                theme = {**t, "members": group, "readsAsBug": bug}
+            else:
+                first = text_of_ref.get(group[0], "")
+                theme = {
+                    "key": f"{t['key']}-split-{i}",
+                    "title": first[:80],
+                    "problem": first[:200],
+                    "members": group,
+                    "rememberedKey": None,
+                    "splitFrom": t["key"],
+                    "readsAsBug": bug,
+                }
+                for r in group:
+                    report.removed.append(
+                        {
+                            "theme": t["key"],
+                            "ref": r,
+                            "bestMatch": round(
+                                max(
+                                    (_pair(r, o, verdicts) or 0.0 for o in groups[0]),
+                                    default=0.0,
+                                ),
+                                3,
+                            ),
+                        }
+                    )
+            if bug:
+                held[theme["key"]] = True
+                report.bug_themes.append(theme["key"])
+            out.append(theme)
+    return out, held, report
+
+
+def report_step(run: HubRun, report: CheckReport, started: float) -> None:
+    status = "done" if report.checked else ("skipped" if report.skipped else "none")
+    run.step(
+        "decisions",
+        status,
+        started,
+        model=report.model,
+        cost_usd=round(report.cost_usd, 6),
+        checked=report.checked,
+        skipped=report.skipped,
+        removed=report.removed[:40],
+        bugThemes=report.bug_themes[:20],
+        **({"error": report.error} if report.error else {}),
+    )

@@ -65,6 +65,14 @@ export class ProductHubSettings extends BaseWithoutTenantEntity {
   @Column({ type: 'jsonb', default: () => `'{}'::jsonb` })
   hubAgent!: Record<string, unknown>;
 
+  /**
+   * 12-17: Settings › Models, the model for each Hub role (`drafter`, `critic`, `backup`) from
+   * the Language Models catalog. `{}` reads as today's models (`HUB_MODEL_DEFAULTS`); a prompt's
+   * own model in the Skills Store still wins for that one step.
+   */
+  @Column({ type: 'jsonb', default: () => `'{}'::jsonb` })
+  models!: Record<string, unknown>;
+
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
 }
