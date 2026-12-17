@@ -59,8 +59,12 @@ export class CopilotModelsController {
       'MESH4: whether the model and cost tools are on, and every part of the bot with the screen that opens it (the one map the Copilot and the parts layout share)',
   })
   async parts(@Param('id', ParseUUIDPipe) id: string) {
-    if (!this.models.enabled()) return { enabled: false, parts: [] };
-    return { enabled: true, parts: await this.models.parts(id) };
+    // PL1: the parts layout lists the parts whatever the switches say; `enabled` is about the
+    // model and cost tools only.
+    return {
+      enabled: this.models.enabled(),
+      parts: await this.models.parts(id),
+    };
   }
 
   @Get(':id/copilot-models/cards/:messageId/:cardId')
