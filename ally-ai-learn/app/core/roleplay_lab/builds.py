@@ -790,7 +790,7 @@ def _run_check(
             str(out),
         ],
         cwd=_app_dir(build),
-        env=_agent_env(build.model),
+        env=_check_env(build.model),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -857,6 +857,16 @@ def _pid_alive(pid: int) -> bool:
     except PermissionError:
         return True
     return True
+
+
+def _check_env(model: Optional[str]) -> Dict[str, str]:
+    """The check's environment: the agent's, less the server's own tuning of
+    how many cases the agent plays at once. The check plays no cases, and a
+    build's copy holds the unit tests as they were when it started, which may
+    expect the default."""
+    env = _agent_env(model)
+    env.pop("ROLEPLAY_LAB_BUILD_CASE_CONCURRENT", None)
+    return env
 
 
 def _record_check_pid(build_id: str, started_at: float, pid: int) -> None:

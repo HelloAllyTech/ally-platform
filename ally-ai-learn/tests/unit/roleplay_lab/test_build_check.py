@@ -95,3 +95,11 @@ def test_a_check_past_the_time_limit_is_stopped_with_its_output(
     assert check["markdown"].startswith(builds.CHECK_TIMED_OUT)
     assert "collecting tests" in check["markdown"]
     assert check["code"] == "LAB-011"
+
+
+def test_the_check_runs_without_the_servers_case_tuning(monkeypatch):
+    """A build's copy keeps the unit tests it started with; the check plays no
+    cases, so the server's tuning of how many run at once must not reach it."""
+    monkeypatch.setenv("ROLEPLAY_LAB_BUILD_CASE_CONCURRENT", "6")
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILD_CASE_CONCURRENT", 6)
+    assert "ROLEPLAY_LAB_BUILD_CASE_CONCURRENT" not in builds._check_env(None)
