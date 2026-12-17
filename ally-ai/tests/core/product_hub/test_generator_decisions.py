@@ -177,3 +177,127 @@ async def test_a_bug_pair_inside_a_bigger_theme_comes_out_together_and_is_held(f
     assert out[1]["members"] == ["email blank 1", "email blank 2"]
     assert out[1]["splitFrom"] == "team"
     assert held == {out[1]["key"]: True}
+
+
+# --- 12-17: the duplicate check (P(same change), not cosine) ---
+
+
+class StepRun(SimpleNamespace):
+    def step(self, name, status, started, **extra):
+        self.steps.append({"name": name, "status": status, **extra})
+
+
+def step_run(remaining=1.0, decision_checks=True, opportunities=()):
+    return StepRun(
+        guard=Guard(remaining),
+        request=SimpleNamespace(
+            run_id="r1",
+            decision_checks=decision_checks,
+            opportunities=list(opportunities),
+        ),
+        steps=[],
+    )
+
+
+@pytest.fixture
+def same_fake(monkeypatch):
+    calls = []
+
+    async def decide(state, questions, **kw):
+        calls.append(questions)
+        if "fails" in state:
+            raise dm.DecisionError("OpenRouter answered 401")
+        answers = {
+            q: dm.Answer("noul", 0.92 if "same thing" in spec.instructions else 0.1)
+            for q, spec in questions.items()
+        }
+        return dm.Decision("typesafe/jev-test", answers, 0.00002, 900, 30)
+
+    monkeypatch.setattr(dm, "decide", decide)
+    usage = []
+    monkeypatch.setattr(
+        decisions, "emit_llm_usage", lambda *a, **k: usage.append(k["metadata"])
+    )
+    return SimpleNamespace(calls=calls, usage=usage)
+
+
+@pytest.mark.asyncio
+async def test_same_change_asks_every_candidate_in_one_request(same_fake):
+    r = step_run()
+    ps = await decisions.same_change(
+        r, "bulk", "Bulk invite", [("same thing", "x"), ("release notes", "y")]
+    )
+    assert ps == [0.92, 0.1]
+    assert len(same_fake.calls) == 1 and len(same_fake.calls[0]) == 2
+    assert r.guard.spent == pytest.approx(0.00002)
+    assert same_fake.usage[0]["role"] == "duplicates"
+    assert r.steps == [
+        {
+            "name": "duplicates:bulk",
+            "status": "ok",
+            "model": "typesafe/jev-test",
+            "cost_usd": 0.00002,
+            "checked": 2,
+            "same": 1,
+        }
+    ]
+
+
+@pytest.mark.asyncio
+async def test_same_change_fails_open_and_says_so(same_fake):
+    r = step_run()
+    assert await decisions.same_change(r, "k", "fails", [("a", "b")]) is None
+    assert r.steps[0]["status"] == "error" and "401" in r.steps[0]["error"]
+    assert r.guard.spent == 0
+
+
+@pytest.mark.asyncio
+async def test_same_change_spends_nothing_once_the_cap_is_reached(same_fake):
+    r = step_run(remaining=0.0)
+    assert await decisions.same_change(r, "k", "x", [("a", "b")]) is None
+    assert same_fake.calls == [] and r.steps[0]["status"] == "budget"
+
+
+def opp(code, title):
+    return SimpleNamespace(
+        code=code,
+        title=title,
+        problem=title,
+        stage="active",
+        rejected_feedback=None,
+        leader_user_id=None,
+        worker_user_ids=[],
+    )
+
+
+async def _embed_far(texts):
+    # Theme first; candidates in order of falling cosine; all far apart.
+    return [[1.0, 0.0]] + [[1.0, 0.2 * (i + 1)] for i in range(len(texts) - 1)]
+
+
+@pytest.mark.asyncio
+async def test_a_far_candidate_the_model_calls_the_same_change_is_shown(same_fake):
+    from app.core.product_hub.generator import drafter
+
+    opps = [opp(f"OPP-{i}", f"unrelated {i}") for i in range(8)]
+    opps[6] = opp("OPP-6", "the same thing")
+    r = step_run(opportunities=opps)
+    r.embed = _embed_far
+    out = await drafter.similar_opportunities(
+        r, {"title": "Bulk invite", "problem": "p"}, "bulk"
+    )
+    codes = {o["code"]: o["sameChange"] for o in out}
+    # Cosine alone never shows OPP-6; the decision model does.
+    assert codes["OPP-6"] == 0.92
+    assert all(p == 0.1 for c, p in codes.items() if c != "OPP-6")
+
+
+@pytest.mark.asyncio
+async def test_without_decision_checks_nothing_carries_same_change(same_fake):
+    from app.core.product_hub.generator import drafter
+
+    r = step_run(decision_checks=False, opportunities=[opp("OPP-1", "the same thing")])
+    r.embed = _embed_far
+    out = await drafter.similar_opportunities(r, {"title": "t", "problem": "p"}, "k")
+    assert same_fake.calls == []
+    assert all(o["sameChange"] is None for o in out)

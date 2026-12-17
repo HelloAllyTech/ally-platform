@@ -25,6 +25,7 @@ from app.core.product_hub.generator.signals import exploration_slots
 from tests.core.product_hub.generator_fakes import (
     RuleModel,
     fake_embedder,
+    fake_same_change,
     models_factory,
 )
 
@@ -52,7 +53,10 @@ def corpus() -> Dict[str, List[Dict[str, Any]]]:
 
 
 @pytest.fixture(autouse=True)
-def _circuits():
+def _circuits(monkeypatch):
+    monkeypatch.setattr(
+        "app.core.product_hub.generator.drafter.same_change", fake_same_change
+    )
     reset_model_circuits()
     yield
     reset_model_circuits()
@@ -119,6 +123,21 @@ async def test_planted_week_themes_many_to_many_and_no_single_note_drafts(usage)
     assert {"darkmode", "calendar"} <= watched
     # The ally-be gate accepted everything it was sent.
     assert gw.failures == [] and len(gw.written) == 2
+
+
+@pytest.mark.asyncio
+async def test_no_duplicate_drop_on_cosine_when_the_decision_check_is_out(
+    usage, monkeypatch
+):
+    async def none(*a, **k):
+        return None
+
+    monkeypatch.setattr("app.core.product_hub.generator.drafter.same_change", none)
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    dropped = {d.theme_key: d.reason for d in p.report.dropped}
+    # The reviewer model still judges duplicates; code never drops on cosine.
+    assert "duplicate of OPP-0007" not in dropped.get("pdf", "")
 
 
 @pytest.mark.asyncio

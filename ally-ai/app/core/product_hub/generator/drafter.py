@@ -21,6 +21,7 @@ from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from app.core.product_hub.generator.decisions import SAME_CHANGE_SHOWN, same_change
 from app.core.product_hub.generator.runtime import BudgetSpentError, HubRun
 from app.core.product_hub.generator.signals import cosine, keys_named
 from app.core.product_hub.generator.state import SubagentState
@@ -28,6 +29,9 @@ from app.core.product_hub.generator.state import SubagentState
 #: Similar Opportunities shown to the drafter (and whose people are candidates).
 SIMILAR_TOP = 3
 SIMILAR_SIM = 0.70
+#: The nearest Opportunities by embedding that the decision model checks for the same
+#: change (12-17: true duplicates on prod ranked 3rd and 6th by cosine).
+DUPLICATE_CANDIDATES = 12
 #: Drafts per call beyond the run's limit, so a reviewer drop can be replaced.
 SPARE_DRAFTS = 2
 
@@ -149,32 +153,48 @@ def candidates(
     return list(out.values())
 
 
-async def similar_opportunities(run: HubRun, theme: Dict[str, Any]):
+async def similar_opportunities(run: HubRun, theme: Dict[str, Any], key: str = ""):
+    """The Opportunities to show next to a theme: the nearest few by embedding, and any
+    of the nearest DUPLICATE_CANDIDATES the decision model calls possibly the same
+    change. Each carries `sameChange` (P(same change), or None when the check did not
+    run); the reviewer drops a draft as a duplicate on that, never on cosine."""
     opps = run.request.opportunities
     if not opps:
         return []
-    texts = [f"{theme['title']}. {theme['problem']}"] + [
-        f"{o.title}. {o.problem}" for o in opps
-    ]
-    vectors = await run.embed(texts)
+    text = f"{theme['title']}. {theme['problem']}"
+    vectors = await run.embed([text] + [f"{o.title}. {o.problem}" for o in opps])
     scored = sorted(
         ((cosine(vectors[0], v), o) for v, o in zip(vectors[1:], opps)),
         key=lambda x: -x[0],
-    )
-    return [
-        {
-            "code": o.code,
-            "title": o.title,
-            "problem": o.problem[:400],
-            "stage": o.stage,
-            "rejectedFeedback": o.rejected_feedback,
-            "leaderUserId": o.leader_user_id,
-            "workerUserIds": o.worker_user_ids,
-            "similarity": round(sim, 3),
-        }
-        for sim, o in scored[:SIMILAR_TOP]
-        if sim >= SIMILAR_SIM
-    ]
+    )[:DUPLICATE_CANDIDATES]
+    same = None
+    if run.request.decision_checks:
+        same = await same_change(
+            run,
+            key or theme["title"],
+            text,
+            [(o.title, o.problem) for _, o in scored],
+        )
+    out = []
+    for i, (sim, o) in enumerate(scored):
+        p = same[i] if same else None
+        near = i < SIMILAR_TOP and sim >= SIMILAR_SIM
+        if not near and (p is None or p < SAME_CHANGE_SHOWN):
+            continue
+        out.append(
+            {
+                "code": o.code,
+                "title": o.title,
+                "problem": o.problem[:400],
+                "stage": o.stage,
+                "rejectedFeedback": o.rejected_feedback,
+                "leaderUserId": o.leader_user_id,
+                "workerUserIds": o.worker_user_ids,
+                "similarity": round(sim, 3),
+                "sameChange": None if p is None else round(p, 3),
+            }
+        )
+    return out
 
 
 def build_drafter_graph(run: HubRun):
@@ -208,7 +228,7 @@ def build_drafter_graph(run: HubRun):
         started = time.monotonic()
         signals = theme_signals(state, key)
         try:
-            similar = await similar_opportunities(run, theme)
+            similar = await similar_opportunities(run, theme, key)
         except BudgetSpentError:
             run.stopped_for_budget = True
             run.step(f"draft:{key}", "budget", started)

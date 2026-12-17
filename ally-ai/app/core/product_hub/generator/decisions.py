@@ -32,6 +32,7 @@ Thresholds belong to the model (``jev-latest``): re-measure on a model change.
 from __future__ import annotations
 
 import asyncio
+import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -95,6 +96,79 @@ def pair_question(other: str) -> dm.Noul:
             "as onboarding)."
         ),
     )
+
+
+#: A candidate Opportunity is the same change at this P(yes) or more, and the draft is
+#: dropped as its duplicate. Measured 12-17 on prod's 400 open Opportunities: true
+#: duplicates 0.74-0.99, unrelated ones 0.42 or less, one partial overlap 0.37-0.44;
+#: three repeats moved no answer across 0.3, 0.5 or 0.7. Embedding cosine could not
+#: do this: unrelated pairs reached 0.86 and a true duplicate ranked 6th at 0.82.
+SAME_CHANGE_MIN = 0.6
+#: From here a candidate is shown to the drafter and reviewer as possibly the same.
+SAME_CHANGE_SHOWN = 0.3
+OPP_CHARS = 500
+
+
+def same_change_question(title: str, problem: str) -> dm.Noul:
+    text = f"{title}. {problem}" if problem and problem != title else title
+    return dm.Noul(
+        instructions=(
+            "Would building the proposal in the state also deliver this existing "
+            "Opportunity, because both ask for the same product change for the same "
+            "people? Answer no when they only share an area, a screen or a kind of "
+            f'user. Existing Opportunity: "{text[:OPP_CHARS]}"'
+        ),
+        true="Both ask for the same change; building one builds the other.",
+        false="Different changes, even if they touch the same screen, users or topic.",
+    )
+
+
+async def same_change(
+    run: HubRun, key: str, text: str, candidates: List[Tuple[str, str]]
+) -> Optional[List[float]]:
+    """P(same change) for each (title, problem) candidate, in order, from one request;
+    None when the check could not run (the reviewer then judges duplicates alone).
+    Records a `duplicates:<key>` step."""
+    started = time.monotonic()
+    if not candidates:
+        return None
+    candidates = candidates[: dm.MAX_QUESTIONS]
+    if run.guard.remaining_usd <= 0.0001:
+        run.step(f"duplicates:{key}", "budget", started)
+        return None
+    questions = {
+        f"o{i}": same_change_question(t, p) for i, (t, p) in enumerate(candidates)
+    }
+    try:
+        d = await dm.decide(f"Proposal: {text[:NOTE_CHARS]}", questions)
+    except dm.DecisionError as e:
+        run.step(f"duplicates:{key}", "error", started, error=str(e)[:160])
+        return None
+    run.guard.charge(d.cost_usd)
+    emit_llm_usage(
+        dm.PROVIDER,
+        d.model,
+        USAGE_TASK,
+        (d.input_tokens, d.output_tokens, d.input_tokens + d.output_tokens),
+        metadata={
+            "feature": FEATURE,
+            "aiTaskId": TASK_ID,
+            "runId": run.request.run_id,
+            "role": "duplicates",
+            "engine": "ai",
+        },
+    )
+    out = [d.answers[f"o{i}"].yes for i in range(len(candidates))]
+    run.step(
+        f"duplicates:{key}",
+        "ok",
+        started,
+        model=d.model,
+        cost_usd=round(d.cost_usd, 6),
+        checked=len(candidates),
+        same=sum(p >= SAME_CHANGE_MIN for p in out),
+    )
+    return out
 
 
 @dataclass

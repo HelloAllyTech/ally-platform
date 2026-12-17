@@ -2682,12 +2682,14 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: LlmTask.PRODUCT_HUB_GENERATOR,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'Each weekly Hub agent run (or Run now), after the namer groups the notes into themes',
+      'Each weekly Hub agent run (or Run now), after the namer groups the notes into themes, and per drafted theme',
     detail:
       'Two decision-model checks in the grouping step (12-17, ally-ai app/core/product_hub/generator/decisions.py), ' +
       "one request per grouped note: is this note evidence of its theme's problem (a note that is not comes out " +
       'of the theme), and is it a bug, something to build or a question (a theme that is mostly bugs is not ' +
-      'drafted: bugs go to Bug Hunter). Through OpenRouter at the Standard privacy level, on text the privacy ' +
+      'drafted: bugs go to Bug Hunter). And in the drafter, one request per theme: does it ask for the same ' +
+      'change as each of the 12 nearest open Opportunities (a draft is dropped as a duplicate on that, not on ' +
+      'embedding similarity). Through OpenRouter at the Standard privacy level, on text the privacy ' +
       'fence already cleaned; charged to the run guard. A failed call skips the check, never the run.',
     kind: AiTaskKind.DECISION,
     provider: 'openrouter',

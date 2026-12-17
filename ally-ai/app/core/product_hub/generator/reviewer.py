@@ -11,7 +11,8 @@ Code checks first (rule 3), and a draft that fails any is dropped without a mode
 - every question has 2 to 4 proposed answers and at least one named person;
 - not a theme it already proposed (its draft waits with the product owner, or became
   an Opportunity);
-- not a duplicate of an open or accepted Opportunity; like a rejected one (an
+- not a duplicate of an open or accepted Opportunity (the decision model says the
+  same change, decisions.SAME_CHANGE_MIN); like a rejected one (an
   Opportunity, or a draft the product owner rejected) only with a signal from a
   source the rejected one did not use.
 
@@ -31,6 +32,7 @@ from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from app.core.product_hub.generator.decisions import SAME_CHANGE_MIN
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.signals import (
@@ -41,10 +43,6 @@ from app.core.product_hub.generator.signals import (
     sentences,
 )
 from app.core.product_hub.generator.state import SubagentState
-
-#: A draft this close to an Opportunity is the same problem (calibrated on the
-#: planted weeks, see the G1 notes).
-DUPLICATE_SIM = 0.85
 
 REVIEW_SCHEMA: Dict[str, Any] = {
     "type": "object",
@@ -122,7 +120,10 @@ def code_checks(
         if not q.get("recipients"):
             return f"question with no one to ask: {q['text'][:60]!r}"
     for o in draft.get("similar") or []:
-        if o["similarity"] < DUPLICATE_SIM:
+        # The decision model's P(same change), not cosine (12-17: unrelated pairs
+        # reached 0.86). Without an answer the reviewer's not_duplicate judges alone.
+        p = o.get("sameChange")
+        if p is None or p < SAME_CHANGE_MIN:
             continue
         rejected = bool(o.get("rejectedFeedback")) or str(
             o.get("stage") or ""
