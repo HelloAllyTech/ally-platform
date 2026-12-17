@@ -1613,8 +1613,9 @@ UNIQUE on the version number and a partial UNIQUE on the current one.
 
 ### 3.31 Roleplay Lab (`roleplay-lab`)
 
-The admin Roleplay Lab tab plays roleplays written as code in ally-ai-learn (contract:
-[`../ally-ai-learn/docs/roleplay-lab.md`](../ally-ai-learn/docs/roleplay-lab.md)). The roleplays themselves are
+The admin Roleplay Lab tab plays roleplays written as code, laid into the ally-ai-learn worker from
+Ally's private repository (where the Lab's own docs live; the public pointer is
+[`../ally-ai-learn/docs/roleplay-lab-hook.md`](../ally-ai-learn/docs/roleplay-lab-hook.md)). The roleplays themselves are
 code, not rows; these tables keep each **run**, the staff's **feedback** on it and their **comments** on
 words in its conversation, so Claude Code can read them (through the Ally MCP, §3.33, without names) and improve
 the roleplay's code, and the **voice** staff chose for a roleplay in place of its code default. Hand-written SQL, migrations `1995670000000-CreateRoleplayLabRuns` and

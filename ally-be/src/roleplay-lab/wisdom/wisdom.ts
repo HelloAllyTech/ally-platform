@@ -1,6 +1,6 @@
 /**
  * The Roleplay Lab's private wisdom store, in plain functions
- * (ally-ai-learn/docs/roleplay-lab-wisdom.md).
+ * (the private repo's roleplay-lab/docs/roleplay-lab-wisdom.md).
  *
  * The store keeps what only Ally collects about building roleplays: staff
  * ratings of character lines, staff labels of counselor turns, the evidence

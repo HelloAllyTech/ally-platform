@@ -49,7 +49,7 @@ interface UsableVoice {
 }
 
 /**
- * The Roleplay Lab's voices (ally-ai-learn/docs/roleplay-lab.md). Every
+ * The Roleplay Lab's voices (the private repo's roleplay-lab/docs/roleplay-lab.md). Every
  * roleplay speaks with a code default (its `VoiceSpec` in ally-ai-learn);
  * anyone with the Lab toggle can give a roleplay another English voice from
  * the voice catalog (`scenario_voices`), or put it back to the default. The

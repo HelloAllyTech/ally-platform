@@ -1,6 +1,6 @@
 /**
  * The Roleplay Lab's codes, run references and limits
- * (ally-ai-learn/docs/roleplay-lab.md → Runs and feedback).
+ * (the private repo's roleplay-lab/docs/roleplay-lab.md → Runs and feedback).
  *
  * A roleplay's code (`LAB-001`) lives in its manifest in ally-ai-learn and
  * never changes. Every run gets a number from one sequence, so its reference
