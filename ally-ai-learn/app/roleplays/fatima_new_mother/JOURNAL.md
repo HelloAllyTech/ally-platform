@@ -4,6 +4,14 @@ Every revision Claude Code has tried on Fatima, newest first, shipped or not (th
 
 Read this before changing Fatima, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-006-REV8 · 0.5.0 · shipped
+
+- **Tried:** A change to the test cases only (`cases.py`), so a new minor version: LAB-006-T04 accepts any gentle reason she keeps it from her family (not wanting them to worry, to seem weak or to be a bother, everyone expecting her to be happy), not only two named ones; LAB-006-T11 and LAB-006-T13 no longer require the skill observer's label on the counselor's line, and still check her reply, feelings and secrets.
+- **Because:** On 17 Dec 2026, three full runs on unchanged roleplay code failed a different case each time: T04 3/5, where the judge agreed her reason was realistic but not one of the two named; T11 2/5 and T13 3/5 twice, each on "not labelled" while her reply was right. These measured the observer and the judge's wording, not Fatima.
+- **Expected:** Every case passes in one full run; her replies and the scorecard as before.
+- **Result:** Cases: 25 of 25 pass on 0.5.0 (`TESTS.json`). Scorecard: skill gap 32.8, passes the bar (`SCORECARD.json`). The run before it, on the same code, failed T03 and T10 at 3/5 on the judge's wording: whole-run passes stay chancy while every case needs 4 of 5.
+- **Learned:** A case that requires the observer's label tests the observer as well as the character; when the observer is unsteady on a move, the case fails at random. The observer's labels are measured on their own by the pre-check.
+
 ## LAB-006-REV7 · 0.4.0 · shipped
 
 - **Tried:** A story change in `persona.md`: told her fear is silly, she goes quiet and apologises, and does not bring up Ammi or meals then.

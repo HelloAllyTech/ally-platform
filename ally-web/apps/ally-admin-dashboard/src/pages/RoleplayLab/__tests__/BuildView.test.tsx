@@ -35,7 +35,7 @@ vi.mock("@api", async importOriginal => ({
   ],
   useAbortRoleplayLabBuildMutation: () => [state.abort],
   useVerifyRoleplayLabBuildMutation: () => [state.verify, { isLoading: false }],
-  usePublishRoleplayLabBuildMutation: () => [
+  useSubmitRoleplayLabBuildMutation: () => [
     state.publish,
     { ...state.published, isLoading: false },
   ],
@@ -102,6 +102,18 @@ describe("BuildView", () => {
     state.list = { data: undefined, isLoading: false, error: { status: 404 } };
     render(<BuildView open={null} onOpen={vi.fn()} />);
     expect(screen.getByText("The builder is not switched on here.")).toBeTruthy();
+  });
+
+  it("offers no start while the builder is off, and keeps the builds made before", () => {
+    state.list = {
+      data: { builds: [summary], builderOn: false },
+      isLoading: false,
+      error: undefined,
+    };
+    render(<BuildView open={null} onOpen={vi.fn()} />);
+    expect(screen.getByText("The builder is not switched on here.")).toBeTruthy();
+    expect(screen.queryByText("Start a build")).toBeNull();
+    expect(screen.getByText("A widow in Chennai")).toBeTruthy();
   });
 
   it("lists builds and asks to pick one", () => {
@@ -193,7 +205,7 @@ describe("BuildView", () => {
       text: "You were interrupted by a restart. Please continue where you left off.",
     });
   });
-  it("publishes only once the check has passed", async () => {
+  it("sends a build for review only once the check has passed", async () => {
     state.published = { data: undefined, error: undefined };
     state.build = {
       data: conversation({
@@ -204,7 +216,8 @@ describe("BuildView", () => {
       isError: false,
     };
     const { unmount } = render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
-    const button = () => screen.getByRole("button", { name: "Publish" }) as HTMLButtonElement;
+    const button = () =>
+      screen.getByRole("button", { name: "Send for review" }) as HTMLButtonElement;
     expect(button().disabled).toBe(true);
     unmount();
     state.build = {
@@ -216,13 +229,58 @@ describe("BuildView", () => {
       isError: false,
     };
     state.published = {
-      data: { roleplayId: "meena", code: "LAB-012", version: 1 },
+      data: { reviewId: "r1", roleplayId: "meena", code: "LAB-012" },
       error: undefined,
     };
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
     await userEvent.click(button());
     expect(state.publish).toHaveBeenCalledWith("e3387d01");
-    expect(screen.getByRole("status").textContent).toContain("Published as version 1");
+    expect(screen.getByRole("status").textContent).toContain("waiting in the Review tab");
+  });
+
+  it("closes a build waiting for review, and links to its review", async () => {
+    state.published = { data: undefined, error: undefined };
+    state.build = {
+      data: conversation({
+        status: "in_review",
+        review: { id: "r1", status: "waiting", reason: null, decidedBy: null, decidedAt: null },
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    const onOpenReview = vi.fn();
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} onOpenReview={onOpenReview} />);
+    expect(screen.getByText(/Waiting for review, so the chat is closed/)).toBeTruthy();
+    expect((screen.getByLabelText("Write to the builder") as HTMLTextAreaElement).disabled).toBe(
+      true,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open it in the Review tab" }));
+    expect(onOpenReview).toHaveBeenCalledWith("r1");
+  });
+
+  it("shows why a reviewer sent the build back", () => {
+    state.published = { data: undefined, error: undefined };
+    state.build = {
+      data: conversation({
+        status: "open",
+        review: {
+          id: "r1",
+          status: "rejected",
+          reason: "She opens up far too early.",
+          decidedBy: "ankita@helloally.ai",
+          decidedAt: "2026-12-17T10:00:00Z",
+        },
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByText("Sent back by ankita:")).toBeTruthy();
+    expect(screen.getByText("She opens up far too early.")).toBeTruthy();
+    expect((screen.getByLabelText("Write to the builder") as HTMLTextAreaElement).disabled).toBe(
+      false,
+    );
   });
 
   it("freezes a published build, and says when it shows the kept copy", () => {
@@ -233,7 +291,9 @@ describe("BuildView", () => {
       isError: false,
     };
     const { unmount } = render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
-    expect(screen.getByText("This build is published, so it can't change any more.")).toBeTruthy();
+    expect(
+      screen.getByText("This build was approved and published, so it can't change any more."),
+    ).toBeTruthy();
     expect((screen.getByLabelText("Write to the builder") as HTMLTextAreaElement).disabled).toBe(
       true,
     );
@@ -296,7 +356,7 @@ describe("the build's progress", () => {
       ["Write Meena, 42", "done"],
       ["Test 6 situations", "active"],
       ["Final check", "todo"],
-      ["Publish", "todo"],
+      ["Review", "todo"],
     ]);
     expect(rows[2].note).toBe("Running the tests now… · 4 of 6 pass");
     state.build = { data: build, isLoading: false, isError: false };
@@ -411,7 +471,7 @@ describe("the build's progress", () => {
     expect(cut[2].note).toBe("4 of 6 pass · Stopped part-way: press Continue");
   });
 
-  it("asks for the check, then for publishing, then says published", () => {
+  it("asks for the check, then for review, then says published", () => {
     const check = progressRows(
       withProgress({ steps: steps(["done", "done", "done", "waiting"]) }) as never,
     );
@@ -426,14 +486,21 @@ describe("the build's progress", () => {
         readyToPublish: true,
       }) as never,
     );
-    expect(ready[4]).toMatchObject({ state: "waiting", note: "Ready: click Publish" });
+    expect(ready[4]).toMatchObject({ state: "waiting", note: "Ready: click “Send for review”" });
+    const waiting = progressRows(
+      withProgress(
+        { steps: steps(["done", "done", "done", "done"]), readyToPublish: true },
+        { status: "in_review" },
+      ) as never,
+    );
+    expect(waiting[4]).toMatchObject({ state: "active", note: "Waiting in the Review tab" });
     const live = progressRows(
       withProgress(
         { steps: steps(["done", "done", "done", "done"]), readyToPublish: true },
         { status: "published" },
       ) as never,
     );
-    expect(live[4]).toMatchObject({ state: "done", note: "Published" });
+    expect(live[4]).toMatchObject({ state: "done", note: "Approved and published" });
   });
 
   it("shows nothing while the builder is offline", () => {

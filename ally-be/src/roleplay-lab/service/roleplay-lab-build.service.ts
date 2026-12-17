@@ -12,7 +12,7 @@ import { randomBytes } from 'crypto';
 import { AiUpstreamError } from 'src/ai/exception/ai-upstream.exception';
 import { AiService } from 'src/ai/service/ai.service';
 import { TokenUser } from 'src/auth/type/auth.types';
-import { DataSource, Not, Repository } from 'typeorm';
+import { DataSource, EntityManager, Not, Repository } from 'typeorm';
 import {
   BundleFile,
   RoleplayLabBuild,
@@ -22,6 +22,10 @@ import {
   RoleplayLabBundle,
   RoleplayLabBundleStatus,
 } from '../entity/roleplay-lab-bundle.entity';
+import {
+  RoleplayLabReview,
+  RoleplayLabReviewStatus,
+} from '../entity/roleplay-lab-review.entity';
 import { RoleplayLabService } from './roleplay-lab.service';
 
 /** A build's id (8 hex characters, made here). */
@@ -43,6 +47,23 @@ interface BuilderView {
   roleplay?: { code: string; package: string } | null;
   [key: string]: unknown;
 }
+
+/** A build's roleplay, checked and ready to publish or to send for review. */
+export interface PackedRoleplay {
+  roleplayId: string;
+  code: string;
+  package: string;
+  files: Record<string, BundleFile>;
+  sha256: string;
+  sizeBytes: number;
+  checkReport: string | null;
+}
+
+/** What the build's agent is told when a reviewer sends its roleplay back. */
+export const sentBackMessage = (reviewer: string, reason: string): string =>
+  `${reviewer} reviewed this roleplay and sent it back:\n\n${reason}\n\n` +
+  'Revise the roleplay for this, re-run the test cases the change affects, ' +
+  'then run the final check. Tell me what you changed when it is ready to send for review again.';
 
 /** A build's roleplay, packed for publishing by the builder service. */
 interface BuilderPackage {
@@ -81,14 +102,45 @@ export class RoleplayLabBuildService {
     private readonly builds: Repository<RoleplayLabBuild>,
     @InjectRepository(RoleplayLabBundle)
     private readonly bundles: Repository<RoleplayLabBundle>,
+    @InjectRepository(RoleplayLabReview)
+    private readonly reviews: Repository<RoleplayLabReview>,
   ) {}
 
-  async list(): Promise<{ builds: Record<string, unknown>[] }> {
-    const rows = await this.builds.find({
-      where: { status: Not(RoleplayLabBuildStatus.DELETED) },
-      order: { createdAt: 'DESC' },
-    });
-    return { builds: rows.map(summary) };
+  /**
+   * The builds, kept here, and whether the builder is switched on: the Build
+   * tab says so plainly instead of offering a start that can only fail.
+   */
+  async list(): Promise<{
+    builds: Record<string, unknown>[];
+    builderOn: boolean;
+  }> {
+    const [rows, builderOn] = await Promise.all([
+      this.builds.find({
+        where: { status: Not(RoleplayLabBuildStatus.DELETED) },
+        order: { createdAt: 'DESC' },
+      }),
+      this.builderOn(),
+    ]);
+    const reviews = await this.latestReviews(rows.map((row) => row.id));
+    return {
+      builds: rows.map((row) => summary(row, reviews.get(row.id))),
+      builderOn,
+    };
+  }
+
+  /**
+   * Off only when the builder says so (it answers 404 while switched off). An
+   * unreachable builder is not called off: it may be restarting.
+   */
+  private async builderOn(): Promise<boolean> {
+    try {
+      await this.ai.roleplayLabBuilds('', 'get');
+      return true;
+    } catch (error) {
+      return !(
+        error instanceof AiUpstreamError && error.upstreamStatus === 404
+      );
+    }
   }
 
   async create(
@@ -106,7 +158,7 @@ export class RoleplayLabBuildService {
       });
       row.model = String(made.model ?? '');
       await this.builds.save(row);
-      return { ...made, ...summary(row) };
+      return { ...made, ...summary(row, undefined) };
     } catch (error) {
       await this.builds.delete({ id: row.id });
       throw error;
@@ -120,6 +172,7 @@ export class RoleplayLabBuildService {
    */
   async read(id: string): Promise<Record<string, unknown>> {
     const row = await this.row(id);
+    const review = (await this.latestReviews([id])).get(id);
     let live: BuilderView;
     try {
       live = await this.call<BuilderView>(`/${id}`, 'get');
@@ -128,12 +181,17 @@ export class RoleplayLabBuildService {
         error instanceof BadGatewayException ||
         error instanceof NotFoundException
       ) {
-        return { ...summary(row), offline: true, busy: false, files: [] };
+        return {
+          ...summary(row, review),
+          offline: true,
+          busy: false,
+          files: [],
+        };
       }
       throw error;
     }
     await this.keep(row, live);
-    return { ...live, ...summary(row) };
+    return { ...live, ...summary(row, review) };
   }
 
   async say(user: TokenUser, id: string, text: string): Promise<unknown> {
@@ -161,17 +219,68 @@ export class RoleplayLabBuildService {
   }
 
   /**
-   * Put the build's roleplay live: the builder packs its files (and refuses
-   * unless its check passed on exactly them and every import is allowed); they
-   * become the roleplay's next published version, the one before retired.
+   * Send the build's roleplay for review: the builder packs its files (and
+   * refuses unless its check passed on exactly them and every import is
+   * allowed); they are frozen in a review, and the build waits, its chat
+   * closed, until a reviewer approves or sends it back.
    */
-  async publish(
+  async submit(
     user: TokenUser,
     id: string,
-  ): Promise<{ roleplayId: string; code: string; version: number }> {
+  ): Promise<{ reviewId: string; code: string; roleplayId: string }> {
     const row = await this.open(id);
+    const packed = await this.pack(row);
+    const live = await this.call<BuilderView>(`/${id}`, 'get').catch(
+      () => null,
+    );
+    const title =
+      (live?.progress as { title?: string } | undefined)?.title?.slice(
+        0,
+        120,
+      ) || row.title;
+    const reviewId = await this.dataSource.transaction(async (manager) => {
+      const claimed = await manager.getRepository(RoleplayLabBuild).update(
+        { id: row.id, status: RoleplayLabBuildStatus.OPEN },
+        {
+          status: RoleplayLabBuildStatus.IN_REVIEW,
+          roleplayId: packed.roleplayId,
+        },
+      );
+      if (!claimed.affected) {
+        throw new ConflictException('This build was just sent or published');
+      }
+      const review = manager.getRepository(RoleplayLabReview).create({
+        buildId: row.id,
+        roleplayId: packed.roleplayId,
+        code: row.code,
+        package: packed.package,
+        title,
+        status: RoleplayLabReviewStatus.WAITING,
+        files: packed.files,
+        sha256: packed.sha256,
+        sizeBytes: packed.sizeBytes,
+        checkReport: packed.checkReport,
+        costUsd: String(live?.costUsd ?? row.costUsd),
+        submittedByUserId: user.id,
+        submittedBy: user.username,
+      });
+      await manager.getRepository(RoleplayLabReview).insert(review);
+      return review.id;
+    });
+    this.logger.log(
+      `Roleplay Lab: ${packed.roleplayId} from build ${row.id} sent for review`,
+    );
+    return { reviewId, code: row.code, roleplayId: packed.roleplayId };
+  }
+
+  /**
+   * The build's roleplay as it stands, packed by the builder and checked for
+   * publishing: its check passed on exactly these files, it is the build's
+   * code, small enough, and not a built-in roleplay's or another's id.
+   */
+  private async pack(row: RoleplayLabBuild): Promise<PackedRoleplay> {
     const packed = await this.call<BuilderPackage>(
-      `/${id}/package`,
+      `/${row.id}/package`,
       'post',
       {},
     );
@@ -199,48 +308,109 @@ export class RoleplayLabBuildService {
         `${roleplayId} is a built-in roleplay; give this one another id.`,
       );
     }
-    const version = await this.dataSource.transaction(async (manager) => {
-      const bundles = manager.getRepository(RoleplayLabBundle);
-      const before = await bundles.find({
-        where: { roleplayId },
-        order: { version: 'DESC' },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (before.length && before[0].code !== row.code) {
-        throw new ConflictException(
-          `${roleplayId} is already published as ${before[0].code}.`,
-        );
-      }
-      await bundles.update(
-        { roleplayId, status: RoleplayLabBundleStatus.PUBLISHED },
-        { status: RoleplayLabBundleStatus.RETIRED },
-      );
-      const next = (before[0]?.version ?? 0) + 1;
-      await bundles.insert({
-        roleplayId,
-        code: row.code,
-        package: packed.package as string,
-        version: next,
-        status: RoleplayLabBundleStatus.PUBLISHED,
-        files: packed.files,
-        sha256: packed.sha256,
-        sizeBytes: packed.sizeBytes,
-        checkReport: packed.checkReport,
-        buildId: row.id,
-        publishedByUserId: user.id,
-      });
-      await manager
-        .getRepository(RoleplayLabBuild)
-        .update(
-          { id: row.id },
-          { status: RoleplayLabBuildStatus.PUBLISHED, roleplayId },
-        );
-      return next;
+    const other = await this.bundles.findOne({
+      where: { roleplayId },
+      order: { version: 'DESC' },
     });
-    this.logger.log(
-      `Roleplay Lab: ${roleplayId} v${version} published from build ${row.id}`,
+    if (other && other.code !== row.code) {
+      throw new ConflictException(
+        `${roleplayId} is already published as ${other.code}.`,
+      );
+    }
+    return {
+      roleplayId,
+      code: row.code,
+      package: packed.package,
+      files: packed.files,
+      sha256: packed.sha256,
+      sizeBytes: packed.sizeBytes,
+      checkReport: packed.checkReport,
+    };
+  }
+
+  /**
+   * Put a roleplay live, inside the caller's transaction: its files become the
+   * roleplay's next published version, the one before retired, and the build
+   * is marked published.
+   */
+  async publishPacked(
+    manager: EntityManager,
+    userId: number | null,
+    buildId: string,
+    packed: PackedRoleplay,
+  ): Promise<number> {
+    const bundles = manager.getRepository(RoleplayLabBundle);
+    const before = await bundles.find({
+      where: { roleplayId: packed.roleplayId },
+      order: { version: 'DESC' },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (before.length && before[0].code !== packed.code) {
+      throw new ConflictException(
+        `${packed.roleplayId} is already published as ${before[0].code}.`,
+      );
+    }
+    await bundles.update(
+      {
+        roleplayId: packed.roleplayId,
+        status: RoleplayLabBundleStatus.PUBLISHED,
+      },
+      { status: RoleplayLabBundleStatus.RETIRED },
     );
-    return { roleplayId, code: row.code, version };
+    const next = (before[0]?.version ?? 0) + 1;
+    await bundles.insert({
+      roleplayId: packed.roleplayId,
+      code: packed.code,
+      package: packed.package,
+      version: next,
+      status: RoleplayLabBundleStatus.PUBLISHED,
+      files: packed.files,
+      sha256: packed.sha256,
+      sizeBytes: packed.sizeBytes,
+      checkReport: packed.checkReport,
+      buildId,
+      publishedByUserId: userId,
+    });
+    await manager.getRepository(RoleplayLabBuild).update(
+      { id: buildId },
+      {
+        status: RoleplayLabBuildStatus.PUBLISHED,
+        roleplayId: packed.roleplayId,
+      },
+    );
+    this.logger.log(
+      `Roleplay Lab: ${packed.roleplayId} v${next} published from build ${buildId}`,
+    );
+    return next;
+  }
+
+  /**
+   * Reopen a build a reviewer sent back, and pass the reason to its agent so
+   * it revises the roleplay. False when the agent could not be reached (busy
+   * with another build, or the builder is down): the reason still shows on the
+   * build, for the person to pass on.
+   */
+  async sendBack(
+    buildId: string,
+    reviewer: TokenUser,
+    reason: string,
+  ): Promise<boolean> {
+    await this.builds.update(
+      { id: buildId, status: RoleplayLabBuildStatus.IN_REVIEW },
+      { status: RoleplayLabBuildStatus.OPEN },
+    );
+    try {
+      await this.call(`/${buildId}/messages`, 'post', {
+        text: sentBackMessage(personName(reviewer), reason),
+        person: personName(reviewer),
+      });
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `Roleplay Lab build ${buildId}: reviewer's reason not sent to its agent: ${(error as Error).message}`,
+      );
+      return false;
+    }
   }
 
   // -- codes -----------------------------------------------------------------
@@ -320,6 +490,32 @@ export class RoleplayLabBuildService {
     await this.builds.save(row);
   }
 
+  /** The latest review of each of these builds, for the Build tab. */
+  private async latestReviews(
+    buildIds: string[],
+  ): Promise<Map<string, RoleplayLabReview>> {
+    if (!buildIds.length) return new Map();
+    const rows = await this.reviews
+      .createQueryBuilder('review')
+      .select([
+        'review.id',
+        'review.buildId',
+        'review.status',
+        'review.reason',
+        'review.decidedBy',
+        'review.decidedAt',
+        'review.submittedAt',
+      ])
+      .where('review.build_id IN (:...ids)', { ids: buildIds })
+      .orderBy('review.submitted_at', 'DESC')
+      .getMany();
+    const latest = new Map<string, RoleplayLabReview>();
+    for (const row of rows) {
+      if (!latest.has(row.buildId)) latest.set(row.buildId, row);
+    }
+    return latest;
+  }
+
   private async row(id: string): Promise<RoleplayLabBuild> {
     const row = ROLEPLAY_LAB_BUILD_ID.test(id)
       ? await this.builds.findOne({ where: { id } })
@@ -332,6 +528,11 @@ export class RoleplayLabBuildService {
 
   private async open(id: string): Promise<RoleplayLabBuild> {
     const row = await this.row(id);
+    if (row.status === RoleplayLabBuildStatus.IN_REVIEW) {
+      throw new ConflictException(
+        'This build is waiting for review. It can change again once a reviewer sends it back.',
+      );
+    }
     if (row.status !== RoleplayLabBuildStatus.OPEN) {
       throw new ConflictException('This build is already published');
     }
@@ -378,7 +579,10 @@ export const nextCode = (codes: (string | null | undefined)[]): string => {
 };
 
 /** A build as the list shows it, from its row. */
-const summary = (row: RoleplayLabBuild): Record<string, unknown> => ({
+const summary = (
+  row: RoleplayLabBuild,
+  review?: RoleplayLabReview,
+): Record<string, unknown> => ({
   id: row.id,
   title: row.title,
   createdBy: row.createdBy,
@@ -392,6 +596,15 @@ const summary = (row: RoleplayLabBuild): Record<string, unknown> => ({
     : null,
   turns: row.turns,
   costUsd: Number(row.costUsd),
+  review: review
+    ? {
+        id: review.id,
+        status: review.status,
+        reason: review.reason,
+        decidedBy: review.decidedBy,
+        decidedAt: review.decidedAt,
+      }
+    : null,
 });
 
 /** How the agent addresses the person: the part of their login before any @. */

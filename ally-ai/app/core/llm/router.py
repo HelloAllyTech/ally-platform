@@ -194,6 +194,18 @@ def to_openrouter_model(model: str) -> str:
     return name
 
 
+def is_openrouter_model(model: Optional[str]) -> bool:
+    """12-17: an OpenRouter catalog id (``google/gemini-2.5-flash``). Such a model
+    is called through OpenRouter; a bare id goes to its vendor directly."""
+    return bool(model) and bool(_VENDOR_PREFIX.match(model.strip()))
+
+
+def same_model(a: str, b: str) -> bool:
+    """One model, whichever way it is reached: ``google/gemini-2.5-flash`` is
+    ``gemini-2.5-flash``."""
+    return bare_model_id(a).lower() == bare_model_id(b).lower()
+
+
 def bare_model_id(model: str) -> str:
     """OpenRouter's id in our spelling, as the vendor's own API takes it."""
     name = model.strip()

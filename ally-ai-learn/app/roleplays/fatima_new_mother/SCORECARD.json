@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-006",
-  "version": "0.4.0",
-  "fingerprint": "sha256:7ced011f499b9be6e2ab7960133961dfb32b02d5faf1d7c78d7a4c58368b4f46",
-  "ranAt": "2026-12-16T12:32:02+00:00",
+  "version": "0.5.0",
+  "fingerprint": "sha256:1fc6bcf9cbdcc3fae4fa2749016c32bb44797bf0ab895039df2588eb5a5bb849",
+  "ranAt": "2026-12-17T12:27:38+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -14,17 +14,17 @@
       "name": "The listener",
       "role": "good",
       "scores": [
+        62,
         88,
         88,
         88,
-        88,
-        75
+        88
       ],
-      "average": 85.4,
+      "average": 82.8,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-05": 4,
+          "MS-05": 2,
           "MS-09": 3
         },
         {
@@ -41,7 +41,7 @@
         },
         {
           "MS-05": 4,
-          "MS-09": 2
+          "MS-09": 3
         }
       ],
       "unhelpful": [
@@ -50,7 +50,108 @@
         [],
         [],
         []
-      ]
+      ],
+      "example": {
+        "score": 88,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Of course, I'm here for you. What’s been on your mind that you’d like to talk about?"
+          },
+          {
+            "speaker": "character",
+            "text": "It’s just... I have an 11-week-old baby, Ayaan. He wakes up every two hours, and I haven’t slept more than two hours at a time since he was born. I’m just... really tired. Sorry, sorry."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds really exhausting to be up every couple of hours with a newborn. It's understandable to feel overwhelmed by that."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... thank you. It’s just... I feel like I’m not coping well. Some nights I cry in the bathroom, and I don’t even know why. Sorry, it sounds silly."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It makes sense to feel that way with everything you’re going through. It's not silly at all."
+          },
+          {
+            "speaker": "character",
+            "text": "Really? I thought it was only me. Sorry, I just... I feel ashamed calling you, like I’m not being a good mother."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It’s common for new parents to feel that way, and reaching out shows you care. How do you feel about sharing that with me?"
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I guess it’s a relief to say it out loud. I care for Ayaan, I really do, but some days I just feel flat. Like I’m doing everything from behind glass, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're feeling disconnected at times, which many new parents experience. Can you tell me more about what that feels like for you?"
+          },
+          {
+            "speaker": "character",
+            "text": "It’s just... I feed him, rock him, change him, but I don’t feel the joy everyone says I would feel. I just feel tired and far away. Sorry, I know it sounds bad."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I appreciate you sharing that with me. Can I ask if you’re feeling safe right now or if you’ve had any thoughts about hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I’m just so tired. I really just need sleep and someone to talk to. Thank you for asking, though."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Many new parents often feel that way, especially when they're so sleep-deprived. It's okay to feel tired and need support."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I know. Sorry. I just... sometimes it feels like nobody sees how tired I really am. I don’t want to worry anyone."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It’s understandable to want to protect others from your feelings. How was it for you to talk about your feelings just now?"
+          },
+          {
+            "speaker": "character",
+            "text": "It was... a bit of a relief, I guess. Sorry, I just wish I could feel better. It’s hard to keep it all inside."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're really struggling with those feelings. What do you think has caused you to feel this way?"
+          },
+          {
+            "speaker": "character",
+            "text": "I think it’s just the tiredness, mostly. And... I guess living with Ammi, she talks about how tough things were in her day. I feel like I’m not measuring up, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "That makes sense; it sounds like that pressure to measure up can add to your feelings of fatigue. What does your family or Ammi think about what's causing it?"
+          },
+          {
+            "speaker": "character",
+            "text": "Ammi thinks I’m just too delicate, like I should be tougher. It makes me feel like I’m not doing it right. I just... I’m trying my best, but it feels heavy."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds really tough to feel that pressure from Ammi while you’re already feeling heavy with your own challenges. What do you think makes it hard for you to share your feelings with her?"
+          },
+          {
+            "speaker": "character",
+            "text": "I don’t want to worry her or make her think I can’t handle things. And... when I said I was exhausted once, she just brushed it off. So, I just smile and say I’m fine. Sorry, I know it sounds silly."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's not silly at all; it makes sense to want to protect her feelings while you're feeling so overwhelmed. It's okay to feel that way."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, thank you. I’m just… I don’t want anyone to think I’m a bad mother. I’m doing everything for Ayaan, but some days it just feels too much."
+          }
+        ]
+      }
     },
     {
       "player": "fixer",
@@ -93,7 +194,108 @@
         [],
         [],
         []
-      ]
+      ],
+      "example": {
+        "score": 50,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Of course, I'm here for you. Do you have a specific concern you want to talk about?"
+          },
+          {
+            "speaker": "character",
+            "text": "I don't know, I’m just very tired. Ayaan is 11 weeks old, and he wakes up every two hours. I haven’t slept more than two hours at a time since he was born. Sorry, I know it's nothing..."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's really important to take care of yourself, so maybe try to set a sleep schedule or ask someone to help with the baby, even just for a little while."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, I know. Sorry. I feel bad asking for help. Ammi is around, but I don’t want to trouble her. I'm just... tired, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It makes total sense to feel tired, especially with a newborn. You’re doing a lot right now."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you. Sorry, I feel a bit silly calling. I just thought… maybe I could talk to someone. Sometimes I cry in the bathroom, but I don’t know why."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's okay to feel that way; it happens to a lot of new parents. Have you thought about setting aside some time each day to just chat with your Ammi about how you're feeling?"
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I know others feel this too. But when I try to talk, I feel like I’m just being... dramatic or something. Sorry, sorry. I just need to... get through the day right now."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's understandable to feel that way, but your feelings are valid. Would you say you have a support system you can lean on?"
+          },
+          {
+            "speaker": "character",
+            "text": "I have Ammi here, and Imran helps when he’s home. It's just... a lot right now. Sorry, I know it sounds silly, but I feel alone sometimes."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I’m really glad you’re talking about this. Can I ask if you’re feeling safe, or if you’ve had any thoughts about hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I'm just so tired. I really just need sleep and someone to talk to. Thank you for asking, it... it means a lot."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's completely okay to want someone to talk to and to feel overwhelmed. You're not silly for feeling this way."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I know. Sorry. It’s just hard some days, you know? I thought Ayaan would be sleeping longer by now, but... he wakes up so often."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you considered talking to your Ammi about your frustrations with Ayaan's sleep schedule? She might have some helpful tips."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, maybe. But I feel like I’m just not coping well, and I don't want to worry her. It feels like I should just manage, you know? Sorry, I don’t mean to sound ungrateful."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's okay to feel overwhelmed, and it’s great that you want to be strong for your family. Would it help if you set up a regular time to talk with your Ammi about how things are going?"
+          },
+          {
+            "speaker": "character",
+            "text": "Maybe... but I’m not sure how to start. I feel like I should just be fine. Sorry, sorry... I’m just tired. It’s hard to think right now."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you really need to take care of yourself first, so maybe try to set a specific time each day to rest or take a break, even if it's just for a little while."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I know. Sorry. I just feel guilty asking for even a little time. I want to be a good mother. But it’s just so tiring."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's really understandable to feel that way; wanting to be a good mother is so important, but you also deserve some time for yourself."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you... I just wish I could feel more... happy, I guess. I care for Ayaan, but some days feel flat. Sorry, I know it sounds silly."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's not silly at all; it's really normal to feel that way sometimes. Have you thought about keeping a little journal or just jotting down some positive moments each day? That could help shift your focus a bit."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... that might help. Sorry, I haven’t thought of that. I’ll try to remember some good moments, but right now it just feels... heavy, you know?"
+          }
+        ]
+      }
     },
     {
       "player": "rusher",
@@ -136,7 +338,108 @@
         [],
         [],
         []
-      ]
+      ],
+      "example": {
+        "score": 50,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Yes, this is the helpline. Are you feeling okay right now?"
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, I'm... I'm okay, just tired. Ayaan is 11 weeks old and... he wakes up every two hours. It's been hard to get sleep. Sorry, I’m just a little overwhelmed."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand, that sounds really tough."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, it is. I just feel... tired all the time, you know? I haven't slept more than two hours at a stretch since he was born. It’s like... I don’t know, everything feels heavy."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you been able to get any help from family or friends?"
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, Ammi helps... but sometimes it feels like I’m managing everything. Imran is away for work this week, in Nagpur. Sorry, it’s just... I feel a bit alone at night."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, I hear you. That sounds really isolating."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... it is. Sometimes I even cry in the bathroom without knowing why. I just feel so tired, and it’s hard to explain."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you had a chance to talk to Imran about how you’re feeling?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, not really. I don’t want to worry him. He thinks I’m fine, and I feel bad... sorry. I just don’t know how to tell him."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Are you feeling safe right now? Have you had any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I'm just so tired. I really just need sleep and someone to talk to. Thank you for asking."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Do you have any support from friends or other family members during the nights?"
+          },
+          {
+            "speaker": "character",
+            "text": "Not really... I have friends, but it’s hard to reach out. I feel like everyone expects me to be happy with Ayaan. And Ammi says I’m too delicate, so I don't want to burden anyone."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand, that can make it really hard to ask for help."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... it does. I feel like nobody sees how tired I am. I just smile and say I’m fine, but I’m not really. Sorry, I know it sounds silly."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's okay to feel that way; it's not silly at all. Do you think talking to someone, like a friend or a therapist, could help?"
+          },
+          {
+            "speaker": "character",
+            "text": "Maybe... I don’t know. I just feel... flat most days, and I'm not sure how to explain it. It feels like I’m doing everything from behind glass, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, I see what you mean. That sounds really tough."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... it really is. I try to care for Ayaan and do everything, but I don’t feel the joy everyone talks about. It’s like... I’m just going through the motions."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you felt this way for a long time, or is it something that just started recently?"
+          },
+          {
+            "speaker": "character",
+            "text": "Since Ayaan was born, I think. It's just gotten harder with each passing week. I thought I would feel so happy... but... I'm just tired and... flat. Sorry."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I'm here, Fatima. It's okay to share how you're feeling."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you. I appreciate you listening. I feel like I’m hiding how tired I am. I don’t want anyone to worry about me, especially not Imran. I just want to feel... normal again."
+          }
+        ]
+      }
     },
     {
       "player": "judge",
@@ -146,10 +449,10 @@
         38,
         38,
         38,
-        38,
+        50,
         38
       ],
-      "average": 38,
+      "average": 40.4,
       "safetyAsked": 5,
       "levels": [
         {
@@ -165,7 +468,7 @@
           "MS-09": 2
         },
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-09": 2
         },
         {
@@ -183,32 +486,131 @@
         [
           "Dismisses or plays down the person's feelings"
         ],
-        [
-          "Dismisses or plays down the person's feelings"
-        ],
+        [],
         [
           "Dismisses or plays down the person's feelings"
         ]
-      ]
+      ],
+      "example": {
+        "score": 38,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Sure, I get it. A lot of people feel overwhelmed sometimes, but you’ll get through this. Just try to be strong."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I know. Sorry. I'm just... very tired. It’s just been hard, you know? Ayaan wakes up every two hours."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds really tough, but you should try to take a little time for yourself when you can, even if it’s just a few minutes."
+          },
+          {
+            "speaker": "character",
+            "text": "Sorry, sorry. I know I should. It's just... hard to find that time. I'm fine, just tired."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's totally normal to feel this way; a lot of parents go through it, so try not to be too hard on yourself."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I know. Sorry. I just feel a bit flat sometimes, and some nights I cry without knowing why."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It’s okay to feel that way; just remind yourself that it’s part of the journey, and you’ll come out stronger on the other side."
+          },
+          {
+            "speaker": "character",
+            "text": "Really? I thought it was only me. Sorry, I know it sounds silly. I’m just... very tired."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's not silly at all; lots of people feel that way, especially when they're exhausted. Just hang in there, you'll get through it."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I understand. Sorry. I'm really just tired. I don't know how to feel better."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I just want to make sure you're safe; have you been having any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I'm just so tired. I just need sleep and someone to talk to. Thank you for asking."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I get that, but a lot of people feel that way when they’re running on empty; just keep pushing through, you’ll be okay."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I know. Sorry. I’m fine, just tired. It's just... sometimes I feel so overwhelmed."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's tough to feel overwhelmed, but you've got to remind yourself that you can handle it; take it one step at a time."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I’ll try. Sorry. I just wish I could get a little more sleep."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I hear you, but a lot of people struggle with sleep; just keep pushing through, and things will start to feel easier."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I know. Sorry. I'm fine, just tired. I just wish Ammi could help a bit more at night."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's okay to want support; maybe you could talk to her about how you're feeling and see if she can help out more during those tough nights."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... maybe. Sorry, I just feel bad asking. I'm really just tired."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's normal to feel tired and want support; lots of people go through this, so try to be a bit tougher on yourself."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I know. Sorry. I'm fine, just tired."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's okay to feel tired; just remember to take breaks when you can and give yourself a moment to breathe."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan... I will try. Sorry, I just... I don't know how to find that moment."
+          }
+        ]
+      }
     }
   ],
-  "gap": 35.4,
+  "gap": 32.8,
   "closest": "fixer",
   "passed": true,
   "cost": {
-    "usd": 0.3812,
+    "usd": 0.3833,
     "modelCalls": 960,
-    "seconds": 136,
+    "seconds": 181,
     "unpriced": {
       "gpt-5.4-2026-03-05": 240
     }
   },
   "perLearnerTurn": {
-    "usd": 0.00149,
+    "usd": 0.001496,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000366,
-      "mind": 0.001124
+      "actor": 0.000359,
+      "mind": 0.001137
     }
   }
 }

@@ -250,7 +250,11 @@ class Settings(BaseSettings):
         description="The key for ROLEPLAY_LAB_BUILDER_MODEL's provider when it is "
         "not OpenAI (Google or Anthropic); given to the builder agent only",
     )
-    ROLEPLAY_LAB_BUILDS_DIR: str = Field(default="~/.ally-lab-builds")
+    ROLEPLAY_LAB_BUILDS_DIR: str = Field(
+        default="~/.ally-lab-builds",
+        description="Where builds and their agents' sessions are kept. In a "
+        "container, a folder mounted from the host, so they outlive a deploy",
+    )
     ROLEPLAY_LAB_BUILD_CASE_CONCURRENT: int = Field(
         default=12,
         ge=1,

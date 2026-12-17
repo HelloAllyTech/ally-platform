@@ -93,6 +93,34 @@ def default_models_factory(
         is_gemini_3_or_later,
     )
 
+    from app.core.llm import router as _router
+    from app.core.llm import openrouter_key
+
+    if _router.is_openrouter_model(model):
+        # 12-17: an OpenRouter catalog model, with Ally's key (fetched from ally-be
+        # by `warm_openrouter_key` before the run) at the Standard privacy level: no
+        # provider that trains on the data. No key: None, so the guard moves on to
+        # the role's backup.
+        key = openrouter_key.current()
+        if not key:
+            return None
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(
+            model=model,
+            api_key=key,
+            base_url=settings.OPENROUTER.BASE_URL,
+            max_tokens=max_tokens,
+            timeout=180,
+            max_retries=0,
+            extra_body={
+                "provider": {
+                    **_router.provider_prefs(_router.PRIVACY_STANDARD),
+                    "allow_fallbacks": True,
+                }
+            },
+        )
+
     provider = infer_provider_from_model(model)
     if provider == PROVIDER_OPENAI and settings.OPENAI.API_KEY:
         from langchain_openai import ChatOpenAI
@@ -132,6 +160,44 @@ def default_models_factory(
             max_retries=0,
         )
     return None
+
+
+def _usage_provider(model: str) -> Optional[str]:
+    """The provider a usage row names: ``openrouter`` for an OpenRouter id (12-17)."""
+    from app.core.llm import router as _router
+
+    if _router.is_openrouter_model(model):
+        return "openrouter"
+    return infer_provider_from_model(model)
+
+
+async def warm_openrouter_key(models) -> None:
+    """12-17: fetch Ally's OpenRouter key (ally-be holds it) before a run that uses
+    an OpenRouter model, so the run's model builder, which cannot wait, finds it.
+    Cached for 5 minutes."""
+    from app.core.llm import router as _router
+    from app.core.llm import openrouter_key
+
+    if any(_router.is_openrouter_model(m) for m in models if m) and (
+        openrouter_key.is_stale()
+    ):
+        await openrouter_key.refresh()
+
+
+def models_in(value: Any) -> List[str]:
+    """Every model id a request names (its ``model``, ``backup_model`` and
+    ``backupModel`` keys)."""
+    out: List[str] = []
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k in ("model", "backup_model", "backupModel") and isinstance(v, str):
+                out.append(v)
+            else:
+                out.extend(models_in(v))
+    elif isinstance(value, (list, tuple)):
+        for v in value:
+            out.extend(models_in(v))
+    return out
 
 
 @dataclass
@@ -230,7 +296,7 @@ class RunGuard:
         )
         self.spent_usd += cost
         emit_llm_usage(
-            infer_provider_from_model(used),
+            _usage_provider(used),
             used,
             self.usage_task,
             (tokens["input"], tokens["output"], tokens["total"]),

@@ -2,6 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import { AppConfigService } from 'src/config/config.service';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { providerForModel } from 'src/llm-agent/service/agent-llm.factory';
+import { isOpenRouterModel } from 'src/llm/router/openrouter-model';
+
+/**
+ * The provider a model id names: an OpenRouter id (`google/gemini-2.5-flash`, 12-17) goes through
+ * OpenRouter, anything else to the vendor its name shows, else OpenAI as before.
+ */
+export const inferProvider = (model: string): string =>
+  isOpenRouterModel(model) ? 'openrouter' : providerForModel(model) || 'openai';
 import { LlmModelTier } from '../constants/llm-tier.constants';
 
 /** Which layer of the chain supplied the model that will run. */
@@ -136,7 +144,7 @@ export class LlmTargetResolverService {
       // An explicit provider on the winning layer is authoritative. Otherwise
       // infer from the model id, which is what the agent factory does for
       // models the catalog has not caught up with yet.
-      provider: winner.provider?.trim() || providerForModel(model) || 'openai',
+      provider: winner.provider?.trim() || inferProvider(model),
       // Temperature resolves independently: a prompt row may tune a
       // temperature without naming a model, and the providers already drop it
       // for models that reject one.

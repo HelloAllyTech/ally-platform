@@ -5,6 +5,7 @@ import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { callConfigForAiTask } from 'src/llm/constants/ai-task-registry.constants';
 import {
+  inferProvider,
   LlmTargetResolverService,
   LlmTargetSource,
   ResolvedLlmTarget,
@@ -433,8 +434,11 @@ export class LlmCompletionService {
     if (!target.fallbackEnabled) return undefined;
     if (target.model === target.tierModel) return undefined;
 
-    const provider = 'openai';
-    if (!this.factory.isConfigured(provider)) return undefined;
+    // The floor's own provider (12-17: a Gemini or OpenRouter floor is no longer sent to OpenAI).
+    const provider = inferProvider(target.tierModel);
+    if (provider !== 'openrouter' && !this.factory.isConfigured(provider)) {
+      return undefined;
+    }
 
     return {
       ...target,
@@ -447,13 +451,34 @@ export class LlmCompletionService {
     };
   }
 
+  /**
+   * The adapter for one target. 12-17: an OpenRouter catalog model (`google/gemini-2.5-flash`)
+   * goes through OpenRouter with Ally's key (Good Bots admin → Models & routing, else the env
+   * key) at the Standard privacy level: no provider that trains on the data. Every other model
+   * goes to its vendor, as before.
+   */
+  private async adapterFor(
+    target: ResolvedLlmTarget,
+  ): Promise<IAgentLlmProvider> {
+    if (target.provider !== 'openrouter') {
+      return this.factory.create(target.provider, target.model);
+    }
+    const openRouter = this.routerSettings
+      ? await this.routerSettings.openRouter()
+      : this.factory.envOpenRouter;
+    return this.factory.createOpenRouter(
+      openRouter,
+      openRouterProviderPrefs(PrivacyLevel.STANDARD),
+    );
+  }
+
   private async run(
     request: LlmCompletionRequest,
     target: ResolvedLlmTarget,
     routing?: RoutingContext,
   ): Promise<LlmCompletionResult> {
     if (routing) return this.runLogged(request, target, routing);
-    const provider = this.factory.create(target.provider, target.model);
+    const provider = await this.adapterFor(target);
 
     const stream = provider.stream({
       model: target.model,
@@ -546,7 +571,7 @@ export class LlmCompletionService {
                 )
               : await this.routerSettings!.openRouter(),
           )
-        : this.factory.create(target.provider, model);
+        : await this.adapterFor({ ...target, model });
     } catch (error) {
       void this.modelCalls?.record({
         id,

@@ -18,6 +18,7 @@ import {
   type ComposerLabel,
 } from './front-door.constants';
 import { readClassifier } from './front-door.rules';
+import { HubModelsService, pickHubModel } from '../hub-models';
 
 export interface Classification {
   label: ComposerLabel;
@@ -61,6 +62,8 @@ export class LlmHubClassifier implements HubClassifier {
     private readonly completion: LlmCompletionService,
     /** 12-16: no end user's personal data reaches the model (absent in older specs: emails and phones only). */
     @Optional() private readonly privacy?: HubPrivacyFence,
+    /** 12-17: Settings › Models (absent in older specs: today's models). */
+    @Optional() private readonly models?: HubModelsService,
   ) {}
 
   async classify(
@@ -89,7 +92,17 @@ export class LlmHubClassifier implements HubClassifier {
       labels: labelsForPrompt(labels),
     });
     let lastError: string | null = null;
-    for (const model of [CLASSIFIER_MODEL, CLASSIFIER_BACKUP_MODEL]) {
+    // 12-17: the prompt's model, else Settings › Models' drafter; then the backup.
+    const pick = this.models
+      ? await pickHubModel(this.models, {
+          taskId: PRODUCT_HUB_COMPOSER_INTENT_TASK_ID,
+          role: 'drafter',
+          promptCode: PRODUCT_HUB_COMPOSER_INTENT.code,
+        })
+      : { model: CLASSIFIER_MODEL, backup: CLASSIFIER_BACKUP_MODEL };
+    for (const model of [pick.model, pick.backup].filter(
+      (m): m is string => !!m,
+    )) {
       try {
         const result = await this.completion.complete({
           taskId: PRODUCT_HUB_COMPOSER_INTENT_TASK_ID,

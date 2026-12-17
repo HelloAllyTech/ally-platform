@@ -191,9 +191,15 @@ def fingerprint_files(roleplay_cls: Type[Any]) -> List[Tuple[str, Path]]:
     checkout and in the worker's image."""
     from app.ingredients.catalog import BY_CODE  # import cycle guard
 
+    # The package's files by their place in the service (its module path), not
+    # by where they sit on disk: a roleplay published from the Build tab is
+    # unpacked outside this folder, and must give the fingerprint it was built
+    # and tested with.
+    package = package_dir(roleplay_cls)
+    in_service = package_of(roleplay_cls).replace(".", "/")
     files = {
-        p.relative_to(SERVICE).as_posix(): p
-        for p in package_dir(roleplay_cls).rglob("*")
+        f"{in_service}/{p.relative_to(package).as_posix()}": p
+        for p in package.rglob("*")
         if p.is_file()
         and p.suffix in (".py", ".md")
         and p.name not in NOT_BEHAVIOUR

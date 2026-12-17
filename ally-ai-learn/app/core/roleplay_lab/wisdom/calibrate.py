@@ -18,7 +18,7 @@ import argparse
 import asyncio
 import json
 import sys
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Sequence
 
 from app.core.llm_usage.tasks import LLMTask
 from app.core.roleplay_lab.wisdom.client import WisdomClient, WisdomError
@@ -125,45 +125,74 @@ async def judge_items(
     return [f for f in found if f is not None]
 
 
+#: Lines asked for at once. Each comes with the call before it, and one
+#: answer from the wisdom store holds at most 50,000 characters, so the lines
+#: are judged in batches; a batch still too large is asked for again, halved.
+BATCH = 15
+TOO_LARGE = "more than can be read in one go"
+
+
+async def judge_in_batches(
+    client: WisdomClient,
+    judge: str,
+    version: str,
+    judged: Callable[[List[Dict[str, Any]]], Awaitable[List[Dict[str, Any]]]],
+    *,
+    limit: int,
+    batch: int = BATCH,
+) -> int:
+    """Judge every staff-rated line this judge version has not judged, a
+    batch at a time, storing each batch's verdicts before asking for the next
+    (the store leaves out lines already judged). Returns how many were stored."""
+    stored = 0
+    while stored < limit:
+        size = min(batch, limit - stored)
+        try:
+            items = client.call(
+                "list_staff_rated_lines",
+                {"judge": judge, "judgeVersion": version, "limit": size},
+            )["lines"]
+        except WisdomError as error:
+            if TOO_LARGE in str(error) and batch > 1:
+                batch = max(1, batch // 2)
+                continue
+            raise
+        if not items:
+            break
+        verdicts = await judged(items)
+        if not verdicts:
+            break  # nothing judged: asking again would return the same lines
+        result = client.call(
+            "record_judge_verdicts",
+            {"judge": judge, "judgeVersion": version, "verdicts": verdicts},
+        )
+        stored += int(result.get("stored") or len(verdicts))
+        print(f"{judge}: {stored} lines judged so far")
+    return stored
+
+
 async def _cli(args: argparse.Namespace) -> int:
     client = WisdomClient()
     version = realism.judge_version(args.model)
     meter = CostMeter()
     try:
-        items = client.call(
-            "list_staff_rated_lines",
-            {"judge": "realism", "judgeVersion": version, "limit": args.limit},
-        )["lines"]
-        print(f"{len(items)} staff-rated lines not yet judged by {version}")
-        if items:
-            verdicts = await judge_items(items, meter, model=args.model)
-            stored = client.call(
-                "record_judge_verdicts",
-                {"judge": "realism", "judgeVersion": version, "verdicts": verdicts},
-            )
-            print(f"Stored {stored.get('stored')} verdicts")
+        stored = await judge_in_batches(
+            client,
+            "realism",
+            version,
+            lambda items: judge_items(items, meter, model=args.model),
+            limit=args.limit,
+        )
+        print(f"Stored {stored} verdicts from {version}")
         if args.case_judge:
-            items = client.call(
-                "list_staff_rated_lines",
-                {
-                    "judge": "case",
-                    "judgeVersion": CASE_JUDGE_VERSION,
-                    "limit": args.limit,
-                },
-            )["lines"]
-            print(
-                f"{len(items)} staff-rated lines not yet judged by {CASE_JUDGE_VERSION}"
+            stored = await judge_in_batches(
+                client,
+                "case",
+                CASE_JUDGE_VERSION,
+                lambda items: judge_items(items, meter, which="case"),
+                limit=args.limit,
             )
-            if items:
-                verdicts = await judge_items(items, meter, which="case")
-                client.call(
-                    "record_judge_verdicts",
-                    {
-                        "judge": "case",
-                        "judgeVersion": CASE_JUDGE_VERSION,
-                        "verdicts": verdicts,
-                    },
-                )
+            print(f"Stored {stored} verdicts from {CASE_JUDGE_VERSION}")
         print(json.dumps(client.call("lab_judge_calibration"), indent=2))
     except WisdomError as error:
         print(error, file=sys.stderr)
