@@ -88,6 +88,9 @@ SECRET_NAME = re.compile(
 #: What a secret's value becomes: settings that must be set still load, and
 #: nothing works with it.
 REMOVED = "removed-for-lab-builds"
+#: What a secret address becomes, so code that builds a client from it at
+#: import (boto3 with ``AWS_ENDPOINT_URL``) still starts. It goes nowhere.
+REMOVED_URL = "http://removed-for-lab-builds.invalid"
 #: A URL with a login in it (``postgres://user:password@host``).
 URL_WITH_LOGIN = re.compile(r"://[^/\s:@]+:[^/\s@]+@")
 
@@ -100,10 +103,16 @@ def safe(name: str, value: str) -> bool:
     return not SECRET_NAME.search(name) and not URL_WITH_LOGIN.search(value)
 
 
+def removed(value: str) -> str:
+    """What a secret's ``value`` is replaced with: an address stays an address."""
+    return REMOVED_URL if "://" in value else REMOVED
+
+
 def safe_env(env: Mapping[str, str]) -> Dict[str, str]:
     """``env`` with every secret's value replaced, model keys kept."""
     return {
-        name: value if safe(name, value) else REMOVED for name, value in env.items()
+        name: value if safe(name, value) else removed(value)
+        for name, value in env.items()
     }
 
 
@@ -116,7 +125,7 @@ def safe_dotenv(text: str) -> str:
         if line.lstrip().startswith("#") or not sep or safe(bare, value):
             kept.append(line)
         else:
-            kept.append(f"{name}={REMOVED}")
+            kept.append(f"{name}={removed(value.strip())}")
     return "\n".join(kept) + "\n"
 
 

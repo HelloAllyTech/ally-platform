@@ -35,7 +35,7 @@ KEPT = {
 def test_a_builds_environment_keeps_model_keys_and_blanks_every_other_secret():
     # Kept by name, so settings that must be set still load, but never the value.
     assert workspace.safe_env({**SECRETS, **KEPT}) == {
-        **{name: workspace.REMOVED for name in SECRETS},
+        **{name: workspace.removed(value) for name, value in SECRETS.items()},
         **KEPT,
     }
 
@@ -51,9 +51,28 @@ def test_a_builds_copy_holds_a_dotenv_without_the_secrets(tmp_path):
     app = workspace.make(source, tmp_path / "build")
     copied = (app / ".env").read_text()
     for name, value in SECRETS.items():
-        assert f"{name}={workspace.REMOVED}" in copied and f"={value}" not in copied
+        blank = workspace.removed(value)
+        assert f"{name}={blank}" in copied and f"={value}" not in copied
     assert f"export AWS_REGION={workspace.REMOVED}" in copied
     assert "OPENAI_API_KEY=sk-1" in copied and "# settings" in copied
+
+
+def test_a_removed_address_is_still_an_address_so_the_service_starts():
+    # boto3 builds its SQS client from AWS_ENDPOINT_URL when the app is
+    # imported; plain text there broke every build's unit tests.
+    import boto3
+
+    blank = workspace.safe_env({"AWS_ENDPOINT_URL": "http://localstack:4566"})
+    url = blank["AWS_ENDPOINT_URL"]
+    assert url == workspace.REMOVED_URL and "localstack" not in url
+    boto3.client(
+        "sqs",
+        endpoint_url=url,
+        region_name="ap-south-1",
+        aws_access_key_id=workspace.REMOVED,
+        aws_secret_access_key=workspace.REMOVED,
+    )
+    assert workspace.removed("hunter2") == workspace.REMOVED
 
 
 def test_the_agent_never_gets_the_services_secrets(monkeypatch):
@@ -61,7 +80,7 @@ def test_the_agent_never_gets_the_services_secrets(monkeypatch):
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(builds.settings, "OPENAI_API_KEY", "sk-live")
     env = builds._agent_env("openai/gpt-5.5")
-    assert all(env[name] == workspace.REMOVED for name in SECRETS)
+    assert all(env[name] == workspace.removed(v) for name, v in SECRETS.items())
     assert env["OPENAI_API_KEY"] == "sk-live"
 
 
