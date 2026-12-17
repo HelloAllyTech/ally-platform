@@ -735,6 +735,8 @@ export class TemplateService {
             id: template.id,
             version: version ?? 0,
             name: template.name,
+            base: template.id,
+            lists: [...result.added, ...result.skipped],
           },
         },
         draftConfig: {
@@ -775,6 +777,17 @@ export class TemplateService {
     }
     if (starterDocuments) {
       result.documents = await this.addStarterDocuments(template, fresh);
+      if (result.documents.length && fresh.source?.template) {
+        fresh = await this.drafts.update(fresh, {
+          source: {
+            ...fresh.source,
+            template: {
+              ...fresh.source.template,
+              documents: result.documents.length,
+            },
+          },
+        });
+      }
     }
     // Last, so the registry writes on top of the draft as the template left it.
     const levers = await this.applyLevers(
