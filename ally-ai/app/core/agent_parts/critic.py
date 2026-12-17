@@ -58,8 +58,16 @@ def independent_model(role: RoleSpec, writer: Optional[RoleSpec]) -> Optional[Ro
     Only the writer's primary model counts: its backup is the one retry, and the Hub's
     backup is the critic's own model, so excluding it too left no critic at all and no
     answer was ever graded (chunk 10q e2e)."""
-    used = {writer.model} if writer and writer.model else set()
-    names = [n for n in (role.model, role.backup_model) if n and n not in used]
+    from app.core.llm.router import same_model
+
+    used = writer.model if writer and writer.model else None
+    # 12-17: one model reached two ways (OpenRouter and direct) is still the writer's
+    # model.
+    names = [
+        n
+        for n in (role.model, role.backup_model)
+        if n and not (used and same_model(n, used))
+    ]
     if not names:
         return None
     return role.model_copy(

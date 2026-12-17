@@ -19,6 +19,17 @@ const primary =
 const input =
   "min-h-10 w-full max-w-[420px] border-0 border-b border-solid border-border-medium bg-background-secondary px-3 text-sm";
 
+/** 12-17: an OpenRouter catalog id names its maker first (`google/gemini-2.5-flash`). */
+const VENDOR = /^(openai|anthropic|google|meta-llama|mistralai|x-ai|qwen|deepseek|openrouter)\//i;
+const viaOpenRouter = (model: string) => VENDOR.test(model.trim());
+/** The model itself, however it is reached: `google/gemini-2.5-flash` is `gemini-2.5-flash`. */
+const bareId = (model: string) => {
+  const id = model.trim().toLowerCase();
+  return /^anthropic\//.test(id)
+    ? id.replace(/^anthropic\//, "").replace(/-(\d+)\.(\d+)$/, "-$1-$2")
+    : id.replace(VENDOR, "");
+};
+
 /** What each role's select holds: a model id, or "" for the default. */
 type Draft = Record<HubModelRole, string>;
 
@@ -40,9 +51,19 @@ export const ModelsSettings: React.FC<{ settings: HubSettings }> = ({ settings }
   useEffect(() => setDraft(fromView()), [view]);
   if (!view) return null; // An older ally-be: nothing to show.
 
-  const labelOf = (model: string) => view.choices.find(ch => ch.model === model)?.label ?? model;
+  const choiceLabel = (ch: { label: string; provider: string }) =>
+    ch.provider === "openrouter" && !/openrouter/i.test(ch.label)
+      ? c.viaOpenRouter(ch.label)
+      : ch.label;
+  const labelOf = (model: string) => {
+    const ch = view.choices.find(x => x.model === model);
+    return ch ? choiceLabel(ch) : model;
+  };
   const effective = (role: HubModelRole) => draft[role] || view.defaults[role];
-  const sameModel = effective("critic") === effective("drafter");
+  // One model through OpenRouter and direct is still one grader.
+  const sameModel = bareId(effective("critic")) === bareId(effective("drafter"));
+  // The backup is there for when the main call fails: through OpenRouter too, one outage stops both.
+  const backupSameRoute = viaOpenRouter(effective("drafter")) && viaOpenRouter(effective("backup"));
   const saved = fromView();
   const changed = ROLES.some(r => draft[r] !== saved[r]);
 
@@ -87,7 +108,7 @@ export const ModelsSettings: React.FC<{ settings: HubSettings }> = ({ settings }
               <option value="">{c.defaultOption(labelOf(defaultModel))}</option>
               {view.choices.map(ch => (
                 <option key={ch.model} value={ch.model}>
-                  {ch.label}
+                  {choiceLabel(ch)}
                 </option>
               ))}
               {/* A saved pick that left the list still shows, so the select never lies. */}
@@ -98,6 +119,11 @@ export const ModelsSettings: React.FC<{ settings: HubSettings }> = ({ settings }
           </label>
         );
       })}
+      {backupSameRoute && (
+        <p className="m-0 text-sm text-typography-700" data-testid="hub-models-backup-route">
+          {c.backupSameRoute}
+        </p>
+      )}
       {sameModel && (
         <p role="alert" className="m-0 text-sm text-destructive-600" data-testid="hub-models-same">
           {c.sameModel}

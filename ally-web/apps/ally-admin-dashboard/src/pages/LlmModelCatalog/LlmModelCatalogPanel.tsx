@@ -4,7 +4,7 @@ import { DoubleArrowRight } from "@assets";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
 import { LLM_CATALOG_PROVIDER_OPTIONS } from "@constants";
-import { LlmCatalogModel, LlmCatalogModelPayload } from "@types";
+import { LlmCatalogModel, LlmCatalogModelPayload, OpenRouterModelCheck } from "@types";
 
 interface LlmModelCatalogPanelProps {
   selected: LlmCatalogModel | null;
@@ -13,7 +13,24 @@ interface LlmModelCatalogPanelProps {
   onDelete?: (row: LlmCatalogModel) => void;
   /** Live check against the provider; resolves with a readable outcome. */
   onTest?: (id: string) => Promise<{ ok: boolean; summary: string; detail?: string }>;
+  /** 12-17: look an OpenRouter id up in OpenRouter's model list. */
+  onCheckOpenRouter?: (model: string) => Promise<OpenRouterModelCheck>;
 }
+
+const perM = (n: number | null) => (n === null ? "?" : `$${n}`);
+
+/** One line on what OpenRouter's list says about an id. */
+export const openRouterCheckLine = (check: OpenRouterModelCheck): string => {
+  if (check.error) return check.error;
+  if (!check.found) {
+    return "OpenRouter does not list this id. Check the spelling on openrouter.ai/models.";
+  }
+  const prices = `${perM(check.inputPerMUsd)} in / ${perM(check.outputPerMUsd)} out per million tokens`;
+  const name = check.name ? `“${check.name}”, ` : "";
+  return check.priced
+    ? `OpenRouter lists it: ${name}${prices}.`
+    : `OpenRouter lists it: ${name}${prices}. Ally has no price for it yet, so the Product Hub won't offer it.`;
+};
 
 const inputClass =
   "w-full border border-border-light rounded-md px-3 py-2 text-base focus:outline-none focus:border-primary-500";
@@ -31,6 +48,7 @@ export const LlmModelCatalogPanel: React.FC<LlmModelCatalogPanelProps> = ({
   onSave,
   onDelete,
   onTest,
+  onCheckOpenRouter,
 }) => {
   const [provider, setProvider] = useState(LLM_CATALOG_PROVIDER_OPTIONS[0]?.value ?? "openai");
   const [model, setModel] = useState("");
@@ -39,6 +57,9 @@ export const LlmModelCatalogPanel: React.FC<LlmModelCatalogPanelProps> = ({
   const [active, setActive] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+  const [checkLine, setCheckLine] = useState<string | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
+  const viaOpenRouter = provider === "openrouter";
   const [testResult, setTestResult] = useState<{
     ok: boolean;
     summary: string;
@@ -54,6 +75,7 @@ export const LlmModelCatalogPanel: React.FC<LlmModelCatalogPanelProps> = ({
     // A result from the previously opened row would read as if it described
     // this one.
     setTestResult(null);
+    setCheckLine(null);
   }, [selected]);
 
   const handleTest = async () => {
@@ -70,6 +92,18 @@ export const LlmModelCatalogPanel: React.FC<LlmModelCatalogPanelProps> = ({
       });
     } finally {
       setIsTesting(false);
+    }
+  };
+
+  const handleCheck = async () => {
+    if (!onCheckOpenRouter || !model.trim()) return;
+    setIsChecking(true);
+    try {
+      setCheckLine(openRouterCheckLine(await onCheckOpenRouter(model.trim())));
+    } catch {
+      setCheckLine("Could not check right now. Try again.");
+    } finally {
+      setIsChecking(false);
     }
   };
 
@@ -175,12 +209,37 @@ export const LlmModelCatalogPanel: React.FC<LlmModelCatalogPanelProps> = ({
               id="catalog-model"
               className={inputClass}
               value={model}
-              onChange={event => setModel(event.target.value)}
-              placeholder="gpt-5.4-mini"
+              onChange={event => {
+                setModel(event.target.value);
+                setCheckLine(null);
+              }}
+              placeholder={viaOpenRouter ? "google/gemini-2.5-flash" : "gpt-5.4-mini"}
             />
             <p className="mt-1 text-xs text-typography-500">
-              Exactly as the provider names it — this string is sent on every call.
+              {viaOpenRouter
+                ? "OpenRouter's id, maker first (google/…, openai/…, anthropic/…). Calls go through OpenRouter with Ally's key, and providers that train on the data are skipped. The same model without the maker goes to its vendor directly."
+                : "Exactly as the provider names it — this string is sent on every call."}
             </p>
+            {viaOpenRouter && onCheckOpenRouter && (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <Button
+                  variant={ButtonVariant.SECONDARY}
+                  onClick={() => void handleCheck()}
+                  disabled={!model.trim() || isChecking}
+                  data-testid="catalog-openrouter-check"
+                >
+                  {isChecking ? "Checking…" : "Check on OpenRouter"}
+                </Button>
+                {checkLine && (
+                  <span
+                    className="text-sm text-typography-700"
+                    data-testid="catalog-openrouter-result"
+                  >
+                    {checkLine}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <div>

@@ -36,7 +36,11 @@ from app.core.product_hub.generator.signals import (
 )
 from app.core.product_hub.generator.submit import ALREADY_SUBMITTED, assemble, submit
 from app.core.strategy_agent.gateway import HttpStrategyGateway, StrategyGateway
-from app.core.strategy_agent.guard import default_models_factory
+from app.core.strategy_agent.guard import (
+    default_models_factory,
+    models_in,
+    warm_openrouter_key,
+)
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -103,6 +107,9 @@ async def run_generator(
     embedder: Optional[Embedder] = None,
     gateway_url: Optional[str] = None,
 ) -> Dict[str, Any]:
+    # 12-17: an OpenRouter model's key is fetched before the run (its model builder
+    # cannot wait).
+    await warm_openrouter_key(models_in(req.model_dump()))
     own_gateway = gateway is None
     url = req.gateway_url or gateway_url
     if gateway is None and not url:

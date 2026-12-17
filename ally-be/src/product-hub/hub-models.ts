@@ -7,6 +7,7 @@ import {
   LlmRuntime,
 } from 'src/llm/constants/llm-model-registry.constants';
 import { LlmModelService } from 'src/llm/service/llm-model.service';
+import { sameModel } from 'src/llm/router/openrouter-model';
 import { LlmTargetResolverService } from 'src/llm/service/llm-target-resolver.service';
 
 import { ProductHubSettings } from './entity/product-hub-settings.entity';
@@ -47,11 +48,15 @@ export const HUB_MODEL_DEFAULTS: HubModels = {
 };
 
 /**
- * Providers a Hub model may come from. Anthropic is left out: its credits are not topped up, so a
- * Claude pick would fail every call (owner, 12-10, still true after 12-16). OpenRouter joins here
- * when its integration lands.
+ * Providers a Hub model may come from. Direct Anthropic is left out: its credits are not topped
+ * up, so a Claude pick would fail every call (owner, 12-10, still true after 12-16). 12-17:
+ * OpenRouter joins, with any of its catalog models (Claude included, billed to OpenRouter).
  */
-export const HUB_MODEL_PROVIDERS: readonly string[] = ['gemini', 'openai'];
+export const HUB_MODEL_PROVIDERS: readonly string[] = [
+  'gemini',
+  'openai',
+  'openrouter',
+];
 
 export class HubModelRuleError extends Error {}
 
@@ -100,7 +105,8 @@ export const patchHubModels = (
     next[role] = value.trim();
   }
   const resolved = hubModels(next);
-  if (resolved.critic === resolved.drafter) {
+  // One model reached two ways (`google/gemini-2.5-flash`, `gemini-2.5-flash`) is still one grader.
+  if (sameModel(resolved.critic, resolved.drafter)) {
     throw new HubModelRuleError(
       'The critic must be a different model from the drafter, so grading stays independent of writing.',
     );

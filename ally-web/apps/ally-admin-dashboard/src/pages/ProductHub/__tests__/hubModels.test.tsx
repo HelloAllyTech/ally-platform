@@ -80,4 +80,42 @@ describe("Settings › Models (12-17)", () => {
     renderIt(settings({ choices: [] }));
     expect(screen.getByTestId("hub-models-none")).toBeTruthy();
   });
+  describe("OpenRouter models (12-17)", () => {
+    const withOpenRouter = (over: Record<string, unknown> = {}) =>
+      settings({
+        choices: [
+          { model: "gemini-2.5-flash", label: "Gemini 2.5 Flash", provider: "gemini" },
+          { model: "google/gemini-2.5-flash", label: "Gemini 2.5 Flash", provider: "openrouter" },
+          { model: "openai/gpt-4.1-mini", label: "GPT-4.1 mini", provider: "openrouter" },
+        ],
+        ...over,
+      });
+
+    it("labels an OpenRouter model apart from the same model direct", () => {
+      renderIt(withOpenRouter());
+      expect(screen.getAllByText("Gemini 2.5 Flash · via OpenRouter").length).toBe(3);
+    });
+
+    it("treats one model through OpenRouter and direct as the same grader", () => {
+      renderIt(withOpenRouter());
+      fireEvent.change(screen.getByTestId("hub-models-drafter"), {
+        target: { value: "google/gemini-2.5-flash" },
+      });
+      expect(screen.getByTestId("hub-models-same")).toBeTruthy();
+    });
+
+    it("warns when writing and Backup both go through OpenRouter", () => {
+      renderIt(withOpenRouter());
+      expect(screen.queryByTestId("hub-models-backup-route")).toBeNull();
+      fireEvent.change(screen.getByTestId("hub-models-drafter"), {
+        target: { value: "openai/gpt-4.1-mini" },
+      });
+      fireEvent.change(screen.getByTestId("hub-models-backup"), {
+        target: { value: "google/gemini-2.5-flash" },
+      });
+      expect(screen.getByTestId("hub-models-backup-route")).toBeTruthy();
+      // A warning, not a block.
+      expect((screen.getByTestId("hub-models-save") as HTMLButtonElement).disabled).toBe(false);
+    });
+  });
 });

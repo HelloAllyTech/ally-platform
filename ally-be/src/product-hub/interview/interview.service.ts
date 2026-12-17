@@ -2,6 +2,7 @@ import {
   PRD_DOCUMENT_HOOK,
   type PrdDocumentHook,
 } from '../prd-document/prd-document.hook';
+import { sameModel } from 'src/llm/router/openrouter-model';
 import {
   BadRequestException,
   ConflictException,
@@ -1393,13 +1394,13 @@ export class InterviewService {
     // Grading stays independent of writing by model (ally-ai's `critic_independence: model`):
     // when the critic resolved to the drafter's model (a prompt's own model can do that), it takes
     // the next Hub role model that differs, and gets no backup.
-    if (critic.model === questions.model) {
+    if (sameModel(critic.model, questions.model)) {
       const roles = this.models
         ? await this.models.roles()
         : HUB_MODEL_DEFAULTS;
       critic.model =
         [roles.critic, roles.drafter, roles.backup].find(
-          (m) => m !== questions.model,
+          (m) => !sameModel(m, questions.model),
         ) ?? critic.model;
       critic.backup_model = null;
     }

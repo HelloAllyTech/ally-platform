@@ -64,6 +64,8 @@ export const ApiEndpoints = {
     // model serves it. Read-only — ally-be derives it from code.
     AI_TASKS: "/v1/llm/tasks",
     LLM_MODEL_CATALOG_BY_ID: (id: string) => `/v1/llm/catalog/${id}`,
+    /** 12-17: whether OpenRouter lists a model id (name and prices). */
+    LLM_MODEL_CATALOG_OPENROUTER_CHECK: "/v1/llm/catalog/openrouter-check",
     PREVIEW_LLM_MODEL: (id: string) => `/v1/llm-preview/model/${id}`,
     PREVIEW_PROMPT: "/v1/llm-preview/prompt",
     UPDATE_LLM_CONFIG: (id: string) => `/v1/learn/llm-configs/${id}`,

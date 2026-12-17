@@ -1,3 +1,4 @@
+import { bareModelId } from 'src/llm/router/openrouter-model';
 import { LlmTask } from '../../learn/enum/llm-task.enum';
 
 /**
@@ -221,7 +222,9 @@ const PRICING_KEYS_BY_LENGTH = Object.keys(MODEL_PRICING).sort(
 function resolvePricing(model: string): ModelPricing | undefined {
   // The Gemini SDK sometimes reports the resource name (`models/gemini-2.5-
   // flash`) instead of the bare id; strip it rather than duplicate entries.
-  const id = model.replace(/^models\//, '');
+  // 12-17: an OpenRouter id (`google/gemini-2.5-flash`) is priced as its model. OpenRouter passes
+  // the vendor's token price through; its fee is on buying credit, not per token.
+  const id = bareModelId(model).replace(/^models\//, '');
   if (MODEL_PRICING[id]) return MODEL_PRICING[id];
   return PRICING_KEYS_BY_LENGTH.map((key) =>
     id.startsWith(key) ? MODEL_PRICING[key] : undefined,

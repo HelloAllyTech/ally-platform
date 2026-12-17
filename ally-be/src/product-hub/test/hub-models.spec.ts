@@ -120,6 +120,14 @@ describe('Hub models (12-17, Settings › Models)', () => {
         ),
       ).toEqual({ drafter: 'gemini-2.5-flash', critic: 'gpt-4.1-mini' });
     });
+
+    it('12-17: one model through OpenRouter and direct is still one grader', () => {
+      const choices = new Set(['google/gemini-2.5-flash', 'gpt-4.1-mini']);
+      // Today's critic is gemini-2.5-flash, direct: the drafter cannot take it via OpenRouter.
+      expect(() =>
+        patchHubModels({}, { drafter: 'google/gemini-2.5-flash' }, choices),
+      ).toThrow(/critic must be a different model/);
+    });
   });
 
   describe('which model a call uses', () => {
@@ -231,11 +239,15 @@ describe('Hub models (12-17, Settings › Models)', () => {
             runtimes: [LlmRuntime.ALLY_BE],
           },
           { model: 'gpt-unpriced-9', provider: 'openai' },
+          // 12-17: OpenRouter rows are offered when priced; Claude through OpenRouter too.
+          { model: 'google/gemini-2.5-flash', provider: 'openrouter' },
+          { model: 'qwen/unpriced-model', provider: 'openrouter' },
         ],
       });
       expect((await svc.choices()).map((c) => [c.model, c.provider])).toEqual([
         ['gemini-2.5-flash', 'gemini'],
         ['gpt-4.1-mini', 'openai'],
+        ['google/gemini-2.5-flash', 'openrouter'],
       ]);
     });
   });

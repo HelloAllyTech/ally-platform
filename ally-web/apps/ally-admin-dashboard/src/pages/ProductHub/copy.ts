@@ -2797,6 +2797,10 @@ export const hubModelsCopy = {
   },
   defaultOption: (label: string) => `Default: ${label}`,
   sameModel: "Grading must use a different model from writing and research.",
+  /** 12-17: an OpenRouter catalog model, labelled so it reads apart from the same model direct. */
+  viaOpenRouter: (label: string) => `${label} · via OpenRouter`,
+  backupSameRoute:
+    "Writing and Backup both go through OpenRouter, so if OpenRouter is down both fail. Pick a direct model for Backup.",
   noChoices:
     "No models to pick yet. Models need a price and must run in both the AI service and the backend.",
   save: "Save",
