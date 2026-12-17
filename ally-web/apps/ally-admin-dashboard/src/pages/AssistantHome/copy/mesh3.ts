@@ -127,7 +127,14 @@ export const MESH3_COPY = {
     costUnknown: "Cost not known yet",
     planButton: "See what it would run and cost",
     run: "Run the rehearsal",
-    runAndConvert: "Run it and convert the bots that match",
+    // FX17 A (T17-1): conversion is its own step on a finished report, behind the bulk dialog.
+    // TEXTS-FX17 §A, awaiting approval.
+    convert: { one: "Convert the bot that matched", other: "Convert the {n} bots that matched" },
+    convertTitle: "Convert the bots that matched?",
+    convertWhat:
+      "Each bot's settings move into a recipe that runs exactly as it does today. You can take any of them back with Back to before the recipe.",
+    convertDone: "Converted {n}. Left as they were: {skipped} (changed since the rehearsal).",
+    convertMoved: "These bots changed since the rehearsal. Run it again first.",
     matched: "{n} matched",
     held: "{n} held back",
     reason: {

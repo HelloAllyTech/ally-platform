@@ -1,0 +1,35 @@
+# FX17 notes: root causes of the 17 Dec issue sheet
+
+Brief `chunk-fx17.md`. Sheet `ISSUES-17DEC-MESH-SHEET.md`. Per-finding rows in `FIXES-FX17.md`, texts in `TEXTS-FX17.md`, design questions in `FX17-DESIGN-QUESTIONS.md`.
+
+Branch `fix/agents-v2-fx17`, made from master `a64e4fd360` (PR #656). **MESH3-FX is in it** (PR #654). **RO1 and MESH4 are not**: both are unmerged, in their own worktrees. One commit per cause, tagged `[FX17]`.
+
+## Who owns what while FX17 runs (for the RO1 and MESH4 sessions)
+
+- **FX17 takes `ally-be/src/llm/router/recipe/`** (the rehearsal, the converter, the safety models, the re-read). RO1 doesn't change these files.
+- **FX17 takes the Copilot's turn flow and edit semantics** (cause F: request vs answer, refusal reasons, patch-only edits, one "why blocked", per-edit undo). FX17 adds **no** Copilot tools; MESH4 owns new tools and the tool registry. Any registry field change is agreed in each other's notes first.
+- **FX17 doesn't touch** `ally-be/src/llm/` outside `recipe/`, the router, `model_calls` or `ally-ai/app/core/llm/` (RO1's). Where a cause needs a change there (D, the run-id part of G), it is a patch note below, done after RO1 merges.
+
+## Sandbox
+
+Off Docker, own ports and database. ally-be `node dist/main` on :8017; Postgres :5417 (`ally_fx17`, specs on `ally_fx17_test`), Redis :6417, LocalStack :4617, Weaviate :8417; ally-ai :3017; admin `vite preview` :8117. `MESH_RECIPE_ENABLED` and `MESH_WALLET_ENABLED` are on in this worktree's `.env` only. Router off. Screenshots (outside the repo): `~/Desktop/ally/test-fx17/`.
+
+## Waiting on Shehbaz
+
+| # | What | Why it waits |
+|---|---|---|
+| W1 | Migration `1996120000000-RehearsalRecipeHash` (cause A): one additive nullable column on `chatbot_recipe_rehearsals` | Migrations are a pause point. A conversion needs the recipe the run rehearsed; without the column, "changed since the run" can't be told |
+| W2 | Texts in `TEXTS-FX17.md` §A (convert button and dialog, below-spend question) | New text. In code with `awaiting approval` until said |
+
+## Patch notes for RO1's area
+
+(Added per cause.)
+
+## Decisions taken on the brief's defaults
+
+(Added per cause.)
+
+## Found on the way (not FX17's)
+
+- `kb-book-history.pg.spec.ts` "shows knowledge changes in the History as Live now" fails on this branch's base too: the History summary now ends with the passage text and "Live now.", the spec expects the short form. Not touched.
+- A rehearsal with ally-ai down still reported 7 of 8 crisis tests passing on both sides (so "matched"): the keyword backstop answers without ally-ai. The run's verdict is "the two sides agree", which they did. Worth a look in RO1/E: a rehearsal with the classifier unreachable should say so.

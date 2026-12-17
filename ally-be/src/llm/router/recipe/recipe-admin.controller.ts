@@ -18,8 +18,8 @@ import {
 } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
-  IsBoolean,
   IsInt,
   IsOptional,
   IsString,
@@ -32,6 +32,10 @@ import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorat
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import {
+  ConfirmedAction,
+  ConfirmFields,
+} from 'src/common/confirmed-action/confirmed-action';
 import { RecipeRehearsalService } from './recipe-rehearsal.service';
 import { SafetyModelService } from './safety-model.service';
 
@@ -65,11 +69,16 @@ export class RehearsalDto {
   @Min(0)
   @Max(20)
   sample?: number;
+}
 
-  @ApiPropertyOptional({ description: 'Convert every bot that matched' })
-  @IsOptional()
-  @IsBoolean()
-  convert?: boolean;
+/** FX17 A: convert the bots a finished rehearsal matched, by name and count. */
+export class ConvertMatchedDto extends ConfirmFields {
+  @ApiProperty({ type: [String], description: 'Bots matched in that run' })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(500)
+  @IsUUID('4', { each: true })
+  chatbotIds!: string[];
 }
 
 /**
@@ -157,10 +166,23 @@ export class RecipeAdminController {
   @Post('rehearsal')
   @ApiOperation({
     summary:
-      'Run the dress rehearsal (and convert matched bots when asked); returns the report',
+      'Run the dress rehearsal; returns the report. It never converts (FX17 A)',
   })
   run(@Body() body: RehearsalDto) {
     return this.rehearsal.run(body);
+  }
+
+  @Post('rehearsal/:runId/convert')
+  @ConfirmedAction('recipe.convert')
+  @ApiOperation({
+    summary:
+      'Convert bots a finished rehearsal matched: their ids and their number as `confirm`',
+  })
+  convert(
+    @Param('runId', ParseUUIDPipe) runId: string,
+    @Body() body: ConvertMatchedDto,
+  ) {
+    return this.rehearsal.convertMatched(runId, body);
   }
 
   @Get('rehearsal/:runId')

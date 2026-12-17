@@ -99,6 +99,18 @@ export const AI_SETTINGS_COPY = {
   /** W23 */
   capTooLow: (min: string) =>
     `Set a limit of at least ${min}: a lower one would stop even one reply.`,
+  /**
+   * FX17 A4 (T17-5, TEXTS-FX17 A4, awaiting approval): a limit at or below this period's spend.
+   */
+  limitBelowSpend: (
+    subject: 'account' | 'bot',
+    period: 'month' | 'quarter',
+    spent: string,
+    limit: string,
+  ) =>
+    `This ${period}'s spend is already ${spent}. With a ${limit} limit, ` +
+    (subject === 'account' ? "this account's bots stop" : 'this bot stops') +
+    ' answering now, except crisis replies.',
   /** MESH3-FX C (approved, TEXTS-MESH3 §7): models live on each part while the recipe is on. */
   modelsPerPart: "Each part's model is set in its own AI and cost block.",
 } as const;

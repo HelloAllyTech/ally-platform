@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 
+import { useConfirm } from "@components/confirm-dialog";
+
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import { buttonClass, Hint } from "./fields";
 import {
@@ -18,6 +20,7 @@ export const SafetyFixPanel: React.FC<{ templateKey: string }> = ({ templateKey 
   const { data, isLoading, isError } = useGetTemplateSafetyFixQuery(templateKey);
   const [push, { isLoading: pushing }] = usePushTemplateSafetyFixMutation();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   if (isLoading) return null;
   if (isError || !data) {
@@ -29,10 +32,16 @@ export const SafetyFixPanel: React.FC<{ templateKey: string }> = ({ templateKey 
   }
 
   const send = async () => {
-    if (!window.confirm(F.confirm(data.counts.push))) return;
+    // FX17 A: the shared dialog, with the preview's count; the server checks it again.
+    const ok = await confirm({
+      title: F.title,
+      consequence: F.confirm(data.confirm.count),
+      confirmLabel: F.push,
+    });
+    if (!ok) return;
     setMessage(null);
     try {
-      const done = await push(templateKey).unwrap();
+      const done = await push({ key: templateKey, plan: data.confirm }).unwrap();
       setMessage({ ok: true, text: F.pushed(done.counts.push, done.counts.held) });
     } catch {
       setMessage({ ok: false, text: F.failed });
@@ -45,6 +54,7 @@ export const SafetyFixPanel: React.FC<{ templateKey: string }> = ({ templateKey 
       data-testid="safety-fix"
       aria-label={F.title}
     >
+      {dialog}
       <div className="flex items-center gap-1">
         <h4 className="font-medium">{F.title}</h4>
         <Hint label={F.tip} />

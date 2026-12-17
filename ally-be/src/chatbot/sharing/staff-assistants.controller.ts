@@ -9,6 +9,10 @@ import {
   Put,
 } from '@nestjs/common';
 import {
+  ConfirmedAction,
+  runConfirmed,
+} from 'src/common/confirmed-action/confirmed-action';
+import {
   ApiBearerAuth,
   ApiOperation,
   ApiSecurity,
@@ -53,6 +57,7 @@ export class StaffAssistantsController {
     summary:
       "Change a fixed reply's wording and push it to every chatbot's locked copy; owners are told by email",
   })
+  @ConfirmedAction('quick-reply.push')
   push(@Body() dto: PushQuickReplyDto) {
     return this.quickReplies.pushLocked(
       dto.globalId,
@@ -62,6 +67,7 @@ export class StaffAssistantsController {
         name: dto.name,
       },
       Number(ExecutionManager.getUserId() ?? 0) || null,
+      dto,
     );
   }
 
@@ -123,7 +129,15 @@ export class StaffAssistantsController {
     summary:
       'D7: delete memory stored before consent. Dry run unless dryRun=false; behind ASSISTANT_MEMORY_CUTOVER_ENABLED',
   })
+  @ConfirmedAction('memory.cutover', { dryRunField: 'dryRun' })
   memoryCutover(@Body() dto: DryRunDto) {
-    return this.consent.cutover({ dryRun: dto.dryRun !== false });
+    return runConfirmed({
+      name: 'memory.cutover',
+      dryRun: dto.dryRun !== false,
+      confirm: dto,
+      plan: () => this.consent.cutover({ dryRun: true }),
+      countOf: (r) => r.entries + r.summaries,
+      write: () => this.consent.cutover({ dryRun: false }),
+    });
   }
 }

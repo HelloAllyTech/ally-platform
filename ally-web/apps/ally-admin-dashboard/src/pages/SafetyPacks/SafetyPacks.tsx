@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import { useGetChatbotsQuery } from "@api";
+import { useConfirm } from "@components/confirm-dialog";
 
 import { SAFETY_PACKS_COPY as C } from "./copy";
 import { GR1_STAFF } from "./gr1Copy";
@@ -280,6 +281,7 @@ export const ReleasePanel: React.FC<{
   });
   const [release, { isLoading: releasing }] = useReleaseSafetyPackMutation();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const { confirm, dialog } = useConfirm();
   const running = data?.testResults?.state === "running";
   useEffect(() => setPoll(running ? 5000 : 0), [running]);
 
@@ -288,10 +290,16 @@ export const ReleasePanel: React.FC<{
   const editable = data.status === "draft" || data.status === "testing";
 
   const doRelease = async () => {
-    if (!window.confirm(C.gate.releaseConfirm(pack.name, pack.chatbots))) return;
+    // FX17 A: the shared dialog, with the server's own count; the server checks it again.
+    const ok = await confirm({
+      title: C.gate.release,
+      consequence: C.gate.releaseConfirm(pack.name, data.confirm.count),
+      confirmLabel: C.gate.release,
+    });
+    if (!ok) return;
     setMessage(null);
     try {
-      await release(data.id).unwrap();
+      await release({ id: data.id, plan: data.confirm }).unwrap();
       setMessage({ ok: true, text: C.gate.released });
       onChanged();
     } catch (error) {
@@ -308,6 +316,7 @@ export const ReleasePanel: React.FC<{
       className="rounded-md border border-border-light bg-white p-4 md:p-5 space-y-4 min-w-0"
       data-testid="pack-release-panel"
     >
+      {dialog}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-medium">{C.editor.title(pack.name, data.version)}</h2>
         <button type="button" className={secondaryClass} onClick={onClose}>
@@ -360,6 +369,7 @@ const PackCard: React.FC<{
   const [create, { isLoading: creating }] = useCreateSafetyPackDraftMutation();
   const [rollback, { isLoading: rollingBack }] = useRollbackSafetyPackMutation();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   const draft = async (source: "current" | "code") => {
     setMessage(null);
@@ -373,11 +383,21 @@ const PackCard: React.FC<{
   };
 
   const doRollback = async () => {
-    if (!window.confirm(C.pack.rollbackConfirm(pack.name))) return;
+    // FX17 A: the shared dialog; the count is the server's, and the rollback repeats it.
+    const ok = await confirm({
+      title: C.pack.rollback,
+      consequence: `${C.pack.rollbackConfirm(pack.name)} ${C.pack.chatbots(pack.confirmRollback.count)}.`,
+      confirmLabel: C.pack.rollback,
+    });
+    if (!ok) return;
     const note = window.prompt(C.pack.rollbackNote) ?? undefined;
     setMessage(null);
     try {
-      await rollback({ packId: pack.packId, note: note || undefined }).unwrap();
+      await rollback({
+        packId: pack.packId,
+        note: note || undefined,
+        plan: pack.confirmRollback,
+      }).unwrap();
       setMessage({ ok: true, text: C.pack.rolledBack });
       onChanged();
     } catch {
@@ -390,6 +410,7 @@ const PackCard: React.FC<{
       className="rounded-md border border-border-light bg-white p-4 md:p-5 space-y-3 min-w-0"
       data-testid={`pack-${pack.packId}`}
     >
+      {dialog}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-medium">{pack.name}</h2>
         <span className="text-sm text-typography-600">{C.pack.chatbots(pack.chatbots)}</span>

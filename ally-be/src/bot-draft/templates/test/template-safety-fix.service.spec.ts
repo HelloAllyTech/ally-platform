@@ -108,7 +108,17 @@ describe('TemplateSafetyFixService (Good Bots phase 4: upgrades by recipe)', () 
 
   it('pushes to the bot left as it was — live bot and open draft — and tells both owners', async () => {
     const { service, writes, updates, emitted } = build();
-    await service.push('clinic');
+    // FX17 A: the push repeats the preview's count and token, and refuses without them.
+    await expect(service.push('clinic')).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'confirm_required' }),
+    });
+    expect(updates).toEqual([]);
+    const { confirm } = await service.preview('clinic');
+    expect(confirm.count).toBe(1);
+    await service.push('clinic', {
+      confirm: confirm.count,
+      confirmToken: confirm.token,
+    });
     expect(updates).toEqual([
       {
         id: 'kept',

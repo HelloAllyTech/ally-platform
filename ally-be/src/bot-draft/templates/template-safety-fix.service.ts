@@ -1,4 +1,10 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  assertConfirmed,
+  ConfirmFields,
+  ConfirmPlan,
+  confirmPlan,
+} from 'src/common/confirmed-action/confirmed-action';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, In, IsNull } from 'typeorm';
@@ -51,6 +57,8 @@ export interface SafetyFixView {
     changes: string[];
   }[];
   counts: { push: number; already: number; held: number };
+  /** FX17 A: the push reaches `counts.push` bots; the write repeats this count and token. */
+  confirm: ConfirmPlan;
 }
 
 /**
@@ -78,11 +86,15 @@ export class TemplateSafetyFixService {
     return this.run(key, false);
   }
 
-  push(key: string): Promise<SafetyFixView> {
-    return this.run(key, true);
+  push(key: string, confirm?: ConfirmFields): Promise<SafetyFixView> {
+    return this.run(key, true, confirm);
   }
 
-  private async run(key: string, write: boolean): Promise<SafetyFixView> {
+  private async run(
+    key: string,
+    write: boolean,
+    confirm?: ConfirmFields,
+  ): Promise<SafetyFixView> {
     const live = await this.dataSource
       .getRepository(AssistantTemplate)
       .findOne({ where: { templateKey: key, status: 'published' } });
@@ -97,6 +109,7 @@ export class TemplateSafetyFixService {
     const installs = await this.latestInstalls(key);
     const sources = new Map<string, UseCaseTemplate | null>();
     const plans: BotSafetyFixPlan[] = [];
+    const installsOf = new Map<string, ChatbotTemplateInstall>();
     const partsSeen = new Set<string>();
     for (const install of installs) {
       const from = await this.installedFrom(
@@ -113,15 +126,30 @@ export class TemplateSafetyFixService {
       plan.parts
         .filter((p) => p.outcome !== 'already')
         .forEach((p) => partsSeen.add(SAFETY_FIX_LABEL[p.part]));
-      if (write && plan.outcome === 'push') {
-        await this.apply(plan, next, install, live.version);
-      }
-      if (write && plan.outcome !== 'already') {
-        this.tell(plan, next.name, live.version);
-      }
+      installsOf.set(plan.chatbotId, install);
       plans.push(plan);
     }
+    // FX17 A: the plan first, then the write: it reaches exactly the bots the preview named.
+    const pushIds = plans
+      .filter((p) => p.outcome === 'push')
+      .map((p) => p.chatbotId)
+      .sort();
+    const scope = `${key}:${live.version}:${pushIds.join(',')}`;
     if (write) {
+      assertConfirmed('template.safety-fix', pushIds.length, confirm, scope);
+      for (const plan of plans) {
+        if (plan.outcome === 'push') {
+          await this.apply(
+            plan,
+            next,
+            installsOf.get(plan.chatbotId)!,
+            live.version,
+          );
+        }
+        if (plan.outcome !== 'already') {
+          this.tell(plan, next.name, live.version);
+        }
+      }
       const held = plans.filter((p) => p.outcome === 'held').length;
       this.logger.info(
         `Safety fix ${key} v${live.version}: pushed to ${plans.filter((p) => p.outcome === 'push').length}, held on ${held}`,
@@ -148,6 +176,7 @@ export class TemplateSafetyFixService {
         already: plans.filter((p) => p.outcome === 'already').length,
         held: plans.filter((p) => p.outcome === 'held').length,
       },
+      confirm: confirmPlan('template.safety-fix', scope, pushIds.length),
     };
   }
 

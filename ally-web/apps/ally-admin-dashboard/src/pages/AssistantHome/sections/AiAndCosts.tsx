@@ -7,8 +7,10 @@ import {
   useSetBotLimitsMutation,
 } from "@api";
 import type { AiCosts, AiCostsFull, AiCostsStatus, PrivacyLevel, UsageGroup } from "@api";
+import { useConfirm } from "@components/confirm-dialog";
 import { Button, Input, Select } from "@components/v2";
 
+import { saveAskingBelowSpend } from "../../Credits/belowSpend";
 import { BUDGET_COPY } from "../../Credits/copy";
 import { fromMicros, moneyMicros, parseDollars } from "../../Credits/format";
 import {
@@ -99,6 +101,7 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
   );
   const [limitsNote, setLimitsNote] = useState<Note>(null);
   const [aiNote, setAiNote] = useState<Note>(null);
+  const { confirm, dialog } = useConfirm();
 
   const monthCap = data.limits.month.capMicros;
   const atLimit = monthCap !== null && data.limits.month.usedMicros >= monthCap;
@@ -116,9 +119,15 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
     const conversationUsd = parseDollars(conversation);
     if (Number.isNaN(monthUsd) || Number.isNaN(conversationUsd))
       return setLimitsNote({ ok: false, text: BUDGET_COPY.failed });
+    setLimitsNote(null);
     try {
-      await saveLimits({ id: botId, monthUsd, conversationUsd }).unwrap();
-      setLimitsNote({ ok: true, text: BUDGET_COPY.saved });
+      // FX17 A4: below this month's spend, the server's sentence is shown and the builder asked.
+      const saved = await saveAskingBelowSpend(
+        acceptBelowSpend =>
+          saveLimits({ id: botId, monthUsd, conversationUsd, acceptBelowSpend }).unwrap(),
+        confirm,
+      );
+      if (saved) setLimitsNote({ ok: true, text: BUDGET_COPY.saved });
     } catch (error) {
       setLimitsNote({ ok: false, text: serverMessage(error) });
     }
@@ -176,6 +185,7 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
       </p>
 
       <form onSubmit={submitLimits} noValidate data-testid="ai-costs-limits">
+        {dialog}
         <label className="ally-field__label" htmlFor={`ai-month-${botId}`}>
           {C.monthLabel}
         </label>

@@ -64,6 +64,12 @@ export interface RehearsalReport {
   errors: string[];
   biggest: Array<ReplyDifference & { chatbotId: string }>;
   converted: number;
+  /** FX17 A: the bots this run matched and that aren't converted yet. */
+  convertible: string[];
+  /** When the run started; conversion is allowed for 24 hours. */
+  startedAt: string | null;
+  /** CL-18: each bot's name, by id. */
+  names?: Record<string, string>;
   /** MESH3-FX E: from the run's record. Actual cost: the sum of its model calls. */
   costMicros: number | null;
   crisisTests: { run: number; passed: number };
@@ -82,7 +88,19 @@ export interface RehearsalPlan {
 export interface RehearsalInput {
   chatbotIds?: string[];
   sample?: number;
-  convert?: boolean;
+}
+
+/** FX17 A: a conversion names the matched bots and repeats their number. */
+export interface ConvertInput {
+  runId: string;
+  chatbotIds: string[];
+  confirm: number;
+}
+
+export interface ConvertResult {
+  converted: number;
+  skipped: Array<{ chatbotId: string; reason: string }>;
+  report: RehearsalReport;
 }
 
 const A = () => ApiEndpoints.MODEL_ROUTER.RECIPE;
@@ -118,6 +136,9 @@ export const recipeAdminApi = baseAPI.injectEndpoints({
     runRehearsal: builder.mutation<RehearsalReport, RehearsalInput>({
       query: body => ({ url: A().REHEARSAL, method: HttpMethod.POST, body }),
     }),
+    convertRehearsed: builder.mutation<ConvertResult, ConvertInput>({
+      query: ({ runId, ...body }) => ({ url: A().CONVERT(runId), method: HttpMethod.POST, body }),
+    }),
     rollbackRecipe: builder.mutation<unknown, string>({
       query: id => ({ url: A().ROLLBACK(id), method: HttpMethod.POST }),
     }),
@@ -132,5 +153,6 @@ export const {
   useResetSafetyModelMutation,
   usePlanRehearsalMutation,
   useRunRehearsalMutation,
+  useConvertRehearsedMutation,
   useRollbackRecipeMutation,
 } = recipeAdminApi;

@@ -12,6 +12,10 @@ import {
   Post,
 } from '@nestjs/common';
 import {
+  ConfirmedAction,
+  ConfirmFields,
+} from 'src/common/confirmed-action/confirmed-action';
+import {
   ApiBearerAuth,
   ApiOperation,
   ApiPropertyOptional,
@@ -164,7 +168,7 @@ export class RunPackSuiteDto {
   chatbotId!: string;
 }
 
-export class RollbackPackDto {
+export class RollbackPackDto extends ConfirmFields {
   @IsOptional()
   @IsString()
   @MaxLength(2000)
@@ -262,8 +266,12 @@ export class SafetyPackReleaseController {
     summary:
       'Release a draft that passed in every language (no override); every chatbot on the pack uses it and owners are emailed',
   })
-  release(@Param('releaseId', ParseUUIDPipe) releaseId: string) {
-    return this.releases.release(releaseId, userId());
+  @ConfirmedAction('safety-pack.release')
+  release(
+    @Param('releaseId', ParseUUIDPipe) releaseId: string,
+    @Body() dto: ConfirmFields,
+  ) {
+    return this.releases.release(releaseId, userId(), dto);
   }
 
   @Post(':packId/rollback')
@@ -272,10 +280,11 @@ export class SafetyPackReleaseController {
     summary:
       'Go back to the release before the current one; owners are emailed',
   })
+  @ConfirmedAction('safety-pack.rollback')
   rollback(
     @Param('packId', new ParseInPipe(SAFETY_PACK_IDS)) packId: string,
     @Body() dto: RollbackPackDto,
   ) {
-    return this.releases.rollback(packId, userId(), dto.note);
+    return this.releases.rollback(packId, userId(), dto.note, dto);
   }
 }
