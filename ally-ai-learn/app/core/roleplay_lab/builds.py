@@ -210,12 +210,16 @@ def _update(build: Build) -> None:
 
 def list_builds() -> List[Build]:
     _reserve_missing()
-    return sorted(_load().values(), key=lambda b: b.created_at, reverse=True)
+    builds = _load().values()
+    return sorted(
+        (_settle_check(b) for b in builds), key=lambda b: b.created_at, reverse=True
+    )
 
 
 def get(build_id: str) -> Optional[Build]:
     _reserve_missing()
-    return _load().get(build_id)
+    build = _load().get(build_id)
+    return _settle_check(build) if build is not None else None
 
 
 # -- roleplay codes ------------------------------------------------------------------
@@ -747,45 +751,171 @@ def verify(build: Build) -> Dict[str, Any]:
         _update(build)
         return build.verify
     started_on = _package_hash(build, found)
-    build.verify = {"status": "running", "startedAt": time.time()}
+    started_at = time.time()
+    build.verify = {"status": "running", "startedAt": started_at}
     _update(build)
     out = builds_dir() / f"{build.id}.verify"
 
     def run() -> None:
-        done = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "app.core.roleplay_lab.devtools.builder",
-                "verify",
-                found["code"],
-                "--package",
-                found["package"],
-                "--base",
-                build.start or "",
-                "--out",
-                str(out),
-            ],
-            cwd=_app_dir(build),
-            env=_agent_env(build.model),
-            capture_output=True,
-            text=True,
-        )
-        report = out / "report.md"
-        latest = get(build.id) or build
-        ended_on = _package_hash(build, found)
-        latest.verify = {
-            "status": "done",
-            "ok": done.returncode == 0,
-            "markdown": report.read_text() if report.exists() else done.stderr[-2000:],
-            # What it passed on; nothing when the files changed while it ran.
-            "sha256": ended_on if ended_on == started_on else None,
-            **found,
-        }
-        _update(latest)
+        try:
+            _run_check(build, found, out, started_on, started_at)
+        finally:
+            _checking.discard(build.id)
 
+    _checking.add(build.id)
     threading.Thread(target=run, daemon=True).start()
     return build.verify
+
+
+def _run_check(
+    build: Build,
+    found: Dict[str, str],
+    out: Path,
+    started_on: Optional[str],
+    started_at: float,
+) -> None:
+    """Run the check to the end or to VERIFY_TIMEOUT_S, and record either."""
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "app.core.roleplay_lab.devtools.builder",
+            "verify",
+            found["code"],
+            "--package",
+            found["package"],
+            "--base",
+            build.start or "",
+            "--out",
+            str(out),
+        ],
+        cwd=_app_dir(build),
+        env=_agent_env(build.model),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        # Its own process group, so a timeout stops pytest and lint with it.
+        start_new_session=True,
+    )
+    _record_check_pid(build.id, started_at, proc.pid)
+    try:
+        _, stderr = proc.communicate(timeout=VERIFY_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            proc.kill()
+        _, stderr = proc.communicate()
+        logger.warning(
+            "Roleplay Lab build %s: final check stopped after %ss",
+            build.id,
+            VERIFY_TIMEOUT_S,
+        )
+        _stop_check(build.id, started_at, CHECK_TIMED_OUT, stderr, found)
+        return
+    report = out / "report.md"
+    latest = get(build.id) or build
+    ended_on = _package_hash(build, found)
+    latest.verify = {
+        "status": "done",
+        "ok": proc.returncode == 0,
+        "markdown": report.read_text() if report.exists() else stderr[-2000:],
+        # What it passed on; nothing when the files changed while it ran.
+        "sha256": ended_on if ended_on == started_on else None,
+        **found,
+    }
+    _update(latest)
+
+
+#: The longest the final check may run. Its unit tests and lint take a minute
+#: or two; past this something hung, and it is stopped and reported, never
+#: left "running" with the Check button greyed out.
+VERIFY_TIMEOUT_S = 15 * 60
+#: How long past the limit a check still saved as running counts as lost:
+#: its process died with the service, or the service restarted meanwhile.
+VERIFY_GRACE_S = 120
+
+CHECK_TIMED_OUT = (
+    "The final check ran for more than 15 minutes and was stopped. Its unit "
+    "tests and lint usually take a minute or two, so something hung. Run the "
+    "check again; if it stops again, tell an engineer."
+)
+CHECK_LOST = (
+    "The final check stopped before it finished, most likely because the "
+    "service restarted. Run the check again."
+)
+
+#: Builds whose check runs in a thread of this process.
+_checking: set = set()
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _record_check_pid(build_id: str, started_at: float, pid: int) -> None:
+    """Note the check's process on the build, so any API worker can tell a
+    check still running from one whose process is gone."""
+    with _locked():
+        builds = _load()
+        build = builds.get(build_id)
+        check = build.verify if build else {}
+        if check.get("status") == "running" and check.get("startedAt") == started_at:
+            check["pid"] = pid
+            _save(builds)
+
+
+def _stop_check(
+    build_id: str,
+    started_at: float,
+    reason: str,
+    output: str = "",
+    found: Optional[Dict[str, str]] = None,
+) -> Optional[Build]:
+    """Record the check as stopped, unless it has finished or been started
+    again meanwhile."""
+    with _locked():
+        builds = _load()
+        build = builds.get(build_id)
+        if build is None:
+            return None
+        check = build.verify or {}
+        if check.get("status") != "running" or check.get("startedAt") != started_at:
+            return build
+        tail = "\n".join(output.strip().splitlines()[-20:])
+        markdown = reason + (f"\n\n```\n{tail}\n```" if tail else "")
+        build.verify = {
+            "status": "done",
+            "ok": False,
+            "stopped": True,
+            "markdown": markdown,
+            **(found or {}),
+        }
+        _save(builds)
+        return build
+
+
+def _settle_check(build: Build) -> Build:
+    """A check saved as running that no process is running any more (the
+    service restarted, or its thread died) is recorded as stopped, so the
+    Build tab offers to run it again instead of waiting for ever."""
+    check = build.verify or {}
+    if check.get("status") != "running" or build.id in _checking:
+        return build
+    started_at = check.get("startedAt") or 0
+    pid = check.get("pid")
+    overdue = time.time() - started_at > VERIFY_TIMEOUT_S + VERIFY_GRACE_S
+    gone = isinstance(pid, int) and not _pid_alive(pid)
+    if not (overdue or gone):
+        return build
+    logger.warning("Roleplay Lab build %s: final check lost; marked stopped", build.id)
+    return _stop_check(build.id, started_at, CHECK_LOST) or build
 
 
 # -- publishing ---------------------------------------------------------------------

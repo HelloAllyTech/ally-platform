@@ -138,6 +138,10 @@ the service. What keeps that safe:
 - **Fewer test calls at once** on a shared server: set `ROLEPLAY_LAB_BUILD_CASE_CONCURRENT=6`.
 - **Quiet agents are stopped** after `ROLEPLAY_LAB_BUILD_IDLE_STOP_MIN` minutes (default 20); one
   starts again when someone opens or writes to its build.
+- **The final check never stays "running"**: it is stopped after 15 minutes
+  (`VERIFY_TIMEOUT_S`; it usually takes a minute or two), and one whose process is gone, because
+  the service restarted, is recorded as stopped when the build is next read. Either way the build
+  shows why, and its Check button works again.
 - **Spending is reported, never capped**: each time a build passes another
   `ROLEPLAY_LAB_BUILD_COST_ALERT_USD` (default 15) a warning is logged, which the Slack alerts carry.
 
