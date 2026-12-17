@@ -26,6 +26,7 @@ from typing import Any, Dict, List
 from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 
+from app.core.product_hub.generator.decisions import BUG_HELD, check_themes, report_step
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.runtime import BudgetSpentError, HubRun
 from app.core.product_hub.generator.signals import (
@@ -212,6 +213,14 @@ def build_grouping_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                         "rememberedKey": None,
                     }
                 )
+        # 12-17: decision-model checks (System One): members that are not evidence of
+        # their theme come out; a theme that reads as bugs is held for Bug Hunter.
+        if req.decision_checks:
+            checks_started = time.monotonic()
+            raw_themes, _, checks = await check_themes(
+                run, raw_themes, {r: text_of(signals[r]) for r in refs}
+            )
+            report_step(run, checks, checks_started)
         # Remembered keys: the namer's choice, else a close match by text.
         remembered = [
             (k, f"{t.get('title', '')}. {t.get('problem', '')}")
@@ -247,6 +256,8 @@ def build_grouping_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 key, k = f"{base}-{k}", k + 1
             sigs = [signals[r] for r in t["members"]]
             missing = meets_bar(sigs, req.evidence_bar)
+            if t.get("readsAsBug"):
+                missing = BUG_HELD
             themes[key] = {
                 "key": key,
                 "title": t["title"] or text_of(sigs[0])[:80],
@@ -257,6 +268,7 @@ def build_grouping_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 "meetsBar": missing is None,
                 "missing": missing,
                 "memoryStatus": (memory_themes.get(key) or {}).get("status"),
+                "heldAsBug": bool(t.get("readsAsBug")),
             }
         over = [t for t in themes.values() if t["meetsBar"]]
         run.step(

@@ -265,6 +265,32 @@ export interface RoleplayLabCatalog {
   roleplays: RoleplayLabRoleplay[];
 }
 
+/** One line of a practice call. */
+export interface RoleplayLabCallLine {
+  speaker: 'counselor' | 'character';
+  text: string;
+}
+
+/**
+ * One whole call per practice player from a roleplay's latest release
+ * scorecard (ally-ai-learn `scorecard.practice_calls`), relayed as is: the
+ * typical call of each player, so staff can read how the roleplay goes with
+ * a good counselor and with poor ones. `example` is null for a scorecard run
+ * before calls were kept.
+ */
+export interface RoleplayLabPracticeCalls {
+  ranAt: string | null;
+  current: boolean;
+  turns: number | null;
+  calls: {
+    player: string;
+    name: string;
+    role: 'good' | 'poor';
+    average: number | null;
+    example: { score: number; lines: RoleplayLabCallLine[] } | null;
+  }[];
+}
+
 /**
  * The shared ingredients Lab roleplays are built from, as ally-ai-learn's
  * catalog describes them (`GET /api/v1/roleplay-lab/ingredients`, from

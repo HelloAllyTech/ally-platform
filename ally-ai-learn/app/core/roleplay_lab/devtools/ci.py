@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Type
 
-from app.core.roleplay_lab import case_runner, registry
+from app.core.roleplay_lab import case_runner, registry, stamps
 from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.devtools import common
 from app.core.roleplay_lab.devtools.common import ModelMeter
@@ -44,7 +44,7 @@ def stale_reasons(roleplay_cls: Type[Roleplay]) -> List[str]:
     if results is None:
         return [f"no {kit.RESULTS_FILE}"]
     reasons = []
-    if results.get("fingerprint") != kit.fingerprint(roleplay_cls):
+    if not stamps.stamp_current(roleplay_cls, results.get("fingerprint")):
         reasons.append("the code changed since its results")
     if results.get("version") != roleplay_cls.manifest.version:
         reasons.append(f"results are for version {results.get('version')}")

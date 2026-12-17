@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { computeCostUsd } from 'src/analytics/constants/llm-pricing.constants';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
@@ -13,9 +13,9 @@ import {
   PRD_BUILD_PLAN_TASK_ID,
   PRD_WRITER_LIMITS,
   PRD_WRITER_MODEL,
-  PRD_WRITER_PROVIDER,
   PRD_WRITER_TASK_ID,
 } from './prd-document.constants';
+import { HubModelsService, pickHubModel } from '../hub-models';
 
 export interface PrdWriterCall {
   sections: string;
@@ -77,26 +77,42 @@ export function worstCaseCost(model: string, promptChars: number): number {
 }
 
 /**
- * Renders `product_hub_prd_writer` and makes one JSON call, on Gemini only: the Skills Store's
- * model for the prompt when it is a Gemini model, otherwise `PRD_WRITER_MODEL`. The model is
- * named on the call, so the completion service never falls back to another provider. Usage is
- * recorded in `llm_usage` as `product_hub_prd_writer` with the idea's id.
+ * Renders `product_hub_prd_writer` and makes one JSON call. 12-17: on the prompt's model in the
+ * Skills Store, else Settings › Models' drafter, else `PRD_WRITER_MODEL` (the writer ran on it
+ * before Settings › Models existed). The model is named on the call, so the completion service
+ * never falls back to another one. Usage is recorded in `llm_usage` as `product_hub_prd_writer`
+ * with the idea's id.
  */
 @Injectable()
 export class GeminiPrdWriter implements PrdWriterPort {
   constructor(
     private readonly prompts: PromptSharedService,
     private readonly completion: LlmCompletionService,
+    /** 12-17: Settings › Models (absent in older specs: the prompt's Gemini model, else today's). */
+    @Optional() private readonly models?: HubModelsService,
   ) {}
 
   async model(): Promise<string> {
-    const resolved = await this.prompts
-      .resolvePrompt(PRODUCT_HUB_PRD_WRITER.code)
-      .catch(() => null);
-    return isGeminiModel(resolved?.model) &&
-      (!resolved?.provider || resolved.provider === PRD_WRITER_PROVIDER)
-      ? resolved!.model!
-      : PRD_WRITER_MODEL;
+    return this.modelFor(PRD_WRITER_TASK_ID, PRODUCT_HUB_PRD_WRITER.code);
+  }
+
+  private async modelFor(taskId: string, promptCode: string): Promise<string> {
+    if (!this.models) {
+      const resolved = await this.prompts
+        .resolvePrompt(promptCode)
+        .catch(() => null);
+      return isGeminiModel(resolved?.model)
+        ? resolved!.model!
+        : PRD_WRITER_MODEL;
+    }
+    const { model } = await pickHubModel(this.models, {
+      taskId,
+      role: 'drafter',
+      promptCode,
+      codeDefault: PRD_WRITER_MODEL,
+      backup: false,
+    });
+    return model;
   }
 
   async write(call: PrdWriterCall): Promise<PrdWriterAnswer> {
@@ -117,7 +133,6 @@ export class GeminiPrdWriter implements PrdWriterPort {
       task: LlmTask.PRODUCT_HUB_PRD_WRITER,
       promptCode: PRODUCT_HUB_PRD_WRITER.code,
       model,
-      provider: PRD_WRITER_PROVIDER,
       system,
       prompt: call.feedback
         ? `Write the sections again. Last time these could not be kept:\n${call.feedback}\nFix them: use only numbers that are in the facts, no ids, whole sentences.`
@@ -139,8 +154,8 @@ export class GeminiPrdWriter implements PrdWriterPort {
   }
 
   /**
-   * 12-15: renders `product_hub_prd_build_plan` and makes one JSON call on the writer's Gemini
-   * model, recorded in `llm_usage` as `product_hub_prd_build_plan` with the idea's id.
+   * 12-15: renders `product_hub_prd_build_plan` and makes one JSON call on its prompt's model,
+   * else the writer's, recorded in `llm_usage` as `product_hub_prd_build_plan` with the idea's id.
    */
   async plan(call: PrdBuildPlanCall): Promise<PrdWriterAnswer> {
     const resolved = await this.prompts.resolvePrompt(
@@ -149,11 +164,10 @@ export class GeminiPrdWriter implements PrdWriterPort {
     const template = resolved?.prompt ?? '';
     if (!template.trim())
       throw new Error('The PRD build plan prompt is missing.');
-    const model =
-      isGeminiModel(resolved?.model) &&
-      (!resolved?.provider || resolved.provider === PRD_WRITER_PROVIDER)
-        ? resolved!.model!
-        : await this.model();
+    const model = await this.modelFor(
+      PRD_BUILD_PLAN_TASK_ID,
+      PRODUCT_HUB_PRD_BUILD_PLAN.code,
+    );
     const system = renderPrompt(PRODUCT_HUB_PRD_BUILD_PLAN, template, {
       title: call.title,
       prd: call.prd,
@@ -164,7 +178,6 @@ export class GeminiPrdWriter implements PrdWriterPort {
       task: LlmTask.PRODUCT_HUB_PRD_BUILD_PLAN,
       promptCode: PRODUCT_HUB_PRD_BUILD_PLAN.code,
       model,
-      provider: PRD_WRITER_PROVIDER,
       system,
       prompt: 'Draft the build half now.',
       maxTokens: PRD_BUILD_PLAN_LIMITS.MAX_OUTPUT_TOKENS,

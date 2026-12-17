@@ -28,7 +28,10 @@ import { AiTaskResponseDto } from '../dto/ai-task.dto';
 import { CreateLlmModelDto, UpdateLlmModelDto } from '../dto/llm-model.dto';
 import { LlmModels } from '../entity/llm-models.entity';
 import { AiTaskService } from '../service/ai-task.service';
-import { LlmModelService } from '../service/llm-model.service';
+import {
+  LlmModelService,
+  OpenRouterModelCheck,
+} from '../service/llm-model.service';
 
 @ApiTags('LLM')
 @ApiBearerAuth()
@@ -106,6 +109,22 @@ export class LlmController {
   @ApiOperation({ summary: 'Add a model to the catalog.' })
   async createModel(@Body() dto: CreateLlmModelDto): Promise<LlmModels> {
     return this.llmModelService.createModel(dto);
+  }
+
+  /**
+   * 12-17: whether OpenRouter lists a model id, with its name and prices, so an admin adding an
+   * OpenRouter row can check the id before saving. Reads OpenRouter's public model list (no key).
+   */
+  @Get('catalog/openrouter-check')
+  @AuthPermissions([PERMISSIONS.EDIT_LANGUAGE])
+  @ApiOperation({
+    summary: 'Check a model id against OpenRouter’s model list.',
+  })
+  @ApiQuery({ name: 'model', required: true })
+  async checkOpenRouterModel(
+    @Query('model') model: string,
+  ): Promise<OpenRouterModelCheck> {
+    return this.llmModelService.checkOpenRouterModel(model);
   }
 
   @Patch('catalog/:id')

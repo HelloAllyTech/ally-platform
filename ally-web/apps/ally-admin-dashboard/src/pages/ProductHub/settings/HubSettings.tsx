@@ -8,6 +8,7 @@ import { useGetHubSettingsQuery } from "@api/productHub";
 import { hubCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { HubAgentRunPage, HubAgentSettings } from "./HubAgentSettings";
+import { ModelsSettings } from "./ModelsSettings";
 import { OldRoadmap } from "./OldRoadmap";
 import { PeopleSettings } from "./PeopleSettings";
 import { PiecesSettings } from "./PiecesSettings";
@@ -90,6 +91,17 @@ export const HubSettings: React.FC = () => {
                 <Navigate to={hubPath.settings("people")} replace />
               ) : (
                 <HubAgentSettings settings={data} />
+              )
+            }
+          />
+          {/* 12-17: Settings › Models, for people who edit Settings only. */}
+          <Route
+            path="models"
+            element={
+              readOnly ? (
+                <Navigate to={hubPath.settings("people")} replace />
+              ) : (
+                <ModelsSettings settings={data} />
               )
             }
           />

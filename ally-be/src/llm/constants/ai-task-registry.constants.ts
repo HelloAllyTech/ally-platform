@@ -71,6 +71,8 @@ export type AiTaskProvider =
   | 'deepgram'
   /** Sarvam AI speech (Indic TTS/STT). */
   | 'sarvam'
+  /** 12-17: called through OpenRouter (a decision model, or an OpenRouter catalog row). */
+  | 'openrouter'
   | 'multiple'
   | 'resolved';
 
@@ -97,6 +99,11 @@ export enum AiTaskKind {
    * SPEECH.
    */
   VIDEO = 'video',
+  /**
+   * 12-17: a decision model (System One, e.g. TypeSafe Jev): typed questions about a
+   * text in (yes/no, pick one, score), probabilities out. No prose, so no prompt.
+   */
+  DECISION = 'decision',
 }
 
 export interface AiTaskEntry {
@@ -2503,7 +2510,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), no tier: never falls back to the OpenAI tier',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
     promptOverride: 'product_hub_assess_item',
   },
   {
@@ -2522,7 +2529,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), no tier: never falls back to the OpenAI tier',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
     promptOverride: 'product_hub_understand_capture',
   },
   {
@@ -2544,7 +2551,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      'PRD_WRITER_MODEL (compiled in, src/product-hub/prd-document/prd-document.constants.ts); the prompt row wins when it names a Gemini model',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else PRD_WRITER_MODEL (src/product-hub/prd-document/prd-document.constants.ts)",
     promptOverride: 'product_hub_prd_writer',
   },
   {
@@ -2563,7 +2570,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      'PRD_WRITER_MODEL (compiled in, src/product-hub/prd-document/prd-document.constants.ts); the prompt row wins when it names a Gemini model',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else PRD_WRITER_MODEL (src/product-hub/prd-document/prd-document.constants.ts)",
     promptOverride: 'product_hub_prd_build_plan',
   },
   {
@@ -2584,7 +2591,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      'OPPORTUNITY_CHAT_MODEL (compiled in, src/product-hub/opportunity-chat/opportunity-chat.rules.ts); the prompt row wins when it names a Gemini model',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else OPPORTUNITY_CHAT_MODEL (src/product-hub/opportunity-chat/opportunity-chat.rules.ts)",
     promptOverride: 'product_hub_opportunity_chat',
   },
   {
@@ -2603,7 +2610,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (CLASSIFIER_MODEL = HUB_GOOGLE_MODELS.DRAFTER), backup gemini-2.5-flash; no tier',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_composer_intent',
   },
   {
@@ -2625,7 +2632,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), no tier: never falls back to the OpenAI tier',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
     promptOverride: 'product_hub_composer_agent',
   },
   {
@@ -2647,7 +2654,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_agent_answer',
   },
   {
@@ -2668,7 +2675,25 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code in ally-ai (Google models only, owner 12-10); the run ally-be sends carries the budget',
+      "Settings › Models (12-17): ally-be sends each role the Hub drafter (or the role prompt's model) with its backup and prices; ally-ai's own list only when ally-be sends none",
+  },
+  {
+    id: 'product-hub-generator-decisions',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'Each weekly Hub agent run (or Run now), after the namer groups the notes into themes',
+    detail:
+      'Two decision-model checks in the grouping step (12-17, ally-ai app/core/product_hub/generator/decisions.py), ' +
+      "one request per grouped note: is this note evidence of its theme's problem (a note that is not comes out " +
+      'of the theme), and is it a bug, something to build or a question (a theme that is mostly bugs is not ' +
+      'drafted: bugs go to Bug Hunter). Through OpenRouter at the Standard privacy level, on text the privacy ' +
+      'fence already cleaned; charged to the run guard. A failed call skips the check, never the run.',
+    kind: AiTaskKind.DECISION,
+    provider: 'openrouter',
+    defaultModel: 'jev-latest',
+    configuredBy:
+      'DEFAULT_DECISION_MODEL in ally-ai app/core/llm/decision.py (OpenRouter answers as typesafe/jev-<version>)',
   },
   {
     id: 'product-hub-generator-web',
@@ -2720,7 +2745,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_interview_questions',
   },
   {
@@ -2741,7 +2766,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_interview_researcher',
   },
   {
@@ -2761,7 +2786,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_strategy_fit_questions',
   },
   {
@@ -2780,7 +2805,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_strategy_fit_researcher',
   },
   {
@@ -2799,7 +2824,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_prd_questions',
   },
   {
@@ -2817,7 +2842,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_prd_researcher',
   },
   {
@@ -2857,7 +2882,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      "Fixed in code (HUB_GOOGLE_MODELS.CRITIC, src/product-hub/hub-models.ts); ally-be swaps it to the drafter model's twin when they match",
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub critic, else HUB_MODEL_DEFAULTS.critic; ally-be swaps it to another Hub model when it matches the drafter",
     promptOverride: 'product_hub_grade_piece',
   },
   {
@@ -3695,7 +3720,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'The bench for trying a model (a fixed one-word prompt) or an edited, unsaved prompt ' +
       'against a sample input on a chosen catalog model, before saving it. Nothing is stored; ' +
-      'replies are capped at 1,024 tokens for prompt tests.',
+      'replies are capped at 1,024 tokens for prompt tests. An OpenRouter row (12-17) is tested ' +
+      "through OpenRouter with Ally's key, as its real calls run.",
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'chosen in the UI',

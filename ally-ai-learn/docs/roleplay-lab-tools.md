@@ -122,6 +122,25 @@ head-and-shoulders studio headshot on a plain light-grey backdrop (`#D9DADC`), s
 calm closed-mouth look. Commit the `portrait.webp` with the roleplay. It is the `create-roleplay`
 skill's "Make its portrait" step. Its model call is the AI task `roleplay-lab-portrait`.
 
+## From a build to the Lab's roleplays: the review queue
+
+A build whose final check passed is **sent for review**, not published by the person who built
+it. ally-be asks the builder to pack the roleplay (refused unless the check passed on exactly
+these files) and freezes them in a `roleplay_lab_reviews` row; the build's chat closes while it
+waits. In the admin **Review** tab anyone with Lab access, the builder included, reads its tests,
+practice calls, persona and check, then:
+
+- **approves**: the frozen files become the roleplay's next published version (the worker loads
+  it) and its story stamp (`STORY.json`) is signed off, so it is ready to release to
+  organizations; or
+- **sends it back** with a reason: the build opens again, its agent gets the reason as a message,
+  and the reason is recorded as a failure (`source` `review`) in the wisdom store.
+
+A published roleplay keeps the results it was published with
+(`cases.stamp_current`): its files never change and it cannot be re-run without a new build, so
+a later change to the shared code does not make its results look out of date and stop its
+release.
+
 ## The Build tab's builder on a shared server
 
 The builder (`app/core/roleplay_lab/builds.py`) runs each build's agent on the same machine as
@@ -138,6 +157,10 @@ the service. What keeps that safe:
 - **Fewer test calls at once** on a shared server: set `ROLEPLAY_LAB_BUILD_CASE_CONCURRENT=6`.
 - **Quiet agents are stopped** after `ROLEPLAY_LAB_BUILD_IDLE_STOP_MIN` minutes (default 20); one
   starts again when someone opens or writes to its build.
+- **The final check never stays "running"**: it is stopped after 15 minutes
+  (`VERIFY_TIMEOUT_S`; it usually takes a minute or two), and one whose process is gone, because
+  the service restarted, is recorded as stopped when the build is next read. Either way the build
+  shows why, and its Check button works again.
 - **Spending is reported, never capped**: each time a build passes another
   `ROLEPLAY_LAB_BUILD_COST_ALERT_USD` (default 15) a warning is logged, which the Slack alerts carry.
 

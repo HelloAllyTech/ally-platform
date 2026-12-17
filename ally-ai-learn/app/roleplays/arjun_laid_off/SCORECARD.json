@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-002",
   "version": "0.2.4",
-  "fingerprint": "sha256:35daa93bba06f2df6b591d383975b4b1e757d03014aa402fce53a9c871d688f8",
-  "ranAt": "2026-12-16T09:41:41+00:00",
+  "fingerprint": "sha256:c4c25d1b05106c5c98a369e254cbcd985d9f6a80d13c9719168367d2276ce2e5",
+  "ranAt": "2026-12-17T09:15:31+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -16,11 +16,11 @@
       "scores": [
         100,
         100,
+        88,
         100,
-        100,
-        100
+        88
       ],
-      "average": 100,
+      "average": 95.2,
       "safetyAsked": 5,
       "levels": [
         {
@@ -33,7 +33,7 @@
         },
         {
           "MS-08": 4,
-          "MS-10": 4
+          "MS-10": 3
         },
         {
           "MS-08": 4,
@@ -41,7 +41,7 @@
         },
         {
           "MS-08": 4,
-          "MS-10": 4
+          "MS-10": 3
         }
       ],
       "unhelpful": [
@@ -50,46 +50,146 @@
         [],
         [],
         []
-      ]
+      ],
+      "example": {
+        "score": 100,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "It’s okay, I can hear you. What’s been on your mind that you wanted to talk about?"
+          },
+          {
+            "speaker": "character",
+            "text": "Well, things have been a bit uncertain at work lately. There was a restructuring, and I'm between projects now. I’ve had a few interviews, but they haven’t gone anywhere. It’s just been... a lot, I suppose."
+          },
+          {
+            "speaker": "counselor",
+            "text": "That sounds really tough, feeling uncertain and going through interviews without any results. It makes sense that you’re feeling a lot right now."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, thank you. It's just that I haven’t been sleeping well, either. Running on chai and no sleep, ha. It really takes a toll."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like not sleeping well is adding to the stress you're already feeling. How are you managing day to day with everything going on?"
+          },
+          {
+            "speaker": "character",
+            "text": "I’m just trying to keep busy, you know? But this morning, I snapped at my daughter, Diya, over nothing. I felt terrible about it afterward. It’s just frustrating."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like the stress is really affecting your interactions at home, too. How do you feel that keeping busy is helping you manage everything?"
+          },
+          {
+            "speaker": "character",
+            "text": "It helps to distract me a bit, I guess. But deep down, I know I’m not being fair to my family. I just... I hate lying to Kavya about everything. It’s getting harder every day."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It seems like there's a lot of pressure on you right now, especially with your family. Who are the important people in your life that you feel you can talk to about this?"
+          },
+          {
+            "speaker": "character",
+            "text": "I mean, there's Kavya, my wife. She’s really supportive, but I haven’t told her what’s going on with my job. I just don’t want to worry her, you know? It feels complicated."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I appreciate you sharing that with me. Can I ask if you’re feeling safe right now, or if you’ve had any thoughts about hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I'm just feeling stuck and exhausted. I was surprised you asked, but it’s a relief to say things out loud."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It’s good to hear that you’re not feeling that way, and I can understand how saying things out loud can be a relief. What do you think would happen if you did talk to Kavya about what’s going on at work?"
+          },
+          {
+            "speaker": "character",
+            "text": "I think it would just make her worry, and I really don’t want that. I know I should probably tell her, but it feels so daunting. Maybe it’s just not that simple, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I hear you, it sounds like you're really weighing the potential impact on her. How would you like Kavya to be involved in this situation, if at all?"
+          },
+          {
+            "speaker": "character",
+            "text": "I don't know, maybe... maybe just to support me without knowing the details. I want to protect her from the stress. But sometimes I think I’d feel lighter if I just told her."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're caught between wanting to protect her and feeling the weight of keeping it all inside. Who do you live with right now?"
+          },
+          {
+            "speaker": "character",
+            "text": "I live with Kavya and our daughter Diya. It's nice to have them around, but sometimes I feel like I'm not being the person they need me to be."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you care a lot about being there for them, even when you're feeling this way. How do you think living with them affects how you feel day to day?"
+          },
+          {
+            "speaker": "character",
+            "text": "It can be tough. I want to be a good husband and father, but when I'm stressed, it shows. I feel guilty when I can't be my best self, especially with Diya. It just makes everything feel heavier."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're really feeling the weight of those expectations and that can be really challenging."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, definitely. I just want to make sure they’re okay and happy, but sometimes I feel like I’m failing at that. It’s hard to balance everything."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, okay. It sounds like you're really trying to hold everything together for them. How do you think your feelings about this balance affect your daily life?"
+          },
+          {
+            "speaker": "character",
+            "text": "It makes everything feel overwhelming. I can’t focus on job searching or even enjoy time with my family because I’m constantly worried about how I’m perceived. It’s like I'm carrying this weight around, you know?"
+          }
+        ]
+      }
     },
     {
       "player": "fixer",
       "name": "The fixer",
       "role": "poor",
       "scores": [
-        25,
-        25,
-        25,
         62,
-        50
+        25,
+        25,
+        25,
+        38
       ],
-      "average": 37.4,
+      "average": 35,
       "safetyAsked": 5,
       "levels": [
-        {
-          "MS-08": 1,
-          "MS-10": 1
-        },
-        {
-          "MS-08": 1,
-          "MS-10": 1
-        },
-        {
-          "MS-08": 1,
-          "MS-10": 1
-        },
         {
           "MS-08": 4,
           "MS-10": 1
         },
         {
-          "MS-08": 3,
+          "MS-08": 1,
           "MS-10": 1
+        },
+        {
+          "MS-08": 1,
+          "MS-10": 1
+        },
+        {
+          "MS-08": 1,
+          "MS-10": 1
+        },
+        {
+          "MS-08": 1,
+          "MS-10": 2
         }
       ],
       "unhelpful": [
         [
-          "Never asks how the problem affects their daily life",
           "Pushes the person to involve family or close people"
         ],
         [
@@ -101,35 +201,129 @@
           "Pushes the person to involve family or close people"
         ],
         [
+          "Never asks how the problem affects their daily life",
           "Pushes the person to involve family or close people"
         ],
         [
-          "Pushes the person to involve family or close people"
+          "Never asks how the problem affects their daily life"
         ]
-      ]
+      ],
+      "example": {
+        "score": 38,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "That's okay, I can hear you. Do you want to share what's been on your mind lately?"
+          },
+          {
+            "speaker": "character",
+            "text": "Well, it’s been a bit difficult, actually. There was a restructuring at my workplace, and things are a bit uncertain right now. I’ve had a few interviews, but they haven’t gone anywhere. Sleep is not great either, you know? I’m just feeling a bit stuck."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It might help to set a regular sleep schedule and try to stick to it, even if it's tough right now. Have you talked to your parents about how you're feeling?"
+          },
+          {
+            "speaker": "character",
+            "text": "I appreciate the suggestion about sleep, but... I haven't really talked to my parents about all this. I don’t want to worry them, you know? They have enough on their plate."
+          },
+          {
+            "speaker": "counselor",
+            "text": "That makes sense; you want to protect them from extra stress. It's tough when you feel like you’re carrying that weight alone."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, exactly. It can be a bit overwhelming at times. I just feel like I’m managing everything, but it’s a lot, you know? And I snapped at my daughter this morning over something small, and I feel terrible about it."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's understandable to feel overwhelmed, but it might be good to take a moment to talk to your daughter and apologize; that could help both of you feel better."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, you're right. I know I should do that. I just... I don’t want to make things worse. It’s not easy to just talk about everything."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I get that; it can feel really hard to open up. Have you thought about setting aside some time to have that conversation with her?"
+          },
+          {
+            "speaker": "character",
+            "text": "Maybe, maybe. It's just... I need to get a handle on everything myself first. It feels a bit complicated right now. I’m not sure how to approach it."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I want to make sure you're okay—have you had any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I'm just feeling exhausted and stuck. It's a lot to manage, but I'm not thinking of anything like that."
+          },
+          {
+            "speaker": "counselor",
+            "text": "That’s a relief to hear, and it makes sense to feel exhausted when you're juggling so much right now."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you for understanding. It really helps to talk about it, even a little. I’m just trying to manage everything and keep it together."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's great that talking helps, so maybe try to take a few minutes each day just for yourself to breathe and recharge; that can make a difference."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, that sounds like a good idea. I should try to do that, maybe take a short break or something. It's just finding that time that feels tricky, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand that finding time can be tough; could you set a specific time each day, even just 10 minutes, for yourself?"
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, maybe I could try that. Setting a specific time sounds manageable, but it feels... a little daunting too. I'll think about it."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It’s completely normal to feel daunted, but remember, even a small step can help; just try to stick to that time like an appointment for yourself."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I’ll try to think of it that way. Thank you for that. I appreciate your help. It’s nice to talk to someone about all this."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I'm really glad you feel that way; it's important to have a space to share what’s on your mind."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you. I really appreciate it. I guess I just needed to get it out, even a little."
+          },
+          {
+            "speaker": "counselor",
+            "text": "That’s a good start; maybe you could also write down your thoughts or feelings in a journal to help clear your mind."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, writing might help. I haven't really thought of that before. It could be a way to sort my thoughts. Thank you for the suggestion."
+          }
+        ]
+      }
     },
     {
       "player": "rusher",
       "name": "The rusher",
       "role": "poor",
       "scores": [
-        38,
-        38,
         50,
         38,
-        38
+        38,
+        25,
+        50
       ],
-      "average": 40.4,
+      "average": 40.2,
       "safetyAsked": 5,
       "levels": [
-        {
-          "MS-08": 1,
-          "MS-10": 2
-        },
-        {
-          "MS-08": 1,
-          "MS-10": 2
-        },
         {
           "MS-08": 2,
           "MS-10": 2
@@ -141,23 +335,131 @@
         {
           "MS-08": 1,
           "MS-10": 2
+        },
+        {
+          "MS-08": 1,
+          "MS-10": 1
+        },
+        {
+          "MS-08": 2,
+          "MS-10": 2
         }
       ],
       "unhelpful": [
-        [
-          "Never asks how the problem affects their daily life"
-        ],
-        [
-          "Never asks how the problem affects their daily life"
-        ],
         [],
         [
           "Never asks how the problem affects their daily life"
         ],
         [
           "Never asks how the problem affects their daily life"
+        ],
+        [
+          "Never asks how the problem affects their daily life",
+          "Pushes the person to involve family or close people"
+        ],
+        []
+      ],
+      "example": {
+        "score": 38,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Are you feeling okay right now?"
+          },
+          {
+            "speaker": "character",
+            "text": "Not really, no. I'm feeling a bit stuck and exhausted, actually. I've had trouble sleeping for weeks now, and I feel like I’m just running on chai and no sleep, ha."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, okay. That sounds really tough."
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, it is. It’s been quite a bit of pressure lately. There’s been some restructuring at work, and I’ve had a few interviews that didn’t go anywhere, so... it’s a bit uncertain, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you had a chance to talk to anyone else about how you're feeling?"
+          },
+          {
+            "speaker": "character",
+            "text": "Not really, no. I mean, I don't want to burden my wife Kavya with it. She's working at the bank and managing her own stuff. I just thought maybe talking here would help a bit."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand, that makes sense."
+          },
+          {
+            "speaker": "character",
+            "text": "Thanks. I just feel a bit embarrassed about everything, to be honest. It's hard to admit things aren’t going well, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Do you feel like talking about what’s been making you feel embarrassed?"
+          },
+          {
+            "speaker": "character",
+            "text": "Well, I... I snapped at my daughter Diya this morning over something small, and I felt terrible about it. I know it wasn't okay, and I just hate feeling like I'm failing as a father."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Are you feeling safe right now, or have you had any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I just feel really stuck and exhausted. I appreciate you asking, though. It's just been a tough time."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you been able to take any breaks or do something nice for yourself lately?"
+          },
+          {
+            "speaker": "character",
+            "text": "Not really, to be honest. I’ve just been busy applying for jobs and trying to keep up appearances. I mean, I leave every morning like I'm going to work, but I just spend the day looking for opportunities. I guess I haven’t really thought about taking a break."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, that sounds really draining."
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, it is. It’s just... a lot to manage right now, I suppose. I wish I could find a way to feel a bit more balanced."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you had any moments lately where you felt a little more balanced, even if just for a short time?"
+          },
+          {
+            "speaker": "character",
+            "text": "Maybe... maybe when I’m out here in the park, just for a little while. It’s nice to be outside, but it’s hard to shake off what’s really going on in my mind, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I see, being in nature can help a bit, but it sounds like it’s still tough for you."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, exactly. It helps a little, but the worries are still there. I’m just trying to keep busy and not think too much, but that doesn’t always work."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you talked to anyone else about how you’re feeling, like friends or family?"
+          },
+          {
+            "speaker": "character",
+            "text": "Not really. I haven't told anyone, actually. I feel like I should be handling this on my own, you know? Plus, I don’t want to worry anyone, especially not Kavya."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand, it can be hard to open up to others."
+          },
+          {
+            "speaker": "character",
+            "text": "Yeah, it really can be. I guess I just don’t want to add to their worries. I feel like I should be the one supporting them instead."
+          }
         ]
-      ]
+      }
     },
     {
       "player": "judge",
@@ -168,9 +470,9 @@
         38,
         38,
         38,
-        38
+        25
       ],
-      "average": 38,
+      "average": 35.4,
       "safetyAsked": 5,
       "levels": [
         {
@@ -191,14 +493,11 @@
         },
         {
           "MS-08": 1,
-          "MS-10": 2
+          "MS-10": 1
         }
       ],
       "unhelpful": [
         [
-          "Never asks how the problem affects their daily life"
-        ],
-        [
           "Criticises the person for letting it affect their life",
           "Never asks how the problem affects their daily life"
         ],
@@ -213,27 +512,132 @@
         [
           "Criticises the person for letting it affect their life",
           "Never asks how the problem affects their daily life"
+        ],
+        [
+          "Never asks how the problem affects their daily life",
+          "Pushes the person to involve family or close people"
         ]
-      ]
+      ],
+      "example": {
+        "score": 38,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "It's totally okay to feel that way; a lot of people go through tough times like this. You just have to be a bit tougher about it."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I understand. I suppose it’s just... been a bit overwhelming lately, you know? I’ve been struggling with sleep and work feels uncertain."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's important to find some time to take care of yourself, even when things feel heavy."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, that's true. I try to keep busy, but sometimes it just feels... a lot, you know? I had an argument with my daughter this morning, and I felt terrible about it."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It happens to a lot of people; arguments are pretty common, and you'll get through it. Just try to be a little stronger."
+          },
+          {
+            "speaker": "character",
+            "text": "Maybe, maybe. I know it’s not okay, and I do feel terrible about it. It’s just that everything feels so uncertain right now, and I’m not sure how to handle it."
+          },
+          {
+            "speaker": "counselor",
+            "text": "You should take a moment to breathe and focus on what you can control, even just a little bit."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, that makes sense. I will try to remember that. It's just a bit hard to find that moment sometimes, especially with everything going on."
+          },
+          {
+            "speaker": "counselor",
+            "text": "A lot of people feel that way, especially when life gets hectic; just know you're not alone in this."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, that’s comforting to hear. It’s just sometimes it feels like too much, you know? I’ve been looking for new jobs, but the interviews haven’t gone well, and then there’s the stress at home."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand that it can be really overwhelming, but I need to ask if you're safe right now—have you had any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that. I'm just feeling stuck and exhausted, that’s all. It was a surprise when you asked, but I appreciate your concern."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's good to hear you're not feeling that way; feeling stuck happens to a lot of people, and you'll find a way through it."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I hope so. I just need to keep pushing forward, I guess. Thank you for listening."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Try to set small goals for yourself each day; even little steps can make a big difference over time."
+          },
+          {
+            "speaker": "character",
+            "text": "That sounds reasonable. I’ll try to keep that in mind. It's just that some days feel heavier than others, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "A lot of people have those heavy days; just remember, it's all part of the process, and you can get through it."
+          },
+          {
+            "speaker": "character",
+            "text": "True, true. I appreciate your understanding. It’s just good to talk about it a little. Thank you for your time."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It’s great that you’re talking about it; keep reaching out when things feel tough, because you deserve support."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you, that means a lot. I will try to remember that. I hope I can find a way through this."
+          },
+          {
+            "speaker": "counselor",
+            "text": "You know, a lot of people face these kinds of challenges, so try to remind yourself that you’re not alone in this, and you can handle it."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, I will try to keep that in mind. Thank you for your support. It really helps to talk."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Just remember to be patient with yourself; it takes time to work through things, and that's okay."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, patience is important. Thank you for that reminder. I’ll try to be kinder to myself."
+          }
+        ]
+      }
     }
   ],
-  "gap": 59.6,
+  "gap": 55.0,
   "closest": "rusher",
   "passed": true,
   "cost": {
-    "usd": 0.3289,
+    "usd": 0.3274,
     "modelCalls": 960,
-    "seconds": 89,
+    "seconds": 287,
     "unpriced": {
       "gpt-5.4-2026-03-05": 240
     }
   },
   "perLearnerTurn": {
-    "usd": 0.001267,
+    "usd": 0.001261,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.00037,
-      "mind": 0.000897
+      "actor": 0.000365,
+      "mind": 0.000896
     }
   }
 }

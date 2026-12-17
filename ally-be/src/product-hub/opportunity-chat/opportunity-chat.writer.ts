@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import {
@@ -7,10 +7,10 @@ import {
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { isGeminiModel } from '../prd-document/prd-writer';
+import { HubModelsService, pickHubModel } from '../hub-models';
 import {
   OPPORTUNITY_CHAT_LIMITS,
   OPPORTUNITY_CHAT_MODEL,
-  OPPORTUNITY_CHAT_PROVIDER,
   OPPORTUNITY_CHAT_TASK_ID,
   readSuggestion,
   sectionsBlock,
@@ -29,12 +29,14 @@ export interface ChatSuggesterPort {
 
 export const CHAT_SUGGESTER = Symbol('CHAT_SUGGESTER');
 
-/** One Gemini JSON call: does this message change a PRD section, and to what. */
+/** One JSON call: does this message change a PRD section, and to what. */
 @Injectable()
 export class GeminiChatSuggester implements ChatSuggesterPort {
   constructor(
     private readonly prompts: PromptSharedService,
     private readonly completion: LlmCompletionService,
+    /** 12-17: Settings › Models (absent in older specs: the prompt's Gemini model, else today's). */
+    @Optional() private readonly models?: HubModelsService,
   ) {}
 
   async suggest(input: {
@@ -48,9 +50,18 @@ export class GeminiChatSuggester implements ChatSuggesterPort {
     );
     const template = resolved?.prompt ?? '';
     if (!template.trim()) return null;
-    const model =
-      isGeminiModel(resolved?.model) &&
-      (!resolved?.provider || resolved.provider === OPPORTUNITY_CHAT_PROVIDER)
+    // 12-17: the prompt's model, else Settings › Models' drafter, else the chat's own default.
+    const model = this.models
+      ? (
+          await pickHubModel(this.models, {
+            taskId: OPPORTUNITY_CHAT_TASK_ID,
+            role: 'drafter',
+            promptCode: PRODUCT_HUB_OPPORTUNITY_CHAT.code,
+            codeDefault: OPPORTUNITY_CHAT_MODEL,
+            backup: false,
+          })
+        ).model
+      : isGeminiModel(resolved?.model)
         ? resolved!.model!
         : OPPORTUNITY_CHAT_MODEL;
     const result = await this.completion.complete({
@@ -58,7 +69,6 @@ export class GeminiChatSuggester implements ChatSuggesterPort {
       task: LlmTask.PRODUCT_HUB_OPPORTUNITY_CHAT,
       promptCode: PRODUCT_HUB_OPPORTUNITY_CHAT.code,
       model,
-      provider: OPPORTUNITY_CHAT_PROVIDER,
       system: renderPrompt(PRODUCT_HUB_OPPORTUNITY_CHAT, template, {
         title: input.title,
         sections: sectionsBlock(input.sections),

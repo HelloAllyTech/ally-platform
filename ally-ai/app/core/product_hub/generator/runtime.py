@@ -18,7 +18,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Protocol
 
-from app.core.llm.dispatch import PROVIDER_GEMINI, infer_provider_from_model
+from app.core.llm.dispatch import PROVIDER_GEMINI
 from app.core.llm_usage.emitter import emit_llm_usage
 from app.core.llm_usage.tasks import LLMTask
 from app.core.product_hub.generator import prompts
@@ -27,7 +27,7 @@ from app.core.strategy_agent.gateway import StrategyGateway
 from app.core.strategy_agent.guard import RunGuard, default_models_factory
 from app.core.strategy_agent.schemas import ModelPrice, RoleSpec
 
-#: Google models only (HUB_GOOGLE_MODELS in ally-be: drafter / backup).
+#: Used only when ally-be sends no `roles` (12-17: ally-be sends Settings › Models).
 PRIMARY_MODEL = "gemini-3-flash-preview"
 BACKUP_MODEL = "gemini-2.5-flash"
 EMBEDDING_MODEL = "gemini-embedding-001"
@@ -80,10 +80,10 @@ ROLE_DEFAULTS: Dict[str, Dict[str, Any]] = {
 EMBED_TASK_ID = "product-hub-generator-embed"
 
 
-def _google(model: Optional[str], fallback: Optional[str]) -> Optional[str]:
-    if model and infer_provider_from_model(model) == PROVIDER_GEMINI:
-        return model
-    return fallback
+def _model(model: Optional[str], fallback: Optional[str]) -> Optional[str]:
+    """ally-be's pick (Settings › Models or the role's prompt), else the default.
+    12-17: any provider the run guard can build, no longer Gemini only."""
+    return model.strip() if model and model.strip() else fallback
 
 
 def role_spec(req: GeneratorRunRequest, name: str) -> RoleSpec:
@@ -98,8 +98,11 @@ def role_spec(req: GeneratorRunRequest, name: str) -> RoleSpec:
         system=(over.system if over and over.system else None) or base["system"],
         schema_name=f"submit_{name}",
         answer_schema={},
-        model=_google(over.model if over else None, PRIMARY_MODEL) or PRIMARY_MODEL,
-        backup_model=_google(over.backup_model if over else None, BACKUP_MODEL),
+        model=_model(over.model if over else None, PRIMARY_MODEL) or PRIMARY_MODEL,
+        # ally-be sends `backupModel: null` when the backup is the same model.
+        backup_model=(
+            _model(over.backup_model, None) if over and over.model else BACKUP_MODEL
+        ),
         max_tokens=(over.max_tokens if over and over.max_tokens else None)
         or base["max_tokens"],
         thinking_level=(over.thinking_level if over else None) or "low",

@@ -153,6 +153,18 @@ export interface LlmCatalogModel {
   updatedAt?: string;
 }
 
+/** 12-17: what OpenRouter's public model list says about one id. */
+export interface OpenRouterModelCheck {
+  model: string;
+  found: boolean;
+  name: string | null;
+  inputPerMUsd: number | null;
+  outputPerMUsd: number | null;
+  /** Whether Ally prices it (the Product Hub only offers priced models). */
+  priced: boolean;
+  error: string | null;
+}
+
 export type LlmCatalogModelPayload = Omit<LlmCatalogModel, "id" | "createdAt" | "updatedAt">;
 
 /**

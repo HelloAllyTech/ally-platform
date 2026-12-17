@@ -47,6 +47,13 @@ export interface GenerationRunRequest {
   prdSections: string[];
   /** Run now: look at every input again, even with nothing new since the last run. */
   freshLook?: boolean;
+  /**
+   * 12-17: each generator role's model and its one retry (Settings › Models, or the role's prompt
+   * in the Skills Store). Absent: ally-ai's own defaults.
+   */
+  roles?: Record<string, { model: string; backupModel: string | null }>;
+  /** 12-17: the price of every model in `roles`, so the run guard never meets an unpriced one. */
+  prices?: Record<string, { input_per_m: number; output_per_m: number }>;
 }
 
 export interface GeneratorAiPort {

@@ -25,7 +25,20 @@ from pydantic import BaseModel, Field
 from app.api.dependencies import verify_api_key
 from app.core.roleplay_lab import builds
 
-router = APIRouter(prefix="/roleplay-lab/builds", tags=["roleplay-lab"])
+
+def _housekeep_from_the_start() -> None:
+    """Housekeeping starts with the service, not with the first request: after
+    a restart it must start again the agents the restart cut off, even if
+    nobody opens the Build tab."""
+    if builds.enabled():
+        builds.start_housekeeping()
+
+
+router = APIRouter(
+    prefix="/roleplay-lab/builds",
+    tags=["roleplay-lab"],
+    on_startup=[_housekeep_from_the_start],
+)
 
 
 def _on() -> None:

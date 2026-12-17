@@ -108,7 +108,7 @@ def catalog() -> List[Dict[str, Any]]:
     release scorecard (``scorecard``) and story stamp (``story``, ING-037),
     whether it has a portrait (``portrait``) and its default ``voice``, for the
     Lab."""
-    from app.core.roleplay_lab import scorecard, story
+    from app.core.roleplay_lab import scorecard, stamps, story
     from app.ingredients import cases  # the ingredients import this module
 
     entries = []
@@ -125,6 +125,11 @@ def catalog() -> List[Dict[str, Any]]:
         try:
             entry["focusSkills"] = cases.focus_summary(cls.manifest)
             entry["tests"] = cases.summary(cls)
+            if entry["tests"] and stamps.published(cls):
+                # A published roleplay keeps the results it was published with.
+                entry["tests"]["current"] = stamps.stamp_current(
+                    cls, (cases.load_results(cls) or {}).get("fingerprint")
+                )
         except Exception:  # noqa: BLE001 - the Lab still lists a roleplay
             logger.exception("[ROLEPLAY_LAB] %s: tests unreadable", roleplay_id)
             entry["focusSkills"], entry["tests"] = [], None

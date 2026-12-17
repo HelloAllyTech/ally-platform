@@ -18,6 +18,71 @@ const buildService = (overrides: Partial<Record<string, any>> = {}) => {
 };
 
 describe('LlmModelService — catalog editing', () => {
+  describe('12-17: OpenRouter rows', () => {
+    it("stores an OpenRouter model under OpenRouter's own id", async () => {
+      const { service, repository } = buildService();
+      await service.createModel({
+        provider: 'openrouter',
+        model: 'google/gemini-2.5-flash',
+        label: 'Gemini 2.5 Flash · OpenRouter',
+      });
+      expect(repository.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: 'openrouter',
+          model: 'google/gemini-2.5-flash',
+        }),
+      );
+    });
+
+    it('refuses an OpenRouter row without the maker first, and a direct row with it', async () => {
+      const { service } = buildService();
+      await expect(
+        service.createModel({
+          provider: 'openrouter',
+          model: 'gemini-2.5-flash',
+        }),
+      ).rejects.toThrow(/names its maker first/);
+      await expect(
+        service.createModel({
+          provider: 'gemini',
+          model: 'google/gemini-2.5-flash',
+        }),
+      ).rejects.toThrow(/is an OpenRouter id/);
+    });
+
+    it("checks an id against OpenRouter's model list", async () => {
+      const { service } = buildService();
+      const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: [
+            {
+              id: 'google/gemini-2.5-flash',
+              name: 'Google: Gemini 2.5 Flash',
+              pricing: { prompt: '0.0000003', completion: '0.0000025' },
+            },
+          ],
+        }),
+      } as Response);
+      await expect(
+        service.checkOpenRouterModel('google/gemini-2.5-flash'),
+      ).resolves.toMatchObject({
+        found: true,
+        name: 'Google: Gemini 2.5 Flash',
+        inputPerMUsd: 0.3,
+        outputPerMUsd: 2.5,
+        priced: true,
+      });
+      await expect(
+        service.checkOpenRouterModel('qwen/not-listed'),
+      ).resolves.toMatchObject({ found: false, priced: false });
+      await expect(
+        service.checkOpenRouterModel('gemini-2.5-flash'),
+      ).resolves.toMatchObject({ found: false, error: expect.any(String) });
+      fetchMock.mockRestore();
+    });
+  });
+
   describe('createModel', () => {
     it('stores a model under a provider a runtime can execute', async () => {
       const { service, repository } = buildService();

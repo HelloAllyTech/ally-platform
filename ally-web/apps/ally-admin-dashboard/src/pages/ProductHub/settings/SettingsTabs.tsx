@@ -111,7 +111,7 @@ export const SettingsTabs: React.FC = () => {
   // Chunk 13g: the Hub agent's tab only for people who edit Settings.
   const canEdit = !!useGetHubSettingsQuery().data?.canEdit;
   const own = HUB_SETTINGS_SECTIONS.filter(
-    x => x.key !== "old-roadmap" && (x.key !== "hub-agent" || canEdit),
+    x => x.key !== "old-roadmap" && ((x.key !== "hub-agent" && x.key !== "models") || canEdit),
   );
   const toolTabs = [
     manual,
