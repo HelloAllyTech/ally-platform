@@ -229,10 +229,13 @@ describe('MESH4: each tool keeps its level', () => {
     expect(t.registry.write).toHaveBeenCalledTimes(1);
     expect(t.registry.write.mock.calls[0][1]).toBe('recipe');
     // Copilot-origin and unconfirmed: the registry turns it into a card.
-    expect(t.registry.write.mock.calls[0][3]).toMatchObject({
-      origin: 'copilot',
-    });
-    expect(t.registry.write.mock.calls[0][3].confirmed).toBeFalsy();
+    // The fake's type names three arguments; the real write takes a fourth, its options.
+    const options = (t.registry.write.mock.calls[0] as unknown[])[3] as {
+      origin?: string;
+      confirmed?: boolean;
+    };
+    expect(options).toMatchObject({ origin: 'copilot' });
+    expect(options.confirmed).toBeFalsy();
     expect(out.events?.some((e) => (e.data as any).field === 'recipe')).toBe(
       true,
     );
