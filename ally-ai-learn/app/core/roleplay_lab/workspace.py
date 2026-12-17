@@ -24,7 +24,7 @@ import os
 import re
 import shutil
 from pathlib import Path
-from typing import Dict, Iterator, List, Mapping
+from typing import Dict, Iterator, List, Mapping, Optional
 
 #: The copy's folder name, whatever this service's own folder is called (the
 #: image's is not ``ally-ai-learn``): paths in checks and tests are named from it.
@@ -153,13 +153,26 @@ def _name(app: Path, path: Path) -> str:
     return f"{APP_FOLDER}/{path.relative_to(app).as_posix()}"
 
 
-def _hash(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def _hash(path: Path) -> Optional[str]:
+    """The file's sha256, or None if it went away after it was listed.
+
+    The agent's tools write and delete files while a build is read (isort's
+    ``*.isorted`` lives for a moment), so a vanished file is not an error.
+    """
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except (FileNotFoundError, NotADirectoryError):
+        return None
 
 
 def fingerprints(app: Path) -> Dict[str, str]:
     """Every file's sha256, by its name from the copy's folder."""
-    return {_name(app, p): _hash(p) for p in _files(app)}
+    found = {}
+    for path in _files(app):
+        digest = _hash(path)
+        if digest is not None:
+            found[_name(app, path)] = digest
+    return found
 
 
 def record(app: Path, to: Path) -> Dict[str, object]:
