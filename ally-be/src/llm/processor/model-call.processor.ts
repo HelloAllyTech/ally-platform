@@ -36,6 +36,8 @@ export interface ModelCallMessageData {
   id?: string | null;
   /** MESH2: whose OpenRouter key paid (`ally` or `own`). */
   key_source?: 'ally' | 'own' | null;
+  /** RO1 H: the recipe part the call belongs to. */
+  part?: string | null;
 }
 
 export interface ModelCallMessage {
@@ -97,6 +99,7 @@ export class ModelCallProcessor extends BaseEventProcessor {
         benchRunId: row.bench_run_id ?? null,
         id: row.id ?? null,
         keySource: row.key_source ?? null,
+        part: row.part ?? null,
         occurredAt: message.timestamp
           ? new Date(message.timestamp * 1000)
           : undefined,

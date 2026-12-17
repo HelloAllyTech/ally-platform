@@ -27,6 +27,11 @@ import { LlmRuntime } from './llm-model-registry.constants';
  * Neither can catch a call that adds no task label and no new client — those
  * rely on review, which is why `detail` is worth filling in properly.
  *
+ * Every structured call sends its schema in the strict form, direct and routed
+ * alike (RO1 A: ally-be `llm-agent/util/strict-schema.util.ts`, ally-ai
+ * `app/core/llm/strict_schema.py`), and every OpenRouter call carries Ally's
+ * app name (RO1 D). Neither changes which model a row's task uses.
+ *
  * ## What is code here, and what is a table
  *
  * The DESCRIPTION of a call stays in code: what triggers it, which runtime
