@@ -8,7 +8,7 @@ import { useConfirm } from "./useConfirm";
  * the same number again (`@ConfirmedAction`), so this dialog and the server can't disagree
  * silently: a moved count comes back as `confirm_mismatch` and the plan is read again.
  *
- * Copy: `BULK_CONFIRM_COPY` (TEXTS-FX17 §A, awaiting approval).
+ * Copy: `BULK_CONFIRM_COPY` (TEXTS-FX17 §A, approved by Shehbaz 17 Dec).
  */
 export const BULK_CONFIRM_COPY = {
   count: { one: "{n} bot", other: "{n} bots" },

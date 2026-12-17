@@ -49,15 +49,12 @@ describe('one helpline resolver (FX17 B5)', () => {
         helplineNumbers: crisisHelplines(settings as never),
         language: 'en',
         india: where === INDIA,
+        aboutChildren,
       });
-      // The one known difference, waiting on Shehbaz and the RX1 reviewer (FX17 W4): a good bot
-      // about children in India adds Childline 1098 to the box (FX15 B-C16); the crisis reply
-      // doesn't name it yet. When it does, drop this filter.
+      // FX17 W4 (approved 17 Dec): Childline 1098 is in both for a good bot about children in India.
       const childline = aboutChildren && where === INDIA;
-      expect(digitsIn(box).filter((n) => !childline || n !== '1098')).toEqual(
-        digitsIn(reply),
-      );
-      expect(digitsIn(box).includes('1098')).toBe(childline);
+      expect(digitsIn(box)).toEqual(digitsIn(reply));
+      expect(digitsIn(reply).includes('1098')).toBe(childline);
       // The owner's number only once confirmed, in both.
       expect(digitsIn(box).includes('919820012345')).toBe(confirmed);
     },

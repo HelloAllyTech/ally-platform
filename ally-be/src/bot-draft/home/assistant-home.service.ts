@@ -16,6 +16,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { crisisHelplines } from '../../chatbot/engine/crisis-helplines';
+import { safetySettingsOf } from '../../chatbot/safety/safety-settings';
 import { ListToolsService } from '../../chatbot/agent-tools/list-tools.service';
 import type { ListPlaybook } from '../../chatbot/agent-tools/list-tools';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -275,6 +276,7 @@ export class AssistantHomeService {
       // Q4 G7: exactly what's sent, so only a number the owner confirmed.
       helplineNumbers: crisisHelplines(effective),
       india: isIndiaAssistant(chatbot.settings),
+      aboutChildren: safetySettingsOf(effective as never).aboutChildren,
     });
   }
 

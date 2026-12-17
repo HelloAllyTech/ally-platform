@@ -14,14 +14,15 @@ Branch `fix/agents-v2-fx17`, made from master `a64e4fd360` (PR #656). **MESH3-FX
 
 Off Docker, own ports and database. ally-be `node dist/main` on :8017; Postgres :5417 (`ally_fx17`, specs on `ally_fx17_test`), Redis :6417, LocalStack :4617, Weaviate :8417; ally-ai :3017; admin `vite preview` :8117. `MESH_RECIPE_ENABLED` and `MESH_WALLET_ENABLED` are on in this worktree's `.env` only. Router off. Screenshots (outside the repo): `~/Desktop/ally/test-fx17/`.
 
-## Waiting on Shehbaz
+## Approved by Shehbaz (17 Dec, "everything approved as per you")
 
-| # | What | Why it waits |
+| # | What | Status |
 |---|---|---|
-| W1 | Migration `1996120000000-RehearsalRecipeHash` (cause A): one additive nullable column on `chatbot_recipe_rehearsals` | Migrations are a pause point. A conversion needs the recipe the run rehearsed; without the column, "changed since the run" can't be told |
-| W2 | Texts in `TEXTS-FX17.md` §A (convert button and dialog, below-spend question) | New text. In code with `awaiting approval` until said |
-| W3 | Migration `1996130000000-BackfillBotSafetyPack` (cause B2): gives each bot with no pack on its row its open draft's pack; privacy follows the pack's default through the existing trigger, except where a builder set privacy (an `ai_settings` row in `billing_audit`), which is put back. It prints every bot it changes. On the sandbox: one bot (the M12-1 repro), Standard → Strict | Migrations are a pause point, and this one changes real bots' data (MT Saathi 17Dec `1a982f07…` and `276d23b1…` should come out Strict). Not run anywhere but FX17's sandbox and test databases |
-| W4 | Childline 1098 in the crisis reply of a good bot about children (India) | The support box names it (FX15 B-C16, approved) but the crisis reply doesn't. Adding it changes crisis text: Shehbaz and the RX1 reviewer. The B5 comparison test pins this one difference until then |
+| W1 | Migration `1996120000000-RehearsalRecipeHash` (cause A): one additive nullable column on `chatbot_recipe_rehearsals` | Approved. Run on FX17's sandbox and test databases only; production runs it with the deploy |
+| W2 | Texts in `TEXTS-FX17.md` §A (convert button and dialog, below-spend question) | Approved as drafted; code comments say so |
+| W3 | Migration `1996130000000-BackfillBotSafetyPack` (cause B2): gives each bot with no pack on its row its open draft's pack; privacy follows the pack's default through the existing trigger, except where a builder set privacy (an `ai_settings` row in `billing_audit`), which is put back. It prints every bot it changes. On the sandbox: one bot (the M12-1 repro), Standard → Strict | Approved. Only FX17's sandbox and test databases so far. On production it should move MT Saathi 17Dec `1a982f07…` and `276d23b1…` to Strict: read its printed list after the deploy |
+| W4 | Childline 1098 in the crisis reply of a good bot about children (India) | Approved; done in cause C (`crisisReply` and the C3 follow-up take `aboutChildren`). The B5 comparison test now pins box = reply with no exception. **RX1 reviewer to confirm** (crisis text) |
+| W5 | Texts `TEXTS-FX17.md` §C (C3 crisis follow-up, C4a hand-over with no time, C4b warm lead before a line-only hand-over) | Approved as drafted. **C3 and C4b go to the RX1 reviewer** (crisis-adjacent), flagged in the PR |
 
 ## Patch notes for RO1's area
 

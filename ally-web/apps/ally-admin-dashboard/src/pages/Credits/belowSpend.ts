@@ -4,7 +4,7 @@
  * the builder says yes; every limit form asks through this one helper, so none can save with a
  * bare "Saved." again.
  *
- * Copy: TEXTS-FX17 A4 (awaiting approval). The sentence itself is the server's.
+ * Copy: TEXTS-FX17 A4 (approved by Shehbaz 17 Dec). The sentence itself is the server's.
  */
 export const BELOW_SPEND_COPY = {
   title: "Save a limit below what's already spent?",

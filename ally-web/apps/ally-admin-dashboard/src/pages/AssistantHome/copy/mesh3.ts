@@ -128,7 +128,7 @@ export const MESH3_COPY = {
     planButton: "See what it would run and cost",
     run: "Run the rehearsal",
     // FX17 A (T17-1): conversion is its own step on a finished report, behind the bulk dialog.
-    // TEXTS-FX17 §A, awaiting approval.
+    // TEXTS-FX17 §A, approved by Shehbaz 17 Dec.
     convert: { one: "Convert the bot that matched", other: "Convert the {n} bots that matched" },
     convertTitle: "Convert the bots that matched?",
     convertWhat:

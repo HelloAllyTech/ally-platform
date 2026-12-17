@@ -119,7 +119,7 @@ describe('ChatbotEngineService: a person holding the chat', () => {
     expect(decision).toMatchObject({
       handledBy: WaHandledBy.HANDOVER,
       handover: 'asked',
-      body: "I've asked the team to join. They usually reply within a few hours.",
+      body: "I've asked the team to join. They'll reply as soon as they can.",
     });
     expect(h.aiService.runAgent).not.toHaveBeenCalled();
     expect(HANDOVER_COPY.inHours).toContain('{hours}');

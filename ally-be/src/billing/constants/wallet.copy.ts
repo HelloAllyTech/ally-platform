@@ -100,7 +100,7 @@ export const AI_SETTINGS_COPY = {
   capTooLow: (min: string) =>
     `Set a limit of at least ${min}: a lower one would stop even one reply.`,
   /**
-   * FX17 A4 (T17-5, TEXTS-FX17 A4, awaiting approval): a limit at or below this period's spend.
+   * FX17 A4 (T17-5, TEXTS-FX17 A4, approved by Shehbaz 17 Dec): a limit at or below this period's spend.
    */
   limitBelowSpend: (
     subject: 'account' | 'bot',
