@@ -32,7 +32,7 @@ import {
   ownAllowlist,
   OwnKeyRoute,
 } from 'src/llm/router/model-router-settings.service';
-import { openRouterProviderPrefs } from 'src/llm/router/privacy';
+import { openRouterProviderPrefs, strictTagsFor } from 'src/llm/router/privacy';
 import { toOpenRouterModel } from 'src/llm/router/openrouter-model';
 import {
   errorCodeOf,
@@ -285,7 +285,17 @@ export class LlmCompletionService {
       });
     } catch (error) {
       const fallbackModel = job.fallbackModel ?? target.tierModel;
+      // RO1 D: a Strict retry is pinned like the first call; a fallback with no provider that
+      // keeps nothing is not tried through OpenRouter.
+      const fallbackTags =
+        decision.privacy === PrivacyLevel.STRICT && fallbackModel
+          ? strictTagsFor(
+              toOpenRouterModel(fallbackModel),
+              state.unavailable?.strictProviders,
+            )
+          : undefined;
       if (
+        (decision.privacy === PrivacyLevel.STRICT && !fallbackTags) ||
         // MESH2: a refused own key is the builder's to fix; never retried, never on Ally's key.
         ownKeyErrorCode(decision, error) ||
         job.neverFallback ||
@@ -304,7 +314,7 @@ export class LlmCompletionService {
         ...decision,
         model: fallbackModel,
         openRouterModel: toOpenRouterModel(fallbackModel),
-        providerPrefs: openRouterProviderPrefs(decision.privacy),
+        providerPrefs: openRouterProviderPrefs(decision.privacy, fallbackTags),
       };
       const result = await this.run(
         request,

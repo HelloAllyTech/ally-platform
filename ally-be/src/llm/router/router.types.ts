@@ -99,6 +99,11 @@ export interface RouteTicket {
   /** For a Strict bot: models with no zero-retention provider left. */
   noStrict?: string[];
   /**
+   * RO1 D, a Strict bot only: OpenRouter model id → the provider tags a call to it is pinned to
+   * (`provider.only`). A model not listed never goes through OpenRouter at Strict.
+   */
+  strictProviders?: Record<string, string[]>;
+  /**
    * Models Assistants admin set for switched-on ally-ai jobs (OpenRouter ids). A job left
    * out keeps the code's row. Never crisis or safety jobs.
    */

@@ -231,6 +231,16 @@ _openai_client = None
 _openrouter_client = None
 _openrouter_client_key: Optional[str] = None
 
+#: RO1 D (M12-6): how Ally names itself to OpenRouter on every model call, so its
+#: calls show under the app's name. ``X-OpenRouter-Title`` is the current header,
+#: ``X-Title`` the older one OpenRouter still reads. Mirrors ally-be's
+#: ``openrouter-app.ts``. Never a key, a bot or a person.
+OPENROUTER_APP_HEADERS = {
+    "HTTP-Referer": "https://helloally.ai",
+    "X-OpenRouter-Title": "Ally",
+    "X-Title": "Ally",
+}
+
 #: MESH1: the route of the attempt running, set per attempt by `generate_structured`.
 #: `_generate_openai` reads it to send the call through OpenRouter.
 _ROUTE: ContextVar[Optional[model_router.RouteDecision]] = ContextVar(
@@ -457,7 +467,11 @@ def _get_own_openrouter_client(key_ref: Optional[str]):
 
         if len(_own_clients) >= _OWN_CLIENTS_MAX:
             _own_clients.pop(next(iter(_own_clients)))
-        client = AsyncOpenAI(api_key=api_key, base_url=settings.OPENROUTER.BASE_URL)
+        client = AsyncOpenAI(
+            api_key=api_key,
+            base_url=settings.OPENROUTER.BASE_URL,
+            default_headers=dict(OPENROUTER_APP_HEADERS),
+        )
         _own_clients[digest] = client
     return client
 
@@ -481,7 +495,9 @@ def _get_openrouter_client(route: Optional[model_router.RouteDecision] = None):
         from openai import AsyncOpenAI
 
         _openrouter_client = AsyncOpenAI(
-            api_key=api_key, base_url=settings.OPENROUTER.BASE_URL
+            api_key=api_key,
+            base_url=settings.OPENROUTER.BASE_URL,
+            default_headers=dict(OPENROUTER_APP_HEADERS),
         )
         _openrouter_client_key = api_key
     return _openrouter_client
@@ -961,11 +977,11 @@ async def _generate_openai(
     RO1 A (M12-2): the schema is sent in strict mode, in its strict form
     (`strict_json_schema`: every property required, optional ones nullable,
     `additionalProperties: false`), on the direct path and through OpenRouter
-    alike. OpenRouter applies strict mode for OpenAI's and Azure's providers
-    whether we ask or not, so the old non-strict schema failed there with a 400
-    on the whole call. The nulls it allows are dropped (`restore_nulls`) before
-    the same `schema.model_validate` every provider goes through, so a field's
-    default applies as before.
+    alike. Through OpenRouter, OpenAI's and Azure's providers refused the old
+    non-strict schema with a 400 on the whole call (observed on the bench; why is
+    not in OpenRouter's docs), while the direct path accepted it. The nulls it
+    allows are dropped (`restore_nulls`) before the same `schema.model_validate`
+    every provider goes through, so a field's default applies as before.
     """
     route = _ROUTE.get()
     routed = route is not None and route.route == model_router.ROUTE_OPENROUTER

@@ -45,10 +45,20 @@ export const privacyAfterPackChange = (
  */
 export const openRouterProviderPrefs = (
   level: PrivacyLevel,
+  /**
+   * RO1 D: at Strict, the tags of the model's Strict providers. OpenRouter's `zdr` alone lets
+   * an endpoint that keeps flagged requests for a safety review serve (M12-6), so Strict is
+   * pinned to the endpoints that keep nothing. A Strict decision without a pin never routes.
+   */
+  strictTags?: readonly string[],
 ): Record<string, unknown> => {
   switch (level) {
     case PrivacyLevel.STRICT:
-      return { zdr: true, data_collection: 'deny' };
+      return {
+        zdr: true,
+        data_collection: 'deny',
+        ...(strictTags?.length ? { only: [...strictTags] } : {}),
+      };
     case PrivacyLevel.STANDARD:
       return { data_collection: 'deny' };
     case PrivacyLevel.OPEN:
@@ -65,3 +75,12 @@ export const asPrivacyLevel = (value: unknown): PrivacyLevel =>
   Object.values(PrivacyLevel).includes(value as PrivacyLevel)
     ? (value as PrivacyLevel)
     : PrivacyLevel.STRICT;
+
+/** RO1 D: the tags a Strict call to this model (OpenRouter's id) is pinned to, if any. */
+export const strictTagsFor = (
+  openRouterModel: string,
+  strictProviders?: ReadonlyMap<string, ReadonlyArray<{ tag: string }>>,
+): string[] | undefined => {
+  const tags = strictProviders?.get(openRouterModel)?.map((p) => p.tag);
+  return tags?.length ? tags : undefined;
+};

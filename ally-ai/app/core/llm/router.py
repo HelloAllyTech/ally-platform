@@ -107,6 +107,10 @@ class RouteTicket:
     #: MESH3: safety models Ally staff set through the guarded path, by safety job
     #: id. Never a builder's; ignored for any other job.
     safety: Dict[str, str] = field(default_factory=dict)
+    #: RO1 D, a Strict bot only: OpenRouter id -> the provider tags a call to it is
+    #: pinned to (``provider.only``). A model not listed never goes through
+    #: OpenRouter at Strict: the call takes today's path.
+    strict_providers: Dict[str, tuple] = field(default_factory=dict)
 
 
 KEY_SOURCE_ALLY = "ally"
@@ -222,13 +226,40 @@ def direct_vendor_for(model: str) -> Optional[str]:
     return None
 
 
-def provider_prefs(privacy: str) -> Dict[str, Any]:
-    """OpenRouter provider preferences for a privacy level. Mirrors ally-be."""
+def provider_prefs(privacy: str, strict_tags: Optional[tuple] = None) -> Dict[str, Any]:
+    """OpenRouter provider preferences for a privacy level. Mirrors ally-be.
+
+    RO1 D: at Strict, ``strict_tags`` pins the call to the model's endpoints that
+    keep nothing (``provider.only``). ``zdr`` alone lets an endpoint that keeps
+    flagged requests for a safety review serve (M12-6: OpenAI did).
+    """
     if privacy == PRIVACY_OPEN:
         return {}
     if privacy == PRIVACY_STANDARD:
         return {"data_collection": "deny"}
-    return {"zdr": True, "data_collection": "deny"}
+    prefs: Dict[str, Any] = {"zdr": True, "data_collection": "deny"}
+    if strict_tags:
+        prefs["only"] = list(strict_tags)
+    return prefs
+
+
+#: A provider tag as OpenRouter's ``provider.only`` takes it (``azure``,
+#: ``google-vertex/global``). Anything else in a ticket is dropped.
+_PROVIDER_TAG = re.compile(r"[a-z0-9][a-z0-9._-]{0,40}(/[a-z0-9._-]{1,40})?", re.I)
+
+
+def _strict_pins(raw: Any) -> Dict[str, tuple]:
+    """The ticket's ``strictProviders``: model -> valid tags; none means left out."""
+    if not isinstance(raw, dict):
+        return {}
+    pins: Dict[str, tuple] = {}
+    for model, tags in raw.items():
+        if not isinstance(model, str) or not isinstance(tags, list):
+            continue
+        ok = tuple(t for t in tags if isinstance(t, str) and _PROVIDER_TAG.fullmatch(t))
+        if ok:
+            pins[model] = ok
+    return pins
 
 
 # ── The ticket ─────────────────────────────────────────────────────────────
@@ -319,6 +350,11 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
             ),
             parts=_recipe_parts(body.get("parts")) if not body.get("bench") else {},
             safety=(_model_map(body.get("safety")) if not body.get("bench") else {}),
+            strict_providers=(
+                _strict_pins(body.get("strictProviders"))
+                if privacy == PRIVACY_STRICT
+                else {}
+            ),
         )
     except Exception:  # noqa: BLE001 — a bad ticket means today's path
         logger.warning("route ticket ignored: malformed")
@@ -523,13 +559,21 @@ def decide(
     def expired(m: str) -> bool:
         return to_openrouter_model(m) in ticket.expired
 
+    def pinned(m: str) -> Optional[tuple]:
+        return ticket.strict_providers.get(to_openrouter_model(m))
+
     def usable(m: str) -> bool:
         if expired(m):
             return False
         # No Strict provider matters only on OpenRouter (the vendor is direct).
+        # RO1 D: at Strict a model needs a provider that keeps nothing (a bench run
+        # measures the route as asked, so it isn't held to the pin).
         return ticket.direct or not (
             ticket.privacy == PRIVACY_STRICT
-            and to_openrouter_model(m) in ticket.no_strict
+            and (
+                to_openrouter_model(m) in ticket.no_strict
+                or (not ticket.bench and not pinned(m))
+            )
         )
 
     # A model set on the screen wins over a named one (the prompt row) too.
@@ -580,11 +624,16 @@ def decide(
     bench = _BENCH_MODEL.get() or ticket.bench_model
     if bench:
         model = bench
+    # RO1 D: Strict goes through OpenRouter only pinned to providers that keep
+    # nothing; with none for the model the call takes today's path.
+    pin = pinned(model) if ticket.privacy == PRIVACY_STRICT else None
+    if ticket.privacy == PRIVACY_STRICT and not pin and not ticket.bench:
+        return None
     return RouteDecision(
         route=ROUTE_OPENROUTER,
         model=model,
         openrouter_model=to_openrouter_model(model),
-        provider_prefs=provider_prefs(ticket.privacy),
+        provider_prefs=provider_prefs(ticket.privacy, pin),
         own_model=own,
         key_source=KEY_SOURCE_OWN if on_own_key else KEY_SOURCE_ALLY,
         key_ref=ticket.key_ref if on_own_key else None,

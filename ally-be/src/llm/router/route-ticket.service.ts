@@ -97,6 +97,12 @@ export class RouteTicketService {
       privacy === PrivacyLevel.STRICT && !direct
         ? [...unavailable.noStrictProvider]
         : [];
+    // RO1 D: a Strict ticket carries each model's pin (OpenRouter's `only`); ally-ai sends a
+    // Strict call through OpenRouter only for a model that has one, else today's direct path.
+    const strictProviders =
+      privacy === PrivacyLevel.STRICT && !direct
+        ? strictPins(unavailable.strictProviders)
+        : {};
     const refused = (model: string) => {
       const id = toOpenRouterModel(model);
       return expired.includes(id) || noStrict.includes(id);
@@ -191,6 +197,7 @@ export class RouteTicketService {
       jobs: aiJobs.map((job) => job.id),
       ...(expired.length ? { expired } : {}),
       ...(noStrict.length ? { noStrict } : {}),
+      ...(Object.keys(strictProviders).length ? { strictProviders } : {}),
       ...(Object.keys(table).length ? { table } : {}),
       language: bot?.language ?? null,
       template: bot?.template ?? null,
@@ -221,10 +228,17 @@ export class RouteTicketService {
     const bot = await this.settings.bot(
       chatbotId ?? usageContext.current()?.chatbotId ?? null,
     );
+    const strictProviders =
+      bench.privacy === PrivacyLevel.STRICT && jobs.length
+        ? strictPins(
+            (await this.settings.routing()).unavailable?.strictProviders,
+          )
+        : undefined;
     return {
       v: 1,
       privacy: bench.privacy,
       jobs,
+      ...(strictProviders ? { strictProviders } : {}),
       bench: true,
       benchRun: bench.runId,
       ...(bench.model && jobs.length ? { benchModel: bench.model } : {}),
@@ -247,3 +261,14 @@ export class RouteTicketService {
     }
   }
 }
+
+/** RO1 D: model → the tags a Strict call is pinned to, as the ticket carries them. */
+const strictPins = (
+  providers?: ReadonlyMap<string, ReadonlyArray<{ tag: string }>>,
+): Record<string, string[]> => {
+  const out: Record<string, string[]> = {};
+  for (const [model, list] of providers ?? []) {
+    if (list.length) out[model] = list.map((p) => p.tag);
+  }
+  return out;
+};

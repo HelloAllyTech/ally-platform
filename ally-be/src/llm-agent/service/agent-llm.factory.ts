@@ -1,3 +1,4 @@
+import { OPENROUTER_APP_HEADERS } from 'src/llm/router/openrouter-app';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { AppConfigService } from 'src/config/config.service';
 import {
@@ -144,6 +145,7 @@ export class AgentLlmProviderFactory {
       name: 'openrouter',
       baseURL: baseUrl,
       wireModel: toOpenRouterModel,
+      defaultHeaders: { ...OPENROUTER_APP_HEADERS },
       extraBody: {
         provider: {
           ...(decision.providerPrefs ?? {}),

@@ -57,6 +57,8 @@ export interface OpenAiCompatibleOptions {
   wireModel: (model: string) => string;
   /** Extra request fields (OpenRouter's `provider` preferences). */
   extraBody?: Record<string, unknown>;
+  /** Headers on every request (OpenRouter's app name and referer). */
+  defaultHeaders?: Record<string, string>;
 }
 
 export class OpenAiAgentProvider implements IAgentLlmProvider {
@@ -76,6 +78,9 @@ export class OpenAiAgentProvider implements IAgentLlmProvider {
       new OpenAI({
         apiKey: this.apiKey,
         ...(this.compatible ? { baseURL: this.compatible.baseURL } : {}),
+        ...(this.compatible?.defaultHeaders
+          ? { defaultHeaders: this.compatible.defaultHeaders }
+          : {}),
       });
 
     const stream = await client.chat.completions.create(

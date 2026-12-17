@@ -8,7 +8,7 @@ import {
   toOpenRouterModel,
 } from './openrouter-model';
 import type { UnavailableModels } from './model-router-settings.service';
-import { openRouterProviderPrefs } from './privacy';
+import { openRouterProviderPrefs, strictTagsFor } from './privacy';
 import {
   ModelChoice,
   PrivacyLevel,
@@ -92,6 +92,11 @@ export interface RouteDecision {
   ownModelOverridden?: string;
   /** The standard model the check found unavailable, replaced by the job's fallback. */
   modelReplaced?: string;
+  /**
+   * RO1 D: a Strict call that stayed direct because OpenRouter has no provider keeping nothing
+   * for its model (or the model check hasn't listed them yet).
+   */
+  strictUnpinned?: boolean;
   /** The test bench run that routed this call. */
   benchRunId?: string;
   /** MESH2: whose OpenRouter key a routed call uses. */
@@ -166,11 +171,14 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
   // through OpenRouter (the emergency switch goes to the vendor, where it doesn't apply).
   const expired = (m: string) =>
     !!input.unavailable?.expired.has(toOpenRouterModel(m));
+  const strictTags = (m: string) =>
+    strictTagsFor(toOpenRouterModel(m), input.unavailable?.strictProviders);
   const usableRouted = (m: string) =>
     !expired(m) &&
     !(
       input.privacy === PrivacyLevel.STRICT &&
-      input.unavailable?.noStrictProvider.has(toOpenRouterModel(m))
+      (input.unavailable?.noStrictProvider.has(toOpenRouterModel(m)) ||
+        !strictTags(m))
     );
   const usable = input.sendAllDirect
     ? (m: string) => !expired(m)
@@ -230,13 +238,27 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
     };
   }
 
+  // RO1 D: Strict goes through OpenRouter only pinned to providers that keep nothing; with no
+  // such provider for the model, the call stays on today's direct path.
+  const pin =
+    input.privacy === PrivacyLevel.STRICT ? strictTags(model) : undefined;
+  if (input.privacy === PrivacyLevel.STRICT && !pin) {
+    return {
+      ...base,
+      route: RouteTaken.DIRECT,
+      job,
+      model: input.resolvedModel,
+      strictUnpinned: true,
+      ownModelRefused: ownModel ? model : ownModelRefused,
+    };
+  }
   return {
     ...base,
     route: RouteTaken.OPENROUTER,
     job,
     model,
     openRouterModel: toOpenRouterModel(model),
-    providerPrefs: openRouterProviderPrefs(input.privacy),
+    providerPrefs: openRouterProviderPrefs(input.privacy, pin),
     ownModel: ownModel || undefined,
     ownModelRefused,
     modelReplaced,
@@ -274,7 +296,17 @@ const benchDecision = (
     privacy: bench.privacy,
     model,
     openRouterModel: bench.model ?? toOpenRouterModel(model),
-    providerPrefs: openRouterProviderPrefs(bench.privacy),
+    // A Strict bench route is pinned like live traffic; with no pin it runs unpinned and the
+    // provider check reports who served it.
+    providerPrefs: openRouterProviderPrefs(
+      bench.privacy,
+      bench.privacy === PrivacyLevel.STRICT
+        ? strictTagsFor(
+            bench.model ?? toOpenRouterModel(model),
+            input.unavailable?.strictProviders,
+          )
+        : undefined,
+    ),
     benchRunId: bench.runId,
   };
 };
