@@ -23,6 +23,7 @@ import {
 } from './recipe/recipe-resolve';
 import { currentRecipeOverride } from './recipe/recipe.context';
 import { recipeEnabled } from './recipe/recipe-switch';
+import { mayRoute } from './recipe/safety-catalogue';
 
 /** The header ally-ai's router reads. */
 export const ROUTE_TICKET_HEADER = 'X-Ally-Route';
@@ -69,16 +70,23 @@ export class RouteTicketService {
             builderMayChoose(job),
         ).map((job) => job.id)
       : [];
+    const bot = await this.settings.bot(botId);
+    const privacy = bot?.privacy ?? PrivacyLevel.STANDARD;
+    // RO1 C: ally-ai routes only what the ticket names. A crisis or safety job is never put on it
+    // by the admin switch: only by the catalogue, or by a guarded safety model below (a passed
+    // check), which is the catalogue-plus-suite path.
     const aiJobs = ROUTER_TABLE.filter(
       (job) =>
         job.runtime === 'ally-ai' &&
         job.path === 'openrouter' &&
+        mayRoute(job.id, privacy) &&
         (jobsOn.has(job.id) || ownJobs.includes(job.id)),
     );
-    if (!aiJobs.length) return null;
-
-    const bot = await this.settings.bot(botId);
-    const privacy = bot?.privacy ?? PrivacyLevel.STANDARD;
+    const guardedPossible =
+      state.routerEnabled &&
+      recipeEnabled() &&
+      Boolean(bot?.recipe || currentRecipeOverride(botId));
+    if (!aiJobs.length && !guardedPossible) return null;
     const direct = state.sendAllDirect;
     const unavailable = state.unavailable ?? {
       expired: new Set<string>(),
@@ -160,8 +168,19 @@ export class RouteTicketService {
         safety[jobId] = model;
     }
     for (const jobId of Object.keys(safety)) {
-      if (!aiJobs.some((job) => job.id === jobId)) delete safety[jobId];
+      const job = routerJob(jobId);
+      const onTicket = aiJobs.some((j) => j.id === jobId);
+      // A guarded safety model routes its job while the router is on, switch or no switch.
+      if (onTicket) continue;
+      if (
+        state.routerEnabled &&
+        job?.runtime === 'ally-ai' &&
+        job.path === 'openrouter'
+      ) {
+        aiJobs.push(job);
+      } else delete safety[jobId];
     }
+    if (!aiJobs.length) return null;
     return {
       v: 1,
       privacy,

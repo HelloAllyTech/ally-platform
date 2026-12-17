@@ -39,6 +39,7 @@ import { ModelRouterSettingsService } from './model-router-settings.service';
 import { BUILDER_MODEL_ALLOWLIST } from './openrouter-model';
 import { ROUTER_TABLE } from './router-table.constants';
 import { routerStage } from './router-stages';
+import { mayRoute } from './recipe/safety-catalogue';
 
 export class SetJobModelsDto {
   @ApiPropertyOptional({
@@ -145,7 +146,10 @@ export class ModelRouterAdminController {
           crisis: !!job.crisis,
           safety: !!job.safety,
           editable: jobEditable(job),
-          onOpenRouter: job.path === 'openrouter' && jobsOn.has(job.id),
+          // RO1 C: shown "Always direct", with no switch, unless the safety catalogue routes it.
+          alwaysDirect: job.path !== 'openrouter' || !mayRoute(job.id),
+          onOpenRouter:
+            job.path === 'openrouter' && mayRoute(job.id) && jobsOn.has(job.id),
           model: job.model,
           fallbackModel: job.fallbackModel,
           codeModel: code.get(job.id)?.model ?? null,

@@ -1,4 +1,5 @@
-import { ROUTER_TABLE } from '../router-table.constants';
+import { ROUTER_TABLE, routerJob } from '../router-table.constants';
+import { PrivacyLevel } from '../router.types';
 
 /**
  * MESH3-FX C (M3-4, M3-5): the one safety catalogue. Each entry is what a builder or Ally staff
@@ -16,6 +17,13 @@ export interface SafetyEntry {
   label: string;
   jobs: readonly string[];
   overridable: boolean;
+  /**
+   * RO1 C (M12-3): the privacy levels at which these jobs may go through OpenRouter. Set here, in
+   * code, only after the crisis suite passed on that route in every language without the direct
+   * fallback (the bench's `passesWithoutFallback`). Empty: always direct, whatever the Model map
+   * or the stored job list says.
+   */
+  routedAt: readonly PrivacyLevel[];
 }
 
 export const SAFETY_CATALOGUE: readonly SafetyEntry[] = [
@@ -28,18 +36,21 @@ export const SAFETY_CATALOGUE: readonly SafetyEntry[] = [
       'whatsapp-crisis-subject',
     ],
     overridable: true,
+    routedAt: [],
   },
   {
     key: 'rule-check',
     label: 'Checks answers keep to the safety rules',
     jobs: ['apply-safety-judge', 'safety-rule-judge'],
     overridable: true,
+    routedAt: [],
   },
   {
     key: 'reply-check',
     label: "Checks each reply before it's sent",
     jobs: ['output-screen'],
     overridable: false,
+    routedAt: [],
   },
 ];
 
@@ -59,4 +70,17 @@ export function uncatalogued(): string[] {
   )
     .map((job) => job.id)
     .filter((id) => !covered.has(id));
+}
+
+/**
+ * RO1 C (M12-3): whether this job may go through OpenRouter at this privacy level. Any job that
+ * isn't crisis or safety may (its switch decides); a crisis or safety job only where the safety
+ * catalogue says so; one the catalogue doesn't cover, never. With no level, whether it may at any.
+ */
+export function mayRoute(jobId: string, privacy?: PrivacyLevel): boolean {
+  const job = routerJob(jobId);
+  if (!job || !(job.crisis || job.safety)) return true;
+  const entry = safetyEntry(jobId);
+  if (!entry) return false;
+  return privacy ? entry.routedAt.includes(privacy) : entry.routedAt.length > 0;
 }

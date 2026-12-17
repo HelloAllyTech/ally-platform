@@ -302,7 +302,7 @@ const JobRow: React.FC<{ job: ModelRouterJob; models: readonly string[] }> = ({ 
         </>
       )}
       <td className="pr-3">
-        {job.path === "openrouter" ? (
+        {job.path === "openrouter" && !job.alwaysDirect ? (
           <CarbonToggle
             id={`mr-${job.id}-route`}
             labelText={`${job.id}: ${C.map.cols[3]}`}

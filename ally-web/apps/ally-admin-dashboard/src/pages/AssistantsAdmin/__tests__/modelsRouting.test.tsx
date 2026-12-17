@@ -208,6 +208,18 @@ describe("Models & routing", () => {
       expect(embedding).toHaveTextContent("Always direct");
     });
 
+    it("has no switch on a crisis job the safety catalogue doesn't route (RO1 C)", () => {
+      const data = baseOverview();
+      data.jobs = data.jobs.map((j: any) => (j.crisis ? { ...j, alwaysDirect: true } : j));
+      overview = { ...overview, data };
+      render(<ModelMapPanel />);
+      const crisis = screen.getByTestId("mr-job-whatsapp-crisis-classify");
+      expect(within(crisis).queryByRole("checkbox")).toBeNull();
+      expect(crisis).toHaveTextContent("Always direct");
+      const step = screen.getByTestId("mr-job-whatsapp-agent-step");
+      expect(within(step).getByRole("checkbox")).toBeInTheDocument();
+    });
+
     it("maps a job to a model and a fallback from the list", async () => {
       render(<ModelMapPanel />);
       const row = screen.getByTestId("mr-job-whatsapp-agent-step");

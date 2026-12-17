@@ -39,6 +39,8 @@ export interface ModelRouterJob {
   /** False for crisis, safety and always-direct jobs: shown, never changed here. */
   editable: boolean;
   onOpenRouter: boolean;
+  /** RO1 C: a crisis or safety job the safety catalogue doesn't route. No switch: it stays direct. */
+  alwaysDirect?: boolean;
   /** The model in use (the screen's, else the code's); null keeps today's model. */
   model: string | null;
   fallbackModel: string | null;

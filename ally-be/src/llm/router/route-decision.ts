@@ -16,6 +16,7 @@ import {
   RouteTaken,
   STANDARD_MODEL_CHOICE,
 } from './router.types';
+import { mayRoute } from './recipe/safety-catalogue';
 
 /** Where today's resolution got its model. Mirrors `LlmTargetSource`. */
 export type ResolvedSource =
@@ -130,9 +131,12 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
     !!job &&
     job.path === 'openrouter' &&
     builderMayChoose(job);
+  // RO1 C: a crisis or safety job goes through OpenRouter only where the safety catalogue
+  // says so, whatever the stored job list holds.
   const switchedOn =
     !!job &&
     job.path === 'openrouter' &&
+    mayRoute(job.id, input.privacy) &&
     ((input.routerEnabled && input.jobsOn.has(job.id)) || onOwnKey);
   if (!switchedOn) {
     return {
