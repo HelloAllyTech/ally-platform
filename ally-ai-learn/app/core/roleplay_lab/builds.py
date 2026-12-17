@@ -107,6 +107,16 @@ Write the roleplay so its tests can pass:
   things after similar counselor lines (one "calms him a little", another "does
   not calm him") cannot both pass. Ask {person} which they mean.
 
+What the final check needs: do these while you write, not at the end, where
+each one found late costs a full re-test:
+- JOURNAL.md in the package, with its first revision (as in priya_exam_anxiety).
+- portrait.webp (scripts/make_portrait.py).
+- Its own default voice, which no other roleplay uses.
+- A "Facts that never change" part in the persona, with at least four facts.
+- A case for every behaviour of its focus skills, besides the standard checks.
+- Last of all: the story stamp, then the release scorecard (a skill gap of at
+  least 25 between the good listener and the poor counselors).
+
 When a case fails, read why before changing anything:
 - "not labelled <skill>": the observer did not see that skill in the case's
   counselor line. Reword that line so it plainly shows the skill; leave the
@@ -143,6 +153,14 @@ class Build:
     model: Optional[str] = None
     #: The cost at which its agent was last reported (see the cost alert).
     alerted_usd: float = 0.0
+    #: The agent was working when housekeeping last looked: if it is gone at
+    #: the next look (the service restarted), it is started again.
+    working: bool = False
+    #: When it was started again after being cut off (seconds since the epoch).
+    resumes: List[float] = field(default_factory=list)
+    #: Situations the agent was stopped on for going in circles, with how many
+    #: times each had been re-run then.
+    halted: Dict[str, int] = field(default_factory=dict)
 
 
 def enabled() -> bool:
@@ -501,6 +519,11 @@ def send(build: Build, text: str, person: str) -> None:
         raise TooManyBuilds(
             "Another build is working right now. Send this once it finishes."
         )
+    _prompt(build, text, person)
+
+
+def _prompt(build: Build, text: str, person: str) -> None:
+    """Give the agent a message, starting it if it is not running."""
     _api(
         build,
         "POST",
@@ -548,13 +571,112 @@ def _last_activity_ms(messages: List[Dict[str, Any]]) -> Optional[int]:
     return max(stamps) if stamps else None
 
 
+#: Re-runs of one failing situation before the agent is stopped and must ask
+#: the person what to change (its standing instructions say three tries).
+LOOP_LIMIT = 4
+#: At most this many automatic restarts of a cut-off agent in RESUME_WINDOW_S,
+#: so a service that keeps crashing does not keep starting it.
+MAX_RESUMES = 2
+RESUME_WINDOW_S = 6 * 60 * 60
+
+RESUME_MESSAGE = (
+    "You were interrupted by a restart. Please continue where you left off."
+)
+HALT_MESSAGE = """Stop here and run nothing else. The situation {case} ("{title}") \
+still fails after you re-ran it {times} times, so more tries are not the answer.
+
+Write {person} one short message in plain words, with no file names or \
+commands: what this situation checks, what you tried, and ask them to choose:
+1. change what the situation expects (say how, in one line), or
+2. change how the character behaves (say how, in one line), or
+3. drop the situation.
+Then wait for their answer before you change anything."""
+
+
+def _person(build: Build) -> str:
+    return (build.created_by or "").split("@")[0] or "the person"
+
+
+def _halt_loop(build: Build, state: Dict[str, Any], now_ms: int) -> Optional[str]:
+    """Stop an agent re-running a failing situation again and again: it must
+    ask the person what to change. Each situation is stopped on again only
+    after LOOP_LIMIT more re-runs."""
+    found = roleplay_of(build)
+    if not found:
+        return None
+    tests = _tests(build, found)
+    failing = {c["id"] for c in tests["failing"]}
+    raw = build_activity.read(state["messages"], now_ms)
+    looping = sorted(raw["retests"].items(), key=lambda item: -item[1])
+    for case, times in looping:
+        halted_at = build.halted.get(case)
+        limit = LOOP_LIMIT if halted_at is None else halted_at + LOOP_LIMIT
+        if case not in failing or times < limit:
+            continue
+        abort(build)
+        build.halted[case] = times
+        _update(build)
+        title = (tests.get("titles") or {}).get(case) or case
+        # Past the one-agent-at-a-time limit: it is a short stop, not new work.
+        _prompt(
+            build,
+            HALT_MESSAGE.format(
+                case=case, title=title, times=times, person=_person(build)
+            ),
+            _person(build),
+        )
+        logger.warning(
+            "[ROLEPLAY_LAB] build %s: stopped after %s re-runs of %s; asking %s",
+            build.id,
+            times,
+            case,
+            build.created_by,
+        )
+        return "halted"
+    return None
+
+
+def _resume(build: Build) -> Optional[str]:
+    """Start again an agent that was working when it went away (the service
+    restarted under it), so a release does not leave a build stopped until
+    someone notices. At most MAX_RESUMES times in RESUME_WINDOW_S."""
+    if not build.working or not build.session_id:
+        return None
+    now = time.time()
+    recent = [t for t in build.resumes if now - t < RESUME_WINDOW_S]
+    if len(recent) >= MAX_RESUMES:
+        return None
+    try:
+        send(build, RESUME_MESSAGE, _person(build))
+    except TooManyBuilds:
+        return None  # another build is working: next time round
+    build = get(build.id) or build
+    build.resumes = recent + [now]
+    _update(build)
+    logger.warning("[ROLEPLAY_LAB] build %s: started again after a restart", build.id)
+    return "resumed"
+
+
 def look_after(build: Build, now_ms: Optional[int] = None) -> Optional[str]:
-    """Report a build's spending each time it passes another alert step, and
-    stop its agent once it has been quiet long enough. Says what it did."""
+    """Report a build's spending each time it passes another alert step, stop
+    an agent going in circles on one situation, start again an agent the
+    service's restart cut off, and stop an agent once it has been quiet long
+    enough. Says what it did."""
     state = _peek(build)
     if state is None:
-        return None
+        return _resume(build)
+    if not state["busy"] and build.working and interrupted(state["messages"]):
+        # Restarted under it, then started again idle (opening the build does
+        # that): it stopped mid-work, so it carries on.
+        return _resume(build)
+    if build.working != state["busy"]:
+        build.working = state["busy"]
+        _update(build)
     now_ms = now_ms or int(time.time() * 1000)
+    if state["busy"]:
+        halted = _halt_loop(build, state, now_ms)
+        if halted:
+            return halted
     done = None
     step = settings.ROLEPLAY_LAB_BUILD_COST_ALERT_USD
     cost = sum(t["cost"] or 0 for t in to_turns(state["messages"]))
