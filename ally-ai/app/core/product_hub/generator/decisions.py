@@ -98,13 +98,14 @@ def pair_question(other: str) -> dm.Noul:
     )
 
 
-#: A candidate Opportunity is the same change at this P(yes) or more, and the draft is
-#: dropped as its duplicate. Measured 12-17 on prod's 400 open Opportunities: true
-#: duplicates 0.74-0.99, unrelated ones 0.42 or less, one partial overlap 0.37-0.44;
-#: three repeats moved no answer across 0.3, 0.5 or 0.7. Embedding cosine could not
-#: do this: unrelated pairs reached 0.86 and a true duplicate ranked 6th at 0.82.
+#: An open Opportunity is the same change as a finished draft at this P(yes) or more,
+#: and the draft is dropped as its duplicate. Measured 12-18 on prod's 400 open
+#: Opportunities, every one asked (4,800 pairs): a draft's title and summary against
+#: its true duplicate 0.92-0.97, unrelated Opportunities 0.41 or less, no false match.
+#: Embedding cosine could not: unrelated pairs reached 0.86 and true duplicates ranked
+#: 6th to 39th, so the model asks about every Opportunity, not the nearest few.
 SAME_CHANGE_MIN = 0.6
-#: From here a candidate is shown to the drafter and reviewer as possibly the same.
+#: From here an Opportunity is shown to the reviewer model as possibly the same.
 SAME_CHANGE_SHOWN = 0.3
 OPP_CHARS = 500
 
@@ -126,45 +127,69 @@ def same_change_question(title: str, problem: str) -> dm.Noul:
 async def same_change(
     run: HubRun, key: str, text: str, candidates: List[Tuple[str, str]]
 ) -> Optional[List[float]]:
-    """P(same change) for each (title, problem) candidate, in order, from one request;
-    None when the check could not run (the reviewer then judges duplicates alone).
-    Records a `duplicates:<key>` step."""
+    """P(same change) for each (title, problem) candidate, in order: every candidate
+    is asked, 32 to a request, side by side (about $0.0015 for 400). None when the
+    check could not run (the reviewer model then judges duplicates alone). Records a
+    `duplicates:<key>` step."""
     started = time.monotonic()
     if not candidates:
         return None
-    candidates = candidates[: dm.MAX_QUESTIONS]
-    if run.guard.remaining_usd <= 0.0001:
+    # Each request costs about $0.0001; refuse once the run's cap is that close.
+    if run.guard.remaining_usd <= 0.0001 * (len(candidates) // dm.MAX_QUESTIONS + 1):
         run.step(f"duplicates:{key}", "budget", started)
         return None
-    questions = {
-        f"o{i}": same_change_question(t, p) for i, (t, p) in enumerate(candidates)
-    }
-    try:
-        d = await dm.decide(f"Proposal: {text[:NOTE_CHARS]}", questions)
-    except dm.DecisionError as e:
-        run.step(f"duplicates:{key}", "error", started, error=str(e)[:160])
+    chunks = [
+        candidates[i : i + dm.MAX_QUESTIONS]
+        for i in range(0, len(candidates), dm.MAX_QUESTIONS)
+    ]
+    gate = asyncio.Semaphore(CONCURRENCY)
+
+    async def ask(chunk: List[Tuple[str, str]]) -> dm.Decision:
+        async with gate:
+            return await dm.decide(
+                f"Proposal: {text[:NOTE_CHARS]}",
+                {f"o{i}": same_change_question(t, p) for i, (t, p) in enumerate(chunk)},
+            )
+
+    got = await asyncio.gather(*[ask(c) for c in chunks], return_exceptions=True)
+    out: List[float] = []
+    cost, tokens_in, tokens_out, model, error = 0.0, 0, 0, None, None
+    for chunk, d in zip(chunks, got):
+        if isinstance(d, BaseException):
+            error = error or str(d)[:160]
+            continue
+        cost += d.cost_usd
+        tokens_in += d.input_tokens
+        tokens_out += d.output_tokens
+        model = d.model
+        out.extend(d.answers[f"o{i}"].yes for i in range(len(chunk)))
+    if cost:
+        run.guard.charge(cost)
+        emit_llm_usage(
+            dm.PROVIDER,
+            model,
+            USAGE_TASK,
+            (tokens_in, tokens_out, tokens_in + tokens_out),
+            metadata={
+                "feature": FEATURE,
+                "aiTaskId": TASK_ID,
+                "runId": run.request.run_id,
+                "role": "duplicates",
+                "engine": "ai",
+            },
+        )
+    if error:
+        # A partial answer could miss the one duplicate: skip the check instead.
+        run.step(
+            f"duplicates:{key}", "error", started, error=error, cost_usd=round(cost, 6)
+        )
         return None
-    run.guard.charge(d.cost_usd)
-    emit_llm_usage(
-        dm.PROVIDER,
-        d.model,
-        USAGE_TASK,
-        (d.input_tokens, d.output_tokens, d.input_tokens + d.output_tokens),
-        metadata={
-            "feature": FEATURE,
-            "aiTaskId": TASK_ID,
-            "runId": run.request.run_id,
-            "role": "duplicates",
-            "engine": "ai",
-        },
-    )
-    out = [d.answers[f"o{i}"].yes for i in range(len(candidates))]
     run.step(
         f"duplicates:{key}",
         "ok",
         started,
-        model=d.model,
-        cost_usd=round(d.cost_usd, 6),
+        model=model,
+        cost_usd=round(cost, 6),
         checked=len(candidates),
         same=sum(p >= SAME_CHANGE_MIN for p in out),
     )

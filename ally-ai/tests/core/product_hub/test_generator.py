@@ -55,7 +55,7 @@ def corpus() -> Dict[str, List[Dict[str, Any]]]:
 @pytest.fixture(autouse=True)
 def _circuits(monkeypatch):
     monkeypatch.setattr(
-        "app.core.product_hub.generator.drafter.same_change", fake_same_change
+        "app.core.product_hub.generator.reviewer.same_change", fake_same_change
     )
     reset_model_circuits()
     yield
@@ -132,7 +132,7 @@ async def test_no_duplicate_drop_on_cosine_when_the_decision_check_is_out(
     async def none(*a, **k):
         return None
 
-    monkeypatch.setattr("app.core.product_hub.generator.drafter.same_change", none)
+    monkeypatch.setattr("app.core.product_hub.generator.reviewer.same_change", none)
     _, gw, _ = await run_week(InMemoryStore(), week())
     p = submitted(gw)
     dropped = {d.theme_key: d.reason for d in p.report.dropped}

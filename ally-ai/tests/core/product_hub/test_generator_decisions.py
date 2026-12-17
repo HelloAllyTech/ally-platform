@@ -258,46 +258,72 @@ async def test_same_change_spends_nothing_once_the_cap_is_reached(same_fake):
     assert same_fake.calls == [] and r.steps[0]["status"] == "budget"
 
 
-def opp(code, title):
+def opp(code, title, stage="active", rejected_feedback=None):
     return SimpleNamespace(
         code=code,
         title=title,
         problem=title,
-        stage="active",
-        rejected_feedback=None,
-        leader_user_id=None,
-        worker_user_ids=[],
+        stage=stage,
+        rejected_feedback=rejected_feedback,
     )
 
 
-async def _embed_far(texts):
-    # Theme first; candidates in order of falling cosine; all far apart.
-    return [[1.0, 0.0]] + [[1.0, 0.2 * (i + 1)] for i in range(len(texts) - 1)]
+@pytest.mark.asyncio
+async def test_every_opportunity_is_asked_32_to_a_request(same_fake):
+    r = step_run()
+    cands = [(f"unrelated {i}", "") for i in range(40)]
+    cands[37] = ("the same thing", "")
+    ps = await decisions.same_change(r, "k", "Bulk invite", cands)
+    assert [len(q) for q in same_fake.calls] == [32, 8]
+    assert ps[37] == 0.92 and len(ps) == 40
+    # One usage row and one step for the whole check.
+    assert len(same_fake.usage) == 1
+    assert r.steps[0]["checked"] == 40 and r.steps[0]["same"] == 1
+    assert r.guard.spent == pytest.approx(0.00004)
 
 
 @pytest.mark.asyncio
-async def test_a_far_candidate_the_model_calls_the_same_change_is_shown(same_fake):
-    from app.core.product_hub.generator import drafter
+async def test_a_partly_failed_check_is_skipped_not_half_used(monkeypatch, same_fake):
+    calls = {"n": 0}
 
-    opps = [opp(f"OPP-{i}", f"unrelated {i}") for i in range(8)]
-    opps[6] = opp("OPP-6", "the same thing")
+    async def decide(state, questions, **kw):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise dm.DecisionError("OpenRouter answered 503")
+        return dm.Decision(
+            "typesafe/jev-test",
+            {q: dm.Answer("noul", 0.1) for q in questions},
+            0.00002,
+            900,
+            30,
+        )
+
+    monkeypatch.setattr(dm, "decide", decide)
+    r = step_run()
+    ps = await decisions.same_change(r, "k", "x", [("a", "")] * 40)
+    assert ps is None
+    assert r.steps[0]["status"] == "error" and "503" in r.steps[0]["error"]
+    # What the answered request cost is still charged.
+    assert r.guard.spent == pytest.approx(0.00002)
+
+
+@pytest.mark.asyncio
+async def test_the_reviewer_lists_likely_duplicates_most_likely_first(same_fake):
+    from app.core.product_hub.generator import reviewer
+
+    opps = [opp("OPP-1", "release notes"), opp("OPP-2", "the same thing")]
     r = step_run(opportunities=opps)
-    r.embed = _embed_far
-    out = await drafter.similar_opportunities(
-        r, {"title": "Bulk invite", "problem": "p"}, "bulk"
+    out = await reviewer.duplicates_of(
+        r, "bulk", {"title": "Bulk invite", "summary": "s"}
     )
-    codes = {o["code"]: o["sameChange"] for o in out}
-    # Cosine alone never shows OPP-6; the decision model does.
-    assert codes["OPP-6"] == 0.92
-    assert all(p == 0.1 for c, p in codes.items() if c != "OPP-6")
+    # Only the likely one is listed (0.1 is under SAME_CHANGE_SHOWN).
+    assert [(o["code"], o["sameChange"]) for o in out] == [("OPP-2", 0.92)]
 
 
 @pytest.mark.asyncio
-async def test_without_decision_checks_nothing_carries_same_change(same_fake):
-    from app.core.product_hub.generator import drafter
+async def test_no_answer_means_no_listed_duplicates(same_fake):
+    from app.core.product_hub.generator import reviewer
 
-    r = step_run(decision_checks=False, opportunities=[opp("OPP-1", "the same thing")])
-    r.embed = _embed_far
-    out = await drafter.similar_opportunities(r, {"title": "t", "problem": "p"}, "k")
-    assert same_fake.calls == []
-    assert all(o["sameChange"] is None for o in out)
+    r = step_run(opportunities=[opp("OPP-1", "the same thing")])
+    out = await reviewer.duplicates_of(r, "k", {"title": "fails", "summary": ""})
+    assert out == []
