@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import type { RiskState } from '../safety/risk/risk-policy';
+import { Injectable, Optional } from '@nestjs/common';
+import { STATE_EXPIRES_MS, type RiskState } from '../safety/risk/risk-policy';
+import { RedisService } from '../../redis/service/redis.service';
 import { maskIdentityNumbers } from '../privacy/identity-mask';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
@@ -71,6 +72,7 @@ const BLANK_BATCH_SIZE = 500;
  * WaSharedStoreWriter while `wa_*` stays its source of truth; the bot page (12b) writes here only.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const riskStateKey = (conversationId: string) => `rx1:risk:${conversationId}`;
 
 @Injectable()
 export class ConversationService {
@@ -80,6 +82,7 @@ export class ConversationService {
     private readonly conversationRepository: Repository<ChatbotConversation>,
     @InjectRepository(ChatbotMessage)
     private readonly messageRepository: Repository<ChatbotMessage>,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   /**
@@ -447,11 +450,20 @@ export class ConversationService {
     return row?.handled_by_user_id ?? null;
   }
 
-  /** RX1: the conversation's risk state, or null ("none"). A Preview thread has none. */
+  /**
+   * RX1: the conversation's risk state, or null ("none"). FX15 N1: a Try it thread (no row) keeps
+   * its state in Redis, as its session progress does, so every channel runs the same state machine.
+   * Before, Try it guessed the state from the last reply's text: the guess had no `family` (so the
+   * no-repeat rule never fired) and read any follow-up naming 14416 and 112 as a fresh crisis reply.
+   */
   async riskStateOf(
     conversationId: string | undefined,
   ): Promise<RiskState | null> {
-    if (!conversationId || !UUID.test(conversationId)) return null;
+    if (!conversationId) return null;
+    if (!UUID.test(conversationId)) {
+      const raw = await this.redis?.get(riskStateKey(conversationId));
+      return raw ? (JSON.parse(String(raw)) as RiskState) : null;
+    }
     const [row] = (await this.dataSource.query(
       `SELECT risk_state FROM chatbot_conversations WHERE id = $1`,
       [conversationId],
@@ -459,12 +471,21 @@ export class ConversationService {
     return row?.risk_state ?? null;
   }
 
-  /** RX1: store the risk state the policy decided. A Preview thread's is never stored. */
+  /** RX1: store the risk state the policy decided; a Try it thread's in Redis (FX15 N1). */
   async setRiskState(
     conversationId: string | undefined,
     state: RiskState,
   ): Promise<void> {
-    if (!conversationId || !UUID.test(conversationId)) return;
+    if (!conversationId) return;
+    if (!UUID.test(conversationId)) {
+      // Kept as long as the state itself lives (`STATE_EXPIRES_MS`): after that it reads as none.
+      await this.redis?.set(
+        riskStateKey(conversationId),
+        JSON.stringify(state),
+        Math.ceil(STATE_EXPIRES_MS / 1000),
+      );
+      return;
+    }
     await this.dataSource.query(
       `UPDATE chatbot_conversations SET risk_state = $2::jsonb WHERE id = $1`,
       [conversationId, JSON.stringify(state)],

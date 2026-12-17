@@ -374,6 +374,8 @@ export const LLM_CATALOG_PROVIDER_OPTIONS = [
   { value: "anthropic", label: "Anthropic" },
   { value: "ollama", label: "Ollama" },
   { value: "vllm", label: "vLLM" },
+  // 12-17: OpenRouter, beside the direct vendors. Its model ids name the maker first.
+  { value: "openrouter", label: "OpenRouter" },
 ];
 
 /** Columns shared by every provider-config registry tab (STT, LLM). */

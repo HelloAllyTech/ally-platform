@@ -676,6 +676,32 @@ describePg('Lists (Postgres)', () => {
       ).toMatchObject({ code: 'version_conflict' });
     });
 
+    it("FX15 B-C9: a list's next step is one of the fixed kinds, and the owner's settings keep it", async () => {
+      const made = await definitions.createList(bot, {
+        key: 'waiting',
+        name: 'Waiting',
+        fields: [{ key: 'name', label: 'Name', type: ListFieldType.TEXT }],
+        settings: { title_field: 'name', next_step: 'call_not_appointment' },
+      });
+      expect(made.settings.next_step).toBe('call_not_appointment');
+      // The settings screen sends the field settings only: the next step stays.
+      const kept = await definitions.updateList(bot, 'waiting', {
+        settings: { title_field: 'name' },
+      });
+      expect(kept.settings.next_step).toBe('call_not_appointment');
+      const removed = await definitions.updateList(bot, 'waiting', {
+        settings: { title_field: 'name', next_step: null as never },
+      });
+      expect(removed.settings.next_step).toBeUndefined();
+      expect(
+        await refusal(
+          definitions.updateList(bot, 'waiting', {
+            settings: { title_field: 'name', next_step: 'promise' as never },
+          }),
+        ),
+      ).toMatchObject({ code: 'invalid_value' });
+    });
+
     it('refuses the 51st list, the 101st field, a record over 32 KB and records over the bot limit', async () => {
       for (let i = 4; i < LIST_LIMITS.listsPerBot; i++) {
         await definitions.createList(bot, { key: `l${i}`, name: `L${i}` });

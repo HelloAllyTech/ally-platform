@@ -1,10 +1,7 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
@@ -28,18 +25,18 @@ import { ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL } from '../constants/roleplay-lab.c
 import {
   AddRoleplayLabCommentDto,
   AddRoleplayLabFeedbackDto,
-  CreateRoleplayLabAgentKeyDto,
+  CreateRoleplayLabBuildDto,
   ListRoleplayLabRunsDto,
   PreviewRoleplayLabVoiceDto,
+  SendRoleplayLabBuildMessageDto,
   SetRoleplayLabVoiceDto,
   StartRoleplayLabSessionDto,
 } from '../dto/roleplay-lab.dto';
-import { RoleplayLabAgentKeyService } from '../service/roleplay-lab-agent-key.service';
+import { RoleplayLabBuildService } from '../service/roleplay-lab-build.service';
 import { RoleplayLabRunService } from '../service/roleplay-lab-run.service';
 import { RoleplayLabVoiceService } from '../service/roleplay-lab-voice.service';
 import { RoleplayLabService } from '../service/roleplay-lab.service';
 import {
-  RoleplayLabAgentKeyRow,
   RoleplayLabCatalog,
   RoleplayLabCommentItem,
   RoleplayLabFeedbackItem,
@@ -63,8 +60,8 @@ export class RoleplayLabController {
   constructor(
     private readonly lab: RoleplayLabService,
     private readonly runs: RoleplayLabRunService,
-    private readonly keys: RoleplayLabAgentKeyService,
     private readonly voices: RoleplayLabVoiceService,
+    private readonly builds: RoleplayLabBuildService,
   ) {}
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -212,31 +209,86 @@ export class RoleplayLabController {
     return this.runs.addComment(ref, user.id, dto);
   }
 
+  // -- Build: a person chats, a coding agent writes the roleplay -------------
+  // ally-ai-learn answers 404 on all of these until its builder is switched on.
+
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
-  @Get('agent-keys')
-  @ApiOperation({ summary: "Claude Code keys for the Lab's MCP" })
-  async listKeys(): Promise<{ keys: RoleplayLabAgentKeyRow[] }> {
-    return { keys: await this.keys.list() };
+  @Get('builds')
+  @ApiOperation({ summary: 'The builds, newest first' })
+  listBuilds(): Promise<unknown> {
+    return this.builds.list();
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
-  @Post('agent-keys')
+  @Post('builds')
   @ApiOperation({
     summary:
-      'Create a key: read-only, or with write scope for the wisdom store. The key (rlk_…) is in this response only.',
+      'Start a build: its own copy of the service, and a coding agent to chat with',
   })
-  createKey(
-    @Body() dto: CreateRoleplayLabAgentKeyDto,
+  createBuild(
+    @Body() dto: CreateRoleplayLabBuildDto,
     @CurrentUser() user: TokenUser,
-  ): Promise<{ id: string; key: string; scope: 'read' | 'write' }> {
-    return this.keys.create(user.id, dto.label, dto.scope);
+  ): Promise<unknown> {
+    return this.builds.create(user, dto.title);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
-  @Delete('agent-keys/:id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Revoke a key' })
-  async revokeKey(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    await this.keys.revoke(id);
+  @Get('builds/:id')
+  @ApiOperation({
+    summary: 'A build: its conversation, the files it changed and its check',
+  })
+  readBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.read(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('builds/:id/preview')
+  @ApiOperation({
+    summary:
+      'The roleplay a build has written so far: who the character is, what they keep back, the twists, the agents and the test situations',
+  })
+  previewBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.preview(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/messages')
+  @ApiOperation({ summary: 'Say something to the build’s agent' })
+  sayToBuild(
+    @Param('id') id: string,
+    @Body() dto: SendRoleplayLabBuildMessageDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<unknown> {
+    return this.builds.say(user, id, dto.text);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/abort')
+  @ApiOperation({ summary: 'Stop what the build’s agent is doing' })
+  abortBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.abort(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/verify')
+  @ApiOperation({
+    summary:
+      'Check the build without trusting its agent (runs in the background)',
+  })
+  verifyBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.verify(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/publish')
+  @ApiOperation({
+    summary:
+      "Put the build's roleplay live: its next published version, loaded by the worker",
+  })
+  publishBuild(
+    @Param('id') id: string,
+    @CurrentUser() user: TokenUser,
+  ): Promise<{ roleplayId: string; code: string; version: number }> {
+    return this.builds.publish(user, id);
   }
 }

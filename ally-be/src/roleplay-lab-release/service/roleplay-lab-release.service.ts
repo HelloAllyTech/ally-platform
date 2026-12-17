@@ -24,8 +24,15 @@ import {
   RoleplayLabReleaseEvent,
 } from '../entity/roleplay-lab-release-event.entity';
 import { RoleplayLabRelease } from '../entity/roleplay-lab-release.entity';
-import { LabRoleplayDigest } from '../type/roleplay-lab-release.types';
+import { RoleplayLabSignoff } from '../entity/roleplay-lab-signoff.entity';
+import {
+  LabReleaseScorecard,
+  LabRoleplayDigest,
+  LabSignoffView,
+} from '../type/roleplay-lab-release.types';
 import { ReleaseGate } from './release-gate';
+import { labDebriefOn, withLabDebrief } from './lab-debrief-input';
+import { signoffView } from './release-scorecard';
 import {
   RoleplayLabAvailabilityService,
   playStateOf,
@@ -52,6 +59,8 @@ export interface LabReleaseView {
   releasedAt: string;
   withdrawnAt: string | null;
   organizations: LabReleaseOrganization[];
+  /** Counselors get a debrief after their call (the scenario's `metadata.feedbackTabs.debrief`). */
+  debrief: boolean;
 }
 
 export interface LabReleaseOverviewItem {
@@ -65,6 +74,8 @@ export interface LabReleaseOverviewItem {
   /** For counselors: available, or paused while it is being updated. */
   playState: 'available' | 'updating' | 'unavailable';
   release: LabReleaseView | null;
+  /** Everything the gate checks, as one scorecard; null when the worker no longer has it. */
+  scorecard: LabReleaseScorecard | null;
 }
 
 export interface LabReleaseHistoryItem {
@@ -131,6 +142,8 @@ export class RoleplayLabReleaseService {
     private readonly tenants: Repository<Tenant>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
+    @InjectRepository(RoleplayLabSignoff)
+    private readonly signoffs: Repository<RoleplayLabSignoff>,
   ) {}
 
   // -- reading -----------------------------------------------------------------
@@ -157,6 +170,7 @@ export class RoleplayLabReleaseService {
         gate: d.gate,
         playState: playStateOf(d),
         release: release ? (views.get(release.scenarioId) ?? null) : null,
+        scorecard: d.scorecard ?? null,
       };
     });
     // A released roleplay the worker no longer has stays visible (paused).
@@ -176,9 +190,11 @@ export class RoleplayLabReleaseService {
           cases: 0,
           blocking: [],
           failingSafety: [],
+          warnings: [],
         },
         playState: 'updating',
         release: views.get(release.scenarioId) ?? null,
+        scorecard: null,
       });
     }
     items.sort((a, b) =>
@@ -279,7 +295,93 @@ export class RoleplayLabReleaseService {
     };
   }
 
+  /** Every staff sign-off on a roleplay, newest first. */
+  async signoffHistory(
+    roleplayId: string,
+  ): Promise<{ signoffs: LabSignoffView[] }> {
+    const rows = await this.signoffs.find({
+      where: { roleplayId },
+      order: { createdAt: 'DESC' },
+      take: 100,
+    });
+    const ids = [
+      ...new Set(rows.map((r) => r.signedBy).filter((x): x is number => !!x)),
+    ];
+    const users = ids.length
+      ? await this.users.find({
+          where: { id: In(ids) },
+          select: ['id', 'name'],
+        })
+      : [];
+    const names = new Map(users.map((u) => [u.id, u.name || `User ${u.id}`]));
+    return { signoffs: rows.map((r) => signoffView(r, names)) };
+  }
+
   // -- changing ----------------------------------------------------------------
+
+  /**
+   * Staff sign-off on the story version the Lab runs now (any staff with Lab
+   * access). Refused unless every automated check passes for that version, it
+   * is the version the person read, and no sign-off already holds for it.
+   */
+  async signOff(
+    actorId: number,
+    input: { roleplayId: string; version: string; note?: string },
+  ): Promise<LabSignoffView> {
+    const digests = await this.availability.digests({ fresh: true });
+    if (!digests) {
+      throw new ServiceUnavailableException(
+        "The roleplay worker isn't reachable right now. Try again in a minute.",
+      );
+    }
+    const digest = digests.get(input.roleplayId);
+    if (!digest) {
+      throw new NotFoundException(
+        `No roleplay called '${input.roleplayId}' in the Lab`,
+      );
+    }
+    if (digest.version !== input.version) {
+      throw new ConflictException(
+        `The Lab now runs version ${digest.version} of ${digest.code ?? digest.id}, not ${input.version}. Reload and read it again before signing.`,
+      );
+    }
+    const card = digest.scorecard;
+    const story = card?.story;
+    if (!card || !story) {
+      throw new ConflictException(
+        'The roleplay worker did not say which story version it runs, so it cannot be signed off yet.',
+      );
+    }
+    if (!card.signoff.canSign) {
+      throw new ConflictException(
+        card.signoff.why ?? 'It cannot be signed off right now.',
+      );
+    }
+    const note = input.note?.trim() || null;
+    const row = await this.signoffs.save(
+      this.signoffs.create({
+        roleplayId: digest.id,
+        roleplayCode: digest.code,
+        version: digest.version,
+        storyVersion: story.version,
+        storyFingerprint: story.fingerprint,
+        note,
+        signedBy: actorId,
+      }),
+    );
+    await this.availability.forget();
+    this.logger.info(
+      `Roleplay Lab: ${digest.code ?? digest.id} story ${story.version} signed off by user ${actorId}`,
+    );
+    const user = await this.users.findOne({
+      where: { id: actorId },
+      select: ['id', 'name'],
+    });
+    return signoffView(
+      row,
+      new Map(user ? [[user.id, user.name || `User ${user.id}`]] : []),
+    );
+  }
 
   /**
    * Send a Lab roleplay to organizations (or send it again after a
@@ -289,7 +391,13 @@ export class RoleplayLabReleaseService {
    */
   async release(
     actorId: number,
-    input: { roleplayId: string; allTenants: boolean; tenantIds: string[] },
+    input: {
+      roleplayId: string;
+      allTenants: boolean;
+      tenantIds: string[];
+      /** Counselors get a debrief after their call; on unless false. Sent again: unchanged unless given. */
+      debrief?: boolean;
+    },
   ): Promise<LabReleaseView> {
     const digests = await this.availability.digests({ fresh: true });
     if (!digests) {
@@ -322,6 +430,9 @@ export class RoleplayLabReleaseService {
           status: ScenarioStatus.ACTIVE,
           updatedBy: actorId,
         });
+        if (typeof input.debrief === 'boolean') {
+          await this.writeDebrief(manager, scenarioId, input.debrief);
+        }
         await manager.getRepository(RoleplayLabRelease).update(existing.id, {
           status: 'released',
           withdrawnAt: null,
@@ -340,8 +451,12 @@ export class RoleplayLabReleaseService {
             isPublic: false,
             createdBy: actorId,
             updatedBy: actorId,
-            // Only the link back to the Lab: no persona, prompt or voices.
-            metadata: { labRoleplay: { id: digest.id, code: digest.code } },
+            // Only the link back to the Lab (no persona, prompt or voices), and
+            // the debrief switch old roleplays use too (decision 4).
+            metadata: {
+              labRoleplay: { id: digest.id, code: digest.code },
+              feedbackTabs: { debrief: input.debrief !== false },
+            },
           }),
         );
         scenarioId = scenario.id;
@@ -367,6 +482,9 @@ export class RoleplayLabReleaseService {
           allTenants: input.allTenants,
           added: change.added,
           removed: change.removed,
+          ...(typeof input.debrief === 'boolean'
+            ? { debrief: input.debrief }
+            : {}),
         },
       });
       return scenarioId;
@@ -467,6 +585,37 @@ export class RoleplayLabReleaseService {
     );
   }
 
+  /**
+   * Whether counselors get a debrief after their call (decision 4): the
+   * scenario's `metadata.feedbackTabs.debrief`, as for old roleplays. The
+   * debrief engine's own switches (organisation, emergency stop, cap) still
+   * apply on top.
+   */
+  async setDebrief(
+    actorId: number,
+    scenarioId: number,
+    on: boolean,
+  ): Promise<LabReleaseView> {
+    const release = await this.requireRelease(scenarioId);
+    await this.dataSource.transaction(async (manager) => {
+      await this.writeDebrief(manager, scenarioId, on);
+      await manager
+        .getRepository(Scenarios)
+        .update(scenarioId, { updatedBy: actorId });
+      await this.record(manager, {
+        scenarioId,
+        roleplayId: release.roleplayId,
+        action: 'debrief_changed',
+        actorId,
+        detail: { debrief: on },
+      });
+    });
+    this.logger.info(
+      `Roleplay Lab: scenario ${scenarioId} debrief ${on ? 'on' : 'off'} by user ${actorId}`,
+    );
+    return this.view(scenarioId);
+  }
+
   /** Hide it from new plays everywhere. Past sessions stay in history. */
   async withdraw(actorId: number, scenarioId: number): Promise<LabReleaseView> {
     const release = await this.requireRelease(scenarioId);
@@ -548,6 +697,25 @@ export class RoleplayLabReleaseService {
     return { added, removed };
   }
 
+  /** Set the scenario's debrief switch, keeping the rest of its metadata. */
+  private async writeDebrief(
+    manager: EntityManager,
+    scenarioId: number,
+    on: boolean,
+  ): Promise<void> {
+    const repo = manager.getRepository(Scenarios);
+    const scenario = await repo.findOne({
+      where: { id: scenarioId },
+      select: ['id', 'metadata'],
+    });
+    await repo.update(scenarioId, {
+      metadata: withLabDebrief(
+        (scenario?.metadata as Record<string, unknown> | null) ?? null,
+        on,
+      ) as never,
+    });
+  }
+
   private async record(
     manager: EntityManager,
     row: {
@@ -602,18 +770,26 @@ export class RoleplayLabReleaseService {
       where: { scenarioId: In(scenarioIds) },
     });
     const tenantIds = [...new Set(offered.map((o) => o.tenantId))];
-    const [tenants, audienceRows, restrictionRows] = await Promise.all([
-      tenantIds.length
-        ? this.tenants.find({
-            where: { id: In(tenantIds) },
-            select: ['id', 'name'],
-          })
-        : Promise.resolve([] as Tenant[]),
-      this.audiences.find({ where: { scenarioId: In(scenarioIds) } }),
-      this.restrictions.find({ where: { scenarioId: In(scenarioIds) } }),
-    ]);
+    const [tenants, audienceRows, restrictionRows, scenarios] =
+      await Promise.all([
+        tenantIds.length
+          ? this.tenants.find({
+              where: { id: In(tenantIds) },
+              select: ['id', 'name'],
+            })
+          : Promise.resolve([] as Tenant[]),
+        this.audiences.find({ where: { scenarioId: In(scenarioIds) } }),
+        this.restrictions.find({ where: { scenarioId: In(scenarioIds) } }),
+        this.dataSource.getRepository(Scenarios).find({
+          where: { id: In(scenarioIds) },
+          select: ['id', 'metadata'],
+        }),
+      ]);
     const groupNames = await this.groupNames(restrictionRows);
     const names = new Map(tenants.map((t) => [t.id, t.name]));
+    const metadataOf = new Map(
+      (scenarios ?? []).map((s) => [s.id, s.metadata ?? null]),
+    );
     for (const release of releases) {
       const orgs = offered
         .filter((o) => o.scenarioId === release.scenarioId)
@@ -638,6 +814,7 @@ export class RoleplayLabReleaseService {
           ? new Date(release.withdrawnAt).toISOString()
           : null,
         organizations: orgs,
+        debrief: labDebriefOn(metadataOf.get(release.scenarioId)),
       });
     }
     return out;

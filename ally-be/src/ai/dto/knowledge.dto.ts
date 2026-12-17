@@ -203,6 +203,21 @@ export interface AgentGatewayBlock {
 
 export interface AgentRunRequest extends KnowledgeAnswerRequest {
   /**
+   * MESH3: the recipe's step limits: per reply, and while a part leads (by part ref). They lower
+   * the run's caps, never raise them. Absent: today's limits.
+   */
+  /**
+   * MESH3: the embedding model the bot's knowledge is read with, sent only once every document it
+   * reads has been re-read with it. Absent: 3-small, as before.
+   */
+  embedding_model?: 'text-embedding-3-small' | 'text-embedding-3-large';
+  recipe_limits?: {
+    steps?: number;
+    parts?: Record<string, number>;
+    /** Questions in the person's message (TE1's counter): two or more make a turn hard. */
+    questions?: number;
+  };
+  /**
    * The checkpointer's thread id: the conversation, or a `preview-…` thread.
    * 1–200 characters.
    */
@@ -341,6 +356,8 @@ export interface AgentSessionResult {
     what?: string | null;
     when?: string | null;
     where?: string | null;
+    /** FX15 N2: what the plan could harm, as the step read it, in any language. */
+    risk?: string | null;
   } | null;
   /** `upcoming_text` in the person's language, checked like a reply. */
   next_text?: string | null;

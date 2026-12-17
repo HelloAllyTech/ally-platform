@@ -39,6 +39,32 @@ export class AssistantCopilotSessionRepository extends Repository<AssistantCopil
       [id, JSON.stringify(patch)],
     );
   }
+
+  /**
+   * Add one waiting card, or take one away, in a single statement. Reading the whole map and
+   * writing it back lost a card made while another was being answered (FX15 F8, donors at 1024).
+   */
+  async keepConfirmation(id: string, card: { id: string }) {
+    await this.dataSource.query(
+      `UPDATE assistant_copilot_sessions
+          SET metadata = jsonb_set(metadata, '{confirmations}',
+                COALESCE(metadata->'confirmations', '{}'::jsonb) || jsonb_build_object($2::text, $3::jsonb)),
+              "updatedAt" = now()
+        WHERE id = $1`,
+      [id, card.id, JSON.stringify(card)],
+    );
+  }
+
+  async dropConfirmation(id: string, confirmationId: string) {
+    await this.dataSource.query(
+      `UPDATE assistant_copilot_sessions
+          SET metadata = jsonb_set(metadata, '{confirmations}',
+                COALESCE(metadata->'confirmations', '{}'::jsonb) - $2::text),
+              "updatedAt" = now()
+        WHERE id = $1`,
+      [id, confirmationId],
+    );
+  }
 }
 
 @Injectable()

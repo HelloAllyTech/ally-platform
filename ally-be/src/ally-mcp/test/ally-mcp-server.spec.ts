@@ -12,6 +12,7 @@ import {
 } from 'src/roleplay-lab/wisdom/roleplay-lab-wisdom-mcp';
 import { AllyMcpToolset } from '../constants/ally-mcp.constants';
 import { AllyMcpController } from '../controller/ally-mcp.controller';
+import { AllyMcpAdminToolsService } from '../service/ally-mcp-admin-tools.service';
 import { AllyMcpRateLimitedException } from '../service/ally-mcp-key.service';
 import {
   AllyMcpCaller,
@@ -48,13 +49,22 @@ function stubs() {
     definitions: jest.fn(() => [tool('create_draft')]),
     call: jest.fn(async () => ({ id: 'post-1' })),
   };
+  const admin = {
+    definitions: jest.fn((canChange: boolean) =>
+      canChange
+        ? [tool('admin_read'), tool('admin_change')]
+        : [tool('admin_read')],
+    ),
+    call: jest.fn(async () => reply('admin')),
+  };
   const server = new AllyMcpServerService(
     contextLibrary as never,
     manual as never,
     lab as never,
     blog as never,
+    admin as never,
   );
-  return { server, contextLibrary, manual, lab, blog };
+  return { server, contextLibrary, manual, lab, blog, admin };
 }
 
 const caller = (
@@ -64,6 +74,8 @@ const caller = (
   keyId: 'k1',
   ownerId: 3,
   labWrite: false,
+  adminWrite: false,
+  keyCreatedAt: new Date('2026-12-01T00:00:00Z'),
   toolsets: new Set(toolsets),
   keyToolsets: new Set(toolsets),
   ...extra,
@@ -106,7 +118,7 @@ describe('AllyMcpServerService', () => {
     ]);
   });
 
-  it('routes each call to its tool set, as that tool set’s own server would', async () => {
+  it('routes each call to its tool set, through its own module’s tools service', async () => {
     const { server, contextLibrary, manual, lab, blog } = stubs();
     const who = caller(ALL, { labWrite: true });
     await server.handle(call('search_context', { queries: ['x'] }), who);
@@ -132,6 +144,46 @@ describe('AllyMcpServerService', () => {
     expect(JSON.parse(drafted.result.content[0].text)).toEqual({
       id: 'post-1',
     });
+  });
+
+  it('offers admin_change only to a key that can make changes', async () => {
+    const { server } = stubs();
+    const names = async (adminWrite: boolean) =>
+      (
+        (await server.handle(
+          { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+          caller([AllyMcpToolset.ADMIN], { adminWrite }),
+        )) as any
+      ).result.tools.map((t: any) => t.name);
+    expect(await names(false)).toEqual(['admin_read']);
+    expect(await names(true)).toEqual(['admin_read', 'admin_change']);
+  });
+
+  it('hands an admin call who is calling, and whether the key may change things', async () => {
+    const { server, admin } = stubs();
+    const who = caller([AllyMcpToolset.ADMIN], { adminWrite: true });
+    await server.handle(call('admin_read', { path: '/v1/users/me' }), who);
+    expect(admin.call).toHaveBeenCalledWith(
+      'admin_read',
+      { path: '/v1/users/me' },
+      {
+        keyId: 'k1',
+        ownerId: 3,
+        adminWrite: true,
+        keyCreatedAt: who.keyCreatedAt,
+      },
+    );
+  });
+
+  it('refuses the admin tools to a key that does not carry them', async () => {
+    const { server, admin } = stubs();
+    const refused = (await server.handle(
+      call('admin_read', { path: '/v1/users/me' }),
+      caller([AllyMcpToolset.CONTEXT_LIBRARY]),
+    )) as any;
+    expect(refused.result.isError).toBe(true);
+    expect(refused.result.content[0].text).toContain('Ally admin');
+    expect(admin.call).not.toHaveBeenCalled();
   });
 
   it('says why a tool is refused, and never calls it', async () => {
@@ -217,7 +269,7 @@ describe('AllyMcpServerService', () => {
   });
 });
 
-describe('the four tool sets together', () => {
+describe('every tool set together', () => {
   it('never share a tool name, so one server can carry them all', () => {
     const contextLibrary = new ContextLibraryMcpToolsService(
       { definitions: contextToolDefinitions } as never,
@@ -229,6 +281,13 @@ describe('the four tool sets together', () => {
       {} as never,
       {} as never,
     ).definitions();
+    const admin = new AllyMcpAdminToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    ).definitions(true);
     const names = [
       ...contextLibrary,
       ...MANUAL_MCP_TOOLS,
@@ -236,6 +295,7 @@ describe('the four tool sets together', () => {
       ...WISDOM_READ_TOOLS,
       ...WISDOM_WRITE_TOOLS,
       ...blog,
+      ...admin,
     ].map((t) => t.name);
     expect(names.length).toBeGreaterThan(40);
     expect(new Set(names).size).toBe(names.length);

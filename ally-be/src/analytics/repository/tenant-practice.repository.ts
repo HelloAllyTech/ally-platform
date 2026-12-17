@@ -149,11 +149,16 @@ export class TenantPracticeRepository {
     };
   }
 
-  /** Where learners get to: registered, started, practised three times, active lately. */
+  /**
+   * Where learners get to: registered, started, practised three times, active
+   * lately. "Registered" is the same learners as the headline's Registered
+   * learners: in the LEARNER group, not suspended, of this organisation.
+   */
   async getActivationCounts(
     tenantId: string,
     tenantCode: string,
   ): Promise<ActivationCounts> {
+    void tenantCode;
     const rows: Array<{
       registered: string;
       started: string;
@@ -165,7 +170,8 @@ export class TenantPracticeRepository {
            FROM users u
            JOIN user_groups ug ON ug."userId" = u.id
            JOIN groups g ON g.id = ug."groupId" AND g.name = 'LEARNER'
-          WHERE u.tenant_id::text IN ($1, $2)
+          WHERE u.tenant_id::text = $1
+            AND u.status != 'SUSPENDED'
        ),
        per AS (
          SELECT l.id,
@@ -180,7 +186,7 @@ export class TenantPracticeRepository {
               COUNT(*) FILTER (WHERE sessions >= 3) AS three,
               COUNT(*) FILTER (WHERE recent >= 1) AS recent
          FROM per`,
-      [tenantId, tenantCode],
+      [tenantId],
     );
     const r = rows[0];
     return {

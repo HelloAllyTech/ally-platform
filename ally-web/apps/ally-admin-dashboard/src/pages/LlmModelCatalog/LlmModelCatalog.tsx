@@ -6,6 +6,7 @@ import {
   useCreateLlmModelMutation,
   useDeleteLlmModelMutation,
   useGetLlmModelCatalogQuery,
+  useLazyCheckOpenRouterModelQuery,
   useUpdateLlmModelMutation,
   usePreviewLlmModelMutation,
 } from "@api";
@@ -45,6 +46,7 @@ export const LlmModelCatalog: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }
   const [updateModel] = useUpdateLlmModelMutation();
   const [deleteModel] = useDeleteLlmModelMutation();
   const [previewModel] = usePreviewLlmModelMutation();
+  const [checkOpenRouter] = useLazyCheckOpenRouterModelQuery();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isPanelOpen, setIsPanelOpen] = useState(false);
@@ -186,6 +188,7 @@ export const LlmModelCatalog: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }
           onSave={handleSave}
           onDelete={setPendingDelete}
           onTest={handleTest}
+          onCheckOpenRouter={model => checkOpenRouter(model).unwrap()}
         />
       )}
 

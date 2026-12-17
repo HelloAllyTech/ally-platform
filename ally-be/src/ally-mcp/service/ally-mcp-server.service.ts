@@ -24,6 +24,10 @@ import {
   ALLY_MCP_TOOLSET_GATES,
   AllyMcpToolset,
 } from '../constants/ally-mcp.constants';
+import {
+  ALLY_ADMIN_MCP_INSTRUCTIONS,
+  AllyMcpAdminToolsService,
+} from './ally-mcp-admin-tools.service';
 
 export const ALLY_MCP_PROTOCOL_VERSION = '2025-06-18';
 
@@ -39,6 +43,10 @@ export interface AllyMcpCaller {
   keyId: string;
   ownerId: number;
   labWrite: boolean;
+  /** The admin tool set may change things, not only read. */
+  adminWrite: boolean;
+  /** When the key was made. */
+  keyCreatedAt: Date;
   /** The key's tool sets that its owner still passes the gate for. */
   toolsets: ReadonlySet<AllyMcpToolset>;
   /** The key's tool sets, whether or not they still work: to explain a refusal. */
@@ -75,8 +83,8 @@ const nameOf = (id: AllyMcpToolset) =>
 
 /**
  * The one Ally MCP: every tool set a key carries, behind one server and one key. The tools, their
- * names and their answers are exactly those of each tool set's own server; this only decides which
- * of them a caller sees, and routes each call to its tool set. Stateless JSON-RPC, like the others.
+ * names and their answers come from each tool set's own module; this only decides which of them a
+ * caller sees, and routes each call to its tool set. Stateless JSON-RPC over one POST.
  */
 @Injectable()
 export class AllyMcpServerService {
@@ -90,6 +98,7 @@ export class AllyMcpServerService {
     manual: ManualMcpToolsService,
     lab: RoleplayLabMcpToolsService,
     blog: BlogAuthoringToolsService,
+    admin: AllyMcpAdminToolsService,
   ) {
     this.toolsets = [
       {
@@ -128,6 +137,20 @@ export class AllyMcpServerService {
         definitions: () => blog.definitions(),
         call: async (name, args, caller) =>
           asText(await blog.call(name, args, caller.ownerId)),
+      },
+      {
+        id: AllyMcpToolset.ADMIN,
+        instructions: ALLY_ADMIN_MCP_INSTRUCTIONS,
+        // Without a caller (the name index), every admin tool, admin_change included.
+        definitions: (caller) =>
+          admin.definitions(caller ? caller.adminWrite : true),
+        call: (name, args, caller) =>
+          admin.call(name, args, {
+            keyId: caller.keyId,
+            ownerId: caller.ownerId,
+            adminWrite: caller.adminWrite,
+            keyCreatedAt: caller.keyCreatedAt,
+          }),
       },
     ];
   }

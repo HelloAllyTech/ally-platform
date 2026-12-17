@@ -50,6 +50,14 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ModuleRef } from '@nestjs/core';
+import { RecipeViewService } from '../../llm/router/recipe/recipe-view.service';
+import {
+  BotWalletFieldsService,
+  MONEY_FIELD_KEYS,
+  WalletFieldKey,
+} from '../../billing/service/bot-wallet-fields.service';
+import { walletEnabled } from '../../billing/service/spend-caps';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
@@ -147,7 +155,8 @@ import {
 } from 'src/knowledge-base/book/kb-book.service';
 import { SOURCES_FIELD } from 'src/bot-draft/working-copy/staged-fields';
 import { KbBookRegroupService } from 'src/knowledge-base/book/kb-book-regroup.service';
-import { purposeOf } from 'src/bot-draft/enum/bot-draft.enum';
+import { PurposeId, purposeOf } from 'src/bot-draft/enum/bot-draft.enum';
+import { sessionsEnabled } from 'src/chatbot/safety/switches';
 import {
   measureChoices,
   measureFitProblem,
@@ -158,6 +167,7 @@ import {
   SUCCESS_MEASURE_FIELD,
 } from 'src/bot-draft/scorecard/success-measure';
 import { composeSummary, withoutState } from '../history/change-sentence';
+import { UNNAMED_ORG, withOrgName } from '../../bot-draft/name-placeholders';
 
 /** The History's words for a write: the caller's own headline or prefix, and the bot's state. */
 function historyWords(
@@ -226,6 +236,19 @@ export interface ConfigFieldView {
   suggested?: { value: string; why: string } | null;
 }
 
+/**
+ * FX15 N10: the purposes a bot can be given, as the form's choice. A guided session is offered only
+ * while sessions are on, and a bot that already runs one keeps it
+ * (`assertSessionPurposeAllowed`).
+ */
+export function purposeChoices(current: unknown): string {
+  return Object.values(PurposeId)
+    .filter(
+      (p) => p !== PurposeId.SESSION || current === p || sessionsEnabled(),
+    )
+    .join(' | ');
+}
+
 export interface ConfigSnapshot {
   chatbotId: string;
   live: boolean;
@@ -241,6 +264,12 @@ export interface ConfigSnapshot {
    * offers the practice kind only while it is true; saves check it again on their own.
    */
   practiceSteps: boolean;
+  /**
+   * FX15 N10: what `{name}` in a guided session reads as to a person, from the bot's name as it
+   * will be ("the organisation" while it has none), as `SessionService` fills it when sending. The
+   * step editor's preview shows this, never "{name}".
+   */
+  orgName: string;
 }
 
 export {
@@ -282,6 +311,59 @@ export interface ConfigWriteOptions {
 }
 
 /** `write`'s options inside the registry, where Undo and Restore confirm as themselves. */
+/**
+ * MESH3: each part's model is the bot's creator's to set, on every path (the form, the copilot's
+ * card, Undo, Discard). Checked and cleaned the way the AI and cost block's own route does it;
+ * the safety models are Ally's and never written here.
+ */
+function recipeForCreator(
+  chatbot: Chatbot,
+  userId: number,
+  value: unknown,
+): unknown {
+  if (
+    chatbot.createdBy == null ||
+    Number(chatbot.createdBy) !== Number(userId)
+  ) {
+    throw new ForbiddenException({
+      errorCode: 'only_creator',
+      message: 'Only the person who made this bot can change this.',
+    });
+  }
+  try {
+    return RecipeViewService.builderValue(value);
+  } catch (error) {
+    const code = (error as HttpException)?.getResponse?.() as
+      | { errorCode?: string }
+      | undefined;
+    if (code?.errorCode === 'safety_locked') {
+      throw new ForbiddenException({
+        errorCode: 'safety_locked',
+        message:
+          "I can't change the safety models. Only Ally can, to keep people safe.",
+      });
+    }
+    throw error;
+  }
+}
+
+/** The working copy's own creator guard, once `recipeForCreator`'s check (or Discard's) passed. */
+function recipeCreatorChecked(
+  ctx: WorkingCopyContext,
+  field: ConfigFieldDef,
+  userId: number,
+): { creatorChecked?: true } {
+  if (field.key !== 'recipe') return {};
+  const creator = (ctx.chatbot as Chatbot).createdBy;
+  if (creator == null || Number(creator) !== Number(userId)) {
+    throw new ForbiddenException({
+      errorCode: 'only_creator',
+      message: 'Only the person who made this bot can change this.',
+    });
+  }
+  return { creatorChecked: true };
+}
+
 type RegistryWriteOptions = Omit<ConfigWriteOptions, 'confirmedBy'> & {
   confirmedBy?: ConfirmedBy | null;
   /** Undo and Restore: how the History row starts ("Undid: …", "Restored from 1 Dec 2026: …"). */
@@ -398,7 +480,46 @@ export class ConfigRegistryService {
     @Inject(SAFETY_APPLY_CHECK)
     private readonly ownerTextCheck?: SafetyApplyCheck,
     @Optional() private readonly config?: ConfigService,
+    // MESH2: the `wallet` fields (AI and costs), looked up lazily (billing imports the copilot's
+    // neighbours, so a constructor import would be a cycle).
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
+
+  private walletFields(): BotWalletFieldsService | null {
+    if (!walletEnabled()) return null;
+    try {
+      return (
+        this.moduleRef?.get(BotWalletFieldsService, { strict: false }) ?? null
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * MESH2: the source values plus the `wallet` fields, under `wallet:<key>`. With a viewer, the
+   * limits' amounts are kept only for the bot's creator (only CR4's money people see money).
+   */
+  private async withWallet(
+    chatbotId: string,
+    fields: Record<string, { value: unknown; version: string }>,
+    viewer?: number,
+  ): Promise<Record<string, { value: unknown; version: string }>> {
+    const wallet = this.walletFields();
+    if (!wallet) return fields;
+    const values = await wallet.values(chatbotId);
+    const hideMoney =
+      viewer !== undefined && !(await wallet.isCreator(chatbotId, viewer));
+    const out = { ...fields };
+    for (const [key, value] of Object.entries(values)) {
+      const shown =
+        hideMoney && MONEY_FIELD_KEYS.includes(key as WalletFieldKey)
+          ? null
+          : value;
+      out[`wallet:${key}`] = { value: shown, version: versionOf(shown) };
+    }
+    return out;
+  }
 
   fields(): ConfigFieldDef[] {
     // SS1: a field that waits for a platform switch is offered only while it is on.
@@ -449,7 +570,11 @@ export class ConfigRegistryService {
       userId,
     );
     const ctx = await this.workingCopy.forChatbot(chatbotId);
-    const homeFields = await this.homeFields(chatbotId);
+    const homeFields = await this.withWallet(
+      chatbotId,
+      await this.homeFields(chatbotId),
+      userId,
+    );
     const session = await this.session(chatbotId);
     const waiting = ctx.live
       ? await this.waitingOutside(chatbotId)
@@ -466,6 +591,8 @@ export class ConfigRegistryService {
       const held = waiting.get(field.name);
       const value = held ? held.after : this.readFrom(field, ctx, homeFields);
       const view = this.view(field, value, ctx.live, Boolean(held));
+      // FX15 N10: "What it is for" showed "session" in a text box. It is a choice, shown in words.
+      if (field.name === 'purpose') view.hint = purposeChoices(value);
       // Good Bots phase 2: the success measure's choices and suggestion are this bot's own.
       fields.push(
         field.name === SUCCESS_MEASURE_FIELD
@@ -481,6 +608,11 @@ export class ConfigRegistryService {
       groups: leverGroupViews(),
       fields,
       practiceSteps: practiceStepEnabled(),
+      orgName: withOrgName(
+        '{name}',
+        String(ctx.draft.draftConfig.name ?? '') || ctx.chatbot?.name,
+        UNNAMED_ORG,
+      ),
     };
   }
 
@@ -496,7 +628,10 @@ export class ConfigRegistryService {
   ): Promise<Record<string, unknown>> {
     const peek = await this.workingCopy.peek(chatbotId);
     if (!peek) return {};
-    const homeFields = await this.home.fieldsOf(peek.chatbot);
+    const homeFields = await this.withWallet(
+      peek.chatbot.id,
+      await this.home.fieldsOf(peek.chatbot),
+    );
     const asLive = options.as === 'live' && peek.live;
     const waiting =
       peek.live && !asLive
@@ -848,12 +983,14 @@ export class ConfigRegistryService {
         details: { field: name, value: before, version: currentVersion },
       });
     }
-    const parsed = withSessionSignOff(
-      field,
-      before,
-      parseValue(field, value),
-      options,
-    );
+    const parsed =
+      field.key === 'recipe'
+        ? recipeForCreator(
+            ctx.chatbot as Chatbot,
+            options.userId,
+            parseValue(field, value),
+          )
+        : withSessionSignOff(field, before, parseValue(field, value), options);
     // Good Bots phase 2: only a success measure this bot is offered (Undo and Restore put back
     // what it had).
     if (field.name === SUCCESS_MEASURE_FIELD && !options.history) {
@@ -1524,8 +1661,9 @@ export class ConfigRegistryService {
       });
     }
     if (event.state === ChangeState.WAITING) {
-      // A change still waiting to go live: Undo takes it out of the waiting list.
-      return this.discard(chatbotId, eventId, userId);
+      // A change still waiting to go live: Undo takes it out of the waiting list. FX15 N12: only
+      // it: earlier changes to the field still waiting stay, and its before comes back.
+      return this.undoWaiting(chatbotId, event, userId);
     }
     // The person's Undo click confirms a confirm-first field (the row shows the value it puts
     // back), but it is still their write: one that loosens safety is an owner's.
@@ -1695,9 +1833,12 @@ export class ConfigRegistryService {
         await this.changes.markUndone(row.id, result.events![i].id);
       }
     }
-    // A change still waiting to go live: Undo takes it out of the waiting list.
+    // A change still waiting to go live: Undo takes it out of the waiting list, and only it
+    // (FX15 N12): an earlier waiting change to the same part stays.
     for (const row of waiting) {
-      const discarded = await this.discardOne(chatbotId, row, userId);
+      const discarded =
+        (await this.stepBack(chatbotId, row, userId)) ??
+        (await this.discardOne(chatbotId, row, userId));
       result ??= discarded;
     }
     return result!;
@@ -2078,6 +2219,81 @@ export class ConfigRegistryService {
     return result;
   }
 
+  /**
+   * FX15 N12: Undo of the newest change still waiting to go live. With earlier changes to the same
+   * field waiting too, the field goes back to this change's before and those stay waiting; only
+   * Discard (the Waiting list) takes a field back to its live value. One Undo used to drop all
+   * three of a session's unpublished edits without saying so.
+   */
+  private async undoWaiting(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    userId: number,
+  ): Promise<ConfigWriteResult> {
+    await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
+    return (
+      (await this.stepBack(chatbotId, event, userId)) ??
+      this.discard(chatbotId, event.id, userId)
+    );
+  }
+
+  /**
+   * FX15 N12: a waiting change undone while earlier changes to its field still wait: the working
+   * copy takes this change's before and only this change is dropped. Null when it is the field's
+   * only waiting change (or the field isn't held in the working copy): then it is discarded.
+   */
+  private async stepBack(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    userId: number,
+  ): Promise<ConfigWriteResult | null> {
+    const field = event.field ? configField(event.field) : null;
+    if (!field || !isStagedField(field)) return null;
+    const earlier = (await this.changes.waiting(chatbotId)).filter(
+      (row) => row.field === field.name && row.id !== event.id && !row.undoneBy,
+    );
+    if (!earlier.length) return null;
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    const working = (
+      ctx.draft.draftConfig as unknown as Record<string, unknown>
+    )?.[field.key];
+    await this.workingCopy.editField(
+      ctx,
+      field.key,
+      event.before,
+      versionOf(working ?? null),
+      BotDraftActor.OWNER,
+      { record: false },
+    );
+    await this.changes.setState([event.id], ChangeState.DISCARDED);
+    const record = await this.changes.record({
+      chatbotId,
+      area: ChangeArea.SETTING,
+      origin: ChangeOrigin.FORM,
+      actor: ChangeActor.PERSON,
+      userId,
+      field: field.name,
+      label: labelNow(field.name, event.label ?? null) ?? field.label,
+      before: event.after,
+      after: event.before,
+      prefix: 'undo',
+      state: ChangeState.DISCARDED,
+      undoes: event.id,
+    });
+    await this.changes.markUndone(event.id, record.id);
+    return {
+      event: record,
+      field: field.name,
+      label: field.label,
+      before: event.after,
+      after: event.before,
+      version: versionOf(event.before),
+      staged: true,
+      costNote: null,
+      tryIt: false,
+    };
+  }
+
   private async discardOne(
     chatbotId: string,
     event: AssistantChangeEvent,
@@ -2110,7 +2326,7 @@ export class ConfigRegistryService {
           change.live,
           versionOf(working ?? null),
           BotDraftActor.OWNER,
-          { record: false },
+          { record: false, ...recipeCreatorChecked(ctx, field, userId) },
         );
       }
     } else if (!isOutsideStaged(field)) {
@@ -2511,7 +2727,11 @@ export class ConfigRegistryService {
     ctx: WorkingCopyContext,
   ): Promise<unknown> {
     const homeFields =
-      field.source === 'home' ? await this.homeFields(ctx.chatbot.id) : {};
+      field.source === 'home'
+        ? await this.homeFields(ctx.chatbot.id)
+        : field.source === 'wallet'
+          ? await this.withWallet(ctx.chatbot.id, {})
+          : {};
     return this.readFrom(field, ctx, homeFields);
   }
 
@@ -2552,6 +2772,8 @@ export class ConfigRegistryService {
             ?.safetyPackId ??
           null
         );
+      case 'wallet':
+        return homeFields[`wallet:${field.key}`]?.value ?? null;
     }
   }
 
@@ -2582,7 +2804,10 @@ export class ConfigRegistryService {
             : BotDraftActor.OWNER,
           // The registry records its own History row (with its origin and confirm): without this
           // the working copy recorded a second, form-origin row for the same change.
-          { record: false },
+          {
+            record: false,
+            ...recipeCreatorChecked(ctx, field, options.userId),
+          },
         );
         return;
       case 'home':
@@ -2616,6 +2841,17 @@ export class ConfigRegistryService {
           ...(options.reason ? { reason: options.reason } : {}),
         });
         return;
+      case 'wallet': {
+        const wallet = this.walletFields();
+        if (!wallet) throw new NotFoundException();
+        await wallet.write(
+          chatbotId,
+          field.key as WalletFieldKey,
+          value,
+          options.userId,
+        );
+        return;
+      }
       default:
         void before;
     }

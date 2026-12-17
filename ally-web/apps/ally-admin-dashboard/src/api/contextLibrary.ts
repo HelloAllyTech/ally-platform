@@ -16,8 +16,6 @@ import {
   ContextLoopSettingsPatch,
   ContextOrgScope,
   ContextQueueItem,
-  ContextReaderKey,
-  ContextReaderKeyCreated,
   ContextRollout,
   ContextSearchRequest,
   ContextSearchResponse,
@@ -360,42 +358,9 @@ export const contextLibraryAPI = baseAPI.injectEndpoints({
       }),
     }),
 
-    /* ── Read-only keys for Claude Code ──────────────────────────────── */
-
-    getContextReaderKeys: builder.query<ContextReaderKey[], void>({
-      query: () => ({ url: ApiEndpoints.CONTEXT_LIBRARY.READER_KEYS, method: HttpMethod.GET }),
-      providesTags: [TAG_TYPES.CONTEXT_LIBRARY_READER_KEYS],
-    }),
-
-    /** The response is the only place the key ever appears. */
-    createContextReaderKey: builder.mutation<ContextReaderKeyCreated, { label: string }>({
-      query: body => ({
-        url: ApiEndpoints.CONTEXT_LIBRARY.READER_KEYS,
-        method: HttpMethod.POST,
-        body,
-      }),
-      invalidatesTags: [TAG_TYPES.CONTEXT_LIBRARY_READER_KEYS],
-    }),
-
-    revokeContextReaderKey: builder.mutation<void, string>({
-      query: id => ({
-        url: ApiEndpoints.CONTEXT_LIBRARY.READER_KEY_BY_ID(id),
-        method: HttpMethod.DELETE,
-      }),
-      invalidatesTags: [TAG_TYPES.CONTEXT_LIBRARY_READER_KEYS],
-    }),
-
     /** Where the automatic steps after a release stand. Platform admins only; read-only. */
     getContextRollout: builder.query<ContextRollout, void>({
       query: () => ({ url: ApiEndpoints.CONTEXT_LIBRARY.ROLLOUT, method: HttpMethod.GET }),
-    }),
-
-    restoreContextReaderKey: builder.mutation<void, string>({
-      query: id => ({
-        url: ApiEndpoints.CONTEXT_LIBRARY.READER_KEY_RESTORE(id),
-        method: HttpMethod.POST,
-      }),
-      invalidatesTags: [TAG_TYPES.CONTEXT_LIBRARY_READER_KEYS],
     }),
   }),
 });
@@ -427,9 +392,5 @@ export const {
   useGetContextLoopSettingsQuery,
   useSetContextLoopSettingsMutation,
   useRunContextLoopsMutation,
-  useGetContextReaderKeysQuery,
-  useCreateContextReaderKeyMutation,
-  useRevokeContextReaderKeyMutation,
-  useRestoreContextReaderKeyMutation,
   useGetContextRolloutQuery,
 } = contextLibraryAPI;

@@ -336,6 +336,22 @@ export class CopilotEvalStores {
     },
     findOne: async (options: { where: { id?: string } }) =>
       options?.where?.id === this.sessionRow.id ? this.sessionRow : null,
+    keepConfirmation: async (id: string, card: { id: string }) => {
+      if (id !== this.sessionRow.id) return;
+      const confirmations = {
+        ...(this.sessionRow.metadata?.confirmations ?? {}),
+      };
+      confirmations[card.id] = clone(card);
+      this.sessionRow.metadata = { ...this.sessionRow.metadata, confirmations };
+    },
+    dropConfirmation: async (id: string, confirmationId: string) => {
+      if (id !== this.sessionRow.id) return;
+      const confirmations = {
+        ...(this.sessionRow.metadata?.confirmations ?? {}),
+      };
+      delete confirmations[confirmationId];
+      this.sessionRow.metadata = { ...this.sessionRow.metadata, confirmations };
+    },
   };
 
   readonly messages = {
@@ -414,6 +430,7 @@ export class CopilotEvalStores {
             : this.view(field, this.values[field.name]);
         }),
         practiceSteps: false,
+        orgName: 'the organisation',
       };
     },
     read: async (chatbotId: string, name: string) => {

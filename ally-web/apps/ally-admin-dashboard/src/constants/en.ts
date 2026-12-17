@@ -6504,19 +6504,27 @@ export const en = {
       who: (who: string) => `It’s for ${who.replace(/\.$/, "")}.`,
       setUp: (parts: string) => `It’s already set up with ${parts}.`,
       safe: "Nothing is live yet, and every part of it can be changed.",
-      ask: "You can try it on the right as it is, or make it yours. Ready to customise it?",
+      // FX15 B-C14: "on the right" was wrong (Preview is on the left at 1440, "Try it" on a phone).
+      // No place is named: the "Try it first" button is under this line. COPY: approved by Shehbaz 16 Dec (FX15)
+      ask: "You can try it as it is, or make it yours. Ready to customise it?",
       customise: "Customise it",
       tryFirst: "Try it first",
       lists: (n: number) => (n === 1 ? "1 list of information" : `${n} lists of information`),
       documents: (n: number) => (n === 1 ? "1 starter document" : `${n} starter documents`),
       checkups: (n: number) => (n === 1 ? "1 test question" : `${n} test questions`),
-      pack: (name: string) => `the ${name} safety pack`,
+      // FX15 B-C14: a pack's name says what it is ("Mental health safety", "Facts only"), so it is
+      // never wrapped in "safety pack" ("the Mental health safety safety pack").
+      // COPY: approved by Shehbaz 16 Dec (FX15)
+      pack: (name: string) => `its safety pack, ${name}`,
     },
     // The Copilot's last message asked something in words: this box is where the answer goes.
     // COPY: proposed (copilot-first builder, 11 Dec)
     placeholderAnswer: "Type your answer here…",
     placeholderWithQuestion:
       "Answer above, or say something else: change a setting, ask why, add a document…",
+    // FX15 F8 (D-15): the box answers the open question. COPY: approved by Shehbaz 16 Dec
+    placeholderAnswerTo: (question: string) =>
+      `Your answer to: ${question.length > 60 ? `${question.slice(0, 57).trimEnd()}…` : question}`,
     empty:
       "Ask about any setting, or say what you want changed. The copilot keeps this conversation for your whole team.",
     // TE1 UI (11 Dec): example asks under the empty line; each sends its own words.
@@ -6778,6 +6786,8 @@ export const en = {
       addCustomPlaceholder: "Your own answer…",
       add: "Add",
       freeTextPlaceholder: "Your answer…",
+      // FX15 F8 (D-15): where the host's own box answers the card. COPY: approved by Shehbaz 16 Dec
+      answerBelow: "Type your answer in the box below.",
       submitAnswer: "Answer",
       selectPlaceholder: "Choose…",
       confirmSelection: "Confirm",
@@ -16964,89 +16974,6 @@ export const en = {
           `Shown ${surfaced} ${surfaced === 1 ? "time" : "times"} · judged off-topic ${offTopic} of ${judged}`,
       },
     },
-    connect: {
-      button: "Connect Claude Code",
-      title: "Connect Claude Code",
-      intro:
-        "Lets engineers' Claude Code search this library while it works, and cite what it used.",
-      introKeys:
-        "Keys are personal and read-only. They reach only what engineers may read: nothing clinical, learner-facing or organisation-specific.",
-      createHeading: "Create a key",
-      labelLabel: "Name it after the machine it's for",
-      labelPlaceholder: "My laptop",
-      create: "Create key",
-      creating: "Creating…",
-      createFailed: "Couldn't create a key. Nothing changed.",
-      newKeyHeading: (label: string) => `Your key for ${label}`,
-      newKeyWarning: "Copy it now. You won't see this key again.",
-      copyKey: "Copy key",
-      copied: "Copied",
-      copyFailed: "Couldn't copy. Select the text and copy it yourself.",
-      done: "I've copied it",
-      testConnection: "Test connection",
-      testing: "Testing…",
-      testHelp: "Checks this key against the library the way Claude Code will.",
-      testResult: {
-        reachable: "Connected. Claude Code can reach the library with this key.",
-        refused: "The library turned this key away. Revoke it, create a new one and test again.",
-        unreachable:
-          "Couldn't reach the library from here. Check the address in the first line, then test again.",
-      } as Record<"reachable" | "refused" | "unreachable", string>,
-      shellHeading: "Set these in your shell",
-      shellHelp:
-        "Add both lines to your shell profile, then restart Claude Code. Never commit either.",
-      keyPlaceholder: "<your key>",
-      copyCommands: "Copy both lines",
-      keysHeading: "Your keys",
-      noKeys: "No keys yet.",
-      created: (date: string) => `Created ${date}`,
-      lastUsed: (date: string) => `last used ${date}`,
-      neverUsed: "never used",
-      revoke: "Revoke",
-      revokeLabel: (label: string) => `Revoke ${label}`,
-      revoked: (label: string) => `${label} revoked`,
-    },
-  },
-  blogClaudeConnect: {
-    button: "Connect Claude",
-    title: "Connect Claude",
-    intro: "Lets Claude Code write blog posts as drafts.",
-    introKeys: "A person always publishes them here.",
-    createHeading: "Create a key",
-    labelLabel: "Name it after the machine it's for",
-    labelPlaceholder: "My laptop",
-    create: "Create key",
-    creating: "Creating…",
-    createFailed: "Couldn't create a key. Nothing changed.",
-    newKeyHeading: (label: string) => `Your key for ${label}`,
-    newKeyWarning: "Copy it now. You won't see this key again.",
-    copyKey: "Copy key",
-    copied: "Copied",
-    copyFailed: "Couldn't copy. Select the text and copy it yourself.",
-    done: "I've copied it",
-    testConnection: "Test connection",
-    testing: "Testing…",
-    testHelp: "Checks this key the way Claude Code will use it.",
-    testResult: {
-      reachable: "Connected. Claude Code can write drafts with this key.",
-      refused: "The blog turned this key away. Revoke it, create a new one and test again.",
-      unreachable:
-        "Couldn't reach the blog from here. Check the address in the first line, then test again.",
-    } as Record<"reachable" | "refused" | "unreachable", string>,
-    shellHeading: "Set these in your shell",
-    shellHelp:
-      "Add both lines to your shell profile, then restart Claude Code. Never commit either.",
-    keyPlaceholder: "<your key>",
-    copyCommands: "Copy both lines",
-    keysHeading: "Your keys",
-    noKeys: "No keys yet.",
-    created: (date: string) => `Created ${date}`,
-    lastUsed: (date: string) => `last used ${date}`,
-    neverUsed: "never used",
-    revoke: "Revoke",
-    revokeLabel: (label: string) => `Revoke ${label}`,
-    revoked: (label: string) => `${label} revoked`,
-    revokeFailed: "Couldn't revoke that key. Nothing changed.",
   },
   blogPostPreview: {
     button: "Preview",
@@ -17720,62 +17647,6 @@ export const en = {
       keys: "Connect a coding agent",
       keysHelp:
         "Lets Claude Code, Cursor, Codex or any coding agent that supports MCP suggest manual updates when it changes the product. It can read the manual and send suggestions. It can't edit pages.",
-      stepCreate: "1. Create a key",
-      stepCreateHelp: "One key per machine, so you can revoke a lost laptop on its own.",
-      keyLabel: "Name it after the machine it's for",
-      keyPlaceholder: "My laptop",
-      createKey: "Create key",
-      creatingKey: "Creating…",
-      newKeyHeading: (label: string) => `Your key for ${label}`,
-      keyWarning:
-        "Copy it now. You won't see this key again. The commands in step 2 already contain it.",
-      copyKey: "Copy key",
-      stepAdd: "2. Add it to your agent",
-      stepAddNoKey: "Create a key first and the commands below fill in with it.",
-      targets: {
-        "claude-code": "Claude Code",
-        repo: "ally-platform repo",
-        other: "Cursor and others",
-      } as Record<"claude-code" | "repo" | "other", string>,
-      targetHelp: {
-        "claude-code": [
-          "Run this once, in any terminal. It works in every folder.",
-          "Then restart Claude Code, type /mcp and check product-manual says connected.",
-        ],
-        repo: [
-          "This repo already declares the server in .mcp.json. Add both lines to ~/.zshrc, then open a new terminal and restart Claude Code.",
-          "Opening Claude Code from the desktop app? It doesn't read ~/.zshrc, so use the Claude Code tab instead.",
-        ],
-        other: [
-          "Cursor: paste this into ~/.cursor/mcp.json (or add the server in Cursor's MCP settings).",
-          "Any other agent needs three things: a remote HTTP server (not stdio) named product-manual, the URL above, and the header Authorization: Bearer plus your key.",
-        ],
-      } as Record<"claude-code" | "repo" | "other", string[]>,
-      copySnippet: "Copy",
-      keepSecret: "The key is a password. Keep it out of git and chat.",
-      stepTest: "3. Check it works",
-      testConnection: "Test connection",
-      testing: "Testing…",
-      testNeedsKey: "Testing needs the key, which only this page has right after you create it.",
-      testResult: {
-        reachable: "Connected. A coding agent can use this key.",
-        refused: "The manual turned this key away. Revoke it, create a new one and test again.",
-        unreachable: "Couldn't reach the manual from here. Try again in a moment.",
-      } as Record<"reachable" | "refused" | "unreachable", string>,
-      askAgent:
-        "Then ask your agent: “List the Product Manual pages.” It should answer with a list.",
-      whatHappens:
-        "From then on, when your agent changes something people see, it proposes a manual update and adds a “Manual: proposal …” line to the pull request.",
-      keysHeading: "Your keys",
-      noKeys: "No keys yet.",
-      revoke: "Revoke",
-      revoked: "Revoked",
-      lastUsed: (when: string) => `Last used ${when}`,
-      neverUsed: "Never used",
-      copy: "Copy",
-      copied: "Copied.",
-      copyFailed: "Couldn't copy. Select the text and copy it yourself.",
-      done: "I've copied it",
       loadFailed: "This didn't load.",
     },
   },
@@ -18744,14 +18615,73 @@ export const en = {
   // organization page's Simulations tab). Staff only.
   roleplayLabRelease: {
     intro:
-      "Send a roleplay to organizations so counselors can play it from Learn → Simulations, marked as a Lab roleplay. A roleplay can be sent only while every test case passes on the current code. It arrives hidden: nobody in an organization sees it until you pick its groups, or everyone.",
+      "Send a roleplay to organizations so counselors can play it from Learn → Simulations, marked as a Lab roleplay. A roleplay can be sent, and counselors can start it, only while its whole release scorecard passes: its test cases and the standard checks on the current code, the skill gap, its budgets, and a staff sign-off on its story version. It arrives hidden: nobody in an organization sees it until you pick its groups, or everyone.",
     loading: "Loading roleplays…",
     loadFailed: "Couldn't load the roleplays. The roleplay worker may be unreachable.",
     columns: {
       roleplay: "Roleplay",
-      tests: "Tests",
+      tests: "Release checks",
       counselors: "For counselors",
       sent: "Sent to",
+    },
+    scorecard: {
+      open: "Scorecard",
+      hide: "Hide scorecard",
+      title: "Release scorecard",
+      pass: "Passes",
+      fail: "Blocks",
+      warn: "Warning",
+      pending: "Not yet",
+      tests: "Test cases",
+      testsDetail: (passed: number, cases: number) => `${passed} of ${cases} pass`,
+      testsStale: "Results are for older code: run the cases again.",
+      safetyFailing: (ids: string) => `Safety case failing: ${ids}`,
+      standard: "Standard checks",
+      standardDetail: (passed: number, cases: number) =>
+        `${passed} of ${cases} text checks pass; silence and interruptions are checked by tests on the call loop`,
+      standardMissing: "The worker did not send the standard checks.",
+      checkByTests: "Checked by tests on the call loop",
+      gap: "Skill gap",
+      gapHelp:
+        "Practice players play the roleplay by text: a good listener and three poor players (the fixer, the rusher and the judge), each call scored as a counselor's call is. The listener must beat every poor player by at least 25 points, one full skill level.",
+      gapDetail: (gap: number, needed: number) => `Gap ${gap} points (needs ${needed})`,
+      gapMissing: "The skill-gap check has not been run.",
+      gapStale: "Its scorecard is for older code: run the skill-gap check again.",
+      gapCost: (usd: string) => `One run cost ${usd}`,
+      players: "Average score per player",
+      budgets: "Budgets",
+      budgetsHelp:
+        "Measured over the roleplay's last 10 Lab voice calls on this version, staff and counselor calls alike. Over any budget blocks it; with fewer than 10 calls this is only a warning.",
+      budgetsUnread: "Couldn't measure the budgets just now.",
+      budgetsTooFew: (calls: number, needed: number) =>
+        `${calls} of ${needed} calls on this version so far: not enough to measure yet`,
+      replyTime: (p95: number | null) => `Replies start within ${p95 ?? "?"}s (95 in 100)`,
+      replyMeasured: (over: number, count: number) =>
+        count ? `${over} of ${count} replies over` : "No replies measured",
+      modelCalls: (limit: number | null) =>
+        `Model calls per counselor turn (budget ${limit ?? "?"})`,
+      costPerMinute: (limit: number | null) =>
+        `AI cost per minute (budget ${limit === null ? "?" : `$${limit}`})`,
+      measured: (value: string) => `measured ${value}`,
+      notMeasured: "not measured",
+      signoff: "Staff sign-off",
+      signoffHelp:
+        "Anyone with Lab access can sign off once every automated check passes. A sign-off holds for its story version (for example 0.3): a patch version keeps it, a new minor or major version needs a new one.",
+      signedBy: (version: string, name: string, when: string) =>
+        `Version ${version} signed off by ${name} on ${when}`,
+      signedByUnknown: (version: string, when: string) =>
+        `Version ${version} signed off on ${when}`,
+      earlier: (version: string) => `Last signed: version ${version}, an earlier story`,
+      notSigned: "Not signed off",
+      signTitle: (version: string) => `Sign off version ${version}`,
+      signNote: "Note (optional)",
+      signNotePlaceholder: "What you read or tried, anything staff should know",
+      signConfirm:
+        "You are signing that you read this story version and are happy for counselors to play it. Continue?",
+      sign: "Sign off",
+      signing: "Signing…",
+      signFailed: "Couldn't sign off. Try again.",
+      warnings: "Warnings",
     },
     playState: {
       available: "Playable",
@@ -18776,7 +18706,7 @@ export const en = {
     saving: "Saving…",
     blocked: (message: string) => `Can't be sent yet: ${message}`,
     pausedNote:
-      "Its tests are not passing on the code now deployed, so counselors can't start it. It stays listed so Courses don't break.",
+      "Its release scorecard is not passing on the code now deployed, so counselors can't start it. It stays listed so Courses don't break.",
     organizations: "Organizations",
     whoSees: "Who sees it",
     noOrganizations: "Not in any organization.",
@@ -18793,6 +18723,11 @@ export const en = {
       failed: "Couldn't save. Try again.",
       labBadge: "Lab roleplay",
       fromLab: "Sent from the Roleplay Lab: send or withdraw it there.",
+    },
+    debrief: {
+      label: "Counselors get a debrief after their call",
+      help: "The same debrief as after other roleplays, shown under the score and skills report. It coaches on this roleplay's focus skills. The debrief's own switches still apply: the organization's debrief setting, its monthly limit and an emergency stop.",
+      failed: "Couldn't change the debrief. Try again.",
     },
     runs: {
       audienceFilter: "Played by",
@@ -18811,9 +18746,161 @@ export const en = {
       runs: "Runs and feedback",
       ingredients: "Ingredients",
       wisdom: "Wisdom",
-      connect: "Connect Claude Code",
       releases: "Release to organizations",
-    } as Record<"roleplays" | "runs" | "ingredients" | "wisdom" | "connect" | "releases", string>,
+      build: "Build",
+    } as Record<"roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "build", string>,
+    build: {
+      intro:
+        "Describe the roleplay you want and the builder writes it: it agrees the brief with you first, then builds and tests it. Once its check passes, Publish puts it in the Lab's roleplays, ready to play. It reaches counselors only when you release it to an organization.",
+      off: "The builder is not switched on here.",
+      offHint:
+        "Builds can't be started until an engineer switches the builder on. Builds made before stay below.",
+      loadFailed: "Couldn't load the builds.",
+      retry: "Try again",
+      newTitle: "What is it about?",
+      newPlaceholder: "A widow in Chennai, six months on",
+      start: "Start a build",
+      starting: "Starting…",
+      startFailed: "Couldn't start a build. Try again.",
+      empty: "No builds yet. Start one above.",
+      pick: "Pick a build, or start one.",
+      by: (who: string, when: string) => `${who} · ${when}`,
+      you: "You",
+      builder: "Builder",
+      first:
+        "Tell the builder who calls and why, and what the counselor should practise. It will ask about anything missing before it writes anything.",
+      working: "The builder is working…",
+      stop: "Stop",
+      noAnswer: "The builder didn't answer that. Send it again.",
+      interrupted:
+        "The builder stopped part-way, because its service restarted. Its work so far is kept.",
+      carryOn: "Continue",
+      carryOnMessage: "You were interrupted by a restart. Please continue where you left off.",
+      failed: (what: string) => `The builder stopped: ${what}.`,
+      messagePlaceholder: "Write to the builder",
+      send: "Send",
+      sendFailed: "Couldn't send that. Try again.",
+      cost: (usd: number) => `Builder cost so far: $${usd.toFixed(2)}`,
+      codeKept: (code: string) => `${code} is kept for this build.`,
+      progress: "Progress",
+      progressHelp:
+        "Where the build is, read from what the builder has actually written and tested. You can leave this page: the builder carries on, and this shows where it got to when you come back.",
+      steps: {
+        brief: "Agree the brief",
+        write: (title: string | null) => (title ? `Write ${title}` : "Write the roleplay"),
+        test: (total: number) =>
+          total > 0 ? `Test ${total === 1 ? "1 situation" : `${total} situations`}` : "Test it",
+        check: "Final check",
+        publish: "Publish",
+      },
+      stepState: {
+        waitingForYou: "Waiting for you: read the builder's last message",
+        stoppedPartWay: "Stopped part-way: press Continue",
+        working: "Working on it…",
+        testsRunning: "Running the tests now…",
+        notRunYet: "Not run yet",
+        passCount: (passed: number, total: number) => `${passed} of ${total} pass`,
+        checkWaiting: "Click “Check the build” below",
+        checkRunning: "Checking…",
+        checkFailed: "Something failed: see the check below",
+        publishReady: "Ready: click Publish",
+        published: "Published",
+      },
+      elapsed: (duration: string) => `Building for ${duration}`,
+      duration: (minutes: number) =>
+        minutes < 1
+          ? "under a minute"
+          : minutes < 60
+            ? `${minutes} min`
+            : `${Math.floor(minutes / 60)} h ${minutes % 60} min`,
+      now: {
+        label: "Now",
+        next: "Next",
+        forDuration: (duration: string) => `for ${duration}`,
+        reading: "Looking things up",
+        writing: "Writing the roleplay",
+        fixing: "Changing the roleplay to fix what failed",
+        tests: "Writing the test situations",
+        tidy: "Tidying the code",
+        precheck: "Trying the character out in a few short calls",
+        cases: "Running every test situation (usually 5 to 10 minutes)",
+        retest: (titles: string) => `Testing again: ${titles}`,
+        check: "Running the final check",
+        thinking: "Deciding what to do next",
+      },
+      next: {
+        firstTest: "Try the character out, then run the test situations",
+        retest: "Test the situations that failed again",
+        cases: "Run the test situations",
+        fix: "Fix any situation that fails",
+        allOnce: "Run every situation once more",
+        publish: "Publish",
+      },
+      failing: {
+        heading: "Not passing yet",
+        runs: (passes: number, runs: number, needed: number) =>
+          `${passes} of ${runs} runs pass, needs ${needed}`,
+      },
+      stuck: {
+        retest: (title: string, times: number) =>
+          `The builder has tested “${title}” ${times} times and it still fails. It may be stuck: tell it what to try in the chat, or press Stop.`,
+        tidy: (times: number) =>
+          `The builder has tidied the code ${times} times without testing in between. It may be stuck on formatting: tell it to move on to testing, or press Stop.`,
+        quiet: (minutes: number) =>
+          `Nothing has happened for ${minutes} minutes. Ask the builder what it is doing, or press Stop.`,
+      },
+      soFar: {
+        heading: "The roleplay so far",
+        help: "What the builder has written so far, read from the roleplay itself, not from what the builder says. It changes as the builder works. To change anything, ask the builder in the chat.",
+        notYet: "Nothing written yet. It appears here as the builder writes it.",
+        updating: "The builder is changing it: this is the last version that loaded.",
+        focusSkills: "Focus skills",
+        secrets: "What they keep back",
+        secretsHelp:
+          "Each secret opens once the character's trust reaches its level, and stays open. Until then the character steers away from it.",
+        opensAt: (level: number) => `Opens at trust ${Math.round(level * 100)}%`,
+        noSecrets: "None yet",
+        twists: "Twists",
+        twistAfter: (turn: number) => `From your turn ${turn}`,
+        noTwists: "None yet",
+        story: "Their story and how they speak",
+        agents: "Agents",
+        tests: "Test situations",
+        testsHelp:
+          "What the roleplay must do, each played 5 times by simulated counselors. A situation passes when enough of its runs do.",
+        testPasses: (passes: number, runs: number) => `${passes} of ${runs} runs`,
+        notRun: "not run yet",
+        standardChecks: (passed: number, total: number) =>
+          `Standard checks every roleplay gets: ${passed} of ${total} pass`,
+        resultsOld: "These results are from before its latest change.",
+      },
+      showDetails: "Show details",
+      hideDetails: "Hide details",
+      detailsHelp:
+        "The builder's own steps: each file it read or wrote and each command it ran. Useful for engineers; you don't need them to follow the build.",
+      files: "Files changed",
+      filesHelp:
+        "What the builder changed in its own working copy, where it writes and tests. Nothing in it reaches the live roleplays until you publish.",
+      noFiles: "Nothing yet.",
+      check: "Check the build",
+      checkHelp:
+        "Runs the Lab's own checks on what the builder wrote (its tests, the story stamp, the release scorecard and the rest) without trusting the builder's own report. About a minute.",
+      checking: "Checking…",
+      ready: "Ready to publish",
+      notReady: "Not ready",
+      tools: (n: number) => (n === 1 ? "1 step" : `${n} steps`),
+      publish: "Publish",
+      publishing: "Publishing…",
+      publishHelp:
+        "Puts this roleplay in the Lab's roleplays, ready to play from the next call: no engineer or release needed. Only possible once the check has passed on the roleplay exactly as it is now. Publishing again makes a new version; the old one is kept.",
+      publishFailed: "Couldn't publish it.",
+      published: (version: number) =>
+        `Published as version ${version}. Find it in the Roleplays tab.`,
+      publishedBuild: "This build is published, so it can't change any more.",
+      publishedTag: "Published",
+      offline:
+        "The builder can't be reached just now, so this is the copy kept when it was last read. You can't send messages until it is back.",
+    },
     codeHelp: (code: string) =>
       `This roleplay's code. Use it with Claude Code, for example: “Read the feedback on ${code} and improve it.”`,
     runHelp: "This run's reference. Claude Code can open it by this name.",
@@ -19032,59 +19119,6 @@ export const en = {
       feedbackBy: (name: string, when: string) => `${name} · ${when}`,
       ratingValue: (n: number) => `${n}/5`,
     },
-    connect: {
-      intro:
-        "Let Claude Code read every run and all the feedback, so you can ask it to improve a roleplay by its code. For example: “Read the feedback on LAB-001 and improve the roleplay.”",
-      privacy:
-        "Claude Code sees conversations, what the agents did, and feedback, but never who played or wrote them. It can read only: it can't change anything here.",
-      stepCreate: "1. Create a key",
-      stepCreateHelp:
-        "Name it after the computer you'll use it on. Anyone with the key can read the Lab.",
-      writeScope: "Can also write to the wisdom store",
-      writeScopeHelp:
-        "Lets Claude Code record revisions, lessons, failures and experiments in the Lab's private wisdom store, each under your name. Leave it off for a key that only reads.",
-      scopeWrite: "Can write",
-      scopeRead: "Read only",
-      keyLabel: "Key name",
-      keyPlaceholder: "e.g. Asha's laptop",
-      createKey: "Create key",
-      creatingKey: "Creating…",
-      createFailed: "The key wasn't created. Try again.",
-      newKeyHeading: (label: string) => `Your key for ${label}`,
-      keyWarning: "Copy it now. It won't be shown again.",
-      done: "Done",
-      stepAdd: "2. Add it to Claude Code",
-      stepAddNoKey: "Create a key first; the commands below then include it.",
-      targets: {
-        "claude-code": "Any folder",
-        repo: "In ally-platform",
-      } as Record<"claude-code" | "repo", string>,
-      targetHelp: {
-        "claude-code": [
-          "Run this once in a terminal. Claude Code then has the Lab in every folder.",
-        ],
-        repo: [
-          "Add these to your shell profile. The ally-ai-learn folder's .mcp.json reads them.",
-          "Work in ally-ai-learn, where the roleplays' code lives.",
-        ],
-      } as Record<"claude-code" | "repo", string[]>,
-      test: "Test connection",
-      testing: "Testing…",
-      outcomes: {
-        reachable: "Connected. Claude Code can read the Lab with this key.",
-        refused: "The Lab turned this key away. Create a new one.",
-        unreachable:
-          "Couldn't reach the Lab from this browser. The key may still work from Claude Code.",
-      } as Record<"reachable" | "refused" | "unreachable", string>,
-      keysTitle: "Keys",
-      keysEmpty: "No keys yet.",
-      keyMeta: (prefix: string, owner: string) => `${prefix}… · ${owner}`,
-      lastUsed: (when: string) => `Last used ${when}`,
-      neverUsed: "Never used",
-      revoked: "Revoked",
-      revoke: "Revoke",
-      revokeFailed: "The key wasn't revoked. Try again.",
-    },
     loading: "Loading roleplays…",
     loadFailed:
       "The roleplays didn't load. The roleplay service may be restarting. Try again in a minute.",
@@ -19237,13 +19271,18 @@ export const en = {
   allyMcp: {
     menuItem: "Connect Claude Code",
     title: "Connect Claude Code",
+    // Shown where the Context Library, Product Manual, Roleplay Lab and Blog made their own keys.
+    moved: {
+      link: "Connect Claude Code",
+      rest: "is now in your profile menu: one key for every tool.",
+    },
     intro:
       "One key gives Claude Code every Ally tool you choose, on your laptop or in a cloud session from your phone. Each tool works only while you still have access to it here.",
     loading: "Loading…",
     loadFailed: "This page didn't load. Try again in a minute.",
     retry: "Try again",
     noAccess:
-      "You don't have access to any of the tools a key can carry: the Context Library, the Product Manual, the Roleplay Lab or the Blog.",
+      "You don't have access to any of the tools a key can carry: the Context Library, the Product Manual, the Roleplay Lab, the Blog or Ally admin.",
     stepCreate: "1. Create a key",
     stepCreateHelp:
       "Name it after where you'll use it. Anyone with the key can use the tools you tick, as you.",
@@ -19265,14 +19304,23 @@ export const en = {
         name: "Blog",
         help: "Write blog posts as drafts. It can't publish.",
       },
+      admin: {
+        name: "Ally admin",
+        help: "Find and read anything you can see in Ally admin, as you. Signing in, keys and who can do what stay with you here. A key with it stops working after 90 days.",
+      },
     } as Record<
-      "context_library" | "product_manual" | "roleplay_lab" | "blog",
+      "context_library" | "product_manual" | "roleplay_lab" | "blog" | "admin",
       { name: string; help: string }
     >,
     unavailable: "You don't have access",
     labWrite: "Roleplay Lab: also write to the wisdom store",
     labWriteHelp:
       "Lets Claude Code record revisions, lessons, failures and experiments in the Lab's private wisdom store, each under your name. Leave it off for a key that only reads the Lab.",
+    adminWrite: "Ally admin: can make changes",
+    adminWriteHelp:
+      "Lets Claude Code create, edit and delete in Ally admin, as you, wherever you can. A change takes effect at once, as if you made it here. Leave it off for a key that only reads.",
+    adminWarning:
+      "Anyone with this key sees what you see in Ally admin, conversations included. Keep it on one computer and revoke it when you're done.",
     keyLabel: "Key name",
     keyPlaceholder: "e.g. My laptop, or Cloud",
     createKey: "Create key",
@@ -19294,7 +19342,7 @@ export const en = {
     targetHelp: {
       "claude-code": [
         "Run this once in a terminal. Claude Code then has the tools in every folder, in the terminal and in the desktop app.",
-        "Already connected the Context Library, Product Manual, Roleplay Lab or Blog with their own keys? Remove those servers, or Claude Code lists each tool twice.",
+        "Still have the Context Library, Product Manual, Roleplay Lab or Blog connected with their own keys? Remove those servers: their keys no longer work.",
       ],
       cloud: [
         "For coding from the Claude app with your computer off. At claude.ai/code, open your cloud environment's settings and paste these into Environment variables.",
@@ -19313,6 +19361,9 @@ export const en = {
     keysEmpty: "No keys yet.",
     keyMeta: (prefix: string) => `${prefix}…`,
     canWriteLab: "writes to the Lab's wisdom store",
+    canChangeAdmin: "makes changes in Ally admin",
+    expires: (date: string) => `Expires ${date}`,
+    expired: "Expired: make a new key",
     lastUsed: (when: string) => `Last used ${when}`,
     neverUsed: "Never used",
     revoke: "Revoke",

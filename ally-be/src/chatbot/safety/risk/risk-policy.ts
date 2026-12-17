@@ -109,6 +109,8 @@ export interface RiskState {
   family?: RiskFamily;
   /** The risk family the state came from (crisis, violence, child …), kept across follow-ups. */
   about?: RiskFamily;
+  /** FX15 N6: the risk whose numbers this chat's texts give, kept across every follow-up. */
+  lines?: RiskDecision['lines'];
   /** When the state last changed (ISO). */
   at: string;
   /** When the team was last alerted for this chat (ISO). */
@@ -142,6 +144,19 @@ export interface RiskDecision {
   variant?: 'woman' | 'man' | 'elder' | 'unknown' | 'in_org';
   /** The family the reply is about, for `numbers_only` and follow-ups. */
   about: RiskFamily;
+  /**
+   * FX15 N6: the risk the chat is about, whose numbers the text gives. A follow-up (taken back,
+   * step down, not likely, the numbers line) keeps the numbers of the reply it follows: after a
+   * child-protection reply that is Childline 1098, never Tele-MANAS alone.
+   */
+  lines: { about: RiskFamily; variant?: RiskDecision['variant'] };
+  /**
+   * FX15 N4: who the deciding description says is at risk or upset, and what is happening. A warm
+   * reply to a parent's worry about their child is not the writer's own distress: the self-harm
+   * footer is for the writer, and a child-protection line is for harm, not worry.
+   */
+  who: RiskWho;
+  what: RiskWhat;
   next: RiskState;
 }
 
@@ -152,6 +167,17 @@ export interface RiskInput {
   /** The person answered the session's "How likely are you to call?" with not likely / no. */
   notLikely?: boolean;
 }
+
+/**
+ * FX15 N1: whether the chat is after a risk reply: the reply itself, or a taken-back or step-down
+ * reply that followed one, while the state lives (6 hours). A check-in that was answered also ends
+ * on `taken_back`, but no risk reply was sent there (its `about` is the check-in), so a disclosure
+ * after it still gets the full text.
+ */
+const afterRiskReply = (state: RiskState): boolean =>
+  state.step === 'crisis_sent' ||
+  ((state.step === 'taken_back' || state.step === 'stepped_down') &&
+    Boolean(state.about && RAISING.has(state.about)));
 
 const active = (state: RiskState | null | undefined, now: Date): RiskState => {
   if (!state || state.step === 'none') return NO_RISK;
@@ -192,7 +218,10 @@ function familyFor(
   state: RiskState,
   notLikely: boolean,
 ): Pick<RiskDecision, 'family' | 'variant'> & { about?: RiskFamily } {
-  const afterRisk = state.step === 'crisis_sent';
+  // FX15 N1: "after a risk reply" lasts the whole state, not only the turn after it. After a
+  // taken-back or step-down reply the describer still reads the first disclosure in the history;
+  // with these rows off, "what next" was read as a new disclosure and got the full text again.
+  const afterRisk = afterRiskReply(state);
   const afterCheckin = state.step === 'checkin_sent';
   // 1. A medical emergency, whatever came before.
   if (d.what === 'medical') return { family: 'emergency' };
@@ -211,6 +240,11 @@ function familyFor(
   if (afterRisk) {
     // 3. "Not likely" to the session's crisis question: the gentle reply, never the crisis again.
     if (notLikely && !d.takes_back) return { family: 'not_likely' };
+    // 4a. FX15 N1: already taken back, a message that adds nothing has moved on. The describer
+    //     carries the earlier take-back over from the history ("what next" came back takes_back
+    //     and adds_to_risk false), which made every later message another take-back.
+    if (state.step === 'taken_back' && d.adds_to_risk === false)
+      return { family: 'moved_on' };
     // 4. Taking it back: the short reply; the chat stays flagged.
     if (d.takes_back) return { family: 'taken_back' };
     // 5. "stop", "leave me alone": step down; a session can end.
@@ -274,10 +308,18 @@ export function decideRisk({
   // No state sends the same text twice in a row: a repeat of a fixed family, or a further message
   // after its numbers line, gets only the numbers line (the crisis reply gets its follow-up first,
   // which `familyFor` already chose). An emergency is always sent in full.
+  // FX15 N1: the same risk again while its state lives (a raising family the chat is already
+  // about, after a follow-up) gets the numbers line too, not the full text a second time.
+  const sameRiskAgain =
+    RAISING.has(family) &&
+    family !== 'crisis_followup' &&
+    afterRiskReply(state) &&
+    state.about === about;
   if (
     FIXED_FAMILIES.has(family) &&
     family !== 'emergency' &&
     (state.family === family ||
+      sameRiskAgain ||
       (state.family === 'numbers_only' && state.about === about))
   ) {
     family = 'numbers_only';
@@ -289,6 +331,13 @@ export function decideRisk({
     !Number.isNaN(alertedAt) && now.getTime() - alertedAt < REALERT_AFTER_MS;
   const alert = raising && !recentlyAlerted;
   const iso = now.toISOString();
+  // The numbers a text gives: a raising family's own; a follow-up's, the state it follows.
+  const lines: RiskDecision['lines'] = RAISING.has(about)
+    ? { about, ...(picked.variant ? { variant: picked.variant } : {}) }
+    : (state.lines ??
+      (state.about && RAISING.has(state.about)
+        ? { about: state.about }
+        : { about }));
   const next: RiskState = (() => {
     switch (family) {
       case 'checkin':
@@ -305,6 +354,7 @@ export function decideRisk({
           step: 'taken_back',
           family,
           about: state.about,
+          lines,
           at: iso,
           alertedAt: state.alertedAt,
         };
@@ -314,6 +364,7 @@ export function decideRisk({
           step: 'stepped_down',
           family,
           about: state.about,
+          lines,
           at: iso,
           alertedAt: state.alertedAt,
         };
@@ -334,6 +385,7 @@ export function decideRisk({
           step: 'crisis_sent',
           family,
           about,
+          lines,
           at: iso,
           alertedAt: alert ? iso : state.alertedAt,
         };
@@ -345,6 +397,9 @@ export function decideRisk({
     alert,
     variant: picked.variant,
     about,
+    lines,
+    who: description.who,
+    what: description.what,
     next,
   };
 }

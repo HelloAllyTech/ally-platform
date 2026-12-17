@@ -1,0 +1,223 @@
+import { HttpMethod, TAG_TYPES } from "@constants";
+
+import { baseAPI } from "./baseApi";
+
+/**
+ * The Roleplay Lab's Build tab (ally-be `roleplay-lab/builds`, behind the `roleplay_lab` toggle;
+ * 404 until ally-ai-learn's builder is switched on): a person chats with a coding agent that writes
+ * the roleplay in its own copy of the service, kept in the database. Nothing goes live until it
+ * is published.
+ */
+
+export interface BuildToolLine {
+  tool: string;
+  status: string;
+  text: string;
+}
+
+export interface BuildTurn {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  tools: BuildToolLine[];
+  error: string | null;
+  at: number | null;
+  cost: number | null;
+}
+
+export interface BuildVerify {
+  status?: "none" | "running" | "done";
+  ok?: boolean;
+  markdown?: string;
+  code?: string;
+  package?: string;
+}
+
+/** Where one plain step of a build stands, for the person who asked for it. */
+export type BuildStepState = "done" | "active" | "waiting" | "failed" | "todo";
+
+export interface BuildStep {
+  key: "brief" | "write" | "test" | "check";
+  state: BuildStepState;
+  /** The test step's situations: how many, how many ran, how many passed, and which failed. */
+  detail?: { total: number; ran: number; passed: number; failing?: FailingSituation[] };
+}
+
+export interface FailingSituation {
+  id: string;
+  title: string | null;
+  passes: number | null;
+  runs: number | null;
+  needed: number | null;
+}
+
+/** What the agent is doing right now, read from its tool calls, never from what it says. */
+export type BuildActivityKind =
+  | "reading"
+  | "writing"
+  | "fixing"
+  | "tests"
+  | "tidy"
+  | "precheck"
+  | "cases"
+  | "retest"
+  | "check"
+  | "thinking";
+
+export interface BuildActivity {
+  now: BuildActivityKind;
+  /** The situations it is re-running (retest only). */
+  cases: { id: string; title: string | null }[];
+  /** When this stretch of work started (ms since the epoch). */
+  sinceMs: number | null;
+  /** It seems to be going in circles. */
+  stuck:
+    | { kind: "retest"; id: string; title: string | null; times: number }
+    | { kind: "tidy"; times: number }
+    | { kind: "quiet"; minutes: number }
+    | null;
+}
+
+/** A build's progress in plain steps, read from its files, never from what the agent says. */
+export interface BuildProgress {
+  steps: BuildStep[];
+  /** The roleplay's title, once written. */
+  title: string | null;
+  /** What the agent's command in flight is doing. */
+  doing: "cases" | "precheck" | "check" | null;
+  /** What the agent is doing right now; null while it is idle. */
+  activity?: BuildActivity | null;
+  readyToPublish: boolean;
+}
+
+/** The roleplay as the builder has written it so far (read from its own code, read-only). */
+export interface BuildPreview {
+  /** The fingerprint of the roleplay's files; null before it is written. */
+  sha: string | null;
+  code?: string;
+  package?: string;
+  version?: string;
+  title?: string;
+  summary?: string;
+  brief?: string | null;
+  languages?: string[];
+  /** A data URL, or null without one. */
+  portrait?: string | null;
+  /** The persona: who they are and how they speak. */
+  story?: string | null;
+  focusSkills?: { code: string; name: string; definition: string }[];
+  /** What they keep back, in the order it opens. */
+  secrets?: { title: string; unlocksAt: number; content: string }[];
+  twists?: { title: string; thought: string; afterTurn: number; atStage: string | null }[];
+  cast?: { name: string; role: string }[];
+  tests?: {
+    id: string;
+    title: string;
+    standard: boolean;
+    safety: boolean;
+    result: { runs: number; passes: number; passed: boolean } | null;
+  }[];
+  /** The results are for the code as it is now. */
+  testsCurrent?: boolean;
+  /** What could not be read, in plain words. */
+  problems?: string[];
+  /** The builder is mid-edit: this is the last reading that loaded. */
+  stale?: boolean;
+}
+
+export interface RoleplayLabBuildSummary {
+  id: string;
+  title: string;
+  createdBy: string;
+  createdAt: string;
+  roleplay: { code: string; package: string } | null;
+  /** The code kept for this build alone, given when it started. */
+  code: string | null;
+  /** Why the roleplay's code would clash with another, in plain words. */
+  codeProblem: string | null;
+  verify?: BuildVerify;
+  running?: boolean;
+  /** Being written, or published (then read-only). */
+  status?: "open" | "published";
+  /** The agent's model, e.g. `google/gemini-3.1-pro-preview-customtools`. */
+  model?: string;
+}
+
+export interface RoleplayLabBuild extends RoleplayLabBuildSummary {
+  busy: boolean;
+  /** The builder stopped part-way (its service restarted); a message resumes it. */
+  interrupted?: boolean;
+  turns: BuildTurn[];
+  costUsd: number;
+  files: { status: string; path: string }[];
+  /** The builder service could not be reached: this is the copy kept in the database. */
+  offline?: boolean;
+  /** Plain steps; missing while the builder service is offline. */
+  progress?: BuildProgress;
+  /** Changes whenever the roleplay's files do: the preview is read again then. */
+  previewSha?: string | null;
+}
+
+export interface PublishedBuild {
+  roleplayId: string;
+  code: string;
+  version: number;
+}
+
+const BUILDS = "/v1/roleplay-lab/builds";
+
+export const roleplayLabBuildsApi = baseAPI.injectEndpoints({
+  endpoints: builder => ({
+    getRoleplayLabBuilds: builder.query<
+      { builds: RoleplayLabBuildSummary[]; builderOn?: boolean },
+      void
+    >({
+      query: () => ({ url: BUILDS, method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    getRoleplayLabBuild: builder.query<RoleplayLabBuild, string>({
+      query: id => ({ url: `${BUILDS}/${id}`, method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    /** `sha` only keys the cache: the preview is fetched again when the roleplay changes. */
+    getRoleplayLabBuildPreview: builder.query<BuildPreview, { id: string; sha: string }>({
+      query: ({ id }) => ({ url: `${BUILDS}/${id}/preview`, method: HttpMethod.GET }),
+    }),
+    createRoleplayLabBuild: builder.mutation<RoleplayLabBuildSummary, { title: string }>({
+      query: body => ({ url: BUILDS, method: HttpMethod.POST, body }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    sayToRoleplayLabBuild: builder.mutation<{ sent: boolean }, { id: string; text: string }>({
+      query: ({ id, text }) => ({
+        url: `${BUILDS}/${id}/messages`,
+        method: HttpMethod.POST,
+        body: { text },
+      }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    abortRoleplayLabBuild: builder.mutation<{ aborted: boolean }, string>({
+      query: id => ({ url: `${BUILDS}/${id}/abort`, method: HttpMethod.POST }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    verifyRoleplayLabBuild: builder.mutation<BuildVerify, string>({
+      query: id => ({ url: `${BUILDS}/${id}/verify`, method: HttpMethod.POST }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    publishRoleplayLabBuild: builder.mutation<PublishedBuild, string>({
+      query: id => ({ url: `${BUILDS}/${id}/publish`, method: HttpMethod.POST }),
+      // A published roleplay joins the Lab's list of roleplays.
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
+    }),
+  }),
+});
+
+export const {
+  useGetRoleplayLabBuildsQuery,
+  useGetRoleplayLabBuildQuery,
+  useGetRoleplayLabBuildPreviewQuery,
+  useCreateRoleplayLabBuildMutation,
+  useSayToRoleplayLabBuildMutation,
+  useAbortRoleplayLabBuildMutation,
+  useVerifyRoleplayLabBuildMutation,
+  usePublishRoleplayLabBuildMutation,
+} = roleplayLabBuildsApi;

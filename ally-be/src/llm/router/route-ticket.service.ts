@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { usageContext } from 'src/billing/context/usage-context';
 import { LoggerService } from 'src/logger/logger.service';
 import { BenchRoute, currentBenchRoute } from './bench-route.context';
-import { ModelRouterSettingsService } from './model-router-settings.service';
+import {
+  ModelRouterSettingsService,
+  ownAllowlist,
+} from './model-router-settings.service';
 import {
   allowedModelsFor,
   isAllowedOwnModel,
@@ -14,6 +17,12 @@ import {
   routerJob,
 } from './router-table.constants';
 import { PrivacyLevel, RouteTicket } from './router.types';
+import {
+  resolveSafetyModels,
+  resolveTicketParts,
+} from './recipe/recipe-resolve';
+import { currentRecipeOverride } from './recipe/recipe.context';
+import { recipeEnabled } from './recipe/recipe-switch';
 
 /** The header ally-ai's router reads. */
 export const ROUTE_TICKET_HEADER = 'X-Ally-Route';
@@ -36,20 +45,39 @@ export class RouteTicketService {
     const bench = currentBenchRoute();
     if (bench) return this.benchTicket(bench, chatbotId);
     if (!this.settings.enabled()) return null;
-    const state = await this.settings.routing();
-    if (!state.routerEnabled) return null;
-    const jobsOn = state.jobsOn;
+    const botId = chatbotId ?? usageContext.current()?.chatbotId ?? null;
+    const [state, ownKey] = await Promise.all([
+      this.settings.routing(),
+      // MESH2: an account paying with its own key routes its choosable jobs on that key, even
+      // before Ally's own key is set.
+      // A hand-built settings stub without MESH2 means no own key, as before.
+      typeof (this.settings as Partial<ModelRouterSettingsService>)
+        .ownKeyFor === 'function'
+        ? this.settings.ownKeyFor(
+            botId,
+            usageContext.current()?.payerAccountId ?? null,
+          )
+        : null,
+    ]);
+    if (!state.routerEnabled && !ownKey) return null;
+    const jobsOn = state.routerEnabled ? state.jobsOn : new Set<string>();
+    const ownJobs = ownKey
+      ? ROUTER_TABLE.filter(
+          (job) =>
+            job.runtime === 'ally-ai' &&
+            job.path === 'openrouter' &&
+            builderMayChoose(job),
+        ).map((job) => job.id)
+      : [];
     const aiJobs = ROUTER_TABLE.filter(
       (job) =>
         job.runtime === 'ally-ai' &&
         job.path === 'openrouter' &&
-        jobsOn.has(job.id),
+        (jobsOn.has(job.id) || ownJobs.includes(job.id)),
     );
     if (!aiJobs.length) return null;
 
-    const bot = await this.settings.bot(
-      chatbotId ?? usageContext.current()?.chatbotId ?? null,
-    );
+    const bot = await this.settings.bot(botId);
     const privacy = bot?.privacy ?? PrivacyLevel.STANDARD;
     const direct = state.sendAllDirect;
     const unavailable = state.unavailable ?? {
@@ -67,8 +95,10 @@ export class RouteTicketService {
     };
     const models: Record<string, string> = {};
     if (bot?.modelChoice.mode === 'own') {
-      const allowlist =
-        state.allowlist ?? allowedModelsFor(bot.accountId, bot.chatbotId);
+      const allowlist = ownAllowlist(
+        state.allowlist ?? allowedModelsFor(bot.accountId, bot.chatbotId),
+        ownKey,
+      );
       for (const job of aiJobs) {
         const own = bot.modelChoice.jobs?.[job.id];
         if (
@@ -97,10 +127,47 @@ export class RouteTicketService {
         };
       }
     }
+    // MESH3: the recipe's part models (builder-choosable jobs only) and the safety models Ally
+    // staff set through the guarded path (safety jobs only, a passed and applied check only).
+    const usable = (model: string) => {
+      if (refused(model)) return false;
+      const allowlist = ownAllowlist(
+        state.allowlist ?? allowedModelsFor(bot?.accountId ?? null, botId),
+        ownKey,
+      );
+      return isAllowedOwnModel(model, allowlist);
+    };
+    const held = recipeEnabled() ? currentRecipeOverride(botId) : undefined;
+    const recipe = held?.recipe ?? bot?.recipe;
+    const parts = recipe
+      ? resolveTicketParts({
+          recipe,
+          routedJobs: aiJobs.map((job) => job.id),
+          usable,
+        })
+      : {};
+    const safety = recipe
+      ? resolveSafetyModels(
+          recipe,
+          bot?.passedSafetyChecks ?? new Set(),
+          (model) => !refused(model),
+        )
+      : {};
+    // The guarded path's crisis suite: the candidate, before any check has passed.
+    for (const [jobId, model] of Object.entries(held?.candidateSafety ?? {})) {
+      const job = routerJob(jobId);
+      if (job && (job.crisis || job.safety) && !refused(model))
+        safety[jobId] = model;
+    }
+    for (const jobId of Object.keys(safety)) {
+      if (!aiJobs.some((job) => job.id === jobId)) delete safety[jobId];
+    }
     return {
       v: 1,
       privacy,
       ...(Object.keys(models).length ? { models } : {}),
+      ...(Object.keys(parts).length ? { parts } : {}),
+      ...(Object.keys(safety).length ? { safety } : {}),
       ...(direct ? { direct: true } : {}),
       jobs: aiJobs.map((job) => job.id),
       ...(expired.length ? { expired } : {}),
@@ -108,6 +175,9 @@ export class RouteTicketService {
       ...(Object.keys(table).length ? { table } : {}),
       language: bot?.language ?? null,
       template: bot?.template ?? null,
+      ...(ownKey && ownJobs.length
+        ? { keyRef: ownKey.accountId, ownJobs }
+        : {}),
     };
   }
 

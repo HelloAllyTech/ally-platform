@@ -75,14 +75,27 @@ export function describeToolFailure(result: Record<string, any>): string {
         )
         .filter(Boolean)
     : [];
-  return clipText(
-    errors.length
-      ? `${base} ${errors.slice(0, 2).join('; ')}${
-          errors.length > 2 ? ` (+${errors.length - 2} more)` : ''
-        }`
-      : base,
-    200,
-  );
+  if (!errors.length) {
+    if (base.length <= 200) return base;
+    // Long guidance for the model, cut mid-word ("…a pass…"): its whole sentences that fit say
+    // what went wrong without the trailing advice (Ankita's test, 2026-12-16).
+    const sentences = base.match(/[^.!?]+[.!?]+(?:\s+|$)/g) ?? [];
+    let kept = '';
+    for (const sentence of sentences) {
+      if ((kept + sentence).trim().length > 200) break;
+      kept += sentence;
+    }
+    return kept.trim() || clipText(base, 200);
+  }
+  const listed = `${errors.slice(0, 2).join('; ')}${
+    errors.length > 2 ? ` (+${errors.length - 2} more)` : ''
+  }`;
+  const full = `${base} ${listed}`;
+  if (full.length <= 300) return full;
+  // The message is often long guidance for the model: past its first sentence it pushed the
+  // errors themselves off the line, and the trainer saw only "…" (Ankita, 2026-12-15).
+  const lead = /^[^.!?]*[.!?]/.exec(base)?.[0] ?? '';
+  return clipText(`${lead.length <= 80 ? lead : ''} ${listed}`.trim(), 300);
 }
 
 /** What the receipt needs to know about an agent's tools. */

@@ -2,7 +2,7 @@
 title: Developer Setup
 tags: [contributing, setup, onboarding, environment]
 summary: How to clone all Ally repositories and start the full local development environment.
-last_reconciled: 2026-11-09
+last_reconciled: 2026-12-15
 ---
 
 # Developer Setup
@@ -78,24 +78,22 @@ The script also still prints a `:3000` "Search (Web)" line. That was the public 
 
 ## Agent Tooling — the Context Library
 
-Every Ally repo with agent wiring commits a `.mcp.json` at its root declaring the
-`context-library` MCP server — Ally's own retrieval library, which agents search on their own
-initiative whenever a product or engineering judgement comes up, while planning and while coding.
-The file carries neither an endpoint nor a credential: it reads both from two environment
-variables, `ALLY_CONTEXT_LIBRARY_URL` and `ALLY_CONTEXT_LIBRARY_KEY`. Alongside it each repo
-commits a `context-library` skill (`.claude/skills/context-library/SKILL.md`) carrying the
-retrieval technique.
+Agents reach Ally's tools for coding agents through the **Ally MCP**: one server and one key for
+the Context Library (Ally's own retrieval library, which agents search on their own initiative
+whenever a product or engineering judgement comes up, while planning and while coding), the
+Product Manual, the Roleplay Lab and the Blog. Each app directory commits a `context-library` skill
+(`.claude/skills/context-library/SKILL.md`) carrying the retrieval technique.
 
 Setup, once per engineer:
 
-1. In the admin dashboard, open **Context Library → Connect Claude Code** and create a read-only
-   key. The sheet shows both values; the key is shown once, so copy it then — and use
-   **Test connection** while it is on screen, which says whether the library answered, turned
-   the key away, or could not be reached.
-2. Export `ALLY_CONTEXT_LIBRARY_URL` and `ALLY_CONTEXT_LIBRARY_KEY` in your shell profile, then
-   start a new agent session and approve the `context-library` server when it prompts.
+1. In the admin dashboard, open your **profile menu → Connect Claude Code**, tick the tools you
+   want and create a key. It is shown once, so copy it then, and use **Test connection** while it
+   is on screen: it says whether the server answered, turned the key away, or could not be reached.
+2. Run the page's **This computer** command (`claude mcp add --scope user … ally …`): it adds the
+   `ally` server for every folder, in the terminal and the desktop app. Then start a new agent
+   session.
 
-Never commit either value. Full rule, tools and troubleshooting:
+Never commit the key. Full rule, tools and troubleshooting:
 [Working with the Context Library](planning-with-context-library.md).
 
 ## General Requirements

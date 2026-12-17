@@ -603,6 +603,62 @@ const memory = (a: unknown, b: unknown): Piece | null => {
   };
 };
 
+// MESH3: each part's model, said part by part with the approved lever sentences (TEXTS-MESH3).
+const RECIPE_PART_NAMES: Record<string, string> = {
+  knowledge: 'Knowledge',
+  bot: 'The whole bot',
+  'procedures:session': 'The session',
+  memory: 'Memory',
+  'settings:translation': 'Languages',
+  'settings:tone': 'Tone',
+};
+const RECIPE_WHEN: Record<string, string> = {
+  always: 'every time this part leads the reply',
+  hard: 'only for hard questions',
+  asked: 'only when someone asks about this part',
+};
+const recipePartName = (ref: string): string =>
+  RECIPE_PART_NAMES[ref] ?? (ref.startsWith('tables:') ? ref.slice(7) : ref);
+
+const recipe = (a: unknown, b: unknown): Piece | null => {
+  const x = isRecord(a) ? a : {};
+  const y = isRecord(b) ? b : {};
+  const xParts = isRecord(x.parts) ? x.parts : {};
+  const yParts = isRecord(y.parts) ? y.parts : {};
+  const sentences: string[] = [];
+  for (const ref of [
+    ...new Set([...Object.keys(xParts), ...Object.keys(yParts)]),
+  ]) {
+    const before = isRecord(xParts[ref]) ? xParts[ref] : {};
+    const after = isRecord(yParts[ref]) ? yParts[ref] : {};
+    const part = recipePartName(ref);
+    if (!same(before.model ?? null, after.model ?? null)) {
+      sentences.push(
+        blank(after.model)
+          ? `${part} uses the bot's default again`
+          : `Use ${String(after.model)} for ${part}`,
+      );
+    }
+    const when = RECIPE_WHEN[String(after.when ?? 'always')];
+    if (!same(before.when ?? 'always', after.when ?? 'always') && when) {
+      sentences.push(`${part}'s model writes the reply ${when}`);
+    }
+    if (
+      !same(before.steps ?? null, after.steps ?? null) &&
+      !blank(after.steps)
+    ) {
+      sentences.push(`${part} may take up to ${Number(after.steps)} steps`);
+    }
+  }
+  const xBot = isRecord(x.bot) ? x.bot : {};
+  const yBot = isRecord(y.bot) ? y.bot : {};
+  if (!same(xBot.time_s ?? null, yBot.time_s ?? null) && !blank(yBot.time_s)) {
+    sentences.push(`Replies within ${Number(yBot.time_s)} seconds`);
+  }
+  if (!sentences.length) return null;
+  return { change: '', whole: sentences.join('. '), complete: true };
+};
+
 // Good Bots phase 5: Feedback from people, part by part; cleared, it says what that means.
 // COPY: needs approval
 const FEEDBACK_AS_BEFORE =
@@ -985,6 +1041,9 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
     },
   },
   audienceAge: { speech: { kind: 'choice', labels: AGES } },
+  aboutChildren: {
+    speech: { kind: 'toggle', on: 'about children', off: 'not about children' },
+  },
   // Good Bots phase 5: "Age check: Asks their age: off → on; Minimum age: 16 years".
   ageCheck: {
     speech: {
@@ -1101,7 +1160,36 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
     label: 'Safety pack',
     speech: { kind: 'choice', labels: PACKS },
   },
+  // MESH2: AI and costs. The two limits are secret (`secret` on the field): only "changed".
+  privacyLevel: {
+    speech: {
+      kind: 'choice',
+      labels: { strict: 'Strict', standard: 'Standard', open: 'Open' },
+    },
+  },
+  modelChoice: {
+    speech: {
+      kind: 'custom',
+      say: (a, b) => ({
+        change: `${modelChoiceName(a)} → ${modelChoiceName(b)}`,
+        complete: true,
+      }),
+    },
+  },
+  // MESH3: one part's model, when and steps; the card names the part, the History says it changed.
+  recipe: { speech: { kind: 'custom', say: recipe } },
+  botMonthlyCap: { speech: { kind: 'number', unit: 'dollars' } },
+  conversationCap: { speech: { kind: 'number', unit: 'dollars' } },
 };
+
+/** MESH2: "Standard" (Ally picks) or "Choose my own", as the AI and costs card says. */
+function modelChoiceName(value: unknown): string {
+  const mode =
+    value && typeof value === 'object'
+      ? (value as { mode?: unknown }).mode
+      : value;
+  return mode === 'own' ? 'Choose my own' : 'Standard';
+}
 
 /** The registry fields this file says in words (for the guard test). */
 export const DESCRIBED_FIELDS: readonly string[] = Object.keys(FIELDS);

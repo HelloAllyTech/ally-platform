@@ -22,8 +22,11 @@ import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import {
   ReleaseLabRoleplayDto,
   SetLabReleaseAudienceDto,
+  SetLabReleaseDebriefDto,
   SetLabReleaseOrganizationsDto,
+  SignOffLabRoleplayDto,
 } from '../dto/roleplay-lab-release.dto';
+import { LabSignoffView } from '../type/roleplay-lab-release.types';
 import {
   LabAudienceView,
   LabReleaseHistoryItem,
@@ -61,6 +64,34 @@ export class RoleplayLabReleaseController {
   })
   overview(): Promise<{ roleplays: LabReleaseOverviewItem[] }> {
     return this.releases.overview();
+  }
+
+  @READ()
+  @Get('signoffs/:roleplayId')
+  @ApiOperation({
+    summary: 'Every staff sign-off on a Lab roleplay, newest first',
+  })
+  signoffs(
+    @Param('roleplayId') roleplayId: string,
+  ): Promise<{ signoffs: LabSignoffView[] }> {
+    return this.releases.signoffHistory(roleplayId.slice(0, 80));
+  }
+
+  /**
+   * Any staff with Lab access may sign (decision 1): the Lab toggle and system
+   * access, no clinical or scenario permission.
+   */
+  @READ()
+  @Post('signoffs')
+  @ApiOperation({
+    summary:
+      'Staff sign-off on the story version the Lab runs now (refused until every automated check passes for it)',
+  })
+  signOff(
+    @Body() dto: SignOffLabRoleplayDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<LabSignoffView> {
+    return this.releases.signOff(user.id, dto);
   }
 
   @READ()
@@ -120,6 +151,20 @@ export class RoleplayLabReleaseController {
     @CurrentUser() user: TokenUser,
   ): Promise<LabAudienceView> {
     return this.releases.setAudience(user.id, scenarioId, tenantId, dto);
+  }
+
+  @WRITE()
+  @Put(':scenarioId/debrief')
+  @ApiOperation({
+    summary:
+      'Whether counselors get a debrief after their call (the debrief engine’s own switches still apply)',
+  })
+  setDebrief(
+    @Param('scenarioId', ParseIntPipe) scenarioId: number,
+    @Body() dto: SetLabReleaseDebriefDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<LabReleaseView> {
+    return this.releases.setDebrief(user.id, scenarioId, dto.debrief);
   }
 
   @WRITE()

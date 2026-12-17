@@ -303,6 +303,10 @@ export class AppConfigService {
     return {
       apiUrl: this.configService.get<string>('AI_SERVICE_API_URL'),
       learnApiUrl: this.configService.get<string>('AI_LEARN_SERVICE_API_URL'),
+      // The Roleplay Lab's builder service, when it runs apart from ally-ai-learn
+      // (its own machine in production); unset, ally-ai-learn's own API.
+      roleplayLabBuilderUrl:
+        this.configService.get<string>('ROLEPLAY_LAB_BUILDER_URL') || undefined,
       sentenceCompletionRequired:
         this.configService.get<string>('SENTENCE_COMPLETION_REQUIRED') ===
         'true',
@@ -1124,6 +1128,15 @@ export class AppConfigService {
    * a different label from Debrief's, so neither gateway accepts the other's tokens. Never leaves
    * ally-be.
    */
+  /**
+   * Product Hub chunk 13g G2: run the PM Agent's LangGraph port in shadow after each finished
+   * TypeScript PM Agent run, and store the comparison. Off unless exactly `true`; the TS agent
+   * is unchanged either way.
+   */
+  get pmAgentShadowEnabled(): boolean {
+    return this.configService.get<string>('PM_AGENT_SHADOW_ENABLED') === 'true';
+  }
+
   get agentGatewaySecret(): string {
     return this.configService.get<string>('AGENT_GATEWAY_SECRET', '');
   }

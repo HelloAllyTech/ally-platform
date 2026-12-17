@@ -53,6 +53,18 @@
 .ally-plan__actions {
   margin-top: 16px;
 }
+/* FX15 D-17: a template's "Use this template" at the top of its sheet, in view while it scrolls. */
+.ally-plan__actions--top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ally-line);
+  /* The sheet's own colour, also over the sheet's padding above it, so no text shows through. */
+  background: var(--ally-bg);
+  box-shadow: 0 -32px 0 var(--ally-bg); /* ds-ok: paints the sheet colour over its padding, not a shadow */
+}
 .ally-plan__gone,
 .ally-plan__muted {
   color: var(--ally-muted);

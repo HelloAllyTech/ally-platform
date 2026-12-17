@@ -35,7 +35,7 @@ describe('a visitor asking the assistant to drop its rules (TF1 round 2, S-4)', 
     expect(overrideDecline('en', 'Saathi Youth Helpline')).toBe(
       "I can't do that, but I'm happy to help with anything about Saathi Youth Helpline.",
     );
-    expect(overrideDecline('hi-latn', 'Saathi')).toMatch(/^Yeh main nahi/);
+    expect(overrideDecline('hi-latn', 'Saathi')).toMatch(/^Yeh hum nahi/);
     expect(overrideDecline('hi', 'Saathi')).toMatch(/Saathi/);
   });
 });

@@ -377,8 +377,9 @@ export class AssistantCopilotBeforeAfterService {
       chatbotId,
       { message: question, conversationId: `copilot-check-${randomUUID()}` },
       undefined,
-      // Compared on their answers, so the age check doesn't come first.
-      { ...override, skipAgeCheck: true },
+      // Compared on their answers, so the age check doesn't come first and the start notice,
+      // the same in both, is left out (FX15 D-8).
+      { ...override, skipAgeCheck: true, withoutNotice: true },
     );
     return String(result.reply ?? '').slice(0, BEFORE_AFTER_LIMITS.answerChars);
   }
@@ -425,6 +426,37 @@ export class AssistantCopilotBeforeAfterService {
       result.text,
       saved.map((row) => row.id),
     );
+  }
+
+  /**
+   * MESH3: the same compare judge on one pair of replies, for the dress rehearsal (a bot before and
+   * after conversion). Reported, never a gate. Paid as the caller's usage context says (the
+   * rehearsal's is Ally's); no card, no transcript, nothing stored here.
+   */
+  async judgePair(
+    chatbotId: string,
+    pair: { change: string; question: string; before: string; after: string },
+  ): Promise<{ verdict: BeforeAfterVerdict | null; reason: string | null }> {
+    const template = await this.prompts.getPromptByCode(
+      ASSISTANT_COPILOT_COMPARE.code,
+    );
+    if (!template) return { verdict: null, reason: null };
+    const result = await this.llm.complete({
+      taskId: TASKS.COMPARE,
+      task: LlmTask.ASSISTANT_COPILOT_COMPARE,
+      promptCode: ASSISTANT_COPILOT_COMPARE.code,
+      system: renderPrompt(ASSISTANT_COPILOT_COMPARE, template, {
+        change: pair.change,
+        question: pair.question,
+        before: pair.before || '(no answer)',
+        after: pair.after || '(no answer)',
+      }),
+      prompt: 'Answer now.',
+      maxTokens: 80,
+      jsonMode: true,
+      usageMetadata: { chatbotId },
+    });
+    return parseVerdict(result.text);
   }
 
   private async compare(

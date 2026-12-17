@@ -198,6 +198,31 @@ const MARATHI_WORDS = new Set([
   'पहिल्या',
 ]);
 
+/** Whether a message says its language itself, without a stored locale (not a number, a name or a tap). */
+export function hasOwnLanguage(text: string): boolean {
+  return replyLanguageOf(text, null) === replyLanguageOf(text, 'hi');
+}
+
+/**
+ * FX15 B-C6: the message whose language this turn goes by. The message itself when it has a
+ * language of its own; otherwise (a phone number, a name, "ok", a tap) the person's last earlier
+ * message that had one, so a Hinglish chat stays Hinglish. Read per message alone, a number fell
+ * back to the model's tag, which says `hi` for Hinglish too, and the card turned Devanagari.
+ * Sessions keep the same rule in their own state (RX1 D1).
+ */
+export function languageSource(
+  text: string,
+  history: ReadonlyArray<{ role: string; content?: string | null }> = [],
+): string {
+  if (hasOwnLanguage(text)) return text;
+  for (let at = history.length - 1; at >= 0; at--) {
+    const turn = history[at];
+    if (turn.role === 'user' && turn.content && hasOwnLanguage(turn.content))
+      return turn.content;
+  }
+  return text;
+}
+
 /**
  * RX1 B7: the language of the buttons and cards under a reply (Confirm, Change, Cancel…), not of
  * crisis or other fixed replies, which keep `replyLanguageOf`.

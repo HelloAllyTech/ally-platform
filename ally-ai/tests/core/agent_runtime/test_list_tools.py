@@ -322,6 +322,30 @@ class TestFind:
             "to the team)" in llm.calls[1]["prompt"]
         )
 
+    @pytest.mark.asyncio
+    async def test_nothing_named_with_the_words_shows_what_fits_the_rest(
+        self, run_lists
+    ):
+        # FX15 B-C1: "workshops coming up" — no entry is named "workshop"; ally-be
+        # returns what fits from now, marked, and the agent offers those.
+        unworded = {
+            **FOUND,
+            "result": {**FOUND["result"], "total": 2, "without_words": True},
+        }
+        gateway = FakeGateway(unworded)
+        llm = FakeLLM(
+            find(name_contains="workshop", starts_at_from="2026-11-19T00:00:00+05:30"),
+            reply("answer", "Thursday 11:00 is on.", citations=[1]),
+        )
+        with patch(f"{CONVERSATION}.generate_structured", llm):
+            state = await run_lists(gateway=gateway)
+        assert state["tool_calls"][0]["without_words"] is True
+        assert (
+            "- `find_slots`: no entry named with those words; what fits the rest of "
+            "what they asked → passages 1–2 (say none is named that, then offer the "
+            "ones that match what they meant)" in llm.calls[1]["prompt"]
+        )
+
 
 class TestWrites:
     @pytest.mark.asyncio

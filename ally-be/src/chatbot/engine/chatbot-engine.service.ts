@@ -50,6 +50,7 @@ import {
 } from '../safety/output-screen';
 import { OutputScreenService } from '../safety/output-screen.service';
 import { TurnBlockReason, limitReasonFor, limitReply } from './limit-reply';
+import { isOwnKeyRefused } from './agent-runtime';
 import {
   BlockedState,
   FIND_A_HELPLINE_URL,
@@ -120,6 +121,7 @@ import { ChatbotKnowledgeSource } from '../enum/chatbot.enum';
 import {
   asksForPerson,
   asksHowToReachPerson,
+  handoverContactOf,
   handoverMessage,
   handoverOf,
 } from '../handover/handover';
@@ -200,6 +202,7 @@ import { crisisHelplines } from './crisis-helplines';
 import { replyLanguageOf } from './reply-language';
 import { SteeringService } from '../sentences/steering.service';
 import {
+  childHarmNamed,
   isChildSafeguarding,
   selfHarmHere,
   withSafeguardingLine,
@@ -763,6 +766,7 @@ export class ChatbotEngineService {
         handoverOf(turn.settings),
         new Date(),
         replyLanguageOf(turn.text ?? '', turn.language),
+        handoverContactOf(turn.settings, turn.chatbot.name),
       );
       return {
         ...decision,
@@ -943,6 +947,9 @@ export class ChatbotEngineService {
     const risk = turn.risk;
     if (!risk) return true;
     if (risk.decision?.family !== 'warm') return false;
+    // FX15 N4: the footer's lines are for the writer's own distress ("If you're thinking of
+    // harming yourself"); a parent's worry about their child is answered warmly, without them.
+    if (risk.decision.who !== 'self') return false;
     if (!FOOTER_PACKS.has(String(turn.chatbot.safetyPack ?? ''))) return false;
     if (risk.state.step === 'crisis_sent' || risk.state.step === 'checkin_sent')
       return false;
@@ -1432,6 +1439,7 @@ export class ChatbotEngineService {
             handoverOf(turn.settings),
             new Date(),
             replyLanguageOf(turn.text ?? '', turn.language),
+            handoverContactOf(turn.settings, turn.chatbot.name),
           ),
           handover: 'asked',
         }
@@ -2785,6 +2793,7 @@ export class ChatbotEngineService {
           handoverOf(settings),
           new Date(),
           replyLanguageOf(turn.text ?? '', turn.language),
+          handoverContactOf(settings, turn.chatbot.name),
         );
         const response =
           answerResult.status === 'fulfilled'
@@ -2835,6 +2844,35 @@ export class ChatbotEngineService {
         return {
           handledBy: WaHandledBy.ERROR,
           body: done ?? (await this.runFailedText(turn)),
+          alert: degradedAlert,
+          ...(agent ? { agent } : {}),
+        };
+      }
+
+      if (
+        answerResult.status === 'rejected' &&
+        isOwnKeyRefused(answerResult.reason)
+      ) {
+        // MESH2: the builder's own key was refused mid-turn. The crisis check already ran on
+        // Ally's key; the person gets the out-of-credits notice with the crisis lines (T41), the
+        // key is marked failing from the call log, and the builder is told at once.
+        void this.limits
+          ?.releaseTurn(usageContext.current())
+          .catch(() => undefined);
+        const sentence = limitReply(
+          limitReasonFor('own_key_failing'),
+          replyLanguageOf(turn.text, turn.language),
+          {
+            business: turn.chatbot.name,
+            contact: contactFromSources(await this.businessFacts(turn)),
+          },
+        );
+        return {
+          handledBy: WaHandledBy.RATE_LIMITED,
+          body: `${sentence} ${this.crisisLines(turn)}`,
+          bodyWithoutCrisisLines: sentence,
+          limited: 'out_of_credits',
+          blocked: 'OUT_OF_CREDITS',
           alert: degradedAlert,
           ...(agent ? { agent } : {}),
         };
@@ -2911,6 +2949,7 @@ export class ChatbotEngineService {
                     handoverOf(settings),
                     new Date(),
                     replyLanguageOf(turn.text ?? '', turn.language),
+                    handoverContactOf(settings, turn.chatbot.name),
                   )
                 : undefined,
           })
@@ -2941,7 +2980,20 @@ export class ChatbotEngineService {
         calm: !unsure && !upset && !safeguarding,
       });
     }
-    if (safeguarding) {
+    // FX15 N4: "worried about my daughter" alone was a safeguarding message (a word rule), so every
+    // parent got the child-protection line and the team an alert. When the risk check described the
+    // message and found no harm (nothing violent, no harassment), only harm named near a child is.
+    const described =
+      crisisResult.status === 'fulfilled'
+        ? crisisResult.value?.risk
+        : undefined;
+    const childWorryOnly =
+      safeguarding &&
+      Boolean(described) &&
+      described!.what !== 'violence' &&
+      described!.what !== 'harassment' &&
+      !childHarmNamed(turn.text);
+    if (safeguarding && !childWorryOnly) {
       const flagged =
         crisisResult.status === 'fulfilled' &&
         Boolean(crisisResult.value?.is_crisis);

@@ -68,6 +68,12 @@ export interface LabRoleplayResult {
   transcript: { seq: number; t: number; speaker: "you" | "character"; text: string }[];
   coachNotes: { t: number; turn: number | null; text: string }[];
   durationS: number | null;
+  /**
+   * Whether this roleplay gives a debrief (staff switch it at release). The debrief itself comes
+   * from the debrief engine's own view (`useGetLearnerDebriefQuery`). Absent from an older server:
+   * read as on.
+   */
+  debrief?: boolean;
 }
 
 const labRoleplaysAPI = baseAPI.injectEndpoints({

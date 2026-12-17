@@ -223,17 +223,25 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       );
     }
     return {
-      // Only `manual` rows for now: `agent` rows join with the generator's own kind and title.
+      // Chunk 13g: `agent` rows (a draft the Hub agent wrote) join, with no creator.
       owner: owner
-        .filter((r) => r.origin === 'manual' && r.ideaState === 'in_interview')
+        .filter(
+          (r) =>
+            (r.origin === 'manual' && r.ideaState === 'in_interview') ||
+            (r.origin === 'agent' && !!r.generatedDraftId),
+        )
         .map((r) => ({
           id: r.id,
           origin: r.origin,
           ideaId: r.ideaId,
+          generatedDraftId: r.generatedDraftId,
           title: r.title,
           round: r.round,
           since: r.submittedAt,
-          from: { userId: r.ownerUserId, name: r.ownerName },
+          from:
+            r.origin === 'agent'
+              ? null
+              : { userId: r.ownerUserId, name: r.ownerName },
           earlierFeedback: earlier.get(r.id)?.feedback ?? null,
         })),
       assigned: assigned.map((r) => ({

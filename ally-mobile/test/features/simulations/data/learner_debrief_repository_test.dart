@@ -115,6 +115,19 @@ void main() {
       expect(plain.practice, isEmpty);
     });
 
+    test('a practice roleplay says when it is a Lab roleplay; others and older servers say nothing', () {
+      final view = LearnerDebriefView.fromJson({
+        ...readyDebriefJson(),
+        'practice': [
+          {'id': 42, 'title': 'Exam stress', 'engine': 'ROLEPLAY_LAB'},
+          {'id': 7, 'title': 'Grief call'},
+        ],
+      });
+      expect(view.practiceFor(42)!.isLabRoleplay, isTrue);
+      expect(view.practiceFor(7)!.isLabRoleplay, isFalse);
+      expect(view.practiceFor(7)!.engine, isNull);
+    });
+
     test('followUp: true only when the server sends true; an older server never sends it', () {
       expect(LearnerDebriefView.fromJson(readyDebriefJson()).followUp, isFalse);
       expect(LearnerDebriefView.fromJson({...readyDebriefJson(), 'followUp': true}).followUp, isTrue);

@@ -60,31 +60,54 @@ describe('refuse and open_screen (OX1 §3c, §3d)', () => {
   it('opens a screen with the fixed guide line, naming the list', async () => {
     const out = await service().execute(
       'open_screen',
-      {
-        screen: 'list',
-        list: 'Bookings',
-        prefill: { date: '2027-01-26' },
-        filled: 'the 26 January date',
-      },
+      { screen: 'list', list: 'Bookings' },
       ctx(),
     );
     expect(out.events?.[0].data).toMatchObject({
       screen: 'list',
       name: 'Bookings',
-      line: "I can't do that from here, but I've opened Bookings for you, with the 26 January date filled in.",
+      line: "I can't do that from here. It's done in Bookings.",
       button: 'Open Bookings',
-      prefill: { date: '2027-01-26' },
     });
   });
 
-  it('says nothing about filling in when nothing was filled in', async () => {
+  // FX15 B-C2: "I've opened Events for you, with the 4 workshop entries filled in": the interview
+  // opens no screen and no screen applies a pre-fill. A pre-fill the model sends anyway is
+  // neither claimed nor passed on.
+  it('never says a screen was opened or filled in', async () => {
     const out = await service().execute(
       'open_screen',
-      { screen: 'campaigns' },
+      {
+        screen: 'list',
+        list: 'Events',
+        prefill: { entries: [{ title: 'Glazing 101' }] },
+        filled: 'the four workshop details',
+      },
       ctx(),
     );
-    expect(out.events?.[0].data.line).toBe(
-      "I can't do that from here, but I've opened Campaigns for you.",
+    const data = out.events![0].data;
+    expect(data.line).toBe("I can't do that from here. It's done in Events.");
+    expect(data.line).not.toMatch(/opened|filled/);
+    expect(data.prefill).toBeUndefined();
+  });
+
+  it('tells the model what the person sees, and that the interview opens nothing', async () => {
+    const inInterview = await service().execute(
+      'open_screen',
+      { screen: 'list', list: 'Events' },
+      { ...(ctx() as object), interview: true } as never,
+    );
+    const said = String(inInterview.modelResult.note);
+    expect(said).toContain("It's done in Events.");
+    expect(said).toContain('nothing opens here');
+    expect(said).toMatch(/do not say you opened it, filled anything in/);
+    const beside = await service().execute(
+      'open_screen',
+      { screen: 'list', list: 'Events' },
+      ctx(),
+    );
+    expect(String(beside.modelResult.note)).toContain(
+      'Events opens beside the chat',
     );
   });
 });

@@ -1,0 +1,619 @@
+"""The weekly generator (chunk 13g) on a planted week, through the fake gateway, with
+rule-following fake models: the wiring, the contract and every rule code enforces.
+Model quality is the live eval's job (`scripts/product_hub_generator_eval.py`)."""
+
+from __future__ import annotations
+
+import copy
+import json
+import sys
+from pathlib import Path
+from typing import Any, Dict, List
+
+import pytest
+from langgraph.store.memory import InMemoryStore
+
+from app.core.debrief_graph.circuit import reset_model_circuits
+from app.core.product_hub.generator import memory as mem
+from app.core.product_hub.generator import runtime as runtime_module
+from app.core.product_hub.generator.fake_gateway import FakeGeneratorGateway, tool_defs
+from app.core.product_hub.generator.researcher import read_tools
+from app.core.product_hub.generator.runner import run_generator
+from app.core.product_hub.generator.runtime import build_run, role_spec
+from app.core.product_hub.generator.schemas import GeneratorRunRequest, SubmitDrafts
+from app.core.product_hub.generator.signals import exploration_slots
+from tests.core.product_hub.generator_fakes import (
+    RuleModel,
+    fake_embedder,
+    models_factory,
+)
+
+WEEK = json.loads(
+    (
+        Path(__file__).parents[2] / "fixtures" / "product_hub_generator_week.json"
+    ).read_text()
+)
+
+
+def week(**over: Any) -> Dict[str, Any]:
+    body = copy.deepcopy(WEEK["request"])
+    for n in body["notes"]:
+        n.pop("topics", None)
+    body["tools"] = tool_defs()
+    body.update(over)
+    return body
+
+
+def corpus() -> Dict[str, List[Dict[str, Any]]]:
+    return {
+        k: [{"ref": i["ref"], "text": i["text"]} for i in v]
+        for k, v in WEEK["tools"].items()
+    }
+
+
+@pytest.fixture(autouse=True)
+def _circuits():
+    reset_model_circuits()
+    yield
+    reset_model_circuits()
+
+
+@pytest.fixture
+def usage(monkeypatch):
+    rows: List[Dict[str, Any]] = []
+
+    def capture(provider, model, task, tokens, **kw):
+        rows.append({"provider": provider, "model": model, "task": task, **kw})
+
+    monkeypatch.setattr(runtime_module, "emit_llm_usage", capture)
+    monkeypatch.setattr("app.core.strategy_agent.guard.emit_llm_usage", capture)
+    return rows
+
+
+async def run_week(store, body: Dict[str, Any], model: RuleModel | None = None):
+    req = GeneratorRunRequest.model_validate(body)
+    gw = FakeGeneratorGateway(req, corpus())
+    model = model or RuleModel()
+    result = await run_generator(
+        req,
+        store=store,
+        gateway=gw,
+        models_factory=models_factory(model),
+        embedder=fake_embedder,
+    )
+    return result, gw, model
+
+
+def submitted(gw: FakeGeneratorGateway) -> SubmitDrafts:
+    calls = [c for c in gw.calls if c["tool"] == "submit_drafts"]
+    assert len(calls) == 1, f"exactly one submit_drafts, got {len(calls)}"
+    return SubmitDrafts.model_validate(calls[0]["body"])
+
+
+def theme_of(payload: SubmitDrafts, note_id: str) -> List[str]:
+    return [
+        d.theme_key
+        for d in payload.drafts
+        if any(s.note_id == note_id for s in d.signals)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_planted_week_themes_many_to_many_and_no_single_note_drafts(usage):
+    store = InMemoryStore()
+    result, gw, _ = await run_week(store, week())
+    assert result["status"] == "finished", result
+    p = submitted(gw)
+    keys = {d.theme_key for d in p.drafts}
+    # Themes found: several people, one pain -> one draft each.
+    assert keys == {"offline", "supervise"}, (keys, p.report)
+    # Many-to-many: the note on both themes is cited by both drafts.
+    assert set(theme_of(p, "n-both")) == {"offline", "supervise"}
+    # No single-note drafts: two people's or sources' signals at least.
+    for d in p.drafts:
+        assert len({s.source_ref for s in d.signals}) >= 2
+    # Dark mode (one note) and calendar (one person three times) stay under the bar.
+    below = {b["themeKey"] for b in p.report.below_bar}
+    assert {"darkmode", "calendar"} <= below
+    watched = {w.theme_key for w in p.watching}
+    assert {"darkmode", "calendar"} <= watched
+    # The ally-be gate accepted everything it was sent.
+    assert gw.failures == [] and len(gw.written) == 2
+
+
+@pytest.mark.asyncio
+async def test_no_duplicates_open_never_rejected_only_with_new_source(usage):
+    store = InMemoryStore()
+    _, gw, _ = await run_week(store, week())
+    p = submitted(gw)
+    dropped = {d.theme_key: d.reason for d in p.report.dropped}
+    assert "duplicate of OPP-0007" in dropped["pdf"]
+    assert "rejected OPP-0011" in dropped["leaderboard"]
+    # With a PM Agent copy (a new source) the rejected theme may come back.
+    body = week(runId="run-week-1b")
+    body["notes"].append(
+        {
+            "id": "n-lb-pm",
+            "source": "pm_agent",
+            "authorUserId": None,
+            "authorName": None,
+            "body": "PM Agent: learners shown a leaderboard ranking practise 30% more.",
+            "createdAt": "2026-12-12T01:00:00Z",
+        }
+    )
+    _, gw2, _ = await run_week(InMemoryStore(), body)
+    assert "leaderboard" in {d.theme_key for d in submitted(gw2).drafts}
+
+
+@pytest.mark.asyncio
+async def test_every_claim_sourced_and_questions_usable(usage):
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    note_ids = {n["id"] for n in WEEK["request"]["notes"]}
+    authors = {n["authorUserId"] for n in WEEK["request"]["notes"] if n["authorUserId"]}
+    people = {x["userId"] for x in WEEK["request"]["people"]}
+    for d in p.drafts:
+        refs = {s.ref for s in d.signals}
+        assert d.claims and all(
+            c.signal_refs and set(c.signal_refs) <= refs for c in d.claims
+        )
+        for s in d.signals:
+            assert (s.note_id in note_ids) or (s.source_ref in gw.returned)
+        assert all(d.prd.get(k) for k in WEEK["request"]["prdSections"])
+        for q in d.questions:
+            assert 2 <= len(q.proposed_answers) <= 4 and q.recipients
+            for r in q.recipients:
+                if r.why == "author":
+                    assert r.user_id in authors
+                if r.why == "expertise":
+                    assert r.user_id in people
+        assert (
+            d.reviewer.supported
+            and d.reviewer.not_duplicate
+            and d.reviewer.fits_strategy
+        )
+    # Research added tool signals (Bug Hunter, UX signals) the tools returned.
+    offline = next(d for d in p.drafts if d.theme_key == "offline")
+    assert "bug_finding:BH-2207" in {s.source_ref for s in offline.signals}
+    # Findings carry the source G3's answer names; a person's note is "notes".
+    by_ref = {s.source_ref: s for s in offline.signals}
+    assert by_ref["bug_finding:BH-2207"].source == "bug_hunter"
+    assert by_ref["bug_finding:BH-2207"].seen_at == "2026-12-14T09:00:00Z"
+    assert by_ref["note:n-off-1"].source == "notes"
+
+
+@pytest.mark.asyncio
+async def test_stays_quiet_with_no_new_signals(usage):
+    store = InMemoryStore()
+    await run_week(store, week())
+    calls_before = len(usage)
+    result, gw, model = await run_week(store, week(runId="run-week-2"))
+    assert result["status"] == "quiet"
+    p = submitted(gw)
+    assert p.drafts == [] and "nothing to propose" in p.report.inputs["note"]
+    assert model.log == [] and len(usage) == calls_before  # not one model call
+
+
+@pytest.mark.asyncio
+async def test_research_alone_never_reopens_a_rejected_theme(usage, monkeypatch):
+    """A source research happens to find this week is not new evidence: only a note
+    that arrived after the decision, from a source the draft did not use, is."""
+    store = InMemoryStore()
+    _, gw, _ = await run_week(store, week())
+    offline_id = next(w["id"] for w in gw.written if w["themeKey"] == "offline")
+    feedback = [
+        {
+            "decisionId": "d-1",
+            "origin": "agent",
+            "ideaId": None,
+            "generatedDraftId": offline_id,
+            "feedback": "Not now.",
+            "decidedAt": "2026-12-15T10:00:00Z",
+        }
+    ]
+    # This week the PM Agent tool, unused before, has an offline finding.
+    extra = corpus()
+    extra["hub_gen_pm_findings"] = [
+        {
+            "ref": "pm_finding:finding-9",
+            "text": "PM Agent: offline network drops end 18% of practice sessions.",
+            "topics": ["offline"],
+        }
+    ]
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+    _, gw2, _ = await run_week(store, week(runId="run-week-2", feedback=feedback))
+    p = submitted(gw2)
+    assert "offline" not in {d.theme_key for d in p.drafts}
+    reason = {d.theme_key: d.reason for d in p.report.dropped}["offline"]
+    assert "rejected this theme before" in reason
+
+
+@pytest.mark.asyncio
+async def test_rejection_survives_a_renamed_theme(usage):
+    """The namer may name a theme differently next week: the notes still match."""
+    store = InMemoryStore()
+    _, gw, _ = await run_week(store, week())
+    offline_id = next(w["id"] for w in gw.written if w["themeKey"] == "offline")
+    # Memory knows the theme under another name, as if week 1's namer chose it.
+    old = (await mem.themes(store))["offline"]
+    await store.adelete(mem.THEMES_NAMESPACE, "offline")
+    # Worded so that no text match can find it: only the shared notes link them.
+    old.update(title="Field visits", problem="Quarterly field visit notes")
+    await mem.put_theme(store, "lost-work-without-signal", old)
+    feedback = [
+        {
+            "decisionId": "d-1",
+            "origin": "agent",
+            "ideaId": None,
+            "generatedDraftId": offline_id,
+            "feedback": "Not this year.",
+            "decidedAt": "2026-12-15T10:00:00Z",
+        }
+    ]
+    _, gw2, _ = await run_week(store, week(runId="run-week-2", feedback=feedback))
+    p = submitted(gw2)
+    offline_notes = {"n-off-1", "n-off-2", "n-off-3"}
+    for d in p.drafts:
+        assert not offline_notes & {s.note_id for s in d.signals}, d.theme_key
+    reasons = " ".join(d.reason for d in p.report.dropped)
+    assert "rejected this theme before" in reasons
+
+
+@pytest.mark.asyncio
+async def test_rejection_learned(usage):
+    store = InMemoryStore()
+    _, gw, _ = await run_week(store, week())
+    offline_id = next(w["id"] for w in gw.written if w["themeKey"] == "offline")
+    remembered = await mem.themes(store)
+    assert remembered["offline"]["generatedDraftId"] == offline_id
+    feedback = [
+        {
+            "decisionId": "d-1",
+            "origin": "agent",
+            "ideaId": None,
+            "generatedDraftId": offline_id,
+            "feedback": "We are not building offline storage this year.",
+            "decidedAt": "2026-12-15T10:00:00Z",
+        }
+    ]
+    body = week(runId="run-week-2", feedback=feedback)
+    body["notes"].append(
+        {
+            "id": "n-off-4",
+            "source": "notes",
+            "authorUserId": "u-m",
+            "authorName": "Counsellor M",
+            "body": "Lost my practice again when the network dropped.",
+            "createdAt": "2026-12-15T05:00:00Z",
+        }
+    )
+    result, gw2, _ = await run_week(store, body)
+    p = submitted(gw2)
+    assert "offline" not in {d.theme_key for d in p.drafts}
+    reason = {d.theme_key: d.reason for d in p.report.dropped}["offline"]
+    assert "rejected this theme before" in reason
+    learned = await mem.learned_decisions(store)
+    assert (
+        learned["d-1"]["theme"] == "offline" and "rejected" in learned["d-1"]["lesson"]
+    )
+    assert (await mem.themes(store))["offline"]["status"] == "rejected"
+    # Week 1's draft used person, Bug Hunter, issue report and web evidence; a PM
+    # Agent copy is a source it did not use, so the theme may come back.
+    body3 = week(runId="run-week-3")
+    body3["notes"].append(
+        {
+            "id": "n-off-pm",
+            "source": "pm_agent",
+            "authorUserId": None,
+            "authorName": None,
+            "body": "PM Agent: 18% of practice sessions end on a network drop.",
+            "createdAt": "2026-12-16T05:00:00Z",
+        }
+    )
+    _, gw3, _ = await run_week(store, body3)
+    p3 = submitted(gw3)
+    assert "offline" in {d.theme_key for d in p3.drafts}
+    # A theme already proposed (supervise, with the owner) is not drafted again.
+    assert (
+        "already proposed"
+        in {d.theme_key: d.reason for d in p3.report.dropped}["supervise"]
+    )
+
+
+@pytest.mark.asyncio
+async def test_budget_holds_with_a_tiny_cap(usage):
+    result, gw, _ = await run_week(InMemoryStore(), week(budgetUsd=0.004))
+    p = submitted(gw)
+    assert result["status"] == "budget_spent", result
+    assert p.spend_usd <= 0.004 and result["estimated_cost_usd"] <= 0.004
+    assert p.drafts == [] and p.report.inputs.get("stoppedForBudget")
+
+
+@pytest.mark.asyncio
+async def test_cost_recorded_and_usage_rows_per_call(usage):
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    assert 0 < p.spend_usd <= 7.5 and p.spend_usd == result["estimated_cost_usd"]
+    assert usage and all(r["task"] == "product_hub_generator" for r in usage)
+    task_ids = {r["metadata"]["aiTaskId"] for r in usage}
+    assert {
+        "product-hub-generator-agent",
+        "product-hub-generator-namer",
+        "product-hub-generator-researcher",
+        "product-hub-generator-drafter",
+        "product-hub-generator-reviewer",
+        "product-hub-generator-embed",
+    } <= task_ids
+    assert all(r["provider"] == "gemini" for r in usage)
+
+
+@pytest.mark.asyncio
+async def test_submits_once_even_when_the_agent_fails(usage):
+    result, gw, _ = await run_week(InMemoryStore(), week(), RuleModel(fail_main=True))
+    assert result["status"] == "failed" and result["submitted"]
+    assert submitted(gw).drafts == []
+
+
+@pytest.mark.asyncio
+async def test_missing_gateway_url_fails_without_calls():
+    req = GeneratorRunRequest.model_validate(week(gatewayUrl=None))
+    result = await run_generator(req, store=InMemoryStore())
+    assert result["status"] == "failed" and "gatewayUrl" in result["error"]
+
+
+def test_submit_drafts_never_offered_to_a_model():
+    body = week()
+    body["tools"].append({"name": "submit_drafts", "description": "write"})
+    req = GeneratorRunRequest.model_validate(body)
+    run = build_run(req, FakeGeneratorGateway(req))
+    assert "submit_drafts" not in {t.name for t in read_tools(run)}
+
+
+def test_runs_the_models_ally_be_picks():
+    """12-17: Settings › Models picks the model; any provider, no longer Gemini only."""
+    req = GeneratorRunRequest.model_validate(
+        week(roles={"drafter": {"model": "gpt-4.1", "backupModel": "gemini-2.5-flash"}})
+    )
+    spec = role_spec(req, "drafter")
+    assert spec.model == "gpt-4.1" and spec.backup_model == "gemini-2.5-flash"
+
+
+def test_no_backup_when_ally_be_sends_none():
+    req = GeneratorRunRequest.model_validate(
+        week(roles={"namer": {"model": "gemini-2.5-flash", "backupModel": None}})
+    )
+    assert role_spec(req, "namer").backup_model is None
+
+
+def test_defaults_when_ally_be_sends_no_roles():
+    spec = role_spec(GeneratorRunRequest.model_validate(week()), "agent")
+    assert spec.model == "gemini-3-flash-preview"
+    assert spec.backup_model == "gemini-2.5-flash"
+
+
+def test_contract_round_trip_and_exploration_share():
+    req = GeneratorRunRequest.model_validate(week())
+    assert req.evidence_bar.min_person_notes == 1 and req.prd_sections[0] == "problem"
+    assert exploration_slots(5, 0.2) == 1 and exploration_slots(0, 0.2) == 0
+
+
+@pytest.mark.asyncio
+async def test_endpoint_answers_202_and_runs_in_the_background(monkeypatch):
+    from fastapi import HTTPException
+
+    from app.api.v1.endpoints import product_hub as ep
+
+    started = []
+    monkeypatch.setattr(
+        ep, "start_generator_run", lambda req, store: started.append(req)
+    )
+    monkeypatch.setattr(ep, "get_pm_agent_store", lambda: None)
+    req = GeneratorRunRequest.model_validate(week())
+    assert await ep.generation_run(req) == {"accepted": True}
+    assert started == [req]
+    no_url = GeneratorRunRequest.model_validate({**week(), "gatewayUrl": None})
+    with pytest.raises(HTTPException) as e:
+        await ep.generation_run(no_url)
+    assert e.value.status_code == 422
+
+
+def test_answer_shapes_and_renewal_tool():
+    from app.core.product_hub.generator.runner import _draft_ids
+    from app.core.product_hub.generator.signals import NEVER_MODEL_TOOLS, RENEW_TOOL
+    from app.core.strategy_agent.gateway import HttpStrategyGateway
+
+    g3 = {"ok": True, "accepted": [{"themeKey": "a", "draftId": "d1"}], "dropped": []}
+    assert _draft_ids(g3) == {"a": "d1"}
+    assert RENEW_TOOL == "hub_gen_renew_token" and RENEW_TOOL in NEVER_MODEL_TOOLS
+    gw = HttpStrategyGateway("http://x", "t", renew_tool=RENEW_TOOL)
+    assert gw._renew_tool == RENEW_TOOL
+
+
+@pytest.mark.asyncio
+async def test_lost_submit_answer_counts_as_submitted_without_guessing(usage):
+    """The submit lands but its answer is lost; the retry finds the run closed.
+    ally-be's gateway checks the run is open before replaying a call id (G3)."""
+    from app.core.strategy_agent.gateway import GatewayError
+
+    class LostAnswer(FakeGeneratorGateway):
+        attempts = 0
+
+        async def call(self, tool, body, call_id=None):
+            if tool != "submit_drafts":
+                return await super().call(tool, body, call_id)
+            self.attempts += 1
+            if self.attempts == 1:
+                await super().call(tool, body, call_id)  # it landed
+                raise GatewayError(tool, None, "ReadTimeout")
+            self.calls.append({"tool": tool, "body": body, "call_id": call_id})
+            return {"refused": "run_not_running"}
+
+    store = InMemoryStore()
+    req = GeneratorRunRequest.model_validate(week())
+    gw = LostAnswer(req, corpus())
+    result = await run_generator(
+        req,
+        store=store,
+        gateway=gw,
+        models_factory=models_factory(RuleModel()),
+        embedder=fake_embedder,
+    )
+    assert result["status"] == "finished" and result["submitted"]
+    ids = {c["call_id"] for c in gw.calls if c["tool"] == "submit_drafts"}
+    assert ids == {"submit_drafts:" + req.run_id}  # one logical call, retried
+    # Nothing written from a guess: no drafted themes, no notes marked seen.
+    remembered = await mem.themes(store)
+    assert not any(t.get("status") == "drafted" for t in remembered.values())
+    assert await mem.seen_notes(store) == []
+
+
+def test_start_body_takes_ally_be_shapes():
+    """ally-be sends user ids as numbers and an Opportunity without a code as null.
+    The first prod run (12-16) was refused with 422 on exactly these."""
+    from app.core.product_hub.generator.schemas import GeneratorRunRequest
+
+    req = GeneratorRunRequest.model_validate(
+        {
+            "runId": "r1",
+            "runToken": "t",
+            "gatewayUrl": "http://gw",
+            "budgetUsd": 7.5,
+            "notes": [
+                {
+                    "id": "n1",
+                    "source": "person",
+                    "authorUserId": 124,
+                    "authorName": "A",
+                    "body": "b",
+                    "createdAt": "2026-12-16T00:00:00Z",
+                }
+            ],
+            "opportunities": [
+                {
+                    "id": "o1",
+                    "code": None,
+                    "title": "t",
+                    "problem": "p",
+                    "stage": "accepted",
+                    "leaderUserId": 124,
+                    "workerUserIds": [1, 124],
+                    "rejectedFeedback": None,
+                }
+            ],
+            "people": [{"userId": 124, "name": "n", "expertise": []}],
+            "tools": [
+                {
+                    "name": "hub_gen_ux_signals",
+                    "description": "Search UX signals (usage patterns, drop-offs).",
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {"query": {"type": "string"}},
+                        "required": [],
+                    },
+                }
+            ],
+        }
+    )
+    assert req.people[0].user_id == "124"
+    # 12-16: prod runs got no tools, so the researcher skipped every theme.
+    assert [t.name for t in req.tools] == ["hub_gen_ux_signals"]
+    assert req.tools[0].input_schema["properties"]["query"]["type"] == "string"
+    assert req.notes[0].author_user_id == "124"
+    assert req.opportunities[0].code is None
+    assert req.opportunities[0].worker_user_ids == ["1", "124"]
+
+
+@pytest.mark.asyncio
+async def test_research_lifts_a_theme_below_the_bar(usage, monkeypatch):
+    """One person's note plus a UX signal research finds meets 2 signals / 1 note:
+    the tools' evidence counts toward the bar (prod 12-16: it never could)."""
+    extra = corpus()
+    extra["hub_gen_ux_signals"] = extra["hub_gen_ux_signals"] + [
+        {
+            "ref": "ux_signal:night-brightness",
+            "text": "Dark mode: 41% of evening sessions turn screen brightness down.",
+        }
+    ]
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
+    assert dark["research"] >= 1 and dark["meetsBar"] is True
+    assert "darkmode" not in {b["themeKey"] for b in p.report.below_bar}
+    drafted = {d.theme_key: d for d in p.drafts}
+    dropped = {d.theme_key: d.reason for d in p.report.dropped}
+    assert "darkmode" in drafted or "evidence bar" not in dropped.get("darkmode", "")
+    if "darkmode" in drafted:
+        refs = {s.source_ref for s in drafted["darkmode"].signals}
+        assert "ux_signal:night-brightness" in refs
+
+
+@pytest.mark.asyncio
+async def test_research_never_lifts_with_contradicting_evidence(usage, monkeypatch):
+    from tests.core.product_hub import generator_fakes as fakes
+
+    extra = corpus()
+    extra["hub_gen_ux_signals"] = extra["hub_gen_ux_signals"] + [
+        {
+            "ref": "ux_signal:night-brightness",
+            "text": "Dark mode: almost nobody turns brightness down at night.",
+        }
+    ]
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+    original = fakes.RuleModel._research
+
+    def contradicting(self, messages):
+        out = original(self, messages)
+        for c in out.tool_calls:
+            for f in (c.get("args") or {}).get("findings") or []:
+                f["bears"] = "contradicts"
+        return out
+
+    monkeypatch.setattr(fakes.RuleModel, "_research", contradicting)
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
+    assert dark["meetsBar"] is False
+    assert "darkmode" not in {d.theme_key for d in p.drafts}
+
+
+@pytest.mark.asyncio
+async def test_roadmap_ideas_count_as_peoples_notes_and_link_back(usage):
+    body = week()
+    body["sources"] = list(body["sources"]) + ["roadmap_ideas"]
+    body["notes"] = body["notes"] + [
+        {
+            "id": "idea-dark-1",
+            "source": "roadmap_ideas",
+            "authorUserId": 41,
+            "authorName": "Owner A",
+            "body": "Dark mode for night shifts",
+            "createdAt": "2026-12-08T00:00:00Z",
+        },
+        {
+            "id": "idea-dark-2",
+            "source": "roadmap_ideas",
+            "authorUserId": 42,
+            "authorName": "Owner B",
+            "body": "A dark mode option in settings",
+            "createdAt": "2026-12-08T00:00:00Z",
+        },
+    ]
+    _, gw, _ = await run_week(InMemoryStore(), body)
+    p = submitted(gw)
+    dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
+    assert dark["personNotes"] == 3 and dark["meetsBar"] is True
+    for d in p.drafts:
+        for s in d.signals:
+            if s.note_id and s.note_id.startswith("idea-"):
+                assert s.source == "roadmap_ideas"
+                assert s.source_ref == f"idea:{s.note_id}"
+
+
+@pytest.mark.asyncio
+async def test_run_now_takes_a_fresh_look_with_nothing_new(usage):
+    store = InMemoryStore()
+    await run_week(store, week())
+    result, gw, model = await run_week(store, week(runId="run-week-2", freshLook=True))
+    assert result["status"] != "quiet"
+    assert model.log, "a fresh look calls the models again"

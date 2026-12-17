@@ -76,6 +76,18 @@ rules:
       the `Docs-Skip:` trailer.
 
   # ── ally-be ─────────────────────────────────────────────────────────────
+  - id: roleplay-lab-debrief-handoff
+    watch:
+      - "ally-be/src/debrief/service/debrief-session-input.service.ts"
+      - "ally-be/src/debrief/util/debrief-session-source.util.ts"
+      - "ally-be/src/roleplay-lab-release/service/lab-debrief-input.ts"
+    requires: helloallytech.github.io/wiki/platform/concepts.md
+    why: >
+      A counselor's Lab call reaches the Debrief agent through one generic entry point
+      (a supplied session input). What it sends, and when, is described on the Debrief
+      agent and Roleplay Lab cards (the Lab's own doc is in its private repository); keep
+      them in step.
+
   - id: ally-be-data-schema
     watch:
       - "ally-be/src/**/entity/*.entity.ts"

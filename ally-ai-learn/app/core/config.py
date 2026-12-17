@@ -233,6 +233,54 @@ class Settings(BaseSettings):
     # captured, ends the session cleanly, and — if the loop is truly blocked —
     # force-exits the (per-job) process so the room frees. See
     # app/core/session_watchdog.py.
+    # The Roleplay Lab's Build tab (a coding agent that writes a roleplay from a
+    # chat). Off by default: it runs OpenCode with the repo and this service's
+    # keys on the same machine, which is fine on a laptop and not in production
+    # until builds run in their own sandbox.
+    ROLEPLAY_LAB_BUILDER_ENABLED: bool = Field(default=False)
+    ROLEPLAY_LAB_BUILDER_MODEL: str = Field(
+        default="openai/gpt-5.5",
+        description="The Build tab's agent, as OpenCode's provider/model: "
+        "openai/gpt-5.5, google/gemini-3.1-pro-preview-customtools or "
+        "anthropic/claude-opus-5-5. Non-OpenAI models need "
+        "ROLEPLAY_LAB_BUILDER_API_KEY",
+    )
+    ROLEPLAY_LAB_BUILDER_API_KEY: Optional[str] = Field(
+        default=None,
+        description="The key for ROLEPLAY_LAB_BUILDER_MODEL's provider when it is "
+        "not OpenAI (Google or Anthropic); given to the builder agent only",
+    )
+    ROLEPLAY_LAB_BUILDS_DIR: str = Field(
+        default="~/.ally-lab-builds",
+        description="Where builds and their agents' sessions are kept. In a "
+        "container, a folder mounted from the host, so they outlive a deploy",
+    )
+    ROLEPLAY_LAB_BUILD_CASE_CONCURRENT: int = Field(
+        default=12,
+        ge=1,
+        le=20,
+        description="Case runs a build's agent plays at once (the case runner's "
+        "--concurrent; its own default is 6)",
+    )
+    ROLEPLAY_LAB_MAX_WORKING_BUILDS: int = Field(
+        default=1,
+        ge=0,
+        description="Builds whose agent may work at once; a message to another "
+        "waits until one finishes (0: no limit). Their test calls share the live "
+        "roleplays' model key, so production keeps this at 1",
+    )
+    ROLEPLAY_LAB_BUILD_IDLE_STOP_MIN: int = Field(
+        default=20,
+        ge=0,
+        description="Stop a build's agent after this many quiet minutes; it starts "
+        "again when someone opens or writes to the build (0: never)",
+    )
+    ROLEPLAY_LAB_BUILD_COST_ALERT_USD: float = Field(
+        default=15.0,
+        ge=0,
+        description="Warn (and so alert on Slack) each time a build's agent spends "
+        "another this much; nothing is stopped (0: never)",
+    )
     SESSION_STALL_WATCHDOG_ENABLED: bool = Field(
         default=True, description="Enable the mid-session stall watchdog"
     )

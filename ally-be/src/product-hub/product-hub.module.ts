@@ -135,10 +135,22 @@ import {
   HubAgentAiClient,
 } from './front-door/hub-agent-ai.client';
 import { HubAgentTools } from './front-door/hub-agent-tools.service';
+import { ProductHubGeneratorController } from './controller/product-hub-generator.controller';
+import {
+  GENERATOR_AI,
+  GeneratorAiClient,
+} from './generator/generator-ai.client';
+import { HUB_GENERATOR_GATEWAY } from './generator/generator-gateway.port';
+import { GENERATOR_WEB, GeneratorWebSearch } from './generator/generator-web';
+import { HubGeneratorService } from './generator/generator.service';
+import { GENERATOR_STORE, GeneratorStore } from './generator/generator.store';
+import { GENERATED_DRAFT_DECISIONS } from './owner-decisions/owner-decisions.hook';
 import { HubAgentSourceAccess } from './front-door/hub-agent-sources';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
 import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
+import { HubPrivacyFence } from './privacy/hub-privacy-fence';
+import { HubModelsService } from './hub-models';
 import { PRD_DOCUMENT_HOOK } from './prd-document/prd-document.hook';
 import { PrdDocumentService } from './prd-document/prd-document.service';
 import {
@@ -202,8 +214,11 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubNeedsYouController,
     ProductHubRoadmapController,
     ProductHubFrontDoorController,
+    ProductHubGeneratorController,
   ],
   providers: [
+    HubPrivacyFence,
+    HubModelsService,
     ProductHubAccessService,
     ProductHubSettingsService,
     OldRoadmapReader,
@@ -289,6 +304,14 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },
+    // Chunk 13g: the weekly Opportunity generator. Its tools join the Hub agent's gateway
+    // registration (HubAgentTools); it decides `agent` owner-decision rows (the HP11 port).
+    { provide: GENERATOR_STORE, useClass: GeneratorStore },
+    { provide: GENERATOR_AI, useClass: GeneratorAiClient },
+    { provide: GENERATOR_WEB, useClass: GeneratorWebSearch },
+    HubGeneratorService,
+    { provide: HUB_GENERATOR_GATEWAY, useExisting: HubGeneratorService },
+    { provide: GENERATED_DRAFT_DECISIONS, useExisting: HubGeneratorService },
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],
 })

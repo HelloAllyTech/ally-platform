@@ -83,7 +83,10 @@ const courseView: StatisticsViewConfig = {
   defaultLayout: [],
 };
 
-const renderView = (over: Partial<React.ComponentProps<typeof StatisticsView>> = {}) => {
+const renderView = (
+  over: Partial<React.ComponentProps<typeof StatisticsView>> = {},
+  container?: HTMLElement,
+) => {
   const props = {
     view: courseView,
     charts,
@@ -97,9 +100,62 @@ const renderView = (over: Partial<React.ComponentProps<typeof StatisticsView>> =
     onTogglePin: vi.fn(),
     ...over,
   };
-  render(<StatisticsView {...props} />);
+  render(<StatisticsView {...props} />, container ? { container } : undefined);
   return props;
 };
+
+describe("a tab about a course", () => {
+  const subjectFirst: StatisticsViewConfig = {
+    ...courseView,
+    sections: [
+      { key: "useOverTime", subject: true, charts: ["TSQ-042", "TSQ-043"] },
+      { key: "allCourses", subject: false, charts: ["TSQ-038"] },
+    ],
+  };
+
+  it("leads with the course's own sections, even in a layout saved the other way round", () => {
+    renderView({ view: subjectFirst, layoutKeys: ["TSQ-038", "TSQ-042", "TSQ-043"] });
+    const grid = screen.getByTestId("statistics-grid");
+    const runs = Array.from(grid.querySelectorAll('[data-testid^="statistics-run-"]')).map(el =>
+      el.getAttribute("data-testid"),
+    );
+    expect(runs).toEqual(["statistics-run-useOverTime", "statistics-run-allCourses"]);
+  });
+});
+
+describe("jumping to a section", () => {
+  const three: StatisticsViewConfig = {
+    ...courseView,
+    sections: [
+      { key: "allCourses", subject: false, charts: ["TSQ-038"] },
+      { key: "useOverTime", subject: true, charts: ["TSQ-042"] },
+      { key: "learning", subject: true, charts: ["TSQ-043"] },
+    ],
+  };
+
+  it("lists the sections when there are more than two, and scrolls to one", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderView({ view: three });
+    fireEvent.click(screen.getByTestId("statistics-jump-learning"));
+    expect(scroll).toHaveBeenCalled();
+  });
+
+  it("is not offered for two sections or fewer", () => {
+    renderView();
+    expect(screen.queryByTestId("statistics-section-links")).toBeNull();
+  });
+});
+
+describe("the recommended layout", () => {
+  it("can be brought back while customising", () => {
+    const props = renderView({ onResetLayout: vi.fn() });
+    expect(screen.queryByTestId("statistics-reset-layout")).toBeNull();
+    fireEvent.click(screen.getByTestId("statistics-customise"));
+    fireEvent.click(screen.getByTestId("statistics-reset-layout"));
+    expect(props.onResetLayout).toHaveBeenCalled();
+  });
+});
 
 describe("a chart tab", () => {
   it("draws a heading for each section, and the subject heading once", () => {
@@ -189,9 +245,40 @@ describe("a chart tab", () => {
 describe("a link that names a chart", () => {
   it("brings that chart's card into view", () => {
     const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
+    window.scrollBy = scroll as unknown as typeof window.scrollBy;
     renderView({ focusChart: "TSQ-043" });
     expect(scroll).toHaveBeenCalled();
+  });
+
+  it("keeps it in view while cards above it load, until the person scrolls", () => {
+    vi.useFakeTimers();
+    const scroll = vi.fn();
+    window.scrollBy = scroll as unknown as typeof window.scrollBy;
+    renderView({ focusChart: "TSQ-043" });
+    const first = scroll.mock.calls.length;
+    vi.advanceTimersByTime(600);
+    expect(scroll.mock.calls.length).toBeGreaterThan(first);
+    window.dispatchEvent(new Event("wheel"));
+    const afterWheel = scroll.mock.calls.length;
+    vi.advanceTimersByTime(1000);
+    expect(scroll.mock.calls.length).toBe(afterWheel);
+    vi.useRealTimers();
+  });
+
+  it("scrolls the panel the page scrolls in, not the window, when the app shell has one", () => {
+    const windowScroll = vi.fn();
+    window.scrollBy = windowScroll as unknown as typeof window.scrollBy;
+    const panel = document.createElement("div");
+    panel.style.overflowY = "auto";
+    Object.defineProperty(panel, "scrollHeight", { value: 2000 });
+    Object.defineProperty(panel, "clientHeight", { value: 800 });
+    const panelScroll = vi.fn();
+    panel.scrollBy = panelScroll as unknown as typeof panel.scrollBy;
+    document.body.appendChild(panel);
+    renderView({ focusChart: "TSQ-043" }, panel.appendChild(document.createElement("div")));
+    expect(panelScroll).toHaveBeenCalled();
+    expect(windowScroll).not.toHaveBeenCalled();
+    panel.remove();
   });
 
   it("shows that chart even when the person has not put it on the tab", () => {
@@ -201,7 +288,7 @@ describe("a link that names a chart", () => {
 
   it("does nothing without one", () => {
     const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
+    window.scrollBy = scroll as unknown as typeof window.scrollBy;
     renderView();
     expect(scroll).not.toHaveBeenCalled();
   });

@@ -27,6 +27,7 @@ import {
   type StepKind,
 } from "./sessionScript";
 import { WS } from "../copy";
+import { LANGUAGE_WORDS, languageWord } from "../fieldValue";
 import { Help, type SaveOutcome } from "../RegistryField";
 
 const fill = (text: string, values: Record<string, string | number>) =>
@@ -56,7 +57,9 @@ export const SessionEditor: React.FC<{
   isOwner: boolean;
   /** Good Bots phase 5: practice steps may be added (both of their server switches are on). */
   practice?: boolean;
-}> = ({ chatbotId, field, disabledReason, save, isOwner, practice = false }) => {
+  /** FX15 N10: what `{name}` reads as to a person, for the preview. */
+  orgName?: string;
+}> = ({ chatbotId, field, disabledReason, save, isOwner, practice = false, orgName }) => {
   // What is saved now: from the server, and from this editor's own saves before a refetch.
   const [saved, setSaved] = useState<SessionScript | null>(() => asScript(field.value));
   const [draft, setDraft] = useState<SessionScript | null>(saved);
@@ -172,13 +175,16 @@ export const SessionEditor: React.FC<{
             disabled={disabled}
             onChange={title => edit({ ...draft, title })}
           />
-          <TextInput
-            label={S.language}
-            hint={S.languageHint}
-            value={draft.language}
-            disabled={disabled}
-            onChange={language => edit({ ...draft, language: language.trim() })}
-          />
+          <div className="ally-ws__session-row">
+            <Select
+              label={S.language}
+              value={draft.language}
+              disabled={disabled}
+              options={languageChoices(draft.language)}
+              onChange={language => edit({ ...draft, language })}
+            />
+            <p className="ally-small ally-ws__hint">{S.languageHint}</p>
+          </div>
           <h4 className="ally-label">{S.steps}</h4>
           <ol className="ally-ws__steps">
             {draft.steps.map((step, index) => (
@@ -189,6 +195,7 @@ export const SessionEditor: React.FC<{
                 last={index === draft.steps.length - 1}
                 disabled={disabled}
                 practice={practice}
+                orgName={orgName}
                 problems={problemsAt(index)}
                 onChange={change => edit(changeStep(draft, index, change))}
                 onMove={by => edit(moveStep(draft, index, by))}
@@ -303,7 +310,7 @@ export const SessionEditor: React.FC<{
           )}
         </div>
 
-        <SessionPreview script={draft} />
+        <SessionPreview script={draft} orgName={orgName} />
       </div>
     </SessionShell>
   );
@@ -355,11 +362,13 @@ const StepEditor: React.FC<{
   disabled: boolean;
   /** Practice steps may be added and edited. */
   practice: boolean;
+  /** FX15 N10: what `{name}` becomes, said under a step that uses it. */
+  orgName?: string;
   problems: SessionProblem[];
   onChange: (change: Partial<SessionStep>) => void;
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
-}> = ({ step, index, last, disabled, practice, problems, onChange, onMove, onRemove }) => {
+}> = ({ step, index, last, disabled, practice, orgName, problems, onChange, onMove, onRemove }) => {
   const id = useId();
   const n = index + 1;
   const isPractice = step.kind === "practice";
@@ -398,6 +407,11 @@ const StepEditor: React.FC<{
         aria-describedby={isPractice ? `${id}-setup-hint` : undefined}
         onChange={event => onChange({ text: event.target.value })}
       />
+      {step.text.includes("{name}") && (
+        <p className="ally-small ally-ws__hint">
+          {fill(S.nameBecomes, { token: "{name}", org: namedForPreview("{name}", orgName) })}
+        </p>
+      )}
       {isPractice && (
         <p id={`${id}-setup-hint`} className="ally-small ally-ws__hint">
           {S.practice.setupHint}
@@ -502,38 +516,63 @@ const StepEditor: React.FC<{
   );
 };
 
+/**
+ * FX15 N10: `{name}` as a person reads it. The server fills it when sending (`SessionService`); the
+ * preview said "This is a short session from {name}". An older server sends no name: the
+ * preview then says what a nameless bot says.
+ */
+export const namedForPreview = (text: string, orgName: string | undefined): string =>
+  text.replace(/\{name\}/g, orgName?.trim() || S.unnamedOrg);
+
+/**
+ * FX15 N10: "Language of the steps" asked for a code ("en or hi"). It is a choice in words; a
+ * script saved in another language keeps it, shown by its name.
+ */
+export const languageChoices = (current: string): { value: string; label: string }[] => {
+  const ours = Object.entries(LANGUAGE_WORDS).map(([value, label]) => ({ value, label }));
+  return !current || ours.some(o => o.value === current)
+    ? ours
+    : [{ value: current, label: languageWord(current) }, ...ours];
+};
+
 /** What a person sees: each step in order, with its buttons. Nothing is sent. */
-export const SessionPreview: React.FC<{ script: SessionScript }> = ({ script }) => (
-  <aside className="ally-ws__session-preview" aria-label={S.preview}>
-    <p className="ally-label">{S.preview}</p>
-    <p className="ally-small ally-ws__hint">{S.previewHint}</p>
-    {script.title && <p className="ally-small ally-home__strong">{script.title}</p>}
-    {script.steps.map((step, index) => (
-      <div key={`${index}-${step.id}`} className="ally-ws__bubble">
-        <p className="ally-small">{step.text || "…"}</p>
-        {step.kind === "ask" && (step.choices ?? []).filter(Boolean).length > 0 && (
-          <div className="ally-ws__bubble-buttons">
-            {(step.choices ?? []).filter(Boolean).map(choice => (
-              <span key={choice} className="ally-badge">
-                {choice}
-              </span>
-            ))}
-          </div>
-        )}
-        {step.kind === "rating" && (
-          <div className="ally-ws__bubble-buttons">
-            {["1", "2", "3", "4", "5"].map(n => (
-              <span key={n} className="ally-badge">
-                {n}
-              </span>
-            ))}
-          </div>
-        )}
-        {step.kind === "practice" && <PracticePreview step={step} />}
-      </div>
-    ))}
-  </aside>
-);
+export const SessionPreview: React.FC<{ script: SessionScript; orgName?: string }> = ({
+  script,
+  orgName,
+}) => {
+  const named = (text: string) => namedForPreview(text, orgName);
+  return (
+    <aside className="ally-ws__session-preview" aria-label={S.preview}>
+      <p className="ally-label">{S.preview}</p>
+      <p className="ally-small ally-ws__hint">{S.previewHint}</p>
+      {script.title && <p className="ally-small ally-home__strong">{named(script.title)}</p>}
+      {script.steps.map((step, index) => (
+        <div key={`${index}-${step.id}`} className="ally-ws__bubble">
+          <p className="ally-small">{step.text ? named(step.text) : "…"}</p>
+          {step.kind === "ask" && (step.choices ?? []).filter(Boolean).length > 0 && (
+            <div className="ally-ws__bubble-buttons">
+              {(step.choices ?? []).filter(Boolean).map(choice => (
+                <span key={choice} className="ally-badge">
+                  {named(choice)}
+                </span>
+              ))}
+            </div>
+          )}
+          {step.kind === "rating" && (
+            <div className="ally-ws__bubble-buttons">
+              {["1", "2", "3", "4", "5"].map(n => (
+                <span key={n} className="ally-badge">
+                  {n}
+                </span>
+              ))}
+            </div>
+          )}
+          {step.kind === "practice" && <PracticePreview step={step} />}
+        </div>
+      ))}
+    </aside>
+  );
+};
 
 /**
  * A practice step as a person meets it: labelled as a role-play, with whom and for how long, how the

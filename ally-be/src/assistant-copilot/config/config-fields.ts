@@ -34,7 +34,9 @@ export type ConfigSource =
   | 'home'
   | 'chatbot'
   | 'settings'
-  | 'pack';
+  | 'pack'
+  // MESH2: a bot's AI and costs (privacy, models, its limits), through `BotWalletFieldsService`.
+  | 'wallet';
 
 export type ConfigGroup =
   | 'personality'
@@ -80,6 +82,11 @@ export interface ConfigFieldDef {
    * confirm card); it says why and points to the screen.
    */
   copilotNever?: string;
+  /**
+   * MESH2: it reaches money (a spending limit). Never on a batch card: each change is its own
+   * confirm card, and the copilot only proposes the exact amount the person named.
+   */
+  ownCard?: boolean;
   /** Raising it raises cost: the copilot shows a cost note and the History keeps it. */
   costRaising?: boolean;
   /**
@@ -104,6 +111,11 @@ export interface ConfigFieldDef {
    * form, the copilot's tools or the snapshot, and a write to it is refused.
    */
   needs?: keyof BuilderFeatures;
+  /**
+   * MESH3-FX C: no longer offered while this feature is on, because the feature's field is then
+   * the one home of the value (MESH2 `modelChoice` → MESH3 `recipe` parts).
+   */
+  supersededBy?: keyof BuilderFeatures;
   /**
    * Good Bots phase 1: no longer a setting of its own. `into`: now a part of the lever written
    * through that field (`config/lever-merges.ts`); `cut`: removed, with what covers it. Not in the
@@ -236,6 +248,15 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     readOnly: 'The chat page look is changed on Share → Chat page → Look.',
   }),
   wc('design', 'Look and feel', 'channels', { retired: { into: 'pageLook' } }),
+  // MESH3: a model per part, set by the bot's creator on each part's AI and cost block or through
+  // the copilot's card (the registry checks the creator and the models). Safety models are Ally's,
+  // never here.
+  wc('recipe', 'AI and cost of each part', 'settings', {
+    affectsAnswers: true,
+    costRaising: true,
+    needs: 'recipe',
+    hint: 'the whole value: { parts: { "<part>": { model?, when: always | hard | asked, steps: 1-6 } }, bot?: { time_s } }; start from the current value and change only what was asked; parts are knowledge, bot, tables:<key>, procedures:session, memory, settings:translation; never safety',
+  }),
 
   // ── home fields (live row and page) ──
   home('disclaimer', 'Start notice', 'safety', { confirm: true }),
@@ -368,6 +389,13 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     confirm: true,
     affectsAnswers: true,
   }),
+  // FX15 B-C16: about children (for parents, carers, teachers): the support box adds Childline 1098.
+  // A safety check like the age check: on a live bot turning it on reaches people at once; turning it
+  // off asks a person to confirm.
+  setting('aboutChildren', 'About children', 'safety', {
+    liveSafety: true,
+    confirmToLoosen: true,
+  }),
   // Good Bots phase 5: ask their age, and turn away anyone younger (`chatbot/age-check/age-check.ts`).
   setting('ageCheck', 'Age check', 'safety', {
     affectsAnswers: true,
@@ -456,6 +484,59 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     confirm: true,
     affectsAnswers: true,
   },
+  // ── AI and costs (MESH2; the creator only, checked by BotWalletFieldsService) ──
+  {
+    name: 'privacyLevel',
+    label: 'Privacy',
+    group: 'settings',
+    source: 'wallet',
+    key: 'privacyLevel',
+    role: 'build',
+    confirm: true,
+    affectsAnswers: true,
+    hint: 'strict | standard | open',
+    needs: 'wallet',
+  },
+  {
+    name: 'modelChoice',
+    label: 'Models',
+    group: 'settings',
+    source: 'wallet',
+    key: 'modelChoice',
+    role: 'build',
+    confirm: true,
+    costRaising: true,
+    affectsAnswers: true,
+    needs: 'wallet',
+    supersededBy: 'recipe',
+  },
+  {
+    name: 'botMonthlyCap',
+    label: 'Monthly limit for this bot',
+    group: 'settings',
+    source: 'wallet',
+    key: 'botMonthlyCap',
+    role: 'build',
+    confirm: true,
+    ownCard: true,
+    // Amounts are for the creator: the History, which every builder reads, says only that it changed.
+    secret: true,
+    affectsAnswers: false,
+    needs: 'wallet',
+  },
+  {
+    name: 'conversationCap',
+    label: 'Limit per conversation',
+    group: 'settings',
+    source: 'wallet',
+    key: 'conversationCap',
+    role: 'build',
+    confirm: true,
+    ownCard: true,
+    secret: true,
+    affectsAnswers: false,
+    needs: 'wallet',
+  },
 ];
 
 const BY_NAME = new Map(CONFIG_FIELDS.map((field) => [field.name, field]));
@@ -468,7 +549,11 @@ export function fieldAvailable(
   field: ConfigFieldDef,
   features: BuilderFeatures = builderFeatures(),
 ): boolean {
-  return !field.retired && (!field.needs || features[field.needs]);
+  return (
+    !field.retired &&
+    (!field.needs || Boolean(features[field.needs])) &&
+    !(field.supersededBy && features[field.supersededBy])
+  );
 }
 
 /** The fields offered on this platform, in registry order (no retired ones). */

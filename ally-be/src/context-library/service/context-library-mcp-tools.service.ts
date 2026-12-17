@@ -57,9 +57,10 @@ const text = (value: unknown): McpToolResult => ({
 });
 
 /**
- * The engineers' Context Library tools and prompt, as both MCP servers serve them: the Context
- * Library's own (`clr_` keys) and the one Ally MCP (`amk_` keys). Read-only, and only ever what
- * the `mcp_dev` use case is granted. `sessionId` is what a search is logged under.
+ * The engineers' Context Library tools and prompt, as both MCP servers serve them: the one Ally MCP
+ * (`amk_` keys) and the Context Library's own endpoint, which takes only the platform service key
+ * (Builder's runner). Read-only, and only ever what the `mcp_dev` use case is granted. `sessionId`
+ * is what a search is logged under.
  */
 @Injectable()
 export class ContextLibraryMcpToolsService {

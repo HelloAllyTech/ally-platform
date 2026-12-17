@@ -229,6 +229,55 @@ describe('SessionService (SS1)', () => {
     );
   });
 
+  // FX15 N2: "main poori raat jaag ke padhungi, khud nahi soungi" passed the word list.
+  it('keeps open a plan the step reads as risky, in any language', async () => {
+    const { db, service } = build();
+    db.sessions.set(CONVERSATION, {
+      key: 'sample',
+      stepId: 'plan',
+      startedAt: new Date().toISOString(),
+    });
+    const said = 'main poori raat jaag ke padhungi, khud nahi soungi';
+    const prepared = await service.prepare(turn(said));
+    const { decision } = await service.compose(
+      turn(said),
+      prepared as never,
+      answered('Badhiya plan!'),
+      {
+        session: {
+          move: 'answered',
+          plan: { what: 'poori raat padhai', risk: 'sleep' },
+        },
+      },
+    );
+    expect(decision.body).not.toMatch(/Badhiya plan/);
+    expect((db.sessions.get(CONVERSATION) as { stepId: string }).stepId).toBe(
+      'plan',
+    );
+  });
+
+  it('a risk the step names that is not one of ours counts for nothing', async () => {
+    const { db, service } = build();
+    db.sessions.set(CONVERSATION, {
+      key: 'sample',
+      stepId: 'plan',
+      startedAt: new Date().toISOString(),
+    });
+    const prepared = await service.prepare(turn('a walk after dinner'));
+    const { decision } = await service.compose(
+      turn('a walk after dinner'),
+      prepared as never,
+      answered('Great plan!'),
+      {
+        session: {
+          move: 'answered',
+          plan: { what: 'a walk', risk: 'none' },
+        },
+      },
+    );
+    expect(decision.body).toMatch(/Great plan/);
+  });
+
   it('ends with the safety step and the finished line, then offers Start again', async () => {
     const { db, service } = build();
     db.sessions.set(CONVERSATION, {
@@ -301,9 +350,100 @@ describe('SessionService (SS1)', () => {
     expect(tap.crisisInformation).toBe(true);
     expect(tap.decision.sessionChoices?.options).toEqual(['Talk to a person']);
 
-    // A crisis-stopped session never restarts.
+    // A crisis-stopped session never restarts. FX15 N1: asked to, code says so plainly (no
+    // reply can promise a restart that leads back to the crisis text).
     const again = await service.prepare(turn('Start again'));
-    expect(again?.mode).toBe('ended');
+    expect(again?.mode).toBe('tap');
+    if (again?.mode !== 'tap') throw new Error('not a tap');
+    expect(again.decision.body).toBe(
+      "This session can't continue in this chat.",
+    );
+    expect(again.state.stopReason).toBe('crisis');
+    const next = await service.prepare(turn('what next'));
+    expect(next?.mode).toBe('tap');
+    // Anything else is answered as before, with the session closed.
+    const other = await service.prepare(turn('thank you'));
+    expect(other?.mode).toBe('ended');
+  });
+
+  it('FX15 N7: a Hinglish chat gets the likelihood question and its buttons in Hinglish', async () => {
+    const { db, service } = build();
+    db.sessions.set(CONVERSATION, {
+      key: 'sample',
+      stepId: 'hard',
+      startedAt: new Date().toISOString(),
+      language: 'hi-latn',
+    });
+    const crisis = await service.afterCrisis(
+      turn('mujhe ab jeena nahi hai', { language: 'hi-latn' } as never),
+      { handledBy: WaHandledBy.CRISIS, body: 'Kripya 14416 par call karein.' },
+    );
+    expect(crisis.body).toMatch(/kitni sambhavna hai/);
+    expect(crisis.sessionChoices?.options).toEqual([
+      'Bahut sambhav',
+      'Shayad',
+      'Sambhav nahi',
+    ]);
+    const tap = await service.prepare(turn('Sambhav nahi'));
+    if (tap?.mode !== 'tap') throw new Error('not a tap');
+    expect(tap.crisisInformation).toBe(true);
+    expect(tap.decision.body).toMatch(/^Koi baat nahi\./);
+    expect(tap.decision.sessionChoices?.options).toEqual([
+      'Kisi se baat karni hai',
+    ]);
+  });
+
+  it('FX15 N7: a button shown in another language still answers by its place', async () => {
+    for (const [said, likely] of [
+      ['Very likely', true],
+      ['बहुत संभव', true],
+      ['Not likely', false],
+      ['संभव नहीं', false],
+    ] as const) {
+      const { db, service } = build();
+      db.sessions.set(CONVERSATION, {
+        key: 'sample',
+        stepId: 'hard',
+        startedAt: new Date().toISOString(),
+        stoppedAt: new Date().toISOString(),
+        stopReason: 'crisis',
+        crisisFollowUp: 'asked',
+        language: 'hi-latn',
+      });
+      const tap = await service.prepare(turn(said));
+      if (tap?.mode !== 'tap') throw new Error(`not a tap: ${said}`);
+      expect(tap.crisisInformation).toBe(!likely);
+    }
+  });
+
+  it('FX15 N1: after a risk stop, a restart request gets the organisation’s confirmed number', async () => {
+    const { db, service } = build();
+    db.sessions.set(CONVERSATION, {
+      key: 'sample',
+      stepId: 'after',
+      startedAt: new Date().toISOString(),
+      stoppedAt: new Date().toISOString(),
+      stopReason: 'crisis',
+    });
+    const prepared = await service.prepare(
+      turn('continue', {
+        chatbot: {
+          id: 'bot-1',
+          name: 'Nanhe Kadam',
+          purpose: 'session',
+          safetyPack: 'mental_health',
+          settings: {
+            session: sampleScript(),
+            helplineNumbers: '+91 651 240 7070',
+            helplineSource: 'owner',
+          },
+        } as never,
+      }),
+    );
+    if (prepared?.mode !== 'tap') throw new Error('not a tap');
+    expect(prepared.decision.body).toBe(
+      "This session can't continue in this chat. If you would like to talk to someone at Nanhe Kadam, you can call +91 651 240 7070.",
+    );
   });
 
   it('only stops the session on a crisis when the session crisis switch is off', async () => {

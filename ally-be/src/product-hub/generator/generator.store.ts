@@ -1,0 +1,793 @@
+import { Injectable } from '@nestjs/common';
+import { DataSource, EntityManager } from 'typeorm';
+import { excludeTestTenants } from 'src/analytics/util/test-tenant.util';
+import { returnedRows } from '../front-door/hub-events';
+import { SqlOpportunityTx } from '../opportunities/opportunities.store';
+import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
+import { emptyContent } from '../prd-document/prd-document.rules';
+import {
+  HUB_AGENT_AUTHOR,
+  HUB_AGENT_EDIT_USER_ID,
+} from './generator.constants';
+import type {
+  GeneratedDraftState,
+  GenerationRunStatus,
+  GenerationTrigger,
+  RecipientReason,
+} from './generator.constants';
+import { signalMix, type GateDraft } from './generator.rules';
+
+export const GENERATOR_STORE = Symbol('GENERATOR_STORE');
+
+export interface GenerationRunRow {
+  id: string;
+  trigger: GenerationTrigger;
+  scheduledFor: string | null;
+  requestedBy: number | null;
+  requestedByName?: string | null;
+  status: GenerationRunStatus;
+  stopReason: string | null;
+  capUsd: number;
+  spendUsd: number | null;
+  toolSpendUsd: number;
+  maxDrafts: number;
+  inputCounts: Record<string, number>;
+  inputRefs: GenerationInputRefs;
+  seenRefs: string[];
+  settings: Record<string, unknown>;
+  report: Record<string, unknown> | null;
+  startedAt: Date;
+  finishedAt: Date | null;
+}
+
+/** What the gate checks a run's citations against (kept on the run row). */
+export interface GenerationInputRefs {
+  notes?: {
+    id: string;
+    person: boolean;
+    authorUserId: number | null;
+    /** A Roadmap idea read in place (its id is the idea's, not a note's). */
+    idea?: boolean;
+  }[];
+  decisionIds?: string[];
+  opportunityCodes?: string[];
+  people?: number[];
+  open?: { title: string }[];
+  rejected?: { title: string; sources: string[] }[];
+}
+
+/** One of a generated draft's questions, with who holds it and what came back. */
+export interface DraftQuestion {
+  id: string;
+  text: string;
+  proposedAnswers: string[];
+  recipients: { userId: number; why: RecipientReason }[];
+  /** Who it waits on now (Hub holders only, CONTEXT rule 9). */
+  holders: number[];
+  status: 'asked' | 'answered' | 'expired';
+  answer: {
+    text: string;
+    chosen: number | null;
+    userId: number;
+    name: string | null;
+    at: string;
+  } | null;
+  passes: {
+    fromUserId: number;
+    toUserId: number;
+    note: string | null;
+    at: string;
+  }[];
+  askedAt: string;
+}
+
+export interface GeneratedDraftRow {
+  id: string;
+  runId: string;
+  themeKey: string;
+  title: string;
+  summary: string;
+  prd: Record<string, string>;
+  claims: GateDraft['claims'];
+  questions: DraftQuestion[];
+  reviewer: GateDraft['reviewer'] | Record<string, never>;
+  state: GeneratedDraftState;
+  dropReason: string | null;
+  signalMix: Record<string, number>;
+  exploration: boolean;
+  withOwnerAt: Date | null;
+  decidedAt: Date | null;
+  opportunityId: string | null;
+  code?: string | null;
+  createdAt: Date;
+}
+
+export interface DraftSignalRow {
+  id: string;
+  draftId: string;
+  ref: string;
+  source: string;
+  sourceRef: string;
+  noteId: string | null;
+  seenAt: Date | null;
+  quote: string | null;
+  noteBody?: string | null;
+  noteAuthorName?: string | null;
+}
+
+export interface SourceItem {
+  sourceRef: string;
+  title: string;
+  text: string;
+  seenAt: string | null;
+}
+
+export interface PackedOpportunity {
+  id: string;
+  code: string | null;
+  title: string;
+  problem: string;
+  stage: string;
+  leaderUserId: number | null;
+  workerUserIds: number[];
+  rejectedFeedback: string | null;
+}
+
+export interface GeneratorStorePort {
+  settingsRaw(): Promise<unknown>;
+  /** Reserved and spent since `since`: a running run counts its cap, a done one what it spent. */
+  spentSince(since: Date): Promise<number>;
+  /** Drafts still waiting on people or the product owners. */
+  openDraftCount(): Promise<number>;
+  runningRun(): Promise<GenerationRunRow | null>;
+  insertRun(row: {
+    trigger: GenerationTrigger;
+    scheduledFor: string | null;
+    requestedBy: number | null;
+    status: GenerationRunStatus;
+    stopReason?: string | null;
+    capUsd: number;
+    maxDrafts: number;
+    inputCounts: Record<string, number>;
+    inputRefs: GenerationInputRefs;
+    settings: Record<string, unknown>;
+  }): Promise<GenerationRunRow | null>;
+  /** Only a running run finishes; false when it already had. */
+  finishRun(
+    id: string,
+    patch: {
+      status: GenerationRunStatus;
+      stopReason: string | null;
+      spendUsd?: number | null;
+      report?: Record<string, unknown> | null;
+    },
+    m?: EntityManager,
+  ): Promise<boolean>;
+  run(id: string): Promise<GenerationRunRow | null>;
+  runs(limit: number): Promise<GenerationRunRow[]>;
+  staleRuns(before: Date): Promise<GenerationRunRow[]>;
+  addSeenRefs(runId: string, refs: string[]): Promise<void>;
+  addToolSpend(runId: string, usd: number): Promise<void>;
+  /** Writes the run's drafts (accepted: asking; dropped: dropped) and their signals, in `m`. */
+  insertDrafts(
+    m: EntityManager,
+    runId: string,
+    drafts: { draft: GateDraft; questions: DraftQuestion[] }[],
+    dropped: { themeKey: string; title: string | null; reason: string }[],
+  ): Promise<{ themeKey: string; draftId: string }[]>;
+  transaction<T>(fn: (m: EntityManager) => Promise<T>): Promise<T>;
+  draft(id: string): Promise<GeneratedDraftRow | null>;
+  draftsOfRun(runId: string): Promise<GeneratedDraftRow[]>;
+  signals(draftId: string): Promise<DraftSignalRow[]>;
+  /** Drafts asking a question that waits on one of `userIds`. */
+  askingDrafts(): Promise<GeneratedDraftRow[]>;
+  /** Runs `fn` on a draft's questions under its lock; the new list is written when fn returns one. */
+  withQuestions<T>(
+    draftId: string,
+    fn: (
+      d: GeneratedDraftRow,
+    ) => Promise<{ questions?: DraftQuestion[]; out: T }>,
+  ): Promise<T | null>;
+  /** asking → with_owner, and its `agent` row in the owners' Decisions, in one transaction. */
+  sendToOwners(draftId: string): Promise<boolean>;
+  /** Packer reads. */
+  opportunities(limit: number): Promise<PackedOpportunity[]>;
+  people(
+    limit: number,
+  ): Promise<{ userId: number; name: string; expertise: string[] }[]>;
+  names(ids: number[]): Promise<Map<number, string>>;
+  /** PM Agent filings not copied in yet: filed recommendation cards. */
+  pmFilingsToCopy(
+    limit: number,
+  ): Promise<
+    { id: string; title: string; payload: Record<string, unknown> | null }[]
+  >;
+  insertPmNote(cardId: string, body: string): Promise<boolean>;
+  /** Read tools. */
+  notStartedIdeas(limit: number): Promise<
+    {
+      id: string;
+      ownerUserId: number | null;
+      ownerName: string | null;
+      title: string | null;
+      words: string;
+      createdAt: Date;
+    }[]
+  >;
+  issueReports(query: string, limit: number): Promise<SourceItem[]>;
+  pmFindings(query: string, limit: number): Promise<SourceItem[]>;
+  /** The generated draft's side of an owner decision (the port). */
+  markDecided(
+    m: EntityManager,
+    draftId: string,
+    state: 'accepted' | 'rejected',
+    opportunityId: string | null,
+  ): Promise<GeneratedDraftRow | null>;
+  /** Accept: an idea, its Opportunity and a first PRD version from the draft, in `m`. */
+  writeOpportunity(
+    m: EntityManager,
+    o: {
+      draft: GeneratedDraftRow;
+      decidedBy: number;
+      leaderUserId: number;
+    },
+  ): Promise<{ opportunityId: string; code: string; ideaId: string }>;
+}
+
+const RUN_SELECT = `
+  SELECT r."id", r."trigger", to_char(r."scheduledFor", 'YYYY-MM-DD') AS "scheduledFor",
+         r."requestedBy", u."name" AS "requestedByName", r."status", r."stopReason",
+         r."capUsd"::float AS "capUsd", r."spendUsd"::float AS "spendUsd",
+         r."toolSpendUsd"::float AS "toolSpendUsd", r."maxDrafts", r."inputCounts", r."inputRefs",
+         r."seenRefs", r."settings", r."report", r."startedAt", r."finishedAt"
+    FROM "product_hub_generation_runs" r
+    LEFT JOIN "users" u ON u."id" = r."requestedBy"`;
+
+const DRAFT_SELECT = `
+  SELECT g."id", g."runId", g."themeKey", g."title", g."summary", g."prd", g."claims",
+         g."questions", g."reviewer", g."state", g."dropReason", g."signalMix", g."exploration",
+         g."withOwnerAt", g."decidedAt", g."opportunityId", o."code", g."createdAt"
+    FROM "product_hub_generated_drafts" g
+    LEFT JOIN "product_hub_opportunities" o ON o."id" = g."opportunityId"`;
+
+const like = (words: string[], column: string, params: unknown[]): string =>
+  words.length
+    ? ` AND (${words
+        .map((w) => {
+          params.push(`%${w}%`);
+          return `lower(${column}) LIKE $${params.length}`;
+        })
+        .join(' OR ')})`
+    : '';
+
+const queryWords = (query: string): string[] =>
+  query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length > 2)
+    .slice(0, 6);
+
+@Injectable()
+export class GeneratorStore implements GeneratorStorePort {
+  constructor(private readonly db: DataSource) {}
+
+  transaction<T>(fn: (m: EntityManager) => Promise<T>): Promise<T> {
+    return this.db.transaction(fn);
+  }
+
+  async settingsRaw(): Promise<unknown> {
+    const rows: { hubAgent: unknown }[] = await this.db
+      .query(`SELECT "hubAgent" FROM "product_hub_settings" WHERE "id" = 1`)
+      .catch(() => []);
+    return rows[0]?.hubAgent ?? {};
+  }
+
+  async spentSince(since: Date): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT COALESCE(SUM(
+                CASE WHEN "status" = 'running' THEN "capUsd"
+                     ELSE COALESCE("spendUsd", 0) END + "toolSpendUsd"), 0)::float AS "usd"
+         FROM "product_hub_generation_runs"
+        WHERE "startedAt" >= $1 AND "status" <> 'skipped'`,
+      [since],
+    );
+    return Number(row?.usd ?? 0);
+  }
+
+  async openDraftCount(): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT count(*)::int AS "n" FROM "product_hub_generated_drafts"
+        WHERE "state" IN ('asking', 'with_owner')`,
+    );
+    return Number(row?.n ?? 0);
+  }
+
+  async runningRun(): Promise<GenerationRunRow | null> {
+    const rows = await this.db.query(
+      `${RUN_SELECT} WHERE r."status" = 'running' ORDER BY r."startedAt" DESC LIMIT 1`,
+    );
+    return rows[0] ?? null;
+  }
+
+  async insertRun(row: Parameters<GeneratorStorePort['insertRun']>[0]) {
+    const out = await this.db.query(
+      `INSERT INTO "product_hub_generation_runs"
+         ("trigger", "scheduledFor", "requestedBy", "status", "stopReason", "capUsd", "maxDrafts",
+          "inputCounts", "inputRefs", "settings", "finishedAt")
+       VALUES ($1, $2::date, $3, $4::varchar, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb,
+               CASE WHEN $4::varchar = 'running' THEN NULL ELSE now() END)
+       ON CONFLICT ("scheduledFor") WHERE "trigger" = 'schedule' DO NOTHING
+       RETURNING "id"`,
+      [
+        row.trigger,
+        row.scheduledFor,
+        row.requestedBy,
+        row.status,
+        row.stopReason ?? null,
+        row.capUsd,
+        row.maxDrafts,
+        JSON.stringify(row.inputCounts),
+        JSON.stringify(row.inputRefs),
+        JSON.stringify(row.settings),
+      ],
+    );
+    const id = returnedRows<{ id: string }>(out)[0]?.id;
+    return id ? this.run(id) : null;
+  }
+
+  async finishRun(
+    id: string,
+    patch: Parameters<GeneratorStorePort['finishRun']>[1],
+    m?: EntityManager,
+  ): Promise<boolean> {
+    const out = await (m ?? this.db.manager).query(
+      `UPDATE "product_hub_generation_runs"
+          SET "status" = $2, "stopReason" = $3,
+              "spendUsd" = COALESCE($4, "spendUsd"), "report" = COALESCE($5::jsonb, "report"),
+              "finishedAt" = now()
+        WHERE "id" = $1 AND "status" = 'running'
+        RETURNING "id"`,
+      [
+        id,
+        patch.status,
+        patch.stopReason,
+        patch.spendUsd ?? null,
+        patch.report ? JSON.stringify(patch.report) : null,
+      ],
+    );
+    return returnedRows(out).length > 0;
+  }
+
+  async run(id: string): Promise<GenerationRunRow | null> {
+    const rows = await this.db.query(`${RUN_SELECT} WHERE r."id" = $1`, [id]);
+    return rows[0] ?? null;
+  }
+
+  runs(limit: number): Promise<GenerationRunRow[]> {
+    return this.db.query(`${RUN_SELECT} ORDER BY r."startedAt" DESC LIMIT $1`, [
+      limit,
+    ]);
+  }
+
+  staleRuns(before: Date): Promise<GenerationRunRow[]> {
+    return this.db.query(
+      `${RUN_SELECT} WHERE r."status" = 'running' AND r."startedAt" < $1`,
+      [before],
+    );
+  }
+
+  async addSeenRefs(runId: string, refs: string[]): Promise<void> {
+    if (!refs.length) return;
+    await this.db.query(
+      `UPDATE "product_hub_generation_runs"
+          SET "seenRefs" = ARRAY(SELECT DISTINCT unnest("seenRefs" || $2::text[]))
+        WHERE "id" = $1`,
+      [runId, refs],
+    );
+  }
+
+  async addToolSpend(runId: string, usd: number): Promise<void> {
+    if (!(usd > 0)) return;
+    await this.db.query(
+      `UPDATE "product_hub_generation_runs" SET "toolSpendUsd" = "toolSpendUsd" + $2 WHERE "id" = $1`,
+      [runId, usd],
+    );
+  }
+
+  async insertDrafts(
+    m: EntityManager,
+    runId: string,
+    drafts: { draft: GateDraft; questions: DraftQuestion[] }[],
+    dropped: { themeKey: string; title: string | null; reason: string }[],
+  ) {
+    const written: { themeKey: string; draftId: string }[] = [];
+    for (const { draft: d, questions } of drafts) {
+      const mix = signalMix(d);
+      const out = await m.query(
+        `INSERT INTO "product_hub_generated_drafts"
+           ("runId", "themeKey", "title", "summary", "prd", "claims", "questions", "reviewer",
+            "state", "signalMix", "exploration")
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, 'asking', $9::jsonb, $10)
+         RETURNING "id"`,
+        [
+          runId,
+          d.themeKey,
+          d.title,
+          d.summary,
+          JSON.stringify(d.prd),
+          JSON.stringify(d.claims),
+          JSON.stringify(questions),
+          JSON.stringify(d.reviewer),
+          JSON.stringify(mix),
+          d.exploration,
+        ],
+      );
+      const draftId = returnedRows<{ id: string }>(out)[0].id;
+      for (const s of d.signals) {
+        await m.query(
+          `INSERT INTO "product_hub_draft_signals"
+             ("draftId", "ref", "source", "sourceRef", "noteId", "seenAt", "quote")
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [
+            draftId,
+            s.ref,
+            s.source,
+            s.sourceRef,
+            // An idea is no note: the link to it is the sourceRef (`idea:<id>`).
+            s.source === 'roadmap_ideas' ? null : s.noteId,
+            s.seenAt,
+            s.quote,
+          ],
+        );
+      }
+      written.push({ themeKey: d.themeKey, draftId });
+    }
+    for (const x of dropped) {
+      await m.query(
+        `INSERT INTO "product_hub_generated_drafts"
+           ("runId", "themeKey", "title", "summary", "state", "dropReason")
+         VALUES ($1, $2, $3, '', 'dropped', $4)`,
+        [
+          runId,
+          (x.themeKey || 'unnamed').slice(0, 120),
+          (x.title || x.themeKey || 'Untitled draft').slice(0, 200),
+          x.reason.slice(0, 400),
+        ],
+      );
+    }
+    return written;
+  }
+
+  async draft(id: string): Promise<GeneratedDraftRow | null> {
+    const rows = await this.db.query(`${DRAFT_SELECT} WHERE g."id" = $1`, [id]);
+    return rows[0] ?? null;
+  }
+
+  draftsOfRun(runId: string): Promise<GeneratedDraftRow[]> {
+    return this.db.query(
+      `${DRAFT_SELECT} WHERE g."runId" = $1 ORDER BY g."state" = 'dropped', g."createdAt"`,
+      [runId],
+    );
+  }
+
+  signals(draftId: string): Promise<DraftSignalRow[]> {
+    return this.db.query(
+      `SELECT s."id", s."draftId", s."ref", s."source", s."sourceRef", s."noteId", s."seenAt",
+              s."quote", n."body" AS "noteBody", u."name" AS "noteAuthorName"
+         FROM "product_hub_draft_signals" s
+         LEFT JOIN "product_hub_notes" n ON n."id" = s."noteId" AND n."withdrawnAt" IS NULL
+         LEFT JOIN "users" u ON u."id" = n."authorUserId"
+        WHERE s."draftId" = $1 ORDER BY s."createdAt", s."ref"`,
+      [draftId],
+    );
+  }
+
+  askingDrafts(): Promise<GeneratedDraftRow[]> {
+    return this.db.query(
+      `${DRAFT_SELECT} WHERE g."state" = 'asking' ORDER BY g."createdAt" ASC LIMIT 200`,
+    );
+  }
+
+  async withQuestions<T>(
+    draftId: string,
+    fn: (
+      d: GeneratedDraftRow,
+    ) => Promise<{ questions?: DraftQuestion[]; out: T }>,
+  ): Promise<T | null> {
+    return this.db.transaction(async (m) => {
+      await m.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [
+        IDEA_LOCK_NAMESPACE,
+        draftId,
+      ]);
+      const [row] = await m.query(`${DRAFT_SELECT} WHERE g."id" = $1`, [
+        draftId,
+      ]);
+      if (!row) return null;
+      const { questions, out } = await fn(row as GeneratedDraftRow);
+      if (questions)
+        await m.query(
+          `UPDATE "product_hub_generated_drafts" SET "questions" = $2::jsonb, "updatedAt" = now() WHERE "id" = $1`,
+          [draftId, JSON.stringify(questions)],
+        );
+      return out;
+    });
+  }
+
+  async sendToOwners(draftId: string): Promise<boolean> {
+    return this.db.transaction(async (m) => {
+      await m.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [
+        IDEA_LOCK_NAMESPACE,
+        draftId,
+      ]);
+      const moved = await m.query(
+        `UPDATE "product_hub_generated_drafts"
+            SET "state" = 'with_owner', "withOwnerAt" = now(), "updatedAt" = now()
+          WHERE "id" = $1 AND "state" = 'asking'
+          RETURNING "id"`,
+        [draftId],
+      );
+      if (!returnedRows(moved).length) return false;
+      await m.query(
+        `INSERT INTO "product_hub_owner_decisions"
+           ("origin", "generatedDraftId", "round", "submittedBy", "submittedAt")
+         VALUES ('agent', $1, 1, NULL, now())
+         ON CONFLICT DO NOTHING`,
+        [draftId],
+      );
+      return true;
+    });
+  }
+
+  async opportunities(limit: number): Promise<PackedOpportunity[]> {
+    const hub: PackedOpportunity[] = await this.db.query(
+      `SELECT o."id", o."code", i."title", left(i."words", 1200) AS "problem",
+              COALESCE(o."stageOverride", o."status") AS "stage", o."leaderUserId",
+              ARRAY[i."ownerUserId"]::int[] AS "workerUserIds", NULL AS "rejectedFeedback"
+         FROM "product_hub_opportunities" o
+         JOIN "product_hub_ideas" i ON i."id" = o."ideaId"
+        WHERE o."archivedAt" IS NULL AND i."archivedAt" IS NULL
+        ORDER BY o."becameAt" DESC LIMIT $1`,
+      [limit],
+    );
+    // Drafts not yet decided (open) and rejected ones, with the owner's feedback.
+    const drafts: PackedOpportunity[] = await this.db.query(
+      `SELECT g."id", NULL AS "code", g."title", left(COALESCE(g."prd"->>'problem', g."summary"), 1200) AS "problem",
+              CASE g."state" WHEN 'rejected' THEN 'rejected' ELSE 'proposed' END AS "stage",
+              NULL::int AS "leaderUserId", '{}'::int[] AS "workerUserIds",
+              (SELECT d."feedback" FROM "product_hub_owner_decisions" d
+                WHERE d."generatedDraftId" = g."id" AND d."status" = 'rejected'
+                ORDER BY d."decidedAt" DESC LIMIT 1) AS "rejectedFeedback"
+         FROM "product_hub_generated_drafts" g
+        WHERE g."state" IN ('asking', 'with_owner', 'rejected')
+        ORDER BY g."createdAt" DESC LIMIT $1`,
+      [limit],
+    );
+    return [...hub, ...drafts].map((o) => ({
+      ...o,
+      leaderUserId: o.leaderUserId == null ? null : Number(o.leaderUserId),
+      workerUserIds: (o.workerUserIds ?? []).map(Number).filter(Boolean),
+    }));
+  }
+
+  async people(limit: number) {
+    const rows: { userId: number; name: string; expertise: string[] }[] =
+      await this.db.query(
+        `SELECT pe."userId", u."name", array_agg(DISTINCT t."name") AS "expertise"
+           FROM "product_hub_person_expertise" pe
+           JOIN "product_hub_expertise_tags" t ON t."id" = pe."tagId" AND t."archivedAt" IS NULL
+           JOIN "users" u ON u."id" = pe."userId"
+          GROUP BY pe."userId", u."name"
+          ORDER BY u."name" LIMIT $1`,
+        [limit],
+      );
+    return rows.map((r) => ({
+      userId: Number(r.userId),
+      name: r.name ?? '',
+      expertise: r.expertise ?? [],
+    }));
+  }
+
+  async names(ids: number[]): Promise<Map<number, string>> {
+    const clean = [...new Set(ids.filter((n) => Number.isInteger(n)))];
+    if (!clean.length) return new Map();
+    const rows: { id: number; name: string }[] = await this.db.query(
+      `SELECT "id", "name" FROM "users" WHERE "id" = ANY($1)`,
+      [clean],
+    );
+    return new Map(rows.map((r) => [Number(r.id), r.name ?? '']));
+  }
+
+  pmFilingsToCopy(limit: number) {
+    return this.db.query(
+      `SELECT c."id", c."title", c."payload"
+         FROM "pm_agent_cards" c
+        WHERE c."kind" = 'recommendation' AND c."roadmapOpportunityId" IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_notes" n WHERE n."sourceRef" = 'pm_card:' || c."id")
+        ORDER BY c."decidedAt" ASC NULLS LAST, c."id" LIMIT $1`,
+      [limit],
+    );
+  }
+
+  async insertPmNote(cardId: string, body: string): Promise<boolean> {
+    const out = await this.db.query(
+      `INSERT INTO "product_hub_notes" ("source", "authorUserId", "body", "input", "sourceRef")
+       VALUES ('pm_agent', NULL, $1, 'typed', $2)
+       ON CONFLICT ("sourceRef") WHERE "sourceRef" IS NOT NULL DO NOTHING
+       RETURNING "id"`,
+      [body, `pm_card:${cardId}`],
+    );
+    return returnedRows(out).length > 0;
+  }
+
+  /** Roadmap ideas nobody has started, oldest first: their owner's own words. */
+  async notStartedIdeas(limit: number): Promise<
+    {
+      id: string;
+      ownerUserId: number | null;
+      ownerName: string | null;
+      title: string | null;
+      words: string;
+      createdAt: Date;
+    }[]
+  > {
+    return this.db.query(
+      `SELECT i."id", i."ownerUserId", u."name" AS "ownerName", i."title", i."words", i."createdAt"
+         FROM "product_hub_ideas" i
+         LEFT JOIN "users" u ON u."id" = i."ownerUserId"
+        WHERE i."state" = 'not_started' AND i."archivedAt" IS NULL
+          AND i."kind" = 'idea' AND length(trim(i."words")) > 0
+        ORDER BY i."createdAt" ASC, i."id" LIMIT $1`,
+      [limit],
+    );
+  }
+
+  async issueReports(query: string, limit: number): Promise<SourceItem[]> {
+    const params: unknown[] = [];
+    const base = `o."deletedAt" IS NULL AND o.type = 'bug' AND ${excludeTestTenants('o."tenant_id"')}`;
+    const match = like(queryWords(query), 'o.description', params);
+    params.push(limit);
+    // Never the reporter, `reporterContext` or the tenant (rule 2): the first line and the stage.
+    const rows: {
+      code: string;
+      stage: string;
+      createdAt: Date;
+      title: string;
+    }[] = await this.db.query(
+      `SELECT o.code, o.stage, o."createdAt",
+                left(split_part(o.description, E'\\n', 1), 200) AS title
+           FROM roadmap_opportunities o
+          WHERE ${base}${match}
+          ORDER BY o."createdAt" DESC LIMIT $${params.length}`,
+      params,
+    );
+    return rows.map((r) => ({
+      sourceRef: `issue_report:${r.code}`,
+      title: r.title,
+      text: `Reported issue, now ${r.stage}.`,
+      seenAt: new Date(r.createdAt).toISOString(),
+    }));
+  }
+
+  async pmFindings(query: string, limit: number): Promise<SourceItem[]> {
+    const params: unknown[] = [];
+    const match = like(
+      queryWords(query),
+      `c."title" || ' ' || COALESCE(c."payload"->>'problem', '')`,
+      params,
+    );
+    params.push(limit);
+    const rows: {
+      id: string;
+      title: string;
+      problem: string | null;
+      status: string;
+      at: Date | null;
+    }[] = await this.db.query(
+      `SELECT c."id", c."title", c."payload"->>'problem' AS "problem", c."status",
+              COALESCE(c."openedAt", c."decidedAt") AS "at"
+         FROM "pm_agent_cards" c
+        WHERE c."kind" = 'recommendation' AND c."status" <> 'draft'${match}
+          -- A filing already copied in as a note is that note: never a second signal.
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_notes" n WHERE n."sourceRef" = 'pm_card:' || c."id")
+        ORDER BY COALESCE(c."openedAt", c."decidedAt") DESC NULLS LAST LIMIT $${params.length}`,
+      params,
+    );
+    return rows.map((r) => ({
+      sourceRef: `pm_finding:${r.id}`,
+      title: r.title,
+      text: `${(r.problem ?? '').slice(0, 800)} (${r.status})`.trim(),
+      seenAt: r.at ? new Date(r.at).toISOString() : null,
+    }));
+  }
+
+  async markDecided(
+    m: EntityManager,
+    draftId: string,
+    state: 'accepted' | 'rejected',
+    opportunityId: string | null,
+  ): Promise<GeneratedDraftRow | null> {
+    const out = await m.query(
+      `UPDATE "product_hub_generated_drafts"
+          SET "state" = $2, "decidedAt" = now(), "opportunityId" = COALESCE($3, "opportunityId"),
+              "updatedAt" = now()
+        WHERE "id" = $1 AND "state" = 'with_owner'
+        RETURNING "id"`,
+      [draftId, state, opportunityId],
+    );
+    if (!returnedRows(out).length) return null;
+    const [row] = await m.query(`${DRAFT_SELECT} WHERE g."id" = $1`, [draftId]);
+    return row ?? null;
+  }
+
+  async writeOpportunity(
+    m: EntityManager,
+    o: { draft: GeneratedDraftRow; decidedBy: number; leaderUserId: number },
+  ) {
+    const words = [o.draft.summary, o.draft.prd.problem ?? '']
+      .filter(Boolean)
+      .join('\n\n')
+      .slice(0, 4000);
+    const ideas = await m.query(
+      `INSERT INTO "product_hub_ideas"
+         ("kind", "status", "words", "source", "title", "ownerUserId", "state", "readyForInterviewAt")
+       VALUES ('idea', 'ready_for_interview', $1, 'typed', $2, $3, 'opportunity', now())
+       RETURNING "id"`,
+      [words, o.draft.title, o.decidedBy],
+    );
+    const ideaId = returnedRows<{ id: string }>(ideas)[0].id;
+    const tx = new SqlOpportunityTx(m, ideaId);
+    const now = new Date();
+    const code = await tx.nextCode();
+    const row = await tx.insert(code, now);
+    await tx.event(row.id, 'generated', o.decidedBy, {
+      pieces: [],
+      accepted: true,
+      ownerDecision: true,
+      generatedDraftId: o.draft.id,
+    });
+    await tx.update(row.id, {
+      leaderUserId: o.leaderUserId,
+      leaderChosenBy: o.decidedBy,
+      leaderChosenAt: now,
+      stageOverride: 'accepted',
+      stageOverrideBy: o.decidedBy,
+      stageOverrideAt: now,
+    });
+    // The draft PRD becomes the Opportunity's first version: each section as the Hub agent's text.
+    // No person wrote it: userId 0 matches no one, so nobody reads "Edited by You" (an edit's
+    // userId only picks that label); the owner who accepted it is on the Opportunity's log.
+    const at = now.toISOString();
+    const edits = Object.fromEntries(
+      Object.entries(o.draft.prd).map(([k, markdown]) => [
+        k,
+        {
+          markdown,
+          userId: HUB_AGENT_EDIT_USER_ID,
+          name: HUB_AGENT_AUTHOR,
+          at,
+        },
+      ]),
+    );
+    await m.query(
+      `INSERT INTO "product_hub_prd_versions"
+         ("ideaId", "version", "status", "trigger", "label", "body", "sectionsWritten", "author",
+          "writtenAt", "changeSummary")
+       VALUES ($1, 1, 'written', 'edited', 'Draft from the Hub agent', $2::jsonb, $3::text[], 'hub',
+               now(), 'Written by the Hub agent')`,
+      [
+        ideaId,
+        JSON.stringify({
+          content: emptyContent(),
+          sources: {},
+          evidenceToGather: [],
+          checks: 0,
+          pieces: 0,
+          layout: 2,
+          edits,
+        }),
+        Object.keys(o.draft.prd),
+      ],
+    );
+    return { opportunityId: row.id, code, ideaId };
+  }
+}

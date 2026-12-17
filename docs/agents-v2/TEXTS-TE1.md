@@ -103,6 +103,7 @@ The two mode names are the ones the WhatsApp bot page already uses (`answerModeD
 | `rules.title` | Your own rules |
 | `rules.intro` | Tell it how to behave: when something happens, what it does. Ally makes sure it does. |
 | `rules.not_on` | **Not on yet.** Rules are saved but not used in chats until Ally turns them on. |
+| `rules.session` (FX15 N9, on a session bot; approved by Shehbaz 16 Dec) | Rules shape what your good bot says in its own words. A session's steps stay as you wrote them: to make the session shorter, change its steps. |
 | `rules.scope.bot` | For the whole bot |
 | `rules.scope.list` | For {list} |
 | `rules.from_template` | from the template |

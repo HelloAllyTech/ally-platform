@@ -313,7 +313,7 @@ describe('ManualPageService.write', () => {
     it('scrubs title, summary, body and reason', async () => {
       for (const input of [
         { slug: 'a', title: 'Mail me@x.org', body: '' },
-        { slug: 'a', title: 'A', summary: 'pmk_' + 'a'.repeat(16) },
+        { slug: 'a', title: 'A', summary: 'amk_' + 'a'.repeat(16) },
         { slug: 'a', title: 'A', body: 'ok\nStrategy: win' },
       ]) {
         const db = fakeDb();

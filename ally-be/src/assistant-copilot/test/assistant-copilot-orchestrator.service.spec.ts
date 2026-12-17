@@ -23,6 +23,10 @@ function setup(
     gate?: () => Promise<void>;
     toolResults?: Record<string, any>;
     interview?: boolean;
+    /** FX15 F8: the interview state the checks read (else snapshot throws, as before). */
+    interviewState?: Record<string, any>;
+    history?: any[];
+    markAnswered?: jest.Mock;
   } = {},
 ) {
   const passes = [...(options.passes ?? [])];
@@ -46,7 +50,7 @@ function setup(
   };
   const messages = {
     closeInterruptedMessages: jest.fn(),
-    listBySession: jest.fn(async () => []),
+    listBySession: jest.fn(async () => options.history ?? []),
     appendMessage: jest.fn(async (_s, row) => {
       const saved = { id: `m${rows.length + 1}`, seq: rows.length + 1, ...row };
       rows.push(saved);
@@ -98,9 +102,21 @@ function setup(
               data: {
                 screen: 'safety',
                 name: 'Safety',
-                line: "I can't do that from here, but I've opened Safety for you.",
+                line: "I can't do that from here. It's done in Safety.",
                 button: 'Open Safety',
               },
+            },
+          ],
+        };
+      }
+      if (name === 'ask_author') {
+        return {
+          modelResult: { ok: true, delivered: true },
+          summary: 'Asked',
+          events: [
+            {
+              event: 'question',
+              data: { id: 'q9', prompt: 'How should it sound?' },
             },
           ],
         };
@@ -175,7 +191,11 @@ function setup(
       ? ({
           applyTurnInput: async () => undefined,
           active: async () => true,
+          markAnswered:
+            options.markAnswered ?? jest.fn(async () => ({ ok: true })),
           snapshot: async () => {
+            if (options.interviewState)
+              return { state: options.interviewState, values: {}, meta: null };
             throw new Error('no state in this spec');
           },
         } as never)
@@ -270,6 +290,41 @@ describe('AssistantCopilotOrchestratorService', () => {
     });
   });
 
+  it('FX15 F8 (D-14): the page closing mid-turn settles the row, never leaves it "Thinking"', async () => {
+    const t = setup({
+      passes: [
+        {
+          content: [
+            tool('c1', 'change_setting', { field: 'tone', value: 'formal' }),
+          ],
+          stopReason: 'tool_use',
+        },
+        {
+          content: [tool('f1', 'finish_turn', { message: 'Done.' })],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    // The SSE helper stops reading when the client goes (`break` returns the generator).
+    const stream = t.service.streamTurn(
+      'bot',
+      { message: 'make it formal' },
+      5,
+    );
+    for await (const frame of stream) {
+      if (frame.event === 'change') break;
+    }
+    const assistant = t.rows[1];
+    expect(assistant.metadata).toMatchObject({
+      streaming: false,
+      errored: true,
+      errorCode: 'interrupted',
+      changes: [expect.anything()],
+    });
+    expect(assistant.metadata.errorMessage).toMatch(/page closed/);
+    expect(assistant.metadata.receipt.changed).toEqual(['Tone updated']);
+  });
+
   it('RX1 C6: keeps a refusal and an opened screen on the turn, so the owner sees the line and its button', async () => {
     const t = setup({
       passes: [
@@ -351,6 +406,32 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(receipt.unchangedBecause).toBeUndefined();
   });
 
+  // FX15 B-C3: "Nothing changed: the latest message repeated the clinic details…" reached the
+  // owner; the reason is written for the check, about the author.
+  it('never shows the owner why nothing changed', async () => {
+    const t = setup({
+      passes: [
+        {
+          content: [
+            tool('f1', 'finish_turn', {
+              message:
+                'Those details are already saved. Want to try a question?',
+              unchangedBecause:
+                'the latest message repeated the clinic details the author gave',
+            }),
+          ],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    const out = await frames(
+      t.service.streamTurn('bot', { message: 'Open 9 to 5, Mon to Sat' }, 5),
+    );
+    const receipt = out.find((f) => f.event === 'receipt').data;
+    expect(receipt.unchangedBecause).toBeUndefined();
+    expect(JSON.stringify(receipt)).not.toContain('the author');
+  });
+
   it('RX1 C3: in the interview, a request that is not an answer is handled before NEXT', async () => {
     const t = setup({ interview: true });
     await frames(
@@ -380,6 +461,122 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(JSON.stringify(answered.requests[0].messages)).not.toContain(
       'kind=\\"new\\"',
     );
+  });
+
+  it('FX15 F8 (D-14): in the interview, a turn that asks nothing is sent back to ask NEXT', async () => {
+    const topic = {
+      id: 'tone',
+      label: 'How it sounds',
+      stage: 'essentials',
+      done: false,
+      later: false,
+      skipped: false,
+    };
+    const t = setup({
+      interview: true,
+      interviewState: {
+        started: true,
+        finished: false,
+        unlocked: true,
+        waitingOnCard: false,
+        canFinish: false,
+        essentials: [topic],
+        templateQuestions: [],
+        deeper: [],
+        next: { ...topic, ask: 'how it should sound', revisit: false },
+      },
+      passes: [
+        {
+          content: [
+            tool('f1', 'finish_turn', {
+              message:
+                'Saved. The next step is the tone, so I’ll ask that next.',
+            }),
+          ],
+          stopReason: 'tool_use',
+        },
+        {
+          content: [
+            tool('a1', 'ask_author', {
+              topic: 'tone',
+              kind: 'freeText',
+              prompt: 'How should it sound?',
+              message: 'Saved.',
+            }),
+          ],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    const out = await frames(
+      t.service.streamTurn('bot', { message: 'Arjun', questionId: 'q1' }, 5),
+    );
+    expect(t.requests).toHaveLength(2);
+    expect(JSON.stringify(t.requests[1].messages)).toContain(
+      'End with the next question: ask about',
+    );
+    expect(out.filter((f) => f.event === 'question')).toHaveLength(1);
+    const receipt = out.find((f) => f.event === 'receipt').data;
+    expect(JSON.stringify(receipt.warnings ?? [])).not.toContain(
+      'next question',
+    );
+  });
+
+  it('FX15 F8: choosing an interview card’s option marks its topic answered', async () => {
+    const markAnswered = jest.fn(async () => ({ ok: true }));
+    const t = setup({
+      interview: true,
+      markAnswered,
+      history: [
+        {
+          id: 'm0',
+          role: 'assistant',
+          content: 'It answers only from your documents. Is that still right?',
+          metadata: {
+            questions: [
+              {
+                id: 'q9',
+                kind: 'singleSelect',
+                interview: { topic: 'answerMode', stage: 'deeper' },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        {
+          message: 'Keep only documents',
+          questionId: 'q9',
+          answer: { selectedOptionIds: ['documents_only'] },
+        },
+        5,
+      ),
+    );
+    expect(markAnswered).toHaveBeenCalledWith('bot', 5, 'answerMode');
+  });
+
+  it('FX15 F8: a typed answer leaves the topic to the Copilot', async () => {
+    const markAnswered = jest.fn(async () => ({ ok: true }));
+    const t = setup({
+      interview: true,
+      markAnswered,
+      history: [
+        {
+          id: 'm0',
+          role: 'assistant',
+          metadata: {
+            questions: [{ id: 'q9', interview: { topic: 'greeting' } }],
+          },
+        },
+      ],
+    });
+    await frames(
+      t.service.streamTurn('bot', { message: 'Warm', questionId: 'q9' }, 5),
+    );
+    expect(markAnswered).not.toHaveBeenCalled();
   });
 
   it('RX1 C3: outside the interview nothing is added', async () => {

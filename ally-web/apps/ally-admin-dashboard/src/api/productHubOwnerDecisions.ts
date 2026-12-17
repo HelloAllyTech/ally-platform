@@ -41,23 +41,26 @@ export interface HubIdeaOwnerDecision {
 export interface HubOwnerDecisionDetail extends HubOwnerDecisionRound {
   origin: HubOwnerDecisionOrigin;
   generatedDraftId: string | null;
-  ideaId: string;
+  /** Null on an `agent` row (chunk 13g): it has a generated draft, and no creator. */
+  ideaId: string | null;
   title: string;
-  from: { userId: number; name: string | null };
+  from: { userId: number; name: string | null } | null;
   canDecide: boolean;
   earlier: HubOwnerDecisionRound[];
 }
 
 export interface HubMyDecisions {
-  /** `manual` only for now: `agent` rows arrive with the generator's own kind. */
+  /** Chunk 13g: `agent` rows are drafts the Hub agent wrote: no idea, no creator. */
   owner: {
     id: string;
     origin: HubOwnerDecisionOrigin;
-    ideaId: string;
+    ideaId: string | null;
+    /** Set on an `agent` row: the draft it decides. */
+    generatedDraftId?: string | null;
     title: string;
     round: number;
     since: string;
-    from: { userId: number; name: string | null };
+    from: { userId: number; name: string | null } | null;
     earlierFeedback: string | null;
   }[];
   assigned: {

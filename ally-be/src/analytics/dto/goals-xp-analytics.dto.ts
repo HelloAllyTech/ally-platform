@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsOptional } from 'class-validator';
+import { IsIn, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
 
 import { AnalyticsScopingDto } from './platform-analytics.dto';
 
@@ -38,6 +38,58 @@ export class GoalsXpQueryDto {
   @IsOptional()
   @IsIn(XP_CHART_GRAINS)
   grain?: XpChartGrain;
+}
+
+/** Largest value the `targetXp` integer column can hold. */
+export const MAX_XP_GOAL = 2_147_483_647;
+
+/** Body of `PUT /v1/analytics/xp-goals`: set (or replace) one period's goal. */
+export class SetXpGoalDto {
+  @ApiProperty({
+    description: 'Grain the goal is set at.',
+    enum: XP_GOAL_GRAINS,
+    example: 'month',
+  })
+  @IsIn(XP_GOAL_GRAINS)
+  grain!: XpGoalGrain;
+
+  @ApiProperty({
+    description:
+      'First day of the period (UTC, yyyy-mm-dd): the 1st for a month, the ' +
+      '1st of Jan/Apr/Jul/Oct for a quarter, 1 January for a year.',
+    example: '2026-12-01',
+  })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'periodStart must be yyyy-mm-dd' })
+  periodStart!: string;
+
+  @ApiProperty({
+    description: 'The XP target for the period, a whole number of XP.',
+    example: 75000,
+    minimum: 1,
+    maximum: MAX_XP_GOAL,
+  })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_XP_GOAL)
+  targetXp!: number;
+}
+
+export class SetXpGoalResponseDto {
+  @ApiProperty({ enum: XP_GOAL_GRAINS })
+  grain!: XpGoalGrain;
+
+  @ApiProperty({ description: 'Period start (yyyy-mm-dd)' })
+  periodStart!: string;
+
+  @ApiProperty({ description: 'The target now in force for the period.' })
+  targetXp!: number;
+
+  @ApiProperty({
+    nullable: true,
+    description:
+      'The target this replaced, or null when the period had no goal before.',
+  })
+  previousTargetXp!: number | null;
 }
 
 /** One period's actual XP earned against its goal, if one has been set. */

@@ -20,6 +20,7 @@ from app.api.v1.endpoints import (
     language_quality,
     pm_agent,
     product_hub,
+    product_pm_agent,
     rag_quality,
     recall_quality,
     reference_document,
@@ -80,6 +81,10 @@ api_router.include_router(
 )
 api_router.include_router(
     product_hub.router, prefix="/product-hub", tags=["product-hub"]
+)
+# Chunk 13g G2: the PM Agent's LangGraph port, in shadow beside the TypeScript run.
+api_router.include_router(
+    product_pm_agent.router, prefix="/product-pm-agent", tags=["product-pm-agent"]
 )
 api_router.include_router(
     debrief_quality.router,

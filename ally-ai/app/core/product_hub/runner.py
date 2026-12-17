@@ -17,7 +17,12 @@ from app.core.llm_usage.tasks import LLMTask
 from app.core.product_hub.interview import InterviewContext, outcome_of
 from app.core.product_hub.schemas import InterviewRunRequest
 from app.core.strategy_agent.gateway import HttpStrategyGateway, StrategyGateway
-from app.core.strategy_agent.guard import RunGuard, default_models_factory
+from app.core.strategy_agent.guard import (
+    RunGuard,
+    default_models_factory,
+    models_in,
+    warm_openrouter_key,
+)
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -58,6 +63,9 @@ async def run_interview(
     gateway: Optional[StrategyGateway] = None,
     models_factory: Callable = default_models_factory,
 ) -> Dict[str, Any]:
+    # 12-17: an OpenRouter model's key is fetched before the run (its model builder
+    # cannot wait).
+    await warm_openrouter_key(models_in(req.model_dump()))
     config = {
         "configurable": {"thread_id": req.run_id},
         "recursion_limit": 30,

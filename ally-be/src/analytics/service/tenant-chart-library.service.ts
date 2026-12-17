@@ -22,7 +22,11 @@ import {
   TENANT_CHART_SPECS,
 } from '../constants/tenant-chart-specs.constants';
 import { AnalyticsRange } from '../dto/platform-analytics.dto';
-import { LearnerUsageStatus } from '../dto/tenant-analytics.dto';
+import {
+  LearnerUsageSortField,
+  LearnerUsageStatus,
+} from '../dto/tenant-analytics.dto';
+import { CourseState } from '../repository/tenant-analytics.repository';
 import {
   TenantChartDataResponseDto,
   TenantChartScopeDto,
@@ -73,6 +77,15 @@ export interface TenantChartParams {
   scenarioId?: number;
   courseId?: string;
   learnerId?: number;
+  /** Learner table (TSQ-009) only: the filters and sort a person sets on it. */
+  status?: LearnerUsageStatus[];
+  sortBy?: LearnerUsageSortField;
+  order?: 'ASC' | 'DESC';
+  filterCourseId?: string;
+  courseState?: CourseState[];
+  inactiveDays?: number;
+  sessionsMin?: number;
+  sessionsMax?: number;
 }
 
 type ChartHandler = (
@@ -473,12 +486,25 @@ export class TenantChartLibraryService {
       },
       // Learner table.
       'TSQ-009': (tenantId, p) =>
-        this.tenantAnalytics.getLearnerUsage(tenantId, {
-          range: p.range ?? DEFAULT_CHART_RANGE,
-          search: p.search,
-          limit: p.limit,
-          offset: p.offset,
-        }),
+        this.tenantAnalytics.getLearnerUsage(
+          tenantId,
+          {
+            range: p.range ?? DEFAULT_CHART_RANGE,
+            search: p.search,
+            status: p.status,
+            sortBy: p.sortBy,
+            order: p.order,
+            limit: p.limit,
+            offset: p.offset,
+          },
+          {
+            courseId: p.filterCourseId,
+            courseStates: p.courseState,
+            inactiveDaysMin: p.inactiveDays,
+            sessionsMin: p.sessionsMin,
+            sessionsMax: p.sessionsMax,
+          },
+        ),
       // Course table (all-time, no range).
       'TSQ-013': (tenantId, p) =>
         this.tenantAnalytics.getCourseUsage(tenantId, {

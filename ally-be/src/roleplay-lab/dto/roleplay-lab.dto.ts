@@ -212,25 +212,6 @@ export class ListRoleplayLabRunsDto {
   limit?: number;
 }
 
-/** POST /v1/roleplay-lab/agent-keys. */
-export class CreateRoleplayLabAgentKeyDto {
-  @ApiPropertyOptional({ example: "Priya's laptop", maxLength: 80 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(80)
-  label?: string;
-
-  @ApiPropertyOptional({
-    enum: ['read', 'write'],
-    default: 'read',
-    description:
-      "write: may also record revisions, lessons, failures and experiments in the Lab's wisdom store",
-  })
-  @IsOptional()
-  @IsIn(['read', 'write'])
-  scope?: 'read' | 'write';
-}
-
 /**
  * PUT /v1/roleplay-lab/roleplays/:id/voice. A voice from GET
  * /v1/roleplay-lab/voices, or null to go back to the roleplay's code default.
@@ -259,4 +240,22 @@ export class PreviewRoleplayLabVoiceDto {
   @IsString()
   @MaxLength(ROLEPLAY_LAB_LIMITS.VOICE_PREVIEW_TEXT_MAX)
   text?: string;
+}
+
+/** POST /v1/roleplay-lab/builds. */
+export class CreateRoleplayLabBuildDto {
+  @ApiPropertyOptional({ example: 'A widow in Chennai' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  title?: string;
+}
+
+/** POST /v1/roleplay-lab/builds/:id/messages. */
+export class SendRoleplayLabBuildMessageDto {
+  @ApiProperty({ example: 'She should use a few Tamil phrases.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(8000)
+  text!: string;
 }

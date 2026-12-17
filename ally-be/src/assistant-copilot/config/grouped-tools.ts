@@ -128,7 +128,7 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
     purpose:
       'Safety and privacy settings: the safety pack, run mode (a safer mode applies at once), ' +
       'the risk ladder (what each level of risk does; a stronger step applies at once, never ' +
-      'below the safety pack’s), audience age, the age check (turning it on applies at once), how long chats are kept, ' +
+      'below the safety pack’s), audience age, whether it is about children (adds Childline 1098 in India; turning it on applies at once), the age check (turning it on applies at once), how long chats are kept, ' +
       'alerts, when it resumes after a crisis, the wait before "no one is available", and ' +
       'memory between chats. Always a confirm card; loosening is owner-only. Never the ' +
       'crisis reply text or locked rules (refuse).',
@@ -137,6 +137,7 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
       'runMode',
       'riskLadder',
       'audienceAge',
+      'aboutChildren',
       'ageCheck',
       'retentionDays',
       'alertPolicy',
@@ -154,6 +155,24 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
       'to change what it knows.',
     // SS1: alwaysRead, the documents read on every answer (only while sessions are on).
     fields: ['ownerNotes', 'alwaysRead'],
+    role: 'editor',
+  },
+  {
+    // MESH2: only while MESH_WALLET_ENABLED is on; the creator confirms each card.
+    name: 'set_ai_and_costs',
+    purpose:
+      'Privacy (which models may read people’s messages), the models it uses, and its spending ' +
+      'limits: per month and per conversation, in dollars. A limit is proposed only as the exact ' +
+      'amount the author named, one card each. The account’s own limits and an OpenRouter key ' +
+      'are set in Credits (open_screen), never here. Each part’s model (recipe, when on): the ' +
+      'whole value from the current one, for the bot’s creator only; never the safety models.',
+    fields: [
+      'privacyLevel',
+      'modelChoice',
+      'botMonthlyCap',
+      'conversationCap',
+      'recipe',
+    ],
     role: 'editor',
   },
 ];

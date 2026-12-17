@@ -1,5 +1,6 @@
 import { ListFieldType } from '../../enum/list.enum';
 import {
+  choiceOf,
   displayValue,
   maskValue,
   normaliseOptions,
@@ -128,5 +129,22 @@ describe('phone numbers in one format (E.164)', () => {
     ['1098', true, '1098'],
   ])('%s (India: %s) → %s', (given, india, stored) => {
     expect(phoneE164(given as string, india as boolean)).toBe(stored);
+  });
+});
+
+describe('choiceOf (FX15 B-C6)', () => {
+  const languages = ['English', 'Hindi', 'Hinglish'];
+  it('takes the choice as written, or in another case', () => {
+    expect(choiceOf(['morning', 'evening'], 'evening')).toBe('evening');
+    expect(choiceOf(['morning', 'evening'], 'Evening')).toBe('evening');
+  });
+  it("names a language code's choice, never the raw tag", () => {
+    expect(choiceOf(languages, 'hi')).toBe('Hindi');
+    expect(choiceOf(languages, 'hi-Latn')).toBe('Hinglish');
+    expect(choiceOf(languages, 'en')).toBe('English');
+  });
+  it('refuses what names no choice', () => {
+    expect(choiceOf(['morning', 'evening'], 'hi')).toBeNull();
+    expect(choiceOf(languages, 'fr')).toBeNull();
   });
 });

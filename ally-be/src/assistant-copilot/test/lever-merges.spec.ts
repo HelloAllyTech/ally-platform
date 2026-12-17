@@ -231,3 +231,15 @@ describe('lever merges: values', () => {
     });
   });
 });
+
+describe('when it doesn’t know: an unknown mode tells the model how to repair (FX15 F8)', () => {
+  it('names what each mode does and how to send the author’s own line', () => {
+    const decline = mergeFor('noAnswerMode')!;
+    // Seen in the donors run: `does: "say"` with the author's line failed and was never repaired.
+    expect(() =>
+      decline.split({ does: 'say', says: 'Please call us.' }, {}, ctx),
+    ).toThrow(
+      /say_unknown \(Say it doesn’t know\).*\{ does: null, says: "<the line>" \}/,
+    );
+  });
+});

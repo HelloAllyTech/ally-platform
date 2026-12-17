@@ -67,7 +67,13 @@ export const InsightsSection: FunctionComponent<InsightsSectionProps> = ({ onOpe
             {t(`statisticsLibrary.insights.items.${insight.ruleId}.title`, values)}
           </h4>
           <p className="text-sm text-typography-700">
-            {t(`statisticsLibrary.insights.items.${insight.ruleId}.evidence`, values)}
+            {t(
+              // Course findings now open the named list; their wording says so.
+              kindOf(insight.ruleId) === "courses"
+                ? `statisticsLibrary.insights.items.${insight.ruleId}.evidenceList`
+                : `statisticsLibrary.insights.items.${insight.ruleId}.evidence`,
+              values,
+            )}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
@@ -80,7 +86,9 @@ export const InsightsSection: FunctionComponent<InsightsSectionProps> = ({ onOpe
               }`}
               data-testid={`statistics-insight-open-${insight.ruleId}`}
             >
-              {t("statisticsLibrary.insights.seeChart")}
+              {insight.show
+                ? t("statisticsLibrary.insights.seeWho")
+                : t("statisticsLibrary.insights.seeChart")}
             </button>
             <button
               type="button"

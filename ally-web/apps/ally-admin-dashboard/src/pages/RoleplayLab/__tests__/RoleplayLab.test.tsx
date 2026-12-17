@@ -32,9 +32,6 @@ vi.mock("@api", async importOriginal => ({
   useAddRoleplayLabFeedbackMutation: () => [mockAddFeedback, { isLoading: false }],
   useGetRoleplayLabRunQuery: (ref: string, options: unknown) => mockRun(ref, options),
   useAddRoleplayLabCommentMutation: () => [vi.fn(), { isLoading: false }],
-  useGetRoleplayLabAgentKeysQuery: () => ({ data: { keys: [] }, isLoading: false }),
-  useCreateRoleplayLabAgentKeyMutation: () => [vi.fn(), { isLoading: false }],
-  useRevokeRoleplayLabAgentKeyMutation: () => [vi.fn()],
   // No portrait in these tests: each card and screen shows the character's initials.
   useGetRoleplayLabPortraitQuery: () => ({ data: undefined, isError: false }),
   useGetRoleplayLabVoicesQuery: () => ({ data: [], isLoading: false, isError: false }),
@@ -659,16 +656,23 @@ describe("RoleplayLab", () => {
     await waitFor(() => expect(location).toBe("/roleplay-lab?view=ingredients"));
   });
 
-  it("switches between roleplays, runs, ingredients and Connect Claude Code", async () => {
+  it("switches between roleplays, runs and ingredients", async () => {
     render(<RoleplayLab />);
     await userEvent.click(screen.getByRole("tab", { name: "Runs and feedback" }));
     expect(await screen.findByText(/No runs yet/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Ingredients" }));
     expect(await screen.findByText(/shared building blocks/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("tab", { name: "Connect Claude Code" }));
-    expect(await screen.findByText(/never who played or wrote them/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Roleplays" }));
     await waitFor(() => expect(location).toBe("/roleplay-lab"));
+  });
+
+  it("points at Connect Claude Code in the profile menu instead of a key tab of its own", async () => {
+    render(<RoleplayLab />, "/roleplay-lab?view=connect");
+    expect(screen.queryByRole("tab", { name: "Connect Claude Code" })).not.toBeInTheDocument();
+    // An old link to the key tab lands on the roleplays.
+    expect(screen.getByRole("tab", { name: "Roleplays" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(screen.getByRole("link", { name: "Connect Claude Code" }));
+    await waitFor(() => expect(location).toBe("/connect-claude-code"));
   });
 
   it("shows the run's reference while playing", () => {

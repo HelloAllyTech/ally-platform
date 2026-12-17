@@ -17,6 +17,14 @@ vi.mock("@api", () => ({
     isError: false,
     refetch: vi.fn(),
   }),
+  useGetLearnerDebriefQuery: () => ({ isLoading: false }),
+}));
+
+// The debrief engine's own component; its states are covered by its own tests.
+vi.mock("@components/debrief-tab", () => ({
+  DebriefTab: ({ sessionId }: { sessionId: string }) => (
+    <div data-testid="debrief-tab">{sessionId}</div>
+  ),
 }));
 
 vi.mock("@hooks", () => ({ useUser: () => ({ user: { name: "Asha Rao" } }) }));
@@ -120,6 +128,50 @@ describe("LabRoleplayResults", () => {
     expect(screen.getByText("Reflecting feelings")).toBeTruthy();
     expect(screen.getByText("Try a reflection")).toBeTruthy();
     expect(screen.getByText("Hi Priya")).toBeTruthy();
+  });
+
+  const ready = (over: Record<string, unknown> = {}) => ({
+    scenarioSessionId: "ss-1",
+    scenarioId: 42,
+    title: "Priya",
+    status: "ready",
+    score: 75,
+    capped: false,
+    cap: 49,
+    capReason: null,
+    safety: { asked: true, line: "You asked Priya directly about their safety." },
+    skills: [
+      {
+        skill: "MS-02",
+        name: "Reflecting feelings",
+        level: 3,
+        levelName: "All basic skills",
+        shown: [],
+        missing: [],
+        unhelpful: [],
+      },
+    ],
+    transcript: [{ seq: 1, t: 1, speaker: "you", text: "Hi Priya" }],
+    coachNotes: [],
+    durationS: 120,
+    ...over,
+  });
+
+  it("shows the debrief for this session after the score and the levels", () => {
+    result.current = ready({ debrief: true });
+    at("/lab-roleplay-results/ss-1", "/lab-roleplay-results/:sessionId", <LabRoleplayResults />);
+    const debrief = screen.getByTestId("lab-roleplay-debrief");
+    expect(screen.getByTestId("debrief-tab").textContent).toBe("ss-1");
+    const levels = screen.getByText("Reflecting feelings");
+    // DOCUMENT_POSITION_FOLLOWING: the debrief comes after the skills report.
+    expect(levels.compareDocumentPosition(debrief) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows no debrief section when the roleplay's debrief is off", () => {
+    result.current = ready({ debrief: false });
+    at("/lab-roleplay-results/ss-1", "/lab-roleplay-results/:sessionId", <LabRoleplayResults />);
+    expect(screen.queryByTestId("lab-roleplay-debrief")).toBeNull();
+    expect(screen.getByText("Reflecting feelings")).toBeTruthy();
   });
 
   it("waits while the call's report is on its way", () => {

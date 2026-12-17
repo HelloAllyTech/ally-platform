@@ -1,8 +1,11 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { callConfigForAiTask } from 'src/llm/constants/ai-task-registry.constants';
 import {
+  inferProvider,
   LlmTargetResolverService,
   LlmTargetSource,
   ResolvedLlmTarget,
@@ -13,14 +16,22 @@ import {
   AgentUsage,
 } from '../type/agent-llm.type';
 import { AgentLlmProviderFactory, providerForModel } from './agent-llm.factory';
+import { IAgentLlmProvider } from '../provider/agent-llm-provider.interface';
+import {
+  InProcessLlmUsage,
+  LLM_IN_PROCESS_USAGE_EVENT,
+} from '../type/in-process-usage.event';
 import { usageContext } from 'src/billing/context/usage-context';
 import { routerJob } from 'src/llm/router/router-table.constants';
 import { benchRouteFor } from 'src/llm/router/bench-route.context';
 import { decideRoute, RouteDecision } from 'src/llm/router/route-decision';
+import { ownKeyErrorCode } from 'src/llm/router/own-key.constants';
 import { PrivacyLevel, RouteTaken } from 'src/llm/router/router.types';
 import {
   BotRouteSettings,
   ModelRouterSettingsService,
+  ownAllowlist,
+  OwnKeyRoute,
 } from 'src/llm/router/model-router-settings.service';
 import { openRouterProviderPrefs } from 'src/llm/router/privacy';
 import { toOpenRouterModel } from 'src/llm/router/openrouter-model';
@@ -97,6 +108,8 @@ interface RoutingContext {
   decision: RouteDecision;
   bot: BotRouteSettings | null;
   fallbackUsed: boolean;
+  /** MESH2: the account whose own OpenRouter key pays, when the decision says `own`. */
+  ownKey?: OwnKeyRoute | null;
 }
 
 /** Errors worth retrying elsewhere: the provider is unusable, not the request. */
@@ -151,7 +164,28 @@ export class LlmCompletionService {
     // today's path: without them the router never runs.
     @Optional() private readonly routerSettings?: ModelRouterSettingsService,
     @Optional() private readonly modelCalls?: ModelCallService,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
+
+  /** MESH2 decision 4: hands one call to billing (charged only with the wallet switch on). */
+  private emitUsage(
+    callId: string,
+    request: LlmCompletionRequest,
+    provider: string,
+    model: string,
+    usage: AgentUsage,
+  ): void {
+    const event: InProcessLlmUsage = {
+      callId,
+      taskId: request.taskId,
+      provider,
+      model,
+      usage,
+      context: usageContext.current(),
+      occurredAt: new Date(),
+    };
+    this.events?.emit(LLM_IN_PROCESS_USAGE_EVENT, event);
+  }
 
   async complete(request: LlmCompletionRequest): Promise<LlmCompletionResult> {
     const job = routerJob(request.taskId);
@@ -178,9 +212,14 @@ export class LlmCompletionService {
       (request.usageMetadata?.chatbotId as string | undefined) ??
       usageContext.current()?.chatbotId ??
       null;
-    const [bot, state] = await Promise.all([
+    const [bot, state, ownKey] = await Promise.all([
       routerSettings.bot(chatbotId),
       routerSettings.routing(),
+      // Optional chaining: a hand-built settings stub without MESH2 means Ally's key, as before.
+      routerSettings.ownKeyFor?.(
+        chatbotId,
+        usageContext.current()?.payerAccountId ?? null,
+      ) ?? null,
     ]);
     const decision = decideRoute({
       jobId: job.id,
@@ -196,7 +235,8 @@ export class LlmCompletionService {
       unavailable: state.unavailable,
       job: state.table?.get(job.id),
       mapped: state.mapped?.has(job.id),
-      allowlist: state.allowlist,
+      allowlist: ownAllowlist(state.allowlist, ownKey),
+      ownKey: !!ownKey,
       bench: benchRouteFor(job.id),
       canGoDirect: (model) => {
         const vendor = providerForModel(model);
@@ -242,10 +282,13 @@ export class LlmCompletionService {
         decision,
         bot,
         fallbackUsed: false,
+        ownKey,
       });
     } catch (error) {
       const fallbackModel = job.fallbackModel ?? target.tierModel;
       if (
+        // MESH2: a refused own key is the builder's to fix; never retried, never on Ally's key.
+        ownKeyErrorCode(decision, error) ||
         job.neverFallback ||
         !target.fallbackEnabled ||
         !fallbackModel ||
@@ -267,7 +310,7 @@ export class LlmCompletionService {
       const result = await this.run(
         request,
         { ...target, model: fallbackModel, temperature: undefined },
-        { decision: retryDecision, bot, fallbackUsed: true },
+        { decision: retryDecision, bot, fallbackUsed: true, ownKey },
       );
       return {
         ...result,
@@ -391,8 +434,11 @@ export class LlmCompletionService {
     if (!target.fallbackEnabled) return undefined;
     if (target.model === target.tierModel) return undefined;
 
-    const provider = 'openai';
-    if (!this.factory.isConfigured(provider)) return undefined;
+    // The floor's own provider (12-17: a Gemini or OpenRouter floor is no longer sent to OpenAI).
+    const provider = inferProvider(target.tierModel);
+    if (provider !== 'openrouter' && !this.factory.isConfigured(provider)) {
+      return undefined;
+    }
 
     return {
       ...target,
@@ -405,13 +451,34 @@ export class LlmCompletionService {
     };
   }
 
+  /**
+   * The adapter for one target. 12-17: an OpenRouter catalog model (`google/gemini-2.5-flash`)
+   * goes through OpenRouter with Ally's key (Good Bots admin → Models & routing, else the env
+   * key) at the Standard privacy level: no provider that trains on the data. Every other model
+   * goes to its vendor, as before.
+   */
+  private async adapterFor(
+    target: ResolvedLlmTarget,
+  ): Promise<IAgentLlmProvider> {
+    if (target.provider !== 'openrouter') {
+      return this.factory.create(target.provider, target.model);
+    }
+    const openRouter = this.routerSettings
+      ? await this.routerSettings.openRouter()
+      : this.factory.envOpenRouter;
+    return this.factory.createOpenRouter(
+      openRouter,
+      openRouterProviderPrefs(PrivacyLevel.STANDARD),
+    );
+  }
+
   private async run(
     request: LlmCompletionRequest,
     target: ResolvedLlmTarget,
     routing?: RoutingContext,
   ): Promise<LlmCompletionResult> {
     if (routing) return this.runLogged(request, target, routing);
-    const provider = this.factory.create(target.provider, target.model);
+    const provider = await this.adapterFor(target);
 
     const stream = provider.stream({
       model: target.model,
@@ -460,6 +527,7 @@ export class LlmCompletionService {
         modelSource: target.source,
       },
     });
+    this.emitUsage(randomUUID(), request, provider.name, target.model, usage);
 
     return {
       text: text.trim(),
@@ -484,16 +552,45 @@ export class LlmCompletionService {
     const { decision, bot, fallbackUsed } = routing;
     const routed = decision.route === RouteTaken.OPENROUTER;
     const model = routed ? decision.model : target.model;
-    const provider = routed
-      ? this.factory.createForRoute(
-          decision,
-          target.provider,
-          await this.routerSettings!.openRouter(),
-        )
-      : this.factory.create(target.provider, model);
+    const keySource = routed ? (decision.keySource ?? 'ally') : null;
+    // MESH2: one id per attempt, on the call log and the usage row alike.
+    const id = randomUUID();
     const ctx = usageContext.current();
     const started = Date.now();
+    let provider: IAgentLlmProvider;
+    try {
+      provider = routed
+        ? this.factory.createForRoute(
+            decision,
+            target.provider,
+            typeof (this.routerSettings as Partial<ModelRouterSettingsService>)
+              .openRouterFor === 'function'
+              ? await this.routerSettings!.openRouterFor(
+                  decision,
+                  routing.ownKey ?? null,
+                )
+              : await this.routerSettings!.openRouter(),
+          )
+        : await this.adapterFor({ ...target, model });
+    } catch (error) {
+      void this.modelCalls?.record({
+        id,
+        keySource,
+        job: request.taskId,
+        kind: 'completion',
+        route: decision.route,
+        privacyLevel: decision.privacy,
+        accountId: bot?.accountId ?? null,
+        chatbotId: bot?.chatbotId ?? null,
+        modelRequested: decision.model,
+        ok: false,
+        errorCode: ownKeyErrorCode(decision, error) ?? errorCodeOf(error),
+      });
+      throw error;
+    }
     const base = {
+      id,
+      keySource,
       job: request.taskId,
       kind: 'completion' as const,
       route: decision.route,
@@ -547,11 +644,12 @@ export class LlmCompletionService {
         providerServed: routed ? null : provider.name,
         latencyMs: Date.now() - started,
         ok: false,
-        errorCode: errorCodeOf(error),
+        errorCode: ownKeyErrorCode(decision, error) ?? errorCodeOf(error),
       });
       throw error;
     }
 
+    usage = { ...usage, modelCallId: id, ...(keySource ? { keySource } : {}) };
     void this.modelCalls?.record({
       ...base,
       modelServed: model,
@@ -577,8 +675,12 @@ export class LlmCompletionService {
         aiTaskId: request.taskId,
         modelSource: target.source,
         route: decision.route,
+        model_call_id: id,
+        ...(keySource ? { key_source: keySource } : {}),
+        ...(usage.costUsd != null ? { cost_usd: usage.costUsd } : {}),
       },
     });
+    this.emitUsage(id, request, provider.name, model, usage);
 
     return {
       text: text.trim(),

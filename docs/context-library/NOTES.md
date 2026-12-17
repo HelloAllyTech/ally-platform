@@ -20,7 +20,7 @@ why; this file says where it ended up, what changed on the way, and what is stil
 | Content Catalogue sync | `service/context-catalogue-sync.service.ts`, `service/context-catalogue.subscriber.ts` |
 | Old-corpus import, copy, smoke check, retire | `service/context-kb-import.service.ts`, `service/context-kb-copy.service.ts` |
 | The automatic rollout after a release (drives the row above) | `service/context-library-rollout.service.ts`, `entity/cl-rollout-step.entity.ts` (`cl_rollout_steps`); admin view `ally-web/apps/ally-admin-dashboard/src/pages/ContextLibrary/ReleaseSteps.tsx` |
-| Engineers' MCP and read-only keys | `controller/context-library-mcp.controller.ts`, `service/context-reader-key.service.ts`; the tools and the `planning_context` prompt themselves are in `service/context-library-mcp-tools.service.ts`, which the one Ally MCP (`ally-be/src/ally-mcp/`, `amk_` keys) calls too; every repo's `.mcp.json` and `.claude/skills/context-library/SKILL.md` |
+| Engineers' MCP | The tools and the `planning_context` prompt are in `service/context-library-mcp-tools.service.ts`, served to engineers by the one Ally MCP (`ally-be/src/ally-mcp/`, `amk_` keys); `controller/context-library-mcp.controller.ts` serves the same tools to Builder's runner on the service key only (the per-tool reader keys were removed). Each app's `.claude/skills/context-library/SKILL.md` |
 | Admin and organisation routes | `controller/context-library.controller.ts` (`v1/context-library`), `controller/context-library-org.controller.ts` (`v1/context-library/org`) |
 | Prompts | `ally-be/src/prompts/context_library/*.txt`, contracts in `ally-be/src/prompt/contracts/prompt-contracts.ts`; AI task rows `context-library-*` in `ally-be/src/llm/constants/ai-task-registry.constants.ts` |
 | Migrations | `ally-be/src/database/migrations/1981000000000` to `1981001300000` |
@@ -66,10 +66,11 @@ why; this file says where it ended up, what changed on the way, and what is stil
   data. The character corpus gets a smoke check too (`smokeCheckDistilled`, replaying the
   character interview's searches with no audience, as it searches live); its migration record
   gained `useCase: character_interview` for it.
-- **Builder reaches the MCP with the service key.** The MCP endpoint accepts ally-be's
-  `API_KEY` in `x-api-key` (compared in constant time) in place of a reader key, as the `mcp_dev`
-  use case with session id `mcp:service`, so Builder's design workflow needs no Context Library
-  setting. A request carrying a bearer key is judged on that key alone. Engineers keep reader keys.
+- **Builder reaches the MCP with the service key.** The Context Library's own MCP endpoint
+  accepts ally-be's `API_KEY` in `x-api-key` (compared in constant time), as the `mcp_dev` use
+  case with session id `mcp:service`, so Builder's design workflow needs no Context Library
+  setting. Since the per-tool reader keys were removed, that is all it accepts: engineers use the
+  Ally MCP, and a bearer key on this endpoint is refused with a pointer to it.
 - **The judge** (ally-ai's RAG-quality judge) takes a caller-supplied corpus purpose, so a new
   collection needs no ally-ai change.
 - **Phase 8 sweep** (this change): dropped `kb_documents.character_topics`,
@@ -92,8 +93,8 @@ cd ally-web/apps/ally-admin-dashboard && npx vitest run src/pages/ContextLibrary
 
 With the stack up (`./infra/dev_env.sh`), turn on the `context_library` toggle for a platform
 admin, open **Context Library** in the admin dashboard, drop a PDF, and watch its parts move
-through the worker. **Connect Claude Code** creates a read-only key; **Test connection** pings the
-MCP endpoint with it.
+through the worker. To reach it from Claude Code, make a key with the Context Library ticked in
+the profile menu's **Connect Claude Code**; its **Test connection** pings the Ally MCP with it.
 
 ## After deploy, in order
 
@@ -141,8 +142,7 @@ times and counts; the rows are `cl_rollout_steps`. ally-be's logs carry one line
 done or failed, prefixed `Context Library rollout:`.
 
 **Builder:** nothing to configure. Builder's design workflow reaches the Context Library's MCP
-endpoint on `ALLY_BE_API_URL` with the `ALLY_BE_API_KEY` it already has. Setting
-`ALLY_CONTEXT_LIBRARY_URL` and `ALLY_CONTEXT_LIBRARY_KEY` in its environment is only an override.
+endpoint on `ALLY_BE_API_URL` with the `ALLY_BE_API_KEY` it already has.
 
 ### Doing a step by hand
 

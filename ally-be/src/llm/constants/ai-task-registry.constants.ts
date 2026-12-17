@@ -621,8 +621,9 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       '(its manifest budgets model calls per turn). On the call loop (ING-026), which every Lab ' +
       "roleplay uses, they are the character's mind and the skill observer, both at temperature 0 " +
       "where the model takes one, on a stronger model than the reply's: they run beside it, so it " +
-      'costs no waiting. metadata.agent names the agent. The live coach is metered under this ' +
-      "label too and has its own row (roleplay-lab-coach). Claude Code's probe, pre-check and chat " +
+      'costs no waiting. metadata.agent names the agent. The skill observer and the live coach are ' +
+      'metered under this label too and have their own rows (roleplay-lab-observer, ' +
+      "roleplay-lab-coach). Claude Code's probe, pre-check and chat " +
       'tools (app/core/roleplay_lab/devtools) build the same agents the same way and call them from a ' +
       'working copy: the pre-check calls only the observer, 20 times per scripted case.',
     kind: AiTaskKind.COMPLETION,
@@ -630,6 +631,25 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-5.4-mini',
     configuredBy:
       'WARM_MODEL on the call loop (ally-ai-learn app/ingredients/call.py), which a roleplay can override',
+  },
+  {
+    id: 'roleplay-lab-observer',
+    task: LlmTask.ROLEPLAY_LAB_AGENT,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      'A counselor (or a practice player, in test cases and the release scorecard) finishes a turn in a Lab roleplay',
+    detail:
+      'The skill observer (ING-002) labels each counselor turn with the helpful and unhelpful ' +
+      "behaviours of the roleplay's focus skills, for the live skills report, the test cases " +
+      '(ING-028) and the release scorecard (ING-037). One call per counselor turn, at temperature 0 ' +
+      'where the model takes one, beside the reply, never in front of it. It takes a stronger model ' +
+      'than the mind: on the mini model it missed real harm or put false unhelpful labels on good ' +
+      'turns, depending on its prompt. About $0.0034 a call (about $0.0008 on the mini model), so about $0.01 a minute more in a live call at four counselor turns a minute. metadata.agent is "observer".',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4',
+    configuredBy:
+      'OBSERVER_MODEL on the call loop (ally-ai-learn app/ingredients/call.py), which a roleplay can override',
   },
   {
     id: 'roleplay-lab-coach',
@@ -653,16 +673,41 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       'WARM_MODEL on the call loop (ally-ai-learn app/ingredients/call.py)',
   },
   {
+    id: 'roleplay-lab-builder',
+    task: LlmTask.ROLEPLAY_LAB_AGENT,
+    runtime: LlmRuntime.AI_LEARN,
+    trigger:
+      "Someone chats with the builder in the admin Roleplay Lab's Build tab",
+    detail:
+      'A coding agent (OpenCode, run by ally-ai-learn app/core/roleplay_lab/builds.py) writes a ' +
+      'roleplay from the conversation, in its own copy of the service: many model calls per ' +
+      'message while it reads, writes and runs the Lab tests (those tests then make their own ' +
+      'roleplay-lab-agent and roleplay-lab-practice calls). The same agent runs one-shot from ' +
+      'app/core/roleplay_lab/devtools/builder.py (build). Not metered by the usage pipeline: ' +
+      'OpenCode calls the provider itself and reports the cost per message, shown in the chat. ' +
+      'Off unless ROLEPLAY_LAB_BUILDER_ENABLED, and behind FeatureToggleKey.ROLEPLAY_LAB. ' +
+      'ROLEPLAY_LAB_BUILDER_MODEL can point it at Gemini (google/gemini-3.1-pro-preview-customtools) ' +
+      'or Claude (anthropic/claude-opus-5-5), with that provider key in ROLEPLAY_LAB_BUILDER_API_KEY.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.5',
+    configuredBy:
+      'ROLEPLAY_LAB_BUILDER_MODEL (ally-ai-learn), an OpenCode model id',
+  },
+  {
     id: 'roleplay-lab-practice',
     task: LlmTask.ROLEPLAY_LAB_PRACTICE,
     runtime: LlmRuntime.AI_LEARN,
     trigger:
-      "Claude Code runs a Lab roleplay's test cases or long-call checks, or plays a roleplay by text from the command line; or the Roleplay Lab cases workflow runs the cases in GitHub Actions",
+      "Claude Code runs a Lab roleplay's test cases, release scorecard or long-call checks, or plays a roleplay by text from the command line; or the Roleplay Lab cases workflow runs the cases in GitHub Actions",
     detail:
       "A practice player (an AI counselor in one of five set styles) writes the counselor's line, " +
       'one call per counselor turn, through app/ingredients/practice.py. Practice players play only ' +
-      "inside a roleplay's test cases (the whole-call ones, ING-028) and on the command line, run by " +
+      "inside a roleplay's test cases (the whole-call ones, ING-028), its release scorecard (ING-037: " +
+      'five calls each of the listener, fixer, rusher and judge, every one asking about safety on ' +
+      'the same turn, about $0.55 a roleplay) and on the command line, run by ' +
       'an engineer from a working copy: python -m app.core.roleplay_lab.case_runner LAB-009, or ' +
+      'python -m app.core.roleplay_lab.scorecard LAB-009, or ' +
       'python -m app.core.roleplay_lab.practice, or python -m app.core.roleplay_lab.devtools.longcall ' +
       '(long calls of 16 or more turns), or by the roleplay-lab-cases.yml workflow (on request or a PR ' +
       'label, never on a push). No staff button and no daily limit; no run or result ' +
@@ -1995,6 +2040,25 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     configuredBy: 'OpenAIEmbeddingConstants.MODEL',
   },
   {
+    id: 'knowledge-large-embedding',
+    task: null,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "A good bot's creator chooses the larger reading model (Settings → AI and cost → Knowledge, MESH3): " +
+      'its documents are re-read once, then every new or changed document is mirrored, and each knowledge ' +
+      'search while answering embeds its query with the same model',
+    detail:
+      'Kept in its own Weaviate collection (KnowledgeChunkLarge) beside the 3-small one, which is never ' +
+      'touched, so going back costs nothing. A run reads 3-large only when every document the bot reads ' +
+      'is there; otherwise it reads 3-small and the gap is filled in the background. Recorded as the ' +
+      'same indexing and search usage as knowledge-index-embedding and knowledge-search-embedding, billed ' +
+      "to the bot's creator. Only behind MESH_RECIPE_ENABLED.",
+    kind: AiTaskKind.EMBEDDING,
+    provider: 'openai',
+    defaultModel: 'text-embedding-3-large',
+    configuredBy: 'chatbots.recipe.embedding.model (MESH3)',
+  },
+  {
     id: 'corpus-embedding',
     task: LlmTask.EMBEDDING,
     runtime: LlmRuntime.ALLY_AI,
@@ -2439,7 +2503,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), no tier: never falls back to the OpenAI tier',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
     promptOverride: 'product_hub_assess_item',
   },
   {
@@ -2458,7 +2522,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), no tier: never falls back to the OpenAI tier',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
     promptOverride: 'product_hub_understand_capture',
   },
   {
@@ -2480,7 +2544,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      'PRD_WRITER_MODEL (compiled in, src/product-hub/prd-document/prd-document.constants.ts); the prompt row wins when it names a Gemini model',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else PRD_WRITER_MODEL (src/product-hub/prd-document/prd-document.constants.ts)",
     promptOverride: 'product_hub_prd_writer',
   },
   {
@@ -2499,7 +2563,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      'PRD_WRITER_MODEL (compiled in, src/product-hub/prd-document/prd-document.constants.ts); the prompt row wins when it names a Gemini model',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else PRD_WRITER_MODEL (src/product-hub/prd-document/prd-document.constants.ts)",
     promptOverride: 'product_hub_prd_build_plan',
   },
   {
@@ -2520,7 +2584,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      'OPPORTUNITY_CHAT_MODEL (compiled in, src/product-hub/opportunity-chat/opportunity-chat.rules.ts); the prompt row wins when it names a Gemini model',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else OPPORTUNITY_CHAT_MODEL (src/product-hub/opportunity-chat/opportunity-chat.rules.ts)",
     promptOverride: 'product_hub_opportunity_chat',
   },
   {
@@ -2539,7 +2603,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (CLASSIFIER_MODEL = HUB_GOOGLE_MODELS.DRAFTER), backup gemini-2.5-flash; no tier',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_composer_intent',
   },
   {
@@ -2561,7 +2625,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), no tier: never falls back to the OpenAI tier',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
     promptOverride: 'product_hub_composer_agent',
   },
   {
@@ -2583,8 +2647,44 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_agent_answer',
+  },
+  {
+    id: 'product-hub-generator',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The weekly Hub agent run (Settings › Hub agent: off by default; Monday morning IST) or Run now',
+    detail:
+      'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
+      'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
+      'researches each theme through read tools on the agent gateway (Bug Hunter findings, UX signals, Report ' +
+      'an issue titles, PM Agent findings, the web), drafts a PRD with a two-sentence summary and questions, and ' +
+      'a reviewer checks each draft. Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
+      "Capped per run at a quarter of the monthly budget ($30 by default) by the run guard in ally-ai, inside ally-be's reservation.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Models (12-17): ally-be sends each role the Hub drafter (or the role prompt's model) with its backup and prices; ally-ai's own list only when ally-be sends none",
+  },
+  {
+    id: 'product-hub-generator-web',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The Hub agent's web read tool (hub_gen_web_search) during a weekly run, when the web source is on",
+    detail:
+      'Gemini grounded on Google Search (chunk 13g), at most 6 searches a run, charged to the run: the pages ' +
+      'the grounding metadata names come back as web:<url>, and a draft may cite only those. One llm_usage row a call.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Gemini Flash)",
   },
   {
     id: 'product-hub-dictation',
@@ -2620,7 +2720,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_interview_questions',
   },
   {
@@ -2641,7 +2741,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_interview_researcher',
   },
   {
@@ -2661,7 +2761,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_strategy_fit_questions',
   },
   {
@@ -2680,7 +2780,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_strategy_fit_researcher',
   },
   {
@@ -2699,7 +2799,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_prd_questions',
   },
   {
@@ -2717,7 +2817,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_prd_researcher',
   },
   {
@@ -2757,7 +2857,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      "Fixed in code (HUB_GOOGLE_MODELS.CRITIC, src/product-hub/hub-models.ts); ally-be swaps it to the drafter model's twin when they match",
+      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub critic, else HUB_MODEL_DEFAULTS.critic; ally-be swaps it to another Hub model when it matches the drafter",
     promptOverride: 'product_hub_grade_piece',
   },
   {
@@ -2926,6 +3026,59 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-5.4-mini',
     configuredBy: 'LLM_REASONING_MODEL',
     promptOverride: 'pm_agent_lessons',
+  },
+  // PM Agent LangGraph port in SHADOW (Product Hub chunk 13g G2, ally-ai app/core/product_pm_agent,
+  // ally-be src/pm-agent/shadow). Off unless PM_AGENT_SHADOW_ENABLED=true. Labelled
+  // `product_hub_pm_agent_shadow`, never `pm_agent_*`, so it does not count against the PM Agent's budget.
+  {
+    id: 'pm-agent-shadow-lane',
+    task: LlmTask.PRODUCT_HUB_PM_AGENT_SHADOW,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'After a TypeScript PM Agent run finishes, while PM_AGENT_SHADOW_ENABLED=true: the shadow re-runs the lanes that run ran',
+    detail:
+      'The same lane prompts (pm_agent_lane_*), shared block, memory and tools as the TS lane, through the agent ' +
+      'gateway (agent pm_agent_shadow): a read-only tool loop of at most 10 passes ending in one submit_candidates ' +
+      'call. Files nothing: its findings are stored in pm_agent_shadow_runs for the comparison. Capped at the TS ' +
+      "run's reserve (at most $5), every call reserved first. Google models only.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      'Fixed in code (PM_SHADOW_MODELS.LANE = HUB_GOOGLE_MODELS.DRAFTER, src/pm-agent/shadow), backup gemini-2.5-flash; never the OpenAI tier',
+    promptOverride: 'pm_agent_lane_analytics',
+  },
+  {
+    id: 'pm-agent-shadow-critic',
+    task: LlmTask.PRODUCT_HUB_PM_AGENT_SHADOW,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A PM Agent shadow run has candidates that passed the gate (ally-be code through the gateway)',
+    detail:
+      'One call per shadow run reviewing up to 12 candidates with the pm_agent_critic prompt (submit_verdicts, ' +
+      '12,000 output tokens), on a different model from the shadow lanes. Fail-closed. Files nothing.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'Fixed in code (PM_SHADOW_MODELS.CRITIC = HUB_GOOGLE_MODELS.CRITIC), backup gemini-2.5-flash; never the OpenAI tier',
+    promptOverride: 'pm_agent_critic',
+  },
+  {
+    id: 'pm-agent-shadow-compare',
+    task: LlmTask.PRODUCT_HUB_PM_AGENT_SHADOW,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'Offline only: a developer runs ally-ai scripts/pm_agent_shadow_compare.py over stored shadow rows',
+    detail:
+      'The comparison judge: one call per TS run (plus one per planted pair that checks the judge), pairing ' +
+      'each TypeScript card with the shadow finding that ' +
+      'proposes the same change (or none), with a quoted reason. Reads only the two sets of findings (titles, ' +
+      'headlines, Roadmap entries), never learner or patient data. Not on any request path.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-pro',
+    configuredBy: 'Fixed in the script (PM_SHADOW_MODELS.JUDGE); temperature 0',
   },
   // Product Manual (src/product-manual, docs/product-manual.md). The system prompts are code
   // constants (src/product-manual/constants/manual-agent.constants.ts), not Skills Store rows, so
@@ -3542,7 +3695,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'The bench for trying a model (a fixed one-word prompt) or an edited, unsaved prompt ' +
       'against a sample input on a chosen catalog model, before saving it. Nothing is stored; ' +
-      'replies are capped at 1,024 tokens for prompt tests.',
+      'replies are capped at 1,024 tokens for prompt tests. An OpenRouter row (12-17) is tested ' +
+      "through OpenRouter with Ally's key, as its real calls run.",
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'chosen in the UI',
@@ -5316,6 +5470,9 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'one short uncached block after it, so the turn is the same call with slightly longer ' +
       "replies. A card's Why? link reads the reviewed explainer from code (GET copilot/explain), " +
       'with no model call. ' +
+      'MESH3-FX: with AI and cost parts on (MESH_RECIPE_ENABLED, off by default) the recipe ' +
+      "tool's schema lists only the good bot's own part ids (RecipeViewService), so a part the bot " +
+      'lacks cannot be written; no extra model call. ' +
       'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
       'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
       'with no model call.',
@@ -5383,7 +5540,9 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     trigger: 'After an approved change, once per test question (OX1)',
     detail:
       'Judges one before/after pair: changed as asked, better, same or worse (unsure is worse). ' +
-      'JSON mode; a failure shows the pair without a verdict.',
+      'JSON mode; a failure shows the pair without a verdict. MESH3: the dress rehearsal reuses it (judgePair) ' +
+      'to judge each sampled reply before and after a bot is converted to the recipe; reported, never blocking, ' +
+      'paid by Ally.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',

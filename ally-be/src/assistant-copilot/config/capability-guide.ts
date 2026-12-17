@@ -5,6 +5,8 @@ import {
   switchFromEnv,
 } from '../../chatbot/safety/switches';
 import { MAX_PRACTICE_ATTEMPTS } from '../../chatbot/sessions/session-practice';
+import { walletEnabled } from '../../billing/service/spend-caps';
+import { recipeEnabled } from '../../llm/router/recipe/recipe-switch';
 import {
   PLAN_FIELDS,
   PRACTICE_DIFFICULTIES,
@@ -34,6 +36,10 @@ export interface BuilderFeatures {
    * screen's, `practiceStepEnabled`).
    */
   practiceStep: boolean;
+  /** MESH2: a bot's AI and costs (privacy, models, its limits), behind `MESH_WALLET_ENABLED`. */
+  wallet?: boolean;
+  /** MESH3: a model per part (each part's AI and cost block), behind `MESH_RECIPE_ENABLED`. */
+  recipe?: boolean;
 }
 
 export function builderFeatures(
@@ -45,6 +51,9 @@ export function builderFeatures(
     sessionResults: switchFromEnv(SWITCHES.sessionResults, env),
     sessionCheckIn: switchFromEnv(SWITCHES.sessionCheckIn, env),
     practiceStep: practiceStepEnabled(env),
+    // Only while on, so the feature list stays exactly today's while it's off.
+    ...(walletEnabled(env) ? { wallet: true } : {}),
+    ...(recipeEnabled(env) ? { recipe: true } : {}),
   };
 }
 
@@ -241,6 +250,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'Whether its people are adults, include under-18s, or it isn’t stated.',
     when: 'Include minors for anything young people use: stricter rules apply, and a session good bot then never takes contact details.',
   },
+  aboutChildren: {
+    about:
+      'About children: true when the good bot is about children, for the adults around them (parents, carers, teachers, a child development centre). In India the chat page’s support box then adds Childline 1098. Turning it on applies at once; turning it off needs the owner’s confirm.',
+    when: 'Set it to true when the author says who it serves and that is parents, carers or teachers of children, or a service for children; never for a good bot whose people are only adults talking about themselves.',
+    example: 'true',
+  },
   ageCheck: {
     about:
       'Age check: when on, it asks a person’s age at the start of their first conversation and turns away anyone younger than minimumAge (a whole number from 13 to 21) with a kind line and its own helplines. The crisis check always comes first. WhatsApp asks once per number, the chat page once per browser; Try it shows it. Turning it on or raising the age applies at once, even on a live good bot; turning it off or lowering the age needs the owner’s confirm. On a good bot that serves under-18s the minimum age must be below 18, and on an adults-only one 18 or more.',
@@ -321,6 +336,41 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     example:
       '{"sessions":[{"title":"Feeling less alone"},{"title":"Sleeping better","description":"Small steps for a better night","script":{"key":"sleep","title":"Sleeping better","language":"en","steps":[…]}}],"suggest":true}',
     needs: 'sessions',
+  },
+  // MESH2: a bot's AI and costs. The creator confirms every one; others are told only the creator can.
+  privacyLevel: {
+    about:
+      'Which models may read people’s messages: strict (only models that don’t keep or train on them), standard, or open.',
+    when: 'Mental health bots start at strict. You can propose strict or standard; open needs a warning the author ticks on the AI and costs screen, so open that screen instead.',
+    example: '"strict"',
+    needs: 'wallet',
+  },
+  modelChoice: {
+    about:
+      'Which models it uses: standard (Ally picks) or own, with one model per part from the allowed list. Safety checks always use Ally’s models.',
+    when: 'Only when the author asks for a particular model, or to make it cheaper or faster. A different model can change cost; say so.',
+    example: '{"mode":"own","groups":{"answering":"openai/gpt-5.4-mini"}}',
+    needs: 'wallet',
+  },
+  recipe: {
+    about:
+      'A model per part (knowledge, each list, the session flow, memory, languages): which model writes the reply when that part leads, when (always, only hard questions, only when asked about that part) and how many steps it may take. Safety models are Ally’s and never shown as changeable. The copilot proposes the whole value on a card, for the bot’s creator only.',
+    when: 'When the author asks for a different model on one part, or to make one part cheaper or faster. Point them to Settings → AI and cost; a different model can change cost.',
+    needs: 'recipe',
+  },
+  botMonthlyCap: {
+    about:
+      'The most this bot may spend in a month, in dollars; null for no limit. At the limit, people get a short notice with crisis information until next month.',
+    when: 'Only when the author names an amount. Propose exactly the amount they said, never one of your own; each limit is its own card.',
+    example: '20',
+    needs: 'wallet',
+  },
+  conversationCap: {
+    about:
+      'The most one conversation may spend, in dollars; null for no limit. At the limit, that person gets a short notice with crisis information.',
+    when: 'Only when the author names an amount. Propose exactly the amount they said, never one of your own; each limit is its own card.',
+    example: '0.5',
+    needs: 'wallet',
   },
 };
 
@@ -507,6 +557,8 @@ export const TOOL_GUIDE: Record<string, string> = {
   set_topics_and_rules: 'Propose topics to avoid and the owner’s own rules.',
   set_chat_page: 'Propose changes to the chat page and channel messages.',
   set_access: 'Propose who can chat (always a confirm card).',
+  set_ai_and_costs:
+    'Propose privacy, models or a spending limit (always a confirm card; a limit only as the exact amount the author named, one card each).',
   set_safety_settings:
     'Propose safety and privacy settings (always a confirm card; loosening is the owner’s).',
   edit_knowledge: 'Propose changes to the notes it knows.',
@@ -538,7 +590,7 @@ export const TOOL_GUIDE: Record<string, string> = {
 const available = (
   needs: keyof BuilderFeatures | undefined,
   features: BuilderFeatures,
-): boolean => !needs || features[needs];
+): boolean => !needs || Boolean(features[needs]);
 
 /** The field's one line for `read_config`. */
 export function fieldAbout(name: string): string | undefined {
@@ -567,7 +619,7 @@ export function builderIndex(features: BuilderFeatures): string {
     `- Purposes:\n- ${purposes}`,
     `- Topics you can explain in full with explain_builder: ${topics}.`,
     '- read_config gives each setting with a one-line guide; explain_builder field="<name>" gives when to use it and an example.',
-    `- Switched on here: guided sessions ${on(features.sessions)}; session crisis follow-up ${on(features.sessionCrisis)}; session results ${on(features.sessionResults)}; session check-in ${on(features.sessionCheckIn)}; practice steps ${on(features.practiceStep)}. Never offer a feature that is off; say it isn’t available yet.`,
+    `- Switched on here: guided sessions ${on(features.sessions)}; session crisis follow-up ${on(features.sessionCrisis)}; session results ${on(features.sessionResults)}; session check-in ${on(features.sessionCheckIn)}; practice steps ${on(features.practiceStep)}${features.wallet ? '; AI and costs on' : ''}. Never offer a feature that is off; say it isn’t available yet.`,
   ].join('\n');
 }
 

@@ -1,19 +1,22 @@
 import React, { useMemo, useState } from "react";
 
-import { Button, Checkbox, Tag, TextInput } from "@ally-ui-mono/ui-shared";
+import { Button, Checkbox, Tag, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabReleaseHistoryQuery,
   useGetRoleplayLabReleasesQuery,
   useGetTenantsQuery,
   useReleaseRoleplayLabRoleplayMutation,
+  useSetRoleplayLabReleaseDebriefMutation,
   useSetRoleplayLabReleaseOrganizationsMutation,
   useWithdrawRoleplayLabReleaseMutation,
   type RoleplayLabReleaseItem,
 } from "@api";
+import { TooltipIcon } from "@assets";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
 import { audienceSummary, gateTag, historyLine, releaseSummary } from "./labReleases";
+import { ReleaseScorecard } from "./ReleaseScorecard";
 import { LabAudienceControl } from "../../components/organization-access-details/LabAudienceControl";
 
 const cell = "px-3 py-2 text-sm text-typography-900 align-top";
@@ -37,7 +40,8 @@ const errorText = (error: unknown): string => {
 
 /**
  * Release Lab roleplays to organizations (decisions 1–5 of the release brief): each roleplay with
- * whether its test cases let it be sent, whether counselors can play it now, and where it is sent;
+ * whether its release scorecard lets it be sent (test cases, standard checks, skill gap, budgets,
+ * staff sign-off; opened per roleplay), whether counselors can play it now, and where it is sent;
  * send it to all organizations or some, change them, pick who sees it in each, withdraw it, and
  * read its history. Staff only (the `roleplay_lab` toggle; changes also need the scenario-tenant
  * permission, which ally-be checks).
@@ -84,7 +88,7 @@ export const ReleasesView: React.FC = () => {
 
 const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
   const t = en.roleplayLabRelease;
-  const [open, setOpen] = useState<"none" | "send" | "details">("none");
+  const [open, setOpen] = useState<"none" | "send" | "details" | "scorecard">("none");
   const gate = gateTag(item.gate);
   const release = item.release;
   const live = release?.status === "released";
@@ -101,6 +105,15 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
           <Tag type={gate.type} size="sm" className="!m-0" title={item.gate.message}>
             {gate.label}
           </Tag>
+          <span className="mt-1 block">
+            <Button
+              kind="ghost"
+              size="sm"
+              onClick={() => setOpen(open === "scorecard" ? "none" : "scorecard")}
+            >
+              {open === "scorecard" ? t.scorecard.hide : t.scorecard.open}
+            </Button>
+          </span>
         </td>
         <td className={cell}>{live ? t.playState[item.playState] : "—"}</td>
         <td className={cell}>
@@ -131,6 +144,13 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
           ) : null}
         </td>
       </tr>
+      {open === "scorecard" ? (
+        <tr className="border-b border-border-light bg-layer-01">
+          <td colSpan={4} className="px-3 py-3">
+            <ReleaseScorecard item={item} />
+          </td>
+        </tr>
+      ) : null}
       {open === "send" ? (
         <tr className="border-b border-border-light bg-layer-01">
           <td colSpan={4} className="px-3 py-3">
@@ -149,6 +169,63 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
   );
 };
 
+/**
+ * "Counselors get a debrief after their call" (decision 4 of the debrief brief): on by default,
+ * set when sending and editable after. The debrief engine's own switches still apply.
+ */
+const DebriefCheckbox: React.FC<{
+  id: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}> = ({ id, checked, disabled, onChange }) => {
+  const t = en.roleplayLabRelease.debrief;
+  return (
+    <span className="flex items-center gap-1">
+      <Checkbox
+        id={id}
+        labelText={t.label}
+        checked={checked}
+        disabled={disabled}
+        onChange={(_event: unknown, { checked: next }: { checked: boolean }) => onChange(next)}
+      />
+      <Tooltip label={t.help} align="top">
+        <button
+          type="button"
+          aria-label={t.help}
+          className="inline-flex cursor-pointer items-center"
+        >
+          <TooltipIcon />
+        </button>
+      </Tooltip>
+    </span>
+  );
+};
+
+/** Turn the debrief on or off for a roleplay already sent. */
+const DebriefControl: React.FC<{ scenarioId: number; on: boolean }> = ({ scenarioId, on }) => {
+  const [setDebrief, state] = useSetRoleplayLabReleaseDebriefMutation();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-1">
+      <DebriefCheckbox
+        id={`lab-release-debrief-${scenarioId}`}
+        checked={on}
+        disabled={state.isLoading}
+        onChange={async next => {
+          setError(null);
+          try {
+            await setDebrief({ scenarioId, debrief: next }).unwrap();
+          } catch {
+            setError(en.roleplayLabRelease.debrief.failed);
+          }
+        }}
+      />
+      {error ? <ErrorNote>{error}</ErrorNote> : null}
+    </div>
+  );
+};
+
 /** All organizations (and future ones), or some, picked from the organization list. */
 const OrganizationsForm: React.FC<{ item: RoleplayLabReleaseItem; onDone: () => void }> = ({
   item,
@@ -161,6 +238,7 @@ const OrganizationsForm: React.FC<{ item: RoleplayLabReleaseItem; onDone: () => 
   const [picked, setPicked] = useState<Set<string>>(
     new Set(live ? release!.organizations.map(o => o.tenantId) : []),
   );
+  const [debrief, setDebrief] = useState(release?.debrief !== false);
   const [search, setSearch] = useState("");
   const { data: tenants } = useGetTenantsQuery({ limit: 200, search: search || undefined });
   const [send, sending] = useReleaseRoleplayLabRoleplayMutation();
@@ -177,7 +255,7 @@ const OrganizationsForm: React.FC<{ item: RoleplayLabReleaseItem; onDone: () => 
     const body = { allTenants, tenantIds: allTenants ? [] : [...picked] };
     try {
       if (live) await change({ scenarioId: release!.scenarioId, ...body }).unwrap();
-      else await send({ roleplayId: item.roleplayId, ...body }).unwrap();
+      else await send({ roleplayId: item.roleplayId, ...body, debrief }).unwrap();
       onDone();
     } catch (failure) {
       setError(errorText(failure));
@@ -226,6 +304,15 @@ const OrganizationsForm: React.FC<{ item: RoleplayLabReleaseItem; onDone: () => 
             ))}
           </div>
         </div>
+      ) : null}
+      {/* Sent already: the switch lives with the release's details instead. */}
+      {!live ? (
+        <DebriefCheckbox
+          id={`lab-release-debrief-new-${item.roleplayId}`}
+          checked={debrief}
+          disabled={busy}
+          onChange={setDebrief}
+        />
       ) : null}
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       <div className="flex gap-2">
@@ -277,6 +364,9 @@ const ReleaseDetails: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) =>
           </ul>
         )}
       </div>
+      {live ? (
+        <DebriefControl scenarioId={release.scenarioId} on={release.debrief !== false} />
+      ) : null}
       {live ? (
         <div>
           <Button

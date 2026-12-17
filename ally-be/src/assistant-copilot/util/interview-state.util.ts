@@ -13,6 +13,7 @@ import {
   SOURCES_FIELD,
   topicById,
 } from '../config/interview.config';
+import { valueWords } from '../history/change-sentence';
 
 /**
  * The interview's stage machine (book plan P5), pure. Everything it decides comes from the SAVED
@@ -39,6 +40,11 @@ export interface InterviewMeta {
   skipped: string[];
   /** Topics the author answered or confirmed that the saved values cannot show by themselves. */
   covered: string[];
+  /**
+   * FX15 B-C15: the essentials already set when the interview started (a template's purpose, the
+   * name from the create screen). They are never asked, so they aren't numbered as its steps.
+   */
+  before?: string[];
   /** Questions asked per stage, against the stage's limit. */
   asked: Record<InterviewStageId, number>;
   /** The author asked to change an earlier answer: asked next, whatever its state. */
@@ -135,6 +141,19 @@ export interface InterviewState {
   sourcesReading?: number;
 }
 
+/**
+ * FX15 B-C15: the essentials the author is asked, in order: those set before the interview
+ * started are left out, so the first question asked is step 1.
+ */
+export const essentialSteps = <T extends { id: string }>(
+  essentials: readonly T[],
+  meta: Pick<InterviewMeta, 'before'> | null | undefined,
+): T[] => {
+  const before = new Set(meta?.before ?? []);
+  const steps = essentials.filter((t) => !before.has(t.id));
+  return steps.length ? steps : [...essentials];
+};
+
 export const emptyInterviewMeta = (
   mode: InterviewMode,
   now: Date = new Date(),
@@ -169,6 +188,7 @@ export function readInterviewMeta(raw: unknown): InterviewMeta | null {
     later: list(value.later),
     skipped: list(value.skipped),
     covered: list(value.covered),
+    before: list(value.before),
     asked: {
       essentials: Number(asked.essentials) || 0,
       deeper: Number(asked.deeper) || 0,
@@ -223,6 +243,19 @@ const currentOf = (topic: InterviewTopic, values: Record<string, unknown>) =>
         .find((v) => isFilled('', v)) ?? null);
 
 export const templateTopicId = (key: string) => `template:${key}`;
+
+/**
+ * FX15 F8: the current value in the owner's words, as the change cards say it ("Only its
+ * documents", "Warm"), never the stored one: the model cites it, and "Should it stay
+ * documents_only?" reached the owner in the donors run.
+ */
+const spokenCurrent = (n: InterviewNext): unknown => {
+  const field =
+    topicById(n.id)?.fields.find((f) => f !== SOURCES_FIELD) ?? null;
+  return typeof n.current === 'string' || Array.isArray(n.current)
+    ? valueWords(field, n.current)
+    : n.current;
+};
 
 /**
  * The interview's state. `values` are the config registry's current values by field name;
@@ -312,9 +345,21 @@ export function computeInterviewState(input: {
   const unlocked = !meta || Boolean(meta.unlockedAt) || unlockReason !== null;
 
   const asked = meta?.asked ?? { essentials: 0, deeper: 0 };
+  // FX15 F8 (D-14): a stage's limit is never below its own topics plus room for two
+  // clarifications. The Donors template has 8 topics in Going deeper (4 template questions, tone,
+  // answer mode, greeting, decline text) against a flat limit of 8, so one re-ask left the last
+  // topic unaskable and the setup could not reach "All done".
   const limits = {
-    essentials: INTERVIEW_LIMITS.essentials.maxQuestions,
-    deeper: INTERVIEW_LIMITS.deeper.maxQuestions,
+    essentials: Math.max(
+      INTERVIEW_LIMITS.essentials.maxQuestions,
+      essentialViews.length + INTERVIEW_LIMITS.clarifications,
+    ),
+    deeper: Math.max(
+      INTERVIEW_LIMITS.deeper.maxQuestions,
+      templateViews.length +
+        deeperViews.length +
+        INTERVIEW_LIMITS.clarifications,
+    ),
   };
 
   const stage: InterviewStageId | 'done' = !allEssentials
@@ -346,7 +391,9 @@ export function computeInterviewState(input: {
     }
     const topic = topicById(topicId);
     if (!topic) return null;
-    const inStage = topic.stage === 'essentials' ? essentials : deeper;
+    const inStage =
+      topic.stage === 'essentials' ? essentialSteps(essentials, meta) : deeper;
+    const at = inStage.indexOf(topic);
     const offset = topic.stage === 'deeper' ? templateViews.length : 0;
     return {
       id: topic.id,
@@ -355,10 +402,12 @@ export function computeInterviewState(input: {
       ask: topic.ask,
       answerStyle: topic.answerStyle,
       dontKnow: topic.dontKnow,
-      position: offset + inStage.indexOf(topic) + 1,
+      position: at < 0 ? essentials.indexOf(topic) + 1 : offset + at + 1,
       total:
         topic.stage === 'essentials'
-          ? essentials.length
+          ? at < 0
+            ? essentials.length
+            : inStage.length
           : templateViews.length + deeperViews.length,
       revisit,
       current: currentOf(topic, values),
@@ -523,7 +572,7 @@ export function renderInterviewBlock(
   state: InterviewState,
   values: Record<string, unknown>,
   /** Good Bots phase 2: a batch card (the first draft) is waiting for the author's answer. */
-  options: { draftWaiting?: boolean } = {},
+  options: { draftWaiting?: boolean; book?: boolean } = {},
 ): string {
   const lines: string[] = [];
   lines.push(
@@ -548,7 +597,9 @@ export function renderInterviewBlock(
   lines.push('Essentials:', ...state.essentials.map(known));
   if (state.templateQuestions.length) {
     lines.push(
-      'Template questions still open (ask in your own words, all skippable):',
+      'Template questions still open (ask in your own words, all skippable). FX15 D-10: when ' +
+        'what it knows or what they told you already answers one, do not ask it: propose that ' +
+        'answer with answer_template_question, in their words, and say where it came from.',
       ...state.templateQuestions.map(
         (v) =>
           `- ${v.id}: ${v.label} — ${v.done ? 'done' : v.proposed ? 'on the waiting card' : v.skipped ? 'skipped' : 'open'}`,
@@ -567,6 +618,8 @@ export function renderInterviewBlock(
         : FIRST_DRAFT_LINE,
     );
   }
+  // FX15 D-1: the organisation's facts the author gives are knowledge, not settings or rules.
+  if (options.book && !state.finished) lines.push(FACTS_LINE);
   // RX1 C8d: a document still being read never stops the interview.
   if (state.sourcesReading && !state.finished) {
     lines.push(READING_LINE(state.sourcesReading));
@@ -578,7 +631,7 @@ export function renderInterviewBlock(
         `"I don't know yet": ${n.dontKnow}. Position: ${n.stage === 'essentials' ? 'Essentials' : 'Going deeper'} ${n.position} of ${n.total}.` +
         (n.revisit ? ' The author asked to change this earlier answer.' : '') +
         (n.current !== null && n.current !== undefined && n.current !== ''
-          ? ` Current value: ${short(n.current)} — cite it and ask if it is still right.`
+          ? ` Current value: ${short(spokenCurrent(n))} — cite it and ask if it is still right.`
           : '') +
         (n.id === 'language' ? ` ${LANGUAGE_LINE}` : ''),
     );
@@ -590,8 +643,20 @@ export function renderInterviewBlock(
         'still missing and that they can fill it in the form.',
     );
   } else if (state.stage === 'done' || state.finished) {
+    // FX15 F8 (D-14, item 1): the end is said by the code, not guessed. "Say what is on the
+    // to-do list" with no list made the model invent "change cards still waiting" turn after turn
+    // (donors run); with nothing put off it now ends on the brief's line. The line names
+    // finish_turn: "end with exactly" alone got the line as bare prose, shown with the
+    // working-notes warning (donors at 390).
+    const todo = (state.todo ?? []).map((t) => t.label);
     lines.push(
-      'NEXT: nothing left to ask. Say what is set and what is on the to-do list.',
+      todo.length
+        ? 'NEXT: nothing left to ask. Say in one short line what is set. Put off for later, in ' +
+            `the form: ${todo.join(', ')}. End with one next step: the first of those. Send it ` +
+            'as the message of finish_turn.'
+        : 'NEXT: nothing left to ask, and nothing is waiting for the author. Call finish_turn ' +
+            'with a message that says in one short line what is set, then ends with exactly: ' +
+            '"All done — try it now." Do not mention cards or a to-do list.',
     );
   }
   lines.push('</interview>');
@@ -607,6 +672,18 @@ export const FIRST_DRAFT_LINE =
   'say; never a phone number they did not give. For instructions, keep every line it already ' +
   'has (such as which language it replies in) and add theirs. Nothing is saved until they ' +
   'approve it. In the same turn, ask NEXT.';
+
+/**
+ * FX15 D-1, D-6: pasted organisation details were spread over a phone, an exact answer and five
+ * "never" rules ("Closed on Mondays."), and none of it was saved as knowledge.
+ */
+export const FACTS_LINE =
+  'FACTS: facts the author gives about the organisation (address, fees, discounts, refunds, ' +
+  'opening days, access, how to give, contacts) are what it knows: propose them with ' +
+  'add_passage, in their words, one passage per subject, in the same turn, and say so. A ' +
+  'setting takes only what that setting holds (the phone for reaching a person). Never turn a ' +
+  'fact into one of its own rules ("never …") or an exact answer unless they ask for one, and ' +
+  'never ask them to paste it again.';
 
 /** RX1 C8f: the language question's recommendation follows who it serves, not the default. */
 export const LANGUAGE_LINE =
@@ -678,10 +755,16 @@ const plainWords = (text: string) =>
 export function templateAnswerFound(
   q: TemplateQuestionShape,
   values: Record<string, unknown>,
-  opts: { languageAnswered: boolean },
+  opts: { languageAnswered: boolean; helplineSet?: boolean },
 ): boolean {
   const fills = (q.fills ?? []).map((f) => f.to);
   if (fills.includes('languages') && opts.languageAnswered) return true;
+  // FX15 B-C5: a question that fills the helpline puts its number in every crisis reply. A phone
+  // number elsewhere (the centre's details as an exact answer) doesn't, so it is answered only
+  // when the helpline itself is set.
+  if (fills.includes('helpline') && opts.helplineSet !== undefined) {
+    return opts.helplineSet;
+  }
   const places = textOf([
     values.humanContact,
     values.handover,

@@ -2737,6 +2737,9 @@ export const ownerDecisionCopy = {
       ready: "Ready to send again",
       stuck: "Stuck",
       bug: "Bug",
+      // Chunk 13g: the Hub agent's drafts.
+      draftQuestion: "Question on a generated draft",
+      generated: "Generated draft",
     },
     actions: {
       decide: "Decide",
@@ -2761,5 +2764,264 @@ export const ownerDecisionCopy = {
     note: "At least one product owner must stay listed. People shown have the Product Hub on; the list never shows anyone without it.",
     saved: "Product owners saved.",
     failed: "Couldn't save the product owners.",
+  },
+};
+
+/**
+ * Chunk 13g: the Hub agent (canvas "Product Hub · design", page Agent-generated opportunities). It
+ * proposes Opportunities as draft PRDs with questions; the product owners decide. Plain words only:
+ * no run ids, no source refs, no gate.
+ */
+/** 12-17: Settings › Models. */
+export const hubModelsCopy = {
+  tab: "Models",
+  title: "Models",
+  intro:
+    "Which AI model the Hub uses for each job. A job left on its default keeps the model it uses today.",
+  promptWins:
+    "A model set on one of the Hub's prompts in the Skills Store still wins, for that one step.",
+  addModels: "Add or turn off models in Providers › Language Models.",
+  roles: {
+    drafter: {
+      label: "Writing and research",
+      hint: "Interviews, the Hub agent, Home, capture, PRDs and the weekly drafts.",
+    },
+    critic: {
+      label: "Grading",
+      hint: "Checks interview answers against the criteria. Must be a different model from writing and research.",
+    },
+    backup: {
+      label: "Backup",
+      hint: "Tried once when a call on the main model fails.",
+    },
+  },
+  defaultOption: (label: string) => `Default: ${label}`,
+  sameModel: "Grading must use a different model from writing and research.",
+  /** 12-17: an OpenRouter catalog model, labelled so it reads apart from the same model direct. */
+  viaOpenRouter: (label: string) => `${label} · via OpenRouter`,
+  backupSameRoute:
+    "Writing and Backup both go through OpenRouter, so if OpenRouter is down both fail. Pick a direct model for Backup.",
+  noChoices:
+    "No models to pick yet. Models need a price and must run in both the AI service and the backend.",
+  save: "Save",
+  saving: "Saving…",
+  saved: "Models saved. New Hub calls use them from now on.",
+  failed: "Couldn't save the models. Try again.",
+};
+
+export const hubAgentCopy = {
+  written: "Written by the Hub agent",
+  from: "From the Hub agent",
+  draft: {
+    notFound: "We couldn't find that draft.",
+    proposed: (when: string) => `Proposed ${when} · draft PRD, not yet accepted`,
+    sections: {
+      summary: "Summary",
+      problem: "Problem",
+      users: "Users and context",
+      goal: "Goal and strategy fit",
+      scope: "Scope",
+      success: "How we'll know it worked",
+      evidence: "Evidence",
+      openQuestions: "Open questions",
+    } as Record<string, string>,
+    sources: (n: number) => (n === 1 ? "1 source" : `${n} sources`),
+    noSource: "No source yet",
+    trying: "Trying something new",
+    why: "Why the Hub agent wrote it",
+    answers: "Answers",
+    noAnswers: "No answers yet.",
+    expired: "Not answered in time",
+    waitingOn: (names: string) => `Waiting on ${names}`,
+    states: {
+      asking: "Asking questions",
+      with_owner: "Waiting for a product owner",
+      accepted: "Accepted",
+      rejected: "Rejected",
+      dropped: "Not written",
+    } as Record<string, string>,
+    sourceKinds: {
+      notes: "Note",
+      pm_agent: "PM Agent",
+      bug_hunter: "Bug",
+      ux_signals: "UX signal",
+      issue_reports: "Reported issue",
+      web: "Web",
+      roadmap_ideas: "Roadmap idea",
+      feedback: "Earlier feedback",
+      opportunity: "Opportunity",
+    } as Record<string, string>,
+    openCode: (code: string) => `Open ${code}`,
+    /** "2 notes, 1 web page": how many sources of each kind a draft cites. */
+    mix: (kind: string, n: number) => {
+      const [one, many] = {
+        notes: ["note", "notes"],
+        pm_agent: ["PM Agent finding", "PM Agent findings"],
+        bug_hunter: ["bug", "bugs"],
+        ux_signals: ["UX signal", "UX signals"],
+        issue_reports: ["reported issue", "reported issues"],
+        web: ["web page", "web pages"],
+        roadmap_ideas: ["Roadmap idea", "Roadmap ideas"],
+        feedback: ["earlier feedback", "earlier feedback"],
+        opportunity: ["Opportunity", "Opportunities"],
+      }[kind] ?? ["source", "sources"];
+      return `${n} ${n === 1 ? one : many}`;
+    },
+    /** A subject the Hub agent named only by its key: "test-thin" reads "Test thin". */
+    subject: (key: string) => {
+      const words = key.replace(/[-_]+/g, " ").trim();
+      return words ? words[0].toUpperCase() + words.slice(1) : "A subject";
+    },
+  },
+  question: {
+    whyAuthor: "You're asked because this draft quotes your note.",
+    whyExpertise: "You're asked because you know this area.",
+    whySimilar: "You're asked because you worked on something like it.",
+    whyOwner: "You're asked as a product owner.",
+    pick: "Pick one, or write your own",
+    own: "Add a line (optional)",
+    ownOnly: "Your answer",
+    send: "Send answer",
+    sending: "Sending…",
+    sent: "Answer sent.",
+    sentToOwners: "Answer sent. Every question is answered, so it's gone to the product owners.",
+    pass: "Pass to…",
+    passTitle: "Pass this question",
+    passWho: "Who should answer it?",
+    passPick: "Choose a person",
+    passNote: "A note for them (optional)",
+    passGo: "Pass it",
+    passed: "Passed on.",
+    cancel: "Cancel",
+    nextStep: (days: number) =>
+      `When every question is answered, or after ${days} days, the draft goes to the product owners.`,
+    failed: "That didn't go through. Try again.",
+  },
+  decide: {
+    intro:
+      "The Hub agent wrote this draft from what people and tools noticed. Accept it to make it an Opportunity with this draft as its PRD, or reject it.",
+    accept: "Accept…",
+    reject: "Reject…",
+    acceptTitle: "Accept and assign",
+    acceptWho: "Who leads it? It moves to Accepted for building and lands in their Decisions.",
+    personPick: "Person",
+    personPlaceholder: "Choose a person",
+    acceptGo: "Accept and assign",
+    accepting: "Accepting…",
+    rejectTitle: "Reject this draft",
+    rejectBody:
+      "It's closed for good. The Hub agent reads your reason before it proposes anything like it again.",
+    feedback: "Why not? (required)",
+    rejectGo: "Reject",
+    rejecting: "Rejecting…",
+    rejected: "Rejected.",
+    acceptedTo: (code: string) => `Accepted: ${code}`,
+    firstWins:
+      "Any product owner can decide; the first decision settles it and the card leaves the others' Decisions.",
+  },
+  decisions: {
+    question: "Question on a generated draft",
+    generated: "Generated draft",
+    questionLine: (title: string) => `On “${title}”`,
+    generatedLine: (when: string) => `From the Hub agent · ${when}`,
+  },
+  settings: {
+    tab: "Hub agent",
+    title: "Hub agent",
+    intro:
+      "Once a week it reads what people and tools have noticed and proposes Opportunities as draft PRDs, with questions for the people who know. The product owners decide.",
+    on: "On",
+    off: "Off",
+    offNote: "It's off. Nothing runs and nothing changes until you switch it on.",
+    day: "Runs every",
+    days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    hour: "At (India time)",
+    maxDrafts: "Drafts per run, at most",
+    queueMax: "Drafts waiting, at most",
+    monthlyUsd: "Monthly spend, at most (USD)",
+    runCap: (usd: string) => `One run may spend up to $${usd}.`,
+    evidence: "Sources a draft needs",
+    personNotes: "…of them notes by people",
+    exploration: "Try something new: 1 draft in",
+    explorationNone: "0 means never.",
+    questionDays: "Questions wait for (days)",
+    readsTitle: "What it reads",
+    sources: {
+      notes: "Notes people write",
+      pm_agent: "PM Agent findings",
+      bug_hunter: "Bug Hunter findings",
+      ux_signals: "UX signals",
+      issue_reports: "Report an issue (titles only, never who reported)",
+      web: "The web",
+      roadmap_ideas: "Roadmap ideas nobody has started (read as their owner's notes)",
+    } as Record<string, string>,
+    save: "Save",
+    saving: "Saving…",
+    saved: "Hub agent settings saved.",
+    failed: "Couldn't save the Hub agent settings.",
+    runs: "Runs",
+    spent: (spent: string, cap: string, open: number, max: number) =>
+      `$${spent} of $${cap} spent this month · ${open} of ${max} drafts waiting`,
+    runNow: "Run now",
+    starting: "Starting…",
+    started: "Started. The report appears here when it finishes.",
+    noRuns: "No runs yet.",
+    when: "When",
+    by: "Started by",
+    result: "Result",
+    spend: "Spent",
+    weekly: "Weekly",
+    runBy: (name: string) => `Run now by ${name}`,
+    skippedNote:
+      "A run is skipped when the drafts waiting are at the limit or the month's spend is used up.",
+  },
+  run: {
+    back: "Settings › Hub agent",
+    title: (kind: string, when: string) => `${kind} · ${when}`,
+    weeklyRun: "Weekly run",
+    manualRun: "Run now",
+    notFound: "We couldn't find that run.",
+    figures: {
+      notes: "notes read",
+      opportunities: "Opportunities checked",
+      written: "drafts written",
+      spent: (cap: string) => `spent of $${cap}`,
+    },
+    written: "Drafts written",
+    notWritten: "Not written",
+    watching: "Watching",
+    noneWritten: "No drafts this run.",
+    status: {
+      running: "Running",
+      finished: "Finished",
+      failed: "Didn't finish",
+      skipped: "Skipped",
+    } as Record<string, string>,
+    /** Why a run stopped, in plain words. */
+    stopReasons: {
+      drafts_written: "Finished",
+      no_drafts: "Finished: nothing was strong enough to write",
+      queue_full: "Skipped: the drafts waiting are at the limit",
+      budget_spent: "Skipped: this month's spend is used up",
+      run_going: "Skipped: another run was going",
+      nothing_to_read: "Skipped: nothing to read",
+      start_failed:
+        "Didn't start: the Hub agent turned the run down. Nothing was spent; an engineer needs to look.",
+      no_submit: "Didn't finish in time",
+    } as Record<string, string>,
+    /** Why the Hub's checks didn't write a draft, in plain words. */
+    dropped: {
+      evidence: "Too little evidence",
+      duplicate: (title: string) => `Repeats “${title}”`,
+      rejected: (title: string) => `Close to “${title}”, which was rejected, with nothing new`,
+      unsupported: "Its claims weren't backed by what it read",
+      repeats: "It repeats an Opportunity",
+      strategy: "It doesn't fit a strategy goal",
+      sameTheme: "Same subject as another draft in this run",
+      exploration: "Too many drafts trying something new in one run",
+      limit: "Over this run's limit of drafts",
+      checks: "It didn't pass the Hub's checks on its sources",
+    },
+    result: (written: number) => (written === 1 ? "1 draft written" : `${written} drafts written`),
   },
 };

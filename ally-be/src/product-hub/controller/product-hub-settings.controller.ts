@@ -28,11 +28,13 @@ import {
   ProductHubCriteriaDto,
   ProductHubDecisionDto,
   ProductHubGeneralDto,
+  ProductHubModelsDto,
   ProductHubMatrixDto,
   ProductHubTagPeopleDto,
   ProductHubUpdateNamedDto,
   ProductHubUpdatePieceDto,
 } from '../dto/product-hub-settings.dto';
+import { ProductHubHubAgentSettingsDto } from '../dto/product-hub-generator.dto';
 import { ProductHubSettingsService } from '../service/product-hub-settings.service';
 
 type AuthedRequest = { user: { id: number } };
@@ -100,6 +102,33 @@ export class ProductHubSettingsController {
   })
   updateGeneral(@Body() dto: ProductHubGeneralDto, @Req() req: AuthedRequest) {
     return this.settings.updateGeneral(dto, req.user.id);
+  }
+
+  @Patch('hub-agent')
+  @ApiOperation({
+    summary:
+      'Settings › Hub agent: the weekly generator (on/off, schedule, N, budget, evidence bar, sources)',
+  })
+  updateHubAgent(
+    @Body() dto: ProductHubHubAgentSettingsDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.settings.updateHubAgent(
+      dto as unknown as Record<string, unknown>,
+      req.user.id,
+    );
+  }
+
+  @Patch('models')
+  @ApiOperation({
+    summary:
+      'Settings › Models: the model for each Hub role (drafter, critic, backup), from the Language Models list',
+  })
+  updateModels(@Body() dto: ProductHubModelsDto, @Req() req: AuthedRequest) {
+    return this.settings.updateModels(
+      dto as unknown as Record<string, unknown>,
+      req.user.id,
+    );
   }
 
   @Put('decisions/:key')

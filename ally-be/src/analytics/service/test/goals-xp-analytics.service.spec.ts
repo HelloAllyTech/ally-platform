@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { GoalsXpAnalyticsService } from '../goals-xp-analytics.service';
@@ -22,6 +23,7 @@ describe('GoalsXpAnalyticsService', () => {
     const mockRepo: Partial<jest.Mocked<GoalsXpAnalyticsRepository>> = {
       getActualXpByPeriod: jest.fn().mockResolvedValue([]),
       getGoalsByGrain: jest.fn().mockResolvedValue(new Map()),
+      upsertGoal: jest.fn().mockResolvedValue({ previousTargetXp: null }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -388,6 +390,67 @@ describe('GoalsXpAnalyticsService', () => {
     it('is always platform-wide — Goals has no tenant filter', async () => {
       const res = await service.getGoalsXp({});
       expect(res.scoping).toEqual({ tenantId: null, unscopedSections: [] });
+    });
+  });
+
+  describe('setXpGoal', () => {
+    it('saves a month goal and reports the target it replaced', async () => {
+      repo.upsertGoal.mockResolvedValue({ previousTargetXp: 30_000 });
+
+      const res = await service.setXpGoal({
+        grain: 'month',
+        periodStart: '2026-12-01',
+        targetXp: 75_000,
+      });
+
+      expect(repo.upsertGoal).toHaveBeenCalledWith(
+        'month',
+        '2026-12-01',
+        75_000,
+      );
+      expect(res).toEqual({
+        grain: 'month',
+        periodStart: '2026-12-01',
+        targetXp: 75_000,
+        previousTargetXp: 30_000,
+      });
+    });
+
+    it('reports previousTargetXp null for a period with no goal before', async () => {
+      const res = await service.setXpGoal({
+        grain: 'year',
+        periodStart: '2027-01-01',
+        targetXp: 1,
+      });
+      expect(res.previousTargetXp).toBeNull();
+    });
+
+    it.each([
+      ['month', '2026-12-15'],
+      ['quarter', '2026-11-01'],
+      ['year', '2026-04-01'],
+      ['month', '2026-02-30'],
+      ['month', '2026-13-01'],
+    ] as const)(
+      'rejects %s goal starting %s and writes nothing',
+      async (grain, periodStart) => {
+        await expect(
+          service.setXpGoal({ grain, periodStart, targetXp: 5_000 }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(repo.upsertGoal).not.toHaveBeenCalled();
+      },
+    );
+
+    it('accepts quarter starts in Jan, Apr, Jul and Oct', async () => {
+      for (const periodStart of [
+        '2026-01-01',
+        '2026-04-01',
+        '2026-07-01',
+        '2026-10-01',
+      ]) {
+        await service.setXpGoal({ grain: 'quarter', periodStart, targetXp: 9 });
+      }
+      expect(repo.upsertGoal).toHaveBeenCalledTimes(4);
     });
   });
 });

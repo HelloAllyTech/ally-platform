@@ -1,4 +1,64 @@
+import type {
+  RoleplayLabScorecard,
+  RoleplayLabStandardCheck,
+  RoleplayLabStory,
+} from 'src/roleplay-lab/type/roleplay-lab.types';
+import type { LabBudgetCheck } from '../service/lab-budgets';
 import type { ReleaseGate } from '../service/release-gate';
+
+/** A staff sign-off as the Lab shows it. */
+export interface LabSignoffView {
+  id: string;
+  version: string;
+  storyVersion: string;
+  note: string | null;
+  by: { id: number; name: string } | null;
+  createdAt: string;
+}
+
+/** One standard check with whether it passes now. */
+export interface LabStandardCheckView extends RoleplayLabStandardCheck {
+  /** True/false from its cases; null when tests on the call loop check it. */
+  passed: boolean | null;
+}
+
+/**
+ * Everything the release gate checks for one roleplay, for the Lab's
+ * scorecard (staff only, never sent to counselors).
+ */
+export interface LabReleaseScorecard {
+  tests: {
+    passed: number;
+    cases: number;
+    current: boolean;
+    ranAt: string | null;
+    failingSafety: string[];
+  };
+  standard: {
+    passed: number;
+    cases: number;
+    checks: LabStandardCheckView[];
+  } | null;
+  skillGap: RoleplayLabScorecard | null;
+  budgets: LabBudgetCheck | null;
+  /** The budgets the roleplay promises (from its manifest). */
+  budgetLimits: {
+    firstAudioP95S: number | null;
+    modelCallsPerLearnerTurn: number | null;
+    costPerMinuteUsd: number | null;
+  };
+  story: RoleplayLabStory | null;
+  signoff: {
+    /** The sign-off that holds for the current story version, if any. */
+    current: LabSignoffView | null;
+    /** The newest sign-off of any version, for context. */
+    latest: LabSignoffView | null;
+    /** Whether staff may sign now: every automated check passes and none holds. */
+    canSign: boolean;
+    /** Why not, in plain words, when they can't. */
+    why: string | null;
+  };
+}
 
 /** What a counselor may know of a Lab roleplay's focus skill. */
 export interface LabFocusSkillBrief {
@@ -21,6 +81,8 @@ export interface LabRoleplayDigest {
   setting: string;
   focusSkills: LabFocusSkillBrief[];
   gate: ReleaseGate;
+  /** What the gate checked, for the Lab's scorecard (staff only). */
+  scorecard?: LabReleaseScorecard;
   /** Whether the worker has a portrait for it. */
   portrait: boolean;
   /** Its code-default voice, for the run record (staff only, never sent to counselors). */

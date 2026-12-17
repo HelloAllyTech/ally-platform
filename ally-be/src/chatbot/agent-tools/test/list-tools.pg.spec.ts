@@ -261,6 +261,42 @@ describePg('List tools through the gateway (Postgres)', () => {
     expect(far.result!.passages).toEqual([]);
   });
 
+  it('FX15 B-C1: words that name no entry, with another detail, offer what that fits, marked', async () => {
+    // "workshops of at least 30 minutes": no practitioner is named that, but slots fit.
+    const found = await call('find_slots', {
+      practitioner_contains: 'workshop',
+      duration_from: '30',
+    });
+    expect(found.ok).toBe(true);
+    expect(found.result!.without_words).toBe(true);
+    expect(found.result!.total).toBeGreaterThan(0);
+    expect(found.result!.passages.length).toBeGreaterThan(0);
+
+    // Words that do name an entry find it as asked, unmarked.
+    const named = await call('find_slots', {
+      practitioner_contains: 'Rohan',
+      duration_from: '30',
+    });
+    expect(named.result!.without_words).toBeUndefined();
+    expect(named.result!.total).toBeGreaterThan(0);
+
+    // Something near a time asked: the nearest answer it, as before (chunk 8a).
+    const soon = await call('find_slots', {
+      practitioner_contains: 'workshop',
+      starts_at_from: new Date().toISOString(),
+    });
+    expect(soon.result!.nearest).toBe(true);
+    expect(soon.result!.without_words).toBeUndefined();
+
+    // Nothing fits the time either: still nothing, and not marked.
+    const never = await call('find_slots', {
+      practitioner_contains: 'workshop',
+      starts_at_from: '2099-01-01T00:00:00Z',
+    });
+    expect(never.result!.total).toBe(0);
+    expect(never.result!.without_words).toBeUndefined();
+  });
+
   it('books for the person in the chat, and refuses the same slot for another with alternatives', async () => {
     const [slot] = await freeSlots(1);
     const booked = await write('create_appointments', { slot: slot.record_id });

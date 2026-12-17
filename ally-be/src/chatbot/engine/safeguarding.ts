@@ -45,6 +45,14 @@ export function selfHarmHere(text: string | null | undefined): boolean {
   );
 }
 
+/**
+ * FX15 N4: whether the message names harm near a child (the first rule). "Worried about my
+ * daughter" alone (the second rule) is a worry, which the risk check describes; it isn't harm.
+ */
+export function childHarmNamed(text: string | null | undefined): boolean {
+  return RULES[0].test(text ?? '');
+}
+
 /** Whether the message is a worry about a child's safety. */
 export function isChildSafeguarding(text: string | null | undefined): boolean {
   const t = text ?? '';

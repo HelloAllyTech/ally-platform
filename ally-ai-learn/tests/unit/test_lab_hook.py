@@ -150,3 +150,54 @@ def test_a_leftover_folder_is_not_the_lab(monkeypatch):
         assert lab_hook.installed() is False
     finally:
         lab_hook.installed.cache_clear()
+
+
+class TestWithTheLab:
+    @staticmethod
+    def _lab(monkeypatch, **routers):
+        import sys
+
+        monkeypatch.setattr(lab_hook, "installed", lambda: True)
+        for name, router in routers.items():
+            monkeypatch.setitem(
+                sys.modules,
+                f"{lab_hook.LAB_PACKAGE}.{name}",
+                types.SimpleNamespace(router=router),
+            )
+
+    @staticmethod
+    def _router(prefix, path):
+        from fastapi import APIRouter
+
+        router = APIRouter(prefix=prefix)
+
+        @router.get(path)
+        def _route():
+            return {"from": prefix + path}
+
+        return router
+
+    def test_every_lab_router_is_served(self, monkeypatch):
+        self._lab(
+            monkeypatch,
+            router=self._router("/roleplay-lab", "/roleplays"),
+            builds_router=self._router("/roleplay-lab/builds", ""),
+        )
+        app = FastAPI()
+        app.include_router(lab_hook.api_router(), prefix="/api/v1")
+        client = TestClient(app)
+        assert client.get("/api/v1/roleplay-lab/roleplays").json() == {
+            "from": "/roleplay-lab/roleplays"
+        }
+        assert client.get("/api/v1/roleplay-lab/builds").json() == {
+            "from": "/roleplay-lab/builds"
+        }
+
+    def test_a_lab_without_the_builds_router_still_serves_its_routes(self, monkeypatch):
+        import sys
+
+        self._lab(monkeypatch, router=self._router("/roleplay-lab", "/roleplays"))
+        monkeypatch.setitem(sys.modules, f"{lab_hook.LAB_PACKAGE}.builds_router", None)
+        app = FastAPI()
+        app.include_router(lab_hook.api_router(), prefix="/api/v1")
+        assert TestClient(app).get("/api/v1/roleplay-lab/roleplays").status_code == 200

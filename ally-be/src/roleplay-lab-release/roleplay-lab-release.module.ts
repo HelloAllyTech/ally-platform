@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CohortModule } from 'src/cohort/cohort.module';
+import { DebriefIntakeModule } from 'src/debrief/debrief-intake.module';
 import { ScenarioCohortRestriction } from 'src/cohort/entity/scenario-cohort-restriction.entity';
 import { TenantCohort } from 'src/cohort/entity/tenant-cohort.entity';
 import { ScenarioSessions } from 'src/learn/entity/scenario-sessions.entity';
@@ -17,6 +18,7 @@ import { RoleplayLabReleaseController } from './controller/roleplay-lab-release.
 import { RoleplayLabReleaseAudience } from './entity/roleplay-lab-release-audience.entity';
 import { RoleplayLabReleaseEvent } from './entity/roleplay-lab-release-event.entity';
 import { RoleplayLabRelease } from './entity/roleplay-lab-release.entity';
+import { RoleplayLabSignoff } from './entity/roleplay-lab-signoff.entity';
 import { RoleplayLabReleaseCoreModule } from './roleplay-lab-release-core.module';
 import { RoleplayLabCounselorService } from './service/roleplay-lab-counselor.service';
 import { RoleplayLabReleaseService } from './service/roleplay-lab-release.service';
@@ -35,10 +37,13 @@ import { RoleplayLabReleaseService } from './service/roleplay-lab-release.servic
     LearnModule,
     LiveKitModule,
     CohortModule,
+    // The debrief engine's entry point, and nothing else of it (decision 1).
+    DebriefIntakeModule,
     TypeOrmModule.forFeature([
       RoleplayLabRelease,
       RoleplayLabReleaseAudience,
       RoleplayLabReleaseEvent,
+      RoleplayLabSignoff,
       RoleplayLabRun,
       Scenarios,
       ScenarioTenants,

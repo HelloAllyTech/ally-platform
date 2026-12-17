@@ -142,6 +142,35 @@ describe('agent turn receipts', () => {
     ).toBe('Draft invalid. age: must be 1-150; name: required (+1 more)');
   });
 
+  it('keeps the errors on the line when the message is long guidance', () => {
+    const line = describeToolFailure({
+      ok: false,
+      message:
+        'The plan was not saved. Fix these and call propose_plan again. ' +
+        'x'.repeat(400),
+      errors: ['characterSheet.age is required: a whole number of years'],
+    });
+    expect(line).toBe(
+      'The plan was not saved. characterSheet.age is required: a whole number of years',
+    );
+  });
+
+  it('ends a long message at a whole sentence, not mid-word', () => {
+    const line = describeToolFailure({
+      ok: false,
+      message:
+        'Not proposed: record the language first, with update_brief. Use sensible defaults ' +
+        'where the trainer has no view (difficulty MEDIUM unless their words say otherwise, the ' +
+        'language they write in, a pass mark of 70). Then call propose_plan again.',
+    });
+    expect(line).toBe(
+      'Not proposed: record the language first, with update_brief.',
+    );
+    expect(
+      describeToolFailure({ ok: false, message: 'x'.repeat(300) }),
+    ).toHaveLength(200);
+  });
+
   it('renders one history line and knows an empty receipt', () => {
     const receipt = buildAgentTurnReceipt({
       calls,

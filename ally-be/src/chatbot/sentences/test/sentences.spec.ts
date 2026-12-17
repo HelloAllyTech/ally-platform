@@ -315,6 +315,10 @@ describe('TE1 sentences: steer()', () => {
     expect(directivesBlock(s)).toContain(
       'Ask at most one question in this reply, and only at the end.',
     );
+    // FX15 B-C8: name and phone in one sentence was two questions the counter never saw.
+    expect(directivesBlock(s)).toContain(
+      'Each detail you ask for counts as a question: ask for one (their name), wait for it, then the next.',
+    );
   });
 
   it('at most one rule replaces the reply: the first', () => {

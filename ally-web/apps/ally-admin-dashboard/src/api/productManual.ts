@@ -1,7 +1,6 @@
 import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import {
   ManualAdminSettings,
-  ManualAgentKey,
   ManualChangeRow,
   ManualConversation,
   ManualConversationSummary,
@@ -202,29 +201,6 @@ export const productManualAPI = baseAPI.injectEndpoints({
         { type: TAG_TYPES.PRODUCT_MANUAL_STATE, id: "ONE" },
       ],
     }),
-
-    getManualAgentKeys: builder.query<ManualAgentKey[], void>({
-      query: () => ({ url: ApiEndpoints.PRODUCT_MANUAL.ADMIN_AGENT_KEYS, method: HttpMethod.GET }),
-      transformResponse: (response: { keys?: ManualAgentKey[] }) => response?.keys ?? [],
-      providesTags: [{ type: TAG_TYPES.PRODUCT_MANUAL_ADMIN, id: "KEYS" }],
-    }),
-
-    createManualAgentKey: builder.mutation<{ id: string; key: string }, { label: string }>({
-      query: body => ({
-        url: ApiEndpoints.PRODUCT_MANUAL.ADMIN_AGENT_KEYS,
-        method: HttpMethod.POST,
-        body,
-      }),
-      invalidatesTags: [{ type: TAG_TYPES.PRODUCT_MANUAL_ADMIN, id: "KEYS" }],
-    }),
-
-    revokeManualAgentKey: builder.mutation<void, string>({
-      query: id => ({
-        url: ApiEndpoints.PRODUCT_MANUAL.ADMIN_AGENT_KEY(id),
-        method: HttpMethod.DELETE,
-      }),
-      invalidatesTags: [{ type: TAG_TYPES.PRODUCT_MANUAL_ADMIN, id: "KEYS" }],
-    }),
   }),
 });
 
@@ -249,7 +225,4 @@ export const {
   useGetManualRunsQuery,
   useGetManualProposalsQuery,
   useDismissManualProposalMutation,
-  useGetManualAgentKeysQuery,
-  useCreateManualAgentKeyMutation,
-  useRevokeManualAgentKeyMutation,
 } = productManualAPI;

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import {
@@ -6,7 +6,7 @@ import {
   renderPrompt,
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
-import { HUB_GOOGLE_MODELS } from '../hub-models';
+import { HubModelsService, pickHubModel } from '../hub-models';
 import {
   CAPTURE_LIMITS,
   PRODUCT_HUB_UNDERSTAND_TASK_ID,
@@ -37,6 +37,8 @@ export class CaptureUnderstander implements CaptureUnderstanderPort {
   constructor(
     private readonly prompts: PromptSharedService,
     private readonly completion: LlmCompletionService,
+    /** 12-17: Settings › Models (absent in older specs: today's model). */
+    @Optional() private readonly models?: HubModelsService,
   ) {}
 
   async understand(input: {
@@ -56,12 +58,18 @@ export class CaptureUnderstander implements CaptureUnderstanderPort {
         ? input.areas.map((a) => `- ${a}`).join('\n')
         : '(none yet)',
     });
+    const { model } = await pickHubModel(this.models, {
+      taskId: PRODUCT_HUB_UNDERSTAND_TASK_ID,
+      role: 'drafter',
+      promptCode: PRODUCT_HUB_UNDERSTAND_CAPTURE.code,
+      backup: false,
+    });
     const result = await this.completion.complete({
       taskId: PRODUCT_HUB_UNDERSTAND_TASK_ID,
       task: LlmTask.PRODUCT_HUB_UNDERSTAND_CAPTURE,
       promptCode: PRODUCT_HUB_UNDERSTAND_CAPTURE.code,
-      // Chunk 10q: Google only.
-      model: HUB_GOOGLE_MODELS.DRAFTER,
+      // 12-17: the prompt's model, else Settings › Models' drafter, else today's.
+      model,
       system,
       prompt: 'Say what you understood now.',
       maxTokens: CAPTURE_LIMITS.UNDERSTAND_MAX_TOKENS,

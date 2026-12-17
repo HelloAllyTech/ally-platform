@@ -134,11 +134,26 @@ def not_installed_router() -> APIRouter:
     return router
 
 
+#: The Lab's routers, by module. ``router`` is required; the others are served
+#: when the Lab has them (a Lab release can add one without a change here).
+LAB_ROUTERS = ("router", "builds_router")
+
+
 def api_router() -> APIRouter:
     """The Lab's HTTP routes, or the 503 stand-in when it is not installed."""
     if installed():
-        from app.core.roleplay_lab.router import router
+        import importlib
 
-        return router
+        combined = APIRouter()
+        for name in LAB_ROUTERS:
+            module_name = f"{LAB_PACKAGE}.{name}"
+            try:
+                module = importlib.import_module(module_name)
+            except ModuleNotFoundError as exc:
+                if name == "router" or exc.name != module_name:
+                    raise
+                continue
+            combined.include_router(module.router)
+        return combined
     logger.info("[ROLEPLAY_LAB] %s: its routes answer 503", NOT_INSTALLED)
     return not_installed_router()

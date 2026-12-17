@@ -191,31 +191,3 @@ export class ClUsageEvent extends BaseWithoutTenantEntity {
   @Column({ type: 'jsonb', nullable: true })
   detail?: Record<string, unknown> | null;
 }
-
-/** Engineers' read-only MCP keys. Only the hash is stored; the key is shown once. */
-@Entity('cl_reader_keys')
-export class ClReaderKey extends BaseWithoutTenantEntity {
-  @PrimaryGeneratedColumn('uuid')
-  id!: string;
-
-  @Index('idx_cl_reader_keys_owner')
-  @Column({ type: 'int', name: 'owner_id' })
-  ownerId!: number;
-
-  @Column({ type: 'varchar', length: 80 })
-  label!: string;
-
-  @Index('uq_cl_reader_keys_hash', { unique: true })
-  @Column({ type: 'varchar', length: 64, name: 'key_hash' })
-  keyHash!: string;
-
-  /** First characters of the key, so a person can tell their keys apart. */
-  @Column({ type: 'varchar', length: 12, name: 'key_prefix' })
-  keyPrefix!: string;
-
-  @Column({ type: 'timestamp', name: 'last_used_at', nullable: true })
-  lastUsedAt?: Date | null;
-
-  @Column({ type: 'timestamp', name: 'revoked_at', nullable: true })
-  revokedAt?: Date | null;
-}

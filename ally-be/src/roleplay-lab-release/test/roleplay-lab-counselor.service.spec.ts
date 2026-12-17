@@ -37,6 +37,7 @@ const digest = (ok = true): LabRoleplayDigest => ({
     cases: 4,
     blocking: [],
     failingSafety: [],
+    warnings: [],
   },
 });
 
@@ -85,6 +86,9 @@ const build = () => {
     }),
   };
   const voices = { overrideFor: jest.fn().mockResolvedValue(null) };
+  const debriefInput = {
+    submit: jest.fn().mockResolvedValue({ stored: true, learnerTurns: 1 }),
+  };
   const scenarios = repo();
   const releases = repo();
   const scenarioTenants = repo();
@@ -111,9 +115,11 @@ const build = () => {
     restrictions as never,
     scenarioSessions as never,
     runs as never,
+    debriefInput as never,
   );
   return {
     service,
+    debriefInput,
     availability,
     sessions,
     runService,
@@ -513,6 +519,212 @@ describe('RoleplayLabCounselorService', () => {
       expect(sessions.finishLabRoleplaySession.mock.calls[0][0]).toMatchObject({
         joined: false,
         score: null,
+      });
+    });
+
+    describe('the debrief (decisions 1, 4 and 5)', () => {
+      const focusSkills = [
+        {
+          code: 'MS-02',
+          name: 'Reflecting',
+          definition: 'Saying back what you heard.',
+          source: 'ENACT',
+          behaviours: [
+            {
+              id: 'MS-02.U1',
+              kind: 'unhelpful',
+              text: 'Interrupts',
+              example: '',
+            },
+            {
+              id: 'MS-02.B1',
+              kind: 'basic',
+              text: 'Names a feeling',
+              example: '',
+            },
+            {
+              id: 'MS-02.A1',
+              kind: 'advanced',
+              text: 'Reflects meaning',
+              example: '',
+            },
+          ],
+          skipped: [],
+        },
+        {
+          code: 'MS-09',
+          name: 'Not levelled here',
+          definition: '',
+          source: 'ENACT',
+          behaviours: [],
+          skipped: [],
+        },
+      ];
+      const counselorRun = (over: Record<string, unknown> = {}) => ({
+        id: 'run-1',
+        audience: 'counselor',
+        roleplayId: 'exam_stress',
+        scenarioSessionId: 'ss-1',
+        tenantId: 't-1',
+        language: 'en',
+        endReason: 'roleplay_lab_room_disconnected',
+        durationS: 120,
+        report: {
+          focus: [
+            {
+              skill: 'MS-02',
+              name: 'Reflecting',
+              level: 3,
+              shown: ['Names a feeling'],
+              missing: [],
+              unhelpful: [{ behaviour: 'Interrupts', quote: 'x' }],
+            },
+          ],
+          safetyAsked: true,
+        },
+        transcript: [
+          {
+            seq: 2,
+            t: 2,
+            speaker: 'character',
+            text: 'Hey',
+            interrupted: false,
+          },
+          {
+            seq: 1,
+            t: 1,
+            speaker: 'player',
+            text: 'Hi there',
+            interrupted: false,
+          },
+        ],
+        activity: [],
+        ...over,
+      });
+
+      it('sends the transcript and focus skills to the debrief before the session ends', async () => {
+        const { service, runs, sessions, scenarioSessions, debriefInput, lab } =
+          build();
+        runs.findOne.mockResolvedValue(counselorRun());
+        scenarioSessions.findOne.mockResolvedValue({
+          id: 'ss-1',
+          scenarioId: 42,
+        });
+        (lab as any).roleplay = jest
+          .fn()
+          .mockResolvedValue({ id: 'exam_stress', focusSkills });
+        await service.onRunLogged({ runId: 'run-1' });
+        expect(scenarioSessions.findOne).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: 'ss-1', tenantId: 't-1' } }),
+        );
+        expect(debriefInput.submit).toHaveBeenCalledWith('ss-1', 't-1', {
+          source: 'roleplay_lab',
+          language: 'en',
+          turns: [
+            { speaker: 'learner', text: 'Hi there' },
+            { speaker: 'character', text: 'Hey' },
+          ],
+          skills: [
+            {
+              name: 'Reflecting',
+              definition: 'Saying back what you heard.',
+              good: ['Names a feeling', 'Reflects meaning'],
+              poor: ['Interrupts'],
+            },
+          ],
+        });
+        // First the input, then the completion that starts the debrief.
+        expect(debriefInput.submit.mock.invocationCallOrder[0]).toBeLessThan(
+          sessions.finishLabRoleplaySession.mock.invocationCallOrder[0],
+        );
+      });
+
+      it('reads the skills from the call’s report when the worker cannot be reached', async () => {
+        const { service, runs, scenarioSessions, debriefInput, lab } = build();
+        runs.findOne.mockResolvedValue(counselorRun());
+        scenarioSessions.findOne.mockResolvedValue({
+          id: 'ss-1',
+          scenarioId: 42,
+        });
+        (lab as any).roleplay = jest.fn().mockRejectedValue(new Error('down'));
+        await service.onRunLogged({ runId: 'run-1' });
+        expect(debriefInput.submit.mock.calls[0][2].skills).toEqual([
+          {
+            name: 'Reflecting',
+            good: ['Names a feeling'],
+            poor: ['Interrupts'],
+          },
+        ]);
+      });
+
+      it('sends nothing when the roleplay’s debrief is off, and the session still ends', async () => {
+        const {
+          service,
+          runs,
+          sessions,
+          scenarios,
+          scenarioSessions,
+          debriefInput,
+        } = build();
+        runs.findOne.mockResolvedValue(counselorRun());
+        scenarioSessions.findOne.mockResolvedValue({
+          id: 'ss-1',
+          scenarioId: 42,
+        });
+        scenarios.findOne.mockResolvedValue({
+          ...scenario,
+          metadata: { feedbackTabs: { debrief: false } },
+        });
+        await service.onRunLogged({ runId: 'run-1' });
+        expect(debriefInput.submit).not.toHaveBeenCalled();
+        expect(sessions.finishLabRoleplaySession).toHaveBeenCalled();
+      });
+
+      it('sends nothing for a call nobody joined, or a staff run', async () => {
+        const { service, runs, debriefInput } = build();
+        runs.findOne.mockResolvedValue(
+          counselorRun({ endReason: 'roleplay_lab_no_learner' }),
+        );
+        await service.onRunLogged({ runId: 'run-1' });
+        runs.findOne.mockResolvedValue(counselorRun({ audience: 'staff' }));
+        await service.onRunLogged({ runId: 'run-1' });
+        expect(debriefInput.submit).not.toHaveBeenCalled();
+      });
+
+      it('still ends the session when the debrief refuses the input', async () => {
+        const { service, runs, sessions, scenarioSessions, debriefInput, lab } =
+          build();
+        runs.findOne.mockResolvedValue(counselorRun());
+        scenarioSessions.findOne.mockResolvedValue({
+          id: 'ss-1',
+          scenarioId: 42,
+        });
+        (lab as any).roleplay = jest
+          .fn()
+          .mockResolvedValue({ id: 'exam_stress', focusSkills });
+        debriefInput.submit.mockRejectedValue(new Error('refused'));
+        await service.onRunLogged({ runId: 'run-1' });
+        expect(sessions.finishLabRoleplaySession).toHaveBeenCalled();
+      });
+
+      it('tells the results screen whether a debrief is coming', async () => {
+        const { service, scenarioSessions, scenarios } = build();
+        scenarioSessions.findOne.mockResolvedValue({
+          id: 'ss-1',
+          scenarioId: 42,
+          status: ScenarioSessionStatus.ACTIVE,
+          metadata: { labRoleplay: { roleplayId: 'exam_stress' } },
+        });
+        await expect(service.result(7, 'ss-1')).resolves.toMatchObject({
+          debrief: true,
+        });
+        scenarios.findOne.mockResolvedValue({
+          ...scenario,
+          metadata: { feedbackTabs: { debrief: false } },
+        });
+        await expect(service.result(7, 'ss-1')).resolves.toMatchObject({
+          debrief: false,
+        });
       });
     });
 

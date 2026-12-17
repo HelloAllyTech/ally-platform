@@ -42,13 +42,19 @@ import { RoleplayInterviewMessage } from '../../entity/roleplay-interview-messag
 import { RoleplayInterviewMessageRepository } from '../repository/roleplay-interview.repository';
 import { RoleplayInterviewSessionService } from './roleplay-interview-session.service';
 import {
+  characterChoiceProblem,
   roleplayPilotPosition,
   RoleplayInterviewToolContext,
   RoleplayInterviewToolsService,
+  statedBasics,
+  trainerAskedForNewCharacter,
+  trainerAskedToAddState,
+  trainerKeptCharacter,
 } from './roleplay-interview-tools.service';
 import {
   competencyCardShown,
   countStageQuestions,
+  planRefusal,
   renderRoleplayPilotStage,
 } from '../util/roleplay-pilot-stages.util';
 import {
@@ -79,8 +85,10 @@ import {
   ROLEPLAY_INTERVIEW_RECEIPT_VOCABULARY,
   ROLEPLAY_INTERVIEW_TURN_RULES,
   ROLEPLAY_INTERVIEW_TURN_VOCABULARY,
+  roleplayInterviewPlanEditProblems,
   roleplayInterviewProseQuestionProblems,
   roleplayInterviewQuestionProblems,
+  roleplayInterviewThirdPersonProblems,
 } from '../util/roleplay-interview-turn.util';
 import { stillNeeded } from '../util/roleplay-interview-brief.util';
 
@@ -96,17 +104,39 @@ const REFUSED_QUESTION_REPLIES: Record<string, string> = {
     'Which competency should this roleplay practise? Tell me in your own words and I will ' +
     'match it to the library — you can name more than one.',
 };
+const NEXT_STEP_PLAN_READY =
+  'I have everything I need for the plan. Say "show the plan" and I will draft it, or tell me ' +
+  'anything you would like changed first.';
 const REFUSED_QUESTION_REPLY =
   'Before that, I still need a detail for the brief — the Brief tab shows what is missing. ' +
   'Tell me in your own words, or say "go with your recommendation".';
 
-export function refusedQuestionReply(keys: string[]): string | null {
+export function refusedQuestionReply(
+  keys: string[],
+  missing: string[] = [],
+  planReady = false,
+): string | null {
   const refused = keys.find((key) => key.startsWith('ask_refused:'));
-  if (!refused) return null;
-  return (
-    REFUSED_QUESTION_REPLIES[refused.slice('ask_refused:'.length)] ??
-    REFUSED_QUESTION_REPLY
-  );
+  // A turn that ended asking nothing, twice: the trainer saw "I'm ready to draft the plan now…"
+  // and a warning, with nothing to press (Ankita's test, 2026-12-16).
+  const stalled = !refused && keys.includes('no_next_step');
+  if (!refused && !stalled) return null;
+  if (stalled && planReady) return NEXT_STEP_PLAN_READY;
+  const known = refused
+    ? REFUSED_QUESTION_REPLIES[refused.slice('ask_refused:'.length)]
+    : undefined;
+  if (known) return known;
+  // Name the gap: "the Brief tab shows what is missing" left the trainer guessing, and they
+  // typed "carry on" until the agent looped (Ankita, 2026-12-15).
+  const gaps = missing
+    .map((gap) => gap.split(/[:(]/)[0].trim())
+    .filter((gap) => gap && gap.length <= 80);
+  if (stalled && !gaps.length) return null;
+  const lead = stalled ? 'Next, I need' : 'Before that, I still need';
+  return gaps.length
+    ? `${lead} ${gaps.join(' and ')}. Tell me in your own words, or say ` +
+        '"go with your recommendation".'
+    : REFUSED_QUESTION_REPLY;
 }
 
 const TRUNCATION_NUDGE =
@@ -310,8 +340,13 @@ export class RoleplayInterviewOrchestratorService {
     // A pick on a question that fills a brief field is recorded here, by the server, before the
     // model reads it: left to the model, an answer was sometimes never recorded and the trainer
     // was asked the next question with the brief still missing it.
-    const recorded = await this.recordAnswer(dto, history, context);
-    for (const frame of recorded.frames) yield frame;
+    const stated = await this.recordStatedBasics(dto, context);
+    for (const frame of stated) yield frame;
+    const answered = await this.recordAnswer(dto, history, context);
+    const recorded = answered.note
+      ? answered
+      : await this.recordCharacterConfirmation(context);
+    for (const frame of [...answered.frames, ...recorded.frames]) yield frame;
 
     const system = await this.buildSystemPrompt();
     const messages: AgentMessage[] = [
@@ -332,6 +367,7 @@ export class RoleplayInterviewOrchestratorService {
       .map((value) => String(value ?? '').trim())
       .filter(Boolean)
       .join(' ');
+    const hadPlan = Boolean(context.session.plan);
     const maxIterations = Math.max(
       1,
       Number(this.configService.courseCopilot?.maxToolIterations) ||
@@ -366,6 +402,12 @@ export class RoleplayInterviewOrchestratorService {
         claimsChange: claimsRoleplayInterviewChange,
         extraProblems: async (ending) => [
           ...roleplayInterviewQuestionProblems(ending),
+          ...roleplayInterviewThirdPersonProblems(ending),
+          ...roleplayInterviewPlanEditProblems(
+            hadPlan,
+            trainerAskedToAddState(typedWords || undefined),
+            context.changes.planVersion !== null,
+          ),
           ...(await this.refusedQuestionProblems(ending, context)),
           ...roleplayInterviewProseQuestionProblems(
             ending,
@@ -373,11 +415,18 @@ export class RoleplayInterviewOrchestratorService {
               context.changes.planVersion !== null,
             typedWords || null,
             (roleplayPilotPosition(context)?.questionsLeft ?? 1) > 0,
+            this.planReady(context),
           ),
         ],
         // A question still refused after it was sent back once goes out as a next step the
         // trainer can act on, never as a bare question with no card to answer it.
-        rewriteReply: (_message, keys) => refusedQuestionReply(keys),
+        rewriteReply: (_message, keys) =>
+          refusedQuestionReply(
+            keys,
+            roleplayPilotPosition(context)?.missing ??
+              stillNeeded(context.session.brief),
+            this.planReady(context),
+          ),
         execute: (name, input) =>
           this.toolsService.execute(name, input, context),
         describeAttempt: describeRoleplayInterviewAttempt,
@@ -617,6 +666,19 @@ export class RoleplayInterviewOrchestratorService {
               'they care for, situation) — never blur or replace them.',
           ]
         : []),
+      ...(session.brief?.client?.characterId &&
+      session.brief?.characterChoice?.setAsideDescription
+        ? [
+            `The trainer chose ${session.brief.client.characterName ?? 'the library character'}'s ` +
+              'library story over their own description of the client ("' +
+              `${session.brief.characterChoice.setAsideDescription}"). The goal, setting, plan ` +
+              'title, states and opening line come from the story: none of the situation that ' +
+              'only that description had (an age, job, exams…). If the goal is missing or names ' +
+              'such a situation, write it yourself now with update_brief from the story, keeping ' +
+              'the skill they wanted to practise, and say the new goal in one line — do not ask ' +
+              'the trainer, and never switch to a new character.',
+          ]
+        : []),
       session.plan
         ? `Plan: version ${session.planVersion} (${session.status}).`
         : 'Plan: none yet.',
@@ -684,6 +746,17 @@ export class RoleplayInterviewOrchestratorService {
    * Record a pick on a question that names a brief field (`field`, options with `value`). The
    * same checks as update_brief apply; the note tells the model what was recorded, or why not.
    */
+  /** Whether propose_plan would get past the brief and stage checks right now. */
+  private planReady(context: RoleplayInterviewToolContext): boolean {
+    const brief = context.session.brief ?? {};
+    const position = roleplayPilotPosition(context);
+    return (
+      !stillNeeded(brief).length &&
+      !characterChoiceProblem(brief) &&
+      !(position && planRefusal(position))
+    );
+  }
+
   async recordAnswer(
     dto: RoleplayInterviewMessageDto,
     history: RoleplayInterviewMessage[],
@@ -787,6 +860,84 @@ export class RoleplayInterviewOrchestratorService {
     } catch (error) {
       this.logger.warn(
         `Roleplay interview ${context.session.id}: recording an answer failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return none;
+    }
+  }
+
+  /**
+   * A length or difficulty the trainer typed, recorded before the model reads the turn when the
+   * brief has none: left to the model it was sometimes skipped and asked again (Ankita's test,
+   * 2026-12-15).
+   */
+  async recordStatedBasics(
+    dto: RoleplayInterviewMessageDto,
+    context: RoleplayInterviewToolContext,
+  ): Promise<RoleplayInterviewSseFrame[]> {
+    if (dto.questionId) return [];
+    const brief = context.session.brief ?? {};
+    const said = statedBasics(String(dto.text ?? ''));
+    const patch: Record<string, unknown> = {};
+    if (said.lengthMinutes && !brief.lengthMinutes)
+      patch.lengthMinutes = said.lengthMinutes;
+    if (said.difficulty && !brief.difficulty)
+      patch.difficulty = said.difficulty;
+    if (!Object.keys(patch).length) return [];
+    try {
+      const outcome = await this.toolsService.updateBrief(patch, context, {
+        fromTrainer: true,
+      });
+      return outcome.modelResult.ok
+        ? ((outcome.events ?? []) as RoleplayInterviewSseFrame[])
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * The trainer's answer to "use the library character, or create a new one?" in their own words,
+   * or on a card that did not record it: the plan waits on it, and left to the model it was not
+   * recorded and the question came back until none were left (Ankita's test, 2026-12-15).
+   */
+  async recordCharacterConfirmation(
+    context: RoleplayInterviewToolContext,
+  ): Promise<{ frames: RoleplayInterviewSseFrame[]; note: string | null }> {
+    const none = { frames: [], note: null };
+    const brief = context.session.brief;
+    const choice = brief?.characterChoice;
+    const id = brief?.client?.characterId;
+    const name = brief?.client?.characterName;
+    if (!id || !name || !choice?.confirmPending || choice.trainerChose) {
+      return none;
+    }
+    const value = trainerAskedForNewCharacter(context.turnWords)
+      ? NEW_CHARACTER_VALUE
+      : trainerKeptCharacter(name, context.turnWords)
+        ? id
+        : null;
+    if (!value) return none;
+    try {
+      const outcome = await this.toolsService.updateBrief(
+        { client: { characterId: value } },
+        context,
+        { fromTrainer: true },
+      );
+      if (!outcome.modelResult.ok) return none;
+      return {
+        frames: (outcome.events ?? []) as RoleplayInterviewSseFrame[],
+        note:
+          '[Recorded in the brief from this answer: the client question is answered — never ask ' +
+          'it again unless the trainer asks to change the character. ' +
+          (value === NEW_CHARACTER_VALUE
+            ? "Write the new character's description now with update_brief, from what the trainer described.]"
+            : `${name}'s library story is the client: where the trainer's description differs, follow the story in the setting, notes and plan.]`),
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Roleplay interview ${context.session.id}: recording the character answer failed: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );

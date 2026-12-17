@@ -127,6 +127,13 @@ export class Chatbot extends BaseWithoutTenantEntity {
   })
   modelChoice!: ModelChoice;
 
+  /**
+   * MESH3: the recipe, a model, limits and a cost per part (`llm/router/recipe/recipe.types.ts`).
+   * `{}` until the converter runs; read only while `MESH_RECIPE_ENABLED` is on.
+   */
+  @Column({ type: 'jsonb', default: () => `'{}'` })
+  recipe!: Record<string, any>;
+
   @Column({ name: 'safety_pack_version', type: 'int', nullable: true })
   safetyPackVersion?: number | null;
 

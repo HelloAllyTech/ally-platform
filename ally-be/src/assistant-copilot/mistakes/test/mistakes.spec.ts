@@ -13,6 +13,7 @@ import {
   newMistakes,
   PROCESS_MISTAKES,
   subjectPack,
+  SUBJECT_REASON,
 } from '../mistakes';
 import { CONFIG_FIELDS } from '../../config/config-fields';
 
@@ -122,6 +123,29 @@ describe('the mistakes checklist (Good Bots phase 3)', () => {
         }),
       ),
     ).not.toContain('pack_mismatch');
+  });
+
+  it('FX15 B-C12: the rules for young people follow the audience setting, not words in the purpose', () => {
+    const workshops = {
+      purpose: 'Weekend workshops for children (8-14) and adults',
+      audience: 'children and adults',
+    };
+    expect(subjectPack(workshops)).toBeNull();
+    expect(keys(withValues(workshops))).not.toContain('pack_mismatch');
+    const young = { ...workshops, audienceAge: 'includes_minors' };
+    expect(subjectPack(young)).toBe('minors');
+    const found = findMistakes(withValues(young)).find(
+      (m) => m.key === 'pack_mismatch',
+    );
+    expect(found?.detail).toBe(SUBJECT_REASON.minors);
+    expect(found?.why).not.toMatch(/health|money/i);
+  });
+
+  it('FX15 B-C12: each subject gives its own reason', () => {
+    const found = findMistakes(
+      withValues({ purpose: 'Diabetes clinic: blood sugar and diet' }),
+    ).find((m) => m.key === 'pack_mismatch');
+    expect(found?.detail).toBe(SUBJECT_REASON.medical);
   });
 
   it('finds a foreign crisis line on a bot serving India', () => {

@@ -17,6 +17,7 @@ import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
 import { ProductHubIdeasController } from '../controller/product-hub-ideas.controller';
 import { ProductHubFrontDoorController } from '../controller/product-hub-front-door.controller';
+import { ProductHubGeneratorController } from '../controller/product-hub-generator.controller';
 import { ProductHubInterviewController } from '../controller/product-hub-interview.controller';
 import { ProductHubNeedsYouController } from '../controller/product-hub-needs-you.controller';
 import { ProductHubOwnerDecisionsController } from '../controller/product-hub-owner-decisions.controller';
@@ -96,6 +97,8 @@ describe('Product Hub with the toggle off', () => {
     ...routesOf(ProductHubFrontDoorController),
     // 12-15 (HP11): the product owners' decisions and the draft PRD.
     ...routesOf(ProductHubOwnerDecisionsController),
+    // Chunk 13g: the Hub agent's runs, generated drafts and their questions.
+    ...routesOf(ProductHubGeneratorController),
   ];
 
   it.each([
@@ -394,7 +397,7 @@ describe('Product Hub with the toggle off', () => {
     }
   });
 
-  it('adds two scheduled jobs and one email, all for PRODUCT_HUB holders only (chunks 07, 10a), and nothing else', () => {
+  it('adds three scheduled jobs and one email, all for PRODUCT_HUB holders only (chunks 07, 10a, 13g), and nothing else', () => {
     const root = path.join(__dirname, '..');
     const files: string[] = [];
     const walk = (dir: string) => {
@@ -412,13 +415,16 @@ describe('Product Hub with the toggle off', () => {
     // nobody without the toggle (and nothing at all while nobody holds it). Chunk 10a's daily
     // refresh of the old Roadmap copy: off unless its env var is `true`, and then only after a
     // first import and while someone holds PRODUCT_HUB (old-roadmap-import.spec.ts); it never
-    // notifies or emails anyone.
+    // notifies or emails anyone. Chunk 13g's Hub agent tick: returns before reading anything else
+    // unless Settings › Hub agent is on and a product owner holds PRODUCT_HUB (generator.spec.ts);
+    // it never notifies or emails anyone.
     expect(
       files
         .filter((f) => forbidden.test(fs.readFileSync(f, 'utf8')))
         .map((f) => path.relative(root, f))
         .sort(),
     ).toEqual([
+      path.join('generator', 'generator.service.ts'),
       path.join('needs-you', 'needs-you-reminders.service.ts'),
       path.join('needs-you', 'needs-you.mailer.ts'),
       path.join('old-roadmap', 'old-roadmap-import.service.ts'),

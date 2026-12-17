@@ -1,5 +1,6 @@
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
 import { ChatbotStatus } from 'src/chatbot/enum/chatbot.enum';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 const card = (status: 'paused' | 'live', requestedBy = 5) => ({
   id: 'c1',
@@ -28,7 +29,7 @@ function setup(pending: Record<string, unknown>) {
         id: 's1',
         metadata: { confirmations: pending },
       })),
-      patchMetadata: jest.fn(),
+      ...withConfirmationWrites(jest.fn()),
     } as never,
     { findOne: jest.fn(async () => null), update: jest.fn() } as never,
     registry as never,
@@ -65,5 +66,48 @@ describe('approving a status card (OX1 D8)', () => {
       /already answered/,
     );
     expect(t.registry.setStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe('answering a card keeps a card made meanwhile (FX15 F8)', () => {
+  it('only the answered card leaves the session; one added while it applied stays', async () => {
+    // The stored session, written the way the database does: a top-level merge for
+    // patchMetadata, one key at a time for the card writes.
+    const store: { confirmations: Record<string, unknown> } = {
+      confirmations: { c1: card('paused') },
+    };
+    const sessions = {
+      ensure: jest.fn(async () => ({
+        id: 's1',
+        metadata: { confirmations: { ...store.confirmations } },
+      })),
+      patchMetadata: jest.fn(async (_id, patch: Record<string, any>) => {
+        Object.assign(store, patch);
+      }),
+      keepConfirmation: jest.fn(async (_id, next: { id: string }) => {
+        store.confirmations = { ...store.confirmations, [next.id]: next };
+      }),
+      dropConfirmation: jest.fn(async (_id, id: string) => {
+        const rest = { ...store.confirmations };
+        delete rest[id];
+        store.confirmations = rest;
+      }),
+    };
+    const registry = {
+      write: jest.fn(),
+      // Seen in the donors run at 1024: a turn made card c2 while c1 was being applied.
+      setStatus: jest.fn(async (_id, status) => {
+        await sessions.keepConfirmation('s1', { id: 'c2' });
+        return { status };
+      }),
+    };
+    const service = new AssistantCopilotConfirmService(
+      { assertMember: jest.fn() } as never,
+      sessions as never,
+      { findOne: jest.fn(async () => null), update: jest.fn() } as never,
+      registry as never,
+    );
+    await service.answer('bot', 'c1', true, 5);
+    expect(Object.keys(store.confirmations)).toEqual(['c2']);
   });
 });

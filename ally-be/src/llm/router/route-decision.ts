@@ -60,6 +60,13 @@ export interface RouteInput {
   /** The model list builders may choose from (OpenRouter ids). Default: the code's. */
   allowlist?: readonly string[];
   /**
+   * MESH2: the bot's account pays with its own OpenRouter key (key saved, not failing, wallet
+   * and env router on). Every completion job a builder may choose a model for then goes through
+   * OpenRouter on that key, whatever Ally has switched on. Crisis and safety jobs never do
+   * (decision 1: always Ally's key), nor jobs that stay with their vendor.
+   */
+  ownKey?: boolean;
+  /**
    * A test bench run measuring this call (`benchRouteFor(jobId)`). It decides the route and the
    * privacy level for the jobs it names, whatever the switches say. Never set by live traffic.
    */
@@ -86,6 +93,8 @@ export interface RouteDecision {
   modelReplaced?: string;
   /** The test bench run that routed this call. */
   benchRunId?: string;
+  /** MESH2: whose OpenRouter key a routed call uses. */
+  keySource?: 'ally' | 'own';
 }
 
 /**
@@ -116,11 +125,15 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
     return benchDecision(input, job, input.bench);
   }
 
+  const onOwnKey =
+    !!input.ownKey &&
+    !!job &&
+    job.path === 'openrouter' &&
+    builderMayChoose(job);
   const switchedOn =
     !!job &&
     job.path === 'openrouter' &&
-    input.routerEnabled &&
-    input.jobsOn.has(job.id);
+    ((input.routerEnabled && input.jobsOn.has(job.id)) || onOwnKey);
   if (!switchedOn) {
     return {
       ...base,
@@ -223,6 +236,7 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
     ownModel: ownModel || undefined,
     ownModelRefused,
     modelReplaced,
+    keySource: onOwnKey ? 'own' : 'ally',
   };
 };
 

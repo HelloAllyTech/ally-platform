@@ -1,0 +1,659 @@
+import React, { useEffect, useRef, useState } from "react";
+
+import { Button, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  useAbortRoleplayLabBuildMutation,
+  useCreateRoleplayLabBuildMutation,
+  useGetRoleplayLabBuildQuery,
+  useGetRoleplayLabBuildsQuery,
+  useSayToRoleplayLabBuildMutation,
+  useVerifyRoleplayLabBuildMutation,
+  usePublishRoleplayLabBuildMutation,
+  type BuildActivity,
+  type BuildStepState,
+  type BuildTurn,
+  type RoleplayLabBuild,
+} from "@api";
+import { TooltipIcon } from "@assets";
+import { en } from "@constants";
+import { formatDateTime } from "@utils";
+
+import { RoleplaySoFar } from "./RoleplaySoFar";
+
+/** How often an open build is re-read while its agent works or its check runs. */
+export const BUILD_POLL_MS = 2500;
+
+const fieldClass =
+  "w-full rounded-lg border border-border-light bg-white p-2 text-sm text-typography-900 focus:outline-none focus:ring-2 focus:ring-primary-300";
+
+const Help: React.FC<{ label: string }> = ({ label }) => (
+  <Tooltip label={label} align="top">
+    <button type="button" className="cursor-pointer inline-flex items-center" aria-label={label}>
+      <TooltipIcon />
+    </button>
+  </Tooltip>
+);
+
+/** The builder writes markdown; show its bold and line breaks, nothing else. */
+export const plainMarkdown = (text: string): React.ReactNode[] =>
+  text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((piece, i) =>
+      piece.startsWith("**") && piece.endsWith("**") && piece.length > 4 ? (
+        <strong key={i}>{piece.slice(2, -2)}</strong>
+      ) : (
+        <React.Fragment key={i}>{piece}</React.Fragment>
+      ),
+    );
+
+/** The person sent something and the agent, now idle, never answered it. */
+export const unanswered = (build: Pick<RoleplayLabBuild, "busy" | "turns">): boolean =>
+  !build.busy && build.turns.length > 0 && build.turns[build.turns.length - 1].role === "user";
+
+type StepRow = { key: string; label: string; state: BuildStepState; note?: string };
+
+/** The build's plain steps, the publish step added from whether it is published. */
+export const progressRows = (build: RoleplayLabBuild): StepRow[] => {
+  const t = en.roleplayLab.build;
+  const progress = build.progress;
+  if (!progress) return [];
+  const yourTurn = build.interrupted ? t.stepState.stoppedPartWay : t.stepState.waitingForYou;
+  const rows: StepRow[] = progress.steps.map(step => {
+    const waiting = step.state === "waiting";
+    const active = step.state === "active";
+    if (step.key === "brief" || step.key === "write") {
+      return {
+        key: step.key,
+        label: step.key === "brief" ? t.steps.brief : t.steps.write(progress.title),
+        state: step.state,
+        note: waiting ? yourTurn : active ? t.stepState.working : undefined,
+      };
+    }
+    if (step.key === "test") {
+      const d = step.detail ?? { total: 0, ran: 0, passed: 0 };
+      const count = d.ran > 0 ? t.stepState.passCount(d.passed, d.total) : undefined;
+      return {
+        key: step.key,
+        label: t.steps.test(d.total),
+        state: step.state,
+        note:
+          active && progress.doing === "cases"
+            ? [t.stepState.testsRunning, count].filter(Boolean).join(" · ")
+            : waiting
+              ? [count, yourTurn].filter(Boolean).join(" · ")
+              : step.state === "todo"
+                ? undefined
+                : (count ?? (active ? t.stepState.working : t.stepState.notRunYet)),
+      };
+    }
+    return {
+      key: step.key,
+      label: t.steps.check,
+      state: step.state,
+      note:
+        step.state === "failed"
+          ? t.stepState.checkFailed
+          : active
+            ? build.verify?.status === "running"
+              ? t.stepState.checkRunning
+              : t.stepState.working
+            : waiting
+              ? t.stepState.checkWaiting
+              : undefined,
+    };
+  });
+  const published = build.status === "published";
+  rows.push({
+    key: "publish",
+    label: t.steps.publish,
+    state: published ? "done" : progress.readyToPublish ? "waiting" : "todo",
+    note: published
+      ? t.stepState.published
+      : progress.readyToPublish
+        ? t.stepState.publishReady
+        : undefined,
+  });
+  return rows;
+};
+
+const minutesBetween = (fromMs: number, toMs: number): number =>
+  Math.max(0, Math.floor((toMs - fromMs) / 60_000));
+
+type ActivityLines = { now: string; since?: string; next?: string; stuck?: string };
+
+/** What the builder is doing now and next, and whether it seems stuck, in plain words. */
+export const activityLines = (
+  activity: BuildActivity,
+  build: RoleplayLabBuild,
+  nowMs: number,
+): ActivityLines => {
+  const t = en.roleplayLab.build;
+  const named = (title: string | null, id: string) => `“${title ?? id}”`;
+  const tested = (build.progress?.steps.find(s => s.key === "test")?.detail?.ran ?? 0) > 0;
+  const now =
+    activity.now === "retest"
+      ? t.now.retest(activity.cases.map(c => named(c.title, c.id)).join(", "))
+      : t.now[activity.now];
+  const next: Partial<Record<BuildActivity["now"], string>> = {
+    reading: tested ? undefined : t.next.firstTest,
+    writing: t.next.firstTest,
+    tests: tested ? t.next.retest : t.next.firstTest,
+    fixing: t.next.retest,
+    tidy: tested ? t.next.retest : t.next.firstTest,
+    precheck: t.next.cases,
+    cases: t.next.fix,
+    retest: t.next.allOnce,
+    check: t.next.publish,
+  };
+  const stuck = activity.stuck;
+  return {
+    now,
+    since: activity.sinceMs
+      ? t.now.forDuration(t.duration(minutesBetween(activity.sinceMs, nowMs)))
+      : undefined,
+    next: next[activity.now],
+    stuck: !stuck
+      ? undefined
+      : stuck.kind === "retest"
+        ? t.stuck.retest(stuck.title ?? stuck.id, stuck.times)
+        : stuck.kind === "tidy"
+          ? t.stuck.tidy(stuck.times)
+          : t.stuck.quiet(stuck.minutes),
+  };
+};
+
+const STEP_MARK: Record<BuildStepState, { mark: string; className: string }> = {
+  done: { mark: "✓", className: "text-success-700" },
+  active: { mark: "◌", className: "text-primary-700 animate-pulse" },
+  waiting: { mark: "●", className: "text-warning-700" },
+  failed: { mark: "✕", className: "text-destructive-700" },
+  todo: { mark: "○", className: "text-typography-400" },
+};
+
+export const BuildProgressCard: React.FC<{ build: RoleplayLabBuild; nowMs?: number }> = ({
+  build,
+  nowMs = Date.now(),
+}) => {
+  const t = en.roleplayLab.build;
+  const rows = progressRows(build);
+  if (rows.length === 0) return null;
+  const activity = build.busy ? build.progress?.activity : null;
+  const lines = activity ? activityLines(activity, build, nowMs) : null;
+  const testStep = build.progress?.steps.find(s => s.key === "test");
+  const failing = testStep && testStep.state !== "done" ? (testStep.detail?.failing ?? []) : [];
+  const started = Date.parse(build.createdAt);
+  return (
+    <div className="rounded-lg border border-border-light bg-white p-3" aria-live="polite">
+      <h3 className="mb-2 flex items-center gap-1 text-xs font-semibold text-typography-500">
+        {t.progress} <Help label={t.progressHelp} />
+        {build.busy && !Number.isNaN(started) && (
+          <span className="ml-auto font-normal">
+            {t.elapsed(t.duration(minutesBetween(started, nowMs)))}
+          </span>
+        )}
+      </h3>
+      <ol className="flex flex-col gap-1.5" aria-label={t.progress}>
+        {rows.map(row => {
+          const mark = STEP_MARK[row.state];
+          return (
+            <li key={row.key} data-state={row.state} className="flex items-start gap-2 text-sm">
+              <span aria-hidden className={`w-4 text-center font-semibold ${mark.className}`}>
+                {mark.mark}
+              </span>
+              <span className="flex flex-col">
+                <span
+                  className={
+                    row.state === "todo" ? "text-typography-400" : "text-typography-900 font-medium"
+                  }
+                >
+                  {row.label}
+                </span>
+                {row.note && <span className="text-xs text-typography-500">{row.note}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {failing.length > 0 && (
+        <div className="mt-3">
+          <h4 className="text-xs font-semibold text-typography-500">{t.failing.heading}</h4>
+          <ul className="mt-1 flex flex-col gap-1" aria-label={t.failing.heading}>
+            {failing.map(f => (
+              <li key={f.id} className="text-sm text-typography-900">
+                <span aria-hidden className="mr-1 text-destructive-700">
+                  ✕
+                </span>
+                {f.title ?? f.id}
+                {f.runs != null && f.passes != null && f.needed != null && (
+                  <span className="ml-2 text-xs text-typography-500">
+                    {t.failing.runs(f.passes, f.runs, f.needed)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {lines && (
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 border-t border-border-light pt-2 text-sm">
+          <dt className="font-semibold text-typography-700">{t.now.label}</dt>
+          <dd className="text-typography-900">
+            {lines.now}
+            {lines.since && <span className="text-typography-500"> · {lines.since}</span>}
+          </dd>
+          {lines.next && (
+            <>
+              <dt className="font-semibold text-typography-700">{t.now.next}</dt>
+              <dd className="text-typography-700">{lines.next}</dd>
+            </>
+          )}
+        </dl>
+      )}
+      {lines?.stuck && (
+        <p
+          role="alert"
+          className="mt-2 rounded-md bg-warning-50 px-2 py-1.5 text-sm text-warning-800"
+        >
+          {lines.stuck}
+        </p>
+      )}
+    </div>
+  );
+};
+
+const Turn: React.FC<{ turn: BuildTurn; showTools: boolean }> = ({ turn, showTools }) => {
+  const t = en.roleplayLab.build;
+  const mine = turn.role === "user";
+  return (
+    <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
+      <span className="text-xs text-typography-500">{mine ? t.you : t.builder}</span>
+      {turn.text && (
+        <div
+          className={`max-w-[75ch] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${
+            mine ? "bg-primary-50 text-typography-900" : "bg-neutral-50 text-typography-900"
+          }`}
+        >
+          {plainMarkdown(turn.text)}
+        </div>
+      )}
+      {showTools && turn.tools.length > 0 && (
+        <details className="max-w-[75ch] text-xs text-typography-500">
+          <summary className="cursor-pointer">{t.tools(turn.tools.length)}</summary>
+          <ul className="pl-4 pt-1 flex flex-col gap-0.5">
+            {turn.tools.map((tool, i) => (
+              <li key={i} className="font-mono break-all">
+                {tool.tool} · {tool.text}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {turn.error && turn.error !== "MessageAbortedError" && (
+        <p role="alert" className="text-xs text-destructive-700">
+          {t.failed(turn.error)}
+        </p>
+      )}
+    </li>
+  );
+};
+
+const Conversation: React.FC<{ id: string }> = ({ id }) => {
+  const t = en.roleplayLab.build;
+  const [polling, setPolling] = useState(true);
+  const { data, isLoading, isError, refetch } = useGetRoleplayLabBuildQuery(id, {
+    pollingInterval: polling ? BUILD_POLL_MS : 0,
+  });
+  const [say, { isLoading: sending, isError: sendFailed, error: sendError }] =
+    useSayToRoleplayLabBuildMutation();
+  const [abort] = useAbortRoleplayLabBuildMutation();
+  const [verify, { isLoading: verifying }] = useVerifyRoleplayLabBuildMutation();
+  const [publish, { data: publishedAs, isLoading: publishing, error: publishError }] =
+    usePublishRoleplayLabBuildMutation();
+  const [draft, setDraft] = useState("");
+  const [showTools, setShowTools] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+
+  const checking = data?.verify?.status === "running";
+  const published = data?.status === "published";
+  const frozen = published || Boolean(data?.offline);
+  useEffect(() => {
+    setPolling(!data || data.busy || checking || sending);
+  }, [data, checking, sending]);
+  const turnCount = data?.turns.length ?? 0;
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: "end" });
+  }, [turnCount, data?.busy]);
+
+  if (isLoading) return <p className="text-sm text-typography-500">…</p>;
+  if (isError || !data) {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <p role="alert" className="text-sm text-destructive-700">
+          {t.loadFailed}
+        </p>
+        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          {t.retry}
+        </Button>
+      </div>
+    );
+  }
+
+  const send = async (words?: string) => {
+    const text = (words ?? draft).trim();
+    if (!text) return;
+    try {
+      await say({ id, text }).unwrap();
+      if (words === undefined) setDraft("");
+      setPolling(true);
+    } catch {
+      // The error note below says so; the draft stays.
+    }
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
+      <section aria-label={data.title} className="flex min-h-[28rem] flex-col gap-3">
+        <h2 className="text-base font-semibold text-typography-900">{data.title}</h2>
+        <BuildProgressCard build={data} />
+        <div className="flex items-center gap-1">
+          <Button kind="tertiary" size="sm" onClick={() => setShowTools(on => !on)}>
+            {showTools ? t.hideDetails : t.showDetails}
+          </Button>
+          <Help label={t.detailsHelp} />
+        </div>
+        <ol className="flex flex-col gap-3 overflow-y-auto max-h-[60vh] pr-1">
+          {data.turns.length === 0 && <p className="text-sm text-typography-500">{t.first}</p>}
+          {data.turns
+            .filter(
+              turn =>
+                showTools ||
+                turn.role === "user" ||
+                Boolean(turn.text) ||
+                Boolean(turn.error && turn.error !== "MessageAbortedError"),
+            )
+            .map(turn => (
+              <Turn key={turn.id} turn={turn} showTools={showTools} />
+            ))}
+          <div ref={end} />
+        </ol>
+        {published && (
+          <p role="status" className="text-sm text-typography-500">
+            {t.publishedBuild}
+          </p>
+        )}
+        {data.offline && (
+          <p role="alert" className="text-sm text-destructive-700">
+            {t.offline}
+          </p>
+        )}
+        {data.busy ? (
+          <div className="flex items-center gap-3 text-sm text-typography-500" aria-live="polite">
+            <span>{t.working}</span>
+            <Button kind="tertiary" size="sm" onClick={() => void abort(id)}>
+              {t.stop}
+            </Button>
+          </div>
+        ) : data.interrupted ? (
+          <div role="alert" className="flex items-center gap-3 text-sm text-destructive-700">
+            <span>{t.interrupted}</span>
+            <Button
+              kind="tertiary"
+              size="sm"
+              disabled={sending}
+              onClick={() => void send(t.carryOnMessage)}
+            >
+              {t.carryOn}
+            </Button>
+          </div>
+        ) : (
+          unanswered(data) && (
+            <p role="alert" className="text-sm text-destructive-700">
+              {t.noAnswer}
+            </p>
+          )
+        )}
+        <div className="flex flex-col gap-2">
+          <textarea
+            className={fieldClass}
+            disabled={frozen}
+            rows={3}
+            value={draft}
+            maxLength={8000}
+            placeholder={t.messagePlaceholder}
+            aria-label={t.messagePlaceholder}
+            onChange={event => setDraft(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void send();
+            }}
+          />
+          <div className="flex items-center gap-3">
+            <Button
+              kind="primary"
+              size="sm"
+              disabled={!draft.trim() || sending || data.busy || frozen}
+              onClick={() => void send()}
+            >
+              {t.send}
+            </Button>
+            {sendFailed && (
+              <span role="alert" className="text-xs text-destructive-700">
+                {(sendError as { data?: { message?: string } } | undefined)?.data?.message ??
+                  t.sendFailed}
+              </span>
+            )}
+            {data.costUsd > 0 && (
+              <span className="text-xs text-typography-500">{t.cost(data.costUsd)}</span>
+            )}
+          </div>
+        </div>
+      </section>
+      <aside className="flex flex-col gap-4 text-sm">
+        <div>
+          <RoleplaySoFar id={id} sha={data.previewSha} />
+          {!data.roleplay && data.code && (
+            <p className="text-xs text-typography-500">{t.codeKept(data.code)}</p>
+          )}
+          {data.codeProblem && (
+            <p role="alert" className="mt-1 text-xs text-destructive-700">
+              {data.codeProblem}
+            </p>
+          )}
+        </div>
+        {showTools && (
+          <div>
+            <h3 className="flex items-center gap-1 text-xs font-semibold text-typography-500">
+              {t.files} <Help label={t.filesHelp} />
+            </h3>
+            {data.files.length === 0 ? (
+              <p className="text-typography-500">{t.noFiles}</p>
+            ) : (
+              <ul className="flex flex-col gap-0.5 font-mono text-xs text-typography-900">
+                {data.files.map(file => (
+                  <li key={file.path} className="break-all">
+                    {file.status} {file.path.replace(/^ally-ai-learn\//, "")}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        <div className="flex flex-col items-start gap-2">
+          <div className="flex items-center gap-1">
+            <Button
+              kind="secondary"
+              size="sm"
+              disabled={!data.roleplay || data.busy || checking || verifying || frozen}
+              onClick={() => {
+                void verify(id);
+                setPolling(true);
+              }}
+            >
+              {checking || verifying ? t.checking : t.check}
+            </Button>
+            <Help label={t.checkHelp} />
+          </div>
+          {data.verify?.status === "done" && (
+            <div className="w-full">
+              <p
+                className={`text-sm font-semibold ${data.verify.ok ? "text-success-700" : "text-destructive-700"}`}
+              >
+                {data.verify.ok ? t.ready : t.notReady}
+              </p>
+              <pre className="mt-1 max-h-80 overflow-auto whitespace-pre-wrap rounded bg-neutral-50 p-2 text-xs text-typography-900">
+                {data.verify.markdown}
+              </pre>
+            </div>
+          )}
+        </div>
+        <div className="flex flex-col items-start gap-2">
+          <div className="flex items-center gap-1">
+            <Button
+              kind="primary"
+              size="sm"
+              disabled={
+                !(data.verify?.status === "done" && data.verify.ok) ||
+                data.busy ||
+                frozen ||
+                publishing
+              }
+              onClick={() => void publish(id)}
+            >
+              {publishing ? t.publishing : t.publish}
+            </Button>
+            <Help label={t.publishHelp} />
+          </div>
+          {publishedAs && (
+            <p role="status" className="text-sm text-success-700">
+              {t.published(publishedAs.version)}
+            </p>
+          )}
+          {publishError && (
+            <p role="alert" className="text-sm text-destructive-700">
+              {(publishError as { data?: { message?: string } }).data?.message ?? t.publishFailed}
+            </p>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+};
+
+/**
+ * The Lab's Build tab: a person describes a roleplay and a coding agent writes it, asking
+ * about the brief first (ally-ai-learn's builds.py drives OpenCode; ally-be keeps each build,
+ * its chat and its files). The chat re-reads the build while the agent works. "Check the
+ * build" runs the Lab's own checks; once they pass on the files as they are, Publish makes the
+ * roleplay's next version, which the voice worker loads: no pull request or release.
+ */
+export const BuildView: React.FC<{ open: string | null; onOpen: (id: string) => void }> = ({
+  open,
+  onOpen,
+}) => {
+  const t = en.roleplayLab.build;
+  const { data, isLoading, error, refetch } = useGetRoleplayLabBuildsQuery();
+  const [create, { isLoading: creating, isError: createFailed }] =
+    useCreateRoleplayLabBuildMutation();
+  const [title, setTitle] = useState("");
+
+  const off = (error as { status?: number } | undefined)?.status === 404;
+  if (isLoading) return <p className="text-sm text-typography-500">…</p>;
+  if (off) return <p className="text-sm text-typography-500">{t.off}</p>;
+  if (error || !data) {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <p role="alert" className="text-sm text-destructive-700">
+          {t.loadFailed}
+        </p>
+        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          {t.retry}
+        </Button>
+      </div>
+    );
+  }
+
+  const start = async () => {
+    try {
+      const made = await create({ title: title.trim() }).unwrap();
+      setTitle("");
+      onOpen(made.id);
+    } catch {
+      // The error note says so.
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-typography-500 max-w-[80ch]">{t.intro}</p>
+      <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+        <nav aria-label={en.roleplayLab.views.build} className="flex flex-col gap-3">
+          {data.builderOn === false ? (
+            <div role="status" className="flex flex-col gap-1">
+              <p className="text-sm font-semibold">{t.off}</p>
+              <p className="text-sm text-typography-500">{t.offHint}</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-semibold text-typography-500" htmlFor="new-build">
+                {t.newTitle}
+              </label>
+              <input
+                id="new-build"
+                className={fieldClass}
+                value={title}
+                maxLength={120}
+                placeholder={t.newPlaceholder}
+                onChange={event => setTitle(event.target.value)}
+              />
+              <Button kind="primary" size="sm" disabled={creating} onClick={() => void start()}>
+                {creating ? t.starting : t.start}
+              </Button>
+              {createFailed && (
+                <p role="alert" className="text-xs text-destructive-700">
+                  {t.startFailed}
+                </p>
+              )}
+            </div>
+          )}
+          {data.builds.length === 0 ? (
+            data.builderOn === false ? null : (
+              <p className="text-sm text-typography-500">{t.empty}</p>
+            )
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {data.builds.map(build => (
+                <li key={build.id}>
+                  <button
+                    type="button"
+                    aria-current={open === build.id}
+                    onClick={() => onOpen(build.id)}
+                    className={`w-full rounded-lg px-3 py-2 text-left text-sm ${
+                      open === build.id ? "bg-primary-50" : "hover:bg-neutral-50"
+                    }`}
+                  >
+                    <span className="block text-typography-900">
+                      {build.title}
+                      {build.status === "published" && (
+                        <span className="ml-2 rounded bg-success-50 px-1.5 text-xs text-success-700">
+                          {t.publishedTag}
+                        </span>
+                      )}
+                    </span>
+                    <span className="block text-xs text-typography-500">
+                      {build.roleplay?.code ? `${build.roleplay.code} · ` : ""}
+                      {t.by(build.createdBy.split("@")[0], formatDateTime(build.createdAt))}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </nav>
+        {open ? (
+          <Conversation key={open} id={open} />
+        ) : (
+          <p className="text-sm text-typography-500">{t.pick}</p>
+        )}
+      </div>
+    </div>
+  );
+};

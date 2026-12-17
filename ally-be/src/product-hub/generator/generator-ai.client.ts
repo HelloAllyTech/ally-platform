@@ -1,0 +1,89 @@
+import { Injectable } from '@nestjs/common';
+import axios, { AxiosError } from 'axios';
+import { AppConfigService } from 'src/config/config.service';
+import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
+import { GENERATOR_LIMITS } from './generator.constants';
+import type { PackedOpportunity } from './generator.store';
+
+/**
+ * Chunk 13g: what ally-be posts to ally-ai to start a generator run (the brief's contract,
+ * camelCase, plus `gatewayUrl`). ally-ai answers at once and runs in the background; it finishes
+ * with exactly one `submit_drafts` call on the gateway.
+ */
+export interface GenerationRunRequest {
+  runId: string;
+  runToken: string;
+  gatewayUrl: string;
+  budgetUsd: number;
+  maxDrafts: number;
+  explorationShare: number;
+  evidenceBar: { minSignals: number; minPersonNotes: number };
+  sources: string[];
+  /** The read tools the researcher may call (never the submit or renew tools). */
+  tools: {
+    name: string;
+    description: string;
+    input_schema: Record<string, unknown>;
+  }[];
+  notes: {
+    id: string;
+    source: string;
+    authorUserId: number | null;
+    authorName: string | null;
+    body: string;
+    createdAt: string;
+  }[];
+  feedback: {
+    decisionId: string;
+    origin: string;
+    ideaId: string | null;
+    generatedDraftId: string | null;
+    feedback: string;
+    decidedAt: string;
+  }[];
+  opportunities: PackedOpportunity[];
+  people: { userId: number; name: string; expertise: string[] }[];
+  strategy: { goals: { id: string; statement: string }[] };
+  prdSections: string[];
+  /** Run now: look at every input again, even with nothing new since the last run. */
+  freshLook?: boolean;
+  /**
+   * 12-17: each generator role's model and its one retry (Settings › Models, or the role's prompt
+   * in the Skills Store). Absent: ally-ai's own defaults.
+   */
+  roles?: Record<string, { model: string; backupModel: string | null }>;
+  /** 12-17: the price of every model in `roles`, so the run guard never meets an unpriced one. */
+  prices?: Record<string, { input_per_m: number; output_per_m: number }>;
+}
+
+export interface GeneratorAiPort {
+  /** Starts the run; throws when ally-ai did not take it. */
+  start(body: GenerationRunRequest): Promise<void>;
+}
+
+export const GENERATOR_AI = Symbol('GENERATOR_AI');
+
+@Injectable()
+export class GeneratorAiClient implements GeneratorAiPort {
+  constructor(
+    private readonly config: AppConfigService,
+    private readonly privacy: HubPrivacyFence,
+  ) {}
+
+  async start(body: GenerationRunRequest): Promise<void> {
+    // No end user's personal data reaches a model (owner, 12-16).
+    const safe = await this.privacy.scrubBody(body);
+    const { apiUrl, outboundApiKey } = this.config.ai;
+    try {
+      await axios.post(`${apiUrl}/api/v1/product-hub/generation-runs`, safe, {
+        headers: { 'x-api-key': outboundApiKey },
+        timeout: GENERATOR_LIMITS.START_TIMEOUT_MS,
+      });
+    } catch (thrown) {
+      const status = (thrown as AxiosError)?.response?.status;
+      throw new Error(
+        `ally-ai did not start the Hub agent run (${status ?? (thrown as Error)?.message})`,
+      );
+    }
+  }
+}

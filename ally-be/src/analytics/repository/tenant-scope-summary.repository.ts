@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { inModuleOrder } from '../util/module-order.util';
 import { sessionDurationMsExpr } from '../util/session-eligibility.util';
+import { courseAudienceCtes } from './course-audience.sql';
 
 /** One number on a facts card. `format` tells the page how to write it. */
 export interface MeasureRow {
@@ -107,51 +108,54 @@ const LEARNER_ONLY = `u.status != 'SUSPENDED'
 export class TenantScopeSummaryRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  /** Who has taken one course: enrolled, started, completed, and the typical time to finish. */
+  /**
+   * Who can take one course and how far they have got, with the typical time to
+   * finish. Counts the same learners as Completion by learner
+   * (`course-audience.sql.ts`), so "not started" here is that list's length.
+   * The completion share is out of everyone who can take the course.
+   */
   async getCourseFacts(
     tenantId: string,
     tenantCode: string,
     courseId: string,
   ): Promise<MeasuresData> {
+    void tenantCode;
     const rows: Array<{
-      enrolled: string;
+      can_take: string;
       started: string;
       completed: string;
       total_items: number | null;
       median_days: string | null;
     }> = await this.dataSource.query(
-      `SELECT COUNT(*) AS enrolled,
-              COUNT(*) FILTER (WHERE e."startedAt" IS NOT NULL OR e."completedItems" > 0) AS started,
-              COUNT(*) FILTER (WHERE e."completedAt" IS NOT NULL) AS completed,
-              (SELECT t."totalItems" FROM tracks t WHERE t.id = $3::uuid) AS total_items,
+      `WITH ${courseAudienceCtes('$1', 'AND t.id = $2::uuid')}
+       SELECT COUNT(*) AS can_take,
+              COUNT(*) FILTER (WHERE a.begun) AS started,
+              COUNT(*) FILTER (WHERE a.completed_at IS NOT NULL) AS completed,
+              (SELECT t."totalItems" FROM tracks t WHERE t.id = $2::uuid) AS total_items,
               percentile_cont(0.5) WITHIN GROUP (
-                ORDER BY EXTRACT(EPOCH FROM (e."completedAt" - e."startedAt")) / 86400.0
-              ) FILTER (WHERE e."completedAt" IS NOT NULL AND e."startedAt" IS NOT NULL) AS median_days
-         FROM track_enrollments e
-         JOIN users u ON u.id = e."userId"
-        WHERE e."trackId" = $3::uuid
-          AND e."tenantId"::text IN ($1, $2)
-          AND e."deletedAt" IS NULL
-          AND u.status != 'SUSPENDED'
-          AND EXISTS (
-                SELECT 1 FROM user_groups ug
-                JOIN groups g ON g.id = ug."groupId"
-                WHERE ug."userId" = u.id AND g.name = 'LEARNER'
-              )`,
-      [tenantId, tenantCode, courseId],
+                ORDER BY EXTRACT(EPOCH FROM (a.completed_at - a.started_at)) / 86400.0
+              ) FILTER (WHERE a.completed_at IS NOT NULL AND a.started_at IS NOT NULL) AS median_days
+         FROM course_audience a`,
+      [tenantId, courseId],
     );
     const r = rows[0];
-    const enrolled = Number(r?.enrolled ?? 0);
+    const canTake = Number(r?.can_take ?? 0);
+    const started = Number(r?.started ?? 0);
     const completed = Number(r?.completed ?? 0);
     return {
       measures: [
         { key: 'items', value: r?.total_items ?? null, format: 'count' },
-        { key: 'enrolled', value: enrolled, format: 'count' },
-        { key: 'started', value: Number(r?.started ?? 0), format: 'count' },
+        { key: 'canTake', value: canTake, format: 'count' },
+        { key: 'started', value: started, format: 'count' },
+        {
+          key: 'notStarted',
+          value: Math.max(0, canTake - started),
+          format: 'count',
+        },
         { key: 'completed', value: completed, format: 'count' },
         {
-          key: 'completionRate',
-          value: enrolled > 0 ? Math.round((completed / enrolled) * 100) : null,
+          key: 'completedShare',
+          value: canTake > 0 ? Math.round((completed / canTake) * 100) : null,
           format: 'percent',
         },
         {
@@ -269,33 +273,35 @@ export class TenantScopeSummaryRepository {
     };
   }
 
-  /** Where one learner is in each of their courses. */
+  /**
+   * Where one learner is in each course they can take, including the ones they
+   * have not opened (the same rule as Completion by learner).
+   */
   async getLearnerCourses(
     tenantId: string,
     tenantCode: string,
     learnerId: number,
   ): Promise<LearnerCourseRow[]> {
+    void tenantCode;
     const rows: Array<{
       course_id: string;
       title: string;
-      completed_items: number;
+      completed_items: number | null;
       total_items: number;
       completed_at: Date | null;
-      started_at: Date | null;
+      begun: boolean;
       last_activity_at: Date | null;
     }> = await this.dataSource.query(
-      `SELECT t.id::text AS course_id, t.title AS title,
-              e."completedItems" AS completed_items, t."totalItems" AS total_items,
-              e."completedAt" AS completed_at, e."startedAt" AS started_at,
-              e."lastActivityAt" AS last_activity_at
-         FROM track_enrollments e
-         JOIN tracks t ON t.id = e."trackId" AND t."deletedAt" IS NULL
-        WHERE e."userId" = $3
-          AND e."tenantId"::text IN ($1, $2)
-          AND e."deletedAt" IS NULL
-        ORDER BY e."lastActivityAt" DESC NULLS LAST, t.title
+      `WITH ${courseAudienceCtes('$1')}
+       SELECT t.id::text AS course_id, t.title AS title,
+              a.completed_items, t."totalItems" AS total_items,
+              a.completed_at, a.begun, a.last_at AS last_activity_at
+         FROM course_audience a
+         JOIN tracks t ON t.id = a.track_id
+        WHERE a.uid = $2
+        ORDER BY a.begun DESC, a.last_at DESC NULLS LAST, t.title
         LIMIT ${LEARNER_COURSE_LIMIT}`,
-      [tenantId, tenantCode, learnerId],
+      [tenantId, learnerId],
     );
     return rows.map((r) => ({
       courseId: r.course_id,
@@ -304,62 +310,69 @@ export class TenantScopeSummaryRepository {
       totalItems: Number(r.total_items ?? 0),
       status: r.completed_at
         ? 'completed'
-        : r.started_at || Number(r.completed_items) > 0
+        : r.begun
           ? 'inProgress'
           : 'notStarted',
-      lastActivityAt: r.last_activity_at
-        ? new Date(r.last_activity_at).toISOString()
-        : null,
+      lastActivityAt:
+        r.begun && r.last_activity_at
+          ? new Date(r.last_activity_at).toISOString()
+          : null,
     }));
   }
 
-  /** Who is on a course right now, across the organisation. */
+  /**
+   * Who is on a course right now, across the organisation. Each learner is in
+   * ONE bucket, by their furthest point on any course they can take: finished
+   * one, else part-way through one, else not started any. So the three add up
+   * to the learners. "Not started" uses the same rule as Completion by learner.
+   */
   async getCourseParticipation(
     tenantId: string,
     tenantCode: string,
   ): Promise<MeasuresData> {
+    void tenantCode;
     const rows: Array<{
       learners: string;
       in_progress: string;
       not_started: string;
       finished: string;
     }> = await this.dataSource.query(
-      `SELECT COUNT(DISTINCT e."userId") AS learners,
-              COUNT(DISTINCT e."userId") FILTER (
-                WHERE e."completedAt" IS NULL AND (e."startedAt" IS NOT NULL OR e."completedItems" > 0)
-              ) AS in_progress,
-              COUNT(DISTINCT e."userId") FILTER (
-                WHERE e."completedAt" IS NULL AND e."startedAt" IS NULL AND e."completedItems" = 0
-              ) AS not_started,
-              COUNT(DISTINCT e."userId") FILTER (WHERE e."completedAt" IS NOT NULL) AS finished
-         FROM track_enrollments e
-         JOIN users u ON u.id = e."userId"
-        WHERE e."tenantId"::text IN ($1, $2)
-          AND e."deletedAt" IS NULL
-          AND ${LEARNER_ONLY}`,
-      [tenantId, tenantCode],
+      `WITH ${courseAudienceCtes('$1')},
+       per_learner AS (
+         SELECT a.uid,
+                bool_or(a.completed_at IS NOT NULL) AS finished,
+                bool_or(a.begun) AS begun
+           FROM course_audience a
+          GROUP BY a.uid
+       )
+       SELECT COUNT(*) AS learners,
+              COUNT(*) FILTER (WHERE NOT finished AND begun) AS in_progress,
+              COUNT(*) FILTER (WHERE NOT finished AND NOT begun) AS not_started,
+              COUNT(*) FILTER (WHERE finished) AS finished
+         FROM per_learner`,
+      [tenantId],
     );
     const r = rows[0];
     return {
       measures: [
         {
-          key: 'learnersOnCourses',
+          key: 'learnersWithCourses',
           value: Number(r?.learners ?? 0),
-          format: 'count',
-        },
-        {
-          key: 'inProgress',
-          value: Number(r?.in_progress ?? 0),
-          format: 'count',
-        },
-        {
-          key: 'notStarted',
-          value: Number(r?.not_started ?? 0),
           format: 'count',
         },
         {
           key: 'finishedACourse',
           value: Number(r?.finished ?? 0),
+          format: 'count',
+        },
+        {
+          key: 'partWay',
+          value: Number(r?.in_progress ?? 0),
+          format: 'count',
+        },
+        {
+          key: 'notStartedAny',
+          value: Number(r?.not_started ?? 0),
           format: 'count',
         },
       ],

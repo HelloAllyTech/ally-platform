@@ -12,6 +12,7 @@ import {
   score,
   summarise,
 } from './ox1-copilot-score';
+import { withConfirmationWrites } from '../test/session-writes.fixture';
 
 /**
  * OX1 §2a step 4, in CI: the committed recording of a real model's turns (no live calls), scored
@@ -99,7 +100,7 @@ describe('OX1 copilot evals (recorded model)', () => {
       { notes: jest.fn(async () => []), addNote: jest.fn() } as never,
       {
         findOne: jest.fn(async () => ({ metadata: {} })),
-        patchMetadata: jest.fn(),
+        ...withConfirmationWrites(jest.fn()),
       } as never,
       {} as never,
       {} as never,

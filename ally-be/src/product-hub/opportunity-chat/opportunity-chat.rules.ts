@@ -15,7 +15,6 @@ export const OPPORTUNITY_CHAT_LIMITS = {
 } as const;
 
 export const OPPORTUNITY_CHAT_TASK_ID = 'product-hub-opportunity-chat';
-export const OPPORTUNITY_CHAT_PROVIDER = 'gemini';
 export const OPPORTUNITY_CHAT_MODEL = 'gemini-2.5-flash';
 
 export interface ChatSection {

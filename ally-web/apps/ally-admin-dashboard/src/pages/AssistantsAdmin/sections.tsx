@@ -57,6 +57,12 @@ const ModelBench = lazy(() =>
 const ModelEmergency = lazy(() =>
   import("./panels/ModelsRouting").then(m => ({ default: m.ModelEmergencyPanel })),
 );
+const SafetyModels = lazy(() =>
+  import("./panels/RecipeAdmin").then(m => ({ default: m.SafetyModelsPanel })),
+);
+const Rehearsal = lazy(() =>
+  import("./panels/RecipeAdmin").then(m => ({ default: m.RehearsalPanel })),
+);
 const Packs = lazy(() => import("./panels/embedded").then(m => ({ default: m.SafetyPacksPanel })));
 const StartingSettings = lazy(() =>
   import("./panels/embedded").then(m => ({ default: m.StartingSettingsView })),
@@ -90,7 +96,15 @@ const DesignComponents = lazy(() =>
 const S = COPY.sections;
 
 /** Built lazily so nothing reads `@constants` while this module loads (circular imports). */
-export const buildSections = (): AdminSection[] => [
+/**
+ * MESH3-FX D (M3-6): the platform switches the server reports. A view whose switch is off isn't
+ * listed (no nav entry, no route), so it never draws and never asks.
+ */
+export interface SectionSwitches {
+  recipe: boolean;
+}
+
+export const buildSections = (switches: SectionSwitches = { recipe: false }): AdminSection[] => [
   {
     id: "overview",
     label: S.overview.label,
@@ -130,6 +144,12 @@ export const buildSections = (): AdminSection[] => [
       { id: "list", ...S.models.views.list, Panel: ModelList },
       { id: "key", ...S.models.views.key, Panel: ModelKey },
       { id: "bench", ...S.models.views.bench, Panel: ModelBench },
+      ...(switches.recipe
+        ? [
+            { id: "safety-models", ...S.models.views.safetyModels, Panel: SafetyModels },
+            { id: "rehearsal", ...S.models.views.rehearsal, Panel: Rehearsal },
+          ]
+        : []),
       { id: "emergency", ...S.models.views.emergency, Panel: ModelEmergency },
     ],
   },

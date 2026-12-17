@@ -167,6 +167,9 @@ export const validationSchema = Joi.object({
   OPENROUTER_API_KEY: Joi.string().optional().allow(''),
   OPENROUTER_BASE_URL: Joi.string().optional().allow(''),
   MODEL_ROUTER_ENABLED: Joi.string().optional().allow(''),
+  // MESH2: caps, usage report, AI and costs, the builder's own key. Off by default.
+  MESH_WALLET_ENABLED: Joi.string().optional().allow(''),
+  MESH_RECIPE_ENABLED: Joi.string().optional().allow(''),
   MODEL_ROUTER_JOBS: Joi.string().optional().allow(''),
   // Encrypts the OpenRouter key set in Assistants admin (falls back to the WhatsApp key).
   MODEL_ROUTER_CREDENTIALS_ENCRYPTION_KEY: Joi.string()

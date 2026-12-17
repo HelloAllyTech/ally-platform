@@ -46,4 +46,28 @@ export class GoalsXpAnalyticsRepository {
       .find({ where: { grain } });
     return new Map(rows.map((r) => [r.periodStart, Number(r.targetXp)]));
   }
+
+  /**
+   * Creates or replaces the goal for one (grain, periodStart). Returns the
+   * target it replaced, or null when the period had none. Read and write share
+   * a transaction so `previousTargetXp` is the value actually overwritten.
+   */
+  async upsertGoal(
+    grain: XpGoalGrain,
+    periodStart: string,
+    targetXp: number,
+  ): Promise<{ previousTargetXp: number | null }> {
+    return this.dataSource.transaction(async (manager) => {
+      const repo = manager.getRepository(AnalyticsXpGoal);
+      const existing = await repo.findOne({ where: { grain, periodStart } });
+      if (existing) {
+        const previousTargetXp = Number(existing.targetXp);
+        existing.targetXp = targetXp;
+        await repo.save(existing);
+        return { previousTargetXp };
+      }
+      await repo.save(repo.create({ grain, periodStart, targetXp }));
+      return { previousTargetXp: null };
+    });
+  }
 }

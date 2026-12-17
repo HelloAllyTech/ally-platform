@@ -1,0 +1,270 @@
+"""What one generator run carries: its guard, models, embedder, gateway and the
+tool results it has seen.
+
+- **Run guard** (`RunGuard`, shared with the Strategy Agent and the interview): every
+  model call reserves its worst case against the run cap before it starts, is priced
+  from the run's prices and writes one `llm_usage` row (task `product_hub_generator`,
+  metadata `aiTaskId` = the role's registry row). Once the next call could pass the
+  cap it never starts. No LangSmith: the runner disables tracing.
+- **Embeddings** go through the same guard (`embed`): reserved, priced and booked.
+- **Google models only** (owner, 12-10): every default role names a Gemini model, and
+  `build_run` drops any role model that is not a Gemini one, whatever ally-be sent.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional, Protocol
+
+from app.core.llm.dispatch import PROVIDER_GEMINI
+from app.core.llm_usage.emitter import emit_llm_usage
+from app.core.llm_usage.tasks import LLMTask
+from app.core.product_hub.generator import prompts
+from app.core.product_hub.generator.schemas import GeneratorRunRequest
+from app.core.strategy_agent.gateway import StrategyGateway
+from app.core.strategy_agent.guard import RunGuard, default_models_factory
+from app.core.strategy_agent.schemas import ModelPrice, RoleSpec
+
+#: Used only when ally-be sends no `roles` (12-17: ally-be sends Settings › Models).
+PRIMARY_MODEL = "gemini-3-flash-preview"
+BACKUP_MODEL = "gemini-2.5-flash"
+EMBEDDING_MODEL = "gemini-embedding-001"
+
+#: Used only when ally-be sends no `prices` (ally-be's `llm-pricing.constants.ts`
+#: wins: G3 sends its table). The embedding price is Google's published rate,
+#: $0.15 per 1M input tokens (checked 2026-12-16); ally-be has no row for it yet.
+DEFAULT_PRICES: Dict[str, ModelPrice] = {
+    PRIMARY_MODEL: ModelPrice(input_per_m=0.5, output_per_m=3.0, cache_read_per_m=0.05),
+    BACKUP_MODEL: ModelPrice(input_per_m=0.3, output_per_m=2.5, cache_read_per_m=0.03),
+    EMBEDDING_MODEL: ModelPrice(input_per_m=0.15, output_per_m=0.0),
+}
+
+USAGE_TASK = LLMTask.PRODUCT_HUB_GENERATOR.value
+FEATURE = "product-hub"
+
+#: Role name -> (registry row id, Skills Store code, default prompt, max tokens).
+ROLE_DEFAULTS: Dict[str, Dict[str, Any]] = {
+    "agent": {
+        "task_id": "product-hub-generator-agent",
+        "prompt_code": "product_hub_generator_agent",
+        "system": prompts.AGENT_SYSTEM,
+        "max_tokens": 4000,
+    },
+    "namer": {
+        "task_id": "product-hub-generator-namer",
+        "prompt_code": "product_hub_generator_namer",
+        "system": prompts.NAMER_SYSTEM,
+        "max_tokens": 3000,
+    },
+    "researcher": {
+        "task_id": "product-hub-generator-researcher",
+        "prompt_code": "product_hub_generator_researcher",
+        "system": prompts.RESEARCHER_SYSTEM,
+        "max_tokens": 3000,
+    },
+    "drafter": {
+        "task_id": "product-hub-generator-drafter",
+        "prompt_code": "product_hub_generator_drafter",
+        "system": prompts.DRAFTER_SYSTEM,
+        "max_tokens": 8000,
+    },
+    "reviewer": {
+        "task_id": "product-hub-generator-reviewer",
+        "prompt_code": "product_hub_generator_reviewer",
+        "system": prompts.REVIEWER_SYSTEM,
+        "max_tokens": 2000,
+    },
+}
+EMBED_TASK_ID = "product-hub-generator-embed"
+
+
+def _model(model: Optional[str], fallback: Optional[str]) -> Optional[str]:
+    """ally-be's pick (Settings › Models or the role's prompt), else the default.
+    12-17: any provider the run guard can build, no longer Gemini only."""
+    return model.strip() if model and model.strip() else fallback
+
+
+def role_spec(req: GeneratorRunRequest, name: str) -> RoleSpec:
+    """The role as ally-be overrides it (Skills Store text, models), else the default.
+    Answer schemas stay in code: the shapes are the contract."""
+    base = ROLE_DEFAULTS[name]
+    over = req.roles.get(name)
+    return RoleSpec(
+        task_id=base["task_id"],
+        prompt_code=(over.prompt_code if over and over.prompt_code else None)
+        or base["prompt_code"],
+        system=(over.system if over and over.system else None) or base["system"],
+        schema_name=f"submit_{name}",
+        answer_schema={},
+        model=_model(over.model if over else None, PRIMARY_MODEL) or PRIMARY_MODEL,
+        # ally-be sends `backupModel: null` when the backup is the same model.
+        backup_model=(
+            _model(over.backup_model, None) if over and over.model else BACKUP_MODEL
+        ),
+        max_tokens=(over.max_tokens if over and over.max_tokens else None)
+        or base["max_tokens"],
+        thinking_level=(over.thinking_level if over else None) or "low",
+    )
+
+
+class Embedder(Protocol):
+    async def __call__(self, model: str, texts: List[str]) -> List[List[float]]: ...
+
+
+async def google_embed(model: str, texts: List[str]) -> List[List[float]]:
+    """Gemini embeddings (langchain-google-genai, already a dependency)."""
+    from langchain_google_genai import GoogleGenerativeAIEmbeddings
+
+    from app.core.config import settings
+
+    if not settings.GEMINI.API_KEY:
+        raise RuntimeError("no Gemini key in this environment")
+    client = GoogleGenerativeAIEmbeddings(
+        model=model,
+        google_api_key=settings.GEMINI.API_KEY,
+        # Measured on the planted weeks: SEMANTIC_SIMILARITY keeps each planted theme in
+        # one coarse cluster over a wider threshold range than CLUSTERING (G1 notes).
+        task_type="SEMANTIC_SIMILARITY",
+    )
+    return await client.aembed_documents(texts)
+
+
+class BudgetSpentError(Exception):
+    """The next call could pass the run's cap: it never started."""
+
+
+@dataclass
+class HubRun:
+    """One run's moving parts, closed over by the subagent graphs."""
+
+    request: GeneratorRunRequest
+    guard: RunGuard
+    gateway: StrategyGateway
+    embedder: Embedder
+    roles: Dict[str, RoleSpec]
+    #: Every string a gateway tool returned in this run: a cited `sourceRef` must be
+    #: one of these (ally-be's gate checks the same).
+    tool_texts: List[str] = field(default_factory=list)
+    #: ref -> the tool that returned it (its source, `signals.TOOL_SOURCES`).
+    returned_refs: Dict[str, str] = field(default_factory=dict)
+    #: tool -> the `source` its answers named (G3 answers `{ok, source, items}`).
+    tool_sources: Dict[str, str] = field(default_factory=dict)
+    #: sourceRef -> the item's own `seenAt`, when the tool gave one.
+    returned_seen: Dict[str, str] = field(default_factory=dict)
+    refusals: List[Dict[str, Any]] = field(default_factory=list)
+    steps: List[Dict[str, Any]] = field(default_factory=list)
+    embed_cache: Dict[str, List[float]] = field(default_factory=dict)
+    stopped_for_budget: bool = False
+
+    def step(self, name: str, status: str, started: float, **extra: Any) -> None:
+        self.steps.append(
+            {
+                "name": name,
+                "status": status,
+                "ms": int((time.monotonic() - started) * 1000),
+                **extra,
+            }
+        )
+
+    async def call_tool(self, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
+        """A read tool through the gateway; refusals are answers (reported)."""
+        from app.core.strategy_agent.gateway import GatewayError
+
+        try:
+            res = await self.gateway.call(name, args)
+        except GatewayError as e:
+            res = {"ok": False, "error": str(e)[:200]}
+        if isinstance(res, dict) and res.get("refused"):
+            self.refusals.append({"tool": name, "reason": str(res["refused"])[:200]})
+        if isinstance(res, dict) and isinstance(res.get("source"), str):
+            self.tool_sources[name] = res["source"]
+        _collect_refs(
+            res, name, self.returned_refs, self.tool_texts, self.returned_seen
+        )
+        return res
+
+    async def embed(self, texts: List[str]) -> List[List[float]]:
+        """Embed through the guard: reserve, call, price, book `llm_usage`."""
+        todo = [t for t in dict.fromkeys(texts) if t not in self.embed_cache]
+        if todo:
+            price = self.guard.prices.get(EMBEDDING_MODEL)
+            if price is None:
+                raise BudgetSpentError("the embedding model is unpriced")
+            tokens = sum(math.ceil(len(t) / 3) for t in todo)
+            worst = tokens / 1e6 * price.input_per_m
+            if worst > self.guard.remaining_usd:
+                self.stopped_for_budget = True
+                raise BudgetSpentError("the run reached its budget cap")
+            started = time.monotonic()
+            vectors: List[List[float]] = []
+            for i in range(0, len(todo), 100):  # the API's batch limit
+                vectors.extend(await self.embedder(EMBEDDING_MODEL, todo[i : i + 100]))
+            cost = round(tokens / 1e6 * price.input_per_m, 6)
+            self.guard.spent_usd += cost
+            emit_llm_usage(
+                PROVIDER_GEMINI,
+                EMBEDDING_MODEL,
+                USAGE_TASK,
+                (tokens, 0, tokens),
+                metadata={
+                    "feature": FEATURE,
+                    "aiTaskId": EMBED_TASK_ID,
+                    "runId": self.request.run_id,
+                    "role": "grouping",
+                    "engine": "ai",
+                },
+            )
+            self.step("embed", "done", started, cost_usd=cost, texts=len(todo))
+            for t, v in zip(todo, vectors):
+                self.embed_cache[t] = list(v)
+        return [self.embed_cache[t] for t in texts]
+
+
+def _collect_refs(
+    value: Any,
+    tool: str,
+    refs: Dict[str, str],
+    texts: List[str],
+    seen: Optional[Dict[str, str]] = None,
+) -> None:
+    """Every `ref` / `sourceRef` / `url` a tool returned, and its strings."""
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k in ("ref", "sourceRef", "source_ref", "url") and isinstance(v, str):
+                refs.setdefault(v, tool)
+                if seen is not None and isinstance(value.get("seenAt"), str):
+                    seen.setdefault(v, value["seenAt"])
+            _collect_refs(v, tool, refs, texts, seen)
+    elif isinstance(value, list):
+        for v in value:
+            _collect_refs(v, tool, refs, texts, seen)
+    elif isinstance(value, str) and len(value) < 4000:
+        texts.append(value)
+
+
+def build_run(
+    req: GeneratorRunRequest,
+    gateway: StrategyGateway,
+    *,
+    models_factory: Callable[..., Any] = default_models_factory,
+    embedder: Optional[Embedder] = None,
+) -> HubRun:
+    prices = dict(DEFAULT_PRICES)
+    prices.update(req.prices or {})
+    guard = RunGuard(
+        req.run_id,
+        req.budget_usd,
+        prices,
+        models_factory=models_factory,
+        usage_task=USAGE_TASK,
+        feature=FEATURE,
+    )
+    return HubRun(
+        request=req,
+        guard=guard,
+        gateway=gateway,
+        embedder=embedder or google_embed,
+        roles={name: role_spec(req, name) for name in ROLE_DEFAULTS},
+    )

@@ -267,3 +267,21 @@ class CounselorTrainingAnalysisFailedException(BaseCustomException):
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
     ) -> None:
         super().__init__(message, status_code)
+
+
+class OwnKeyRefusedException(LLMInvocationFailedException):
+    """
+    MESH2: OpenRouter refused the builder's own key (401, 402, 403), or ally-be has
+    none to give for the account. Never retried, never sent on Ally's key instead:
+    the endpoint answers 402 ``own_key_refused`` and ally-be gives the turn its
+    out-of-credits notice with the crisis lines.
+    """
+
+    CODE = "own_key_refused"
+
+    def __init__(
+        self,
+        message="OpenRouter refused the builder's own key",
+        status_code=status.HTTP_402_PAYMENT_REQUIRED,
+    ) -> None:
+        super().__init__(message, status_code)

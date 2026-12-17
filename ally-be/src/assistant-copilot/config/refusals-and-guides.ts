@@ -46,6 +46,8 @@ export const GUIDE_SCREENS = {
   setup_answers: 'Edit → How it answers',
   // COPY: needs approval
   chat_page_look: 'Chat page → Look',
+  // MESH3 (texts approved 16 Dec)
+  ai_and_cost: 'Settings → AI and cost',
 } as const;
 export type GuideScreen = keyof typeof GUIDE_SCREENS;
 export const GUIDE_SCREEN_IDS = Object.keys(GUIDE_SCREENS) as GuideScreen[];
@@ -60,11 +62,11 @@ export function screenName(
     .replace('{source}', names.source?.trim() || 'the source');
 }
 
-// COPY: §3d pattern (TEXTS-OX1)
-export function guideLine(name: string, filled?: string | null): string {
-  return `I can't do that from here, but I've opened ${name} for you${
-    filled?.trim() ? `, with ${filled.trim()} filled in` : ''
-  }.`;
+// COPY: §3d pattern (TEXTS-OX1). FX15 B-C2: true on every screen that shows it. The interview
+// can't open a screen, and no screen applies a pre-fill, so it never says "opened" or "filled in";
+// the workspace opens the screen beside it.
+export function guideLine(name: string): string {
+  return `I can't do that from here. It's done in ${name}.`;
 }
 
 // COPY: §3d button

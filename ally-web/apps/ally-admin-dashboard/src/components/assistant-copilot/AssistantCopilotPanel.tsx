@@ -4,6 +4,7 @@ import { useDispatch } from "react-redux";
 
 import {
   useAnswerAssistantCopilotConfirmationMutation,
+  useLazyGetAssistantInterviewQuery,
   useGetAssistantCopilotBeforeAfterQuery,
   useGetAssistantCopilotThreadQuery,
   useLazyGetAssistantCopilotCatchUpQuery,
@@ -21,6 +22,7 @@ import {
   announcementFor,
 } from "@components/agent-chat";
 import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
+import { openCards } from "@components/assistant-interview/openCards";
 import { Button, Loading, Notice, Skeleton } from "@components/v2";
 import { ROUTES, en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
@@ -473,6 +475,7 @@ const AssistantCopilotThreadView: React.FC<
 }) => {
   const dispatch = useDispatch();
   const [answerConfirmation, confirmState] = useAnswerAssistantCopilotConfirmationMutation();
+  const [readInterview] = useLazyGetAssistantInterviewQuery();
   const [undoChange, undoState] = useUndoAssistantChangeMutation();
   const [undoOperation, undoOperationState] = useUndoAssistantKnowledgeOperationMutation();
   const [loadCatchUp, catchUpState] = useLazyGetAssistantCopilotCatchUpQuery();
@@ -503,7 +506,7 @@ const AssistantCopilotThreadView: React.FC<
     onCreditsOut?.();
   }, [messages, onCreditsOut]);
 
-  // RX1 C6: "I've opened Safety for you": a screen the copilot opens in this turn opens once.
+  // RX1 C6: a screen the copilot opens in this turn opens once ("It's done in Safety.").
   const opened = useRef(new Set<string>());
   useEffect(() => {
     for (const message of messages) {
@@ -630,6 +633,22 @@ const AssistantCopilotThreadView: React.FC<
           setAnnouncement({ key: card.id, text: S.announce.changed(result.change.summary) });
           onConfigChanged?.();
         }
+        // FX15 B-C4: an interview waiting on its cards stalled here: the last one answered, it
+        // carries on with its next question, as the full-screen interview does.
+        const othersOpen = openCards(messages).some(open => open.card.id !== card.id);
+        // FX15 F8: a question asked beside the card is already the next step; carrying on as well
+        // made the Copilot ask it again (donors at 1024: the same question re-asked after each card).
+        const asked = [...messages].reverse().find(m => m.role === "assistant" && m.question);
+        const questionWaiting = Boolean(asked && !asked.answeredWith && !asked.answeredAnswer);
+        if (!othersOpen && !questionWaiting && !thread.readOnly) {
+          const interview = await readInterview(chatbotId)
+            .unwrap()
+            .catch(() => null);
+          const state = interview?.state;
+          if (state?.started && !state.finished && state.next) {
+            void stream.send(INTERVIEW_COPY.carryOn, { interview: { resume: true }, context });
+          }
+        }
         // Good Bots phase 3: what the approved change got wrong, under its card.
         if (result.headsUps?.length) {
           dispatch(
@@ -645,7 +664,17 @@ const AssistantCopilotThreadView: React.FC<
         setNotice(checkRefusalOf(error) ?? S.confirm.failed);
       }
     },
-    [answerConfirmation, chatbotId, dispatch, onConfigChanged],
+    [
+      answerConfirmation,
+      chatbotId,
+      dispatch,
+      onConfigChanged,
+      messages,
+      thread.readOnly,
+      readInterview,
+      stream,
+      context,
+    ],
   );
 
   const readOnly = thread.readOnly;
@@ -658,6 +687,51 @@ const AssistantCopilotThreadView: React.FC<
     },
     [chatbotId, dispatch, leaveMistake],
   );
+  // FX15 F8 (D-14, item 5): newest at the bottom, and in view. The log never followed the thread,
+  // so after a reload or a long reply the next question sat below the fold. It goes to the newest
+  // on load and when the owner sends; while a reply grows, it follows if the owner was at the end
+  // before it grew (read from their own scrolling, since a card can add hundreds of px at once), so
+  // reading further up isn't interrupted.
+  const logRef = useRef<HTMLDivElement | null>(null);
+  const [logEl, setLogEl] = useState<HTMLDivElement | null>(null);
+  const attachLog = useCallback((el: HTMLDivElement | null) => {
+    logRef.current = el;
+    setLogEl(el);
+  }, []);
+  const followed = useRef(0);
+  const atEnd = useRef(true);
+  const lastSeen = messages[messages.length - 1];
+  const lastSize = lastSeen
+    ? `${lastSeen.content?.length ?? 0}:${lastSeen.isStreaming ? 1 : 0}:${lastSeen.question ? 1 : 0}`
+    : "";
+  const onLogScroll = useCallback(() => {
+    const log = logRef.current;
+    if (log) atEnd.current = log.scrollHeight - log.clientHeight - log.scrollTop < 160;
+  }, []);
+  useEffect(() => {
+    const log = logRef.current;
+    if (!log || !messages.length) return;
+    const firstLoad = followed.current === 0;
+    const sent = messages.length > followed.current && lastSeen?.role === "user";
+    followed.current = messages.length;
+    if (firstLoad || sent || atEnd.current) {
+      log.scrollTop = log.scrollHeight;
+      atEnd.current = true;
+    }
+  }, [messages.length, lastSize]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Anything else that grows the log at the end (a confirmed card's result, a Heads-up, a receipt
+  // opening) is followed too, while the owner is at the end: the donors run left the newest
+  // 400-1300px below after each Confirm.
+  useEffect(() => {
+    const log = logEl;
+    if (!log || typeof MutationObserver === "undefined") return undefined;
+    const observer = new MutationObserver(() => {
+      if (atEnd.current) log.scrollTop = log.scrollHeight;
+    });
+    observer.observe(log, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [logEl]);
+
   const busy =
     isStreaming || confirmState.isLoading || undoState.isLoading || undoOperationState.isLoading;
 
@@ -685,6 +759,61 @@ const AssistantCopilotThreadView: React.FC<
       ? openInterviewCard.question.interview
       : null;
 
+  // The open interview question's "put it off" action and its label.
+  const skipLabel = !interviewTopic
+    ? ""
+    : interviewTopic.topic === "knowledge"
+      ? INTERVIEW_COPY.addLater
+      : interviewTopic.stage === "essentials"
+        ? INTERVIEW_COPY.dontKnow
+        : INTERVIEW_COPY.skip;
+  const skipTopic = () => {
+    if (!interviewTopic) return;
+    void stream.send(skipLabel, {
+      context,
+      questionId: openInterviewCard?.question?.id,
+      interview: { skip: interviewTopic.topic },
+    });
+  };
+
+  // FX15 F8 (D-15): one box. While a question card waits for an answer, what is typed in the box
+  // answers it (the card has no box of its own); its options stay as shortcuts.
+  const waitingCard = openQuestion && !readOnly ? openInterviewCard : undefined;
+  const sendFromBox = (text: string) => {
+    const question = waitingCard?.question;
+    if (!question) {
+      send(text);
+      return;
+    }
+    // The card's own "Skip for now" (or "I don't know yet") typed in the box is that action, not
+    // an answer: sent as an answer, the Copilot re-asked the question (FX15 F8, donors at 1024).
+    if (interviewTopic && text.trim().toLowerCase() === skipLabel.toLowerCase()) {
+      skipTopic();
+      return;
+    }
+    const custom =
+      question.allowCustom &&
+      (question.kind === "singleSelect" ||
+        question.kind === "multiSelect" ||
+        question.kind === "dropdown");
+    void answer({
+      message: text,
+      questionId: question.id,
+      ...(custom ? { answer: { customValues: [text] } } : {}),
+    });
+  };
+
+  const renderChanges = (message: AssistantCopilotFeedItem) =>
+    (message.changes ?? []).map(change => (
+      <ChangeCard
+        key={change.eventId}
+        change={change}
+        onUndo={onUndo}
+        busy={busy || readOnly}
+        onOpenSetting={onOpenSetting}
+      />
+    ));
+
   const renderExtras = (message: AssistantCopilotFeedItem) => (
     <div className="ally-copilot__extras">
       {interviewTopic && message.id === openInterviewCard?.id && !readOnly && (
@@ -693,38 +822,14 @@ const AssistantCopilotThreadView: React.FC<
             variant="ghost"
             disabled={busy}
             data-testid="copilot-interview-skip"
-            onClick={() => {
-              const label =
-                interviewTopic.topic === "knowledge"
-                  ? INTERVIEW_COPY.addLater
-                  : interviewTopic.stage === "essentials"
-                    ? INTERVIEW_COPY.dontKnow
-                    : INTERVIEW_COPY.skip;
-              void stream.send(label, {
-                context,
-                questionId: openInterviewCard?.question?.id,
-                interview: { skip: interviewTopic.topic },
-              });
-            }}
+            onClick={skipTopic}
           >
-            {interviewTopic.topic === "knowledge"
-              ? INTERVIEW_COPY.addLater
-              : interviewTopic.stage === "essentials"
-                ? INTERVIEW_COPY.dontKnow
-                : INTERVIEW_COPY.skip}
+            {skipLabel}
           </Button>
         </div>
       )}
       <AssistantCopilotQuotes quotes={message.quotes ?? []} />
-      {(message.changes ?? []).map(change => (
-        <ChangeCard
-          key={change.eventId}
-          change={change}
-          onUndo={onUndo}
-          busy={busy || readOnly}
-          onOpenSetting={onOpenSetting}
-        />
-      ))}
+      {!message.question && renderChanges(message)}
       {(message.confirmations ?? []).map(card => (
         <ConfirmCard
           key={card.id}
@@ -838,7 +943,10 @@ const AssistantCopilotThreadView: React.FC<
       {notice && <Notice kind="warning" title={notice} onClose={() => setNotice(null)} />}
 
       <div
+        ref={attachLog}
+        onScroll={onLogScroll}
         className="ally-copilot__log"
+        data-testid="copilot-log"
         role="log"
         aria-label={S.region}
         // The announcer below speaks each finished reply once; the log itself stays quiet, so a
@@ -888,21 +996,31 @@ const AssistantCopilotThreadView: React.FC<
                 </a>
               </p>
             ) : (
-              <ChatMessage
-                message={
-                  // Suggested replies under the latest message only, and never for a read-only member.
-                  index === messages.length - 1 && !readOnly
-                    ? { ...message, suggestedActions: suggestedReplies(message) }
-                    : message
-                }
-                onSendSuggestion={send}
-                onAnswerQuestion={answer}
-                onRetry={() => void stream.retry()}
-                disabled={busy || readOnly}
-                compactQuestions
-                onHelpDecide={q => send(S.helpDecideMessage(q.prompt))}
-                offerRecommendation
-              />
+              <>
+                {/* FX15 D-11: a turn that saved something and asks the next question shows what was
+                  saved first, so the question is last and the owner reads down to it. */}
+                {message.question && (message.changes?.length ?? 0) > 0 && (
+                  <div className="ally-copilot__extras" data-testid="copilot-turn-changes">
+                    {renderChanges(message)}
+                  </div>
+                )}
+                <ChatMessage
+                  message={
+                    // Suggested replies under the latest message only, and never for a read-only member.
+                    index === messages.length - 1 && !readOnly
+                      ? { ...message, suggestedActions: suggestedReplies(message) }
+                      : message
+                  }
+                  onSendSuggestion={send}
+                  onAnswerQuestion={answer}
+                  onRetry={() => void stream.retry()}
+                  disabled={busy || readOnly}
+                  compactQuestions
+                  answerOutside
+                  onHelpDecide={q => send(S.helpDecideMessage(q.prompt))}
+                  offerRecommendation
+                />
+              </>
             )}
             {renderExtras(message)}
           </div>
@@ -924,14 +1042,14 @@ const AssistantCopilotThreadView: React.FC<
             <Notice kind="error" title={knowledge.error} onClose={knowledge.clearError} />
           )}
           <ChatComposer
-            onSend={send}
+            onSend={sendFromBox}
             onStop={stream.stop}
             isStreaming={isStreaming}
             placeholder={
               askedInWords
                 ? S.placeholderAnswer
-                : openQuestion
-                  ? S.placeholderWithQuestion
+                : waitingCard?.question
+                  ? S.placeholderAnswerTo(waitingCard.question.prompt)
                   : S.placeholder
             }
             attach={{

@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { PLATFORM_TIER_ROLES } from 'src/common/constants/user.constants';
@@ -33,6 +34,12 @@ import {
 } from '../entity';
 import { ProductHubAccessService } from './product-hub-access.service';
 import {
+  HubAgentRuleError,
+  hubAgentSettings,
+  patchHubAgentSettings,
+  runCapUsd,
+} from '../generator/generator.rules';
+import {
   assertKey,
   cleanAreas,
   cleanCriteria,
@@ -50,6 +57,16 @@ import {
   type MatrixCellInput,
   type StoredCell,
 } from './product-hub-settings.rules';
+import {
+  HUB_MODEL_DEFAULTS,
+  HUB_MODEL_ROLES,
+  type HubModelChoice,
+  HubModelRuleError,
+  HubModelsService,
+  hubModels,
+  patchHubModels,
+  storedHubModels,
+} from '../hub-models';
 
 /** Serialises every Settings write (low volume; versions must not race). */
 const SETTINGS_LOCK_KEY = 1994520001;
@@ -80,6 +97,8 @@ export class ProductHubSettingsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: ProductHubAccessService,
+    /** 12-17: Settings › Models (absent in older specs: the section shows today's models). */
+    @Optional() private readonly hubModels?: HubModelsService,
   ) {}
 
   // ------------------------------------------------------------------------------------- reads
@@ -168,6 +187,10 @@ export class ProductHubSettingsService {
         updatedAt: settings.updatedAt,
         updatedBy: person(settings.updatedBy),
       },
+      /** Chunk 13g: Settings › Hub agent (the weekly generator), defaults filled in. */
+      hubAgent: this.hubAgentView(settings),
+      /** 12-17: Settings › Models, each role's model with today's defaults and the choices. */
+      models: await this.modelsView(settings),
       decisions: PRODUCT_HUB_DECISIONS.map((key) => {
         const row = decisions.find((d) => d.key === key);
         return {
@@ -487,6 +510,81 @@ export class ProductHubSettingsService {
       await m.getRepository(ProductHubSettings).save(row);
       await audit('general', 'update', null, null, { before, after });
     });
+  }
+
+  /**
+   * Chunk 13g: Settings › Hub agent. Audited under `general` (action `hub_agent`), so the audit
+   * table's area CHECK stays as it is.
+   */
+  async updateHubAgent(patch: Record<string, unknown>, actor: number) {
+    return this.write(actor, async (m, audit) => {
+      const row = await this.settingsRow(m);
+      const before = hubAgentSettings(row.hubAgent);
+      let after;
+      try {
+        after = patchHubAgentSettings(before, patch);
+      } catch (e) {
+        if (e instanceof HubAgentRuleError)
+          throw new BadRequestException(e.message);
+        throw e;
+      }
+      if (JSON.stringify(before) !== JSON.stringify(after)) {
+        row.hubAgent = after as unknown as Record<string, unknown>;
+        row.updatedBy = actor;
+        await m.getRepository(ProductHubSettings).save(row);
+        await audit('general', 'hub_agent', null, null, { before, after });
+      }
+      return this.hubAgentView(row);
+    });
+  }
+
+  /**
+   * 12-17: Settings › Models. Each pick must be on the Language Models list the section offers;
+   * the critic must differ from the drafter. Audited under `general` (action `models`), so the
+   * audit table's area CHECK stays as it is.
+   */
+  async updateModels(patch: Record<string, unknown>, actor: number) {
+    const choices = new Set((await this.modelChoices()).map((c) => c.model));
+    return this.write(actor, async (m, audit) => {
+      const row = await this.settingsRow(m);
+      const before = storedHubModels(row.models);
+      let after;
+      try {
+        after = patchHubModels(before, patch, choices);
+      } catch (e) {
+        if (e instanceof HubModelRuleError)
+          throw new BadRequestException(e.message);
+        throw e;
+      }
+      if (JSON.stringify(before) !== JSON.stringify(after)) {
+        row.models = after as unknown as Record<string, unknown>;
+        row.updatedBy = actor;
+        await m.getRepository(ProductHubSettings).save(row);
+        await audit('general', 'models', null, null, { before, after });
+      }
+      return this.modelsView(row);
+    });
+  }
+
+  private async modelChoices(): Promise<HubModelChoice[]> {
+    if (!this.hubModels) return [];
+    return this.hubModels.choices().catch(() => []);
+  }
+
+  private async modelsView(row: ProductHubSettings) {
+    const stored = storedHubModels(row.models);
+    return {
+      ...hubModels(row.models),
+      /** Which roles someone picked (the rest read today's defaults). */
+      picked: HUB_MODEL_ROLES.filter((r) => stored[r] !== undefined),
+      defaults: HUB_MODEL_DEFAULTS,
+      choices: await this.modelChoices(),
+    };
+  }
+
+  private hubAgentView(row: ProductHubSettings) {
+    const s = hubAgentSettings(row.hubAgent);
+    return { ...s, runCapUsd: runCapUsd(s) };
   }
 
   async updateDecision(

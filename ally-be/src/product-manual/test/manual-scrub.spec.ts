@@ -21,6 +21,7 @@ describe('ManualScrubService', () => {
 
   it.each([
     ['an sk- key', 'Use ' + 'sk-proj-' + 'a'.repeat(30) + ' to call it'],
+    ['an amk_ key', 'key: ' + 'amk_' + 'a'.repeat(16)],
     ['a pmk_ key', 'key: ' + 'pmk_' + 'a'.repeat(16)],
     ['a clr_ key', 'reader ' + 'clr_' + 'a'.repeat(16)],
     ['an AWS key id', 'AKIAIOSFODNN7EXAMPLE'],

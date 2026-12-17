@@ -226,6 +226,36 @@ describe('LlmPreviewService — catalog model', () => {
     expect(complete.mock.calls[0][0].temperature).toBeUndefined();
   });
 
+  it('12-17: tests an OpenRouter row through OpenRouter, and says plainly when there is no key', async () => {
+    const orRow = {
+      id: 'or1',
+      provider: 'openrouter',
+      model: 'openai/gpt-4.1-mini',
+      label: 'GPT-4.1 mini',
+    };
+    const complete = jest
+      .fn()
+      .mockRejectedValue(
+        new BadRequestException(
+          'OpenRouter is not configured on this environment (no API key)',
+        ),
+      );
+    // The direct vendors' keys say nothing about OpenRouter's.
+    const { service } = buildService(null, complete, [orRow], false);
+
+    await expect(service.previewModel('or1')).resolves.toMatchObject({
+      ok: false,
+      provider: 'openrouter',
+      error: expect.stringMatching(/OpenRouter is not configured/),
+    });
+    expect(complete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'openrouter',
+        model: 'openai/gpt-4.1-mini',
+      }),
+    );
+  });
+
   it('returns a provider rejection as data, not an exception', async () => {
     const { service } = buildService(
       null,

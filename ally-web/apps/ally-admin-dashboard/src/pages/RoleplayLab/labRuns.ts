@@ -1,28 +1,4 @@
-/**
- * Pure helpers for the Lab's runs, feedback and Claude Code panel, so their exact output is
- * unit-tested: a wrong flag in a setup command is someone stuck at step 2.
- */
-
-/** The MCP server's name in Claude Code, and in ally-ai-learn's `.mcp.json`. */
-export const LAB_MCP_SERVER_NAME = "roleplay-lab";
-
-/** Shown in every snippet until a key has been created in this visit. */
-export const KEY_PLACEHOLDER = "<your key>";
-
-export type LabConnectTarget = "claude-code" | "repo";
-
-export const LAB_CONNECT_TARGETS: LabConnectTarget[] = ["claude-code", "repo"];
-
-/** One command, run once in any terminal. `--scope user` makes it work in every folder. */
-export const claudeCodeCommand = (url: string, key: string): string =>
-  `claude mcp add --scope user --transport http ${LAB_MCP_SERVER_NAME} ${url} --header "Authorization: Bearer ${key}"`;
-
-/** For people working in `ally-ai-learn`, whose `.mcp.json` reads these two variables. */
-export const repoEnvLines = (url: string, key: string): string =>
-  [`export ALLY_ROLEPLAY_LAB_URL=${url}`, `export ALLY_ROLEPLAY_LAB_KEY=${key}`].join("\n");
-
-export const connectSnippet = (target: LabConnectTarget, url: string, key: string): string =>
-  target === "claude-code" ? claudeCodeCommand(url, key) : repoEnvLines(url, key);
+/** Pure helpers for the Lab's runs and feedback, so their exact output is unit-tested. */
 
 /** `4:05` for a run's length; a dash when it never ended. */
 export const formatRunLength = (seconds: number | null | undefined): string => {

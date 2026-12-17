@@ -206,7 +206,11 @@ export const RegistryForm: React.FC<{
             </div>
           )}
           {group === "conversations" && rulesShown && (
-            <OwnRules chatbotId={chatbotId} canEdit={canEdit} />
+            <OwnRules
+              chatbotId={chatbotId}
+              canEdit={canEdit}
+              session={snapshot.fields.some(f => f.name === "purpose" && f.value === "session")}
+            />
           )}
           {fields.map(field => {
             const disabledReason = disabledReasonOf(field, snapshot, canEdit);
@@ -237,6 +241,7 @@ export const RegistryForm: React.FC<{
                   save={(value, version) => save(field.name, value, version)}
                   isOwner={snapshot.isAuthor}
                   practice={snapshot.practiceSteps === true}
+                  orgName={snapshot.orgName}
                 />
               );
             }

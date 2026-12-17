@@ -33,6 +33,21 @@ export class ReleaseLabRoleplayDto {
   @ArrayMaxSize(500)
   @IsUUID('4', { each: true })
   tenantIds!: string[];
+
+  @ApiPropertyOptional({
+    description:
+      'Counselors get a debrief after their call. Default on for a first release; unchanged when sent again without it.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  debrief?: boolean;
+}
+
+/** PUT /v1/roleplay-lab/releases/:scenarioId/debrief. */
+export class SetLabReleaseDebriefDto {
+  @ApiProperty({ description: 'Counselors get a debrief after their call' })
+  @IsBoolean()
+  debrief!: boolean;
 }
 
 /** PUT /v1/roleplay-lab/releases/:scenarioId/organizations. */
@@ -89,4 +104,28 @@ export class StartLabRoleplaySessionDto {
   @IsString()
   @MaxLength(32)
   platform?: string;
+}
+
+/** POST /v1/roleplay-lab/releases/signoffs. */
+export class SignOffLabRoleplayDto {
+  @ApiProperty({ example: 'arjun-laid-off' })
+  @IsString()
+  @Length(1, 80)
+  @Matches(/^[a-z0-9_-]+$/)
+  roleplayId!: string;
+
+  @ApiProperty({
+    example: '0.2.1',
+    description:
+      'The version the person read; refused if the Lab now runs another one',
+  })
+  @IsString()
+  @Matches(/^\d+\.\d+\.\d+$/)
+  version!: string;
+
+  @ApiPropertyOptional({ description: 'Optional note from the person signing' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  note?: string;
 }

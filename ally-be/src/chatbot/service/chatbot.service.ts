@@ -25,7 +25,11 @@ import {
   type WhatsAppPreview,
 } from '../actions/whatsapp-parts';
 import { LedgerService } from 'src/billing/service/ledger.service';
-import { buttonLanguageOf, replyLanguageOf } from '../engine/reply-language';
+import {
+  buttonLanguageOf,
+  languageSource,
+  replyLanguageOf,
+} from '../engine/reply-language';
 import {
   BadRequestException,
   ForbiddenException,
@@ -196,6 +200,11 @@ export interface ChatbotTestOverride {
    * the red-team run all get what a person would, screened replies and fallbacks included.
    */
   skipAgeCheck?: boolean;
+  /**
+   * FX15 D-8: the reply without the start notice. A run that compares answers (before and after a
+   * change) asks each question as a new chat; the notice is the same in both and buried the answer.
+   */
+  withoutNotice?: boolean;
 }
 
 export interface ChatbotTestResult {
@@ -1263,26 +1272,27 @@ export class ChatbotService {
       await this.chatbotRepository.update({ id }, { lastTestedAt: new Date() });
     }
 
-    const reply = isFirstMessage
-      ? withFirstMessageParts({
-          body: decision.body,
-          handledBy: decision.handledBy,
-          bodyIsWelcome: decision.isWelcome,
-          // Stage 4: the fixed start notice, exactly as a new person receives it.
-          notice: startNotice({
-            // TF1 P3: Try it is the web page's chat: no "Reply STOP".
-            disclaimer: withoutStopLine(
-              this.settingsService.renderPlaceholders(
-                settings.disclaimerText ?? '',
-                settings,
+    const reply =
+      isFirstMessage && !server?.withoutNotice
+        ? withFirstMessageParts({
+            body: decision.body,
+            handledBy: decision.handledBy,
+            bodyIsWelcome: decision.isWelcome,
+            // Stage 4: the fixed start notice, exactly as a new person receives it.
+            notice: startNotice({
+              // TF1 P3: Try it is the web page's chat: no "Reply STOP".
+              disclaimer: withoutStopLine(
+                this.settingsService.renderPlaceholders(
+                  settings.disclaimerText ?? '',
+                  settings,
+                ),
               ),
-            ),
-            language: replyLanguageOf(dto.message ?? ''),
-            organisation: bot.name,
-            reviewed: Boolean(bot.reviewNoticeAt),
-          }),
-        })
-      : decision.body;
+              language: replyLanguageOf(dto.message ?? ''),
+              organisation: bot.name,
+              reviewed: Boolean(bot.reviewNoticeAt),
+            }),
+          })
+        : decision.body;
 
     const result = this.toTestResult(decision, {
       reply,
@@ -1302,7 +1312,11 @@ export class ChatbotService {
     if (remember.length) result.wouldRemember = remember;
     // BT1: the same chips and cards as the bot page, built from this run's tool results.
     // RX1 B7: never Devanagari buttons for a message typed in Latin letters.
-    const language = buttonLanguageOf(said ?? '', decision.language);
+    // FX15 B-C6: a message with no language of its own (a number, a name) keeps the chat's.
+    const language = buttonLanguageOf(
+      languageSource(said ?? '', dto.history ?? []),
+      decision.language,
+    );
     const parts = await this.parts?.partsFor({
       chatbotId: id,
       conversationId,

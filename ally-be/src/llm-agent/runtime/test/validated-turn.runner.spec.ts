@@ -267,6 +267,33 @@ describe('runValidatedTurn', () => {
     expect(tokens(frames)).toEqual(['The title edit did not land.']);
   });
 
+  it('FX15 F8: a failed call the agent marks as its own mistake is not an edit to repair', async () => {
+    execute.mockImplementationOnce(() =>
+      Promise.resolve({
+        modelResult: {
+          ok: false,
+          error: 'nothing_to_change',
+          message: 'Give at least one of: a, b.',
+        },
+        summary: 'Not changed',
+      }),
+    );
+    passes = [
+      pass([call('e1', 'edit')]),
+      pass([
+        call('f1', 'finish_turn', {
+          message: 'Done.',
+          unchangedBecause: 'nothing to record',
+        }),
+      ]),
+    ];
+    const { frames } = await run(
+      makeAgent({ isModelMistake: (r) => r?.error === 'nothing_to_change' }),
+    );
+    expect(tokens(frames)).toEqual(['Done.']);
+    expect(requests).toHaveLength(2);
+  });
+
   it('checks a claimed change against the state, and after two rejections delivers with warnings', async () => {
     passes = [
       pass([call('f1', 'finish_turn', { message: "I've updated the brief." })]),
@@ -290,6 +317,37 @@ describe('runValidatedTurn', () => {
     ]);
   });
 
+  // FX15 B-C2: an opened screen moved the turn on, and "with the 4 entries filled in" passed.
+  it('checks a claim against what changed, when the agent says so', async () => {
+    passes = [
+      pass([call('f1', 'finish_turn', { message: "I've updated the brief." })]),
+      pass([call('f2', 'finish_turn', { message: 'It is done there.' })]),
+    ];
+    state.changed = true;
+    await run(
+      makeAgent({
+        claimsChange: (message) => /\bI'?ve (changed|updated)\b/i.test(message),
+        claimsAgainst: () => false,
+      }),
+    );
+    expect(resultFor('f1').error).toBe('not_delivered');
+  });
+
+  // FX15 B-C2, B-C5: "I’ve noted the clinic details" (a curly apostrophe) went out with nothing
+  // saved; every agent's check was written with a straight one.
+  it('reads a claim written with typographic quotes', async () => {
+    passes = [
+      pass([call('f1', 'finish_turn', { message: 'I’ve updated the brief.' })]),
+      pass([call('f2', 'finish_turn', { message: 'Nothing changed yet.' })]),
+    ];
+    await run(
+      makeAgent({
+        claimsChange: (message) => /\bI'?ve (changed|updated)\b/i.test(message),
+      }),
+    );
+    expect(resultFor('f1').error).toBe('not_delivered');
+  });
+
   it('lets the agent replace a reply that still carries a problem it can disprove', async () => {
     passes = [
       pass([call('f1', 'finish_turn', { message: "I've updated the brief." })]),
@@ -310,6 +368,48 @@ describe('runValidatedTurn', () => {
     expect(rewriteReply).toHaveBeenCalledWith("I've changed the brief.", [
       'claims_change',
     ]);
+  });
+
+  // FX15 B-C2: the claim was taken out, but its warning still said it was made.
+  it('shows no warning for a problem the rewrite settled', async () => {
+    passes = [
+      pass([call('f1', 'finish_turn', { message: "I've updated the brief." })]),
+      pass([call('f2', 'finish_turn', { message: "I've changed the brief." })]),
+    ];
+    const { frames, turn } = await run(
+      makeAgent({
+        claimsChange: (message) => /\bI'?ve (changed|updated)\b/i.test(message),
+        rewriteReply: () => 'Nothing has changed yet.',
+        rewriteSettles: ['claims_change'],
+      }),
+    );
+    expect(tokens(frames)).toEqual(['Nothing has changed yet.']);
+    expect(turn.warnings).toEqual([]);
+  });
+
+  // FX15 B-C3: "I've noted that the author didn't see that turn" reached the owner.
+  it('holds back a reply about "the author", when the agent asks', async () => {
+    passes = [
+      pass([
+        call('f1', 'finish_turn', {
+          message: "I've noted that the author didn't see that turn.",
+        }),
+      ]),
+      pass([call('f2', 'finish_turn', { message: 'Want to try it?' })]),
+    ];
+    await run(makeAgent({ userNoun: 'author', checksSpokenAbout: true }));
+    expect(resultFor('f1').error).toBe('not_delivered');
+    expect(resultFor('f1').message).toContain('never mention it');
+  });
+
+  it('leaves "the trainer" alone for an agent that does not ask', async () => {
+    passes = [
+      pass([
+        call('f1', 'finish_turn', { message: 'The trainer sees the score.' }),
+      ]),
+    ];
+    const { frames } = await run(makeAgent({ userNoun: 'trainer' }));
+    expect(tokens(frames)).toEqual(['The trainer sees the score.']);
   });
 
   it('never asks for a rewrite when the reply has no problem', async () => {

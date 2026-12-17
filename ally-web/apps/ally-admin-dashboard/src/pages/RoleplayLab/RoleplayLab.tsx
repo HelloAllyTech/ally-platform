@@ -5,10 +5,11 @@ import { useSearchParams } from "react-router-dom";
 
 import { Button } from "@ally-ui-mono/ui-shared";
 import { useGetRoleplayLabRoleplaysQuery, type RoleplayLabRoleplay } from "@api";
+import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
 import { en } from "@constants";
 
+import { BuildView } from "./BuildView";
 import { CallScreen } from "./CallScreen";
-import { ConnectClaudeCode } from "./ConnectClaudeCode";
 import { IngredientsView } from "./IngredientsView";
 import { JoinScreen } from "./JoinScreen";
 import { ErrorNote } from "./LabPanels";
@@ -20,8 +21,8 @@ import { TestsView } from "./TestsView";
 import { useRoleplayLabSession, type UseRoleplayLabSession } from "./useRoleplayLabSession";
 import { WisdomView } from "./WisdomView";
 
-type LabView = "roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "connect";
-const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "wisdom", "releases", "connect"];
+type LabView = "roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "build";
+const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "wisdom", "releases", "build"];
 
 /**
  * Roleplay Lab: play a roleplay written as code (ally-ai-learn `app/roleplays/`) by voice, like a
@@ -29,7 +30,7 @@ const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "wisdom", "release
  * and leave feedback on the run: overall, and as comments on any words selected in its saved
  * conversation (ResultsScreen, CommentableTranscript). Staff then ask Claude
  * Code to improve a roleplay by its code (`LAB-001`), and it reads the runs and feedback through
- * the Lab's MCP. Each roleplay's focus skills and test cases, with their latest results, open
+ * the Lab's tools on the Ally MCP (a key from Connect Claude Code, in the profile menu). Each roleplay's focus skills and test cases, with their latest results, open
  * read-only from its card. Ingredients lists the shared building blocks roleplays are made from
  * (ally-ai-learn `app/ingredients/`), each with a doc to read. Behind the `roleplay_lab` toggle.
  *
@@ -54,6 +55,7 @@ export const RoleplayLab: React.FC = () => {
   const ingredient = params.get("ingredient");
   const forRoleplay = params.get("for") ?? "";
   const testsFor = params.get("tests");
+  const buildId = params.get("build");
 
   const go = (next: Record<string, string>) => setParams(next);
 
@@ -88,6 +90,7 @@ export const RoleplayLab: React.FC = () => {
         />
       ) : (
         <>
+          <ConnectClaudeCodeMoved />
           <div role="tablist" aria-label={t.pageTitle} className="flex flex-wrap gap-1">
             {VIEWS.map(item => (
               <Button
@@ -161,8 +164,10 @@ export const RoleplayLab: React.FC = () => {
             />
           )}
           {view === "wisdom" && <WisdomView />}
-          {view === "connect" && <ConnectClaudeCode />}
           {view === "releases" && <ReleasesView />}
+          {view === "build" && (
+            <BuildView open={buildId} onOpen={id => go({ view: "build", build: id })} />
+          )}
         </>
       )}
     </div>

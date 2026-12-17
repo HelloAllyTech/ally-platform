@@ -133,6 +133,18 @@ export class AgentLlmProviderFactory {
     if (decision.route !== RouteTaken.OPENROUTER) {
       return this.create(directProvider, decision.model);
     }
+    return this.createOpenRouter(openRouter, decision.providerPrefs);
+  }
+
+  /**
+   * The OpenRouter adapter: OpenAI's wire format at OpenRouter's address, with the provider
+   * preferences of a privacy level. Used by a routed Good Bots call and, from 12-17, by any call
+   * whose model is an OpenRouter catalog row (`google/gemini-2.5-flash`).
+   */
+  createOpenRouter(
+    openRouter: { apiKey?: string; baseUrl: string },
+    providerPrefs?: Record<string, unknown>,
+  ): IAgentLlmProvider {
     const { apiKey, baseUrl } = openRouter;
     if (!apiKey) {
       throw new BadRequestException(
@@ -146,12 +158,17 @@ export class AgentLlmProviderFactory {
       wireModel: toOpenRouterModel,
       extraBody: {
         provider: {
-          ...(decision.providerPrefs ?? {}),
+          ...(providerPrefs ?? {}),
           // Our own fallback is the only model fallback, so it is logged.
           allow_fallbacks: true,
         },
       },
     });
+  }
+
+  /** The OpenRouter key and address from this environment's settings (no screen key). */
+  get envOpenRouter(): { apiKey?: string; baseUrl: string } {
+    return this.configService.openRouter;
   }
 
   /** Whether a provider is usable here — for callers picking a fallback. */
