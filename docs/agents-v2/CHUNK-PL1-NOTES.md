@@ -53,7 +53,50 @@ Instructions, Sessions and Languages have no checklist item today, so they show 
 
 Knowledge → screen `knowledge`; Instructions → `answers`; Lists → What it knows › Lists; Sessions → `conversations`; Safety → `safety_privacy`; Languages → `about` (its language fields are there; a Languages-only screen is a follow-up); Channels → `channels`; People → `actions`; Settings → `running`; Preview → Try it (editors only: no Preview row otherwise).
 
-## Still to do
+## Where the list shows
+
+- **Edit (the split):** a fixed left column (`WorkspaceSlots.parts`, `ally-ws__col-split--parts`, 220px), then Preview, then the form and Copilot. Picking a part opens its screen in the form beside the Copilot.
+- **Other pages:** the page's left menu (`HomeMenu`) draws the list in place of the setup navigator.
+- **Phone:** the list folds under its count, above the page picker; the picker keeps the open part so it never reads blank.
+
+## Browser check (17 Dec, compiled build, switch on, MT Annapurna)
+
+| Width | List | Count | Open part marked | Safety opens `safety_privacy` | Sideways scroll | Console errors |
+|---|---|---|---|---|---|---|
+| 1440 | yes | 12 left to do (= header pill) | Knowledge | yes | none | none |
+| 1024 | yes | 12 left to do | Knowledge | yes | none | none |
+| 390 | yes, folded | 12 left to do | Knowledge | yes | none | none |
+
+Screenshots: kept out of the repo.
+
+## Code map
+
+| What | Where |
+|---|---|
+| The map, all parts | ally-be `assistant-copilot/models/part-screens.ts` (`PL1_PARTS`, list order), `GET v1/chatbots/:id/copilot-models/parts` |
+| The switch | `PL1_PARTS_LAYOUT_ENABLED` (`OPT_IN_SWITCHES.pl1PartsLayout`), on `GET v1/chatbots/:id/copilot` as `partsLayout` |
+| Rows, marks, targets | web `components/assistant-workspace/parts/partList.ts` (`partRows`, `ITEM_PLACE`, `placeMark`, `leftToDo`, `PART_TARGET`, `rowOfScreen`) |
+| The list | `parts/PartListView.tsx` (`PartList`), `parts/parts.css`, copy `parts/copy.ts` |
+| The open part's slots | `parts/OpenPart.tsx` (content, ai-and-cost, copilot) |
+| On the page | `pages/AssistantHome/ui/PartsMenu.tsx`, `HomeMenu.tsx`, `AssistantHome.tsx` (`partsNode`), `AssistantWorkspace.tsx` (the split's left column) |
+
+## How to test
+
+1. `PL1_PARTS_LAYOUT_ENABLED=true` in your own ally-be `.env`; build and run (`nest build && node dist/main`).
+2. Open a good bot → Edit. The left column lists Knowledge … People, then Settings and Preview, with "N left to do" equal to the header's pill.
+3. Click each part: it opens its screen beside the Copilot. Preview opens Try it (editors only).
+4. At 390 the list folds under its count; tap the count to open it.
+5. Switch off: the page is today's (the shell tests pass unchanged).
+6. Tests: `pl1Parts.test.tsx`, `pl1PartList.test.tsx`, `partsMenu.pl1.test.tsx`; ally-be `pl1-part-list.spec.ts`.
+
+## Not done yet (follow-ups)
+
+- **Preview as a panel, two columns at most.** On Edit the split is still part list | Preview | form and Copilot; the brief wants Preview as a panel so it's two columns. Next step.
+- **`OpenPart` on the page:** the component and its slot contract are built and tested; the page still shows today's screens in the form. Mounting each part in `OpenPart` (with MESH4's AI and cost block in its slot) comes with the panel change.
+- **Languages** opens the About screen, where its fields are; a Languages-only screen is a follow-up.
+- **Saved cards' "Open in {part}" links** (P-C2) and the Playwright donors run before and after.
+
+## Earlier to-do list (kept for the record)
 
 - Build: the map extension (ally-be), `OpenPart` and its slot tests, the part list with ✓ / ! and the "N left to do" count merged in, Settings slimmed, Preview as a panel, the phone stack.
 - Playwright donors run at 1440, 1024 and 390, before and after.

@@ -57,6 +57,7 @@ import { CHECKLIST_TARGET, ChecklistPill, NextStepCard, targetOf } from "./ui/Ch
 import { HomeMenu } from "./ui/HomeMenu";
 import { LiveState } from "./ui/LiveState";
 import { MoreMenu } from "./ui/Menu";
+import { PartsMenu } from "./ui/PartsMenu";
 import { Sheet } from "./ui/Sheet";
 import { ResumeNow, TurnOnNow } from "./ui/TurnOnNow";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
@@ -628,6 +629,21 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     />
   ) : null;
 
+  // PL1: with the parts layout on, the part list is the split's left column on Edit.
+  const partsNode =
+    shellOn && copilotThread.data?.partsLayout ? (
+      <PartsMenu
+        chatbotId={bot.id}
+        screen={section === "build" ? screen : null}
+        section={section}
+        part={part}
+        phone={shellPhone}
+        onScreen={id => openScreen(id)}
+        onPage={(id, next) => go(id, next)}
+        onTry={canEdit ? () => tryIt() : undefined}
+      />
+    ) : null;
+
   const liveHome = bot.status === ChatbotStatus.LIVE;
   const overviewCard =
     section === "overview" && checklist && canEdit ? (
@@ -761,6 +777,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                       <WorkspaceSlotsContext.Provider
                         value={{
                           menu: menuNode,
+                          parts: partsNode,
                           formOverride:
                             section === "build" ? undefined : (
                               <>

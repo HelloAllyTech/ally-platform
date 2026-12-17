@@ -113,7 +113,8 @@ export const HomeMenu: React.FC<{
       label: groups.find(g => g.id === s.id)?.label ?? WS.nav.sections[s.id] ?? s.id,
     }));
     const options = [
-      ...(partsLayout ? [] : setup),
+      // PL1: the parts are in the list above; the picker keeps the open one so it never reads blank.
+      ...(partsLayout ? setup.filter(o => inSetup && o.value === `ws:${screen}`) : setup),
       { value: `ws:${GO_LIVE}`, label: goLiveLabel },
       ...items.map(item => ({
         value: item.part ? `page:${item.id}:${item.part}` : `page:${item.id}`,
