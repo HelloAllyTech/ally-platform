@@ -1703,6 +1703,8 @@ def _log_model_call(
                 "bot_language": decision.language if decision is not None else None,
                 "template_type": decision.template if decision is not None else None,
                 "bench_run_id": _bench_run_id(),
+                # RO1 H: the recipe part the call belongs to (None when none owns it).
+                "part": model_router.call_part(job.id),
             }
         )
     except Exception:  # noqa: BLE001 — the log never fails a call

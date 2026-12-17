@@ -50,6 +50,8 @@ export interface ModelCallRecord {
   id?: string | null;
   /** MESH2: whose OpenRouter key paid: `ally` or `own` (the builder's). */
   keySource?: 'ally' | 'own' | null;
+  /** RO1 H: the recipe part the call belongs to (ally-ai's `call_part`); null when none owns it. */
+  part?: string | null;
 }
 
 /** Thirteen months, the brief's retention. */
@@ -192,6 +194,7 @@ export class ModelCallService {
       routerVersion: call.routerVersion ?? ROUTER_VERSION,
       botLanguage: short(call.botLanguage, 16),
       templateType: short(call.templateType, 40),
+      part: short(call.part, 90),
       benchRunId: uuidOrNull(
         call.benchRunId === undefined
           ? currentBenchRoute()?.runId

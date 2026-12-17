@@ -13,9 +13,11 @@ Brief: `chunk-ro1.md`. Branch `fix/agents-v2-ro1` from master `5ef19380c3`, work
 | E: one per-call price | `src/llm/util/call-price.util.ts` (`priceModelCall`, `reportedCostStands`), used by the call log, the ledger's routed rule and the bench estimate. Hourly "Model calls with no price" |
 | F: live calls, failures, run ids | `src/llm/router/model-call-sql.ts` (`LIVE_CALL_SQL`, `FAILED_CALL_SQL`), read by Live, the errors query, the hourly check, the bench rows and the cost report. Bench: one run id; each route's start time tells its calls apart. Web Live: a Route column |
 | G: one switch | ally-be's ticket carries `on`; ally-ai `router.py` `router_on(ticket)`; `MODEL_ROUTER__ENABLED` is optional (unset follows ally-be). `MESH1-KEY-DAY.md` step 5 |
-| H: the part on each call | Waiting on Shehbaz (a migration) |
+| H: the part on each call | Migration `1996200000000-ModelCallPart` (`model_calls.part` varchar(90) null, index on chatbot, part, time where part is set). ally-ai `router.py` `call_part(job)`: the agent step gets the part that led the turn (`recipe.current_leading`), memory and translation their own (`_JOB_PARTS`), anything else null; `dispatch.py` sends it, `emitter.py` lets it through; ally-be processor and `ModelCallService.toRow` store it. Guard: `tests/core/llm/test_call_part.py` checks every field ally-ai sends is one ally-be reads |
 
 ## Decisions
+
+- **H** records the leading part on every agent step, whether or not the bot has a recipe or the router is on, so cost by part covers every reply. The part comes from the run's state (the same `current_leading` the router reads), never from a model. Crisis and building calls get none.
 
 - **A** is one rule for every structured call, direct as well as routed, so the two paths can't drift again. Nulls that strict mode allows are dropped before the same `model_validate`, so callers see the same objects as before.
 - **B:** the direct crisis fallback is unchanged. Only the bench's verdict changed: a route that needed it doesn't pass.
@@ -63,7 +65,8 @@ Router on, on a local stack: follow `MESH1-KEY-DAY.md` (top up the key, bench wi
 
 ## Open questions
 
+- **A test that reads a laptop's `.env`:** ally-ai `test_metering_map.py::test_scope_step_and_seq_reach_the_metadata` fails when the developer's `.env` sets `LLM_USAGE__QUEUE_URL`: the call log then takes a usage seq too (1, 3, 5). Not RO1's, and CI has no `.env`. The fix is for the test to blank usage settings itself; noted, not done here.
 - **M12-9's root cause** (OpenRouter reporting 0, or a missing price row in the ledger) isn't confirmed without live data. The fix covers both and alerts. Confirm in the router-on run.
 - **B's cause** is likely A's. Confirm from `error_code` in the router-on bench.
-- **H** needs Shehbaz's go-ahead for the migration.
+- **H** (approved 17 Dec): the column is `part`, which MESH4 already reads. Calls before the migration have no part, so in the first month the split by part adds up to less than the total. MESH4 should say so on its card (noted there).
 - **Production:** deploy ally-be and ally-ai together (the ticket's `on` and the pins are read by ally-ai). Check that infra's ally-ai env doesn't set `MODEL_ROUTER__ENABLED=true`, which would keep the old lock.

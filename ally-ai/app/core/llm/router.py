@@ -464,6 +464,28 @@ _JOB_PARTS: Dict[str, tuple] = {
 }
 
 
+#: The job whose part is whichever part led the turn.
+_AGENT_STEP = "whatsapp-agent-step"
+
+
+def call_part(job_id: str) -> Optional[str]:
+    """RO1 H: the recipe part a call belongs to, for the call log's ``part``: the
+    agent step's is the part that led the turn, memory's and translation's their
+    own (``_JOB_PARTS``), anything else None. The same sources ``part_model``
+    reads, whether or not a recipe or the router is on, so cost by part covers
+    every reply. Never raises: the log never fails a call."""
+    try:
+        if job_id == _AGENT_STEP:
+            from app.core.agent_runtime.recipe import current_leading
+
+            lead = current_leading()
+            return lead.ref[:90] if lead is not None and lead.ref else None
+        refs = _JOB_PARTS.get(job_id)
+        return refs[0] if refs else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def part_model(job: "RouterJob", ticket: "RouteTicket") -> Optional[tuple]:
     """MESH3: ``(model, part_ref)`` when a recipe part leads this call and its
     ``when`` holds, else None. Code alone decides: the leading part comes from the
@@ -473,7 +495,7 @@ def part_model(job: "RouterJob", ticket: "RouteTicket") -> Optional[tuple]:
     from app.core.agent_runtime.recipe import current_leading
 
     lead = current_leading()
-    if job.id == "whatsapp-agent-step":
+    if job.id == _AGENT_STEP:
         if lead is None:
             return None
         refs = [lead.ref]
