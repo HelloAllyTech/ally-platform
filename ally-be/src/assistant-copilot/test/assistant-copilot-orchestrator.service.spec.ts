@@ -237,6 +237,8 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(out[0].data).toEqual({
       code: ASSISTANT_COPILOT_ERROR_CODES.CREDITS_REQUIRED,
       message: ZERO_CREDITS_MESSAGE,
+      // FX17 F4: the reason travels with the refusal.
+      why: 'balance',
     });
     expect(ZERO_CREDITS_MESSAGE).toMatch(/Undo/);
     expect(t.rows[0]).toMatchObject({ role: 'user', authorName: 'Asha' });

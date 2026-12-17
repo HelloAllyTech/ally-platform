@@ -144,15 +144,12 @@ describe("MESH3 AI and cost block", () => {
     expect(screen.queryByText("Change")).toBeNull();
   });
 
-  it("keeps the other parts' settings when one part is saved, and never sends safety", async () => {
+  it("FX17 F3: saving one part sends only that part, so the others (and safety) are never written", async () => {
     render(<AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />);
     fireEvent.click(screen.getByTestId("ai-and-cost-knowledge-change"));
     fireEvent.click(screen.getByTestId("ai-and-cost-knowledge-save"));
     await waitFor(() => expect(h.stage).toHaveBeenCalled());
-    expect(h.stage).toHaveBeenCalledWith({
-      id: "b1",
-      recipe: { parts: { memory: { model: "openai/gpt-5.4" } } },
-    });
+    expect(h.stage).toHaveBeenCalledWith({ id: "b1", patch: { parts: { knowledge: null } } });
   });
 
   it("has no Change and no amounts for anyone but the creator", () => {

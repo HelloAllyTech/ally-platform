@@ -49,6 +49,12 @@ import {
   renderCopilotMessage,
   TYPED_ON_CARD_BLOCK,
 } from './message-kind';
+import {
+  needsCredits,
+  WHY_BLOCKED_TEXT,
+  whyBlocked,
+} from 'src/billing/util/why-blocked';
+import type { WhyBlocked } from 'src/billing/util/why-blocked';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LoggerService } from 'src/logger/logger.service';
@@ -413,9 +419,10 @@ export class AssistantCopilotOrchestratorService {
           errored: true,
           errorCode: refused.code,
           errorMessage: refused.message,
+          ...(refused.why ? { errorWhy: refused.why } : {}),
         },
       });
-      yield errorFrame(refused.code, refused.message);
+      yield errorFrame(refused.code, refused.message, refused.why);
       yield { event: 'done', data: { messageSeq: assistantRow.seq } };
       return;
     }
@@ -1080,8 +1087,12 @@ export class AssistantCopilotOrchestratorService {
   }
 }
 
-function errorFrame(code: string, message: string): AgentTurnFrame {
-  return { event: 'error', data: { code, message } };
+function errorFrame(
+  code: string,
+  message: string,
+  why?: WhyBlocked,
+): AgentTurnFrame {
+  return { event: 'error', data: { code, message, ...(why ? { why } : {}) } };
 }
 
 /**
@@ -1094,17 +1105,31 @@ export const ZERO_CREDITS_MESSAGE =
   'New changes to its instructions, rules, tone and knowledge wait to go live until you add ' +
   'credits.';
 
-/** The gate's own words: credits required, the plan's runs used up, the spend cap. */
-export function gateRefusal(error: unknown): { code: string; message: string } {
+/**
+ * The gate's own words: credits required, the plan's runs used up, the spend cap. FX17 F4
+ * (M12-18): a refusal for a limit keeps the gate's reason and words; only an empty balance is
+ * "out of credits".
+ */
+export function gateRefusal(error: unknown): {
+  code: string;
+  message: string;
+  why?: WhyBlocked;
+} {
   if (error instanceof HttpException) {
     const body = error.getResponse() as Record<string, any> | string;
     const message =
       typeof body === 'string' ? body : String(body?.message ?? error.message);
     const raw = typeof body === 'string' ? '' : String(body?.errorCode ?? '');
     if (raw === 'credits_required') {
+      const why = whyBlocked(
+        typeof body === 'string' ? null : (body?.why ?? body?.reason),
+      );
       return {
         code: ASSISTANT_COPILOT_ERROR_CODES.CREDITS_REQUIRED,
-        message: ZERO_CREDITS_MESSAGE,
+        message: needsCredits(why)
+          ? ZERO_CREDITS_MESSAGE
+          : WHY_BLOCKED_TEXT[why],
+        why,
       };
     }
     return {

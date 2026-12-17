@@ -53,3 +53,22 @@ Removed from the "don't know" reply: the self-harm footer ("If you're thinking o
 
 The builder's own lines ("Set by Ally…", "Models can change once Ally turns on model routing.") stay for builders; staff no longer see them.
 
+## F. The Copilot
+
+| Id | Where | Text |
+|---|---|---|
+| F1 | Copilot refusal, the setting isn't switched on for this bot | "That isn't switched on for this good bot yet, so I can't change it here." |
+| F2 | Copilot refusal, a model not on the bot's list (button: Settings → AI and cost) | "That model isn't on this good bot's list, so I can't use it." |
+| F3 | Copilot refusal, nothing can be set to do that | "That isn't something a good bot can be set to do." |
+| F4 | Copilot change card, a part with no model of its own | "the bot's default model" (as in "Knowledge: the bot's default model, up to 3 steps") |
+| F5 | Copilot change card, a part's steps | "up to {n} steps" / "up to 1 step" |
+| F6 | Copilot change card, the reply time removed | "No time limit of its own" |
+| F7 | Owner refusal (Copilot and other owner work), the bot's monthly limit | "This bot has reached its monthly limit. Raise it in the bot's AI and costs to carry on." |
+| F8 | Owner refusal, one conversation's limit | "This conversation has reached its limit. Start a new conversation to carry on." |
+| F9 | Try it, the bot's monthly limit | "This bot has reached its monthly limit, so the test chatbot cannot answer. Raise it in the bot's AI and costs." |
+| F10 | Try it, the test conversation's limit | "This test conversation has reached its limit. Start a new test conversation to carry on." |
+| F11 | Copilot thread, the link beside an account-limit refusal | "Change the limit" |
+| F12 | Copilot thread, beside a refusal once a later turn worked | "Sorted since." |
+
+Approved under Shehbaz's 17 Dec "everything approved as per you"; flagged in the PR as new.
+

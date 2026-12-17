@@ -51,6 +51,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ModuleRef } from '@nestjs/core';
+import { patchRecipe } from '../../llm/router/recipe/recipe-patch';
 import { RecipeViewService } from '../../llm/router/recipe/recipe-view.service';
 import {
   BotWalletFieldsService,
@@ -320,6 +321,11 @@ function recipeForCreator(
   chatbot: Chatbot,
   userId: number,
   value: unknown,
+  /**
+   * FX17 F3 (T16-1): the copilot names only the parts it changes, applied onto this (the staged
+   * value) by `patchRecipe`, the part screen's own Save; never a whole recipe it composed.
+   */
+  patchOnto?: { value: unknown },
 ): unknown {
   if (
     chatbot.createdBy == null ||
@@ -331,7 +337,9 @@ function recipeForCreator(
     });
   }
   try {
-    return RecipeViewService.builderValue(value);
+    return patchOnto
+      ? patchRecipe(patchOnto.value, value)
+      : RecipeViewService.builderValue(value);
   } catch (error) {
     const code = (error as HttpException)?.getResponse?.() as
       | { errorCode?: string }
@@ -989,6 +997,9 @@ export class ConfigRegistryService {
             ctx.chatbot as Chatbot,
             options.userId,
             parseValue(field, value),
+            options.origin === ChangeOrigin.COPILOT && !options.history
+              ? { value: before }
+              : undefined,
           )
         : withSessionSignOff(field, before, parseValue(field, value), options);
     // Good Bots phase 2: only a success measure this bot is offered (Undo and Restore put back

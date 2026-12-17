@@ -354,7 +354,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   recipe: {
     about:
-      'A model per part (knowledge, each list, the session flow, memory, languages): which model writes the reply when that part leads, when (always, only hard questions, only when asked about that part) and how many steps it may take. Safety models are Ally’s and never shown as changeable. The copilot proposes the whole value on a card, for the bot’s creator only.',
+      'A model per part (knowledge, each list, the session flow, memory, languages): which model writes the reply when that part leads, when (always, only hard questions, only when asked about that part) and how many steps it may take. Safety models are Ally’s and never shown as changeable. The copilot proposes only the parts and keys that change (null puts one back to the bot’s default) on a card, for the bot’s creator only; parts it doesn’t name stay as they are.',
     when: 'When the author asks for a different model on one part, or to make one part cheaper or faster. Point them to Settings → AI and cost; a different model can change cost.',
     needs: 'recipe',
   },

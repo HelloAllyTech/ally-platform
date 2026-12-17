@@ -37,6 +37,10 @@ import { ChatbotExactAnswersService } from 'src/chatbot/exact-answers/chatbot-ex
 import { randomUUID } from 'crypto';
 import { GoLiveGateService } from 'src/chatbot/safety/go-live-gate.service';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
+import { ModelRouterSettingsService } from 'src/llm/router/model-router-settings.service';
+import { partWaitsFor } from 'src/llm/router/recipe/recipe-resolve';
+import type { PartWaitsFor } from 'src/llm/router/recipe/recipe-resolve';
+import { parseRecipe } from 'src/llm/router/recipe/recipe.types';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { AgentToolDefinition } from 'src/llm-agent/type/agent-llm.type';
 import {
@@ -660,8 +664,10 @@ const CHECK_UPGRADE: AgentToolDefinition = {
 const REFUSE: AgentToolDefinition = {
   name: 'refuse',
   description:
-    "Say plainly that you can't do it. `reason`: crisis_floor, locked_rule, crisis_text, " +
-    'terms_or_clinical, ally_admin, above_own_role, author_only_loosen, no_access, publish.',
+    "Say plainly that you can't do it, with the reason that is true. `reason`: " +
+    `${REFUSAL_REASONS.join(', ')}. switched_off: the setting isn't on for this bot; ` +
+    "not_on_list: that model isn't on the bot's list; not_a_setting: no setting does that. " +
+    'above_own_role is only for giving a team member more access than the person has.',
   input_schema: {
     type: 'object',
     properties: { reason: { type: 'string', enum: REFUSAL_REASONS } },
@@ -1014,7 +1020,22 @@ export class AssistantCopilotToolsService {
     @Optional() private readonly templates?: TemplateService,
     // RX1 C8h: Hindi and Hinglish answers for an exact answer the copilot proposes.
     @Optional() private readonly drafts?: ExactAnswerDraftService,
+    // FX17 F3 (D5): whether a part model the copilot set waits for model routing.
+    @Optional() private readonly routerSettings?: ModelRouterSettingsService,
   ) {}
+
+  /** FX17 F3 (D5): 'routing' when a recipe with a part model won't reach calls until routing is on. */
+  private async recipeWaitsFor(after: unknown): Promise<PartWaitsFor | null> {
+    if (!this.routerSettings) return null;
+    if (!Object.values(parseRecipe(after).parts).some((p) => p.model)) {
+      return null;
+    }
+    try {
+      return partWaitsFor(await this.routerSettings.routing());
+    } catch {
+      return null;
+    }
+  }
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
   async bookEnabled(chatbotId: string): Promise<boolean> {
@@ -2540,6 +2561,10 @@ export class AssistantCopilotToolsService {
         },
       );
       const nameIn = await this.nameFor(ctx, result.before, result.after);
+      const waitsFor =
+        result.field === 'recipe'
+          ? await this.recipeWaitsFor(result.after)
+          : null;
       const change = withWords(
         {
           eventId: result.event.id,
@@ -2551,6 +2576,7 @@ export class AssistantCopilotToolsService {
           staged: result.staged,
           costNote: result.costNote,
           tryIt: result.tryIt,
+          ...(waitsFor ? { waitsFor } : {}),
           // The History's words; the card shows live or waiting beside them.
           summary: withoutState(result.event.summary),
         },
@@ -2566,6 +2592,12 @@ export class AssistantCopilotToolsService {
             : { note: 'Applied. The author has an Undo.' }),
           ...(result.costNote ? { costNote: result.costNote } : {}),
           ...(result.tryIt ? { offerTryIt: true } : {}),
+          ...(waitsFor
+            ? {
+                waitsFor:
+                  'Saved, and it takes effect when model routing is on. Say so; do not say it is in use now.',
+              }
+            : {}),
         },
         summary: change.summary,
         events: [{ event: 'change', data: change }],
