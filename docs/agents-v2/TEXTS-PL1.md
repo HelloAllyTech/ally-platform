@@ -16,6 +16,8 @@
 | P-L6 | Sessions ({n}) | सेशन ({n}) | Sessions ({n}) |
 | P-L7 | All done. Try it with Preview. | सब पूरा हो गया। Preview में आज़माएँ। | Sab ho gaya. Preview mein try karein. |
 | P-L8 | Show the parts *(phone: the header count's button label for screen readers)* | हिस्से दिखाएँ | Parts dikhayein |
+| P-L9 | Settings *(the bot-wide button under the parts; its ✓ / ! is the name and Turn it on)* | सेटिंग | Settings |
+| P-L10 | Preview *(the button under Settings; its ✓ / ! is Try it)* | प्रीव्यू | Preview |
 
 ## P-O. The open part
 
