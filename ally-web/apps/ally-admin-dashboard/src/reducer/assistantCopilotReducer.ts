@@ -6,6 +6,7 @@ import type {
   AssistantCopilotConfirmation,
   AssistantCopilotFeedItem,
   AssistantCopilotHeadsUp,
+  AiCostCard,
   AssistantCopilotNotice,
   AssistantCopilotOpenStep,
   AssistantCopilotQuote,
@@ -115,6 +116,7 @@ export const mapCopilotRowsToFeed = (
       refusals: row.refusals ?? [],
       openScreens: row.openScreens ?? [],
       headsUps: row.headsUps ?? [],
+      aiCards: row.aiCards ?? [],
       quotes: row.quotes ?? [],
       receipt: row.receipt,
       ...(questions[0]
@@ -220,6 +222,19 @@ const slice = createSlice({
     ) {
       const row = current(threadOf(state, action.payload.chatbotId));
       if (row) row.quotes = [...(row.quotes ?? []), ...action.payload.quotes];
+    },
+    // MESH4: a model, cost or test card. A card already shown (same id) is replaced in place, so a
+    // polled test updates where it is.
+    addAiCard(state, action: PayloadAction<{ chatbotId: string; card: AiCostCard }>) {
+      const thread = threadOf(state, action.payload.chatbotId);
+      const { card } = action.payload;
+      const holder = thread.messages.find(m => m.aiCards?.some(c => c.id === card.id));
+      if (holder) {
+        holder.aiCards = holder.aiCards!.map(c => (c.id === card.id ? card : c));
+        return;
+      }
+      const row = current(thread);
+      if (row) row.aiCards = [...(row.aiCards ?? []), card];
     },
     // Good Bots phase 3: a Heads-up card from the turn in flight.
     addHeadsUp(

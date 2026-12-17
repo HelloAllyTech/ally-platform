@@ -42,6 +42,7 @@ import {
 } from "@types";
 
 import { activityLabel, suggestedReplies } from "./activity";
+import { AiCostCardView } from "./AiCostCardView";
 import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCopilotCheckCard";
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
 import { CopilotNotices } from "./CopilotNotices";
@@ -864,6 +865,15 @@ const AssistantCopilotThreadView: React.FC<
           onFix={h => send(S.headsUp.fixMessage(h.what, h.fix))}
           onLeave={leaveHeadsUp}
           why={<WhyLink chatbotId={chatbotId} lever={headsUp.lever} />}
+        />
+      ))}
+      {(message.aiCards ?? []).map(card => (
+        <AiCostCardView
+          key={card.id}
+          card={card}
+          chatbotId={chatbotId}
+          readOnly={readOnly}
+          onAsk={send}
         />
       ))}
       {(message.openSteps ?? []).map((step: AssistantCopilotOpenStep) => (

@@ -9,6 +9,8 @@ import {
   AssistantCopilotHeadsUp,
   AssistantCopilotThread,
   AssistantMistakesView,
+  AiCostCard,
+  CopilotModelParts,
 } from "@types";
 
 import { baseAPI } from "./baseApi";
@@ -134,6 +136,52 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
       }),
     }),
 
+    // MESH4: the one section → part map. `enabled` false while the switches are off.
+    getCopilotModelParts: builder.query<CopilotModelParts, string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.MODEL_PARTS(chatbotId),
+        method: HttpMethod.GET,
+      }),
+    }),
+
+    // MESH4: a model or cost card as the server keeps it. A running test is polled.
+    getCopilotAiCard: builder.query<
+      AiCostCard,
+      { chatbotId: string; messageId: string; cardId: string }
+    >({
+      query: ({ chatbotId, messageId, cardId }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.AI_CARD(chatbotId, messageId, cardId),
+        method: HttpMethod.GET,
+      }),
+    }),
+
+    // MESH4: Run it, on a test the card priced first ($0.05 to $1). Creator only.
+    runCopilotAiCard: builder.mutation<
+      AiCostCard,
+      { chatbotId: string; messageId: string; cardId: string }
+    >({
+      query: ({ chatbotId, messageId, cardId }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.AI_CARD_RUN(chatbotId, messageId, cardId),
+        method: HttpMethod.POST,
+      }),
+    }),
+
+    // MESH4: Undo to last published. Stages the published AI and cost settings; publish finishes it.
+    rollBackCopilotAi: builder.mutation<
+      { nothing: boolean; staged?: boolean },
+      { chatbotId: string; part?: string }
+    >({
+      query: ({ chatbotId, part }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.AI_ROLL_BACK(chatbotId),
+        method: HttpMethod.POST,
+        body: part ? { part } : {},
+      }),
+      invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.CREDITS, id: `recipe:${chatbotId}` },
+        { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+      ],
+    }),
+
     deleteAssistantCopilotMessage: builder.mutation<
       { deleted: boolean },
       { chatbotId: string; messageId: string }
@@ -214,6 +262,10 @@ export const {
   useLeaveAssistantMistakeMutation,
   useAnswerAssistantCopilotConfirmationMutation,
   useGetAssistantCopilotBeforeAfterQuery,
+  useGetCopilotModelPartsQuery,
+  useGetCopilotAiCardQuery,
+  useRunCopilotAiCardMutation,
+  useRollBackCopilotAiMutation,
   useDeleteAssistantCopilotMessageMutation,
   useLazyGetAssistantCopilotCatchUpQuery,
   useGetAssistantCopilotSinceLastVisitQuery,

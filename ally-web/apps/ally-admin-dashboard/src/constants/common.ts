@@ -1104,6 +1104,13 @@ export const ApiEndpoints = {
     BEFORE_AFTER: (chatbotId: string, messageId: string, confirmationId: string) =>
       `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}/confirmations/${confirmationId}/before-after`,
     CATCH_UP: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/catch-up`,
+    // MESH4: the one section → part map, a model or cost card (polled), its Run it, and Undo.
+    MODEL_PARTS: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot-models/parts`,
+    AI_CARD: (chatbotId: string, messageId: string, cardId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot-models/cards/${encodeURIComponent(messageId)}/${encodeURIComponent(cardId)}`,
+    AI_CARD_RUN: (chatbotId: string, messageId: string, cardId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot-models/cards/${encodeURIComponent(messageId)}/${encodeURIComponent(cardId)}/run`,
+    AI_ROLL_BACK: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot-models/roll-back`,
     // Good Bots phase 3: a card's Why? link.
     EXPLAIN: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/explain`,
     // Good Bots phase 3: the mistakes checklist and Leave it.

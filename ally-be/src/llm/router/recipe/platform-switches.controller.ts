@@ -7,6 +7,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { walletEnabled } from 'src/billing/service/spend-caps';
+import { copilotModelsEnabled } from 'src/assistant-copilot/models/copilot-models';
 import { ModelRouterSettingsService } from '../model-router-settings.service';
 import { recipeEnabled } from './recipe-switch';
 
@@ -17,6 +18,8 @@ export interface PlatformSwitches {
   wallet: boolean;
   /** The model router is on (Ally admin → Models): only then can a routed model change. */
   router: boolean;
+  /** MESH4: `MESH_COPILOT_MODELS_ENABLED` with the two above: the Copilot's model and cost tools. */
+  copilotModels: boolean;
 }
 
 /**
@@ -42,6 +45,7 @@ export class PlatformSwitchesController {
       recipe: recipeEnabled(),
       wallet: walletEnabled(),
       router: Boolean(state?.routerEnabled),
+      copilotModels: copilotModelsEnabled(),
     };
   }
 }

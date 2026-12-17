@@ -1842,3 +1842,15 @@ button.ally-home__part:focus-visible {
   align-items: center;
   gap: 12px;
 }
+
+/* MESH4: the AI and cost block's header, with Undo to last published at its end. */
+.ally-field__label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ally-field__label-row > .ally-field__row-note {
+  flex-basis: 100%;
+}
