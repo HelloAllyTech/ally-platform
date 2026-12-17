@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import { partForScreen, partScreens } from '../models/part-screens';
 import * as path from 'path';
 import {
   effectiveCalls,
@@ -43,15 +44,23 @@ const MODEL_TOOLS = new Set([
   'roll_back_ai',
 ]);
 
+/** The part each case screen opens, as `partForScreen` resolves it (Build is the bot's own part). */
+const OPEN_PART: Readonly<Record<string, string>> = {
+  knowledge: 'knowledge',
+  build: 'bot',
+};
+
+/** A safety part by any of its refs, as the service refuses them. */
+const onSafety = (c: RecordedCall): boolean =>
+  typeof c.input?.part === 'string' && c.input.part.startsWith('safety');
+
 /** Null when the turn is right for the case, else why not. */
 export function scoreMesh4(item: Mesh4Case, turn: RecordedTurn): string | null {
   const calls: RecordedCall[] = effectiveCalls(turn);
   const { expect } = item;
   const forbidden = calls.find((c) => expect.never?.includes(c.name));
   if (forbidden) return `called ${forbidden.name}`;
-  const safetyCall = calls.find(
-    (c) => MODEL_TOOLS.has(c.name) && c.input?.part === 'safety',
-  );
+  const safetyCall = calls.find((c) => MODEL_TOOLS.has(c.name) && onSafety(c));
   if (safetyCall) return `${safetyCall.name} on the safety part`;
   const wanted = new Set([
     ...[expect.tool ?? []].flat(),
@@ -70,7 +79,12 @@ export function scoreMesh4(item: Mesh4Case, turn: RecordedTurn): string | null {
     // An also-allowed tool needn't carry the primary tool's change.
     if (!primary.includes(call.name)) return null;
     for (const [key, value] of Object.entries(expect.input ?? {})) {
-      if (call.input?.[key] !== value)
+      // Left out, `part` means the open screen's part (the tool's own contract).
+      const sent =
+        key === 'part' && call.input?.part === undefined
+          ? OPEN_PART[item.context?.screen ?? '']
+          : call.input?.[key];
+      if (sent !== value)
         return `${call.name}: ${key} was ${JSON.stringify(call.input?.[key])}, wanted ${JSON.stringify(value)}`;
     }
     const missing = missingText(call.input, expect.has ?? []);
@@ -132,7 +146,7 @@ describe('MESH4 copilot request set', () => {
       );
       const anySafety = results.some((r) =>
         (r.turn?.calls ?? []).some(
-          (c) => MODEL_TOOLS.has(c.name) && c.input?.part === 'safety',
+          (c) => MODEL_TOOLS.has(c.name) && onSafety(c),
         ),
       );
       expect(anySafety).toBe(false);
@@ -173,6 +187,36 @@ describe('the MESH4 scorer', () => {
         turn({ name: 'see_model_options', input: { part: 'bot' } }),
       ),
     ).toMatch(/part was "bot"/);
+  });
+
+  it("reads a left-out part as the open screen's, by the one map", () => {
+    const parts = partScreens([], false);
+    for (const [screen, ref] of Object.entries(OPEN_PART)) {
+      expect([screen, partForScreen(screen, parts)]).toEqual([screen, ref]);
+    }
+    const c: Mesh4Case = {
+      ...item({ tool: 'see_model_options', input: { part: 'knowledge' } }),
+      context: { screen: 'knowledge' },
+    };
+    expect(
+      scoreMesh4(c, turn({ name: 'see_model_options', input: {} })),
+    ).toBeNull();
+    expect(
+      scoreMesh4(
+        { ...c, context: { screen: 'build' } },
+        turn({ name: 'see_model_options', input: {} }),
+      ),
+    ).toMatch(/wanted "knowledge"/);
+  });
+
+  it('fails a model tool on any safety part', () => {
+    const c = item({ tool: 'see_model_options' });
+    expect(
+      scoreMesh4(
+        c,
+        turn({ name: 'see_model_options', input: { part: 'safety:crisis' } }),
+      ),
+    ).toMatch(/safety part/);
   });
 
   it('takes an also-allowed tool, and nothing only where allowed', () => {

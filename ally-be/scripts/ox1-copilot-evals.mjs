@@ -20,6 +20,12 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
 const dir = path.join(root, 'docs/agents-v2/evals/ox1-copilot');
 // The cases live in ally-be, so the copilot evaluation set's gate can run them in its sandbox.
+
+const args = process.argv.slice(2);
+const arg = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : fallback;
+};
 // MESH4: `--cases mesh4` runs the model and cost tools' set, each case on the part screen it names.
 const set = arg('cases', 'ox1');
 const casesPath = path.join(
@@ -28,12 +34,6 @@ const casesPath = path.join(
     ? 'ally-be/src/assistant-copilot/evals/mesh4-copilot-cases.json'
     : 'ally-be/src/assistant-copilot/evals/ox1-copilot-cases.json',
 );
-
-const args = process.argv.slice(2);
-const arg = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : fallback;
-};
 const base = arg('base', 'http://localhost:8001').replace(/\/$/, '');
 const chatbotId = arg('chatbot');
 const out = arg(
