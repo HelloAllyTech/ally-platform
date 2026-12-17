@@ -31,7 +31,9 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import functools
 import hashlib
+import json
 import re
 import time
 import uuid
@@ -46,6 +48,7 @@ from app.core.config import settings
 from app.core.llm import openrouter_key
 from app.core.llm import router as model_router
 from app.core.llm.capture import call_started, reply_of, usage_reported
+from app.core.llm.strict_schema import restore_nulls, strict_json_schema
 from app.exceptions.custom_exceptions import (
     LLMInvocationFailedException,
     OwnKeyRefusedException,
@@ -927,6 +930,12 @@ class AnswerStream:
                 self.off = True
 
 
+@functools.lru_cache(maxsize=256)
+def _strict_schema_of(schema: Type[BaseModel]) -> Dict[str, Any]:
+    """The strict form of a job's schema, worked out once per schema class."""
+    return strict_json_schema(schema.model_json_schema())
+
+
 async def _generate_openai(
     *,
     schema: Type[TSchema],
@@ -949,12 +958,14 @@ async def _generate_openai(
     on `response_format`. None of the three
     translates to the others, and a caller should not have to know which one ran.
 
-    `strict` is deliberately NOT set. Strict mode requires every property to be
-    required and `additionalProperties: false` throughout, which a Pydantic
-    schema with any optional field does not satisfy — and the failure is a 400
-    on the whole call rather than a laxer match, so opting in would break the
-    schemas most likely to use it. Validation still happens on our side, the
-    same `schema.model_validate` every provider goes through.
+    RO1 A (M12-2): the schema is sent in strict mode, in its strict form
+    (`strict_json_schema`: every property required, optional ones nullable,
+    `additionalProperties: false`), on the direct path and through OpenRouter
+    alike. OpenRouter applies strict mode for OpenAI's and Azure's providers
+    whether we ask or not, so the old non-strict schema failed there with a 400
+    on the whole call. The nulls it allows are dropped (`restore_nulls`) before
+    the same `schema.model_validate` every provider goes through, so a field's
+    default applies as before.
     """
     route = _ROUTE.get()
     routed = route is not None and route.route == model_router.ROUTE_OPENROUTER
@@ -977,7 +988,8 @@ async def _generate_openai(
             "type": "json_schema",
             "json_schema": {
                 "name": _STRUCTURED_TOOL_NAME,
-                "schema": schema.model_json_schema(),
+                "schema": _strict_schema_of(schema),
+                "strict": True,
             },
         },
     }
@@ -1098,7 +1110,12 @@ async def _generate_openai(
             f"OpenAI returned no structured output (finish_reason={finish_reason})."
         )
 
-    return schema.model_validate_json(content)
+    try:
+        parsed = json.loads(content)
+    except ValueError:
+        # Not JSON at all: the same validation error as before.
+        return schema.model_validate_json(content)
+    return schema.model_validate(restore_nulls(parsed, schema.model_json_schema()))
 
 
 def _fallback_after_failure(

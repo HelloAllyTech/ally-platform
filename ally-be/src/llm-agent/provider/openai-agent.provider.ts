@@ -12,6 +12,7 @@ import {
 } from '../type/agent-llm.type';
 import { flattenSystem } from '../util/agent-system.util';
 import { IAgentLlmProvider } from './agent-llm-provider.interface';
+import { toStrictJsonSchema } from '../util/strict-schema.util';
 
 const STOP_REASONS: Record<string, AgentStopReason> = {
   stop: 'end_turn',
@@ -107,7 +108,8 @@ export class OpenAiAgentProvider implements IAgentLlmProvider {
                 type: 'json_schema' as const,
                 json_schema: {
                   name: 'output',
-                  schema: request.outputSchema,
+                  // RO1 A: the strict form, the same rule ally-ai sends with.
+                  schema: toStrictJsonSchema(request.outputSchema),
                   strict: true,
                 },
               },
