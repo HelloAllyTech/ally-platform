@@ -104,6 +104,18 @@ describe("BuildView", () => {
     expect(screen.getByText("The builder is not switched on here.")).toBeTruthy();
   });
 
+  it("offers no start while the builder is off, and keeps the builds made before", () => {
+    state.list = {
+      data: { builds: [summary], builderOn: false },
+      isLoading: false,
+      error: undefined,
+    };
+    render(<BuildView open={null} onOpen={vi.fn()} />);
+    expect(screen.getByText("The builder is not switched on here.")).toBeTruthy();
+    expect(screen.queryByText("Start a build")).toBeNull();
+    expect(screen.getByText("A widow in Chennai")).toBeTruthy();
+  });
+
   it("lists builds and asks to pick one", () => {
     render(<BuildView open={null} onOpen={vi.fn()} />);
     expect(screen.getByText("A widow in Chennai")).toBeTruthy();

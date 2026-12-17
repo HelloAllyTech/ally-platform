@@ -18753,6 +18753,8 @@ export const en = {
       intro:
         "Describe the roleplay you want and the builder writes it: it agrees the brief with you first, then builds and tests it. Once its check passes, Publish puts it in the Lab's roleplays, ready to play. It reaches counselors only when you release it to an organization.",
       off: "The builder is not switched on here.",
+      offHint:
+        "Builds can't be started until an engineer switches the builder on. Builds made before stay below.",
       loadFailed: "Couldn't load the builds.",
       retry: "Try again",
       newTitle: "What is it about?",

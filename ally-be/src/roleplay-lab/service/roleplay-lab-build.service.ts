@@ -83,12 +83,37 @@ export class RoleplayLabBuildService {
     private readonly bundles: Repository<RoleplayLabBundle>,
   ) {}
 
-  async list(): Promise<{ builds: Record<string, unknown>[] }> {
-    const rows = await this.builds.find({
-      where: { status: Not(RoleplayLabBuildStatus.DELETED) },
-      order: { createdAt: 'DESC' },
-    });
-    return { builds: rows.map(summary) };
+  /**
+   * The builds, kept here, and whether the builder is switched on: the Build
+   * tab says so plainly instead of offering a start that can only fail.
+   */
+  async list(): Promise<{
+    builds: Record<string, unknown>[];
+    builderOn: boolean;
+  }> {
+    const [rows, builderOn] = await Promise.all([
+      this.builds.find({
+        where: { status: Not(RoleplayLabBuildStatus.DELETED) },
+        order: { createdAt: 'DESC' },
+      }),
+      this.builderOn(),
+    ]);
+    return { builds: rows.map(summary), builderOn };
+  }
+
+  /**
+   * Off only when the builder says so (it answers 404 while switched off). An
+   * unreachable builder is not called off: it may be restarting.
+   */
+  private async builderOn(): Promise<boolean> {
+    try {
+      await this.ai.roleplayLabBuilds('', 'get');
+      return true;
+    } catch (error) {
+      return !(
+        error instanceof AiUpstreamError && error.upstreamStatus === 404
+      );
+    }
   }
 
   async create(

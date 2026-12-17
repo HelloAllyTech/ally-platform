@@ -586,29 +586,38 @@ export const BuildView: React.FC<{ open: string | null; onOpen: (id: string) => 
       <p className="text-sm text-typography-500 max-w-[80ch]">{t.intro}</p>
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
         <nav aria-label={en.roleplayLab.views.build} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold text-typography-500" htmlFor="new-build">
-              {t.newTitle}
-            </label>
-            <input
-              id="new-build"
-              className={fieldClass}
-              value={title}
-              maxLength={120}
-              placeholder={t.newPlaceholder}
-              onChange={event => setTitle(event.target.value)}
-            />
-            <Button kind="primary" size="sm" disabled={creating} onClick={() => void start()}>
-              {creating ? t.starting : t.start}
-            </Button>
-            {createFailed && (
-              <p role="alert" className="text-xs text-destructive-700">
-                {t.startFailed}
-              </p>
-            )}
-          </div>
+          {data.builderOn === false ? (
+            <div role="status" className="flex flex-col gap-1">
+              <p className="text-sm font-semibold">{t.off}</p>
+              <p className="text-sm text-typography-500">{t.offHint}</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-semibold text-typography-500" htmlFor="new-build">
+                {t.newTitle}
+              </label>
+              <input
+                id="new-build"
+                className={fieldClass}
+                value={title}
+                maxLength={120}
+                placeholder={t.newPlaceholder}
+                onChange={event => setTitle(event.target.value)}
+              />
+              <Button kind="primary" size="sm" disabled={creating} onClick={() => void start()}>
+                {creating ? t.starting : t.start}
+              </Button>
+              {createFailed && (
+                <p role="alert" className="text-xs text-destructive-700">
+                  {t.startFailed}
+                </p>
+              )}
+            </div>
+          )}
           {data.builds.length === 0 ? (
-            <p className="text-sm text-typography-500">{t.empty}</p>
+            data.builderOn === false ? null : (
+              <p className="text-sm text-typography-500">{t.empty}</p>
+            )
           ) : (
             <ul className="flex flex-col gap-1">
               {data.builds.map(build => (

@@ -124,6 +124,19 @@ describe('RoleplayLabBuildService', () => {
     ]);
   });
 
+  it('says the builder is off only when the builder says so', async () => {
+    const { ai, builds, service } = setup();
+    builds.find.mockResolvedValue([]);
+    ai.roleplayLabBuilds.mockResolvedValueOnce({ builds: [] });
+    expect(await service.list()).toEqual({ builds: [], builderOn: true });
+    ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(404));
+    expect((await service.list()).builderOn).toBe(false);
+    // Unreachable is not off: it may be restarting.
+    ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(502));
+    expect((await service.list()).builderOn).toBe(true);
+    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith('', 'get');
+  });
+
   it('forgets a build the builder could not start', async () => {
     const { ai, builds, service } = setup();
     ai.roleplayLabBuilds.mockRejectedValue(upstream(500));

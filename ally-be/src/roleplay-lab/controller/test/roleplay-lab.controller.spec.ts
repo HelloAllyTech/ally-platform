@@ -43,7 +43,7 @@ const build = () => {
     previewAudio: jest.fn().mockResolvedValue(Buffer.from('mp3')),
   };
   const builds = {
-    list: jest.fn().mockResolvedValue({ builds: [] }),
+    list: jest.fn().mockResolvedValue({ builds: [], builderOn: true }),
     create: jest.fn().mockResolvedValue({ id: 'abcd1234' }),
     read: jest.fn().mockResolvedValue({ id: 'abcd1234', turns: [] }),
     say: jest.fn().mockResolvedValue({ sent: true }),
