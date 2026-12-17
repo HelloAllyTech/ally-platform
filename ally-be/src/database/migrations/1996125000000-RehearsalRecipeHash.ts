@@ -12,8 +12,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * Additive only; no row is changed. `down` drops the column.
  */
-export class RehearsalRecipeHash1996120000000 implements MigrationInterface {
-  name = 'RehearsalRecipeHash1996120000000';
+export class RehearsalRecipeHash1996125000000 implements MigrationInterface {
+  name = 'RehearsalRecipeHash1996125000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

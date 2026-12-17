@@ -18,7 +18,7 @@ Off Docker, own ports and database. ally-be `node dist/main` on :8017; Postgres 
 
 | # | What | Status |
 |---|---|---|
-| W1 | Migration `1996120000000-RehearsalRecipeHash` (cause A): one additive nullable column on `chatbot_recipe_rehearsals` | Approved. Run on FX17's sandbox and test databases only; production runs it with the deploy |
+| W1 | Migration `1996125000000-RehearsalRecipeHash` (renumbered from 1996120000000 after master took that timestamp) (cause A): one additive nullable column on `chatbot_recipe_rehearsals` | Approved. Run on FX17's sandbox and test databases only; production runs it with the deploy |
 | W2 | Texts in `TEXTS-FX17.md` §A (convert button and dialog, below-spend question) | Approved as drafted; code comments say so |
 | W3 | Migration `1996130000000-BackfillBotSafetyPack` (cause B2): gives each bot with no pack on its row its open draft's pack; privacy follows the pack's default through the existing trigger, except where a builder set privacy (an `ai_settings` row in `billing_audit`), which is put back. It prints every bot it changes. On the sandbox: one bot (the M12-1 repro), Standard → Strict | Approved. Only FX17's sandbox and test databases so far. On production it should move MT Saathi 17Dec `1a982f07…` and `276d23b1…` to Strict: read its printed list after the deploy |
 | W4 | Childline 1098 in the crisis reply of a good bot about children (India) | Approved; done in cause C (`crisisReply` and the C3 follow-up take `aboutChildren`). The B5 comparison test now pins box = reply with no exception. **RX1 reviewer to confirm** (crisis text) |
@@ -48,3 +48,12 @@ Waiting on Shehbaz (brief §4: RO1's area is a pause point). Deadline 14 Jan 202
 
 - `kb-book-history.pg.spec.ts` "shows knowledge changes in the History as Live now" fails on this branch's base too: the History summary now ends with the passage text and "Live now.", the spec expects the short form. Not touched.
 - A rehearsal with ally-ai down still reported 7 of 8 crisis tests passing on both sides (so "matched"): the keyword backstop answers without ally-ai. The run's verdict is "the two sides agree", which they did. Worth a look in RO1/E: a rehearsal with the classifier unreachable should say so.
+
+## Where this PR stops (18 Dec)
+
+Shehbaz asked to ship what is done as one PR and wait for the next set. In this PR: A, B, C, B4, D, F1–F4.
+Not started: F5 (limits on a live bot; the limit card's "Hidden" for the creator), F6 (per-edit undo, leave-page
+prompt), G, E, H, I, J, the CL items, the browser pass at 1440 and 390, and the crisis suite plus RX1 risk set.
+F2's open item stays open: the copilot refuses a model change without checking the bot's model list.
+A machine restart took the sandbox down (Docker), so F3 and F4 are covered by unit and property tests only.
+Spend so far: about $0.09 of the $2 cap.
