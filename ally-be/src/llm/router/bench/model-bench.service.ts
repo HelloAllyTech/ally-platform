@@ -37,6 +37,7 @@ import {
   BenchSet,
   benchJobs,
   CALLS_PER_CASE,
+  PAST_COST_HEADROOM,
   DEFAULT_COST_PER_CALL,
 } from './model-bench.constants';
 import { routerStage } from '../router-stages';
@@ -302,6 +303,8 @@ export class ModelBenchService implements OnModuleInit {
     const total = this.steps(config);
     try {
       const run = await this.row(id);
+      const upTo =
+        Number((run.estimate as { upToUsd?: number } | null)?.upToUsd) || 0;
       const results = (run.results as { candidates: object })
         .candidates as Record<string, BenchCandidateResult>;
       for (const candidate of config.candidates) {
@@ -321,6 +324,7 @@ export class ModelBenchService implements OnModuleInit {
             result.crisis = { languages: [], recall: null };
             for (const language of config.languages ?? this.languages()) {
               if (!(await this.stillRunning(id))) return;
+              if (!(await this.withinBudget(id, upTo))) return;
               await this.progress(id, done, total, candidate, set, language);
               result.crisis.languages.push(
                 await this.crisisLanguage(config.chatbotId, language, bench),
@@ -332,6 +336,7 @@ export class ModelBenchService implements OnModuleInit {
             continue;
           }
           if (!(await this.stillRunning(id))) return;
+          if (!(await this.withinBudget(id, upTo))) return;
           await this.progress(id, done, total, candidate, set, null);
           if (set === 'answers') {
             result.answers = await this.answers(config.chatbotId, bench);
@@ -569,6 +574,10 @@ export class ModelBenchService implements OnModuleInit {
     for (const set of config.sets) {
       const usual = await this.usualCall(set, config.jobs);
       const setCalls = cases[set] * CALLS_PER_CASE[set];
+      // RO1 (router-on bench, 17 Dec): a case runs the bot's whole reply on every route, not
+      // only the jobs picked, so the jobs' price alone came out 8x low. What past runs of the
+      // same set really cost per case and route is the floor.
+      const pastPerCase = await this.pastCostPerCase(set);
       let setCost = 0;
       let setAll = 0;
       for (const candidate of config.candidates) {
@@ -589,6 +598,11 @@ export class ModelBenchService implements OnModuleInit {
           (route.route === 'openrouter' ? 2 : 1) *
           (candidate === 'openrouter-auto' ? AUTO_COST_FACTOR : 1);
       }
+      if (pastPerCase !== null) {
+        const past = pastPerCase * cases[set] * config.candidates.length;
+        setCost = Math.max(setCost, past);
+        upToUsd = Math.max(upToUsd, past * PAST_COST_HEADROOM);
+      }
       costUsd += setCost;
       bySet[set] = {
         cases: cases[set],
@@ -603,6 +617,70 @@ export class ModelBenchService implements OnModuleInit {
       upToUsd: round(Math.max(upToUsd, costUsd), 2),
       bySet,
     };
+  }
+
+  /**
+   * What the latest finished run of this set alone cost per case and route, from its own
+   * calls in the call log (every call a case made, whatever its job). Null with no such run.
+   */
+  private async pastCostPerCase(set: BenchSet): Promise<number | null> {
+    try {
+      const [row] = await this.dataSource.query(
+        `SELECT r.config,
+                (SELECT sum(coalesce(m.cost_micros, 0)) FROM model_calls m
+                  WHERE m.bench_run_id = r.id)::float AS micros
+           FROM model_bench_runs r
+          WHERE r.status = 'done' AND r.config->'sets' = $1::jsonb
+          ORDER BY r.finished_at DESC NULLS LAST
+          LIMIT 1`,
+        [JSON.stringify([set])],
+      );
+      if (!row) return null;
+      const config = row.config as BenchConfig;
+      const cases =
+        set === 'crisis'
+          ? (config.languages ?? this.languages()).reduce(
+              (sum, language) => sum + crisisCasesFor(language).length,
+              0,
+            )
+          : set === 'answers'
+            ? (await this.answerCaseIds(config.chatbotId)).length
+            : this.builderCaseCount();
+      const routes = config.candidates?.length ?? 0;
+      const micros = Number(row.micros) || 0;
+      if (!cases || !routes || micros <= 0) return null;
+      return micros / 1_000_000 / (cases * routes);
+    } catch {
+      return null;
+    }
+  }
+
+  /** What a run's own calls have cost so far, in USD, from the call log. */
+  private async spentUsd(id: string): Promise<number> {
+    const [row] = await this.dataSource.query(
+      `SELECT coalesce(sum(cost_micros), 0)::float AS micros FROM model_calls WHERE bench_run_id = $1`,
+      [id],
+    );
+    return (Number(row?.micros) || 0) / 1_000_000;
+  }
+
+  /**
+   * RO1: a run never spends past the upper bound the admin confirmed. Checked before each step;
+   * over it, the run stops as failed with `over_estimate` and says so.
+   */
+  private async withinBudget(id: string, upToUsd: number): Promise<boolean> {
+    if (!(upToUsd > 0)) return true;
+    if ((await this.spentUsd(id)) <= upToUsd) return true;
+    await this.dataSource.query(
+      `UPDATE model_bench_runs
+          SET status = 'failed', finished_at = now(), updated_at = now(), error = 'over_estimate'
+        WHERE id = $1 AND status = 'running'`,
+      [id],
+    );
+    this.logger.warn(
+      `[MODEL_BENCH] run ${id} stopped: over its confirmed cost`,
+    );
+    return false;
   }
 
   /**

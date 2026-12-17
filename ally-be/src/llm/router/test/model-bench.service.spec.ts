@@ -13,7 +13,12 @@ const ANSWER_JOB = 'whatsapp-agent-step';
 
 /** An in-memory `model_bench_runs` and just enough SQL for the service. */
 const fakeDataSource = (
-  opts: { answerCases?: number; usual?: Record<string, unknown> } = {},
+  opts: {
+    answerCases?: number;
+    usual?: Record<string, unknown>;
+    past?: { config: Record<string, unknown>; micros: number };
+    spentMicros?: number;
+  } = {},
 ) => {
   const rows = new Map<string, any>();
   let n = 0;
@@ -51,6 +56,12 @@ const fakeDataSource = (
     // RO1 E: the set's usual model, tokens and routed fallback share.
     if (sql.includes('avg(input_tokens)'))
       return opts.usual ? [opts.usual] : [];
+    // The latest finished run of the same set, with what its calls cost.
+    if (sql.includes('FROM model_bench_runs r'))
+      return opts.past ? [opts.past] : [];
+    // A running run's spend so far.
+    if (sql.includes('sum(cost_micros)') && sql.includes('bench_run_id = $1'))
+      return [{ micros: opts.spentMicros ?? 0 }];
     if (sql.includes('FROM model_calls')) return [];
     const row = rows.get(params[0]);
     if (!row) return [];
@@ -80,6 +91,8 @@ const build = (
     answerCases?: number;
     crisis?: (language: string) => any;
     usual?: Record<string, unknown>;
+    past?: { config: Record<string, unknown>; micros: number };
+    spentMicros?: number;
   } = {},
 ) => {
   const db = fakeDataSource(opts);
@@ -238,6 +251,39 @@ describe('ModelBenchService (MESH1 test bench)', () => {
     expect(routed.fallbackCalls).toBe(20);
     expect(routed.bySet.answers.costUsd).toBeCloseTo(40 * perCall, 6);
     expect(routed.upToUsd).toBeGreaterThanOrEqual(routed.costUsd);
+  });
+
+  it('never estimates below what a past run of the same set really cost per case and route', async () => {
+    // A past crisis run on en and hi (the same number of cases each) and 2 routes cost $0.64,
+    // most of it the bot's own reply, which the picked jobs' price leaves out. The same set on
+    // en alone and 1 route costs a quarter of it.
+    const { service } = build({
+      key: true,
+      past: {
+        config: config({ candidates: ['direct', 'openrouter-standard'] }),
+        micros: 640_000,
+      },
+    });
+    const estimate = await service.estimate(
+      config({ languages: ['en'] }) as any,
+    );
+    expect(estimate.bySet.crisis!.costUsd).toBeCloseTo(0.16, 4);
+    expect(estimate.upToUsd).toBeGreaterThanOrEqual(0.24);
+  });
+
+  it('stops a run once it has spent more than the confirmed upper bound', async () => {
+    const { service, db, crisis } = build({
+      key: true,
+      spentMicros: 5_000_000,
+    });
+    const run = await startOnly(service, config());
+    db.rows.get(run.id).estimate = { upToUsd: 0.13 };
+    await service.execute(run.id, config() as any, 7);
+    expect(db.rows.get(run.id).status).toBe('failed');
+    expect(
+      db.calls.some((c) => c.sql.includes("error = 'over_estimate'")),
+    ).toBe(true);
+    expect(crisis.runForBench).not.toHaveBeenCalled();
   });
 
   it('starts nothing until the cost is confirmed', async () => {
