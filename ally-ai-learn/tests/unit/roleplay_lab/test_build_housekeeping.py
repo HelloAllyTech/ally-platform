@@ -170,3 +170,37 @@ def test_housekeeping_starts_with_the_service_when_the_builder_is_on(monkeypatch
     monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDER_ENABLED", True)
     builds_router._housekeep_from_the_start()
     assert started == [1]
+
+
+def test_the_labs_own_messages_show_as_a_note_not_as_the_person():
+    halt = builds.HALT_MESSAGE.format(
+        case="LAB-021-T06",
+        title="Asking how it was to talk brings some relief",
+        times=4,
+        person="ankita",
+    )
+    sent_back = (
+        "ankita reviewed this roleplay and sent it back:\n\n"
+        "He tells the debt too early.\n\nRevise the roleplay for this, re-run "
+        "the test cases the change affects, then run the final check."
+    )
+    messages = [
+        {"info": {"id": "1", "role": "user"}, "parts": [{"type": "text", "text": t}]}
+        for t in (builds.RESUME_MESSAGE, halt, sent_back, "Make him a bit angrier.")
+    ]
+    notes = [turn["lab"] for turn in builds.to_turns(messages)]
+    assert notes[0] == {
+        "kind": "resumed",
+        "text": "The builder was cut off by a restart and carried on.",
+    }
+    assert notes[1]["kind"] == "halted"
+    assert "“Asking how it was to talk brings some relief”" in notes[1]["text"]
+    assert "4 re-runs" in notes[1]["text"]
+    assert notes[2] == {
+        "kind": "sent_back",
+        "text": "Sent back in review by ankita: He tells the debt too early.",
+    }
+    assert notes[3] is None
+    # The builder's own replies are never notes.
+    reply = [{"info": {"role": "assistant"}, "parts": [{"type": "text", "text": halt}]}]
+    assert builds.to_turns(reply)[0]["lab"] is None

@@ -302,6 +302,44 @@ describe("BuildView", () => {
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
     expect(screen.getByRole("alert").textContent).toContain("can't be reached");
   });
+  it("shows the Lab's own messages as a short note, not as the person's words", () => {
+    state.published = { data: undefined, error: undefined };
+    const labTurn = (id: string, lab: Record<string, string>, text: string) => ({
+      id,
+      role: "user",
+      text,
+      tools: [],
+      error: null,
+      at: 3,
+      cost: null,
+      lab,
+    });
+    state.build = {
+      data: conversation({
+        turns: [
+          labTurn(
+            "m3",
+            { kind: "halted", text: "The Lab stopped the builder: “Relief” still failed." },
+            "Stop here and run nothing else. The situation LAB-021-T06 …",
+          ),
+          labTurn(
+            "m4",
+            { kind: "resumed", text: "The builder was cut off by a restart and carried on." },
+            "You were interrupted by a restart. Please continue where you left off.",
+          ),
+        ],
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    const notes = screen.getAllByRole("note");
+    expect(notes[0].textContent).toContain("The Lab stopped the builder");
+    expect(notes[1].textContent).toContain("carried on");
+    expect(screen.queryByText(/Stop here and run nothing else/)).toBeNull();
+    expect(screen.queryByText("You")).toBeNull();
+  });
+
   it("says why a message was refused when the server says so", () => {
     state.published = { data: undefined, error: undefined };
     state.build = { data: conversation(), isLoading: false, isError: false };

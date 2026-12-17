@@ -18780,6 +18780,7 @@ export const en = {
         "The builder stopped part-way, because its service restarted. Its work so far is kept.",
       carryOn: "Continue",
       carryOnMessage: "You were interrupted by a restart. Please continue where you left off.",
+      labNote: "Lab",
       failed: (what: string) => `The builder stopped: ${what}.`,
       messagePlaceholder: "Write to the builder",
       send: "Send",

@@ -752,8 +752,50 @@ def _tool_line(part: Dict[str, Any]) -> Dict[str, str]:
     }
 
 
+#: The Lab's own messages to the agent, recognised by their words, so the chat
+#: shows them as a short note from the Lab, not as something the person wrote.
+HALTED = re.compile(
+    r'^Stop here and run nothing else\. The situation (\S+) \("(.*?)"\) still fails '
+    r"after you re-ran it (\d+) times"
+)
+SENT_BACK = re.compile(
+    r"^(.+?) reviewed this roleplay and sent it back:\s*(.*?)\s*Revise the roleplay",
+    re.S,
+)
+
+
+def lab_note(text: str) -> Optional[Dict[str, str]]:
+    """What a message the Lab sent the agent says, in a line for the person;
+    None for a message the person wrote."""
+    words = (text or "").strip()
+    if words == RESUME_MESSAGE:
+        return {
+            "kind": "resumed",
+            "text": "The builder was cut off by a restart and carried on.",
+        }
+    halted = HALTED.match(words)
+    if halted:
+        case, title, times = halted.groups()
+        return {
+            "kind": "halted",
+            "text": (
+                f"The Lab stopped the builder: \u201c{title or case}\u201d still "
+                f"failed after {times} re-runs. It is asking you what to change."
+            ),
+        }
+    sent_back = SENT_BACK.match(words)
+    if sent_back:
+        who, reason = sent_back.groups()
+        return {
+            "kind": "sent_back",
+            "text": f"Sent back in review by {who}: {reason}",
+        }
+    return None
+
+
 def to_turns(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """OpenCode's messages as the chat shows them."""
+    """OpenCode's messages as the chat shows them; the Lab's own messages carry
+    ``lab``, a short note in place of their text."""
     turns = []
     for message in messages or []:
         info = message.get("info") or {}
@@ -777,6 +819,7 @@ def to_turns(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "error": error,
                 "at": (info.get("time") or {}).get("created"),
                 "cost": round(float(cost), 4) if cost else None,
+                "lab": lab_note(text) if info.get("role") == "user" else None,
             }
         )
     return turns

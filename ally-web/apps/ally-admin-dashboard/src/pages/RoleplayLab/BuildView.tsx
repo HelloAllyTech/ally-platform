@@ -266,6 +266,22 @@ export const BuildProgressCard: React.FC<{ build: RoleplayLabBuild; nowMs?: numb
 
 const Turn: React.FC<{ turn: BuildTurn; showTools: boolean }> = ({ turn, showTools }) => {
   const t = en.roleplayLab.build;
+  if (turn.lab) {
+    return (
+      <li className="flex justify-center">
+        <p
+          role="note"
+          className={`max-w-[75ch] rounded-lg px-3 py-1.5 text-center text-xs ${
+            turn.lab.kind === "halted"
+              ? "bg-warning-50 text-warning-700"
+              : "bg-neutral-50 text-typography-500"
+          }`}
+        >
+          <span className="font-semibold">{t.labNote}</span> · {turn.lab.text}
+        </p>
+      </li>
+    );
+  }
   const mine = turn.role === "user";
   return (
     <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
