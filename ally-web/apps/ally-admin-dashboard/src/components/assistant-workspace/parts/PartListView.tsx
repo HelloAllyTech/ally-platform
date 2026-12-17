@@ -2,6 +2,8 @@ import React, { useState } from "react";
 
 import { Button } from "@components/v2";
 
+import "./parts.css";
+
 import { PL1_COPY as C, fill } from "./copy";
 import { CHECKLIST_COPY } from "../../../pages/AssistantHome/copy/checklist";
 
@@ -21,6 +23,8 @@ export interface PartListProps {
   onSelect: (id: PartRowId | BotWidePlace) => void;
   /** Phone: the list starts folded under its count. */
   foldable?: boolean;
+  /** Preview (Try it) is offered: editors only. */
+  preview?: boolean;
 }
 
 const P = CHECKLIST_COPY.pill;
@@ -58,6 +62,7 @@ export const PartList: React.FC<PartListProps> = ({
   selected,
   onSelect,
   foldable = false,
+  preview = true,
 }) => {
   const [open, setOpen] = useState(!foldable);
   const shown = !foldable || open;
@@ -123,13 +128,14 @@ export const PartList: React.FC<PartListProps> = ({
               false,
               " ally-parts__row--botwide",
             )}
-            {item(
-              "preview",
-              C.list.preview,
-              places.preview.mark,
-              false,
-              " ally-parts__row--botwide",
-            )}
+            {preview &&
+              item(
+                "preview",
+                C.list.preview,
+                places.preview.mark,
+                false,
+                " ally-parts__row--botwide",
+              )}
           </ul>
         </>
       )}

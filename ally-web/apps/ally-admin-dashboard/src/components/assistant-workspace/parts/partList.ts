@@ -114,6 +114,39 @@ export const placeMark = (checklist: AssistantChecklist | undefined, place: BotW
 export const leftToDo = (checklist: AssistantChecklist | undefined): number =>
   (checklist?.items ?? []).filter(i => !isDone(i.state)).length;
 
+/**
+ * Where each row (and Settings) opens today: a workspace screen, or a page and its part. The
+ * section → screen half of the notes' table; Preview opens Try it. Lists open What it knows' lists,
+ * at the list the map names first.
+ */
+export type PartTarget =
+  | { screen: string }
+  | { page: "knowledge"; part: "lists" }
+  | { tryIt: true };
+
+export const PART_TARGET: Readonly<Record<PartRowId | BotWidePlace, PartTarget>> = {
+  knowledge: { screen: "knowledge" },
+  instructions: { screen: "answers" },
+  lists: { page: "knowledge", part: "lists" },
+  sessions: { screen: "conversations" },
+  safety: { screen: "safety_privacy" },
+  languages: { screen: "about" },
+  channels: { screen: "channels" },
+  people: { screen: "actions" },
+  settings: { screen: "running" },
+  preview: { tryIt: true },
+};
+
+/** The row a workspace screen belongs to, so the list marks the open part. */
+export const rowOfScreen = (screen: string): PartRowId | BotWidePlace | null => {
+  const hit = (Object.keys(PART_TARGET) as (PartRowId | BotWidePlace)[]).find(id => {
+    const t = PART_TARGET[id];
+    return "screen" in t && t.screen === screen;
+  });
+  // Exact answers live inside Knowledge.
+  return hit ?? (screen === "exactAnswers" ? "knowledge" : null);
+};
+
 /** The screen id a row opens: its own part's screen, a list's first list, else the row id. */
 export const screenOf = (row: PartRow): string =>
   row.parts.find(p => p.hasModel)?.screen ?? row.parts[0]?.screen ?? row.id;

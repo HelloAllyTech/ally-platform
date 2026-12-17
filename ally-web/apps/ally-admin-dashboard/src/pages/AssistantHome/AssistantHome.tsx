@@ -622,6 +622,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       phone={shellPhone}
       onScreen={openScreen}
       onPage={(id, next) => go(id, next)}
+      // PL1: the part list's Preview opens Try it (FX2 R1: editors only, it spends credits).
+      onTry={canEdit ? () => tryIt() : undefined}
+      partsLayout={Boolean(copilotThread.data?.partsLayout)}
     />
   ) : null;
 

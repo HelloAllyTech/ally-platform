@@ -1,7 +1,7 @@
 # Chunk PL1 notes: the parts layout (in progress)
 
 Brief: `chunk-pl1.md`. Branch `feat/agents-v2-pl1`, stacked on `feat/agents-v2-mesh4`. Tag `[PL1]`.
-Status: mockups (Stop 1) and `TEXTS-PL1.md` (Stop 2) posted to Shehbaz, building meanwhile.
+Status: mockups (Stop 1) and `TEXTS-PL1.md` (Stop 2) approved by Shehbaz on 17 Dec ("go ahead approved"), with the open questions on my defaults (People below).
 
 ## The part list and where each part's content comes from
 
@@ -20,7 +20,7 @@ One list, built from MESH4's served map (`GET v1/chatbots/:id/copilot-models/par
 
 **Settings (bot-wide only):** `about` (name, greeting, tone), `running` (privacy level, default model, limits and budgets, the cost lock), channels admin. Each part's own AI and cost moves into that part's `ai-and-cost` slot.
 
-**Question for Shehbaz:** People. The brief lists it as a part; today its fields are hand-over (Actions) and who may use the bot (Channels access). The table puts both under People. Say if it should be one or the other.
+**People (decided 17 Dec, my default under Shehbaz's approval):** hand-over (Actions) and who may use the bot (Channels' access) together. Was the question: The brief lists it as a part; today its fields are hand-over (Actions) and who may use the bot (Channels access). The table puts both under People. Say if it should be one or the other.
 
 ## The slot contract (to fill as it is built)
 
@@ -28,6 +28,30 @@ One list, built from MESH4's served map (`GET v1/chatbots/:id/copilot-models/par
 - `content`: today's section screen for the part, unchanged.
 - `ai-and-cost`: MESH3's `AiAndCostPart` for the part's model parts, with MESH4's "Undo to last published" in its header; Safety's is the locked block; none for parts without a model.
 - `copilot`: the Copilot, docked, told the open part through `context.screen` (MESH4 resolves it to `part=` in `<where>`).
+
+## The switch
+
+`PL1_PARTS_LAYOUT_ENABLED` (ally-be, `OPT_IN_SWITCHES.pl1PartsLayout`), off by default. The server puts it on the Copilot thread the page already loads (`GET v1/chatbots/:id/copilot` → `partsLayout`), not on the parts map, so with it off the page makes no new request and every existing test and screen is today's. On: the bot page's left menu (`HomeMenu`) draws `PartsMenu` in place of the setup navigator; on a phone the list sits, folded under its count, above the page picker (which then lists Go live and the other pages only). Staging and production switch-on are Shehbaz's.
+
+## Checklist items → places (`ITEM_PLACE`, `partList.ts`)
+
+"N left to do" is the home checklist's count (`GET …/checklist`, the header pill's). Every item has one place, so the marks add up to the count (a spec walks every id):
+
+| Place | Items |
+|---|---|
+| Knowledge | answers, sources, learned, common_questions |
+| Lists | lists |
+| Safety | safety, safety_test |
+| People | who |
+| Channels | share, first_chat |
+| Settings button | name, turn_on |
+| Preview button | try_it |
+
+Instructions, Sessions and Languages have no checklist item today, so they show no mark.
+
+## Where each row opens today (`PART_TARGET`)
+
+Knowledge → screen `knowledge`; Instructions → `answers`; Lists → What it knows › Lists; Sessions → `conversations`; Safety → `safety_privacy`; Languages → `about` (its language fields are there; a Languages-only screen is a follow-up); Channels → `channels`; People → `actions`; Settings → `running`; Preview → Try it (editors only: no Preview row otherwise).
 
 ## Still to do
 

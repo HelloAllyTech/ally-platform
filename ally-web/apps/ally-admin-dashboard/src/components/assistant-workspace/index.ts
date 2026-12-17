@@ -32,4 +32,9 @@ export { WS as WORKSPACE_COPY } from "./copy";
 export { groupInfoOf } from "./formGroups";
 
 export { WorkspaceSlotsContext, useWorkspaceSlots } from "./shell";
+// PL1: the parts layout.
+export { OpenPart } from "./parts/OpenPart";
+export { PartList } from "./parts/PartListView";
+export { PART_TARGET, leftToDo, partRows, placeMark, rowOfScreen } from "./parts/partList";
+export type { BotWidePlace, PartRowId } from "./parts/partList";
 export type { WorkspaceSlots } from "./shell";

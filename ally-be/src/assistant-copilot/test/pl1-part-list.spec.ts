@@ -1,3 +1,4 @@
+import { AssistantCopilotController } from '../controller/assistant-copilot.controller';
 import { CopilotModelsController } from '../models/copilot-models.controller';
 import { partForScreen, partScreens } from '../models/part-screens';
 
@@ -59,5 +60,26 @@ describe('PL1: the part list from the one map', () => {
     await expect(
       controller.parts('11111111-1111-4111-8111-111111111111'),
     ).resolves.toEqual({ enabled: false, parts });
+  });
+
+  it('tells the page whether to show the part list: PL1_PARTS_LAYOUT_ENABLED, off by default', async () => {
+    const controller = new (AssistantCopilotController as any)(
+      { enabled: async () => true },
+      { open: async () => ({ sessionId: 's', messages: [] }) },
+    ) as AssistantCopilotController;
+    const id = '11111111-1111-4111-8111-111111111111';
+    const user = { id: 2 } as never;
+    const before = process.env.PL1_PARTS_LAYOUT_ENABLED;
+    try {
+      delete process.env.PL1_PARTS_LAYOUT_ENABLED;
+      expect(await controller.open(id, user)).toEqual(
+        expect.objectContaining({ enabled: true, partsLayout: false }),
+      );
+      process.env.PL1_PARTS_LAYOUT_ENABLED = 'true';
+      expect((await controller.open(id, user)).partsLayout).toBe(true);
+    } finally {
+      if (before === undefined) delete process.env.PL1_PARTS_LAYOUT_ENABLED;
+      else process.env.PL1_PARTS_LAYOUT_ENABLED = before;
+    }
   });
 });
