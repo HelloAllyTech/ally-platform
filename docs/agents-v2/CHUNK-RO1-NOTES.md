@@ -6,7 +6,7 @@ Brief: `chunk-ro1.md`. Branch `fix/agents-v2-ro1` from master `5ef19380c3`, work
 
 | Item | Where |
 |---|---|
-| A: strict schemas | ally-ai `app/core/llm/strict_schema.py` (one rule, used by `generate_structured` on the direct and routed paths); ally-be `src/llm/util/strict-schema.util.ts`. Guards: ally-ai AST walk over every `generate_structured` schema; ally-be spec over every `*_OUTPUT_SCHEMA` |
+| A: strict schemas | ally-ai `app/core/llm/strict_schema.py` (one rule, used by `generate_structured` on the direct and routed paths); ally-be `src/llm-agent/util/strict-schema.util.ts`. Guards: ally-ai AST walk over every `generate_structured` schema; ally-be spec over every `*_OUTPUT_SCHEMA` |
 | B: bench crisis without the fallback | ally-be `src/llm/router/` bench: `directRescues` and crisis-job fallbacks fail a route's crisis row. Web: the bench line saying how many crisis calls needed the fallback |
 | C: crisis and safety always direct | `safety-catalogue` (`routedAt`, `mayRoute()`); `setJobOn` refuses `crisis_always_direct`; `decideRoute` and the route ticket use `mayRoute`. Admin `alwaysDirect`; web `ModelsRouting` shows "Always direct" with no switch. Guard: `crisis-always-direct.spec.ts` |
 | D: Strict pinned to zero-retention providers; app name | `check.util.ts` (`strictProvidersFrom`, `servedByStrictProvider`); the model check stores each model's endpoints with `safety_retention: false` and checks hourly; `privacy.ts` adds `provider.only`; `decideRoute`, the fallback retry and the ticket (`strictProviders`) pin; ally-ai `router.py` reads the pins. `openrouter-app.ts` and ally-ai `dispatch.py` send `HTTP-Referer`, `X-OpenRouter-Title`, `X-Title` |

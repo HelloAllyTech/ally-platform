@@ -61,7 +61,13 @@ describePg('MESH1 model check (Postgres)', () => {
       expiration_date: id === opts.expired ? '2026-12-01' : null,
     }));
     const zdr = BUILDER_MODEL_ALLOWLIST.filter((id) => id !== opts.noZdr).map(
-      (model_id) => ({ model_id, provider_name: 'Azure' }),
+      // RO1 D: today's `/endpoints/zdr` shape; only `safety_retention: false` counts as Strict.
+      (model_id) => ({
+        model_id,
+        tag: 'azure',
+        provider_name: 'Azure',
+        safety_retention: false,
+      }),
     );
     const urls: string[] = [];
     global.fetch = jest.fn(async (url: string) => {
