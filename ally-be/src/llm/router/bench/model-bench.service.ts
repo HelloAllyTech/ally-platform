@@ -40,6 +40,8 @@ import {
   DEFAULT_COST_PER_CALL,
 } from './model-bench.constants';
 import { routerStage } from '../router-stages';
+import { OPENROUTER_AUTO } from '../openrouter-model';
+import { priceModelCall } from '../../util/call-price.util';
 import { safetyEntry } from '../recipe/safety-catalogue';
 
 /** What an admin asks the bench to run. */
@@ -53,7 +55,10 @@ export interface BenchConfig {
 }
 
 export interface BenchEstimate {
+  /** Every call the run is expected to make, its fallbacks included. */
   calls: number;
+  /** RO1 E: of `calls`, the fallback and crisis-rescue calls a routed run makes. */
+  fallbackCalls: number;
   costUsd: number;
   /** With `openrouter/auto` choosing a dearer model. */
   upToUsd: number;
@@ -528,37 +533,61 @@ export class ModelBenchService implements OnModuleInit {
     };
     const bySet: BenchEstimate['bySet'] = {};
     let calls = 0;
+    let fallbackCalls = 0;
     let costUsd = 0;
     let upToUsd = 0;
     for (const set of config.sets) {
-      const perCall = await this.costPerCall(set, config.jobs);
+      const usual = await this.usualCall(set, config.jobs);
       const setCalls = cases[set] * CALLS_PER_CASE[set];
       let setCost = 0;
+      let setAll = 0;
       for (const candidate of config.candidates) {
-        calls += setCalls;
-        setCost += setCalls * perCall;
+        const route = BENCH_CANDIDATES[candidate];
+        // RO1 E: the same per-call price the call log will record (`priceModelCall`).
+        const perCall = this.perCallUsd(set, usual, route.model ?? null);
+        // M12-10: a routed call that fails runs its fallback (or, for a crisis check, the
+        // direct rescue): those calls are paid for too.
+        const share = route.route === 'openrouter' ? usual.fallbackShare : 0;
+        const extra = Math.round(setCalls * share);
+        calls += setCalls + extra;
+        fallbackCalls += extra;
+        setAll += setCalls + extra;
+        setCost += (setCalls + extra) * perCall;
         upToUsd +=
           setCalls *
           perCall *
+          (route.route === 'openrouter' ? 2 : 1) *
           (candidate === 'openrouter-auto' ? AUTO_COST_FACTOR : 1);
       }
       costUsd += setCost;
       bySet[set] = {
         cases: cases[set],
-        calls: setCalls * config.candidates.length,
+        calls: setAll,
         costUsd: round(setCost),
       };
     }
     return {
       calls,
+      fallbackCalls,
       costUsd: round(costUsd, 2),
-      upToUsd: round(upToUsd, 2),
+      upToUsd: round(Math.max(upToUsd, costUsd), 2),
       bySet,
     };
   }
 
-  /** Average cost of a call to the set's jobs over 30 days of live traffic, else a default. */
-  private async costPerCall(set: BenchSet, jobs: string[]): Promise<number> {
+  /**
+   * The set's jobs as live traffic ran them over 30 days: the usual model and tokens per call,
+   * and how often a routed call needed its fallback or the crisis rescue. Never a message.
+   */
+  private async usualCall(
+    set: BenchSet,
+    jobs: string[],
+  ): Promise<{
+    model: string | null;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    fallbackShare: number;
+  }> {
     const stage = (job: string) => routerStage(job);
     const mine = jobs.filter((job) =>
       set === 'crisis'
@@ -567,20 +596,62 @@ export class ModelBenchService implements OnModuleInit {
           ? stage(job) === 'answering'
           : stage(job) === 'building',
     );
-    if (mine.length) {
-      try {
-        const [row] = await this.dataSource.query(
-          `SELECT avg(cost_micros)::float AS micros FROM model_calls
-            WHERE occurred_at > now() - interval '30 days'
-              AND bench_run_id IS NULL AND cost_micros IS NOT NULL
-              AND job = ANY($1)`,
-          [mine],
-        );
-        const micros = Number(row?.micros);
-        if (Number.isFinite(micros) && micros > 0) return micros / 1_000_000;
-      } catch {
-        // The default below.
-      }
+    const none = {
+      model: null,
+      inputTokens: null,
+      outputTokens: null,
+      fallbackShare: 0,
+    };
+    if (!mine.length) return none;
+    try {
+      const [row] = await this.dataSource.query(
+        `SELECT avg(input_tokens) FILTER (WHERE ok AND bench_run_id IS NULL)::float AS input,
+                avg(output_tokens) FILTER (WHERE ok AND bench_run_id IS NULL)::float AS output,
+                mode() WITHIN GROUP (ORDER BY coalesce(model_served, model_requested))
+                  FILTER (WHERE ok AND bench_run_id IS NULL) AS model,
+                count(*) FILTER (WHERE route = 'openrouter')::int AS routed,
+                count(*) FILTER (WHERE fallback_used OR route = 'crisis_direct_fallback')::int
+                  AS fallbacks
+           FROM model_calls
+          WHERE occurred_at > now() - interval '30 days' AND job = ANY($1)`,
+        [mine],
+      );
+      const routed = Number(row?.routed) || 0;
+      const fallbacks = Number(row?.fallbacks) || 0;
+      return {
+        model: typeof row?.model === 'string' ? row.model : null,
+        inputTokens: Number.isFinite(Number(row?.input))
+          ? Number(row.input)
+          : null,
+        outputTokens: Number.isFinite(Number(row?.output))
+          ? Number(row.output)
+          : null,
+        fallbackShare: routed ? Math.min(1, fallbacks / routed) : 0,
+      };
+    } catch {
+      return none;
+    }
+  }
+
+  /** One call's price for the set: the call log's own rule, else the set's default. */
+  private perCallUsd(
+    set: BenchSet,
+    usual: {
+      model: string | null;
+      inputTokens: number | null;
+      outputTokens: number | null;
+    },
+    routeModel: string | null,
+  ): number {
+    const model =
+      routeModel && routeModel !== OPENROUTER_AUTO ? routeModel : usual.model;
+    if (model && usual.inputTokens !== null && usual.outputTokens !== null) {
+      const price = priceModelCall({
+        model,
+        inputTokens: Math.round(usual.inputTokens),
+        outputTokens: Math.round(usual.outputTokens),
+      });
+      if (price.usd !== null && price.usd > 0) return price.usd;
     }
     return DEFAULT_COST_PER_CALL[set];
   }

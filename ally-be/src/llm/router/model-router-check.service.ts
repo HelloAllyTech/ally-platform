@@ -65,6 +65,9 @@ export class ModelRouterCheckService implements OnModuleInit {
     scheduledTaskRegistry.register('hourly', 'model-call-failure-rate', () =>
       this.checkFailures().then(() => undefined),
     );
+    scheduledTaskRegistry.register('hourly', 'model-call-unpriced', () =>
+      this.checkUnpriced().then(() => undefined),
+    );
     scheduledTaskRegistry.register(
       'hourly',
       'model-router-strict-providers',
@@ -143,6 +146,38 @@ export class ModelRouterCheckService implements OnModuleInit {
       );
     }
     return failing;
+  }
+
+  /**
+   * RO1 E (M12-9): a model call with no price is an alert, never a silent $0. Counts by route and
+   * model for the last hour (completions that answered and used tokens); never a message.
+   */
+  async checkUnpriced(now = new Date()) {
+    const rows: Array<{ route: string; model: string | null; calls: string }> =
+      await this.dataSource
+        .query(
+          `SELECT route, coalesce(model_served, model_requested) AS model, count(*) AS calls
+             FROM model_calls
+            WHERE occurred_at > now() - interval '1 hour'
+              AND kind = 'completion' AND ok AND cost_micros IS NULL
+              AND input_tokens + output_tokens > 0
+            GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 20`,
+        )
+        .catch(() => []);
+    if (rows.length) {
+      this.alert(
+        'model-call-unpriced',
+        'Model calls with no price',
+        rows
+          .map(
+            (row) =>
+              `${row.model ?? 'unknown model'} via ${row.route}: ${Number(row.calls)} calls`,
+          )
+          .join('; '),
+        now,
+      );
+    }
+    return rows;
   }
 
   /**

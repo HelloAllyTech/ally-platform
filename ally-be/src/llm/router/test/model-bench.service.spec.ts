@@ -1,3 +1,4 @@
+import { priceModelCall } from '../../util/call-price.util';
 import { CopilotEvalService } from 'src/assistant-copilot/eval/service/copilot-eval.service';
 import { CheckupService } from 'src/bot-draft/checkup/checkup.service';
 import { CrisisSuiteService } from 'src/bot-draft/checkup/crisis-suite.service';
@@ -11,7 +12,9 @@ const CRISIS_JOB = 'whatsapp-crisis-classify';
 const ANSWER_JOB = 'whatsapp-agent-step';
 
 /** An in-memory `model_bench_runs` and just enough SQL for the service. */
-const fakeDataSource = (opts: { answerCases?: number } = {}) => {
+const fakeDataSource = (
+  opts: { answerCases?: number; usual?: Record<string, unknown> } = {},
+) => {
   const rows = new Map<string, any>();
   let n = 0;
   const repo = {
@@ -45,6 +48,9 @@ const fakeDataSource = (opts: { answerCases?: number } = {}) => {
       }));
     }
     if (sql.includes('avg(cost_micros)')) return [{ micros: null }];
+    // RO1 E: the set's usual model, tokens and routed fallback share.
+    if (sql.includes('avg(input_tokens)'))
+      return opts.usual ? [opts.usual] : [];
     if (sql.includes('FROM model_calls')) return [];
     const row = rows.get(params[0]);
     if (!row) return [];
@@ -73,6 +79,7 @@ const build = (
     key?: boolean;
     answerCases?: number;
     crisis?: (language: string) => any;
+    usual?: Record<string, unknown>;
   } = {},
 ) => {
   const db = fakeDataSource(opts);
@@ -200,6 +207,37 @@ describe('ModelBenchService (MESH1 test bench)', () => {
     );
     expect(auto.calls).toBe(40);
     expect(auto.upToUsd).toBeGreaterThan(auto.costUsd);
+  });
+
+  it('prices the estimate as the call log will, and counts the fallback calls (RO1 E)', async () => {
+    const usual = {
+      input: 2000,
+      output: 300,
+      model: 'gpt-5.4-mini',
+      routed: 10,
+      fallbacks: 10,
+    };
+    const { service } = build({ key: true, answerCases: 5, usual });
+    const perCall = priceModelCall({
+      model: 'gpt-5.4-mini',
+      inputTokens: 2000,
+      outputTokens: 300,
+    }).usd!;
+    expect(perCall).toBeGreaterThan(0);
+    const direct = await service.estimate(
+      config({ sets: ['answers'], candidates: ['direct'] }),
+    );
+    expect(direct.calls).toBe(20);
+    expect(direct.fallbackCalls).toBe(0);
+    expect(direct.bySet.answers.costUsd).toBeCloseTo(20 * perCall, 6);
+    // M12-10: every routed call failed over, so a routed run makes twice the calls.
+    const routed = await service.estimate(
+      config({ sets: ['answers'], candidates: ['openrouter-standard'] }),
+    );
+    expect(routed.calls).toBe(40);
+    expect(routed.fallbackCalls).toBe(20);
+    expect(routed.bySet.answers.costUsd).toBeCloseTo(40 * perCall, 6);
+    expect(routed.upToUsd).toBeGreaterThanOrEqual(routed.costUsd);
   });
 
   it('starts nothing until the cost is confirmed', async () => {
