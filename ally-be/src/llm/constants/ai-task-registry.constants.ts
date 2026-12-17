@@ -71,6 +71,8 @@ export type AiTaskProvider =
   | 'deepgram'
   /** Sarvam AI speech (Indic TTS/STT). */
   | 'sarvam'
+  /** 12-17: called through OpenRouter (a decision model, or an OpenRouter catalog row). */
+  | 'openrouter'
   | 'multiple'
   | 'resolved';
 
@@ -97,6 +99,11 @@ export enum AiTaskKind {
    * SPEECH.
    */
   VIDEO = 'video',
+  /**
+   * 12-17: a decision model (System One, e.g. TypeSafe Jev): typed questions about a
+   * text in (yes/no, pick one, score), probabilities out. No prose, so no prompt.
+   */
+  DECISION = 'decision',
 }
 
 export interface AiTaskEntry {
@@ -2669,6 +2676,26 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
       "Settings › Models (12-17): ally-be sends each role the Hub drafter (or the role prompt's model) with its backup and prices; ally-ai's own list only when ally-be sends none",
+  },
+  {
+    id: 'product-hub-generator-decisions',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'Each weekly Hub agent run (or Run now), after the namer groups the notes into themes, and per finished draft',
+    detail:
+      'Two decision-model checks in the grouping step (12-17, ally-ai app/core/product_hub/generator/decisions.py), ' +
+      "one request per grouped note: is this note evidence of its theme's problem (a note that is not comes out " +
+      'of the theme), and is it a bug, something to build or a question (a theme that is mostly bugs is not ' +
+      'drafted: bugs go to Bug Hunter). And in the reviewer, for each finished draft: does it ask for the same ' +
+      'change as each open Opportunity, every one asked, 32 to a request (a draft is dropped as a duplicate on ' +
+      'that, not on embedding similarity). Through OpenRouter at the Standard privacy level, on text the privacy ' +
+      'fence already cleaned; charged to the run guard. A failed call skips the check, never the run.',
+    kind: AiTaskKind.DECISION,
+    provider: 'openrouter',
+    defaultModel: 'jev-latest',
+    configuredBy:
+      'DEFAULT_DECISION_MODEL in ally-ai app/core/llm/decision.py (OpenRouter answers as typesafe/jev-<version>)',
   },
   {
     id: 'product-hub-generator-web',

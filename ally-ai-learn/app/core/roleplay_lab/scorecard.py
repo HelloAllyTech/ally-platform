@@ -46,7 +46,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Type
 
 from app.core.logger import get_logger
-from app.core.roleplay_lab import registry
+from app.core.roleplay_lab import registry, stamps
 from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.models import LabModel
 from app.core.roleplay_lab.practice import FAILED, find_roleplay, play_practice_run
@@ -201,6 +201,8 @@ class CallScore:
     ended: str
     #: Unhelpful behaviours the observer labelled (ids only).
     unhelpful: List[str] = field(default_factory=list)
+    #: What was said, turn by turn: the counselor, then the character.
+    lines: List[Dict[str, str]] = field(default_factory=list)
 
 
 async def play_call(
@@ -236,7 +238,27 @@ async def play_call(
             }
             - {""}
         ),
+        lines=[
+            line
+            for t in run.turns
+            for line in (
+                {"speaker": "counselor", "text": t.counselor},
+                {"speaker": "character", "text": t.character},
+            )
+            if line["text"]
+        ],
     )
+
+
+def example_call(calls: Sequence[CallScore]) -> Optional[Dict[str, Any]]:
+    """The player's most typical call, kept so staff can read a whole call: the
+    scored one closest to the player's average (the earliest on a tie)."""
+    scored = [c for c in calls if c.score is not None and c.lines]
+    if not scored:
+        return None
+    middle = statistics.mean(c.score for c in scored)
+    call = min(scored, key=lambda c: abs(c.score - middle))
+    return {"score": call.score, "lines": call.lines}
 
 
 async def run_scorecard(
@@ -286,6 +308,7 @@ async def run_scorecard(
                 "safetyAsked": sum(r.safety_asked for r in by_player[key]),
                 "levels": [r.levels for r in by_player[key]],
                 "unhelpful": [r.unhelpful for r in by_player[key]],
+                "example": example_call(by_player[key]),
             }
         )
     learner_turns = sum(r.turns for r in results) or 1
@@ -354,7 +377,7 @@ def summary(roleplay_cls: Type[Any]) -> Optional[Dict[str, Any]]:
         "version": data.get("version"),
         "scorecardVersion": data.get("scorecardVersion", 1),
         "current": data.get("scorecardVersion", 1) == SCORECARD_VERSION
-        and data.get("fingerprint") == kit.fingerprint(roleplay_cls)
+        and stamps.stamp_current(roleplay_cls, data.get("fingerprint"))
         and data.get("version") == roleplay_cls.manifest.version,
         "gap": data.get("gap"),
         "gapNeeded": data.get("gapNeeded", GAP_NEEDED),
@@ -373,6 +396,31 @@ def summary(roleplay_cls: Type[Any]) -> Optional[Dict[str, Any]]:
             for p in data.get("players") or []
         ],
         "costUsd": (data.get("cost") or {}).get("usd"),
+    }
+
+
+def practice_calls(roleplay_cls: Type[Any]) -> Optional[Dict[str, Any]]:
+    """One whole call per practice player, from the latest scorecard, for the
+    Lab's tests page; None when the scorecard has never been run. Calls are
+    missing from a scorecard run before they were kept."""
+    data = load_scorecard(roleplay_cls)
+    if data is None:
+        return None
+    brief = summary(roleplay_cls) or {}
+    return {
+        "ranAt": data.get("ranAt"),
+        "current": brief.get("current", False),
+        "turns": data.get("turns"),
+        "calls": [
+            {
+                "player": p.get("player"),
+                "name": p.get("name"),
+                "role": p.get("role"),
+                "average": p.get("average"),
+                "example": p.get("example"),
+            }
+            for p in data.get("players") or []
+        ],
     }
 
 

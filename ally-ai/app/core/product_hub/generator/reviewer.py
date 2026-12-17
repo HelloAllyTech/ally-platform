@@ -11,7 +11,9 @@ Code checks first (rule 3), and a draft that fails any is dropped without a mode
 - every question has 2 to 4 proposed answers and at least one named person;
 - not a theme it already proposed (its draft waits with the product owner, or became
   an Opportunity);
-- not a duplicate of an open or accepted Opportunity; like a rejected one (an
+- not a duplicate of an open or accepted Opportunity (the decision model, asked
+  about every one, says the same change: decisions.SAME_CHANGE_MIN); like a
+  rejected one (an
   Opportunity, or a draft the product owner rejected) only with a signal from a
   source the rejected one did not use.
 
@@ -31,6 +33,11 @@ from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from app.core.product_hub.generator.decisions import (
+    SAME_CHANGE_MIN,
+    SAME_CHANGE_SHOWN,
+    same_change,
+)
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.signals import (
@@ -41,10 +48,6 @@ from app.core.product_hub.generator.signals import (
     sentences,
 )
 from app.core.product_hub.generator.state import SubagentState
-
-#: A draft this close to an Opportunity is the same problem (calibrated on the
-#: planted weeks, see the G1 notes).
-DUPLICATE_SIM = 0.85
 
 REVIEW_SCHEMA: Dict[str, Any] = {
     "type": "object",
@@ -121,8 +124,11 @@ def code_checks(
             return f"question without 2 to 4 proposed answers: {q['text'][:60]!r}"
         if not q.get("recipients"):
             return f"question with no one to ask: {q['text'][:60]!r}"
-    for o in draft.get("similar") or []:
-        if o["similarity"] < DUPLICATE_SIM:
+    for o in draft.get("duplicates") or []:
+        # The decision model's P(same change) against every open Opportunity, never
+        # cosine (12-17: unrelated pairs reached 0.86, true duplicates ranked 6th to
+        # 39th). Without an answer the reviewer model's not_duplicate judges alone.
+        if o["sameChange"] < SAME_CHANGE_MIN:
             continue
         rejected = bool(o.get("rejectedFeedback")) or str(
             o.get("stage") or ""
@@ -153,6 +159,36 @@ def code_checks(
                 "new source"
             )
     return None
+
+
+async def duplicates_of(
+    run: HubRun, key: str, draft: Dict[str, Any]
+) -> List[Dict[str, Any]]:
+    """The open Opportunities the decision model calls possibly the same change as
+    this finished draft (its title and summary), most likely first; [] when the
+    check could not run."""
+    opps = run.request.opportunities
+    ps = await same_change(
+        run,
+        key,
+        f"{draft.get('title') or ''}. {draft.get('summary') or ''}",
+        [(o.title, o.problem) for o in opps],
+    )
+    if ps is None:
+        return []
+    found = [
+        {
+            "code": o.code,
+            "title": o.title,
+            "problem": o.problem[:400],
+            "stage": o.stage,
+            "rejectedFeedback": o.rejected_feedback,
+            "sameChange": round(p, 3),
+        }
+        for o, p in zip(opps, ps)
+        if p >= SAME_CHANGE_SHOWN
+    ]
+    return sorted(found, key=lambda o: -o["sameChange"])
 
 
 def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
@@ -195,6 +231,8 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             if remembered.get("status") == "drafted"
             else None
         )
+        if req.decision_checks and req.opportunities and not proposed:
+            draft = {**draft, "duplicates": await duplicates_of(run, key, draft)}
         reason = code_checks(
             run,
             draft,
@@ -229,7 +267,8 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 }
                 for s in draft["signals"]
             ],
-            "similarOpportunities": draft.get("similar") or [],
+            "similarOpportunities": (draft.get("duplicates") or [])
+            + (draft.get("similar") or []),
             "rejectedBefore": (
                 {
                     "title": remembered.get("title"),

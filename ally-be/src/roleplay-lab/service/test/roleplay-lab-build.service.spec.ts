@@ -7,10 +7,13 @@ import {
 import { AiUpstreamError } from 'src/ai/exception/ai-upstream.exception';
 import { RoleplayLabBuildStatus } from '../../entity/roleplay-lab-build.entity';
 import { RoleplayLabBundleStatus } from '../../entity/roleplay-lab-bundle.entity';
+import { RoleplayLabReviewStatus } from '../../entity/roleplay-lab-review.entity';
 import {
   nextCode,
   personName,
+  BUILDER_ON_TIMEOUT_MS,
   RoleplayLabBuildService,
+  sentBackMessage,
 } from '../roleplay-lab-build.service';
 
 const user = { id: 7, username: 'ankita@helloally.ai', tenantId: 't1' };
@@ -62,12 +65,28 @@ const setup = () => {
   };
   const bundles = {
     find: jest.fn().mockResolvedValue([]),
+    findOne: jest.fn().mockResolvedValue(null),
     update: jest.fn(),
     insert: jest.fn(),
   };
+  const latest = { getMany: jest.fn().mockResolvedValue([]) };
+  const query: Record<string, jest.Mock> = {};
+  for (const step of ['select', 'where', 'orderBy']) {
+    query[step] = jest.fn(() => ({ ...query, ...latest }));
+  }
+  const reviews = {
+    create: jest.fn((row) => ({ id: 'review-1', ...row })),
+    insert: jest.fn(),
+    createQueryBuilder: jest.fn(() => ({ ...query, ...latest })),
+  };
+  builds.update.mockResolvedValue({ affected: 1 });
   const manager = {
     getRepository: jest.fn((entity: { name: string }) =>
-      entity.name === 'RoleplayLabBundle' ? bundles : builds,
+      entity.name === 'RoleplayLabBundle'
+        ? bundles
+        : entity.name === 'RoleplayLabReview'
+          ? reviews
+          : builds,
     ),
   };
   const dataSource = {
@@ -79,8 +98,9 @@ const setup = () => {
     dataSource as never,
     builds as never,
     bundles as never,
+    reviews as never,
   );
-  return { ai, lab, builds, bundles, service };
+  return { ai, lab, builds, bundles, reviews, latest, manager, service };
 };
 
 const upstream = (status?: number) =>
@@ -124,17 +144,26 @@ describe('RoleplayLabBuildService', () => {
     ]);
   });
 
-  it('says the builder is off only when the builder says so', async () => {
+  it('asks the builder only whether it is on, briefly, and lists builds anyway', async () => {
     const { ai, builds, service } = setup();
     builds.find.mockResolvedValue([]);
-    ai.roleplayLabBuilds.mockResolvedValueOnce({ builds: [] });
+    ai.roleplayLabBuilds.mockResolvedValueOnce({ on: true });
     expect(await service.list()).toEqual({ builds: [], builderOn: true });
+    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith(
+      '/on',
+      'get',
+      undefined,
+      BUILDER_ON_TIMEOUT_MS,
+    );
+    expect(BUILDER_ON_TIMEOUT_MS).toBeLessThanOrEqual(5_000);
     ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(404));
     expect((await service.list()).builderOn).toBe(false);
-    // Unreachable is not off: it may be restarting.
+    // No answer in time is not off: it may be restarting. The list still comes.
+    builds.find.mockResolvedValue([openRow()]);
     ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(502));
-    expect((await service.list()).builderOn).toBe(true);
-    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith('', 'get');
+    const listed = await service.list();
+    expect(listed.builderOn).toBeNull();
+    expect(listed.builds).toHaveLength(1);
   });
 
   it('forgets a build the builder could not start', async () => {
@@ -184,15 +213,80 @@ describe('RoleplayLabBuildService', () => {
     });
   });
 
-  it('publishes the next version and retires the one before', async () => {
-    const { ai, bundles, builds, service } = setup();
-    ai.roleplayLabBuilds.mockResolvedValue(packed());
-    bundles.find.mockResolvedValue([{ version: 2, code: 'LAB-012' }]);
-    await expect(service.publish(user, 'abcd1234')).resolves.toEqual({
-      roleplayId: 'jayanthi-after-loss',
+  it('sends a build for review with its files frozen, and closes its chat', async () => {
+    const { ai, builds, reviews, service } = setup();
+    ai.roleplayLabBuilds.mockImplementation(async (path: string) =>
+      path.endsWith('/package')
+        ? packed()
+        : { costUsd: 12.5, progress: { title: 'Jayanthi, after the loss' } },
+    );
+    await expect(service.submit(user, 'abcd1234')).resolves.toEqual({
+      reviewId: 'review-1',
       code: 'LAB-012',
-      version: 3,
+      roleplayId: 'jayanthi-after-loss',
     });
+    expect(builds.update).toHaveBeenCalledWith(
+      { id: 'abcd1234', status: RoleplayLabBuildStatus.OPEN },
+      {
+        status: RoleplayLabBuildStatus.IN_REVIEW,
+        roleplayId: 'jayanthi-after-loss',
+      },
+    );
+    expect(reviews.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        buildId: 'abcd1234',
+        title: 'Jayanthi, after the loss',
+        status: RoleplayLabReviewStatus.WAITING,
+        files: { 'roleplay.py': { text: 'x' } },
+        sha256: 'f'.repeat(64),
+        costUsd: '12.5',
+        submittedByUserId: 7,
+      }),
+    );
+    builds.findOne.mockResolvedValue(
+      openRow({ status: RoleplayLabBuildStatus.IN_REVIEW }),
+    );
+    await expect(service.say(user, 'abcd1234', 'hi')).rejects.toThrow(
+      /waiting for review/,
+    );
+  });
+
+  it('refuses to send what the builder will not vouch for', async () => {
+    const cases: [Record<string, unknown>, unknown][] = [
+      [
+        { ok: false, problems: ['The check has not passed.'] },
+        BadRequestException,
+      ],
+      [{ code: 'LAB-099' }, BadRequestException],
+      [{ sizeBytes: 5 * 1024 * 1024 }, BadRequestException],
+      [{ roleplayId: 'priya-exam-anxiety' }, ConflictException],
+    ];
+    for (const [over, error] of cases) {
+      const { ai, reviews, service } = setup();
+      ai.roleplayLabBuilds.mockResolvedValue(packed(over));
+      await expect(service.submit(user, 'abcd1234')).rejects.toBeInstanceOf(
+        error,
+      );
+      expect(reviews.insert).not.toHaveBeenCalled();
+    }
+    const { ai, bundles, reviews, service } = setup();
+    ai.roleplayLabBuilds.mockResolvedValue(packed());
+    bundles.findOne.mockResolvedValue({ version: 1, code: 'LAB-003' });
+    await expect(service.submit(user, 'abcd1234')).rejects.toThrow(
+      /already published as LAB-003/,
+    );
+    expect(reviews.insert).not.toHaveBeenCalled();
+  });
+
+  it('publishes the next version and retires the one before', async () => {
+    const { bundles, builds, manager, service } = setup();
+    bundles.find.mockResolvedValue([{ version: 2, code: 'LAB-012' }]);
+    const { ok, problems, ...roleplay } = packed();
+    void ok;
+    void problems;
+    await expect(
+      service.publishPacked(manager as never, 7, 'abcd1234', roleplay as never),
+    ).resolves.toBe(3);
     expect(bundles.update).toHaveBeenCalledWith(
       {
         roleplayId: 'jayanthi-after-loss',
@@ -215,41 +309,55 @@ describe('RoleplayLabBuildService', () => {
         roleplayId: 'jayanthi-after-loss',
       },
     );
-  });
-
-  it('refuses to publish what the builder will not vouch for', async () => {
-    const cases: [Record<string, unknown>, unknown][] = [
-      [
-        { ok: false, problems: ['The check has not passed.'] },
-        BadRequestException,
-      ],
-      [{ code: 'LAB-099' }, BadRequestException],
-      [{ sizeBytes: 5 * 1024 * 1024 }, BadRequestException],
-      [{ roleplayId: 'priya-exam-anxiety' }, ConflictException],
-    ];
-    for (const [over, error] of cases) {
-      const { ai, bundles, service } = setup();
-      ai.roleplayLabBuilds.mockResolvedValue(packed(over));
-      await expect(service.publish(user, 'abcd1234')).rejects.toBeInstanceOf(
-        error,
-      );
-      expect(bundles.insert).not.toHaveBeenCalled();
-    }
-  });
-
-  it('will not publish over another code, nor change a published build', async () => {
-    const { ai, bundles, builds, service } = setup();
-    ai.roleplayLabBuilds.mockResolvedValue(packed());
     bundles.find.mockResolvedValue([{ version: 1, code: 'LAB-003' }]);
-    await expect(service.publish(user, 'abcd1234')).rejects.toBeInstanceOf(
-      ConflictException,
+    await expect(
+      service.publishPacked(manager as never, 7, 'abcd1234', roleplay as never),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('reopens a build sent back and passes the reason to its agent', async () => {
+    const { ai, builds, service } = setup();
+    await expect(
+      service.sendBack('abcd1234', user, 'She opens up far too early.'),
+    ).resolves.toBe(true);
+    expect(builds.update).toHaveBeenCalledWith(
+      { id: 'abcd1234', status: RoleplayLabBuildStatus.IN_REVIEW },
+      { status: RoleplayLabBuildStatus.OPEN },
     );
-    builds.findOne.mockResolvedValue(
-      openRow({ status: RoleplayLabBuildStatus.PUBLISHED }),
+    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith(
+      '/abcd1234/messages',
+      'post',
+      {
+        text: sentBackMessage('ankita', 'She opens up far too early.'),
+        person: 'ankita',
+      },
     );
-    await expect(service.say(user, 'abcd1234', 'hi')).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    ai.roleplayLabBuilds.mockRejectedValue(upstream(409));
+    await expect(
+      service.sendBack('abcd1234', user, 'She opens up far too early.'),
+    ).resolves.toBe(false);
+  });
+
+  it('shows each build its latest review', async () => {
+    const { builds: rows, latest, service } = setup();
+    rows.find.mockResolvedValue([openRow()]);
+    latest.getMany.mockResolvedValue([
+      {
+        id: 'r2',
+        buildId: 'abcd1234',
+        status: RoleplayLabReviewStatus.REJECTED,
+        reason: 'Too polished.',
+        decidedBy: 'ankita@helloally.ai',
+        decidedAt: new Date('2026-12-17T10:00:00Z'),
+      },
+      { id: 'r1', buildId: 'abcd1234', status: 'approved' },
+    ]);
+    const { builds } = await service.list();
+    expect(builds[0].review).toMatchObject({
+      id: 'r2',
+      status: 'rejected',
+      reason: 'Too polished.',
+    });
   });
 
   it('never sends an id that is not a build’s', async () => {

@@ -328,7 +328,9 @@ def test_the_builder_is_told_to_work_quickly():
     assert "re-run only the cases that failed, with --case <id>" in text
     # The style check never gates the real one.
     assert "Never chain the pre-check or the case runs after `make lint`" in text
-    assert builds.settings.ROLEPLAY_LAB_BUILD_CASE_CONCURRENT == 12
+    # The default; a server may tune it (a shared one plays fewer at once).
+    default = type(builds.settings).model_fields["ROLEPLAY_LAB_BUILD_CASE_CONCURRENT"]
+    assert default.default == 12
 
 
 def test_the_agents_commands_may_run_as_long_as_a_case_run():
@@ -411,3 +413,24 @@ def test_it_says_what_the_running_command_is_doing():
     assert builds.running([tool("python -m x.devtools.precheck LAB-015")]) == "precheck"
     assert builds.running([tool("make lint")]) is None
     assert builds.running([tool("x.case_runner", status="completed")]) is None
+
+
+def test_asking_whether_the_builder_is_on_reads_no_build(monkeypatch):
+    """The Build tab's list asks only this: it must answer at once, whatever
+    the builds, and 404 while the builder is off."""
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[verify_api_key] = lambda: None
+    client = TestClient(app)
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDER_ENABLED", True)
+    monkeypatch.setattr(builds, "start_housekeeping", lambda: None)
+
+    def no_reading(*args, **kwargs):
+        raise AssertionError("the on check must not read any build")
+
+    monkeypatch.setattr(builds, "list_builds", no_reading)
+    monkeypatch.setattr(builds, "get", no_reading)
+    response = client.get("/roleplay-lab/builds/on")
+    assert response.status_code == 200 and response.json() == {"on": True}
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDER_ENABLED", False)
+    assert client.get("/roleplay-lab/builds/on").status_code == 404

@@ -18,6 +18,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { REASON_MAX, REASON_MIN } from '../service/roleplay-lab-review.service';
 import {
   ROLEPLAY_LAB_CODE_PATTERN,
   ROLEPLAY_LAB_LIMITS,
@@ -258,4 +259,25 @@ export class SendRoleplayLabBuildMessageDto {
   @MinLength(1)
   @MaxLength(8000)
   text!: string;
+}
+
+/** POST /v1/roleplay-lab/reviews/:id/reject. */
+export class RejectRoleplayLabReviewDto {
+  @ApiProperty({
+    example:
+      'She opens up about the loan far too early; keep it back until trust is earned.',
+  })
+  @IsString()
+  @MinLength(REASON_MIN)
+  @MaxLength(REASON_MAX)
+  reason!: string;
+
+  @ApiPropertyOptional({
+    example: 'opened_too_fast',
+    description: 'The kind of problem (FAILURE_KINDS); "other" when left out',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  kind?: string;
 }

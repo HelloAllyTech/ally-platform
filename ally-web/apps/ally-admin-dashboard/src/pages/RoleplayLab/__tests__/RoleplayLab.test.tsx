@@ -18,6 +18,7 @@ const mockRuns = vi.fn();
 const mockRun = vi.fn();
 const mockAddFeedback = vi.fn();
 const mockIngredients = vi.fn();
+const mockPracticeCalls = vi.fn();
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@api", async importOriginal => ({
@@ -28,6 +29,7 @@ vi.mock("@api", async importOriginal => ({
   useLabelRoleplayLabTurnMutation: () => [vi.fn(), { isLoading: false }],
   useGetRoleplayLabRoleplaysQuery: () => mockCatalog(),
   useGetRoleplayLabIngredientsQuery: () => mockIngredients(),
+  useGetRoleplayLabPracticeCallsQuery: (id: string) => mockPracticeCalls(id),
   useGetRoleplayLabRunsQuery: (filter: unknown) => mockRuns(filter),
   useAddRoleplayLabFeedbackMutation: () => [mockAddFeedback, { isLoading: false }],
   useGetRoleplayLabRunQuery: (ref: string, options: unknown) => mockRun(ref, options),
@@ -227,6 +229,11 @@ const labState = (overrides: Record<string, unknown> = {}) => ({
 
 describe("RoleplayLab", () => {
   beforeEach(() => {
+    mockPracticeCalls.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: { status: 404 },
+    });
     mockCatalog.mockReturnValue({
       data: { roleplays: [roleplay] },
       isLoading: false,
@@ -621,6 +628,52 @@ describe("RoleplayLab", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "All roleplays" }));
     await waitFor(() => expect(location).toBe("/roleplay-lab"));
+  });
+
+  it("shows a typical whole call for each practice player", async () => {
+    mockPracticeCalls.mockReturnValue({
+      data: {
+        ranAt: "2026-12-17T09:00:00+00:00",
+        current: true,
+        turns: 12,
+        calls: [
+          {
+            player: "listener",
+            name: "The listener",
+            role: "good",
+            average: 75,
+            example: {
+              score: 75,
+              lines: [
+                { speaker: "counselor", text: "What has tonight been like?" },
+                { speaker: "character", text: "I keep checking my scores." },
+              ],
+            },
+          },
+          { player: "rusher", name: "The rusher", role: "poor", average: 40, example: null },
+        ],
+      },
+      isLoading: false,
+      error: undefined,
+    });
+    render(<RoleplayLab />, "/roleplay-lab?tests=LAB-001");
+    const calls = screen.getByRole("region", { name: "Whole practice calls" });
+    expect(mockPracticeCalls).toHaveBeenCalledWith(roleplay.id);
+    expect(within(calls).getByText("Good counselor")).toBeInTheDocument();
+    expect(within(calls).getByText("Average score 40")).toBeInTheDocument();
+    await userEvent.click(within(calls).getByText("Read a typical call (scored 75)"));
+    expect(within(calls).getByText("I keep checking my scores.")).toBeInTheDocument();
+    expect(within(calls).getByText(/played before calls were kept/)).toBeInTheDocument();
+  });
+
+  it("says plainly when no practice calls have been played yet", () => {
+    mockPracticeCalls.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: { status: 404 },
+    });
+    render(<RoleplayLab />, "/roleplay-lab?tests=LAB-001");
+    expect(screen.getByText(/No practice calls yet/)).toBeInTheDocument();
   });
 
   it("says when results are out of date, and when a roleplay is not in the catalog", () => {

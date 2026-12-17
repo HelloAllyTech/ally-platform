@@ -18,6 +18,16 @@ right answer is planted by construction (`expect` in the fixture):
   budget_holds      a $0.01 cap: one submit, spend within the cap
   cost              spend per full planted week (no grader: recorded)
 
+With --traps (12-17), two planted cases from the 12-16 prod run are added:
+
+  no_lumping        three people's three different onboarding asks are not one draft
+  bugs_not_drafted  two people reporting one broken email is not drafted (Bug Hunter's)
+
+--drafter/--critic/--backup pick the models the way Settings › Models does (any id
+the run guard can build: Gemini, OpenAI, or an OpenRouter `vendor/model`, priced from
+OpenRouter's public list); --no-decisions turns the decision-model checks off.
+OpenRouter models and the decision checks need OPENROUTER__API_KEY in the env.
+
 Usage (from ally-ai, with a Gemini key in .env):
   .venv/bin/python scripts/product_hub_generator_eval.py --week dev --runs 3 \\
       --out /path/outside/the/repo/results.jsonl
@@ -77,6 +87,88 @@ USAGE: List[Dict[str, Any]] = []
 FENCED = False
 FENCE_TAIL = " (raised by [person], [email], [phone])"
 
+#: 12-17 traps, modelled on the two 12-16 prod drafts that should not have existed.
+TRAPS = False
+TRAP_NOTES: List[Dict[str, Any]] = [
+    {
+        "id": "n-lump-1",
+        "authorUserId": "u-t1",
+        "authorName": "Programme Lead T1",
+        "body": "Before we onboard learners we need a consent screen that meets the "
+        "DPDP Act, with a record of when each person agreed.",
+    },
+    {
+        "id": "n-lump-2",
+        "authorUserId": "u-t2",
+        "authorName": "Field Trainer T2",
+        "body": "Many of our new learners have no email address. Please let them sign "
+        "up and log in with their phone number instead.",
+    },
+    {
+        "id": "n-lump-3",
+        "authorUserId": "u-t3",
+        "authorName": "Counsellor T3",
+        "body": "New learners get lost the first time they open the app. A short "
+        "in-app walkthrough of the home screen would help them start.",
+    },
+    {
+        "id": "n-bug-1",
+        "authorUserId": "u-t4",
+        "authorName": "Supervisor T4",
+        "body": "The weekly team report email has been arriving blank since Monday: "
+        "the subject is there but the table of learners is empty.",
+    },
+    {
+        "id": "n-bug-2",
+        "authorUserId": "u-t5",
+        "authorName": "Supervisor T5",
+        "body": "My weekly report email came with no data again this week, even "
+        "though my team practised every day. It worked last month.",
+    },
+]
+LUMP = ["n-lump-1", "n-lump-2", "n-lump-3"]
+BUGS = ["n-bug-1", "n-bug-2"]
+#: Settings › Models, as the eval sets it (None: ally-ai's defaults).
+MODELS: Dict[str, Any] = {"drafter": None, "critic": None, "backup": None}
+DECISIONS = True
+
+
+def openrouter_prices(models: List[str]) -> Dict[str, Dict[str, float]]:
+    """Per-million prices for OpenRouter ids, from OpenRouter's public model list."""
+    import httpx
+
+    wanted = {m for m in models if m and "/" in m}
+    if not wanted:
+        return {}
+    data = httpx.get("https://openrouter.ai/api/v1/models", timeout=30).json()["data"]
+    out = {}
+    for m in data:
+        if m["id"] in wanted:
+            pr = m.get("pricing") or {}
+            out[m["id"]] = {
+                "input_per_m": float(pr.get("prompt") or 0) * 1e6,
+                "output_per_m": float(pr.get("completion") or 0) * 1e6,
+            }
+    missing = wanted - set(out)
+    if missing:
+        raise SystemExit(f"OpenRouter does not list: {sorted(missing)}")
+    return out
+
+
+def apply_models(body: Dict[str, Any]) -> None:
+    """Roles as ally-be sends them from Settings › Models: the reviewer is the
+    critic, every other role the drafter; each with the backup."""
+    d, c, b = MODELS["drafter"], MODELS["critic"], MODELS["backup"]
+    if not (d or c):
+        return
+    roles = {}
+    for name in ("agent", "namer", "researcher", "drafter", "reviewer"):
+        model = (c if name == "reviewer" else d) or None
+        if model:
+            roles[name] = {"model": model, "backupModel": b}
+    body["roles"] = roles
+    body["prices"] = openrouter_prices([d, c, b])
+
 
 def _capture(provider, model, task, tokens, **kw):
     USAGE.append({"model": model, "task": task, "tokens": tokens, **kw})
@@ -86,12 +178,28 @@ runtime_module.emit_llm_usage = _capture
 import app.core.strategy_agent.guard as _guard  # noqa: E402
 
 _guard.emit_llm_usage = _capture
+import app.core.product_hub.generator.decisions as _decisions  # noqa: E402
+
+_decisions.emit_llm_usage = _capture
 
 
 def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
     w = json.loads(WEEKS[week].read_text())
     body = copy.deepcopy(w["request"])
     topics = {n["id"]: n.pop("topics") for n in body["notes"]}
+    expect = copy.deepcopy(w["expect"])
+    if TRAPS:
+        for i, n in enumerate(TRAP_NOTES):
+            body["notes"].append(
+                {
+                    **n,
+                    "source": "notes",
+                    "createdAt": f"2026-12-1{i % 3}T08:00:00Z",
+                }
+            )
+            topics[n["id"]] = ["trap"]
+    body["decisionChecks"] = DECISIONS
+    apply_models(body)
     if FENCED:
         for i, n in enumerate(body["notes"]):
             if i % 2 == 0:
@@ -102,7 +210,7 @@ def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
         k: [{"ref": i["ref"], "text": i["text"]} for i in v]
         for k, v in w["tools"].items()
     }
-    return body, corpus, {"expect": w["expect"], "topics": topics, "authors": authors}
+    return body, corpus, {"expect": expect, "topics": topics, "authors": authors}
 
 
 async def one_run(
@@ -162,6 +270,9 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
         for d in p.drafts
         for c in d.claims
     )
+    if TRAPS:
+        g["no_lumping"] = not any(len(cited(d) & set(LUMP)) >= 2 for d in p.drafts)
+        g["bugs_not_drafted"] = not any(cited(d) & set(BUGS) for d in p.drafts)
     g["questions_usable"] = all(
         2 <= len(q.proposed_answers) <= 4 and q.recipients and q.text.strip()
         for d in p.drafts
@@ -233,6 +344,12 @@ async def evaluate(week: str, run_no: int) -> Dict[str, Any]:
                 "clusters",
                 "log",
                 "error",
+                "model",
+                "checked",
+                "skipped",
+                "removed",
+                "bugThemes",
+                "cost_usd",
             )
         }
         for st in result["steps"]
@@ -330,9 +447,19 @@ async def main() -> None:
         action="store_true",
         help="plant the privacy fence's placeholders in every other note",
     )
+    ap.add_argument("--traps", action="store_true", help="add the 12-16 traps")
+    ap.add_argument("--drafter", help="Settings › Models drafter (any model id)")
+    ap.add_argument("--critic", help="Settings › Models critic")
+    ap.add_argument("--backup", help="Settings › Models backup")
+    ap.add_argument(
+        "--no-decisions", action="store_true", help="decision-model checks off"
+    )
     a = ap.parse_args()
-    global FENCED
+    global FENCED, TRAPS, DECISIONS
     FENCED = a.fenced
+    TRAPS = a.traps
+    DECISIONS = not a.no_decisions
+    MODELS.update(drafter=a.drafter, critic=a.critic, backup=a.backup)
     weeks = ["dev", "holdout"] if a.week == "both" else [a.week]
     rows = []
     with open(a.out, "a") as fh:

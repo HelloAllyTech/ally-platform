@@ -7,7 +7,7 @@ import {
   GENERATOR_TOOLS,
   HUB_AGENT_DEFAULTS,
 } from '../generator/generator.constants';
-import { HubGeneratorService } from '../generator/generator.service';
+import { bounded, HubGeneratorService } from '../generator/generator.service';
 import { HubModelsService } from '../hub-models';
 import type {
   DraftQuestion,
@@ -878,5 +878,24 @@ describe('Hub agent generator (chunk 13g)', () => {
       });
       expect(w.store.drafts[0].state).toBe('rejected');
     });
+  });
+});
+
+describe('Hub agent run report size (12-17)', () => {
+  it('keeps the leading items of a list over its cap, not a bare marker', () => {
+    const themes = Array.from({ length: 300 }, (_, i) => ({
+      themeKey: `theme-${i}`,
+      title: 'x'.repeat(80),
+    }));
+    const kept = bounded(themes, 2000) as typeof themes;
+    expect(Array.isArray(kept)).toBe(true);
+    expect(kept.length).toBeGreaterThan(5);
+    expect(kept[0].themeKey).toBe('theme-0');
+    expect(JSON.stringify(kept).length).toBeLessThanOrEqual(2000);
+  });
+
+  it('passes small values through and marks a big non-list', () => {
+    expect(bounded([{ a: 1 }], 100)).toEqual([{ a: 1 }]);
+    expect(bounded({ big: 'y'.repeat(500) }, 100)).toEqual({ truncated: true });
   });
 });

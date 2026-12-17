@@ -25,7 +25,20 @@ from pydantic import BaseModel, Field
 from app.api.dependencies import verify_api_key
 from app.core.roleplay_lab import builds
 
-router = APIRouter(prefix="/roleplay-lab/builds", tags=["roleplay-lab"])
+
+def _housekeep_from_the_start() -> None:
+    """Housekeeping starts with the service, not with the first request: after
+    a restart it must start again the agents the restart cut off, even if
+    nobody opens the Build tab."""
+    if builds.enabled():
+        builds.start_housekeeping()
+
+
+router = APIRouter(
+    prefix="/roleplay-lab/builds",
+    tags=["roleplay-lab"],
+    on_startup=[_housekeep_from_the_start],
+)
 
 
 def _on() -> None:
@@ -63,6 +76,15 @@ async def list_builds(_: None = Depends(verify_api_key)) -> Dict[str, List[Any]]
     _on()
     found = await run_in_threadpool(builds.list_builds)
     return {"builds": [await run_in_threadpool(builds.summary, b) for b in found]}
+
+
+@router.get("/on")
+async def builder_on(_: None = Depends(verify_api_key)) -> Dict[str, bool]:
+    """Whether the builder is switched on (404 when it is off), with no work
+    per build: ally-be asks this before it shows the Build tab's list, which
+    it keeps itself, so the list never waits on reading every build."""
+    _on()
+    return {"on": True}
 
 
 @router.post("")

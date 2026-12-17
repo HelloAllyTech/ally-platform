@@ -4,6 +4,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
+import { AiUpstreamError } from 'src/ai/exception/ai-upstream.exception';
 import { AiService } from 'src/ai/service/ai.service';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { AppConfigService } from 'src/config/config.service';
@@ -20,6 +21,7 @@ import { RoleplayLabRunVoice } from '../entity/roleplay-lab-run.entity';
 import {
   RoleplayLabDispatchVoice,
   RoleplayLabIngredientCatalog,
+  RoleplayLabPracticeCalls,
   RoleplayLabRoleplay,
   RoleplayLabRoleplayVoice,
   RoleplayLabSession,
@@ -217,6 +219,27 @@ export class RoleplayLabService {
     }
     if (!image) throw new NotFoundException('This roleplay has no portrait.');
     return image;
+  }
+
+  /**
+   * One whole call per practice player from the roleplay's release scorecard;
+   * 404 until its scorecard has been run.
+   */
+  async practiceCalls(roleplayId: string): Promise<RoleplayLabPracticeCalls> {
+    const id = checkedRoleplayId(roleplayId);
+    try {
+      return await this.ai.getRoleplayLabPracticeCalls(id);
+    } catch (error) {
+      if (error instanceof AiUpstreamError && error.upstreamStatus === 404) {
+        throw new NotFoundException(
+          "This roleplay's practice calls haven't been played yet.",
+        );
+      }
+      this.logger.warn(
+        `Roleplay Lab practice calls unavailable for ${id}: ${(error as Error).message}`,
+      );
+      throw new ServiceUnavailableException(WORKER_UNREACHABLE);
+    }
   }
 
   async startSession(

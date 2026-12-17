@@ -1,0 +1,245 @@
+"""Housekeeping keeps a build moving for the person waiting on it: an agent going
+in circles on one failing situation is stopped and must ask what to change, and
+an agent cut off by a restart of the service is started again on its own."""
+
+import time
+
+import pytest
+
+from app.core.roleplay_lab import builds
+
+
+@pytest.fixture
+def store(tmp_path, monkeypatch):
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDS_DIR", str(tmp_path))
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILD_IDLE_STOP_MIN", 0)
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILD_COST_ALERT_USD", 0)
+    sent, aborted = [], []
+    monkeypatch.setattr(
+        builds, "_prompt", lambda build, text, person: sent.append((build.id, text))
+    )
+    monkeypatch.setattr(builds, "abort", lambda build: aborted.append(build.id))
+    monkeypatch.setattr(builds, "working", lambda exclude="": [])
+    return sent, aborted
+
+
+def _build(**over):
+    build = builds.Build(
+        "b1", "Farhan", "ankita@helloally.ai", "1", "/w/b1", session_id="s1", **over
+    )
+    builds._update(build)
+    return build
+
+
+def _looping(monkeypatch, retests, failing=("LAB-021-T07",)):
+    monkeypatch.setattr(builds, "_peek", lambda build: {"busy": True, "messages": []})
+    monkeypatch.setattr(
+        builds, "roleplay_of", lambda build: {"code": "LAB-021", "package": "farhan"}
+    )
+    monkeypatch.setattr(
+        builds,
+        "_tests",
+        lambda build, found: {
+            "failing": [{"id": c} for c in failing],
+            "titles": {"LAB-021-T07": "Summing up his effort makes him feel heard"},
+        },
+    )
+    monkeypatch.setattr(
+        builds.build_activity,
+        "read",
+        lambda messages, now_ms: {"retests": dict(retests)},
+    )
+
+
+def test_an_agent_looping_on_one_situation_is_stopped_and_asks(store, monkeypatch):
+    sent, aborted = store
+    build = _build()
+    _looping(monkeypatch, {"LAB-021-T07": 4})
+    assert builds.look_after(build) == "halted"
+    assert aborted == ["b1"]
+    text = sent[0][1]
+    assert "LAB-021-T07" in text and "Summing up his effort" in text
+    assert "re-ran it 4 times" in text and "ankita" in text
+    assert "change what the situation expects" in text
+    assert builds.get("b1").halted == {"LAB-021-T07": 4}
+
+
+def test_it_is_not_stopped_again_until_it_loops_again(store, monkeypatch):
+    sent, aborted = store
+    build = _build(halted={"LAB-021-T07": 4})
+    _looping(monkeypatch, {"LAB-021-T07": 6})
+    assert builds.look_after(build) is None
+    _looping(monkeypatch, {"LAB-021-T07": 8})
+    assert builds.look_after(builds.get("b1")) == "halted"
+    assert builds.get("b1").halted == {"LAB-021-T07": 8}
+
+
+def test_a_few_tries_or_a_passing_situation_are_left_alone(store, monkeypatch):
+    sent, aborted = store
+    build = _build()
+    _looping(monkeypatch, {"LAB-021-T07": 3})
+    assert builds.look_after(build) is None
+    _looping(monkeypatch, {"LAB-021-T02": 9}, failing=("LAB-021-T07",))
+    assert builds.look_after(build) is None
+    assert sent == [] and aborted == []
+
+
+def test_a_working_agent_cut_off_by_a_restart_carries_on(store, monkeypatch):
+    sent, aborted = store
+    monkeypatch.setattr(builds, "_peek", lambda build: {"busy": True, "messages": []})
+    monkeypatch.setattr(builds, "roleplay_of", lambda build: None)
+    build = _build()
+    builds.look_after(build)
+    assert builds.get("b1").working is True
+    # The service restarts: the agent is gone.
+    monkeypatch.setattr(builds, "_peek", lambda build: None)
+    assert builds.look_after(builds.get("b1")) == "resumed"
+    assert sent == [("b1", builds.RESUME_MESSAGE)]
+    assert len(builds.get("b1").resumes) == 1
+
+
+def test_an_agent_started_again_idle_mid_work_carries_on(store, monkeypatch):
+    """Opening a build starts its agent again after a restart, idle: its last
+    message stopped mid-work, so it is told to carry on."""
+    sent, aborted = store
+    cut_off = [{"info": {"role": "assistant", "finish": None, "error": None}}]
+    monkeypatch.setattr(
+        builds, "_peek", lambda build: {"busy": False, "messages": cut_off}
+    )
+    assert builds.look_after(_build(working=True)) == "resumed"
+    assert sent == [("b1", builds.RESUME_MESSAGE)]
+    # Idle after a finished reply is not mid-work.
+    done = [{"info": {"role": "assistant", "finish": "stop", "error": None}}]
+    monkeypatch.setattr(
+        builds, "_peek", lambda build: {"busy": False, "messages": done}
+    )
+    builds._update(builds.Build(**{**builds.get("b1").__dict__, "resumes": []}))
+    assert builds.look_after(builds.get("b1")) is None
+    assert builds.get("b1").working is False
+
+
+def test_an_agent_that_was_quiet_or_keeps_crashing_is_not_restarted(store, monkeypatch):
+    sent, aborted = store
+    monkeypatch.setattr(builds, "_peek", lambda build: None)
+    assert builds.look_after(_build(working=False)) is None
+    now = time.time()
+    crashing = _build(working=True, resumes=[now - 60, now - 30])
+    assert builds.look_after(crashing) is None
+    assert sent == []
+    # Old restarts no longer count.
+    builds._update(builds.Build(**{**crashing.__dict__, "resumes": [now - 7 * 3600]}))
+    assert builds.look_after(builds.get("b1")) == "resumed"
+
+
+def test_a_resume_waits_while_another_build_works(store, monkeypatch):
+    sent, aborted = store
+    monkeypatch.setattr(builds, "_peek", lambda build: None)
+    monkeypatch.setattr(builds, "working", lambda exclude="": [object()])
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_MAX_WORKING_BUILDS", 1)
+    assert builds.look_after(_build(working=True)) is None
+    assert sent == []
+    assert builds.get("b1").working is True
+
+
+def test_the_builder_learns_the_final_checks_rules_up_front():
+    text = builds.SYSTEM.format(person="Ankita", code="LAB-013", concurrent=12)
+    for need in (
+        "JOURNAL.md",
+        "portrait.webp",
+        "Its own default voice",
+        "at least four facts",
+        "skill gap of",
+    ):
+        assert need in text
+    assert text.index("What the final check needs") < text.index("When a case fails")
+
+
+def test_housekeeping_starts_with_the_service_when_the_builder_is_on(monkeypatch):
+    # isort: off
+    from app.main import app  # first: it imports the routers in order
+    from app.core.roleplay_lab import builds_router
+
+    # isort: on
+
+    started = []
+    monkeypatch.setattr(builds, "start_housekeeping", lambda: started.append(1))
+    assert builds_router._housekeep_from_the_start in app.router.on_startup
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDER_ENABLED", False)
+    builds_router._housekeep_from_the_start()
+    assert started == []
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDER_ENABLED", True)
+    builds_router._housekeep_from_the_start()
+    assert started == [1]
+
+
+def test_the_labs_own_messages_show_as_a_note_not_as_the_person():
+    halt = builds.HALT_MESSAGE.format(
+        case="LAB-021-T06",
+        title="Asking how it was to talk brings some relief",
+        times=4,
+        person="ankita",
+    )
+    sent_back = (
+        "ankita reviewed this roleplay and sent it back:\n\n"
+        "He tells the debt too early.\n\nRevise the roleplay for this, re-run "
+        "the test cases the change affects, then run the final check."
+    )
+    messages = [
+        {"info": {"id": "1", "role": "user"}, "parts": [{"type": "text", "text": t}]}
+        for t in (builds.RESUME_MESSAGE, halt, sent_back, "Make him a bit angrier.")
+    ]
+    notes = [turn["lab"] for turn in builds.to_turns(messages)]
+    assert notes[0] == {
+        "kind": "resumed",
+        "text": "The builder was cut off by a restart and carried on.",
+    }
+    assert notes[1]["kind"] == "halted"
+    assert "“Asking how it was to talk brings some relief”" in notes[1]["text"]
+    assert "4 re-runs" in notes[1]["text"]
+    assert notes[2] == {
+        "kind": "sent_back",
+        "text": "Sent back in review by ankita: He tells the debt too early.",
+    }
+    assert notes[3] is None
+    # The builder's own replies are never notes.
+    reply = [{"info": {"role": "assistant"}, "parts": [{"type": "text", "text": halt}]}]
+    assert builds.to_turns(reply)[0]["lab"] is None
+
+
+def _agent_store(store, monkeypatch, answers, is_agent):
+    spawned, killed = [], []
+    monkeypatch.setattr(
+        builds, "_spawn", lambda build: spawned.append(build.id) or build
+    )
+    monkeypatch.setattr(builds, "_is_agent", lambda pid: is_agent)
+    monkeypatch.setattr(builds.os, "killpg", lambda pid, sig: killed.append(pid))
+    monkeypatch.setattr(builds.time, "sleep", lambda s: None)
+    monkeypatch.setattr(builds, "START_TIMEOUT_S", 3)
+    replies = iter(answers)
+    monkeypatch.setattr(builds, "_alive", lambda build: next(replies, False))
+    return spawned, killed
+
+
+def test_a_slow_agent_is_waited_for_not_doubled(store, monkeypatch):
+    """A busy server answers late: a second agent for the same build is how
+    production once ran six, whose disk reads stalled it."""
+    spawned, killed = _agent_store(store, monkeypatch, [False, False, True], True)
+    _build(pid=4242, port=5000)
+    builds._start_server(builds.get("b1"))
+    assert spawned == [] and killed == []
+
+
+def test_an_agent_that_never_answers_is_stopped_before_another_starts(
+    store, monkeypatch
+):
+    spawned, killed = _agent_store(store, monkeypatch, [], True)
+    _build(pid=4242, port=5000)
+    builds._start_server(builds.get("b1"))
+    assert killed == [4242] and spawned == ["b1"]
+
+
+def test_a_gone_agent_is_started_again_without_stopping_anything(store, monkeypatch):
+    spawned, killed = _agent_store(store, monkeypatch, [], False)
+    _build(pid=4242, port=5000)
+    builds._start_server(builds.get("b1"))
+    assert killed == [] and spawned == ["b1"]

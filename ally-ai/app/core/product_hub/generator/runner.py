@@ -25,6 +25,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.base import BaseStore
 from langsmith.run_helpers import tracing_context
 
+from app.core.llm import openrouter_key
 from app.core.product_hub.generator import memory as mem
 from app.core.product_hub.generator.agent import build_hub_agent
 from app.core.product_hub.generator.runtime import Embedder, HubRun, build_run
@@ -108,8 +109,10 @@ async def run_generator(
     gateway_url: Optional[str] = None,
 ) -> Dict[str, Any]:
     # 12-17: an OpenRouter model's key is fetched before the run (its model builder
-    # cannot wait).
+    # cannot wait). The decision checks (decisions.py) go through OpenRouter too.
     await warm_openrouter_key(models_in(req.model_dump()))
+    if req.decision_checks and openrouter_key.is_stale():
+        await openrouter_key.refresh()
     own_gateway = gateway is None
     url = req.gateway_url or gateway_url
     if gateway is None and not url:

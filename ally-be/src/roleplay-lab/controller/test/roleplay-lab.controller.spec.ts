@@ -50,13 +50,20 @@ const build = () => {
     abort: jest.fn().mockResolvedValue({ aborted: true }),
     verify: jest.fn().mockResolvedValue({ status: 'running' }),
   };
+  const reviews = {
+    list: jest.fn().mockResolvedValue({ waiting: [], decided: [] }),
+    get: jest.fn().mockResolvedValue({ id: 'r1' }),
+    approve: jest.fn().mockResolvedValue({ version: 1 }),
+    reject: jest.fn().mockResolvedValue({ messageSent: true }),
+  };
   const controller = new RoleplayLabController(
     lab as never,
     runs as never,
     voices as never,
     builds as never,
+    reviews as never,
   );
-  return { controller, lab, runs, voices, builds };
+  return { controller, lab, runs, voices, builds, reviews };
 };
 
 describe('RoleplayLabController', () => {

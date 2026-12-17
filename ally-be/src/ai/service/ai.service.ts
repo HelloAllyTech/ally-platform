@@ -1,6 +1,7 @@
 import { RouteTicketService } from 'src/llm/router/route-ticket.service';
 import type {
   RoleplayLabCatalog,
+  RoleplayLabPracticeCalls,
   RoleplayLabIngredientCatalog,
 } from 'src/roleplay-lab/type/roleplay-lab.types';
 import { usageHeaders } from 'src/billing/context/usage-context';
@@ -2138,6 +2139,7 @@ export class AiService {
     path: string,
     method: 'get' | 'post' = 'get',
     data?: Record<string, unknown>,
+    timeoutMs = 120_000, // a new build makes a worktree and starts its agent
   ): Promise<R> {
     return this.makeRequest<R, Record<string, unknown> | undefined>(
       `api/v1/roleplay-lab/builds${path}`,
@@ -2146,11 +2148,26 @@ export class AiService {
       method,
       undefined,
       true, // isLearnService — ally-ai-learn's key
-      120_000, // a new build makes a worktree and starts its agent
+      timeoutMs,
       false,
       false,
       undefined,
       this.config.ai.roleplayLabBuilderUrl, // its own service, when set
+    );
+  }
+
+  /** One whole call per practice player from a Lab roleplay's release scorecard. */
+  async getRoleplayLabPracticeCalls(
+    roleplayId: string,
+  ): Promise<RoleplayLabPracticeCalls> {
+    return this.makeRequest<RoleplayLabPracticeCalls, undefined>(
+      `api/v1/roleplay-lab/roleplays/${encodeURIComponent(roleplayId)}/practice-calls`,
+      undefined,
+      true,
+      'get',
+      undefined,
+      true, // isLearnService — routes to ally-ai-learn
+      15_000,
     );
   }
 

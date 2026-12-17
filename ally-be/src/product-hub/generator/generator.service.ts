@@ -84,11 +84,27 @@ const day = 24 * 60 * 60_000;
 const text = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
 
-/** A JSON value cut to a size: the agent's report is data, never trusted for its size. */
-const bounded = (v: unknown, maxChars = 40_000): unknown => {
+/**
+ * A JSON value cut to a size: the agent's report is data, never trusted for its size.
+ * 12-17: a list over the cap keeps its leading items that fit (the agent sends the
+ * themes over the bar first), so a big run's report still shows; the 12-16 prod run
+ * (277 inputs) lost its whole theme list to `{ truncated: true }`. Anything else over
+ * the cap is still replaced by that marker.
+ */
+export const bounded = (v: unknown, maxChars = 40_000): unknown => {
   try {
     const s = JSON.stringify(v ?? null);
-    return s.length <= maxChars ? JSON.parse(s) : { truncated: true };
+    if (s.length <= maxChars) return JSON.parse(s);
+    if (!Array.isArray(v)) return { truncated: true };
+    const kept: unknown[] = [];
+    let size = 2;
+    for (const item of v) {
+      const one = JSON.stringify(item ?? null);
+      if (size + one.length + 1 > maxChars) break;
+      kept.push(JSON.parse(one));
+      size += one.length + 1;
+    }
+    return kept;
   } catch {
     return null;
   }
