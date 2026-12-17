@@ -7,9 +7,14 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-/** Where a build is: being written, published as a roleplay, or deleted. */
+/**
+ * Where a build is: being written, waiting for review (its files frozen in a
+ * `roleplay_lab_reviews` row, its chat closed), published as a roleplay, or
+ * deleted.
+ */
 export enum RoleplayLabBuildStatus {
   OPEN = 'open',
+  IN_REVIEW = 'in_review',
   PUBLISHED = 'published',
   DELETED = 'deleted',
 }

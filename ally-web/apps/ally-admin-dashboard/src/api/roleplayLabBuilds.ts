@@ -5,8 +5,8 @@ import { baseAPI } from "./baseApi";
 /**
  * The Roleplay Lab's Build tab (ally-be `roleplay-lab/builds`, behind the `roleplay_lab` toggle;
  * 404 until ally-ai-learn's builder is switched on): a person chats with a coding agent that writes
- * the roleplay in its own copy of the service, kept in the database. Nothing goes live until it
- * is published.
+ * the roleplay in its own copy of the service, kept in the database. Nothing goes live until a
+ * reviewer approves it in the review queue (`roleplay-lab/reviews`).
  */
 
 export interface BuildToolLine {
@@ -137,8 +137,10 @@ export interface RoleplayLabBuildSummary {
   codeProblem: string | null;
   verify?: BuildVerify;
   running?: boolean;
-  /** Being written, or published (then read-only). */
-  status?: "open" | "published";
+  /** Being written, waiting for review (chat closed), or published (then read-only). */
+  status?: "open" | "in_review" | "published";
+  /** Its latest review: waiting, approved, or sent back with a reason. */
+  review?: BuildReviewNote | null;
   /** The agent's model, e.g. `google/gemini-3.1-pro-preview-customtools`. */
   model?: string;
 }
@@ -158,11 +160,72 @@ export interface RoleplayLabBuild extends RoleplayLabBuildSummary {
   previewSha?: string | null;
 }
 
-export interface PublishedBuild {
+export interface BuildReviewNote {
+  id: string;
+  status: ReviewStatus;
+  reason: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+}
+
+export type ReviewStatus = "waiting" | "approved" | "rejected";
+
+export interface SubmittedBuild {
+  reviewId: string;
+  code: string;
+  roleplayId: string;
+}
+
+export interface ReviewLine {
+  speaker: "counselor" | "character";
+  text: string;
+}
+
+/** A roleplay in the review queue, as the list shows it. */
+export interface RoleplayLabReviewSummary {
+  id: string;
+  buildId: string;
   roleplayId: string;
   code: string;
-  version: number;
+  title: string;
+  status: ReviewStatus;
+  costUsd: number;
+  submittedBy: string;
+  submittedAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  reason: string | null;
+  bundleVersion: number | null;
+  tests: { passed: number; total: number; failing: string[] } | null;
+  scorecard: { passed: boolean; gap: number; gapNeeded: number } | null;
 }
+
+/** A roleplay in the review queue, with what the reviewer reads before deciding. */
+export interface RoleplayLabReviewDetail extends RoleplayLabReviewSummary {
+  /** A data URL, or null without one. */
+  portrait: string | null;
+  checkReport: string | null;
+  persona: string | null;
+  cases: {
+    id: string;
+    title: string | null;
+    passes: number;
+    runs: number;
+    needed: number;
+    passed: boolean;
+    failures: string[];
+    lines: ReviewLine[];
+  }[];
+  players: {
+    player: string;
+    name: string;
+    role: string;
+    average: number;
+    example: { score: number; lines: ReviewLine[] } | null;
+  }[];
+}
+
+const REVIEWS = "/v1/roleplay-lab/reviews";
 
 const BUILDS = "/v1/roleplay-lab/builds";
 
@@ -203,10 +266,43 @@ export const roleplayLabBuildsApi = baseAPI.injectEndpoints({
       query: id => ({ url: `${BUILDS}/${id}/verify`, method: HttpMethod.POST }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
     }),
-    publishRoleplayLabBuild: builder.mutation<PublishedBuild, string>({
-      query: id => ({ url: `${BUILDS}/${id}/publish`, method: HttpMethod.POST }),
-      // A published roleplay joins the Lab's list of roleplays.
-      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
+    submitRoleplayLabBuild: builder.mutation<SubmittedBuild, string>({
+      query: id => ({ url: `${BUILDS}/${id}/review`, method: HttpMethod.POST }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    getRoleplayLabReviews: builder.query<
+      { waiting: RoleplayLabReviewSummary[]; decided: RoleplayLabReviewSummary[] },
+      void
+    >({
+      query: () => ({ url: REVIEWS, method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    getRoleplayLabReview: builder.query<RoleplayLabReviewDetail, string>({
+      query: id => ({ url: `${REVIEWS}/${id}`, method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
+    }),
+    approveRoleplayLabReview: builder.mutation<
+      { roleplayId: string; code: string; version: number },
+      string
+    >({
+      query: id => ({ url: `${REVIEWS}/${id}/approve`, method: HttpMethod.POST }),
+      // An approved roleplay joins the Lab's roleplays and its releases.
+      invalidatesTags: [
+        TAG_TYPES.ROLEPLAY_LAB_BUILDS,
+        TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS,
+        TAG_TYPES.ROLEPLAY_LAB_RELEASES,
+      ],
+    }),
+    rejectRoleplayLabReview: builder.mutation<
+      { messageSent: boolean; failure: string | null },
+      { id: string; reason: string; kind: string }
+    >({
+      query: ({ id, reason, kind }) => ({
+        url: `${REVIEWS}/${id}/reject`,
+        method: HttpMethod.POST,
+        body: { reason, kind },
+      }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
     }),
   }),
 });
@@ -219,5 +315,9 @@ export const {
   useSayToRoleplayLabBuildMutation,
   useAbortRoleplayLabBuildMutation,
   useVerifyRoleplayLabBuildMutation,
-  usePublishRoleplayLabBuildMutation,
+  useSubmitRoleplayLabBuildMutation,
+  useGetRoleplayLabReviewsQuery,
+  useGetRoleplayLabReviewQuery,
+  useApproveRoleplayLabReviewMutation,
+  useRejectRoleplayLabReviewMutation,
 } = roleplayLabBuildsApi;

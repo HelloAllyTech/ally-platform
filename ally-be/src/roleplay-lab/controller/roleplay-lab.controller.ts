@@ -28,11 +28,13 @@ import {
   CreateRoleplayLabBuildDto,
   ListRoleplayLabRunsDto,
   PreviewRoleplayLabVoiceDto,
+  RejectRoleplayLabReviewDto,
   SendRoleplayLabBuildMessageDto,
   SetRoleplayLabVoiceDto,
   StartRoleplayLabSessionDto,
 } from '../dto/roleplay-lab.dto';
 import { RoleplayLabBuildService } from '../service/roleplay-lab-build.service';
+import { RoleplayLabReviewService } from '../service/roleplay-lab-review.service';
 import { RoleplayLabRunService } from '../service/roleplay-lab-run.service';
 import { RoleplayLabVoiceService } from '../service/roleplay-lab-voice.service';
 import { RoleplayLabService } from '../service/roleplay-lab.service';
@@ -41,6 +43,7 @@ import {
   RoleplayLabCommentItem,
   RoleplayLabFeedbackItem,
   RoleplayLabIngredientCatalog,
+  RoleplayLabPracticeCalls,
   RoleplayLabRoleplayVoice,
   RoleplayLabRunDetail,
   RoleplayLabRunPage,
@@ -62,6 +65,7 @@ export class RoleplayLabController {
     private readonly runs: RoleplayLabRunService,
     private readonly voices: RoleplayLabVoiceService,
     private readonly builds: RoleplayLabBuildService,
+    private readonly reviews: RoleplayLabReviewService,
   ) {}
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -87,6 +91,16 @@ export class RoleplayLabController {
       'Cache-Control': ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL,
     });
     res.send(image.bytes);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('roleplays/:id/practice-calls')
+  @ApiOperation({
+    summary:
+      "One whole call per practice player from a roleplay's release scorecard; 404 before it has been run",
+  })
+  practiceCalls(@Param('id') id: string): Promise<RoleplayLabPracticeCalls> {
+    return this.lab.practiceCalls(id);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -280,15 +294,63 @@ export class RoleplayLabController {
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
-  @Post('builds/:id/publish')
+  @Post('builds/:id/review')
   @ApiOperation({
     summary:
-      "Put the build's roleplay live: its next published version, loaded by the worker",
+      "Send the build's roleplay for review: its files are frozen as they passed the check, and its chat closes until a reviewer decides",
   })
-  publishBuild(
+  submitBuild(
     @Param('id') id: string,
     @CurrentUser() user: TokenUser,
+  ): Promise<{ reviewId: string; code: string; roleplayId: string }> {
+    return this.builds.submit(user, id);
+  }
+
+  // -- Review: roleplays waiting for a person's yes, before they go live -------
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('reviews')
+  @ApiOperation({
+    summary: 'Roleplays waiting for review, oldest first, and recent decisions',
+  })
+  listReviews(): Promise<unknown> {
+    return this.reviews.list();
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('reviews/:id')
+  @ApiOperation({
+    summary:
+      'A roleplay waiting for review: its test results, practice calls, persona and check',
+  })
+  readReview(@Param('id', ParseUUIDPipe) id: string): Promise<unknown> {
+    return this.reviews.get(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('reviews/:id/approve')
+  @ApiOperation({
+    summary:
+      'Approve: publish the roleplay exactly as it was tested, and sign off its story version',
+  })
+  approveReview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
   ): Promise<{ roleplayId: string; code: string; version: number }> {
-    return this.builds.publish(user, id);
+    return this.reviews.approve(user, id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('reviews/:id/reject')
+  @ApiOperation({
+    summary:
+      'Send it back to its build with a reason, which its agent gets and the wisdom store keeps',
+  })
+  rejectReview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RejectRoleplayLabReviewDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<{ messageSent: boolean; failure: string | null }> {
+    return this.reviews.reject(user, id, dto);
   }
 }
