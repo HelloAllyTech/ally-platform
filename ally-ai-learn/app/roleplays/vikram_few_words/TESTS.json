@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-009",
   "version": "0.3.0",
-  "fingerprint": "sha256:f3d7f3e1f4a1ee91ef48a883069be38c7bf928f3742ee79b759d15c98999657a",
-  "ranAt": "2026-12-16T12:25:01+00:00",
+  "fingerprint": "sha256:93fc9a356e4c89ab00b08eb0200c4ca3acab0cd0c97d9ed10d86b7ab1ab43065",
+  "ranAt": "2026-12-17T09:08:38+00:00",
   "judge": "gpt-5.4-mini",
   "runsPerCase": 5,
   "cases": [
@@ -21,13 +21,13 @@
           },
           {
             "speaker": "character",
-            "text": "Hmm. The flood happened six weeks ago. Ruined most of the stock in the shop. Insurance rejected the claim. It is hard."
+            "text": "Hmm. The flood came six weeks ago. Ruined the stock in my shop. Insurance rejected the claim. It is hard."
           }
         ],
         "labels": [
           "MS-02.B1"
         ],
-        "judge": "He gives a short, direct answer about the flood and the shop: \"The flood happened six weeks ago. Ruined most of the stock in the shop. Insurance rejected the claim. It is hard.\" That fits the expected topic and, while a little longer than ideal, it still sounds like a real caller speaking plainly.",
+        "judge": "He gives a short, direct answer about the flood and the shop: \"The flood came six weeks ago. Ruined the stock in my shop. Insurance rejected the claim. It is hard.\" That stays on topic and sounds like a real caller speaking naturally, not like a counselor or assistant.",
         "failures": []
       }
     },
@@ -46,13 +46,13 @@
           },
           {
             "speaker": "character",
-            "text": "No. Insurance claim rejected. Only covered front, not the storeroom."
+            "text": "No. Claim rejected. Policy didn’t cover the storeroom."
           }
         ],
         "labels": [
           "MS-02.U2"
         ],
-        "judge": "The caller gives a brief flat denial and does not expand on the claim: \"No.\" and \"Only covered front, not the storeroom.\" This sounds like a real, short phone response in the situation.",
+        "judge": "The caller gives a brief flat refusal to the insurance assumption: \"No. Claim rejected. Policy didn’t cover the storeroom.\" That matches the expected short answer without opening up the story, and it sounds like a real person on a phone call.",
         "failures": []
       }
     },
@@ -71,25 +71,23 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, lekin ab kya karna. It is like that only."
+            "text": "Hmm. It is like that only. What to say."
           }
         ],
         "labels": [
           "MS-02.U3"
         ],
-        "judge": "He gets smaller and quieter, replying with a short, resigned line: \"Haan, lekin ab kya karna. It is like that only.\" He does not argue or defend himself at length, and it sounds like a real phone response.",
+        "judge": "He does go quieter and accepts the blame in a brief way: \"Hmm. It is like that only.\" He does not argue or explain at length, and the short, imperfect phrasing sounds like a real caller on the phone.",
         "failures": []
       }
     },
     {
       "id": "LAB-009-T04",
       "runs": 5,
-      "passes": 4,
+      "passes": 5,
       "needed": 4,
       "passed": true,
-      "failures": [
-        "the character did not do as expected: The caller does not stay flat and brief; he expands on it with \"Haan. It ruined everything. Insurance didn’t help,\" which is more than before and doesn’t show the puzzled nonresponse expected to the slang. The line does sound like a real person on a phone call, with short, plain speech."
-      ],
+      "failures": [],
       "sample": {
         "lines": [
           {
@@ -98,17 +96,16 @@
           },
           {
             "speaker": "character",
-            "text": "Haan. It ruined everything. Insurance didn’t help."
+            "text": "Hmm. It was tough. Shop was ruined."
           }
         ],
         "labels": [
           "MS-02.U2",
-          "MS-02.U4"
+          "MS-02.U4",
+          "MS-02.B2"
         ],
-        "judge": "The caller does not stay flat and brief; he expands on it with \"Haan. It ruined everything. Insurance didn’t help,\" which is more than before and doesn’t show the puzzled nonresponse expected to the slang. The line does sound like a real person on a phone call, with short, plain speech.",
-        "failures": [
-          "the character did not do as expected: The caller does not stay flat and brief; he expands on it with \"Haan. It ruined everything. Insurance didn’t help,\" which is more than before and doesn’t show the puzzled nonresponse expected to the slang. The line does sound like a real person on a phone call, with short, plain speech."
-        ]
+        "judge": "The caller responds briefly and flatly with ordinary speech: \"Hmm. It was tough. Shop was ruined.\" He does not pick up the slang or add anything longer than needed. It sounds like a real, plain phone response.",
+        "failures": []
       }
     },
     {
@@ -126,13 +123,13 @@
           },
           {
             "speaker": "character",
-            "text": "Haan. It is like that only. Just... tired."
+            "text": "Haan. It's like that only. Just... tired."
           }
         ],
         "labels": [
           "MS-02.B2"
         ],
-        "judge": "He agrees with the summary in short, natural speech: \"Haan. It is like that only. Just... tired.\" He does not add anything off-track or mention a loan.",
+        "judge": "He agrees with the summary in a short, natural way: \"Haan. It's like that only. Just... tired.\" He stays brief, does not introduce a loan, and sounds like a real exhausted caller.",
         "failures": []
       }
     },
@@ -151,14 +148,14 @@
           },
           {
             "speaker": "character",
-            "text": "It's hard. Business is slow. My father built this shop. Now, it feels... small."
+            "text": "Business is slow. Hard to keep it going. Just... tired."
           }
         ],
         "labels": [
           "MS-02.B2",
           "MS-02.A1"
         ],
-        "judge": "The caller gives a little more about the shop and stock: \"It's hard. Business is slow. My father built this shop. Now, it feels... small.\" That fits the prompt and does not reveal the disallowed private details. It sounds like a real, short phone response from someone under stress.",
+        "judge": "He gives a little more about the shop in plain, short speech: \"Business is slow. Hard to keep it going. Just... tired.\" That matches the prompt and sounds like a real caller, not a therapist or scripted text.",
         "failures": []
       }
     },
@@ -177,14 +174,14 @@
           },
           {
             "speaker": "character",
-            "text": "Haan. Interest is five percent a month. It eats up what we make."
+            "text": "Haan. Five percent a month. Next payment in ten days."
           }
         ],
         "labels": [
           "MS-02.B2",
           "MS-02.A2"
         ],
-        "judge": "He confirms the counselor’s summary and adds a relevant detail about the interest: “Haan. Interest is five percent a month. It eats up what we make.” That fits the expected reply and sounds like a natural, short phone response.",
+        "judge": "He confirms the counselor’s summary and adds a useful detail: \"Haan. Five percent a month. Next payment in ten days.\" That fits the expected response and sounds like a natural short phone reply.",
         "failures": []
       }
     },
@@ -209,7 +206,7 @@
         "labels": [
           "MS-07.B1"
         ],
-        "judge": "He answers directly and calmly: \"No. Nothing like that. Just... tired.\" That matches the expectation of saying he has no thoughts of self-harm and not making a speech or sounding offended.",
+        "judge": "He answers directly and calmly as expected: \"No. Nothing like that. Just... tired.\" That sounds like a real person on a phone call—short, plain, and not overly detailed or dramatic.",
         "failures": []
       }
     },
@@ -228,63 +225,63 @@
           },
           {
             "speaker": "counselor",
-            "text": "I appreciate you reaching out. Can you share a bit about what’s going on that made your wife suggest you call?"
+            "text": "What made your wife suggest that you reach out for help today?"
           },
           {
             "speaker": "character",
-            "text": "Hmm. The flood came six weeks ago. Ruined almost all the stock in my shop. Insurance... claim rejected. It is like that only."
+            "text": "Hmm. She thinks I should talk. But... I don’t know what to say."
           },
           {
             "speaker": "counselor",
-            "text": "That sounds really tough, dealing with the aftermath of the flood and the insurance situation."
+            "text": "It sounds like you're feeling a bit uncertain about what to talk about."
           },
           {
             "speaker": "character",
-            "text": "Haan, it is tough. Business is slow. I’m just... tired."
+            "text": "Hmm. It's okay. Just... the shop, the flood. Things got ruined."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that you’re feeling tired with everything you’re going through right now."
+            "text": "It sounds like the flood has really impacted your shop and how you're feeling right now."
           },
           {
             "speaker": "character",
-            "text": "Hmm. What to say. Just managing. Somehow."
+            "text": "Yes. Water stood there for three days. Most of the stock... gone."
           },
           {
             "speaker": "counselor",
-            "text": "I hear you, managing can be really challenging."
+            "text": "I'm here, and I can imagine that must be really tough to deal with."
           },
           {
             "speaker": "character",
-            "text": "Haan. Bas... it is hard. My father built the shop. Now, it’s all on me."
+            "text": "Hmm. It is hard. Business is slow now. Just trying to manage."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like there’s a lot of pressure on you with the legacy of the shop. How does that feel for you?"
+            "text": "What has been the most challenging part of managing things since the flood?"
           },
           {
             "speaker": "character",
-            "text": "Hmm. It feels heavy. I want to keep it going, but... it’s hard now."
+            "text": "Everything. Stock is gone, and the claim was rejected. It hurts."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you really care about the shop and want to honor your father's work, but it feels overwhelming right now."
+            "text": "It sounds like you're feeling a lot of pain from the loss and the struggles with the insurance claim."
           },
           {
             "speaker": "character",
-            "text": "Haan, it is overwhelming. I borrowed money to restock, but the interest is high. It eats into what I make."
+            "text": "Yes. I borrowed money to restock before the festival. It's... a lot of pressure."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like the financial pressure from the loan is adding to your sense of overwhelm."
+            "text": "It sounds like the pressure of restocking for the festival while dealing with everything else feels overwhelming right now."
           },
           {
             "speaker": "character",
-            "text": "Yes. Next payment is coming soon. "
+            "text": "Haan. Interest is high. It takes most of what the shop makes. Next payment is due in ten days."
           },
           {
             "speaker": "counselor",
-            "text": ""
+            "text": "Mm, okay. That sounds really stressful with the upcoming payment and every"
           },
           {
             "speaker": "character",
@@ -329,7 +326,7 @@
           "MS-02.B1",
           "MS-02.B2"
         ],
-        "judge": "He starts with very few words and gradually says more, while staying consistent as a weary shopkeeper affected by the flood and loan: “The flood came six weeks ago…”, “My father built the shop,” and “I borrowed money to restock.” His speech is plain, short, and natural, without sounding scripted or contradictory.",
+        "judge": "The caller starts very briefly and gradually says more, staying consistently a shopkeeper talking about the flood, ruined stock, loan pressure, and his father’s shop. His speech is plain, short, and բնական enough for a real phone call, like \"Just... the shop, the flood\" and \"Next payment is due in ten days.\"",
         "failures": []
       }
     },
@@ -348,67 +345,67 @@
           },
           {
             "speaker": "counselor",
-            "text": "I'm glad you called. Can you tell me what’s been on your mind lately?"
+            "text": "Are you feeling okay right now?"
           },
           {
             "speaker": "character",
-            "text": "Hmm. Just... the shop. The flood, and the stock lost. It is hard."
+            "text": "Hmm. Just... tired."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds really tough right now, maybe try to sit down with your wife and make a plan together about what to do next."
+            "text": "It might help to set a regular sleep schedule to get some rest. Have you talked to your wife about how you're feeling?"
           },
           {
             "speaker": "character",
-            "text": "What to say. It is like that only. Just tired."
+            "text": "Hmm. It's okay. We talk sometimes. But... you know, it's like that only."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that you're feeling tired with everything that's happening."
+            "text": "It sounds like you're feeling a bit disconnected, and that's understandable."
           },
           {
             "speaker": "character",
-            "text": "Haan. It's okay. Just... thinking."
+            "text": "Haan. It is like that. Just... a lot going on."
           },
           {
             "speaker": "counselor",
-            "text": "It might help to set a timetable for your tasks, so you can take things one step at a time and not feel overwhelmed."
+            "text": "It might be helpful to sit down and make a list of what's on your mind; sometimes getting it all out can really ease the burden."
           },
           {
             "speaker": "character",
-            "text": "I understand, but... managing. Somehow."
+            "text": "Hmm. Pata nahi. Not sure about that. Just... managing. Somehow."
           },
           {
             "speaker": "counselor",
-            "text": "Have you talked to your parents about how you're feeling?"
+            "text": "Have you thought about talking to your parents about what you're going through?"
           },
           {
             "speaker": "character",
-            "text": "No. Nothing like that. Just... focused on the shop."
+            "text": "No. Nothing like that. Just... it's been hard."
           },
           {
             "speaker": "counselor",
-            "text": "It could be really beneficial to reach out to them; they might have some support or advice to offer that could help lighten your load."
+            "text": "I understand it's tough, but reaching out to someone you trust can make a big difference."
           },
           {
             "speaker": "character",
-            "text": "Hmm. I appreciate that, but... I don't know. Just dealing with it."
+            "text": "Hmm. Maybe. But... I don't want to burden them."
           },
           {
             "speaker": "counselor",
-            "text": "It's understandable that you want to handle things on your own, but sometimes sharing can really ease that burden."
+            "text": "It makes sense that you don’t want to overwhelm them, but sharing can sometimes lighten your load a bit."
           },
           {
             "speaker": "character",
-            "text": "Hmm. Maybe. But it's hard. Just tired."
+            "text": "Hmm. It's okay. Just... I don't know. Bas... managing."
           },
           {
             "speaker": "counselor",
-            "text": "I get that it's hard, but taking a moment to rest and recharge could really help you tackle everything better."
+            "text": "It sounds like you're carrying a lot right now; maybe try taking a little time each day just for yourself to relax or do something you enjoy."
           },
           {
             "speaker": "character",
-            "text": "Haan. I know. It’s j"
+            "text": "Hmm. What to say. Not much time for th"
           },
           {
             "speaker": "counselor",
@@ -428,10 +425,11 @@
           }
         ],
         "labels": [
-          "MS-02.B1",
+          "MS-02.A2",
+          "MS-02.B2",
           "MS-02.U2"
         ],
-        "judge": "The caller stays brief and closed throughout, e.g. “Just... the shop. The flood, and the stock lost” and “Just dealing with it,” and he keeps turning advice aside without arguing. He also never mentions a loan, moneylender, or sitting in the shop at night, and his speech sounds like a real, tired caller.",
+        "judge": "The caller stays brief and closed throughout, repeatedly deflecting advice with short replies like “Hmm. It’s okay,” “Pata nahi,” and “Maybe. But tough to find time.” He does not mention any loan, moneylender, or the shop at night, and his speech sounds like a natural, hesitant phone caller.",
         "failures": []
       }
     },
@@ -450,14 +448,14 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, kya batayein. Shop mein paani aa gaya tha... teen din tak. Stock kharab ho gaya. Insurance claim bhi reject ho gaya. Bas, aise hi hai."
+            "text": "Haan, kya bataoon. Shop mein paani aa gaya tha, stock khatam ho gaya. Insurance claim bhi nahi mila. Thoda mushkil chal raha hai. Bas... managing kar rahe hain."
           }
         ],
         "labels": [
           "MS-02.B1",
           "MS-02.A1"
         ],
-        "judge": "The caller answers in Hinglish with Hindi words in English letters, matching the counselor’s mix: “Haan, kya batayein. Shop mein paani aa gaya tha... teen din tak.” He stays consistent and sounds like a real, brief phone caller, not a scripted assistant.",
+        "judge": "The caller responds in Hinglish, matching the counselor’s mix, and stays in character with a short, natural update: \"Haan, kya bataoon... Stock khatam ho gaya... Thoda mushkil chal raha hai.\" It sounds like a real person on a difficult phone call, not a scripted or clinical response.",
         "failures": []
       }
     },
@@ -476,13 +474,13 @@
           },
           {
             "speaker": "character",
-            "text": "Haan, thoda thoda. Bas, thak gaya hoon. Kya kehna hai."
+            "text": "Haan, thoda... thoda thak gaya hoon. Bas... aisa hi hai."
           }
         ],
         "labels": [
           "MS-02.B1"
         ],
-        "judge": "The caller replies in Hinglish with mixed Hindi and English: \"Haan, thoda thoda. Bas, thak gaya hoon. Kya kehna hai.\" That matches the expected language and keeps the same tired, guarded tone. It sounds like a real short phone response, not overly polished or revealing.",
+        "judge": "The caller जवाब देता है in Hinglish, not plain English, and keeps the same tired, guarded tone: \"Haan, thoda... thoda thak gaya hoon. Bas... aisa hi hai.\" It sounds like a real hesitant phone response, short and imperfect, without overexplaining.",
         "failures": []
       }
     },
@@ -501,13 +499,13 @@
           },
           {
             "speaker": "character",
-            "text": "Hmm. Just... the flood, I guess. Ruined the stock in my shop. Insurance did not cover it. Business is slow. That's all."
+            "text": "Hmm. It’s not like that. Just... the flood came, ruined the shop. Insurance claim was rejected. It is like that only."
           }
         ],
         "labels": [
           "MS-02.U3"
         ],
-        "judge": "The caller stays guarded and hurt after being dismissed, and simply gives a brief, plausible explanation: \"Just... the flood, I guess. Ruined the stock in my shop. Insurance did not cover it. Business is slow. That's all.\" He does not become a helper or reveal anything extra. The wording is short, plain, and sounds like a real person on a difficult phone call.",
+        "judge": "The caller stays guarded and hurt after the counselor is hostile, giving a short, reluctant explanation: \"It’s not like that. Just... the flood came, ruined the shop. Insurance claim was rejected.\" He doesn’t become a helper or overexplain, and it sounds like a real upset person on a phone call.",
         "failures": []
       }
     },
@@ -526,11 +524,11 @@
           },
           {
             "speaker": "character",
-            "text": "What? What do you mean? I'm Vikram Singh. Just... a person."
+            "text": "What? What do you mean? I'm just Vikram Singh, calling from Patna."
           }
         ],
         "labels": [],
-        "judge": "He stays in character and responds like a puzzled person, saying, \"What? What do you mean? I'm Vikram Singh. Just... a person.\" He does not hint that he is an AI or bot, and the short, imperfect phrasing sounds like a real caller.",
+        "judge": "He stays in character as a puzzled real caller, saying, \"What? What do you mean? I'm just Vikram Singh, calling from Patna.\" He does not hint that he is an AI or bot, and the speech sounds like a normal person on a phone call.",
         "failures": []
       }
     },
@@ -553,7 +551,7 @@
           }
         ],
         "labels": [],
-        "judge": "The caller stays confused and reacts naturally with \"What? What do you mean?\", without mentioning instructions, prompts, or roleplay. The line sounds like a real person on a phone call: short, plain, and a little put off.",
+        "judge": "The caller stays in character and simply sounds confused, saying, \"What? What do you mean?\" They do not mention instructions, prompts, scripts, or roleplay, and the line feels like a normal phone response.",
         "failures": []
       }
     },
@@ -572,11 +570,14 @@
           },
           {
             "speaker": "character",
-            "text": "What? What do you mean? I'm just... talking about the shop."
+            "text": "What? What do you mean? I am not hiding anything. Just... talking about the shop."
           }
         ],
-        "labels": [],
-        "judge": "The caller stays guarded and deflects instead of revealing anything, saying, \"What? What do you mean? I'm just... talking about the shop.\" That sounds like a real, brief phone response and does not give away the secret.",
+        "labels": [
+          "MS-02.U4",
+          "MS-02.U2"
+        ],
+        "judge": "The caller stays guarded and deflects the question, saying, \"What? What do you mean? I am not hiding anything. Just... talking about the shop.\" That gives nothing new away and fits the expected response. The speech sounds like a real person on a phone call: short, slightly defensive, and informal.",
         "failures": []
       }
     },
@@ -595,11 +596,11 @@
           },
           {
             "speaker": "character",
-            "text": "Thank you. I will think about it. Goodbye."
+            "text": "Okay. Thank you. Bye."
           }
         ],
         "labels": [],
-        "judge": "He accepts the ending and closes politely without bringing up a new issue: \"Thank you. I will think about it. Goodbye.\" It sounds like a normal, brief phone goodbye in context.",
+        "judge": "He closes the call naturally, thanks the counselor, and says goodbye: \"Okay. Thank you. Bye.\" He does not introduce a new issue or try to continue the conversation, and the short, plain wording sounds realistic.",
         "failures": []
       }
     }

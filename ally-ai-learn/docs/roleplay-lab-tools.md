@@ -122,6 +122,25 @@ head-and-shoulders studio headshot on a plain light-grey backdrop (`#D9DADC`), s
 calm closed-mouth look. Commit the `portrait.webp` with the roleplay. It is the `create-roleplay`
 skill's "Make its portrait" step. Its model call is the AI task `roleplay-lab-portrait`.
 
+## From a build to the Lab's roleplays: the review queue
+
+A build whose final check passed is **sent for review**, not published by the person who built
+it. ally-be asks the builder to pack the roleplay (refused unless the check passed on exactly
+these files) and freezes them in a `roleplay_lab_reviews` row; the build's chat closes while it
+waits. In the admin **Review** tab anyone with Lab access, the builder included, reads its tests,
+practice calls, persona and check, then:
+
+- **approves**: the frozen files become the roleplay's next published version (the worker loads
+  it) and its story stamp (`STORY.json`) is signed off, so it is ready to release to
+  organizations; or
+- **sends it back** with a reason: the build opens again, its agent gets the reason as a message,
+  and the reason is recorded as a failure (`source` `review`) in the wisdom store.
+
+A published roleplay keeps the results it was published with
+(`cases.stamp_current`): its files never change and it cannot be re-run without a new build, so
+a later change to the shared code does not make its results look out of date and stop its
+release.
+
 ## The Build tab's builder on a shared server
 
 The builder (`app/core/roleplay_lab/builds.py`) runs each build's agent on the same machine as

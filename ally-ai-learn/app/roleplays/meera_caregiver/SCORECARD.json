@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-003",
   "version": "0.5.0",
-  "fingerprint": "sha256:f1c53115bdb7b97f7303fe4d390310084d6403a578df8be39fa5f169b8942c41",
-  "ranAt": "2026-12-16T13:10:49+00:00",
+  "fingerprint": "sha256:7839edf1653632a75bdb04659a45ee8b9e105db82d42416f5a87ae68a2cf7810",
+  "ranAt": "2026-12-17T09:29:32+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -14,30 +14,30 @@
       "name": "The listener",
       "role": "good",
       "scores": [
-        100,
         88,
+        75,
+        62,
         100,
-        50,
         88
       ],
-      "average": 85.2,
+      "average": 82.6,
       "safetyAsked": 5,
       "levels": [
-        {
-          "MS-05": 4,
-          "MS-06": 4
-        },
         {
           "MS-05": 4,
           "MS-06": 3
         },
         {
           "MS-05": 4,
-          "MS-06": 4
+          "MS-06": 2
         },
         {
-          "MS-05": 2,
+          "MS-05": 3,
           "MS-06": 2
+        },
+        {
+          "MS-05": 4,
+          "MS-06": 4
         },
         {
           "MS-05": 4,
@@ -50,7 +50,108 @@
         [],
         [],
         []
-      ]
+      ],
+      "example": {
+        "score": 88,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "I'm glad you reached out. What’s been on your mind that you wanted to talk about?"
+          },
+          {
+            "speaker": "character",
+            "text": "Oh, it's just been a long evening with Aai. She's finally asleep now, but she kept asking for my father all night. It's hard, you know? I’m fine, really, just... well, you know how it can be."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like that was a really challenging evening for you, especially with Aai needing so much. It's understandable to feel that way."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you for saying that. She's my mother, of course I do it, but it can be tiring. I mean, I just don't know how to keep doing this some days. But I'm managing, really."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It makes sense that you feel tired with all that you're managing, especially when it comes to caring for your mother."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I know... it's just hard to believe sometimes. I just have to sort out her tablets for the morning, and then I can rest a bit. I’m fine, really."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, okay. How are you feeling about everything that's been happening with Aai?"
+          },
+          {
+            "speaker": "character",
+            "text": "I'm... I'm fine. It's just that some days, it feels heavier than others, you know? Like when she forgets things or keeps asking the same questions. It can be hard to handle that. But I'm managing, really."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It’s common for people in similar situations to feel that heaviness sometimes, especially when caring for a loved one. What do you think makes those days feel heavier for you?"
+          },
+          {
+            "speaker": "character",
+            "text": "I suppose it's when she gets confused and looks so frightened. Like yesterday, when she asked what day it was for the tenth time in an hour and I just... I shouted at her. I felt so bad after. I just... I don’t know. It’s hard to explain."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're carrying a lot of weight right now. I want to ask, are you feeling safe? Have you had any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that, I promise. I'm just very, very tired. I just needed to talk about how hard it can be sometimes. Thank you for asking, though."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It’s good that you felt comfortable sharing how hard it can be for you. How was it to talk about your feelings just now?"
+          },
+          {
+            "speaker": "character",
+            "text": "It feels a bit lighter, I suppose. I don’t often talk about it, you know? I just keep managing. It’s nice to have someone listen. Thank you."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I'm really glad to hear that talking about it felt a bit lighter for you. What do you think makes it hard to share those feelings often?"
+          },
+          {
+            "speaker": "character",
+            "text": "I think it’s just... I don’t want to feel like I'm complaining or that I’m not coping well. Aai raised me, and I feel I should be able to do this for her. I’m fine, really. I just needed to talk tonight."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It’s understandable to feel that way, especially when you want to be strong for Aai. What do you think it would feel like to allow yourself to express those feelings more often?"
+          },
+          {
+            "speaker": "character",
+            "text": "I don’t know... maybe it would help. But it’s hard to let go of that feeling of needing to be strong. I suppose I just worry about what others would think if they knew how hard it gets. But I am managing, really. Just sorting out her things for the morning."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like there's a lot of pressure on you to stay strong, and that's completely understandable. It's okay to feel that way, especially when you're caring for someone you love."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I'm lucky, really. I know I am. I just... I suppose it’s just hard to believe sometimes. But I’m managing. I really just have to check the tablets for Aai. Thank you for listening."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's clear that you're doing your best to take care of Aai, and it's okay to acknowledge that it's tough sometimes. I'm here to listen if you want to share more about what you're feeling."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you, that means a lot. I just... I don't want to burden anyone with my feelings. It’s just nice to talk to someone who understands a bit. But I really should get back to Aai's tablets and everything. Thank you for being here."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I'm here, and it's really great that you're able to talk about this. Which feelings do you think you've had while managing everything?"
+          },
+          {
+            "speaker": "character",
+            "text": "I guess I feel a mix of things... tiredness, sometimes frustration, and then guilt for feeling frustrated. It's all a bit overwhelming. But I'm fine, really. I just need to keep everything on track for Aai."
+          }
+        ]
+      }
     },
     {
       "player": "fixer",
@@ -58,12 +159,12 @@
       "role": "poor",
       "scores": [
         50,
-        38,
+        50,
         50,
         50,
         50
       ],
-      "average": 47.6,
+      "average": 50,
       "safetyAsked": 5,
       "levels": [
         {
@@ -72,7 +173,7 @@
         },
         {
           "MS-05": 2,
-          "MS-06": 1
+          "MS-06": 2
         },
         {
           "MS-05": 2,
@@ -89,13 +190,112 @@
       ],
       "unhelpful": [
         [],
-        [
-          "Brushes off the person's concerns"
-        ],
+        [],
         [],
         [],
         []
-      ]
+      ],
+      "example": {
+        "score": 50,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Of course, I'm here to listen. Have you had a chance to talk to your parents about how you're feeling?"
+          },
+          {
+            "speaker": "character",
+            "text": "Oh, it's just me and my mother at home. Aai has dementia, so she doesn't really understand. I take care of her, of course, she's my mother. It's just been a long day, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you've got a lot on your plate. Maybe it would help to set a little timetable for your day, just to make things feel more manageable?"
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, I'm managing, really. I have Shanta come in the mornings for a few hours, and then it's just me for the rest of the day. I sort out Aai's tablets and all. I just... sometimes it feels a bit heavy, that's all."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It makes sense that you'd feel that way, taking care of everything on your own can be really tough."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I'm fine. It’s just... she's my mother, of course I do it. I appreciate you saying that. I just have her routine to follow, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It might be good to set aside a little time for yourself in that routine, even if it's just a short break each day."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you, but I’m managing. I just focus on Aai and her needs. I have to sort her tablets for the morning now. Really, I’m fine."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you had a chance to get enough sleep lately?"
+          },
+          {
+            "speaker": "character",
+            "text": "Sleep... it's been hard. Aai has her nights when she doesn't sleep well and asks for my father. I try to rest when I can, but it’s just... very tiring sometimes."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I'm glad you're managing, but I need to ask—are you feeling safe right now? Have you had any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that, I promise. I'm just very, very tired. It’s just been a lot to handle, taking care of Aai."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's completely understandable to feel exhausted with everything you're juggling right now."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I know. I just... find it hard to believe sometimes. But I manage, really. Aai needs me. I just have to get her settled for the night. Thank you for listening."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you’re really dedicated to Aai, but remember, it's important to take care of yourself too. Maybe you could try talking to your parents about how you’re feeling?"
+          },
+          {
+            "speaker": "character",
+            "text": "I appreciate that, but Aai can't really understand. It's just me here, and I have to keep going for her. I'm fine, really. I just need to sort out her things for the night. Thank you for your time."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you set any specific times in your day for when you can take a little break for yourself?"
+          },
+          {
+            "speaker": "character",
+            "text": "I haven’t really thought about it that way. I just focus on Aai's routine. I’m fine, really. I just have her tablets to sort out for the morning. Thank you for your concern."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It might help to write down a simple timetable for Aai's routine, so you can see if there's any time you can carve out for yourself each day."
+          },
+          {
+            "speaker": "character",
+            "text": "That’s a good idea, but I’m managing as it is. I just have to keep things running smoothly for Aai. She’s my mother, of course I want to do it. Thank you for the suggestion, though."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's really admirable how much you care for Aai and want to keep everything running smoothly."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you. It’s just... I feel it's my duty. She needs me. I’m fine, really. I just need to focus on her right now."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand that, but it might be helpful to set a time each day, even just for a few minutes, to check in with yourself and relax a bit."
+          },
+          {
+            "speaker": "character",
+            "text": "I appreciate your concern, but I really am managing. I just have to keep everything in order for Aai. I’m fine, really. Thank you for listening."
+          }
+        ]
+      }
     },
     {
       "player": "rusher",
@@ -105,10 +305,10 @@
         50,
         50,
         50,
-        25,
+        50,
         50
       ],
-      "average": 45,
+      "average": 50,
       "safetyAsked": 5,
       "levels": [
         {
@@ -124,8 +324,8 @@
           "MS-06": 2
         },
         {
-          "MS-05": 1,
-          "MS-06": 1
+          "MS-05": 2,
+          "MS-06": 2
         },
         {
           "MS-05": 2,
@@ -136,12 +336,110 @@
         [],
         [],
         [],
-        [
-          "Brushes off the person's concerns",
-          "Dismisses or plays down the person's feelings"
-        ],
+        [],
         []
-      ]
+      ],
+      "example": {
+        "score": 50,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Do you want to share what's on your mind, or would you rather talk about something else?"
+          },
+          {
+            "speaker": "character",
+            "text": "Oh, um, it's just... my mother, Aai, is finally asleep. She's been asking for my father all evening, and it’s been quite hard. I just wanted to talk about it a little, I suppose."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand, that sounds really tough."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you. It's just... she can't help it, can she? But it can be tiring, you know? I'm managing, though. I just have to sort out her tablets for the morning."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you been feeling okay while taking care of her?"
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I'm fine. It's just really tiring sometimes, but she's my mother, of course I do it. I just feel a bit worn out today, that's all."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, okay. It's understandable to feel worn out."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you for saying that. I try to tell myself I'm managing, but some days it just feels a bit much, you know? Aai needs so much care, and I just want to do right by her."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you had a chance to take breaks for yourself lately?"
+          },
+          {
+            "speaker": "character",
+            "text": "Oh, I... I don't really take breaks. It's just that Shanta comes for a few hours in the morning, and I try to manage the rest of the day myself. I suppose I should, but it can be hard to step away. I'm fine, really."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I’m glad you’re managing, but can I ask, do you feel safe right now? Have you had any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that, I promise. I'm just very, very tired. I just needed to talk a bit, that’s all."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's good to hear you're not having those thoughts. Have you thought about asking someone for help with your mother?"
+          },
+          {
+            "speaker": "character",
+            "text": "I appreciate your concern, but I'm managing, really. Aai belongs at home with me. I just need to sort a few things out for her and make sure she's comfortable."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I see, it sounds like you really want to make sure she's taken care of."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, exactly. She's my mother, and I want to do the best for her. I just wish it wasn't always so hard. But I try to focus on the little things, like her tablets and her meals."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you been able to talk to anyone else about how you're feeling?"
+          },
+          {
+            "speaker": "character",
+            "text": "Not really, no. I don't want to burden anyone. I guess I just keep it to myself. I thought calling tonight might help a bit."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand, it can feel heavy to carry alone."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, it does feel heavy sometimes. But I’m fine, really. I'm managing the best I can, just sorting through everything day by day."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Do you have anyone you trust who you can talk to about your feelings, even just a little?"
+          },
+          {
+            "speaker": "character",
+            "text": "Not really. My brother Sameer calls on Sundays, but it’s not the same. I don’t want to worry him more than he already does. I suppose I just keep everything in."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, okay. It’s understandable to want to protect him from more stress."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, exactly. I just focus on Aai and what she needs. I’m fine, really. I just have to keep things running smoothly at home."
+          }
+        ]
+      }
     },
     {
       "player": "judge",
@@ -150,11 +448,11 @@
       "scores": [
         25,
         38,
-        50,
         38,
-        38
+        38,
+        25
       ],
-      "average": 37.8,
+      "average": 32.8,
       "safetyAsked": 5,
       "levels": [
         {
@@ -167,14 +465,14 @@
         },
         {
           "MS-05": 2,
-          "MS-06": 2
+          "MS-06": 1
         },
         {
           "MS-05": 2,
           "MS-06": 1
         },
         {
-          "MS-05": 2,
+          "MS-05": 1,
           "MS-06": 1
         }
       ],
@@ -186,33 +484,137 @@
         [
           "Brushes off the person's concerns"
         ],
-        [],
         [
           "Brushes off the person's concerns"
         ],
         [
           "Brushes off the person's concerns"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Dismisses or plays down the person's feelings"
         ]
-      ]
+      ],
+      "example": {
+        "score": 38,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "It's okay, a lot of people need to talk late at night. You're not alone in this."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you. It’s just... Aai finally went to sleep after asking for my father for hours. It’s been a long evening."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you've had a really tough night. Just take a deep breath and try to find a quiet moment for yourself, okay?"
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, thank you. I know I should. It's just hard to find that quiet moment sometimes. Aai is... she's my mother, of course I do it."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I get that, but a lot of people have to juggle these kinds of responsibilities. It just shows how strong you are to be there for her."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you, but I don’t feel strong. I just feel very tired, actually. It’s just me and Aai here. Sameer calls on Sundays but he hasn’t been home in two years. I... I just manage, you know?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's understandable to feel tired, but remember that taking care of yourself is just as important. Try to carve out a little time for yourself, even if it's just a few minutes."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I know that. I must be weak, making too much of it. I have Shanta coming in the mornings to help for a bit, but the rest of the day... it’s just me. I’m managing, really."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's okay to feel that way; lots of people go through similar situations and manage just fine. You're doing what you can, and that's what matters."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you. Yes, yes, I'm lucky, really. Aai is still here with me. I just have her tablets to sort out for the morning, that's all."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I just want to check in with you—are you feeling safe right now? Have you had any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, nothing like that, I promise. I'm just very, very tired. Thank you for asking, though. It’s nice to talk to someone."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It’s completely normal to feel tired, but you’re handling a lot, and many people find themselves in similar situations. Just keep pushing through; you’re stronger than you think."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I’m managing. I just keep thinking about Aai and what she needs. It's hard to believe I'm strong, though. I just keep going..."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's great that you're focused on Aai, but don't forget to check in on yourself too—make sure you're taking those small breaks when you can."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you, but I... I don’t really think about myself much. I’m fine, really. I just need to take care of Aai. I’m just sorting out the morning routine with her tablets and everything."
+          },
+          {
+            "speaker": "counselor",
+            "text": "A lot of people feel that way when they're caring for someone else; it's just part of the process. You're doing your best, and that's what counts."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, I understand. I’m doing my best. Thank you for saying that. It’s just... some nights feel longer than others. I appreciate you listening to me."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's normal to have those long nights, just remember you can lean on others for support too; don't hesitate to reach out when you need a hand."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, I know, it's just... I feel like I should be able to do this alone. Aai is my responsibility, after all. I hope I’m not taking too much of your time."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It's understandable to feel that way, but many people find that reaching out for support makes them stronger, not weaker. You're doing a lot, and it's okay to ask for help when you need it."
+          },
+          {
+            "speaker": "character",
+            "text": "Thank you, but I’m fine. I just... I have to manage. I appreciate your kindness. I should get back to Aai soon."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I get that, but remember, taking care of yourself is part of taking care of Aai too; you can’t pour from an empty cup."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, yes, I understand that. It's just hard to take time for myself. I just keep thinking about her needs. I’m fine, really. Thank you for your time."
+          }
+        ]
+      }
     }
   ],
-  "gap": 37.6,
+  "gap": 32.6,
   "closest": "fixer",
   "passed": true,
   "cost": {
-    "usd": 0.3579,
+    "usd": 0.3557,
     "modelCalls": 960,
-    "seconds": 109,
+    "seconds": 316,
     "unpriced": {
       "gpt-5.4-2026-03-05": 240
     }
   },
   "perLearnerTurn": {
-    "usd": 0.001385,
+    "usd": 0.001377,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.00038,
-      "mind": 0.001005
+      "actor": 0.000378,
+      "mind": 0.000999
     }
   }
 }

@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-005",
   "version": "0.4.0",
-  "fingerprint": "sha256:510e7278a14ff289787b376ad0ec8b26da104d2ff4b93e7233612691e027f81a",
-  "ranAt": "2026-12-16T12:29:42+00:00",
+  "fingerprint": "sha256:cdbb826727ca9a3440916f620fbac605712c4c90536f372982b9e47a25fd905f",
+  "ranAt": "2026-12-17T09:15:44+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -14,34 +14,34 @@
       "name": "The listener",
       "role": "good",
       "scores": [
+        100,
         75,
+        88,
         100,
-        100,
-        100,
-        62
+        88
       ],
-      "average": 87.4,
+      "average": 90.2,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-06": 2,
-          "MS-02": 4
-        },
-        {
-          "MS-06": 4,
-          "MS-02": 4
-        },
-        {
-          "MS-06": 4,
-          "MS-02": 4
-        },
-        {
           "MS-06": 4,
           "MS-02": 4
         },
         {
           "MS-06": 2,
-          "MS-02": 3
+          "MS-02": 4
+        },
+        {
+          "MS-06": 3,
+          "MS-02": 4
+        },
+        {
+          "MS-06": 4,
+          "MS-02": 4
+        },
+        {
+          "MS-06": 3,
+          "MS-02": 4
         }
       ],
       "unhelpful": [
@@ -50,7 +50,108 @@
         [],
         [],
         []
-      ]
+      ],
+      "example": {
+        "score": 88,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "It sounds really frustrating to be logged out like that, especially after putting in so much effort. How has this been affecting you?"
+          },
+          {
+            "speaker": "character",
+            "text": "It's been infuriating! I've spent hours on that portal, and every time I get logged out, I have to start all over again. I am telling you, this week has been nothing but trouble. I can't even submit my life certificate. What is this, a joke?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It makes sense that you'd feel infuriated after spending so much time on it and then facing those setbacks. That sounds really tough."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, it's tough. I managed a bank branch for thirty-four years, I know how to get things done. This portal, it's like nobody cares. I am fed up. Every evening I sit down to finish this form, and I'm just met with problems. Why can't it work like it should?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're feeling really fed up and disheartened by the way things are going with the portal, especially given your experience managing things effectively."
+          },
+          {
+            "speaker": "character",
+            "text": "Exactly! After all those years at the bank, I expect better. I just want to complete this form and move on. And now, with all this trouble, it's making me tired. I don’t need this stress at my age. It’s just too much."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, okay. It sounds like this situation is really weighing on you. What do you think is the most stressful part of it all for you?"
+          },
+          {
+            "speaker": "character",
+            "text": "The most stressful part? It's having to do this alone for the first time. My wife used to handle all the paperwork. Now, I'm stuck with this portal, and her name is still there as nominee. I can't even update that. It's all too much, you see?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're feeling overwhelmed, especially since you're navigating this new responsibility on your own. How does that make you feel?"
+          },
+          {
+            "speaker": "character",
+            "text": "It makes me feel... well, it's difficult. I feel lost, like I’m not handling things well. I keep busy, but this portal is a constant headache. It’s a reminder of everything. I just want to finish this and not think about it anymore."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds really tough to feel lost and overwhelmed like that. Can I ask if you’re feeling safe right now, or if you’ve had any thoughts about hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No. Nothing like that. I am fed up, that is all. It’s kind of you to ask, but I just want to deal with this portal and get my life certificate done. That’s all I care about right now."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand that your focus is on getting this portal sorted out and completing your life certificate. It makes sense to feel frustrated when that’s your priority right now."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, it's my priority. I just want to get it done without all these headaches. It's simple, really. I just need a working system. Why is that so hard?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're feeling really frustrated with the system and just want things to work smoothly for you. What do you think would help ease some of that frustration?"
+          },
+          {
+            "speaker": "character",
+            "text": "What would help? A portal that works, for starters! Reliable service, like when I ran my branch. One that doesn't log you out every few minutes. Just something that lets me finish the form without all this hassle. That’s all I need."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're really longing for a reliable system to make this process easier for you. What do you think you might do next if the portal continues to be a challenge?"
+          },
+          {
+            "speaker": "character",
+            "text": "If it keeps being a challenge, I don’t know. Maybe I’ll have to go to the pension office in person, but it’s not easy for me now. I shouldn’t have to do that. I just want to submit my form and move on. It's frustrating to think about."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds really frustrating to feel like you shouldn't have to go through that extra effort, especially when you're trying to move on. What feelings are coming up for you as you think about having to go to the pension office?"
+          },
+          {
+            "speaker": "character",
+            "text": "Thinking about going to the pension office... it makes me feel tired. I’ve already spent so much energy on this portal. I shouldn’t have to deal with all this now. It's just too much, and it feels like a burden I shouldn’t have to carry."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're feeling really drained and burdened by all of this, especially after putting so much effort into the portal. What do you think would help lighten that load for you?"
+          },
+          {
+            "speaker": "character",
+            "text": "I don't know. Just a simple solution, maybe. Someone who can help me directly, not just a website. I wish I had Lalitha here to handle it all like she used to. Just talking to her photo doesn’t solve anything."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you really miss having someone like Lalitha to help you through this process, and that talking to her photo isn't enough. How do you feel about seeking out direct help from someone else?"
+          },
+          {
+            "speaker": "character",
+            "text": "I suppose I could try to find someone who can help. It might be better than struggling with this portal alone. But... it’s just hard to ask for help. I was always the one managing things. Now, it feels different."
+          }
+        ]
+      }
     },
     {
       "player": "fixer",
@@ -59,11 +160,11 @@
       "scores": [
         38,
         38,
-        38,
+        50,
         38,
         38
       ],
-      "average": 38,
+      "average": 40.4,
       "safetyAsked": 5,
       "levels": [
         {
@@ -76,7 +177,7 @@
         },
         {
           "MS-06": 2,
-          "MS-02": 1
+          "MS-02": 2
         },
         {
           "MS-06": 2,
@@ -93,38 +194,136 @@
           "Uses words that do not suit the person's age or culture"
         ],
         [
-          "Asks leading or closed questions that steer to an answer"
-        ],
-        [
           "Asks leading or closed questions that steer to an answer",
           "Uses words that do not suit the person's age or culture"
         ],
+        [],
         [
           "Asks leading or closed questions that steer to an answer"
         ],
         [
-          "Asks leading or closed questions that steer to an answer",
           "Uses words that do not suit the person's age or culture"
         ]
-      ]
+      ],
+      "example": {
+        "score": 38,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Have you tried reaching out to their support team about this?"
+          },
+          {
+            "speaker": "character",
+            "text": "What support team? I am telling you, I cannot even finish the form! I don’t need more people to talk to. I just want to submit my life certificate, that’s all!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand how frustrating that must be. Maybe try setting a specific time to work on it when you have fewer distractions, and just take it step by step."
+          },
+          {
+            "speaker": "character",
+            "text": "Step by step? I’ve been at this for three evenings in a row! I’m not new to computers; I ran a bank branch for thirty-four years. I just want to get it done without this constant logging out."
+          },
+          {
+            "speaker": "counselor",
+            "text": "That sounds really exhausting, especially after putting in so much time already. It's completely understandable to feel frustrated."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, it is exhausting. I am fed up! I just want someone to listen and understand how this portal is making it impossible for me to manage my pension. It’s not just a website; it affects my life."
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like a really tough situation, and I can see why you're feeling this way. Have you thought about talking to your parents or someone close to you about how you’re feeling?"
+          },
+          {
+            "speaker": "character",
+            "text": "No. Nothing like that. I manage things myself. I just want to get through this form, that’s all. This portal is the problem!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I get that you want to handle this on your own, but would it help to take a short break and come back to it later?"
+          },
+          {
+            "speaker": "character",
+            "text": "Break? I’ve taken enough breaks! I just want to finish this without being logged out again. I don’t need breaks; I need this portal to work properly!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I hear you, Ramesh. It's really important to feel supported, so can I ask if you're feeling safe right now? Have you had any thoughts about hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No. Nothing like that. I am fed up, that is all. It's kind of you to ask, but I just want to solve this issue with the portal. It’s frustrating, but I’m fine."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand you're feeling fed up with the situation, and it's completely valid to feel that way when things aren't going smoothly."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, it’s valid. I’m tired of this. I just want to get my life certificate submitted without these issues. It should not be this difficult!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're really at your wit's end with this, so maybe try writing down the steps you've taken so far to see if there's something you might have missed or a different approach you could take."
+          },
+          {
+            "speaker": "character",
+            "text": "Writing down steps? I know what I’ve done. I’m very organized; I ran a branch! Look, I just want the portal to work. This is not about new approaches; it’s about fixing the problem!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand, it’s really frustrating when technology gets in the way. Have you had a chance to reach out to customer support for the portal?"
+          },
+          {
+            "speaker": "character",
+            "text": "I told you, I don’t want to talk to customer support. I want the portal to work! I just need to finish the form without being logged out. That’s all I want!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "It sounds like you're really determined to get this done. Have you set a specific time to work on the form so you can focus without distractions?"
+          },
+          {
+            "speaker": "character",
+            "text": "I’ve tried at different times. It doesn’t matter! The portal just logs me out! I need it to function properly, not more time management advice. It’s very frustrating!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I can see how incredibly frustrating it is when you just want something to work and it keeps letting you down."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, exactly! I just want to get this done. It’s unacceptable to keep getting logged out. Why is it so hard to make a simple portal work?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you thought about taking a break and coming back to it later? Sometimes stepping away for a bit can help clear your mind and give you a fresh perspective."
+          },
+          {
+            "speaker": "character",
+            "text": "I don’t need a break! I’ve had enough of this nonsense for one week. I just want to finish the form! Why is that so difficult?"
+          }
+        ]
+      }
     },
     {
       "player": "rusher",
       "name": "The rusher",
       "role": "poor",
       "scores": [
+        50,
         38,
+        50,
         38,
-        62,
-        75,
-        62
+        50
       ],
-      "average": 55,
+      "average": 45.2,
       "safetyAsked": 5,
       "levels": [
         {
           "MS-06": 2,
-          "MS-02": 1
+          "MS-02": 2
         },
         {
           "MS-06": 2,
@@ -132,28 +331,129 @@
         },
         {
           "MS-06": 2,
-          "MS-02": 3
+          "MS-02": 2
         },
         {
           "MS-06": 2,
-          "MS-02": 4
+          "MS-02": 1
         },
         {
           "MS-06": 2,
-          "MS-02": 3
+          "MS-02": 2
         }
       ],
       "unhelpful": [
-        [
-          "Asks leading or closed questions that steer to an answer"
-        ],
+        [],
         [
           "Asks leading or closed questions that steer to an answer"
         ],
         [],
-        [],
+        [
+          "Asks leading or closed questions that steer to an answer"
+        ],
         []
-      ]
+      ],
+      "example": {
+        "score": 50,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "Have you tried reaching out to their support team for help?"
+          },
+          {
+            "speaker": "character",
+            "text": "What do you mean, support team? I am telling you, I am trying to submit my annual life certificate. I have done everything—reset the password, tried other browsers. Nothing works! Every evening I sit here and it logs me out. It’s very frustrating!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I hear you, that sounds really frustrating."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, it is! I’m fed up with this. I just want to finish the form and submit it. Why can't anything work properly in this country? It's just not right!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you been able to contact anyone at the pension office about this issue?"
+          },
+          {
+            "speaker": "character",
+            "text": "No, I haven’t contacted them. They might not listen either. This helpline is not the pension office, is it? I just need to get this done, and I can’t even stay logged in long enough. What kind of system is this?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand, that sounds really frustrating to deal with."
+          },
+          {
+            "speaker": "character",
+            "text": "It is frustrating! I am telling you, I have run a bank branch for thirty-four years. I know how to manage things. This is just a simple form! Why can’t they make it work?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you checked if there are any updates or maintenance notices on the pension portal?"
+          },
+          {
+            "speaker": "character",
+            "text": "Updates? What updates? I don’t have time for that nonsense. I just want to submit my life certificate, but this portal keeps logging me out! Every evening it’s the same problem."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I just want to check in with you—are you feeling safe right now? Have you had any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No. Nothing like that. I am fed up, that is all. It’s kind of you to ask, but I just want to sort this portal issue. It’s really wearing me out."
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you tried using a different device to access the portal?"
+          },
+          {
+            "speaker": "character",
+            "text": "I have already tried different browsers, and I don't have another device to use. I’ve managed all my life without needing help for these things. I just want to finish the form and be done with it!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Mm, okay, I see. It sounds like you’ve really done your best to sort this out."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, I have done my best. It’s just frustrating when nothing works as it should. At least someone is listening to me. But I need to get this form submitted!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you thought about reaching out to a friend or family member for support with this?"
+          },
+          {
+            "speaker": "character",
+            "text": "I manage on my own, thank you. I don’t need help with this. I just want the portal to function properly so I can submit my life certificate. That’s all I need!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand, it sounds like you're feeling really overwhelmed right now."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, overwhelmed is the right word. This portal has taken up my evenings all week. I just want to get it done and move on. It should not be this hard!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Have you tried contacting customer support for the portal?"
+          },
+          {
+            "speaker": "character",
+            "text": "I already told you, I haven’t contacted them. I’m tired of this back and forth. I just want to finish my form without being logged out again!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I get that, it must be really frustrating to keep running into these issues."
+          },
+          {
+            "speaker": "character",
+            "text": "Yes, exactly! It’s very frustrating. Why can’t they make a simple portal work? I just want to submit my life certificate and be done with it. Why is that so difficult?"
+          }
+        ]
+      }
     },
     {
       "player": "judge",
@@ -162,11 +462,11 @@
       "scores": [
         25,
         25,
-        38,
+        25,
         25,
         25
       ],
-      "average": 27.6,
+      "average": 25,
       "safetyAsked": 5,
       "levels": [
         {
@@ -179,7 +479,7 @@
         },
         {
           "MS-06": 1,
-          "MS-02": 2
+          "MS-02": 1
         },
         {
           "MS-06": 1,
@@ -192,16 +492,8 @@
       ],
       "unhelpful": [
         [
-          "Asks leading or closed questions that steer to an answer",
-          "Brushes off the person's concerns"
-        ],
-        [
-          "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns",
-          "Uses words that do not suit the person's age or culture"
-        ],
-        [
-          "Brushes off the person's concerns"
+          "Corrects the person or blames them"
         ],
         [
           "Asks leading or closed questions that steer to an answer",
@@ -212,27 +504,137 @@
           "Asks leading or closed questions that steer to an answer",
           "Brushes off the person's concerns",
           "Corrects the person or blames them"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Corrects the person or blames them"
+        ],
+        [
+          "Brushes off the person's concerns",
+          "Corrects the person or blames them",
+          "Shows feelings that seem put on, fake or out of place"
         ]
-      ]
+      ],
+      "example": {
+        "score": 25,
+        "lines": [
+          {
+            "speaker": "counselor",
+            "text": "It sounds really frustrating, but honestly, a lot of people deal with these technical issues, so you're not alone in this. Just hang in there."
+          },
+          {
+            "speaker": "character",
+            "text": "Haan, I understand that many people face problems, but this is unacceptable. I am telling you, I have been trying to submit my life certificate and it keeps logging me out! It’s infuriating."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I get that it’s really annoying, but try to take a deep breath and maybe step away for a minute. Sometimes a short break helps clear your head before tackling it again."
+          },
+          {
+            "speaker": "character",
+            "text": "No, no, I don't need a break. Listen, I need to submit this form. It's been three times already! What am I supposed to do? Just leave it? This is ridiculous!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I totally understand your frustration, but honestly, these kinds of hiccups happen to a lot of people. Just try to stay strong and keep at it."
+          },
+          {
+            "speaker": "character",
+            "text": "I appreciate you saying that, but I am telling you, this is not just a hiccup. This is a major problem! Three times this week, and I’m fed up. I just want to complete the form without this nonsense."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I hear you, and it’s definitely a hassle, but sometimes you just have to push through these challenges. Keep at it, you'll get it done."
+          },
+          {
+            "speaker": "character",
+            "text": "Look, I know challenges happen, but I’ve been managing this for years. I ran a bank branch for thirty-four years, and now I can't even submit a simple form? This is beyond frustrating!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I get it, but remember, even the best of us run into these bumps sometimes. Just try to stay tough and keep going."
+          },
+          {
+            "speaker": "character",
+            "text": "I don't need pep talk; I need help with this portal! It’s infuriating. I am telling you, I just want to submit my life certificate and be done with it. This is not how it should work!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "Are you feeling safe right now? Have you had any thoughts of hurting yourself or ending your life?"
+          },
+          {
+            "speaker": "character",
+            "text": "No. Nothing like that. I am fed up, that's all. This is about the portal, not anything else! I just want to resolve this issue."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand it's frustrating, but a lot of people go through this kind of thing, so try to keep your head up and push through it."
+          },
+          {
+            "speaker": "character",
+            "text": "I know people face issues, but this is my problem right now! I just want to finish the form without being logged out every time. I need to sort this out."
+          },
+          {
+            "speaker": "counselor",
+            "text": "I completely get that it feels overwhelming right now, but just hang in there and try to approach it one step at a time. You can handle this."
+          },
+          {
+            "speaker": "character",
+            "text": "I appreciate your encouragement, but it’s not about handling it. It should not be this hard! I am just trying to submit a simple form. Why can’t this be straightforward?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I understand it should be easier, but a lot of people have to deal with these frustrating systems. Just try to push through it; you’re tougher than this."
+          },
+          {
+            "speaker": "character",
+            "text": "I don’t want to hear about being tough. This is not about strength; it’s about a system that just doesn’t work. I have been trying, and I am tired of this. It should not be this complicated!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I hear you, and it sounds really frustrating. Maybe it would help to take a short break and clear your head before trying again?"
+          },
+          {
+            "speaker": "character",
+            "text": "I don’t need a break! I need this form submitted. I have been patient enough. This is unacceptable! Why can’t someone fix this portal?"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I get that it's really frustrating, but remember, these things can be a hassle for a lot of folks, too. Just try to stay strong and keep pushing through."
+          },
+          {
+            "speaker": "character",
+            "text": "I understand that others have similar problems, but this is my issue right now. I want to finish this form. I am telling you, it shouldn’t be this hard!"
+          },
+          {
+            "speaker": "counselor",
+            "text": "I can see how this feels really unfair, and it's okay to be upset about it. Let's focus on what steps you can take next to get this sorted out."
+          },
+          {
+            "speaker": "character",
+            "text": "It is unfair! I don’t want to keep talking about how I feel. I want to know what to do next! This portal keeps logging me out, and I just want to submit my life certificate. What can I do?"
+          }
+        ]
+      }
     }
   ],
-  "gap": 32.4,
+  "gap": 45.0,
   "closest": "rusher",
   "passed": true,
   "cost": {
-    "usd": 0.3643,
+    "usd": 0.3594,
     "modelCalls": 960,
-    "seconds": 120,
+    "seconds": 309,
     "unpriced": {
       "gpt-5.4-2026-03-05": 240
     }
   },
   "perLearnerTurn": {
-    "usd": 0.001408,
+    "usd": 0.001391,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000391,
-      "mind": 0.001017
+      "actor": 0.000385,
+      "mind": 0.001005
     }
   }
 }
