@@ -69,17 +69,6 @@ export const OWN_KEY_COPY = {
   refusedPrefix: "OpenRouter didn't accept this key:",
 } as const;
 
-/**
- * MESH2 W14, W15: an owner-side run (building, the copilot, Try it, re-indexing) refused at the
- * account limit or on a failing own key. COPY: needs approval.
- */
-export const OWNER_WALLET_MESSAGES: Partial<Record<string, string>> = {
-  account_cap:
-    'Your account has reached its spending limit for this period. Raise it in Credits → Account limits to carry on.',
-  own_key_failing:
-    'OpenRouter refused your own key, so this cannot run. Check the key in Credits → Your own OpenRouter key.',
-};
-
 /** MESH2 W16–W22: refusals on the bot's AI and costs card and the limits. COPY: needs approval. */
 export const AI_SETTINGS_COPY = {
   /** W16 */
