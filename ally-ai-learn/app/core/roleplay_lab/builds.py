@@ -370,6 +370,9 @@ def _agent_env(
             "VIRTUAL_ENV": str(Path(venv_bin).parent),
             "OPENCODE_CONFIG_CONTENT": json.dumps(builder.OPENCODE_CONFIG),
             "OPENCODE_DISABLE_EXTERNAL_SKILLS": "1",
+            # The agent's own sessions sit with the builds, so a build's chat
+            # outlives a deploy when that folder is mounted from the host.
+            "XDG_DATA_HOME": str(builds_dir() / "agent-data"),
             # OpenCode stops a shell command after 2 minutes unless the agent
             # asks for longer; a full case run takes 5 to 10, so the run was
             # paid for, cut off and lost, and the agent ran it again.
