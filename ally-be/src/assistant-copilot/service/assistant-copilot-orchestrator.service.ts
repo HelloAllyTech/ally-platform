@@ -43,10 +43,12 @@ import {
   renderTurnsForSummary,
   replayAgentHistory,
 } from 'src/llm-agent/runtime/agent-history.util';
+import { AgentQuestionAnswer } from 'src/llm-agent/runtime/agent-question.util';
 import {
-  AgentQuestionAnswer,
-  renderAgentAnswer,
-} from 'src/llm-agent/runtime/agent-question.util';
+  copilotMessageKind,
+  renderCopilotMessage,
+  TYPED_ON_CARD_BLOCK,
+} from './message-kind';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LoggerService } from 'src/logger/logger.service';
@@ -368,11 +370,9 @@ export class AssistantCopilotOrchestratorService {
           );
       }
     }
-    const userContent = renderAgentAnswer({
-      message: text,
-      questionId: input.questionId,
-      answer: input.answer,
-    });
+    // FX17 F1: what this message is, decided once and passed to every step below.
+    const kind = copilotMessageKind({ ...input, message: text });
+    const userContent = renderCopilotMessage({ ...input, message: text }, kind);
     const authorName = await this.nameOf(userId);
     await this.messages.appendMessage(session.id, {
       role: AssistantCopilotRole.USER,
@@ -578,11 +578,13 @@ export class AssistantCopilotOrchestratorService {
             // P5: an interview step (skip, resume, change an earlier answer) is a move in the
             // interview, not words the copilot must apply to a setting.
             userWordsToApply:
-              input.interview?.skip ||
-              input.interview?.resume ||
-              input.interview?.revisit
+              kind === 'interview_action'
                 ? null
-                : userWordsToApply(userContent, input.answer),
+                : userWordsToApply(
+                    userContent,
+                    // FX17 F1: typed text is the words themselves, not a card answer.
+                    kind === 'typed_on_card' ? null : input.answer,
+                  ),
             unchangedField: ASSISTANT_COPILOT_TURN_VOCABULARY.unchangedField,
             // A confirm card is a change the person is now deciding on.
             stateMoved: () =>
@@ -921,16 +923,10 @@ export class AssistantCopilotOrchestratorService {
       }
     }
     // RX1 C3: free text that answers no card, and is no interview step, may be a request.
-    if (
-      interview &&
-      !input.questionId &&
-      !input.answer &&
-      !input.interview?.skip &&
-      !input.interview?.resume &&
-      !input.interview?.revisit
-    ) {
-      parts.push(NEW_REQUEST_BLOCK);
-    }
+    // FX17 F1: text typed while a card waits is the answer or a request; the model is told both.
+    const kind = copilotMessageKind(input);
+    if (interview && kind === 'free') parts.push(NEW_REQUEST_BLOCK);
+    if (kind === 'typed_on_card') parts.push(TYPED_ON_CARD_BLOCK);
     parts.push('', renderCopilotRequest(userContent));
     return parts.join('\n');
   }

@@ -579,6 +579,62 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(markAnswered).not.toHaveBeenCalled();
   });
 
+  it('FX17 F1 (T17-3): a request typed while the answer-mode card waits is a request, not its answer', async () => {
+    const t = setup({
+      interview: true,
+      history: [
+        {
+          id: 'm0',
+          role: 'assistant',
+          content: 'It answers only from your documents. Is that still right?',
+          metadata: {
+            questions: [
+              {
+                id: 'q9',
+                kind: 'singleSelect',
+                interview: { topic: 'answerMode', stage: 'deeper' },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        {
+          message: 'When it answers from my documents, use openai/gpt-6-luna',
+          questionId: 'q9',
+        },
+        5,
+      ),
+    );
+    const live = JSON.stringify(t.requests[0].messages);
+    // Never framed as the card's answer: the model is told it may be a request of its own.
+    expect(live).not.toContain('answers question q9');
+    expect(live).toContain('typed while question q9 waits');
+    expect(live).toContain('<request kind=\\"typed\\"');
+    expect(live).toContain('do not record it as the answer');
+  });
+
+  it('FX17 F1: choosing a card option is still its answer', async () => {
+    const t = setup({ interview: true });
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        {
+          message: 'Keep only documents',
+          questionId: 'q9',
+          answer: { selectedOptionIds: ['documents_only'] },
+        },
+        5,
+      ),
+    );
+    const live = JSON.stringify(t.requests[0].messages);
+    expect(live).toContain('answers question q9');
+    expect(live).not.toContain('<request kind');
+  });
+
   it('RX1 C3: outside the interview nothing is added', async () => {
     const t = setup();
     await frames(t.service.streamTurn('bot', { message: 'publish it' }, 5));
