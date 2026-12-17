@@ -18759,6 +18759,8 @@ export const en = {
       off: "The builder is not switched on here.",
       offHint:
         "Builds can't be started until an engineer switches the builder on. Builds made before stay below.",
+      notAnswering:
+        "The builder isn't answering just now, perhaps restarting. Your builds are below; open one in a minute to see where it is.",
       loadFailed: "Couldn't load the builds.",
       retry: "Try again",
       newTitle: "What is it about?",

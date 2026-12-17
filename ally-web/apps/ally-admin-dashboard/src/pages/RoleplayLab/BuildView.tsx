@@ -634,6 +634,11 @@ export const BuildView: React.FC<{
       <p className="text-sm text-typography-500 max-w-[80ch]">{t.intro}</p>
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
         <nav aria-label={en.roleplayLab.views.build} className="flex flex-col gap-3">
+          {data.builderOn === null && (
+            <p role="status" className="text-xs text-typography-500">
+              {t.notAnswering}
+            </p>
+          )}
           {data.builderOn === false ? (
             <div role="status" className="flex flex-col gap-1">
               <p className="text-sm font-semibold">{t.off}</p>

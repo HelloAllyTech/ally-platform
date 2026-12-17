@@ -235,7 +235,8 @@ const BUILDS = "/v1/roleplay-lab/builds";
 export const roleplayLabBuildsApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getRoleplayLabBuilds: builder.query<
-      { builds: RoleplayLabBuildSummary[]; builderOn?: boolean },
+      // builderOn: null when the builder did not answer in time (restarting).
+      { builds: RoleplayLabBuildSummary[]; builderOn?: boolean | null },
       void
     >({
       query: () => ({ url: BUILDS, method: HttpMethod.GET }),

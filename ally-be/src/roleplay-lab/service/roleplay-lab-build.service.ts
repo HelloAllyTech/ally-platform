@@ -34,6 +34,9 @@ export const ROLEPLAY_LAB_BUILD_ID = /^[a-f0-9]{8}$/;
 /** A roleplay's code: `LAB-` and its number. */
 const CODE = /^LAB-(\d+)$/;
 
+/** How long the Build tab's list waits to learn whether the builder is on. */
+export const BUILDER_ON_TIMEOUT_MS = 3_000;
+
 /** The most a published roleplay's files may weigh, portrait included. */
 export const MAX_BUNDLE_BYTES = 4 * 1024 * 1024;
 
@@ -112,7 +115,7 @@ export class RoleplayLabBuildService {
    */
   async list(): Promise<{
     builds: Record<string, unknown>[];
-    builderOn: boolean;
+    builderOn: boolean | null;
   }> {
     const [rows, builderOn] = await Promise.all([
       this.builds.find({
@@ -129,17 +132,25 @@ export class RoleplayLabBuildService {
   }
 
   /**
-   * Off only when the builder says so (it answers 404 while switched off). An
-   * unreachable builder is not called off: it may be restarting.
+   * Whether the builder is on, asked of its cheap `/on` (no work per build) and
+   * waited on briefly: the list comes from here, so it never waits on the
+   * builder. False only when the builder says so (404 while switched off);
+   * null when it does not answer in time, as while it restarts.
    */
-  private async builderOn(): Promise<boolean> {
+  private async builderOn(): Promise<boolean | null> {
     try {
-      await this.ai.roleplayLabBuilds('', 'get');
+      await this.ai.roleplayLabBuilds(
+        '/on',
+        'get',
+        undefined,
+        BUILDER_ON_TIMEOUT_MS,
+      );
       return true;
     } catch (error) {
-      return !(
-        error instanceof AiUpstreamError && error.upstreamStatus === 404
-      );
+      if (error instanceof AiUpstreamError && error.upstreamStatus === 404) {
+        return false;
+      }
+      return null;
     }
   }
 
