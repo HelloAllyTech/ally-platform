@@ -18748,10 +18748,14 @@ export const en = {
       wisdom: "Wisdom",
       releases: "Release to organizations",
       build: "Build",
-    } as Record<"roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "build", string>,
+      review: "Review",
+    } as Record<
+      "roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "build" | "review",
+      string
+    >,
     build: {
       intro:
-        "Describe the roleplay you want and the builder writes it: it agrees the brief with you first, then builds and tests it. Once its check passes, Publish puts it in the Lab's roleplays, ready to play. It reaches counselors only when you release it to an organization.",
+        "Describe the roleplay you want and the builder writes it: it agrees the brief with you first, then builds and tests it. Once its check passes, send it for review; approving it in the Review tab puts it in the Lab's roleplays, ready to play. It reaches counselors only when you release it to an organization.",
       off: "The builder is not switched on here.",
       offHint:
         "Builds can't be started until an engineer switches the builder on. Builds made before stay below.",
@@ -18776,6 +18780,7 @@ export const en = {
         "The builder stopped part-way, because its service restarted. Its work so far is kept.",
       carryOn: "Continue",
       carryOnMessage: "You were interrupted by a restart. Please continue where you left off.",
+      labNote: "Lab",
       failed: (what: string) => `The builder stopped: ${what}.`,
       messagePlaceholder: "Write to the builder",
       send: "Send",
@@ -18791,7 +18796,7 @@ export const en = {
         test: (total: number) =>
           total > 0 ? `Test ${total === 1 ? "1 situation" : `${total} situations`}` : "Test it",
         check: "Final check",
-        publish: "Publish",
+        publish: "Review",
       },
       stepState: {
         waitingForYou: "Waiting for you: read the builder's last message",
@@ -18803,8 +18808,9 @@ export const en = {
         checkWaiting: "Click “Check the build” below",
         checkRunning: "Checking…",
         checkFailed: "Something failed: see the check below",
-        publishReady: "Ready: click Publish",
-        published: "Published",
+        publishReady: "Ready: click “Send for review”",
+        inReview: "Waiting in the Review tab",
+        published: "Approved and published",
       },
       elapsed: (duration: string) => `Building for ${duration}`,
       duration: (minutes: number) =>
@@ -18834,7 +18840,7 @@ export const en = {
         cases: "Run the test situations",
         fix: "Fix any situation that fails",
         allOnce: "Run every situation once more",
-        publish: "Publish",
+        publish: "Send it for review",
       },
       failing: {
         heading: "Not passing yet",
@@ -18880,26 +18886,111 @@ export const en = {
         "The builder's own steps: each file it read or wrote and each command it ran. Useful for engineers; you don't need them to follow the build.",
       files: "Files changed",
       filesHelp:
-        "What the builder changed in its own working copy, where it writes and tests. Nothing in it reaches the live roleplays until you publish.",
+        "What the builder changed in its own working copy, where it writes and tests. Nothing in it reaches the live roleplays until a reviewer approves it.",
       noFiles: "Nothing yet.",
       check: "Check the build",
       checkHelp:
         "Runs the Lab's own checks on what the builder wrote (its tests, the story stamp, the release scorecard and the rest) without trusting the builder's own report. About a minute.",
       checking: "Checking…",
-      ready: "Ready to publish",
+      ready: "Ready to send for review",
       notReady: "Not ready",
       tools: (n: number) => (n === 1 ? "1 step" : `${n} steps`),
-      publish: "Publish",
-      publishing: "Publishing…",
-      publishHelp:
-        "Puts this roleplay in the Lab's roleplays, ready to play from the next call: no engineer or release needed. Only possible once the check has passed on the roleplay exactly as it is now. Publishing again makes a new version; the old one is kept.",
-      publishFailed: "Couldn't publish it.",
-      published: (version: number) =>
-        `Published as version ${version}. Find it in the Roleplays tab.`,
-      publishedBuild: "This build is published, so it can't change any more.",
+      submit: "Send for review",
+      submitting: "Sending…",
+      submitHelp:
+        "Sends this roleplay, exactly as the check passed it, to the Review tab. The chat closes while it waits. A reviewer approves it, which puts it in the Lab's roleplays, or sends it back with a reason for the builder to work on.",
+      submitFailed: "Couldn't send it for review.",
+      submitted: "Sent for review. It's waiting in the Review tab.",
+      inReviewBuild:
+        "Waiting for review, so the chat is closed. It opens again if the reviewer sends it back.",
+      openReview: "Open it in the Review tab",
+      sentBack: (who: string) => `Sent back by ${who}:`,
+      publishedBuild: "This build was approved and published, so it can't change any more.",
       publishedTag: "Published",
+      inReviewTag: "In review",
+      sentBackTag: "Sent back",
       offline:
         "The builder can't be reached just now, so this is the copy kept when it was last read. You can't send messages until it is back.",
+    },
+    review: {
+      intro:
+        "Roleplays from the Build tab wait here, exactly as they passed their checks. Read how the character behaves, then approve it, which puts it in the Lab's roleplays and signs off its story, or send it back with what to change. A roleplay reaches counselors only when you release it to an organization.",
+      loading: "Loading the review queue…",
+      loadFailed: "Couldn't load the review queue.",
+      retry: "Try again",
+      waiting: "Waiting for review",
+      none: "Nothing is waiting. Roleplays appear here when someone sends a build for review.",
+      decided: "Recently decided",
+      noneDecided: "Nothing decided yet.",
+      sentBy: (who: string, when: string) => `Sent by ${who} · ${when}`,
+      decidedBy: (who: string, when: string) => `${who} · ${when}`,
+      approvedTag: (version: number | null) =>
+        version ? `Approved · version ${version}` : "Approved",
+      rejectedTag: "Sent back",
+      cost: (usd: number) => `Build cost $${usd.toFixed(2)}`,
+      tests: (passed: number, total: number) => `Tests: ${passed} of ${total} pass`,
+      noTests: "No test results",
+      scorecard: (gap: number, needed: number, passed: boolean) =>
+        `Skill gap ${gap.toFixed(1)} (needs ${needed})${passed ? "" : ": too small"}`,
+      open: "Review",
+      back: "All reviews",
+      notFound: "This review couldn't be found.",
+      decideHeading: "Your decision",
+      approve: "Approve and publish",
+      approving: "Approving…",
+      approveHelp:
+        "Publishes this roleplay exactly as it was tested, so the Lab can play it from the next call, and signs off its story version. It reaches counselors only when someone releases it to an organization.",
+      approved: (version: number) =>
+        `Approved and published as version ${version}. Release it to organizations when you're ready.`,
+      approveFailed: "Couldn't approve it.",
+      reject: "Send back",
+      reasonLabel: "What should change?",
+      reasonPlaceholder:
+        "For example: She tells the whole story in her first reply; she should hold back until the counselor earns her trust.",
+      reasonHint:
+        "The builder gets these words and works on them, so say what is wrong and, if you can, what good would look like.",
+      reasonTooShort: "Say a little more, so the builder knows what to change.",
+      kindLabel: "What kind of problem is it?",
+      sendBack: "Send back to the builder",
+      sendingBack: "Sending back…",
+      cancel: "Cancel",
+      sentBack: "Sent back. The builder has your reason and the build is open again.",
+      sentBackNotSent:
+        "Sent back and recorded, but the builder was busy and didn't get the reason. Paste it into the build's chat when it's free.",
+      rejectFailed: "Couldn't send it back.",
+      decidedNote: (status: "approved" | "rejected", who: string | null) =>
+        status === "approved"
+          ? `Approved${who ? ` by ${who}` : ""}.`
+          : `Sent back${who ? ` by ${who}` : ""}.`,
+      reasonGiven: "Reason given",
+      testsHeading: "Test situations",
+      passCount: (passes: number, runs: number, needed: number) =>
+        `${passes} of ${runs} runs passed, ${needed} needed`,
+      oneRun: "One run of it",
+      callsHeading: "Whole practice calls",
+      callsIntro:
+        "Practice counselors played whole calls with this character: one good listener and three poor counselors. Here is a typical call for each.",
+      noCalls: "This roleplay's scorecard kept no calls.",
+      readCall: (score: number) => `Read a typical call (scored ${score})`,
+      average: (score: number) => `Average score ${score}`,
+      good: "Good counselor",
+      poor: "Poor counselor",
+      personaHeading: "Who the character is",
+      checkHeading: "The final check",
+      counselor: "Counselor",
+      character: "Character",
+      kinds: {
+        other: "Something else",
+        out_of_character: "Not this person's voice, age, place or manner",
+        too_polished: "Too fluent, written or therapist-like",
+        opened_too_fast: "Shares too much, too soon",
+        stayed_closed: "Doesn't open up when the counselor earns it",
+        invented_detail: "Says things its story doesn't hold",
+        repetitive: "Repeats itself",
+        ignored_counselor: "Doesn't respond to what the counselor says",
+        wrong_reaction: "Reacts the wrong way to good or poor counselling",
+        safety: "Handles risk or a safety question wrongly",
+      } as Record<string, string>,
     },
     codeHelp: (code: string) =>
       `This roleplay's code. Use it with Claude Code, for example: “Read the feedback on ${code} and improve it.”`,
@@ -19141,6 +19232,23 @@ export const en = {
       unreadable:
         "The roleplay service couldn't read this roleplay's tests. Ask an engineer to check its test cases.",
       notRunNote: "These cases haven't been run yet, so there are no results.",
+      practice: {
+        title: "Whole practice calls",
+        intro:
+          "Before release, practice counselors play whole calls with this character: one good listener and three poor counselors. Here is a typical call for each, so you can read how the character responds to good and poor counselling.",
+        loading: "Loading the practice calls…",
+        none: "No practice calls yet. They are played when the release scorecard runs.",
+        failed: "The practice calls didn't load. Try again in a minute.",
+        outOfDate:
+          "The roleplay has changed since these calls were played, so it may now respond differently.",
+        ranOn: (when: string, turns: number) => `Played ${when} · ${turns} counselor turns each`,
+        good: "Good counselor",
+        poor: "Poor counselor",
+        average: (score: number) => `Average score ${score}`,
+        read: (score: number) => `Read a typical call (scored ${score})`,
+        noExample:
+          "This call was played before calls were kept. It appears after the next scorecard run.",
+      },
       outOfDateNote:
         "The roleplay's code has changed since these results. They may no longer be true until the cases are run again.",
       ranSummary: (passed: number, cases: number, runs: number, when: string, version: string) =>

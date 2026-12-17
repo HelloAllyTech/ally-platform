@@ -526,6 +526,7 @@ export const AI_TASK_PROVIDER_LABELS: Record<string, string> = {
   gemini: "Gemini",
   google: "Google Cloud",
   deepgram: "Deepgram",
+  openrouter: "OpenRouter",
   multiple: "Several",
   resolved: "Set per session",
 };
@@ -538,6 +539,8 @@ export const AI_TASK_KIND_LABELS: Record<string, string> = {
   speech: "Text to speech",
   image: "Image",
   video: "Video avatar",
+  // 12-17: a decision model (System One) answers typed questions, not text.
+  decision: "Decision",
 };
 
 // Comfort-audio volume slider (0..1), shown when the Comfort Audio toggle is on.

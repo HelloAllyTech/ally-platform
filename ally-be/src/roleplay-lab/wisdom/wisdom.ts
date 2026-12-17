@@ -67,6 +67,8 @@ export const FAILURE_SOURCES = [
   'variant',
   'benchmark',
   'manual',
+  // A reviewer sent a built roleplay back (the review queue), with the reason.
+  'review',
 ] as const;
 export type FailureSource = (typeof FAILURE_SOURCES)[number];
 

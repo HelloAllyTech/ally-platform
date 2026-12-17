@@ -34,6 +34,9 @@ import { RoleplayLabJudgeVerdict } from './entity/roleplay-lab-judge-verdict.ent
 import { RoleplayLabLedgerEntry } from './entity/roleplay-lab-ledger-entry.entity';
 import { RoleplayLabLineRating } from './entity/roleplay-lab-line-rating.entity';
 import { RoleplayLabTurnLabel } from './entity/roleplay-lab-turn-label.entity';
+import { RoleplayLabReview } from './entity/roleplay-lab-review.entity';
+import { RoleplayLabReviewService } from './service/roleplay-lab-review.service';
+import { RoleplayLabSignoff } from 'src/roleplay-lab-release/entity/roleplay-lab-signoff.entity';
 import { RoleplayLabFailureService } from './wisdom/service/roleplay-lab-failure.service';
 import { RoleplayLabLedgerService } from './wisdom/service/roleplay-lab-ledger.service';
 import { RoleplayLabRatingsService } from './wisdom/service/roleplay-lab-ratings.service';
@@ -55,6 +58,9 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
       // The Build tab: builds, and the roleplays published from them.
       RoleplayLabBuild,
       RoleplayLabBundle,
+      // The review queue; approving also signs off the story version.
+      RoleplayLabReview,
+      RoleplayLabSignoff,
       RoleplayLabFeedback,
       RoleplayLabComment,
       // The private wisdom store (the private repo's roleplay-lab/docs/roleplay-lab-wisdom.md).
@@ -82,6 +88,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
   providers: [
     RoleplayLabMcpToolsService,
     RoleplayLabBuildService,
+    RoleplayLabReviewService,
     RoleplayLabBundleService,
     RoleplayLabService,
     RoleplayLabRunService,

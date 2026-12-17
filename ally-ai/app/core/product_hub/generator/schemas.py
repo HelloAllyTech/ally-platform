@@ -128,6 +128,9 @@ class GeneratorRunRequest(_Camel):
     prices: Dict[str, ModelPrice] = Field(default_factory=dict)
     roles: Dict[str, RoleOverride] = Field(default_factory=dict)
     tools: List[ToolDef] = Field(default_factory=list)
+    #: 12-17: the decision-model checks on themes (decisions.py). On unless ally-be
+    #: sends false; with no OpenRouter key they skip themselves.
+    decision_checks: bool = True
 
 
 # --- Finish a run (ally-ai -> ally-be, one `submit_drafts` call) -------------------

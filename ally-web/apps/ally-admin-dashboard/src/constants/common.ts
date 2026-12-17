@@ -1877,6 +1877,8 @@ export const ApiEndpoints = {
     ROLEPLAY_PORTRAIT: (id: string) =>
       `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/portrait`,
     ROLEPLAY_VOICE: (id: string) => `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/voice`,
+    PRACTICE_CALLS: (id: string) =>
+      `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/practice-calls`,
     VOICES: "/v1/roleplay-lab/voices",
     VOICE_PREVIEW: (voiceId: string) =>
       `/v1/roleplay-lab/voices/${encodeURIComponent(voiceId)}/preview`,

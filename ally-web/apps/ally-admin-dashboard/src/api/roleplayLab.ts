@@ -40,6 +40,21 @@ export interface RoleplayLabCaseLine {
   text: string;
 }
 
+/** One whole call per practice player from the release scorecard: each player's typical call. */
+export interface RoleplayLabPracticeCalls {
+  ranAt: string | null;
+  current: boolean;
+  turns: number | null;
+  calls: {
+    player: string;
+    name: string;
+    role: "good" | "poor";
+    average: number | null;
+    /** Null for a scorecard run before calls were kept. */
+    example: { score: number; lines: RoleplayLabCaseLine[] } | null;
+  }[];
+}
+
 export interface RoleplayLabCaseResult {
   runs: number;
   passes: number;
@@ -445,6 +460,11 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       transformResponse: voiceList,
       keepUnusedDataFor: 600,
     }),
+    /** 404 until the roleplay's release scorecard has been run. */
+    getRoleplayLabPracticeCalls: builder.query<RoleplayLabPracticeCalls, string>({
+      query: id => ({ url: ApiEndpoints.ROLEPLAY_LAB.PRACTICE_CALLS(id), method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
+    }),
     getRoleplayLabRoleplayVoice: builder.query<RoleplayLabVoiceSetting, string>({
       query: id => ({ url: ApiEndpoints.ROLEPLAY_LAB.ROLEPLAY_VOICE(id), method: HttpMethod.GET }),
       providesTags: (_result, _error, id) => [{ type: TAG_TYPES.ROLEPLAY_LAB_VOICE, id }],
@@ -487,6 +507,7 @@ export const {
   useGetRoleplayLabPortraitQuery,
   useGetRoleplayLabVoicesQuery,
   useGetRoleplayLabRoleplayVoiceQuery,
+  useGetRoleplayLabPracticeCallsQuery,
   useSetRoleplayLabRoleplayVoiceMutation,
   useLazyGetRoleplayLabVoicePreviewQuery,
 } = roleplayLabApi;
