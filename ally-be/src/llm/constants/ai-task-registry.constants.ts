@@ -2668,7 +2668,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     trigger:
       'A Hub Home message read as a question or a request (or switched to one by the person)',
     detail:
-      'The Hub agent (app/core/product_hub/hub_agent.py, LangGraph on the shared researcher): a ' +
+      'The Hub agent (app/core/product_hub/hub_agent.py: the answer graph, on the shared researcher; ' +
+      "the weekly Hub Deep Agent's researcher runs the same graph): a " +
       'tool loop (at most 6 model calls) over read tools on the agent gateway (search, idea, ' +
       'Opportunity, activity, waiting on me, old Roadmap copy), filtered by what the asker can see, ' +
       'plus the Product Manual and Analytics aggregate reads for an asker who may open those screens ' +
@@ -2692,7 +2693,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
       'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
-      'researches each theme through read tools on the agent gateway (Bug Hunter findings, UX signals, Report ' +
+      "researches each theme on the Hub agent's answer graph (one run per theme) through read tools on the agent gateway (Bug Hunter findings, UX signals, Report " +
       'an issue titles, PM Agent findings, the web), drafts a PRD with a two-sentence summary and questions, and ' +
       'a reviewer checks each draft. Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
       "Capped per run at a quarter of the monthly budget ($30 by default) by the run guard in ally-ai, inside ally-be's reservation.",
