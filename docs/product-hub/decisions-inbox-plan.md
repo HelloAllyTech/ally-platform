@@ -1,0 +1,84 @@
+# Decisions as the single inbox: plan
+
+Owner request (2026-12-18): the Product Hub **Decisions** tab is the one place for every decision
+any agent needs from the owner. One card at a time, no list. Strategy Agent, Hub agent and
+generator, PM Agent, Bug Hunter, and Agents v2 all post there through one generic mechanism.
+
+Answers given: cards only (no list); all existing kinds become cards in the same stream; a generic
+card whose answer goes back to the agent; first round covers all five agent families plus a generic API.
+
+## What exists today (verified in code)
+
+- `NeedsYouService.list()` (`ally-be/src/product-hub/needs-you/needs-you.service.ts:153`) returns
+  many separate arrays: questions, bets, leader choices, edits, replies, ready, stuck, owner decisions,
+  assigned, draft questions, candidates. The web page (`NeedsYouPage`, `DecisionsList`,
+  `NeedsOverview`) splits them into rows client-side. Bugs come from a separate client feed.
+- Every agent has its own entity and answer route. There is no generic card table.
+- Resume patterns differ: Strategy queues a run after the answer; PM uses an outbox; the interview
+  calls `continueFor` in-process; Bug Hunter writes a verdict row; Agents v2 approvals are not built in ally-be.
+- The shared `DecisionCard` component already supports options, one recommended, free text, moves.
+
+## Design
+
+### 1. Backend: a generic card, plus adapters for the old kinds
+- New table `product_hub_decision_cards`: `id`, `source` (strategy | pm_agent | bug_hunter | hub_agent | agents_v2 | other),
+  `externalRef` (unique with `source`, so reposting is idempotent), `title`, `context`, `options`
+  (JSON: key, label, consequence, recommended), `allowFreeText`, `priority`, `status`
+  (open | answered | skipped | expired | withdrawn), `answer` (JSON), `answeredBy`, `answeredAt`,
+  `link`, `createdAt`. Additive migration, Hub tables only. Update `DATA_SCHEMA.md`.
+- `DecisionCardsService`: `post()` (idempotent, toggle-checked), `answer()` (one transaction, first answer wins, 409 after),
+  `skip()`, `withdraw()` (an agent retracts a card that no longer matters).
+- **Resume contract:** a `DecisionCardResumePort` registry, the same idea as `GeneratedDraftDecisionPort`.
+  Each source registers a handler called after the answer commits: Strategy requests a run, PM writes its
+  memory fact and outbox row, Bug Hunter records the verdict, Hub agent continues the interview,
+  and generic/Agents v2 callers get a signed webhook or poll `GET .../cards/:id`.
+- **Stream endpoint** `GET v1/product-hub/decisions/next` and `/count`: merges generic cards with the existing kinds
+  into one ordered list (urgency, then oldest first). Existing kinds are mapped by adapters that
+  produce the same card shape and keep calling their current answer routes, so nothing existing changes.
+- **Agent-facing API:** `POST /internal/agent/decision-cards` with the existing API-key pattern for services (Agents v2 and
+  any future agent), and an in-process `DecisionCardsService.post()` for the others.
+- Every route and job checks `PRODUCT_HUB`; with it off, behaviour is unchanged (test required).
+
+### 2. Frontend: one card at a time
+- Decisions route renders a single `DecisionCard` with "Card 1 of N", the source label, the
+  agent's recommendation, a free-text box and "Open full context" (the existing page).
+  Decide moves straight to the next card; Skip/Later parks it to the end; Undo keeps the existing fold-and-undo behaviour.
+- The list (`DecisionsList`) and the overview are removed from this route; deep links
+  (`?d=`, `?q=`, `decide/:id`, `drafts/:id`) keep working and open that card first.
+- Empty state: "Nothing waits on you" (reuse the existing all-clear copy). Header badge uses the new count.
+- Copy goes in `copy.ts`; Context Library search for labels, empty and failure states before writing them.
+
+### 3. Agent wiring (slices)
+1. Generic table, service, API, stream endpoint, single-card UI, with existing kinds mapped through adapters. (Core.)
+2. Strategy Agent: its ranked questions and bet decisions post as cards; the answer triggers its existing run.
+3. Hub agent and generator: owner decisions, draft questions, candidates, proposals.
+4. PM Agent cards and Bug Hunter verdicts.
+5. Agents v2 approvals via the internal endpoint (ally-ai side is outside this repo; here we ship the endpoint and the docs).
+
+Each slice is a small commit behind the Dark `PRODUCT_HUB` toggle, with tests that the toggle-off
+behaviour is unchanged and existing tests untouched.
+
+### 4. Also required by repo rules
+- AI task registry: no new model calls, so no registry row.
+- Concepts card in `helloallytech.github.io/wiki/platform/concepts.md`; the wiki page for Decisions.
+- Product Manual: `propose_manual_change` and the `Manual:` line in the PR (needs the Ally MCP key; not available in this session unless configured).
+- Chunk notes file `docs/product-hub/notes/` at the end.
+- Hub content (real ideas, answers) never goes in the repo or the tests; fixtures are generic.
+
+## Settled with the owner (2026-12-18, round 2)
+- **Required on every card:** a recommended option with a one-line reason, a consequence line on each option, and at least one source link. `post()` rejects a card missing any of these, so agents can't send vague asks.
+- **No expiry.** A card stays until answered. No default action is taken on the owner's behalf.
+- **Flood control: a per-source cap only** (a Settings value, `product_hub_*` naming); extras wait behind the cap, no duplicate merging in this round. Reposting the same `externalRef` stays idempotent.
+- **Reversal:** 10-second undo as today, plus a small "Decided" history from which a card can be reopened. Owner only, no sharing with other product owners.
+- A reopened card re-runs the source's resume handler, so each handler must be safe to run twice (or say it can't be reopened).
+
+## Settled with the owner (round 3)
+- **Order:** agent priority (blocking, normal, low), then oldest first.
+- **Skip:** moves to the back of the queue. Nothing is hidden or snoozed.
+- **Email and reminders:** generic cards are included from slice 1, owner only while the Hub is Dark.
+- **Branching:** this session's `claude/` branch and a draft PR, not master.
+
+## Risks
+- Six answer paths to map without changing behaviour: adapters must be tested one by one.
+- Agents v2 approvals are not built in ally-be; only the endpoint ships now.
+- Removing the list is a visible change for the owner only (Dark toggle), but breaks `hubTabs`/`needs-you` tests that assert the list; these are updated deliberately and noted.
