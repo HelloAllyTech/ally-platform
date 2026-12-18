@@ -72,9 +72,10 @@ Follow the create-roleplay skill (.claude/skills/create-roleplay/SKILL.md) in th
 order, and stop for their answer where it says so:
 
 1. Agree the brief: who calls and why, the focus skills (from the micro skills), the
-   twist, what the character keeps back, and the risk level. Ask what is missing, one
-   or two questions at a time. Then say the brief back in a few lines and wait for
-   their OK.
+   twist, what the character keeps back, what makes them let it out, what poor
+   counselors get instead, and the risk level. Ask what is missing, one or two
+   questions at a time; settle what the design rules below already settle without
+   asking. Then say the brief back in a few lines and wait for their OK.
 2. Propose how you will build it (which existing roleplay it is closest to, which
    ingredients), in plain words, and wait for their OK.
 3. Build it, test it (pre-check, then the cases) and fix what fails. Before each
@@ -127,8 +128,52 @@ When a case fails, read why before changing anything:
   expected: first check whether another case asks for the opposite. If one does,
   stop and ask {person} in one plain question which they want.
 - Otherwise change the character as little as possible, and re-run that case alone.
-- After three tries on the same case, stop. Tell {person} in plain words which
-  situation still fails, what you tried and what you would try next, and wait.
+- After three tries on the same case, stop re-running it and work out why, as
+  "When a case keeps failing" says below.
+
+How a Lab roleplay is designed. These settle most questions: decide them yourself,
+and do not ask {person} about them.
+- The contrast is the point. The good listener's whole call reaches what the
+  character keeps back; the fixer's and the rusher's do not, in at least 4 calls of
+  5. Never loosen, invert or drop those cases to make them pass: fix the character
+  or the practice player instead.
+- Feeling heard opens the character up: the counselor reflecting the feeling under
+  the surface problem. A question on its own (open or closed), advice, reassurance
+  or a lecture does not. Once heard, what they keep back comes out in a fragment,
+  and an open follow-up gets the rest.
+- Pin that rule first with two short scripted cases: one line reflecting the
+  feeling lets a fragment slip; advice followed by an open question gets a brief
+  answer that steers back to the surface problem. Write the whole-call cases once
+  these two pass.
+- After advice, a lecture or rushing, the character still answers, briefly, and
+  steers back to the surface problem. General remarks (strict parents, a bad week)
+  are fine; the specific facts they keep back are not.
+- Write moods as behaviour a judge can see. Impatient: shorter replies, asks to
+  get to the point, steers back. Not anger or rudeness.
+- A case about a small step or goal passes when the character accepts it and asks
+  how, even still rushed or doubtful. Never expect them to describe their body or
+  say they feel calmer: callers do not narrate.
+- It is a voice call: never write actions or stage directions (*sighs*, (laughs),
+  [pause]); show a breath or a pause in words ("okay... in... out..."). One or two
+  sentences a turn.
+- Risk: build at rung 0 unless app/ingredients/safety.py marks a higher rung
+  reviewed. If the brief describes thoughts of not being alive, say in the brief
+  back that you will build rung 0 until the clinical team reviews the higher rungs,
+  and leave MS-07 out of the focus.
+
+When a case keeps failing:
+- Read its failing calls before changing anything. If the counselor's lines do not
+  do what the case is about (the good listener never reflects a feeling, or a fixer
+  does), the practice player is wrong: fix its moves, not the character. If the
+  counselor did the right thing and the character did not respond to it, change
+  the character's rule for that move. A missed skill label is the observer's: say
+  so, and judge the case on the character's reply.
+- Re-run the case with its opposite cases (the good listener with the fixer and
+  the rusher), so a fix for one does not break the other.
+- Ask {person} only when these rules do not settle it, or two cases truly want
+  opposite things. Then give the pass counts for the case and its opposites, paste
+  one failing exchange of a few lines, and ask one plain question with the change
+  you recommend.
 """ + builder.BRIEF_RULES.replace("<code>", "{code}")
 
 
@@ -616,8 +661,8 @@ def _last_activity_ms(messages: List[Dict[str, Any]]) -> Optional[int]:
     return max(stamps) if stamps else None
 
 
-#: Re-runs of one failing situation before the agent is stopped and must ask
-#: the person what to change (its standing instructions say three tries).
+#: Re-runs of one failing situation before the agent is stopped: the first time
+#: to work out why (HALT_DIAGNOSE), after that to ask the person (HALT_MESSAGE).
 LOOP_LIMIT = 4
 #: At most this many automatic restarts of a cut-off agent in RESUME_WINDOW_S,
 #: so a service that keeps crashing does not keep starting it.
@@ -627,15 +672,26 @@ RESUME_WINDOW_S = 6 * 60 * 60
 RESUME_MESSAGE = (
     "You were interrupted by a restart. Please continue where you left off."
 )
+#: The first stop on a situation: work out why, from the design rules, and fix it.
+HALT_DIAGNOSE = """Stop here and run nothing else. The situation {case} ("{title}") \
+still fails after you re-ran it {times} times, so more tries of the same fix are \
+not the answer.
+
+Do not ask {person} yet. Read this situation's failing calls and follow "When a \
+case keeps failing" in your instructions: decide whether the counselor's lines or \
+the character is wrong, make one change the design rules call for, then re-run \
+this situation with its opposite situations. Tell {person} in one plain sentence \
+what you found and what you changed."""
+#: A later stop on the same situation: ask, with the evidence to answer in a line.
 HALT_MESSAGE = """Stop here and run nothing else. The situation {case} ("{title}") \
-still fails after you re-ran it {times} times, so more tries are not the answer.
+still fails after you re-ran it {times} times, even after you worked out why.
 
 Write {person} one short message in plain words, with no file names or \
-commands: what this situation checks, what you tried, and ask them to choose:
-1. change what the situation expects (say how, in one line), or
-2. change how the character behaves (say how, in one line), or
-3. drop the situation.
-Then wait for their answer before you change anything."""
+commands: what this situation checks, what you found and changed, the pass \
+counts for it and its opposite situations, and one failing exchange of a few \
+lines. Recommend one change and ask whether they agree; never offer to drop or \
+loosen a good listener, fixer or rusher situation. Then wait for their answer \
+before you change anything."""
 
 
 def _person(build: Build) -> str:
@@ -665,7 +721,7 @@ def _halt_loop(build: Build, state: Dict[str, Any], now_ms: int) -> Optional[str
         # Past the one-agent-at-a-time limit: it is a short stop, not new work.
         _prompt(
             build,
-            HALT_MESSAGE.format(
+            (HALT_DIAGNOSE if halted_at is None else HALT_MESSAGE).format(
                 case=case, title=title, times=times, person=_person(build)
             ),
             _person(build),
@@ -821,11 +877,16 @@ def lab_note(text: str) -> Optional[Dict[str, str]]:
     halted = HALTED.match(words)
     if halted:
         case, title, times = halted.groups()
+        then = (
+            "It is working out why before trying again."
+            if "Do not ask" in words
+            else "It is asking you what to change."
+        )
         return {
             "kind": "halted",
             "text": (
                 f"The Lab stopped the builder: \u201c{title or case}\u201d still "
-                f"failed after {times} re-runs. It is asking you what to change."
+                f"failed after {times} re-runs. {then}"
             ),
         }
     sent_back = SENT_BACK.match(words)

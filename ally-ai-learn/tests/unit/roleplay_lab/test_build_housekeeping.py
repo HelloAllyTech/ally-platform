@@ -51,7 +51,7 @@ def _looping(monkeypatch, retests, failing=("LAB-021-T07",)):
     )
 
 
-def test_an_agent_looping_on_one_situation_is_stopped_and_asks(store, monkeypatch):
+def test_the_first_stop_on_a_situation_works_out_why_not_asks(store, monkeypatch):
     sent, aborted = store
     build = _build()
     _looping(monkeypatch, {"LAB-021-T07": 4})
@@ -59,12 +59,14 @@ def test_an_agent_looping_on_one_situation_is_stopped_and_asks(store, monkeypatc
     assert aborted == ["b1"]
     text = sent[0][1]
     assert "LAB-021-T07" in text and "Summing up his effort" in text
-    assert "re-ran it 4 times" in text and "ankita" in text
-    assert "change what the situation expects" in text
+    assert "re-ran it 4 times" in text and "Do not ask ankita yet" in text
+    assert "When a case keeps failing" in text
+    # No menu of options for the person, and nothing offered to drop.
+    assert "drop the situation" not in text and "1. change" not in text
     assert builds.get("b1").halted == {"LAB-021-T07": 4}
 
 
-def test_it_is_not_stopped_again_until_it_loops_again(store, monkeypatch):
+def test_a_later_stop_asks_with_the_evidence(store, monkeypatch):
     sent, aborted = store
     build = _build(halted={"LAB-021-T07": 4})
     _looping(monkeypatch, {"LAB-021-T07": 6})
@@ -72,6 +74,10 @@ def test_it_is_not_stopped_again_until_it_loops_again(store, monkeypatch):
     _looping(monkeypatch, {"LAB-021-T07": 8})
     assert builds.look_after(builds.get("b1")) == "halted"
     assert builds.get("b1").halted == {"LAB-021-T07": 8}
+    text = sent[0][1]
+    assert "even after you worked out why" in text
+    assert "pass counts" in text and "one failing exchange" in text
+    assert "never offer to drop or loosen" in text
 
 
 def test_a_few_tries_or_a_passing_situation_are_left_alone(store, monkeypatch):
@@ -196,6 +202,13 @@ def test_the_labs_own_messages_show_as_a_note_not_as_the_person():
     assert notes[1]["kind"] == "halted"
     assert "“Asking how it was to talk brings some relief”" in notes[1]["text"]
     assert "4 re-runs" in notes[1]["text"]
+    assert notes[1]["text"].endswith("asking you what to change.")
+    diagnose = builds.HALT_DIAGNOSE.format(
+        case="LAB-021-T06", title="Relief", times=4, person="ankita"
+    )
+    note = builds.lab_note(diagnose)
+    assert note["kind"] == "halted"
+    assert note["text"].endswith("working out why before trying again.")
     assert notes[2] == {
         "kind": "sent_back",
         "text": "Sent back in review by ankita: He tells the debt too early.",
@@ -243,3 +256,27 @@ def test_a_gone_agent_is_started_again_without_stopping_anything(store, monkeypa
     _build(pid=4242, port=5000)
     builds._start_server(builds.get("b1"))
     assert killed == [] and spawned == ["b1"]
+
+
+def test_the_builder_decides_the_design_questions_itself():
+    text = builds.SYSTEM.format(person="Ankita", code="LAB-013", concurrent=12)
+    assert "do not ask Ankita about them" in text
+    # The contrast is never loosened to make a case pass.
+    assert "Never loosen, invert or drop those cases" in text
+    # What opens a character up, pinned first with two scripted cases.
+    assert "Feeling heard opens the character up" in text
+    assert "Pin that rule first with two short scripted cases" in text
+    # Voice call, moods as behaviour, goals as agreement, rung 0 until reviewed.
+    assert "never write actions or stage directions" in text
+    assert "Impatient: shorter replies" in text
+    assert "accepts it and asks\n  how" in text
+    assert "build at rung 0 unless" in text
+    # When a case keeps failing: player or character, opposites together, then ask.
+    assert "the practice player is wrong" in text
+    assert "Re-run the case with its opposite cases" in text
+    assert "paste\n  one failing exchange" in text
+    # The brief asks what opens them up and what poor counselors get.
+    assert "what makes them let it out" in text
+    assert text.index("How a Lab roleplay is designed") < text.index(
+        "When a case keeps failing:"
+    )
