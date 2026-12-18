@@ -14,6 +14,7 @@ import { moneyMicros } from "../../Credits/format";
 import { fill } from "../copy";
 import { MESH3_COPY } from "../copy/mesh3";
 import { MESH4_COPY } from "../copy/mesh4";
+import { MESH5_COPY } from "../copy/mesh5";
 
 const C = MESH3_COPY.part;
 const S = MESH3_COPY.safety;
@@ -40,6 +41,7 @@ export interface AiAndCostPartProps {
 const STEP_CHOICES = [1, 2, 3, 4, 5, 6];
 
 const H = MESH4_COPY.header;
+const W = MESH5_COPY.wisdom;
 
 /**
  * MESH4 (Stop 1, answer 1): the block's header, with "Undo to last published" for its part while
@@ -241,6 +243,30 @@ const PartBlock: React.FC<{
         </p>
       )}
       {data.readOnly && <p className="ally-field__hint">{C.readOnly}</p>}
+
+      {!data.readOnly && !editing && part.suggestion && (
+        // MESH5 §2e: an approved suggestion; "Use it" fills the change form, saved as any change.
+        <div className="ally-field__hint" data-testid={`${testId}-suggestion`}>
+          <p className="ally-body">
+            {fill(W.suggested, {
+              model: part.suggestion.model,
+              why: W.why[part.suggestion.why],
+              date: part.suggestion.testedOn,
+            })}
+          </p>
+          <p className="ally-field__hint">{W.hint}</p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setNext(n => ({ ...n, model: part.suggestion!.model }));
+              setEditing(true);
+            }}
+            data-testid={`${testId}-use-suggestion`}
+          >
+            {W.useIt}
+          </Button>
+        </div>
+      )}
 
       {!data.readOnly && !editing && (
         <Button

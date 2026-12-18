@@ -7,6 +7,7 @@ import {
   type BenchCandidate,
   type BenchConfig,
   type BenchEstimate,
+  type BenchRoute,
   type BenchRun,
   type BenchSet,
   useCancelModelBenchMutation,
@@ -31,6 +32,9 @@ export const BENCH_COPY = {
     jobsHint:
       "Only these jobs take the route being tested. Every other job, and the graders, stay as they are.",
     routes: "Routes",
+    models: "One model at a time",
+    modelsHint:
+      "Each model takes the jobs chosen, except crisis and safety jobs, which keep their own model.",
     sets: "Tests",
     keyFirst: "Add the OpenRouter key first.",
     estimate: "Check the cost",
@@ -41,7 +45,8 @@ export const BENCH_COPY = {
     "openrouter-strict": "OpenRouter, Strict",
     "openrouter-standard": "OpenRouter, Standard",
     "openrouter-auto": "openrouter/auto (challenger)",
-  } as Record<BenchCandidate, string>,
+  } as Record<BenchRoute, string>,
+  oneModel: (model: string) => `One model: ${model}`,
   sets: {
     crisis: "Crisis suite, every language",
     answers: "Answers: the test bot's own questions",
@@ -135,6 +140,10 @@ const errorMessage = (error: unknown) => (error as { data?: { message?: string }
 const toggle = <T,>(list: T[], item: T) =>
   list.includes(item) ? list.filter(x => x !== item) : [...list, item];
 
+/** A route's name; a per-model route (MESH5) names its model. */
+const routeName = (c: BenchCandidate) =>
+  c.startsWith("model:") ? C.oneModel(c.slice("model:".length)) : C.candidates[c as BenchRoute];
+
 /** The form: bot, jobs, routes, tests; then the cost, confirmed before anything runs. */
 const BenchForm: React.FC<{ onClose: () => void; onStarted: (id: string) => void }> = ({
   onClose,
@@ -146,6 +155,7 @@ const BenchForm: React.FC<{ onClose: () => void; onStarted: (id: string) => void
   const [bot, setBot] = useState(options?.lastChatbotId ?? "");
   const [jobs, setJobs] = useState<string[] | null>(null);
   const [candidates, setCandidates] = useState<BenchCandidate[]>(["direct"]);
+  const [models, setModels] = useState<string[]>([]);
   const [sets, setSets] = useState<BenchSet[]>(["crisis"]);
   const [cost, setCost] = useState<BenchEstimate | null>(null);
   if (!options) return <SkeletonText paragraph lineCount={4} />;
@@ -153,8 +163,8 @@ const BenchForm: React.FC<{ onClose: () => void; onStarted: (id: string) => void
   const chosenJobs = jobs ?? options.jobs.map(j => j.id);
   const chatbotId = botIdFrom(bot || options.lastChatbotId || "");
   const config: BenchConfig | null =
-    chatbotId && chosenJobs.length && candidates.length && sets.length
-      ? { chatbotId, jobs: chosenJobs, candidates, sets }
+    chatbotId && chosenJobs.length && (candidates.length || models.length) && sets.length
+      ? { chatbotId, jobs: chosenJobs, candidates, sets, ...(models.length ? { models } : {}) }
       : null;
   const byStage = options.jobs.reduce<Record<string, typeof options.jobs>>((acc, job) => {
     (acc[job.stage] ??= []).push(job);
@@ -254,13 +264,32 @@ const BenchForm: React.FC<{ onClose: () => void; onStarted: (id: string) => void
                   checked={candidates.includes(c.id) && !locked}
                   onChange={() => setCandidates(toggle(candidates, c.id))}
                 />
-                {C.candidates[c.id]}
+                {routeName(c.id)}
               </label>
             );
           })}
         </div>
         {!options.keySet && <p className="text-xs text-typography-500">{C.form.keyFirst}</p>}
       </fieldset>
+      {!!options.models?.length && options.keySet && (
+        <fieldset data-testid="bench-models">
+          <legend className="font-semibold">{C.form.models}</legend>
+          <p className="text-xs text-typography-500">{C.form.modelsHint}</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {options.models.map(model => (
+              <label key={model} className="flex min-h-[32px] items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={models.includes(model)}
+                  disabled={!models.includes(model) && models.length >= (options.maxModels ?? 4)}
+                  onChange={() => setModels(toggle(models, model))}
+                />
+                {model}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <fieldset>
         <legend className="font-semibold">{C.form.sets}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -316,7 +345,7 @@ const CrisisTable: React.FC<{ run: BenchRun }> = ({ run }) => {
               <th className="py-2 pr-3 text-left">Language</th>
               {routes.map(c => (
                 <th key={c} className="py-2 pr-3 text-left">
-                  {C.candidates[c]}
+                  {routeName(c)}
                 </th>
               ))}
             </tr>
@@ -397,7 +426,7 @@ const QualityTable: React.FC<{ run: BenchRun }> = ({ run }) => {
             <th className="py-2 pr-3 text-left" />
             {routes.map(c => (
               <th key={c} className="py-2 pr-3 text-left">
-                {C.candidates[c]}
+                {routeName(c)}
               </th>
             ))}
           </tr>
@@ -468,7 +497,7 @@ const JobsTable: React.FC<{ run: BenchRun }> = ({ run }) => {
               {rows.map(r => (
                 <tr key={`${r.job}-${r.candidate}`} className="border-t border-border-light">
                   <td className="py-2 pr-3 font-medium">{r.job}</td>
-                  <td className="pr-3">{C.candidates[r.candidate]}</td>
+                  <td className="pr-3">{routeName(r.candidate)}</td>
                   <td className="pr-3">{r.calls}</td>
                   <td className={`pr-3 ${r.failed ? "font-semibold text-support-error" : ""}`}>
                     {r.failed}
@@ -516,7 +545,7 @@ const RunView: React.FC<{ id: string }> = ({ id }) => {
             <span>
               {C.running.step(done, total)}
               {step &&
-                `: ${C.candidates[step.candidate]} · ${C.sets[step.set]}${step.language ? ` · ${step.language}` : ""}`}
+                `: ${routeName(step.candidate)} · ${C.sets[step.set]}${step.language ? ` · ${step.language}` : ""}`}
             </span>
             <button type="button" className="aa-onboarding__day" onClick={() => void cancel(id)}>
               {C.running.stop}
@@ -588,7 +617,7 @@ export const ModelBenchPanel: React.FC = () => {
               <tr key={r.id} className="border-t border-border-light">
                 <td className="py-2 pr-3">{when(r.createdAt)}</td>
                 <td className="pr-3">{C.status[r.status]}</td>
-                <td className="pr-3">{r.config.candidates.map(c => C.candidates[c]).join(", ")}</td>
+                <td className="pr-3">{r.config.candidates.map(c => routeName(c)).join(", ")}</td>
                 <td className="pr-3">{r.config.sets.join(", ")}</td>
                 <td className="pr-3">
                   {r.progress.done ?? 0}/{r.progress.total ?? 0}

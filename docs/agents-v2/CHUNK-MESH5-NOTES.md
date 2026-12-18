@@ -121,3 +121,37 @@ A helper never sends a message, writes to a list, calls a tool or reaches an out
   - Approve isn't held until the test is done. On a live bot the part only waits in the working copy, and Publish is still needed.
   - A new list starts empty, so on past chats it changes nothing until it has entries; its rules are tested.
   - The undo line is "Take it back from Waiting for Publish".
+
+## Phase 6: shared model wisdom (18 Dec)
+
+- **Off by default** (`MESH_WISDOM_ENABLED`). Off: the nightly job does nothing, every `v1/admin/model-router/wisdom` route 404s, the Proposals view isn't listed, the bench offers no per-model routes, and builders see no suggestion.
+- **Tables** (migration `1996230000000-MeshWisdom`):
+  - `model_wisdom_scores`: scores only. Its columns hold counts, averages and how many accounts. No text, and no account, bot or conversation id; a spec checks the columns;
+  - `model_public_benchmarks`;
+  - `model_wisdom_proposals` and `model_wisdom_decisions`;
+  - `model_router_default_history`.
+- **Nightly** (`WisdomService.nightly`, registered `daily` as `model-wisdom`):
+  - each row covers the 30 days to yesterday, per job × model × privacy × language, plus a rollup row (`*`, `*`) per job and model;
+  - live rows come from judged replies; bench rows come from `test_score` in finished bench runs, per model that served;
+  - only wisdom jobs are scored (`isWisdomJob`: completions, never crisis, safety or a grader).
+- **Rule and margins** (`wisdom-rules.ts`):
+  - live numbers need 500 judged replies from 5 accounts;
+  - a bench row needs 20 cases;
+  - a proposal is either cheaper (quality within 2 points and 10% cheaper) or better (5 points up at no more cost);
+  - public benchmarks are never enough alone;
+  - a rejected model isn't proposed again for 30 days; a snooze lasts 14 days.
+- **Decisions:**
+  - Approve calls `ModelRouterConfigService.setJobModels` with `{why:'proposal'}`, and is refused when the default changed since (`proposal_stale`).
+  - Roll back restores the history row's "before" (null means Code default).
+  - `setJobModels` and `resetJob` now write a history row for every change of a job's model, made by hand too. A failed history write is logged and never undoes the change.
+- **Bots counted:** bots still on Standard for the job (no own model for it, and no part with its own model that writes it).
+- **Per-model bench routes (decision 7):**
+  - `models` on a bench run become `model:<id>` candidates, OpenRouter at Standard;
+  - only the run's wisdom jobs take the model, and crisis and safety jobs keep their own path;
+  - ally-ai reads a new ticket field, `benchOneModel`, which it never uses for crisis or safety. `benchModel` (openrouter/auto) is unchanged.
+- **Builder suggestion:**
+  - the recipe view adds `suggestion` to a part when an approved proposal covers one of its jobs, the builder chose their own model for the part, and the model is on Ally's list;
+  - "Use it" fills the part's change form, which is saved like any change (on a live bot it waits for Publish);
+  - only with the recipe on (`wisdomSuggestionsEnabled`).
+- **Default taken (asked in Stop 4):** bots on Standard follow Ally's default as they do today, so they move with the approval and get no card. The suggestion is only for parts where the builder picked a model.
+- **Tested on a real database** (`wisdom.pg.spec.ts`, against `ally_mesh5_test` via `CHATBOT_STORE_TEST_DB`): scores, the rule, no crisis jobs, proposals from live and bench, public benchmarks not enough, approve, roll back, stale, snooze and reject.

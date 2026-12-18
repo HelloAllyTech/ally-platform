@@ -35,6 +35,7 @@ export const AssistantsAdmin: React.FC = () => {
     return buildSections({
       recipe: Boolean(switches?.recipe),
       shelf: Boolean(switches?.shelf),
+      wisdom: Boolean(switches?.wisdom),
     }).filter(s => s.allowed(access));
   }, [permissions, features, switches]);
 

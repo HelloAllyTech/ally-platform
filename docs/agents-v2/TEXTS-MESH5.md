@@ -127,3 +127,54 @@ The helper rows' model names in AI and cost reuse H-3 to H-6.
 | D-25 | The crisis checks failed to run | The crisis checks didn't finish. Ask again before you publish. |
 | D-26 | Under the crisis checks | Ally pays for the crisis checks. |
 
+
+## 5. Model wisdom (Ally staff, and the builder's suggestion)
+
+Staff screen (Models & routing → Proposals), English only like the rest of Ally admin. The texts are in `pages/AssistantsAdmin/wisdomCopy.ts` and in the view label and hint in `copy.ts`.
+
+| ID | Text |
+|---|---|
+| W-1 | Proposals (view label) |
+| W-2 | Which model does best for each job, from the test bench and real use. Approve, reject or snooze a proposed change to Ally's default; roll one back in one click. (view hint) |
+| W-3 | Which model does best for each job, from the test bench and real use. Wisdom only proposes: Ally's default for a job changes when you approve, and only for bots still on Standard. Crisis and safety jobs are never here. |
+| W-4 | A number from real use shows only with at least {500} scored replies from at least {5} accounts, over the last {30} days. Below that you see "Not enough evidence yet" and the bench score alone. |
+| W-5 | Work out scores and proposals now / 1 new proposal. / {n} new proposals. |
+| W-6 | No proposals yet. One appears when Ally's own evidence says another model keeps quality for less, or does clearly better. |
+| W-7 | {job}: {from} → {to} |
+| W-8 | Same quality, cheaper / Better quality, no dearer |
+| W-9 | Expected change: Quality ±{n} points · Cost per reply ±${x} · Typical reply ±{s} s |
+| W-10 | Evidence: Real use / Test bench / Public benchmark · {model} · {date} |
+| W-11 | Would apply to {n} bots still on Standard. |
+| W-12 | Roll back puts {model} back as the default in one click. |
+| W-13 | Waiting for a decision / Snoozed until {date} / Approved / Rejected / Rolled back |
+| W-14 | Note (optional) · Approve · Reject · Snooze 2 weeks · Roll back |
+| W-15 | {Approved / Rejected / Snoozed / Rolled back} by user {id} · {date} · {note} |
+| W-16 | Scores · Show by privacy level and language |
+| W-17 | Job · Model · From · Scored replies · Accounts · Quality · Cost per reply · Typical / slowest 5% · Privacy · Language · All |
+| W-18 | Not enough evidence yet |
+| W-19 | No scores yet. They are worked out each night from the call log and finished test bench runs. |
+| W-20 | Public benchmarks |
+| W-21 | Scores published by others. Always shown as a public benchmark with its name and date, and never enough alone to make a proposal. |
+| W-22 | Benchmark name · Published on · Model · Kind of job · Score (0 to 1) · Link (https://…) · Add benchmark · Remove |
+| W-23 | Public benchmark · {name} · {date} |
+| W-24 | Default model history · Changed by hand / Approved proposal / Rolled back · Code default |
+| W-25 | That didn't work. Try again. |
+| W-26 | (server) This proposal was already decided. |
+| W-27 | (server) Ally's default for this job changed since the proposal was made. Reject it; a new one comes if the evidence still holds. |
+| W-28 | (server) Only an approved proposal can be rolled back. |
+| W-29 | (server) Ally's default for this job changed again after the approval. Change it on Models & routing instead. |
+| W-30 | (server) Give the benchmark's name. / Give the model. / Give the kind of job it measures. / Give the date it was published. / Give the score between 0 and 1. / The link must start with https://. |
+| W-31 | (bench) One model at a time |
+| W-32 | (bench) Each model takes the jobs chosen, except crisis and safety jobs, which keep their own model. |
+| W-33 | (bench) One model: {model} |
+| W-34 | (server, bench) Per-model runs come with model wisdom. / Choose at most 4 models. / One of those models isn't on the model list. / A model run needs a job it can take: crisis and safety jobs keep their own model. |
+
+Builder (the part's AI and cost block), in `copy/mesh5.ts` `wisdom`:
+
+| ID | Text |
+|---|---|
+| W-41 | Suggested: {model}, because {why}. Tested on {date}. |
+| W-42 | it answers as well for less |
+| W-43 | it answers better for the same or less |
+| W-44 | Use it |
+| W-45 | Ally suggests this from its own tests and real use across bots. You decide. |

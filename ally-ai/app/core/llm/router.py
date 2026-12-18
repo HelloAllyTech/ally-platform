@@ -95,6 +95,9 @@ class RouteTicket:
     bench: bool = False
     #: Bench only: ``openrouter/auto`` as the challenger. Ignored without ``bench``.
     bench_model: Optional[str] = None
+    #: MESH5 bench only: one model for a per-model run. Ignored without ``bench``,
+    #: and never for a crisis or safety job (``decide`` skips it for those).
+    bench_one_model: Optional[str] = None
     #: Bench only: the run id, so the call log can tag the run's calls. Ids only.
     bench_run: Optional[str] = None
     #: MESH2: the account paying with its own OpenRouter key (an id, never a key).
@@ -348,6 +351,11 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
                 body.get("benchModel")
                 if body.get("bench") is True
                 and body.get("benchModel") == OPENROUTER_AUTO
+                else None
+            ),
+            bench_one_model=(
+                _usable_id(body.get("benchOneModel"))
+                if body.get("bench") is True
                 else None
             ),
             bench_run=(
@@ -674,6 +682,8 @@ def decide(
         )
 
     bench = _BENCH_MODEL.get() or ticket.bench_model
+    if not bench and ticket.bench_one_model and not (job.crisis or job.safety):
+        bench = ticket.bench_one_model
     if bench:
         model = bench
     # RO1 D: Strict goes through OpenRouter only pinned to providers that keep

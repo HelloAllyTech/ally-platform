@@ -83,6 +83,10 @@ export const ASSISTANTS_ADMIN_COPY = {
           label: "Test bench",
           hint: "Run the crisis suite, answer checks and building checks through each route and compare them: crisis first, then quality, time and cost per job.",
         },
+        proposals: {
+          label: "Proposals",
+          hint: "Which model does best for each job, from the test bench and real use. Approve, reject or snooze a proposed change to Ally's default; roll one back in one click.",
+        },
         safetyModels: {
           label: "Safety models",
           hint: "Change the model behind one Assistant's crisis check or safety judges. Every change is checked with the crisis suite in each of its languages first.",

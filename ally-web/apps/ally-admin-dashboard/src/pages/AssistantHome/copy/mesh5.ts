@@ -105,4 +105,14 @@ export const MESH5_COPY = {
     crisisError: "The crisis checks didn't finish. Ask again before you publish.", // D-25
     paidByAlly: "Ally pays for the crisis checks.", // D-26
   },
+  /** An approved wisdom suggestion on a part's AI and cost block (W-41 to W-45). */
+  wisdom: {
+    suggested: "Suggested: {model}, because {why}. Tested on {date}.", // W-41
+    why: {
+      cheaper: "it answers as well for less", // W-42
+      better: "it answers better for the same or less", // W-43
+    },
+    useIt: "Use it", // W-44
+    hint: "Ally suggests this from its own tests and real use across bots. You decide.", // W-45
+  },
 } as const;

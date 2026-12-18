@@ -34,7 +34,10 @@ import {
   RECIPE_LIMITS,
   RecipeHelper,
 } from './recipe.types';
-import { helpersEnabled } from 'src/shelf/shelf-switch';
+import {
+  helpersEnabled,
+  wisdomSuggestionsEnabled,
+} from 'src/shelf/shelf-switch';
 import { HELPER_DEFINITIONS } from 'src/shelf/helpers/helper-definitions';
 import { SAFETY_CATALOGUE } from './safety-catalogue';
 import { allyModelFor } from './ally-model';
@@ -81,6 +84,20 @@ export interface PartAiView {
   /** About this much a reply when this part leads (micros), and the date of the price. */
   costPerReplyMicros: number | null;
   pricedOn: string;
+  /**
+   * MESH5 §2e: a model Ally approved for one of this part's jobs, shown when the builder chose
+   * their own model for the part (a part on Ally's default already moved with the approval).
+   * Only with model wisdom and the recipe on.
+   */
+  suggestion?: PartSuggestion | null;
+}
+
+export interface PartSuggestion {
+  model: string;
+  why: 'cheaper' | 'better';
+  /** The newest day of the evidence it rests on. */
+  testedOn: string;
+  sources: Array<'live' | 'bench'>;
 }
 
 export interface RecipeView {
@@ -158,6 +175,24 @@ export class RecipeViewService {
     private readonly moduleRef: ModuleRef,
   ) {}
 
+  /** MESH5 §2e: the approved proposals still standing, newest per job (empty while off). */
+  private async approvedProposals(): Promise<ApprovedProposal[]> {
+    if (!wisdomSuggestionsEnabled()) return [];
+    const rows: any[] = await this.dataSource
+      .query(
+        `SELECT DISTINCT ON (job) job, to_model, why, evidence
+           FROM model_wisdom_proposals WHERE status = 'approved'
+          ORDER BY job, updated_at DESC`,
+      )
+      .catch(() => []);
+    return rows.map((r) => ({
+      job: r.job,
+      toModel: r.to_model,
+      why: r.why,
+      evidence: Array.isArray(r.evidence) ? r.evidence : [],
+    }));
+  }
+
   private wallet(): WalletService {
     return this.moduleRef.get(WalletService, { strict: false });
   }
@@ -221,6 +256,8 @@ export class RecipeViewService {
         (job) => allyModelFor(job, state.table),
       );
 
+    const approved = await this.approvedProposals();
+
     const part = async (
       ref: PartRef,
       screenPart: ScreenPart,
@@ -230,6 +267,7 @@ export class RecipeViewService {
       const eff = has
         ? effective(ref)
         : { model: null, source: 'ally' as const };
+      const suggestion = has ? suggestionFor(ref, eff, approved) : null;
       return {
         ref,
         screenPart,
@@ -242,6 +280,7 @@ export class RecipeViewService {
         waitsFor: has ? partWaitsFor(state) : null,
         costPerReplyMicros: has ? await price(eff.model) : null,
         pricedOn,
+        ...(suggestion ? { suggestion } : {}),
       };
     };
 
@@ -389,4 +428,47 @@ export class RecipeViewService {
     else delete out.helpers;
     return out;
   }
+}
+
+interface ApprovedProposal {
+  job: string;
+  toModel: string;
+  why: 'cheaper' | 'better';
+  evidence: Array<{ day: string; source: string }>;
+}
+
+/**
+ * MESH5 §2e: the suggestion for one part. Only when the builder chose its model (a part on Ally's
+ * default already follows the approval), the approved model differs, and it is on Ally's list.
+ */
+export function suggestionFor(
+  ref: PartRef,
+  effective: { model: string | null; source: ModelSource },
+  approved: ApprovedProposal[],
+  allowlist: readonly string[] = BUILDER_MODEL_ALLOWLIST,
+): PartSuggestion | null {
+  if (effective.source === 'ally' || !approved.length) return null;
+  const jobs = new Set(jobsForPart(ref));
+  const allowed = new Set(allowlist.map(toOpenRouterModel));
+  const current = effective.model ? toOpenRouterModel(effective.model) : null;
+  for (const p of approved) {
+    if (!jobs.has(p.job)) continue;
+    const model = toOpenRouterModel(p.toModel);
+    if (model === current || !allowed.has(model)) continue;
+    const own = p.evidence.filter(
+      (e): e is { day: string; source: 'live' | 'bench' } =>
+        e.source === 'live' || e.source === 'bench',
+    );
+    if (!own.length) continue;
+    return {
+      model,
+      why: p.why,
+      testedOn: own
+        .map((e) => e.day)
+        .sort()
+        .reverse()[0],
+      sources: [...new Set(own.map((e) => e.source))],
+    };
+  }
+  return null;
 }

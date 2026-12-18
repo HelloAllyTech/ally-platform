@@ -38,6 +38,13 @@ export interface PartAiView {
   /** Null for anyone but the bot's creator (only the payer sees amounts). */
   costPerReplyMicros: number | null;
   pricedOn: string;
+  /** MESH5: a model Ally approved for this part's job (only where the builder chose their own). */
+  suggestion?: {
+    model: string;
+    why: "cheaper" | "better";
+    testedOn: string;
+    sources: Array<"live" | "bench">;
+  } | null;
 }
 
 /** MESH5: the four helpers, in the order they run. */
