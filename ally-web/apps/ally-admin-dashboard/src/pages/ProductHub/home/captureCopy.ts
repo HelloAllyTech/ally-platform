@@ -15,6 +15,22 @@ export const captureCopy = {
     question: "Ask the Hub anything about the product",
     bug: "What's broken, and where?",
   } satisfies Record<HubComposerKind, string>,
+  /** 12-18: Home's one box. The Hub reads what each message is. */
+  auto: {
+    placeholder: "Write a note, ask the Hub, or say what's broken",
+    hint: "The Hub works out whether it's a note, a question or a bug. You can change it after.",
+    newOpportunity: "New Opportunity",
+    newOpportunityHelp:
+      "Starts an Opportunity from what's in the box: the Hub researches it, then interviews you, and a product owner decides it.",
+    unsure: "Not sure what this is. What should the Hub do with it?",
+    choices: {
+      note: "Save as a note",
+      question: "Ask the Hub",
+      bug: "Report a bug",
+    },
+    wasQuestion: "This was a question",
+    saveAsNote: "Save as a note",
+  },
   /** Under the box while Note is picked: what a note is, once. */
   noteHint: "Saved as it is. Notes can't be edited; post a new one to add to it.",
   saved: "Saved",

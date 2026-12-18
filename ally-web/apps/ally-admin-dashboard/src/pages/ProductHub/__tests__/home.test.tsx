@@ -314,10 +314,9 @@ describe("Hub Home", () => {
       }),
     );
     renderHome();
-    // 12-15: the person picks the kind; an idea is an Opportunity.
-    fireEvent.click(screen.getByRole("radio", { name: "Opportunity" }));
+    // 12-18: an Opportunity is its own button, never guessed from the words.
     fireEvent.change(box(), { target: { value: "  Trainers keep asking about quiz scores " } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "New Opportunity" }));
 
     const card = await screen.findByTestId("understood-card");
     expect(api.capture.fn).toHaveBeenCalledWith({
@@ -572,7 +571,7 @@ describe("Hub Home", () => {
         words: "quiz scores for funders",
         source: "spoken",
         context: expect.any(Object),
-        kind: "note",
+        kind: "auto",
       }),
     );
   });
@@ -1012,45 +1011,69 @@ describe("Hub Home", () => {
       expect(box().compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    it("12-15: the capture control sits above the line; a note is saved with one line and no chat", async () => {
+    const savedNote = {
+      id: "n-1",
+      title: "Learners skip the debrief",
+      body: "Learners skip the debrief",
+      source: "person",
+      input: "typed",
+      authorName: null,
+      createdAt: "2026-12-15T09:00:00Z",
+      withdrawnAt: null,
+    };
+
+    it("12-18: one box, no kind tabs; the Hub reads a note, saved with one line and no chat", async () => {
       waiting(2);
-      api.reply.current = {
-        decisionId: "d-note",
-        reading: "note",
-        note: {
-          id: "n-1",
-          title: "Learners skip the debrief",
-          body: "Learners skip the debrief",
-          source: "person",
-          input: "typed",
-          authorName: null,
-          createdAt: "2026-12-15T09:00:00Z",
-          withdrawnAt: null,
-        },
-      };
+      api.reply.current = { decisionId: "d-note", reading: "note", note: savedNote };
       renderHome();
-      const kinds = screen.getByRole("radiogroup", { name: "What are you sharing?" });
+      expect(screen.queryByRole("radiogroup", { name: "What are you sharing?" })).toBeNull();
+      expect(box().placeholder).toBe("Write a note, ask the Hub, or say what's broken");
+      // New Opportunity needs words in the box.
       expect(
-        kinds.compareDocumentPosition(screen.getByTestId("home-today")) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-      expect(screen.getByRole("radio", { name: "Note" }).getAttribute("aria-checked")).toBe("true");
-      expect(box().placeholder).toBe("Write a note: something you saw, heard or thought");
-      fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
-      expect(box().placeholder).toBe("What's broken, and where?");
-      fireEvent.click(screen.getByRole("radio", { name: "Note" }));
+        (screen.getByRole("button", { name: "New Opportunity" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
 
       fireEvent.change(box(), { target: { value: "Learners skip the debrief" } });
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
       const saved = await screen.findByTestId("note-saved");
       expect(saved.textContent).toContain("Saved");
       expect(api.sent).toContainEqual(
-        expect.objectContaining({ words: "Learners skip the debrief", kind: "note" }),
+        expect.objectContaining({ words: "Learners skip the debrief", kind: "auto" }),
       );
-      // No chat: no understood card, no interview started, and the box is ready again.
+      // The Hub read it, so it can be corrected; no chat, and the box is ready again.
+      expect(within(saved).getByRole("button", { name: "This was a question" })).toBeTruthy();
       expect(screen.queryByTestId("understood-card")).toBeNull();
       expect(api.action.fn).not.toHaveBeenCalled();
       expect(box().value).toBe("");
+    });
+
+    it("12-18: not sure, the Hub does nothing and asks; a pick sends the same words as that kind", async () => {
+      waiting(2);
+      api.reply.current = {
+        decisionId: "d-unsure",
+        reading: "unsure",
+        confidence: 0.45,
+        choices: ["question", "note", "bug"],
+      };
+      renderHome();
+      fireEvent.change(box(), { target: { value: "Learners skip the debrief" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      const chooser = await screen.findByTestId("kind-chooser");
+      expect(
+        within(chooser)
+          .getAllByRole("button")
+          .map(b => b.textContent),
+      ).toEqual(["Ask the Hub", "Save as a note", "Report a bug"]);
+      api.reply.current = { decisionId: "d-note", reading: "note", note: savedNote };
+      fireEvent.click(within(chooser).getByRole("button", { name: "Save as a note" }));
+      await screen.findByTestId("note-saved");
+      expect(api.sent[api.sent.length - 1]).toMatchObject({
+        words: "Learners skip the debrief",
+        kind: "note",
+      });
+      expect(screen.queryByTestId("kind-chooser")).toBeNull();
+      // A picked note was not read by the Hub: nothing to correct.
+      expect(screen.queryByRole("button", { name: "This was a question" })).toBeNull();
     });
 
     it("answers a recommended answer in one click, sent after the undo window", async () => {
