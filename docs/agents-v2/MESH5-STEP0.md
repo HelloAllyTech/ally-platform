@@ -88,7 +88,7 @@ Scheduling: `scheduledTaskRegistry.register('daily', …)` (advisory lock, one r
 | "Save this part" | A small action in the part's screen header, beside MESH4's "Undo to last published" |
 | Change card | the Copilot's `ChangeCard` (`AssistantCopilotPanel.tsx`), with `staged` → "Waiting to go live" |
 | Staff screens | `pages/AssistantsAdmin/sections.tsx`: a "Shelf" section (Official parts, Awaiting review, Suggestions) and a "Proposals" view in Models & routing. Views behind switches through `SectionSwitches` and `GET v1/platform/switches` |
-| Donors Playwright run | **Not in the repo** (FX15 ran it by hand; the config has 1440 and 390, no 1024). Plan: commit `e2e/donors.e2e.ts` and a 1024 project, run before and after |
+| Donors Playwright run | **Not in the repo** (FX15 ran it by hand; the config has 1440 and 390, no 1024). Plan: commit `e2e/donors.e2e.ts` <!-- docs-path-lint: planned --> and a 1024 project, run before and after |
 
 ## 6. The plan
 

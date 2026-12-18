@@ -39,7 +39,7 @@ Switches, all off by default: `MESH_SHELF_ENABLED`, `MESH_HELPERS_ENABLED`, `MES
 
 ## Phase 2: the shelf's storage, staff side and add path (18 Dec)
 
-- Tables (`1996210000000-MeshShelf`): `shelf_parts`, `shelf_part_versions`, `shelf_part_uses`, `shelf_suggestions`. Module `ally-be/src/shelf/`, a leaf beside the recipe module.
+- Tables (`1996250000000-MeshShelf`): `shelf_parts`, `shelf_part_versions`, `shelf_part_uses`, `shelf_suggestions`. Module `ally-be/src/shelf/`, a leaf beside the recipe module.
 - Routes: builder `v1/chatbots/:chatbotId/shelf` (list, card, add, take back, save, suggest); staff `v1/staff/shelf` (parts, seed, new version, retire, sign-off, suggestions). Sign-off also needs the `shelf_clinical_signoff` permission, which nobody has yet.
 - A part added to a live bot waits in the working copy's staged field `pendingParts`. Publish writes it through the shelf's installer, which the shelf module registers with the working copy, so there's no module cycle. Only the server can stage it (`editField` refuses `pendingParts` from any actor but SYSTEM), so no client patch can stage a part that skipped `validatePart`.
 - Try it and the before/after test read the waiting parts. Their rules go in beside the live ones (`ChatbotTestOverride.previewRules` → `ChatTurn.previewRules` → `SteeringService.before`, where a live key wins). A waiting session goes into the test's `settings.session`. A waiting list adds nothing to a test: it starts empty and the bot can't write to it until Publish.

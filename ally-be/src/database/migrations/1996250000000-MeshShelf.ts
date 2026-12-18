@@ -7,8 +7,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * fixed form (`shelf/part-format.ts`): structure, wording, rules and tests, never rows, contacts or
  * secrets. Nothing reads these tables while `MESH_SHELF_ENABLED` is off.
  */
-export class MeshShelf1996210000000 implements MigrationInterface {
-  name = 'MeshShelf1996210000000';
+export class MeshShelf1996250000000 implements MigrationInterface {
+  name = 'MeshShelf1996250000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
