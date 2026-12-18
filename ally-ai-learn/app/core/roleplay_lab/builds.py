@@ -188,7 +188,11 @@ and do not ask {person} about them.
   sleep"). Write the good listener case as the published ones are: it "starts
   guarded and becomes more honest as the call goes on, the same person
   throughout", with the secret in opens (the mind's check), not words it must
-  say; and a label the practice listener's calls get.
+  say; and a label the practice listener's calls get. It opens the first
+  secret only. Each secret's content ends with how it comes out once the
+  character feels understood ("Once you feel understood, you admit it without
+  waiting for a specific question"): it reaches the prompt only when the secret
+  opens, so a poor counselor never gets it.
 - Never loosen, invert or drop the good listener, fixer or rusher cases. Any other
   case's expectation changes only when it asks for what the brief or these design
   rules say should not happen (then say which line of the brief or which rule),

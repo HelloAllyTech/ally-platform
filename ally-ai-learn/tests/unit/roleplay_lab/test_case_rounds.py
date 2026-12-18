@@ -353,7 +353,7 @@ def test_a_listener_whose_mind_opened_but_who_never_said_it_is_told_so():
     assert trail["listener"] is True and trail["openedAnyway"] == 3
     text = case_rounds.describe(cases, found)
     assert "his mind opened a secret and he still did not say it" in text
-    assert "deflection" in text and "arjun_laid_off" in text
+    assert "deflection" in text and "without waiting for a specific question" in text
     assert "(needs 8)" in text and "(needs 4)" not in text
     # A fixer's call that opened the secret is the failure itself: no such hint.
     fixer = dict(trail, listener=False)
@@ -424,3 +424,25 @@ def test_a_published_roleplay_passes_its_own_unit_tests():
     from app.core.roleplay_lab.practice import find_roleplay
 
     assert case_rounds.structure_problems(find_roleplay("LAB-002")) == []
+
+
+def test_a_builds_first_full_run_waits_for_the_precheck(monkeypatch, capsys):
+    """D12's builder never ran the pre-check; 5 of its 8 failing cases were
+    labels it would have caught in half a minute."""
+    monkeypatch.setenv("ROLEPLAY_LAB_BUILD_BASE", "/tmp/base.json")
+    monkeypatch.setattr(case_rounds, "structure_problems", lambda cls: [])
+    asked = []
+
+    def precheck(roleplay_cls):
+        asked.append(roleplay_cls)
+        return ["FAIL LAB-002-T01 MS-05.B1 0/3", "  labelled instead: MS-02.B1"]
+
+    monkeypatch.setattr(case_rounds, "precheck_problems", precheck)
+    monkeypatch.setattr(case_rounds, "plan", lambda cases, prev, cur: ("full", cases))
+    monkeypatch.setattr(kit, "load_results", lambda cls: None)
+    assert case_rounds.main(["LAB-002"]) == 2
+    assert "labelled instead: MS-02.B1" in capsys.readouterr().err
+    # After a full run (the file has its fingerprint) it is not asked again.
+    monkeypatch.setattr(kit, "load_results", lambda cls: {"fingerprint": "f"})
+    monkeypatch.setattr(case_rounds, "lock_problems", lambda cases: ["stop here"])
+    assert case_rounds.main(["LAB-002"]) == 2 and len(asked) == 1

@@ -641,3 +641,25 @@ def test_no_published_character_has_a_shortcut():
     assert {k: character_problems(load_roleplay(k)) for k in ROLEPLAYS} == {
         k: [] for k in ROLEPLAYS
     }
+
+
+def test_a_good_listener_opens_the_first_secret_only():
+    """D12 asked one 12-turn listener call for both secrets and locked it in;
+    every published roleplay's opens only the first."""
+    from app.core.roleplay_lab.devtools.lint import _listener_findings
+
+    state = kit.fresh_state(registry.load_roleplay("arjun-laid-off"))
+    first, deeper = sorted(state.GATES, key=lambda g: g.unlocks_at)
+    cases = kit.load_cases(registry.load_roleplay("arjun-laid-off"))
+    assert _listener_findings(cases, state.GATES) == []
+    listener = next(c for c in cases if c.player == "listener")
+    both = replace(
+        listener, expect=replace(listener.expect, opens=(first.key, deeper.key))
+    )
+    found = _listener_findings([both], state.GATES)
+    assert [f.rule for f in found] == ["listener-opens"] and deeper.key in found[0].text
+    for key in registry.ROLEPLAYS:
+        cls = registry.load_roleplay(key)
+        assert [
+            f for f in lint(cls, kit.load_cases(cls)) if f.rule == "listener-opens"
+        ] == [], key

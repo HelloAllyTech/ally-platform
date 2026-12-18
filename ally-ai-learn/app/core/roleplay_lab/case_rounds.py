@@ -237,9 +237,11 @@ SILENT_ADVICE = (
     "low-trust lines of describe_feelings) must not tell him to hide, stay "
     "vague or steer back to what he asked for: that belongs only in the "
     "secret's deflection, which leaves his prompt when the secret opens. Then "
-    "let the secret's content say how he lets it out when given room, as "
-    'app/roleplays/arjun_laid_off/mind.py does ("If the counselor gently asks '
-    'what makes it hard to tell her, you try to say why"), never as an order.'
+    "let the secret's content say how it comes out once he feels understood, "
+    'in his own terms ("You are desperate to get this off your chest. Once you '
+    'feel understood, you admit it without waiting for a specific question."): '
+    "it is in his prompt only once the secret opens, so a fixer never gets it. "
+    "Never as an order (MUST)."
 )
 
 
@@ -512,6 +514,39 @@ def structure_problems(roleplay_cls: Type[Roleplay]) -> List[str]:
     return failed or done.stdout.strip().splitlines()[-12:]
 
 
+def precheck_problems(roleplay_cls: Type[Roleplay]) -> List[str]:
+    """The pre-check's failures (its wording errors and the labels each
+    scripted move gets), before the first full run of a build: D12's builder
+    never ran it, and 5 of its 8 failing cases were labels it would have
+    caught in half a minute."""
+    import subprocess
+
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "app.core.roleplay_lab.devtools.precheck",
+            roleplay_cls.manifest.code,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=900,
+    )
+    if done.returncode == 0:
+        return []
+    failed: List[str] = []
+    keep = False
+    for line in done.stdout.splitlines():
+        if line.startswith(("FAIL", "ERROR")):
+            keep = True
+            failed.append(line.strip())
+        elif keep and line.startswith("     "):
+            failed.append("  " + line.strip())  # what it got instead, its move
+        else:
+            keep = False
+    return failed or done.stdout.strip().splitlines()[-15:]
+
+
 #: Said when a full run passes every case: the character is finished.
 FINISHED = (
     "Every case passes on this code: the character is finished. Change nothing "
@@ -664,11 +699,13 @@ async def _cli(args: argparse.Namespace) -> int:
             how, chosen = "full", list(cases)
     if _in_a_build() and how == "full":
         broken = structure_problems(roleplay_cls)
+        if not broken and not (previous or {}).get("fingerprint"):
+            broken = precheck_problems(roleplay_cls)
         if broken:
             print(
-                "The roleplay's own unit tests fail, and the final check runs "
-                "them: fix these first (they are about its files, not how it "
-                "plays), then run the cases.",
+                "Fix these before the cases run: the roleplay's own unit tests "
+                "(the final check runs them) and, before its first full run, "
+                "the pre-check (its wording and the labels each move gets).",
                 *broken,
                 sep="\n  ",
                 file=sys.stderr,

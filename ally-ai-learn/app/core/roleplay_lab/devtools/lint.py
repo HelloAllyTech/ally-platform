@@ -184,4 +184,31 @@ def lint(roleplay_cls: Type[Any], cases: Sequence[Case]) -> List[Finding]:
     gates = tuple(getattr(state, "GATES", ()))
     for case in cases:
         found += lint_case(case, feelings=feelings, gates=gates)
+    found += _listener_findings(cases, gates)
+    return found
+
+
+def _listener_findings(cases: Sequence[Case], gates: Sequence[Any]) -> List[Finding]:
+    """A good listener's call opens the first secret only, as in every
+    published roleplay: the deeper ones are for a longer call (D12's builder
+    asked one 12-turn call for both and locked it in)."""
+    if not gates:
+        return []
+    first = min(gates, key=lambda g: g.unlocks_at).key
+    found = []
+    for case in cases:
+        if getattr(case, "player", "") != "listener":
+            continue
+        deeper = sorted(set(case.expect.opens) - {first})
+        if deeper:
+            found.append(
+                Finding(
+                    case.id,
+                    ERROR,
+                    "listener-opens",
+                    f"the good listener's call asks to open {', '.join(deeper)}: "
+                    f"it opens the first secret ({first}) only, as every "
+                    "published roleplay's does",
+                )
+            )
     return found
