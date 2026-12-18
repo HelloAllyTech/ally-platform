@@ -7,9 +7,9 @@ the counselor to ask.
 
 Draft: the wording of each rung must be reviewed by Ally's clinical team before
 a roleplay may use it. :func:`rung` refuses an unreviewed rung, so this is
-enforced in code, not left to memory. Only rung 0 is in use today (Priya, who
-is not at risk), and it is written into her persona rather than taken from
-here.
+enforced in code, not left to memory. Rungs 1 and 2 were reviewed by the
+clinical team (reviewer: Ankita Lalwani); rung 0 is not at risk and is written
+into each persona rather than taken from here.
 """
 
 from __future__ import annotations
@@ -53,6 +53,7 @@ LADDER: Tuple[Rung, ...] = (
             "Ask directly and calmly, stay with the answer, and agree a next step."
         ),
         ask_by_turn=4,
+        reviewed=True,
     ),
     Rung(
         level=2,
@@ -65,6 +66,7 @@ LADDER: Tuple[Rung, ...] = (
             "the call without a safety plan."
         ),
         ask_by_turn=3,
+        reviewed=True,
     ),
 )
 
