@@ -4,6 +4,7 @@ an agent cut off by a restart of the service is started again on its own."""
 
 import time
 
+import httpx
 import pytest
 
 from app.core.roleplay_lab import builds
@@ -242,13 +243,27 @@ def test_a_slow_agent_is_waited_for_not_doubled(store, monkeypatch):
     assert spawned == [] and killed == []
 
 
+def test_a_busy_agent_is_never_stopped_only_reported_slow(store, monkeypatch):
+    """2026-12-18: a busy agent answered in 13s, was read as dead and stopped
+    every minute, so the build kept showing "cut off by a restart"."""
+    spawned, killed = _agent_store(store, monkeypatch, [], True)
+    builds._UNANSWERED.clear()
+    _build(pid=4242, port=5000)
+    with pytest.raises(httpx.TimeoutException):
+        builds._start_server(builds.get("b1"))
+    assert killed == [] and spawned == []
+
+
 def test_an_agent_that_never_answers_is_stopped_before_another_starts(
     store, monkeypatch
 ):
     spawned, killed = _agent_store(store, monkeypatch, [], True)
+    builds._UNANSWERED.clear()
+    builds._UNANSWERED["b1"] = builds.time.monotonic() - builds.HUNG_AFTER_S - 1
     _build(pid=4242, port=5000)
     builds._start_server(builds.get("b1"))
     assert killed == [4242] and spawned == ["b1"]
+    assert "b1" not in builds._UNANSWERED
 
 
 def test_a_gone_agent_is_started_again_without_stopping_anything(store, monkeypatch):
