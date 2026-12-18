@@ -1,7 +1,12 @@
-import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AI_SETTINGS_COPY } from '../constants/wallet.copy';
-import { BUILDER_CURRENCY } from '../util/money-format';
+import { BUILDER_CURRENCY, formatMoney } from '../util/money-format';
 import { costMicros, usdToMicros } from '../util/pricing.util';
 import { USAGE_GROUPS, UsageGroup, usageGroupOf } from '../util/usage-groups';
 import { CapPeriod, CapSubject } from '../entity/spend-cap.entity';
@@ -187,6 +192,7 @@ export class WalletService {
     period: CapPeriod,
     usd: number | null,
     userId: number,
+    options: { acceptBelowSpend?: boolean } = {},
   ): Promise<void> {
     const allowed =
       subject === 'account'
@@ -210,6 +216,36 @@ export class WalletService {
             `${BUILDER_CURRENCY.symbol}${MAX_CAP_USD.toLocaleString('en-US')}`,
           ),
         );
+      }
+    }
+    // FX17 A4 (T17-5): a limit at or below what this period has already spent stops the bots at
+    // once. The builder is asked first; the server refuses until they say yes.
+    if (
+      usd !== null &&
+      period !== 'conversation' &&
+      !options.acceptBelowSpend
+    ) {
+      const spent =
+        subject === 'account'
+          ? (await this.accountCaps(subjectId))[period].usedMicros
+          : period === 'month'
+            ? (await this.botCaps(subjectId)).month.usedMicros
+            : undefined;
+      if (spent !== undefined && usdToMicros(usd) <= spent) {
+        throw new ConflictException({
+          errorCode: 'limit_below_spend',
+          message: AI_SETTINGS_COPY.limitBelowSpend(
+            subject,
+            period,
+            formatMoney(spent),
+            formatMoney(usdToMicros(usd)),
+          ),
+          details: {
+            belowSpend: true,
+            spentMicros: spent,
+            capMicros: usdToMicros(usd),
+          },
+        });
       }
     }
     const before = (await this.capsOf(subject, subjectId))[period] ?? null;

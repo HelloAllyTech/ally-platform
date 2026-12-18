@@ -70,14 +70,26 @@ describe('MESH1 decideRoute', () => {
 
   describe('OpenRouter, the standard path', () => {
     it('routes a switched-on job with the privacy level’s provider rules', () => {
+      // RO1 D: Strict routes pinned to the model's providers that keep nothing.
       const strict = decideRoute(
-        input({ privacy: PrivacyLevel.STRICT, ...on('whatsapp-agent-step') }),
+        input({
+          privacy: PrivacyLevel.STRICT,
+          ...on('whatsapp-agent-step'),
+          unavailable: {
+            expired: new Set(),
+            noStrictProvider: new Set(),
+            strictProviders: new Map([
+              ['openai/gpt-5.4-mini', [{ tag: 'azure', name: 'Azure' }]],
+            ]),
+          },
+        }),
       );
       expect(strict.route).toBe(RouteTaken.OPENROUTER);
       expect(strict.openRouterModel).toBe('openai/gpt-5.4-mini');
       expect(strict.providerPrefs).toEqual({
         zdr: true,
         data_collection: 'deny',
+        only: ['azure'],
       });
 
       const standard = decideRoute(input(on('whatsapp-agent-step')));

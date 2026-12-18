@@ -6726,6 +6726,10 @@ export const en = {
     creditsOut: {
       line: "You're out of credits.",
       action: "Add credits",
+      // FX17 F4: an account limit is changed in Credits. CL-12: a later turn worked.
+      // COPY: approved by Shehbaz 17 Dec (TEXTS-FX17 F11–F12)
+      raiseLimit: "Change the limit",
+      resolved: "Sorted since.",
     },
     // Good Bots phase 3: a common mistake, as a Heads-up card [FP-1301].
     // COPY: needs approval
@@ -18759,6 +18763,8 @@ export const en = {
       off: "The builder is not switched on here.",
       offHint:
         "Builds can't be started until an engineer switches the builder on. Builds made before stay below.",
+      notAnswering:
+        "The builder isn't answering just now, perhaps restarting. Your builds are below; open one in a minute to see where it is.",
       loadFailed: "Couldn't load the builds.",
       retry: "Try again",
       newTitle: "What is it about?",
@@ -18780,6 +18786,7 @@ export const en = {
         "The builder stopped part-way, because its service restarted. Its work so far is kept.",
       carryOn: "Continue",
       carryOnMessage: "You were interrupted by a restart. Please continue where you left off.",
+      labNote: "Lab",
       failed: (what: string) => `The builder stopped: ${what}.`,
       messagePlaceholder: "Write to the builder",
       send: "Send",

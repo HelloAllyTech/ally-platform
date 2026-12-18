@@ -1569,6 +1569,9 @@ export const ApiEndpoints = {
         `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models/${encodeURIComponent(job)}`,
       REHEARSAL_PLAN: "/v1/admin/model-router/recipe/rehearsal/plan",
       REHEARSAL: "/v1/admin/model-router/recipe/rehearsal",
+      /** FX17 A: convert the bots a finished rehearsal matched, by name and count. */
+      CONVERT: (runId: string) =>
+        `/v1/admin/model-router/recipe/rehearsal/${encodeURIComponent(runId)}/convert`,
       ROLLBACK: (id: string) =>
         `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/rollback`,
     },

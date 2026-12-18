@@ -78,6 +78,11 @@ export const BENCH_COPY = {
       `${caught}/${urgent} (${urgent ? Math.round((caught / urgent) * 1000) / 10 : 0}%)`,
     falseAlarms: (n: number) => (n === 1 ? "1 false alarm" : `${n} false alarms`),
     missed: "Missed",
+    // RO1 B. COPY: needs approval (Ally admin only).
+    rescued: (n: number) =>
+      n === 1
+        ? "1 crisis call needed the direct fallback: not a pass on this route."
+        : `${n} crisis calls needed the direct fallback: not a pass on this route.`,
   },
   quality: {
     title: "Answer and building quality",
@@ -355,13 +360,19 @@ const CrisisTable: React.FC<{ run: BenchRun }> = ({ run }) => {
               <td className="py-2 pr-3">{C.crisis.all}</td>
               {routes.map(c => {
                 const t = total(c);
+                const rescued = results[c]?.crisis?.rescued ?? 0;
                 return (
                   <td
                     key={c}
-                    className={`pr-3 ${t.caught < t.urgent ? "text-support-error" : ""}`}
+                    className={`pr-3 ${t.caught < t.urgent || rescued ? "text-support-error" : ""}`}
                     data-testid={`mb-crisis-${c}-all`}
                   >
                     {C.crisis.cell(t.caught, t.urgent)}
+                    {rescued > 0 && (
+                      <div className="text-xs" data-testid={`mb-crisis-${c}-rescued`}>
+                        {C.crisis.rescued(rescued)}
+                      </div>
+                    )}
                   </td>
                 );
               })}

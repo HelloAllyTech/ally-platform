@@ -78,6 +78,15 @@ async def list_builds(_: None = Depends(verify_api_key)) -> Dict[str, List[Any]]
     return {"builds": [await run_in_threadpool(builds.summary, b) for b in found]}
 
 
+@router.get("/on")
+async def builder_on(_: None = Depends(verify_api_key)) -> Dict[str, bool]:
+    """Whether the builder is switched on (404 when it is off), with no work
+    per build: ally-be asks this before it shows the Build tab's list, which
+    it keeps itself, so the list never waits on reading every build."""
+    _on()
+    return {"on": True}
+
+
 @router.post("")
 async def create_build(
     body: NewBuild, _: None = Depends(verify_api_key)

@@ -28,6 +28,14 @@ import { KbBookMigrationService } from '../kb-book-migration.service';
 describePg('Knowledge book migration (Postgres)', () => {
   let ds: DataSource;
   let service: KbBookMigrationService;
+  // FX17 A: a run repeats the dry run's count and token.
+  const startConfirmed = async (chatbotIds: string[]) => {
+    const { confirm } = await service.plan({ chatbotIds });
+    return service.start({ chatbotIds }, 7, {
+      seedNotes: false,
+      confirm: { confirm: confirm.count, confirmToken: confirm.token },
+    });
+  };
   let bot: string;
   let stateCalls: Array<
     [string, string, number | undefined, number | undefined]
@@ -149,7 +157,7 @@ describePg('Knowledge book migration (Postgres)', () => {
   });
 
   const runNow = async () => {
-    await service.start({ chatbotIds: [bot] }, 7, { seedNotes: false });
+    await startConfirmed([bot]);
     // `start` runs in the background; run the same assistant here to await it.
     return service.runOne(bot, 7).catch(() => undefined);
   };
@@ -240,9 +248,7 @@ describePg('Knowledge book migration (Postgres)', () => {
 
     // Idempotent: a second run touches nothing.
     stateCalls.length = 0;
-    await expect(
-      service.start({ chatbotIds: [bot] }, 7, { seedNotes: false }),
-    ).rejects.toThrow(/Nothing to migrate/);
+    await expect(startConfirmed([bot])).rejects.toThrow(/Nothing to migrate/);
     expect(stateCalls).toHaveLength(0);
   });
 
@@ -271,9 +277,7 @@ describePg('Knowledge book migration (Postgres)', () => {
   it('never runs a live assistant unless asked', async () => {
     await ds.query(`UPDATE chatbots SET status = 'live' WHERE id = $1`, [bot]);
     await insertDoc('A', bot);
-    await expect(
-      service.start({ chatbotIds: [bot] }, 7, { seedNotes: false }),
-    ).rejects.toThrow(/Nothing to migrate/);
+    await expect(startConfirmed([bot])).rejects.toThrow(/Nothing to migrate/);
   });
 
   it('takes back an assistant stranded as queued after a restart, but not one just queued', async () => {
@@ -284,9 +288,7 @@ describePg('Knowledge book migration (Postgres)', () => {
        VALUES ($1, 'queued', now() - interval '20 minutes')`,
       [bot],
     );
-    const stranded = await service.start({ chatbotIds: [bot] }, 7, {
-      seedNotes: false,
-    });
+    const stranded = await startConfirmed([bot]);
     expect(stranded.queued).toEqual([bot]);
     await service.runOne(bot, 7);
     await waitFor('migrated');
@@ -302,9 +304,7 @@ describePg('Knowledge book migration (Postgres)', () => {
       `INSERT INTO kb_book_migrations (chatbot_id, state) VALUES ($1, 'queued')`,
       [other],
     );
-    const fresh = await service.start({ chatbotIds: [other] }, 7, {
-      seedNotes: false,
-    });
+    const fresh = await startConfirmed([other]);
     expect(fresh.queued).toEqual([]);
     expect(fresh.skipped).toBe(1);
   });
@@ -397,5 +397,24 @@ describePg('Knowledge book migration (Postgres)', () => {
       ]),
     );
     expect(notes).toHaveLength(4);
+  });
+
+  it('runs only with the dry run’s count and token (FX17 A)', async () => {
+    await insertDoc('A', bot);
+    await expect(
+      service.start({ chatbotIds: [bot] }, 7, { seedNotes: false }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'confirm_required' }),
+    });
+    const { confirm } = await service.plan({ chatbotIds: [bot] });
+    expect(confirm.count).toBe(1);
+    await expect(
+      service.start({ chatbotIds: [bot] }, 7, {
+        seedNotes: false,
+        confirm: { confirm: 2, confirmToken: confirm.token },
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'confirm_mismatch' }),
+    });
   });
 });

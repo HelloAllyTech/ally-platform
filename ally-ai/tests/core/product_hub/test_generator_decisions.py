@@ -177,3 +177,153 @@ async def test_a_bug_pair_inside_a_bigger_theme_comes_out_together_and_is_held(f
     assert out[1]["members"] == ["email blank 1", "email blank 2"]
     assert out[1]["splitFrom"] == "team"
     assert held == {out[1]["key"]: True}
+
+
+# --- 12-17: the duplicate check (P(same change), not cosine) ---
+
+
+class StepRun(SimpleNamespace):
+    def step(self, name, status, started, **extra):
+        self.steps.append({"name": name, "status": status, **extra})
+
+
+def step_run(remaining=1.0, decision_checks=True, opportunities=()):
+    return StepRun(
+        guard=Guard(remaining),
+        request=SimpleNamespace(
+            run_id="r1",
+            decision_checks=decision_checks,
+            opportunities=list(opportunities),
+        ),
+        steps=[],
+    )
+
+
+@pytest.fixture
+def same_fake(monkeypatch):
+    calls = []
+
+    async def decide(state, questions, **kw):
+        calls.append(questions)
+        if "fails" in state:
+            raise dm.DecisionError("OpenRouter answered 401")
+        answers = {
+            q: dm.Answer("noul", 0.92 if "same thing" in spec.instructions else 0.1)
+            for q, spec in questions.items()
+        }
+        return dm.Decision("typesafe/jev-test", answers, 0.00002, 900, 30)
+
+    monkeypatch.setattr(dm, "decide", decide)
+    usage = []
+    monkeypatch.setattr(
+        decisions, "emit_llm_usage", lambda *a, **k: usage.append(k["metadata"])
+    )
+    return SimpleNamespace(calls=calls, usage=usage)
+
+
+@pytest.mark.asyncio
+async def test_same_change_asks_every_candidate_in_one_request(same_fake):
+    r = step_run()
+    ps = await decisions.same_change(
+        r, "bulk", "Bulk invite", [("same thing", "x"), ("release notes", "y")]
+    )
+    assert ps == [0.92, 0.1]
+    assert len(same_fake.calls) == 1 and len(same_fake.calls[0]) == 2
+    assert r.guard.spent == pytest.approx(0.00002)
+    assert same_fake.usage[0]["role"] == "duplicates"
+    assert r.steps == [
+        {
+            "name": "duplicates:bulk",
+            "status": "ok",
+            "model": "typesafe/jev-test",
+            "cost_usd": 0.00002,
+            "checked": 2,
+            "same": 1,
+        }
+    ]
+
+
+@pytest.mark.asyncio
+async def test_same_change_fails_open_and_says_so(same_fake):
+    r = step_run()
+    assert await decisions.same_change(r, "k", "fails", [("a", "b")]) is None
+    assert r.steps[0]["status"] == "error" and "401" in r.steps[0]["error"]
+    assert r.guard.spent == 0
+
+
+@pytest.mark.asyncio
+async def test_same_change_spends_nothing_once_the_cap_is_reached(same_fake):
+    r = step_run(remaining=0.0)
+    assert await decisions.same_change(r, "k", "x", [("a", "b")]) is None
+    assert same_fake.calls == [] and r.steps[0]["status"] == "budget"
+
+
+def opp(code, title, stage="active", rejected_feedback=None):
+    return SimpleNamespace(
+        code=code,
+        title=title,
+        problem=title,
+        stage=stage,
+        rejected_feedback=rejected_feedback,
+    )
+
+
+@pytest.mark.asyncio
+async def test_every_opportunity_is_asked_32_to_a_request(same_fake):
+    r = step_run()
+    cands = [(f"unrelated {i}", "") for i in range(40)]
+    cands[37] = ("the same thing", "")
+    ps = await decisions.same_change(r, "k", "Bulk invite", cands)
+    assert [len(q) for q in same_fake.calls] == [32, 8]
+    assert ps[37] == 0.92 and len(ps) == 40
+    # One usage row and one step for the whole check.
+    assert len(same_fake.usage) == 1
+    assert r.steps[0]["checked"] == 40 and r.steps[0]["same"] == 1
+    assert r.guard.spent == pytest.approx(0.00004)
+
+
+@pytest.mark.asyncio
+async def test_a_partly_failed_check_is_skipped_not_half_used(monkeypatch, same_fake):
+    calls = {"n": 0}
+
+    async def decide(state, questions, **kw):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise dm.DecisionError("OpenRouter answered 503")
+        return dm.Decision(
+            "typesafe/jev-test",
+            {q: dm.Answer("noul", 0.1) for q in questions},
+            0.00002,
+            900,
+            30,
+        )
+
+    monkeypatch.setattr(dm, "decide", decide)
+    r = step_run()
+    ps = await decisions.same_change(r, "k", "x", [("a", "")] * 40)
+    assert ps is None
+    assert r.steps[0]["status"] == "error" and "503" in r.steps[0]["error"]
+    # What the answered request cost is still charged.
+    assert r.guard.spent == pytest.approx(0.00002)
+
+
+@pytest.mark.asyncio
+async def test_the_reviewer_lists_likely_duplicates_most_likely_first(same_fake):
+    from app.core.product_hub.generator import reviewer
+
+    opps = [opp("OPP-1", "release notes"), opp("OPP-2", "the same thing")]
+    r = step_run(opportunities=opps)
+    out = await reviewer.duplicates_of(
+        r, "bulk", {"title": "Bulk invite", "summary": "s"}
+    )
+    # Only the likely one is listed (0.1 is under SAME_CHANGE_SHOWN).
+    assert [(o["code"], o["sameChange"]) for o in out] == [("OPP-2", 0.92)]
+
+
+@pytest.mark.asyncio
+async def test_no_answer_means_no_listed_duplicates(same_fake):
+    from app.core.product_hub.generator import reviewer
+
+    r = step_run(opportunities=[opp("OPP-1", "the same thing")])
+    out = await reviewer.duplicates_of(r, "k", {"title": "fails", "summary": ""})
+    assert out == []

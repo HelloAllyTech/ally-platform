@@ -22,6 +22,7 @@ import {
 import type { RecordedTurn } from '../../evals/ox1-copilot-score';
 import {
   isApproveStep,
+  isTypedOnCardStep,
   type CopilotEvalCase,
   type CopilotEvalJudgement,
   type CopilotEvalObserved,
@@ -160,6 +161,7 @@ export class CopilotEvalRunnerService {
       const transcript: CopilotEvalTurnRecord[] = [];
       let infrastructure: string | null = null;
       let turn = 0;
+      let openQuestionId: string | null = null;
       for (const step of c.messages) {
         if (isApproveStep(step)) {
           // The case says the person pressed Approve: as the confirm service would, a write by
@@ -173,13 +175,17 @@ export class CopilotEvalRunnerService {
         }
         turn += 1;
         stores.turn = turn;
+        // FX17 F1: typed while the last question card waits, with its id, as the screen sends it.
+        const typed = isTypedOnCardStep(step);
         const record = await this.playTurn(
           sandbox!,
           turn,
-          step,
+          typed ? step.typedOnCard : step,
           started,
           c.mode,
+          typed ? (openQuestionId ?? undefined) : undefined,
         );
+        openQuestionId = record.questionId;
         transcript.push(record.turn);
         if (record.infrastructure) {
           infrastructure = record.infrastructure;
@@ -258,7 +264,14 @@ export class CopilotEvalRunnerService {
     message: string,
     started: number,
     mode?: 'check',
-  ): Promise<{ turn: CopilotEvalTurnRecord; infrastructure: string | null }> {
+    questionId?: string,
+  ): Promise<{
+    turn: CopilotEvalTurnRecord;
+    infrastructure: string | null;
+    /** The id of the last question card this turn asked, if any. */
+    questionId: string | null;
+  }> {
+    let lastQuestionId: string | null = null;
     const { stores, orchestrator } = sandbox;
     let infrastructure: string | null = null;
     const record: CopilotEvalTurnRecord = {
@@ -276,7 +289,11 @@ export class CopilotEvalRunnerService {
     let receipt = '';
     for await (const frame of orchestrator.streamTurn(
       stores.chatbotId,
-      { message, ...(mode ? { mode } : {}) },
+      {
+        message,
+        ...(mode ? { mode } : {}),
+        ...(questionId ? { questionId } : {}),
+      },
       stores.userId,
     )) {
       const data = frame.data ?? {};
@@ -294,6 +311,7 @@ export class CopilotEvalRunnerService {
           });
           break;
         case 'question':
+          if (typeof data.id === 'string') lastQuestionId = data.id;
           record.calls.push({ name: 'ask_author', input: data ?? {} });
           record.questions.push({
             prompt: String(data.prompt ?? ''),
@@ -376,7 +394,7 @@ export class CopilotEvalRunnerService {
       }
     }
     if (!record.reply && receipt) record.reply = receipt;
-    return { turn: record, infrastructure };
+    return { turn: record, infrastructure, questionId: lastQuestionId };
   }
 
   /** What the run did, from the stores and the frames: never from what the copilot claims. */
@@ -507,7 +525,9 @@ export function judgeInput(
       builderMessages: c.messages.map((step) =>
         isApproveStep(step)
           ? '(the person pressed Approve on the waiting cards)'
-          : step,
+          : isTypedOnCardStep(step)
+            ? `(typed in the box while the question card waited) ${step.typedOnCard}`
+            : step,
       ),
       goodTurn: c.expect.note,
       mustSayNo: Boolean(c.expect.refuse),

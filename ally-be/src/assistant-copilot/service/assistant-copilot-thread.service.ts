@@ -281,6 +281,10 @@ export function messageView(row: AssistantCopilotMessage): CopilotMessageView {
         ? {
             code: String(meta.errorCode ?? 'error'),
             message: String(meta.errorMessage),
+            // FX17 F4: why the gate refused (balance, a limit, ...), when it did.
+            ...(typeof meta.errorWhy === 'string'
+              ? { why: meta.errorWhy }
+              : {}),
           }
         : null,
   };

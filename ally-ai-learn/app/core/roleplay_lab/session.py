@@ -60,6 +60,7 @@ from app.core.roleplay_lab.speech import (
     resolve_voice,
     with_voice,
 )
+from app.core.roleplay_lab.stage_directions import guard_speech
 from app.core.roleplay_lab.usage import LabVoiceMetrics
 from app.core.tasks import spawn_background_task
 from app.ingredients.coach import MAX_NOTES as COACH_MAX_NOTES
@@ -256,6 +257,9 @@ class LabSession:
 
         session.on("close", _on_close)
 
+        # Never speak a stage direction ("*sighs*", "[pause]"): TTS reads it
+        # aloud. Plain regex on the stream, no model call.
+        guard_speech(agent, self.log)
         await session.start(
             agent=agent, room=self.ctx.room, room_options=self._room_options()
         )

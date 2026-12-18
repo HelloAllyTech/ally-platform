@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
 import {
+  partPatch,
   useGetPlatformSwitchesQuery,
   useGetRecipeQuery,
   useRollBackCopilotAiMutation,
@@ -195,18 +196,9 @@ const PartBlock: React.FC<{
 
   const save = async () => {
     setNote(null);
-    const parts: Record<string, PartAi> = {};
-    for (const p of data.parts) if (p.setting && !p.locked) parts[p.ref] = p.setting;
-    if (Object.keys(next).length) parts[part.ref] = next;
-    else delete parts[part.ref];
     try {
-      await stage({
-        id: chatbotId,
-        recipe: {
-          parts,
-          ...(data.bot.time_s ? { bot: { time_s: data.bot.time_s } } : {}),
-        },
-      }).unwrap();
+      // FX17 F3 (T16-1): this part only; every other part and limit stays as the server has it.
+      await stage({ id: chatbotId, patch: partPatch(part.ref, next) }).unwrap();
       setNote({ ok: true, text: C.saved });
       setEditing(false);
     } catch (error) {
@@ -226,6 +218,12 @@ const PartBlock: React.FC<{
       <p className="ally-body" data-testid={`${testId}-model`}>
         {C.model}: {modelLine}
       </p>
+      {part.waitsFor === "routing" && part.setting?.model && (
+        // FX17 D5: saved, and waits for routing (the server's `waitsFor`).
+        <p className="ally-field__hint" data-testid={`${testId}-waits`}>
+          {C.waitsForRouting}
+        </p>
+      )}
       {part.setting?.when && (
         <p className="ally-body">
           {C.when}: {C.whenOptions[part.setting.when]}
@@ -276,6 +274,11 @@ const PartBlock: React.FC<{
           {pickReasonFor(part, data) && (
             <p className="ally-field__hint" data-testid={`${testId}-pick-reason`}>
               {C.pickReason[pickReasonFor(part, data)!]}
+            </p>
+          )}
+          {!pickReasonFor(part, data) && part.waitsFor === "routing" && (
+            <p className="ally-field__hint" data-testid={`${testId}-waits-hint`}>
+              {C.waitsForRouting}
             </p>
           )}
           <Select

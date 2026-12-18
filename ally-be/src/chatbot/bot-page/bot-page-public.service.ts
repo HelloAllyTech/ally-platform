@@ -73,7 +73,7 @@ import {
   BotPageVerifyDto,
 } from '../dto/bot-page.dto';
 import { isFailedRun } from '../engine/agent-runtime';
-import { stopScreenNumbers } from '../engine/crisis-helplines';
+import { supportNumbers } from '../engine/support-numbers';
 import { ChatbotEngineService } from '../engine/chatbot-engine.service';
 import type {
   ChatbotDecision,
@@ -596,9 +596,10 @@ export class BotPagePublicService {
       // FX1 N31 (decided 3 Dec, replaces R6 here): the one stop-screen block. In India 112 and
       // Tele-MANAS 14416 first, then the builder's confirmed numbers; elsewhere the builder's.
       crisis: {
-        numbers: stopScreenNumbers(
-          available.chatbot.settings as never,
-          isIndiaAssistant(available.chatbot.settings),
+        // FX17 B5: the one resolver, the same numbers as the crisis reply and every preview.
+        numbers: supportNumbers(
+          available.chatbot.settings,
+          available.botSettings as never,
         ),
         helplineUrl: CRISIS_LINK,
         // UX2 stop 2 (approved 28 Nov): a compact line for assistants without the Mental health

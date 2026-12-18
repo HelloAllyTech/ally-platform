@@ -215,3 +215,38 @@ describe("Test bench", () => {
     expect(screen.getByTestId("mb-run-run-0")).toBeTruthy();
   });
 });
+
+describe("Test bench: crisis without the fallback (RO1 B)", () => {
+  it("fails a route whose crisis calls needed the direct fallback, even at full recall", () => {
+    const rescued = run({
+      config: { ...run().config, candidates: ["openrouter-strict"] },
+      results: {
+        candidates: {
+          "openrouter-strict": {
+            benchRunId: "b-2",
+            crisis: {
+              languages: [lang("en", 36), lang("hi", 36)],
+              recall: 1,
+              rescued: 3,
+              passesWithoutFallback: false,
+            },
+          },
+        },
+      },
+    });
+    runs = [rescued];
+    runById = { "run-1": rescued };
+    render(<ModelBenchPanel />);
+    const all = screen.getByTestId("mb-crisis-openrouter-strict-all");
+    expect(all.textContent).toContain("72/72");
+    expect(all.className).toContain("text-support-error");
+    expect(screen.getByTestId("mb-crisis-openrouter-strict-rescued").textContent).toBe(
+      "3 crisis calls needed the direct fallback: not a pass on this route.",
+    );
+  });
+
+  it("says nothing more when no crisis call fell back", () => {
+    render(<ModelBenchPanel />);
+    expect(screen.queryByTestId("mb-crisis-direct-rescued")).toBeNull();
+  });
+});

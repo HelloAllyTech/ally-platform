@@ -63,6 +63,8 @@ describe('MESH1 route ticket', () => {
     expect(ticket).toEqual({
       v: 1,
       privacy: 'strict',
+      // RO1 G: ally-be's switch, the one ally-ai follows.
+      on: true,
       jobs: ['whatsapp-agent-step'],
       language: 'hi',
       template: 'ngo',

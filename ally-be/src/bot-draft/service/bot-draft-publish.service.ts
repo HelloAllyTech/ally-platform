@@ -259,7 +259,7 @@ export class BotDraftPublishService {
       if (own) organisationIds = [String(own)];
     }
 
-    const pack = packFor(config.safetyPackId);
+    const pack = packFor(chatbot.safetyPack ?? config.safetyPackId);
     // D4: invite only means the chatbot's own access list ("Who may chat", listed mode) on every
     // channel; the web page's invite gate reads that list too. An empty list is allowed: nobody can
     // chat until the owner adds people.
@@ -428,7 +428,7 @@ export class BotDraftPublishService {
       return;
     }
     const config = publishableConfig(draft.draftConfig, chatbot.name);
-    const pack = packFor(config.safetyPackId);
+    const pack = packFor(chatbot.safetyPack ?? config.safetyPackId);
     const updated = await this.updateChatbot(
       chatbot,
       config,
@@ -505,7 +505,6 @@ export class BotDraftPublishService {
     status: ChatbotStatus = ChatbotStatus.LIVE,
     accessMode?: ChatbotAccessMode,
   ): Promise<Chatbot> {
-    const pack = packFor(config.safetyPackId);
     // Q4 N1: never a placeholder ("unchanged") as the assistant's name.
     const name = realName(config.name, realName(chatbot.name, 'Your good bot'));
     const patch: Partial<Chatbot> = {
@@ -525,8 +524,8 @@ export class BotDraftPublishService {
       // How it answers is the bot's own setting (Settings, or the copilot), never the draft's:
       // a new chatbot starts at the column default (documents only), and staging or going live
       // keeps whatever the author chose since.
-      safetyPack: pack?.id ?? null,
-      safetyPackVersion: pack?.version ?? draft.safetyPackVersion ?? null,
+      // FX17 B: no pack here. The bot's row is the pack's one home, written when it is chosen
+      // (setup, Settings, a template, a release); publishing never moves it.
       // Topics to avoid are set on the assistant itself (Make it yours, the home), so kept.
       rules: {
         ...(chatbot.rules ?? {}),

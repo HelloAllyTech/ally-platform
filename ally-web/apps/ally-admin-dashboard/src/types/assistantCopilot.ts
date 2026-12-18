@@ -19,6 +19,8 @@ export interface AssistantCopilotChange {
   /** The change affects answers: offer "Try it". */
   tryIt: boolean;
   summary: string;
+  /** FX17 F3 (D5): a part model saved while model routing is off. */
+  waitsFor?: "routing";
   /** Set on the client after Undo. */
   undone?: boolean;
   /**
@@ -268,7 +270,20 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   serverId?: string;
   /** The error's code (credits, an outage), so a screen can tell them apart (book plan P5). */
   errorCode?: string;
+  /** FX17 F4: why the credits gate refused (ally-be `WhyBlocked`); absent reads as `balance`. */
+  errorWhy?: WhyBlocked;
 }
+
+/** FX17 F4: ally-be `billing/util/why-blocked.ts`. */
+export type WhyBlocked =
+  | "balance"
+  | "account_limit"
+  | "bot_limit"
+  | "conversation_limit"
+  | "own_key_failing"
+  | "feed_off"
+  | "no_payer"
+  | "ledger_unavailable";
 
 /** A transcript row as `GET v1/chatbots/:id/copilot` returns it. */
 export interface AssistantCopilotServerMessage {
@@ -292,7 +307,7 @@ export interface AssistantCopilotServerMessage {
   quotes?: AssistantCopilotQuote[];
   changes: AssistantCopilotChange[];
   receipt: unknown;
-  error: { code: string; message: string } | null;
+  error: { code: string; message: string; why?: WhyBlocked } | null;
 }
 
 export interface AssistantCopilotThread {
@@ -435,6 +450,6 @@ export type AssistantCopilotStreamEvent =
   | { type: "decision_note"; data: { id: string; text: string; reason: string | null } }
   | { type: "catch_up"; data: AssistantCopilotCatchUp }
   | { type: "receipt"; data: unknown }
-  | { type: "error"; data: { code: string; message: string } }
+  | { type: "error"; data: { code: string; message: string; why?: WhyBlocked } }
   | { type: "ping"; data: { at: number } }
   | { type: "done"; data: { messageSeq: number | null; messageId?: string } };

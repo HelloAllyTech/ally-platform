@@ -1,3 +1,4 @@
+import { reportedCostStands } from 'src/llm/util/call-price.util';
 import { Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource, EntityManager } from 'typeorm';
@@ -195,10 +196,15 @@ export class UsageEventService {
       cost = call.fixedCostMicros;
     } else if (
       routed &&
-      call.reportedCostMicros !== null &&
-      call.reportedCostMicros !== undefined
+      // RO1 E (M12-9): OpenRouter's zero for a call that used tokens is not a price; the
+      // vendor's price for the tokens is (the call log's rule, `priceModelCall`).
+      reportedCostStands(
+        call.reportedCostMicros,
+        call.inputTokens,
+        call.outputTokens,
+      )
     ) {
-      cost = call.reportedCostMicros;
+      cost = call.reportedCostMicros as number;
     } else {
       cost = costMicros(
         {

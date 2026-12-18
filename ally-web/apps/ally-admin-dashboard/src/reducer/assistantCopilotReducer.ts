@@ -12,6 +12,7 @@ import type {
   AssistantCopilotQuote,
   AssistantCopilotServerMessage,
   AssistantCopilotTryIt,
+  WhyBlocked,
 } from "@types";
 import { userTurnText } from "@utils/userTurnText";
 
@@ -109,6 +110,7 @@ export const mapCopilotRowsToFeed = (
       isStreaming: row.streaming,
       error: row.error?.message,
       errorCode: row.error?.code,
+      errorWhy: row.error?.why,
       changes: row.changes ?? [],
       confirmations: row.confirmations ?? [],
       tryIts: row.tryIts ?? [],
@@ -279,6 +281,7 @@ const slice = createSlice({
         message: string;
         retryable?: boolean;
         code?: string;
+        why?: WhyBlocked;
       }>,
     ) {
       const row = current(threadOf(state, action.payload.chatbotId));
@@ -286,6 +289,7 @@ const slice = createSlice({
         row.error = action.payload.message;
         row.retryable = action.payload.retryable;
         if (action.payload.code) row.errorCode = action.payload.code;
+        if (action.payload.why) row.errorWhy = action.payload.why;
       }
     },
     endTurn(state, action: PayloadAction<{ chatbotId: string; interrupted?: boolean }>) {

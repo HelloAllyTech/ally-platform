@@ -27,6 +27,11 @@ import { LlmRuntime } from './llm-model-registry.constants';
  * Neither can catch a call that adds no task label and no new client — those
  * rely on review, which is why `detail` is worth filling in properly.
  *
+ * Every structured call sends its schema in the strict form, direct and routed
+ * alike (RO1 A: ally-be `llm-agent/util/strict-schema.util.ts`, ally-ai
+ * `app/core/llm/strict_schema.py`), and every OpenRouter call carries Ally's
+ * app name (RO1 D). Neither changes which model a row's task uses.
+ *
  * ## What is code here, and what is a table
  *
  * The DESCRIPTION of a call stays in code: what triggers it, which runtime
@@ -2682,12 +2687,14 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: LlmTask.PRODUCT_HUB_GENERATOR,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'Each weekly Hub agent run (or Run now), after the namer groups the notes into themes',
+      'Each weekly Hub agent run (or Run now), after the namer groups the notes into themes, and per finished draft',
     detail:
       'Two decision-model checks in the grouping step (12-17, ally-ai app/core/product_hub/generator/decisions.py), ' +
       "one request per grouped note: is this note evidence of its theme's problem (a note that is not comes out " +
       'of the theme), and is it a bug, something to build or a question (a theme that is mostly bugs is not ' +
-      'drafted: bugs go to Bug Hunter). Through OpenRouter at the Standard privacy level, on text the privacy ' +
+      'drafted: bugs go to Bug Hunter). And in the reviewer, for each finished draft: does it ask for the same ' +
+      'change as each open Opportunity, every one asked, 32 to a request (a draft is dropped as a duplicate on ' +
+      'that, not on embedding similarity). Through OpenRouter at the Standard privacy level, on text the privacy ' +
       'fence already cleaned; charged to the run guard. A failed call skips the check, never the run.',
     kind: AiTaskKind.DECISION,
     provider: 'openrouter',
@@ -5500,7 +5507,10 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'lacks cannot be written; no extra model call. ' +
       'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
       'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
-      'with no model call.',
+      'with no model call. FX17 F4: a refusal for a limit (account, bot, conversation) or a ' +
+      "stopped feed keeps the gate's reason (billing/util/why-blocked.ts) and its words instead, " +
+      'still with no model call. FX17 F1–F3 change only what the turn is told (a request typed ' +
+      'on an open card, the refusal reasons, recipe edits as patches); same call, same model.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-5.4-mini',

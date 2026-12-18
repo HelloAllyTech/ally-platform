@@ -6,6 +6,7 @@ import {
   useApplySafetyCheckMutation,
   useGetSafetyCheckQuery,
   useGetSafetyModelsQuery,
+  useConvertRehearsedMutation,
   usePlanRehearsalMutation,
   useResetSafetyModelMutation,
   useRollbackRecipeMutation,
@@ -13,6 +14,7 @@ import {
   useStartSafetyCheckMutation,
 } from "@api";
 import type { RehearsalPlan, RehearsalReport } from "@api";
+import { countMoved, useConfirmBulk } from "@components/confirm-dialog";
 import { Button, Input, Select } from "@components/v2";
 
 import { fill } from "../../AssistantHome/copy";
@@ -20,7 +22,6 @@ import { MESH3_COPY } from "../../AssistantHome/copy/mesh3";
 import { moneyMicros, plural } from "../../Credits/format";
 
 const G = MESH3_COPY.guard;
-const S = MESH3_COPY.safety;
 const R = MESH3_COPY.rehearsal;
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -43,7 +44,7 @@ export const SafetyModelsPanel: React.FC = () => {
   const botId = raw.match(UUID)?.[0] ?? null;
   return (
     <section data-testid="safety-models-panel">
-      <p className="aa__lede">{S.locked}</p>
+      <p className="aa__lede">{G.staffLede}</p>
       <Input
         aria-label="Good Bot link or id"
         placeholder="Good Bot link or id"
@@ -140,7 +141,9 @@ const SafetyJob: React.FC<{
         <p className="ally-field__hint" data-testid={`safety-job-${job.job}-reason`}>
           {job.reason === "not_overridable"
             ? G.notOverridable
-            : MESH3_COPY.part.pickReason[job.reason]}
+            : job.reason === "router_off"
+              ? G.staffRouterOff
+              : MESH3_COPY.part.pickReason[job.reason]}
         </p>
       )}
       {changing && (
@@ -247,15 +250,45 @@ export const RehearsalPanel: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [planRun, planning] = usePlanRehearsalMutation();
   const [run, running] = useRunRehearsalMutation();
+  const [convertRun, converting] = useConvertRehearsedMutation();
   const [rollback] = useRollbackRecipeMutation();
+  const { confirmBulk, dialog } = useConfirmBulk();
+  const [converted, setConverted] = useState<string | null>(null);
   const chatbotIds = ids.match(new RegExp(UUID.source, "gi")) ?? undefined;
 
-  const go = async (convert: boolean) => {
+  /** Runs the rehearsal: read-only, it never converts (FX17 A). */
+  const go = async () => {
     setError(null);
+    setConverted(null);
     try {
-      setReport(await run({ chatbotIds, convert }).unwrap());
+      setReport(await run({ chatbotIds }).unwrap());
     } catch (e) {
       setError(refusal(e));
+    }
+  };
+
+  /** FX17 A: convert the bots this finished run matched, after the count is confirmed. */
+  const convert = async () => {
+    if (!report) return;
+    const bots = report.convertible;
+    const ok = await confirmBulk({
+      title: R.convertTitle,
+      what: R.convertWhat,
+      count: bots.length,
+      confirmLabel: plural(bots.length, R.convert),
+    });
+    if (!ok) return;
+    setError(null);
+    try {
+      const done = await convertRun({
+        runId: report.runId,
+        chatbotIds: bots,
+        confirm: bots.length,
+      }).unwrap();
+      setReport(done.report);
+      setConverted(fill(R.convertDone, { n: done.converted, skipped: done.skipped.length }));
+    } catch (e) {
+      setError(countMoved(e) ? R.convertMoved : refusal(e));
     }
   };
 
@@ -287,15 +320,18 @@ export const RehearsalPanel: React.FC = () => {
               amount: plan.costMicros === null ? "—" : moneyMicros(plan.costMicros),
             })}
           </p>
-          <Button variant="primary" disabled={running.isLoading} onClick={() => go(false)}>
+          <Button
+            variant="primary"
+            disabled={running.isLoading}
+            onClick={() => void go()}
+            data-testid="rehearsal-run"
+          >
             {R.run}
-          </Button>{" "}
-          <Button variant="secondary" disabled={running.isLoading} onClick={() => go(true)}>
-            {R.runAndConvert}
           </Button>
         </div>
       )}
       {error && <p className="ally-error">{error}</p>}
+      {dialog}
       {report && (
         <div data-testid="rehearsal-report">
           {/* MESH3-FX E: what the run did, from its record. */}
@@ -328,6 +364,17 @@ export const RehearsalPanel: React.FC = () => {
           <p>
             {fill(R.matched, { n: report.matched })} · {fill(R.held, { n: report.held.length })}
           </p>
+          {report.convertible.length > 0 && (
+            <Button
+              variant="secondary"
+              disabled={converting.isLoading}
+              onClick={() => void convert()}
+              data-testid="rehearsal-convert"
+            >
+              {plural(report.convertible.length, R.convert)}
+            </Button>
+          )}
+          {converted && <p data-testid="rehearsal-converted">{converted}</p>}
           <ul data-testid="rehearsal-held">
             {report.held.map(h => (
               <li key={h.chatbotId}>

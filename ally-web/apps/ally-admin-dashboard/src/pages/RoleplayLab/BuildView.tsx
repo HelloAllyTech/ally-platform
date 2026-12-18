@@ -22,6 +22,8 @@ import { RoleplaySoFar } from "./RoleplaySoFar";
 
 /** How often an open build is re-read while its agent works or its check runs. */
 export const BUILD_POLL_MS = 2500;
+/** Reads in a row that must miss the builder before the view says so. */
+export const OFFLINE_READS = 2;
 
 const fieldClass =
   "w-full rounded-lg border border-border-light bg-white p-2 text-sm text-typography-900 focus:outline-none focus:ring-2 focus:ring-primary-300";
@@ -266,6 +268,22 @@ export const BuildProgressCard: React.FC<{ build: RoleplayLabBuild; nowMs?: numb
 
 const Turn: React.FC<{ turn: BuildTurn; showTools: boolean }> = ({ turn, showTools }) => {
   const t = en.roleplayLab.build;
+  if (turn.lab) {
+    return (
+      <li className="flex justify-center">
+        <p
+          role="note"
+          className={`max-w-[75ch] rounded-lg px-3 py-1.5 text-center text-xs ${
+            turn.lab.kind === "halted"
+              ? "bg-warning-50 text-warning-700"
+              : "bg-neutral-50 text-typography-500"
+          }`}
+        >
+          <span className="font-semibold">{t.labNote}</span> · {turn.lab.text}
+        </p>
+      </li>
+    );
+  }
   const mine = turn.role === "user";
   return (
     <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
@@ -306,9 +324,30 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
 }) => {
   const t = en.roleplayLab.build;
   const [polling, setPolling] = useState(true);
-  const { data, isLoading, isError, refetch } = useGetRoleplayLabBuildQuery(id, {
+  const {
+    data: read,
+    fulfilledTimeStamp,
+    isLoading,
+    isError,
+    refetch,
+  } = useGetRoleplayLabBuildQuery(id, {
     pollingInterval: polling ? BUILD_POLL_MS : 0,
   });
+  // One read that misses the builder (its agent busy for a moment) is a blip:
+  // keep showing the last live read, and call it unreachable only when
+  // OFFLINE_READS in a row miss. Counted per fetch, since identical offline
+  // answers come back as the same object.
+  const [offlineReads, setOfflineReads] = useState(0);
+  const [lastLive, setLastLive] = useState<typeof read>(undefined);
+  useEffect(() => {
+    if (!read) return;
+    if (read.offline) setOfflineReads(n => n + 1);
+    else {
+      setOfflineReads(0);
+      setLastLive(read);
+    }
+  }, [read, fulfilledTimeStamp]);
+  const data = read?.offline && lastLive && offlineReads < OFFLINE_READS ? lastLive : read;
   const [say, { isLoading: sending, isError: sendFailed, error: sendError }] =
     useSayToRoleplayLabBuildMutation();
   const [abort] = useAbortRoleplayLabBuildMutation();
@@ -326,7 +365,8 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
   const sentBack =
     data?.status === "open" && data.review?.status === "rejected" ? data.review : null;
   useEffect(() => {
-    setPolling(!data || data.busy || checking || sending);
+    // Offline keeps polling too, so the view comes back on its own.
+    setPolling(!data || data.busy || Boolean(data.offline) || checking || sending);
   }, [data, checking, sending]);
   const turnCount = data?.turns.length ?? 0;
   useEffect(() => {
@@ -618,6 +658,11 @@ export const BuildView: React.FC<{
       <p className="text-sm text-typography-500 max-w-[80ch]">{t.intro}</p>
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
         <nav aria-label={en.roleplayLab.views.build} className="flex flex-col gap-3">
+          {data.builderOn === null && (
+            <p role="status" className="text-xs text-typography-500">
+              {t.notAnswering}
+            </p>
+          )}
           {data.builderOn === false ? (
             <div role="status" className="flex flex-col gap-1">
               <p className="text-sm font-semibold">{t.off}</p>

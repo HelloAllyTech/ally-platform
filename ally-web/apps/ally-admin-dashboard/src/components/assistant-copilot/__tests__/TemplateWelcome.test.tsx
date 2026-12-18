@@ -36,4 +36,32 @@ describe("The template welcome", () => {
   it("names no side of the screen: the layout differs at each width", () => {
     expect(en.assistantCopilot.welcome.ask).not.toMatch(/on the (right|left)|above|below/);
   });
+
+  /** FX17 B4 (T17-9): the Helpline card has 3 lists, 2 of them only when the owner says they book. */
+  describe("counts what the install made", () => {
+    const helpline: TemplateCard = {
+      ...card(null),
+      lists: [
+        { key: "callback_requests", name: "Callback requests", optional: false, has: true },
+        { key: "slots", name: "Slots", optional: true, has: true },
+        { key: "appointments", name: "Appointments", optional: true, has: true },
+      ],
+    };
+
+    it("the lists the bot records, not the card's", () => {
+      expect(welcomeSetUp(helpline, { lists: ["Callback requests"] })).toContain(
+        en.assistantCopilot.welcome.lists(1),
+      );
+    });
+
+    it("an older bot with no record: the card's lists that need no answer", () => {
+      expect(welcomeSetUp(helpline)).toContain(en.assistantCopilot.welcome.lists(1));
+    });
+
+    it("the documents the bot records", () => {
+      const words = welcomeSetUp(helpline, { lists: [], documents: 4 });
+      expect(words).toContain(en.assistantCopilot.welcome.documents(4));
+      expect(words).not.toContain(en.assistantCopilot.welcome.lists(1));
+    });
+  });
 });

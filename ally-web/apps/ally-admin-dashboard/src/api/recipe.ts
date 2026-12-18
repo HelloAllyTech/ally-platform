@@ -33,6 +33,8 @@ export interface PartAiView {
   effective: { model: string | null; source: ModelSource };
   /** MESH3-FX D: why its own model can't be chosen now, or null. */
   pickReason: PickReason | null;
+  /** FX17 D5: a saved model takes effect once model routing is on ("routing"); null: now. */
+  waitsFor?: "routing" | null;
   /** Null for anyone but the bot's creator (only the payer sees amounts). */
   costPerReplyMicros: number | null;
   pricedOn: string;
@@ -89,6 +91,24 @@ export interface StagedRecipe {
   bot?: { time_s?: number; steps?: number };
 }
 
+/**
+ * FX17 F3 (T16-1): only what changes. A key or part given as null goes back to the bot's default;
+ * parts and keys not named stay exactly as they are (the server's `patchRecipe`).
+ */
+export interface RecipePatch {
+  parts?: Record<string, { [K in keyof PartAi]?: PartAi[K] | null } | null>;
+  bot?: { time_s?: number | null; steps?: number | null } | null;
+}
+
+/** The patch that sets one part to `next` exactly (every key it lacks back to the default). */
+export const partPatch = (ref: string, next: PartAi): RecipePatch => ({
+  parts: {
+    [ref]: Object.keys(next).length
+      ? { model: next.model ?? null, when: next.when ?? null, steps: next.steps ?? null }
+      : null,
+  },
+});
+
 export interface RereadEstimate {
   model: string;
   current: string;
@@ -114,8 +134,8 @@ export const recipeApi = baseAPI.injectEndpoints({
       query: id => ({ url: R().VIEW(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [recipeTag(id)],
     }),
-    stageRecipe: builder.mutation<unknown, { id: string; recipe: StagedRecipe }>({
-      query: ({ id, recipe }) => ({ url: R().VIEW(id), method: HttpMethod.PUT, body: { recipe } }),
+    stageRecipe: builder.mutation<unknown, { id: string; patch: RecipePatch }>({
+      query: ({ id, patch }) => ({ url: R().VIEW(id), method: HttpMethod.PUT, body: { patch } }),
       invalidatesTags: (_r, _e, { id }) => [recipeTag(id)],
     }),
     getRereadEstimate: builder.query<RereadEstimate, { id: string; model: string }>({

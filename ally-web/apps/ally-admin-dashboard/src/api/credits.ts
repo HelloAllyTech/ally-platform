@@ -185,6 +185,8 @@ export interface TransferBudgetInput {
 
 export interface CutoverReport {
   dryRun: boolean;
+  /** FX17 A: a dry run's count and token; the real run repeats them. */
+  confirm?: { count: number; token: string };
   startingCreditsUsd: number;
   startingBudgetUsd: number;
   builders: { userId: number; granted: "new" | "already" | "would" }[];
@@ -321,7 +323,10 @@ export const creditsApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: [TAG_TYPES.CREDITS],
     }),
-    runCreditsCutover: builder.mutation<CutoverReport, { dryRun: boolean }>({
+    runCreditsCutover: builder.mutation<
+      CutoverReport,
+      { dryRun: boolean; confirm?: number; confirmToken?: string }
+    >({
       query: body => ({ url: C().ADMIN_CUTOVER, method: HttpMethod.POST, body }),
       invalidatesTags: (_r, _e, { dryRun }) => (dryRun ? [] : [TAG_TYPES.CREDITS]),
     }),

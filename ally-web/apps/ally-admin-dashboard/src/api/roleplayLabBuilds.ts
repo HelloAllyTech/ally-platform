@@ -23,6 +23,9 @@ export interface BuildTurn {
   error: string | null;
   at: number | null;
   cost: number | null;
+  /** A message the Lab sent the builder (a restart, a loop stopped, a review
+   * sent back), shown as a short note instead of as the person's words. */
+  lab?: { kind: "resumed" | "halted" | "sent_back"; text: string } | null;
 }
 
 export interface BuildVerify {
@@ -232,7 +235,8 @@ const BUILDS = "/v1/roleplay-lab/builds";
 export const roleplayLabBuildsApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getRoleplayLabBuilds: builder.query<
-      { builds: RoleplayLabBuildSummary[]; builderOn?: boolean },
+      // builderOn: null when the builder did not answer in time (restarting).
+      { builds: RoleplayLabBuildSummary[]; builderOn?: boolean | null },
       void
     >({
       query: () => ({ url: BUILDS, method: HttpMethod.GET }),

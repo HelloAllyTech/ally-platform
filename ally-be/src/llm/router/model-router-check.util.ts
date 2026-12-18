@@ -10,13 +10,75 @@ export interface RouterModelUse {
   where: Set<string>;
 }
 
+/**
+ * RO1 D: an endpoint a Strict call may be pinned to: on OpenRouter's zero-retention list and
+ * keeping nothing, not even for a safety review (`safety_retention: false`). `tag` is what
+ * OpenRouter's `provider.only` takes; `name` is what a response's `provider` says.
+ */
+export interface StrictProvider {
+  tag: string;
+  name: string;
+}
+
 /** OpenRouter's lists, as the check reads them. */
 export interface OpenRouterCatalogue {
   /** Every listed model id → its `expiration_date` (YYYY-MM-DD) or null. */
   models: Map<string, string | null>;
   /** Model ids with at least one zero-retention endpoint (`/endpoints/zdr`). */
   zeroRetention: Set<string>;
+  /**
+   * RO1 D: model id → its Strict providers. When present, a model at Strict needs one of these,
+   * not merely a listed endpoint: OpenRouter's `zdr: true` still lets an endpoint that keeps
+   * flagged requests for a safety review serve the call (M12-6: OpenAI did).
+   */
+  strictProviders?: Map<string, StrictProvider[]>;
 }
+
+const TAG = /^[a-z0-9][a-z0-9._-]{0,40}(\/[a-z0-9._-]{1,40})?$/i;
+
+/** OpenRouter's `/endpoints/zdr` → model id → the endpoints that keep nothing at all. */
+export const strictProvidersFrom = (
+  data: Array<{
+    model_id?: unknown;
+    tag?: unknown;
+    provider_name?: unknown;
+    safety_retention?: unknown;
+  }>,
+): Map<string, StrictProvider[]> => {
+  const out = new Map<string, StrictProvider[]>();
+  for (const row of data) {
+    // Only an explicit false: a missing flag is not a promise.
+    if (row.safety_retention !== false) continue;
+    if (typeof row.model_id !== 'string' || !row.model_id) continue;
+    if (typeof row.tag !== 'string' || !TAG.test(row.tag)) continue;
+    const name =
+      typeof row.provider_name === 'string' && row.provider_name.trim()
+        ? row.provider_name.trim().slice(0, 60)
+        : row.tag;
+    const list = out.get(row.model_id) ?? [];
+    if (!list.some((p) => p.tag === row.tag)) list.push({ tag: row.tag, name });
+    out.set(row.model_id, list);
+  }
+  return out;
+};
+
+/**
+ * Whether a provider OpenRouter says served a call is one of the Strict providers: by its
+ * name, or by its tag's slug (`google-vertex/global` → `google-vertex`).
+ */
+export const servedByStrictProvider = (
+  served: string | null | undefined,
+  providers: readonly StrictProvider[],
+): boolean => {
+  const s = (served ?? '').trim().toLowerCase();
+  if (!s) return false;
+  return providers.some(
+    (p) =>
+      p.name.toLowerCase() === s ||
+      p.tag.toLowerCase() === s ||
+      p.tag.split('/')[0].toLowerCase() === s,
+  );
+};
 
 export interface RouterModelFinding {
   model: string;
@@ -77,10 +139,10 @@ export const assessRouterModels = (
     if (date && date <= horizon) {
       findings.push({ model: use.model, status: 'soon', date, where });
     }
-    if (
-      use.levels.has(PrivacyLevel.STRICT) &&
-      !catalogue.zeroRetention.has(use.model)
-    ) {
+    const strict = catalogue.strictProviders
+      ? (catalogue.strictProviders.get(use.model)?.length ?? 0) > 0
+      : catalogue.zeroRetention.has(use.model);
+    if (use.levels.has(PrivacyLevel.STRICT) && !strict) {
       findings.push({
         model: use.model,
         status: 'no_provider',

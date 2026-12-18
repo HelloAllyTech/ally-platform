@@ -9,6 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ConfirmedAction } from 'src/common/confirmed-action/confirmed-action';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -20,8 +21,12 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsInt,
   IsOptional,
+  IsString,
   IsUUID,
+  MaxLength,
+  Min,
 } from 'class-validator';
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
@@ -54,10 +59,29 @@ export class BookMigrationSelectionDto {
 }
 
 export class BookMigrationRunDto extends BookMigrationSelectionDto {
+  /** FX17 A: the dry run's count and token. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  confirm?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  confirmToken?: string;
+
   /** Seed decision notes after each assistant (default true). */
   @IsOptional()
   @IsBoolean()
   seedNotes?: boolean;
+}
+
+/** FX17 A: seeding notes names its bots and repeats their number. */
+export class BookMigrationSeedNotesDto extends BookMigrationSelectionDto {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  confirm?: number;
 }
 
 export class BookMigrationRollbackDto {
@@ -140,9 +164,11 @@ export class KbBookMigrationController {
   @ApiOperation({
     summary: "Staff: run the book migration in the background, at Ally's cost",
   })
+  @ConfirmedAction('book.migrate')
   run(@Body() body: BookMigrationRunDto, @CurrentUser() user: TokenUser) {
     return this.migration.start(body, Number(user.id), {
       seedNotes: body.seedNotes,
+      confirm: body,
     });
   }
 
@@ -153,8 +179,9 @@ export class KbBookMigrationController {
   @ApiOperation({
     summary: 'Staff: seed decision notes for existing assistants (once each)',
   })
-  seedNotes(@Body() body: BookMigrationSelectionDto) {
-    return this.migration.seedNotesFor(body);
+  @ConfirmedAction('book.seed-notes')
+  seedNotes(@Body() body: BookMigrationSeedNotesDto) {
+    return this.migration.seedNotesFor(body, body);
   }
 
   @Get('jobs')

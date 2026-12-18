@@ -45,6 +45,7 @@ const C = {
     empty: "No Assistant model calls in this window.",
     cols: [
       "Job",
+      "Route",
       "Calls",
       "Failed",
       "Fell back",
@@ -55,6 +56,12 @@ const C = {
       "Model",
       "Served by",
     ],
+    routes: {
+      openrouter: "OpenRouter",
+      direct: "Direct",
+      emergency_direct: "Emergency switch",
+      crisis_direct_fallback: "Crisis rescue (direct)",
+    } as Record<string, string>,
     errors: "Failures by reason",
     noErrors: "No failures in this window.",
   },
@@ -189,8 +196,9 @@ export const ModelsLivePanel: React.FC = () => {
             </thead>
             <tbody>
               {data.jobs.map(j => (
-                <tr key={j.job} className="border-t border-border-light">
+                <tr key={`${j.job}:${j.route ?? ""}`} className="border-t border-border-light">
                   <td className="py-2 pr-3 font-medium">{j.job}</td>
+                  <td className="pr-3">{j.route ? (C.live.routes[j.route] ?? j.route) : "–"}</td>
                   <td className="pr-3">{j.calls.toLocaleString()}</td>
                   <td
                     className={`pr-3 ${j.failed / j.calls >= 0.1 ? "font-semibold text-support-error" : ""}`}
@@ -302,7 +310,7 @@ const JobRow: React.FC<{ job: ModelRouterJob; models: readonly string[] }> = ({ 
         </>
       )}
       <td className="pr-3">
-        {job.path === "openrouter" ? (
+        {job.path === "openrouter" && !job.alwaysDirect ? (
           <CarbonToggle
             id={`mr-${job.id}-route`}
             labelText={`${job.id}: ${C.map.cols[3]}`}

@@ -86,6 +86,18 @@ async def fake_embedder(model: str, texts: List[str]) -> List[List[float]]:
     return [topic_embed(t) for t in texts]
 
 
+async def fake_same_change(run, key, text, candidates):
+    """The decision model's duplicate check in the planted world: the same topic is
+    the same change."""
+    from app.core.product_hub.generator.signals import cosine
+
+    v = topic_embed(text)
+    return [
+        0.95 if cosine(v, topic_embed(f"{t}. {p}")) >= 0.85 else 0.05
+        for t, p in candidates
+    ]
+
+
 def _ai(text: str = "", calls: Optional[List[Dict[str, Any]]] = None) -> AIMessage:
     return AIMessage(
         content=text,

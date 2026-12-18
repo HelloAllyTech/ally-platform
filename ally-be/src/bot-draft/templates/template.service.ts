@@ -1,6 +1,6 @@
 import { isDefaultName, realName } from '../name-placeholders';
 import { withTemplateVoice } from '../../chatbot/voice/template-voices';
-import { syncDraftPack } from '../safety-pack/sync-draft-pack';
+import { setBotPack } from '../safety-pack/bot-pack';
 import {
   BadRequestException,
   ForbiddenException,
@@ -735,6 +735,8 @@ export class TemplateService {
             id: template.id,
             version: version ?? 0,
             name: template.name,
+            base: template.id,
+            lists: [...result.added, ...result.skipped],
           },
         },
         draftConfig: {
@@ -775,6 +777,17 @@ export class TemplateService {
     }
     if (starterDocuments) {
       result.documents = await this.addStarterDocuments(template, fresh);
+      if (result.documents.length && fresh.source?.template) {
+        fresh = await this.drafts.update(fresh, {
+          source: {
+            ...fresh.source,
+            template: {
+              ...fresh.source.template,
+              documents: result.documents.length,
+            },
+          },
+        });
+      }
     }
     // Last, so the registry writes on top of the draft as the template left it.
     const levers = await this.applyLevers(
@@ -1019,13 +1032,8 @@ export class TemplateService {
           at: new Date().toISOString(),
           by: userId,
         };
-        await m.getRepository(Chatbot).update({ id: chatbotId }, {
-          safetyPack: next.id,
-          safetyPackVersion: next.version,
-          rules: { ...(row.rules ?? { never: [] }), packChange },
-        } as never);
         // TF1 S3: publishing writes the working copy's pack, so it carries this one too.
-        await syncDraftPack(m, chatbotId, next.id, packChange as never);
+        await setBotPack(m, chatbotId, next.id, packChange, userId);
       }
 
       // Starter checkup questions: the assistant's own, kept when questions are generated again.

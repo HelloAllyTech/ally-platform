@@ -140,7 +140,7 @@ describe('ChatbotEngineService: stage 5 wiring', () => {
     expect(decision.conflict).toBeUndefined();
   });
 
-  it('nothing found, with a no-answer choice stored: the fixed reply ending with the crisis link', async () => {
+  it('nothing found, with a no-answer choice stored: the fixed reply, with no crisis footer when the check found none (FX17 C5)', async () => {
     const h = setup(
       {
         ...ANSWER,
@@ -153,7 +153,7 @@ describe('ChatbotEngineService: stage 5 wiring', () => {
     );
     const decision = await h.engine.respond(h.turn);
     expect(decision.body).toContain("I don't know the answer to that.");
-    expect(decision.body).toContain('findahelpline.com');
+    expect(decision.body).not.toContain('findahelpline.com');
   });
 
   it('the locked crisis reply carries the chatbot numbers, then its regional extras', () => {

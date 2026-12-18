@@ -60,9 +60,15 @@ vi.mock("../templatesAdminApi", () => ({
 }));
 
 // eslint-disable-next-line import/first
+import { TEMPLATES_ADMIN_COPY as C } from "../copy";
+// eslint-disable-next-line import/first
 import { keyFromName } from "../fields";
 // eslint-disable-next-line import/first
 import { TemplatesAdminPanel } from "../TemplatesAdminPanel";
+
+/** FX17 A: the confirm button inside the shared dialog (the page's own button has the same name). */
+const dialogButton = (name: string) =>
+  screen.getAllByRole("button", { name }).find(b => b.closest(".z-50"))!;
 
 const manifest = (over: Partial<TemplateManifest> = {}): TemplateManifest => ({
   id: "waitlist",
@@ -450,6 +456,7 @@ describe("Live template (no draft)", () => {
         },
       ],
       counts: { push: 1, already: 3, held: 1 },
+      confirm: { count: 1, token: "fix-token" },
     };
     h.fix = fix;
     h.pushFix.mockResolvedValue(fix);
@@ -466,10 +473,18 @@ describe("Live template (no draft)", () => {
       within(panel).getByText(/Held: its owner changed one of these parts/),
     ).toBeInTheDocument();
     fireEvent.click(within(panel).getByTestId("safety-fix-push"));
-    expect(window.confirm).toHaveBeenCalledWith(
-      expect.stringMatching(/to 1 good bot now\? It goes live without their Apply/),
+    // FX17 A: the shared dialog with the preview's count; nothing is sent before it's confirmed.
+    expect(h.pushFix).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(/to 1 good bot now\? It goes live without their Apply/),
+    ).toBeInTheDocument();
+    fireEvent.click(dialogButton(C.safetyFix.push));
+    await waitFor(() =>
+      expect(h.pushFix).toHaveBeenCalledWith({
+        key: "waitlist",
+        plan: { count: 1, token: "fix-token" },
+      }),
     );
-    await waitFor(() => expect(h.pushFix).toHaveBeenCalledWith("waitlist"));
     expect(
       await within(panel).findByText("Pushed to 1 good bot. 1 held, and their owners were told."),
     ).toBeInTheDocument();

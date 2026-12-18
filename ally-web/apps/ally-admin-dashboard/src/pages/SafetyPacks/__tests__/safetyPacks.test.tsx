@@ -43,6 +43,10 @@ import { blockerText, SafetyPacks } from "../SafetyPacks";
 
 const ok = (value: unknown = {}) => ({ unwrap: () => Promise.resolve(value) });
 
+/** FX17 A: the confirm button inside the shared dialog (the page's own button has the same name). */
+const dialogButton = (name: string) =>
+  screen.getAllByRole("button", { name }).find(b => b.closest(".z-50"))!;
+
 const content = {
   id: "mental_health",
   version: 3,
@@ -98,6 +102,7 @@ const release = (over: Partial<PackReleaseDetail> = {}): PackReleaseDetail => ({
     changed: true,
   },
   blockers: ["language_failed:hi"],
+  confirm: { count: 4, token: "rel-token" },
   ...over,
 });
 
@@ -114,6 +119,7 @@ const overview = (canRollBack = true): SafetyPacksOverview => ({
       currentVersion: 2,
       canRollBack,
       chatbots: 4,
+      confirmRollback: { count: 4, token: "rb-token" },
       releases: [
         {
           ...release(),
@@ -164,7 +170,16 @@ describe("Safety packs (stage 9)", () => {
     render(<SafetyPacks />);
     fireEvent.click(screen.getAllByText("Open")[0]);
     fireEvent.click(screen.getByText("Release to every chatbot"));
-    await waitFor(() => expect(h.release).toHaveBeenCalledWith("r3"));
+    // FX17 A: the shared dialog, with the server's count; nothing is sent before it's confirmed.
+    expect(h.release).not.toHaveBeenCalled();
+    expect(screen.getByText(/4 chatbots will use it at once/)).toBeTruthy();
+    fireEvent.click(dialogButton("Release to every chatbot"));
+    await waitFor(() =>
+      expect(h.release).toHaveBeenCalledWith({
+        id: "r3",
+        plan: { count: 4, token: "rel-token" },
+      }),
+    );
     expect(await screen.findByText("Released. Owners will be emailed.")).toBeTruthy();
   });
 
@@ -180,8 +195,15 @@ describe("Safety packs (stage 9)", () => {
     h.rollback.mockReturnValue(ok());
     render(<SafetyPacks />);
     fireEvent.click(screen.getByTestId("pack-rollback-mental_health"));
+    // FX17 A: the shared dialog first.
+    expect(h.rollback).not.toHaveBeenCalled();
+    fireEvent.click(dialogButton("Roll back"));
     await waitFor(() =>
-      expect(h.rollback).toHaveBeenCalledWith({ packId: "mental_health", note: undefined }),
+      expect(h.rollback).toHaveBeenCalledWith({
+        packId: "mental_health",
+        note: undefined,
+        plan: { count: 4, token: "rb-token" },
+      }),
     );
     expect(h.refetch).toHaveBeenCalled();
   });

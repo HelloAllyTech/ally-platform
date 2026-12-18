@@ -404,9 +404,54 @@ def _agent_env(
     )
 
 
+#: One agent start at a time per build: the housekeeping thread and requests
+#: could otherwise each start one.
+_starting: Dict[str, threading.Lock] = {}
+_starting_lock = threading.Lock()
+
+
+def _is_agent(pid: Optional[int]) -> bool:
+    """Whether ``pid`` is still one of our builder agents (not a reused pid)."""
+    if not pid or not _pid_alive(pid):
+        return False
+    try:
+        cmdline = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        # No /proc (a laptop): the pid alone has to do.
+        return True
+    return b"opencode" in cmdline and b"serve" in cmdline
+
+
 def _start_server(build: Build) -> Build:
-    if _alive(build):
-        return build
+    """The build's agent, started if it is not running. An agent that is still
+    there but slow to answer (a busy server) is waited for, never doubled: a
+    second agent per build is how a slow server once ended up with six, whose
+    disk reads stalled it. One that never answers is stopped first."""
+    with _starting_lock:
+        lock = _starting.setdefault(build.id, threading.Lock())
+    with lock:
+        build = get(build.id) or build
+        if _alive(build):
+            return build
+        if _is_agent(build.pid):
+            deadline = time.monotonic() + START_TIMEOUT_S
+            while time.monotonic() < deadline:
+                if _alive(build):
+                    return build
+                time.sleep(1)
+            logger.warning(
+                "[ROLEPLAY_LAB] build %s: agent %s did not answer; stopping it",
+                build.id,
+                build.pid,
+            )
+            try:
+                os.killpg(build.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+        return _spawn(build)
+
+
+def _spawn(build: Build) -> Build:
     port = _free_port()
     log = (builds_dir() / f"{build.id}.serve.log").open("a")
     proc = subprocess.Popen(
@@ -752,8 +797,50 @@ def _tool_line(part: Dict[str, Any]) -> Dict[str, str]:
     }
 
 
+#: The Lab's own messages to the agent, recognised by their words, so the chat
+#: shows them as a short note from the Lab, not as something the person wrote.
+HALTED = re.compile(
+    r'^Stop here and run nothing else\. The situation (\S+) \("(.*?)"\) still fails '
+    r"after you re-ran it (\d+) times"
+)
+SENT_BACK = re.compile(
+    r"^(.+?) reviewed this roleplay and sent it back:\s*(.*?)\s*Revise the roleplay",
+    re.S,
+)
+
+
+def lab_note(text: str) -> Optional[Dict[str, str]]:
+    """What a message the Lab sent the agent says, in a line for the person;
+    None for a message the person wrote."""
+    words = (text or "").strip()
+    if words == RESUME_MESSAGE:
+        return {
+            "kind": "resumed",
+            "text": "The builder was cut off by a restart and carried on.",
+        }
+    halted = HALTED.match(words)
+    if halted:
+        case, title, times = halted.groups()
+        return {
+            "kind": "halted",
+            "text": (
+                f"The Lab stopped the builder: \u201c{title or case}\u201d still "
+                f"failed after {times} re-runs. It is asking you what to change."
+            ),
+        }
+    sent_back = SENT_BACK.match(words)
+    if sent_back:
+        who, reason = sent_back.groups()
+        return {
+            "kind": "sent_back",
+            "text": f"Sent back in review by {who}: {reason}",
+        }
+    return None
+
+
 def to_turns(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """OpenCode's messages as the chat shows them."""
+    """OpenCode's messages as the chat shows them; the Lab's own messages carry
+    ``lab``, a short note in place of their text."""
     turns = []
     for message in messages or []:
         info = message.get("info") or {}
@@ -777,12 +864,33 @@ def to_turns(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "error": error,
                 "at": (info.get("time") or {}).get("created"),
                 "cost": round(float(cost), 4) if cost else None,
+                "lab": lab_note(text) if info.get("role") == "user" else None,
             }
         )
     return turns
 
 
+#: Each build's last conversation read, by build id: what a read returns while
+#: its agent is too busy to answer in time (one blip, not "unreachable").
+_LAST_CONVERSATION: Dict[str, Dict[str, Any]] = {}
+
+
 def conversation(build: Build) -> Dict[str, Any]:
+    """The build's chat and state, or its last one if the agent does not
+    answer in time. With none kept yet (just restarted), the error stands."""
+    try:
+        found = _conversation(build)
+    except httpx.TimeoutException:
+        kept = _LAST_CONVERSATION.get(build.id)
+        if kept is None:
+            raise
+        logger.warning("Lab build %s: agent slow to answer, last chat shown", build.id)
+        return kept
+    _LAST_CONVERSATION[build.id] = found
+    return found
+
+
+def _conversation(build: Build) -> Dict[str, Any]:
     messages = _api(build, "GET", f"/session/{build.session_id}/message")
     statuses = _api(build, "GET", "/session/status") or {}
     status = (statuses.get(build.session_id) or {}).get("type", "idle")

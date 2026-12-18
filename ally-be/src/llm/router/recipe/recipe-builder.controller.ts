@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   ForbiddenException,
@@ -37,16 +38,26 @@ import { WorkingCopyService } from 'src/bot-draft/working-copy/working-copy.serv
 import { ModelRouterSettingsService } from '../model-router-settings.service';
 import { KnowledgeRereadService } from './knowledge-reread.service';
 import { recipeEnabled } from './recipe-switch';
+import { patchRecipe } from './recipe-patch';
 import { RecipeViewService } from './recipe-view.service';
 import { EMBEDDING_MODELS, EmbeddingModel } from './recipe.types';
 
 export class StageRecipeDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     description:
-      'The parts and limits as the builder wants them: { parts: { <ref>: { model?, when?, steps? } }, bot?: { time_s?, steps? } }',
+      'The whole parts and limits (older screens): { parts: { <ref>: { model?, when?, steps? } }, bot?: { time_s?, steps? } }',
   })
+  @IsOptional()
   @IsObject()
-  recipe!: Record<string, unknown>;
+  recipe?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description:
+      'FX17 F3: only what changes: { parts?: { <ref>: { model?, when?, steps? } | null }, bot?: { time_s?, steps? } | null }; null puts it back to the default',
+  })
+  @IsOptional()
+  @IsObject()
+  patch?: Record<string, unknown>;
 
   @ApiPropertyOptional({
     description: 'The version of the staged value the edit started from',
@@ -134,7 +145,18 @@ export class RecipeBuilderController {
     @CurrentUser() user: TokenUser,
   ) {
     await this.assertCreator(chatbotId, Number(user.id));
-    const value = RecipeViewService.builderValue(body.recipe);
+    if (!body.patch && !body.recipe) {
+      throw new BadRequestException({
+        errorCode: 'invalid_value',
+        message: 'Say which parts to change.',
+      });
+    }
+    // FX17 F3 (T16-1): a patch changes only the parts it names, onto what is there now (the
+    // copilot's edits go through the same `patchRecipe`).
+    const valueFrom = (current: unknown) =>
+      body.patch
+        ? patchRecipe(current, body.patch)
+        : RecipeViewService.builderValue(body.recipe);
     const ctx = await this.copies.forChatbot(chatbotId);
     if (!ctx.live) {
       // Not live yet: nothing to publish, so it applies at once, as an unlaunched bot's edits do.
@@ -142,6 +164,7 @@ export class RecipeBuilderController {
         `SELECT recipe FROM chatbots WHERE id = $1`,
         [chatbotId],
       );
+      const value = valueFrom(row?.recipe);
       const next = RecipeViewService.merge(row?.recipe, value);
       await this.dataSource.query(
         `UPDATE chatbots SET recipe = $2::jsonb WHERE id = $1`,
@@ -154,7 +177,7 @@ export class RecipeBuilderController {
     return this.copies.editField(
       ctx,
       'recipe',
-      value,
+      valueFrom(current),
       body.version ?? fieldVersion(current),
       undefined,
       { creatorChecked: true },

@@ -24,7 +24,7 @@ import {
 import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
 import { openCards } from "@components/assistant-interview/openCards";
 import { Button, Loading, Notice, Skeleton } from "@components/v2";
-import { ROUTES, en } from "@constants";
+import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
 import {
@@ -46,9 +46,12 @@ import { AiCostCardView } from "./AiCostCardView";
 import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCopilotCheckCard";
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
 import { CopilotNotices } from "./CopilotNotices";
+import { CreditsLine, sortedCredits } from "./CreditsLine";
 import { CopilotExamplesContext } from "./examples";
+import { settledWarnings } from "./settledWarnings";
 import { firstLink, linkHost, useAddKnowledge } from "./useAddKnowledge";
 import { WhyLink } from "./WhyLink";
+import { MESH3_COPY } from "../../pages/AssistantHome/copy/mesh3";
 import { SAFETY_PRIVACY_COPY } from "../../pages/AssistantHome/copy/safetyPrivacy";
 import { KNOWLEDGE_FILE_ACCEPT } from "../knowledge-book/upload";
 
@@ -241,6 +244,11 @@ const ChangeCard: React.FC<{
       )}
       {change.note && <p className="ally-copilot__text">{change.note}</p>}
       {change.costNote && <p>{change.costNote}</p>}
+      {change.waitsFor === "routing" && (
+        <p className="ally-copilot__text" data-testid="copilot-change-waits">
+          {MESH3_COPY.part.waitsForRouting}
+        </p>
+      )}
       {(target || (!change.undone && change.undoable !== false)) && (
         <div className="ally-copilot__card-actions">
           {target && (
@@ -493,6 +501,8 @@ const AssistantCopilotThreadView: React.FC<
     onConfigChanged?.();
   });
   const { hydrate, messages, isStreaming } = stream;
+  const settled = settledWarnings(messages);
+  const creditsSorted = sortedCredits(messages);
 
   useEffect(() => {
     if (thread.messages) hydrate(thread.messages);
@@ -893,7 +903,14 @@ const AssistantCopilotThreadView: React.FC<
         canOpenScreen={canOpenScreen}
       />
       {message.role === "assistant" && !message.isStreaming && Boolean(message.receipt) && (
-        <AgentReceipt receipt={message.receipt} />
+        <AgentReceipt
+          receipt={
+            // FX17 F2 (CL-11): warnings a later clean turn settled are gone.
+            settled.has(message.id)
+              ? { ...(message.receipt as object), warnings: [] }
+              : message.receipt
+          }
+        />
       )}
     </div>
   );
@@ -998,13 +1015,9 @@ const AssistantCopilotThreadView: React.FC<
             {message.deleted ? (
               <p className="ally-copilot__deleted">{S.deleted}</p>
             ) : message.errorCode === "credits_required" ? (
-              // TE1 UI: out of credits is one short line and the way to more, never a clipped error.
-              <p className="ally-copilot__credits" role="note" data-testid="copilot-credits-out">
-                <span>{S.creditsOut.line}</span>{" "}
-                <a className="ally-link" href={`${ROUTES.WHATSAPP_BOT}?tab=credits`}>
-                  {S.creditsOut.action}
-                </a>
-              </p>
+              // TE1 UI: one short line and the way on, never a clipped error. FX17 F4: a limit
+              // says so; CL-12: once a later turn worked it is marked sorted, with no action.
+              <CreditsLine message={message} sorted={creditsSorted.has(message.id)} />
             ) : (
               <>
                 {/* FX15 D-11: a turn that saved something and asks the next question shows what was

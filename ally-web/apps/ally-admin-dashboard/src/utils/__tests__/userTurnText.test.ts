@@ -42,4 +42,10 @@ describe("userTurnText", () => {
     expect(userTurnText(undefined)).toBe("");
     expect(userTurnText(42 as never)).toBe("");
   });
+
+  it("FX17 F1: shows text typed while a Copilot card waited as typed", () => {
+    expect(userTurnText("[typed while question q9 waits] use openai/gpt-6-luna")).toBe(
+      "use openai/gpt-6-luna",
+    );
+  });
 });

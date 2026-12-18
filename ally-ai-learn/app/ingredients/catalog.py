@@ -275,7 +275,7 @@ INGREDIENTS: Tuple[Ingredient, ...] = (
         group="safety",
         status="ready",
         scope="recipe",
-        version="1.3.0",
+        version="1.4.0",
         summary=(
             "The rules every character keeps on a call: short spoken replies, no "
             "lists or stage directions, never coach the counselor, never make up "

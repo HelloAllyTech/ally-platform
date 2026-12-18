@@ -40,7 +40,8 @@ The bench never changes a model or a route. Only you do, in step 5.
 
 ## 5. Switch jobs one at a time
 
-1. An engineer sets `MODEL_ROUTER_ENABLED=true` for this environment and restarts. Nothing changes yet: no job is switched on.
+1. An engineer sets `MODEL_ROUTER_ENABLED=true` in **ally-be** for this environment and restarts. Nothing changes yet: no job is switched on.
+   That is the one switch (RO1 G). ally-ai follows it through each request's route ticket, as long as ally-ai's own `MODEL_ROUTER__ENABLED` is **left unset**. Set to `false` there, ally-ai stays on today's direct path whatever ally-be says (a local off); set to `true`, it behaves as before RO1. Leave it unset.
 2. In **Model map**, switch on one job under **Through OpenRouter**. Start with a low-risk one (e.g. a building job), never a crisis job.
 3. The job keeps today's model. Switching it changes only the route. Change a model only if the bench showed a better one, and only with a reason.
 4. Wait a day, then switch the next job.

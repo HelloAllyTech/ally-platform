@@ -185,7 +185,11 @@ def pack(package_dir: Path) -> Dict[str, Any]:
         relative = path.relative_to(package_dir)
         if _skipped(relative):
             continue
-        raw = path.read_bytes()
+        try:
+            raw = path.read_bytes()
+        except FileNotFoundError:
+            # Gone since listed: a tool's temporary file (isort's *.isorted).
+            continue
         size += len(raw)
         name = relative.as_posix()
         digest.update(name.encode() + b"\0" + raw + b"\0")
