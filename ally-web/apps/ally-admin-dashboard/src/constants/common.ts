@@ -1718,6 +1718,10 @@ export const ApiEndpoints = {
     HUB_AGENT_PASS_OPTIONS: "/v1/product-hub/hub-agent/pass-options",
     /** Pieces 8-9: candidate cards and the owner's reaction. */
     HUB_AGENT_CANDIDATES: "/v1/product-hub/hub-agent/candidates",
+    /** Piece 10: the Hub agent's suggestions and strategy questions. */
+    HUB_AGENT_PROPOSALS: "/v1/product-hub/hub-agent/proposals",
+    HUB_AGENT_PROPOSAL: (id: string) =>
+      `/v1/product-hub/hub-agent/proposals/${encodeURIComponent(id)}`,
     HUB_AGENT_CANDIDATE_REACTION: (id: string) =>
       `/v1/product-hub/hub-agent/candidates/${encodeURIComponent(id)}/reaction`,
     HUB_AGENT_DRAFT: (id: string) => `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}`,

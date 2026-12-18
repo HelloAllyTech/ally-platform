@@ -774,7 +774,18 @@ export class GeneratorStore implements GeneratorStorePort {
     );
   }
 
-  declinedSince(since: Date, limit: number) {
+  declinedSince(
+    since: Date,
+    limit: number,
+  ): Promise<
+    {
+      id: string;
+      title: string;
+      reason: string | null;
+      note: string | null;
+      reactedAt: Date;
+    }[]
+  > {
     return this.db.query(
       `SELECT "id", "title", "reactionReason" AS "reason", "reactionNote" AS "note", "reactedAt"
          FROM "product_hub_generated_drafts"

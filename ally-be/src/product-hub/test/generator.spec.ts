@@ -1462,7 +1462,7 @@ describe('Hub agent run report size (12-17)', () => {
       w.store.runs.pop();
       const t = await w.service.tick(new Date('2026-12-16T06:00:00Z'));
       expect(t.started).toBeTruthy();
-      expect(w.posted.at(-1)!.mode).toBe('draft_candidates');
+      expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
     });
 
     it('later keeps the card out of the list without a reason', async () => {

@@ -11,6 +11,7 @@ import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { CandidateCards } from "./CandidateCards";
 import { DecisionsList } from "./DecisionsList";
+import { ProposalCards } from "./ProposalCards";
 import { useReadOne } from "./needsLocal";
 import {
   MarkReadButton,
@@ -144,6 +145,8 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
           here a moment ago (Undo still open) stays out of it. */}
       {/* Pieces 8-9: the Hub agent's candidate cards, for the product owners. */}
       <CandidateCards />
+      {/* Piece 10: what it learned, and strategy questions, for a product owner to confirm. */}
+      <ProposalCards />
       <DecisionsList data={data} hidden={isAnswered} detail={rows} />
       <NeedsUpdates data={data} />
     </div>

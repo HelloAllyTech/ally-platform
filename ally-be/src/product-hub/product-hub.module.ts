@@ -143,6 +143,8 @@ import {
 import { HUB_GENERATOR_GATEWAY } from './generator/generator-gateway.port';
 import { GENERATOR_WEB, GeneratorWebSearch } from './generator/generator-web';
 import { HubGeneratorService } from './generator/generator.service';
+import { HubAgentLearningService } from './generator/learning.service';
+import { LEARNING_STORE, LearningStore } from './generator/learning.store';
 import { GENERATOR_STORE, GeneratorStore } from './generator/generator.store';
 import { ShippedConnector } from './generator/connectors/shipped.connector';
 import { DraftAnswersConnector } from './generator/connectors/draft-answers.connector';
@@ -342,6 +344,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     },
     HubGeneratorService,
     { provide: HUB_GENERATOR_GATEWAY, useExisting: HubGeneratorService },
+    { provide: LEARNING_STORE, useClass: LearningStore },
+    HubAgentLearningService,
     { provide: GENERATED_DRAFT_DECISIONS, useExisting: HubGeneratorService },
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],

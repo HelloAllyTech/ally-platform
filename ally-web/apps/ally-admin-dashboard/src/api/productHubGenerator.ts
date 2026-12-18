@@ -82,6 +82,17 @@ export interface HubCandidates {
 
 export type HubCandidateReaction = "up" | "down" | "later";
 
+/** Piece 10: a suggestion from what the product owners decided, or a strategy question. */
+export interface HubAgentProposal {
+  id: string;
+  kind: "bar" | "source_weight" | "theme_bucket" | "strategy";
+  subject: string;
+  payload: Record<string, unknown>;
+  choices: HubAgentProposalChoice[];
+  since: string;
+}
+export type HubAgentProposalChoice = "apply" | "dismiss" | "make_bet" | "not_strategy" | "not_yet";
+
 export type HubAgentRunStatus = "running" | "finished" | "failed" | "skipped";
 
 export interface HubAgentRun {
@@ -240,6 +251,21 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    getHubAgentProposals: builder.query<HubAgentProposal[], void>({
+      query: () => ({ url: P.HUB_AGENT_PROPOSALS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    decideHubAgentProposal: builder.mutation<
+      { id: string; status: string; filed?: boolean },
+      { id: string; choice: HubAgentProposalChoice }
+    >({
+      query: ({ id, choice }) => ({
+        url: P.HUB_AGENT_PROPOSAL(id),
+        method: HttpMethod.POST,
+        body: { choice },
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : [tag, TAG_TYPES.PRODUCT_HUB_SETTINGS]),
+    }),
     getHubDraftPassOptions: builder.query<{ userId: number; name: string | null }[], void>({
       query: () => ({ url: P.HUB_AGENT_PASS_OPTIONS, method: HttpMethod.GET }),
     }),
@@ -281,6 +307,8 @@ export const {
   useGetHubDraftPassOptionsQuery,
   useGetHubCandidatesQuery,
   useReactToHubCandidateMutation,
+  useGetHubAgentProposalsQuery,
+  useDecideHubAgentProposalMutation,
   useGetHubGeneratedDraftQuery,
   useAnswerHubDraftQuestionMutation,
   usePassHubDraftQuestionMutation,

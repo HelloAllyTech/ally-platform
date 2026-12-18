@@ -272,7 +272,7 @@ export class HubGeneratorService
     return hubAgentSettings(await this.store.settingsRaw());
   }
 
-  private hasHub(userId: number): Promise<boolean> {
+  hasHub(userId: number): Promise<boolean> {
     return this.toggles
       .hasToggle(userId, FeatureToggleKey.PRODUCT_HUB)
       .catch(() => false);

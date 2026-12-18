@@ -14,6 +14,16 @@ import {
  * (`dismissed`, `not_strategy`, `not_yet` until `askAgainAt`); the job never changes anything
  * alone, and never the bucket ratio. Hub content (rule 1).
  */
+export type AgentProposalKind =
+  | 'bar'
+  | 'source_weight'
+  | 'theme_bucket'
+  | 'strategy'
+  /** A lane with nothing accepted for Settings' weeks, reported to Strategy (migration 1996240000000). */
+  | 'lane_silent'
+  /** One row a learning pass (migration 1996240000000). */
+  | 'learning';
+
 @Entity('product_hub_agent_proposals')
 @Index('idx_product_hub_agent_proposals_status', ['status', 'createdAt'])
 export class ProductHubAgentProposal {
@@ -21,7 +31,7 @@ export class ProductHubAgentProposal {
   id!: string;
 
   @Column({ type: 'varchar', length: 16 })
-  kind!: 'bar' | 'source_weight' | 'theme_bucket' | 'strategy';
+  kind!: AgentProposalKind;
 
   /** The setting, source or theme key it is about. */
   @Column({ type: 'varchar', length: 120 })

@@ -2970,6 +2970,37 @@ export const hubAgentCopy = {
     failed: "That didn't go through. Try again.",
     from: (who: string | null) => (who ? `— ${who}` : ""),
   },
+  /** Piece 10: what it learned, for a product owner to confirm. */
+  proposals: {
+    title: "Suggestions from the Hub agent",
+    sub: "From what the product owners liked and turned down. Nothing changes until one of you says so.",
+    bar: (from: number, to: number, pct: number, all: number) =>
+      `Ask for ${to} sources instead of ${from}: ideas with only ${from} were liked ${pct}% of the time, against ${all}% overall.`,
+    weight: (source: string, from: number, to: number, pct: number, all: number) =>
+      `Count ${source} as ${to} instead of ${from} when ranking: ideas citing it were liked ${pct}% of the time, against ${all}% overall.`,
+    themeOut: (theme: string, n: number) =>
+      `Stop proposing “${theme}”: it was turned down as off strategy ${n} times and never liked.`,
+    strategyTitle: "Could this be a strategy?",
+    strategy: (theme: string, accepts: number, kinds: number) =>
+      `“${theme}” has ${accepts} accepted Opportunities from ${kinds} kinds of evidence, outside every current bet.`,
+    choices: {
+      apply: "Apply",
+      dismiss: "Dismiss",
+      make_bet: "Make it a bet",
+      not_strategy: "Not strategy",
+      not_yet: "Not yet",
+    } as Record<string, string>,
+    done: {
+      applied: "Applied. It's in Settings › Hub agent.",
+      dismissed: "Dismissed.",
+      made_bet: "It counts as a lane now, and the Strategy owner has a card to decide the bet.",
+      made_bet_unfiled:
+        "It counts as a lane now. The Strategy owner doesn't hold the Hub, so tell them yourself.",
+      not_strategy: "Kept out of the strategy.",
+      not_yet: "It will ask again in a few weeks.",
+    } as Record<string, string>,
+    failed: "That didn't go through. Try again.",
+  },
   decisions: {
     question: "Question on a generated draft",
     generated: "Generated draft",

@@ -224,6 +224,15 @@ export class ProductHubCandidateReactionDto {
   note?: string;
 }
 
+export class ProductHubProposalChoiceDto {
+  @ApiPropertyOptional({
+    description: 'apply, dismiss, make_bet, not_strategy or not_yet',
+  })
+  @IsString()
+  @MaxLength(20)
+  choice!: string;
+}
+
 export class ProductHubDraftPassDto {
   @IsInt()
   @Min(1)
