@@ -9,6 +9,10 @@ results file, but spends fewer calls and keeps what it learns:
 - **A failing case stops early.** Once a case cannot reach the passes it needs
   (two failures of five), its remaining runs are not played. A passing case
   plays all its runs, so a pass means what it means in the case runner.
+- **It decides what to run.** Without ``--case`` it runs every case the first
+  time, then only the cases that failed or have no result, and every case once
+  more when they all pass on code changed since the last full run (the final
+  confirmation); with nothing left, it runs nothing.
 - **``--case`` saves.** Re-running some cases writes their results into
   ``TESTS.json``. If the roleplay is unchanged since their last result, the
   runs are pooled (3/5, then 5/5 = 8/10) and the case passes only at the same
@@ -26,7 +30,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
-from typing import Any, Callable, Dict, List, Optional, Sequence, Type
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Type
 
 from app.core.logger import get_logger
 from app.core.roleplay_lab import case_runner as runner
@@ -140,11 +144,33 @@ def merge(
         if old is not None and old_code == current and not old.get("passed"):
             result = _pooled(by_id[result["id"]], old, result)
         entries[result["id"]] = result
-    ids = [r.get("id") for r in data.get("cases") or []]
-    ids += [c.id for c in cases if c.id in entries and c.id not in ids]
-    data["cases"] = [entries[i] for i in ids]
+    # In the cases' order; a result for a case that no longer exists goes.
+    data["cases"] = [entries[c.id] for c in cases if c.id in entries]
     data["partial"] = True
     return data
+
+
+def plan(
+    cases: Sequence[Case], previous: Optional[Dict[str, Any]], current: str
+) -> Tuple[str, List[Case]]:
+    """What a run without --case plays, decided here rather than by the
+    builder (which re-ran every case after each fix, 8 minutes a time):
+
+    - "full": no results yet, or every case passes on its latest result but
+      the code changed since the last full run (the final confirmation);
+    - "some": only the cases that failed or have no result yet;
+    - "none": every case passes on this code; nothing to run.
+    """
+    if not previous or not previous.get("cases"):
+        return "full", list(cases)
+    latest = {r.get("id"): r for r in previous.get("cases") or []}
+    need = [c for c in cases if not (latest.get(c.id) or {}).get("passed")]
+    if need:
+        return "some", need
+    if previous.get("fingerprint") == current:
+        # Passing re-runs of the very code of the last full run: nothing new.
+        return "none", []
+    return "full", list(cases)
 
 
 def stamp(results: Sequence[Dict[str, Any]], current: str) -> List[Dict[str, Any]]:
@@ -172,33 +198,40 @@ async def _cli(args: argparse.Namespace) -> int:
     if problems:
         print("Fix the cases first:", *problems, sep="\n  ", file=sys.stderr)
         return 2
+    current = kit.fingerprint(roleplay_cls)
+    previous = kit.load_results(roleplay_cls)
     if args.case:
         unknown = set(args.case) - {c.id for c in cases}
         if unknown:
             print(f"No case {sorted(unknown)}.", file=sys.stderr)
             return 2
-        chosen = tuple(c for c in cases if c.id in args.case)
+        how, chosen = "some", [c for c in cases if c.id in args.case]
     else:
-        chosen = cases
+        how, chosen = plan(cases, previous, current)
+    if how == "none":
+        print(
+            f"Every case passes on this code ({len(cases)} cases); nothing to run. "
+            "Go on to the final check."
+        )
+        return 0
+    if how == "some" and not args.case:
+        print(
+            f"Running only the {len(chosen)} cases that failed or have no result: "
+            + ", ".join(c.id for c in chosen)
+            + ". Every case runs again once these all pass."
+        )
     results = await run_rounds(
         roleplay_cls, chosen, judge_model=args.judge_model, concurrent=args.concurrent
     )
-    current = kit.fingerprint(roleplay_cls)
-    if args.case:
+    if how == "some":
         data = merge(
-            roleplay_cls,
-            kit.load_results(roleplay_cls),
-            cases,
-            results,
-            args.judge_model,
-            current=current,
+            roleplay_cls, previous, cases, results, args.judge_model, current=current
         )
-        shown = [r for r in data["cases"] if r.get("id") in args.case]
+        ids = {c.id for c in chosen}
+        shown = [r for r in data["cases"] if r.get("id") in ids]
         print(describe(chosen, shown))
-        print(
-            "(some cases only: their results are saved; run every case once "
-            "more before the final check)"
-        )
+        passing = sum(1 for r in data["cases"] if r.get("passed"))
+        print(f"{passing} of {len(cases)} cases pass on their latest result.")
     else:
         data = runner.results_file(
             roleplay_cls, stamp(results, current), args.judge_model
@@ -207,7 +240,7 @@ async def _cli(args: argparse.Namespace) -> int:
         print(describe(chosen, shown))
     runner.write_results(roleplay_cls, data)
     print(f"Wrote {kit.results_path(roleplay_cls)}")
-    if not args.case:
+    if how == "full":
         left = kit.coverage_problems(roleplay_cls, cases)
         if left:
             print("Still missing:", *left, sep="\n  ")
@@ -218,8 +251,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m app.core.roleplay_lab.case_rounds",
         description=(
-            "Run a Lab roleplay's test cases round by round, stop a failing "
-            "case early, and save --case results into TESTS.json."
+            "Run what a Lab roleplay's test cases need: every case the first "
+            "time, then only the cases that failed or are new, and every case "
+            "once more when they all pass. Results are saved in TESTS.json."
         ),
     )
     parser.add_argument("roleplay", help="its code (LAB-009) or id (vikram-few-words)")

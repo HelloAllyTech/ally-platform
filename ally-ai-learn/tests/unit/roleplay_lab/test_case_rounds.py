@@ -101,3 +101,34 @@ def test_a_rerun_after_a_change_replaces_the_old_result():
     assert "pooled" not in t1 and t1["fingerprint"] == "f2"
     # Still the old code's file: the final check asks for one more full run.
     assert merged["fingerprint"] == "f1" and merged["partial"] is True
+
+
+def test_the_first_run_plays_every_case():
+    cases = [_case("T1"), _case("T2")]
+    assert case_rounds.plan(cases, None, "f1") == ("full", cases)
+
+
+def test_later_runs_play_only_failing_or_new_cases():
+    previous = {"fingerprint": "f1", "cases": [_entry("T1", 5, 5), _entry("T2", 5, 2)]}
+    cases = [_case("T1"), _case("T2"), _case("T3")]
+    how, chosen = case_rounds.plan(cases, previous, "f2")
+    assert how == "some" and [c.id for c in chosen] == ["T2", "T3"]
+
+
+def test_all_passing_after_a_change_plays_every_case_once_more():
+    previous = {"fingerprint": "f1", "partial": True, "cases": [_entry("T1", 5, 5)]}
+    how, chosen = case_rounds.plan([_case("T1")], previous, "f2")
+    assert how == "full"
+
+
+def test_all_passing_on_this_code_plays_nothing():
+    previous = {"fingerprint": "f1", "cases": [_entry("T1", 5, 5)]}
+    assert case_rounds.plan([_case("T1")], previous, "f1") == ("none", [])
+
+
+def test_a_removed_case_loses_its_result():
+    previous = {"fingerprint": "f1", "cases": [_entry("T1", 5, 1), _entry("OLD", 5, 5)]}
+    merged = case_rounds.merge(
+        None, previous, [_case("T1")], [_entry("T1", 5, 5)], "j", current="f2"
+    )
+    assert [r["id"] for r in merged["cases"]] == ["T1"]

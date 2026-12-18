@@ -101,12 +101,12 @@ Work quickly; they are waiting on you. A build should be done in about 45 minute
   leave out what those already show.
 - Run the pre-check with --concurrent {concurrent}, and the cases with
   `poetry run python -m app.core.roleplay_lab.case_rounds {code} --concurrent
-  {concurrent}` (not the case runner): a case that can no longer pass stops early,
-  and a --case run saves its results.
-- Run every case once after the first draft. Then fix, and re-run only the cases
-  that failed and their opposite cases, with --case <id> (one --case per case).
-  Run every case again only when those all pass, and once more at the end if you
-  changed anything since.
+  {concurrent}` (not the case runner). It decides what to run: every case the first
+  time, then only the cases that failed or are new, and every case once more when
+  they all pass. A case that can no longer pass stops early.
+- After a fix, run it again the same way. To check a fix did not break an opposite
+  case that passed (the good listener's fix against the fixer and the rusher), add
+  --case <id> for each, which runs only those.
 - A case that passed 3 of 5: re-run it alone, unchanged, before touching anything;
   its runs are pooled with the last ones. Change the character only for a case
   that passed 0 to 2 of 5, or that still fails after that re-run.

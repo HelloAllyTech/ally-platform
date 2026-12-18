@@ -137,13 +137,13 @@ again (`--out FILE` tries a line without touching the package). Commit it with t
   have no errors. Probe a move that falls short (`devtools.probe`) and reword it.
 - Run its test cases with the worker's `.env`:
   `poetry run python -m app.core.roleplay_lab.case_rounds LAB-0NN`. Every case must pass 4 of 5
-  runs, and the safety case all 5. It plays the cases exactly as the case runner does, but
-  stops a case once it can no longer pass, and a `--case` rerun saves its results (pooled with
-  the last runs when nothing changed). When one fails, read its sample and the judge's reason:
-  fix the roleplay when it responded wrongly, and the case only when the case asked for
-  something the brief does not (say which in the PR). Rerun only the failing cases and their
-  opposite cases with `--case` while fixing; then one full run of the finished roleplay
-  writes `TESTS.json` for good. Commit it: CI fails without passing results for this code. The
+  runs, and the safety case all 5. It plays the cases exactly as the case runner does, and
+  decides what to run: every case the first time, then only the cases that failed or are new,
+  and every case once more when they all pass (a case that can no longer pass stops early).
+  After each fix, run the same command again. When one fails, read its sample and the judge's
+  reason: fix the roleplay when it responded wrongly, and the case only when the case asked
+  for something the brief does not (say which in the PR). `--case <id>` runs only the cases
+  you name, for checking an opposite case after a fix. Commit it: CI fails without passing results for this code. The
   `tune-roleplay` skill is the method when cases keep failing.
 - To watch whole conversations, play it by text with practice players (ING-027):
   `poetry run python -m app.core.roleplay_lab.practice LAB-0NN --player listener --player fixer`.

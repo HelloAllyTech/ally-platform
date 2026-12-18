@@ -329,7 +329,7 @@ def test_the_builder_is_told_to_work_quickly():
     # The fast runner, at most 14 own cases, and only the failing cases again.
     assert "app.core.roleplay_lab.case_rounds LAB-013" in text
     assert "at most 14 cases of your own" in text
-    assert "re-run only the cases\n  that failed and their opposite cases" in text
+    assert "It decides what to run: every case the first\n  time" in text
     # A 3 of 5 is luck until a re-run says otherwise.
     assert "re-run it alone, unchanged, before touching anything" in text
     assert "At about 40 minutes the Lab will ask you to finish" in text
