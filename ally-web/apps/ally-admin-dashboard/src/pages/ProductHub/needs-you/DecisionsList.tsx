@@ -223,7 +223,8 @@ export const DecisionsList: React.FC<{
                   {d.kinds[r.kind]}
                 </span>
                 <span
-                  className="truncate text-sm font-semibold text-typography-900"
+                  data-testid="hub-decision-title"
+                  className="text-sm font-semibold text-typography-900 md:truncate max-md:line-clamp-2"
                   title={r.title}
                 >
                   {r.title}

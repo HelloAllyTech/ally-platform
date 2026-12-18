@@ -447,7 +447,8 @@ export const HubHome: React.FC = () => {
   // "New Opportunity": an explicit button (owner, 12-18), never guessed from the words.
   const newOpportunity = showKinds ? (
     <div className="-mt-1.5 flex items-center justify-between gap-3 text-xs text-typography-700">
-      <span className="min-w-0 truncate">{captureCopy.auto.hint}</span>
+      {/* A phone has room for the whole sentence on two lines (12-18); a wide screen, one. */}
+      <span className="min-w-0 md:truncate">{captureCopy.auto.hint}</span>
       <button
         type="button"
         disabled={isLoading || !text.trim()}

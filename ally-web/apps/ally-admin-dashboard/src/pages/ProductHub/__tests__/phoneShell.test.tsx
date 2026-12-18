@@ -129,6 +129,13 @@ describe("Product Hub shell on a phone", () => {
     expect(back.getAttribute("href")).toBe("/product-hub/roadmap");
   });
 
+  it("goes back from an Opportunity's PRD to the Opportunity", () => {
+    renderAt("/product-hub/roadmap/OPP-0045/prd");
+    const back = screen.getByTestId("hub-phone-back");
+    expect(back.getAttribute("aria-label")).toBe("Back to OPP-0045");
+    expect(back.getAttribute("href")).toBe("/product-hub/roadmap/OPP-0045");
+  });
+
   it("has no back arrow on a section's own page", () => {
     renderAt("/product-hub/roadmap");
     expect(screen.queryByTestId("hub-phone-back")).toBeNull();

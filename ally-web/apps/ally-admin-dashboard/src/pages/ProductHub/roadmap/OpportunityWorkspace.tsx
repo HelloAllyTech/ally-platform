@@ -80,7 +80,8 @@ export const OpportunityWorkspace: React.FC<{
     <div className="flex w-full flex-col lg:h-full" data-testid="opportunity-workspace">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-0 border-b border-solid border-border-light px-4 py-3 md:px-6">
         {/* 12-15: on a phone the ⋯ sits beside the title and the stage and its buttons take the
-            next line, one row that scrolls sideways if it must (rows never wrap). */}
+            next line. 12-18: there the buttons share a full-width row under the stage (nothing
+            scrolls sideways); from md they sit on the title row. */}
         <div className="flex min-w-0 flex-[1_1_calc(100%-3.5rem)] flex-col gap-0.5 md:flex-[1_1_320px]">
           <span className="text-xs text-typography-700">{metaLine(o)}</span>
           <div className="flex min-w-0 items-start gap-2">
@@ -93,7 +94,7 @@ export const OpportunityWorkspace: React.FC<{
             {o.can?.edit && <TitleEdit title={o.title} max={120} onSave={saveTitle} />}
           </div>
         </div>
-        <div className="order-2 flex min-w-0 max-w-full items-center gap-3 overflow-x-auto whitespace-nowrap md:order-none md:overflow-visible">
+        <div className="order-2 flex min-w-0 max-w-full flex-wrap items-center gap-3 md:order-none md:flex-nowrap md:whitespace-nowrap max-md:w-full">
           <StageTag stage={stage} />
           <StageActions o={o} inline />
         </div>
@@ -114,7 +115,7 @@ export const OpportunityWorkspace: React.FC<{
             role="tab"
             aria-selected={pane === k}
             onClick={() => setPane(k)}
-            className={`flex-1 cursor-pointer border-0 border-b-2 border-solid bg-transparent px-3 py-2.5 text-sm ${
+            className={`flex-1 cursor-pointer border-0 border-b-2 border-solid bg-transparent px-3 py-2.5 text-sm max-md:min-h-12 ${
               pane === k
                 ? "border-primary-500 font-semibold text-typography-900"
                 : "border-transparent text-typography-700"

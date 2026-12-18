@@ -18,6 +18,7 @@ import { boardCopy as c, parityCopy, roadmapCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { HubSearch } from "../HubSearch";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
+import { usePhone } from "../usePhone";
 import { linkButton } from "./OpportunityParts";
 import { useSendToBuilder } from "./SendToBuilder";
 
@@ -125,6 +126,8 @@ export const RoadmapBoard: React.FC = () => {
   const showClosed = params.get(CLOSED_PARAM) === "1";
   const open = params.get(OPEN_PARAM);
   const hasIdeas = !!data?.ideas;
+  const phone = usePhone();
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const set = (key: string, value: string | null) =>
     setParams(
@@ -183,11 +186,60 @@ export const RoadmapBoard: React.FC = () => {
     ...(showClosed ? (["closed"] as const) : []),
   ];
   const listed = view === "list" ? rows : [];
+  // 12-18 (owner: "options need horizontal scrolling"): on a phone the filters fold under one
+  // Filters button and open as a stacked panel; from md they sit on the row as before.
+  const filterCount = Number(leader !== "anyone") + Number(goal !== "all") + Number(showClosed);
+  const filters = (
+    <>
+      <label className="flex items-center gap-1.5 text-typography-700 max-md:justify-between max-md:gap-3">
+        {c.leader}
+        <select
+          value={leader}
+          onChange={e => set(LEADER_PARAM, e.target.value === "anyone" ? null : e.target.value)}
+          className="border border-solid border-border-medium bg-white px-1.5 py-1 text-sm text-typography-900"
+        >
+          <option value="anyone">{c.anyone}</option>
+          {me !== null && <option value="me">{c.you}</option>}
+          <option value="none">{c.noLeader}</option>
+          {people.map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!!goals?.goals.length && (
+        <label className="flex items-center gap-1.5 text-typography-700 max-md:justify-between max-md:gap-3">
+          {c.goal}
+          <select
+            value={goal}
+            onChange={e => set(GOAL_PARAM, e.target.value === "all" ? null : e.target.value)}
+            className="max-w-[180px] border border-solid border-border-medium bg-white px-1.5 py-1 text-sm text-typography-900"
+          >
+            <option value="all">{c.allGoals}</option>
+            {goals.goals.map(g => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="flex items-center gap-1.5 text-typography-700 max-md:min-h-11 max-md:gap-3">
+        <input
+          className="max-md:size-5"
+          type="checkbox"
+          checked={showClosed}
+          onChange={e => set(CLOSED_PARAM, e.target.checked ? "1" : null)}
+        />
+        {c.showClosed}
+      </label>
+    </>
+  );
   const notStarted = data?.ideas?.notStarted ?? 0;
   return (
     <div data-testid="hub-roadmap-board" className="relative flex min-h-full flex-col bg-gray-200">
-      {/* On a phone the filters stay one row and scroll sideways (rows never wrap). */}
-      <div className="flex items-center gap-3 overflow-x-auto whitespace-nowrap px-4 py-2.5 text-sm md:flex-wrap md:overflow-visible md:px-6">
+      <div className="flex items-center gap-3 whitespace-nowrap px-4 py-2.5 text-sm md:flex-wrap md:px-6">
         <div
           role="group"
           aria-label={c.viewLabel}
@@ -207,54 +259,41 @@ export const RoadmapBoard: React.FC = () => {
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-1.5 text-typography-700">
-          {c.leader}
-          <select
-            value={leader}
-            onChange={e => set(LEADER_PARAM, e.target.value === "anyone" ? null : e.target.value)}
-            className="border border-solid border-border-medium bg-white px-1.5 py-1 text-sm text-typography-900"
+        {phone ? (
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls="hub-roadmap-filters"
+            data-testid="hub-roadmap-filters-button"
+            onClick={() => setFiltersOpen(v => !v)}
+            className="flex cursor-pointer items-center gap-2 border border-solid border-border-medium bg-white px-3 text-sm text-typography-900"
           >
-            <option value="anyone">{c.anyone}</option>
-            {me !== null && <option value="me">{c.you}</option>}
-            <option value="none">{c.noLeader}</option>
-            {people.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!!goals?.goals.length && (
-          <label className="flex items-center gap-1.5 text-typography-700">
-            {c.goal}
-            <select
-              value={goal}
-              onChange={e => set(GOAL_PARAM, e.target.value === "all" ? null : e.target.value)}
-              className="max-w-[180px] border border-solid border-border-medium bg-white px-1.5 py-1 text-sm text-typography-900"
-            >
-              <option value="all">{c.allGoals}</option>
-              {goals.goals.map(g => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </label>
+            {c.filters}
+            {filterCount > 0 && (
+              <span className="rounded-[10px] bg-gray-900 px-[7px] text-xs font-semibold text-white">
+                {filterCount}
+              </span>
+            )}
+          </button>
+        ) : (
+          filters
         )}
-        <label className="flex items-center gap-1.5 text-typography-700">
-          <input
-            type="checkbox"
-            checked={showClosed}
-            onChange={e => set(CLOSED_PARAM, e.target.checked ? "1" : null)}
-          />
-          {c.showClosed}
-        </label>
         <span className="flex-1" />
         <span className="hidden text-xs text-typography-700 2xl:inline">{c.amber}</span>
         {/* 12-15: the Hub's search lives here, and only here; narrow enough to stay on the row. */}
         <HubSearch className="relative hidden w-[240px] shrink-0 md:block xl:w-[280px]" />
         {/* HP11 (12-15): no "New Opportunity" here; every Opportunity starts as an idea. */}
       </div>
+
+      {phone && filtersOpen && (
+        <div
+          id="hub-roadmap-filters"
+          data-testid="hub-roadmap-filters"
+          className="mx-4 mb-2.5 flex flex-col gap-3 border border-solid border-border-light bg-white p-4 text-sm [&_select]:min-w-0 [&_select]:max-w-[60%] [&_select]:flex-1"
+        >
+          {filters}
+        </div>
+      )}
 
       <div className="px-4 pb-2.5 md:hidden">
         <HubSearch phone focus={false} />
@@ -274,6 +313,7 @@ export const RoadmapBoard: React.FC = () => {
             columns.map(col => [col, rows.filter(i => i.col === col).length]),
           )}
           notStarted={hasIdeas ? notStarted : null}
+          phone={phone}
         >
           {hasIdeas && (
             <div
@@ -297,13 +337,14 @@ export const RoadmapBoard: React.FC = () => {
           ))}
         </PhoneColumns>
       ) : (
-        <div className="relative overflow-x-auto px-4 pb-6 md:px-6">
+        <div className="relative px-4 pb-6 md:overflow-x-auto md:px-6">
           <table
             data-testid="hub-roadmap-list"
-            className="w-full border-collapse border border-solid border-border-light bg-white text-sm md:min-w-[560px]"
+            className="w-full border-collapse border border-solid border-border-light bg-white text-sm md:min-w-[560px] max-md:block"
           >
-            {/* A phone keeps title, code and stage; the days and the leader are on the card. */}
-            <thead>
+            {/* A phone shows each row as a card (12-18): the title, then its code and stage; the
+                days and the leader are on the card it opens. Nothing scrolls sideways. */}
+            <thead className="max-md:hidden">
               <tr className="text-left text-xs text-typography-700">
                 {[c.cols.title, c.cols.code, c.cols.stage, c.cols.days, c.cols.leader].map(
                   (h, n) => (
@@ -319,7 +360,7 @@ export const RoadmapBoard: React.FC = () => {
                 )}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {[...listed]
                 // Work still moving first, longest in its stage first; then Released and Closed,
                 // newest first, so hundreds of old releases never bury what is in flight.
@@ -336,19 +377,19 @@ export const RoadmapBoard: React.FC = () => {
                     <tr
                       key={i.key}
                       data-testid="hub-roadmap-row"
-                      className={`border-0 border-b border-solid border-border-light last:border-b-0 ${
+                      className={`border-0 border-b border-solid border-border-light last:border-b-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3 ${
                         open && open === i.code ? "bg-primary-50" : ""
                       }`}
                     >
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 max-md:basis-full max-md:p-0 max-md:font-medium">
                         <ItemLink item={i} onOpen={code => set(OPEN_PARAM, code)}>
                           {i.title}
                         </ItemLink>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-typography-700">
+                      <td className="whitespace-nowrap px-3 py-2 text-typography-700 max-md:p-0">
                         {i.code ?? c.idea}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 max-md:p-0">
                         <StageTag col={i.col} />
                       </td>
                       <td
@@ -390,13 +431,18 @@ export const RoadmapBoard: React.FC = () => {
  * it, each with its count; tapping one scrolls to it and the one in view is lit. Not started, a
  * thin strip on a wide screen, is a line above the tabs. Cards are tapped, never dragged. From
  * `md` up it is the desktop board: every column side by side, no tabs.
+ *
+ * 12-18 (owner: "tabs are not visible, they need horizontal scrolling"): on a phone the columns
+ * are one select, with each column's count, and only the column picked shows, full width. Nothing
+ * scrolls sideways.
  */
 const PhoneColumns: React.FC<{
   columns: Column[];
   counts: Record<string, number>;
   notStarted: number | null;
+  phone?: boolean;
   children: React.ReactNode;
-}> = ({ columns, counts, notStarted, children }) => {
+}> = ({ columns, counts, notStarted, phone = false, children }) => {
   const scroller = React.useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState<Column>(columns[0]);
   const columnEl = (col: Column) =>
@@ -419,6 +465,38 @@ const PhoneColumns: React.FC<{
     el.scrollTo({ left: target.offsetLeft - el.offsetLeft - 16, behavior: "smooth" });
     setInView(col);
   };
+  if (phone) {
+    const picked = columns.includes(inView) ? inView : columns[0];
+    return (
+      <>
+        <div className="px-4 pb-2" data-testid="hub-board-phone-tabs">
+          <label className="flex items-center gap-3 text-sm text-typography-700">
+            {c.columnLabel}
+            <select
+              value={picked}
+              onChange={e => setInView(e.target.value as Column)}
+              data-testid="hub-board-column-select"
+              className="min-w-0 flex-1 border border-solid border-border-medium bg-white px-3 font-semibold text-typography-900"
+            >
+              {columns.map(col => (
+                <option key={col} value={col}>
+                  {`${c.column[col].name} (${counts[col] ?? 0})`}
+                </option>
+              ))}
+            </select>
+          </label>
+          {notStarted !== null && (
+            <p className="m-0 pt-1.5 text-xs text-typography-700">{c.notStarted(notStarted)}</p>
+          )}
+        </div>
+        <div data-testid="hub-board-columns" className="flex flex-col px-4 pb-6">
+          {React.Children.toArray(children).filter(
+            child => React.isValidElement<{ col?: Column }>(child) && child.props.col === picked,
+          )}
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <div className="md:hidden" data-testid="hub-board-phone-tabs">
@@ -530,7 +608,7 @@ const BoardColumn: React.FC<{
       aria-label={c.column[col].name}
       data-testid={`hub-board-${col}`}
       data-board-col={col}
-      className="flex w-[calc(100vw-2rem)] shrink-0 snap-start flex-col gap-2 bg-gray-100 p-2 md:w-[220px]"
+      className="flex w-[calc(100vw-2rem)] shrink-0 snap-start flex-col gap-2 bg-gray-100 p-2 md:w-[220px] max-md:w-full max-md:gap-3 max-md:p-3"
     >
       <header className="px-1">
         <div className="flex items-baseline gap-2">
@@ -605,7 +683,7 @@ const BoardColumn: React.FC<{
         <button
           type="button"
           onClick={() => setAll(v => !v)}
-          className="cursor-pointer self-start border-0 bg-transparent px-1 py-0 text-xs text-primary-500 hover:underline"
+          className="cursor-pointer self-start border-0 bg-transparent px-1 py-0 text-xs text-primary-500 hover:underline max-md:min-h-11 max-md:text-sm"
         >
           {all ? c.fewer : c.more(items.length - SHOWN)}
         </button>

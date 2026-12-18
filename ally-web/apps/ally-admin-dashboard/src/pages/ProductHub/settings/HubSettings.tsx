@@ -121,7 +121,7 @@ export const HubSettings: React.FC = () => {
     <div className="flex min-h-full flex-col">
       {/* 12-15: the sections and the tools as tabs across the top, each at the page's full width. */}
       <SettingsTabs />
-      <div className="flex min-w-0 flex-col gap-4 px-6 pb-8 pt-4">{body}</div>
+      <div className="flex min-w-0 flex-col gap-4 px-6 pb-8 pt-4 max-md:px-3">{body}</div>
     </div>
   );
 };

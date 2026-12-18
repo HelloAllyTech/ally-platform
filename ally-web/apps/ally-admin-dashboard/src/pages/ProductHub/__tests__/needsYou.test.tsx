@@ -442,7 +442,7 @@ describe("NeedsYouPage", () => {
     expect(screen.getByText("3 things wait on you")).toBeTruthy();
     const titles = screen
       .getAllByTestId("hub-decision-row")
-      .map(r => r.querySelector("span.truncate")?.textContent);
+      .map(r => r.querySelector('[data-testid="hub-decision-title"]')?.textContent);
     expect(titles).toEqual([
       "How long do notes take after a session today?",
       "How long do notes take after a session today?",

@@ -35,6 +35,7 @@ import {
   roleLabel,
 } from "../copy";
 import { HubLoadFailed, useHeldValue } from "../hubLive";
+import { usePhone } from "../usePhone";
 
 const p = hubCopy.people;
 const od = ownerDecisionCopy.settings;
@@ -731,6 +732,7 @@ const ExpertiseSection: React.FC<{
     void runHubSave(() => setPeople({ id: tag.id, people: moved }));
   };
 
+  const phone = usePhone();
   const chip = (key: string | null, label: string, count: number) => (
     <button
       key={key ?? "all"}
@@ -765,16 +767,37 @@ const ExpertiseSection: React.FC<{
           </div>
         )}
       </div>
-      {/* Never wraps: the tags scroll sideways in their own row. */}
-      <div
-        role="toolbar"
-        aria-label={p.tagFilter}
-        data-testid="hub-tag-filter"
-        className="flex gap-2 overflow-x-auto whitespace-nowrap px-5 pb-4"
-      >
-        {chip(null, p.all, rows.length)}
-        {active.map(tag => chip(tag.id, tag.name, tag.people.length))}
-      </div>
+      {/* Never wraps: the tags scroll sideways in their own row. 12-18: on a phone, one select
+          with the same choices and counts, so nothing scrolls sideways. */}
+      {phone ? (
+        <div className="px-4 pb-4" data-testid="hub-tag-filter">
+          <label className="flex items-center gap-3 text-sm text-typography-700">
+            {p.tagFilter}
+            <select
+              value={filter ?? ""}
+              onChange={e => setFilter(e.target.value || null)}
+              className="min-w-0 flex-1 border border-solid border-border-medium bg-white px-3 text-typography-900"
+            >
+              <option value="">{`${p.all} · ${rows.length}`}</option>
+              {active.map(tag => (
+                <option key={tag.id} value={tag.id}>
+                  {`${tag.name} · ${tag.people.length}`}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      ) : (
+        <div
+          role="toolbar"
+          aria-label={p.tagFilter}
+          data-testid="hub-tag-filter"
+          className="flex gap-2 overflow-x-auto whitespace-nowrap px-5 pb-4"
+        >
+          {chip(null, p.all, rows.length)}
+          {active.map(tag => chip(tag.id, tag.name, tag.people.length))}
+        </div>
+      )}
       <div className="relative overflow-x-auto">
         {/* Below md the areas column goes (the person's dialog shows them) and the rest fits. */}
         <table className="w-full border-collapse text-base md:min-w-[680px]">

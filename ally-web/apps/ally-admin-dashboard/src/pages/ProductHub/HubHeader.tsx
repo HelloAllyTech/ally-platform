@@ -189,9 +189,16 @@ const PhoneBar: React.FC<{ head: HubPageHead; needsYouCount: number; onMenu?: ()
   onMenu,
 }) => {
   const p = hubCopy.panel;
+  const { pathname } = useLocation();
   // The page above: the trail's last step past "Product › Product Hub" (an idea's Ideas, an
-  // Opportunity's Roadmap); a section's own page has none.
-  const parent = head.crumbs.length > 2 ? head.crumbs[head.crumbs.length - 1] : undefined;
+  // Opportunity's Roadmap); a section's own page has none. An Opportunity's PRD or document goes
+  // back to the Opportunity (its own page's "Back to the PRD" is the same link, so a phone hides it).
+  const doc = /\/roadmap\/([^/?#]+)\/(?:prd|documents)/.exec(pathname)?.[1];
+  const parent: Crumb | undefined = doc
+    ? { label: decodeURIComponent(doc), to: hubPath.opportunity(decodeURIComponent(doc)) }
+    : head.crumbs.length > 2
+      ? head.crumbs[head.crumbs.length - 1]
+      : undefined;
   return (
     <header
       data-testid="product-hub-header"

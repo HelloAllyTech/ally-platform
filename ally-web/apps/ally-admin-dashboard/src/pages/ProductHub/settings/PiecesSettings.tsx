@@ -177,7 +177,8 @@ const PieceDetail: React.FC<{
         </Select>
         <fieldset className="flex min-w-0 flex-col gap-1">
           <legend className="mb-1 text-xs text-typography-700">{c.defaultExpertise}</legend>
-          <div className="flex gap-2 overflow-x-auto whitespace-nowrap">
+          {/* A phone wraps these (a pick-several list, 12-18) instead of scrolling sideways. */}
+          <div className="flex gap-2 overflow-x-auto whitespace-nowrap max-md:flex-wrap max-md:overflow-visible">
             {tags
               .filter(t => !t.archived || piece.defaultExpertiseTagIds.includes(t.id))
               .map(tag => {

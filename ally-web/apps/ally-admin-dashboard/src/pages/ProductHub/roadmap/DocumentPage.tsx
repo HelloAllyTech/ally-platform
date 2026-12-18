@@ -50,7 +50,7 @@ export const DocumentPage: React.FC = () => {
         <div className="flex flex-col gap-2.5 px-4 pb-4 pt-3 sm:px-6">
           <Link
             to={hubPath.opportunity(code)}
-            className="self-start text-sm text-primary-500 no-underline"
+            className="self-start text-sm text-primary-500 no-underline max-md:hidden"
           >
             {prdDocCopy.checkView.back}
           </Link>
