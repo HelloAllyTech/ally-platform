@@ -104,16 +104,3 @@ export const SHELF_PART_LIMITS = {
   rules: 10,
   tests: 20,
 } as const;
-
-/** The list keys a part brings, in install order. */
-export function listKeysOf(part: ShelfPart): string[] {
-  return part.body.kind === 'list' ? part.body.lists.map((l) => l.key) : [];
-}
-
-/** The rule keys a part brings, scoped or bot-wide. */
-export function ruleKeysOf(part: ShelfPart): string[] {
-  if (part.body.kind === 'rule') return part.body.rules.map((r) => r.key);
-  if (part.body.kind === 'list')
-    return (part.body.rules ?? []).map((r) => r.rule.key);
-  return [];
-}
