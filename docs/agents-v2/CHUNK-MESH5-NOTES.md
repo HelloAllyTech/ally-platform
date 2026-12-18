@@ -47,3 +47,36 @@ Switches, all off by default: `MESH_SHELF_ENABLED`, `MESH_HELPERS_ENABLED`, `MES
 - **Staff:** Assistants admin → Defaults & library gains "Shelf" (seed, sign off, take off the shelf) and "Shelf suggestions" (accept, accept needing a clinician, decline with a note). Both are listed only with the shelf switch on.
 - **Texts:** `docs/agents-v2/TEXTS-MESH5.md` (Stop 3). Web decks: `copy/mesh5.ts` (builder) and `AssistantsAdmin/copy.ts` → `shelf` (staff).
 - **Not yet:** "Save this part" and "Suggest to Ally" have routes and API hooks but no button. They'll go on the open part's header when PL1's `OpenPart` is mounted, or on each list or rule screen. Default: they wait for Stop 3's answers on the wording.
+
+## Phase 4: the starter helpers (18 Dec)
+
+### The helper definition format (for AF1)
+
+`ally-be/src/shelf/helpers/helper-definitions.ts` → `HelperDefinition`. A helper is a small fixed job:
+
+| Field | What it is |
+|---|---|
+| `id` | `fact_check`, `translate`, `tone`, `summarise` (`RECIPE_HELPERS`) |
+| `name` | What a builder sees |
+| `job` | Its router job (`helper-<id>`): its own AI task registry row and router row, and its own model as the recipe part `helpers:<id>` (`PART_JOBS`) |
+| `runs` | `after_draft` (inside the person's wait) or `at_chat_end` (outside it) |
+| `reads` | What it may read: reply, passages and rows, language, tone, names, the masked conversation. Never a list to write, never a tool |
+| `input` / `output` | The fixed forms, by field |
+| `budgetMs` | Its share of the bot's reply time. Past it, the reply goes without its change |
+| `checks` | Code checks on its answer before it's used: `keeps_facts`, `facts_from_sources` |
+
+A helper never sends a message, writes to a list, calls a tool or reaches an outside service. There's no field for any of that.
+
+### How they run
+
+- **On a bot:** `recipe.helpers` (ordered: fact-check, translate, tone; summarise outside the wait). It survives every recipe path: parse, staging, patch (a model edit keeps the list; naming `helpers` replaces it), the diff and Apply's merge.
+- **Translator and tone polisher:** `HelperRunnerService.afterDraft`, called in the engine's `answer()` on a reply the model wrote, before the output screen, so the screen checks what the person will read.
+  - Never on a crisis turn, a hand-over, a session's own step or any fixed text. Those never reach this point as model-written.
+  - Code then checks every number (in any Indian script's digits), link, email and name came through and nothing was added (`keepsFacts`). A mismatch, a failure or the time budget passing keeps the earlier text, and only counts are logged.
+  - With either one on, the streamed draft is held and only the final reply is shown (decision 3). WhatsApp is unchanged.
+  - Their seconds (5 and 4) come off the agent run's time limit (`runLimits`), so the reply still arrives inside the bot's limit and WhatsApp's 38 s.
+- **Summariser:** `HelperSummaryService`, a one-minute sweep.
+  - It takes chats on bots with the helper that were handed to a person, or have had no message for 30 minutes (decision 4), and haven't had a note since their last message.
+  - It reads the last 60 messages masked for staff (`maskForStaff` plus the contact's name). The result goes to `chatbot_conversations.metadata.helperSummary` (no migration) and shows to the bot's staff in the Inbox memory panel as `chatEndNote`.
+- **Fact-checker:** in ally-ai's `check_reply`, which already has the passages and rows (next commit).
+- **Defaults taken:** the translator runs only when the person's language differs from the reply's (as `replyLanguageOf` reads them). The tone polisher maps warm, friendly, professional and formal to plain words, and warm is the default.

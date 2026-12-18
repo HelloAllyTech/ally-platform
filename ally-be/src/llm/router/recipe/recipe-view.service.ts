@@ -290,7 +290,7 @@ export class RecipeViewService {
     allowlist: readonly string[] = BUILDER_MODEL_ALLOWLIST,
     /** On Apply: drop what is no longer allowed instead of refusing the whole change. */
     lenient = false,
-  ): Pick<Recipe, 'parts' | 'bot'> {
+  ): Pick<Recipe, 'parts' | 'bot' | 'helpers'> {
     const parsed = parseRecipe(input);
     const parts: Record<PartRef, PartAi> = {};
     for (const [ref, setting] of Object.entries(parsed.parts)) {
@@ -316,7 +316,11 @@ export class RecipeViewService {
       }
       if (Object.keys(next).length) parts[ref] = next;
     }
-    return { parts, ...(parsed.bot ? { bot: parsed.bot } : {}) };
+    return {
+      parts,
+      ...(parsed.bot ? { bot: parsed.bot } : {}),
+      ...(parsed.helpers?.length ? { helpers: parsed.helpers } : {}),
+    };
   }
 
   /**
@@ -334,6 +338,9 @@ export class RecipeViewService {
     const out: Recipe = { ...current, v: 1, parts: next.parts };
     if (next.bot) out.bot = next.bot;
     else delete out.bot;
+    // MESH5: the helpers are the builder's, staged with the parts.
+    if (next.helpers?.length) out.helpers = next.helpers;
+    else delete out.helpers;
     return out;
   }
 }

@@ -8,6 +8,8 @@ import { CareTeamController } from './care-team/care-team.controller';
 import { SessionService } from './sessions/session.service';
 import { PracticeModelService } from './sessions/practice-model.service';
 import { OutputScreenService } from './safety/output-screen.service';
+import { HelperRunnerService } from '../shelf/helpers/helper-runner.service';
+import { HelperSummaryService } from '../shelf/helpers/helper-summary.service';
 import { RiskAskService } from './risk-ladder/risk-ask.service';
 import { SessionResultsService } from './sessions/session-results.service';
 import { SessionSuggestService } from './sessions/session-suggest.service';
@@ -255,6 +257,9 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     PracticeModelService,
     // Good Bots phase 5: the output screen (inert unless GOOD_BOTS_OUTPUT_SCREEN_ENABLED is on).
     OutputScreenService,
+    // MESH5: the starter helpers run inside the engine's answer (off unless MESH_HELPERS_ENABLED).
+    HelperRunnerService,
+    HelperSummaryService,
     // Good Bots phase 5: the risk ladder's ask-first question, waiting for its answer.
     RiskAskService,
     SessionResultsService,

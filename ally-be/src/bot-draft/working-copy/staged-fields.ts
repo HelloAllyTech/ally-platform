@@ -39,7 +39,11 @@ export function builderRecipeOf(
   const parts = Object.fromEntries(
     Object.entries(recipe.parts).filter(([ref]) => !ref.startsWith('safety')),
   );
-  return { parts, ...(recipe.bot ? { bot: recipe.bot } : {}) };
+  return {
+    parts,
+    ...(recipe.bot ? { bot: recipe.bot } : {}),
+    ...(recipe.helpers?.length ? { helpers: recipe.helpers } : {}),
+  };
 }
 
 /** Exact answers as the live side reads them; an unreadable list reads as none. */

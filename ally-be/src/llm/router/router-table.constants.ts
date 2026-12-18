@@ -124,6 +124,10 @@ export const ROUTER_TABLE: readonly RouterJob[] = [
   // ── ally-be: in-process calls ─────────────────────────────────────────────
   beCompletion('exact-answers-match', null),
   beCompletion('output-screen', null, safety),
+  // MESH5: the starter helpers (off until a bot adds one; MESH_HELPERS_ENABLED).
+  beCompletion('helper-translate', null),
+  beCompletion('helper-tone', null),
+  beCompletion('helper-summarise', null),
   beCompletion('session-library-suggest', null),
   beCompletion('practice-step-character', null),
   beCompletion('practice-step-hint', null),

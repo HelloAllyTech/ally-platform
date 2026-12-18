@@ -3059,3 +3059,45 @@ export const OUTPUT_SCREEN = definePrompt(
     output: 'structured',
   },
 );
+
+/** MESH5 §2c: the translator helper. Rewrites a model-written reply in the person's language. */
+export const HELPER_TRANSLATE = definePrompt(
+  'helper_translate',
+  { reply: 'required', language: 'required', names: 'optional' },
+  {
+    name: 'Helper: translator',
+    description:
+      "MESH5 starter helper. Rewrites a reply a model wrote in the person's language and script, keeping meaning, numbers, links and names exact (code checks them after the call and keeps the untranslated reply on a mismatch). Never runs on a crisis turn or a fixed text. JSON mode.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** MESH5 §2c: the tone polisher helper. */
+export const HELPER_TONE = definePrompt(
+  'helper_tone',
+  { reply: 'required', tone: 'required', names: 'optional' },
+  {
+    name: 'Helper: tone polisher',
+    description:
+      "MESH5 starter helper. Adjusts a model-written reply to the builder's tone (warm, friendly, professional, formal) in the same language, keeping numbers, links and names exact (checked by code). Never runs on a crisis turn or a fixed text. JSON mode.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** MESH5 §2c: the summariser helper, for staff at hand-over and chat end. */
+export const HELPER_SUMMARISE = definePrompt(
+  'helper_summarise',
+  { conversation: 'required' },
+  {
+    name: 'Helper: summariser',
+    description:
+      "MESH5 starter helper. A 3-5 line note, the asks and the open items, written for the bot's staff at hand-over and at chat end (30 minutes after the last message), outside the person's wait. Reads masked text only. JSON mode.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
