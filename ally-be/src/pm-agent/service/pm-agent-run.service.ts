@@ -21,6 +21,7 @@ import { istDate } from '../util/ist.util';
 import { PmAgentEventsService } from './pm-agent-events.service';
 import { PmAgentNoticeService } from './pm-agent-notice.service';
 import { PmAgentRunTrigger } from './pm-agent-run-trigger';
+import { PmAgentPortHandOffService } from '../shadow/pm-agent-port-handoff.service';
 
 /**
  * The generation pipeline's entry points: PM_AGENT_RUN_TRIGGER (POST /run, Revise now) and
@@ -42,8 +43,10 @@ export class PmAgentRunService implements PmAgentRunTrigger {
     context: PmAgentContextService,
     events: PmAgentEventsService,
     @Optional() notices?: PmAgentNoticeService,
+    @Optional() private readonly handOff?: PmAgentPortHandOffService,
   ) {
     this.pipeline = new PmRunPipeline({
+      handOff,
       onQuestionsAsked: (count) => notices?.questionsAsked(count),
       store,
       llm,
@@ -68,6 +71,10 @@ export class PmAgentRunService implements PmAgentRunTrigger {
     feedbackId: string,
     userId: number,
   ): Promise<{ started: boolean; reason?: string }> {
+    // G6: with the port running the PM Agent, no TS revision runs; the feedback stays pending.
+    if (this.handOff && (await this.handOff.active())) {
+      return { started: false, reason: 'handed_off' };
+    }
     const result = await this.pipeline.start({
       trigger: PmRunTrigger.REVISION,
       userId,

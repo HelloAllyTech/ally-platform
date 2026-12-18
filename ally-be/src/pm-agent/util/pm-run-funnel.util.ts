@@ -83,6 +83,8 @@ const STOP_TEXT: Record<string, string> = {
   error: 'The run failed with an error.',
   abandoned: 'The run stopped reporting and was marked failed.',
   no_candidates: 'The run finished and found nothing new worth proposing.',
+  handed_off:
+    'The new PM Agent did this run. Its findings go to the Product Hub as notes.',
 };
 
 export function plainStopReason(stopReason: string | null): string | null {
