@@ -120,7 +120,7 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
         {head.title}
       </h1>
       <div className="min-w-0 flex-1">
-        <PageBreadcrumbs crumbs={crumbs} />
+        <PageBreadcrumbs crumbs={crumbs} oneLine />
       </div>
       {onMenu && (
         <div className="flex shrink-0 items-center border-0 border-b border-solid border-border-light pr-3 md:hidden">

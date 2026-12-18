@@ -15,6 +15,7 @@ import {
   type NeedsShow,
   needsShowHref,
 } from "./needs-you/NeedsWork";
+import { useLitTabInView } from "./useLitTabInView";
 
 const p = hubCopy.panel;
 
@@ -72,6 +73,9 @@ export const HubTabs: React.FC<{
   const shown: NeedsShow | null = isNeedsShow(show) ? show : null;
   const split = needs?.edits !== undefined;
 
+  const row = React.useRef<HTMLElement>(null);
+  useLitTabInView(row, lit);
+
   const tabLink = (key: HubTab, label: string, to: string, extra?: React.ReactNode) => (
     <Link
       key={key}
@@ -115,6 +119,7 @@ export const HubTabs: React.FC<{
   return (
     <div data-testid="hub-tabs" className="shrink-0 bg-white">
       <nav
+        ref={row}
         aria-label={p.label}
         className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
       >

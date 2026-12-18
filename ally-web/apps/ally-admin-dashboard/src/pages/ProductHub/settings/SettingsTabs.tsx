@@ -9,6 +9,7 @@ import { hubPath, HUB_SEGMENTS } from "../hubRoutes";
 import { type HubToolLink, useToolLinks, withToolGate } from "../HubTools";
 import { HUB_SETTINGS_SECTIONS } from "./sections";
 import { useManualAccess } from "../manual/access";
+import { useLitTabInView } from "../useLitTabInView";
 
 const s = hubCopy.settings;
 
@@ -52,6 +53,8 @@ const pairCls = (on: boolean) =>
  */
 export const SettingsTabs: React.FC = () => {
   const { pathname } = useLocation();
+  const row = React.useRef<HTMLElement>(null);
+  useLitTabInView(row, pathname);
   const on = settingsTabFor(pathname);
   const tools = useToolLinks();
   const { manage: manualSettings } = useManualAccess();
@@ -121,6 +124,7 @@ export const SettingsTabs: React.FC = () => {
   ];
   return (
     <nav
+      ref={row}
       aria-label={s.nav}
       data-testid="hub-settings-tabs"
       className="flex shrink-0 items-center overflow-x-auto whitespace-nowrap border-0 border-b border-solid border-border-light bg-white px-3"
