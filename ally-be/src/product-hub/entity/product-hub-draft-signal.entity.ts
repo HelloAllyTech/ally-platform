@@ -20,7 +20,7 @@ export class ProductHubDraftSignal {
   draftId!: string;
 
   /** The agent's ref for it within the draft (claims cite it). */
-  @Column({ type: 'varchar', length: 60 })
+  @Column({ type: 'varchar', length: 700 })
   ref!: string;
 
   @Column({ type: 'varchar', length: 20 })

@@ -137,6 +137,8 @@ class RuleModel(BaseChatModel):
     bound: List[str] = Field(default_factory=list)
     log: List[str] = Field(default_factory=list)
     fail_main: bool = False
+    #: 12-18: the orchestrator names only its first draft to the reviewer, as on prod.
+    review_first_only: bool = False
 
     @property
     def _llm_type(self) -> str:
@@ -352,7 +354,10 @@ class RuleModel(BaseChatModel):
                         "name": "task",
                         "args": {
                             "subagent_type": "reviewer",
-                            "description": "Review " + ", ".join(to_draft),
+                            "description": "Review "
+                            + ", ".join(
+                                to_draft[:1] if self.review_first_only else to_draft
+                            ),
                         },
                     }
                 ]

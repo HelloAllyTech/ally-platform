@@ -278,6 +278,48 @@ describe('Hub agent rules (chunk 13g)', () => {
       ).toBeNull();
     });
 
+    it('12-18: a packed signal cited by its long ref (an answer to a draft question) passes the gate', () => {
+      const sourceRef = `draft_answer:${randomUUID()}:${randomUUID()}`;
+      const ref = `sig:${sourceRef}`;
+      expect(ref.length).toBeGreaterThan(60);
+      const c = ctx({
+        settings: { ...settings, evidenceMinPersonNotes: 0 },
+        packedRefs: new Set([sourceRef, 'judge:clarity:hi:2026-W51']),
+      });
+      const out = gateDrafts(
+        [
+          draft({
+            signals: [
+              {
+                ref,
+                source: 'draft_answers',
+                sourceRef,
+                noteId: null,
+                seenAt: null,
+                quote: 'q',
+              },
+              {
+                ref: 'sig:judge:clarity:hi:2026-W51',
+                source: 'quality_judges',
+                sourceRef: 'judge:clarity:hi:2026-W51',
+                noteId: null,
+                seenAt: null,
+                quote: 'q',
+              },
+            ],
+            claims: Object.keys(prd).map((section) => ({
+              section,
+              text: 'c',
+              signalRefs: [ref],
+            })),
+          }),
+        ],
+        c,
+      );
+      expect(out.dropped).toEqual([]);
+      expect(out.accepted[0].signals[0].ref).toBe(ref);
+    });
+
     it('12-18 (piece 7): with no note required, packed signals alone pass; a ref not packed is dropped', () => {
       const packed = (sourceRef: string, source: string, ref = 's1') => ({
         ref,

@@ -76,7 +76,7 @@ plainly for a busy reader.
 say nothing, write what is unknown in that section and ask about it. When you are \
 given caseCriteria, prd has one answer per criterion, keyed by its key: answer what \
 its label asks so that its check passes, in one to three plain sentences, the way \
-a person answers it in an interview;
+a person answers it in an interview. Name a goal by its words, never by its id;
 - claims: every factual sentence you rely on, with the refs of the signals that \
 support it, and the section (criterion key) it belongs to; never a claim without a \
 ref. An answer with no claim shows "No source yet";

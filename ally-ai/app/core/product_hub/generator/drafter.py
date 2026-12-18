@@ -14,6 +14,7 @@ checks the rest.
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Any, Dict, List, Optional
 
@@ -120,6 +121,26 @@ def draft_schema(
         }
         schema["required"].append("typeKey")
     return schema
+
+
+_UUID = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I
+)
+
+
+def readable_ids(text: str, goals: Dict[str, str]) -> str:
+    """No raw ids in an answer people read (12-18, prod: "(Goal fd73...)"): a goal id,
+    with a "goal" before it, becomes the goal's statement in quotes; any other id goes.
+    """
+
+    def swap(m: "re.Match[str]") -> str:
+        words = goals.get(m.group(2))
+        return f"\u201c{words.strip()}\u201d" if words else ""
+
+    out = re.sub(r"(?i)\b(goal\s+)?(" + _UUID.pattern + ")", swap, text)
+    out = re.sub(r"\(\s*\)", "", out)
+    out = re.sub(r"[ \t]{2,}", " ", out)
+    return re.sub(r" ([.,;:)])", r"\1", out).strip()
 
 
 def theme_signals(state: SubagentState, key: str) -> Dict[str, Dict[str, Any]]:
@@ -306,6 +327,7 @@ def build_drafter_graph(run: HubRun):
             return {}
         allowed = {(p["userId"], p["why"]) for p in people}
         goal = str(v.get("strategyGoalId") or "none")
+        goal_words = {g.id: g.statement for g in req.strategy.goals}
         claims = [
             {
                 "section": str(c.get("section") or ""),
@@ -346,7 +368,10 @@ def build_drafter_graph(run: HubRun):
             "title": str(v.get("title") or theme["title"]).strip(),
             "summary": str(v.get("summary") or "").strip(),
             "prd": {
-                s: str((v.get("prd") or {}).get(s) or "").strip() for s in sections
+                s: readable_ids(
+                    str((v.get("prd") or {}).get(s) or "").strip(), goal_words
+                )
+                for s in sections
             },
             "signals": list(signals.values()),
             "claims": claims,
