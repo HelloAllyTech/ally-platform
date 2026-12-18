@@ -9,6 +9,7 @@ import {
 import type { ShelfClash, ShelfClashChoice, ShelfCard, ShelfPartKind, ShelfPreview } from "@api";
 import { Button, Input, Notice, PrimaryButton } from "@components/v2";
 
+import { SaveYourParts } from "./SaveYourParts";
 import { Sheet } from "./Sheet";
 import { MESH5_COPY as C } from "../copy/mesh5";
 import "./shelf.css";
@@ -282,6 +283,10 @@ export const ShelfPanel: React.FC<{ chatbotId: string; onClose: () => void }> = 
                 </ul>
               </section>
             ))}
+            <SaveYourParts
+              chatbotId={chatbotId}
+              yours={(data?.parts ?? []).filter(p => p.labels.yours)}
+            />
           </>
         )}
         <Button onClick={onClose}>{C.panel.close}</Button>

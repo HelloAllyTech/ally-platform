@@ -37,6 +37,15 @@ export interface ShelfWaiting {
   addedAt: string;
 }
 
+/** MESH5: what "Save this part" offers for a bot. */
+export interface ShelfSavable {
+  lists: Array<{ key: string; name: string }>;
+  /** The session's title, or null without one. */
+  session: string | null;
+  rules: string[];
+  exactAnswers: number;
+}
+
 export interface ShelfView {
   parts: ShelfCard[];
   updates: ShelfUpdate[];
@@ -127,6 +136,10 @@ export const shelfApi = baseAPI.injectEndpoints({
         TAG_TYPES.CHECKLIST,
       ],
     }),
+    getShelfSavable: builder.query<ShelfSavable, string>({
+      query: id => ({ url: `${base(id)}/savable`, method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [tag(id)],
+    }),
     saveShelfPart: builder.mutation<
       { part: ShelfCard | null; problems: { path: string; message: string }[] },
       {
@@ -158,6 +171,7 @@ export const {
   useGetShelfPartQuery,
   useAddShelfPartMutation,
   useTakeBackShelfPartMutation,
+  useGetShelfSavableQuery,
   useSaveShelfPartMutation,
   useSuggestShelfPartMutation,
 } = shelfApi;

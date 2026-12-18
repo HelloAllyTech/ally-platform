@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PartList } from "@components/assistant-workspace/parts/PartListView";
@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   add: vi.fn(),
   takeBack: vi.fn(),
   preview: null as unknown,
+  save: vi.fn(),
+  suggest: vi.fn(),
 }));
 
 vi.mock("@api", () => ({
@@ -25,6 +27,16 @@ vi.mock("@api", () => ({
           languages: [],
           version: 1,
           labels: { official: true, clinicianReviewed: null, yours: false, testedAt: null },
+        },
+        {
+          id: "y1",
+          scope: "account",
+          kind: "rule",
+          title: "Short answers",
+          description: "",
+          languages: [],
+          version: 1,
+          labels: { official: false, clinicianReviewed: null, yours: true, testedAt: null },
         },
         {
           id: "h1",
@@ -44,6 +56,16 @@ vi.mock("@api", () => ({
   useGetShelfPartQuery: () => ({ data: h.preview, isLoading: false }),
   useAddShelfPartMutation: () => [h.add, { isLoading: false }],
   useTakeBackShelfPartMutation: () => [h.takeBack],
+  useGetShelfSavableQuery: () => ({
+    data: {
+      lists: [{ key: "volunteer_shifts", name: "Volunteer shifts" }],
+      session: null,
+      rules: ["short_answers"],
+      exactAnswers: 0,
+    },
+  }),
+  useSaveShelfPartMutation: () => [h.save, { isLoading: false }],
+  useSuggestShelfPartMutation: () => [h.suggest, { isLoading: false }],
 }));
 
 const rows = [] as never[];
@@ -134,5 +156,48 @@ describe("MESH5: the shelf panel", () => {
     render(<ShelfPanel chatbotId="bot-1" onClose={vi.fn()} />);
     fireEvent.click(screen.getByText(C.waiting.takeBack));
     expect(h.takeBack).toHaveBeenCalledWith({ chatbotId: "bot-1", index: 0 });
+  });
+
+  it("saves a part of this bot to Your parts, stripped, and says so", async () => {
+    h.save.mockReturnValue({
+      unwrap: () => Promise.resolve({ part: { id: "new" }, problems: [] }),
+    });
+    render(<ShelfPanel chatbotId="bot-1" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: C.save.action }));
+    await waitFor(() =>
+      expect(h.save).toHaveBeenCalledWith({
+        chatbotId: "bot-1",
+        kind: "list",
+        key: "volunteer_shifts",
+      }),
+    );
+    expect(await screen.findByText(C.save.done)).toBeTruthy();
+  });
+
+  it("shows why a part can't be saved", async () => {
+    h.save.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          part: null,
+          problems: [{ path: "", message: "A list needs a column." }],
+        }),
+    });
+    render(<ShelfPanel chatbotId="bot-1" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: C.save.action }));
+    expect(await screen.findByText("A list needs a column.")).toBeTruthy();
+    expect(screen.getByText(C.save.problem)).toBeTruthy();
+  });
+
+  it("suggests one of your own parts to Ally, once", async () => {
+    h.suggest.mockReturnValue({ unwrap: () => Promise.resolve({ id: "s1", status: "waiting" }) });
+    render(<ShelfPanel chatbotId="bot-1" onClose={vi.fn()} />);
+    const row = screen.getByTestId("shelf-yours-y1");
+    const button = within(row).getByRole("button", { name: C.save.suggest });
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(h.suggest).toHaveBeenCalledWith({ chatbotId: "bot-1", partId: "y1" }),
+    );
+    expect(await screen.findByText(C.save.suggested)).toBeTruthy();
+    expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 });

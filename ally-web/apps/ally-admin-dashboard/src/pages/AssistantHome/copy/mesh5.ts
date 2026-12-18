@@ -56,6 +56,10 @@ export const MESH5_COPY = {
     from: "Version {from} → {to}", // S-39
   },
   save: {
+    title: "Your parts", // S-44
+    which: "Part of this bot", // S-45
+    problem: "This can't be saved yet:", // S-46
+    failed: "That didn't work. Try again.", // S-47
     action: "Save this part", // S-40
     done: "Saved to Your parts. Names, numbers and links were taken out.", // S-41
     suggest: "Suggest to Ally", // S-42

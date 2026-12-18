@@ -98,3 +98,9 @@ A helper never sends a message, writes to a list, calls a tool or reaches an out
 - **Tests:** `helpers-never-on-crisis.mesh5.spec.ts`: no helper on a crisis turn or an exact answer in en, hi and Hinglish, with a control that shows it does run on an ordinary answer, and the status line with no draft text.
 - **Defaults taken:** the fact-checker's added wait is shown as its 5 s budget, though it usually takes less; the summariser shows "No wait".
 
+### Saving and suggesting (18 Dec)
+
+- The shelf panel ends with **Your parts**: a picker of this bot's parts (`GET …/shelf/savable`: its lists, its session, its rules that aren't about a list and aren't safety or sending rules, and its exact answers) and **Save this part**, which saves a stripped copy (S-41) or lists why it can't (S-46 and the validator's words).
+- Each of your own parts has **Suggest to Ally**, sending a stripped copy to the staff Suggestions view; the button stays off once sent.
+- **Default taken:** a rule about a list isn't offered alone; it travels with its list, as decided in Step 0.
+

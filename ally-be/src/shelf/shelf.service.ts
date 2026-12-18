@@ -16,7 +16,12 @@ import { AssistantSentence } from '../chatbot/entity/assistant-sentence.entity';
 import { officialParts, type OfficialPart } from './official-parts';
 import type { ShelfPart, ShelfPartKind } from './part-format';
 import { stripPart } from './strip-part';
-import { validatePart, type PartProblem } from './validate-part';
+import {
+  isSafetyRule,
+  sendsMessage,
+  validatePart,
+  type PartProblem,
+} from './validate-part';
 import {
   ShelfPartEntity,
   ShelfPartUseEntity,
@@ -330,6 +335,46 @@ export class ShelfService {
         };
       }
     }
+  }
+
+  /**
+   * What "Save this part" offers for this bot: its lists, its session, its rules that aren't about
+   * a list (those travel with their list) and aren't safety or sending rules, and its exact
+   * answers. Never the bot's rows or contacts.
+   */
+  async savable(chatbot: Chatbot): Promise<{
+    lists: Array<{ key: string; name: string }>;
+    session: string | null;
+    rules: string[];
+    exactAnswers: number;
+  }> {
+    const lists = this.lists
+      ? (await this.lists.listLists(chatbot.id)).map((l) => ({
+          key: l.key,
+          name: l.name,
+        }))
+      : [];
+    const sentences = await this.dataSource
+      .getRepository(AssistantSentence)
+      .find({ where: { chatbotId: chatbot.id } });
+    const rules = sentences
+      .filter((r) => !r.deletedAt)
+      .filter((r) => !(r.scope as { list?: string } | null)?.list)
+      .filter((r) => !isSafetyRule(r.definition) && !sendsMessage(r.definition))
+      .map((r) => r.key)
+      .sort();
+    const script = (chatbot.settings as { session?: { title?: string } })
+      ?.session;
+    const [row] = await this.dataSource.query(
+      `SELECT items FROM chatbot_exact_answers WHERE chatbot_id = $1`,
+      [chatbot.id],
+    );
+    return {
+      lists,
+      session: script ? String(script.title ?? 'Session') : null,
+      rules,
+      exactAnswers: Array.isArray(row?.items) ? row.items.length : 0,
+    };
   }
 
   // ---- Suggest to Ally (§2d) ------------------------------------------------------------------

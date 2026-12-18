@@ -168,6 +168,18 @@ export class ShelfController {
     return { ok: true };
   }
 
+  @Get('savable')
+  @ApiOperation({
+    summary: 'The parts of this bot that can be saved to Your parts',
+  })
+  async savable(
+    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    const bot = await this.bot(chatbotId, user.id, ChatbotCapability.BUILD);
+    return this.shelf.savable(bot);
+  }
+
   @Post('save')
   @ApiOperation({ summary: 'Save this part to Your parts (stripped)' })
   async save(

@@ -51,6 +51,10 @@ The dashboard is English. Hindi and Hinglish are needed only where the bot or th
 | S-41 | `done` | Saved to Your parts. Names, numbers and links were taken out. |
 | S-42 | `suggest` | Suggest to Ally |
 | S-43 | `suggested` | Sent. Ally's team will look at it; nothing changes on your bot. |
+| S-44 | Shelf panel: the section for saving and suggesting | Your parts |
+| S-45 | The picker of this bot's parts | Part of this bot |
+| S-46 | Saving found a problem (each problem from S-58 follows) | This can't be saved yet: |
+| S-47 | Saving or suggesting failed | That didn't work. Try again. |
 
 ## 2. The shelf (server messages a builder can see)
 
