@@ -817,3 +817,17 @@ async def test_drafts_pick_one_of_the_types_sent(usage):
     assert out.drafts and all(d.type_key == "improvement" for d in out.drafts)
     _, gw, _ = await run_week(InMemoryStore(), week())
     assert all(d.type_key is None for d in submitted(gw).drafts)
+
+
+def test_answers_name_a_goal_by_its_words_never_an_id():
+    from app.core.product_hub.generator.drafter import readable_ids
+
+    gid = "fd73de3b-e715-4bad-a0ad-8d0883ecdd78"
+    goals = {gid: "Restore reliable analytics"}
+    assert (
+        readable_ids(f"Directly serves this goal (Goal {gid}).", goals)
+        == "Directly serves this goal (\u201cRestore reliable analytics\u201d)."
+    )
+    # An id it doesn't know is removed, not shown.
+    other = "0b0e3c1a-0000-4000-8000-000000000001"
+    assert readable_ids(f"Tied to {other}, see above.", goals) == "Tied to, see above."
