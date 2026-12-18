@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunityRow,
@@ -19,7 +20,6 @@ import { hubPath } from "../hubRoutes";
 import { HubSearch } from "../HubSearch";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
 import { usePhone } from "../usePhone";
-import { linkButton } from "./OpportunityParts";
 import { useSendToBuilder } from "./SendToBuilder";
 
 /** An Opportunity's stage; an older ally-be sends none (read as To build). */
@@ -174,9 +174,9 @@ export const RoadmapBoard: React.FC = () => {
     return (
       <div className="flex items-center gap-3 p-6 text-sm" role="alert">
         <span>{roadmapCopy.failed}</span>
-        <button type="button" className={linkButton} onClick={() => refetch()}>
+        <Button kind="ghost" size="sm" onClick={() => refetch()}>
           {roadmapCopy.retry}
-        </button>
+        </Button>
       </div>
     );
 
@@ -680,13 +680,9 @@ const BoardColumn: React.FC<{
         );
       })}
       {items.length > SHOWN && (
-        <button
-          type="button"
-          onClick={() => setAll(v => !v)}
-          className="cursor-pointer self-start border-0 bg-transparent px-1 py-0 text-xs text-primary-500 hover:underline max-md:min-h-11 max-md:text-sm"
-        >
+        <Button kind="ghost" size="sm" onClick={() => setAll(v => !v)} className="self-start">
           {all ? c.fewer : c.more(items.length - SHOWN)}
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -880,24 +876,26 @@ const CardPanel: React.FC<{
             </Link>
           )}
           {canAccept ? (
-            <button
-              type="button"
+            <Button
+              kind="primary"
+              size="sm"
               disabled={acting.isLoading}
               onClick={accept}
-              className="flex-1 cursor-pointer border-0 bg-primary-500 px-3 py-3.5 text-center text-sm text-white hover:bg-primary-600 disabled:opacity-60"
+              className="flex-1"
             >
               {c.panel.accept}
-            </button>
+            </Button>
           ) : canSend ? (
-            <button
-              type="button"
+            <Button
+              kind="primary"
+              size="sm"
               onClick={() => void toBuilder.send()}
               disabled={toBuilder.busy}
               data-testid="panel-send-to-builder"
-              className="flex-1 cursor-pointer border-0 bg-primary-500 px-3 py-3.5 text-center text-sm text-white hover:bg-primary-600"
+              className="flex-1"
             >
               {parityCopy.toBuilder.send}
-            </button>
+            </Button>
           ) : (
             <Link
               to={hubPath.opportunity(code)}

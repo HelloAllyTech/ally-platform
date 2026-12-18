@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import {
   type HubCandidate,
   type HubCandidateReaction,
@@ -12,9 +13,6 @@ import { hubWatch } from "../hubLive";
 
 const c = hubAgentCopy.candidates;
 const kinds = hubAgentCopy.draft.sourceKinds;
-
-const BUTTON =
-  "flex min-h-9 shrink-0 cursor-pointer items-center border border-solid px-3.5 text-sm disabled:cursor-default disabled:opacity-50";
 
 /**
  * Pieces 8-9 (12-18): the Hub agent's weekly candidate cards, for the product owners. Problem
@@ -128,13 +126,9 @@ const Card: React.FC<{
         </div>
       )}
       {x.signals.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setEvidence(v => !v)}
-          className="cursor-pointer self-start border-0 bg-transparent p-0 text-xs text-primary-500 underline"
-        >
+        <Button kind="ghost" size="sm" onClick={() => setEvidence(v => !v)} className="self-start">
           {evidence ? c.hideEvidence : c.showEvidence}
-        </button>
+        </Button>
       )}
       {evidence && (
         <ul className="m-0 flex list-none flex-col gap-1.5 border-0 border-l-2 border-solid border-border-light py-0 pl-3">
@@ -173,49 +167,30 @@ const Card: React.FC<{
             className="border border-solid border-border-light p-2 text-sm text-typography-900"
           />
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
+            <Button
+              kind="primary"
+              size="sm"
               disabled={isLoading || (!reason && !note.trim())}
               onClick={() => void send("down")}
-              className={`${BUTTON} border-primary-500 bg-primary-500 text-white`}
             >
               {c.downGo}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAsking(false)}
-              className={`${BUTTON} border-border-light bg-white text-typography-900`}
-            >
+            </Button>
+            <Button kind="tertiary" size="sm" onClick={() => setAsking(false)}>
               {c.cancel}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={() => void send("up")}
-            className={`${BUTTON} border-primary-500 bg-primary-500 text-white`}
-          >
+          <Button kind="primary" size="sm" disabled={isLoading} onClick={() => void send("up")}>
             {c.up}
-          </button>
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={() => setAsking(true)}
-            className={`${BUTTON} border-primary-500 bg-white text-primary-500`}
-          >
+          </Button>
+          <Button kind="tertiary" size="sm" disabled={isLoading} onClick={() => setAsking(true)}>
             {c.down}
-          </button>
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={() => void send("later")}
-            className={`${BUTTON} border-border-light bg-white text-typography-900`}
-          >
+          </Button>
+          <Button kind="tertiary" size="sm" disabled={isLoading} onClick={() => void send("later")}>
             {c.later}
-          </button>
+          </Button>
         </div>
       )}
       {error && (

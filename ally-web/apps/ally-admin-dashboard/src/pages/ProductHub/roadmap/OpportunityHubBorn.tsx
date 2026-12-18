@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
+import { Button, Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
@@ -116,24 +116,24 @@ export const StageActions: React.FC<{ o: HubOpportunity; inline?: boolean }> = (
             inline ? "shrink-0 max-md:w-full max-md:[&>button]:flex-1" : "flex-wrap"
           }`}
         >
-          <button
-            type="button"
+          <Button
+            kind="primary"
+            size="sm"
             disabled={busy}
             data-testid="stage-accept"
-            className={`${primaryButton} cursor-pointer`}
             onClick={() => void act("stage", { stage: "accepted" }, boardCopy.panel.accepted)}
           >
             {boardCopy.panel.accept}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            kind="tertiary"
+            size="sm"
             disabled={busy}
             data-testid="stage-not-pursuing"
-            className={`${secondaryButton} cursor-pointer`}
             onClick={() => setDialog("notPursuing")}
           >
             {p.notPursuing.open}
-          </button>
+          </Button>
         </div>
       )}
       {canEdit && open && !o.build && (stage === "accepted" || stage === "building") && (
@@ -208,14 +208,14 @@ export const HubBornStageCard: React.FC<{
       <div className="flex items-center justify-between">
         <h2 className={cardHead}>{p.stage.title}</h2>
         {canEdit && open && (
-          <button
-            type="button"
-            className={`${linkButton} cursor-pointer`}
+          <Button
+            kind="ghost"
+            size="sm"
             onClick={() => setPicking(v => !v)}
             aria-expanded={picking}
           >
             {p.stage.change}
-          </button>
+          </Button>
         )}
       </div>
       <StageStrip stage={stage} />
@@ -225,11 +225,11 @@ export const HubBornStageCard: React.FC<{
       {picking && (
         <div className="flex flex-wrap gap-2" role="group" aria-label={p.stage.pick}>
           {(["to_build", "accepted", "building"] as const).map(s => (
-            <button
+            <Button
+              kind="tertiary"
+              size="sm"
               key={s}
-              type="button"
               disabled={busy || s === stage}
-              className={`${secondaryButton} min-h-8 cursor-pointer px-3`}
               onClick={async () => {
                 if (await act("stage", { stage: s }, p.stage.saved(stageLabel[s]))) {
                   setPicking(false);
@@ -237,7 +237,7 @@ export const HubBornStageCard: React.FC<{
               }}
             >
               {stageLabel[s]}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -367,21 +367,17 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
         )}
         {leader && canEdit && (
           <span className="flex gap-3">
-            <button
-              type="button"
-              className={`${linkButton} cursor-pointer`}
-              onClick={() => setHandOver(true)}
-            >
+            <Button kind="ghost" size="sm" onClick={() => setHandOver(true)}>
               {p.details.handOver}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              kind="ghost"
+              size="sm"
               disabled={busy}
-              className={`${linkButton} cursor-pointer`}
               onClick={() => void act("leader/remove", undefined, p.handOver.removed)}
             >
               {p.details.remove}
-            </button>
+            </Button>
           </span>
         )}
         <HandOverDialog o={o} open={handOver} onClose={() => setHandOver(false)} />
@@ -704,14 +700,15 @@ export const HubBornComments: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           }}
           className="border border-solid border-border-medium p-2 text-base text-typography-900"
         />
-        <button
-          type="button"
+        <Button
+          kind="primary"
+          size="sm"
           disabled={!text.trim() || state.isLoading}
-          className={`${primaryButton} cursor-pointer self-end`}
+          className="self-end"
           onClick={() => void send()}
         >
           {p.comments.send}
-        </button>
+        </Button>
       </div>
     </section>
   );
@@ -762,21 +759,12 @@ export const TitleEdit: React.FC<{
         }}
         className="min-h-9 flex-1 border border-solid border-primary-500 px-2 text-xl text-typography-900"
       />
-      <button
-        type="button"
-        disabled={busy}
-        className={`${primaryButton} cursor-pointer`}
-        onClick={() => void save()}
-      >
+      <Button kind="primary" size="sm" disabled={busy} onClick={() => void save()}>
         {p.title.save}
-      </button>
-      <button
-        type="button"
-        className={`${linkButton} cursor-pointer`}
-        onClick={() => setEditing(false)}
-      >
+      </Button>
+      <Button kind="ghost" size="sm" onClick={() => setEditing(false)}>
         {p.title.cancel}
-      </button>
+      </Button>
     </span>
   );
 };

@@ -3,6 +3,7 @@ import React from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
@@ -35,7 +36,7 @@ import {
   ImportedStageCard,
   useRefreshHubOnChange,
 } from "./OpportunityImported";
-import { HowDecided, linkButton, metaLine } from "./OpportunityParts";
+import { HowDecided, metaLine } from "./OpportunityParts";
 import { StageStrip, StageTag, card, cardHead, hubStageOfIdea } from "./OpportunityStage";
 import { OpportunityWorkspace } from "./OpportunityWorkspace";
 import { PrdRow } from "./Prd";
@@ -101,9 +102,9 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
             {missing ? c.notFoundCode(code) : c.loadFailed}
           </span>
           {!missing && (
-            <button type="button" className={linkButton} onClick={() => refetch()}>
+            <Button kind="ghost" size="sm" onClick={() => refetch()}>
               {c.retry}
-            </button>
+            </Button>
           )}
         </div>
       )}

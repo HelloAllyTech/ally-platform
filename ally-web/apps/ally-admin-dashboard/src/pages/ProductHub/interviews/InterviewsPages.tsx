@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import {
   useCreateRoadmapInterviewNoteMutation,
   useDeleteRoadmapInterviewNoteMutation,
@@ -28,13 +28,6 @@ const errorText = (error: unknown, fallback: string) =>
 
 const longDate = (iso: string | Date) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-
-const btn = {
-  primary:
-    "cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-primary-500 px-3 py-1.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50",
-  ghost:
-    "cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-transparent px-3 py-1.5 text-sm text-primary-500 no-underline",
-};
 
 /**
  * Someone who can't read interview notes: wait while their permissions load on a cold page load,
@@ -68,13 +61,9 @@ const Waiting: React.FC<{
     return (
       <p className="m-0 p-6 text-sm text-typography-700">
         {c.failed}{" "}
-        <button
-          type="button"
-          onClick={refetch}
-          className="border-0 bg-transparent p-0 text-sm text-primary-500 underline"
-        >
+        <Button kind="ghost" size="sm" onClick={refetch}>
           {c.retry}
-        </button>
+        </Button>
       </p>
     );
   if (!loaded || fetching)
@@ -238,9 +227,9 @@ export const InterviewNotePage: React.FC = () => {
         <span className="flex-1" />
         {change && (
           <>
-            <Link to={hubPath.editInterviewNote(note.id)} className={btn.ghost}>
+            <Button as={Link} to={hubPath.editInterviewNote(note.id)} kind="tertiary" size="sm">
               {c.edit}
-            </Link>
+            </Button>
             <MoreMenu onDelete={() => setConfirm(true)} />
           </>
         )}
@@ -386,12 +375,12 @@ const NoteForm: React.FC<{ note: RoadmapInterviewNote | null }> = ({ note }) => 
           )}
         </label>
         <div className="flex items-center gap-2.5">
-          <button type="submit" disabled={!whoOk || !textOk || saving} className={btn.primary}>
+          <Button type="submit" kind="primary" size="sm" disabled={!whoOk || !textOk || saving}>
             {saving ? f.saving : f.save}
-          </button>
-          <Link to={back} className={btn.ghost}>
+          </Button>
+          <Button as={Link} to={back} kind="tertiary" size="sm">
             {f.cancel}
-          </Link>
+          </Button>
         </div>
       </div>
       <aside className="order-first border border-solid border-border-light bg-white px-4 py-3.5 text-sm leading-relaxed text-gray-700 xl:order-none xl:w-[300px] xl:shrink-0 xl:self-start">

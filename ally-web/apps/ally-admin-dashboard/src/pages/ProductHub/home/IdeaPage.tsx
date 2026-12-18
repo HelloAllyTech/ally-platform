@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   useDeleteHubIdeaMutation,
@@ -143,13 +143,9 @@ export const IdeaPage: React.FC = () => {
         <p className="m-0 border border-border-light bg-white p-5 text-sm text-typography-900">
           {missing ? c.notFound : c.loadFailed}{" "}
           {!missing && (
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="border-0 bg-transparent p-0 text-sm text-primary-500 underline"
-            >
+            <Button kind="ghost" size="sm" onClick={() => void refetch()}>
               {homeCopy.retry}
-            </button>
+            </Button>
           )}
         </p>,
       ),

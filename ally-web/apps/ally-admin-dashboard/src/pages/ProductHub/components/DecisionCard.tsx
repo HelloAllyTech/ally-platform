@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/ui-shared";
+
 import { decisionCardCopy as dc } from "../copy";
 
 /**
@@ -166,9 +168,9 @@ export const AnsweredLine: React.FC<{
     <span className="text-typography-700">{label}</span>
     <span className="min-w-0 flex-1 break-words text-typography-900">{text}</span>
     {onUndo && (
-      <button type="button" className={moveQuiet} onClick={onUndo}>
+      <Button kind="ghost" size="sm" onClick={onUndo}>
         {dc.undo}
-      </button>
+      </Button>
     )}
   </div>
 );
@@ -382,14 +384,14 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       {(primary || shownMoves.length > 0 || trailing) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {primary && (
-            <button
-              type="button"
-              className={cardPrimary}
+            <Button
+              kind="primary"
+              size="sm"
               disabled={busy || !ready(draft)}
               onClick={() => primary.onConfirm(draft)}
             >
               {typeof primary.label === "function" ? primary.label(draft) : primary.label}
-            </button>
+            </Button>
           )}
           {shownMoves.map(m => (
             <button

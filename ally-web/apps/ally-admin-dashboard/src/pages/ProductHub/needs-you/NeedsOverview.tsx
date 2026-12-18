@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { type HubNeedsYou, useReadHubUpdatesMutation } from "@api/productHubNeedsYou";
 
@@ -11,7 +12,6 @@ import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { CandidateCards } from "./CandidateCards";
 import { DecisionsList } from "./DecisionsList";
-import { ProposalCards } from "./ProposalCards";
 import { useReadOne } from "./needsLocal";
 import {
   MarkReadButton,
@@ -22,6 +22,7 @@ import {
   splitNeeds,
   updateHref,
 } from "./needsModel";
+import { ProposalCards } from "./ProposalCards";
 import { type WaitingCard, useWaitingCards } from "./useWaitingCards";
 
 const q = c.line;
@@ -279,10 +280,10 @@ const NeedsUpdates: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
           {dc.needs.updatesTitle(shownUpdates.length)}
         </h2>
         {shownUpdates.length > 0 && (
-          <button
-            type="button"
+          <Button
+            kind="ghost"
+            size="sm"
             disabled={readingAll.isLoading}
-            className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50"
             onClick={() => {
               shownUpdates.forEach(u => markRead(u.id));
               void readAll()
@@ -291,7 +292,7 @@ const NeedsUpdates: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
             }}
           >
             {dc.needs.markAllRead}
-          </button>
+          </Button>
         )}
       </div>
       {shownUpdates.length === 0 ? (

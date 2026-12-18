@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerResult,
@@ -39,7 +39,7 @@ import { useGetHubIdeaOwnerDecisionQuery } from "@api/productHubOwnerDecisions";
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
 import { AgentReply } from "./AgentReply";
-import { cardPrimary, DecisionCard, type DecisionDraft } from "../components/DecisionCard";
+import { DecisionCard, type DecisionDraft } from "../components/DecisionCard";
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import {
   answerFirstCopy as af,
@@ -92,10 +92,6 @@ import { ResearchLive } from "./ResearchLive";
 const p = needsYouCopy.idea;
 const homeSend = homeCopy.send;
 
-const linkButton =
-  "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
-const secondaryButton =
-  "min-h-9 border border-border-light bg-white px-4 text-sm text-typography-900 hover:bg-gray-50 disabled:opacity-50";
 const agentBubble =
   "max-w-[85%] self-start whitespace-pre-wrap border border-border-light bg-white px-4 py-3 text-md leading-normal text-typography-900";
 const ownBubble =
@@ -480,9 +476,9 @@ const StuckRow: React.FC<{
               questionId={check.questionId}
               onCancel={() => onPassing(false)}
               whenNobody={
-                <button type="button" className={cardPrimary} onClick={() => void askAgain()}>
+                <Button kind="primary" size="sm" onClick={() => void askAgain()}>
                   {p.answerMyself}
-                </button>
+                </Button>
               }
             />
           ) : null
@@ -565,9 +561,9 @@ const SimilarLine: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({ idea
         <span className="text-success-600">{c.linkedThem}</span>
       ) : (
         <>
-          <button
-            type="button"
-            className={linkButton}
+          <Button
+            kind="ghost"
+            size="sm"
             disabled={isLoading}
             onClick={() =>
               link({ id: ideaId, linkedId: s.id })
@@ -577,15 +573,11 @@ const SimilarLine: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({ idea
             }
           >
             {c.linkThem}
-          </button>
+          </Button>
           {" · "}
-          <button
-            type="button"
-            className={`${linkButton} text-typography-700`}
-            onClick={() => setHidden(s.id)}
-          >
+          <Button kind="ghost" size="sm" onClick={() => setHidden(s.id)}>
             {c.notRelated}
-          </button>
+          </Button>
         </>
       )}
     </div>
@@ -861,16 +853,17 @@ const AgentTurn: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
                 {homeCopy.undone}
               </span>
             ) : (
-              <button
+              <Button
+                kind="ghost"
+                size="sm"
                 key={a.index}
-                type="button"
                 disabled={isLoading}
                 onClick={() => void doUndo(a.index)}
-                className={`ml-2 cursor-pointer ${linkButton}`}
+                className="ml-2"
               >
                 {homeCopy.undo}
                 {a.title && undoable.length > 1 && <span className="sr-only">: {a.title}</span>}
-              </button>
+              </Button>
             ),
           )}
         </div>
@@ -963,13 +956,9 @@ const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneB
       <div className="flex flex-col border border-solid border-border-light">
         <RoundOneByOne ideaId={data.ideaId} batch={batch} />
         {batch.length > 1 && (
-          <button
-            type="button"
-            className={`${linkButton} self-start px-4 pb-3`}
-            onClick={() => setSingle(false)}
-          >
+          <Button kind="ghost" size="sm" className="self-start" onClick={() => setSingle(false)}>
             {af.allAtOnce}
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -1002,9 +991,9 @@ const Next: React.FC<{
   const { userId: me } = useHubSignedIn();
   const status = interviewStatus(data, opportunityCode, me, settling);
   const startAgain = (
-    <button
-      type="button"
-      className={secondaryButton}
+    <Button
+      kind="tertiary"
+      size="sm"
       disabled={starting.isLoading}
       onClick={() =>
         start(data.ideaId)
@@ -1013,7 +1002,7 @@ const Next: React.FC<{
       }
     >
       {c.startAgain}
-    </button>
+    </Button>
   );
   switch (status.kind) {
     case "opportunity":

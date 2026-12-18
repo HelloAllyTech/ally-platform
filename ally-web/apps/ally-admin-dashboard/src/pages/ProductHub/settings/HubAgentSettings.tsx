@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { Link, useParams } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, type HubSettings } from "@api/productHub";
 import {
   type HubAgentRun,
@@ -21,10 +21,6 @@ import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
 
 const c = hubAgentCopy.settings;
 const r = hubAgentCopy.run;
-const primary =
-  "inline-flex min-h-10 cursor-pointer items-center border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
-const dark =
-  "inline-flex min-h-10 cursor-pointer items-center border-0 bg-gray-800 px-4 text-sm text-white hover:bg-gray-900 disabled:opacity-50";
 const input =
   "min-h-10 border-0 border-b border-solid border-border-medium bg-background-secondary px-3 text-sm";
 
@@ -215,15 +211,15 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
         </fieldset>
         {values.candidateCards !== undefined && <CandidateSettings values={values} set={set} />}
         <div>
-          <button
-            type="button"
-            className={primary}
+          <Button
+            kind="primary"
+            size="sm"
             disabled={!changed || saving.isLoading || splitOff(values)}
             onClick={() => void go(body)}
             data-testid="hub-agent-save"
           >
             {saving.isLoading ? c.saving : c.save}
-          </button>
+          </Button>
         </div>
       </section>
       <Runs />
@@ -336,17 +332,17 @@ const CandidateSettings: React.FC<{
                       {hubAgentCopy.draft.subject(theme)}
                     </span>
                     <span className="text-xs text-typography-700">{c.moveTo[to] ?? to}</span>
-                    <button
-                      type="button"
+                    <Button
+                      kind="ghost"
+                      size="sm"
                       onClick={() => {
                         const next = { ...values.themeBuckets };
                         delete next[theme];
                         set("themeBuckets", next);
                       }}
-                      className="cursor-pointer border-0 bg-transparent p-0 text-xs text-primary-500 underline"
                     >
                       {c.undoMove}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -378,9 +374,9 @@ const Runs: React.FC = () => {
             </span>
           )}
         </div>
-        <button
-          type="button"
-          className={dark}
+        <Button
+          kind="primary"
+          size="sm"
           data-testid="hub-agent-run-now"
           disabled={starting.isLoading || !!data?.running}
           onClick={() =>
@@ -397,7 +393,7 @@ const Runs: React.FC = () => {
           }
         >
           {starting.isLoading ? c.starting : c.runNow}
-        </button>
+        </Button>
       </div>
       {notice && (
         <SaveNotice notice={notice} onClose={() => setNotice(null)} testId="hub-agent-run-notice" />

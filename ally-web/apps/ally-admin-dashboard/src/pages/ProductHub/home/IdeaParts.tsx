@@ -3,6 +3,7 @@ import React, { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubIdea,
@@ -19,8 +20,6 @@ import { hubPath } from "../hubRoutes";
 
 const chip =
   "inline-flex min-h-8 max-w-full items-center gap-1 border border-border-medium bg-background-secondary px-2.5 text-sm text-typography-900";
-const linkButton =
-  "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
 
 /**
  * The parts of "what I understood" that the owner can change one at a time: the title, the type
@@ -99,13 +98,9 @@ export const IdeaFacts: React.FC<{
               <option key={area} value={area} />
             ))}
           </datalist>
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="min-h-10 border-0 bg-primary-500 px-4 text-sm text-white disabled:opacity-50"
-          >
+          <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
             {c.save}
-          </button>
+          </Button>
           <button
             type="button"
             onClick={() => setEditing(null)}
@@ -123,14 +118,15 @@ export const IdeaFacts: React.FC<{
             >
               {idea.title}
             </p>
-            <button
-              type="button"
-              className={`${linkButton} shrink-0`}
+            <Button
+              kind="ghost"
+              size="sm"
+              className="shrink-0"
               onClick={() => startEdit("title")}
               aria-label={`${c.edit} ${c.title.toLowerCase()}`}
             >
               {c.edit}
-            </button>
+            </Button>
           </div>
         )
       )}
@@ -219,32 +215,32 @@ export const SimilarIdeas: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
             {isLinked ? (
               <>
                 <span className="text-success-600">{c.linkedUndo}</span>{" "}
-                <button
-                  type="button"
-                  className={linkButton}
+                <Button
+                  kind="ghost"
+                  size="sm"
                   disabled={linking || unlinking}
                   onClick={() => void toggle(s)}
                 >
                   {c.undo}
-                </button>
+                </Button>
               </>
             ) : (
               <span className="ms-1 inline-flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  className={linkButton}
+                <Button
+                  kind="ghost"
+                  size="sm"
                   disabled={linking || unlinking}
                   onClick={() => void toggle(s)}
                 >
                   {c.linkEvidence}
-                </button>
-                <button
-                  type="button"
-                  className={`${linkButton} text-typography-700`}
+                </Button>
+                <Button
+                  kind="ghost"
+                  size="sm"
                   onClick={() => setDismissed(prev => new Set(prev).add(s.id))}
                 >
                   {c.notRelated}
-                </button>
+                </Button>
               </span>
             )}
           </li>

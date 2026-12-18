@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Tooltip } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDocEvidence,
@@ -18,7 +18,6 @@ import { TooltipIcon } from "@assets";
 import { checkHeading, listCopy, liveCopy, prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
 import { useInterview } from "../home/IdeaInterview";
 import { hubPath } from "../hubRoutes";
-import { linkButton } from "./OpportunityParts";
 
 export const outline =
   "min-h-10 cursor-pointer border border-solid border-border-medium bg-white px-3.5 text-base text-typography-900";
@@ -87,12 +86,12 @@ const copyForClaude = async (prd: HubPrd) => {
 /** Copy for Claude Code, Download and (inline) Open full page: the whole PRD, every section. */
 export const PrdActions: React.FC<{ prd: HubPrd; full?: boolean }> = ({ prd, full }) => (
   <div className="flex flex-wrap items-center gap-2">
-    <button type="button" className={outlineBlue} onClick={() => void copyForClaude(prd)}>
+    <Button kind="tertiary" size="sm" onClick={() => void copyForClaude(prd)}>
       {c.doc.copyForClaude}
-    </button>
-    <button type="button" className={outline} onClick={() => download(prd.fileName, prd.markdown)}>
+    </Button>
+    <Button kind="tertiary" size="sm" onClick={() => download(prd.fileName, prd.markdown)}>
       {c.doc.download}
-    </button>
+    </Button>
     {!full && (
       <Link
         to={hubPath.opportunityPrd(prd.code)}
@@ -297,14 +296,9 @@ export const AddSection: React.FC<{ ideaId: string; section: HubPrdSection }> = 
   };
   return (
     <span className="inline-flex items-center gap-1.5">
-      <button
-        type="button"
-        className={`${linkButton} cursor-pointer`}
-        disabled={adding.isLoading}
-        onClick={() => void run()}
-      >
+      <Button kind="ghost" size="sm" disabled={adding.isLoading} onClick={() => void run()}>
         {adding.isLoading ? c.prd.adding : s.addLabel}
-      </button>
+      </Button>
       <Tooltip label={c.prd.addHint} align="top">
         <button type="button" className="inline-flex cursor-pointer items-center">
           <TooltipIcon />
@@ -426,9 +420,9 @@ export const PrdRow: React.FC<{
           {isError && (
             <div className="flex items-center gap-3 font-sans text-base" role="alert">
               <span>{c.prd.failed}</span>
-              <button type="button" className={linkButton} onClick={() => refetch()}>
+              <Button kind="ghost" size="sm" onClick={() => refetch()}>
                 {c.retry}
-              </button>
+              </Button>
             </div>
           )}
           {prd && (
