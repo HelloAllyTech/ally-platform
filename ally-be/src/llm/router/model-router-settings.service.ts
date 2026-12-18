@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 import { GlobalSettingsRepository } from 'src/settings/repository/global-settings.repository';
 import { LoggerService } from 'src/logger/logger.service';
+import { StrictProvider, strictProvidersFrom } from './model-router-check.util';
 import { ModelRouterConfigService } from './model-router-config.service';
 import { ModelRouterKeyService } from './model-router-key.service';
 import { asPrivacyLevel } from './privacy';
@@ -34,6 +35,11 @@ export interface UnavailableModels {
   expired: ReadonlySet<string>;
   /** No zero-retention provider left: never sent for a Strict bot. */
   noStrictProvider: ReadonlySet<string>;
+  /**
+   * RO1 D: model id → the providers a Strict call to it is pinned to (OpenRouter's `only`).
+   * A model not here is never sent through OpenRouter for a Strict bot.
+   */
+  strictProviders?: ReadonlyMap<string, readonly StrictProvider[]>;
 }
 
 export const NO_UNAVAILABLE_MODELS: UnavailableModels = {
@@ -316,10 +322,14 @@ export class ModelRouterSettingsService {
   async setUnavailableModels(lists: {
     expired: string[];
     noStrictProvider: string[];
+    strictProviders?: Record<string, StrictProvider[]>;
   }): Promise<UnavailableModels> {
     const stored = {
       expired: [...new Set(lists.expired)].sort(),
       noStrictProvider: [...new Set(lists.noStrictProvider)].sort(),
+      ...(lists.strictProviders
+        ? { strictProviders: lists.strictProviders }
+        : {}),
       checkedAt: new Date().toISOString(),
     };
     const existing = await this.globalSettings.findOne({
@@ -551,8 +561,25 @@ export const asUnavailableModels = (value: unknown): UnavailableModels => {
         ? raw.filter((m): m is string => typeof m === 'string' && !!m.trim())
         : [],
     );
+  const strict = new Map<string, StrictProvider[]>();
+  const raw = v.strictProviders;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [model, providers] of Object.entries(raw)) {
+      if (!Array.isArray(providers)) continue;
+      const ok = strictProvidersFrom(
+        providers.map((p) => ({
+          model_id: model,
+          tag: p?.tag,
+          provider_name: p?.name,
+          safety_retention: false,
+        })),
+      ).get(model);
+      if (ok?.length) strict.set(model, ok);
+    }
+  }
   return {
     expired: list(v.expired),
     noStrictProvider: list(v.noStrictProvider),
+    ...(raw !== undefined ? { strictProviders: strict } : {}),
   };
 };

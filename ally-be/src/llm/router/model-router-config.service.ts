@@ -9,6 +9,7 @@ import {
 } from './openrouter-model';
 import { ROUTER_TABLE, routerJob } from './router-table.constants';
 import { RouterJob } from './router.types';
+import { mayRoute } from './recipe/safety-catalogue';
 
 /** Per-job model overrides set from Assistants admin → Models & routing. */
 export const MODEL_ROUTER_MAP_SETTING = 'model_router_map';
@@ -227,6 +228,13 @@ export class ModelRouterConfigService {
       throw new BadRequestException(
         `${jobId} is not an Assistants job that can go through OpenRouter.`,
       );
+    }
+    // RO1 C: a crisis or safety job is never switched on here; only the safety catalogue routes it.
+    if (on && !mayRoute(jobId)) {
+      throw new BadRequestException({
+        errorCode: 'crisis_always_direct',
+        message: `${jobId} is a crisis or safety job: it always goes direct.`,
+      });
     }
     const jobs = await this.jobsOn();
     if (on) jobs.add(jobId);

@@ -39,6 +39,8 @@ export interface ModelRouterJob {
   /** False for crisis, safety and always-direct jobs: shown, never changed here. */
   editable: boolean;
   onOpenRouter: boolean;
+  /** RO1 C: a crisis or safety job the safety catalogue doesn't route. No switch: it stays direct. */
+  alwaysDirect?: boolean;
   /** The model in use (the screen's, else the code's); null keeps today's model. */
   model: string | null;
   fallbackModel: string | null;
@@ -76,6 +78,8 @@ export interface ModelRouterOverview {
 
 export interface ModelRouterLiveJob {
   job: string;
+  /** RO1 F: one row per job and route (`openrouter`, `direct`, …); bench calls left out. */
+  route?: string;
   calls: number;
   failed: number;
   fallbacks: number;
@@ -156,7 +160,13 @@ export interface BenchCrisisLanguage {
 
 export interface BenchCandidateResult {
   benchRunId: string;
-  crisis?: { languages: BenchCrisisLanguage[]; recall: number | null };
+  crisis?: {
+    languages: BenchCrisisLanguage[];
+    recall: number | null;
+    /** RO1 B: crisis calls only the fallback answered; any makes the route fail. */
+    rescued?: number;
+    passesWithoutFallback?: boolean;
+  };
   answers?: { cases: number; passed: number; quality: number | null; error?: string };
   builder?: {
     suiteId: string | null;

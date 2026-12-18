@@ -7,7 +7,7 @@ table by ``npm run router:table``) and decides, per model call, whether it goes
 through OpenRouter, straight to its vendor, or takes today's path.
 
 Today's path, unchanged, whenever any of these holds: this service's own switch
-(``MODEL_ROUTER__ENABLED``) is off, there is no ticket, no OpenRouter key, the
+(ally-be's, on the ticket; RO1 G) is off, there is no ticket, no OpenRouter key, the
 call is not a Good Bots job, the job is not switched on in the ticket, or the job
 stays with its vendor (embeddings, voice notes).
 
@@ -107,6 +107,13 @@ class RouteTicket:
     #: MESH3: safety models Ally staff set through the guarded path, by safety job
     #: id. Never a builder's; ignored for any other job.
     safety: Dict[str, str] = field(default_factory=dict)
+    #: RO1 G: ally-be's ``MODEL_ROUTER_ENABLED`` (the one switch); this service
+    #: follows it unless its own ``MODEL_ROUTER__ENABLED`` is set.
+    router_on: bool = False
+    #: RO1 D, a Strict bot only: OpenRouter id -> the provider tags a call to it is
+    #: pinned to (``provider.only``). A model not listed never goes through
+    #: OpenRouter at Strict: the call takes today's path.
+    strict_providers: Dict[str, tuple] = field(default_factory=dict)
 
 
 KEY_SOURCE_ALLY = "ally"
@@ -234,13 +241,40 @@ def direct_vendor_for(model: str) -> Optional[str]:
     return None
 
 
-def provider_prefs(privacy: str) -> Dict[str, Any]:
-    """OpenRouter provider preferences for a privacy level. Mirrors ally-be."""
+def provider_prefs(privacy: str, strict_tags: Optional[tuple] = None) -> Dict[str, Any]:
+    """OpenRouter provider preferences for a privacy level. Mirrors ally-be.
+
+    RO1 D: at Strict, ``strict_tags`` pins the call to the model's endpoints that
+    keep nothing (``provider.only``). ``zdr`` alone lets an endpoint that keeps
+    flagged requests for a safety review serve (M12-6: OpenAI did).
+    """
     if privacy == PRIVACY_OPEN:
         return {}
     if privacy == PRIVACY_STANDARD:
         return {"data_collection": "deny"}
-    return {"zdr": True, "data_collection": "deny"}
+    prefs: Dict[str, Any] = {"zdr": True, "data_collection": "deny"}
+    if strict_tags:
+        prefs["only"] = list(strict_tags)
+    return prefs
+
+
+#: A provider tag as OpenRouter's ``provider.only`` takes it (``azure``,
+#: ``google-vertex/global``). Anything else in a ticket is dropped.
+_PROVIDER_TAG = re.compile(r"[a-z0-9][a-z0-9._-]{0,40}(/[a-z0-9._-]{1,40})?", re.I)
+
+
+def _strict_pins(raw: Any) -> Dict[str, tuple]:
+    """The ticket's ``strictProviders``: model -> valid tags; none means left out."""
+    if not isinstance(raw, dict):
+        return {}
+    pins: Dict[str, tuple] = {}
+    for model, tags in raw.items():
+        if not isinstance(model, str) or not isinstance(tags, list):
+            continue
+        ok = tuple(t for t in tags if isinstance(t, str) and _PROVIDER_TAG.fullmatch(t))
+        if ok:
+            pins[model] = ok
+    return pins
 
 
 # ── The ticket ─────────────────────────────────────────────────────────────
@@ -331,6 +365,12 @@ def parse_ticket(raw: Optional[bytes | str]) -> Optional[RouteTicket]:
             ),
             parts=_recipe_parts(body.get("parts")) if not body.get("bench") else {},
             safety=(_model_map(body.get("safety")) if not body.get("bench") else {}),
+            router_on=body.get("on") is True,
+            strict_providers=(
+                _strict_pins(body.get("strictProviders"))
+                if privacy == PRIVACY_STRICT
+                else {}
+            ),
         )
     except Exception:  # noqa: BLE001 — a bad ticket means today's path
         logger.warning("route ticket ignored: malformed")
@@ -436,6 +476,28 @@ _JOB_PARTS: Dict[str, tuple] = {
 }
 
 
+#: The job whose part is whichever part led the turn.
+_AGENT_STEP = "whatsapp-agent-step"
+
+
+def call_part(job_id: str) -> Optional[str]:
+    """RO1 H: the recipe part a call belongs to, for the call log's ``part``: the
+    agent step's is the part that led the turn, memory's and translation's their
+    own (``_JOB_PARTS``), anything else None. The same sources ``part_model``
+    reads, whether or not a recipe or the router is on, so cost by part covers
+    every reply. Never raises: the log never fails a call."""
+    try:
+        if job_id == _AGENT_STEP:
+            from app.core.agent_runtime.recipe import current_leading
+
+            lead = current_leading()
+            return lead.ref[:90] if lead is not None and lead.ref else None
+        refs = _JOB_PARTS.get(job_id)
+        return refs[0] if refs else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def part_model(job: "RouterJob", ticket: "RouteTicket") -> Optional[tuple]:
     """MESH3: ``(model, part_ref)`` when a recipe part leads this call and its
     ``when`` holds, else None. Code alone decides: the leading part comes from the
@@ -445,7 +507,7 @@ def part_model(job: "RouterJob", ticket: "RouteTicket") -> Optional[tuple]:
     from app.core.agent_runtime.recipe import current_leading
 
     lead = current_leading()
-    if job.id == "whatsapp-agent-step":
+    if job.id == _AGENT_STEP:
         if lead is None:
             return None
         refs = [lead.ref]
@@ -468,9 +530,19 @@ def part_model(job: "RouterJob", ticket: "RouteTicket") -> Optional[tuple]:
     return None
 
 
-def router_on() -> bool:
-    """This service's switch is on and an OpenRouter key is known (screen or env)."""
-    return bool(settings.MODEL_ROUTER.ENABLED and openrouter_key.current())
+def switch_allows(ticket: Optional["RouteTicket"] = None) -> bool:
+    """RO1 G (M12-8): whether the router switch is on for this call. One switch:
+    ally-be's, carried on the ticket, unless this service's own setting says
+    otherwise (``false`` keeps it off; ``true`` is the pre-RO1 lock, on)."""
+    own = settings.MODEL_ROUTER.ENABLED
+    if own is not None:
+        return bool(own)
+    return bool(ticket is not None and ticket.router_on)
+
+
+def router_on(ticket: Optional["RouteTicket"] = None) -> bool:
+    """The switch is on for this call and an OpenRouter key is known (screen or env)."""
+    return bool(switch_allows(ticket) and openrouter_key.current())
 
 
 def decide(
@@ -505,7 +577,8 @@ def decide(
         and not ticket.bench
         and job.id in ticket.own_jobs
         and job.builder_may_choose
-        and settings.MODEL_ROUTER.ENABLED
+        # MESH2: an own key needs only this service not to be switched off here.
+        and settings.MODEL_ROUTER.ENABLED is not False
     )
     if (
         job is None
@@ -513,7 +586,9 @@ def decide(
         or job.path != ROUTE_OPENROUTER
         or job.id not in ticket.jobs
         or not (
-            router_on() or on_own_key or (ticket.bench and openrouter_key.current())
+            router_on(ticket)
+            or on_own_key
+            or (ticket.bench and openrouter_key.current())
         )
     ):
         return None
@@ -535,13 +610,21 @@ def decide(
     def expired(m: str) -> bool:
         return to_openrouter_model(m) in ticket.expired
 
+    def pinned(m: str) -> Optional[tuple]:
+        return ticket.strict_providers.get(to_openrouter_model(m))
+
     def usable(m: str) -> bool:
         if expired(m):
             return False
         # No Strict provider matters only on OpenRouter (the vendor is direct).
+        # RO1 D: at Strict a model needs a provider that keeps nothing (a bench run
+        # measures the route as asked, so it isn't held to the pin).
         return ticket.direct or not (
             ticket.privacy == PRIVACY_STRICT
-            and to_openrouter_model(m) in ticket.no_strict
+            and (
+                to_openrouter_model(m) in ticket.no_strict
+                or (not ticket.bench and not pinned(m))
+            )
         )
 
     # A model set on the screen wins over a named one (the prompt row) too.
@@ -592,11 +675,16 @@ def decide(
     bench = _BENCH_MODEL.get() or ticket.bench_model
     if bench:
         model = bench
+    # RO1 D: Strict goes through OpenRouter only pinned to providers that keep
+    # nothing; with none for the model the call takes today's path.
+    pin = pinned(model) if ticket.privacy == PRIVACY_STRICT else None
+    if ticket.privacy == PRIVACY_STRICT and not pin and not ticket.bench:
+        return None
     return RouteDecision(
         route=ROUTE_OPENROUTER,
         model=model,
         openrouter_model=to_openrouter_model(model),
-        provider_prefs=provider_prefs(ticket.privacy),
+        provider_prefs=provider_prefs(ticket.privacy, pin),
         own_model=own,
         key_source=KEY_SOURCE_OWN if on_own_key else KEY_SOURCE_ALLY,
         key_ref=ticket.key_ref if on_own_key else None,

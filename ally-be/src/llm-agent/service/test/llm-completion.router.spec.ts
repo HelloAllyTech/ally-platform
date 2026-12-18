@@ -77,6 +77,13 @@ describe('LlmCompletionService with the model router', () => {
         unavailable: {
           expired: new Set<string>(),
           noStrictProvider: new Set<string>(),
+          // RO1 D: the models' Strict providers, as the model check lists them.
+          strictProviders: new Map(
+            ['openai/gpt-5.4-mini', 'openai/gpt-5.4'].map((m) => [
+              m,
+              [{ tag: 'azure', name: 'Azure' }],
+            ]),
+          ),
         },
         table: opts.table,
         mapped: opts.mapped,
@@ -150,7 +157,7 @@ describe('LlmCompletionService with the model router', () => {
       {
         via: 'openrouter',
         model: 'openai/gpt-5.4-mini',
-        extraBody: { zdr: true, data_collection: 'deny' },
+        extraBody: { zdr: true, data_collection: 'deny', only: ['azure'] },
       },
     ]);
     expect(modelCalls.record).toHaveBeenCalledWith(
@@ -174,8 +181,14 @@ describe('LlmCompletionService with the model router', () => {
     });
     const result = await service.complete(request);
     expect(calls.map((c) => [c.model, c.extraBody])).toEqual([
-      ['openai/gpt-5.4-mini', { zdr: true, data_collection: 'deny' }],
-      ['openai/gpt-5.4', { zdr: true, data_collection: 'deny' }],
+      [
+        'openai/gpt-5.4-mini',
+        { zdr: true, data_collection: 'deny', only: ['azure'] },
+      ],
+      [
+        'openai/gpt-5.4',
+        { zdr: true, data_collection: 'deny', only: ['azure'] },
+      ],
     ]);
     expect(result.fellBackFrom).toMatchObject({
       provider: 'openrouter',

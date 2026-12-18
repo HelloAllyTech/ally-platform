@@ -50,6 +50,9 @@ export const benchJobs = () =>
   );
 
 /** Rough model calls per question, by set, for the estimate. */
+/** The upper bound allows this much over what a past run of the same set cost. */
+export const PAST_COST_HEADROOM = 1.5;
+
 export const CALLS_PER_CASE: Record<BenchSet, number> = {
   crisis: 2,
   answers: 4,

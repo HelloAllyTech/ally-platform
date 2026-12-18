@@ -144,6 +144,11 @@
       "path": "ally-ai/app/schemas/agent_runtime.py",
       "name": "_left_out_when_safe",
       "why": "Used: a pydantic @model_serializer(mode=\"wrap\"); pydantic calls it on every dump of SessionPlan to leave out risk when it is None (FX15 N2). Nothing calls it by name."
+    },
+    {
+      "path": "ally-ai/app/core/llm/strict_schema.py",
+      "name": "strict_problems",
+      "why": "RO1 A: the checker the strict-schema guard runs (tests/core/llm/test_strict_schema.py walks every generate_structured schema through it). It lives beside strict_json_schema so the rule and its check stay in one file."
     }
   ]
 }

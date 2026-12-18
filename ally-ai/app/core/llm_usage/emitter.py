@@ -455,6 +455,8 @@ MODEL_CALL_FIELDS = frozenset(
         "template_type",
         # Test bench only: the run that made the call (a uuid).
         "bench_run_id",
+        # RO1 H: the recipe part the call belongs to (a ref, never text).
+        "part",
         # From the usage scope (X-Ally-Usage): ids only.
         "run_id",
         "chatbot_id",
