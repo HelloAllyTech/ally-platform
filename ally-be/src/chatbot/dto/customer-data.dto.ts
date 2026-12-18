@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ConfirmFields } from 'src/common/confirmed-action/confirmed-action';
 import {
   ArrayMaxSize,
   IsArray,
@@ -34,7 +35,7 @@ export class SetCuratedDto {
   @ApiProperty() @IsBoolean() curated!: boolean;
 }
 
-export class PushQuickReplyDto {
+export class PushQuickReplyDto extends ConfirmFields {
   @ApiProperty({ description: 'The global reply whose locked copies change' })
   @IsUUID('4')
   globalId!: string;
@@ -80,7 +81,7 @@ export class SafetyTranslationDto {
   text!: string;
 }
 
-export class DryRunDto {
+export class DryRunDto extends ConfirmFields {
   @ApiPropertyOptional({ default: true })
   @IsOptional()
   @IsBoolean()

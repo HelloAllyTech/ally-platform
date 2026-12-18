@@ -9,6 +9,11 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  ConfirmedAction,
+  ConfirmFields,
+  runConfirmed,
+} from 'src/common/confirmed-action/confirmed-action';
+import {
   ApiBearerAuth,
   ApiOperation,
   ApiProperty,
@@ -128,7 +133,18 @@ export class GoLiveController {
     summary:
       'D10: pause every live chatbot that fails the go-live gate (dry run by default; idempotent)',
   })
-  runBackfill(@Query() query: UnpublishBackfillQueryDto) {
-    return this.backfill.run({ dryRun: query.dryRun !== false });
+  @ConfirmedAction('go-live.unpublish-backfill', { dryRunField: 'dryRun' })
+  runBackfill(
+    @Query() query: UnpublishBackfillQueryDto,
+    @Body() body: ConfirmFields = {},
+  ) {
+    return runConfirmed({
+      name: 'go-live.unpublish-backfill',
+      dryRun: query.dryRun !== false,
+      confirm: body,
+      plan: () => this.backfill.run({ dryRun: true }),
+      countOf: (r) => r.paused.length,
+      write: () => this.backfill.run({ dryRun: false }),
+    });
   }
 }

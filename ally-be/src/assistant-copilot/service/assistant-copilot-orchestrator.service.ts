@@ -43,10 +43,18 @@ import {
   renderTurnsForSummary,
   replayAgentHistory,
 } from 'src/llm-agent/runtime/agent-history.util';
+import { AgentQuestionAnswer } from 'src/llm-agent/runtime/agent-question.util';
 import {
-  AgentQuestionAnswer,
-  renderAgentAnswer,
-} from 'src/llm-agent/runtime/agent-question.util';
+  copilotMessageKind,
+  renderCopilotMessage,
+  TYPED_ON_CARD_BLOCK,
+} from './message-kind';
+import {
+  needsCredits,
+  WHY_BLOCKED_TEXT,
+  whyBlocked,
+} from 'src/billing/util/why-blocked';
+import type { WhyBlocked } from 'src/billing/util/why-blocked';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LoggerService } from 'src/logger/logger.service';
@@ -368,11 +376,9 @@ export class AssistantCopilotOrchestratorService {
           );
       }
     }
-    const userContent = renderAgentAnswer({
-      message: text,
-      questionId: input.questionId,
-      answer: input.answer,
-    });
+    // FX17 F1: what this message is, decided once and passed to every step below.
+    const kind = copilotMessageKind({ ...input, message: text });
+    const userContent = renderCopilotMessage({ ...input, message: text }, kind);
     const authorName = await this.nameOf(userId);
     await this.messages.appendMessage(session.id, {
       role: AssistantCopilotRole.USER,
@@ -413,9 +419,10 @@ export class AssistantCopilotOrchestratorService {
           errored: true,
           errorCode: refused.code,
           errorMessage: refused.message,
+          ...(refused.why ? { errorWhy: refused.why } : {}),
         },
       });
-      yield errorFrame(refused.code, refused.message);
+      yield errorFrame(refused.code, refused.message, refused.why);
       yield { event: 'done', data: { messageSeq: assistantRow.seq } };
       return;
     }
@@ -578,11 +585,13 @@ export class AssistantCopilotOrchestratorService {
             // P5: an interview step (skip, resume, change an earlier answer) is a move in the
             // interview, not words the copilot must apply to a setting.
             userWordsToApply:
-              input.interview?.skip ||
-              input.interview?.resume ||
-              input.interview?.revisit
+              kind === 'interview_action'
                 ? null
-                : userWordsToApply(userContent, input.answer),
+                : userWordsToApply(
+                    userContent,
+                    // FX17 F1: typed text is the words themselves, not a card answer.
+                    kind === 'typed_on_card' ? null : input.answer,
+                  ),
             unchangedField: ASSISTANT_COPILOT_TURN_VOCABULARY.unchangedField,
             // A confirm card is a change the person is now deciding on.
             stateMoved: () =>
@@ -921,16 +930,10 @@ export class AssistantCopilotOrchestratorService {
       }
     }
     // RX1 C3: free text that answers no card, and is no interview step, may be a request.
-    if (
-      interview &&
-      !input.questionId &&
-      !input.answer &&
-      !input.interview?.skip &&
-      !input.interview?.resume &&
-      !input.interview?.revisit
-    ) {
-      parts.push(NEW_REQUEST_BLOCK);
-    }
+    // FX17 F1: text typed while a card waits is the answer or a request; the model is told both.
+    const kind = copilotMessageKind(input);
+    if (interview && kind === 'free') parts.push(NEW_REQUEST_BLOCK);
+    if (kind === 'typed_on_card') parts.push(TYPED_ON_CARD_BLOCK);
     parts.push('', renderCopilotRequest(userContent));
     return parts.join('\n');
   }
@@ -1084,8 +1087,12 @@ export class AssistantCopilotOrchestratorService {
   }
 }
 
-function errorFrame(code: string, message: string): AgentTurnFrame {
-  return { event: 'error', data: { code, message } };
+function errorFrame(
+  code: string,
+  message: string,
+  why?: WhyBlocked,
+): AgentTurnFrame {
+  return { event: 'error', data: { code, message, ...(why ? { why } : {}) } };
 }
 
 /**
@@ -1098,17 +1105,31 @@ export const ZERO_CREDITS_MESSAGE =
   'New changes to its instructions, rules, tone and knowledge wait to go live until you add ' +
   'credits.';
 
-/** The gate's own words: credits required, the plan's runs used up, the spend cap. */
-export function gateRefusal(error: unknown): { code: string; message: string } {
+/**
+ * The gate's own words: credits required, the plan's runs used up, the spend cap. FX17 F4
+ * (M12-18): a refusal for a limit keeps the gate's reason and words; only an empty balance is
+ * "out of credits".
+ */
+export function gateRefusal(error: unknown): {
+  code: string;
+  message: string;
+  why?: WhyBlocked;
+} {
   if (error instanceof HttpException) {
     const body = error.getResponse() as Record<string, any> | string;
     const message =
       typeof body === 'string' ? body : String(body?.message ?? error.message);
     const raw = typeof body === 'string' ? '' : String(body?.errorCode ?? '');
     if (raw === 'credits_required') {
+      const why = whyBlocked(
+        typeof body === 'string' ? null : (body?.why ?? body?.reason),
+      );
       return {
         code: ASSISTANT_COPILOT_ERROR_CODES.CREDITS_REQUIRED,
-        message: ZERO_CREDITS_MESSAGE,
+        message: needsCredits(why)
+          ? ZERO_CREDITS_MESSAGE
+          : WHY_BLOCKED_TEXT[why],
+        why,
       };
     }
     return {

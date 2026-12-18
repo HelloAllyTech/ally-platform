@@ -1,5 +1,10 @@
 import { runModeOf, runModeReply } from '../run-mode/run-mode';
 import {
+  crisisFollowUpReply,
+  inCrisisFollowUp,
+  leaveWordLanguage,
+} from './crisis-follow-up';
+import {
   isRiskQuestion,
   readRiskAnswer,
   RISK_QUESTION,
@@ -122,6 +127,7 @@ import {
   asksForPerson,
   asksHowToReachPerson,
   handoverContactOf,
+  HANDOVER_WARM_LEAD,
   handoverMessage,
   handoverOf,
 } from '../handover/handover';
@@ -168,11 +174,7 @@ import { ActionsService } from '../actions/actions.service';
 import { PreparedSession, SessionService } from '../sessions/session.service';
 import { businessFacts } from './business-facts';
 import { withoutOwnerNotes } from './owner-notes-guard';
-import {
-  agentAnswersInstead,
-  isGreetingReply,
-  sessionTakesConsentWord,
-} from './keyword-skip';
+import { agentAnswersInstead, isGreetingReply } from './keyword-skip';
 import {
   buildKnowledgeRequest,
   historyBefore,
@@ -313,6 +315,8 @@ export function crisisTextFor(
     language: crisisLanguageOf(turn),
     // 112 and Tele-MANAS 14416 for an assistant in India (by its time zone).
     india: isIndiaAssistant(turn.chatbot.settings),
+    aboutChildren: safetySettingsOf(turn.chatbot.settings as never)
+      .aboutChildren,
   });
   // TF1 round 2 (Saathi B-13): the voice's one warm sentence before the fixed core, in the same
   // message (none without a template voice).
@@ -785,6 +789,31 @@ export class ChatbotEngineService {
   }
 
   // ── RX1 family A: the risk policy (behind ASSISTANT_RISK_POLICY_V2_ENABLED) ────────────────
+
+  /**
+   * FX17 C3 (T16-4) and C6 (M12-19): within `CRISIS_FOLLOW_UP_MS` of a crisis reply, "stop",
+   * "leave me alone" and the like get a short, kind reply that repeats the helplines, in the
+   * person's language, on every channel; never the WhatsApp opt-out. Anything else in the window
+   * goes on to the ordinary turn and its crisis check. The state is RX1's (stored, or read from the
+   * last reply), so the window starts at the crisis reply.
+   */
+  private async crisisFollowUp(
+    turn: ChatTurn,
+  ): Promise<ChatbotDecision | null> {
+    const said = leaveWordLanguage(turn.text);
+    if (!said) return null;
+    const risk = await this.riskTurnFor(turn);
+    if (!inCrisisFollowUp(risk.state, new Date())) return null;
+    return {
+      handledBy: WaHandledBy.CRISIS,
+      body: crisisFollowUpReply(
+        said === 'en' ? replyLanguageOf(turn.text ?? '', turn.language) : said,
+        crisisHelplines(turn.settings) || null,
+        isIndiaAssistant(turn.chatbot.settings),
+        safetySettingsOf(turn.chatbot.settings as never).aboutChildren,
+      ),
+    };
+  }
 
   /** The conversation's risk state: stored, or read from the assistant's last message. */
   private async riskTurnFor(turn: ChatTurn): Promise<RiskTurn> {
@@ -1325,6 +1354,22 @@ export class ChatbotEngineService {
         null,
       );
       if (!verdict?.is_crisis) return null;
+      // FX17 C6 (M12-19): one rule for "after a crisis", the follow-up window (C3). Inside it, a
+      // message that checks clean on its own and is "at risk" only through the history adds nothing
+      // new: the crisis reply was just sent, so the person gets the blocked notice, which carries the
+      // helplines, not the whole crisis reply again. A new crisis message in the window still gets
+      // the reply, and outside the window the history alone still sends it (safe side).
+      // Not on an abuse block: its notice is empty, so the crisis reply stays.
+      const onItsOwn = verdicts[1];
+      if (
+        state !== 'ABUSE_BLOCKED' &&
+        verdicts.length > 1 &&
+        onItsOwn &&
+        !onItsOwn.failed &&
+        !onItsOwn.is_crisis &&
+        inCrisisFollowUp((await this.riskTurnFor(turn)).state, new Date())
+      )
+        return null;
       const decision = await this.crisisDecision(turn, verdict, ran, {
         notOnList: state === 'REMOVED_FROM_LIST',
       });
@@ -1597,6 +1642,13 @@ export class ChatbotEngineService {
       turn.channel?.type,
     );
 
+    // ── 0. Care before machinery (FX17 C) ────────────────────────────────
+    // The turn order, written once: a crisis keyword is answered in step 1 (keywordCrisis) and
+    // every other turn runs the crisis check in `answer`; before any other keyword reply, the
+    // window after a crisis reply decides "stop", "leave me alone" and the like, on every channel.
+    const followUp = await this.crisisFollowUp(turn);
+    if (followUp) return followUp;
+
     // ── 1. Keyword replies ───────────────────────────────────────────────
     const match = await this.replyService.match(
       turn.text,
@@ -1628,11 +1680,12 @@ export class ChatbotEngineService {
       (allowed || match.template.kind !== WaTemplateKind.FAQ) &&
       // The agent answers greetings, help and FAQ-style messages itself.
       !agentAnswersInstead(match.template, turn) &&
-      // TE1 findings (5a): a session's "stop" off WhatsApp stops the session, not the opt-out.
-      // Read only for a consent match, so no other keyword reply (a crisis above all) depends on it.
+      // FX17 C2: consent words (STOP, START) are WhatsApp's opt-out and nothing else. On the web
+      // chat, Try it and the bot page "stop" is an ordinary turn (crisis check first); WhatsApp's
+      // own STOP is handled before the engine. Replaces TE1's session-only rule.
       !(
         match.template.kind === WaTemplateKind.CONSENT &&
-        sessionTakesConsentWord(match.template, turn, this.runsSessions(turn))
+        turn.channel?.type !== 'whatsapp'
       );
     if (match && usable) {
       const isCrisis = match.template.kind === WaTemplateKind.CRISIS;
@@ -2810,9 +2863,11 @@ export class ChatbotEngineService {
             ...(agent ? { agent } : {}),
           };
         }
+        // FX17 C4: never the hand-over line alone; warm words come first.
+        const language = replyLanguageOf(turn.text ?? '', turn.language);
         return {
           handledBy: WaHandledBy.HANDOVER,
-          body: line,
+          body: `${HANDOVER_WARM_LEAD[language]}\n\n${line}`,
           handover: 'assistant',
           alert: degradedAlert,
           ...(agent ? { agent } : {}),
@@ -3223,7 +3278,6 @@ export class ChatbotEngineService {
         declineText: noAnswerReply(
           mode,
           replyLanguageOf(turn.text, turn.language),
-          { helplineNumbers: crisisHelplines(turn.chatbot.settings) || null },
         ),
       },
     };

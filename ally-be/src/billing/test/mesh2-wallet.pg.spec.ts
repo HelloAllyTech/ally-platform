@@ -189,6 +189,38 @@ describePg('MESH2: caps, own key and usage (Postgres)', () => {
     await crisisPastTheCap();
   });
 
+  it.each([
+    ['account', 'month'],
+    ['account', 'quarter'],
+    ['bot', 'month'],
+  ] as const)(
+    'a %s %s limit at or below what is already spent asks first (FX17 A4, T17-5)',
+    async (subject, period) => {
+      const id = subject === 'account' ? await account() : bot;
+      await spend(140_000);
+      await expect(
+        wallet.setCap(subject, id, period, 0.05, 1),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          errorCode: 'limit_below_spend',
+          details: expect.objectContaining({
+            belowSpend: true,
+            spentMicros: 140_000,
+            capMicros: 50_000,
+          }),
+        }),
+      });
+      // Nothing saved until the builder says yes.
+      expect((await turn()).verdict).toBeNull();
+      await wallet.setCap(subject, id, period, 0.05, 1, {
+        acceptBelowSpend: true,
+      });
+      expect((await turn()).verdict).not.toBeNull();
+      // Above the spend, no question.
+      await wallet.setCap(subject, id, period, 1, 1);
+    },
+  );
+
   it('a limit below one reply is refused', async () => {
     await expect(
       wallet.setCap('bot', bot, 'conversation', 0.01, 1),

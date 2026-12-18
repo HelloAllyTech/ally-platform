@@ -103,8 +103,12 @@ export const BuildScreen: React.FC<{
   const draft = useGetBotDraftQuery(draftId);
   const catalogue = useGetTemplateCatalogueQuery();
   const [welcomeAnswered, setWelcomeAnswered] = useState(false);
+  // FX17 B4: a bot started from the gallery runs the library template built on the card's use case;
+  // its welcome is the card's (`base`), with what the install made.
   const startedFrom = wc?.template
-    ? catalogue.data?.groups?.flatMap(g => g.templates).find(t => t.id === wc.template?.id)
+    ? catalogue.data?.groups
+        ?.flatMap(g => g.templates)
+        .find(t => t.id === (wc.template?.base ?? wc.template?.id))
     : undefined;
   const navigate = useNavigate();
   const [narration, setNarration] = useState<Narration[]>([]);
@@ -799,6 +803,7 @@ export const BuildScreen: React.FC<{
           startedFrom ? (
             <TemplateWelcome
               card={startedFrom}
+              made={wc?.template ?? undefined}
               onCustomise={
                 welcomeAnswered || !copilotOn
                   ? undefined

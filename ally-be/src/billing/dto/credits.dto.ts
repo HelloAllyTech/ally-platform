@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ConfirmFields } from 'src/common/confirmed-action/confirmed-action';
 import {
   Allow,
   IsBoolean,
@@ -80,7 +81,7 @@ export class TransferBudgetDto {
 }
 
 /** Ally admin: the cutover grant (dry run first). */
-export class CreditsCutoverDto {
+export class CreditsCutoverDto extends ConfirmFields {
   @ApiProperty({ default: true })
   @IsBoolean()
   dryRun!: boolean;

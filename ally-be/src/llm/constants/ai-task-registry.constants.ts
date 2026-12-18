@@ -5507,7 +5507,10 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'lacks cannot be written; no extra model call. ' +
       'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
       'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
-      'with no model call.',
+      'with no model call. FX17 F4: a refusal for a limit (account, bot, conversation) or a ' +
+      "stopped feed keeps the gate's reason (billing/util/why-blocked.ts) and its words instead, " +
+      'still with no model call. FX17 F1–F3 change only what the turn is told (a request typed ' +
+      'on an open card, the refusal reasons, recipe edits as patches); same call, same model.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-5.4-mini',

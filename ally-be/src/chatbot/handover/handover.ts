@@ -46,6 +46,12 @@ export interface HandoverSettings {
   emailAfterMinutes: number;
   /** The visitor sees "{first name} from {business}" (on) or "{business}" (off). */
   showFirstName: boolean;
+  /**
+   * FX17 C4 (T17-2): whether the owner said how soon the team replies. Without it and without
+   * hours, the visitor is never promised a time ("a few hours" was the default's, not the owner's).
+   * Set by `handoverOf`; absent means as before.
+   */
+  ownTiming?: boolean;
 }
 
 export const HANDOVER_DEFAULTS: HandoverSettings = {
@@ -68,12 +74,19 @@ export const HANDOVER_LIMITS = {
 export function handoverOf(settings: {
   handover?: Partial<HandoverSettings>;
 }): HandoverSettings {
-  return { ...HANDOVER_DEFAULTS, ...(settings.handover ?? {}) };
+  return {
+    ...HANDOVER_DEFAULTS,
+    ...(settings.handover ?? {}),
+    ownTiming: Boolean(settings.handover?.replyWithin?.trim()),
+  };
 }
 
 /** What the visitor and the team are told (copy §23, chunk 11a). */
 export const HANDOVER_COPY = {
   inHours: "I've asked the team to join. They usually reply within {hours}.",
+  // COPY: approved by Shehbaz 17 Dec (TEXTS-FX17 C4a): no hours and no time the owner gave.
+  inHoursSoon:
+    "I've asked the team to join. They'll reply as soon as they can.",
   outOfHours:
     "The team is away now. They'll reply when they're back at {time}.",
   autoHandBack:
@@ -85,6 +98,17 @@ export const HANDOVER_COPY = {
   whatsappWindowClosed:
     'WhatsApp only lets you reply within 24 hours of their last message. You can reply again when they next write.',
 } as const;
+
+/**
+ * FX17 C4 (T17-2): the hand-over is added to a reply, never a reply on its own. When the assistant
+ * handed over without writing anything, these warm words come first, in the person's language.
+ */
+// COPY: approved by Shehbaz 17 Dec (TEXTS-FX17 C4b); RX1 reviewer to confirm
+export const HANDOVER_WARM_LEAD: Record<HandoverLanguage, string> = {
+  en: 'Thank you for telling me. I am glad you wrote.',
+  hi: 'मुझे बताने के लिए शुक्रिया। अच्छा हुआ आपने लिखा।',
+  'hi-latn': 'Mujhe batane ke liye shukriya. Achha hua aapne likha.',
+};
 
 export function fill(
   text: string,
@@ -346,12 +370,16 @@ function handoverLine(
   language: HandoverLanguage,
 ): string {
   const state = openNow(settings.hours, now);
+  // FX17 C4: a time is promised only when the bot has hours or the owner named one.
+  const noPromise = !settings.hours && settings.ownTiming === false;
   if (language === 'en') {
+    if (state.open && noPromise) return HANDOVER_COPY.inHoursSoon;
     return state.open
       ? fill(HANDOVER_COPY.inHours, { hours: settings.replyWithin })
       : fill(HANDOVER_COPY.outOfHours, { time: state.back });
   }
   const copy = HANDOVER_COPY_IN[language];
+  if (state.open && noPromise) return copy.inHoursSoon;
   if (state.open) {
     const hours = copy.within[settings.replyWithin.trim().toLowerCase()];
     return hours ? fill(copy.inHours, { hours }) : copy.inHoursSoon;

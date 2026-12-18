@@ -163,6 +163,7 @@ export const useAssistantCopilotStream = (chatbotId: string, onTurnDone?: () => 
               message: event.data.message,
               retryable: RETRYABLE.has(event.data.code),
               code: event.data.code,
+              why: event.data.why,
             }),
           );
           return;

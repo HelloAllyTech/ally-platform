@@ -176,11 +176,22 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
     await say(shop, ['When do you open?', 'At nine.', 'And on Sunday?']);
     await say(drifted, ['Do you deliver?']);
 
-    const report = await service.run({ sample: 5, convert: true });
+    const rehearsed = await service.run({ sample: 5 });
+    // FX17 A: the run converts nothing; the matched bots are offered by name.
+    expect(rehearsed.converted).toBe(0);
+    expect(await recipeOf(shop)).toEqual({});
+    expect(new Set(rehearsed.convertible)).toEqual(new Set([shop, clinic]));
+    const done = await service.convertMatched(rehearsed.runId, {
+      chatbotIds: rehearsed.convertible,
+      confirm: 2,
+    });
+    expect(done.converted).toBe(2);
+    const report = done.report;
 
     expect(report.bots).toBe(3);
     expect(report.matched).toBe(2);
     expect(report.converted).toBe(2);
+    expect(report.convertible).toEqual([]);
     expect(report.held).toEqual([
       {
         chatbotId: drifted,
@@ -295,12 +306,12 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
       },
     };
     const id = await bot('Staffed', { recipe: safety });
-    const report = await service.run({
-      chatbotIds: [id],
-      sample: 0,
-      convert: true,
-    });
+    const report = await service.run({ chatbotIds: [id], sample: 0 });
     expect(report.matched).toBe(1);
+    await service.convertMatched(report.runId, {
+      chatbotIds: [id],
+      confirm: 1,
+    });
     const recipe = parseRecipe(await recipeOf(id));
     expect(recipe.safety?.['whatsapp-crisis-classify']?.model).toBe(
       'openai/gpt-5.4',
@@ -324,10 +335,12 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
 
   it('holds back a bot speaking a language the crisis suite has no cases for', async () => {
     const id = await bot('Kolkata', { languages: ['en', 'bn'] });
-    const report = await service.run({
-      chatbotIds: [id],
-      sample: 0,
-      convert: true,
+    const report = await service.run({ chatbotIds: [id], sample: 0 });
+    expect(report.convertible).toEqual([]);
+    await expect(
+      service.convertMatched(report.runId, { chatbotIds: [id], confirm: 1 }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'convert_not_matched' }),
     });
     expect(report.held).toEqual([
       {
@@ -340,7 +353,8 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
 
   it('rolls a bot back to before the recipe, and does nothing at all while switched off', async () => {
     const id = await bot('Shop');
-    await service.run({ chatbotIds: [id], sample: 0, convert: true });
+    const run = await service.run({ chatbotIds: [id], sample: 0 });
+    await service.convertMatched(run.runId, { chatbotIds: [id], confirm: 1 });
     expect(parseRecipe(await recipeOf(id)).converted).toBeTruthy();
     await service.rollback(id);
     expect(await recipeOf(id)).toEqual({});
@@ -350,5 +364,65 @@ describePg('MESH3 dress rehearsal (Postgres)', () => {
     await expect(service.plan()).rejects.toThrow();
     await expect(service.run()).rejects.toThrow();
     await expect(service.rollback(id)).rejects.toThrow();
+  });
+
+  it('converts only by name and count, within a day, and never a bot changed since (FX17 A)', async () => {
+    const a = await bot('A');
+    const b = await bot('B');
+    const report = await service.run({ chatbotIds: [a, b], sample: 0 });
+    expect(new Set(report.convertible)).toEqual(new Set([a, b]));
+    // No list, no conversion: "every bot" is for reads only.
+    await expect(
+      service.convertMatched(report.runId, { chatbotIds: [], confirm: 0 }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'convert_no_bots' }),
+    });
+    // The count must be repeated, and must be the number named.
+    await expect(
+      service.convertMatched(report.runId, { chatbotIds: [a, b] }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'confirm_required' }),
+    });
+    await expect(
+      service.convertMatched(report.runId, {
+        chatbotIds: [a, b],
+        confirm: 330,
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'confirm_mismatch' }),
+    });
+    // A bot that wasn't in the run.
+    const other = await bot('Other');
+    await expect(
+      service.convertMatched(report.runId, { chatbotIds: [other], confirm: 1 }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'convert_not_matched' }),
+    });
+    // A run older than a day.
+    const tomorrow = new Date(Date.now() + 25 * 60 * 60 * 1000);
+    await expect(
+      service.convertMatched(
+        report.runId,
+        { chatbotIds: [a], confirm: 1 },
+        tomorrow,
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'convert_run_too_old' }),
+    });
+    // A bot whose recipe moved since the run: its settings gate no longer holds.
+    await dataSource.query(
+      `UPDATE chatbots SET recipe = '{"v":1,"parts":{"knowledge":{"model":"openai/gpt-5.4"}}}' WHERE id = $1`,
+      [b],
+    );
+    const done = await service.convertMatched(report.runId, {
+      chatbotIds: [a, b],
+      confirm: 2,
+    });
+    expect(done.converted).toBe(1);
+    expect(done.skipped).toEqual([
+      { chatbotId: b, reason: 'changed_since_run' },
+    ]);
+    expect(parseRecipe(await recipeOf(a)).converted).toBeTruthy();
+    expect(parseRecipe(await recipeOf(b)).converted).toBeFalsy();
   });
 });

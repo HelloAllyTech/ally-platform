@@ -1,12 +1,15 @@
 import type { ReplyLanguage } from '../engine/reply-language';
-import { helpLine } from '../safety/crisis-copy';
 import type { NoAnswerMode } from '../safety/safety-settings';
 
 /**
  * The default reply when the assistant has no answer (stage 5, the no-answer setting), composed
  * from fixed parts by the chatbot's `noAnswerMode`: say it does not know, offer a person, or
- * both. The crisis information (R6: the builder's numbers first, then the findahelpline.com link)
- * is always the last line. Fixed texts in English, Hindi and Hindi in Latin script. Pure.
+ * both. Fixed texts in English, Hindi and Hindi in Latin script. Pure.
+ *
+ * FX17 C5 (T16-2): no crisis information of its own. "I don't know" carried the helpline footer on
+ * every no-answer, so a carer's "where can I get help for myself?" read as a self-harm reply. The
+ * footer follows the crisis check's verdict (`withUnsureCrisisInformation` on an unsure or upset
+ * turn, the crisis reply on a risk), never the reply's type.
  */
 
 // COPY: needs approval
@@ -35,7 +38,7 @@ const NO_PERSON: Record<ReplyLanguage, string> = {
 export function noAnswerReply(
   mode: NoAnswerMode,
   language: ReplyLanguage,
-  options: { helplineNumbers?: string | null; personAvailable?: boolean } = {},
+  options: { personAvailable?: boolean } = {},
 ): string {
   const person =
     options.personAvailable === false ? NO_PERSON[language] : PERSON[language];
@@ -45,5 +48,5 @@ export function noAnswerReply(
       : mode === 'offer_person'
         ? [person]
         : [UNKNOWN[language], person];
-  return [...parts, helpLine(language, options.helplineNumbers)].join(' ');
+  return parts.join(' ');
 }

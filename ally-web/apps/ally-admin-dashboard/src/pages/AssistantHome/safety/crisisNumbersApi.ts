@@ -16,6 +16,8 @@ export interface CrisisNumberView {
 
 export interface CrisisNumbersView {
   numbers: CrisisNumberView[];
+  /** FX17 B5: what every support box shows (ally-be `supportNumbers`); null: the general line. */
+  line: string | null;
   checkAgainAfterDays: number;
 }
 

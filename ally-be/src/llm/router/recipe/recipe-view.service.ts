@@ -17,6 +17,8 @@ import { recipeEnabled } from './recipe-switch';
 import {
   ModelSource,
   partPickReason,
+  partWaitsFor,
+  PartWaitsFor,
   PickReason,
   resolvePartModel,
 } from './recipe-resolve';
@@ -66,6 +68,11 @@ export interface PartAiView {
    * jobs is routed), or null. The picker shows the reason instead of greying out silently.
    */
   pickReason: PickReason | null;
+  /**
+   * FX17 D5: a model can be chosen and saved while the router is off; it takes effect once the
+   * router is on ("routing"). Null when it takes effect now.
+   */
+  waitsFor: PartWaitsFor | null;
   /** About this much a reply when this part leads (micros), and the date of the price. */
   costPerReplyMicros: number | null;
   pricedOn: string;
@@ -207,6 +214,7 @@ export class RecipeViewService {
         setting: recipe.parts[ref] ?? null,
         effective: eff,
         pickReason: has ? partPickReason(ref, state) : null,
+        waitsFor: has ? partWaitsFor(state) : null,
         costPerReplyMicros: has ? await price(eff.model) : null,
         pricedOn,
       };
@@ -236,6 +244,7 @@ export class RecipeViewService {
         setting: null,
         effective: { model: staff ?? ally, source: staff ? 'part' : 'ally' },
         pickReason: null,
+        waitsFor: null,
         costPerReplyMicros: null,
         pricedOn,
       });
@@ -258,11 +267,8 @@ export class RecipeViewService {
       models: await Promise.all(
         allowed.map(async (model) => {
           const cost = await price(model);
-          const reason: PickReason | null = !state.routerEnabled
-            ? 'router_off'
-            : cost === null
-              ? 'unpriced'
-              : null;
+          // FX17 D5: the router being off doesn't stop a choice (`waitsFor` on the part says so).
+          const reason: PickReason | null = cost === null ? 'unpriced' : null;
           return {
             model,
             costPerReplyMicros: cost,

@@ -7,6 +7,11 @@ import {
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
+import {
+  assertConfirmed,
+  ConfirmFields,
+  confirmPlan,
+} from 'src/common/confirmed-action/confirmed-action';
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
@@ -252,10 +257,31 @@ export class SafetyPackReleaseService implements OnModuleInit, OnModuleDestroy {
           currentVersion: live?.version ?? null,
           canRollBack: Boolean(live?.previousReleaseId),
           chatbots: chatbots.get(code.id) ?? 0,
+          // FX17 A: a rollback reaches every bot on the pack; the write repeats this.
+          confirmRollback: confirmPlan(
+            'safety-pack.rollback',
+            code.id,
+            chatbots.get(code.id) ?? 0,
+          ),
           releases,
         };
       }),
     };
+  }
+
+  /** FX17 A: how many bots a move of this pack reaches (the list's own count). */
+  private async botsOnPack(
+    m: { query: (sql: string, params?: unknown[]) => Promise<unknown> },
+    packId: string,
+  ): Promise<number> {
+    const [row] = rowsOf<{ n: string }>(
+      await m.query(
+        `SELECT count(*)::text AS n FROM chatbots
+          WHERE archived_at IS NULL AND safety_pack = $1`,
+        [packId],
+      ),
+    );
+    return Number(row?.n ?? 0);
   }
 
   /** One release with its full content and what it changes against the current release. */
@@ -269,6 +295,12 @@ export class SafetyPackReleaseService implements OnModuleInit, OnModuleDestroy {
       : code;
     return {
       ...this.view(row, currentRow?.id ?? null),
+      // FX17 A: releasing reaches every bot on the pack; the write repeats this count and token.
+      confirm: confirmPlan(
+        'safety-pack.release',
+        releaseId,
+        await this.botsOnPack(this.dataSource, row.pack_id),
+      ),
       content,
       currentContent: base,
       // GR1: the pack editor's rules (the code's when the release has none yet), and the shared
@@ -477,7 +509,11 @@ export class SafetyPackReleaseService implements OnModuleInit, OnModuleDestroy {
    * Release a tested draft: only when every supported language passed on this exact content.
    * No override. The pack's pointer moves to it, chatbots follow, owners are told once.
    */
-  async release(releaseId: string, userId: number | null) {
+  async release(
+    releaseId: string,
+    userId: number | null,
+    confirm?: ConfirmFields,
+  ) {
     const outcome = await this.dataSource.transaction(async (m) => {
       const row = await this.lockedRow(m, releaseId);
       const code = codeOf(row.pack_id);
@@ -494,6 +530,12 @@ export class SafetyPackReleaseService implements OnModuleInit, OnModuleDestroy {
           blockers,
         });
       }
+      assertConfirmed(
+        'safety-pack.release',
+        await this.botsOnPack(m, row.pack_id),
+        confirm,
+        releaseId,
+      );
       const pointer = await this.lockedPointer(m, row.pack_id);
       await m.query(
         `UPDATE safety_pack_releases
@@ -528,7 +570,12 @@ export class SafetyPackReleaseService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** One click, any curator: the pack goes back to the release before the current one. */
-  async rollback(packId: string, userId: number | null, note?: string | null) {
+  async rollback(
+    packId: string,
+    userId: number | null,
+    note?: string | null,
+    confirm?: ConfirmFields,
+  ) {
     const code = codeOf(packId);
     const outcome = await this.dataSource.transaction(async (m) => {
       const pointer = await this.lockedPointer(m, packId);
@@ -537,6 +584,12 @@ export class SafetyPackReleaseService implements OnModuleInit, OnModuleDestroy {
       if (!current.previous_release_id) throw this.nothingToRollBack();
       const previous = await this.lockedRow(m, current.previous_release_id);
       if (previous.status !== 'released') throw this.nothingToRollBack();
+      assertConfirmed(
+        'safety-pack.rollback',
+        await this.botsOnPack(m, packId),
+        confirm,
+        packId,
+      );
       await m.query(
         `UPDATE safety_pack_releases
             SET status = 'rolled_back', rolled_back_at = now(), rolled_back_by = $2,

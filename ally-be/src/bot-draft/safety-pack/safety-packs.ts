@@ -7,6 +7,7 @@ import {
 import { CareTopic, Industry, SafetyPackId } from '../enum/bot-draft.enum';
 import type { HumanContact } from '../../chatbot/safety/safety-terms';
 import { isFloodNow } from '../../chatbot/engine/emergency-keywords';
+import { CHILDLINE_STOP_NUMBER } from '../../chatbot/engine/crisis-helplines';
 import { livePack, packOverride } from './live-packs';
 import {
   BASE_RULES,
@@ -629,11 +630,20 @@ export function crisisReply(options: {
   language?: CrisisLanguage | string | null;
   /** The assistant is in India (`isIndiaAssistant`). */
   india?: boolean;
+  /** A good bot about children (`aboutChildren`): in India, Childline 1098 is named too. */
+  aboutChildren?: boolean;
 }): string {
   const language = curatedCrisis(options.language);
   const own = (options.own ?? '').trim();
-  const numbers = (options.helplineNumbers ?? '').trim();
   const india = Boolean(options.india);
+  // FX17 W4 (approved by Shehbaz 17 Dec; RX1 reviewer to confirm): a good bot about children in
+  // India names Childline 1098 before its own numbers, as its support box does (FX15 B-C16).
+  const numbers = [
+    india && options.aboutChildren ? CHILDLINE_STOP_NUMBER : '',
+    (options.helplineNumbers ?? '').trim(),
+  ]
+    .filter(Boolean)
+    .join(', ');
   if (own) {
     // The owner's own wording is theirs, in whatever language they wrote it; the crisis
     // information is locked, so it follows whenever the wording leaves the link out (in India,

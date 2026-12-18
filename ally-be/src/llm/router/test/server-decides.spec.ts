@@ -1,5 +1,10 @@
 import { PlatformSwitchesController } from '../recipe/platform-switches.controller';
-import { partPickReason, resolvePartModel } from '../recipe/recipe-resolve';
+import {
+  partPickReason,
+  partWaitsFor,
+  resolvePartModel,
+} from '../recipe/recipe-resolve';
+import { jobsForPart } from '../recipe/recipe.types';
 import { parseRecipe } from '../recipe/recipe.types';
 
 /**
@@ -31,11 +36,19 @@ describe('the server decides (MESH3-FX D)', () => {
 
   it('says why a part model can’t be chosen', () => {
     expect(
-      partPickReason('knowledge', { routerEnabled: false, jobsOn: new Set() }),
-    ).toBe('router_off');
-    expect(
       partPickReason('knowledge', { routerEnabled: true, jobsOn: new Set() }),
     ).toBe('not_routed');
+  });
+
+  it('FX17 D5: with the router off a part model is chosen and saved, and waits for routing', () => {
+    const off = {
+      routerEnabled: false,
+      jobsOn: new Set(jobsForPart('knowledge')),
+    };
+    // The router being off is never a reason it can't be chosen.
+    expect(partPickReason('knowledge', off)).toBeNull();
+    expect(partWaitsFor(off)).toBe('routing');
+    expect(partWaitsFor({ routerEnabled: true })).toBeNull();
   });
 
   it('reports the switches from the environment and the router state', async () => {

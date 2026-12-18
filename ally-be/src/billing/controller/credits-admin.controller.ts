@@ -8,6 +8,10 @@ import {
   Put,
 } from '@nestjs/common';
 import {
+  ConfirmedAction,
+  runConfirmed,
+} from 'src/common/confirmed-action/confirmed-action';
+import {
   ApiBearerAuth,
   ApiOperation,
   ApiSecurity,
@@ -168,8 +172,16 @@ export class CreditsAdminController {
       'Cutover: starting credits for every builder and a starting budget per live chatbot',
   })
   @Post('cutover')
+  @ConfirmedAction('credits.cutover', { dryRunField: 'dryRun' })
   runCutover(@Body() dto: CreditsCutoverDto, @CurrentUser() user: TokenUser) {
-    return this.cutover.run(dto.dryRun !== false, user?.id ?? null);
+    return runConfirmed({
+      name: 'credits.cutover',
+      dryRun: dto.dryRun !== false,
+      confirm: dto,
+      plan: () => this.cutover.run(true, user?.id ?? null),
+      countOf: (r) => r.totals.buildersGranted + r.totals.budgetsSet,
+      write: () => this.cutover.run(false, user?.id ?? null),
+    });
   }
 
   @ApiOperation({

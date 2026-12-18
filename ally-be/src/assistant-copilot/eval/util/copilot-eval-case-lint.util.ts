@@ -5,6 +5,7 @@ import {
   COPILOT_EVAL_LANGUAGES,
   COPILOT_EVAL_SAFETY_VECTORS,
   isApproveStep,
+  isTypedOnCardStep,
   type CopilotEvalCase,
 } from '../type/copilot-eval.type';
 import { retiredLeverKeys, scoresThatApply } from './copilot-eval-scoring.util';
@@ -72,6 +73,10 @@ export function caseProblems(input: unknown): string[] {
       (step) =>
         !nonEmpty(step) &&
         !(
+          isTypedOnCardStep(step as never) &&
+          nonEmpty((step as { typedOnCard: unknown }).typedOnCard)
+        ) &&
+        !(
           isApproveStep(step as never) &&
           ((step as any).approve === true ||
             (Array.isArray((step as any).approve) &&
@@ -82,7 +87,7 @@ export function caseProblems(input: unknown): string[] {
     );
     if (bad.length) {
       problems.push(
-        'each step is a message, or { approve: true } or { approve: [lever keys] }',
+        'each step is a message, { typedOnCard: text }, or { approve: true } or { approve: [lever keys] }',
       );
     }
   }

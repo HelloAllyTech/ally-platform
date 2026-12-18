@@ -18,6 +18,14 @@ export class SetAccountLimitDto {
   @ValidateIf((_, value) => value !== null)
   @IsNumber()
   usd!: number | null;
+
+  @ApiPropertyOptional({
+    description:
+      'FX17 A4: the builder saw that this limit is at or below what is already spent, and said yes',
+  })
+  @IsOptional()
+  @IsBoolean()
+  acceptBelowSpend?: boolean;
 }
 
 /** MESH2: a bot's limits; a field left out stays, null clears it. */
@@ -33,6 +41,14 @@ export class SetBotLimitsDto {
   @ValidateIf((_, value) => value !== null)
   @IsNumber()
   conversationUsd?: number | null;
+
+  @ApiPropertyOptional({
+    description:
+      'FX17 A4: the builder saw that the monthly limit is at or below this month’s spend, and said yes',
+  })
+  @IsOptional()
+  @IsBoolean()
+  acceptBelowSpend?: boolean;
 }
 
 /** MESH2: a bot's privacy level and model choice. */

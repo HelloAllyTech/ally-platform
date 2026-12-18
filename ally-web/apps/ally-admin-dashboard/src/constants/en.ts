@@ -6726,6 +6726,10 @@ export const en = {
     creditsOut: {
       line: "You're out of credits.",
       action: "Add credits",
+      // FX17 F4: an account limit is changed in Credits. CL-12: a later turn worked.
+      // COPY: approved by Shehbaz 17 Dec (TEXTS-FX17 F11–F12)
+      raiseLimit: "Change the limit",
+      resolved: "Sorted since.",
     },
     // Good Bots phase 3: a common mistake, as a Heads-up card [FP-1301].
     // COPY: needs approval

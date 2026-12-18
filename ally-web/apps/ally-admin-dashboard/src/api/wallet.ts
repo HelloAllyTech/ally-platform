@@ -139,7 +139,7 @@ export const walletApi = baseAPI.injectEndpoints({
     }),
     setAccountLimit: builder.mutation<
       AccountLimits,
-      { period: "month" | "quarter"; usd: number | null }
+      { period: "month" | "quarter"; usd: number | null; acceptBelowSpend?: boolean }
     >({
       query: body => ({ url: C().LIMITS, method: HttpMethod.PUT, body }),
       invalidatesTags: [WALLET],
@@ -154,7 +154,12 @@ export const walletApi = baseAPI.injectEndpoints({
     }),
     setBotLimits: builder.mutation<
       BotLimits,
-      { id: string; monthUsd?: number | null; conversationUsd?: number | null }
+      {
+        id: string;
+        monthUsd?: number | null;
+        conversationUsd?: number | null;
+        acceptBelowSpend?: boolean;
+      }
     >({
       query: ({ id, ...body }) => ({ url: C().BOT_LIMITS(id), method: HttpMethod.PUT, body }),
       invalidatesTags: (_r, _e, { id }) => [aiCostsTag(id), WALLET],

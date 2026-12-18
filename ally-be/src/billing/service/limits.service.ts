@@ -1,4 +1,3 @@
-import { OWNER_WALLET_MESSAGES } from '../constants/wallet.copy';
 import {
   HttpException,
   HttpStatus,
@@ -11,7 +10,7 @@ import { UsageChannel, UsageKind } from '../enum/billing.enum';
 import { randomUUID } from 'crypto';
 import { CREDITS, runEstimateMicros } from '../constants/credits.constants';
 import { EndPersonService } from './end-person.service';
-import { OWNER_CREDITS_MESSAGES, creditPauseKind } from '../util/credit-pause';
+import { WHY_BLOCKED_TEXT, whyBlocked } from '../util/why-blocked';
 import {
   CreditBlockReason,
   LedgerService,
@@ -372,10 +371,9 @@ export class LimitsService {
       {
         errorCode: 'credits_required',
         reason,
-        // Never "out of credits" for a reason that isn't (a stopped feed, no billing account).
-        message:
-          OWNER_WALLET_MESSAGES[reason] ??
-          OWNER_CREDITS_MESSAGES[creditPauseKind(reason)],
+        // FX17 F4: one "why blocked" for every owner screen; never "out of credits" for a limit.
+        why: whyBlocked(reason),
+        message: WHY_BLOCKED_TEXT[whyBlocked(reason)],
       },
       HttpStatus.PAYMENT_REQUIRED,
     );

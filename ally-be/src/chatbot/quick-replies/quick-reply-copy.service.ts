@@ -1,4 +1,8 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  assertConfirmed,
+  ConfirmFields,
+} from 'src/common/confirmed-action/confirmed-action';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { LoggerService } from '../../logger/logger.service';
@@ -132,6 +136,7 @@ export class QuickReplyCopyService {
     globalId: string,
     change: { responseText?: string; patterns?: string[]; name?: string },
     userId: number | null,
+    confirm?: ConfirmFields,
   ): Promise<QuickReplyPushResult> {
     const [global] = (await this.dataSource.query(
       `SELECT id, name FROM wa_keyword_templates WHERE id = $1 AND chatbot_id IS NULL AND archived_at IS NULL`,
@@ -161,6 +166,13 @@ export class QuickReplyCopyService {
       noticesQueued: 0,
     };
     if (!sets.length) return result;
+    // FX17 A: a push reaches every bot holding a locked copy; the caller repeats that number.
+    const [reach] = (await this.dataSource.query(
+      `SELECT count(DISTINCT chatbot_id)::int AS n FROM wa_keyword_templates
+        WHERE overrides_template_id = $1 AND locked = true AND archived_at IS NULL`,
+      [globalId],
+    )) as { n: number }[];
+    assertConfirmed('quick-reply.push', Number(reach?.n ?? 0), confirm);
     let chatbotIds: string[] = [];
     await this.dataSource.transaction(async (m) => {
       await m.query(

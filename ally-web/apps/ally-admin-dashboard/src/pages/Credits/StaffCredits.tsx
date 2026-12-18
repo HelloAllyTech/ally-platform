@@ -8,6 +8,7 @@ import {
   useTransferChatbotBudgetMutation,
 } from "@api";
 import type { CreditAccountRow, CutoverReport } from "@api";
+import { useConfirm } from "@components/confirm-dialog";
 
 import { CREDIT_TOOLS_COPY as T, STAFF_CREDITS_COPY as C } from "./copy";
 import { AccountStatusCard, RenewalCard, ReverseGrantAction } from "./CreditTools";
@@ -277,17 +278,34 @@ export const CutoverCard: React.FC = () => {
   const [report, setReport] = useState<CutoverReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const t = C.cutover;
+  const { confirm, dialog } = useConfirm();
   const go = async (dryRun: boolean) => {
-    if (!dryRun && !window.confirm(t.confirm)) return;
+    // FX17 A: the real run repeats the dry run's count and token, after the shared dialog.
+    const plan = report?.dryRun ? report.confirm : undefined;
+    if (!dryRun) {
+      if (!plan || !report) return;
+      const ok = await confirm({
+        title: t.run,
+        consequence: `${t.confirm} ${t.report.builders}: ${report.totals.buildersGranted} · ${t.report.budgets}: ${report.totals.budgetsSet}.`,
+        confirmLabel: t.run,
+        irreversible: true,
+      });
+      if (!ok) return;
+    }
     setError(null);
     try {
-      setReport(await run({ dryRun }).unwrap());
+      setReport(
+        await run(
+          dryRun ? { dryRun } : { dryRun, confirm: plan!.count, confirmToken: plan!.token },
+        ).unwrap(),
+      );
     } catch (e) {
       setError(errorText(e, t.failed));
     }
   };
   return (
     <Card title={t.title} testId="staff-cutover">
+      {dialog}
       <p className="text-sm">{t.body}</p>
       <div className="flex gap-3">
         <button type="button" className={buttonClass} disabled={isLoading} onClick={() => go(true)}>
@@ -296,7 +314,7 @@ export const CutoverCard: React.FC = () => {
         <button
           type="button"
           className={buttonClass}
-          disabled={isLoading || !report?.dryRun}
+          disabled={isLoading || !report?.dryRun || !report.confirm}
           onClick={() => go(false)}
         >
           {t.run}
