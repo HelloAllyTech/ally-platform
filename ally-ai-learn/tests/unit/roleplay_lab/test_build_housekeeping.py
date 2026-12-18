@@ -607,3 +607,20 @@ def test_a_pass_on_an_earlier_version_is_not_counted(tmp_path, monkeypatch):
     tests = builds._tests(builds.Build("b1", "R", "a@b", "1", "/w"), {"package": "x"})
     assert (tests["passed"], tests["earlier"], tests["total"]) == (1, 1, 3)
     assert [c["id"] for c in tests["failing"]] == ["T3"]
+
+
+def test_an_aborted_build_is_not_started_again_after_a_restart(tmp_path, monkeypatch):
+    """D13 was aborted, then came back 37 minutes later when its builder
+    restarted: abort left it marked working."""
+    monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDS_DIR", str(tmp_path))
+    monkeypatch.setattr(builds, "_api", lambda build, method, path, **kw: None)
+    sent = []
+    monkeypatch.setattr(
+        builds, "_prompt", lambda build, text, person: sent.append(build.id)
+    )
+    monkeypatch.setattr(builds, "working", lambda exclude="": [])
+    builds.abort(_build(working=True))
+    assert builds.get("b1").working is False
+    monkeypatch.setattr(builds, "_peek", lambda build: None)  # the restart
+    assert builds.look_after(builds.get("b1")) is None
+    assert sent == []

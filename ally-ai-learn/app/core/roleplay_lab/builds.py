@@ -736,7 +736,13 @@ def _prompt(build: Build, text: str, person: str) -> None:
 
 
 def abort(build: Build) -> None:
+    """Stop what the agent is doing. It is no longer working, so a restart of
+    the service does not start it again (D13, aborted, came back 37 minutes
+    later when its builder restarted)."""
     _api(build, "POST", f"/session/{build.session_id}/abort")
+    if build.working:
+        build.working = False
+        _update(build)
 
 
 def stop(build: Build) -> None:
