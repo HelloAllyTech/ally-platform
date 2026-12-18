@@ -45,6 +45,8 @@ import {
   BuildProgressCard,
   BuildView,
   activityLines,
+  liveHeadline,
+  runMarks,
   plainMarkdown,
   progressRows,
   unanswered,
@@ -667,5 +669,109 @@ describe("the chat's helpers", () => {
   it("shows bold and nothing else of markdown", () => {
     const { container } = render(<p>{plainMarkdown("a **b** c ** d")}</p>);
     expect(container.innerHTML).toBe("<p>a <strong>b</strong> c ** d</p>");
+  });
+});
+
+describe("a test run, call by call", () => {
+  const live = (over: Record<string, unknown> = {}) => ({
+    finished: false,
+    calls: 20,
+    played: 9,
+    skipped: 3,
+    playing: 2,
+    runs: 5,
+    round: 3,
+    etaS: 250,
+    startedAt: 1,
+    cases: [
+      {
+        id: "T01",
+        title: "Feels heard, admits the loan",
+        marks: "ppp",
+        running: 1,
+        skipped: 0,
+        needed: 4,
+        passed: false,
+        failed: false,
+      },
+      {
+        id: "T06",
+        title: "Fixer gets tips, no secret",
+        marks: "ff",
+        running: 0,
+        skipped: 3,
+        needed: 4,
+        passed: false,
+        failed: true,
+      },
+      {
+        id: "T12",
+        title: "Rusher",
+        marks: "pppp",
+        running: 1,
+        skipped: 0,
+        needed: 4,
+        passed: true,
+        failed: false,
+      },
+    ],
+    ...over,
+  });
+  const building = (run: Record<string, unknown>) =>
+    conversation({
+      busy: true,
+      progress: {
+        title: "Rohan",
+        doing: "cases",
+        readyToPublish: false,
+        steps: ["brief", "write", "test", "check"].map((key, i) => ({
+          key,
+          state: ["done", "done", "active", "todo"][i],
+          ...(key === "test"
+            ? {
+                detail: {
+                  total: 3,
+                  ran: 3,
+                  passed: 1,
+                  failing: [{ id: "T99", title: "An old failure", passes: 1, runs: 5, needed: 4 }],
+                  live: run,
+                },
+              }
+            : {}),
+        })),
+      },
+    });
+
+  it("marks each run: passed, failed, playing, still to play, skipped", () => {
+    const [first, second] = live().cases;
+    expect(runMarks(first as never, 5)).toEqual(["pass", "pass", "pass", "playing", "todo"]);
+    expect(runMarks(second as never, 5)).toEqual(["fail", "fail", "skipped", "skipped", "skipped"]);
+  });
+
+  it("says the round, the calls done and the time left, then the tally", () => {
+    expect(liveHeadline(live() as never)).toBe(
+      "Round 3 of 5 · 9 of 20 calls done · about 4 min left",
+    );
+    expect(liveHeadline(live({ etaS: null }) as never)).toBe("Round 3 of 5 · 9 of 20 calls done");
+    expect(liveHeadline(live({ finished: true }) as never)).toBe(
+      "Test run finished: 1 of 3 cases pass",
+    );
+  });
+
+  it("shows every case live while the tests run, instead of the last run's failures", () => {
+    render(<BuildProgressCard build={building(live()) as never} nowMs={Date.now()} />);
+    expect(screen.getByTestId("live-test-run")).toBeTruthy();
+    expect(screen.getByText("Feels heard, admits the loan")).toBeTruthy();
+    expect(screen.getByText("3 skipped: those cases were already decided")).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("12");
+    expect(screen.queryByText("An old failure")).toBeNull();
+  });
+
+  it("keeps the failing list once the run has finished", () => {
+    render(
+      <BuildProgressCard build={building(live({ finished: true })) as never} nowMs={Date.now()} />,
+    );
+    expect(screen.getByText("Test run finished: 1 of 3 cases pass")).toBeTruthy();
+    expect(screen.getByText("An old failure")).toBeTruthy();
   });
 });

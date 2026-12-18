@@ -29,7 +29,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
+import os
 import sys
+import time
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Type
 
 from app.core.logger import get_logger
@@ -58,20 +62,35 @@ async def run_rounds(
     judge_model: str = runner.JUDGE_MODEL,
     concurrent: int = runner.CONCURRENT,
     play: Optional[Dict[str, Callable[..., Any]]] = None,
+    report: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> List[Dict[str, Any]]:
     """Each case's result, as the case runner writes it, with fewer runs
-    played for the cases that fail."""
+    played for the cases that fail. ``report`` gets the run's live state
+    (:func:`live_state`) each time a run starts or ends."""
     limit = asyncio.Semaphore(concurrent)
     done: Dict[str, List[runner.RunResult]] = {c.id: [] for c in cases}
     skipped: Dict[str, int] = {c.id: 0 for c in cases}
+    running: Dict[str, int] = {c.id: 0 for c in cases}
     plays = play or {"played": runner.run_played, "scripted": runner.run_scripted}
+    started = time.time()
+
+    def tell(finished: bool = False) -> None:
+        if report is None:
+            return
+        try:
+            report(live_state(cases, done, skipped, running, runs, started, finished))
+        except Exception:  # noqa: BLE001 - progress never stops a run
+            logger.exception("[ROLEPLAY_LAB] could not write case progress")
 
     async def one(case: Case) -> None:
         async with limit:
             # Decided while it waited for a slot: do not play it.
             if _hopeless(case, done[case.id], runs):
                 skipped[case.id] += 1
+                tell()
                 return
+            running[case.id] += 1
+            tell()
             how = plays["played" if case.player else "scripted"]
             try:
                 result = await asyncio.wait_for(
@@ -91,16 +110,75 @@ async def run_rounds(
             except Exception as error:  # noqa: BLE001 - a broken run fails
                 logger.exception("[ROLEPLAY_LAB] case %s broke", case.id)
                 result = runner.RunResult([f"the run broke: {error!r}"[:300]])
+            running[case.id] -= 1
             done[case.id].append(result)
+            tell()
 
+    tell()
     # Round by round: every case's first run is queued before any second run.
     await asyncio.gather(*(one(c) for _ in range(runs) for c in cases))
+    tell(finished=True)
     found = []
     for case in cases:
         entry = runner.case_result(case, done[case.id])
         entry["stoppedEarly"] = skipped[case.id]
         found.append(entry)
     return found
+
+
+def live_state(
+    cases: Sequence[Case],
+    done: Dict[str, List[runner.RunResult]],
+    skipped: Dict[str, int],
+    running: Dict[str, int],
+    runs: int,
+    started: float,
+    finished: bool = False,
+) -> Dict[str, Any]:
+    """A run in progress, for the Build tab: each case's runs so far as
+    "p"/"f" marks, how many are playing and how many were skipped, and the
+    totals. Times are seconds since the epoch."""
+    rows = []
+    for case in cases:
+        marks = "".join("p" if r.passed else "f" for r in done[case.id])
+        rows.append(
+            {
+                "id": case.id,
+                "title": getattr(case, "title", None),
+                "marks": marks,
+                "running": running[case.id],
+                "skipped": skipped[case.id],
+                "needed": case.needed,
+                "passed": marks.count("p") >= case.needed,
+                "failed": _hopeless(case, done[case.id], runs),
+            }
+        )
+    calls = runs * len(cases)
+    played = sum(len(r["marks"]) for r in rows)
+    return {
+        "startedAt": started,
+        "updatedAt": time.time(),
+        "finished": finished,
+        "runs": runs,
+        "calls": calls,
+        "played": played,
+        "skipped": sum(skipped.values()),
+        "playing": sum(running.values()),
+        "cases": rows,
+    }
+
+
+#: Where a run in progress is written, in the service folder the builder's
+#: agent runs in, for the Build tab to show (never part of a roleplay).
+PROGRESS_FILE = ".lab_case_progress.json"
+
+
+def write_progress(state: Dict[str, Any], path: Optional[Path] = None) -> None:
+    """Write the live state whole, so a reader never sees half a file."""
+    path = path or Path(PROGRESS_FILE)
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    os.replace(temp, path)
 
 
 def _pooled(
@@ -221,7 +299,11 @@ async def _cli(args: argparse.Namespace) -> int:
             + ". Every case runs again once these all pass."
         )
     results = await run_rounds(
-        roleplay_cls, chosen, judge_model=args.judge_model, concurrent=args.concurrent
+        roleplay_cls,
+        chosen,
+        judge_model=args.judge_model,
+        concurrent=args.concurrent,
+        report=write_progress,
     )
     if how == "some":
         data = merge(

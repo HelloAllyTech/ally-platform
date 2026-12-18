@@ -2,6 +2,7 @@
 case plays every run, and --case results are kept (pooled for unchanged code)."""
 
 import asyncio
+import json
 from types import SimpleNamespace
 
 from app.core.roleplay_lab import case_rounds
@@ -132,3 +133,46 @@ def test_a_removed_case_loses_its_result():
         None, previous, [_case("T1")], [_entry("T1", 5, 5)], "j", current="f2"
     )
     assert [r["id"] for r in merged["cases"]] == ["T1"]
+
+
+def test_the_run_reports_each_call_as_it_finishes():
+    plays, _ = _play({"T1": [True] * 5, "T2": [False, False, True, True, True]})
+    seen = []
+    asyncio.run(
+        case_rounds.run_rounds(
+            None,
+            [_case("T1"), _case("T2")],
+            concurrent=1,
+            play=plays,
+            report=lambda state: seen.append(state),
+        )
+    )
+    assert seen[0]["played"] == 0 and seen[0]["calls"] == 10
+    last = seen[-1]
+    assert last["finished"] is True and last["played"] == 7 and last["skipped"] == 3
+    rows = {r["id"]: r for r in last["cases"]}
+    assert rows["T1"]["marks"] == "ppppp" and rows["T1"]["passed"] is True
+    assert rows["T2"]["marks"] == "ff" and rows["T2"]["failed"] is True
+    # It said so while running, not only at the end.
+    assert any(s["playing"] for s in seen)
+
+
+def test_a_progress_report_that_fails_never_stops_the_run():
+    plays, played = _play({"T1": [True] * 5})
+
+    def broken(state):
+        raise OSError("disk full")
+
+    found = asyncio.run(
+        case_rounds.run_rounds(
+            None, [_case("T1")], concurrent=1, play=plays, report=broken
+        )
+    )
+    assert found[0]["passed"] is True
+
+
+def test_progress_is_written_whole(tmp_path):
+    path = tmp_path / "p.json"
+    case_rounds.write_progress({"played": 3}, path)
+    assert json.loads(path.read_text()) == {"played": 3}
+    assert not path.with_name("p.json.tmp").exists()

@@ -1506,6 +1506,53 @@ def _activity(
     return {"now": now, "cases": named, "sinceMs": raw["sinceMs"], "stuck": stuck}
 
 
+#: A finished run stays on the Build tab this long, so its tally is seen.
+LIVE_KEEP_S = 5 * 60
+#: A run that has not written for this long died with its process: not shown.
+LIVE_STALE_S = 20 * 60
+
+
+def live_tests(
+    build: Build, titles: Dict[str, str], now: Optional[float] = None
+) -> Optional[Dict[str, Any]]:
+    """The test run in progress (or just finished), as case_rounds writes it,
+    with each case's title and how long the run has left: so the person sees
+    calls finish one by one instead of eight quiet minutes."""
+    path = _app_dir(build) / ".lab_case_progress.json"
+    try:
+        state = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    now = now or time.time()
+    age = now - float(state.get("updatedAt") or 0)
+    if age > (LIVE_KEEP_S if state.get("finished") else LIVE_STALE_S):
+        return None
+    cases = state.get("cases") or []
+    for case in cases:
+        case["title"] = titles.get(case.get("id") or "") or case.get("title")
+    calls = int(state.get("calls") or 0)
+    played = int(state.get("played") or 0)
+    left = max(0, calls - played - int(state.get("skipped") or 0))
+    elapsed = max(
+        1.0, float(state.get("updatedAt") or now) - float(state.get("startedAt") or now)
+    )
+    # From this run's own pace; none until a few calls have finished.
+    eta = round(left * elapsed / played) if played >= 3 and left else None
+    marks = [len(c.get("marks") or "") for c in cases if not c.get("failed")]
+    return {
+        "finished": bool(state.get("finished")),
+        "calls": calls,
+        "played": played,
+        "skipped": int(state.get("skipped") or 0),
+        "playing": int(state.get("playing") or 0),
+        "runs": int(state.get("runs") or 0),
+        "round": min(min(marks) + 1, int(state.get("runs") or 1)) if marks else None,
+        "etaS": eta,
+        "startedAt": state.get("startedAt"),
+        "cases": cases,
+    }
+
+
 def progress(
     build: Build, convo: Dict[str, Any], found: Optional[Dict[str, str]]
 ) -> Dict[str, Any]:
@@ -1553,6 +1600,9 @@ def progress(
         else:
             step["state"] = "active" if busy else "waiting"
     steps[2]["detail"] = {k: v for k, v in tests.items() if k != "titles"}
+    live = live_tests(build, tests.get("titles") or {})
+    if live:
+        steps[2]["detail"]["live"] = live
     for step in steps:
         del step["done"]
     return {

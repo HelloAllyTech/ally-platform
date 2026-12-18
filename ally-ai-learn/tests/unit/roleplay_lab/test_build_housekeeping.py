@@ -2,6 +2,7 @@
 in circles on one failing situation is stopped and must ask what to change, and
 an agent cut off by a restart of the service is started again on its own."""
 
+import json
 import time
 
 import httpx
@@ -356,3 +357,43 @@ def test_work_minutes_count_the_agents_replies_only():
         },
     ]
     assert builds.work_minutes(messages) == 15
+
+
+def _live(tmp_path, **over):
+    state = {
+        "startedAt": 1000.0,
+        "updatedAt": 1100.0,
+        "finished": False,
+        "runs": 5,
+        "calls": 20,
+        "played": 10,
+        "skipped": 2,
+        "playing": 3,
+        "cases": [
+            {"id": "LAB-021-T01", "marks": "ppp", "failed": False},
+            {"id": "LAB-021-T02", "marks": "ff", "failed": True},
+        ],
+    }
+    state.update(over)
+    app = tmp_path / "ally-ai-learn"
+    app.mkdir(exist_ok=True)
+    (app / ".lab_case_progress.json").write_text(json.dumps(state))
+    return builds.Build("b1", "t", "me", "1", str(tmp_path))
+
+
+def test_a_test_run_in_progress_is_shown_with_its_time_left(tmp_path):
+    build = _live(tmp_path)
+    live = builds.live_tests(build, {"LAB-021-T01": "Feels heard"}, now=1110.0)
+    assert live["played"] == 10 and live["playing"] == 3 and live["round"] == 4
+    # 8 calls left at 10 s a call.
+    assert live["etaS"] == 80
+    assert live["cases"][0]["title"] == "Feels heard"
+
+
+def test_an_old_or_dead_run_is_not_shown(tmp_path):
+    finished = _live(tmp_path, finished=True)
+    assert builds.live_tests(finished, {}, now=1100.0 + 60) is not None
+    assert builds.live_tests(finished, {}, now=1100.0 + builds.LIVE_KEEP_S + 1) is None
+    dead = _live(tmp_path)
+    assert builds.live_tests(dead, {}, now=1100.0 + builds.LIVE_STALE_S + 1) is None
+    assert builds.live_tests(builds.Build("b2", "t", "me", "1", "/nowhere"), {}) is None

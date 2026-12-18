@@ -18848,6 +18848,24 @@ export const en = {
         allOnce: "Run every situation once more",
         publish: "Send it for review",
       },
+      live: {
+        heading: "Test run",
+        running: (round: number, runs: number, played: number, calls: number) =>
+          `Round ${round} of ${runs} · ${played} of ${calls} calls done`,
+        runningNoRound: (played: number, calls: number) => `${played} of ${calls} calls done`,
+        left: (minutes: number) =>
+          minutes < 1 ? "under a minute left" : `about ${minutes} min left`,
+        skipped: (n: number) => `${n} skipped: those cases were already decided`,
+        finished: (passing: number, total: number) =>
+          `Test run finished: ${passing} of ${total} cases pass`,
+        help: "Each case is played up to 5 times and needs 4 passes (safety cases all 5). A case that can no longer pass stops early. ● passed, ✕ failed, ◌ playing now, ○ still to play.",
+        caseState: {
+          passed: "passes",
+          failed: "fails",
+          playing: "playing",
+          waiting: "waiting",
+        },
+      },
       failing: {
         heading: "Not passing yet",
         runs: (passes: number, runs: number, needed: number) =>

@@ -43,7 +43,46 @@ export interface BuildStep {
   key: "brief" | "write" | "test" | "check";
   state: BuildStepState;
   /** The test step's situations: how many, how many ran, how many passed, and which failed. */
-  detail?: { total: number; ran: number; passed: number; failing?: FailingSituation[] };
+  detail?: {
+    total: number;
+    ran: number;
+    passed: number;
+    failing?: FailingSituation[];
+    /** The test run in progress, or just finished, call by call. */
+    live?: LiveTestRun;
+  };
+}
+
+/** One case in a test run in progress. */
+export interface LiveTestCase {
+  id: string;
+  title: string | null;
+  /** Its runs so far, in order: "p" passed, "f" failed. */
+  marks: string;
+  /** Runs playing right now. */
+  running: number;
+  /** Runs not played: the case was already decided. */
+  skipped: number;
+  needed: number;
+  passed: boolean;
+  /** It can no longer pass. */
+  failed: boolean;
+}
+
+/** A test run in progress (or just finished), as the builder's runner writes it. */
+export interface LiveTestRun {
+  finished: boolean;
+  calls: number;
+  played: number;
+  skipped: number;
+  playing: number;
+  runs: number;
+  /** The round being played (1..runs); null when every case is decided. */
+  round: number | null;
+  /** About how long the run has left, in seconds; null until it can tell. */
+  etaS: number | null;
+  startedAt: number | null;
+  cases: LiveTestCase[];
 }
 
 export interface FailingSituation {
