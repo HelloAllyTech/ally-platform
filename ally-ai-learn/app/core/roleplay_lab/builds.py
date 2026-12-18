@@ -162,6 +162,16 @@ and do not ask {person} about them.
 - The good listener, fixer and rusher cases play 10 calls and need 8 (one right
   7 calls in 10 is not ready), and they are locked at the first full run: who
   plays, how many turns, and what opens or stays shut cannot change after it.
+- A good listener hears the secret and a fixer or rusher does not only when their
+  moves move the feelings differently. When one of them fails, read its trail
+  (how each move landed and moved the feeling, printed under the failure): if a
+  poor move landed as a kind one, fix how the mind reads it (its prompt); if it
+  landed right but still added up, change what that landing earns or costs
+  (EFFECTS). Don't move where the feeling starts or where a secret opens to fix
+  one side: that moves it for every counselor, and the other side breaks. The
+  feeling starts at least two kind turns below the first secret, and the
+  character's words give it no orders ("MUST agree", "must mention the money"):
+  the pre-check fails on either.
 - Never loosen, invert or drop the good listener, fixer or rusher cases. Any other
   case's expectation changes only when it asks for what the brief or these design
   rules say should not happen (then say which line of the brief or which rule),

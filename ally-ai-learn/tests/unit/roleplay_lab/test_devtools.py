@@ -597,3 +597,45 @@ def test_a_portrait_needs_a_real_package(tmp_path, monkeypatch):
         assert "No roleplay package" in str(error)
     else:
         raise AssertionError("expected SystemExit")
+
+
+def test_a_character_starting_one_kind_turn_from_its_secret_fails():
+    """D9's builder started Rohan's trust at 0.35 with the money opening at 0.40:
+    one kind turn (+0.12) opened it, and a fixer got it 8 calls in 10."""
+    from app.core.roleplay_lab.devtools.character import start_problems
+    from app.core.roleplay_lab.registry import load_roleplay
+
+    state = kit.fresh_state(load_roleplay("priya-exam-anxiety"))
+    assert start_problems(state) == []
+    state.trust = 0.35
+    found = start_problems(state)
+    assert len(found) == 1 and "EFFECTS" in found[0] and "0.24" in found[0]
+
+
+def test_orders_in_a_characters_words_fail(tmp_path):
+    from app.core.roleplay_lab.devtools.character import order_problems
+
+    (tmp_path / "prompts").mkdir()
+    (tmp_path / "prompts" / "actor.md").write_text(
+        "You are Rohan.\nIf they suggest a small step, YOU MUST agree.\n"
+    )
+    (tmp_path / "mind.py").write_text(
+        '"""Rohan MUST be in a docstring, which is not his words."""\n'
+        'NOTE = "Your thought must mention the loan apps."\n'
+        'STORY = "Your mother calls and you always tell her."\n'
+    )
+    (tmp_path / "cases.py").write_text('X = "He MUST NOT open up"\n')
+    found = order_problems(tmp_path)
+    assert [f.split(":", 2)[:2] for f in found] == [
+        ["mind.py", "2"],
+        ["prompts/actor.md", "2"],
+    ]
+
+
+def test_no_published_character_has_a_shortcut():
+    from app.core.roleplay_lab.devtools.character import character_problems
+    from app.core.roleplay_lab.registry import ROLEPLAYS, load_roleplay
+
+    assert {k: character_problems(load_roleplay(k)) for k in ROLEPLAYS} == {
+        k: [] for k in ROLEPLAYS
+    }

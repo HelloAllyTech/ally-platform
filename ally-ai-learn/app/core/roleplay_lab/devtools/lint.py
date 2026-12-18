@@ -168,10 +168,16 @@ def lint_case(
 
 def lint(roleplay_cls: Type[Any], cases: Sequence[Case]) -> List[Finding]:
     """Every case's findings: the case's own problems (``case_problems``, as
-    errors) and the wording rules above."""
+    errors), the wording rules above, and the shortcuts in the character's own
+    files that pass one side of the contrast (:mod:`.character`, as errors)."""
+    from app.core.roleplay_lab.devtools.character import character_problems
+
     found = [
         Finding(p.split(":", 1)[0] if ":" in p else "-", ERROR, "case", p)
         for p in kit.case_problems(roleplay_cls, cases)
+    ]
+    found += [
+        Finding("-", ERROR, "character", p) for p in character_problems(roleplay_cls)
     ]
     state = kit.fresh_state(roleplay_cls)
     feelings = tuple(getattr(state, "FEELINGS", ()))

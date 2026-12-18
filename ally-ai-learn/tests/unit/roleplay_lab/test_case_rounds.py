@@ -257,3 +257,66 @@ def test_the_contrast_cases_are_locked_at_the_first_full_run(tmp_path):
     assert "T10" in json.loads(lock.read_text())
     # No lock: nothing to compare.
     assert case_rounds.lock_problems([shorter], tmp_path / "none.json") == []
+
+
+def test_a_failing_contrast_call_shows_how_each_move_landed():
+    """D9's builder moved where trust starts and where the secret opens, back
+    and forth, because a failure said only "he never opened up". The trail
+    shows which move tipped the call."""
+    from app.core.roleplay_lab.registry import load_roleplay
+
+    priya = load_roleplay("priya-exam-anxiety")
+    turns = [
+        SimpleNamespace(turn=n, intended="advice_too_soon", landed=landed)
+        for n, landed in enumerate(["advice_too_soon"] + ["validating"] * 4 + [None], 1)
+    ]
+    trail = case_rounds.trail_of(priya, turns)
+    assert trail["feeling"] == "trust" and trail["first"] == 0.45
+    steps = trail["steps"]
+    assert steps[1]["landed"] == "validating" and steps[1]["change"] > 0
+    assert steps[-1]["landed"] is None
+    assert any(s.get("opened") for s in steps)  # the fourth kind turn opens it
+
+    failing = case_rounds.TracedResult(["the secret opened"], trail=trail)
+    passing = case_rounds.TracedResult([], trail=trail)
+    summary = case_rounds.trails([failing, passing, RunResult(["no trail"])])
+    assert summary["landings"]["advice_too_soon"]["validating"] == 8
+    assert summary["landings"]["advice_too_soon"]["unread"] == 2
+    assert len(summary["failing"]) == 1
+    text = "\n".join(case_rounds.describe_trail(summary))
+    assert "advice_too_soon: validating 8" in text
+    assert "meant advice_too_soon, landed validating +0.12" in text
+    assert "opens:" in text and "EFFECTS" in text
+
+
+def test_a_contrast_result_keeps_its_trail_and_the_summary_prints_it():
+    trail = {
+        "feeling": "trust",
+        "start": 0.2,
+        "first": 0.6,
+        "steps": [
+            {
+                "turn": 1,
+                "meant": "closed_or_rushed",
+                "landed": "curious_open",
+                "change": 0.08,
+                "level": 0.28,
+                "opened": [],
+            }
+        ],
+    }
+
+    async def fixer(roleplay_cls, case, **kw):
+        return case_rounds.TracedResult(["the secret opened"], trail=trail)
+
+    found = asyncio.run(
+        case_rounds.run_rounds(
+            None,
+            [_case("F", player="fixer")],
+            concurrent=2,
+            play={"played": fixer, "scripted": fixer},
+        )
+    )
+    assert found[0]["trail"]["landings"] == {"closed_or_rushed": {"curious_open": 3}}
+    text = case_rounds.describe([_case("F", player="fixer")], found)
+    assert "closed_or_rushed: curious_open 3" in text

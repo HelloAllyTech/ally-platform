@@ -33,6 +33,7 @@ import json
 import os
 import sys
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Type
 
@@ -41,10 +42,11 @@ from app.core.roleplay_lab import build_lock
 from app.core.roleplay_lab import case_runner as runner
 from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.models import LabModel
-from app.core.roleplay_lab.practice import find_roleplay
+from app.core.roleplay_lab.practice import FAILED, find_roleplay, play_practice_run
 from app.core.roleplay_lab.scorecard import GOOD_PLAYER, POOR_PLAYERS
 from app.ingredients import cases as kit
 from app.ingredients.cases import Case
+from app.ingredients.practice import BY_KEY
 
 logger = get_logger(__name__)
 
@@ -72,6 +74,162 @@ def needed_of(case: Case, runs: int = kit.RUNS) -> int:
     return CONTRAST_NEEDED if contrast(case) and runs == kit.RUNS else case.needed
 
 
+@dataclass
+class TracedResult(runner.RunResult):
+    """A played run, with how each counselor turn moved the gate feeling."""
+
+    trail: Dict[str, Any] = field(default_factory=dict)
+
+
+def trail_of(roleplay_cls: Type[Roleplay], turns: Sequence[Any]) -> Dict[str, Any]:
+    """How the counselor's turns of a played call moved the feeling that opens
+    the secrets: each turn's meant and landed move, the change, the level after
+    it and the secrets it opened. Replayed on a fresh mind, so no model call."""
+    state = kit.fresh_state(roleplay_cls)
+    gates = tuple(getattr(state, "GATES", ()) or ())
+    if state is None or not gates:
+        return {}
+    feeling = state.GATE_FEELING
+    start = getattr(state, feeling)
+    steps = []
+    for turn in turns:
+        if turn.landed is None:
+            steps.append({"turn": turn.turn, "meant": turn.intended, "landed": None})
+            continue
+        before = getattr(state, feeling)
+        opened = state.apply(turn.landed)
+        after = getattr(state, feeling)
+        steps.append(
+            {
+                "turn": turn.turn,
+                "meant": turn.intended,
+                "landed": turn.landed,
+                "change": round(after - before, 3),
+                "level": round(after, 3),
+                "opened": [g.title for g in opened],
+            }
+        )
+    return {
+        "feeling": feeling,
+        "start": start,
+        "first": min(g.unlocks_at for g in gates),
+        "steps": steps,
+    }
+
+
+async def run_played_traced(
+    roleplay_cls: Type[Roleplay],
+    case: Case,
+    *,
+    make_model: Callable[..., Any] = LabModel,
+    judge_model: str = runner.JUDGE_MODEL,
+) -> runner.RunResult:
+    """:func:`case_runner.run_played`, keeping the call's trail. The same
+    play, checks and judge: only the turns, which the case runner drops, are
+    kept."""
+    room = runner._room(case)
+    start = kit.fresh_state(roleplay_cls)
+    run = await play_practice_run(
+        roleplay_cls,
+        BY_KEY[case.player],
+        turns=case.turns,
+        room_name=room,
+        make_model=make_model,
+    )
+    roleplay: Any = run.roleplay
+    if run.log.get("endReason") == FAILED or roleplay.mind is None:
+        return runner.RunResult(["the practice run broke partway"])
+    state = roleplay.mind.state
+    labels = sorted(b for b, n in roleplay.observer.tally.items() if n)
+    failures = kit.outcome_failures(
+        case,
+        before=runner._feelings(start),
+        after=runner._feelings(state),
+        unlocked=state.unlocked,
+        labels=labels,
+    )
+    lines = [
+        ("counselor" if who == "counselor" else "character", text)
+        for who, text in roleplay.transcript
+    ]
+    verdict = await runner._judge(
+        case,
+        roleplay,
+        lines,
+        make_model=make_model,
+        judge_model=judge_model,
+        room=room,
+    )
+    failures += kit.verdict_failures(case, verdict)
+    return TracedResult(
+        failures,
+        lines,
+        labels,
+        verdict.reason if verdict is not None else "",
+        trail=trail_of(roleplay_cls, run.turns),
+    )
+
+
+#: Failing calls whose trail a contrast case's result keeps.
+TRAILS_KEPT = 2
+
+
+def trails(results: Sequence[runner.RunResult]) -> Dict[str, Any]:
+    """A contrast case's trails: how each meant move landed over all its runs,
+    and the turn-by-turn trail of its first failing calls."""
+    traced = [r for r in results if getattr(r, "trail", None)]
+    if not traced:
+        return {}
+    landings: Dict[str, Dict[str, int]] = {}
+    for r in traced:
+        for step in r.trail["steps"]:
+            row = landings.setdefault(step["meant"], {})
+            key = step["landed"] or "unread"
+            row[key] = row.get(key, 0) + 1
+    first = traced[0].trail
+    return {
+        "feeling": first["feeling"],
+        "start": first["start"],
+        "first": first["first"],
+        "landings": landings,
+        "failing": [r.trail["steps"] for r in traced if not r.passed][:TRAILS_KEPT],
+    }
+
+
+TRAIL_ADVICE = (
+    "To part good from poor counseling, change what each landing earns or costs "
+    "(EFFECTS in mind.py) or how the mind reads a move (its prompt), where the "
+    "trail shows the line crossed; not where {feeling} starts or where a secret "
+    "opens, which moves it for every counselor."
+)
+
+
+def describe_trail(trail: Dict[str, Any]) -> List[str]:
+    if not trail:
+        return []
+    feeling = trail["feeling"]
+    lines = ["     How the counselor's moves landed (meant: landed count):"]
+    for meant, row in sorted(trail["landings"].items()):
+        got = ", ".join(f"{k} {n}" for k, n in sorted(row.items(), key=lambda x: -x[1]))
+        lines.append(f"       {meant}: {got}")
+    for n, steps in enumerate(trail["failing"], 1):
+        lines.append(
+            f"     Failing call {n}: {feeling} starts {trail['start']:.2f}, the "
+            f"first secret opens at {trail['first']:.2f}"
+        )
+        for s in steps:
+            if s["landed"] is None:
+                lines.append(f"       t{s['turn']} meant {s['meant']}, not read")
+                continue
+            opened = f" · opens: {', '.join(s['opened'])}" if s["opened"] else ""
+            lines.append(
+                f"       t{s['turn']} meant {s['meant']}, landed {s['landed']} "
+                f"{s['change']:+.2f} → {s['level']:.2f}{opened}"
+            )
+    lines.append("     " + TRAIL_ADVICE.format(feeling=feeling))
+    return lines
+
+
 def _hopeless(case: Case, results: Sequence[runner.RunResult], runs: int) -> bool:
     """Whether the case can no longer reach the passes it needs."""
     failed = sum(not r.passed for r in results)
@@ -96,7 +254,7 @@ async def run_rounds(
     done: Dict[str, List[runner.RunResult]] = {c.id: [] for c in cases}
     skipped: Dict[str, int] = {c.id: 0 for c in cases}
     running: Dict[str, int] = {c.id: 0 for c in cases}
-    plays = play or {"played": runner.run_played, "scripted": runner.run_scripted}
+    plays = play or {"played": run_played_traced, "scripted": runner.run_scripted}
     started = time.time()
 
     def tell(finished: bool = False) -> None:
@@ -156,6 +314,10 @@ async def run_rounds(
                 len(done[case.id]) >= runs_of(case, runs) and entry["passes"] >= need
             )
         entry["stoppedEarly"] = skipped[case.id]
+        if contrast(case):
+            trail = trails(done[case.id])
+            if trail:
+                entry["trail"] = trail
         found.append(entry)
     return found
 
@@ -365,6 +527,9 @@ def on_this_version(result: Dict[str, Any], played: str) -> bool:
 
 def describe(cases: Sequence[Case], results: Sequence[Dict[str, Any]]) -> str:
     text = runner.describe(cases, results)
+    for r in results:
+        if not r.get("passed") and r.get("trail"):
+            text += f"\n{r['id']}:\n" + "\n".join(describe_trail(r["trail"]))
     stopped = [r["id"] for r in results if r.get("stoppedEarly")]
     pooled = [r["id"] for r in results if r.get("pooled")]
     if stopped:

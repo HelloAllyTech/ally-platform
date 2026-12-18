@@ -195,6 +195,7 @@ def base_path(base: Optional[str] = None) -> Optional[Path]:
 def roleplay_checks(roleplay_cls: Type[Any]) -> List[Check]:
     """What the files say, on the current code. No model calls."""
     from app.core.roleplay_lab import case_rounds, scorecard, story
+    from app.core.roleplay_lab.devtools.character import character_problems
     from app.core.roleplay_lab.devtools.ci import stale_reasons
     from app.core.roleplay_lab.stage_directions import results_problems
     from app.ingredients import cases as kit
@@ -207,6 +208,10 @@ def roleplay_checks(roleplay_cls: Type[Any]) -> List[Check]:
         Check(
             "the contrast cases as locked",
             *_none(case_rounds.lock_problems(kit.load_cases(roleplay_cls))),
+        ),
+        Check(
+            "no shortcuts in the character",
+            *_none(character_problems(roleplay_cls)),
         ),
         Check(
             "no stage directions",
