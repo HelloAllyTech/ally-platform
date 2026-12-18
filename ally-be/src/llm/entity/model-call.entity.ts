@@ -161,6 +161,15 @@ export class ModelCall {
   @Column({ name: 'bot_language', type: 'varchar', length: 16, nullable: true })
   botLanguage?: string | null;
 
+  /** MESH5: the person's language (en, hi, hi-latn), filled hourly by the linker. Code only. */
+  @Column({
+    name: 'person_language',
+    type: 'varchar',
+    length: 16,
+    nullable: true,
+  })
+  personLanguage?: string | null;
+
   @Column({
     name: 'template_type',
     type: 'varchar',

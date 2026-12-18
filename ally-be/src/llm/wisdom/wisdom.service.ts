@@ -164,7 +164,7 @@ export class WisdomService implements OnModuleInit {
          SELECT m.job,
                 coalesce(m.model_served, m.model_requested) AS model,
                 CASE WHEN grouping(m.privacy_level) = 1 THEN '${ALL}' ELSE coalesce(m.privacy_level, '') END AS privacy_level,
-                CASE WHEN grouping(m.bot_language) = 1 THEN '${ALL}' ELSE coalesce(m.bot_language, '') END AS language,
+                CASE WHEN grouping(coalesce(m.person_language, m.bot_language)) = 1 THEN '${ALL}' ELSE coalesce(coalesce(m.person_language, m.bot_language), '') END AS language,
                 count(*) FILTER (WHERE ${scored} IS NOT NULL)::int AS replies,
                 ${live ? `count(DISTINCT m.account_id) FILTER (WHERE ${scored} IS NOT NULL)::int` : '0'} AS accounts,
                 avg(${scored}) AS quality,
@@ -181,7 +181,7 @@ export class WisdomService implements OnModuleInit {
             AND m.job = ANY($4::text[])
             AND coalesce(m.model_served, m.model_requested) IS NOT NULL
           GROUP BY GROUPING SETS (
-            (m.job, coalesce(m.model_served, m.model_requested), m.privacy_level, m.bot_language),
+            (m.job, coalesce(m.model_served, m.model_requested), m.privacy_level, coalesce(m.person_language, m.bot_language)),
             (m.job, coalesce(m.model_served, m.model_requested))
           )
        ), up AS (

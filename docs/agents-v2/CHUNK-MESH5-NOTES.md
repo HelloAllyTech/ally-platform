@@ -155,3 +155,16 @@ A helper never sends a message, writes to a list, calls a tool or reaches an out
   - only with the recipe on (`wisdomSuggestionsEnabled`).
 - **Default taken (asked in Stop 4):** bots on Standard follow Ally's default as they do today, so they move with the approval and get no card. The suggestion is only for parts where the builder picked a model.
 - **Tested on a real database** (`wisdom.pg.spec.ts`, against `ally_mesh5_test` via `CHATBOT_STORE_TEST_DB`): scores, the rule, no crisis jobs, proposals from live and bench, public benchmarks not enough, approve, roll back, stale, snooze and reject.
+
+## Phase 6b: the person's language on the call log (18 Dec)
+
+- **Shehbaz, 18 Dec, "Go ahead":**
+  - the `person_language` migration is approved;
+  - Stop 4's default is kept: bots on Standard move with an approved proposal, and only parts where the builder picked a model show a suggestion.
+- **Migration `1996240000000-ModelCallPersonLanguage`:** `model_calls.person_language varchar(16) NULL`. Old rows stay null.
+- **Filled hourly by the linker** (`linkPersonLanguage`, after the outcome links):
+  - for each reply's run, the person's message before the reply goes through `replyLanguageOf` in the process;
+  - only the code (en, hi, hi-latn) is written, on every call of the run, and a filled row is never rewritten;
+  - `link()`'s counts keep their shape, because an existing spec pins it.
+- **Wisdom** now scores by `coalesce(person_language, bot_language)`.
+- **Pre-existing, not MESH5:** `model-call-linker.pg.spec.ts` "marks a handover…" fails when the machine's time zone isn't UTC (this laptop is IST). `"createdAt"` has no time zone. It passes with `TZ=UTC`, as CI runs, and it fails the same way with MESH5's linker change removed.
