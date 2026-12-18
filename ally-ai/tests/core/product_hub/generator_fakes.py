@@ -41,6 +41,8 @@ TOPICS: Dict[str, List[str]] = {
     "leaderboard": ["leaderboard", "ranking"],
     "calendar": ["calendar"],
     "darkmode": ["dark mode"],
+    # Piece 7: a theme only packed signals raise (no note behind it).
+    "language": ["wrong language", "replies in english", "hindi learners"],
 }
 TITLES = {
     "offline": (
@@ -55,6 +57,10 @@ TITLES = {
     "leaderboard": ("Learner leaderboard ranking", "Learners want a leaderboard."),
     "calendar": ("Calendar sync for practice", "Practice is not in the calendar."),
     "darkmode": ("Dark mode", "The screen is too bright: dark mode."),
+    "language": (
+        "Roleplays answer in the wrong language",
+        "Hindi learners get replies in English.",
+    ),
 }
 GOALS = {"offline": "goal-field", "supervise": "goal-supervise"}
 DIMS = 24
@@ -217,10 +223,19 @@ class RuleModel(BaseChatModel):
             "title": p["theme"]["title"],
             "summary": f"{p['theme']['problem']} It matters to those who wrote in.",
             "strategyGoalId": GOALS.get(re.sub(r"-\d+$", "", key), "none"),
-            "prd": {s: f"{s}: from the notes." for s in p["requiredSections"]},
+            **({"typeKey": p["types"][1]["key"]} if p.get("types") else {}),
+            "prd": {
+                s: f"{s}: from the notes."
+                for s in p.get("requiredSections")
+                or [c["key"] for c in p.get("caseCriteria") or []]
+            },
             "claims": [
                 {
-                    "section": "problem",
+                    "section": (
+                        p["caseCriteria"][1]["key"]
+                        if p.get("caseCriteria")
+                        else "problem"
+                    ),
                     "text": p["theme"]["problem"],
                     "signalRefs": refs,
                 }
@@ -230,7 +245,24 @@ class RuleModel(BaseChatModel):
                     "text": "How often does this happen?",
                     "proposedAnswers": ["Daily", "Weekly"],
                     "recipients": recipients[:2],
-                }
+                    **(
+                        {"criterionKey": p["caseCriteria"][0]["key"]}
+                        if p.get("caseCriteria")
+                        else {}
+                    ),
+                },
+                *(
+                    [
+                        {
+                            "text": "Which goal?",
+                            "proposedAnswers": ["A", "B"],
+                            "recipients": recipients[:1],
+                            "criterionKey": "not-a-criterion",
+                        }
+                    ]
+                    if p.get("caseCriteria")
+                    else []
+                ),
             ],
         }
         return _ai(calls=[{"name": "submit_draft", "args": args}])

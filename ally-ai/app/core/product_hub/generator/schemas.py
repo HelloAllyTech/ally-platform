@@ -52,6 +52,30 @@ class NoteIn(_Camel):
     created_at: str
 
 
+class SignalIn(_Camel):
+    """Piece 7 (12-18): one signal from any source, packed by ally-be in one shape.
+
+    Every source can start a theme: open Strategy questions, what shipped, answers to
+    draft questions and interviews, questions staff ask the Hub, quality-judge and
+    usage aggregates. Counts and judge findings only, never raw end-user content.
+    """
+
+    #: The source switch it came under (`strategy_questions`, `shipped`, ...).
+    source: str
+    #: `<prefix>:<id>`, the same every run for one thing (ally-be's gate checks it).
+    source_ref: str
+    #: What was observed, in plain words (code writes it, never a model).
+    observed: str
+    seen_at: str
+    #: The product area, when the source knows it.
+    area: Optional[str] = None
+    count: Optional[float] = None
+    rate: Optional[float] = None
+    quote: Optional[str] = None
+    #: Ally staff who wrote it, when a person did (asked a question, answered one).
+    author_user_id: Optional[str] = None
+
+
 class FeedbackIn(_Camel):
     decision_id: str
     origin: Literal["manual", "agent"] = "manual"
@@ -107,6 +131,24 @@ class RoleOverride(_Camel):
     thinking_level: Optional[str] = None
 
 
+class CaseCriterionIn(_Camel):
+    """Piece 12: one criterion of the Opportunity case piece, as Settings words it
+    today. The draft answers each one, as the manual interview does."""
+
+    key: str
+    label: str
+    check: str = ""
+    required: bool = True
+
+
+class TypeIn(_Camel):
+    """Piece 12: an idea type from Settings (Feature, Improvement, ...). The draft
+    picks one, so an accepted draft gets the pieces its type needs."""
+
+    key: str
+    name: str
+
+
 class GeneratorRunRequest(_Camel):
     run_id: str
     run_token: str
@@ -116,11 +158,17 @@ class GeneratorRunRequest(_Camel):
     evidence_bar: EvidenceBar = Field(default_factory=EvidenceBar)
     sources: List[str] = Field(default_factory=list)
     notes: List[NoteIn] = Field(default_factory=list)
+    #: Piece 7: signals from every other source (additive; empty = notes only).
+    signals: List[SignalIn] = Field(default_factory=list)
     feedback: List[FeedbackIn] = Field(default_factory=list)
     opportunities: List[OpportunityIn] = Field(default_factory=list)
     people: List[PersonIn] = Field(default_factory=list)
     strategy: StrategyIn = Field(default_factory=StrategyIn)
     prd_sections: List[str] = Field(default_factory=list)
+    #: Piece 12 (additive): when sent, the draft answers these criteria (keyed by
+    #: criterion key) in place of `prd_sections`, so it matches a manual Opportunity.
+    case_criteria: List[CaseCriterionIn] = Field(default_factory=list)
+    types: List[TypeIn] = Field(default_factory=list)
     # Additive (see the module docstring).
     gateway_url: Optional[str] = None
     #: Run now: look at every input again, even with nothing new since the last run.
@@ -160,6 +208,8 @@ class QuestionOut(_Camel):
     text: str
     proposed_answers: List[str]
     recipients: List[RecipientOut]
+    #: Piece 12: the criterion this question would settle, when it settles one.
+    criterion_key: Optional[str] = None
 
 
 class ReviewerOut(_Camel):
@@ -173,6 +223,8 @@ class DraftOut(_Camel):
     theme_key: str
     title: str
     summary: str
+    #: Piece 12: the type key it picked from the request's types, when any were sent.
+    type_key: Optional[str] = None
     prd: Dict[str, str]
     signals: List[SignalOut]
     claims: List[ClaimOut]

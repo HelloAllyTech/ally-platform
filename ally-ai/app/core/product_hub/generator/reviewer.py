@@ -45,6 +45,7 @@ from app.core.product_hub.generator.signals import (
     PERSON_SOURCES,
     keys_named,
     meets_bar,
+    packed_ref,
     sentences,
 )
 from app.core.product_hub.generator.state import SubagentState
@@ -96,6 +97,7 @@ def code_checks(
             "or accepted)"
         )
     note_ids = {n.id for n in req.notes}
+    packed_refs = {packed_ref(s.source_ref) for s in req.signals}
     if not draft.get("summary"):
         return "no summary"
     if sentences(draft["summary"]) > 2:
@@ -107,7 +109,13 @@ def code_checks(
     for s in signals.values():
         if s.get("noteId") and s["noteId"] not in note_ids:
             return f"signal {s['ref']} is not a note from this run's inputs"
-        if not s.get("noteId") and s.get("sourceRef") not in run.returned_refs:
+        if s.get("packed") and s["ref"] not in packed_refs:
+            return f"signal {s['ref']} is not a signal from this run's inputs"
+        if (
+            not s.get("noteId")
+            and not s.get("packed")
+            and s.get("sourceRef") not in run.returned_refs
+        ):
             return f"signal {s['ref']} did not come from a tool in this run"
     claims = draft.get("claims") or []
     if not claims:
@@ -115,6 +123,11 @@ def code_checks(
     unsourced = [c["text"][:60] for c in claims if not c.get("signalRefs")]
     if unsourced:
         return f"claim without a cited signal: {unsourced[0]!r}"
+    # ally-be's gate drops a draft whose claim cites a signal it does not list (12-18:
+    # the drafter did that on 1 of 4 eval runs), so the reviewer sends it back first.
+    stray = [r for c in claims for r in c.get("signalRefs") or [] if r not in signals]
+    if stray:
+        return f"a claim cites {stray[0]}, a signal the draft does not list"
     support = [s for s in signals.values() if s.get("bears") != "contradicts"]
     missing = meets_bar(support, req.evidence_bar)
     if missing:
@@ -151,7 +164,8 @@ def code_checks(
         new = {
             s.get("source")
             for s in support
-            if s.get("noteId") and after(s.get("seenAt"), rejected_at)
+            if (s.get("noteId") or s.get("packed"))
+            and after(s.get("seenAt"), rejected_at)
         } - rejected_sources
         if not new:
             return (

@@ -495,7 +495,7 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
           <div
             role="toolbar"
             aria-label={c.filter}
-            className="flex gap-1.5 overflow-x-auto whitespace-nowrap px-4 py-3"
+            className="flex gap-1.5 overflow-x-auto whitespace-nowrap px-4 py-3 max-md:flex-wrap max-md:overflow-visible"
           >
             {filters.map(f => {
               const active = filter === f.key;

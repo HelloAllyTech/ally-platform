@@ -36,6 +36,12 @@ const SOURCES: HubAgentSource[] = [
   "issue_reports",
   "web",
   "roadmap_ideas",
+  "strategy_questions",
+  "shipped",
+  "draft_answers",
+  "hub_questions",
+  "quality_judges",
+  "org_usage",
 ];
 const NUMBERS: { key: keyof Values; label: string; step?: number; hint?: string }[] = [
   { key: "maxDrafts", label: c.maxDrafts },
@@ -200,7 +206,7 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
             <label key={k} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
-                checked={values.sources[k]}
+                checked={values.sources[k] ?? true}
                 onChange={e => set("sources", { ...values.sources, [k]: e.target.checked })}
               />
               {c.sources[k]}

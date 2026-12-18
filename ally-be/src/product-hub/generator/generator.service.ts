@@ -29,6 +29,13 @@ import {
   type StrategyLinkPort,
 } from '../interview/strategy-link.service';
 import { NotesService } from '../notes/notes.service';
+import { PrdDocumentService } from '../prd-document/prd-document.service';
+import {
+  HUB_SIGNAL_CONNECTORS,
+  PackedSignal,
+  SignalConnector,
+  cleanSignal,
+} from './signal-connectors';
 import type { GeneratedDraftDecisionPort } from '../owner-decisions/owner-decisions.hook';
 import {
   OWNER_DECISION_STORE,
@@ -44,6 +51,7 @@ import type { HubGeneratorGatewayPort } from './generator-gateway.port';
 import { GENERATOR_WEB, type GeneratorWebPort } from './generator-web';
 import {
   GENERATOR_LIMITS as L,
+  GENERATOR_CASE_DRAFTS,
   GENERATOR_PRD_SECTIONS,
   GENERATOR_TICK,
   GENERATOR_TOOLS,
@@ -154,6 +162,9 @@ const matches = (query: string, ...fields: unknown[]): boolean => {
 export class HubGeneratorService
   implements OnModuleInit, HubGeneratorGatewayPort, GeneratedDraftDecisionPort
 {
+  /** Piece 12's switch (GENERATOR_CASE_DRAFTS); a field so a spec can turn it on. */
+  caseDrafts: boolean = GENERATOR_CASE_DRAFTS;
+
   private readonly logger = LoggerService.getInstance(HubGeneratorService.name);
   /** Grounded searches made per run, in this process. */
   private readonly webSearches = new Map<string, number>();
@@ -174,6 +185,11 @@ export class HubGeneratorService
     @Optional() @Inject(GENERATOR_WEB) private readonly web?: GeneratorWebPort,
     /** 12-17: Settings › Models (absent in older specs: ally-ai's own models). */
     @Optional() private readonly models?: HubModelsService,
+    /** Piece 7 (12-18): one connector per source other than notes. */
+    @Optional()
+    @Inject(HUB_SIGNAL_CONNECTORS)
+    private readonly connectors: SignalConnector[] = [],
+    @Optional() private readonly prdDocument?: PrdDocumentService,
   ) {}
 
   onModuleInit(): void {
@@ -332,9 +348,26 @@ export class HubGeneratorService
     if ('skip' in budget) return skip(budget.skip);
 
     const packed = await this.pack(s);
+    // Piece 12: drafts answer the Opportunity case as a manual idea does, and pick a type.
+    const kase = this.caseDrafts
+      ? ((await this.store.caseShape?.()) ?? null)
+      : null;
+    const types = this.caseDrafts
+      ? ((await this.store.ideaTypes?.()) ?? [])
+      : [];
+    if (kase)
+      packed.refs.case = {
+        criteriaSetId: kase.criteriaSetId,
+        criteria: kase.criteria.map((c) => ({
+          key: c.key,
+          required: c.required,
+        })),
+      };
+    if (types.length)
+      packed.refs.typeIds = Object.fromEntries(types.map((t) => [t.key, t.id]));
     const sources = enabledSources(s);
     const toolSources = sources.filter((k) => SOURCE_TOOL[k]);
-    if (!packed.notes.length && !toolSources.length)
+    if (!packed.notes.length && !packed.signals.length && !toolSources.length)
       return skip('nothing_to_read');
 
     const run = await this.store.insertRun({
@@ -349,6 +382,8 @@ export class HubGeneratorService
           .length,
         roadmapIdeas: packed.notes.filter((n) => n.source === 'roadmap_ideas')
           .length,
+        signals: packed.signals.length,
+        ...packed.signalCounts,
         feedback: packed.feedback.length,
         opportunities: packed.opportunities.length,
         people: packed.people.length,
@@ -385,11 +420,25 @@ export class HubGeneratorService
           .filter((name) => GENERATOR_TOOL_DEFS[name])
           .map((name) => ({ name, ...GENERATOR_TOOL_DEFS[name] })),
         notes: packed.notes,
+        signals: packed.signals,
         feedback: packed.feedback,
         opportunities: packed.opportunities,
         people: packed.people,
         strategy: { goals: packed.goals },
         prdSections: [...GENERATOR_PRD_SECTIONS],
+        ...(kase
+          ? {
+              caseCriteria: kase.criteria.map((c) => ({
+                key: c.key,
+                label: c.label,
+                check: c.check,
+                required: c.required,
+              })),
+            }
+          : {}),
+        ...(types.length
+          ? { types: types.map((t) => ({ key: t.key, name: t.name })) }
+          : {}),
         // Someone pressed Run now: look again even when nothing new came in.
         freshLook: trigger === 'manual',
         ...(await this.roleModels()),
@@ -459,6 +508,7 @@ export class HubGeneratorService
           createdAt: new Date(i.createdAt).toISOString(),
         });
       }
+    const { signals, signalCounts } = await this.packSignals(s, now);
     const feedback = (
       await this.decisions.rejectionFeedbackSince(
         new Date(now - L.FEEDBACK_LOOKBACK_DAYS * day),
@@ -477,6 +527,7 @@ export class HubGeneratorService
     // Note authors and Opportunity leaders/creators may be asked too: listed by name only.
     const extraIds = [
       ...notes.map((n) => n.authorUserId),
+      ...signals.map((x) => x.authorUserId ?? null),
       ...opportunities.flatMap((o) => [o.leaderUserId, ...o.workerUserIds]),
     ].filter(
       (id): id is number => !!id && !experts.some((p) => p.userId === id),
@@ -523,8 +574,51 @@ export class HubGeneratorService
         title: r.title,
         sources: rejectedSources.get(r.id) ?? [],
       })),
+      signals: signals.map((x) => x.sourceRef),
     };
-    return { notes, feedback, opportunities, people, goals, refs };
+    return {
+      notes,
+      signals,
+      signalCounts,
+      feedback,
+      opportunities,
+      people,
+      goals,
+      refs,
+    };
+  }
+
+  /**
+   * Piece 7: each switched-on source's connector, newest first and capped per source. A source
+   * that fails is left out of this run and logged; the others still go.
+   */
+  private async packSignals(s: HubAgentSettings, now: number) {
+    const since = new Date(now - L.SIGNALS_LOOKBACK_DAYS * day);
+    const signals: PackedSignal[] = [];
+    const signalCounts: Record<string, number> = {};
+    const seen = new Set<string>();
+    for (const c of this.connectors) {
+      if (!s.sources[c.source]) continue;
+      let got: PackedSignal[] = [];
+      try {
+        got = await c.read(since, L.SIGNALS_PER_SOURCE);
+      } catch (e) {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] source ${c.source} left out of this run: ${(e as Error)?.message}`,
+        );
+        continue;
+      }
+      let n = 0;
+      for (const raw of got.slice(0, L.SIGNALS_PER_SOURCE)) {
+        const x = cleanSignal(raw, c.source);
+        if (!x || seen.has(x.sourceRef)) continue;
+        seen.add(x.sourceRef);
+        signals.push(x);
+        n++;
+      }
+      signalCounts[`signals_${c.source}`] = n;
+    }
+    return { signals, signalCounts };
   }
 
   // ── Gateway ────────────────────────────────────────────────────────────────
@@ -734,6 +828,9 @@ export class HubGeneratorService
       opportunityCodes: new Set(refs.opportunityCodes ?? []),
       people: new Set(refs.people ?? []),
       seenRefs: new Set(run.seenRefs ?? []),
+      packedRefs: new Set(refs.signals ?? []),
+      case: refs.case ?? null,
+      typeIds: new Map(Object.entries(refs.typeIds ?? {})),
       open: refs.open ?? [],
       rejected: (refs.rejected ?? []).map((r) => ({
         title: r.title,
@@ -841,6 +938,7 @@ export class HubGeneratorService
         text: q.text,
         proposedAnswers: q.proposedAnswers,
         recipients: q.recipients,
+        ...(q.criterionKey ? { criterionKey: q.criterionKey } : {}),
         holders: holders.length ? holders : [...owners],
         status: 'asked',
         answer: null,
@@ -1118,7 +1216,13 @@ export class HubGeneratorService
     const decisionRow = (await this.decisions.waiting(100)).find(
       (r) => r.generatedDraftId === id,
     );
+    // Piece 12: a case draft's answers read under their criteria, as a manual idea's do.
+    const kase =
+      d.caseCriteriaSetId && this.store.caseView
+        ? await this.store.caseView(d.caseCriteriaSetId, d.typeId ?? null)
+        : null;
     return {
+      case: kase,
       id: d.id,
       runId: d.runId,
       title: d.title,
@@ -1163,6 +1267,7 @@ export class HubGeneratorService
           why: r.why,
         })),
         mine: q.status === 'asked' && q.holders.includes(userId),
+        criterionKey: q.criterionKey ?? null,
       })),
     };
   }
@@ -1206,7 +1311,14 @@ export class HubGeneratorService
       opportunityId: out.opportunityId,
       code: out.code,
       title: draft.title,
+      ideaId: out.ideaId,
+      pinned: !!out.pinned,
     };
+  }
+
+  /** Piece 12: once the accept commits, the PRD writer reads the case piece it may have locked. */
+  afterAccept(out: { ideaId?: string; pinned?: boolean }): void {
+    if (out.pinned && out.ideaId) this.prdDocument?.afterPieceWrite(out.ideaId);
   }
 
   async reject(

@@ -242,7 +242,7 @@ async def _remember(
                 "title": d["title"],
                 "problem": t.get("problem") or d["summary"],
                 "sources": sorted({s.get("source") for s in d["signals"]}),
-                "noteIds": [s["noteId"] for s in d["signals"] if s.get("noteId")][:50],
+                "noteIds": sorted(mem.note_ids_of(s["ref"] for s in d["signals"]))[:50],
                 "runId": req.run_id,
                 **(
                     {"generatedDraftId": ids[d["themeKey"]]}

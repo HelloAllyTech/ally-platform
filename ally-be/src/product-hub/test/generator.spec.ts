@@ -5,10 +5,15 @@ import { AgentGatewayRefusal } from 'src/agent-gateway/agent-gateway.types';
 import type { GenerationRunRequest } from '../generator/generator-ai.client';
 import {
   GENERATOR_TOOLS,
+  GENERATOR_LIMITS,
   HUB_AGENT_DEFAULTS,
 } from '../generator/generator.constants';
 import { bounded, HubGeneratorService } from '../generator/generator.service';
 import { HubModelsService } from '../hub-models';
+import type {
+  PackedSignal,
+  SignalConnector,
+} from '../generator/signal-connectors';
 import type {
   DraftQuestion,
   GeneratedDraftRow,
@@ -181,6 +186,7 @@ function world(
     hub?: number[];
     editors?: number[];
     models?: HubModelsService;
+    connectors?: SignalConnector[];
   } = {},
 ) {
   const store = new FakeStore();
@@ -296,6 +302,7 @@ function world(
     strategyTools as never,
     web,
     opts.models,
+    opts.connectors,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -399,7 +406,7 @@ describe('Hub agent generator (chunk 13g)', () => {
         budgetUsd: 7.5,
         maxDrafts: 4,
         explorationShare: 0.2,
-        evidenceBar: { minSignals: 2, minPersonNotes: 1 },
+        evidenceBar: { minSignals: 2, minPersonNotes: 0 },
         sources: [
           'notes',
           'pm_agent',
@@ -407,6 +414,12 @@ describe('Hub agent generator (chunk 13g)', () => {
           'ux_signals',
           'issue_reports',
           'web',
+          'strategy_questions',
+          'shipped',
+          'draft_answers',
+          'hub_questions',
+          'quality_judges',
+          'org_usage',
         ],
         strategy: { goals: [{ id: 'g1', statement: 'Grow India' }] },
         gatewayUrl: 'http://be/api/v1/internal/agent-gateway',
@@ -588,6 +601,126 @@ describe('Hub agent generator (chunk 13g)', () => {
         (await w.service.tick(new Date('2026-12-21T05:00:00Z'))).started,
       ).toBeNull();
       expect(w.ai.start).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('12-18 (piece 12): drafts answer the Opportunity case', () => {
+    it('with its switch on, sends the case criteria and the types, and keeps them for the gate', async () => {
+      const w = world();
+      w.service.caseDrafts = true;
+      const setId = randomUUID();
+      (w.store as any).caseShape = jest.fn(async () => ({
+        pieceId: randomUUID(),
+        criteriaSetId: setId,
+        criteria: [
+          { key: 'for_whom', label: 'L1', check: 'C1', required: true },
+          { key: 'aim', label: 'L2', check: 'C2', required: false },
+        ],
+      }));
+      (w.store as any).ideaTypes = jest.fn(async () => [
+        { id: 'type-1', key: 'improvement', name: 'Improvement' },
+      ]);
+      const run = await w.service.runNow(OWNER);
+      const body = w.posted[0];
+      expect(body.caseCriteria).toEqual([
+        { key: 'for_whom', label: 'L1', check: 'C1', required: true },
+        { key: 'aim', label: 'L2', check: 'C2', required: false },
+      ]);
+      expect(body.types).toEqual([{ key: 'improvement', name: 'Improvement' }]);
+      const row = w.store.runs.find((r) => r.id === run!.id)!;
+      expect(row.inputRefs.case).toEqual({
+        criteriaSetId: setId,
+        criteria: [
+          { key: 'for_whom', required: true },
+          { key: 'aim', required: false },
+        ],
+      });
+      expect(row.inputRefs.typeIds).toEqual({ improvement: 'type-1' });
+    });
+
+    it('switched off, or with no case piece in Settings, the run sends PRD sections as before', async () => {
+      const off = world();
+      off.service.caseDrafts = false;
+      (off.store as any).caseShape = jest.fn();
+      await off.service.runNow(OWNER);
+      expect((off.store as any).caseShape).not.toHaveBeenCalled();
+      expect(off.posted[0].caseCriteria).toBeUndefined();
+      const w = world();
+      w.service.caseDrafts = true;
+      await w.service.runNow(OWNER);
+      expect(w.posted[0].caseCriteria).toBeUndefined();
+      expect(w.posted[0].prdSections.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('12-18 (piece 7): signals from every source', () => {
+    const signal = (over: Partial<PackedSignal> = {}): PackedSignal => ({
+      source: 'strategy_questions',
+      sourceRef: 'strategy_question:q1',
+      observed: 'Open Strategy question: do Hindi learners stay?',
+      seenAt: '2026-12-10T00:00:00Z',
+      ...over,
+    });
+    const connector = (
+      source: SignalConnector['source'],
+      read: SignalConnector['read'],
+    ): SignalConnector => ({ source, read });
+
+    it('packs each switched-on source in one shape, checked and capped, and the gate takes only those refs', async () => {
+      const w = world({
+        connectors: [
+          connector('strategy_questions', async () => [
+            signal(),
+            signal(), // the same ref twice: sent once
+            signal({ sourceRef: 'bug_finding:x' }), // another source's prefix
+            signal({ sourceRef: 'strategy_question:q2', observed: '  ' }),
+            signal({
+              sourceRef: 'strategy_question:q3',
+              observed: 'x'.repeat(5000),
+              authorUserId: 41,
+            }),
+          ]),
+          connector('quality_judges', async () => {
+            throw new Error('judge tables are down');
+          }),
+        ],
+      });
+      const run = await w.service.runNow(OWNER);
+      const body = w.posted[0];
+      expect(body.signals!.map((x) => x.sourceRef)).toEqual([
+        'strategy_question:q1',
+        'strategy_question:q3',
+      ]);
+      expect(body.signals![1].observed.length).toBe(
+        GENERATOR_LIMITS.SIGNAL_OBSERVED_MAX,
+      );
+      // A staff member who wrote a signal may be asked the draft's questions.
+      expect(body.people.map((p) => p.userId)).toContain(41);
+      // A failing source is left out; the run still starts.
+      expect(run).toMatchObject({ status: 'running' });
+      const row = w.store.runs.find((r) => r.id === run!.id)!;
+      expect(row.inputCounts).toMatchObject({
+        signals: 2,
+        signals_strategy_questions: 2,
+      });
+      expect(row.inputRefs.signals).toEqual([
+        'strategy_question:q1',
+        'strategy_question:q3',
+      ]);
+    });
+
+    it('a source switched off is never read', async () => {
+      const read = jest.fn(async () => [signal()]);
+      const w = world({
+        connectors: [connector('strategy_questions', read)],
+      });
+      w.store.raw = {
+        ...w.store.raw,
+        sources: { strategy_questions: false },
+      };
+      await w.service.runNow(OWNER);
+      expect(read).not.toHaveBeenCalled();
+      expect(w.posted[0].signals).toEqual([]);
     });
   });
 
@@ -822,6 +955,8 @@ describe('Hub agent generator (chunk 13g)', () => {
       ).toEqual({
         opportunityId: 'opp-9',
         code: 'OPP-0099',
+        ideaId: 'idea-9',
+        pinned: false,
         title: 'Shorter first-run setup',
       });
       expect(draft.state).toBe('accepted');

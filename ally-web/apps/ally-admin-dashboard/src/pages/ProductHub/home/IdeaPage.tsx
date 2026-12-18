@@ -249,8 +249,9 @@ export const IdeaPage: React.FC = () => {
         aria-label={c.cardSoFar}
         className="flex flex-wrap items-start gap-x-4 gap-y-2 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6 md:pb-3 md:pt-4"
       >
-        {/* Basis 200px: where the buttons leave less, they go under the title, on a row of their own. */}
-        <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-1">
+        {/* Basis 200px: where the buttons leave less, they go under the title, on a row of their own.
+            A phone always gives the title its own row (12-18), so the buttons share the next. */}
+        <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-1 max-md:basis-full">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
             {/* From md up the page top names the idea (canvas "Revamp · act first"); a phone keeps
                 it here, where the full title wraps. */}

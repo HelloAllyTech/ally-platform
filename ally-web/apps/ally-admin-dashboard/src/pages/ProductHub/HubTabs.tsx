@@ -16,6 +16,7 @@ import {
   needsShowHref,
 } from "./needs-you/NeedsWork";
 import { useLitTabInView } from "./useLitTabInView";
+import { usePhone } from "./usePhone";
 
 const p = hubCopy.panel;
 
@@ -75,6 +76,7 @@ export const HubTabs: React.FC<{
 
   const row = React.useRef<HTMLElement>(null);
   useLitTabInView(row, lit);
+  const phone = usePhone();
 
   const tabLink = (key: HubTab, label: string, to: string, extra?: React.ReactNode) => (
     <Link
@@ -115,6 +117,47 @@ export const HubTabs: React.FC<{
       </Link>
     );
   };
+
+  // 12-18: on a phone the sections are in the Menu drawer (`HubSections`), and Decisions' lists
+  // are one select, so nothing here scrolls sideways.
+  if (phone) {
+    if (lit !== "needsYou" || !shown) return null;
+    const options: { key: NeedsShow | null; label: string; n: number }[] = [
+      {
+        key: null,
+        label: p.questions,
+        n: split ? (needs?.questions ?? 0) : needsYouCount,
+      },
+      ...NEEDS_SHOWS.flatMap(key =>
+        needs?.[key] === undefined ? [] : [{ key, label: p[key], n: needs[key] ?? 0 }],
+      ),
+    ];
+    return (
+      <div
+        data-testid="hub-tabs"
+        className="shrink-0 border-0 border-b border-solid border-border-light bg-white px-4 py-2"
+      >
+        <label className="flex items-center gap-3 text-sm text-typography-700">
+          {p.show}
+          <select
+            value={shown ?? ""}
+            onChange={e => {
+              const key = e.target.value as NeedsShow | "";
+              navigate(key ? needsShowHref(key) : hubPath.needsYou());
+            }}
+            data-testid="hub-needs-select"
+            className="min-w-0 flex-1 border border-solid border-border-medium bg-white px-3 text-typography-900"
+          >
+            {options.map(o => (
+              <option key={o.key ?? "questions"} value={o.key ?? ""}>
+                {o.n > 0 ? `${o.label} (${o.n})` : o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    );
+  }
 
   return (
     <div data-testid="hub-tabs" className="shrink-0 bg-white">
@@ -169,5 +212,58 @@ export const HubTabs: React.FC<{
         </nav>
       )}
     </div>
+  );
+};
+
+/**
+ * The Hub's sections as a list, for the phone's Menu drawer (12-18): the tab row's sections, one
+ * per thumb-sized row with its count, the page you're on marked. Following one closes the drawer.
+ */
+export const HubSections: React.FC<{ needsYouCount: number; onNavigate?: () => void }> = ({
+  needsYouCount,
+  onNavigate,
+}) => {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const tab = hubTabFor(pathname);
+  const lit: HubTab = SETTINGS_TOOLS.includes(tab) ? "settings" : tab;
+  const bugs = useHubBugs().allowed;
+  const bugsWaiting = useBugsWaitingCount();
+  const rows: { key: HubTab; label: string; to: string; n?: number; red?: boolean }[] = [
+    { key: "home", label: p.home, to: hubPath.home() },
+    { key: "roadmap", label: p.roadmap, to: hubPath.roadmap() },
+    { key: "needsYou", label: p.needsYou, to: hubPath.needsYou(), n: needsYouCount, red: true },
+    ...(bugs ? [{ key: "bugs" as HubTab, label: p.bugs, to: hubPath.bugs(), n: bugsWaiting }] : []),
+    { key: "settings", label: p.settings, to: hubPath.settings() },
+  ];
+  return (
+    <nav aria-label={p.sections} data-testid="hub-sections">
+      <ul className="m-0 list-none border-0 border-b border-solid border-border-light p-0 py-1">
+        {rows.map(row => (
+          <li key={row.key}>
+            <Link
+              to={row.to}
+              aria-current={lit === row.key ? "page" : undefined}
+              data-testid={`hub-section-${row.key}`}
+              onClick={e => {
+                onNavigate?.();
+                if (row.key === "home" && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                  e.preventDefault();
+                  navigate(row.to, { state: { freshHome: Date.now() } });
+                }
+              }}
+              className={`flex min-h-12 items-center gap-3 border-0 border-l-4 border-solid px-4 text-base no-underline ${
+                lit === row.key
+                  ? "border-primary-500 bg-primary-50 font-semibold text-typography-900"
+                  : "border-transparent text-typography-900 hover:bg-gray-100"
+              }`}
+            >
+              <span className="flex-1">{row.label}</span>
+              <Count n={row.n ?? 0} red={row.red} label={`${row.label}: ${row.n ?? 0}`} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 };

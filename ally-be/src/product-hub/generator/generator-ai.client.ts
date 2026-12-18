@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { PackedSignal } from './signal-connectors';
 import axios, { AxiosError } from 'axios';
 import { AppConfigService } from 'src/config/config.service';
 import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
@@ -33,6 +34,8 @@ export interface GenerationRunRequest {
     body: string;
     createdAt: string;
   }[];
+  /** Piece 7 (12-18): signals from every other source, in one shape. */
+  signals?: PackedSignal[];
   feedback: {
     decisionId: string;
     origin: string;
@@ -45,6 +48,15 @@ export interface GenerationRunRequest {
   people: { userId: number; name: string; expertise: string[] }[];
   strategy: { goals: { id: string; statement: string }[] };
   prdSections: string[];
+  /** Piece 12: the Opportunity case's criteria; drafts answer these in place of prdSections. */
+  caseCriteria?: {
+    key: string;
+    label: string;
+    check: string;
+    required: boolean;
+  }[];
+  /** Piece 12: Settings' idea types; a draft picks one. */
+  types?: { key: string; name: string }[];
   /** Run now: look at every input again, even with nothing new since the last run. */
   freshLook?: boolean;
   /**

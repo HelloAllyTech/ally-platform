@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
@@ -32,8 +32,36 @@ SIMILAR_SIM = 0.70
 SPARE_DRAFTS = 2
 
 
-def draft_schema(sections: List[str]) -> Dict[str, Any]:
-    return {
+def draft_schema(
+    sections: List[str],
+    labels: Optional[Dict[str, str]] = None,
+    type_keys: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    labels = labels or {}
+    question_props: Dict[str, Any] = {
+        "text": {"type": "string"},
+        "proposedAnswers": {"type": "array", "items": {"type": "string"}},
+        "recipients": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "userId": {"type": "string"},
+                    "why": {
+                        "type": "string",
+                        "enum": ["author", "expertise", "similar_work"],
+                    },
+                },
+                "required": ["userId", "why"],
+            },
+        },
+    }
+    if labels:
+        question_props["criterionKey"] = {
+            "type": "string",
+            "description": "The criterion this question would settle, or 'none'.",
+        }
+    schema: Dict[str, Any] = {
         "type": "object",
         "properties": {
             "title": {"type": "string"},
@@ -44,7 +72,14 @@ def draft_schema(sections: List[str]) -> Dict[str, Any]:
             },
             "prd": {
                 "type": "object",
-                "properties": {s: {"type": "string"} for s in sections},
+                "properties": {
+                    s: (
+                        {"type": "string", "description": labels[s]}
+                        if s in labels
+                        else {"type": "string"}
+                    )
+                    for s in sections
+                },
                 "required": list(sections),
             },
             "claims": {
@@ -63,31 +98,7 @@ def draft_schema(sections: List[str]) -> Dict[str, Any]:
                 "type": "array",
                 "items": {
                     "type": "object",
-                    "properties": {
-                        "text": {"type": "string"},
-                        "proposedAnswers": {
-                            "type": "array",
-                            "items": {"type": "string"},
-                        },
-                        "recipients": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "userId": {"type": "string"},
-                                    "why": {
-                                        "type": "string",
-                                        "enum": [
-                                            "author",
-                                            "expertise",
-                                            "similar_work",
-                                        ],
-                                    },
-                                },
-                                "required": ["userId", "why"],
-                            },
-                        },
-                    },
+                    "properties": question_props,
                     "required": ["text", "proposedAnswers", "recipients"],
                 },
             },
@@ -101,6 +112,14 @@ def draft_schema(sections: List[str]) -> Dict[str, Any]:
             "questions",
         ],
     }
+    if type_keys:
+        schema["properties"]["typeKey"] = {
+            "type": "string",
+            "enum": list(type_keys),
+            "description": "The idea type this is.",
+        }
+        schema["required"].append("typeKey")
+    return schema
 
 
 def theme_signals(state: SubagentState, key: str) -> Dict[str, Dict[str, Any]]:
@@ -179,7 +198,20 @@ async def similar_opportunities(run: HubRun, theme: Dict[str, Any]):
 
 def build_drafter_graph(run: HubRun):
     req = run.request
-    sections = list(req.prd_sections) or ["problem", "users", "evidence", "scope"]
+    # Piece 12: with the Opportunity case's criteria, the draft answers them, as the
+    # manual interview does; otherwise the older PRD sections.
+    case = list(req.case_criteria)
+    labels = {c.key: c.label for c in case}
+    sections = (
+        [c.key for c in case]
+        or list(req.prd_sections)
+        or [
+            "problem",
+            "users",
+            "evidence",
+            "scope",
+        ]
+    )
     goal_ids = {g.id for g in req.strategy.goals}
 
     def plan(state: SubagentState):
@@ -216,7 +248,9 @@ def build_drafter_graph(run: HubRun):
         people = candidates(run, signals, similar)
         role = run.roles["drafter"].model_copy(
             update={
-                "answer_schema": draft_schema(sections),
+                "answer_schema": draft_schema(
+                    sections, labels, [t.key for t in req.types]
+                ),
                 "schema_name": "submit_draft",
             }
         )
@@ -231,7 +265,20 @@ def build_drafter_graph(run: HubRun):
                 }
                 for r, s in signals.items()
             ],
-            "requiredSections": sections,
+            **(
+                {
+                    "caseCriteria": [
+                        {"key": c.key, "label": c.label, "check": c.check} for c in case
+                    ]
+                }
+                if case
+                else {"requiredSections": sections}
+            ),
+            **(
+                {"types": [{"key": t.key, "name": t.name} for t in req.types]}
+                if req.types
+                else {}
+            ),
             "strategyGoals": [
                 {"id": g.id, "statement": g.statement} for g in req.strategy.goals
             ],
@@ -283,12 +330,19 @@ def build_drafter_graph(run: HubRun):
                     if isinstance(r, dict)
                     and (r.get("userId"), r.get("why")) in allowed
                 ],
+                **(
+                    {"criterionKey": q["criterionKey"]}
+                    if q.get("criterionKey") in labels
+                    else {}
+                ),
             }
             for q in v.get("questions") or []
             if isinstance(q, dict) and str(q.get("text") or "").strip()
         ]
+        type_key = str(v.get("typeKey") or "")
         draft = {
             "themeKey": key,
+            **({"typeKey": type_key} if type_key in {t.key for t in req.types} else {}),
             "title": str(v.get("title") or theme["title"]).strip(),
             "summary": str(v.get("summary") or "").strip(),
             "prd": {

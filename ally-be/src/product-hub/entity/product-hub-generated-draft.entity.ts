@@ -71,6 +71,14 @@ export class ProductHubGeneratedDraft {
   @Column({ type: 'uuid', nullable: true })
   opportunityId?: string | null;
 
+  /** Piece 12: the idea type the draft picked (its pieces are pinned on accept). */
+  @Column({ type: 'uuid', nullable: true })
+  typeId?: string | null;
+
+  /** Piece 12: the Opportunity case criteria version the draft's `prd` answers, by key. */
+  @Column({ type: 'uuid', nullable: true })
+  caseCriteriaSetId?: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 
