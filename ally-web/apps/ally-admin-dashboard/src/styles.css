@@ -147,6 +147,61 @@
   font-family: inherit;
 }
 
+/* The Hub on a phone (12-18, owner: "fonts not adjusted for mobile reading", "one needs to zoom in").
+   Below 768px the Hub reads at phone sizes: body text 16px, small print 14px, and every control at
+   least 44px tall so a thumb can hit it. It overrides the admin's dense desktop scale (13px "sm")
+   inside the Hub only; nothing outside `.hub-sans`, and nothing at 768px and wider, changes. */
+@media (max-width: 767px) {
+  .hub-sans .text-xs,
+  .hub-sans .text-chip {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .hub-sans .text-sm,
+  .hub-sans .text-\[13px\] {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .hub-sans .text-base {
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .hub-sans .text-md {
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .hub-sans .text-lg {
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .hub-sans .text-xl {
+    font-size: 20px;
+    line-height: 30px;
+  }
+  /* Carbon's field labels and helper lines are 12px; on a phone they read at 14px. */
+  .hub-sans :is(.cds--label, .cds--form__helper-text, .cds--form-requirement) {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  /* Text with no size class (a document's body, Carbon's own controls) reads at 16px too. */
+  .hub-sans [data-testid="hub-page"] {
+    font-size: 16px;
+  }
+  /* A thumb-sized control. Bare text buttons (`p-0`, links inside a sentence), switches,
+     checkboxes and radios keep their own size. */
+  .hub-sans
+    :is(
+      button:not(.p-0):not([role="switch"]):not([role="checkbox"]):not([role="radio"]),
+      select,
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"])
+    ) {
+    min-height: 44px;
+  }
+  .hub-sans :is(input, select, textarea) {
+    font-size: 16px; /* under 16px, iPhone zooms the page on focus */
+  }
+}
+
 /* Toasts (sonner) set their own system-sans stack and a 500-weight title, so every toast in
    the console rendered in San Francisco / Segoe UI. Sonner appends its <style> to <head> at
    runtime — after this stylesheet — so each rule here carries `html` for the extra

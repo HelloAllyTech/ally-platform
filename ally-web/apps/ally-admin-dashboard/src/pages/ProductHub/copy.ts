@@ -54,10 +54,15 @@ export const hubCopy = {
     openMenu: "Open the menu",
     closeMenu: "Close the menu",
     somethingWaits: "Something is waiting on you",
+    /** Phone (12-18): the drawer's list of the Hub's sections, and Decisions' list picker. */
+    sections: "Hub sections",
+    show: "Show",
   },
   header: {
     /** Phone: the title row's button that opens the Hub's panel as a drawer (board K §4). */
     menu: "Menu",
+    /** Phone (12-18): the app bar's arrow back to the page above. */
+    back: (page: string) => `Back to ${page}`,
     /** The trail's last step on an idea, until its title has loaded. */
     idea: "Idea",
     // Audit #25: every Tools link leaves the Hub; the menu says so before you pick.
@@ -130,6 +135,8 @@ export const hubCopy = {
       oldRoadmap: "Old Roadmap import",
       manual: "Manual",
     },
+    /** Phone (12-18): the Manual's settings as their own entry in the Settings picker. */
+    manualSettings: "Manual settings",
     /** 12-15: the Manual tab's switch between the Manual and its settings. */
     manualPair: "The Manual or its settings",
     readOnly:
@@ -1981,6 +1988,9 @@ export const boardCopy = {
   notStarted: (n: number) => `Not started · ${n}`,
   /** 12-15: the board's columns as tabs on a phone. */
   columnsLabel: "Board columns",
+  /** 12-18: a phone's column picker, and the button its filters fold under. */
+  columnLabel: "Column",
+  filters: "Filters",
   days: (n: number) => `${n}d`,
   empty: "No ideas or Opportunities yet. An idea becomes one once its interview is done.",
   column: {

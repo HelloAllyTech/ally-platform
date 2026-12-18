@@ -78,8 +78,8 @@ const manualPage = (
  * own trail, then the Hub's sections as tabs (`HubTabs`: Home · Roadmap · Needs you · Bugs,
  * Settings at the right). The tools (Manual, Strategy, Interviews, Updates) are Settings tabs. The page under them comes
  * from these routes and scrolls on its own; Recent chats is a rail on its right that folds to a
- * thin strip (`RecentChatsRail`, the choice kept per person). On a phone the tabs scroll sideways
- * and the trail's Menu opens Recent chats as a drawer. A new Hub page is one
+ * thin strip (`RecentChatsRail`, the choice kept per person). On a phone (12-18) one app bar
+ * replaces the trail and the tabs: its Menu opens the sections and Recent chats as a drawer. A new Hub page is one
  * `<Route>` here plus its segment in `hubRoutes.ts`. Board F §2: a toast when something moves on
  * your ideas while you're here.
  */
@@ -153,7 +153,7 @@ export const ProductHub: React.FC = () => {
         </div>
         <RecentChatsRail />
       </div>
-      {menu && <HubDrawer onClose={closeMenu} />}
+      {menu && <HubDrawer onClose={closeMenu} needsYouCount={count} />}
       <HubUpdateToast />
     </div>
   );

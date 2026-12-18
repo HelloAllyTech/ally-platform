@@ -1,6 +1,6 @@
 import React from "react";
 
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { useGetHubIdeaQuery } from "@api/productHubIdeas";
 import "@components/admin-hub/adminHub.css";
@@ -11,6 +11,8 @@ import type { Crumb } from "@routes/routeMeta";
 import { hubCopy, workCopy } from "./copy";
 import { hubPath } from "./hubRoutes";
 import { hubToolLinks, useToolLinks } from "./HubTools";
+import { HubUpdatesBell } from "./HubUpdatesBell";
+import { usePhone } from "./usePhone";
 
 const c = hubCopy.header;
 
@@ -109,10 +111,13 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
 }) => {
   const p = hubCopy.panel;
   const head = useHubPageHead();
+  const phone = usePhone();
   const last = head.crumbs[head.crumbs.length - 1];
   // The trail ends on the page itself, unless its name is already the last step (Home).
   const crumbs: Crumb[] =
     last?.label === head.title ? head.crumbs : [...head.crumbs, { label: crumbTitle(head.title) }];
+
+  if (phone) return <PhoneBar head={head} needsYouCount={needsYouCount} onMenu={onMenu} />;
 
   return (
     <header data-testid="product-hub-header" className="flex shrink-0 items-stretch bg-white">
@@ -151,6 +156,89 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
             )}
           </button>
         </div>
+      )}
+    </header>
+  );
+};
+
+/** The phone's back arrow (24px, a thumb-sized target around it). */
+const Icon: React.FC<{ d: string }> = ({ d }) => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    aria-hidden
+  >
+    <path d={d} />
+  </svg>
+);
+
+/**
+ * The Hub's top on a phone (12-18, owner: "it still looks like the web version trimmed"). One app
+ * bar instead of the trail and a tab row that scrolled sideways: a back arrow to the page above
+ * (when there is one), the page's name, the missed-updates bell and Menu (a word, not a second
+ * ≡ under the admin's own), which opens the Hub's sections and Recent chats as a drawer, with how
+ * many decisions wait on you. Nothing in it scrolls sideways.
+ */
+const PhoneBar: React.FC<{ head: HubPageHead; needsYouCount: number; onMenu?: () => void }> = ({
+  head,
+  needsYouCount,
+  onMenu,
+}) => {
+  const p = hubCopy.panel;
+  // The page above: the trail's last step past "Product › Product Hub" (an idea's Ideas, an
+  // Opportunity's Roadmap); a section's own page has none.
+  const parent = head.crumbs.length > 2 ? head.crumbs[head.crumbs.length - 1] : undefined;
+  return (
+    <header
+      data-testid="product-hub-header"
+      className="flex h-14 shrink-0 items-center gap-1 border-0 border-b border-solid border-border-light bg-white px-1"
+    >
+      <h1 className="sr-only" data-testid="hub-page-title">
+        {head.title}
+      </h1>
+      {parent?.to ? (
+        <Link
+          to={parent.to}
+          aria-label={c.back(parent.label)}
+          data-testid="hub-phone-back"
+          className="flex size-11 shrink-0 items-center justify-center text-typography-900"
+        >
+          <Icon d="M15 5l-7 7 7 7" />
+        </Link>
+      ) : (
+        <span className="w-3 shrink-0" />
+      )}
+      <span
+        aria-hidden
+        data-testid="hub-phone-title"
+        title={head.title}
+        className="min-w-0 flex-1 truncate text-lg font-semibold text-typography-900"
+      >
+        {head.title}
+      </span>
+      <HubUpdatesBell place="panel" />
+      {onMenu && (
+        <button
+          type="button"
+          aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
+          onClick={onMenu}
+          data-testid="hub-menu-button"
+          className="mr-1 flex h-11 shrink-0 cursor-pointer items-center gap-2 border border-solid border-border-medium bg-white px-3 text-base text-typography-900"
+        >
+          {c.menu}
+          {needsYouCount > 0 && (
+            <span
+              aria-hidden
+              className="rounded-[10px] bg-destructive-500 px-[7px] text-xs font-semibold text-white"
+            >
+              {needsYouCount}
+            </span>
+          )}
+        </button>
       )}
     </header>
   );
