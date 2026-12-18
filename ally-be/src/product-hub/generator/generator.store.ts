@@ -5,6 +5,10 @@ import { returnedRows } from '../front-door/hub-events';
 import { SqlOpportunityTx } from '../opportunities/opportunities.store';
 import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
 import { emptyContent } from '../prd-document/prd-document.rules';
+import { PRD_SECTION_OF_CHECK } from '../prd-document/prd-document.constants';
+import { SqlPieceTx } from '../pieces/pieces.store';
+import { meetsLock, pieceOutcomes, planPins } from '../pieces/pieces.rules';
+import { caseEvidence, HUB_AGENT_CHECK } from './case-evidence.rules';
 import {
   HUB_AGENT_AUTHOR,
   HUB_AGENT_EDIT_USER_ID,
@@ -133,6 +137,7 @@ export interface DraftSignalRow {
   quote: string | null;
   noteBody?: string | null;
   noteAuthorName?: string | null;
+  noteAuthorUserId?: number | null;
 }
 
 export interface SourceItem {
@@ -255,7 +260,13 @@ export interface GeneratorStorePort {
       decidedBy: number;
       leaderUserId: number;
     },
-  ): Promise<{ opportunityId: string; code: string; ideaId: string }>;
+  ): Promise<{
+    opportunityId: string;
+    code: string;
+    ideaId: string;
+    /** Piece 12: it got the type's pieces and the case evidence. */
+    pinned?: boolean;
+  }>;
 }
 
 const RUN_SELECT = `
@@ -501,7 +512,8 @@ export class GeneratorStore implements GeneratorStorePort {
   signals(draftId: string): Promise<DraftSignalRow[]> {
     return this.db.query(
       `SELECT s."id", s."draftId", s."ref", s."source", s."sourceRef", s."noteId", s."seenAt",
-              s."quote", n."body" AS "noteBody", u."name" AS "noteAuthorName"
+              s."quote", n."body" AS "noteBody", u."name" AS "noteAuthorName",
+              n."authorUserId" AS "noteAuthorUserId"
          FROM "product_hub_draft_signals" s
          LEFT JOIN "product_hub_notes" n ON n."id" = s."noteId" AND n."withdrawnAt" IS NULL
          LEFT JOIN "users" u ON u."id" = n."authorUserId"
@@ -777,24 +789,37 @@ export class GeneratorStore implements GeneratorStorePort {
     m: EntityManager,
     o: { draft: GeneratedDraftRow; decidedBy: number; leaderUserId: number },
   ) {
-    const words = [o.draft.summary, o.draft.prd.problem ?? '']
+    // Piece 12: a draft that answered the Opportunity case lands as an idea of its type, with
+    // the same pieces and evidence as a manual one; its answers also fill PRD v1 by section.
+    const isCase = !!(o.draft.caseCriteriaSetId && o.draft.typeId);
+    const prdSections = isCase
+      ? caseSections(o.draft.summary, o.draft.prd)
+      : o.draft.prd;
+    const words = [o.draft.summary, prdSections.problem ?? '']
       .filter(Boolean)
       .join('\n\n')
       .slice(0, 4000);
     const ideas = await m.query(
       `INSERT INTO "product_hub_ideas"
-         ("kind", "status", "words", "source", "title", "ownerUserId", "state", "readyForInterviewAt")
-       VALUES ('idea', 'ready_for_interview', $1, 'typed', $2, $3, 'opportunity', now())
+         ("kind", "status", "words", "source", "title", "ownerUserId", "state", "readyForInterviewAt",
+          "typeId")
+       VALUES ('idea', 'ready_for_interview', $1, 'typed', $2, $3, 'opportunity', now(), $4)
        RETURNING "id"`,
-      [words, o.draft.title, o.decidedBy],
+      [words, o.draft.title, o.decidedBy, isCase ? o.draft.typeId : null],
     );
     const ideaId = returnedRows<{ id: string }>(ideas)[0].id;
+    const caseResult = isCase
+      ? await this.pinCase(m, ideaId, o.draft)
+      : { pieces: 0, locked: false };
     const tx = new SqlOpportunityTx(m, ideaId);
     const now = new Date();
     const code = await tx.nextCode();
     const row = await tx.insert(code, now);
     await tx.event(row.id, 'generated', o.decidedBy, {
       pieces: [],
+      ...(isCase
+        ? { casePieces: caseResult.pieces, caseLocked: caseResult.locked }
+        : {}),
       accepted: true,
       ownerDecision: true,
       generatedDraftId: o.draft.id,
@@ -812,7 +837,7 @@ export class GeneratorStore implements GeneratorStorePort {
     // userId only picks that label); the owner who accepted it is on the Opportunity's log.
     const at = now.toISOString();
     const edits = Object.fromEntries(
-      Object.entries(o.draft.prd).map(([k, markdown]) => [
+      Object.entries(prdSections).map(([k, markdown]) => [
         k,
         {
           markdown,
@@ -839,9 +864,96 @@ export class GeneratorStore implements GeneratorStorePort {
           layout: 2,
           edits,
         }),
-        Object.keys(o.draft.prd),
+        Object.keys(prdSections),
       ],
     );
-    return { opportunityId: row.id, code, ideaId };
+    return { opportunityId: row.id, code, ideaId, pinned: isCase };
   }
+
+  /**
+   * Piece 12: pins the idea type's pieces (today's criteria, as `pinIn` does), writes the
+   * draft's answers and their sources as evidence on the case piece at the criteria version
+   * pinned, then runs the lock rule, as the old-Roadmap import's prefill does.
+   */
+  private async pinCase(
+    m: EntityManager,
+    ideaId: string,
+    draft: GeneratedDraftRow,
+  ): Promise<{ pieces: number; locked: boolean }> {
+    const ptx = new SqlPieceTx(m, ideaId);
+    const matrix = await ptx.currentMatrixForType(draft.typeId!);
+    if (!matrix?.cells.length) return { pieces: 0, locked: false };
+    const sets = await ptx.currentSets(matrix.cells.map((c) => c.pieceId));
+    await ptx.insertPieces(
+      matrix.matrixVersionId,
+      planPins(matrix.cells, sets, new Set()),
+    );
+    const pieces = await ptx.pieces();
+    const piece =
+      pieces.find((p) => p.criteriaSetId === draft.caseCriteriaSetId) ??
+      pieces
+        .filter((p) => p.pieceAgent === 'idea')
+        .sort((a, b) => a.piecePosition - b.piecePosition)[0];
+    if (!piece) return { pieces: pieces.length, locked: false };
+    const criteria = await ptx.criteria([piece.criteriaSetId]);
+    const signals = await this.signals(draft.id);
+    const rows = caseEvidence(
+      draft,
+      signals,
+      new Set(criteria.map((c) => c.key)),
+    );
+    for (const r of rows)
+      await ptx.insertEvidence({
+        ...r,
+        ideaPieceId: piece.id,
+        criteriaSetId: piece.criteriaSetId,
+      });
+    const rules = criteria.map((c) => ({
+      key: c.key,
+      label: c.label,
+      required: c.required,
+      evidenceRule: c.evidenceRule,
+      answeredBy: c.answeredBy,
+      expertiseTagId: c.expertiseTagId,
+    }));
+    const evidence = (await ptx.evidence()).filter(
+      (e) => e.ideaPieceId === piece.id,
+    );
+    const locked = meetsLock(rules, pieceOutcomes(rules, evidence));
+    if (locked) {
+      await ptx.updatePiece(piece.id, {
+        state: 'locked',
+        lockedAt: new Date(),
+      });
+      await ptx.insertEvent({
+        ideaPieceId: piece.id,
+        kind: 'locked',
+        actor: 'code_check',
+        actorUserId: null,
+        actorCheck: 'lock_rule',
+        detail: { criteriaSetId: piece.criteriaSetId, by: HUB_AGENT_CHECK },
+        status: null,
+      });
+    }
+    return { pieces: pieces.length, locked };
+  }
+}
+
+/**
+ * Piece 12: a case draft's answers as PRD v1 sections (the map the PRD writer uses), so an
+ * accepted draft has a PRD at once, as before; a criterion with no section goes under Problem.
+ */
+export function caseSections(
+  summary: string,
+  answers: Record<string, string>,
+): Record<string, string> {
+  const out: Record<string, string[]> = { summary: [summary] };
+  for (const [key, text] of Object.entries(answers)) {
+    if (!text?.trim()) continue;
+    const section = PRD_SECTION_OF_CHECK[key] ?? 'problem';
+    (out[section] ??= []).push(text.trim());
+  }
+  return Object.fromEntries(
+    Object.entries(out).map(([k, v]) => [k, v.join('\n\n')]),
+  );
 }

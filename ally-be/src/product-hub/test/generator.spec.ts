@@ -954,6 +954,8 @@ describe('Hub agent generator (chunk 13g)', () => {
       ).toEqual({
         opportunityId: 'opp-9',
         code: 'OPP-0099',
+        ideaId: 'idea-9',
+        pinned: false,
         title: 'Shorter first-run setup',
       });
       expect(draft.state).toBe('accepted');

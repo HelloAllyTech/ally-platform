@@ -364,4 +364,69 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       }),
     ).rejects.toMatchObject({ constructor: Rollback });
   });
+
+  it('12-18 (piece 12): accepting a case draft makes an idea of its type with pinned pieces, the answers as evidence, and locks the case when sources settle it', async () => {
+    const kase = await store.caseShape();
+    const types = await store.ideaTypes();
+    const type = types.find((t) => t.key === 'feature') ?? types[0];
+    if (!kase || !type || !draftIds.length) return; // a database with no Hub Settings
+    const base = (await store.draft(draftIds[0]))!;
+    const keys = kase.criteria.map((c) => c.key);
+    const d = {
+      ...base,
+      typeId: type.id,
+      caseCriteriaSetId: kase.criteriaSetId,
+      prd: Object.fromEntries(keys.map((k) => [k, `[TEST] answer ${k}`])),
+      // Each answer cites the web signal and the Bug Hunter one: 2 sources, so met.
+      claims: keys.map((k) => ({
+        section: k,
+        text: 'c',
+        signalRefs: ['s1', 's2'],
+      })),
+    };
+    await expect(
+      store.transaction(async (m) => {
+        const out = await store.writeOpportunity(m, {
+          draft: d,
+          decidedBy: user,
+          leaderUserId: user,
+        });
+        expect(out.pinned).toBe(true);
+        const [idea] = await m.query(
+          `SELECT "typeId" FROM "product_hub_ideas" WHERE "id" = $1`,
+          [out.ideaId],
+        );
+        expect(idea.typeId).toBe(type.id);
+        const pieces = await m.query(
+          `SELECT ip."id", ip."state", ip."criteriaSetId" FROM "product_hub_idea_pieces" ip
+            WHERE ip."ideaId" = $1`,
+          [out.ideaId],
+        );
+        expect(pieces.length).toBeGreaterThan(1);
+        const casePiece = pieces.find(
+          (p: { criteriaSetId: string }) =>
+            p.criteriaSetId === kase.criteriaSetId,
+        );
+        expect(casePiece.state).toBe('locked');
+        const ev = await m.query(
+          `SELECT "criterionKey", "kind", "grade", "recordedByCheck" FROM "product_hub_criterion_evidence"
+            WHERE "ideaPieceId" = $1`,
+          [casePiece.id],
+        );
+        expect(ev).toHaveLength(keys.length * 3); // the answer and its 2 sources
+        expect(
+          ev.every(
+            (e: { grade: string; recordedByCheck: string }) =>
+              e.grade === 'met' && e.recordedByCheck === 'hub_agent',
+          ),
+        ).toBe(true);
+        const prd = await m.query(
+          `SELECT "version" FROM "product_hub_prd_versions" WHERE "ideaId" = $1`,
+          [out.ideaId],
+        );
+        expect(prd).toHaveLength(1);
+        throw new Rollback();
+      }),
+    ).rejects.toMatchObject({ constructor: Rollback });
+  });
 });

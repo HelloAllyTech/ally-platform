@@ -29,6 +29,7 @@ import {
   type StrategyLinkPort,
 } from '../interview/strategy-link.service';
 import { NotesService } from '../notes/notes.service';
+import { PrdDocumentService } from '../prd-document/prd-document.service';
 import {
   HUB_SIGNAL_CONNECTORS,
   PackedSignal,
@@ -188,6 +189,7 @@ export class HubGeneratorService
     @Optional()
     @Inject(HUB_SIGNAL_CONNECTORS)
     private readonly connectors: SignalConnector[] = [],
+    @Optional() private readonly prdDocument?: PrdDocumentService,
   ) {}
 
   onModuleInit(): void {
@@ -1302,7 +1304,14 @@ export class HubGeneratorService
       opportunityId: out.opportunityId,
       code: out.code,
       title: draft.title,
+      ideaId: out.ideaId,
+      pinned: !!out.pinned,
     };
+  }
+
+  /** Piece 12: once the accept commits, the PRD writer reads the case piece it may have locked. */
+  afterAccept(out: { ideaId?: string; pinned?: boolean }): void {
+    if (out.pinned && out.ideaId) this.prdDocument?.afterPieceWrite(out.ideaId);
   }
 
   async reject(
