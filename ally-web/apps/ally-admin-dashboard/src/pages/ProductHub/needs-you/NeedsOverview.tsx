@@ -3,12 +3,14 @@ import React, { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { type HubNeedsYou, useReadHubUpdatesMutation } from "@api/productHubNeedsYou";
 
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
+import { CandidateCards } from "./CandidateCards";
 import { DecisionsList } from "./DecisionsList";
 import { useReadOne } from "./needsLocal";
 import {
@@ -20,6 +22,7 @@ import {
   splitNeeds,
   updateHref,
 } from "./needsModel";
+import { ProposalCards } from "./ProposalCards";
 import { type WaitingCard, useWaitingCards } from "./useWaitingCards";
 
 const q = c.line;
@@ -141,6 +144,10 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
       {answeredLines}
       {/* 12-15 (HP11): Decisions — one list, each row naming its kind. A question answered
           here a moment ago (Undo still open) stays out of it. */}
+      {/* Pieces 8-9: the Hub agent's candidate cards, for the product owners. */}
+      <CandidateCards />
+      {/* Piece 10: what it learned, and strategy questions, for a product owner to confirm. */}
+      <ProposalCards />
       <DecisionsList data={data} hidden={isAnswered} detail={rows} />
       <NeedsUpdates data={data} />
     </div>
@@ -273,10 +280,10 @@ const NeedsUpdates: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
           {dc.needs.updatesTitle(shownUpdates.length)}
         </h2>
         {shownUpdates.length > 0 && (
-          <button
-            type="button"
+          <Button
+            kind="ghost"
+            size="sm"
             disabled={readingAll.isLoading}
-            className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50"
             onClick={() => {
               shownUpdates.forEach(u => markRead(u.id));
               void readAll()
@@ -285,7 +292,7 @@ const NeedsUpdates: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
             }}
           >
             {dc.needs.markAllRead}
-          </button>
+          </Button>
         )}
       </div>
       {shownUpdates.length === 0 ? (

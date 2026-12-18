@@ -397,7 +397,7 @@ describe('Product Hub with the toggle off', () => {
     }
   });
 
-  it('adds three scheduled jobs and one email, all for PRODUCT_HUB holders only (chunks 07, 10a, 13g), and nothing else', () => {
+  it('adds four scheduled jobs and one email, all for PRODUCT_HUB holders only (chunks 07, 10a, 13g, piece 10), and nothing else', () => {
     const root = path.join(__dirname, '..');
     const files: string[] = [];
     const walk = (dir: string) => {
@@ -417,7 +417,10 @@ describe('Product Hub with the toggle off', () => {
     // first import and while someone holds PRODUCT_HUB (old-roadmap-import.spec.ts); it never
     // notifies or emails anyone. Chunk 13g's Hub agent tick: returns before reading anything else
     // unless Settings › Hub agent is on and a product owner holds PRODUCT_HUB (generator.spec.ts);
-    // it never notifies or emails anyone.
+    // it never notifies or emails anyone. Piece 10's daily learning pass: returns before reading
+    // anything else unless the Hub agent and its candidate cards are on and a product owner holds
+    // PRODUCT_HUB (learning.spec.ts); its one outward card goes only to a Strategy owner who holds
+    // PRODUCT_HUB; it never notifies or emails anyone.
     expect(
       files
         .filter((f) => forbidden.test(fs.readFileSync(f, 'utf8')))
@@ -425,6 +428,7 @@ describe('Product Hub with the toggle off', () => {
         .sort(),
     ).toEqual([
       path.join('generator', 'generator.service.ts'),
+      path.join('generator', 'learning.service.ts'),
       path.join('needs-you', 'needs-you-reminders.service.ts'),
       path.join('needs-you', 'needs-you.mailer.ts'),
       path.join('old-roadmap', 'old-roadmap-import.service.ts'),

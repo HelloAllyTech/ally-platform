@@ -51,9 +51,9 @@ The decisions are in `chunk-mesh5.md` §7 and Shehbaz's Step 0 answers (18 Dec).
 
 ## Migrations
 
-- `1996230000000-MeshWisdom`
-- `1996240000000-ModelCallPersonLanguage`
-- `1996250000000-MeshShelf` (moved from 1996210000000, which master's Product Hub migration took)
+- `1996260000000-MeshWisdom`
+- `1996270000000-ModelCallPersonLanguage`
+- `1996280000000-MeshShelf` (moved twice: master's Product Hub migrations took 1996210000000, 1996230000000 and 1996240000000)
 
 All three only add tables and columns.
 
@@ -93,6 +93,8 @@ All three only add tables and columns.
 - A researcher, a planner or an escalation judge (later chunks).
 
 Notes `CHUNK-MESH5-NOTES.md`, texts `TEXTS-MESH5.md`, Stop 4 `MESH5-STOP4.md`.
+
+Product Manual addendum for the live-test fixes (designer gate, measured helper figures): proposal d37badd0-53ce-4faf-8a75-160cfb074e0d.
 
 Manual: proposal 46a58648-deff-4ca9-b41c-f01906495c5f
 

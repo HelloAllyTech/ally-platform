@@ -120,6 +120,59 @@ class StrategyIn(_Camel):
     goals: List[GoalIn] = Field(default_factory=list)
 
 
+class LaneIn(_Camel):
+    """Piece 8: a strategy lane, from a decided Strategy statement (a bet, a measure,
+    the aspiration). A theme under one is a lane theme; ally-be picks which count."""
+
+    id: str
+    statement: str
+    #: The Strategy section it came from: `bets`, `measures`, `aspiration`, ...
+    kind: str = ""
+    #: `decided` or `hypothesis` (hypothesis bets come only when Settings says).
+    status: str = "decided"
+
+
+class GoalSpecIn(_Camel):
+    """Piece 8: the goal spec ally-be builds from the decided Strategy statements."""
+
+    lanes: List[LaneIn] = Field(default_factory=list)
+    #: Decided "What we won't do" statements: a matching theme is dropped and logged.
+    non_goals: List[GoalIn] = Field(default_factory=list)
+
+
+class BucketShares(_Camel):
+    """Piece 8: each week's split (a setting people change on purpose; feedback never
+    moves it)."""
+
+    lane: float = 0.6
+    emerging: float = 0.3
+    wildcard: float = 0.1
+
+
+class CandidateSignalIn(_Camel):
+    """Piece 9: a signal of a candidate the owner liked, as ally-be stored it."""
+
+    ref: str
+    source: str
+    source_ref: str
+    note_id: Optional[str] = None
+    seen_at: str
+    quote: Optional[str] = None
+    author_user_id: Optional[str] = None
+
+
+class CandidateIn(_Camel):
+    """Piece 9: a 👍 candidate to draft (mode `draft_candidates`)."""
+
+    draft_id: str
+    theme_key: str
+    title: str
+    problem: str = ""
+    bucket: str = "lane"
+    lane_id: Optional[str] = None
+    signals: List[CandidateSignalIn] = Field(default_factory=list)
+
+
 class RoleOverride(_Camel):
     """A role's live Skills Store text and models, when ally-be sends them."""
 
@@ -179,6 +232,18 @@ class GeneratorRunRequest(_Camel):
     #: 12-17: the decision-model checks on themes (decisions.py). On unless ally-be
     #: sends false; with no OpenRouter key they skip themselves.
     decision_checks: bool = True
+    #: Pieces 8-9 (additive; an older ally-be sends none, and the run drafts as before):
+    #: `drafts` (the weekly run writes drafts), `candidates` (it proposes one-card
+    #: candidates instead) or `draft_candidates` (it drafts the 👍 ones it is sent).
+    mode: Literal["drafts", "candidates", "draft_candidates"] = "drafts"
+    goal_spec: GoalSpecIn = Field(default_factory=GoalSpecIn)
+    max_candidates: int = 15
+    bucket_shares: BucketShares = Field(default_factory=BucketShares)
+    #: How much one signal of each source counts when ranking (missing = 1.0).
+    source_weights: Dict[str, float] = Field(default_factory=dict)
+    #: Theme key -> `lane`, `emerging` or `out`: moves the owner confirmed (piece 10).
+    theme_buckets: Dict[str, str] = Field(default_factory=dict)
+    candidates: List[CandidateIn] = Field(default_factory=list)
 
 
 # --- Finish a run (ally-ai -> ally-be, one `submit_drafts` call) -------------------
@@ -231,6 +296,32 @@ class DraftOut(_Camel):
     questions: List[QuestionOut]
     reviewer: ReviewerOut
     exploration: bool = False
+    #: Piece 9: the candidate row this draft was written for (mode `draft_candidates`).
+    candidate_draft_id: Optional[str] = None
+    #: Piece 8: its bucket and lane, recorded for learning, never shown to the owner.
+    bucket: Optional[str] = None
+    lane_id: Optional[str] = None
+
+
+class CandidateOut(_Camel):
+    """Piece 9: one candidate card. Code writes everything but `why` and `size`."""
+
+    theme_key: str
+    title: str
+    problem: str
+    #: Why it matters, in plain words (one sentence, the card writer's).
+    why: str
+    #: How big it is, in plain words, from the signals (the card writer's).
+    size: str
+    #: The evidence in one line, counted in code ("3 notes from 3 people, ...").
+    evidence: str
+    #: "Outside current strategy", "No one on the team has raised this yet".
+    labels: List[str] = Field(default_factory=list)
+    bucket: Literal["lane", "emerging", "wildcard"]
+    lane_id: Optional[str] = None
+    #: Its rank score within its bucket (stored for learning, never shown).
+    score: float = 0.0
+    signals: List[SignalOut]
 
 
 class WatchingOut(_Camel):
@@ -255,6 +346,8 @@ class SubmitDrafts(_Camel):
     run_id: str
     spend_usd: float
     drafts: List[DraftOut] = Field(default_factory=list)
+    #: Piece 9: the weekly run's candidates (mode `candidates`).
+    candidates: List[CandidateOut] = Field(default_factory=list)
     watching: List[WatchingOut] = Field(default_factory=list)
     report: ReportOut = Field(default_factory=ReportOut)
 

@@ -58,6 +58,12 @@ logger = get_logger(__name__)
 
 #: How long a new OpenCode server may take to answer.
 START_TIMEOUT_S = 30
+#: How long one "are you there" check waits. A busy agent (a long session, a
+#: case run using the CPU) answered in 13s on 2026-12-18; at 2s it read as dead.
+ALIVE_TIMEOUT_S = 15
+#: An agent that is still running is stopped only after it has not answered for
+#: this long. Before that it is busy, not hung: stopping it cut the build off.
+HUNG_AFTER_S = 10 * 60
 #: One line per tool call, at most this long.
 TOOL_LINE = 140
 #: How long one of the agent's shell commands may run (a full case run).
@@ -399,9 +405,19 @@ def _alive(build: Build) -> bool:
     if not build.port:
         return False
     try:
-        return httpx.get(f"http://127.0.0.1:{build.port}/doc", timeout=2).is_success
+        answered = httpx.get(
+            f"http://127.0.0.1:{build.port}/doc", timeout=ALIVE_TIMEOUT_S
+        ).is_success
     except httpx.HTTPError:
         return False
+    if answered:
+        _UNANSWERED.pop(build.id, None)
+    return answered
+
+
+#: When each build's running agent first failed to answer (time.monotonic()),
+#: cleared when it answers: how long it has been busy, to tell busy from hung.
+_UNANSWERED: Dict[str, float] = {}
 
 
 #: The environment variable OpenCode reads each provider's key from.
@@ -479,16 +495,23 @@ def _start_server(build: Build) -> Build:
         if _alive(build):
             return build
         if _is_agent(build.pid):
+            since = _UNANSWERED.setdefault(build.id, time.monotonic())
             deadline = time.monotonic() + START_TIMEOUT_S
             while time.monotonic() < deadline:
                 if _alive(build):
                     return build
                 time.sleep(1)
+            if time.monotonic() - since < HUNG_AFTER_S:
+                # Busy, not hung: the caller shows the last chat or tries again.
+                raise httpx.ReadTimeout(f"builder agent {build.pid} is busy")
             logger.warning(
-                "[ROLEPLAY_LAB] build %s: agent %s did not answer; stopping it",
+                "[ROLEPLAY_LAB] build %s: agent %s did not answer for %s s; "
+                "stopping it",
                 build.id,
                 build.pid,
+                HUNG_AFTER_S,
             )
+            _UNANSWERED.pop(build.id, None)
             try:
                 os.killpg(build.pid, signal.SIGKILL)
             except (ProcessLookupError, PermissionError):

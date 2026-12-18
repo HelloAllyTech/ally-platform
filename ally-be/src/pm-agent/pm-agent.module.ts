@@ -81,6 +81,7 @@ import { PmAgentShadowEvidence } from './entity/pm-agent-shadow-evidence.entity'
 import { PmAgentShadowPackerService } from './shadow/pm-agent-shadow-packer.service';
 import { PmAgentShadowService } from './shadow/pm-agent-shadow.service';
 import { PmAgentShadowGatewayService } from './shadow/pm-agent-shadow-gateway.service';
+import { PmAgentPortHandOffService } from './shadow/pm-agent-port-handoff.service';
 
 /**
  * PM Agent (docs/pm-agent.md): the admin AI product manager. It proposes; it never builds.
@@ -185,6 +186,7 @@ import { PmAgentShadowGatewayService } from './shadow/pm-agent-shadow-gateway.se
     PmAgentShadowPackerService,
     PmAgentShadowService,
     PmAgentShadowGatewayService,
+    PmAgentPortHandOffService,
   ],
   exports: [
     PmAgentSettingsRepository,

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { Link, useParams } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, type HubSettings } from "@api/productHub";
 import {
   type HubAgentRun,
@@ -21,10 +21,6 @@ import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
 
 const c = hubAgentCopy.settings;
 const r = hubAgentCopy.run;
-const primary =
-  "inline-flex min-h-10 cursor-pointer items-center border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
-const dark =
-  "inline-flex min-h-10 cursor-pointer items-center border-0 bg-gray-800 px-4 text-sm text-white hover:bg-gray-900 disabled:opacity-50";
 const input =
   "min-h-10 border-0 border-b border-solid border-border-medium bg-background-secondary px-3 text-sm";
 
@@ -213,20 +209,148 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
             </label>
           ))}
         </fieldset>
+        {values.candidateCards !== undefined && <CandidateSettings values={values} set={set} />}
         <div>
-          <button
-            type="button"
-            className={primary}
-            disabled={!changed || saving.isLoading}
+          <Button
+            kind="primary"
+            size="sm"
+            disabled={!changed || saving.isLoading || splitOff(values)}
             onClick={() => void go(body)}
             data-testid="hub-agent-save"
           >
             {saving.isLoading ? c.saving : c.save}
-          </button>
+          </Button>
         </div>
       </section>
       <Runs />
     </div>
+  );
+};
+
+const splitOff = (v: Values) =>
+  v.candidateCards !== undefined &&
+  (v.bucketLane ?? 0) + (v.bucketEmerging ?? 0) + (v.bucketWildcard ?? 0) !== 100;
+
+/** Pieces 8-10: candidate cards, the weekly mix, source weights and the strategy questions. */
+const CandidateSettings: React.FC<{
+  values: Values;
+  set: <K extends keyof Values>(k: K, v: Values[K]) => void;
+}> = ({ values, set }) => {
+  const sum =
+    (values.bucketLane ?? 0) + (values.bucketEmerging ?? 0) + (values.bucketWildcard ?? 0);
+  const num = (key: keyof Values, label: string, width = "w-44") => (
+    <label key={key} className={`flex ${width} flex-col gap-1 text-xs text-typography-700`}>
+      {label}
+      <input
+        type="number"
+        min={0}
+        value={(values[key] as number | undefined) ?? 0}
+        onChange={e => set(key, Number(e.target.value) as never)}
+        className={input}
+        data-testid={`hub-agent-${key}`}
+      />
+    </label>
+  );
+  const moves = Object.entries(values.themeBuckets ?? {});
+  return (
+    <fieldset className="m-0 flex flex-col gap-3 border-0 p-0" data-testid="hub-agent-candidates">
+      <legend className="pb-1 text-base font-semibold">{c.cardsTitle}</legend>
+      <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={!!values.candidateCards}
+          onChange={e => set("candidateCards", e.target.checked)}
+          data-testid="hub-agent-candidateCards"
+        />
+        {c.cards}
+      </label>
+      <p className="m-0 max-w-[640px] text-xs text-typography-700">{c.cardsNote}</p>
+      {values.candidateCards && (
+        <>
+          <div className="flex flex-wrap gap-4">{num("candidatesPerRun", c.perRun)}</div>
+          <div className="flex flex-col gap-1">
+            <span className="text-xs text-typography-700">{c.split}</span>
+            <div className="flex flex-wrap gap-4">
+              {num("bucketLane", c.lane, "w-32")}
+              {num("bucketEmerging", c.emerging, "w-32")}
+              {num("bucketWildcard", c.wildcard, "w-32")}
+            </div>
+            {sum !== 100 && (
+              <span role="alert" className="text-xs text-destructive-600">
+                {c.splitSum(sum)}
+              </span>
+            )}
+            <span className="max-w-[640px] text-xs text-typography-700">{c.splitNote}</span>
+          </div>
+          <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={!!values.laneHypotheses}
+              onChange={e => set("laneHypotheses", e.target.checked)}
+            />
+            {c.hypotheses}
+          </label>
+          <div className="flex flex-col gap-1">
+            <span className="text-xs text-typography-700">{c.weightsTitle}</span>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {SOURCES.filter(k => values.sources[k] ?? true).map(k => (
+                <label key={k} className="flex w-56 items-center gap-2 text-xs text-typography-900">
+                  <input
+                    type="number"
+                    min={0}
+                    max={3}
+                    step={0.25}
+                    value={values.sourceWeights?.[k] ?? 1}
+                    onChange={e =>
+                      set("sourceWeights", { ...values.sourceWeights, [k]: Number(e.target.value) })
+                    }
+                    className={`${input} w-20`}
+                  />
+                  <span className="truncate" title={c.sources[k]}>
+                    {c.sources[k]}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-xs text-typography-700">{c.promoteTitle}</span>
+            <div className="flex flex-wrap gap-4">
+              {num("promotionAccepts", c.promoteAccepts, "w-56")}
+              {num("promotionSources", c.promoteSources, "w-56")}
+              {num("strategyAskAgainWeeks", c.askAgain, "w-56")}
+              {num("laneSilentWeeks", c.laneSilent, "w-56")}
+            </div>
+          </div>
+          {moves.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-typography-700">{c.movesTitle}</span>
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {moves.map(([theme, to]) => (
+                  <li key={theme} className="flex items-center gap-3 text-sm">
+                    <span className="min-w-0 flex-1 truncate">
+                      {hubAgentCopy.draft.subject(theme)}
+                    </span>
+                    <span className="text-xs text-typography-700">{c.moveTo[to] ?? to}</span>
+                    <Button
+                      kind="ghost"
+                      size="sm"
+                      onClick={() => {
+                        const next = { ...values.themeBuckets };
+                        delete next[theme];
+                        set("themeBuckets", next);
+                      }}
+                    >
+                      {c.undoMove}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </fieldset>
   );
 };
 
@@ -250,9 +374,9 @@ const Runs: React.FC = () => {
             </span>
           )}
         </div>
-        <button
-          type="button"
-          className={dark}
+        <Button
+          kind="primary"
+          size="sm"
           data-testid="hub-agent-run-now"
           disabled={starting.isLoading || !!data?.running}
           onClick={() =>
@@ -269,7 +393,7 @@ const Runs: React.FC = () => {
           }
         >
           {starting.isLoading ? c.starting : c.runNow}
-        </button>
+        </Button>
       </div>
       {notice && (
         <SaveNotice notice={notice} onClose={() => setNotice(null)} testId="hub-agent-run-notice" />

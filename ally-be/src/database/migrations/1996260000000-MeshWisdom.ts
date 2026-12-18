@@ -7,8 +7,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * default model per job, so any change can be rolled back. Nothing reads these tables while
  * `MESH_WISDOM_ENABLED` is off, and nothing here changes a bot or a default by itself.
  */
-export class MeshWisdom1996230000000 implements MigrationInterface {
-  name = 'MeshWisdom1996230000000';
+export class MeshWisdom1996260000000 implements MigrationInterface {
+  name = 'MeshWisdom1996260000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

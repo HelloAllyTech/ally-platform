@@ -39,7 +39,7 @@ Switches, all off by default: `MESH_SHELF_ENABLED`, `MESH_HELPERS_ENABLED`, `MES
 
 ## Phase 2: the shelf's storage, staff side and add path (18 Dec)
 
-- Tables (`1996250000000-MeshShelf`): `shelf_parts`, `shelf_part_versions`, `shelf_part_uses`, `shelf_suggestions`. Module `ally-be/src/shelf/`, a leaf beside the recipe module.
+- Tables (`1996280000000-MeshShelf`): `shelf_parts`, `shelf_part_versions`, `shelf_part_uses`, `shelf_suggestions`. Module `ally-be/src/shelf/`, a leaf beside the recipe module.
 - Routes: builder `v1/chatbots/:chatbotId/shelf` (list, card, add, take back, save, suggest); staff `v1/staff/shelf` (parts, seed, new version, retire, sign-off, suggestions). Sign-off also needs the `shelf_clinical_signoff` permission, which nobody has yet.
 - A part added to a live bot waits in the working copy's staged field `pendingParts`. Publish writes it through the shelf's installer, which the shelf module registers with the working copy, so there's no module cycle. Only the server can stage it (`editField` refuses `pendingParts` from any actor but SYSTEM), so no client patch can stage a part that skipped `validatePart`.
 - Try it and the before/after test read the waiting parts. Their rules go in beside the live ones (`ChatbotTestOverride.previewRules` → `ChatTurn.previewRules` → `SteeringService.before`, where a live key wins). A waiting session goes into the test's `settings.session`. A waiting list adds nothing to a test: it starts empty and the bot can't write to it until Publish.
@@ -125,7 +125,7 @@ A helper never sends a message, writes to a list, calls a tool or reaches an out
 ## Phase 6: shared model wisdom (18 Dec)
 
 - **Off by default** (`MESH_WISDOM_ENABLED`). Off: the nightly job does nothing, every `v1/admin/model-router/wisdom` route 404s, the Proposals view isn't listed, the bench offers no per-model routes, and builders see no suggestion.
-- **Tables** (migration `1996230000000-MeshWisdom`):
+- **Tables** (migration `1996260000000-MeshWisdom`):
   - `model_wisdom_scores`: scores only. Its columns hold counts, averages and how many accounts. No text, and no account, bot or conversation id; a spec checks the columns;
   - `model_public_benchmarks`;
   - `model_wisdom_proposals` and `model_wisdom_decisions`;
@@ -161,7 +161,7 @@ A helper never sends a message, writes to a list, calls a tool or reaches an out
 - **Shehbaz, 18 Dec, "Go ahead":**
   - the `person_language` migration is approved;
   - Stop 4's default is kept: bots on Standard move with an approved proposal, and only parts where the builder picked a model show a suggestion.
-- **Migration `1996240000000-ModelCallPersonLanguage`:** `model_calls.person_language varchar(16) NULL`. Old rows stay null.
+- **Migration `1996270000000-ModelCallPersonLanguage`:** `model_calls.person_language varchar(16) NULL`. Old rows stay null.
 - **Filled hourly by the linker** (`linkPersonLanguage`, after the outcome links):
   - for each reply's run, the person's message before the reply goes through `replyLanguageOf` in the process;
   - only the code (en, hi, hi-latn) is written, on every call of the run, and a filled row is never rewritten;

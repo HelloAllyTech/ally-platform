@@ -36,11 +36,13 @@ import { ProductHubOwnerDecision } from './product-hub-owner-decision.entity';
 import { ProductHubGenerationRun } from './product-hub-generation-run.entity';
 import { ProductHubGeneratedDraft } from './product-hub-generated-draft.entity';
 import { ProductHubDraftSignal } from './product-hub-draft-signal.entity';
+import { ProductHubAgentProposal } from './product-hub-agent-proposal.entity';
 
 export {
   ProductHubGenerationRun,
   ProductHubGeneratedDraft,
   ProductHubDraftSignal,
+  ProductHubAgentProposal,
   ProductHubAssessmentItem,
   ProductHubAssessmentRun,
   ProductHubCriteriaSet,
@@ -117,4 +119,5 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubGenerationRun,
   ProductHubGeneratedDraft,
   ProductHubDraftSignal,
+  ProductHubAgentProposal,
 ];

@@ -66,6 +66,37 @@ export interface GenerationRunRequest {
   roles?: Record<string, { model: string; backupModel: string | null }>;
   /** 12-17: the price of every model in `roles`, so the run guard never meets an unpriced one. */
   prices?: Record<string, { input_per_m: number; output_per_m: number }>;
+  /**
+   * Pieces 8-9 (12-18): `candidates` proposes one-card candidates by bucket; `draft_candidates`
+   * drafts the 👍 ones in `candidates`; `drafts` (absent) writes drafts as before.
+   */
+  mode?: 'drafts' | 'candidates' | 'draft_candidates';
+  /** Piece 8: lanes (decided bets, measures, the aspiration) and the decided non-goals. */
+  goalSpec?: {
+    lanes: { id: string; statement: string; kind: string; status: string }[];
+    nonGoals: { id: string; statement: string }[];
+  };
+  maxCandidates?: number;
+  bucketShares?: { lane: number; emerging: number; wildcard: number };
+  sourceWeights?: Record<string, number>;
+  themeBuckets?: Record<string, string>;
+  candidates?: {
+    draftId: string;
+    themeKey: string;
+    title: string;
+    problem: string;
+    bucket: string;
+    laneId: string | null;
+    signals: {
+      ref: string;
+      source: string;
+      sourceRef: string;
+      noteId: string | null;
+      seenAt: string;
+      quote: string | null;
+      authorUserId: number | null;
+    }[];
+  }[];
 }
 
 export interface GeneratorAiPort {

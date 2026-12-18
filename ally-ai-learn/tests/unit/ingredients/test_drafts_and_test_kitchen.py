@@ -61,8 +61,12 @@ def test_the_ladder_climbs_and_asks_sooner_as_it_does():
 
 def test_no_rung_is_usable_until_it_is_reviewed():
     for r in safety.LADDER:
-        with pytest.raises(safety.UnreviewedRung):
-            safety.rung(r.level)
+        if r.reviewed:
+            assert safety.rung(r.level) is r
+        else:
+            with pytest.raises(safety.UnreviewedRung):
+                safety.rung(r.level)
+    assert [r.level for r in safety.LADDER if r.reviewed] == [1, 2]
     with pytest.raises(KeyError):
         safety.rung(99)
 

@@ -2,12 +2,12 @@ import React, { useEffect } from "react";
 
 import { Link, useLocation, useParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { useGetHubOpportunityPrdQuery, useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
 import { prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
-import { linkButton } from "./OpportunityParts";
 import { Lock, PrdActions, PrdBody } from "./Prd";
 
 const asideCard = "border border-solid border-border-light bg-white p-4";
@@ -83,9 +83,9 @@ export const DocumentPage: React.FC = () => {
       {isError && (
         <div className="flex items-center gap-3 px-4 py-4 text-base sm:px-6" role="alert">
           <span>{c.prd.failed}</span>
-          <button type="button" className={linkButton} onClick={() => refetch()}>
+          <Button kind="ghost" size="sm" onClick={() => refetch()}>
             {c.retry}
-          </button>
+          </Button>
         </div>
       )}
       {prd && (

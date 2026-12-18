@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { useGetHubNoteQuery, useWithdrawHubNoteMutation } from "@api/productHubNotes";
 
@@ -86,14 +87,14 @@ export const NotePage: React.FC = () => {
                 className="flex flex-wrap items-center gap-3 border border-solid border-border-light bg-background-secondary px-4 py-3 text-sm"
               >
                 <span className="min-w-0 flex-1">{c.confirm}</span>
-                <button
-                  type="button"
+                <Button
+                  kind="primary"
+                  size="sm"
                   disabled={withdrawing}
                   onClick={() => void onWithdraw()}
-                  className="min-h-8 cursor-pointer border-0 bg-primary-500 px-3 text-sm text-white disabled:opacity-50"
                 >
                   {withdrawing ? c.withdrawing : c.withdraw}
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => setConfirming(false)}

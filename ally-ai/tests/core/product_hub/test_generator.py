@@ -582,6 +582,68 @@ async def test_research_lifts_a_theme_below_the_bar(usage, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_researcher_runs_the_shared_answer_graph(usage, monkeypatch):
+    """13g G5: the Deep Agent's researcher is the Hub's answer graph (the one Home
+    questions run), once per theme, with the run's read tools and `submit_findings`.
+    Its tool calls reach the gateway, and what it keeps reaches the bar."""
+    from app.core.product_hub import hub_agent
+    from app.core.product_hub.generator import researcher
+
+    shared = hub_agent.answer_graph()
+    seen: List[Dict[str, Any]] = []
+
+    class Spy:
+        async def ainvoke(self, state, config=None, *, context):
+            seen.append({"state": state, "job": context})
+            return await shared.ainvoke(state, config, context=context)
+
+    assert researcher.answer_graph is hub_agent.answer_graph
+    monkeypatch.setattr(researcher, "answer_graph", lambda: Spy())
+    extra = corpus()
+    extra["hub_gen_ux_signals"] = extra["hub_gen_ux_signals"] + [
+        {
+            "ref": "ux_signal:night-brightness",
+            "text": "Dark mode: 41% of evening sessions turn screen brightness down.",
+        }
+    ]
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    assert result["status"] == "finished", result
+    assert seen, "the researcher never ran the shared answer graph"
+    for call in seen:
+        job = call["job"]
+        assert job.submit.name == "submit_findings"
+        assert job.role_name == "researcher"
+        assert "submit_drafts" not in {t.name for t in job.tools}
+        assert any("this problem" in q for q in call["state"]["questions"])
+    # The shared graph read through this run's gateway...
+    assert any(c["tool"] == "hub_gen_ux_signals" for c in gw.calls)
+    # ...and its findings lifted the theme it researched.
+    dark = {t["themeKey"]: t for t in submitted(gw).report.themes}["darkmode"]
+    assert dark["research"] >= 1 and dark["meetsBar"] is True
+    steps = [s for s in result["steps"] if s["name"].startswith("research:")]
+    assert steps and all(s["status"] == "ok" for s in steps)
+    assert any(s["cost_usd"] > 0 for s in steps)
+
+
+@pytest.mark.asyncio
+async def test_a_theme_whose_research_fails_never_fails_the_run(usage, monkeypatch):
+    """The answer graph's node timeout (Home's) or an error fails that theme only."""
+    from app.core.product_hub.generator import researcher
+
+    class Broken:
+        async def ainvoke(self, state, config=None, *, context):
+            raise TimeoutError
+
+    monkeypatch.setattr(researcher, "answer_graph", lambda: Broken())
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    assert result["status"] == "finished", result
+    steps = [s for s in result["steps"] if s["name"].startswith("research:")]
+    assert steps and all(s["status"] == "failed" for s in steps)
+    submitted(gw)
+
+
+@pytest.mark.asyncio
 async def test_research_never_lifts_with_contradicting_evidence(usage, monkeypatch):
     from tests.core.product_hub import generator_fakes as fakes
 

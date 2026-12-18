@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import type { HubOpportunity, HubOpportunityStatus } from "@api/productHubRoadmap";
 
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
@@ -58,13 +59,9 @@ export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opport
             {c.leader.led(l.current.name ?? "Someone")}
           </span>
           {l.canChoose && !changing && (
-            <button
-              type="button"
-              className={`${linkButton} cursor-pointer`}
-              onClick={() => setChanging(true)}
-            >
+            <Button kind="ghost" size="sm" onClick={() => setChanging(true)}>
               {c.leader.changeShort}
-            </button>
+            </Button>
           )}
           {l.chosenBy && (
             <span className="basis-full text-xs text-typography-700">

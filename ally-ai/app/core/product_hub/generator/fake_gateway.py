@@ -132,8 +132,10 @@ class FakeGeneratorGateway:
         except ValueError as e:
             return {"ok": False, "error": str(e)[:300]}
         req = self.req
-        note_ids = {n.id for n in req.notes}
-        packed = {s.source_ref for s in req.signals}
+        # Piece 9: a 👍 candidate's stored signals are inputs of its draft run.
+        kept = [s for c in req.candidates for s in c.signals]
+        note_ids = {n.id for n in req.notes} | {s.note_id for s in kept if s.note_id}
+        packed = {s.source_ref for s in req.signals} | {s.source_ref for s in kept}
         allowed_people = {n.author_user_id for n in req.notes if n.author_user_id} | {
             p.user_id for p in req.people
         }
@@ -169,9 +171,15 @@ class FakeGeneratorGateway:
             if reason:
                 self.failures.append({"themeKey": d.theme_key, "reason": reason})
                 continue
-            draft_id = str(uuid.uuid4())
+            draft_id = d.candidate_draft_id or str(uuid.uuid4())
             self.written.append(
                 {"id": draft_id, "state": "asking", **d.model_dump(by_alias=True)}
             )
             out.append({"themeKey": d.theme_key, "draftId": draft_id})
+        for c in payload.candidates[: req.max_candidates]:
+            cid = str(uuid.uuid4())
+            self.written.append(
+                {"id": cid, "state": "candidate", **c.model_dump(by_alias=True)}
+            )
+            out.append({"themeKey": c.theme_key, "draftId": cid})
         return {"ok": True, "accepted": out, "dropped": list(self.failures)}

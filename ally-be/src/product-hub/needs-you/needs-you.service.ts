@@ -196,6 +196,10 @@ export class NeedsYouService {
       draftQuestions: this.generator
         ? await this.generator.questionsFor(userId)
         : [],
+      /** Piece 9: the Hub agent's candidate cards, for the product owners. */
+      candidates: this.generator
+        ? await this.generator.candidatesFor(userId)
+        : [],
       secondsPerCard: PASS_LIMITS.SECONDS_PER_CARD,
       updates: updates.map((u) => ({
         id: u.id,
@@ -233,6 +237,9 @@ export class NeedsYouService {
     const draftQuestions = this.generator
       ? (await this.generator.questionsFor(userId)).length
       : 0;
+    const candidates = this.generator
+      ? await this.generator.candidateCount(userId)
+      : 0;
     return {
       count:
         questions +
@@ -242,14 +249,15 @@ export class NeedsYouService {
         stuck +
         owned.owner +
         owned.assigned +
-        draftQuestions,
+        draftQuestions +
+        candidates,
       // Revamp R7/R8: the panel's rows (only where this ally-be reads them).
       ...(this.review ? { questions, edits, replies, ready, stuck } : {}),
       // 12-15 (HP11): the product owners' decisions and assigned work.
       ...(this.ownerDecisions
         ? { ownerDecisions: owned.owner, assigned: owned.assigned }
         : {}),
-      ...(this.generator ? { draftQuestions } : {}),
+      ...(this.generator ? { draftQuestions, candidates } : {}),
     };
   }
 

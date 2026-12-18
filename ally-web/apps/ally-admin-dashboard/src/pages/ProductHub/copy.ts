@@ -2945,6 +2945,62 @@ export const hubAgentCopy = {
     firstWins:
       "Any product owner can decide; the first decision settles it and the card leaves the others' Decisions.",
   },
+  /** Pieces 8-9: the weekly candidate cards. */
+  candidates: {
+    title: (n: number) => (n === 1 ? "1 idea from the Hub agent" : `${n} ideas from the Hub agent`),
+    sub: "Say which are worth a draft. It drafts only the ones you like, with questions for the people who know.",
+    why: "Why it matters",
+    size: "Size",
+    evidence: "Evidence",
+    showEvidence: "See the evidence",
+    hideEvidence: "Hide the evidence",
+    up: "👍 Draft it",
+    down: "👎 Not this",
+    later: "Later",
+    downTitle: "Why not?",
+    downReason: "Reason",
+    downPick: "Pick a reason",
+    downNote: "A few words (optional with a reason)",
+    downGo: "Send",
+    cancel: "Cancel",
+    drafting: "Liked. The Hub agent is drafting it now; its questions come to you here.",
+    queued: "Liked. The Hub agent drafts it when the run going now finishes.",
+    declined: "Turned down. The Hub agent reads your reason before it proposes anything like it.",
+    deferred: "Saved for later. A later run may bring it back.",
+    failed: "That didn't go through. Try again.",
+    from: (who: string | null) => (who ? `— ${who}` : ""),
+  },
+  /** Piece 10: what it learned, for a product owner to confirm. */
+  proposals: {
+    title: "Suggestions from the Hub agent",
+    sub: "From what the product owners liked and turned down. Nothing changes until one of you says so.",
+    bar: (from: number, to: number, pct: number, all: number) =>
+      `Ask for ${to} sources instead of ${from}: ideas with only ${from} were liked ${pct}% of the time, against ${all}% overall.`,
+    weight: (source: string, from: number, to: number, pct: number, all: number) =>
+      `Count ${source} as ${to} instead of ${from} when ranking: ideas citing it were liked ${pct}% of the time, against ${all}% overall.`,
+    themeOut: (theme: string, n: number) =>
+      `Stop proposing “${theme}”: it was turned down as off strategy ${n} times and never liked.`,
+    strategyTitle: "Could this be a strategy?",
+    strategy: (theme: string, accepts: number, kinds: number) =>
+      `“${theme}” has ${accepts} accepted Opportunities from ${kinds} kinds of evidence, outside every current bet.`,
+    choices: {
+      apply: "Apply",
+      dismiss: "Dismiss",
+      make_bet: "Make it a bet",
+      not_strategy: "Not strategy",
+      not_yet: "Not yet",
+    } as Record<string, string>,
+    done: {
+      applied: "Applied. It's in Settings › Hub agent.",
+      dismissed: "Dismissed.",
+      made_bet: "It counts as a lane now, and the Strategy owner has a card to decide the bet.",
+      made_bet_unfiled:
+        "It counts as a lane now. The Strategy owner doesn't hold the Hub, so tell them yourself.",
+      not_strategy: "Kept out of the strategy.",
+      not_yet: "It will ask again in a few weeks.",
+    } as Record<string, string>,
+    failed: "That didn't go through. Try again.",
+  },
   decisions: {
     question: "Question on a generated draft",
     generated: "Generated draft",
@@ -2987,6 +3043,31 @@ export const hubAgentCopy = {
       quality_judges: "Quality judges (figures by language, never a session)",
       org_usage: "Usage by organisation (counts only)",
     } as Record<string, string>,
+    cardsTitle: "Candidate cards",
+    cards: "Propose candidate cards first; draft only the ones a product owner likes",
+    cardsNote:
+      "Each week the product owners get short cards in Decisions and react with 👍, 👎 or Later. Off: it writes drafts straight away, as before.",
+    perRun: "Cards per week",
+    split: "Each week's mix (percent)",
+    splitNote:
+      "Strategy lanes serve a decided bet or measure; emerging has strong evidence outside them; wildcards are deliberately unusual. Feedback never changes this mix; only you do.",
+    lane: "Strategy lanes",
+    emerging: "Emerging",
+    wildcard: "Wildcard",
+    splitSum: (n: number) => `These add up to ${n}; they must add up to 100.`,
+    hypotheses: "Count hypothesis bets as lanes too",
+    weightsTitle: "How much each source counts when ranking (0 to 3; 1 is normal)",
+    promoteTitle: "Strategy questions",
+    promoteAccepts: "Accepted Opportunities before asking “Could this be a strategy?”",
+    promoteSources: "…from at least this many kinds of source",
+    askAgain: "Weeks before “Not yet” asks again",
+    laneSilent: "Weeks before a quiet lane is reported to Strategy",
+    movesTitle: "Theme moves you confirmed",
+    moveTo: { lane: "Counts as a lane", emerging: "Counts as emerging", out: "Left out" } as Record<
+      string,
+      string
+    >,
+    undoMove: "Undo",
     save: "Save",
     saving: "Saving…",
     saved: "Hub agent settings saved.",
@@ -3040,6 +3121,9 @@ export const hubAgentCopy = {
       start_failed:
         "Didn't start: the Hub agent turned the run down. Nothing was spent; an engineer needs to look.",
       no_submit: "Didn't finish in time",
+      candidates_written: "Finished: candidate cards are in the product owners' Decisions",
+      no_candidates: "Finished: nothing was worth a card",
+      nothing_to_draft: "Skipped: the liked candidates were already taken by another run",
     } as Record<string, string>,
     /** Why the Hub's checks didn't write a draft, in plain words. */
     dropped: {

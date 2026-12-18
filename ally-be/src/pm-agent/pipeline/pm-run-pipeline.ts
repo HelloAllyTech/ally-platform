@@ -57,6 +57,7 @@ import {
   PmEvidenceRef,
   PmFeedbackTask,
   PmPipelineStore,
+  PmPortHandOff,
   PmToolbox,
 } from './pm-pipeline.types';
 
@@ -90,6 +91,11 @@ export interface PmPipelineDeps {
   onQuestionsAsked?: (count: number) => Promise<void> | void;
   rng?: () => number;
   now?: () => Date;
+  /**
+   * Chunk 13g G6: when set and active, a run hands its selected lanes to the LangGraph port
+   * instead of running them (no TS model call, no card, no filing). Unset or inactive: unchanged.
+   */
+  handOff?: PmPortHandOff;
 }
 
 /** Typical share of the worst-case lane cost a lane really spends (for degradation only). */
@@ -163,7 +169,9 @@ export class PmRunPipeline {
       return skip('queue_full', PmStopReason.QUEUE_FULL);
     }
     const monthly = toNumber(settings.monthlyBudgetUsd);
-    const committed = await store.monthCommittedUsd(now);
+    const committed =
+      (await store.monthCommittedUsd(now)) +
+      (this.deps.handOff ? await this.deps.handOff.committedUsd(now) : 0);
     const runCapUsd = PmAgentBudgetService.runCapUsd(
       monthly,
       committed,
@@ -319,6 +327,22 @@ export class PmRunPipeline {
         0,
         Math.max(0, plan.laneCount - revisionCount),
       );
+
+      // ── G6: the port runs the lanes instead (revisions stay pending) ──────
+      if (
+        !options.onlyFeedbackId &&
+        !plan.stop &&
+        this.deps.handOff &&
+        (await this.deps.handOff.active())
+      ) {
+        await this.handOff(
+          run,
+          log,
+          runCapUsd,
+          selected.slice(0, plan.laneCount),
+        );
+        return;
+      }
       ledger.setLaneCount(revisionCount + lanes.length);
 
       const laneSystem = async (lane: PmLane) => {
@@ -521,6 +545,37 @@ export class PmRunPipeline {
     } finally {
       this.deps.events.stateUpdated();
     }
+  }
+
+  /**
+   * G6 hand-off: record the lanes chosen for the port, close the TS run at $0 with no card, and
+   * start the port on it. The port's cap is this run's reservation (PmAgentShadowService.start).
+   */
+  private async handOff(
+    run: PmAgentRun,
+    log: Record<string, any>,
+    runCapUsd: number,
+    lanes: { lane: PmLane }[],
+  ): Promise<void> {
+    for (const choice of lanes) log.lanes[choice.lane] = { handedOff: true };
+    log.handedOffToPort = true;
+    await this.deps.store.finishRun(run.id, {
+      status: PmRunStatus.COMPLETED,
+      stopReason: PmStopReason.HANDED_OFF,
+      finishedAt: this.now(),
+      spentUsd: '0.0000',
+      cardsCreated: 0,
+      lanes: { ...log, spentUsd: 0, runCapUsd },
+    });
+    const started = await this.deps.handOff!.start({
+      ...run,
+      status: PmRunStatus.COMPLETED,
+      lanes: { ...log, spentUsd: 0, runCapUsd },
+    } as PmAgentRun);
+    this.deps.log?.(
+      started ? 'info' : 'warn',
+      `[PM_AGENT] Run ${run.id} handed to the port: ${started ? 'started' : 'did not start'}`,
+    );
   }
 
   private async revise(

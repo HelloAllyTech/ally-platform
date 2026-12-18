@@ -123,7 +123,7 @@ class FakeStore {
     async (id: string) => this.drafts.find((d) => d.id === id) ?? null,
   );
   draftsOfRun = jest.fn(async () => []);
-  signals = jest.fn(async () => []);
+  signals = jest.fn(async (id: string) => this.sigs.get(id) ?? []);
   askingDrafts = jest.fn(async () =>
     this.drafts.filter((d) => d.state === 'asking'),
   );
@@ -173,6 +173,118 @@ class FakeStore {
     d.state = state as never;
     return d;
   });
+  // Pieces 8-9: candidates.
+  sigs = new Map<string, any[]>();
+  declinedSince = jest.fn(async () =>
+    this.drafts
+      .filter((d) => d.state === 'declined')
+      .map((d) => ({
+        id: d.id,
+        title: d.title,
+        reason: d.reactionReason ?? null,
+        note: d.reactionNote ?? null,
+        reactedAt: new Date(),
+      })),
+  );
+  insertCandidates = jest.fn(
+    async (_m: unknown, runId: string, cands: any[], authors: Map<any, any>) =>
+      cands.map((c) => {
+        const row = {
+          id: randomUUID(),
+          runId,
+          themeKey: c.themeKey,
+          title: c.title,
+          summary: c.problem,
+          state: 'candidate',
+          bucket: c.bucket,
+          laneId: c.laneId,
+          card: {
+            problem: c.problem,
+            why: c.why,
+            size: c.size,
+            evidence: c.evidence,
+            labels: c.labels,
+            score: c.score,
+          },
+          reaction: null,
+          draftRunId: null,
+          questions: [],
+          createdAt: new Date(),
+        } as unknown as GeneratedDraftRow;
+        this.drafts.push(row);
+        this.sigs.set(
+          row.id,
+          c.signals.map((x: any) => ({
+            ...x,
+            authorUserId: x.noteId ? (authors.get(x.noteId) ?? null) : null,
+          })),
+        );
+        return { themeKey: c.themeKey, draftId: row.id };
+      }),
+  );
+  lapseCandidates = jest.fn(async () => {
+    let n = 0;
+    for (const d of this.drafts)
+      if (d.state === 'candidate' && !d.reaction) {
+        d.state = 'lapsed';
+        n += 1;
+      }
+    return n;
+  });
+  openCandidates = jest.fn(async () =>
+    this.drafts.filter((d) => d.state === 'candidate' && !d.reaction),
+  );
+  react = jest.fn(async (id: string, r: any) => {
+    const d = this.drafts.find((x) => x.id === id);
+    if (!d || d.state !== 'candidate' || d.reaction) return null;
+    d.reaction = r.reaction;
+    d.reactionReason = r.reason;
+    d.reactionNote = r.note;
+    d.reactedBy = r.userId;
+    d.state =
+      r.reaction === 'down'
+        ? 'declined'
+        : r.reaction === 'later'
+          ? 'later'
+          : 'candidate';
+    return d;
+  });
+  likedToDraft = jest.fn(async (n: number) =>
+    this.drafts
+      .filter(
+        (d) => d.state === 'candidate' && d.reaction === 'up' && !d.draftRunId,
+      )
+      .slice(0, n),
+  );
+  takeForRun = jest.fn(async (ids: string[], runId: string) =>
+    this.drafts
+      .filter((d) => ids.includes(d.id) && !d.draftRunId)
+      .map((d) => {
+        d.draftRunId = runId;
+        return d.id;
+      }),
+  );
+  writeCandidateDraft = jest.fn(
+    async (_m: unknown, id: string, draft: any, questions: DraftQuestion[]) => {
+      const d = this.drafts.find((x) => x.id === id);
+      if (!d || d.state !== 'candidate') return false;
+      Object.assign(d, {
+        title: draft.title,
+        summary: draft.summary,
+        prd: draft.prd,
+        questions,
+        state: 'asking',
+      });
+      return true;
+    },
+  );
+  failCandidateDraft = jest.fn(
+    async (_m: unknown, id: string, reason: string) => {
+      const d = this.drafts.find((x) => x.id === id)!;
+      d.state = 'dropped';
+      d.dropReason = reason;
+    },
+  );
   writeOpportunity = jest.fn(async () => ({
     opportunityId: 'opp-9',
     code: 'OPP-0099',
@@ -187,11 +299,16 @@ function world(
     editors?: number[];
     models?: HubModelsService;
     connectors?: SignalConnector[];
+    candidates?: boolean;
   } = {},
 ) {
   const store = new FakeStore();
   (store as any).opportunities = jest.fn(async () => store.oppRows);
-  store.raw = opts.on === false ? {} : { enabled: true };
+  // The tests before pieces 8-9 run the old way (drafts straight away); candidates have their own.
+  store.raw =
+    opts.on === false
+      ? {}
+      : { enabled: true, candidateCards: opts.candidates === true };
   const hub = new Set(opts.hub ?? [OWNER, AUTHOR]);
   const posted: GenerationRunRequest[] = [];
   const ai = {
@@ -445,7 +562,11 @@ describe('Hub agent generator (chunk 13g)', () => {
 
     it('a source switched off is neither packed nor in the token', async () => {
       const w = world();
-      w.store.raw = { enabled: true, sources: { pm_agent: false, web: false } };
+      w.store.raw = {
+        enabled: true,
+        candidateCards: false,
+        sources: { pm_agent: false, web: false },
+      };
       await w.service.runNow(OWNER);
       expect(w.posted[0].notes.map((n) => n.source)).toEqual(['person']);
       expect(w.posted[0].runToken).not.toContain(GENERATOR_TOOLS.WEB_SEARCH);
@@ -492,7 +613,11 @@ describe('Hub agent generator (chunk 13g)', () => {
       ).toBe(true);
       w.store.runs[0].status = 'finished';
 
-      w.store.raw = { enabled: true, sources: { roadmap_ideas: true } };
+      w.store.raw = {
+        enabled: true,
+        candidateCards: false,
+        sources: { roadmap_ideas: true },
+      };
       const run = (await w.service.runNow(OWNER))!;
       const body = w.posted[1];
       expect(body.sources).toContain('roadmap_ideas');
@@ -750,6 +875,8 @@ describe('Hub agent generator (chunk 13g)', () => {
         'researcher',
         'drafter',
         'reviewer',
+        'scout',
+        'carder',
       ]);
       expect(body.roles!.drafter).toEqual({
         model: 'gpt-4.1-mini',
@@ -1032,5 +1159,318 @@ describe('Hub agent run report size (12-17)', () => {
   it('passes small values through and marks a big non-list', () => {
     expect(bounded([{ a: 1 }], 100)).toEqual([{ a: 1 }]);
     expect(bounded({ big: 'y'.repeat(500) }, 100)).toEqual({ truncated: true });
+  });
+
+  describe('pieces 8-9: candidate cards', () => {
+    const card = (
+      w: ReturnType<typeof world>,
+      over: Record<string, any> = {},
+    ) => ({
+      themeKey: 'setup',
+      title: 'Shorter first-run setup',
+      problem: 'Setup takes too long for new counsellors.',
+      why: 'New counsellors give up before their first session.',
+      size: 'A few weeks for one team',
+      evidence: '1 note from 1 person',
+      labels: [],
+      bucket: 'lane',
+      laneId: 'b1',
+      score: 2.5,
+      signals: [
+        {
+          ref: 's1',
+          source: 'notes',
+          sourceRef: `note:${w.personNote}`,
+          noteId: w.personNote,
+          quote: 'setup took forever',
+        },
+      ],
+      ...over,
+    });
+
+    function laneWorld() {
+      const w = world({ candidates: true });
+      (w.service as any).strategy.statements = jest.fn(async () => ({
+        version: 1,
+        statements: [
+          {
+            id: 'b1',
+            section: 'Bets',
+            sectionKey: 'bets',
+            status: 'decided',
+            statement: 'Win onboarding',
+          },
+          {
+            id: 'b2',
+            section: 'Bets',
+            sectionKey: 'bets',
+            status: 'hypothesis',
+            statement: 'Try Hindi first',
+          },
+          {
+            id: 'm1',
+            section: 'Measures',
+            sectionKey: 'measures',
+            status: 'hypothesis',
+            statement: 'NPS 40',
+          },
+          {
+            id: 'n1',
+            section: "Won't do",
+            sectionKey: 'non_goals',
+            status: 'decided',
+            statement: 'No leaderboards',
+          },
+          {
+            id: 'c1',
+            section: 'Challenge',
+            sectionKey: 'challenge',
+            status: 'decided',
+            statement: 'x',
+          },
+        ],
+      }));
+      return w;
+    }
+
+    it('a weekly run asks for candidates with the goal spec, the split and the weights', async () => {
+      const w = laneWorld();
+      const run = (await w.service.runNow(OWNER))!;
+      const body = w.posted[0];
+      expect(body.mode).toBe('candidates');
+      expect(body.goalSpec!.lanes.map((l) => l.id)).toEqual(['b1', 'b2']);
+      expect(body.goalSpec!.nonGoals).toEqual([
+        { id: 'n1', statement: 'No leaderboards' },
+      ]);
+      expect(body.bucketShares).toEqual({
+        lane: 0.6,
+        emerging: 0.3,
+        wildcard: 0.1,
+      });
+      expect(body.maxCandidates).toBe(15);
+      expect(
+        w.store.runs.find((r) => r.id === run.id)!.inputRefs.laneIds,
+      ).toEqual(['b1', 'b2']);
+    });
+
+    it('hypothesis bets stay out of the lanes when Settings says so', async () => {
+      const w = laneWorld();
+      w.store.raw = { enabled: true, laneHypotheses: false };
+      await w.service.runNow(OWNER);
+      expect(w.posted[0].goalSpec!.lanes.map((l) => l.id)).toEqual(['b1']);
+    });
+
+    it('a full draft queue does not hold up a candidates run, and last week’s unreacted cards lapse', async () => {
+      const w = laneWorld();
+      w.store.open = 5;
+      w.store.drafts.push({
+        id: 'old',
+        state: 'candidate',
+        reaction: null,
+      } as any);
+      const run = await w.service.runNow(OWNER);
+      expect(run!.status).toBe('running');
+      expect(w.store.drafts[0].state).toBe('lapsed');
+    });
+
+    it('writes the candidates that pass the gate and refuses lanes and signals not in the run', async () => {
+      const w = laneWorld();
+      const run = (await w.service.runNow(OWNER))!;
+      const out = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+        {
+          runId: run.id,
+          spendUsd: 0.1,
+          drafts: [],
+          candidates: [
+            card(w),
+            card(w, {
+              themeKey: 'x',
+              title: 'Unknown lane here',
+              laneId: 'zz',
+            }),
+            card(w, {
+              themeKey: 'y',
+              title: 'Made up note signal',
+              signals: [
+                {
+                  ref: 'a',
+                  source: 'notes',
+                  sourceRef: 'note:nope',
+                  noteId: randomUUID(),
+                },
+              ],
+            }),
+            card(w, { themeKey: 'z', title: 'Missing why field', why: '' }),
+          ],
+        },
+        w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+      );
+      expect(out.ok).toBe(true);
+      expect((out.accepted as unknown[]).length).toBe(1);
+      expect(
+        (out.dropped as { reason: string }[]).map((d) => d.reason),
+      ).toEqual([
+        'a lane that was not in the run',
+        'a note that was not in the run',
+        'a candidate card without why it matters, its size or its evidence',
+      ]);
+      const r = w.store.runs.find((x) => x.id === run.id)!;
+      expect(r.stopReason).toBe('candidates_written');
+      expect((r.report as any).buckets).toEqual({ lane: 1 });
+      // The signal remembers who wrote the note, so the draft can ask them later.
+      const id = (out.accepted as { draftId: string }[])[0].draftId;
+      expect((await w.store.signals(id))[0].authorUserId).toBe(AUTHOR);
+    });
+
+    async function withCandidate() {
+      const w = laneWorld();
+      const run = (await w.service.runNow(OWNER))!;
+      const out = await w
+        .tool(GENERATOR_TOOLS.SUBMIT)
+        .run(
+          { runId: run.id, spendUsd: 0.1, drafts: [], candidates: [card(w)] },
+          w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+        );
+      const id = (out.accepted as { draftId: string }[])[0].draftId;
+      return { ...w, id };
+    }
+
+    it('shows the cards to the product owners only, never the bucket', async () => {
+      const w = await withCandidate();
+      const mine = await w.service.candidatesFor(OWNER);
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({
+        title: 'Shorter first-run setup',
+        why: 'New counsellors give up before their first session.',
+        evidence: '1 note from 1 person',
+      });
+      expect(JSON.stringify(mine[0])).not.toContain('lane');
+      expect(await w.service.candidatesFor(AUTHOR)).toEqual([]);
+      await expect(
+        w.service.react(AUTHOR, w.id, { reaction: 'up' }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('a 👎 needs a reason, is kept once, and is feedback for the next run', async () => {
+      const w = await withCandidate();
+      await expect(
+        w.service.react(OWNER, w.id, { reaction: 'down' }),
+      ).rejects.toThrow('Say why');
+      const out = await w.service.react(OWNER, w.id, {
+        reaction: 'down',
+        reason: 'too_small',
+        note: 'Fold it into onboarding',
+      });
+      expect(out.state).toBe('declined');
+      await expect(
+        w.service.react(OWNER, w.id, { reaction: 'up' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await w.service.runNow(OWNER);
+      const fb = w.posted[1].feedback.find((f) => f.generatedDraftId === w.id)!;
+      expect(fb.feedback).toBe(
+        'Candidate "Shorter first-run setup" was turned down: too small. Fold it into onboarding',
+      );
+      expect(w.store.runs[1].inputRefs.decisionIds).toContain(w.id);
+    });
+
+    it('a 👍 starts a drafting run with the card and its signals, and the draft lands on the card', async () => {
+      const w = await withCandidate();
+      const out = await w.service.react(OWNER, w.id, { reaction: 'up' });
+      expect(out.drafting).toBe(true);
+      const body = w.posted[1];
+      expect(body.mode).toBe('draft_candidates');
+      expect(body.maxDrafts).toBe(1);
+      expect(body.candidates).toEqual([
+        expect.objectContaining({
+          draftId: w.id,
+          themeKey: 'setup',
+          bucket: 'lane',
+          laneId: 'b1',
+          signals: [
+            expect.objectContaining({ ref: 's1', authorUserId: AUTHOR }),
+          ],
+        }),
+      ]);
+      const run = w.store.runs[1];
+      const res = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+        {
+          runId: run.id,
+          spendUsd: 0.2,
+          drafts: [
+            {
+              themeKey: 'setup',
+              candidateDraftId: w.id,
+              title: 'Shorter first-run setup',
+              summary: 'Setup is slow. A counsellor says so.',
+              prd,
+              // One signal is below the weekly bar, but the owner chose it.
+              signals: [
+                {
+                  ref: 's1',
+                  source: 'notes',
+                  sourceRef: `note:${w.personNote}`,
+                  noteId: w.personNote,
+                  quote: 'setup took forever',
+                },
+              ],
+              claims: [
+                { section: 'problem', text: 'Slow', signalRefs: ['s1'] },
+              ],
+              questions: [],
+              reviewer: {
+                supported: true,
+                notDuplicate: true,
+                fitsStrategy: false,
+                notes: '',
+              },
+            },
+          ],
+        },
+        w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+      );
+      expect(res.accepted).toEqual([{ themeKey: 'setup', draftId: w.id }]);
+      const d = w.store.drafts.find((x) => x.id === w.id)!;
+      expect(d.state).toBe('with_owner');
+      expect(w.store.sentToOwners).toEqual([w.id]);
+    });
+
+    it('a 👍 candidate the run did not draft says why', async () => {
+      const w = await withCandidate();
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      const run = w.store.runs[1];
+      await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+        {
+          runId: run.id,
+          spendUsd: 0.2,
+          drafts: [],
+          report: {
+            dropped: [{ themeKey: 'setup', reason: 'nothing to say' }],
+          },
+        },
+        w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+      );
+      const d = w.store.drafts.find((x) => x.id === w.id)!;
+      expect(d.state).toBe('dropped');
+      expect(d.dropReason).toBe('nothing to say');
+    });
+
+    it('a 👍 while a run is going waits for the next tick', async () => {
+      const w = await withCandidate();
+      w.store.runs.push({ id: 'busy', status: 'running' } as any);
+      const out = await w.service.react(OWNER, w.id, { reaction: 'up' });
+      expect(out.drafting).toBe(false);
+      w.store.runs.pop();
+      const t = await w.service.tick(new Date('2026-12-16T06:00:00Z'));
+      expect(t.started).toBeTruthy();
+      expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
+    });
+
+    it('later keeps the card out of the list without a reason', async () => {
+      const w = await withCandidate();
+      expect(
+        (await w.service.react(OWNER, w.id, { reaction: 'later' })).state,
+      ).toBe('later');
+      expect(await w.service.candidatesFor(OWNER)).toEqual([]);
+    });
   });
 });

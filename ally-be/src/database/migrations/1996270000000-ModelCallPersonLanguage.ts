@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Nullable: the hourly linker fills it for a reply's calls from the message that led to it (a
  * language code only, never text). Rows from before stay null; readers fall back to the bot's.
  */
-export class ModelCallPersonLanguage1996240000000 implements MigrationInterface {
-  name = 'ModelCallPersonLanguage1996240000000';
+export class ModelCallPersonLanguage1996270000000 implements MigrationInterface {
+  name = 'ModelCallPersonLanguage1996270000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

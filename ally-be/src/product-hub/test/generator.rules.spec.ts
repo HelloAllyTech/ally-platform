@@ -19,6 +19,55 @@ import {
 /** Chunk 13g: the generator's pure rules (Settings › Hub agent, the IST schedule, the gate). */
 describe('Hub agent rules (chunk 13g)', () => {
   describe('Settings › Hub agent', () => {
+    it('pieces 8-10: candidate cards on, 60/30/10, hypotheses counted; a split must add to 100', () => {
+      const s = hubAgentSettings({});
+      expect(s).toMatchObject({
+        candidateCards: true,
+        candidatesPerRun: 15,
+        bucketLane: 60,
+        bucketEmerging: 30,
+        bucketWildcard: 10,
+        laneHypotheses: true,
+        sourceWeights: {},
+        themeBuckets: {},
+      });
+      // A stored split that doesn't add up reads as the default.
+      expect(
+        hubAgentSettings({
+          bucketLane: 90,
+          bucketEmerging: 30,
+          bucketWildcard: 10,
+        }).bucketLane,
+      ).toBe(60);
+      expect(() => patchHubAgentSettings(s, { bucketLane: 70 })).toThrow(
+        'must add up to 100',
+      );
+      const next = patchHubAgentSettings(s, {
+        bucketLane: 70,
+        bucketEmerging: 20,
+        bucketWildcard: 10,
+        candidateCards: false,
+        sourceWeights: { notes: 1.5 },
+        themeBuckets: { 'offline-mode': 'out' },
+      });
+      expect(next).toMatchObject({
+        bucketLane: 70,
+        candidateCards: false,
+        sourceWeights: { notes: 1.5 },
+        themeBuckets: { 'offline-mode': 'out' },
+      });
+      expect(
+        patchHubAgentSettings(next, { themeBuckets: { 'offline-mode': null } })
+          .themeBuckets,
+      ).toEqual({});
+      expect(() =>
+        patchHubAgentSettings(s, { sourceWeights: { notes: 9 } }),
+      ).toThrow('from 0 to 3');
+      expect(() =>
+        patchHubAgentSettings(s, { themeBuckets: { x: 'wildcard' } }),
+      ).toThrow('lane, emerging or out');
+    });
+
     it("reads {} as the owner's defaults: off, Monday 09:00 IST, N 5, $30, bar 2/1, 1 in 5, 7 days, every source on", () => {
       const s = hubAgentSettings({});
       expect(s).toEqual(HUB_AGENT_DEFAULTS);

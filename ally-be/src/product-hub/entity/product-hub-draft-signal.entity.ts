@@ -38,6 +38,10 @@ export class ProductHubDraftSignal {
   @Column({ type: 'text', nullable: true })
   quote?: string | null;
 
+  /** Pieces 8-9: who wrote it, when a person did, so a 👍 candidate's draft can ask them. */
+  @Column({ type: 'integer', nullable: true })
+  authorUserId?: number | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 }
