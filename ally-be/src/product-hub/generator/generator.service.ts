@@ -58,12 +58,18 @@ import {
   GENERATOR_MODEL_ROLES,
   GENERATOR_TOOL_DEFS,
   SOURCE_TOOL,
+  CANDIDATE_DECLINE_REASONS,
+  CANDIDATE_REACTIONS,
+  LANE_SECTIONS,
+  NON_GOAL_SECTION,
+  type CandidateReaction,
   type GenerationTrigger,
   type HubAgentSettings,
   type HubAgentSource,
 } from './generator.constants';
 import {
   enabledSources,
+  gateCandidates,
   gateDrafts,
   hubAgentSettings,
   istMonthStart,
@@ -88,6 +94,64 @@ import { modelPrices } from 'src/debrief/util/debrief-budget.util';
 const OFF = 'The Product Hub is not available for your account.';
 const NOT_FOUND = 'That draft does not exist.';
 const day = 24 * 60 * 60_000;
+const CANDIDATE_GONE = 'That candidate is no longer waiting for you.';
+
+type RunMode = 'drafts' | 'candidates' | 'draft_candidates';
+
+/**
+ * Piece 8: the goal spec from the Strategy model. Lanes: the decided aspiration, bets and
+ * measures, plus hypothesis bets while Settings counts them (as Strategy fit does until Sandeep
+ * decides). Non-goals: the decided "What we won't do" statements.
+ */
+export function goalSpecOf(
+  statements: {
+    id: string;
+    section: string;
+    sectionKey?: string;
+    status: string;
+    statement: string;
+  }[],
+  s: Pick<HubAgentSettings, 'laneHypotheses'>,
+) {
+  const key = (x: { section: string; sectionKey?: string }) =>
+    x.sectionKey ?? x.section;
+  const lanes = statements
+    .filter(
+      (x) =>
+        (LANE_SECTIONS as readonly string[]).includes(key(x)) &&
+        (x.status === 'decided' ||
+          (s.laneHypotheses && x.status === 'hypothesis' && key(x) === 'bets')),
+    )
+    .slice(0, L.LANES_MAX)
+    .map((x) => ({
+      id: x.id,
+      statement: x.statement,
+      kind: key(x),
+      status: x.status,
+    }));
+  const nonGoals = statements
+    .filter((x) => key(x) === NON_GOAL_SECTION && x.status === 'decided')
+    .slice(0, L.NON_GOALS_MAX)
+    .map((x) => ({ id: x.id, statement: x.statement }));
+  return { lanes, nonGoals };
+}
+
+/** Piece 9: a 👎 in the words the next run reads. */
+export function declineFeedback(d: {
+  title: string;
+  reason: string | null;
+  note: string | null;
+}): string {
+  const label =
+    CANDIDATE_DECLINE_REASONS.find((r) => r.key === d.reason)?.label ?? null;
+  return [
+    `Candidate "${d.title.slice(0, 120)}" was turned down${label ? `: ${label.toLowerCase()}` : ''}.`,
+    d.note?.trim() ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .slice(0, 1200);
+}
 
 const text = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
@@ -263,9 +327,18 @@ export class HubGeneratorService
       ),
     );
     const due = scheduledRunDue(now, s);
-    if (!due) return { started: null };
-    const run = await this.start('schedule', due, null, s, now);
-    return { started: run?.id ?? null };
+    if (due) {
+      const run = await this.start('schedule', due, null, s, now);
+      return { started: run?.id ?? null };
+    }
+    // Piece 9: 👍 candidates a run hasn't taken yet (one waited behind a running run).
+    const liked = await this.draftLiked(s, now).catch((e) => {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] liked candidates not drafted: ${(e as Error)?.message}`,
+      );
+      return null;
+    });
+    return { started: liked?.id ?? null };
   }
 
   /** A run that never called submit_drafts fails; its reservation is released (spend unknown = 0). */
@@ -317,7 +390,15 @@ export class HubGeneratorService
     requestedBy: number | null,
     s: HubAgentSettings,
     now: Date,
+    liked: GeneratedDraftRow[] = [],
   ): Promise<GenerationRunRow | null> {
+    // Piece 9: a weekly run proposes candidates; a 👍 drafts them; off = drafts as before.
+    const mode: RunMode =
+      trigger === 'candidate'
+        ? 'draft_candidates'
+        : s.candidateCards
+          ? 'candidates'
+          : 'drafts';
     const base = {
       trigger,
       scheduledFor,
@@ -339,7 +420,14 @@ export class HubGeneratorService
       return trigger === 'schedule' ? skip('run_going') : null;
     }
     const open = await this.store.openDraftCount();
-    const maxDrafts = Math.min(s.maxDrafts, s.queueMax - open);
+    // A candidates run writes no drafts, so the queue doesn't hold it up; a 👍 run drafts only
+    // what the queue has room for (`draftLiked` picked that many).
+    const maxDrafts =
+      mode === 'candidates'
+        ? s.maxDrafts
+        : mode === 'draft_candidates'
+          ? liked.length
+          : Math.min(s.maxDrafts, s.queueMax - open);
     if (maxDrafts <= 0) return skip('queue_full');
     const budget = runBudget(
       s,
@@ -348,6 +436,7 @@ export class HubGeneratorService
     if ('skip' in budget) return skip(budget.skip);
 
     const packed = await this.pack(s);
+    if (mode === 'draft_candidates') await this.packLiked(packed, liked);
     // Piece 12: drafts answer the Opportunity case as a manual idea does, and pick a type.
     const kase = this.caseDrafts
       ? ((await this.store.caseShape?.()) ?? null)
@@ -367,8 +456,16 @@ export class HubGeneratorService
       packed.refs.typeIds = Object.fromEntries(types.map((t) => [t.key, t.id]));
     const sources = enabledSources(s);
     const toolSources = sources.filter((k) => SOURCE_TOOL[k]);
-    if (!packed.notes.length && !packed.signals.length && !toolSources.length)
+    if (
+      mode !== 'draft_candidates' &&
+      !packed.notes.length &&
+      !packed.signals.length &&
+      !toolSources.length
+    )
       return skip('nothing_to_read');
+    packed.refs.mode = mode;
+    // Last week's candidates nobody reacted to make way for this week's.
+    if (mode === 'candidates') await this.store.lapseCandidates();
 
     const run = await this.store.insertRun({
       ...base,
@@ -388,11 +485,32 @@ export class HubGeneratorService
         opportunities: packed.opportunities.length,
         people: packed.people.length,
         goals: packed.goals.length,
+        lanes: packed.goalSpec.lanes.length,
+        nonGoals: packed.goalSpec.nonGoals.length,
         openDrafts: open,
+        ...(mode === 'draft_candidates' ? { candidates: liked.length } : {}),
       },
       inputRefs: packed.refs,
     });
     if (!run) return null; // this week's scheduled run already exists
+    let chosen = liked;
+    if (mode === 'draft_candidates') {
+      const taken = new Set(
+        await this.store.takeForRun(
+          liked.map((c) => c.id),
+          run.id,
+        ),
+      );
+      chosen = liked.filter((c) => taken.has(c.id));
+      if (!chosen.length) {
+        await this.store.finishRun(run.id, {
+          status: 'skipped',
+          stopReason: 'nothing_to_draft',
+          report: {},
+        });
+        return this.store.run(run.id);
+      }
+    }
     const tools = [
       ...toolSources.map((k) => SOURCE_TOOL[k]!),
       GENERATOR_TOOLS.RENEW_TOKEN,
@@ -441,6 +559,23 @@ export class HubGeneratorService
           : {}),
         // Someone pressed Run now: look again even when nothing new came in.
         freshLook: trigger === 'manual',
+        mode,
+        goalSpec: packed.goalSpec,
+        ...(mode === 'candidates'
+          ? {
+              maxCandidates: s.candidatesPerRun,
+              bucketShares: {
+                lane: s.bucketLane / 100,
+                emerging: s.bucketEmerging / 100,
+                wildcard: s.bucketWildcard / 100,
+              },
+              sourceWeights: s.sourceWeights,
+              themeBuckets: s.themeBuckets,
+            }
+          : {}),
+        ...(mode === 'draft_candidates'
+          ? { candidates: await this.candidatesIn(chosen) }
+          : {}),
         ...(await this.roleModels()),
       });
     } catch (e) {
@@ -455,9 +590,97 @@ export class HubGeneratorService
       return this.store.run(run.id);
     }
     this.logger.info(
-      `[PRODUCT_HUB_GENERATOR] started run=${run.id} trigger=${trigger} cap=${budget.budgetUsd} max=${maxDrafts} notes=${packed.notes.length}`,
+      `[PRODUCT_HUB_GENERATOR] started run=${run.id} trigger=${trigger} mode=${mode} cap=${budget.budgetUsd} max=${maxDrafts} notes=${packed.notes.length}`,
     );
     return run;
+  }
+
+  /**
+   * Piece 9: drafts the 👍 candidates no run has taken, as many as the queue has room for, when
+   * the Hub agent is on and no run is going (one that is waits for the next tick).
+   */
+  async draftLiked(
+    s?: HubAgentSettings | null,
+    now = new Date(),
+  ): Promise<GenerationRunRow | null> {
+    const live = s ?? (await this.live());
+    if (!live || (await this.store.runningRun())) return null;
+    const room = Math.min(
+      live.maxDrafts,
+      live.queueMax - (await this.store.openDraftCount()),
+    );
+    if (room <= 0) return null;
+    const liked = await this.store.likedToDraft(room);
+    if (!liked.length) return null;
+    return this.start(
+      'candidate',
+      null,
+      liked[0].reactedBy ?? null,
+      live,
+      now,
+      liked,
+    );
+  }
+
+  /** Piece 9: a 👍 run may cite its candidates' signals, wherever they came from. */
+  private async packLiked(
+    packed: Awaited<ReturnType<HubGeneratorService['pack']>>,
+    liked: GeneratedDraftRow[],
+  ) {
+    const refs = packed.refs;
+    const notes = new Map((refs.notes ?? []).map((n) => [n.id, n]));
+    const signals = new Set(refs.signals ?? []);
+    const people = new Set(refs.people ?? []);
+    for (const c of liked)
+      for (const x of await this.store.signals(c.id)) {
+        if (x.noteId && !notes.has(x.noteId))
+          notes.set(x.noteId, {
+            id: x.noteId,
+            person: x.source === 'notes',
+            authorUserId: x.authorUserId ?? x.noteAuthorUserId ?? null,
+          });
+        if (x.source === 'roadmap_ideas') {
+          const id = x.sourceRef.split(':').slice(1).join(':');
+          if (id && !notes.has(id))
+            notes.set(id, {
+              id,
+              person: true,
+              authorUserId: x.authorUserId ?? null,
+              idea: true,
+            });
+        }
+        if (!x.noteId) signals.add(x.sourceRef);
+        const author = x.authorUserId ?? x.noteAuthorUserId;
+        if (author) people.add(author);
+      }
+    refs.notes = [...notes.values()];
+    refs.signals = [...signals];
+    refs.people = [...people];
+    refs.candidates = Object.fromEntries(liked.map((c) => [c.id, c.themeKey]));
+  }
+
+  /** Piece 9: the 👍 candidates as ally-ai drafts them: their card and the signals behind it. */
+  private async candidatesIn(liked: GeneratedDraftRow[]) {
+    const out = [];
+    for (const c of liked)
+      out.push({
+        draftId: c.id,
+        themeKey: c.themeKey,
+        title: c.title,
+        problem: c.card?.problem ?? c.summary,
+        bucket: c.bucket ?? 'lane',
+        laneId: c.laneId ?? null,
+        signals: (await this.store.signals(c.id)).map((x) => ({
+          ref: x.ref,
+          source: x.source,
+          sourceRef: x.sourceRef,
+          noteId: x.noteId,
+          seenAt: new Date(x.seenAt ?? c.createdAt).toISOString(),
+          quote: x.quote,
+          authorUserId: x.authorUserId ?? x.noteAuthorUserId ?? null,
+        })),
+      });
+    return out;
   }
 
   /** The run's inputs, and the refs its gate checks against. */
@@ -541,13 +764,27 @@ export class HubGeneratorService
         expertise: [] as string[],
       })),
     ].slice(0, L.PEOPLE_MAX * 2);
-    const goals = this.strategy
-      ? (
-          await this.strategy.statements().catch(() => ({ statements: [] }))
-        ).statements
-          .slice(0, L.GOALS_MAX)
-          .map((g) => ({ id: g.id, statement: g.statement }))
+    const statements = this.strategy
+      ? (await this.strategy.statements().catch(() => ({ statements: [] })))
+          .statements
       : [];
+    const goals = statements
+      .slice(0, L.GOALS_MAX)
+      .map((g) => ({ id: g.id, statement: g.statement }));
+    const goalSpec = goalSpecOf(statements, s);
+    // Piece 9: a 👎 on a candidate is feedback for the next runs, as a rejected draft's is.
+    for (const d of await this.store.declinedSince(
+      new Date(now - L.FEEDBACK_LOOKBACK_DAYS * day),
+      L.FEEDBACK_MAX,
+    ))
+      feedback.push({
+        decisionId: d.id,
+        origin: 'agent',
+        ideaId: null,
+        generatedDraftId: d.id,
+        feedback: declineFeedback(d),
+        decidedAt: new Date(d.reactedAt).toISOString(),
+      });
     // Signals per source of each rejected draft, for the "new source" rule.
     const rejected = opportunities.filter((o) => o.stage === 'rejected');
     const rejectedSources = new Map<string, string[]>();
@@ -575,8 +812,10 @@ export class HubGeneratorService
         sources: rejectedSources.get(r.id) ?? [],
       })),
       signals: signals.map((x) => x.sourceRef),
+      laneIds: goalSpec.lanes.map((l) => l.id),
     };
     return {
+      goalSpec,
       notes,
       signals,
       signalCounts,
@@ -836,7 +1075,20 @@ export class HubGeneratorService
         title: r.title,
         sources: new Set(r.sources),
       })),
+      laneIds: new Set(refs.laneIds ?? []),
+      ...(refs.mode === 'draft_candidates'
+        ? {
+            candidates: new Map(
+              Object.entries(refs.candidates ?? {}).map(([id, themeKey]) => [
+                id,
+                { themeKey },
+              ]),
+            ),
+          }
+        : {}),
     };
+    if (refs.mode === 'candidates')
+      return this.submitCandidates(input, run, ctx, spendUsd);
     const gate = gateDrafts(input.drafts, ctx);
     const owners = await this.ownersWithHub();
     const withQuestions: { draft: GateDraft; questions: DraftQuestion[] }[] =
@@ -857,13 +1109,22 @@ export class HubGeneratorService
             by: 'agent',
           }))
       : [];
+    const authors = new Map(
+      (refs.notes ?? []).map((n) => [n.id, n.authorUserId]),
+    );
+    const chosen = refs.mode === 'draft_candidates' ? ctx.candidates : null;
     const written = await this.store.transaction(async (m) => {
-      const out = await this.store.insertDrafts(
-        m,
-        run.id,
-        withQuestions,
-        gate.dropped,
-      );
+      const out = chosen
+        ? await this.writeLikedDrafts(m, chosen, withQuestions, gate.dropped, [
+            ...agentDropped,
+          ])
+        : await this.store.insertDrafts(
+            m,
+            run.id,
+            withQuestions,
+            gate.dropped,
+            authors,
+          );
       const report = {
         inputs: run.inputCounts,
         agentInputs: bounded(agentReport.inputs, 4000),
@@ -919,6 +1180,122 @@ export class HubGeneratorService
   }
 
   /**
+   * Piece 9: a weekly run's candidates, through their own gate. Nothing reaches anyone until the
+   * product owners see the cards in Decisions (rule 9: they hold the Hub).
+   */
+  private async submitCandidates(
+    input: Record<string, unknown>,
+    run: GenerationRunRow,
+    ctx: GateContext,
+    spendUsd: number,
+  ): Promise<Record<string, unknown>> {
+    const gate = gateCandidates(
+      input.candidates,
+      ctx,
+      ctx.settings.candidatesPerRun,
+    );
+    const authors = new Map(
+      (run.inputRefs?.notes ?? []).map((n) => [n.id, n.authorUserId]),
+    );
+    const agentReport = (input.report ?? {}) as Record<string, unknown>;
+    const written = await this.store.transaction(async (m) => {
+      const out = await this.store.insertCandidates(
+        m,
+        run.id,
+        gate.accepted,
+        authors,
+      );
+      const byBucket: Record<string, number> = {};
+      for (const c of gate.accepted)
+        byBucket[c.bucket] = (byBucket[c.bucket] ?? 0) + 1;
+      const done = await this.store.finishRun(
+        run.id,
+        {
+          status: 'finished',
+          stopReason: out.length ? 'candidates_written' : 'no_candidates',
+          spendUsd:
+            Number.isFinite(spendUsd) && spendUsd >= 0 ? spendUsd : null,
+          report: {
+            inputs: run.inputCounts,
+            agentInputs: bounded(agentReport.inputs, 4000),
+            themes: bounded(agentReport.themes, 20_000),
+            belowBar: bounded(agentReport.belowBar, 10_000),
+            candidates: out.map((w) => ({
+              ...w,
+              title:
+                gate.accepted.find((c) => c.themeKey === w.themeKey)?.title ??
+                null,
+            })),
+            buckets: byBucket,
+            written: [],
+            dropped: [
+              ...(Array.isArray(agentReport.dropped)
+                ? (agentReport.dropped as Record<string, unknown>[])
+                    .slice(0, 50)
+                    .map((x) => ({
+                      themeKey: text(x?.themeKey, L.THEME_KEY_MAX),
+                      reason: text(x?.reason, L.REPORT_TEXT_MAX),
+                      by: 'agent',
+                    }))
+                : []),
+              ...gate.dropped.map((d) => ({ ...d, by: 'gate' })),
+            ],
+          },
+        },
+        m,
+      );
+      if (!done) throw new AgentGatewayRefusal('run_not_running');
+      return out;
+    });
+    this.webSearches.delete(run.id);
+    this.logger.info(
+      `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted candidates=${written.length} dropped=${gate.dropped.length}`,
+    );
+    return {
+      ok: true,
+      accepted: written,
+      dropped: gate.dropped.map((d) => ({
+        themeKey: d.themeKey,
+        reason: d.reason,
+      })),
+    };
+  }
+
+  /**
+   * Piece 9: each 👍 candidate's draft goes into the candidate's own row (so its card, reaction
+   * and draft stay one record); a candidate that got no draft says why.
+   */
+  private async writeLikedDrafts(
+    m: EntityManager,
+    chosen: Map<string, { themeKey: string }>,
+    drafts: { draft: GateDraft; questions: DraftQuestion[] }[],
+    gateDropped: { themeKey: string; reason: string }[],
+    agentDropped: { themeKey: string; reason: string }[],
+  ) {
+    const out: { themeKey: string; draftId: string }[] = [];
+    for (const { draft, questions } of drafts)
+      if (
+        draft.candidateDraftId &&
+        (await this.store.writeCandidateDraft(
+          m,
+          draft.candidateDraftId,
+          draft,
+          questions,
+        ))
+      )
+        out.push({ themeKey: draft.themeKey, draftId: draft.candidateDraftId });
+    for (const [id, c] of chosen) {
+      if (out.some((w) => w.draftId === id)) continue;
+      const why =
+        gateDropped.find((d) => d.themeKey === c.themeKey)?.reason ??
+        agentDropped.find((d) => d.themeKey === c.themeKey)?.reason ??
+        'The Hub agent did not write a draft for it.';
+      await this.store.failCandidateDraft(m, id, why);
+    }
+    return out;
+  }
+
+  /**
    * A draft's questions, each held by the named people who hold the Hub (CONTEXT rule 9: while
    * the Hub is owner-only that is the owner); with none of them, the product owners.
    */
@@ -947,6 +1324,99 @@ export class HubGeneratorService
       });
     }
     return out;
+  }
+
+  // ── Candidates (piece 9) ──────────────────────────────────────────────────
+
+  /** The candidate cards waiting on me as a product owner (Decisions), best first per run. */
+  async candidatesFor(userId: number) {
+    if (!(await this.hasHub(userId))) return [];
+    if (!(await this.ownersWithHub()).includes(userId)) return [];
+    const out = [];
+    for (const c of await this.store.openCandidates(L.CANDIDATES_LIST_MAX)) {
+      const signals = await this.store.signals(c.id);
+      out.push({
+        id: c.id,
+        title: c.title,
+        problem: c.card?.problem ?? c.summary,
+        why: c.card?.why ?? '',
+        size: c.card?.size ?? '',
+        evidence: c.card?.evidence ?? '',
+        labels: c.card?.labels ?? [],
+        since: c.createdAt,
+        signals: signals.slice(0, 12).map((x) => ({
+          source: x.source,
+          quote: x.quote ?? x.noteBody?.slice(0, 300) ?? null,
+          authorName: x.noteAuthorName ?? null,
+          seenAt: x.seenAt,
+        })),
+      });
+    }
+    return out;
+  }
+
+  /** How many candidate cards wait on me (the Needs you badge). */
+  async candidateCount(userId: number): Promise<number> {
+    if (!(await this.hasHub(userId))) return 0;
+    if (!(await this.ownersWithHub()).includes(userId)) return 0;
+    return (await this.store.openCandidates(L.CANDIDATES_LIST_MAX)).length;
+  }
+
+  /** The 👎 reasons a card offers. */
+  declineReasons() {
+    return CANDIDATE_DECLINE_REASONS.map((r) => ({ ...r }));
+  }
+
+  /**
+   * A product owner's 👍 / 👎 / later on a candidate. 👍 drafts it now (or at the next tick,
+   * when a run is going); 👎 needs a reason or a few words and teaches the next runs; later lets
+   * a later run propose it again.
+   */
+  async react(
+    userId: number,
+    id: string,
+    body: { reaction?: unknown; reason?: unknown; note?: unknown },
+  ) {
+    await this.assertHub(userId);
+    if (!(await this.ownersWithHub()).includes(userId))
+      throw new ForbiddenException(
+        'Only the product owners react to the Hub agent’s candidates.',
+      );
+    const reaction = body.reaction as CandidateReaction;
+    if (!(CANDIDATE_REACTIONS as readonly string[]).includes(reaction))
+      throw new BadRequestException('Pick 👍, 👎 or Later.');
+    const reason =
+      typeof body.reason === 'string' &&
+      CANDIDATE_DECLINE_REASONS.some((r) => r.key === body.reason)
+        ? body.reason
+        : null;
+    const note =
+      typeof body.note === 'string' && body.note.trim()
+        ? body.note.trim().slice(0, L.REACTION_NOTE_MAX)
+        : null;
+    if (reaction === 'down' && !reason && !note)
+      throw new BadRequestException(
+        'Say why: pick a reason or write a few words.',
+      );
+    const row = await this.store.react(id, {
+      reaction,
+      reason: reaction === 'down' ? reason : null,
+      note,
+      userId,
+    });
+    if (!row) throw new ConflictException(CANDIDATE_GONE);
+    this.logger.info(
+      `[PRODUCT_HUB_GENERATOR] candidate=${id} reaction=${reaction} by=${userId}`,
+    );
+    let drafting = false;
+    if (reaction === 'up')
+      drafting = !!(await this.draftLiked().catch((e) => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] candidate=${id} not drafted yet: ${(e as Error)?.message}`,
+        );
+        return null;
+      }));
+    return { id, reaction, state: row.state, drafting };
   }
 
   // ── Questions and moving drafts on ─────────────────────────────────────────

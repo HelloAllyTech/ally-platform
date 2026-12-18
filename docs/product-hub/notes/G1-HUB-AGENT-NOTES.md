@@ -162,12 +162,14 @@ Agreed with the G3 session on 12-16 (branch `hub-gen-g3g4-be-ui`; its contract i
    | `product-hub-generator-researcher` | completion | same | `product_hub_generator_researcher` | A tool loop per theme over the bar, at most 5 calls each, up to 8 themes |
    | `product-hub-generator-drafter` | completion | same | `product_hub_generator_drafter` | One call per drafted theme, at most N+2 |
    | `product-hub-generator-reviewer` | completion | same | `product_hub_generator_reviewer` | One call per draft that passed the code checks |
+   | `product-hub-generator-scout` | completion | same | `product_hub_generator_scout` | Pieces 8-9: the weekly candidates run's own turns (group, research, finish; no drafting) |
+   | `product-hub-generator-carder` | completion | same | `product_hub_generator_carder` | Pieces 8-9: one call a candidates run, writes each card's why and size |
    | `product-hub-generator-embed` | embedding | gemini-embedding-001 | none | Embeds each signal, theme and Opportunity text once a run |
 
    Trigger: the weekly schedule or Run now (Settings › Hub agent). Capped by the run cap
    (monthly ÷ 4) under `product_hub_*`. `configuredBy`: fixed in code (ally-ai
    `generator/runtime.py`), or the models ally-be names in `roles`.
-10. **Prompts:** the five Skills Store codes above, with defaults in `prompts.py`. They're
+10. **Prompts:** the seven Skills Store codes above, with defaults in `prompts.py`. They're
     added the usual way (`adding-a-prompt.md`) when G3 starts sending `roles`. Until then, the
     defaults run.
 

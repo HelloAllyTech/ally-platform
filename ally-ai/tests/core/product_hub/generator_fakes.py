@@ -182,6 +182,25 @@ class RuleModel(BaseChatModel):
             )
         if "submit_findings" in b:
             return self._research(messages)
+        if "submit_cards" in b:
+            p = _payload(messages)
+            return _ai(
+                calls=[
+                    {
+                        "name": "submit_cards",
+                        "args": {
+                            "cards": [
+                                {
+                                    "themeKey": t["themeKey"],
+                                    "why": f"{t['title']} costs people time.",
+                                    "size": t["evidence"],
+                                }
+                                for t in p["themes"]
+                            ]
+                        },
+                    }
+                ]
+            )
         if "task" in b:
             if self.fail_main:
                 raise RuntimeError("main agent model is down")
@@ -309,6 +328,10 @@ class RuleModel(BaseChatModel):
         lifted = re.findall(r"^- ([a-z0-9-]+): .*now meets the bar", research, re.M)
         to_draft = over + [k for k in lifted if k not in over]
         step = len(done)
+        # Piece 9: the scout groups and researches, then finishes (code picks).
+        scouting = "Do not write drafts or cards" in str(messages[0].content)
+        if scouting and step == 2:
+            step = 4
         if step == 0:
             return _ai(
                 calls=[

@@ -18,6 +18,7 @@ import {
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
+  ProductHubCandidateReactionDto,
   ProductHubDraftAnswerDto,
   ProductHubDraftPassDto,
 } from '../dto/product-hub-generator.dto';
@@ -63,6 +64,29 @@ export class ProductHubGeneratorController {
   @ApiOperation({ summary: 'Questions on generated drafts waiting on me' })
   questions(@Req() req: AuthedRequest) {
     return this.generator.questionsFor(req.user.id);
+  }
+
+  @Get('candidates')
+  @ApiOperation({
+    summary:
+      'Candidate cards waiting on me as a product owner, and the 👎 reasons',
+  })
+  async candidates(@Req() req: AuthedRequest) {
+    return {
+      candidates: await this.generator.candidatesFor(req.user.id),
+      declineReasons: this.generator.declineReasons(),
+    };
+  }
+
+  @Post('candidates/:id/reaction')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: '👍, 👎 (with a reason) or Later on a candidate' })
+  react(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubCandidateReactionDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.generator.react(req.user.id, id, dto);
   }
 
   @Get('pass-options')

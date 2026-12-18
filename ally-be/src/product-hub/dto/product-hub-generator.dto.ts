@@ -99,6 +99,95 @@ export class ProductHubHubAgentSettingsDto {
   @IsOptional()
   @IsObject()
   sources?: Record<string, boolean>;
+
+  @ApiPropertyOptional({
+    description:
+      'Weekly runs propose candidate cards; only 👍 ones are drafted',
+  })
+  @IsOptional()
+  @IsBoolean()
+  candidateCards?: boolean;
+
+  @ApiPropertyOptional({ description: 'Hypothesis bets count as lanes' })
+  @IsOptional()
+  @IsBoolean()
+  laneHypotheses?: boolean;
+
+  @ApiPropertyOptional({ description: 'Candidates one weekly run proposes' })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.candidatesPerRun[0])
+  @Max(HUB_AGENT_BOUNDS.candidatesPerRun[1])
+  candidatesPerRun?: number;
+
+  @ApiPropertyOptional({
+    description: 'Percent of candidates from strategy lanes',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.bucketLane[0])
+  @Max(HUB_AGENT_BOUNDS.bucketLane[1])
+  bucketLane?: number;
+
+  @ApiPropertyOptional({ description: 'Percent from emerging themes' })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.bucketEmerging[0])
+  @Max(HUB_AGENT_BOUNDS.bucketEmerging[1])
+  bucketEmerging?: number;
+
+  @ApiPropertyOptional({ description: 'Percent wildcards' })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.bucketWildcard[0])
+  @Max(HUB_AGENT_BOUNDS.bucketWildcard[1])
+  bucketWildcard?: number;
+
+  @ApiPropertyOptional({
+    description: 'Accepted Opportunities before "Could this be a strategy?"',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.promotionAccepts[0])
+  @Max(HUB_AGENT_BOUNDS.promotionAccepts[1])
+  promotionAccepts?: number;
+
+  @ApiPropertyOptional({
+    description: 'Kinds of source before "Could this be a strategy?"',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.promotionSources[0])
+  @Max(HUB_AGENT_BOUNDS.promotionSources[1])
+  promotionSources?: number;
+
+  @ApiPropertyOptional({ description: 'Weeks before "Not yet" asks again' })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.strategyAskAgainWeeks[0])
+  @Max(HUB_AGENT_BOUNDS.strategyAskAgainWeeks[1])
+  strategyAskAgainWeeks?: number;
+
+  @ApiPropertyOptional({ description: 'Weeks before a quiet lane is reported' })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.laneSilentWeeks[0])
+  @Max(HUB_AGENT_BOUNDS.laneSilentWeeks[1])
+  laneSilentWeeks?: number;
+
+  @ApiPropertyOptional({
+    description: 'Source key → weight when ranking (0-3)',
+  })
+  @IsOptional()
+  @IsObject()
+  sourceWeights?: Record<string, number>;
+
+  @ApiPropertyOptional({
+    description: 'Theme key → lane, emerging or out (null removes the move)',
+  })
+  @IsOptional()
+  @IsObject()
+  themeBuckets?: Record<string, string | null>;
 }
 
 export class ProductHubDraftAnswerDto {
@@ -115,6 +204,24 @@ export class ProductHubDraftAnswerDto {
   @IsString()
   @MaxLength(GENERATOR_LIMITS.ANSWER_MAX)
   text?: string;
+}
+
+export class ProductHubCandidateReactionDto {
+  @ApiPropertyOptional({ description: 'up (👍), down (👎) or later' })
+  @IsString()
+  reaction!: string;
+
+  @ApiPropertyOptional({ description: "A 👎's reason key" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  reason?: string;
+
+  @ApiPropertyOptional({ description: 'A few words' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(GENERATOR_LIMITS.REACTION_NOTE_MAX)
+  note?: string;
 }
 
 export class ProductHubDraftPassDto {

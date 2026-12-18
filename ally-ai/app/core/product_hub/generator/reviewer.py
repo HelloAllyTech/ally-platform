@@ -106,7 +106,11 @@ def code_checks(
     if empty:
         return f"PRD section(s) left empty: {', '.join(empty)}"
     signals = {s["ref"]: s for s in draft.get("signals") or []}
+    # Piece 9: a 👍 candidate's stored signals are this draft run's inputs.
+    chosen = {x.ref for c in req.candidates for x in c.signals}
     for s in signals.values():
+        if s["ref"] in chosen:
+            continue
         if s.get("noteId") and s["noteId"] not in note_ids:
             return f"signal {s['ref']} is not a note from this run's inputs"
         if s.get("packed") and s["ref"] not in packed_refs:
