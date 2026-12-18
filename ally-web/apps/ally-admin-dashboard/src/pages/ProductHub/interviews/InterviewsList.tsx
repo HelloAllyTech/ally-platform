@@ -2,7 +2,7 @@ import React, { useId } from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 
 import { shortDate } from "../copy";
@@ -92,13 +92,9 @@ export const InterviewsList: React.FC<{ onNavigate?: () => void; phone?: boolean
     body = (
       <p className="m-0 px-4 py-3 text-sm text-typography-700">
         {c.failed}{" "}
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className="border-0 bg-transparent p-0 text-sm text-primary-500 underline"
-        >
+        <Button kind="ghost" size="sm" onClick={() => void refetch()}>
           {c.retry}
-        </button>
+        </Button>
       </p>
     );
   } else if (!loaded) {

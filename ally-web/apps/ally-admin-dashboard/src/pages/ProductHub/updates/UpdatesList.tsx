@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Filter } from "@carbon/icons-react";
 import { Link, useLocation } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading, Tag } from "@ally-ui-mono/ui-shared";
 import type { ProductUpdate, ProductUpdateKind } from "@api";
 import { en } from "@constants";
 import {
@@ -24,14 +24,12 @@ import {
   useHubUpdatesList,
 } from "./useHubUpdates";
 
-const chip = "whitespace-nowrap px-1.5 py-px text-xs";
-const KIND_TONE: Record<ProductUpdateKind, string> = {
-  new: "bg-primary-100 text-primary-600",
-  improved: "bg-teal-50 text-teal-700",
-  fixed: "bg-success-50 text-success-600",
+type TagType = "blue" | "teal" | "green" | "cool-gray";
+const KIND_TAG: Record<ProductUpdateKind, TagType> = {
+  new: "blue",
+  improved: "teal",
+  fixed: "green",
 };
-const GREEN = "bg-success-50 text-success-600";
-const GREY = "bg-background-tertiary text-gray-700";
 
 /** "Public · Web app, Mobile app · 8 Dec": audience, surfaces and the day it went live. */
 const metaLine = (u: ProductUpdate): string => {
@@ -73,18 +71,22 @@ const Row: React.FC<{ update: ProductUpdate; open: boolean; onNavigate?: () => v
         {u.title}
       </span>
       <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-        <span className={`${chip} ${KIND_TONE[u.kind]}`}>
+        <Tag type={KIND_TAG[u.kind]} size="sm" className="!m-0">
           {en.productUpdates.kindLabels[u.kind]}
-        </span>
-        <span className={`${chip} ${u.liveAt ? GREEN : GREY}`}>
+        </Tag>
+        <Tag type={u.liveAt ? "green" : "cool-gray"} size="sm" className="!m-0">
           {u.liveAt ? c.chips.live : c.chips.waiting}
-        </span>
+        </Tag>
         {u.editedFields.length > 0 && (
-          <span className={`${chip} ${GREY}`} title={c.editedTitle}>
+          <Tag type="cool-gray" size="sm" className="!m-0" title={c.editedTitle}>
             {c.chips.edited}
-          </span>
+          </Tag>
         )}
-        {u.hidden && <span className={`${chip} ${GREY}`}>{c.chips.hidden}</span>}
+        {u.hidden && (
+          <Tag type="cool-gray" size="sm" className="!m-0">
+            {c.chips.hidden}
+          </Tag>
+        )}
         <span className="text-xs text-typography-700">{metaLine(u)}</span>
       </span>
     </Link>
@@ -298,13 +300,9 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
             {list.isFetchingMore ? (
               <InlineLoading />
             ) : (
-              <button
-                type="button"
-                onClick={list.loadMore}
-                className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline"
-              >
+              <Button kind="ghost" size="sm" onClick={list.loadMore}>
                 {c.loadMore}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -314,13 +312,9 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
     body = (
       <p className="m-0 px-4 py-3 text-sm text-typography-700">
         {c.failed}{" "}
-        <button
-          type="button"
-          onClick={() => void list.refetch()}
-          className="border-0 bg-transparent p-0 text-sm text-primary-500 underline"
-        >
+        <Button kind="ghost" size="sm" onClick={() => void list.refetch()}>
           {c.retry}
-        </button>
+        </Button>
       </p>
     );
   } else if (!list.loaded) {
@@ -336,13 +330,9 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
       <p className="m-0 px-4 py-3 text-sm text-typography-700">
         {c.emptyFiltered}{" "}
         {on > 0 && (
-          <button
-            type="button"
-            onClick={() => setFilters(NO_UPDATE_FILTERS)}
-            className="border-0 bg-transparent p-0 text-sm text-primary-500 underline"
-          >
+          <Button kind="ghost" size="sm" onClick={() => setFilters(NO_UPDATE_FILTERS)}>
             {c.clearFilters}
-          </button>
+          </Button>
         )}
       </p>
     );
@@ -502,14 +492,14 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
                 <span className="flex-1 text-sm font-semibold text-typography-900">
                   {c.filters.title}
                 </span>
-                <button
-                  type="button"
+                <Button
+                  kind="ghost"
+                  size="sm"
                   disabled={!on}
                   onClick={() => setFilters(NO_UPDATE_FILTERS)}
-                  className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 disabled:cursor-default disabled:text-gray-300"
                 >
                   {c.filters.clear}
-                </button>
+                </Button>
               </div>
               <FilterPanel filters={filters} onChange={setFilters} />
             </div>

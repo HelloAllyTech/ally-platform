@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import {
   hubErrorMessage,
   type HubModelRole,
@@ -14,8 +15,6 @@ import { hubModelsCopy as c } from "../copy";
 import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
 
 const ROLES: HubModelRole[] = ["drafter", "critic", "backup"];
-const primary =
-  "inline-flex min-h-10 cursor-pointer items-center border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
 const input =
   "min-h-10 w-full max-w-[420px] border-0 border-b border-solid border-border-medium bg-background-secondary px-3 text-sm";
 
@@ -130,15 +129,15 @@ export const ModelsSettings: React.FC<{ settings: HubSettings }> = ({ settings }
         </p>
       )}
       <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="button"
-          className={primary}
+        <Button
+          kind="primary"
+          size="sm"
           disabled={!changed || sameModel || saving.isLoading}
           onClick={() => void go()}
           data-testid="hub-models-save"
         >
           {saving.isLoading ? c.saving : c.save}
-        </button>
+        </Button>
         <Link to={ROUTES.MANAGE_LLM_MODEL_CATALOG} className="text-sm text-primary-600 underline">
           {c.addModels}
         </Link>
