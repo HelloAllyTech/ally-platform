@@ -764,24 +764,23 @@ STOP_MESSAGE += " " + NEVER_LOOSEN
 RESUME_MESSAGE = (
     "You were interrupted by a restart. Please continue where you left off."
 )
-#: The first stop on a situation: work out why, from the design rules, and fix it.
-HALT_DIAGNOSE = """Stop here and run nothing else. The situation {case} ("{title}") \
-still fails after you re-ran it {times} times, so more tries of the same fix are \
-not the answer.
+#: The first stop on situations: work out why, from the design rules, and fix it.
+HALT_DIAGNOSE = """Stop here and run nothing else. {which} after you tried to fix \
+{it} {times} times, so more tries of the same kind are not the answer.
 
-Do not ask {person} yet. Read this situation's failing calls and follow "When a \
-case keeps failing" in your instructions: decide whether the case, the counselor's \
-lines or the character is wrong (a case asking for what the design rules say \
-should not happen is wrong), make one change the design rules call for, then re-run \
-this situation with its opposite situations. Tell {person} in one plain sentence \
-what you found and what you changed."""
-#: A later stop on the same situation: ask, with the evidence to answer in a line.
-HALT_MESSAGE = """Stop here and run nothing else. The situation {case} ("{title}") \
-still fails after you re-ran it {times} times, even after you worked out why.
+Do not ask {person} yet. Read the failing calls and follow "When a case keeps \
+failing" in your instructions: for each, decide whether the case, the \
+counselor's lines or the character is wrong (a case asking for what the design \
+rules say should not happen is wrong), make one change the design rules call \
+for, then re-run {these} with {their} opposite situations. Tell {person} in one \
+plain sentence what you found and what you changed."""
+#: A later stop: ask, with the evidence to answer in a line.
+HALT_MESSAGE = """Stop here and run nothing else. {which} after you tried to fix \
+{it} {times} times, even after you worked out why.
 
 Write {person} one short message in plain words, with no file names or \
-commands: what this situation checks, what you found and changed, the pass \
-counts for it and its opposite situations, and one failing exchange of a few \
+commands: what {these} check, what you found and changed, the pass counts for \
+{these} and {their} opposite situations, and one failing exchange of a few \
 lines. Recommend one change and ask whether they agree. Never offer to drop or \
 loosen a good listener, fixer or rusher situation, or any situation just because \
 it fails; only if it asks for what the brief or the design rules say should not \
@@ -789,47 +788,72 @@ happen, name that line or rule. Then wait for their answer before you change \
 anything."""
 
 
+def _halt_words(stuck: List[tuple], titles: Dict[str, str]) -> Dict[str, Any]:
+    """How the stop names its situations: one, or several in one message."""
+    named = [f'{case} ("{titles.get(case) or case}")' for case, _ in stuck]
+    times = max(t for _, t in stuck)
+    if len(named) == 1:
+        return {
+            "which": f"The situation {named[0]} still fails",
+            "it": "it",
+            "these": "this situation",
+            "their": "its",
+            "times": times,
+        }
+    return {
+        "which": "These situations still fail: " + ", ".join(named) + ",",
+        "it": "them",
+        "these": "these situations",
+        "their": "their",
+        "times": times,
+    }
+
+
 def _person(build: Build) -> str:
     return (build.created_by or "").split("@")[0] or "the person"
 
 
 def _halt_loop(build: Build, state: Dict[str, Any], now_ms: int) -> Optional[str]:
-    """Stop an agent re-running a failing situation again and again: it must
-    ask the person what to change. Each situation is stopped on again only
-    after LOOP_LIMIT more re-runs."""
+    """Stop an agent trying to fix failing situations again and again: first to
+    work out why, then to ask the person. A try is a re-run after a change; every
+    situation at the limit is stopped on together, in one message, and each is
+    stopped on again only after LOOP_LIMIT more tries."""
     found = roleplay_of(build)
     if not found:
         return None
     tests = _tests(build, found)
     failing = {c["id"] for c in tests["failing"]}
     raw = build_activity.read(state["messages"], now_ms)
-    looping = sorted(raw["retests"].items(), key=lambda item: -item[1])
-    for case, times in looping:
+    stuck = []
+    for case, times in sorted(raw.get("tries", {}).items(), key=lambda i: -i[1]):
         halted_at = build.halted.get(case)
         limit = LOOP_LIMIT if halted_at is None else halted_at + LOOP_LIMIT
-        if case not in failing or times < limit:
-            continue
-        abort(build)
+        if case in failing and times >= limit:
+            stuck.append((case, times))
+    if not stuck:
+        return None
+    asked_before = any(case in build.halted for case, _ in stuck)
+    abort(build)
+    for case, times in stuck:
         build.halted[case] = times
-        _update(build)
-        title = (tests.get("titles") or {}).get(case) or case
-        # Past the one-agent-at-a-time limit: it is a short stop, not new work.
-        _prompt(
-            build,
-            (HALT_DIAGNOSE if halted_at is None else HALT_MESSAGE).format(
-                case=case, title=title, times=times, person=_person(build)
-            ),
-            _person(build),
-        )
-        logger.warning(
-            "[ROLEPLAY_LAB] build %s: stopped after %s re-runs of %s; asking %s",
-            build.id,
-            times,
-            case,
-            build.created_by,
-        )
-        return "halted"
-    return None
+    _update(build)
+    # Past the one-agent-at-a-time limit: it is a short stop, not new work.
+    words = _halt_words(stuck, tests.get("titles") or {})
+    _prompt(
+        build,
+        (HALT_MESSAGE if asked_before else HALT_DIAGNOSE).format(
+            person=_person(build), **words
+        ),
+        _person(build),
+    )
+    logger.warning(
+        "[ROLEPLAY_LAB] build %s: stopped after %s tries on %s; %s",
+        build.id,
+        words["times"],
+        ", ".join(case for case, _ in stuck),
+        "asking " + build.created_by if asked_before else "working out why",
+    )
+    return "halted"
 
 
 def work_minutes(messages: List[Dict[str, Any]]) -> float:
@@ -1167,7 +1191,12 @@ def _tool_line(part: Dict[str, Any]) -> Dict[str, str]:
 #: shows them as a short note from the Lab, not as something the person wrote.
 HALTED = re.compile(
     r'^Stop here and run nothing else\. The situation (\S+) \("(.*?)"\) still fails '
-    r"after you re-ran it (\d+) times"
+    r"after you (?:re-ran|tried to fix) it (\d+) times"
+)
+#: A stop on several situations at once.
+HALTED_MANY = re.compile(
+    r"^Stop here and run nothing else\. These situations still fail: (.*?), after "
+    r"you tried to fix them (\d+) times"
 )
 BUDGET = re.compile(
     r"^(Time to finish|Stop here and run nothing else): you have worked (\d+) "
@@ -1214,7 +1243,24 @@ def lab_note(text: str) -> Optional[Dict[str, str]]:
             "kind": "halted",
             "text": (
                 f"The Lab stopped the builder: \u201c{title or case}\u201d still "
-                f"failed after {times} re-runs. {then}"
+                f"failed after {times} tries to fix it. {then}"
+            ),
+        }
+    many = HALTED_MANY.match(words)
+    if many:
+        names, times = many.groups()
+        titles = re.findall(r'\("(.*?)"\)', names)
+        then = (
+            "It is working out why before trying again."
+            if "Do not ask" in words
+            else "It is asking you what to change."
+        )
+        return {
+            "kind": "halted",
+            "text": (
+                f"The Lab stopped the builder: {len(titles)} situations still "
+                f"failed after {times} tries to fix them, such as "
+                f"\u201c{titles[0] if titles else names}\u201d. {then}"
             ),
         }
     sent_back = SENT_BACK.match(words)

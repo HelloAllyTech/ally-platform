@@ -106,11 +106,22 @@ def read(messages: List[Dict[str, Any]], now_ms: int) -> Dict[str, Any]:
         if call["kind"] in {"precheck", "cases", "retest", "check"}:
             break
         tidy_runs += call["kind"] == "tidy"
-    # How often each situation has been re-run on its own.
+    # How often each situation has been re-run on its own, and how often after
+    # a change to the roleplay: a try at fixing it. Re-running it unchanged
+    # (to pool runs) is not a try, and one run of several situations is one
+    # try for each.
     retests: Dict[str, int] = {}
+    tries: Dict[str, int] = {}
+    edited = False
     for call in calls:
-        for case in call["cases"]:
-            retests[case] = retests.get(case, 0) + 1
+        if call["kind"] in {"writing", "tests"}:
+            edited = True
+        elif call["kind"] in {"cases", "retest"}:
+            for case in call["cases"]:
+                retests[case] = retests.get(case, 0) + 1
+                if edited:
+                    tries[case] = tries.get(case, 0) + 1
+            edited = False
 
     return {
         "now": now,
@@ -118,4 +129,5 @@ def read(messages: List[Dict[str, Any]], now_ms: int) -> Dict[str, Any]:
         "sinceMs": since,
         "tidyRuns": tidy_runs,
         "retests": retests,
+        "tries": tries,
     }

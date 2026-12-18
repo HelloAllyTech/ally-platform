@@ -49,7 +49,7 @@ def _looping(monkeypatch, retests, failing=("LAB-021-T07",)):
     monkeypatch.setattr(
         builds.build_activity,
         "read",
-        lambda messages, now_ms: {"retests": dict(retests)},
+        lambda messages, now_ms: {"retests": dict(retests), "tries": dict(retests)},
     )
 
 
@@ -61,7 +61,7 @@ def test_the_first_stop_on_a_situation_works_out_why_not_asks(store, monkeypatch
     assert aborted == ["b1"]
     text = sent[0][1]
     assert "LAB-021-T07" in text and "Summing up his effort" in text
-    assert "re-ran it 4 times" in text and "Do not ask ankita yet" in text
+    assert "tried to fix it 4 times" in text and "Do not ask ankita yet" in text
     assert "When a case keeps failing" in text
     # No menu of options for the person, and nothing offered to drop.
     assert "drop the situation" not in text and "1. change" not in text
@@ -180,12 +180,34 @@ def test_housekeeping_starts_with_the_service_when_the_builder_is_on(monkeypatch
     assert started == [1]
 
 
+def test_stuck_situations_are_stopped_on_together_once(store, monkeypatch):
+    """D7: six situations re-run together hit the limit one after another, and
+    the agent was stopped six times in five minutes."""
+    sent, aborted = store
+    build = _build()
+    stuck = {"LAB-021-T07": 4, "LAB-021-T08": 4, "LAB-021-T12": 5}
+    _looping(monkeypatch, stuck, failing=tuple(stuck))
+    assert builds.look_after(build) == "halted"
+    assert len(sent) == 1 and aborted == ["b1"]
+    text = sent[0][1]
+    assert "These situations still fail" in text and "LAB-021-T12" in text
+    assert "tried to fix them 5 times" in text and "Do not ask" in text
+    note = builds.lab_note(text)
+    assert note["kind"] == "halted" and "3 situations" in note["text"]
+    # Not again until each has had LOOP_LIMIT more tries.
+    assert builds.look_after(builds.get("b1")) != "halted"
+    _looping(monkeypatch, {c: n + 4 for c, n in stuck.items()}, failing=tuple(stuck))
+    assert builds.look_after(builds.get("b1")) == "halted"
+    assert len(sent) == 2 and "Write ankita one short message" in sent[1][1]
+
+
 def test_the_labs_own_messages_show_as_a_note_not_as_the_person():
     halt = builds.HALT_MESSAGE.format(
-        case="LAB-021-T06",
-        title="Asking how it was to talk brings some relief",
-        times=4,
         person="ankita",
+        **builds._halt_words(
+            [("LAB-021-T06", 4)],
+            {"LAB-021-T06": "Asking how it was to talk brings some relief"},
+        ),
     )
     sent_back = (
         "ankita reviewed this roleplay and sent it back:\n\n"
@@ -203,10 +225,11 @@ def test_the_labs_own_messages_show_as_a_note_not_as_the_person():
     }
     assert notes[1]["kind"] == "halted"
     assert "“Asking how it was to talk brings some relief”" in notes[1]["text"]
-    assert "4 re-runs" in notes[1]["text"]
+    assert "4 tries to fix it" in notes[1]["text"]
     assert notes[1]["text"].endswith("asking you what to change.")
     diagnose = builds.HALT_DIAGNOSE.format(
-        case="LAB-021-T06", title="Relief", times=4, person="ankita"
+        person="ankita",
+        **builds._halt_words([("LAB-021-T06", 4)], {"LAB-021-T06": "Relief"}),
     )
     note = builds.lab_note(diagnose)
     assert note["kind"] == "halted"
