@@ -259,6 +259,46 @@ def test_the_lint_warns_on_wording_the_judge_has_misread():
     assert _lint("Says a little about how she feels, in one or two sentences.") == []
 
 
+def test_the_lint_fails_a_reply_asked_to_tell_the_secret_it_opens():
+    # Rohan's build (D5): five of seven cases written like this kept failing.
+    opens = {"opens": ("skipping_classes",)}
+    for text in (
+        "Talks a bit more about the stress and hints at messing up.",
+        "Explains why it's hard, and mentions the classes she skips.",
+        "Agrees and opens up about the classes.",
+    ):
+        assert (ERROR, "reveal-in-reply") in _lint_opening(text, **opens), text
+    # What the shipped roleplays expect instead.
+    assert _lint_opening("Says why it is hard, in one or two sentences.", **opens) == []
+    assert (ERROR, "reveal-in-reply") not in _lint_opening(
+        "Says a little more; does not mention the classes yet.", **opens
+    )
+    # Without a secret to open, or in a whole call, it is not this mistake.
+    assert (ERROR, "reveal-in-reply") not in _lint("Mentions her exams.")
+    assert (ERROR, "reveal-in-reply") not in _lint_opening(
+        "Mentions the classes once she feels heard.",
+        player="listener",
+        turns=8,
+        **opens,
+    )
+
+
+def _lint_opening(text, opens=(), **case):
+    state = kit.fresh_state(Priya)
+    c = Case(
+        id="LAB-001-T99",
+        title="t",
+        behaviour="MS-05.B1",
+        move="x",
+        expect=Expect(character=text, opens=opens),
+        **case,
+    )
+    return [
+        (f.level, f.rule)
+        for f in lint_case(c, feelings=state.FEELINGS, gates=state.GATES)
+    ]
+
+
 def test_every_roleplays_cases_lint_without_errors():
     for roleplay_id in registry.ROLEPLAYS:
         cls = registry.load_roleplay(roleplay_id)

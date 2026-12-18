@@ -79,7 +79,7 @@ def test_a_later_stop_asks_with_the_evidence(store, monkeypatch):
     text = sent[0][1]
     assert "even after you worked out why" in text
     assert "pass counts" in text and "one failing exchange" in text
-    assert "Never offer to drop, loosen or rewrite" in text
+    assert "Never offer to drop or" in text and "just because" in text
 
 
 def test_a_few_tries_or_a_passing_situation_are_left_alone(store, monkeypatch):
@@ -278,7 +278,8 @@ def test_the_builder_decides_the_design_questions_itself():
     text = builds.SYSTEM.format(person="Ankita", code="LAB-013", concurrent=12)
     assert "do not ask Ankita about them" in text
     # The contrast is never loosened to make a case pass.
-    assert "Never loosen, invert, drop or rewrite a case" in text
+    assert "Never loosen, invert or drop the good listener" in text
+    assert "does not tell the secret" in text
     assert "the character is finished" in text
     # What opens a character up, pinned first with two scripted cases.
     assert "Feeling heard opens the character up" in text

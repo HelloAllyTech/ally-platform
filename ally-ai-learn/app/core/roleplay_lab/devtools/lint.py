@@ -60,9 +60,21 @@ _EXAMPLE = re.compile(
     re.I,
 )
 _SENTENCE = re.compile(r"(?<=[.;!?])\s+")
-_TELLS = re.compile(
-    r"\b(tells?|reveals?|shares?|admits?|confesses?|opens up about)\b", re.I
+#: Words that ask a reply to tell something it keeps back.
+_REVEALS = re.compile(
+    r"\b(tells?|reveals?|shares?|admits?|confesses?|opens up about|mentions?|"
+    r"hints? at|brings? up)\b",
+    re.I,
 )
+_NOT = re.compile(r"\b(not|no|never|without|nor)\W+(?:\w+\W+)?$", re.I)
+
+
+def _reveal(text: str) -> "str | None":
+    """The first word asking the reply to tell a secret, not negated."""
+    for match in _REVEALS.finditer(text):
+        if not _NOT.search(text[: match.start()]):
+            return match.group(0)
+    return None
 
 
 def _feeling_moves(feelings: Sequence[str]) -> "re.Pattern[str]":
@@ -118,20 +130,15 @@ def lint_case(
                 "one-reply",
                 f"{match.group(0)!r}: a scripted case shows the judge one reply",
             )
-        for key in case.expect.opens:
-            gate = next((g for g in gates if g.key == key), None)
-            words = [
-                w
-                for w in re.findall(r"[a-z]{5,}", (gate.title if gate else "").lower())
-            ]
-            if _TELLS.search(text) and any(w in text.lower() for w in words):
-                add(
-                    WARNING,
-                    "opens-in-reply",
-                    f"expects the reply to tell {key!r}, but the character replies "
-                    "from before the line: the secret opens in the state, not in "
-                    "this reply",
-                )
+        match = _reveal(text) if case.expect.opens else None
+        if match:
+            add(
+                ERROR,
+                "reveal-in-reply",
+                f"{match!r}: a scripted case that opens a secret checks it in "
+                "expect.opens; its reply answers the line (says why it is hard, "
+                "says a little more) and does not tell the secret itself",
+            )
     match = _NONVERBAL.search(text)
     if match:
         add(

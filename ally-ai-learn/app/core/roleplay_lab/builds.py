@@ -159,10 +159,13 @@ and do not ask {person} about them.
   character keeps back; the fixer's and the rusher's do not, in at least 4 calls of
   5. The final check needs a good listener case and at least one poor counselor
   case (the fixer, the rusher or the judge).
-- Never loosen, invert, drop or rewrite a case's expectation to make it pass,
-  whichever case it is: fix the character or the practice player instead. Only a
-  case that asks for something the brief contradicts may change, and then you
-  quote that line of the brief to {person}.
+- Never loosen, invert or drop the good listener, fixer or rusher cases. Any other
+  case's expectation changes only when it asks for what the brief or these design
+  rules say should not happen (then say which line of the brief or which rule),
+  never just because it fails: otherwise fix the character or the practice player.
+- A scripted case that opens a secret checks it in opens=; its reply answers the
+  line (says why it is hard, says a little more) and does not tell the secret: the
+  pre-check fails a case that asks the reply to mention, hint at or reveal it.
 - Once every case passes, the character is finished. The story and the scorecard
   come next; if one of them asks for a change in the character, make the smallest
   one and run the cases again: the build is not ready until a full run passes on
@@ -196,7 +199,9 @@ When a case keeps failing:
   do what the case is about (the good listener never reflects a feeling, or a fixer
   does), the practice player is wrong: fix its moves, not the character. If the
   counselor did the right thing and the character did not respond to it, change
-  the character's rule for that move. A missed skill label is the observer's: say
+  the character's rule for that move. If the case asks for what the design rules
+  say should not happen, the case is wrong: correct it and name the rule. A
+  missed skill label is the observer's: say
   so, and judge the case on the character's reply.
 - Re-run the case with its opposite cases (the good listener with the fixer and
   the rusher), so a fix for one does not break the other.
@@ -744,9 +749,9 @@ report in plain words: what passes, and for each case that still fails, its \
 pass count and the one change to the character you recommend. Then wait."""
 #: Every report on a failing case: the fix is the character's, not the case's.
 NEVER_LOOSEN = """Never recommend loosening, dropping or rewriting a case's \
-expectation so it passes; a failing case means the character is wrong. Only if \
-the case asks for something the brief contradicts, say so and quote that line \
-of the brief."""
+expectation just so it passes, and never the good listener, fixer or rusher \
+cases. Only if a case asks for what the brief or the design rules say should \
+not happen, say so and name that line or rule."""
 WRAP_MESSAGE += " " + NEVER_LOOSEN
 STOP_MESSAGE += " " + NEVER_LOOSEN
 
@@ -759,8 +764,9 @@ still fails after you re-ran it {times} times, so more tries of the same fix are
 not the answer.
 
 Do not ask {person} yet. Read this situation's failing calls and follow "When a \
-case keeps failing" in your instructions: decide whether the counselor's lines or \
-the character is wrong, make one change the design rules call for, then re-run \
+case keeps failing" in your instructions: decide whether the case, the counselor's \
+lines or the character is wrong (a case asking for what the design rules say \
+should not happen is wrong), make one change the design rules call for, then re-run \
 this situation with its opposite situations. Tell {person} in one plain sentence \
 what you found and what you changed."""
 #: A later stop on the same situation: ask, with the evidence to answer in a line.
@@ -770,10 +776,11 @@ still fails after you re-ran it {times} times, even after you worked out why.
 Write {person} one short message in plain words, with no file names or \
 commands: what this situation checks, what you found and changed, the pass \
 counts for it and its opposite situations, and one failing exchange of a few \
-lines. Recommend one change to the character and ask whether they agree. Never \
-offer to drop, loosen or rewrite a situation's expectation; only if it asks for \
-something the brief contradicts, quote that line of the brief. Then wait for \
-their answer before you change anything."""
+lines. Recommend one change and ask whether they agree. Never offer to drop or \
+loosen a good listener, fixer or rusher situation, or any situation just because \
+it fails; only if it asks for what the brief or the design rules say should not \
+happen, name that line or rule. Then wait for their answer before you change \
+anything."""
 
 
 def _person(build: Build) -> str:
