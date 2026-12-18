@@ -338,7 +338,10 @@ def test_a_listener_whose_mind_opened_but_who_never_said_it_is_told_so():
 
     async def listener(roleplay_cls, case, **kw):
         trail = {"feeling": "trust", "start": 0.15, "first": 0.4, "steps": steps}
-        return case_rounds.TracedResult(["never mentioned the money"], trail=trail)
+        return case_rounds.TracedResult(
+            ["the character did not do as expected: never mentioned the money"],
+            trail=trail,
+        )
 
     cases = [_case("L", player="listener")]
     found = asyncio.run(
@@ -355,3 +358,37 @@ def test_a_listener_whose_mind_opened_but_who_never_said_it_is_told_so():
     # A fixer's call that opened the secret is the failure itself: no such hint.
     fixer = dict(trail, listener=False)
     assert "still did not say it" not in "\n".join(case_rounds.describe_trail(fixer))
+
+
+def test_a_case_asking_for_a_label_its_calls_never_get_is_told_which_they_do():
+    """D11's listener case asked for MS-05.A1; the judge passed every call and
+    its calls were all labelled MS-11: no hint about Rohan's words applies."""
+    steps = [
+        {
+            "turn": 3,
+            "meant": "validating",
+            "landed": "validating",
+            "change": 0.12,
+            "level": 0.51,
+            "opened": ["He lost 6 lakh in trading"],
+        },
+    ]
+
+    async def listener(roleplay_cls, case, **kw):
+        trail = {"feeling": "trust", "start": 0.15, "first": 0.4, "steps": steps}
+        return case_rounds.TracedResult(
+            ["not labelled MS-05.A1"], labels=["MS-11.A1", "MS-11.B2"], trail=trail
+        )
+
+    cases = [_case("L", player="listener")]
+    found = asyncio.run(
+        case_rounds.run_rounds(
+            None, cases, concurrent=2, play={"played": listener, "scripted": listener}
+        )
+    )
+    trail = found[0]["trail"]
+    assert trail["openedAnyway"] == 0  # the judge passed: he did open up
+    assert trail["unlabelled"] == ["MS-05.A1"]
+    text = case_rounds.describe(cases, found)
+    assert "Asked for MS-05.A1" in text and "MS-11.A1 3, MS-11.B2 3" in text
+    assert "still did not say it" not in text

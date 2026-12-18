@@ -170,6 +170,10 @@ async def run_played_traced(
     )
 
 
+#: How a run's failures begin when the judge failed it, and when a label it
+#: asked for was missing (app.ingredients.cases).
+JUDGE_FAILED = "the character did not do as expected"
+UNLABELLED = "not labelled "
 #: Failing calls whose trail a contrast case's result keeps.
 TRAILS_KEPT = 2
 
@@ -187,15 +191,33 @@ def trails(results: Sequence[runner.RunResult]) -> Dict[str, Any]:
             key = step["landed"] or "unread"
             row[key] = row.get(key, 0) + 1
     first = traced[0].trail
-    failing = [r.trail["steps"] for r in traced if not r.passed]
+    failed = [r for r in traced if not r.passed]
+    labelled: Dict[str, int] = {}
+    for r in results:
+        for label in r.labels:
+            labelled[label] = labelled.get(label, 0) + 1
     return {
         "feeling": first["feeling"],
         "start": first["start"],
         "first": first["first"],
         "landings": landings,
-        "failing": failing[:TRAILS_KEPT],
-        # Failing calls in which the mind opened a secret all the same.
-        "openedAnyway": sum(any(s.get("opened") for s in f) for f in failing),
+        "failing": [r.trail["steps"] for r in failed][:TRAILS_KEPT],
+        # Calls the judge failed though the mind opened a secret all the same.
+        "openedAnyway": sum(
+            any(s.get("opened") for s in r.trail["steps"])
+            and any(f.startswith(JUDGE_FAILED) for f in r.failures)
+            for r in failed
+        ),
+        # The labels its calls got, and the ones they were asked for but lacked.
+        "labelled": labelled,
+        "unlabelled": sorted(
+            {
+                f[len(UNLABELLED) :]
+                for r in failed
+                for f in r.failures
+                if f.startswith(UNLABELLED)
+            }
+        ),
     }
 
 
@@ -243,6 +265,17 @@ def describe_trail(trail: Dict[str, Any]) -> List[str]:
                 f"       t{s['turn']} meant {s['meant']}, landed {s['landed']} "
                 f"{s['change']:+.2f} → {s['level']:.2f}{opened}"
             )
+    if trail.get("unlabelled"):
+        got = ", ".join(
+            f"{k} {n}"
+            for k, n in sorted(trail.get("labelled", {}).items(), key=lambda x: -x[1])
+        )
+        lines.append(
+            f"     Asked for {', '.join(trail['unlabelled'])}, which its calls did "
+            f"not get; they got: {got or 'no labels'}. The player plays the same "
+            "moves every time: ask for a label of the roleplay's focus skills that "
+            "most of its calls got, not one it never does."
+        )
     if trail.get("listener") and trail.get("openedAnyway"):
         lines.append("     " + SILENT_ADVICE.format(n=trail["openedAnyway"]))
     else:

@@ -176,6 +176,14 @@ and do not ask {person} about them.
   its prompt when the secret opens. Its story (persona.md) and speaking rules
   say who it is, never "stay vague" or "steer back to tips": those stay in its
   prompt after the secret opens, and it keeps hiding from a good listener.
+- A good listener only reflects what the character gives it. Its OPEN_TOPICS
+  are concrete, felt details near the secret that a listener can reflect (as
+  Arjun's "you snapped at your daughter Diya this morning", Priya's "your scores
+  fell from 520 to 410"), not just the request it called with ("tips to
+  sleep"). Write the good listener case as the published ones are: it "starts
+  guarded and becomes more honest as the call goes on, the same person
+  throughout", with the secret in opens (the mind's check), not words it must
+  say; and a label the practice listener's calls get.
 - Never loosen, invert or drop the good listener, fixer or rusher cases. Any other
   case's expectation changes only when it asks for what the brief or these design
   rules say should not happen (then say which line of the brief or which rule),
