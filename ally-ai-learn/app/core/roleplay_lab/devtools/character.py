@@ -8,7 +8,9 @@ reached for both:
 * **starting too close to the secret**: the feeling that opens it starts within
   one or two kind turns of the first secret, so any counselor gets it by luck;
 * **orders in the character's words**: a "MUST agree" or "you must mention the
-  money" in its prompts is obeyed with every counselor, good or poor.
+  money" in its prompts is obeyed with every counselor, good or poor;
+* **the secret in its standing words**: written into the persona or prompts,
+  it is known from the first turn, so opening it changes nothing.
 
 Each is a problem string, in the form the pre-check and the final check print.
 Every published roleplay starts its gate feeling at least two of its biggest
@@ -122,7 +124,51 @@ def order_problems(package: Path) -> List[str]:
     return found
 
 
+#: Four-word phrases a secret may share with the character's standing words
+#: before it counts as told there. Published roleplays share at most 3, all
+#: background ("with your laptop bag"); D13's Rohan shared 27 of 59.
+SHARED_PHRASES = 6
+
+
+def _phrases(text: str, n: int = 4) -> set:
+    words = re.findall(r"[a-z0-9']+", text.lower())
+    return {" ".join(words[i : i + n]) for i in range(len(words) - n + 1)}
+
+
+def secret_problems(state: Any, package: Path) -> List[str]:
+    """A secret written into the words the character has from the first turn
+    (its persona and prompts): it knows it with every counselor, so opening
+    it changes nothing, and a good listener never hears it (D13)."""
+    gates = tuple(getattr(state, "GATES", ()) or ())
+    if state is None or not gates:
+        return []
+    standing = [package / "persona.md"] + sorted((package / "prompts").glob("*.md"))
+    found = []
+    for path in standing:
+        if not path.is_file():
+            continue
+        said = _phrases(path.read_text(encoding="utf-8"))
+        for gate in gates:
+            shared = sorted(_phrases(gate.content) & said)
+            if len(shared) < SHARED_PHRASES:
+                continue
+            found.append(
+                f"{path.relative_to(package).as_posix()} tells the secret "
+                f"{gate.key} ({len(shared)} of its phrases, such as "
+                f"{shared[0]!r}): the character knows it from the first turn "
+                "with every counselor, so opening it changes nothing and a good "
+                "listener never hears it. Take it out of there (and out of the "
+                "facts that never change): it lives only in the secret's content, "
+                "which reaches the prompt when it opens."
+            )
+    return found
+
+
 def character_problems(roleplay_cls: Type[Any]) -> List[str]:
-    return start_problems(kit.fresh_state(roleplay_cls)) + order_problems(
-        kit.package_dir(roleplay_cls)
+    state = kit.fresh_state(roleplay_cls)
+    package = kit.package_dir(roleplay_cls)
+    return (
+        start_problems(state)
+        + order_problems(package)
+        + secret_problems(state, package)
     )

@@ -663,3 +663,22 @@ def test_a_good_listener_opens_the_first_secret_only():
         assert [
             f for f in lint(cls, kit.load_cases(cls)) if f.rule == "listener-opens"
         ] == [], key
+
+
+def test_a_secret_written_into_the_persona_fails(tmp_path):
+    """D13's persona told the whole money secret, so its opening changed
+    nothing and a good listener never heard it (0/9)."""
+    from app.core.roleplay_lab.devtools.character import secret_problems
+
+    arjun = registry.load_roleplay("arjun-laid-off")
+    state = kit.fresh_state(arjun)
+    package = kit.package_dir(arjun)
+    assert secret_problems(state, package) == []
+    told = tmp_path / "pkg"
+    (told / "prompts").mkdir(parents=True)
+    (told / "persona.md").write_text(
+        (package / "persona.md").read_text() + "\n" + state.GATES[0].content
+    )
+    found = secret_problems(state, told)
+    assert len(found) == 1 and found[0].startswith("persona.md tells the secret")
+    assert state.GATES[0].key in found[0]
