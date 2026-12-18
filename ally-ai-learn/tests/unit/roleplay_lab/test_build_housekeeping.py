@@ -443,6 +443,21 @@ def test_a_change_after_the_finish_is_put_back(store, tmp_path, monkeypatch):
     assert aborted.count("b1") == 2
 
 
+def test_putting_back_keeps_a_file_only_reformatted(store, tmp_path, monkeypatch):
+    sent, aborted = store
+    package = _rohan(tmp_path, monkeypatch, minutes=41)
+    (package / "roleplay.py").write_text("ABOUT = 'Rohan, 34, who calls at 1 am'\n")
+    builds.look_after(_build())
+    # D4: one script split long lines and also renamed a case.
+    tidy = 'ABOUT = (\n    "Rohan, 34, "\n    "who calls at 1 am"\n)\n'
+    (package / "roleplay.py").write_text(tidy)
+    (package / "cases.py").write_text("CASES = ('renamed',)\n")
+    assert builds.look_after(builds.get("b1")) == "held"
+    assert (package / "roleplay.py").read_text() == tidy
+    assert (package / "cases.py").read_text() == "CASES = ()\n"
+    assert "put back your change in cases.py" in sent[-1][1]
+
+
 def test_work_minutes_count_the_agents_replies_only():
     messages = [
         {"info": {"role": "assistant", "time": {"created": 0, "completed": 600000}}},

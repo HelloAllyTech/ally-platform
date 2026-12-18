@@ -196,9 +196,7 @@ def roleplay_checks(roleplay_cls: Type[Any]) -> List[Check]:
     return [
         Check("cases, coverage and results", *_none(kit.problems(roleplay_cls))),
         Check("results are for this code", *_none(stale_reasons(roleplay_cls))),
-        Check(
-            "the contrast", *_none(contrast_problems(kit.load_cases(roleplay_cls)))
-        ),
+        Check("the contrast", *_none(contrast_problems(kit.load_cases(roleplay_cls)))),
         Check(
             "no stage directions",
             *_none(results_problems(kit.load_results(roleplay_cls))),

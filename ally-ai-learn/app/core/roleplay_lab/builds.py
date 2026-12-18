@@ -729,7 +729,8 @@ RESUME_WINDOW_S = 6 * 60 * 60
 #: Minutes of the agent's own work (not time waiting on the person) after which
 #: it is asked to finish, and after which it is stopped.
 WRAP_MESSAGE = """Time to finish: you have worked {minutes} minutes on this \
-build.{note} Change nothing more: the Lab puts back any change from now on. Run \
+build.{note} Change nothing more: the Lab puts back any change from now on, \
+except layout (`make fix`, splitting a long string into adjacent ones). Run \
 every case once, then the final check, and write {person} a short report in \
 plain words: what passes, and for each case that still fails, its pass count and \
 the one change to the character you recommend."""
@@ -836,9 +837,10 @@ def work_minutes(messages: List[Dict[str, Any]]) -> float:
 PUT_BACK_NOTE = """ You changed the character after every case passed, so the Lab \
 has put it back as it was then."""
 #: Said when the agent changes the roleplay after it was asked to finish.
-HELD_MESSAGE = """The Lab has put back your change: you were asked to finish, \
-so the roleplay stays as it was then. Change nothing more. Run the cases once, \
-then the final check, and write {person} the report."""
+HELD_MESSAGE = """The Lab has put back your change in {files}: you were asked \
+to finish, so what the character says and does stays as it was then. Only \
+layout may change (`make fix`, splitting a long string into adjacent ones). \
+Run the cases once, then the final check, and write {person} the report."""
 #: Said when the agent stops with a roleplay changed since its cases passed.
 RETEST_MESSAGE = """You changed the character after every case passed, so the \
 build is not ready: its tests never saw this version. Run the cases again \
@@ -885,7 +887,9 @@ def _hold(build: Build, state: Dict[str, Any]) -> Optional[str]:
         build.passed_sha = current
         _update(build)
     if build.held_sha and current and current != build.held_sha:
-        if not build_lock.put_back(package, _kept(build, "held")):
+        held = _kept(build, "held")
+        changed = build_lock.changed_files(package, held)
+        if not build_lock.put_back(package, held):
             return None
         build.put_back += 1
         _update(build)
@@ -896,7 +900,10 @@ def _hold(build: Build, state: Dict[str, Any]) -> Optional[str]:
         if build.put_back > MAX_PUT_BACK:
             abort(build)
         elif not build.budget == "stopped":
-            _prompt(build, HELD_MESSAGE.format(person=_person(build)), _person(build))
+            text = HELD_MESSAGE.format(
+                person=_person(build), files=", ".join(changed) or "the roleplay"
+            )
+            _prompt(build, text, _person(build))
         return "held"
     if (
         not state["busy"]

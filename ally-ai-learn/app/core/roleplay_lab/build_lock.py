@@ -69,16 +69,33 @@ def keep(package: Path, copy: Path) -> None:
         shutil.copy2(path, target)
 
 
+def changed_files(package: Path, copy: Path) -> list:
+    """The roleplay's files that differ from the kept copy in content."""
+    kept, now = behaviour_files(copy), behaviour_files(package)
+    return sorted(
+        name
+        for name in set(kept) | set(now)
+        if name not in kept
+        or name not in now
+        or _content(kept[name]) != _content(now[name])
+    )
+
+
 def put_back(package: Path, copy: Path) -> bool:
-    """Make the roleplay's files the kept copy again: changed files restored,
-    files added since removed. False (and nothing touched) with no copy."""
+    """Make the roleplay the kept copy again: only files whose content changed
+    (a file only reformatted keeps its new layout), files added since removed,
+    files removed since restored. False (and nothing touched) with no copy."""
     kept = behaviour_files(copy)
     if not kept:
         return False
-    for name, path in behaviour_files(package).items():
+    now = behaviour_files(package)
+    for name, path in now.items():
         if name not in kept:
             path.unlink()
     for name, path in kept.items():
+        here = now.get(name)
+        if here is not None and _content(here) == _content(path):
+            continue
         target = package / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, target)
