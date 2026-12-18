@@ -346,7 +346,7 @@ def test_the_builder_is_told_to_work_quickly():
     assert "Never chain the pre-check or the case runs after `make lint`" in text
     # The default; a server may tune it (a shared one plays fewer at once).
     default = type(builds.settings).model_fields["ROLEPLAY_LAB_BUILD_CASE_CONCURRENT"]
-    assert default.default == 12
+    assert default.default == 20
 
 
 def test_the_agents_commands_may_run_as_long_as_a_case_run():

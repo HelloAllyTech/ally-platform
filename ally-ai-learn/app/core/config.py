@@ -256,7 +256,7 @@ class Settings(BaseSettings):
         "container, a folder mounted from the host, so they outlive a deploy",
     )
     ROLEPLAY_LAB_BUILD_CASE_CONCURRENT: int = Field(
-        default=12,
+        default=20,
         ge=1,
         le=20,
         description="Case runs a build's agent plays at once (the case runner's "
