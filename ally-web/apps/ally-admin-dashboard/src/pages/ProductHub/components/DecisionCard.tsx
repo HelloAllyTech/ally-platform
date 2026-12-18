@@ -66,8 +66,6 @@ export const moveLink =
   "cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
 export const moveQuiet =
   "cursor-pointer border-0 bg-transparent p-0 text-sm text-typography-700 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
-export const cardPrimary =
-  "cursor-pointer border-0 bg-primary-500 px-4 py-[9px] text-sm text-white hover:bg-primary-600 disabled:cursor-default disabled:opacity-50";
 
 export const SourceChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className="inline-flex items-center whitespace-nowrap border border-solid border-border-light bg-background-secondary px-1.5 text-xs leading-[18px] text-gray-700">

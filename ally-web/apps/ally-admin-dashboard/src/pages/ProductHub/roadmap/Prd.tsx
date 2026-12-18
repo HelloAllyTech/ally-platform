@@ -19,11 +19,6 @@ import { checkHeading, listCopy, liveCopy, prdDocCopy, roadmapCopy as c, shortDa
 import { useInterview } from "../home/IdeaInterview";
 import { hubPath } from "../hubRoutes";
 
-export const outline =
-  "min-h-10 cursor-pointer border border-solid border-border-medium bg-white px-3.5 text-base text-typography-900";
-export const outlineBlue =
-  "min-h-10 cursor-pointer border border-solid border-primary-500 bg-white px-3.5 text-base text-primary-500";
-
 export const Lock: React.FC<{ locked: boolean; size?: number }> = ({ locked, size = 16 }) => (
   <svg
     width={size}

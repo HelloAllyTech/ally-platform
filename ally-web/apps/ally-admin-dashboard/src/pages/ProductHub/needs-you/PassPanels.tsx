@@ -14,13 +14,6 @@ import { DecisionCard, type DecisionOption } from "../components/DecisionCard";
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
 import { pickerLabeller } from "../pickerLabels";
 
-export const linkButton =
-  "min-h-11 border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
-export const quietButton =
-  "min-h-11 border-0 bg-transparent p-0 text-sm text-typography-700 underline-offset-2 hover:underline disabled:opacity-50";
-export const primaryButton =
-  "min-h-10 border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
-
 const countsWord = (p: HubPassPerson) =>
   p.counts === "all"
     ? c.pass.countsAll
