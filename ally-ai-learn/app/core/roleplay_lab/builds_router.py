@@ -23,7 +23,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.dependencies import verify_api_key
-from app.core.roleplay_lab import builds
+from app.core.roleplay_lab import build_snapshots, builds
 
 
 def _housekeep_from_the_start() -> None:
@@ -106,18 +106,24 @@ async def read_build(
     build_id: str, _: None = Depends(verify_api_key)
 ) -> Dict[str, Any]:
     _on()
-    build = _build(build_id)
-    summary = await run_in_threadpool(builds.summary, build)
-    convo = await run_in_threadpool(builds.conversation, build)
-    progress = await run_in_threadpool(
-        builds.progress, build, convo, summary["roleplay"]
+    _build(build_id)  # 404 for an unknown build, before any snapshot
+    # From the build's snapshot, at once; refreshed in the background.
+    return await run_in_threadpool(
+        build_snapshots.read, build_id, lambda: _read_build(build_id)
     )
+
+
+def _read_build(build_id: str) -> Dict[str, Any]:
+    """The build in full: its chat (asked of its agent), progress and files."""
+    build = _build(build_id)
+    summary = builds.summary(build)
+    convo = builds.conversation(build)
     return {
         **summary,
         **convo,
-        "progress": progress,
-        "previewSha": await run_in_threadpool(builds.preview_sha, build),
-        "files": await run_in_threadpool(builds.files, build),
+        "progress": builds.progress(build, convo, summary["roleplay"]),
+        "previewSha": builds.preview_sha(build),
+        "files": builds.files(build),
     }
 
 
@@ -138,6 +144,7 @@ async def send_message(
     _on()
     try:
         await run_in_threadpool(builds.send, _build(build_id), body.text, body.person)
+        build_snapshots.stale(build_id, lambda: _read_build(build_id))
     except builds.TooManyBuilds as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     return {"sent": True}
@@ -149,6 +156,7 @@ async def abort_turn(
 ) -> Dict[str, bool]:
     _on()
     await run_in_threadpool(builds.abort, _build(build_id))
+    build_snapshots.stale(build_id, lambda: _read_build(build_id))
     return {"aborted": True}
 
 
@@ -157,7 +165,9 @@ async def verify_build(
     build_id: str, _: None = Depends(verify_api_key)
 ) -> Dict[str, Any]:
     _on()
-    return await run_in_threadpool(builds.verify, _build(build_id))
+    found = await run_in_threadpool(builds.verify, _build(build_id))
+    build_snapshots.stale(build_id, lambda: _read_build(build_id))
+    return found
 
 
 @router.post("/{build_id}/package")

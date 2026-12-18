@@ -203,6 +203,34 @@ describe('RoleplayLabBuildService', () => {
     expect(read).toMatchObject({ code: 'LAB-012', busy: false });
   });
 
+  it('writes the build only when something in it changed, not on every read', async () => {
+    const { ai, builds, service } = setup();
+    const turns = [
+      { role: 'user', text: 'hi' },
+      { role: 'assistant', text: 'ok' },
+    ];
+    builds.findOne.mockResolvedValue(
+      openRow({ turns, costUsd: '1.5', model: 'openai/gpt-5.5' }),
+    );
+    ai.roleplayLabBuilds.mockResolvedValue({
+      busy: true,
+      turns,
+      costUsd: 1.5,
+      model: 'openai/gpt-5.5',
+    });
+    await service.read('abcd1234');
+    expect(builds.save).not.toHaveBeenCalled();
+    // The last turn grew (a reply streaming in): kept.
+    ai.roleplayLabBuilds.mockResolvedValue({
+      busy: true,
+      turns: [turns[0], { role: 'assistant', text: 'ok, and more' }],
+      costUsd: 1.5,
+      model: 'openai/gpt-5.5',
+    });
+    await service.read('abcd1234');
+    expect(builds.save).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the kept copy when the builder is gone', async () => {
     const { ai, builds, service } = setup();
     builds.findOne.mockResolvedValue(openRow({ turns: [{ role: 'user' }] }));

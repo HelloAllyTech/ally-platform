@@ -478,13 +478,31 @@ export class RoleplayLabBuildService {
   private async keep(row: RoleplayLabBuild, live: BuilderView): Promise<void> {
     const turns = Array.isArray(live.turns) ? live.turns : row.turns;
     const changed = turns.length !== row.turns.length;
+    const before = {
+      cost: row.costUsd,
+      model: row.model,
+      roleplayId: row.roleplayId,
+      last: JSON.stringify(row.turns[row.turns.length - 1] ?? null),
+    };
     row.turns = turns;
     row.costUsd = String(live.costUsd ?? row.costUsd);
     if (live.model) row.model = live.model;
     if (live.roleplay?.package) {
       row.roleplayId = live.roleplay.package.replace(/_/g, '-');
     }
-    if (!live.busy && live.roleplay && (changed || !row.draftFiles)) {
+    const needsDraft =
+      !live.busy && !!live.roleplay && (changed || !row.draftFiles);
+    // The page reads every 2.5 s: write the row (every turn, often 100 KB)
+    // only when something in it changed, not on every read.
+    const same =
+      !changed &&
+      !needsDraft &&
+      Number(before.cost) === Number(row.costUsd) &&
+      before.model === row.model &&
+      before.roleplayId === row.roleplayId &&
+      before.last === JSON.stringify(turns[turns.length - 1] ?? null);
+    if (same) return;
+    if (needsDraft) {
       try {
         const draft = await this.call<BuilderPackage>(
           `/${row.id}/package`,
