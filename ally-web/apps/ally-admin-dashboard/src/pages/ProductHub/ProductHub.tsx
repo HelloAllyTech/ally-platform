@@ -22,6 +22,7 @@ import {
   InterviewsHome,
   NewInterviewNotePage,
 } from "./interviews/InterviewsPages";
+import { DecisionStream } from "./needs-you/DecisionStream";
 import { GeneratedDraftPage } from "./needs-you/GeneratedDraftPage";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { OwnerDecisionPage } from "./needs-you/OwnerDecisionPage";
@@ -107,7 +108,10 @@ export const ProductHub: React.FC = () => {
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
             <Route path={`${HUB_SEGMENTS.chats}/:id`} element={<QuestionChatPage />} />
             <Route path={`${HUB_SEGMENTS.notes}/:id`} element={<NotePage />} />
-            <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
+            <Route
+              path={HUB_SEGMENTS.needsYou}
+              element={<DecisionStream whenEmpty={<NeedsYouPage />} />}
+            />
             {/* 12-15 (HP11): a product owner's decision, under Decisions. */}
             <Route path={`${HUB_SEGMENTS.needsYou}/decide/:id`} element={<OwnerDecisionPage />} />
             <Route path={`${HUB_SEGMENTS.needsYou}/drafts/:id`} element={<GeneratedDraftPage />} />
