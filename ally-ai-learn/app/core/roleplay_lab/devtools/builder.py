@@ -11,7 +11,8 @@ report still counted one failure fewer than there were. So the build ends with
   checks a built roleplay: the change, against the record of where the build
   started (``workspace.record``; ``--base``, or ``ROLEPLAY_LAB_BUILD_BASE``),
   stays inside its package, its own test file and one registry entry; its
-  cases, coverage and results hold on the current code; the story stamp and
+  cases, coverage and results hold on the current code; no character line in
+  its results has a stage direction (``*sighs*``, ``[pause]``); the story stamp and
   the release scorecard; its portrait; then the Lab's unit tests and ``make
   lint``. No model calls. Exit 0 only when every check passes.
 * ``python -m app.core.roleplay_lab.devtools.builder build BRIEF.md --code
@@ -188,12 +189,17 @@ def roleplay_checks(roleplay_cls: Type[Any]) -> List[Check]:
     """What the files say, on the current code. No model calls."""
     from app.core.roleplay_lab import scorecard, story
     from app.core.roleplay_lab.devtools.ci import stale_reasons
+    from app.core.roleplay_lab.stage_directions import results_problems
     from app.ingredients import cases as kit
 
     portrait = kit.package_dir(roleplay_cls) / "portrait.webp"
     return [
         Check("cases, coverage and results", *_none(kit.problems(roleplay_cls))),
         Check("results are for this code", *_none(stale_reasons(roleplay_cls))),
+        Check(
+            "no stage directions",
+            *_none(results_problems(kit.load_results(roleplay_cls))),
+        ),
         Check("story stamp", *_none(story.problems(roleplay_cls))),
         Check("release scorecard", *_none(scorecard.problems(roleplay_cls))),
         Check(
