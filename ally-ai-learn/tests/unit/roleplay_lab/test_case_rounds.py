@@ -446,3 +446,23 @@ def test_a_builds_first_full_run_waits_for_the_precheck(monkeypatch, capsys):
     monkeypatch.setattr(kit, "load_results", lambda cls: {"fingerprint": "f"})
     monkeypatch.setattr(case_rounds, "lock_problems", lambda cases: ["stop here"])
     assert case_rounds.main(["LAB-002"]) == 2 and len(asked) == 1
+
+
+def test_a_build_formats_the_roleplay_and_reports_long_lines(tmp_path, monkeypatch):
+    """D14: every case passed, then make fix and two re-wrapped lines made its
+    results for other code. A build formats first and stops on flake8."""
+    import shutil
+
+    from app.core.roleplay_lab import registry
+
+    arjun = registry.load_roleplay("arjun-laid-off")
+    package = tmp_path / "pkg"
+    shutil.copytree(kit.package_dir(arjun), package)
+    monkeypatch.setattr(case_rounds.kit, "package_dir", lambda cls: package)
+    assert case_rounds.tidy_problems(arjun) == []
+    messy = package / "roleplay.py"
+    text = messy.read_text()
+    messy.write_text(text + "\nX = {'a':1}\nY = '" + "y" * 100 + "'\n")
+    found = case_rounds.tidy_problems(arjun)
+    assert 'X = {"a": 1}' in messy.read_text()
+    assert len(found) == 1 and "E501" in found[0]

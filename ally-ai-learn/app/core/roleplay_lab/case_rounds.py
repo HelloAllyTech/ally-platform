@@ -514,6 +514,32 @@ def structure_problems(roleplay_cls: Type[Roleplay]) -> List[str]:
     return failed or done.stdout.strip().splitlines()[-12:]
 
 
+def tidy_problems(roleplay_cls: Type[Roleplay]) -> List[str]:
+    """Format the roleplay's files as ``make fix`` does, then the flake8
+    problems left (lines too long), before its version is stamped. D14 passed
+    every case, then ``make fix`` and two re-wrapped lines changed the files,
+    so its results were for other code and the re-run cost the build."""
+    import subprocess
+
+    package = kit.package_dir(roleplay_cls)
+    own = Path("tests/unit/roleplays") / f"test_{package.name}.py"
+    paths = [str(package)] + ([str(own)] if own.exists() else [])
+    for tool in ("isort", "black"):
+        subprocess.run(
+            [sys.executable, "-m", tool, "-q", *paths],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    done = subprocess.run(
+        [sys.executable, "-m", "flake8", *paths],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    return [line.strip() for line in done.stdout.splitlines() if line.strip()]
+
+
 def precheck_problems(roleplay_cls: Type[Roleplay]) -> List[str]:
     """The pre-check's failures (its wording errors and the labels each
     scripted move gets), before the first full run of a build: D12's builder
@@ -681,6 +707,18 @@ async def _cli(args: argparse.Namespace) -> int:
     if problems:
         print("Fix the cases first:", *problems, sep="\n  ", file=sys.stderr)
         return 2
+    if _in_a_build():
+        untidy = tidy_problems(roleplay_cls)
+        if untidy:
+            print(
+                "Formatted the roleplay's files (as make fix does); fix what "
+                "flake8 still finds before the cases run, so the passing run "
+                "is on the final code:",
+                *untidy,
+                sep="\n  ",
+                file=sys.stderr,
+            )
+            return 2
     current = kit.fingerprint(roleplay_cls)
     # What the character is as these runs start, for the Build tab to tell
     # when it changed after its cases passed (``build_lock``).
