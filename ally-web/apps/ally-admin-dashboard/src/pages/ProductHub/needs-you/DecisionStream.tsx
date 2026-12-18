@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDecisionCard,
@@ -24,7 +24,6 @@ import {
 } from "../components/DecisionCard";
 import { decisionStreamCopy as c } from "../copy";
 import { hubWatch } from "../hubLive";
-import { linkButton } from "./PassPanels";
 
 const sourceName = (s: string) => c.source[s] ?? c.source.other;
 
@@ -142,9 +141,11 @@ const History: React.FC = () => {
   const [reopen] = useReopenHubDecisionCardMutation();
   return (
     <section data-testid="stream-history" className="flex flex-col gap-2">
-      <button type="button" className={`${linkButton} self-start`} onClick={() => setOpen(o => !o)}>
-        {open ? c.historyHide : c.historyTitle}
-      </button>
+      <div className="self-start">
+        <Button kind="ghost" size="sm" onClick={() => setOpen(o => !o)}>
+          {open ? c.historyHide : c.historyTitle}
+        </Button>
+      </div>
       {open &&
         (data?.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -154,9 +155,9 @@ const History: React.FC = () => {
                   {h.title} ·{" "}
                   {h.options.find(o => o.key === h.answer?.optionKey)?.label ?? h.answer?.text}
                 </span>
-                <button
-                  type="button"
-                  className={linkButton}
+                <Button
+                  kind="ghost"
+                  size="sm"
                   onClick={() =>
                     void reopen(h.id)
                       .unwrap()
@@ -165,7 +166,7 @@ const History: React.FC = () => {
                   }
                 >
                   {c.reopen}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -207,9 +208,9 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
     return (
       <div className="flex flex-wrap items-center gap-3 p-6 text-sm">
         <span className="text-typography-900">{c.loadFailed}</span>
-        <button type="button" className={linkButton} onClick={() => refetch()}>
+        <Button kind="ghost" size="sm" onClick={() => refetch()}>
           {c.retry}
-        </button>
+        </Button>
       </div>
     );
 
