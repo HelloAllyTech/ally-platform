@@ -33,6 +33,10 @@ export enum ScenarioSessionLifecycleEventType {
 
 @Entity('scenario_session_lifecycle_events')
 @Index(['scenarioSessionId', 'occurredAt'])
+// The agent-join alert's time-window read over dispatches (migration 1996130000000).
+@Index('IDX_ssle_dispatched_occurred', ['occurredAt', 'scenarioSessionId'], {
+  where: `"type" = 'AGENT_DISPATCHED'`,
+})
 export class ScenarioSessionLifecycleEvent {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
