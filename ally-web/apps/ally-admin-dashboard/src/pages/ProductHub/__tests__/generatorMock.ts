@@ -12,6 +12,8 @@ export const generatorApi = {
   runs: { current: undefined as unknown },
   run: { current: undefined as unknown },
   passOptions: { current: [] as unknown },
+  candidates: { current: undefined as unknown },
+  react: vi.fn(),
   save: vi.fn(),
   runNow: vi.fn(),
   answer: vi.fn(),
@@ -46,4 +48,6 @@ export const module = () => ({
   useRunHubAgentNowMutation: mutation(generatorApi.runNow),
   useAnswerHubDraftQuestionMutation: mutation(generatorApi.answer),
   usePassHubDraftQuestionMutation: mutation(generatorApi.pass),
+  useGetHubCandidatesQuery: query(generatorApi.candidates),
+  useReactToHubCandidateMutation: mutation(generatorApi.react),
 });

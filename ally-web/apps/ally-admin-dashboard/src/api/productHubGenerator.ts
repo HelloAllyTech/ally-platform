@@ -41,13 +41,52 @@ export interface HubAgentSettings {
   sources: Record<HubAgentSource, boolean>;
   /** What one run may spend: a quarter of the month. */
   runCapUsd?: number;
+  /** Pieces 8-10 (12-18): weekly candidate cards; only 👍 ones are drafted. */
+  candidateCards?: boolean;
+  candidatesPerRun?: number;
+  /** The split in percent; the three add up to 100. */
+  bucketLane?: number;
+  bucketEmerging?: number;
+  bucketWildcard?: number;
+  laneHypotheses?: boolean;
+  promotionAccepts?: number;
+  promotionSources?: number;
+  strategyAskAgainWeeks?: number;
+  laneSilentWeeks?: number;
+  sourceWeights?: Partial<Record<HubAgentSource, number>>;
+  themeBuckets?: Record<string, "lane" | "emerging" | "out">;
 }
+
+/** Pieces 8-9: a candidate card waiting on a product owner. */
+export interface HubCandidate {
+  id: string;
+  title: string;
+  problem: string;
+  why: string;
+  size: string;
+  evidence: string;
+  labels: string[];
+  since: string;
+  signals: {
+    source: string;
+    quote: string | null;
+    authorName: string | null;
+    seenAt: string | null;
+  }[];
+}
+
+export interface HubCandidates {
+  candidates: HubCandidate[];
+  declineReasons: { key: string; label: string }[];
+}
+
+export type HubCandidateReaction = "up" | "down" | "later";
 
 export type HubAgentRunStatus = "running" | "finished" | "failed" | "skipped";
 
 export interface HubAgentRun {
   id: string;
-  trigger: "schedule" | "manual";
+  trigger: "schedule" | "manual" | "candidate";
   requestedBy: { userId: number; name: string | null } | null;
   status: HubAgentRunStatus;
   stopReason: string | null;
@@ -61,7 +100,16 @@ export interface HubAgentRun {
   written?: number;
 }
 
-export type HubGeneratedDraftState = "asking" | "with_owner" | "accepted" | "rejected" | "dropped";
+export type HubGeneratedDraftState =
+  | "candidate"
+  | "declined"
+  | "later"
+  | "lapsed"
+  | "asking"
+  | "with_owner"
+  | "accepted"
+  | "rejected"
+  | "dropped";
 
 export interface HubAgentRunDetail extends HubAgentRun {
   report: {
@@ -177,6 +225,21 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
       query: () => ({ url: P.HUB_AGENT_QUESTIONS, method: HttpMethod.GET }),
       providesTags: all,
     }),
+    getHubCandidates: builder.query<HubCandidates, void>({
+      query: () => ({ url: P.HUB_AGENT_CANDIDATES, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    reactToHubCandidate: builder.mutation<
+      { id: string; reaction: HubCandidateReaction; state: string; drafting: boolean },
+      { id: string; reaction: HubCandidateReaction; reason?: string; note?: string }
+    >({
+      query: ({ id, ...body }) => ({
+        url: P.HUB_AGENT_CANDIDATE_REACTION(id),
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
     getHubDraftPassOptions: builder.query<{ userId: number; name: string | null }[], void>({
       query: () => ({ url: P.HUB_AGENT_PASS_OPTIONS, method: HttpMethod.GET }),
     }),
@@ -216,6 +279,8 @@ export const {
   useGetHubAgentRunQuery,
   useGetHubDraftQuestionsQuery,
   useGetHubDraftPassOptionsQuery,
+  useGetHubCandidatesQuery,
+  useReactToHubCandidateMutation,
   useGetHubGeneratedDraftQuery,
   useAnswerHubDraftQuestionMutation,
   usePassHubDraftQuestionMutation,

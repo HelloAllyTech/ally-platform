@@ -188,7 +188,8 @@ export function patchHubAgentSettings(
     } else if (key === 'themeBuckets') {
       if (!value || typeof value !== 'object' || Array.isArray(value))
         fail('Theme moves must be a list.');
-      const moves = { ...next.themeBuckets };
+      // The whole list, as Settings shows it (null drops a move too).
+      const moves: Record<string, ThemeBucketMove> = {};
       for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
         if (v === null) {
           delete moves[k];

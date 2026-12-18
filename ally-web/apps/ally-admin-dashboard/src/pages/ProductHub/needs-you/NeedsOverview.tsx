@@ -9,6 +9,7 @@ import { type HubNeedsYou, useReadHubUpdatesMutation } from "@api/productHubNeed
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
+import { CandidateCards } from "./CandidateCards";
 import { DecisionsList } from "./DecisionsList";
 import { useReadOne } from "./needsLocal";
 import {
@@ -141,6 +142,8 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
       {answeredLines}
       {/* 12-15 (HP11): Decisions — one list, each row naming its kind. A question answered
           here a moment ago (Undo still open) stays out of it. */}
+      {/* Pieces 8-9: the Hub agent's candidate cards, for the product owners. */}
+      <CandidateCards />
       <DecisionsList data={data} hidden={isAnswered} detail={rows} />
       <NeedsUpdates data={data} />
     </div>
