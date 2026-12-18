@@ -636,3 +636,101 @@ async def test_run_now_takes_a_fresh_look_with_nothing_new(usage):
     result, gw, model = await run_week(store, week(runId="run-week-2", freshLook=True))
     assert result["status"] != "quiet"
     assert model.log, "a fresh look calls the models again"
+
+
+#: Piece 7 (12-18): signals from sources other than notes, about one problem nobody
+#: wrote a note about. Every source can start a theme.
+PACKED = [
+    {
+        "source": "quality_judges",
+        "sourceRef": "judge:language:hi:2026-W51",
+        "area": "Roleplays",
+        "observed": "Language judge: hindi learners got replies in English "
+        "(wrong language)",
+        "rate": 0.12,
+        "count": 412,
+        "seenAt": "2026-12-14T00:00:00Z",
+    },
+    {
+        "source": "strategy_questions",
+        "sourceRef": "strategy_question:q-77",
+        "observed": "Open Strategy question: do Hindi learners stay when "
+        "replies are in the wrong language?",
+        "seenAt": "2026-12-10T00:00:00Z",
+    },
+    {
+        "source": "hub_questions",
+        "sourceRef": "hub_question:c-1",
+        "observed": "Staff asked the Hub: why do roleplay replies in English reach "
+        "hindi learners?",
+        "authorUserId": "u-staff-1",
+        "seenAt": "2026-12-15T00:00:00Z",
+    },
+]
+
+
+def packed_week(**over: Any) -> Dict[str, Any]:
+    body = week(**over)
+    body["signals"] = copy.deepcopy(PACKED)
+    body["sources"] = list(body.get("sources") or []) + [
+        "quality_judges",
+        "strategy_questions",
+        "hub_questions",
+    ]
+    body["evidenceBar"] = {"minSignals": 2, "minPersonNotes": 0}
+    return body
+
+
+@pytest.mark.asyncio
+async def test_every_source_can_start_a_theme(usage):
+    result, gw, _ = await run_week(InMemoryStore(), packed_week())
+    assert result["status"] == "finished", result
+    p = submitted(gw)
+    drafts = [d for d in p.drafts if d.theme_key == "language"]
+    assert len(drafts) == 1, ({d.theme_key for d in p.drafts}, p.report)
+    d = drafts[0]
+    # No note behind it: only the packed signals, each under its own source.
+    assert all(s.note_id is None for s in d.signals)
+    assert {s.source for s in d.signals} >= {"quality_judges", "strategy_questions"}
+    assert {s.source_ref for s in d.signals} <= {x["sourceRef"] for x in PACKED}
+    # ally-be's gate (faked) took it: packed refs are inputs of the run.
+    assert gw.failures == []
+    assert p.report.inputs["signalsBySource"] == {
+        "quality_judges": 1,
+        "strategy_questions": 1,
+        "hub_questions": 1,
+    }
+
+
+@pytest.mark.asyncio
+async def test_a_note_still_required_when_the_owner_keeps_that_bar(usage):
+    body = packed_week(evidenceBar={"minSignals": 2, "minPersonNotes": 1})
+    body["evidenceBar"] = {"minSignals": 2, "minPersonNotes": 1}
+    _, gw, _ = await run_week(InMemoryStore(), body)
+    p = submitted(gw)
+    assert "language" not in {d.theme_key for d in p.drafts}
+    assert "language" in {b["themeKey"] for b in p.report.below_bar}
+
+
+@pytest.mark.asyncio
+async def test_switched_off_sources_send_nothing(usage):
+    body = packed_week()
+    body["sources"] = [s for s in body["sources"] if s != "quality_judges"]
+    body["signals"] = [x for x in body["signals"] if x["source"] != "hub_questions"]
+    _, gw, _ = await run_week(InMemoryStore(), body)
+    p = submitted(gw)
+    # Only the Strategy question is left: one signal, under the bar.
+    assert "language" not in {d.theme_key for d in p.drafts}
+
+
+def test_one_staff_member_asking_twice_counts_once():
+    from app.core.product_hub.generator.signals import bar_counts
+
+    sig = {"source": "hub_questions", "packed": True, "authorUserId": "u-1"}
+    counts = bar_counts(
+        [
+            {**sig, "ref": "sig:hub_question:a", "sourceRef": "hub_question:a"},
+            {**sig, "ref": "sig:hub_question:b", "sourceRef": "hub_question:b"},
+        ]
+    )
+    assert counts["signals"] == 1

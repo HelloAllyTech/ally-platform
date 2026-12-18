@@ -133,6 +133,7 @@ class FakeGeneratorGateway:
             return {"ok": False, "error": str(e)[:300]}
         req = self.req
         note_ids = {n.id for n in req.notes}
+        packed = {s.source_ref for s in req.signals}
         allowed_people = {n.author_user_id for n in req.notes if n.author_user_id} | {
             p.user_id for p in req.people
         }
@@ -145,7 +146,11 @@ class FakeGeneratorGateway:
             for s in d.signals:
                 if s.note_id and s.note_id not in note_ids:
                     reason = f"unknown note {s.note_id}"
-                if not s.note_id and s.source_ref not in self.returned:
+                if (
+                    not s.note_id
+                    and s.source_ref not in self.returned
+                    and s.source_ref not in packed
+                ):
                     reason = f"sourceRef {s.source_ref} not returned in this run"
             for c in d.claims:
                 if not c.signal_refs or not set(c.signal_refs) <= refs:

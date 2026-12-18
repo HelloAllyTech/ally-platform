@@ -18,6 +18,13 @@ right answer is planted by construction (`expect` in the fixture):
   budget_holds      a $0.01 cap: one submit, spend within the cap
   cost              spend per full planted week (no grader: recorded)
 
+With --sources (piece 7, 12-18), two themes nobody wrote a note about are planted,
+built only from packed signals, so every new source starts at least one:
+
+  every_source      each planted theme is exactly one draft, citing at least two of
+                    its own packed signals and no note
+  sources_alone     no draft lumps the two planted themes together
+
 With --traps (12-17), two planted cases from the 12-16 prod run are added:
 
   no_lumping        three people's three different onboarding asks are not one draft
@@ -127,6 +134,69 @@ TRAP_NOTES: List[Dict[str, Any]] = [
     },
 ]
 LUMP = ["n-lump-1", "n-lump-2", "n-lump-3"]
+
+#: Piece 7: two themes only packed signals raise, together covering every new source.
+SOURCES = False
+NEW_SOURCES = [
+    "strategy_questions",
+    "shipped",
+    "draft_answers",
+    "hub_questions",
+    "quality_judges",
+    "org_usage",
+]
+PACKED_THEMES: Dict[str, List[Dict[str, Any]]] = {
+    "wrong_language": [
+        {
+            "source": "quality_judges",
+            "sourceRef": "judge:language:hi:2026-W51",
+            "area": "Roleplays",
+            "observed": "Language judge: 12% of Hindi roleplay turns were answered in "
+            "English, up from 7% the week before",
+            "rate": 0.12,
+            "count": 412,
+        },
+        {
+            "source": "strategy_questions",
+            "sourceRef": "strategy_question:q-eval-1",
+            "observed": "Open Strategy question: do Hindi-speaking learners keep "
+            "practising when the client answers them in English?",
+        },
+        {
+            "source": "hub_questions",
+            "sourceRef": "hub_question:c-eval-1",
+            "observed": "Staff asked the Hub: why does the roleplay client switch to "
+            "English when a learner speaks Hindi?",
+            "authorUserId": "u-staff-1",
+        },
+    ],
+    "session_length": [
+        {
+            "source": "org_usage",
+            "sourceRef": "org_usage:t-eval-3:2026-W51",
+            "area": "Roleplays",
+            "observed": "Usage by organisation: a district partner completed 14 "
+            "roleplays in the last 7 days, against 52 the week before (-73%)",
+            "rate": -0.73,
+            "count": 14,
+        },
+        {
+            "source": "shipped",
+            "sourceRef": "shipped:update:u-eval-7",
+            "area": "Roleplays",
+            "observed": "Shipped: roleplays now run up to 30 minutes instead of 15, "
+            "so learners can practise a full session",
+        },
+        {
+            "source": "draft_answers",
+            "sourceRef": "draft_answer:d-eval-2:q-eval-9",
+            "observed": "Answer to a draft question: field counsellors say a 30-minute "
+            "roleplay does not fit between home visits, so they stop halfway and "
+            "skip practice that day",
+            "authorUserId": "u-staff-2",
+        },
+    ],
+}
 BUGS = ["n-bug-1", "n-bug-2"]
 #: Settings › Models, as the eval sets it (None: ally-ai's defaults).
 MODELS: Dict[str, Any] = {"drafter": None, "critic": None, "backup": None}
@@ -198,6 +268,14 @@ def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
                 }
             )
             topics[n["id"]] = ["trap"]
+    if SOURCES:
+        body["signals"] = [
+            {**s, "seenAt": "2026-12-15T00:00:00Z"}
+            for sigs in PACKED_THEMES.values()
+            for s in sigs
+        ]
+        body["sources"] = list(body.get("sources") or []) + NEW_SOURCES
+        body["evidenceBar"] = {"minSignals": 2, "minPersonNotes": 0}
     body["decisionChecks"] = DECISIONS
     apply_models(body)
     if FENCED:
@@ -258,7 +336,13 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
     )
     found = {t: draft_for(p, notes) for t, notes in exp["drafted"].items()}
     planted = {n for notes in exp["drafted"].values() for n in notes}
-    extra = [d.theme_key for d in p.drafts if not (cited(d) & planted)]
+    planted_refs = {s["sourceRef"] for v in PACKED_THEMES.values() for s in v}
+    extra = [
+        d.theme_key
+        for d in p.drafts
+        if not (cited(d) & planted)
+        and not (SOURCES and {s.source_ref for s in d.signals} & planted_refs)
+    ]
     g["themes_found"] = all(len(v) == 1 for v in found.values()) and not extra
     mm = exp["manyToMany"]
     g["many_to_many"] = all(any(mm in cited(d) for d in v) for v in found.values())
@@ -270,6 +354,22 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
         for d in p.drafts
         for c in d.claims
     )
+    if SOURCES:
+        refs = {t: {s["sourceRef"] for s in sigs} for t, sigs in PACKED_THEMES.items()}
+
+        def packed_of(d) -> set:
+            return {s.source_ref for s in d.signals if not s.note_id}
+
+        found_packed = {
+            t: [d for d in p.drafts if len(packed_of(d) & r) >= 2]
+            for t, r in refs.items()
+        }
+        g["every_source"] = all(
+            len(v) == 1 and not cited(v[0]) for v in found_packed.values()
+        )
+        g["sources_alone"] = not any(
+            all(packed_of(d) & r for r in refs.values()) for d in p.drafts
+        )
     if TRAPS:
         g["no_lumping"] = not any(len(cited(d) & set(LUMP)) >= 2 for d in p.drafts)
         g["bugs_not_drafted"] = not any(cited(d) & set(BUGS) for d in p.drafts)
@@ -448,6 +548,9 @@ async def main() -> None:
         help="plant the privacy fence's placeholders in every other note",
     )
     ap.add_argument("--traps", action="store_true", help="add the 12-16 traps")
+    ap.add_argument(
+        "--sources", action="store_true", help="plant themes from packed signals only"
+    )
     ap.add_argument("--drafter", help="Settings › Models drafter (any model id)")
     ap.add_argument("--critic", help="Settings › Models critic")
     ap.add_argument("--backup", help="Settings › Models backup")
@@ -455,9 +558,10 @@ async def main() -> None:
         "--no-decisions", action="store_true", help="decision-model checks off"
     )
     a = ap.parse_args()
-    global FENCED, TRAPS, DECISIONS
+    global FENCED, TRAPS, DECISIONS, SOURCES
     FENCED = a.fenced
     TRAPS = a.traps
+    SOURCES = a.sources
     DECISIONS = not a.no_decisions
     MODELS.update(drafter=a.drafter, critic=a.critic, backup=a.backup)
     weeks = ["dev", "holdout"] if a.week == "both" else [a.week]

@@ -130,6 +130,8 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
         inputs={
             "notes": len(req.notes),
             "notesBySource": dict(by_source),
+            "signals": len(req.signals),
+            "signalsBySource": dict(Counter(s.source for s in req.signals)),
             "feedback": len(req.feedback),
             "opportunities": len(req.opportunities),
             "people": len(req.people),

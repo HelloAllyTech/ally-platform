@@ -52,6 +52,30 @@ class NoteIn(_Camel):
     created_at: str
 
 
+class SignalIn(_Camel):
+    """Piece 7 (12-18): one signal from any source, packed by ally-be in one shape.
+
+    Every source can start a theme: open Strategy questions, what shipped, answers to
+    draft questions and interviews, questions staff ask the Hub, quality-judge and
+    usage aggregates. Counts and judge findings only, never raw end-user content.
+    """
+
+    #: The source switch it came under (`strategy_questions`, `shipped`, ...).
+    source: str
+    #: `<prefix>:<id>`, the same every run for one thing (ally-be's gate checks it).
+    source_ref: str
+    #: What was observed, in plain words (code writes it, never a model).
+    observed: str
+    seen_at: str
+    #: The product area, when the source knows it.
+    area: Optional[str] = None
+    count: Optional[float] = None
+    rate: Optional[float] = None
+    quote: Optional[str] = None
+    #: Ally staff who wrote it, when a person did (asked a question, answered one).
+    author_user_id: Optional[str] = None
+
+
 class FeedbackIn(_Camel):
     decision_id: str
     origin: Literal["manual", "agent"] = "manual"
@@ -116,6 +140,8 @@ class GeneratorRunRequest(_Camel):
     evidence_bar: EvidenceBar = Field(default_factory=EvidenceBar)
     sources: List[str] = Field(default_factory=list)
     notes: List[NoteIn] = Field(default_factory=list)
+    #: Piece 7: signals from every other source (additive; empty = notes only).
+    signals: List[SignalIn] = Field(default_factory=list)
     feedback: List[FeedbackIn] = Field(default_factory=list)
     opportunities: List[OpportunityIn] = Field(default_factory=list)
     people: List[PersonIn] = Field(default_factory=list)

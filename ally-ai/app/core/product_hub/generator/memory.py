@@ -98,7 +98,16 @@ def theme_for_draft(
 
 
 def note_ids_of(refs: Iterable[str]) -> Set[str]:
-    return {r.split(":", 1)[1] for r in refs if str(r).startswith("note:")}
+    """Notes' ids and packed signals' refs (piece 7): what makes a theme the same
+    theme next week, whatever the namer calls it."""
+    out: Set[str] = set()
+    for r in refs:
+        r = str(r)
+        if r.startswith("note:"):
+            out.add(r.split(":", 1)[1])
+        elif r.startswith("sig:"):
+            out.add(r)
+    return out
 
 
 def match_by_notes(

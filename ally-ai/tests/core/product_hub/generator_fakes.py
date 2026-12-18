@@ -41,6 +41,8 @@ TOPICS: Dict[str, List[str]] = {
     "leaderboard": ["leaderboard", "ranking"],
     "calendar": ["calendar"],
     "darkmode": ["dark mode"],
+    # Piece 7: a theme only packed signals raise (no note behind it).
+    "language": ["wrong language", "replies in english", "hindi learners"],
 }
 TITLES = {
     "offline": (
@@ -55,6 +57,10 @@ TITLES = {
     "leaderboard": ("Learner leaderboard ranking", "Learners want a leaderboard."),
     "calendar": ("Calendar sync for practice", "Practice is not in the calendar."),
     "darkmode": ("Dark mode", "The screen is too bright: dark mode."),
+    "language": (
+        "Roleplays answer in the wrong language",
+        "Hindi learners get replies in English.",
+    ),
 }
 GOALS = {"offline": "goal-field", "supervise": "goal-supervise"}
 DIMS = 24
