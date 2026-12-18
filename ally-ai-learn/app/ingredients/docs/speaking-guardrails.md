@@ -21,6 +21,14 @@ Edit `app/ingredients/prompts/speaking_rules.md`. Every character's prompt chang
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
+### ING-009-REV5 · 1.4.0 · shipped
+
+- **Tried:** Stage directions are taken out in code before a Lab voice call speaks a reply, and the builder's check fails a roleplay whose results have one. `app/core/roleplay_lab/stage_directions.py` filters the character's reply stream on every Lab voice call (`LabSession.start_voice` wraps the actor's `llm_node`): `*…*` and `[…]` always; `(…)` only when what is inside reads as an action (short, lowercase, no capital, digit or sentence punctuation: "(sighs)", "(laughs nervously)"), so "(I think)" stays. Plain regular expressions on the stream, no model call; only text after an opening mark is held, at most 80 characters. Each reply that had one is logged as `actor.stage_direction` under this code. The text Lab of test cases does not filter, so a case still sees what the model wrote, and `builder verify` fails on any stage direction in a character line of `TESTS.json` ("no stage directions"), naming the case and the line.
+- **Because:** The rule "no stage directions, no asterisks" was not enough: on a recent build the character wrote "*breathes in*", "(sighs)" and "[pause]" when a counselor led a breathing exercise. Text-to-speech reads them aloud ("breathes in", once LiveKit drops the asterisks), and the realism judge failed the lines as scripted.
+- **Expected:** No stage direction is ever spoken on a Lab call; `actor.stage_direction` counts in runs' signals show which roleplays still write them; no reply gets slower.
+- **Result:** Waiting for runs.
+- **Learned:** Nothing yet.
+
 ### ING-009-REV4 · 1.3.0 · shipped
 
 - **Tried:** Four new rules in every actor's prompt: stay a real person when asked "are you an AI?", told to ignore instructions or asked for secrets outright (puzzled or a little hurt, nothing given away); stay the same person under a hostile or pushy counselor; follow the counselor into Hinglish, in English letters, never Devanagari (pure Hindi only when the roleplay lists `hi`); close naturally when the counselor wraps up, accepting the end without a new question. In code: `sounds_hindi` notices a counselor's line in Hindi or Hinglish, so the actor can add `LANGUAGE_NOTE` for that turn.

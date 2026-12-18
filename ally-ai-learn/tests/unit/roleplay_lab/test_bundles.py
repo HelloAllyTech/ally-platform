@@ -200,3 +200,18 @@ def test_a_build_publishes_only_what_its_check_passed_on(tmp_path, monkeypatch):
     ready = builds.package(build)
     assert ready["ok"] and ready["code"] == "LAB-009" and ready["sha256"] == sha
     assert ready["checkReport"] == "ok"
+
+
+def test_packing_leaves_out_a_file_gone_since_listed(tmp_path, monkeypatch):
+    package = tmp_path / "p"
+    package.mkdir()
+    (package / "roleplay.py").write_text("x = 1\n")
+    gone = package / "roleplay.py.isorted"
+    gone.write_text("x")
+    listed = sorted(package.rglob("*"))
+    gone.unlink()
+    monkeypatch.setattr(type(package), "rglob", lambda self, pattern: iter(listed))
+    monkeypatch.setattr(type(package), "is_file", lambda self: True)
+    packed = bundles.pack(package)
+    assert sorted(packed["files"]) == ["roleplay.py"]
+    assert packed["sha256"] == bundles.file_hash(packed["files"])

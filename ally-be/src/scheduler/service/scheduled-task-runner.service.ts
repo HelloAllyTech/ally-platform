@@ -30,6 +30,13 @@ export class ScheduledTaskRunnerService {
     await this.runTasksForInterval('engine-1min');
   }
 
+  // Every two minutes, for checks that must notice an outage quickly but not
+  // every minute (the roleplay agent-join alert).
+  @Cron(`0 */2 * * * *`)
+  async runTwoMinuteTasks(): Promise<void> {
+    await this.runTasksForInterval('2min');
+  }
+
   @Cron(`0 */5 * * * *`)
   async runFiveMinuteTasks(): Promise<void> {
     await this.runTasksForInterval('5min');

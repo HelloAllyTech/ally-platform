@@ -870,7 +870,27 @@ def to_turns(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return turns
 
 
+#: Each build's last conversation read, by build id: what a read returns while
+#: its agent is too busy to answer in time (one blip, not "unreachable").
+_LAST_CONVERSATION: Dict[str, Dict[str, Any]] = {}
+
+
 def conversation(build: Build) -> Dict[str, Any]:
+    """The build's chat and state, or its last one if the agent does not
+    answer in time. With none kept yet (just restarted), the error stands."""
+    try:
+        found = _conversation(build)
+    except httpx.TimeoutException:
+        kept = _LAST_CONVERSATION.get(build.id)
+        if kept is None:
+            raise
+        logger.warning("Lab build %s: agent slow to answer, last chat shown", build.id)
+        return kept
+    _LAST_CONVERSATION[build.id] = found
+    return found
+
+
+def _conversation(build: Build) -> Dict[str, Any]:
     messages = _api(build, "GET", f"/session/{build.session_id}/message")
     statuses = _api(build, "GET", "/session/status") or {}
     status = (statuses.get(build.session_id) or {}).get("type", "idle")

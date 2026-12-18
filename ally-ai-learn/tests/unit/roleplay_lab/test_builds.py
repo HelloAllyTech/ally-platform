@@ -3,6 +3,8 @@ roleplay a build is writing, and that the builder is off unless switched on."""
 
 import json
 
+import httpx
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -434,3 +436,30 @@ def test_asking_whether_the_builder_is_on_reads_no_build(monkeypatch):
     assert response.status_code == 200 and response.json() == {"on": True}
     monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILDER_ENABLED", False)
     assert client.get("/roleplay-lab/builds/on").status_code == 404
+
+
+def test_a_slow_agent_shows_the_last_chat_not_an_error(tmp_path, monkeypatch):
+    """One blip of a busy agent must not read as "the builder can't be reached"."""
+    _costing(monkeypatch, 1.0)
+    build = builds.Build("slow1", "t", "me", "1", str(tmp_path))
+    build.session_id = "s1"
+    first = builds.conversation(build)
+
+    def slow(build, method, path, **kwargs):
+        raise httpx.ReadTimeout("timed out")
+
+    monkeypatch.setattr(builds, "_api", slow)
+    assert builds.conversation(build) == first
+
+
+def test_a_slow_agent_with_no_chat_kept_still_fails(tmp_path, monkeypatch):
+    """Just restarted, nothing kept: never hand back an empty chat."""
+
+    def slow(build, method, path, **kwargs):
+        raise httpx.ReadTimeout("timed out")
+
+    monkeypatch.setattr(builds, "_api", slow)
+    build = builds.Build("slow2", "t", "me", "1", str(tmp_path))
+    build.session_id = "s1"
+    with pytest.raises(httpx.ReadTimeout):
+        builds.conversation(build)

@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm';
-import { BackfillBotSafetyPack1996130000000 } from '../../../database/migrations/1996130000000-BackfillBotSafetyPack';
+import { BackfillBotSafetyPack1996135000000 } from '../../../database/migrations/1996135000000-BackfillBotSafetyPack';
 import {
   closeTestDataSource,
   describePg,
@@ -62,7 +62,7 @@ describePg('BackfillBotSafetyPack (Postgres)', () => {
     const runner = dataSource.createQueryRunner();
     const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
-      await new BackfillBotSafetyPack1996130000000().up(runner);
+      await new BackfillBotSafetyPack1996135000000().up(runner);
     } finally {
       await runner.release();
     }

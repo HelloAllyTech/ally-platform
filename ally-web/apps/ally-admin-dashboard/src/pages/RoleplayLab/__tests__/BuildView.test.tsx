@@ -314,6 +314,27 @@ describe("BuildView", () => {
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
     expect(screen.getByRole("alert").textContent).toContain("can't be reached");
   });
+  it("rides out one read that misses the builder, and says so after two", () => {
+    state.published = { data: undefined, error: undefined };
+    const reading = (data: unknown, at: number) => ({
+      data,
+      fulfilledTimeStamp: at,
+      isLoading: false,
+      isError: false,
+    });
+    const offline = conversation({ offline: true });
+    state.build = reading(conversation(), 1);
+    const { rerender } = render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    state.build = reading(offline, 2);
+    rerender(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.queryByText(/can't be reached/)).toBeNull();
+    expect((screen.getByLabelText("Write to the builder") as HTMLTextAreaElement).disabled).toBe(
+      false,
+    );
+    state.build = reading(offline, 3);
+    rerender(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toContain("can't be reached");
+  });
   it("shows the Lab's own messages as a short note, not as the person's words", () => {
     state.published = { data: undefined, error: undefined };
     const labTurn = (id: string, lab: Record<string, string>, text: string) => ({

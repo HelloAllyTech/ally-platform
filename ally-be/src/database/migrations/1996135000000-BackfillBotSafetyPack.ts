@@ -25,8 +25,8 @@ const PACK_VERSIONS: Record<string, number> = {
   standard: 1,
 };
 
-export class BackfillBotSafetyPack1996130000000 implements MigrationInterface {
-  name = 'BackfillBotSafetyPack1996130000000';
+export class BackfillBotSafetyPack1996135000000 implements MigrationInterface {
+  name = 'BackfillBotSafetyPack1996135000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     const versions = JSON.stringify(PACK_VERSIONS);

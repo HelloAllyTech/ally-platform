@@ -179,3 +179,16 @@ def test_the_preview_is_read_again_only_when_the_roleplay_changes(
     stale = builds.preview(build)
     assert stale["title"] == "Meena b" and stale["stale"]
     assert stale["problems"] == ["mind.py does not load yet"]
+
+
+def test_a_file_gone_since_listed_is_left_out_not_an_error(tmp_path, monkeypatch):
+    """A tool's temporary file (isort's *.isorted) can vanish mid-read."""
+    app = _service(tmp_path)
+    gone = app / "app" / "roleplays" / "rohit" / "roleplay.py.isorted"
+    gone.write_text("x")
+    listed = list(workspace._files(app))
+    gone.unlink()
+    monkeypatch.setattr(workspace, "_files", lambda _app: iter(listed))
+    found = workspace.fingerprints(app)
+    assert "ally-ai-learn/app/roleplays/rohit/roleplay.py.isorted" not in found
+    assert "ally-ai-learn/app/roleplays/rohit/roleplay.py" in found
