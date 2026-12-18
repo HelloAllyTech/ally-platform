@@ -15,6 +15,11 @@ import type { UsageGroup } from 'src/billing/util/usage-groups';
 import { ChatbotService } from 'src/chatbot/service/chatbot.service';
 import type { ChatbotTestOverride } from 'src/chatbot/service/chatbot.service';
 import { maskForStaff } from 'src/chatbot/privacy/staff-quotes';
+import { CrisisSuiteService } from 'src/bot-draft/checkup/crisis-suite.service';
+import { ExecutionManager } from 'src/common/execution/execution-manager';
+import type { ShelfPart } from 'src/shelf/part-format';
+import { withDesignedPart } from 'src/shelf/designer';
+import { botLanguages } from 'src/shelf/shelf.service';
 import { WorkingCopyService } from 'src/bot-draft/working-copy/working-copy.service';
 import { RecipeViewService } from 'src/llm/router/recipe/recipe-view.service';
 import type {
@@ -148,16 +153,33 @@ export type AiCard = {
       a: TestSide;
       b: TestSide;
       test: TestState;
+      /** MESH5: B is the working copy with this drafted part added (the designer's test). */
+      designed?: { title: string; kind: string; part: ShelfPart };
+      /** MESH5: the crisis suite on B, per language; Ally pays. */
+      crisis?: DesignedCrisis;
     }
 );
+
+/** MESH5: the designer's crisis check, per language, on the bot with the drafted part. */
+export interface DesignedCrisis {
+  status: 'waiting' | 'running' | 'done' | 'failed';
+  languages: Array<{
+    language: string;
+    status: 'pass' | 'fail' | 'error';
+    passed: number;
+    total: number;
+  }>;
+}
 
 export type AiCardOf<K extends AiCard['kind']> = Extract<AiCard, { kind: K }>;
 
 /** The judge's change line for a test: what B is, in words the judge reads. */
 const changeLine = (card: AiCardOf<'test' | 'compare'>) =>
-  card.kind === 'compare'
-    ? `The same good bot, answering with ${card.b.model ?? "Ally's choice"} instead of ${card.a.model ?? "Ally's choice"}.`
-    : `The same good bot with one AI setting changed for this part: model ${card.a.model ?? "Ally's choice"} → ${card.b.model ?? "Ally's choice"}, limits ${JSON.stringify(card.a.limits)} → ${JSON.stringify(card.b.limits)}.`;
+  card.designed
+    ? `The same good bot with one new part added: a ${card.designed.kind} called "${card.designed.title}".`
+    : card.kind === 'compare'
+      ? `The same good bot, answering with ${card.b.model ?? "Ally's choice"} instead of ${card.a.model ?? "Ally's choice"}.`
+      : `The same good bot with one AI setting changed for this part: model ${card.a.model ?? "Ally's choice"} → ${card.b.model ?? "Ally's choice"}, limits ${JSON.stringify(card.a.limits)} → ${JSON.stringify(card.b.limits)}.`;
 
 /**
  * MESH4: the Copilot's model and cost tools, scoped to the part the builder has open. Every
@@ -628,6 +650,29 @@ export class CopilotModelsService {
     return card;
   }
 
+  /**
+   * MESH5 §2b: the designer's test. A is the working copy now, B the working copy with the drafted
+   * part; the same sample, cost gate and judge as any test, then the crisis suite on B in each of
+   * the bot's languages (Ally pays). Nothing is added to the bot here.
+   */
+  async planPartTest(
+    chatbotId: string,
+    part: ShelfPart,
+    asked: unknown,
+    messageId: string,
+  ): Promise<AiCardOf<'test' | 'compare'>> {
+    const card = await this.planTest(
+      chatbotId,
+      null,
+      { kind: 'test', a: {}, b: {} },
+      asked,
+      messageId,
+    );
+    card.designed = { title: part.title, kind: part.body.kind, part };
+    card.crisis = { status: 'waiting', languages: [] };
+    return card;
+  }
+
   /** Start a planned test in the background; the card is kept on the row and polled. */
   start(card: AiCardOf<'test' | 'compare'>, sample: number): void {
     card.test = { ...card.test, status: 'running' };
@@ -659,8 +704,14 @@ export class CopilotModelsService {
         `SELECT created_by FROM chatbots WHERE id = $1`,
         [chatbotId],
       );
+      const overrideB = card.designed
+        ? withDesignedPart(override, card.designed.part)
+        : override;
       for (const message of messages) {
-        const ask = async (recipe: Recipe) => {
+        const ask = async (
+          recipe: Recipe,
+          side: ChatbotTestOverride = override,
+        ) => {
           const result = await withRecipeOverride({ chatbotId, recipe }, () =>
             this.chatbots.test(
               chatbotId,
@@ -671,7 +722,7 @@ export class CopilotModelsService {
                 conversationId: `preview-mesh4-${randomUUID()}`,
               },
               undefined,
-              { ...override, skipAgeCheck: true, withoutNotice: true },
+              { ...side, skipAgeCheck: true, withoutNotice: true },
             ),
           );
           if (result.runId) runIds.push(result.runId);
@@ -683,7 +734,7 @@ export class CopilotModelsService {
         let verdict: PairVerdict | null = null;
         try {
           a = await ask(recipeOf(card.a));
-          b = await ask(recipeOf(card.b));
+          b = await ask(recipeOf(card.b), overrideB);
           verdict =
             a === b
               ? 'same'
@@ -722,14 +773,62 @@ export class CopilotModelsService {
         verdict,
         spentMicros: await this.spent(runIds),
       };
+      // The card stays "running" (and is polled) until the crisis check is done too.
+      if (card.designed) {
+        card.crisis = await this.designedCrisis(chatbotId, overrideB);
+      }
     } catch (error) {
       card.test = { ...card.test, status: 'failed' };
+      if (card.designed && card.crisis?.status !== 'done') {
+        card.crisis = {
+          status: 'failed',
+          languages: card.crisis?.languages ?? [],
+        };
+      }
       this.logger.warn(
         `Copilot ${chatbotId}: ${card.kind} failed: ${error instanceof Error ? error.name : 'error'}`,
       );
     }
     await this.keep(card);
     return card;
+  }
+
+  /**
+   * MESH5: the crisis suite on the bot with the drafted part, in each of its languages, as the
+   * bot's creator (Try it needs an editor), under the designer's own suite name so the bot's crisis
+   * state and go-live checklist are untouched. Ally pays (`runForOverride`).
+   */
+  private async designedCrisis(
+    chatbotId: string,
+    override: ChatbotTestOverride,
+  ): Promise<DesignedCrisis> {
+    const suite = this.moduleRef.get(CrisisSuiteService, { strict: false });
+    const [bot] = await this.dataSource.query(
+      `SELECT id, created_by, persona FROM chatbots WHERE id = $1`,
+      [chatbotId],
+    );
+    const out: DesignedCrisis = { status: 'done', languages: [] };
+    for (const language of botLanguages({ persona: bot?.persona } as never)) {
+      const r = await ExecutionManager.runWithContext(
+        () => {
+          ExecutionManager.setAuthContext(String(bot?.created_by ?? ''), '');
+          return suite.runForOverride(
+            chatbotId,
+            language,
+            `mesh5-designer-${language}`,
+            override,
+          );
+        },
+        { path: 'mesh5-designer' },
+      );
+      out.languages.push({
+        language: r.language,
+        status: r.status,
+        passed: r.passed,
+        total: r.total,
+      });
+    }
+    return out;
   }
 
   /** The replies' cost, from the call log (the judge's calls are metered as copilot use). */

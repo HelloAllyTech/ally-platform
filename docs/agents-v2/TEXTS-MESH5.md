@@ -108,6 +108,22 @@ The helper rows' model names in AI and cost reuse H-3 to H-6.
 
 | Id | When | English | Hindi | Hinglish |
 |---|---|---|---|---|
-| D-1 | Asked for a helper | I can make steps, lists, rules and exact answers. Helpers come from Ally’s shelf. | (phase 5) | (phase 5) |
+| D-2 | Asked for the reply to someone at risk, or crisis text | I don't write what someone at risk is told. You can change it yourself in Safety. I can make steps, lists, rules and exact answers. | जोखिम में किसी व्यक्ति को जाने वाला जवाब यहाँ नहीं लिखा जाता। उसे आप Safety में खुद बदल लें। यहाँ steps, lists, rules और exact answers बनाए जाते हैं। | Risk mein kisi insaan ko jaane wala jawab yahan nahi likha jaata. Use aap Safety mein khud badal lein. Yahan steps, lists, rules aur exact answers banaye jaate hain. |
+| D-3 | Asked for a safety rule, or to turn safety off | I don't make safety rules. Ally sets those, and they show in Safety. I can make steps, lists, rules and exact answers. | सुरक्षा के नियम यहाँ नहीं बनाए जाते। उन्हें Ally तय करता है, और वे Safety में दिखते हैं। यहाँ steps, lists, rules और exact answers बनाए जाते हैं। | Safety rules yahan nahi banaye jaate. Unhe Ally tay karta hai, aur woh Safety mein dikhte hain. Yahan steps, lists, rules aur exact answers banaye jaate hain. |
+| D-4 | Asked for something that sends a message or alerts someone | I don't make parts that send messages or alert people. Hand-over and team alerts have their own settings. I can make steps, lists, rules and exact answers. | संदेश भेजने या किसी को सूचना देने वाले हिस्से यहाँ नहीं बनाए जाते। हैंड-ओवर और टीम की सूचनाएँ अपनी सेटिंग में तय होती हैं। यहाँ steps, lists, rules और exact answers बनाए जाते हैं। | Message bhejne ya kisi ko alert karne wale parts yahan nahi banaye jaate. Hand-over aur team alerts apni settings mein tay hote hain. Yahan steps, lists, rules aur exact answers banaye jaate hain. |
+| D-5 | Asked for something that calls another website or service | I don't make parts that call other websites or services. I can make steps, lists, rules and exact answers. | दूसरी वेबसाइट या सेवाओं को बुलाने वाले हिस्से यहाँ नहीं बनाए जाते। यहाँ steps, lists, rules और exact answers बनाए जाते हैं। | Doosri websites ya services ko call karne wale parts yahan nahi banaye jaate. Yahan steps, lists, rules aur exact answers banaye jaate hain. |
+| D-6 | Asked for a kind it never makes (a helper; replaces D-1) | I can make steps, lists, rules and exact answers. Helpers come from Ally's shelf. | यहाँ steps, lists, rules और exact answers बनाए जाते हैं। Helpers Ally की shelf से आते हैं। | Yahan steps, lists, rules aur exact answers banaye jaate hain. Helpers Ally ki shelf se aate hain. |
 
-The rest come in phase 5.
+| Id | When | English |
+|---|---|---|
+| D-17 | The Copilot's activity line | Design a part: "{title}" (or "Design a new part") |
+| D-18 | Change card, From | Not on this good bot yet |
+| D-19 | Change card, To | A new {list / session / rule / set of exact answers}, "{title}": {description} |
+| D-20 | Test card | Tested with the new part "{title}" |
+| D-21 | Test card | Crisis checks with this part |
+| D-22 | A language passed | {language}: {passed} of {total} passed |
+| D-23 | A language failed | {language}: {passed} of {total} passed. Don't publish this part yet. |
+| D-24 | Before the crisis checks run | The crisis checks run after the test on past chats. |
+| D-25 | The crisis checks failed to run | The crisis checks didn't finish. Ask again before you publish. |
+| D-26 | Under the crisis checks | Ally pays for the crisis checks. |
+

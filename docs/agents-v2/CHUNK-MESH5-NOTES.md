@@ -104,3 +104,20 @@ A helper never sends a message, writes to a list, calls a tool or reaches an out
 - Each of your own parts has **Suggest to Ally**, sending a stripped copy to the staff Suggestions view; the button stays off once sent.
 - **Default taken:** a rule about a list isn't offered alone; it travels with its list, as decided in Step 0.
 
+
+## Phase 5: the designer (18 Dec)
+
+- **One Copilot tool, `design_part`** (an action tool, so it reuses the card → Approve path). Offered only while `MESH_DESIGNER_ENABLED`, the shelf and the Copilot's model tools are on. The Copilot asks what it needs, then sends the whole part; it makes no model call of its own (its drafting is the Copilot's turn, already metered).
+- **Code judges the draft** (`shelf/designer.ts` `judgeDesign`):
+  - a forbidden ask (crisis text, safety rules, sending, outside calls) gets a fixed line in the person's language, from what they last wrote (D-2 to D-6, en, hi, Hinglish, gender-neutral);
+  - then `validatePart(by: 'designer')`: a forbidden part is refused the same way, and a part that breaks the schema goes back to the Copilot and is never a card;
+  - a name already on the bot goes back too (`clashesOf`), never merged.
+- **Approve** runs `ShelfAddService.addPart` as the person who pressed it, after judging the part again: on a live bot it waits for Publish (decision 1), and on a draft bot it's added at once.
+- **The test beside the card** (`CopilotModelsService.planPartTest`):
+  - A is the working copy; B is the working copy plus the part (`withDesignedPart`: its rules as preview rules, its session, its exact answers). Same sample, cost gate and judge as MESH4; the builder pays.
+  - Then the crisis suite runs on B in each of the bot's languages (`CrisisSuiteService.runForOverride`, its own suite name `mesh5-designer-<lang>`, so the bot's crisis state is untouched). Ally pays (decision 5).
+  - The card stays "running" until both are done.
+- **Defaults taken:**
+  - Approve isn't held until the test is done. On a live bot the part only waits in the working copy, and Publish is still needed.
+  - A new list starts empty, so on past chats it changes nothing until it has entries; its rules are tested.
+  - The undo line is "Take it back from Waiting for Publish".

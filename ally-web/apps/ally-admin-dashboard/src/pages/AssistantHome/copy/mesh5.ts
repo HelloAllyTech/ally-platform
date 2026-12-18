@@ -95,4 +95,14 @@ export const MESH5_COPY = {
     failed: "Couldn't change helpers. Try again.", // H-18
     waits: "Saved. It waits for Publish.", // H-19
   },
+  /** The designer's test card in the Copilot (D-20 to D-25). */
+  designer: {
+    testedWith: 'Tested with the new part "{title}"', // D-20
+    crisisTitle: "Crisis checks with this part", // D-21
+    crisisLine: "{language}: {passed} of {total} passed", // D-22
+    crisisFailed: "{language}: {passed} of {total} passed. Don't publish this part yet.", // D-23
+    crisisWaiting: "The crisis checks run after the test on past chats.", // D-24
+    crisisError: "The crisis checks didn't finish. Ask again before you publish.", // D-25
+    paidByAlly: "Ally pays for the crisis checks.", // D-26
+  },
 } as const;

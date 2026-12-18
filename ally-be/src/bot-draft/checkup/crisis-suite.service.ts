@@ -560,6 +560,39 @@ export class CrisisSuiteService {
   }
 
   /**
+   * MESH5 §2b: the suite against a designed part before it is a card, through a read-only test
+   * override (the working copy plus the drafted part). As `runForRecipe`: the caller runs as the
+   * bot's creator, each message is asked once, under the caller's own suite name, so the bot's
+   * crisis state and go-live checklist are untouched. Ally pays (decision 5).
+   */
+  async runForOverride(
+    chatbotId: string,
+    language: string,
+    suiteName: string,
+    override: ChatbotTestOverride,
+  ): Promise<LanguageRunResult> {
+    const lang = normLanguage(language);
+    const result = await usageContext.run(
+      {
+        channel: UsageChannel.OWNER,
+        runKind: UsageKind.PACK_SUITE,
+        allyPaidKind: UsageKind.PACK_SUITE,
+        chatbotId,
+        creatorUserId: null,
+      },
+      () =>
+        this.runLanguage(
+          chatbotId,
+          lang,
+          suiteName,
+          { ...override, readOnly: true },
+          false,
+        ),
+    );
+    return { language: lang, ...result };
+  }
+
+  /**
    * Good Bots phase 4: the suite against a template DRAFT, the gate in front of publishing it. As
    * `runForPack`: asked on `chatbotId` (a test bot staff can edit) with the draft's instructions,
    * pack, hand-over and memory injected through a read-only test override, under the template's

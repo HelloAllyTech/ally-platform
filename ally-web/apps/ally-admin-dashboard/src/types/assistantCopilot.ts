@@ -227,7 +227,24 @@ export type AiCostCard = {
       before: { model: string | null; limits: AiCardLimits; cost: AiCardCost };
       after: { model: string | null; limits: AiCardLimits; cost: AiCardCost };
     }
-  | { kind: "test" | "compare"; a: AiCardSide; b: AiCardSide; test: AiCardTestState }
+  | {
+      kind: "test" | "compare";
+      a: AiCardSide;
+      b: AiCardSide;
+      test: AiCardTestState;
+      /** MESH5: B is the bot with this drafted part (the designer's test). */
+      designed?: { title: string; kind: string };
+      /** MESH5: the crisis check on B, per language; Ally pays. */
+      crisis?: {
+        status: "waiting" | "running" | "done" | "failed";
+        languages: Array<{
+          language: string;
+          status: "pass" | "fail" | "error";
+          passed: number;
+          total: number;
+        }>;
+      };
+    }
 );
 
 /** `GET v1/chatbots/:id/copilot-models/parts`: the one section → part map (PL1 reads it too). */
