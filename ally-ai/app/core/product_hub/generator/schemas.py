@@ -131,6 +131,16 @@ class RoleOverride(_Camel):
     thinking_level: Optional[str] = None
 
 
+class CaseCriterionIn(_Camel):
+    """Piece 12: one criterion of the Opportunity case piece, as Settings words it
+    today. The draft answers each one, as the manual interview does."""
+
+    key: str
+    label: str
+    check: str = ""
+    required: bool = True
+
+
 class GeneratorRunRequest(_Camel):
     run_id: str
     run_token: str
@@ -147,6 +157,9 @@ class GeneratorRunRequest(_Camel):
     people: List[PersonIn] = Field(default_factory=list)
     strategy: StrategyIn = Field(default_factory=StrategyIn)
     prd_sections: List[str] = Field(default_factory=list)
+    #: Piece 12 (additive): when sent, the draft answers these criteria (keyed by
+    #: criterion key) in place of `prd_sections`, so it matches a manual Opportunity.
+    case_criteria: List[CaseCriterionIn] = Field(default_factory=list)
     # Additive (see the module docstring).
     gateway_url: Optional[str] = None
     #: Run now: look at every input again, even with nothing new since the last run.
@@ -186,6 +199,8 @@ class QuestionOut(_Camel):
     text: str
     proposed_answers: List[str]
     recipients: List[RecipientOut]
+    #: Piece 12: the criterion this question would settle, when it settles one.
+    criterion_key: Optional[str] = None
 
 
 class ReviewerOut(_Camel):

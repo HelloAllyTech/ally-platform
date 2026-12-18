@@ -223,10 +223,18 @@ class RuleModel(BaseChatModel):
             "title": p["theme"]["title"],
             "summary": f"{p['theme']['problem']} It matters to those who wrote in.",
             "strategyGoalId": GOALS.get(re.sub(r"-\d+$", "", key), "none"),
-            "prd": {s: f"{s}: from the notes." for s in p["requiredSections"]},
+            "prd": {
+                s: f"{s}: from the notes."
+                for s in p.get("requiredSections")
+                or [c["key"] for c in p.get("caseCriteria") or []]
+            },
             "claims": [
                 {
-                    "section": "problem",
+                    "section": (
+                        p["caseCriteria"][1]["key"]
+                        if p.get("caseCriteria")
+                        else "problem"
+                    ),
                     "text": p["theme"]["problem"],
                     "signalRefs": refs,
                 }
@@ -236,7 +244,24 @@ class RuleModel(BaseChatModel):
                     "text": "How often does this happen?",
                     "proposedAnswers": ["Daily", "Weekly"],
                     "recipients": recipients[:2],
-                }
+                    **(
+                        {"criterionKey": p["caseCriteria"][0]["key"]}
+                        if p.get("caseCriteria")
+                        else {}
+                    ),
+                },
+                *(
+                    [
+                        {
+                            "text": "Which goal?",
+                            "proposedAnswers": ["A", "B"],
+                            "recipients": recipients[:1],
+                            "criterionKey": "not-a-criterion",
+                        }
+                    ]
+                    if p.get("caseCriteria")
+                    else []
+                ),
             ],
         }
         return _ai(calls=[{"name": "submit_draft", "args": args}])

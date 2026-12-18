@@ -759,3 +759,36 @@ def test_reviewer_sends_back_a_claim_citing_a_signal_the_draft_does_not_list():
     assert "sig:not-listed" in (code_checks(run, draft, {}, None) or "")
     draft["claims"][0]["signalRefs"] = refs
     assert "does not list" not in (code_checks(run, draft, {}, None) or "")
+
+
+CASE = [
+    {"key": "user_group", "label": "Says who it is for", "check": "c1"},
+    {"key": "pain", "label": "Says what hurts", "check": "c2"},
+    {"key": "scope", "label": "Says where it stops", "check": "c3"},
+]
+
+
+@pytest.mark.asyncio
+async def test_drafts_answer_the_opportunity_case_criteria_when_sent(usage):
+    """Piece 12: with the Opportunity case's criteria, a draft answers each one (keyed
+    by criterion), claims sit under the criterion they support, and a question names
+    the criterion it would settle (an unknown key is dropped)."""
+    _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=CASE))
+    out = submitted(gw)
+    assert out.drafts
+    for d in out.drafts:
+        assert set(d.prd) == {"user_group", "pain", "scope"}
+        assert {c.section for c in d.claims} == {"pain"}
+        keys = [q.criterion_key for q in d.questions]
+        assert keys[0] == "user_group"
+        assert all(k in (None, "user_group", "pain", "scope") for k in keys)
+
+
+@pytest.mark.asyncio
+async def test_drafts_keep_the_prd_sections_without_criteria(usage):
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    out = submitted(gw)
+    assert out.drafts
+    for d in out.drafts:
+        assert "problem" in d.prd
+        assert all(q.criterion_key is None for q in d.questions)

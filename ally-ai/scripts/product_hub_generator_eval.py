@@ -137,6 +137,19 @@ LUMP = ["n-lump-1", "n-lump-2", "n-lump-3"]
 
 #: Piece 7: two themes only packed signals raise, together covering every new source.
 SOURCES = False
+#: --case (piece 12): the draft answers an Opportunity case's criteria. Invented
+#: wording, shaped like Settings' (Hub content stays in the database).
+CASE = False
+CASE_CRITERIA = [
+    ("for_whom", "Says who it is for", "A named group of users, not 'everyone'."),
+    ("what_hurts", "Says what hurts or what they gain", "A real pain or gain."),
+    ("why_now", "Says why it matters", "What it costs them, or us, if left."),
+    ("aim", "Starts from the aim, not the build", "An outcome before a feature."),
+    ("what_changes", "Says what changes for them", "Their day after it ships."),
+    ("which_goal", "Names the Ally goal it serves", "A goal or bet, or 'none'."),
+    ("how_we_know", "Says how we would know it worked", "A measure we can read."),
+    ("where_it_stops", "Says where it stops", "What is out of scope."),
+]
 NEW_SOURCES = [
     "strategy_questions",
     "shipped",
@@ -276,6 +289,11 @@ def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
         ]
         body["sources"] = list(body.get("sources") or []) + NEW_SOURCES
         body["evidenceBar"] = {"minSignals": 2, "minPersonNotes": 0}
+    if CASE:
+        body["caseCriteria"] = [
+            {"key": k, "label": label, "check": check}
+            for k, label, check in CASE_CRITERIA
+        ]
     body["decisionChecks"] = DECISIONS
     apply_models(body)
     if FENCED:
@@ -370,6 +388,25 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
         g["sources_alone"] = not any(
             all(packed_of(d) & r for r in refs.values()) for d in p.drafts
         )
+    if CASE:
+        keys = {k for k, _, _ in CASE_CRITERIA}
+        g["case_answered"] = bool(p.drafts) and all(
+            set(d.prd) == keys and all(v.strip() for v in d.prd.values())
+            for d in p.drafts
+        )
+        g["case_claims_placed"] = all(
+            c.section in keys for d in p.drafts for c in d.claims
+        )
+        # 12-18 read: the aim, what changes, the goal, the measure and the scope
+        # are judgement, honestly "No source yet" for the owner; who it is for and
+        # what hurts must rest on the signals.
+        g["case_problem_sourced"] = all(
+            {"for_whom", "what_hurts"} <= {c.section for c in d.claims if c.signal_refs}
+            for d in p.drafts
+        )
+        g["case_questions_placed"] = all(
+            q.criterion_key in keys for d in p.drafts for q in d.questions
+        )
     if TRAPS:
         g["no_lumping"] = not any(len(cited(d) & set(LUMP)) >= 2 for d in p.drafts)
         g["bugs_not_drafted"] = not any(cited(d) & set(BUGS) for d in p.drafts)
@@ -387,6 +424,21 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
                 "notes": sorted(cited(d)),
                 "sources": sorted({s.source for s in d.signals}),
                 "exploration": d.exploration,
+                **(
+                    {
+                        "case": {
+                            k: {
+                                "answer": v,
+                                "sourced": any(
+                                    c.section == k and c.signal_refs for c in d.claims
+                                ),
+                            }
+                            for k, v in d.prd.items()
+                        }
+                    }
+                    if CASE
+                    else {}
+                ),
                 "questions": [
                     {
                         "text": q.text,
@@ -551,6 +603,9 @@ async def main() -> None:
     ap.add_argument(
         "--sources", action="store_true", help="plant themes from packed signals only"
     )
+    ap.add_argument(
+        "--case", action="store_true", help="draft against Opportunity case criteria"
+    )
     ap.add_argument("--drafter", help="Settings › Models drafter (any model id)")
     ap.add_argument("--critic", help="Settings › Models critic")
     ap.add_argument("--backup", help="Settings › Models backup")
@@ -558,7 +613,8 @@ async def main() -> None:
         "--no-decisions", action="store_true", help="decision-model checks off"
     )
     a = ap.parse_args()
-    global FENCED, TRAPS, DECISIONS, SOURCES
+    global FENCED, TRAPS, DECISIONS, SOURCES, CASE
+    CASE = a.case
     FENCED = a.fenced
     TRAPS = a.traps
     SOURCES = a.sources
