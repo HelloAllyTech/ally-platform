@@ -123,6 +123,11 @@ def code_checks(
     unsourced = [c["text"][:60] for c in claims if not c.get("signalRefs")]
     if unsourced:
         return f"claim without a cited signal: {unsourced[0]!r}"
+    # ally-be's gate drops a draft whose claim cites a signal it does not list (12-18:
+    # the drafter did that on 1 of 4 eval runs), so the reviewer sends it back first.
+    stray = [r for c in claims for r in c.get("signalRefs") or [] if r not in signals]
+    if stray:
+        return f"a claim cites {stray[0]}, a signal the draft does not list"
     support = [s for s in signals.values() if s.get("bears") != "contradicts"]
     missing = meets_bar(support, req.evidence_bar)
     if missing:

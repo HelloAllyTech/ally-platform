@@ -734,3 +734,28 @@ def test_one_staff_member_asking_twice_counts_once():
         ]
     )
     assert counts["signals"] == 1
+
+
+def test_reviewer_sends_back_a_claim_citing_a_signal_the_draft_does_not_list():
+    """12-18: ally-be's gate drops such a draft, so the reviewer catches it first."""
+    from types import SimpleNamespace
+
+    from app.core.product_hub.generator.reviewer import code_checks
+
+    req = GeneratorRunRequest.model_validate(packed_week())
+    run = SimpleNamespace(request=req, returned_refs=set())
+    refs = [f"sig:{s.source_ref}" for s in req.signals if s.source != "hub_questions"][
+        :2
+    ]
+    draft = {
+        "summary": "Learners get English replies.",
+        "prd": {"problem": "p"},
+        "signals": [
+            {"ref": r, "source": "x", "packed": True, "seenAt": "2026-12-15"}
+            for r in refs
+        ],
+        "claims": [{"text": "c", "signalRefs": [refs[0], "sig:not-listed"]}],
+    }
+    assert "sig:not-listed" in (code_checks(run, draft, {}, None) or "")
+    draft["claims"][0]["signalRefs"] = refs
+    assert "does not list" not in (code_checks(run, draft, {}, None) or "")
