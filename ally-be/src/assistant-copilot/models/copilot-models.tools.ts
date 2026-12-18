@@ -58,7 +58,9 @@ const CHATS = {
 
 /** Shared by every MESH4 tool: the card carries the figures. */
 const NO_FIGURES =
-  'The card shows every price, cost and score with its date; never state a number yourself.';
+  'The card shows every price, cost and score with its date; never state a number yourself. ' +
+  'A question about this bot’s cost, spend, price or models is answered with one of these ' +
+  'cards, never from memory and never with "I can’t see that": call the tool.';
 
 // COPY: TEXTS-MESH4 (tool descriptions are for the model, not the builder)
 export const modelToolDefinitions = (
@@ -80,7 +82,10 @@ export const modelToolDefinitions = (
     name: 'see_costs',
     description:
       'Show what this good bot has cost this month, by part where the call log has it and by ' +
-      'job, and the biggest cost. ' +
+      'job, and the biggest cost. Use it whenever they ask what it costs, cost or spent ("what ' +
+      'did it cost this month?", "how much so far?", "what costs the most?", "cost by part"), ' +
+      'not for "what will it cost a month?": see_model_options shows each model’s cost a ' +
+      'month, the one it uses now included. ' +
       NO_FIGURES,
     input_schema: {
       type: 'object',
