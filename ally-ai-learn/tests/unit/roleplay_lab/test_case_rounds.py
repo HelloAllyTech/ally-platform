@@ -392,3 +392,35 @@ def test_a_case_asking_for_a_label_its_calls_never_get_is_told_which_they_do():
     text = case_rounds.describe(cases, found)
     assert "Asked for MS-05.A1" in text and "MS-11.A1 3, MS-11.B2 3" in text
     assert "still did not say it" not in text
+
+
+def test_a_full_run_in_a_build_waits_for_the_roleplays_own_unit_tests(
+    monkeypatch, capsys
+):
+    """D11's persona had 3 fixed facts (4 are needed) from minute 5; the final
+    check found it at minute 45, after the Lab had locked the character."""
+    from app.core.roleplay_lab.practice import find_roleplay
+
+    arjun = find_roleplay("LAB-002")
+    monkeypatch.setenv("ROLEPLAY_LAB_BUILD_BASE", "/tmp/base.json")
+    asked = []
+
+    def broken(roleplay_cls):
+        asked.append(roleplay_cls)
+        return ["FAILED test_its_persona_has_facts_that_never_change[LAB-002]"]
+
+    monkeypatch.setattr(case_rounds, "structure_problems", broken)
+    monkeypatch.setattr(case_rounds, "plan", lambda cases, prev, cur: ("full", cases))
+    assert case_rounds.main(["LAB-002"]) == 2
+    assert asked == [arjun]
+    assert "facts_that_never_change" in capsys.readouterr().err
+    # Outside a build (CI, a checkout) nothing changes.
+    monkeypatch.delenv("ROLEPLAY_LAB_BUILD_BASE")
+    monkeypatch.setattr(case_rounds, "plan", lambda cases, prev, cur: ("none", []))
+    assert case_rounds.main(["LAB-002"]) == 0 and len(asked) == 1
+
+
+def test_a_published_roleplay_passes_its_own_unit_tests():
+    from app.core.roleplay_lab.practice import find_roleplay
+
+    assert case_rounds.structure_problems(find_roleplay("LAB-002")) == []

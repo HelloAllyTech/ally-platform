@@ -116,6 +116,11 @@ Work quickly; they are waiting on you. A build should be done in about 45 minute
 - Never chain the pre-check or the case runs after `make lint`. Write lines of at
   most 88 characters from the start (split long strings into adjacent strings), and
   run `make fix` then `make lint` once, after the last edit and before the stamps.
+  Never write a script of your own to reformat or edit files (fix_lines.py,
+  fix_cases.py): the final check fails on any file outside the roleplay.
+- Before every full run, case_rounds runs the roleplay's own unit tests (its
+  persona's 4 to 8 fixed facts, its test file, its journal) and refuses to run
+  the cases while one fails: fix the file it names.
 
 Write the roleplay so its tests can pass:
 - A twist (something that happens mid-call) is always an ING-007 Curveball

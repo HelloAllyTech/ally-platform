@@ -476,6 +476,42 @@ def _in_a_build() -> bool:
     return bool(os.environ.get("ROLEPLAY_LAB_BUILD_BASE"))
 
 
+#: The unit tests a roleplay's own files must pass, which the final check runs
+#: with the rest: every call's shared checks (its persona's fixed facts, voice,
+#: portrait), its own test file, and every journal's. D11 found ten of these
+#: failing at minute 45, each from a file written at minute 5.
+STRUCTURE_TESTS = (
+    "tests/unit/roleplays/test_every_call.py",
+    "tests/unit/ingredients/test_journal.py",
+)
+
+
+def structure_problems(roleplay_cls: Type[Roleplay]) -> List[str]:
+    """The failing unit tests of a roleplay's own files (``FAILED ...`` lines),
+    run as the final check runs them; none when they pass."""
+    import subprocess
+
+    package = kit.package_dir(roleplay_cls).name
+    own = Path("tests/unit/roleplays") / f"test_{package}.py"
+    paths = list(STRUCTURE_TESTS) + ([str(own)] if own.exists() else [])
+    code = roleplay_cls.manifest.code
+    done = subprocess.run(
+        [sys.executable, "-m", "pytest", *paths, "-q", "--no-cov"]
+        + ["-p", "no:cacheprovider", "-k", f"{code} or not LAB-"],
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
+    if done.returncode == 0:
+        return []
+    failed = [
+        line.strip()
+        for line in done.stdout.splitlines()
+        if line.startswith(("FAILED", "ERROR"))
+    ]
+    return failed or done.stdout.strip().splitlines()[-12:]
+
+
 #: Said when a full run passes every case: the character is finished.
 FINISHED = (
     "Every case passes on this code: the character is finished. Change nothing "
@@ -626,6 +662,18 @@ async def _cli(args: argparse.Namespace) -> int:
         if args.all and how == "some":
             # The final run: every case on this code, so the results are for it.
             how, chosen = "full", list(cases)
+    if _in_a_build() and how == "full":
+        broken = structure_problems(roleplay_cls)
+        if broken:
+            print(
+                "The roleplay's own unit tests fail, and the final check runs "
+                "them: fix these first (they are about its files, not how it "
+                "plays), then run the cases.",
+                *broken,
+                sep="\n  ",
+                file=sys.stderr,
+            )
+            return 2
     if _in_a_build():
         locked = lock_problems(cases)
         if locked:
