@@ -989,6 +989,14 @@ export const AssistantWorkspace: React.FC<{
               } as React.CSSProperties
             }
           >
+            {slots?.parts && (
+              <div
+                className="ally-ws__col-split ally-ws__col-split--parts"
+                data-testid="workspace-parts"
+              >
+                {slots.parts}
+              </div>
+            )}
             <aside
               className="ally-ws__col-split ally-ws__col-split--preview"
               aria-label={WS.shell.preview}

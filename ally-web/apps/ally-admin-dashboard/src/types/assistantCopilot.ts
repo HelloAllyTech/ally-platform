@@ -314,6 +314,8 @@ export interface AssistantCopilotThread {
   sessionId: string;
   chatbotId: string;
   enabled: boolean;
+  /** PL1: the page's setup menu is the part list (`PL1_PARTS_LAYOUT_ENABLED`). */
+  partsLayout?: boolean;
   readOnly: boolean;
   isAuthor: boolean;
   costLocked: boolean;

@@ -171,6 +171,12 @@ export const OPT_IN_SWITCHES = {
    * the Copilot is offered none of them and their routes answer `{ enabled: false }`.
    */
   meshCopilotModels: 'MESH_COPILOT_MODELS_ENABLED',
+  /**
+   * PL1: the parts layout. The bot page's left menu becomes the part list (✓ / ! per part, the
+   * checklist's "N left to do" merged in), each part opening its own screen. Off: today's menu.
+   * Needs nothing else on; the part list's AI and cost slots appear only with `meshCopilotModels`.
+   */
+  pl1PartsLayout: 'PL1_PARTS_LAYOUT_ENABLED',
 } as const;
 
 export function optInSwitchOn(
