@@ -1216,7 +1216,13 @@ export class HubGeneratorService
     const decisionRow = (await this.decisions.waiting(100)).find(
       (r) => r.generatedDraftId === id,
     );
+    // Piece 12: a case draft's answers read under their criteria, as a manual idea's do.
+    const kase =
+      d.caseCriteriaSetId && this.store.caseView
+        ? await this.store.caseView(d.caseCriteriaSetId, d.typeId ?? null)
+        : null;
     return {
+      case: kase,
       id: d.id,
       runId: d.runId,
       title: d.title,
@@ -1261,6 +1267,7 @@ export class HubGeneratorService
           why: r.why,
         })),
         mine: q.status === 'asked' && q.holders.includes(userId),
+        criterionKey: q.criterionKey ?? null,
       })),
     };
   }

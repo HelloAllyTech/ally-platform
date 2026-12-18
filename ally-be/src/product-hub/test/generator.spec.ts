@@ -638,8 +638,9 @@ describe('Hub agent generator (chunk 13g)', () => {
       expect(row.inputRefs.typeIds).toEqual({ improvement: 'type-1' });
     });
 
-    it('switched off (today), or with no case piece in Settings, the run sends PRD sections as before', async () => {
+    it('switched off, or with no case piece in Settings, the run sends PRD sections as before', async () => {
       const off = world();
+      off.service.caseDrafts = false;
       (off.store as any).caseShape = jest.fn();
       await off.service.runNow(OWNER);
       expect((off.store as any).caseShape).not.toHaveBeenCalled();

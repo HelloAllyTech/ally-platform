@@ -372,6 +372,9 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
     if (!kase || !type || !draftIds.length) return; // a database with no Hub Settings
     const base = (await store.draft(draftIds[0]))!;
     const keys = kase.criteria.map((c) => c.key);
+    const view = await store.caseView(kase.criteriaSetId, type.id);
+    expect(view.typeName).toBe(type.name);
+    expect(view.criteria.map((c) => c.key)).toEqual(keys);
     const d = {
       ...base,
       typeId: type.id,

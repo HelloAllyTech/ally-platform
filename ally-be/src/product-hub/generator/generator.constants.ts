@@ -220,10 +220,11 @@ export const HUB_AGENT_BOUNDS = {
 
 /**
  * Piece 12 (12-18): drafts answer the Opportunity case criteria and pick an idea type, so an
- * accepted draft becomes an idea with the same pieces as a manual one. Off until accept writes
- * those answers as evidence and the draft page shows them: until then runs send PRD sections.
+ * accepted draft becomes an idea with the same pieces as a manual one. Needs ally-ai with
+ * `caseCriteria` (released first): an older ally-ai answers PRD sections, which the gate drops.
+ * With no case piece in Settings, runs send PRD sections as before.
  */
-export const GENERATOR_CASE_DRAFTS = false;
+export const GENERATOR_CASE_DRAFTS = true;
 
 /** The PRD sections every draft must fill (keys from prd-document.constants.ts). */
 export const GENERATOR_PRD_SECTIONS: readonly PrdDocSectionKey[] = [

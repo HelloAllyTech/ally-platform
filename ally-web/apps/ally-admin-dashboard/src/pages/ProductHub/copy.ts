@@ -2825,6 +2825,9 @@ export const hubAgentCopy = {
   draft: {
     notFound: "We couldn't find that draft.",
     proposed: (when: string) => `Proposed ${when} · draft PRD, not yet accepted`,
+    /** Piece 12: the one provenance line on a draft that answers the Opportunity case. */
+    proposedBy: (when: string, type: string | null) =>
+      `Proposed by the Hub agent, ${when}${type ? ` · ${type}` : ""} · not yet accepted`,
     sections: {
       summary: "Summary",
       problem: "Problem",
@@ -2837,6 +2840,7 @@ export const hubAgentCopy = {
     } as Record<string, string>,
     sources: (n: number) => (n === 1 ? "1 source" : `${n} sources`),
     noSource: "No source yet",
+    notAnswered: "Not answered yet",
     trying: "Trying something new",
     why: "Why the Hub agent wrote it",
     answers: "Answers",
@@ -2860,6 +2864,12 @@ export const hubAgentCopy = {
       roadmap_ideas: "Roadmap idea",
       feedback: "Earlier feedback",
       opportunity: "Opportunity",
+      strategy_questions: "Strategy question",
+      shipped: "Shipped",
+      draft_answers: "Answer to a draft",
+      hub_questions: "Asked in the Hub",
+      quality_judges: "Quality judges",
+      org_usage: "Usage by organisation",
     } as Record<string, string>,
     openCode: (code: string) => `Open ${code}`,
     /** "2 notes, 1 web page": how many sources of each kind a draft cites. */
@@ -2874,6 +2884,12 @@ export const hubAgentCopy = {
         roadmap_ideas: ["Roadmap idea", "Roadmap ideas"],
         feedback: ["earlier feedback", "earlier feedback"],
         opportunity: ["Opportunity", "Opportunities"],
+        strategy_questions: ["Strategy question", "Strategy questions"],
+        shipped: ["shipped change", "shipped changes"],
+        draft_answers: ["answer to a draft", "answers to drafts"],
+        hub_questions: ["question asked in the Hub", "questions asked in the Hub"],
+        quality_judges: ["quality figure", "quality figures"],
+        org_usage: ["usage change", "usage changes"],
       }[kind] ?? ["source", "sources"];
       return `${n} ${n === 1 ? one : many}`;
     },
@@ -2964,6 +2980,12 @@ export const hubAgentCopy = {
       issue_reports: "Report an issue (titles only, never who reported)",
       web: "The web",
       roadmap_ideas: "Roadmap ideas nobody has started (read as their owner's notes)",
+      strategy_questions: "Open Strategy questions",
+      shipped: "What shipped (product updates and Builder changes)",
+      draft_answers: "Answers to the Hub agent's questions and Hub interviews",
+      hub_questions: "Questions people ask the Hub",
+      quality_judges: "Quality judges (figures by language, never a session)",
+      org_usage: "Usage by organisation (counts only)",
     } as Record<string, string>,
     save: "Save",
     saving: "Saving…",

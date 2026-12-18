@@ -16,7 +16,14 @@ export type HubAgentSource =
   | "issue_reports"
   | "web"
   /** Roadmap ideas nobody has started, read as their owner's notes. Off by default. */
-  | "roadmap_ideas";
+  | "roadmap_ideas"
+  /** Piece 7 (12-18): every source can start a theme; on by default. */
+  | "strategy_questions"
+  | "shipped"
+  | "draft_answers"
+  | "hub_questions"
+  | "quality_judges"
+  | "org_usage";
 
 export interface HubAgentSettings {
   enabled: boolean;
@@ -99,6 +106,11 @@ export interface HubDraftQuestionRow {
 
 export interface HubGeneratedDraft {
   id: string;
+  /** Piece 12: a draft that answers the Opportunity case: its criteria and the type it picked. */
+  case?: {
+    criteria: { key: string; label: string; required: boolean }[];
+    typeName: string | null;
+  } | null;
   runId: string;
   title: string;
   summary: string;
@@ -134,6 +146,8 @@ export interface HubGeneratedDraft {
     recipients: { userId: number; name: string | null; why: string }[];
     /** Waiting on me now. */
     mine: boolean;
+    /** Piece 12: the Opportunity case criterion its answer would settle. */
+    criterionKey?: string | null;
   }[];
 }
 

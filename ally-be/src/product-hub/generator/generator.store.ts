@@ -162,6 +162,14 @@ export interface GeneratorStorePort {
   settingsRaw(): Promise<unknown>;
   /** Piece 12: the first live Opportunity case piece (agent `idea`) and its current criteria. */
   caseShape?(): Promise<CaseShape | null>;
+  /** Piece 12: the labels a case draft's answers read under, and its type's name. */
+  caseView?(
+    criteriaSetId: string,
+    typeId: string | null,
+  ): Promise<{
+    criteria: { key: string; label: string; required: boolean }[];
+    typeName: string | null;
+  }>;
   /** Piece 12: Settings' idea types that are not archived. */
   ideaTypes?(): Promise<{ id: string; key: string; name: string }[]>;
   /** Reserved and spent since `since`: a running run counts its cap, a done one what it spent. */
@@ -644,6 +652,22 @@ export class GeneratorStore implements GeneratorStorePort {
     return criteria.length
       ? { pieceId: piece.pieceId, criteriaSetId: piece.criteriaSetId, criteria }
       : null;
+  }
+
+  async caseView(criteriaSetId: string, typeId: string | null) {
+    const criteria: { key: string; label: string; required: boolean }[] =
+      await this.db.query(
+        `SELECT "key", "label", "required" FROM "product_hub_criteria"
+          WHERE "criteriaSetId" = $1 ORDER BY "position", "key"`,
+        [criteriaSetId],
+      );
+    const [type] = typeId
+      ? await this.db.query(
+          `SELECT "name" FROM "product_hub_types" WHERE "id" = $1`,
+          [typeId],
+        )
+      : [];
+    return { criteria, typeName: (type?.name as string) ?? null };
   }
 
   async ideaTypes(): Promise<{ id: string; key: string; name: string }[]> {
