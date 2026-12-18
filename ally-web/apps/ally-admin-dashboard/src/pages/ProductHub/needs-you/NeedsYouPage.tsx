@@ -2,7 +2,7 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 
 import { needsYouCopy as c } from "../copy";
@@ -10,7 +10,6 @@ import { hubWatch } from "../hubLive";
 import { NEEDS_DECISION_PARAM, splitNeeds } from "./needsModel";
 import { NeedsOverview } from "./NeedsOverview";
 import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
-import { linkButton } from "./PassPanels";
 
 /**
  * Needs you (chunk 07; revamp R3, canvas board 3): what only you can answer as a list, each one
@@ -34,9 +33,9 @@ export const NeedsYouPage: React.FC = () => {
     return (
       <div className="flex flex-wrap items-center gap-3 p-6 text-sm">
         <span className="text-typography-900">{c.loadFailed}</span>
-        <button type="button" className={linkButton} onClick={() => refetch()}>
+        <Button kind="ghost" size="sm" onClick={() => refetch()}>
           {c.retry}
-        </button>
+        </Button>
       </div>
     );
 

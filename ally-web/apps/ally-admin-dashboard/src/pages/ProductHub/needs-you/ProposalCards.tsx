@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/ui-shared";
+import { hubErrorMessage } from "@api/productHub";
 import {
   type HubAgentProposal,
   type HubAgentProposalChoice,
   useDecideHubAgentProposalMutation,
   useGetHubAgentProposalsQuery,
 } from "@api/productHubGenerator";
-import { hubErrorMessage } from "@api/productHub";
 
 import { hubAgentCopy } from "../copy";
 import { hubWatch } from "../hubLive";
@@ -88,19 +89,15 @@ export const ProposalCards: React.FC = () => {
             <p className="m-0 text-sm text-typography-900">{proposalText(p)}</p>
             <div className="flex flex-wrap gap-2">
               {p.choices.map((ch, i) => (
-                <button
+                <Button
                   key={ch}
-                  type="button"
+                  kind={i === 0 ? "primary" : "tertiary"}
+                  size="sm"
                   disabled={isLoading}
                   onClick={() => void pick(p, ch)}
-                  className={`flex min-h-9 cursor-pointer items-center border border-solid px-3.5 text-sm disabled:opacity-50 ${
-                    i === 0
-                      ? "border-primary-500 bg-primary-500 text-white"
-                      : "border-border-light bg-white text-typography-900"
-                  }`}
                 >
                   {c.choices[ch] ?? ch}
-                </button>
+                </Button>
               ))}
             </div>
             {error[p.id] && (

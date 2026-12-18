@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubAnswerVia,
@@ -38,15 +39,6 @@ export { SourceChip } from "../components/DecisionCard";
  * text only when nothing can be proposed. Research it worked out is shown first, each line with
  * its sources and "Not quite" [BL-0052: look it up instead of asking].
  */
-
-const linkButton =
-  "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
-const quietLink =
-  "border-0 bg-transparent p-0 text-sm text-typography-700 underline-offset-2 hover:underline disabled:opacity-50";
-const primaryButton =
-  "border-0 bg-primary-500 px-4 py-[9px] text-sm text-white hover:bg-primary-600 disabled:opacity-50";
-const secondaryButton =
-  "border border-solid border-border-medium bg-white px-3.5 py-2 text-sm text-typography-900 hover:bg-background-secondary disabled:opacity-50";
 
 /** "8 of 12 settled · 1 to confirm · 3 need you". */
 export const CountLine: React.FC<{ rail: HubChecksRail; className?: string }> = ({
@@ -103,14 +95,9 @@ export const ResearchStrip: React.FC<{
         </span>
         <span data-testid="research-count">{dc.research.lookedAt(count)}</span>
         <span aria-hidden="true">·</span>
-        <button
-          type="button"
-          className={`${linkButton} text-sm`}
-          aria-expanded={open}
-          onClick={() => setOpen(v => !v)}
-        >
+        <Button kind="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
           {open ? dc.research.hide : dc.research.see}
-        </button>
+        </Button>
       </div>
       {open && trail && <ResearchLines lines={trail} />}
       {open && !trail && (
@@ -230,14 +217,15 @@ export const WorkedRow: React.FC<{ ideaId: string; row: HubCheckRow }> = ({ idea
           {row.quote ? ` ${row.quote}` : ""} <Chips chips={row.chips} />
         </span>
         {row.canReopen && (
-          <button
-            type="button"
-            className={`${quietLink} shrink-0 whitespace-nowrap text-xs`}
+          <Button
+            kind="ghost"
+            size="sm"
+            className="shrink-0 whitespace-nowrap"
             aria-expanded={open}
             onClick={() => setOpen(v => !v)}
           >
             {a.notQuite}
-          </button>
+          </Button>
         )}
       </div>
       {open && <NotQuiteCard ideaId={ideaId} row={row} onClose={() => setOpen(false)} />}
@@ -261,14 +249,9 @@ export const WorkedOut: React.FC<{ ideaId: string; rail: HubChecksRail }> = ({ i
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-base font-semibold text-typography-900">{a.workedOut}</span>
         <CountLine rail={rail} />
-        <button
-          type="button"
-          className={`${quietLink} md:hidden`}
-          aria-expanded={seeAll}
-          onClick={() => setSeeAll(v => !v)}
-        >
+        <Button kind="ghost" size="sm" aria-expanded={seeAll} onClick={() => setSeeAll(v => !v)}>
           {seeAll ? a.seeLess : a.seeChecks}
-        </button>
+        </Button>
         <span className="flex-1" />
         {settled.some(r => r.canReopen) && (
           <span className="text-xs text-typography-700">{a.notQuiteHint}</span>
@@ -654,18 +637,19 @@ export const RoundAllAtOnce: React.FC<{
           {allRecommended && <span className="text-typography-700"> · {a.allRecommended}</span>}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-3">
-          <button type="button" className={secondaryButton} onClick={onOneByOne}>
+          <Button kind="tertiary" size="sm" onClick={onOneByOne}>
             {a.oneAtATime}
-          </button>
-          <button
-            type="button"
-            className={`${primaryButton} whitespace-nowrap`}
+          </Button>
+          <Button
+            kind="primary"
+            size="sm"
+            className="whitespace-nowrap"
             data-round-send=""
             disabled={!ready.length || sending.isLoading}
             onClick={send}
           >
             {a.sendN(ready.length)}
-          </button>
+          </Button>
         </span>
       </div>
     </section>

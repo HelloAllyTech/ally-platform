@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
+import { Button, Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, useGetHubPeopleOptionsQuery } from "@api/productHub";
 import {
   type HubGeneratedDraft,
@@ -23,10 +23,6 @@ import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 
 const c = hubAgentCopy;
-const primary =
-  "inline-flex min-h-10 cursor-pointer items-center border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
-const outline =
-  "inline-flex min-h-10 cursor-pointer items-center border border-solid border-border-medium bg-white px-4 text-sm text-typography-900 hover:bg-background-secondary disabled:opacity-50";
 const field = "min-h-10 border border-solid border-border-light bg-white px-2 text-sm";
 
 /** The section order the Hub agent writes (ally-be GENERATOR_PRD_SECTIONS). */
@@ -314,17 +310,17 @@ const QuestionCard: React.FC<{
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={primary}
+        <Button
+          kind="primary"
+          size="sm"
           disabled={!ready || answering.isLoading}
           onClick={() => void send()}
         >
           {answering.isLoading ? c.question.sending : c.question.send}
-        </button>
-        <button type="button" className={outline} onClick={() => setPassing(true)}>
+        </Button>
+        <Button kind="tertiary" size="sm" onClick={() => setPassing(true)}>
           {c.question.pass}
-        </button>
+        </Button>
       </div>
       {passing && (
         <PassDialog draftId={draftId} questionId={q.id} onClose={() => setPassing(false)} />
@@ -480,12 +476,12 @@ const Decide: React.FC<{ decisionId: string }> = ({ decisionId }) => {
         {c.decide.intro}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={primary} onClick={() => setDialog("accept")}>
+        <Button kind="primary" size="sm" onClick={() => setDialog("accept")}>
           {c.decide.accept}
-        </button>
-        <button type="button" className={outline} onClick={() => setDialog("reject")}>
+        </Button>
+        <Button kind="tertiary" size="sm" onClick={() => setDialog("reject")}>
           {c.decide.reject}
-        </button>
+        </Button>
       </div>
       <p className="m-0 text-xs text-typography-700">{c.decide.firstWins}</p>
       {dialog === "accept" && <AcceptDialog id={decisionId} onClose={() => setDialog(null)} />}

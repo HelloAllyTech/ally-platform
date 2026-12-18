@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { useReplyHubDraftNoteMutation } from "@api/productHubDraftNotes";
 import type {
@@ -38,10 +39,6 @@ export const unreadMentions = (data: HubNeedsYou) =>
 
 const row =
   "flex flex-col gap-1.5 border-0 border-b border-solid border-border-light bg-white px-4 py-3.5 last:border-b-0";
-const primary =
-  "h-8 cursor-pointer border-0 bg-primary-500 px-3 text-xs text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-typography-700";
-const ghost =
-  "flex h-8 cursor-pointer items-center border border-solid border-border-light bg-white px-3 text-xs text-typography-900 no-underline hover:bg-background-secondary disabled:cursor-not-allowed";
 
 /**
  * Needs you's Edits to review and Replies & mentions (revamp R7, canvas "Revamp · act first"):
@@ -91,9 +88,14 @@ export const NeedsWork: React.FC<{ data: HubNeedsYou; show: NeedsShow }> = ({ da
                 </span>
                 {m.opportunityCode && (
                   <div className="flex gap-2">
-                    <Link to={hubPath.opportunity(m.opportunityCode)} className={ghost}>
+                    <Button
+                      as={Link}
+                      kind="tertiary"
+                      size="sm"
+                      to={hubPath.opportunity(m.opportunityCode)}
+                    >
                       {c.open}
-                    </Link>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -119,12 +121,12 @@ const ReadyRow: React.FC<{ idea: HubReadyIdea }> = ({ idea: r }) => {
       <span className="text-sm font-semibold text-typography-900">{r.title}</span>
       <span className="text-xs text-typography-700">{od.decisions.kinds.ready}</span>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={primary} disabled={sending.isLoading} onClick={go}>
+        <Button kind="primary" size="sm" disabled={sending.isLoading} onClick={go}>
           {sending.isLoading ? od.chat.sendingAgain : od.chat.sendAgain}
-        </button>
-        <Link to={hubPath.idea(r.ideaId)} className={ghost}>
+        </Button>
+        <Button as={Link} kind="tertiary" size="sm" to={hubPath.idea(r.ideaId)}>
           {c.open}
-        </Link>
+        </Button>
       </div>
     </div>
   );
@@ -143,12 +145,12 @@ const StuckRow: React.FC<{ opp: HubStuckOpportunity }> = ({ opp: o }) => {
       <span className="text-sm font-semibold text-typography-900">{c.stuckLine(o.days)}</span>
       <span className="text-xs text-typography-700">{`${o.code} · ${o.title}`}</span>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={primary} disabled={acting.isLoading} onClick={accept}>
+        <Button kind="primary" size="sm" disabled={acting.isLoading} onClick={accept}>
           {c.acceptForBuilding}
-        </button>
-        <Link to={hubPath.opportunity(o.code)} className={ghost}>
+        </Button>
+        <Button as={Link} kind="tertiary" size="sm" to={hubPath.opportunity(o.code)}>
           {c.open}
-        </Link>
+        </Button>
       </div>
     </div>
   );
@@ -175,25 +177,25 @@ const EditRow: React.FC<{ edit: HubEditToReview }> = ({ edit: e }) => {
           .join(" · ")}
       </span>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={primary}
+        <Button
+          kind="primary"
+          size="sm"
           disabled={reviewing.isLoading}
           onClick={() => choose("hub")}
         >
           {c.accept}
-        </button>
-        <button
-          type="button"
-          className={ghost}
+        </Button>
+        <Button
+          kind="tertiary"
+          size="sm"
           disabled={reviewing.isLoading}
           onClick={() => choose("mine")}
         >
           {c.keep}
-        </button>
-        <Link to={hubPath.opportunity(e.code)} className={ghost}>
+        </Button>
+        <Button as={Link} kind="tertiary" size="sm" to={hubPath.opportunity(e.code)}>
           {c.reviewInPrd}
-        </Link>
+        </Button>
       </div>
     </div>
   );
@@ -234,27 +236,27 @@ const ReplyRow: React.FC<{ reply: HubReplyWaiting }> = ({ reply: r }) => {
             className="resize-none border-0 border-b border-solid border-gray-500 bg-background-secondary p-2 text-sm outline-none focus:border-primary-500"
           />
           <div className="flex gap-2">
-            <button
-              type="button"
-              className={primary}
+            <Button
+              kind="primary"
+              size="sm"
               disabled={!body.trim() || sending.isLoading}
               onClick={go}
             >
               {c.reply}
-            </button>
-            <button type="button" className={ghost} onClick={() => setOpen(false)}>
+            </Button>
+            <Button kind="tertiary" size="sm" onClick={() => setOpen(false)}>
               {c.cancel}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="flex gap-2">
-          <button type="button" className={primary} onClick={() => setOpen(true)}>
+          <Button kind="primary" size="sm" onClick={() => setOpen(true)}>
             {c.reply}
-          </button>
-          <Link to={hubPath.idea(r.ideaId)} className={ghost}>
+          </Button>
+          <Button as={Link} kind="tertiary" size="sm" to={hubPath.idea(r.ideaId)}>
             {c.open}
-          </Link>
+          </Button>
         </div>
       )}
     </div>

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerContext,
@@ -505,13 +506,9 @@ export const HubHome: React.FC = () => {
                   : null))}
           </span>
           {fresh ? (
-            <button
-              type="button"
-              onClick={() => setFresh(false)}
-              className="border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
-            >
+            <Button kind="ghost" size="sm" onClick={() => setFresh(false)}>
               {c.replyInstead}
-            </button>
+            </Button>
           ) : (
             <button
               type="button"

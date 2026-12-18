@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import {
   useApproveBugFindingMutation,
   useMergeBugFindingMutation,
@@ -44,13 +45,6 @@ export const decisionsFor = (finding: BugFindingDetail): Decision[] => {
   }
   if (finding.releasable) out.push("release");
   return out;
-};
-
-const btn = {
-  primary:
-    "cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-primary-500 px-3.5 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50",
-  ghost:
-    "cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-white px-3.5 py-2 text-sm text-primary-500 disabled:cursor-not-allowed disabled:opacity-50",
 };
 
 const errorText = (error: unknown) =>
@@ -135,15 +129,15 @@ export const BugDecisions: React.FC<{ finding: BugFindingDetail }> = ({ finding 
       {order
         .filter(d => offered.includes(d))
         .map(d => (
-          <button
+          <Button
             key={d}
-            type="button"
+            kind={d === "reject" ? "tertiary" : "primary"}
+            size="sm"
             disabled={busy}
             onClick={() => setConfirm(d)}
-            className={d === "reject" ? btn.ghost : btn.primary}
           >
             {label[d]}
-          </button>
+          </Button>
         ))}
       {confirm && (
         <ActionConfirmationPopup

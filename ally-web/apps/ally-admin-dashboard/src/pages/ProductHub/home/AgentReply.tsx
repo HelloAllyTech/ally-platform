@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { type HubAgentReply, useUndoHubActionMutation } from "@api/productHubFrontDoor";
 import { ROUTES } from "@constants";
@@ -64,14 +65,14 @@ export const AgentReply: React.FC<{
                   (done ? (
                     <span className="text-typography-700">{c.undone}</span>
                   ) : (
-                    <button
-                      type="button"
+                    <Button
+                      kind="ghost"
+                      size="sm"
                       disabled={undoing}
                       onClick={() => void onUndo(action.id)}
-                      className="border-0 bg-transparent p-0 text-primary-500 underline disabled:opacity-50"
                     >
                       {c.undo}
-                    </button>
+                    </Button>
                   ))}
               </li>
             );
@@ -95,24 +96,26 @@ export const AgentReply: React.FC<{
       )}
 
       {onSaveAsIdea && (
-        <button
-          type="button"
+        <Button
+          kind="ghost"
+          size="sm"
           disabled={saving}
           onClick={onSaveAsIdea}
-          className="self-start border-0 bg-transparent p-0 text-sm text-primary-500 underline disabled:opacity-50"
+          className="self-start"
         >
           {c.saveAsIdea}
-        </button>
+        </Button>
       )}
       {onSaveAsNote && (
-        <button
-          type="button"
+        <Button
+          kind="ghost"
+          size="sm"
           disabled={saving}
           onClick={onSaveAsNote}
-          className="self-start border-0 bg-transparent p-0 text-sm text-primary-500 underline disabled:opacity-50"
+          className="self-start"
         >
           {captureCopy.auto.saveAsNote}
-        </button>
+        </Button>
       )}
     </div>
   );
