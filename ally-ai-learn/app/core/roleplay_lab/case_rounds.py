@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Type
 
 from app.core.logger import get_logger
+from app.core.roleplay_lab import build_lock
 from app.core.roleplay_lab import case_runner as runner
 from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.models import LabModel
@@ -171,6 +172,13 @@ def live_state(
 #: Where a run in progress is written, in the service folder the builder's
 #: agent runs in, for the Build tab to show (never part of a roleplay).
 PROGRESS_FILE = ".lab_case_progress.json"
+#: Said when a full run passes every case: the character is finished.
+FINISHED = (
+    "Every case passes on this code: the character is finished. Change nothing "
+    "in it now; write the story and the scorecard and do the final check. If one "
+    "of those asks for a change in the character, make the smallest one and run "
+    "this again: every case runs again before the build can be ready."
+)
 
 
 def write_progress(state: Dict[str, Any], path: Optional[Path] = None) -> None:
@@ -277,6 +285,9 @@ async def _cli(args: argparse.Namespace) -> int:
         print("Fix the cases first:", *problems, sep="\n  ", file=sys.stderr)
         return 2
     current = kit.fingerprint(roleplay_cls)
+    # What the character is as these runs start, for the Build tab to tell
+    # when it changed after its cases passed (``build_lock``).
+    played = build_lock.behaviour_sha(kit.package_dir(roleplay_cls))
     previous = kit.load_results(roleplay_cls)
     if args.case:
         unknown = set(args.case) - {c.id for c in cases}
@@ -320,12 +331,16 @@ async def _cli(args: argparse.Namespace) -> int:
         )
         shown = data["cases"]
         print(describe(chosen, shown))
+        data["fullSha"] = played
+    data["packageSha"] = played
     runner.write_results(roleplay_cls, data)
     print(f"Wrote {kit.results_path(roleplay_cls)}")
     if how == "full":
         left = kit.coverage_problems(roleplay_cls, cases)
         if left:
             print("Still missing:", *left, sep="\n  ")
+        elif all(r.get("passed") for r in shown):
+            print(FINISHED)
     return 0 if all(r.get("passed") for r in shown) else 1
 
 

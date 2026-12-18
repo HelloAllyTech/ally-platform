@@ -51,7 +51,7 @@ import httpx
 
 from app.core.config import settings
 from app.core.logger import get_logger
-from app.core.roleplay_lab import build_activity, bundles, workspace
+from app.core.roleplay_lab import build_activity, build_lock, bundles, workspace
 from app.core.roleplay_lab.devtools import builder
 
 logger = get_logger(__name__)
@@ -154,8 +154,16 @@ How a Lab roleplay is designed. These settle most questions: decide them yoursel
 and do not ask {person} about them.
 - The contrast is the point. The good listener's whole call reaches what the
   character keeps back; the fixer's and the rusher's do not, in at least 4 calls of
-  5. Never loosen, invert or drop those cases to make them pass: fix the character
-  or the practice player instead.
+  5. The final check needs a good listener case and at least one poor counselor
+  case (the fixer, the rusher or the judge).
+- Never loosen, invert, drop or rewrite a case's expectation to make it pass,
+  whichever case it is: fix the character or the practice player instead. Only a
+  case that asks for something the brief contradicts may change, and then you
+  quote that line of the brief to {person}.
+- Once every case passes, the character is finished. The story and the scorecard
+  come next; if one of them asks for a change in the character, make the smallest
+  one and run the cases again: the build is not ready until a full run passes on
+  the version you report. Once the Lab asks you to finish, it puts back any change.
 - Feeling heard opens the character up: the counselor reflecting the feeling under
   the surface problem. A question on its own (open or closed), advice, reassurance
   or a lecture does not. Once heard, what they keep back comes out in a fragment,
@@ -228,6 +236,16 @@ class Build:
     #: Where the build is on its time budget: "", "wrapped" (asked to finish)
     #: or "stopped" (stopped at the most a build may take).
     budget: str = ""
+    #: The roleplay's fingerprint (``build_lock``) when every case last passed
+    #: on it, a copy of it kept beside the build.
+    passed_sha: str = ""
+    #: The fingerprint it was held to once asked to finish: a change after that
+    #: is put back.
+    held_sha: str = ""
+    #: How many times a change after the finish was put back.
+    put_back: int = 0
+    #: The fingerprint the agent was last told to test again (once each).
+    retest_sha: str = ""
 
 
 def enabled() -> bool:
@@ -710,14 +728,22 @@ RESUME_WINDOW_S = 6 * 60 * 60
 
 #: Minutes of the agent's own work (not time waiting on the person) after which
 #: it is asked to finish, and after which it is stopped.
-WRAP_MESSAGE = """Time to finish: you have worked {minutes} minutes on this build. \
-Change nothing more. Run every case once, then the final check, and write \
-{person} a short report in plain words: what passes, and for each case that \
-still fails, its pass count and the one change you recommend."""
+WRAP_MESSAGE = """Time to finish: you have worked {minutes} minutes on this \
+build.{note} Change nothing more: the Lab puts back any change from now on. Run \
+every case once, then the final check, and write {person} a short report in \
+plain words: what passes, and for each case that still fails, its pass count and \
+the one change to the character you recommend."""
 STOP_MESSAGE = """Stop here and run nothing else: you have worked {minutes} \
-minutes on this build, the most a build may take. Write {person} a short \
+minutes on this build, the most a build may take.{note} Write {person} a short \
 report in plain words: what passes, and for each case that still fails, its \
-pass count and the one change you recommend. Then wait."""
+pass count and the one change to the character you recommend. Then wait."""
+#: Every report on a failing case: the fix is the character's, not the case's.
+NEVER_LOOSEN = """Never recommend loosening, dropping or rewriting a case's \
+expectation so it passes; a failing case means the character is wrong. Only if \
+the case asks for something the brief contradicts, say so and quote that line \
+of the brief."""
+WRAP_MESSAGE += " " + NEVER_LOOSEN
+STOP_MESSAGE += " " + NEVER_LOOSEN
 
 RESUME_MESSAGE = (
     "You were interrupted by a restart. Please continue where you left off."
@@ -739,9 +765,10 @@ still fails after you re-ran it {times} times, even after you worked out why.
 Write {person} one short message in plain words, with no file names or \
 commands: what this situation checks, what you found and changed, the pass \
 counts for it and its opposite situations, and one failing exchange of a few \
-lines. Recommend one change and ask whether they agree; never offer to drop or \
-loosen a good listener, fixer or rusher situation. Then wait for their answer \
-before you change anything."""
+lines. Recommend one change to the character and ask whether they agree. Never \
+offer to drop, loosen or rewrite a situation's expectation; only if it asks for \
+something the brief contradicts, quote that line of the brief. Then wait for \
+their answer before you change anything."""
 
 
 def _person(build: Build) -> str:
@@ -804,6 +831,105 @@ def work_minutes(messages: List[Dict[str, Any]]) -> float:
     return total / 60000
 
 
+#: Said with the request to finish when the roleplay changed after every case
+#: passed: it is put back as it was then.
+PUT_BACK_NOTE = """ You changed the character after every case passed, so the Lab \
+has put it back as it was then."""
+#: Said when the agent changes the roleplay after it was asked to finish.
+HELD_MESSAGE = """The Lab has put back your change: you were asked to finish, \
+so the roleplay stays as it was then. Change nothing more. Run the cases once, \
+then the final check, and write {person} the report."""
+#: Said when the agent stops with a roleplay changed since its cases passed.
+RETEST_MESSAGE = """You changed the character after every case passed, so the \
+build is not ready: its tests never saw this version. Run the cases again \
+(case_rounds runs every case once more), then the final check, and report \
+the new pass counts."""
+#: After this many changes put back, the agent is stopped instead of told again.
+MAX_PUT_BACK = 3
+
+
+def _kept(build: Build, name: str) -> Path:
+    return builds_dir() / f"{build.id}.{name}"
+
+
+def _results(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
+    try:
+        path = _package_dir(build, found) / "TESTS.json"
+        return json.loads(path.read_text()) or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _all_pass_on(results: Dict[str, Any], sha: str) -> bool:
+    """Every case passes, on a full run of exactly this roleplay."""
+    cases = results.get("cases") or []
+    return (
+        bool(sha and cases)
+        and all(c.get("passed") for c in cases)
+        and results.get("packageSha") == sha
+        and results.get("fullSha") == sha
+    )
+
+
+def _hold(build: Build, state: Dict[str, Any]) -> Optional[str]:
+    """Keep the roleplay that passed: note (and copy) it each time every case
+    passes; once the agent is asked to finish, put back any change; and when it
+    stops on a version changed since its cases passed, have it test again."""
+    found = roleplay_of(build)
+    if not found:
+        return None
+    package = _package_dir(build, found)
+    current = build_lock.behaviour_sha(package)
+    if _all_pass_on(_results(build, found), current) and current != build.passed_sha:
+        build_lock.keep(package, _kept(build, "passed"))
+        build.passed_sha = current
+        _update(build)
+    if build.held_sha and current and current != build.held_sha:
+        if not build_lock.put_back(package, _kept(build, "held")):
+            return None
+        build.put_back += 1
+        _update(build)
+        logger.warning(
+            "[ROLEPLAY_LAB] build %s: put back a change made after the finish",
+            build.id,
+        )
+        if build.put_back > MAX_PUT_BACK:
+            abort(build)
+        elif not build.budget == "stopped":
+            _prompt(build, HELD_MESSAGE.format(person=_person(build)), _person(build))
+        return "held"
+    if (
+        not state["busy"]
+        and not build.budget
+        and build.passed_sha
+        and current != build.passed_sha
+        and current != build.retest_sha
+    ):
+        build.retest_sha = current
+        _update(build)
+        _prompt(build, RETEST_MESSAGE, _person(build))
+        return "retest"
+    return None
+
+
+def _hold_at_finish(build: Build) -> str:
+    """When the agent is asked to finish: go back to the version that passed
+    every case if it changed since, and hold the roleplay as it is from now
+    on. Returns the note for the request to finish."""
+    found = roleplay_of(build)
+    if not found:
+        return ""
+    package = _package_dir(build, found)
+    note = ""
+    if build.passed_sha and build_lock.behaviour_sha(package) != build.passed_sha:
+        if build_lock.put_back(package, _kept(build, "passed")):
+            note = PUT_BACK_NOTE
+    if not build.held_sha:
+        build_lock.keep(package, _kept(build, "held"))
+        build.held_sha = build_lock.behaviour_sha(package)
+    return note
+
+
 def _time_budget(build: Build, state: Dict[str, Any]) -> Optional[str]:
     """Ask a working agent to finish once it has worked the wrap-up minutes,
     and stop it at the most a build may take, so a build ends in about an
@@ -819,10 +945,11 @@ def _time_budget(build: Build, state: Dict[str, Any]) -> Optional[str]:
         return None
     abort(build)
     build.budget = step
+    note = _hold_at_finish(build)
     _update(build)
     _prompt(
         build,
-        text.format(minutes=int(minutes), person=_person(build)),
+        text.format(minutes=int(minutes), person=_person(build), note=note),
         _person(build),
     )
     logger.warning(
@@ -871,6 +998,9 @@ def look_after(build: Build, now_ms: Optional[int] = None) -> Optional[str]:
         build.working = state["busy"]
         _update(build)
     now_ms = now_ms or int(time.time() * 1000)
+    held = _hold(build, state)
+    if held:
+        return held
     if state["busy"]:
         budget = _time_budget(build, state)
         if budget:
@@ -1448,9 +1578,14 @@ def _tests(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
     titles = case_titles(text)
     results = package / "TESTS.json"
     try:
-        ran = json.loads(results.read_text()).get("cases") or []
+        data = json.loads(results.read_text()) or {}
     except (OSError, ValueError):
-        ran = []
+        data = {}
+    ran = data.get("cases") or []
+    # Results stamped with the roleplay they ran on (``case_rounds``) are out
+    # of date once it changes; older results carry no stamp and are taken as is.
+    played = data.get("packageSha")
+    changed = bool(played) and played != build_lock.behaviour_sha(package)
     # Once they have run, the results name every case, the standard checks
     # every roleplay gets included; before that, only its own are countable.
     return {
@@ -1468,6 +1603,7 @@ def _tests(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
             for c in ran
             if not c.get("passed")
         ],
+        "changed": changed,
         "titles": titles,
     }
 
@@ -1567,7 +1703,11 @@ def progress(
         if found
         else {"total": 0, "ran": 0, "passed": 0, "failing": [], "titles": {}}
     )
-    tested = tests["ran"] > 0 and tests["passed"] == tests["total"]
+    tested = (
+        tests["ran"] > 0
+        and tests["passed"] == tests["total"]
+        and not tests.get("changed")
+    )
     check = build.verify or {}
     title = None
     if found:

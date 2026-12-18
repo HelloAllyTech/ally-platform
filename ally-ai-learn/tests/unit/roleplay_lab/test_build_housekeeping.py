@@ -79,7 +79,7 @@ def test_a_later_stop_asks_with_the_evidence(store, monkeypatch):
     text = sent[0][1]
     assert "even after you worked out why" in text
     assert "pass counts" in text and "one failing exchange" in text
-    assert "never offer to drop or loosen" in text
+    assert "Never offer to drop, loosen or rewrite" in text
 
 
 def test_a_few_tries_or_a_passing_situation_are_left_alone(store, monkeypatch):
@@ -278,7 +278,8 @@ def test_the_builder_decides_the_design_questions_itself():
     text = builds.SYSTEM.format(person="Ankita", code="LAB-013", concurrent=12)
     assert "do not ask Ankita about them" in text
     # The contrast is never loosened to make a case pass.
-    assert "Never loosen, invert or drop those cases" in text
+    assert "Never loosen, invert, drop or rewrite a case" in text
+    assert "the character is finished" in text
     # What opens a character up, pinned first with two scripted cases.
     assert "Feeling heard opens the character up" in text
     assert "Pin that rule first with two short scripted cases" in text
@@ -325,7 +326,8 @@ def test_a_build_is_asked_to_finish_at_40_minutes_of_work(store, monkeypatch):
     assert builds.look_after(builds.get("b1")) == "wrapped"
     assert aborted == ["b1"] and builds.get("b1").budget == "wrapped"
     text = sent[0][1]
-    assert "Change nothing more. Run every case once" in text and "ankita" in text
+    assert "Change nothing more: the Lab puts back any change" in text
+    assert "ankita" in text and "Never recommend loosening" in text
     assert builds.lab_note(text)["kind"] == "budget"
     # Asked once only.
     _worked(monkeypatch, 45)
@@ -343,6 +345,102 @@ def test_a_build_is_stopped_at_60_minutes_of_work(store, monkeypatch):
     assert note["kind"] == "budget" and "61 minutes" in note["text"]
     _worked(monkeypatch, 70)
     assert builds.look_after(builds.get("b1")) != "stopped"
+
+
+def _rohan(tmp_path, monkeypatch, busy=True, minutes=10):
+    """A build whose roleplay is on disk, the agent having worked ``minutes``."""
+    _worked(monkeypatch, minutes, busy=busy)
+    package = tmp_path / "copy" / "app" / "roleplays" / "rohan"
+    package.mkdir(parents=True)
+    (package / "mind.py").write_text("OPENS = 'after two reflections'\n")
+    (package / "cases.py").write_text("CASES = ()\n")
+    monkeypatch.setattr(
+        builds, "roleplay_of", lambda build: {"code": "LAB-013", "package": "rohan"}
+    )
+    monkeypatch.setattr(builds, "_package_dir", lambda build, found: package)
+    return package
+
+
+def _all_pass(package):
+    sha = builds.build_lock.behaviour_sha(package)
+    results = {
+        "packageSha": sha,
+        "fullSha": sha,
+        "cases": [{"id": "T1", "passed": True}],
+    }
+    (package / "TESTS.json").write_text(json.dumps(results))
+
+
+def test_a_change_after_every_case_passed_is_tested_again(store, tmp_path, monkeypatch):
+    sent, aborted = store
+    package = _rohan(tmp_path, monkeypatch)
+    _all_pass(package)
+    build = _build()
+    assert builds.look_after(build) is None
+    assert builds.get("b1").passed_sha
+    # Reformatting is not a change in the character.
+    (package / "mind.py").write_text('OPENS = (\n    "after two reflections"\n)\n')
+    assert builds.look_after(builds.get("b1")) is None and not sent
+    # A real change, and the agent stops to report: it must test again first.
+    (package / "mind.py").write_text("OPENS = 'after one kind word'\n")
+    _worked(monkeypatch, 10, busy=False)
+    monkeypatch.setattr(
+        builds, "roleplay_of", lambda build: {"code": "LAB-013", "package": "rohan"}
+    )
+    assert builds.look_after(builds.get("b1")) == "retest"
+    assert "build is not ready" in sent[0][1]
+    # Told once for this version.
+    assert builds.look_after(builds.get("b1")) is None and len(sent) == 1
+
+
+def test_the_progress_says_tests_are_out_of_date_after_a_change(tmp_path, monkeypatch):
+    package = tmp_path / "rohan"
+    package.mkdir()
+    (package / "mind.py").write_text("A = 1\n")
+    (package / "cases.py").write_text('Case(id="LAB-013-T01", title="x")\n')
+    _all_pass(package)
+    monkeypatch.setattr(builds, "_package_dir", lambda build, found: package)
+    build = builds.Build("b1", "R", "a@b", "1", "/w/b1")
+    assert builds._tests(build, {"package": "rohan"})["changed"] is False
+    (package / "mind.py").write_text("A = 2\n")
+    assert builds._tests(build, {"package": "rohan"})["changed"] is True
+
+
+def test_asked_to_finish_it_goes_back_to_the_version_that_passed(
+    store, tmp_path, monkeypatch
+):
+    sent, aborted = store
+    package = _rohan(tmp_path, monkeypatch)
+    _all_pass(package)
+    builds.look_after(_build())
+    # Edits after every case passed (D3: mind.py three times).
+    (package / "mind.py").write_text("OPENS = 'after one kind word'\n")
+    (package / "extra.py").write_text("X = 1\n")
+    _worked(monkeypatch, 41)
+    monkeypatch.setattr(
+        builds, "roleplay_of", lambda build: {"code": "LAB-013", "package": "rohan"}
+    )
+    assert builds.look_after(builds.get("b1")) == "wrapped"
+    assert (package / "mind.py").read_text() == "OPENS = 'after two reflections'\n"
+    assert not (package / "extra.py").exists()
+    assert "put it back as it was then" in sent[-1][1]
+    assert builds.get("b1").held_sha == builds.get("b1").passed_sha
+
+
+def test_a_change_after_the_finish_is_put_back(store, tmp_path, monkeypatch):
+    sent, aborted = store
+    package = _rohan(tmp_path, monkeypatch, minutes=41)
+    build = _build()
+    assert builds.look_after(build) == "wrapped"  # nothing passed: held as it is
+    held = (package / "mind.py").read_text()
+    for n in range(1, builds.MAX_PUT_BACK + 2):
+        (package / "mind.py").write_text(f"OPENS = 'edit {n}'\n")
+        assert builds.look_after(builds.get("b1")) == "held"
+        assert (package / "mind.py").read_text() == held
+    told = [t for _, t in sent if "put back your change" in t]
+    assert len(told) == builds.MAX_PUT_BACK
+    # After that, it is stopped rather than told again.
+    assert aborted.count("b1") == 2
 
 
 def test_work_minutes_count_the_agents_replies_only():

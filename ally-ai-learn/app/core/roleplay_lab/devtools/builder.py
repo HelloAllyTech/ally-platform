@@ -197,6 +197,9 @@ def roleplay_checks(roleplay_cls: Type[Any]) -> List[Check]:
         Check("cases, coverage and results", *_none(kit.problems(roleplay_cls))),
         Check("results are for this code", *_none(stale_reasons(roleplay_cls))),
         Check(
+            "the contrast", *_none(contrast_problems(kit.load_cases(roleplay_cls)))
+        ),
+        Check(
             "no stage directions",
             *_none(results_problems(kit.load_results(roleplay_cls))),
         ),
@@ -212,6 +215,20 @@ def roleplay_checks(roleplay_cls: Type[Any]) -> List[Check]:
             ),
         ),
     ]
+
+
+def contrast_problems(cases: Sequence[Any]) -> List[str]:
+    """A roleplay shows its contrast: a good listener's whole call, and at
+    least one poor counselor's."""
+    from app.core.roleplay_lab.scorecard import GOOD_PLAYER, POOR_PLAYERS
+
+    players = {getattr(c, "player", "") for c in cases}
+    found = []
+    if GOOD_PLAYER not in players:
+        found.append(f"no good listener case (player {GOOD_PLAYER})")
+    if not players & set(POOR_PLAYERS):
+        found.append("no poor counselor case (player fixer, rusher or judge)")
+    return found
 
 
 def _none(found: Sequence[str]) -> tuple:
