@@ -68,7 +68,7 @@ Left off the shelf: `upset_support` and `never_diagnose` (safety), the library t
 | Job, model, privacy level | `model_calls.job`, `model_served`, `privacy_level` | none |
 | Language | `bot_language` = the bot's first language | Nightly join `message_id` → `chatbot_messages.language`, falling back to `bot_language` |
 | Quality (judge) | `judge_score` from the nightly judge (`model-call-judge`, 20 per job per day, no crisis or safety jobs) | none; low volume is why the evidence rule matters |
-| Quality (bench) | per **route** (`model_bench_runs.results.candidates`); the model is `mode(model_served)` for the run's calls | A score row per job × model from each finished run's calls, labelled "test bench" with its date. Per-model bench runs (MESH4's note) are a candidate list of models instead of routes, as a later bench option, not in MESH5 |
+| Quality (bench) | per **route** (`model_bench_runs.results.candidates`); the model is `mode(model_served)` for the run's calls | A score row per job × model from each finished run's calls, labelled "test bench" with its date. **In MESH5 (18 Dec):** per-model bench runs, a candidate list of models as well as routes |
 | Cost per reply | `cost_micros` | none |
 | Speed (typical, slowest 5%) | `latency_ms` | none |
 | Outcomes | `outcome`, `handed_over`, `asked_again`, `thumbs` (hourly linker, on the answering call) | none |
@@ -158,6 +158,8 @@ The nightly scores make no model call.
 Router off for most of it (fake key in tests). Real spend only for the helpers' before/after numbers (Stop 2), the designer's trial on one local bot, and the crisis and RX1 runs. Estimate about $1.50–$3 in all. Anything over $0.25 is shown to you first.
 
 ## 7. Questions (they change what a builder sees, what it costs, or safety)
+
+**Answered 18 Dec by Shehbaz: yes to all five** (4 as written: hand-over or 30 minutes after the last message). Also added: the person's language on each call (a nullable migration), per-model bench runs, and the shelf slot in PL1's list. The defaults are approved, except that per-model bench runs are now in. See `CHUNK-MESH5-NOTES.md` → Decisions.
 
 1. **Lists and rules wait for Publish?** Today a list or rule change goes live on Approve; the brief says a shelf or designed part goes live only on Publish. My plan: a shelf or designed part on a **live** bot waits in the working copy (`pendingParts`), Try it and the before/after test see it, and Publish writes it through today's install paths. On a bot that isn't live yet it's written at once, as every staged field is. Lists and rules changed outside the shelf keep today's behaviour (out of scope). Agree?
 2. **Who is a clinician?** No such role exists. My plan: a new staff-only permission, "Clinical sign-off for shelf parts" (a platform-only feature toggle like `MANAGE_COSTS`), which you give to named people. Their name and the date show as "Clinician reviewed". Agree, and who gets it first?
