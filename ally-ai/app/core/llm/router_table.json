@@ -93,6 +93,19 @@
       "judge_sample": 20
     },
     {
+      "id": "helper-fact-check",
+      "kind": "completion",
+      "task": "helper_fact_check",
+      "path": "openrouter",
+      "model": null,
+      "fallback_model": null,
+      "crisis": false,
+      "safety": false,
+      "never_fallback": false,
+      "direct_hedge_after_ms": null,
+      "judge_sample": 20
+    },
+    {
       "id": "chatbot-conversation-summary",
       "kind": "completion",
       "task": "chatbot_conversation_summary",

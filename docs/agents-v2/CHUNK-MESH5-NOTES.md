@@ -78,5 +78,7 @@ A helper never sends a message, writes to a list, calls a tool or reaches an out
 - **Summariser:** `HelperSummaryService`, a one-minute sweep.
   - It takes chats on bots with the helper that were handed to a person, or have had no message for 30 minutes (decision 4), and haven't had a note since their last message.
   - It reads the last 60 messages masked for staff (`maskForStaff` plus the contact's name). The result goes to `chatbot_conversations.metadata.helperSummary` (no migration) and shows to the bot's staff in the Inbox memory panel as `chatEndNote`.
-- **Fact-checker:** in ally-ai's `check_reply`, which already has the passages and rows (next commit).
+- **Fact-checker:** in ally-ai's reply check (`agent_check._with_fact_check`), built on it rather than beside it, because only there are the passages at hand.
+  - ally-be sends `helpers: ["fact_check"]` on the agent run when the switch and the recipe both have it. It runs only on an answer turn, never on a crisis, refusal or hand-over, and within `min(5 s, time left - 1 s)`.
+  - The model can only keep the reply, or correct it from the passages it was given. Code then checks the correction adds no number, link or email absent from both the reply and the sources (`adds_nothing`). Otherwise the reply stays as it was, and the outcome (skipped, unchanged, corrected, refused, failed, timeout) is logged with no text.
 - **Defaults taken:** the translator runs only when the person's language differs from the reply's (as `replyLanguageOf` reads them). The tone polisher maps warm, friendly, professional and formal to plain words, and warm is the default.

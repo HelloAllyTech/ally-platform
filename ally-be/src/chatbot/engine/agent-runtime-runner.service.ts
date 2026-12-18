@@ -64,6 +64,7 @@ import { sessionsEnabled } from '../safety/switches';
 import { buildAgentRunRequest, NO_DOCUMENTS } from './knowledge-request';
 import { contactFromSources } from './run-failed-reply';
 import { recipeFor } from 'src/llm/router/recipe/recipe.context';
+import { helpersEnabled } from 'src/shelf/shelf-switch';
 import {
   DEFAULT_EMBEDDING_MODEL,
   recipeIsActive,
@@ -515,6 +516,11 @@ export class AgentRuntimeRunner {
       ...(keyFacts ? { key_facts: keyFacts } : {}),
       ...(pinned?.length ? { pinned_passages: pinned } : {}),
       ...this.embeddingFor(turn, knowledge),
+      // MESH5: the fact-checker helper runs as the last step of ally-ai's reply check.
+      ...(helpersEnabled() &&
+      recipeFor(turn.chatbot)?.helpers?.includes('fact_check')
+        ? { helpers: ['fact_check'] }
+        : {}),
       run_timeout_s: run.capS ?? AGENT_RUN_LIMITS.streamedCapS,
       ...(run.limits
         ? {

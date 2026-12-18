@@ -505,6 +505,7 @@ export enum LlmTask {
   // against the harm list before it is sent. Every row carries metadata.chatbotId and the kind.
   OUTPUT_SCREEN = 'output_screen',
   // MESH5: the starter helpers run in ally-be (the fact-checker runs in ally-ai's reply check).
+  HELPER_FACT_CHECK = 'helper_fact_check',
   HELPER_TRANSLATE = 'helper_translate',
   HELPER_TONE = 'helper_tone',
   HELPER_SUMMARISE = 'helper_summarise',

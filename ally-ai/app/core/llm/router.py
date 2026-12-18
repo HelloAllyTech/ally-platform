@@ -473,6 +473,7 @@ _JOB_PARTS: Dict[str, tuple] = {
     "chatbot-memory-check": ("memory",),
     "chatbot-conversation-summary": ("memory",),
     "whatsapp-translate-query": ("settings:translation",),
+    "helper-fact-check": ("helpers:fact_check",),
 }
 
 

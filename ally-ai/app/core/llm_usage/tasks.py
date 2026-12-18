@@ -119,6 +119,8 @@ class LLMTask(str, Enum):
     # Memory, light (chunk 8a): after the reply, never while someone waits. The
     # check runs only for health packs; the summary once a chat passes 10 messages.
     CHATBOT_MEMORY_CHECK = "chatbot_memory_check"
+    # MESH5: the fact-checker helper, the last step of the reply check.
+    HELPER_FACT_CHECK = "helper_fact_check"
     # Customer setup spend: the model judge on owner text at Apply.
     APPLY_SAFETY_JUDGE = "apply_safety_judge"
     #: GR1: whether a reply followed one safety rule (Try it, pack release checks).

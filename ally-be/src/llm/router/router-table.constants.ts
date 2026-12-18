@@ -68,6 +68,8 @@ export const ROUTER_TABLE: readonly RouterJob[] = [
   aiCompletion('whatsapp-crisis-subject', 'whatsapp_crisis_subject', crisis),
   aiCompletion('whatsapp-translate-query', 'whatsapp_query_translate'),
   aiCompletion('chatbot-memory-check', 'chatbot_memory_check'),
+  // MESH5: the fact-checker helper, the last step of the reply check.
+  aiCompletion('helper-fact-check', 'helper_fact_check'),
   aiCompletion('chatbot-conversation-summary', 'chatbot_conversation_summary'),
   aiCompletion('apply-safety-judge', 'apply_safety_judge', safety),
   aiCompletion('safety-rule-judge', 'rule_judge', safety),

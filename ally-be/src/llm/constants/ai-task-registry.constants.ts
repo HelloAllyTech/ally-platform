@@ -5825,6 +5825,21 @@ const OUTPUT_SCREEN_TASKS: AiTaskEntry[] = [
 /** MESH5 §2c: the starter helpers that run in ally-be. Each is its own router job and model. */
 const HELPER_TASKS: AiTaskEntry[] = [
   {
+    id: 'helper-fact-check',
+    task: LlmTask.HELPER_FACT_CHECK,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A bot with the fact-checker added has an answer that passed the reply check and holds a number, link or email',
+    detail:
+      "The last step of ally-ai's reply check (agent_check), one call per such answer: the reply and the passages and list entries the run read. It corrects a number, fee, date, address, phone, email or link to the sources' value, or removes it. Code then refuses any value in neither the draft nor the sources. A refusal, a failure, or its 5 s budget (never past the run's own time) sends the checked reply as it was. Never on a decline, a clarifying question or small talk; ally-be never uses a run on a crisis turn. Only with MESH_HELPERS_ENABLED on and the helper on the bot.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      'KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER; per prompt: the Skills Store',
+    promptOverride: 'ally_ai_helper_fact_check',
+  },
+  {
     id: 'helper-translate',
     task: LlmTask.HELPER_TRANSLATE,
     runtime: LlmRuntime.ALLY_BE,
