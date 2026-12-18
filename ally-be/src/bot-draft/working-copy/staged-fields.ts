@@ -3,6 +3,7 @@ import { recipeEnabled } from '../../llm/router/recipe/recipe-switch';
 import { parseRecipe } from '../../llm/router/recipe/recipe.types';
 import type { BotDraft } from '../type/bot-draft.type';
 import { packRulesOf } from '../safety-pack/owner-rules';
+import { pendingPartsOf } from '../../shelf/pending-parts';
 import { BotDraftStatus } from '../enum/bot-draft.enum';
 import { ChatbotStatus } from '../../chatbot/enum/chatbot.enum';
 import {
@@ -38,7 +39,11 @@ export function builderRecipeOf(
   const parts = Object.fromEntries(
     Object.entries(recipe.parts).filter(([ref]) => !ref.startsWith('safety')),
   );
-  return { parts, ...(recipe.bot ? { bot: recipe.bot } : {}) };
+  return {
+    parts,
+    ...(recipe.bot ? { bot: recipe.bot } : {}),
+    ...(recipe.helpers?.length ? { helpers: recipe.helpers } : {}),
+  };
 }
 
 /** Exact answers as the live side reads them; an unreadable list reads as none. */
@@ -79,6 +84,9 @@ export const STAGED_FIELDS = [
   // MESH3: each part's model, when it runs and its steps, and the bot's reply time (the parts' AI
   // and cost blocks; creator only). Null while MESH_RECIPE_ENABLED is off, so never pending then.
   'recipe',
+  // MESH5 decision 1: shelf and designed parts (lists, rules, steps) added to a live bot, waiting
+  // for Publish. Always empty while MESH_SHELF_ENABLED is off, so never pending then.
+  'pendingParts',
 ] as const;
 export type StagedField = (typeof STAGED_FIELDS)[number];
 
@@ -114,7 +122,11 @@ export const SAFETY_RELEVANT: ReadonlySet<string> = new Set<string>([
  * owner could already patch on the draft except `access`, which is an operational control.
  */
 export const EDITABLE_FIELDS = [
-  ...STAGED_FIELDS,
+  // MESH5: `pendingParts` is staged but never edited by hand or by the copilot (the shelf only).
+  ...(STAGED_FIELDS.filter((f) => f !== 'pendingParts') as Exclude<
+    StagedField,
+    'pendingParts'
+  >[]),
   'topics',
   'prechat',
   'branding',
@@ -139,6 +151,7 @@ export function workingValue(config: BotDraft, field: StagedField): unknown {
   if (field === 'pageLook') return config.pageLook ?? null;
   if (field === 'recipe') return builderRecipeOf(config.recipe);
   if (field === 'exactAnswers') return exactAnswersOf(config.exactAnswers);
+  if (field === 'pendingParts') return pendingPartsOf(config.pendingParts);
   const value = config[field];
   if (typeof value === 'string') return value.trim();
   if (Array.isArray(value)) return [...value];

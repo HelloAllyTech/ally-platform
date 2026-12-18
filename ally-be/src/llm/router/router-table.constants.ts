@@ -68,6 +68,8 @@ export const ROUTER_TABLE: readonly RouterJob[] = [
   aiCompletion('whatsapp-crisis-subject', 'whatsapp_crisis_subject', crisis),
   aiCompletion('whatsapp-translate-query', 'whatsapp_query_translate'),
   aiCompletion('chatbot-memory-check', 'chatbot_memory_check'),
+  // MESH5: the fact-checker helper, the last step of the reply check.
+  aiCompletion('helper-fact-check', 'helper_fact_check'),
   aiCompletion('chatbot-conversation-summary', 'chatbot_conversation_summary'),
   aiCompletion('apply-safety-judge', 'apply_safety_judge', safety),
   aiCompletion('safety-rule-judge', 'rule_judge', safety),
@@ -124,6 +126,10 @@ export const ROUTER_TABLE: readonly RouterJob[] = [
   // ── ally-be: in-process calls ─────────────────────────────────────────────
   beCompletion('exact-answers-match', null),
   beCompletion('output-screen', null, safety),
+  // MESH5: the starter helpers (off until a bot adds one; MESH_HELPERS_ENABLED).
+  beCompletion('helper-translate', null),
+  beCompletion('helper-tone', null),
+  beCompletion('helper-summarise', null),
   beCompletion('session-library-suggest', null),
   beCompletion('practice-step-character', null),
   beCompletion('practice-step-hint', null),

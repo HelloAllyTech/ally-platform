@@ -504,6 +504,11 @@ export enum LlmTask {
   // Good Bots phase 5: the output screen, one check of an AI-written reply (or a practice line)
   // against the harm list before it is sent. Every row carries metadata.chatbotId and the kind.
   OUTPUT_SCREEN = 'output_screen',
+  // MESH5: the starter helpers run in ally-be (the fact-checker runs in ally-ai's reply check).
+  HELPER_FACT_CHECK = 'helper_fact_check',
+  HELPER_TRANSLATE = 'helper_translate',
+  HELPER_TONE = 'helper_tone',
+  HELPER_SUMMARISE = 'helper_summarise',
 
   // The Ally guide (src/guide): the learner-facing course companion. One label
   // per role; every row carries metadata.guideThreadId and guideTurnId, and

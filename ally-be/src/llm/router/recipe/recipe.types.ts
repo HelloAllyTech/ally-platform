@@ -70,10 +70,46 @@ export interface RecipeBaseline {
   settings_prompts: unknown;
 }
 
+/**
+ * MESH5 §2c: the starter helpers a bot runs, added from the shelf (change card, before/after test,
+ * Publish). Each has its own job and its own model, as the part `helpers:<id>`. Order is fixed:
+ * the fact-checker, then the translator, then the tone polisher; the summariser runs outside the
+ * person's wait.
+ */
+export const RECIPE_HELPERS = [
+  'fact_check',
+  'translate',
+  'tone',
+  'summarise',
+] as const;
+export type RecipeHelper = (typeof RECIPE_HELPERS)[number];
+
+/** Each helper's router job (AI task registry and router rows). */
+export const HELPER_JOBS: Readonly<Record<RecipeHelper, string>> = {
+  fact_check: 'helper-fact-check',
+  translate: 'helper-translate',
+  tone: 'helper-tone',
+  summarise: 'helper-summarise',
+};
+
+/**
+ * Seconds each after-draft helper may take inside the bot's reply time limit; the agent's run
+ * gets that much less (`runLimits`). The fact-checker runs inside the run's own check.
+ */
+export const HELPER_AFTER_DRAFT_S: Readonly<
+  Partial<Record<RecipeHelper, number>>
+> = { translate: 5, tone: 4 };
+
+/** The helpers a value names, known ones only, once each, in the fixed order. */
+export const helpersOf = (value: unknown): RecipeHelper[] =>
+  Array.isArray(value) ? RECIPE_HELPERS.filter((h) => value.includes(h)) : [];
+
 export interface Recipe {
   v: 1;
   parts: Record<PartRef, PartAi>;
   bot?: BotLimits;
+  /** MESH5: the helpers this bot runs (absent: none). */
+  helpers?: RecipeHelper[];
   /** Ally staff only, through the guarded path. Keyed by safety job id. */
   safety?: Record<string, SafetyModelSetting>;
   embedding?: EmbeddingSetting;
@@ -111,6 +147,11 @@ export const PART_JOBS: Readonly<Record<string, readonly string[]>> = {
   procedures: ['whatsapp-agent-step'],
   memory: ['chatbot-memory-check', 'chatbot-conversation-summary'],
   'settings:translation': ['whatsapp-translate-query'],
+  // MESH5: each helper's own model.
+  'helpers:fact_check': ['helper-fact-check'],
+  'helpers:translate': ['helper-translate'],
+  'helpers:tone': ['helper-tone'],
+  'helpers:summarise': ['helper-summarise'],
 };
 
 /** Part kinds with no call of their own to route (decision 7: tone; owner rules are code). */
@@ -188,6 +229,8 @@ export function parseRecipe(raw: unknown): Recipe {
     if (steps !== undefined) bot.steps = steps;
     if (Object.keys(bot).length) out.bot = bot;
   }
+  const helpers = helpersOf(r.helpers);
+  if (helpers.length) out.helpers = helpers;
   if (r.safety && typeof r.safety === 'object') {
     const safety: Record<string, SafetyModelSetting> = {};
     for (const [job, value] of Object.entries(r.safety)) {
@@ -238,4 +281,5 @@ export const recipeIsActive = (recipe: Recipe): boolean =>
   Object.keys(recipe.parts).length > 0 ||
   !!recipe.bot ||
   !!recipe.safety ||
+  !!recipe.helpers?.length ||
   (!!recipe.embedding && recipe.embedding.model !== DEFAULT_EMBEDDING_MODEL);

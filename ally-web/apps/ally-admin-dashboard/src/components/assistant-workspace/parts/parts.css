@@ -97,3 +97,13 @@
   border-top: 1px solid var(--ally-ws-line, var(--ally-line));
   padding-top: 16px;
 }
+
+/* MESH5: "+ Add from shelf" under the parts, and what waits for Publish. */
+.ally-parts .ally-parts__row--shelf {
+  color: var(--ally-accent);
+}
+.ally-parts__waiting {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--ally-muted);
+}

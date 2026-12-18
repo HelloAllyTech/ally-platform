@@ -38,12 +38,35 @@ export interface PartAiView {
   /** Null for anyone but the bot's creator (only the payer sees amounts). */
   costPerReplyMicros: number | null;
   pricedOn: string;
+  /** MESH5: a model Ally approved for this part's job (only where the builder chose their own). */
+  suggestion?: {
+    model: string;
+    why: "cheaper" | "better";
+    testedOn: string;
+    sources: Array<"live" | "bench">;
+  } | null;
+}
+
+/** MESH5: the four helpers, in the order they run. */
+export type RecipeHelper = "fact_check" | "translate" | "tone" | "summarise";
+
+/** MESH5: the helpers card, while the helpers switch is on. */
+export interface HelpersView {
+  on: RecipeHelper[];
+  options: Array<{
+    id: RecipeHelper;
+    /** Seconds it may add to a reply; 0 for the summariser (after the chat). */
+    addsS: number;
+    /** Null for anyone but the bot's creator. */
+    costPerReplyMicros: number | null;
+  }>;
 }
 
 export interface RecipeView {
   enabled: true;
   readOnly: boolean;
   parts: PartAiView[];
+  helpers?: HelpersView;
   bot: { time_s: number | null; maxTimeS: number; minTimeS: number };
   embedding: {
     model: string;
@@ -70,6 +93,11 @@ export interface PlatformSwitches {
   router: boolean;
   /** MESH4: the Copilot's model and cost tools, and Undo to last published. */
   copilotModels?: boolean;
+  /** MESH5: the shelf, the four helpers, the part designer and shared model wisdom. */
+  shelf?: boolean;
+  helpers?: boolean;
+  designer?: boolean;
+  wisdom?: boolean;
 }
 
 export type RereadJobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
@@ -98,6 +126,8 @@ export interface StagedRecipe {
 export interface RecipePatch {
   parts?: Record<string, { [K in keyof PartAi]?: PartAi[K] | null } | null>;
   bot?: { time_s?: number | null; steps?: number | null } | null;
+  /** MESH5: the whole helpers list; null takes them all away. */
+  helpers?: RecipeHelper[] | null;
 }
 
 /** The patch that sets one part to `next` exactly (every key it lacks back to the default). */

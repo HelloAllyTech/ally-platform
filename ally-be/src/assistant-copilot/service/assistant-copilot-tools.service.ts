@@ -1,3 +1,4 @@
+import type { ShelfPart } from 'src/shelf/part-format';
 import { TemplateService } from '../../bot-draft/templates/template.service';
 import {
   EXACT_ANSWER_CRISIS,
@@ -2289,6 +2290,27 @@ export class AssistantCopilotToolsService {
         summary: `Refused: ${proposal.refuse}`,
       };
     }
+    if ('refuseLine' in proposal) {
+      // MESH5: the designer's fixed line, in the person's language; the model doesn't repeat it.
+      return {
+        modelResult: {
+          ok: false,
+          error: proposal.refuseLine.reason,
+          shown: true,
+          note: 'The fixed line is shown to the person. Do not repeat or soften it.',
+        },
+        summary: `Refused: ${proposal.refuseLine.reason}`,
+        events: [
+          {
+            event: 'refusal',
+            data: {
+              reason: proposal.refuseLine.reason,
+              line: proposal.refuseLine.line,
+            },
+          },
+        ],
+      };
+    }
     if (!proposal.ok) {
       return {
         modelResult: {
@@ -2313,7 +2335,64 @@ export class AssistantCopilotToolsService {
       requestedBy: ctx.userId,
       at: new Date().toISOString(),
     };
-    return this.keepCard(pending, ctx);
+    const kept = await this.keepCard(pending, ctx);
+    if (name === 'design_part') {
+      return this.testDesignedPart(
+        kept,
+        (proposal.card.action.args as { part: ShelfPart }).part,
+        input,
+        ctx,
+      );
+    }
+    return kept;
+  }
+
+  /**
+   * MESH5 §2b: beside the designer's card, its test on past chats (the builder pays, cost first:
+   * under the confirm amount it starts after the turn, above it the card's Run button starts it),
+   * then the crisis suite on the bot with the part (Ally pays). Nothing is added here.
+   */
+  private async testDesignedPart(
+    kept: AgentToolOutcome,
+    part: ShelfPart,
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    const models = this.models;
+    if (!models?.enabled()) return kept;
+    const card = await models.planPartTest(
+      ctx.chatbotId,
+      part,
+      input.chats,
+      ctx.messageId,
+    );
+    if (card.test.status === 'needs_confirm' && card.test.plan.gate === 'run') {
+      card.test = { ...card.test, status: 'running' };
+      (ctx.afterTurn ??= []).push(() =>
+        models.start(card, card.test.plan.chats),
+      );
+    } else if (
+      card.test.status === 'no_chats' ||
+      card.test.status === 'refused'
+    ) {
+      // No test on past chats can run: the crisis check still does (MESH5 browser check).
+      card.crisis = { status: 'running', languages: [] };
+      (ctx.afterTurn ??= []).push(() => models.startCrisisOnly(card));
+    }
+    return {
+      ...kept,
+      modelResult: {
+        ...(kept.modelResult as Record<string, unknown>),
+        test: `test card (${card.test.status})`,
+        note:
+          'The change card and its test card are shown. Say in one line that it is tested on ' +
+          'past chats and against the crisis checks before they publish; never give a number.',
+      },
+      events: [
+        ...(kept.events ?? []),
+        { event: 'ai_cost', data: card as never },
+      ],
+    };
   }
 
   /**

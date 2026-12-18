@@ -58,6 +58,11 @@ export const MESH3_COPY = {
     memory: "Memory",
     "settings:translation": "Languages",
     "settings:tone": "Tone",
+    // MESH5: a helper's own model row (H-3 to H-6).
+    "helpers:fact_check": "Fact-checker",
+    "helpers:translate": "Translator",
+    "helpers:tone": "Tone polisher",
+    "helpers:summarise": "Summariser",
   } as Record<string, string>,
 
   /** §2: the safety part, read-only with a lock. */

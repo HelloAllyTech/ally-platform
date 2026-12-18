@@ -38,6 +38,7 @@ import { WorkingCopyService } from 'src/bot-draft/working-copy/working-copy.serv
 import { ModelRouterSettingsService } from '../model-router-settings.service';
 import { KnowledgeRereadService } from './knowledge-reread.service';
 import { recipeEnabled } from './recipe-switch';
+import { helpersEnabled } from 'src/shelf/shelf-switch';
 import { patchRecipe } from './recipe-patch';
 import { RecipeViewService } from './recipe-view.service';
 import { EMBEDDING_MODELS, EmbeddingModel } from './recipe.types';
@@ -131,6 +132,17 @@ export class RecipeBuilderController {
       ...view,
       parts: view.parts.map((p) => ({ ...p, costPerReplyMicros: null })),
       models: view.models.map((m) => ({ ...m, costPerReplyMicros: null })),
+      ...(view.helpers
+        ? {
+            helpers: {
+              ...view.helpers,
+              options: view.helpers.options.map((o) => ({
+                ...o,
+                costPerReplyMicros: null,
+              })),
+            },
+          }
+        : {}),
     };
   }
 
@@ -149,6 +161,13 @@ export class RecipeBuilderController {
       throw new BadRequestException({
         errorCode: 'invalid_value',
         message: 'Say which parts to change.',
+      });
+    }
+    // MESH5: helpers are added or taken away only while the helpers switch is on.
+    if (body.patch?.helpers !== undefined && !helpersEnabled()) {
+      throw new BadRequestException({
+        errorCode: 'helpers_off',
+        message: 'Helpers aren’t available yet.',
       });
     }
     // FX17 F3 (T16-1): a patch changes only the parts it names, onto what is there now (the

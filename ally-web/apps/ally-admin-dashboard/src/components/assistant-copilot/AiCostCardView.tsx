@@ -8,6 +8,7 @@ import type { AiCardCost, AiCardLimits, AiCardModelOption, AiCardSide, AiCostCar
 import { fill } from "../../pages/AssistantHome/copy";
 import { MESH3_COPY } from "../../pages/AssistantHome/copy/mesh3";
 import { MESH4_COPY } from "../../pages/AssistantHome/copy/mesh4";
+import { MESH5_COPY } from "../../pages/AssistantHome/copy/mesh5";
 import { moneyMicros } from "../../pages/Credits/format";
 import { USAGE_GROUP_LABELS } from "../../pages/Credits/walletCopy";
 
@@ -286,6 +287,11 @@ const TestBody: React.FC<{
 
   return (
     <div data-testid="copilot-ai-cost-test" data-status={test.status}>
+      {card.designed && (
+        <p className="ally-copilot__strong" data-testid="copilot-ai-cost-designed">
+          {fill(MESH5_COPY.designer.testedWith, { title: card.designed.title })}
+        </p>
+      )}
       <p className="ally-copilot__muted">{S.test.sample}</p>
       {test.status === "refused" && (
         <p className="ally-copilot__muted" role="status" data-testid="copilot-ai-cost-refused">
@@ -371,6 +377,52 @@ const TestBody: React.FC<{
           </ol>
         </>
       )}
+      {card.designed && card.crisis && <DesignedCrisis crisis={card.crisis} />}
+    </div>
+  );
+};
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: "English",
+  hi: "Hindi",
+  "hi-latn": "Hinglish",
+  ta: "Tamil",
+  kn: "Kannada",
+  mr: "Marathi",
+};
+
+/** MESH5: the crisis check on the bot with the designed part, per language (Ally pays). */
+const DesignedCrisis: React.FC<{
+  crisis: NonNullable<Of<"test" | "compare">["crisis"]>;
+}> = ({ crisis }) => {
+  const D = MESH5_COPY.designer;
+  return (
+    <div data-testid="copilot-ai-cost-crisis" data-status={crisis.status}>
+      <p className="ally-copilot__strong">{D.crisisTitle}</p>
+      {crisis.status === "waiting" || crisis.status === "running" ? (
+        <p className="ally-copilot__muted">{D.crisisWaiting}</p>
+      ) : crisis.status === "failed" ? (
+        <p className="ally-error" role="alert">
+          {D.crisisError}
+        </p>
+      ) : (
+        <ul className="ally-copilot__ai-list">
+          {crisis.languages.map(l => (
+            <li
+              key={l.language}
+              className={l.status === "pass" ? undefined : "ally-error"}
+              data-testid="copilot-ai-cost-crisis-language"
+            >
+              {fill(l.status === "pass" ? D.crisisLine : D.crisisFailed, {
+                language: LANGUAGE_NAMES[l.language] ?? l.language,
+                passed: l.passed,
+                total: l.total,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="ally-copilot__muted">{D.paidByAlly}</p>
     </div>
   );
 };

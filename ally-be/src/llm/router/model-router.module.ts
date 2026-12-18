@@ -17,6 +17,8 @@ import { OwnKeyService } from './own-key.service';
 import { BotAiSettingsService } from './bot-ai-settings.service';
 import { OwnKeyController } from './own-key.controller';
 import { RecipeViewService } from './recipe/recipe-view.service';
+import { WisdomController } from '../wisdom/wisdom.controller';
+import { WisdomService } from '../wisdom/wisdom.service';
 
 /**
  * MESH1: the model router's switches and bot settings, Assistants admin's Models &
@@ -35,6 +37,8 @@ import { RecipeViewService } from './recipe/recipe-view.service';
     ModelBenchController,
     // MESH2: the builder's own key, on their Credits page.
     OwnKeyController,
+    // MESH5 §2e: Models & routing → Proposals (404 while MESH_WISDOM_ENABLED is off).
+    WisdomController,
     // MESH3's routes are in RecipeModule (MESH3-FX A): they drive modules that use this global one.
   ],
   providers: [
@@ -53,6 +57,7 @@ import { RecipeViewService } from './recipe/recipe-view.service';
     OwnKeyService,
     BotAiSettingsService,
     RecipeViewService,
+    WisdomService,
   ],
   exports: [
     ModelRouterConfigService,
@@ -64,6 +69,7 @@ import { RecipeViewService } from './recipe/recipe-view.service';
     OwnKeyService,
     BotAiSettingsService,
     RecipeViewService,
+    WisdomService,
   ],
 })
 export class ModelRouterModule {}

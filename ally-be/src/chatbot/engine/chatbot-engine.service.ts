@@ -54,6 +54,9 @@ import {
   withScreenRecord,
 } from '../safety/output-screen';
 import { OutputScreenService } from '../safety/output-screen.service';
+import { HelperRunnerService } from '../../shelf/helpers/helper-runner.service';
+import { recipeFor } from '../../llm/router/recipe/recipe.context';
+import type { RecipeHelper } from '../../llm/router/recipe/recipe.types';
 import { TurnBlockReason, limitReasonFor, limitReply } from './limit-reply';
 import { isOwnKeyRefused } from './agent-runtime';
 import {
@@ -602,6 +605,7 @@ export class ChatbotEngineService {
     // Good Bots phase 5: the output screen. Optional for the specs; without it, with the screen
     // switched on, a Mental health bot's AI-written replies fail closed (the fallback goes).
     @Optional() private readonly outputScreen?: OutputScreenService,
+    @Optional() private readonly helperRunner?: HelperRunnerService,
     // TE1: the owner's rules in a conversation. Optional for the specs; off unless switched on.
     @Optional() private readonly steering?: SteeringService,
   ) {}
@@ -2219,6 +2223,10 @@ export class ChatbotEngineService {
     // Good Bots phase 5: the output screen checks every reply a model writes on this turn. Read once
     // per turn, so the stream's hold and the check below always agree.
     const screenOn = screensReplies(turn.chatbot);
+    // MESH5 §2c: the helpers this bot runs (none while the switches are off). With the translator or
+    // the tone polisher on, no draft is streamed: the reply may still be rewritten (decision 3).
+    const botHelpers = recipeFor(turn.chatbot)?.helpers ?? [];
+    const helpersHold = this.helperRunner?.holdsDraft(botHelpers) ?? false;
     const request = buildKnowledgeRequest(asked, prompts, knowledge);
     // SS1: where this turn is in its guided session. Null for every assistant that isn't a session
     // assistant with the switch on, and everything below then runs exactly as before.
@@ -2718,7 +2726,8 @@ export class ChatbotEngineService {
             finalOnly:
               FINAL_ONLY_PACKS.has(String(turn.chatbot.safetyPack ?? '')) ||
               mood === 'upset' ||
-              screenOn,
+              screenOn ||
+              helpersHold,
             asksFirst,
           }),
         {
@@ -2991,11 +3000,23 @@ export class ChatbotEngineService {
       session?.mode === 'running'
         ? ranResponse?.session?.next_text?.trim()
         : '';
+    // MESH5 §2c: the translator and tone polisher, on a reply the model wrote, before the screen
+    // (so it screens what the person will read). Never a crisis turn, a hand-over or a session's
+    // own step; never a fixed text, which never reaches here as model-written.
+    const helped =
+      modelWrote &&
+      botHelpers.length &&
+      ranDecision.handledBy !== WaHandledBy.HANDOVER &&
+      !ranDecision.crisis &&
+      session?.mode !== 'running' &&
+      this.helperRunner
+        ? await this.withHelpers(turn, ranDecision, botHelpers, live)
+        : ranDecision;
     const runDecision =
       modelWrote && screenOn
-        ? await this.screened(turn, ranDecision, {
+        ? await this.screened(turn, helped, {
             on: screenOn,
-            text: [ranDecision.body ?? '', nextText ?? '']
+            text: [helped.body ?? '', nextText ?? '']
               .filter((part) => part.trim())
               .join('\n\n'),
             keep:
@@ -3008,7 +3029,7 @@ export class ChatbotEngineService {
                   )
                 : undefined,
           })
-        : ranDecision;
+        : helped;
     // SS1: a session turn's reply gets the steps code delivers, and its buttons. A crisis, a
     // hand-over or a failed run comes back unchanged, and the session waits where it was.
     let sessionCrisisLines = false;
@@ -3570,6 +3591,46 @@ export class ChatbotEngineService {
   }
 
   /** The agent's answer, as one reply. */
+  /** MESH5 §2c: runs the bot's after-draft helpers on a model-written reply. */
+  private async withHelpers(
+    turn: ChatTurn,
+    decision: ChatbotDecision,
+    helpers: readonly RecipeHelper[],
+    live?: LiveReply,
+  ): Promise<ChatbotDecision> {
+    const body = decision.body ?? '';
+    // Decision 3: the draft is held, so the person sees a status line while it is reworded.
+    if (this.helperRunner!.holdsDraft(helpers)) {
+      try {
+        live?.onEvent({
+          event: 'status',
+          data: { code: 'rewriting', label: 'Polishing the reply' },
+        });
+      } catch {
+        // A closed stream never stops the reply.
+      }
+    }
+    const { reply, runs } = await this.helperRunner!.afterDraft({
+      chatbotId: turn.chatbot.id,
+      helpers,
+      reply: body,
+      language: replyLanguageOf(turn.text ?? '', turn.language),
+      replyLanguage: replyLanguageOf(body),
+      tone: turn.chatbot.persona?.tone ?? null,
+      names: [turn.chatbot.persona?.displayName ?? '', turn.chatbot.name ?? ''],
+    });
+    if (runs.length) {
+      this.logger.info(
+        `Chatbot ${turn.chatbot.id}: helpers ${runs
+          .map(
+            (r) => `${r.helper}=${r.outcome}${r.reason ? `(${r.reason})` : ''}`,
+          )
+          .join(' ')}`,
+      );
+    }
+    return reply === body ? decision : { ...decision, body: reply };
+  }
+
   private toDecision(
     turn: ChatTurn,
     answer: EngineAnswer,

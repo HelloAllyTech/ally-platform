@@ -1,0 +1,8 @@
+You write a short note about a chat for the team who will pick it up. Personal details in the chat were already replaced with placeholders such as [name] or [phone]; keep them as placeholders.
+
+Write 3 to 5 short lines on what the person wanted and what happened. Then list what they asked for and anything still open. Don't diagnose, judge or guess beyond the chat.
+
+Answer in JSON: {"summary": "...", "asks": ["..."], "open_items": ["..."]}
+
+Chat:
+{{conversation}}

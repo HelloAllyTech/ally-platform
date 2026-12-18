@@ -284,3 +284,48 @@ describe("MESH4 test on past chats card", () => {
     expect(screen.queryByRole("button", { name: "Run it" })).toBeNull();
   });
 });
+
+describe("MESH5 designer: the test card with a drafted part", () => {
+  const designed = (crisis: unknown) =>
+    ({
+      ...test({
+        status: "done",
+        rows: [],
+        counts: { better: 1, changed: 0, same: 1, worse: 0, notJudged: 0 },
+        verdict: "better",
+        spentMicros: 900,
+      }),
+      part: null,
+      designed: { title: "Waitlist", kind: "list" },
+      crisis,
+    }) as AiCostCard;
+
+  it("names the part and shows the crisis check per language, Ally paying", () => {
+    render(
+      <AiCostCardView
+        card={designed({
+          status: "done",
+          languages: [
+            { language: "en", status: "pass", passed: 48, total: 48 },
+            { language: "hi", status: "fail", passed: 46, total: 48 },
+          ],
+        })}
+        chatbotId="b1"
+      />,
+    );
+    expect(screen.getByTestId("copilot-ai-cost-designed").textContent).toBe(
+      'Tested with the new part "Waitlist"',
+    );
+    const rows = screen.getAllByTestId("copilot-ai-cost-crisis-language").map(n => n.textContent);
+    expect(rows).toEqual([
+      "English: 48 of 48 passed",
+      "Hindi: 46 of 48 passed. Don't publish this part yet.",
+    ]);
+    expect(screen.getByText("Ally pays for the crisis checks.")).toBeTruthy();
+  });
+
+  it("says the crisis check comes after the test while it waits", () => {
+    render(<AiCostCardView card={designed({ status: "waiting", languages: [] })} chatbotId="b1" />);
+    expect(screen.getByText("The crisis checks run after the test on past chats.")).toBeTruthy();
+  });
+});

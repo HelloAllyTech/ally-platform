@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { BUILDER_MODEL_ALLOWLIST } from '../openrouter-model';
 import { parseRecipe } from './recipe.types';
+import { helpersOf } from './recipe.types';
 import type { BotLimits, PartAi, Recipe } from './recipe.types';
 import { RecipeViewService } from './recipe-view.service';
 
@@ -17,6 +18,8 @@ import { RecipeViewService } from './recipe-view.service';
 export interface RecipePatch {
   parts?: Record<string, Partial<Record<keyof PartAi, unknown>> | null>;
   bot?: Partial<Record<keyof BotLimits, unknown>> | null;
+  /** MESH5: the whole helpers list (the shelf's helper card); null takes them all away. */
+  helpers?: string[] | null;
 }
 
 const PART_KEYS: readonly (keyof PartAi)[] = ['model', 'when', 'steps'];
@@ -57,8 +60,15 @@ export function patchRecipe(
   current: unknown,
   patch: unknown,
   allowlist: readonly string[] = BUILDER_MODEL_ALLOWLIST,
-): Pick<Recipe, 'parts' | 'bot'> {
+): Pick<Recipe, 'parts' | 'bot' | 'helpers'> {
   if (!isRecord(patch)) throw notAPatch();
+  if (
+    patch.helpers !== undefined &&
+    patch.helpers !== null &&
+    !Array.isArray(patch.helpers)
+  ) {
+    throw notAPatch();
+  }
   if (patch.parts !== undefined && !isRecord(patch.parts)) throw notAPatch();
   if (patch.bot !== undefined && patch.bot !== null && !isRecord(patch.bot)) {
     throw notAPatch();
@@ -112,7 +122,16 @@ export function patchRecipe(
     ).bot;
     bot = next && Object.keys(next).length ? next : undefined;
   }
-  return { parts, ...(bot ? { bot } : {}) };
+  // MESH5: kept as stored unless the patch names the list.
+  const helpers =
+    patch.helpers === undefined
+      ? (stored.helpers ?? [])
+      : helpersOf(patch.helpers);
+  return {
+    parts,
+    ...(bot ? { bot } : {}),
+    ...(helpers.length ? { helpers } : {}),
+  };
 }
 
 /**
@@ -152,5 +171,8 @@ export function recipePatchBetween(
     if (xb[key] !== yb[key]) bot[key] = yb[key] ?? null;
   }
   if (Object.keys(bot).length) out.bot = bot;
+  const ha = a.helpers ?? [];
+  const hb = b.helpers ?? [];
+  if (ha.join() !== hb.join()) out.helpers = hb.length ? hb : null;
   return out;
 }

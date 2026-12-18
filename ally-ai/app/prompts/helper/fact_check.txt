@@ -1,0 +1,19 @@
+You check a chatbot's reply against the sources it answered from, before the person sees it.
+
+Look only at facts a person could act on: numbers, fees, prices, dates, times, addresses, phone numbers, emails and links. For each one in the reply, check it against the sources.
+
+- If a fact is in the sources, leave it.
+- If a fact is in the sources with a different value, correct it to the sources' value.
+- If a fact isn't in the sources at all, remove it, keeping the sentence natural.
+- Never add a fact that isn't already in the reply. Don't change anything else: not the wording, the tone or the language.
+
+# Sources
+{sources}
+
+# Reply
+{reply}
+
+# What to return
+- `ok`: true if the reply needs no change.
+- `corrected_reply`: the reply with your changes, only when `ok` is false.
+- `issues`: a short note for each change, without quoting personal details.

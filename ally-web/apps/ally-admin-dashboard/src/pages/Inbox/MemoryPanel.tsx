@@ -325,6 +325,44 @@ export const MemoryPanel: React.FC<{
             </p>
           </section>
         )}
+        {data.chatEndNote && (
+          <section
+            className="ally-memory__block"
+            aria-label={t.chatEnd}
+            data-testid="memory-chat-end"
+          >
+            <h4 className="ally-memory__title">{t.chatEnd}</h4>
+            <p className="ally-small ally-memory__hint">
+              {data.chatEndNote.reason === "handover" ? t.chatEndHandover : t.chatEndIdle}{" "}
+              {t.chatEndStaff}
+            </p>
+            <p className="ally-body ally-memory__summary">{data.chatEndNote.summary}</p>
+            {data.chatEndNote.asks.length > 0 && (
+              <>
+                <h5 className="ally-memory__heading">{t.chatEndAsks}</h5>
+                <ul className="ally-memory__lines">
+                  {data.chatEndNote.asks.map(ask => (
+                    <li key={ask} className="ally-small">
+                      {ask}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {data.chatEndNote.openItems.length > 0 && (
+              <>
+                <h5 className="ally-memory__heading">{t.chatEndOpen}</h5>
+                <ul className="ally-memory__lines">
+                  {data.chatEndNote.openItems.map(item => (
+                    <li key={item} className="ally-small">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        )}
         {data.on && data.neverStore.length > 0 && (
           <section className="ally-memory__block" aria-label={t.neverKeeps}>
             <h4 className="ally-memory__title">{t.neverKeeps}</h4>

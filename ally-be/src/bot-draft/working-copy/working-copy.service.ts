@@ -82,6 +82,7 @@ import {
 } from '../service/bot-draft.service';
 import type { BotDraft } from '../type/bot-draft.type';
 import { ModelRouterSettingsService } from '../../llm/router/model-router-settings.service';
+import { previewOf, type PendingPart } from '../../shelf/pending-parts';
 import { RecipeViewService } from '../../llm/router/recipe/recipe-view.service';
 import {
   CREDITS_GATE,
@@ -209,6 +210,21 @@ export class WorkingCopyService {
     @Optional() private readonly routerSettings?: ModelRouterSettingsService,
   ) {}
 
+  /**
+   * MESH5: writes shelf and designed parts on Publish. Registered by the shelf module (which imports
+   * this one), as the copilot registers template lever presets; without it nothing is ever staged.
+   */
+  private pendingPartsWriter?: (
+    chatbot: Chatbot,
+    parts: PendingPart[],
+  ) => Promise<void>;
+
+  registerPendingPartsWriter(
+    writer: (chatbot: Chatbot, parts: PendingPart[]) => Promise<void>,
+  ): void {
+    this.pendingPartsWriter = writer;
+  }
+
   // ── loading ────────────────────────────────────────────────────────────
 
   static isLive(draft: BotDraftEntity, chatbot: Pick<Chatbot, 'status'>) {
@@ -314,6 +330,8 @@ export class WorkingCopyService {
       pageLook: view.look ?? null,
       // MESH3: the live recipe's parts and limits (null while the recipe is off).
       recipe: builderRecipeOf((chatbot as { recipe?: unknown }).recipe ?? {}),
+      // MESH5: the live bot never has parts waiting; a non-empty working value is a change.
+      pendingParts: [],
     };
   }
 
@@ -506,13 +524,21 @@ export class WorkingCopyService {
       creatorChecked?: boolean;
     } = {},
   ) {
+    // MESH5: only the shelf's own add path stages parts (as the server), after the part's checks;
+    // no client patch can put an unchecked part in the working copy.
+    if (field === 'pendingParts' && actor !== BotDraftActor.SYSTEM) {
+      throw new ForbiddenException({
+        errorCode: 'shelf_only',
+        message: 'Parts are added from the shelf.',
+      });
+    }
     if (field === 'recipe' && !options.creatorChecked) {
       throw new ForbiddenException({
         errorCode: 'only_creator',
         message: 'Only the person who made this bot can change this.',
       });
     }
-    if (!isEditableField(field)) {
+    if (!isEditableField(field) && field !== 'pendingParts') {
       throw new BadRequestException({
         errorCode: 'unknown_field',
         message: `"${field}" can't be changed here.`,
@@ -821,6 +847,9 @@ export class WorkingCopyService {
     if (held.avoidTopics) {
       (rules as { avoid?: string[] }).avoid = held.avoidTopics;
     }
+    // MESH5: shelf parts waiting for Publish, so the test answers as the bot will after it.
+    const waiting = previewOf(working.pendingParts as PendingPart[]);
+    if (waiting.session) settings.session = waiting.session;
     return {
       draft,
       waitFor,
@@ -838,6 +867,7 @@ export class WorkingCopyService {
         rules,
         documentIds,
         exactAnswers: working.exactAnswers as ExactAnswer[],
+        ...(waiting.rules.length ? { previewRules: waiting.rules } : {}),
         ...(held.answerMode ? { answerMode: held.answerMode } : {}),
         ...(held.model !== undefined ? { model: held.model } : {}),
         ...(held.safetyPack ? { safetyPack: held.safetyPack } : {}),
@@ -1392,6 +1422,23 @@ export class WorkingCopyService {
       );
       await this.chatbots.update({ id: chatbot.id }, { recipe: next } as never);
       this.routerSettings?.forget(chatbot.id);
+      return;
+    }
+    if (field === 'pendingParts') {
+      const parts = change.working as PendingPart[];
+      if (!parts?.length) return;
+      if (!this.pendingPartsWriter) {
+        throw new BadRequestException({
+          errorCode: 'shelf_off',
+          message: 'Parts from the shelf can’t be published right now.',
+        });
+      }
+      await this.pendingPartsWriter(chatbot, parts);
+      // Written: nothing waits any more.
+      const fresh = (await this.drafts.findById(draft.id)) ?? draft;
+      await this.drafts.update(fresh, {
+        draftConfig: { ...fresh.draftConfig, pendingParts: [] },
+      } as never);
       return;
     }
     if (field === 'pageLook') {

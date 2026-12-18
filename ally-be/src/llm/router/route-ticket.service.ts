@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { usageContext } from 'src/billing/context/usage-context';
 import { LoggerService } from 'src/logger/logger.service';
 import { BenchRoute, currentBenchRoute } from './bench-route.context';
+import { OPENROUTER_AUTO } from './openrouter-model';
 import {
   ModelRouterSettingsService,
   ownAllowlist,
@@ -243,7 +244,13 @@ export class RouteTicketService {
       ...(strictProviders ? { strictProviders } : {}),
       bench: true,
       benchRun: bench.runId,
-      ...(bench.model && jobs.length ? { benchModel: bench.model } : {}),
+      ...(bench.model === OPENROUTER_AUTO && jobs.length
+        ? { benchModel: bench.model }
+        : {}),
+      // MESH5: a per-model run's one model (ally-ai never uses it for crisis or safety).
+      ...(bench.model && bench.model !== OPENROUTER_AUTO && jobs.length
+        ? { benchOneModel: bench.model }
+        : {}),
       language: bot?.language ?? null,
       template: bot?.template ?? null,
     };

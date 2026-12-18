@@ -49,7 +49,12 @@ export class SteeringService {
 
   async before(turn: ChatTurn, now = new Date()): Promise<TurnSteering | null> {
     if (!this.enabled()) return null;
-    const rules = await this.sentences.list(turn.chatbot.id);
+    const live = await this.sentences.list(turn.chatbot.id);
+    // MESH5: a test also reads the rules waiting for Publish; a live key wins over a waiting one.
+    const waiting = (turn.previewRules ?? []).filter(
+      (w) => !live.some((s) => s.key === w.key),
+    );
+    const rules = waiting.length ? [...live, ...waiting] : live;
     if (!rules.length) return null;
     const lastBot = [...(turn.history ?? [])]
       .reverse()

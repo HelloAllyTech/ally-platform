@@ -94,6 +94,17 @@ export interface InboxMemory {
   beforeChat: { label: string; value: string }[];
   /** This chat's rolling summary, when it has one. */
   summary: string | null;
+  /**
+   * MESH5: the summariser helper's note at this chat's end (hand-over, or 30 minutes idle), for
+   * the bot's staff only. Null without the helper or before the chat ends.
+   */
+  chatEndNote?: {
+    summary: string;
+    asks: string[];
+    openItems: string[];
+    reason: 'handover' | 'idle';
+    at: string;
+  } | null;
   /** What it never keeps: the pack's defaults, then the owner's own. */
   neverStore: string[];
   lines: InboxMemoryLine[];
@@ -280,15 +291,40 @@ export class MemoryService {
   private async chatOf(
     chatbotId: string,
     conversationId: string,
-  ): Promise<{ summary: string | null; intake: StoredIntake | null }> {
+  ): Promise<{
+    summary: string | null;
+    intake: StoredIntake | null;
+    note: InboxMemory['chatEndNote'];
+  }> {
     const [row] = (await this.dataSource.query(
-      `SELECT summary, metadata->'intake' AS intake
+      `SELECT summary, metadata->'intake' AS intake, metadata->'helperSummary' AS note
          FROM chatbot_conversations WHERE id = $1 AND chatbot_id = $2`,
       [conversationId, chatbotId],
-    )) as { summary: string | null; intake: StoredIntake | null }[];
+    )) as {
+      summary: string | null;
+      intake: StoredIntake | null;
+      note: {
+        summary?: string;
+        asks?: string[];
+        open_items?: string[];
+        reason?: 'handover' | 'idle';
+        at?: string;
+      } | null;
+    }[];
+    const note = row?.note;
     return {
       summary: row?.summary?.trim() || null,
       intake: row?.intake ?? null,
+      note:
+        note?.summary && note.at
+          ? {
+              summary: note.summary,
+              asks: note.asks ?? [],
+              openItems: note.open_items ?? [],
+              reason: note.reason ?? 'idle',
+              at: note.at,
+            }
+          : null,
     };
   }
 
@@ -972,6 +1008,7 @@ export class MemoryService {
       name: stored ?? intakeName(chat?.intake),
       beforeChat: beforeChat(chat?.intake),
       summary: chat?.summary ?? null,
+      chatEndNote: chat?.note ?? null,
       neverStore: neverStoreList(chatbot.safetyPack, settings.neverStore),
       lines: rows.map((r) => ({
         id: r.id,
