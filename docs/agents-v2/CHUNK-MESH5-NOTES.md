@@ -168,3 +168,11 @@ A helper never sends a message, writes to a list, calls a tool or reaches an out
   - `link()`'s counts keep their shape, because an existing spec pins it.
 - **Wisdom** now scores by `coalesce(person_language, bot_language)`.
 - **Pre-existing, not MESH5:** `model-call-linker.pg.spec.ts` "marks a handover…" fails when the machine's time zone isn't UTC (this laptop is IST). `"createdAt"` has no time zone. It passes with `TZ=UTC`, as CI runs, and it fails the same way with MESH5's linker change removed.
+
+## Phase 7: browser check (18 Dec)
+
+- Built the admin app (`VITE_API_BASE_URL=http://localhost:8095`) and served it with `vite preview` on :8195, so there was no hot-reload socket on :8081. The backend ran off Docker on :8095 against `ally_mesh5`, with the MESH5 switches, `PL1_PARTS_LAYOUT_ENABLED` and `ASSISTANT_COPILOT_ENABLED` on. Signed in through the API (sandbox email can't send, so the code screen never shows) and put the tokens in localStorage.
+- 1440, 1024 and 390: the shelf slot and panel, the helpers card, Proposals and the staff shelf view all render, with no sideways scroll and no page errors.
+- Fixed: shelf part descriptions overflowed their card, because the shared `Button` is `nowrap` (`shelf.css`). Also W-3 repeated W-2 right under the view switcher, so its first sentence was dropped (`TEXTS-MESH5.md`).
+- Not in a browser: the bench's per-model picker. It needs an OpenRouter key; `modelBenchModels.mesh5.test.tsx` covers it.
+- Already true before MESH5, left for a later chunk: Models & routing's view switcher shrinks to single letters on a phone. It had 8 views; Proposals makes 9.

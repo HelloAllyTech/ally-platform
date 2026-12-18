@@ -136,7 +136,7 @@ Staff screen (Models & routing → Proposals), English only like the rest of All
 |---|---|
 | W-1 | Proposals (view label) |
 | W-2 | Which model does best for each job, from the test bench and real use. Approve, reject or snooze a proposed change to Ally's default; roll one back in one click. (view hint) |
-| W-3 | Which model does best for each job, from the test bench and real use. Wisdom only proposes: Ally's default for a job changes when you approve, and only for bots still on Standard. Crisis and safety jobs are never here. |
+| W-3 | Wisdom only proposes: Ally's default for a job changes when you approve, and only for bots still on Standard. Crisis and safety jobs are never here. (Its first sentence was W-2's; dropped 18 Dec after the browser check showed it twice.) |
 | W-4 | A number from real use shows only with at least {500} scored replies from at least {5} accounts, over the last {30} days. Below that you see "Not enough evidence yet" and the bench score alone. |
 | W-5 | Work out scores and proposals now / 1 new proposal. / {n} new proposals. |
 | W-6 | No proposals yet. One appears when Ally's own evidence says another model keeps quality for less, or does clearly better. |

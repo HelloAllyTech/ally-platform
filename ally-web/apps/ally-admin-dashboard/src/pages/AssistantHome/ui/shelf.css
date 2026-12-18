@@ -34,6 +34,10 @@
   border: 1px solid var(--ally-line);
   border-radius: var(--ally-radius-sm);
   text-align: left;
+  /* The shared button keeps its label on one line; a part's description wraps inside the card. */
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .ally-shelf .ally-shelf__part:hover {
   background: var(--ally-surface-2);

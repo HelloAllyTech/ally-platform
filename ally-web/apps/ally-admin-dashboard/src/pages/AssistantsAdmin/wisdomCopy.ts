@@ -3,7 +3,7 @@
  * `docs/agents-v2/TEXTS-MESH5.md` §5.
  */
 export const WISDOM_COPY = {
-  lede: "Which model does best for each job, from the test bench and real use. Wisdom only proposes: Ally's default for a job changes when you approve, and only for bots still on Standard. Crisis and safety jobs are never here.",
+  lede: "Wisdom only proposes: Ally's default for a job changes when you approve, and only for bots still on Standard. Crisis and safety jobs are never here.",
   rule: (replies: number, accounts: number, days: number) =>
     `A number from real use shows only with at least ${replies} scored replies from at least ${accounts} accounts, over the last ${days} days. Below that you see "Not enough evidence yet" and the bench score alone.`,
   run: "Work out scores and proposals now",
