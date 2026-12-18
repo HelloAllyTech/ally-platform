@@ -502,6 +502,12 @@ def _agent_env(
             # asks for longer; a full case run takes 5 to 10, so the run was
             # paid for, cut off and lost, and the agent ran it again.
             "OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS": str(COMMAND_TIMEOUT_MS),
+            # Every model call would report its tokens to Core over SQS, with
+            # the cloud keys removed above: each send fails after retries on
+            # asyncio's shared threads, which also look up the model's host, so
+            # 20 observer calls at once took 15 s each instead of 2 (a
+            # pre-check 3 minutes instead of 40 seconds).
+            "LLM_USAGE_ENABLED": "false",
         }
         | ({builder.BASE_ENV: start} if start else {})
     )

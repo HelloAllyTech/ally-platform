@@ -225,6 +225,15 @@ def test_the_agent_gets_its_providers_key_and_only_that(monkeypatch):
     assert "GOOGLE_GENERATIVE_AI_API_KEY" not in builds._agent_env()
 
 
+def test_a_builds_model_calls_report_no_usage_to_core(monkeypatch):
+    """Its cloud keys are removed, so each usage send would fail after retries
+    on asyncio's shared threads and hold up every model call (a pre-check took
+    3 minutes instead of 30 seconds)."""
+    monkeypatch.setenv("LLM_USAGE_ENABLED", "true")
+    assert builds._agent_env()["LLM_USAGE_ENABLED"] == "false"
+    assert builds._check_env(None)["LLM_USAGE_ENABLED"] == "false"
+
+
 def test_a_build_keeps_the_model_it_started_with(tmp_path):
     old = builds.Build("o", "t", "me", "1", str(tmp_path))
     new = builds.Build(
