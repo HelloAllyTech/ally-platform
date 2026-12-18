@@ -269,6 +269,11 @@ export const GENERATOR_LIMITS = {
   SIGNALS_MAX: 60,
   QUOTE_MAX: 1000,
   SOURCE_REF_MAX: 600,
+  /**
+   * A signal's ref within a draft. A packed signal's is `sig:` + its source ref, so it fits any
+   * source ref (12-18: `sig:draft_answer:<draft>:<question>` is ~90 characters).
+   */
+  SIGNAL_REF_MAX: 700,
   CLAIMS_MAX: 60,
   CLAIM_MAX: 2000,
   QUESTIONS_MAX: 6,

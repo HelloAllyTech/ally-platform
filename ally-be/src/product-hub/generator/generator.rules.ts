@@ -325,7 +325,7 @@ export function parseDraft(
   if (d.signals.length > L.SIGNALS_MAX) return 'too many signals';
   const signals: GateSignal[] = [];
   for (const s of d.signals as Record<string, unknown>[]) {
-    const ref = str(s?.ref, 60);
+    const ref = str(s?.ref, L.SIGNAL_REF_MAX);
     const source = s?.source as SignalSource;
     const sourceRef = str(s?.sourceRef, L.SOURCE_REF_MAX);
     if (!ref || !sourceRef || !SIGNAL_SOURCES.includes(source))

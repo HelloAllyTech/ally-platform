@@ -52,6 +52,15 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
         quote: 'q',
       },
       {
+        // 12-18: a packed signal's ref is `sig:` + its source ref, past 60 characters.
+        ref: `sig:draft_answer:${'a'.repeat(36)}:${'b'.repeat(36)}`,
+        source: 'draft_answers',
+        sourceRef: `draft_answer:${'a'.repeat(36)}:${'b'.repeat(36)}`,
+        noteId: null,
+        seenAt: null,
+        quote: 'q',
+      },
+      {
         ref: 's2',
         source: 'bug_hunter',
         sourceRef: 'bug_finding:x',
@@ -239,10 +248,12 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
     ).toEqual([
       ['s1', 'web'],
       ['s2', 'bug_hunter'],
+      [`sig:draft_answer:${'a'.repeat(36)}:${'b'.repeat(36)}`, 'draft_answers'],
     ]);
     expect((await store.draft(id))!.signalMix).toEqual({
       web: 1,
       bug_hunter: 1,
+      draft_answers: 1,
     });
     expect((await store.askingDrafts()).map((d) => d.id)).toContain(id);
 
