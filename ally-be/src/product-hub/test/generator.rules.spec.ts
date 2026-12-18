@@ -184,7 +184,7 @@ describe('Hub agent rules (chunk 13g)', () => {
       expect(gateDrafts([d], ctx()).dropped[0].reason).toMatch(/evidence bar/);
     });
 
-    it("needs a person's note: two non-person signals are not enough", () => {
+    it("needs a person's note when the owner keeps that bar: two non-person signals are not enough", () => {
       const d = draft({
         signals: [
           {
@@ -201,7 +201,44 @@ describe('Hub agent rules (chunk 13g)', () => {
           },
         ],
       });
-      expect(gateDrafts([d], ctx()).dropped[0].reason).toMatch(/evidence bar/);
+      expect(
+        gateDrafts(
+          [d],
+          ctx({ settings: { ...settings, evidenceMinPersonNotes: 1 } }),
+        ).dropped[0].reason,
+      ).toMatch(/evidence bar/);
+    });
+
+    it('12-18 (piece 7): with no note required, packed signals alone pass; a ref not packed is dropped', () => {
+      const packed = (sourceRef: string, source: string, ref = 's1') => ({
+        ref,
+        source,
+        sourceRef,
+        noteId: null,
+      });
+      const ok = draft({
+        signals: [
+          packed('strategy_question:q1', 'strategy_questions'),
+          packed('judge:language:hi:2026-W51', 'quality_judges', 's2'),
+        ],
+      });
+      const c = ctx({
+        packedRefs: new Set([
+          'strategy_question:q1',
+          'judge:language:hi:2026-W51',
+        ]),
+      });
+      expect(settings.evidenceMinPersonNotes).toBe(0);
+      expect(gateDrafts([ok], c).dropped).toEqual([]);
+      const invented = draft({
+        signals: [
+          packed('strategy_question:q1', 'strategy_questions'),
+          packed('strategy_question:q-not-packed', 'strategy_questions', 's2'),
+        ],
+      });
+      expect(gateDrafts([invented], c).dropped[0].reason).toMatch(
+        /no tool returned/,
+      );
     });
 
     it('drops invented citations: a note, a sourceRef or a person not in the run', () => {

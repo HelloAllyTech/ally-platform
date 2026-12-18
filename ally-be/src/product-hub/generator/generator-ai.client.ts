@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { PackedSignal } from './signal-connectors';
 import axios, { AxiosError } from 'axios';
 import { AppConfigService } from 'src/config/config.service';
 import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
@@ -33,6 +34,8 @@ export interface GenerationRunRequest {
     body: string;
     createdAt: string;
   }[];
+  /** Piece 7 (12-18): signals from every other source, in one shape. */
+  signals?: PackedSignal[];
   feedback: {
     decisionId: string;
     origin: string;

@@ -54,6 +54,8 @@ export interface GenerationInputRefs {
   people?: number[];
   open?: { title: string }[];
   rejected?: { title: string; sources: string[] }[];
+  /** Piece 7: the sourceRefs of the signals packed for this run (a draft may cite only these). */
+  signals?: string[];
 }
 
 /** One of a generated draft's questions, with who holds it and what came back. */

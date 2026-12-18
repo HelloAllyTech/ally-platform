@@ -29,6 +29,12 @@ import {
   type StrategyLinkPort,
 } from '../interview/strategy-link.service';
 import { NotesService } from '../notes/notes.service';
+import {
+  HUB_SIGNAL_CONNECTORS,
+  PackedSignal,
+  SignalConnector,
+  cleanSignal,
+} from './signal-connectors';
 import type { GeneratedDraftDecisionPort } from '../owner-decisions/owner-decisions.hook';
 import {
   OWNER_DECISION_STORE,
@@ -174,6 +180,10 @@ export class HubGeneratorService
     @Optional() @Inject(GENERATOR_WEB) private readonly web?: GeneratorWebPort,
     /** 12-17: Settings › Models (absent in older specs: ally-ai's own models). */
     @Optional() private readonly models?: HubModelsService,
+    /** Piece 7 (12-18): one connector per source other than notes. */
+    @Optional()
+    @Inject(HUB_SIGNAL_CONNECTORS)
+    private readonly connectors: SignalConnector[] = [],
   ) {}
 
   onModuleInit(): void {
@@ -334,7 +344,7 @@ export class HubGeneratorService
     const packed = await this.pack(s);
     const sources = enabledSources(s);
     const toolSources = sources.filter((k) => SOURCE_TOOL[k]);
-    if (!packed.notes.length && !toolSources.length)
+    if (!packed.notes.length && !packed.signals.length && !toolSources.length)
       return skip('nothing_to_read');
 
     const run = await this.store.insertRun({
@@ -349,6 +359,8 @@ export class HubGeneratorService
           .length,
         roadmapIdeas: packed.notes.filter((n) => n.source === 'roadmap_ideas')
           .length,
+        signals: packed.signals.length,
+        ...packed.signalCounts,
         feedback: packed.feedback.length,
         opportunities: packed.opportunities.length,
         people: packed.people.length,
@@ -385,6 +397,7 @@ export class HubGeneratorService
           .filter((name) => GENERATOR_TOOL_DEFS[name])
           .map((name) => ({ name, ...GENERATOR_TOOL_DEFS[name] })),
         notes: packed.notes,
+        signals: packed.signals,
         feedback: packed.feedback,
         opportunities: packed.opportunities,
         people: packed.people,
@@ -459,6 +472,7 @@ export class HubGeneratorService
           createdAt: new Date(i.createdAt).toISOString(),
         });
       }
+    const { signals, signalCounts } = await this.packSignals(s, now);
     const feedback = (
       await this.decisions.rejectionFeedbackSince(
         new Date(now - L.FEEDBACK_LOOKBACK_DAYS * day),
@@ -477,6 +491,7 @@ export class HubGeneratorService
     // Note authors and Opportunity leaders/creators may be asked too: listed by name only.
     const extraIds = [
       ...notes.map((n) => n.authorUserId),
+      ...signals.map((x) => x.authorUserId ?? null),
       ...opportunities.flatMap((o) => [o.leaderUserId, ...o.workerUserIds]),
     ].filter(
       (id): id is number => !!id && !experts.some((p) => p.userId === id),
@@ -523,8 +538,51 @@ export class HubGeneratorService
         title: r.title,
         sources: rejectedSources.get(r.id) ?? [],
       })),
+      signals: signals.map((x) => x.sourceRef),
     };
-    return { notes, feedback, opportunities, people, goals, refs };
+    return {
+      notes,
+      signals,
+      signalCounts,
+      feedback,
+      opportunities,
+      people,
+      goals,
+      refs,
+    };
+  }
+
+  /**
+   * Piece 7: each switched-on source's connector, newest first and capped per source. A source
+   * that fails is left out of this run and logged; the others still go.
+   */
+  private async packSignals(s: HubAgentSettings, now: number) {
+    const since = new Date(now - L.SIGNALS_LOOKBACK_DAYS * day);
+    const signals: PackedSignal[] = [];
+    const signalCounts: Record<string, number> = {};
+    const seen = new Set<string>();
+    for (const c of this.connectors) {
+      if (!s.sources[c.source]) continue;
+      let got: PackedSignal[] = [];
+      try {
+        got = await c.read(since, L.SIGNALS_PER_SOURCE);
+      } catch (e) {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] source ${c.source} left out of this run: ${(e as Error)?.message}`,
+        );
+        continue;
+      }
+      let n = 0;
+      for (const raw of got.slice(0, L.SIGNALS_PER_SOURCE)) {
+        const x = cleanSignal(raw, c.source);
+        if (!x || seen.has(x.sourceRef)) continue;
+        seen.add(x.sourceRef);
+        signals.push(x);
+        n++;
+      }
+      signalCounts[`signals_${c.source}`] = n;
+    }
+    return { signals, signalCounts };
   }
 
   // ── Gateway ────────────────────────────────────────────────────────────────
@@ -734,6 +792,7 @@ export class HubGeneratorService
       opportunityCodes: new Set(refs.opportunityCodes ?? []),
       people: new Set(refs.people ?? []),
       seenRefs: new Set(run.seenRefs ?? []),
+      packedRefs: new Set(refs.signals ?? []),
       open: refs.open ?? [],
       rejected: (refs.rejected ?? []).map((r) => ({
         title: r.title,

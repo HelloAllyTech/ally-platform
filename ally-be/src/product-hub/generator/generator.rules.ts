@@ -223,6 +223,8 @@ export interface GateContext {
   people: Set<number>;
   /** Source refs a gateway tool returned in this run. */
   seenRefs: Set<string>;
+  /** Piece 7: source refs of the signals packed into this run's inputs. */
+  packedRefs?: Set<string>;
   open: { title: string }[];
   rejected: { title: string; sources: Set<string> }[];
 }
@@ -424,7 +426,7 @@ function signalProblem(s: GateSignal, ctx: GateContext): string | null {
         ? null
         : 'an Opportunity that was not in the run';
     default:
-      return ctx.seenRefs.has(s.sourceRef)
+      return ctx.seenRefs.has(s.sourceRef) || ctx.packedRefs?.has(s.sourceRef)
         ? null
         : `a ${s.source} signal no tool returned in this run`;
   }

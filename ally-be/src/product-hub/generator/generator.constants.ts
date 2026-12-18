@@ -47,6 +47,20 @@ export const HUB_AGENT_SOURCES = [
    * testing the agent on real asks). Off unless switched on; never copied into notes.
    */
   'roadmap_ideas',
+  // Piece 7 (owner, 12-18): every source can start a theme. Each is packed by ally-be as signals
+  // in one shape (`PackedSignal`, signal-connectors.ts), on by default so we learn which help.
+  /** Open Strategy questions: where the company is unsure. */
+  'strategy_questions',
+  /** What shipped: product updates and Builder outcomes. */
+  'shipped',
+  /** Answers to generated drafts' questions, and Hub interview answers. */
+  'draft_answers',
+  /** Questions Ally staff ask the Hub. */
+  'hub_questions',
+  /** Quality judges (language, drift, debrief quality, latency): aggregates only. */
+  'quality_judges',
+  /** Usage by partner organisation: counts only. */
+  'org_usage',
 ] as const;
 
 export type HubAgentSource = (typeof HUB_AGENT_SOURCES)[number];
@@ -123,6 +137,13 @@ export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   issue_reports: GENERATOR_TOOLS.ISSUE_REPORTS,
   web: GENERATOR_TOOLS.WEB_SEARCH,
   roadmap_ideas: null,
+  // Piece 7: packed as signals at the run's start, never read through a tool.
+  strategy_questions: null,
+  shipped: null,
+  draft_answers: null,
+  hub_questions: null,
+  quality_judges: null,
+  org_usage: null,
 };
 
 /** Each tool's sourceRef prefix (`<prefix>:<id>`), which the gate checks a signal against. */
@@ -137,12 +158,18 @@ export const SOURCE_REF_PREFIX = {
   issue_reports: 'issue_report',
   pm_agent: 'pm_finding',
   web: 'web',
+  strategy_questions: 'strategy_question',
+  shipped: 'shipped',
+  draft_answers: 'draft_answer',
+  hub_questions: 'hub_question',
+  quality_judges: 'judge',
+  org_usage: 'org_usage',
 } as const;
 
 /**
  * The owner's defaults (2026-12-15). Off until the owner has tested it; weekly, Monday morning
  * IST; N = 5; at most 5 drafts waiting; $30 a month, a run's cap = monthly ÷ 4; evidence bar 2
- * signals with at least 1 person's note; exploration 1 in 5; 7 days before unanswered questions go
+ * signals (12-18: no note required); exploration 1 in 5; 7 days before unanswered questions go
  * to the product owner; every source on.
  */
 export const HUB_AGENT_DEFAULTS = {
@@ -155,7 +182,8 @@ export const HUB_AGENT_DEFAULTS = {
   queueMax: 5,
   monthlyUsd: 30,
   evidenceMinSignals: 2,
-  evidenceMinPersonNotes: 1,
+  /** 12-18 (owner): a theme needs no note; every source can start one (piece 7). */
+  evidenceMinPersonNotes: 0,
   /** One draft in this many may be exploration (0 = none). */
   explorationOneIn: 5,
   questionDays: 7,
@@ -167,6 +195,12 @@ export const HUB_AGENT_DEFAULTS = {
     issue_reports: true,
     web: true,
     roadmap_ideas: false,
+    strategy_questions: true,
+    shipped: true,
+    draft_answers: true,
+    hub_questions: true,
+    quality_judges: true,
+    org_usage: true,
   } as Record<HubAgentSource, boolean>,
 };
 export type HubAgentSettings = typeof HUB_AGENT_DEFAULTS;
@@ -208,6 +242,10 @@ export const GENERATOR_LIMITS = {
   PEOPLE_MAX: 200,
   GOALS_MAX: 80,
   NOTE_BODY_MAX: 4000,
+  /** Piece 7: signals one source packs per run, newest first, and how far back it looks. */
+  SIGNALS_PER_SOURCE: 60,
+  SIGNALS_LOOKBACK_DAYS: 56,
+  SIGNAL_OBSERVED_MAX: 600,
   /** A run that never called submit_drafts is failed after this. */
   RUN_STALE_MS: 3 * 60 * 60_000,
   /** A run may renew its 15-minute token for this long from its start. */
