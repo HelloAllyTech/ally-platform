@@ -195,7 +195,7 @@ function listProblems(
   lists.forEach((list, i) =>
     (list.fields ?? []).forEach((f, j) => {
       if (f.type !== ListFieldType.RELATION) return;
-      const key = relationTarget(f);
+      const key = relationTarget({ options: f.options ?? {} } as never);
       if (!key || key === 'contact') return;
       if (!columns.has(key)) {
         problems.push({
@@ -313,8 +313,10 @@ export function validatePart(
           message: `A rule part holds 1 to ${SHELF_PART_LIMITS.rules} rules.`,
         });
       }
-      const columns = new Map(
-        [...(ctx.columns ?? new Map())].map(([k, v]) => [k, new Set(v)]),
+      const columns = new Map<string, Set<string>>(
+        [...(ctx.columns ?? new Map<string, ReadonlySet<string>>())].map(
+          ([k, v]) => [k, new Set(v)],
+        ),
       );
       rules.forEach((r, i) =>
         out.push(...ruleProblems(r, `rules[${i}]`, ctx, columns)),

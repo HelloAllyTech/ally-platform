@@ -473,6 +473,42 @@ export class ListOwnerService {
   }
 
   /**
+   * MESH5: lists from a shelf part, installed as a ready-made list is: in the caller's transaction,
+   * refusing a key already there (the shelf's card resolves clashes before this), with no entries,
+   * Look up as the part says and Add and Change at Never. Returns the keys written.
+   */
+  async installShelfLists(
+    m: EntityManager,
+    chatbot: Pick<Chatbot, 'id'> & Partial<Pick<Chatbot, 'safetyPack'>>,
+    lists: ReadyMadeList[],
+  ): Promise<string[]> {
+    for (const list of lists) {
+      if (await loadList(m, chatbot.id, list.key)) {
+        throw refuse.invalidValue(
+          'key',
+          list.name,
+          "there's already a list with this name",
+        );
+      }
+    }
+    await this.createLists(m, chatbot.id, lists, {
+      health: HEALTH_PACKS.has(chatbot.safetyPack ?? ''),
+    });
+    await this.writeAbilities(
+      m,
+      chatbot.id,
+      Object.fromEntries(
+        lists.flatMap((list) => [
+          [listToolName('find', list.key), list.agent_read ? 'do_it' : 'never'],
+          [listToolName('create', list.key), 'never'],
+          [listToolName('update', list.key), 'never'],
+        ]),
+      ),
+    );
+    return lists.map((l) => l.key);
+  }
+
+  /**
    * Creates lists from their catalogue definitions, with their rules, in the caller's transaction
    * (ready-made install, and T1's templates). Doesn't check for a list already there, and writes no
    * switches: the caller does both.

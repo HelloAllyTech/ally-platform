@@ -64,6 +64,10 @@ describe('the server decides (MESH3-FX D)', () => {
         wallet: false,
         router: false,
         copilotModels: false,
+        shelf: false,
+        helpers: false,
+        designer: false,
+        wisdom: false,
       });
     } finally {
       process.env = before;

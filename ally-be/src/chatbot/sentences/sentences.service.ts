@@ -29,7 +29,7 @@ export type SaveResult =
 const KEY = /^[a-z0-9_]{1,64}$/;
 
 /** A hard rule is one code can enforce: a limit, a reply check, or a then that code runs. */
-const isHard = (def: SentenceDef) =>
+export const isHard = (def: SentenceDef) =>
   !!def.check ||
   (def.then ?? []).some((t) =>
     [

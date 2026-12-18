@@ -63,7 +63,9 @@ const needsClinician = (templates: UseCaseTemplate[]) =>
 
 /** The list a relation column points at, or '' (contacts and other columns). */
 const pointsAt = (f: ReadyMadeList['fields'][number]) =>
-  f.type === ListFieldType.RELATION && f.options ? relationTarget(f) : '';
+  f.type === ListFieldType.RELATION && f.options
+    ? relationTarget({ options: f.options } as never)
+    : '';
 
 const builtIns = () => TEMPLATES.filter((t) => !NOT_ON_SHELF.has(t.id));
 

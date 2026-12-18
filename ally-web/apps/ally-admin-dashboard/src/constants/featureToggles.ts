@@ -44,6 +44,8 @@ export const FeatureToggleKey = {
   MANAGE_LLM_MODEL_CATALOG: "manage_llm_model_catalog",
   // Ally admin → Models and → Costs (CR1): dollars, for Ally super admins only. Mirrors ally-be.
   MANAGE_COSTS: "manage_costs",
+  // MESH5: sign off shelf parts from safety-pack templates. Nobody by default. Mirrors ally-be.
+  SHELF_CLINICAL_SIGNOFF: "shelf_clinical_signoff",
   AI_TASKS: "ai_tasks",
   MANAGE_GUARDRAILS: "manage_guardrails",
   MANAGE_TOOLTIPS: "manage_tooltips",

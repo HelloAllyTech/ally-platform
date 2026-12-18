@@ -147,6 +147,14 @@ export class BotDraftDto {
   @IsObject()
   recipe?: Record<string, unknown>;
 
+  /**
+   * MESH5: shelf parts waiting for Publish. Written only by the shelf's add path (as the server),
+   * after `validatePart`; `editField` refuses it from anyone else.
+   */
+  @IsOptional()
+  @IsArray()
+  pendingParts?: Record<string, unknown>[];
+
   @ValidateNested()
   @Type(() => BotPageBrandingDto)
   branding!: BotPageBrandingDto;

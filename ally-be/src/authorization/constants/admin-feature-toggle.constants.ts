@@ -107,6 +107,9 @@ export enum FeatureToggleKey {
   // Agents v2 CR1: Ally admin → Models (prices), Costs, Plans, and each user's Tokens and Plan.
   // Dollars live behind this key only; customers and owners never see them.
   MANAGE_COSTS = 'manage_costs',
+  // MESH5 decision 2: sign off shelf parts from a safety-pack template ("Clinician reviewed").
+  // Nobody holds it until Shehbaz names someone; such parts stay "Awaiting review".
+  SHELF_CLINICAL_SIGNOFF = 'shelf_clinical_signoff',
   MANAGE_GUARDRAILS = 'manage_guardrails',
   MANAGE_TOOLTIPS = 'manage_tooltips',
   SETTINGS = 'settings',
@@ -428,6 +431,19 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
       'Models and prices, what each good bot costs Ally, plans and seats, and custom logins\u2019 token allowances.',
     legacyGrants: SDA_ONLY,
     // Ally's own books: every organisation's assistants at once.
+    platformOnly: true,
+  },
+  {
+    key: FeatureToggleKey.SHELF_CLINICAL_SIGNOFF,
+    label: 'Clinical sign-off for shelf parts',
+    description:
+      'Sign off Ally shelf parts from mental health and other safety-pack templates, so builders can use them. Your name and the date are shown as \u201cClinician reviewed\u201d.',
+    // Nobody has it by default (MESH5 decision 2): granted by name only.
+    legacyGrants: {
+      superAdmin: false,
+      superDuperAdmin: false,
+      multiTenantAdmin: false,
+    },
     platformOnly: true,
   },
   {

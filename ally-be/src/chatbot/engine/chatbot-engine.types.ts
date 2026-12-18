@@ -122,6 +122,10 @@ export interface ChatTurn {
    */
   exactAnswers?: ExactAnswer[];
   /**
+   * MESH5: rules waiting for Publish (shelf parts), read beside the live ones in a test only.
+   */
+  previewRules?: import('../sentences/sentence.types').Sentence[];
+  /**
    * The conversation this message belongs to: the Agents v2 checkpointer's thread id. The channel's
    * own conversation id (WhatsApp), or Preview's `preview-…` thread.
    */
