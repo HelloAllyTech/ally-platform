@@ -458,6 +458,58 @@ def test_putting_back_keeps_a_file_only_reformatted(store, tmp_path, monkeypatch
     assert "put back your change in cases.py" in sent[-1][1]
 
 
+def test_lab_files_changed_outside_the_roleplay_are_put_back(
+    store, tmp_path, monkeypatch
+):
+    """D4 reformatted the Lab's own devtools/builder.py and left a scratch
+    script: the Lab file goes back as it started, the script once idle."""
+    sent, aborted = store
+    service = tmp_path / "service"
+    (service / "app" / "core").mkdir(parents=True)
+    (service / "app" / "core" / "lab.py").write_text("X = 1\n")
+    copy = tmp_path / "b1"
+    app = builds.workspace.make(service, copy)
+    start = tmp_path / "b1.start.json"
+    builds.workspace.record(app, start)
+    package = app / "app" / "roleplays" / "rohan"
+    package.mkdir(parents=True)
+    (package / "mind.py").write_text("A = 1\n")
+    (app / "app" / "core" / "lab.py").write_text("X = 2\n")
+    (app / "fix_lines.py").write_text("print('tidy')\n")
+    monkeypatch.setattr(builds.builder, "APP_DIR", service)
+    monkeypatch.setattr(builds, "_app_dir", lambda build: app)
+    monkeypatch.setattr(builds, "_package_dir", lambda build, found: package)
+    monkeypatch.setattr(
+        builds, "roleplay_of", lambda build: {"code": "LAB-014", "package": "rohan"}
+    )
+    _worked(monkeypatch, 10, busy=True)
+    monkeypatch.setattr(
+        builds, "roleplay_of", lambda build: {"code": "LAB-014", "package": "rohan"}
+    )
+    build = _build(start=str(start))
+    assert builds.look_after(build) == "outside"
+    assert (app / "app" / "core" / "lab.py").read_text() == "X = 1\n"
+    assert "put back app/core/lab.py" in sent[-1][1]
+    # A scratch script stays while the agent works, and goes once it is idle.
+    assert (app / "fix_lines.py").exists()
+    (package / "mind.py").write_text("A = 2\n")  # its own files are its own
+    _worked(monkeypatch, 10, busy=False)
+    monkeypatch.setattr(
+        builds, "roleplay_of", lambda build: {"code": "LAB-014", "package": "rohan"}
+    )
+    builds.look_after(builds.get("b1"))
+    assert not (app / "fix_lines.py").exists()
+    assert (package / "mind.py").read_text() == "A = 2\n"
+    assert len(sent) == 1
+
+
+def test_the_finish_names_the_full_final_run(store, monkeypatch):
+    sent, aborted = store
+    _worked(monkeypatch, 41)
+    builds.look_after(_build(code="LAB-014"))
+    assert "case_rounds LAB-014 --all" in sent[0][1].replace("\\\n", "")
+
+
 def test_work_minutes_count_the_agents_replies_only():
     messages = [
         {"info": {"role": "assistant", "time": {"created": 0, "completed": 600000}}},

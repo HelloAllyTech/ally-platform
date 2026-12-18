@@ -148,15 +148,22 @@ def allowed(package: str) -> tuple:
     )
 
 
-def scope_problems(changed: Sequence[str], package: str) -> List[str]:
-    """Changed paths outside the roleplay's own files."""
+def outside(changed: Sequence[str], package: str) -> List[str]:
+    """The changed paths that are not the roleplay's own files."""
     keep = allowed(package)
     return sorted(
-        f"changed outside the roleplay: {path}"
+        path
         for path in changed
         if "__pycache__" not in path
         and not any(path == k or (k.endswith("/") and path.startswith(k)) for k in keep)
     )
+
+
+def scope_problems(changed: Sequence[str], package: str) -> List[str]:
+    """Changed paths outside the roleplay's own files."""
+    return [
+        f"changed outside the roleplay: {path}" for path in outside(changed, package)
+    ]
 
 
 def registry_problems(diff: str) -> List[str]:

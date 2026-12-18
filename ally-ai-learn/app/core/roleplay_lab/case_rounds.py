@@ -297,6 +297,9 @@ async def _cli(args: argparse.Namespace) -> int:
         how, chosen = "some", [c for c in cases if c.id in args.case]
     else:
         how, chosen = plan(cases, previous, current)
+        if args.all and how == "some":
+            # The final run: every case on this code, so the results are for it.
+            how, chosen = "full", list(cases)
     if how == "none":
         print(
             f"Every case passes on this code ({len(cases)} cases); nothing to run. "
@@ -356,6 +359,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("roleplay", help="its code (LAB-009) or id (vikram-few-words)")
     parser.add_argument(
         "--case", action="append", help="run this case only (repeat); saved"
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="run every case (unless all already pass on this code): the final run",
     )
     parser.add_argument("--judge-model", default=runner.JUDGE_MODEL)
     parser.add_argument("--concurrent", type=int, default=runner.CONCURRENT)

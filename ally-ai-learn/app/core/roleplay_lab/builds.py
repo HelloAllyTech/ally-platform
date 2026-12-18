@@ -34,6 +34,7 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -130,6 +131,8 @@ Write the roleplay so its tests can pass:
 What the final check needs: do these while you write, not at the end, where
 each one found late costs a full re-test:
 - JOURNAL.md in the package, with its first revision (as in priya_exam_anxiety).
+  Check it as soon as it is written: `poetry run pytest -q --no-cov
+  tests/unit/ingredients/test_journal.py`.
 - portrait.webp (scripts/make_portrait.py).
 - Its own default voice, which no other roleplay uses.
 - A "Facts that never change" part in the persona, with at least four facts.
@@ -731,9 +734,10 @@ RESUME_WINDOW_S = 6 * 60 * 60
 WRAP_MESSAGE = """Time to finish: you have worked {minutes} minutes on this \
 build.{note} Change nothing more: the Lab puts back any change from now on, \
 except layout (`make fix`, splitting a long string into adjacent ones). Run \
-every case once, then the final check, and write {person} a short report in \
-plain words: what passes, and for each case that still fails, its pass count and \
-the one change to the character you recommend."""
+every case once (`poetry run python -m app.core.roleplay_lab.case_rounds {code} \
+--all --concurrent {concurrent}`), then the final check, and write {person} a \
+short report in plain words: what passes, and for each case that still fails, \
+its pass count and the one change to the character you recommend."""
 STOP_MESSAGE = """Stop here and run nothing else: you have worked {minutes} \
 minutes on this build, the most a build may take.{note} Write {person} a short \
 report in plain words: what passes, and for each case that still fails, its \
@@ -840,7 +844,8 @@ has put it back as it was then."""
 HELD_MESSAGE = """The Lab has put back your change in {files}: you were asked \
 to finish, so what the character says and does stays as it was then. Only \
 layout may change (`make fix`, splitting a long string into adjacent ones). \
-Run the cases once, then the final check, and write {person} the report."""
+Run every case once (case_rounds with --all), then the final check, and write \
+{person} the report."""
 #: Said when the agent stops with a roleplay changed since its cases passed.
 RETEST_MESSAGE = """You changed the character after every case passed, so the \
 build is not ready: its tests never saw this version. Run the cases again \
@@ -880,6 +885,9 @@ def _hold(build: Build, state: Dict[str, Any]) -> Optional[str]:
     found = roleplay_of(build)
     if not found:
         return None
+    outside = _put_back_outside(build, found, busy=state["busy"])
+    if outside:
+        return outside
     package = _package_dir(build, found)
     current = build_lock.behaviour_sha(package)
     if _all_pass_on(_results(build, found), current) and current != build.passed_sha:
@@ -919,6 +927,52 @@ def _hold(build: Build, state: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+#: Said when the agent changed the service's own files, outside its roleplay.
+OUTSIDE_MESSAGE = """The Lab has put back {files}: a build changes only its \
+roleplay's own folder, its own unit test and one registry entry. Leave every \
+other file as it is (format only your roleplay's folder) and carry on."""
+
+
+def _put_back_outside(build: Build, found: Dict[str, str], busy: bool) -> Optional[str]:
+    """Put back the service's own files the agent changed outside its roleplay,
+    from this service (the copy started as it, unchanged since): a Lab file
+    edited by a build would fail its check and could change how cases run.
+    Files it added outside (scratch scripts) are removed once it is idle."""
+    if not build.start or not Path(build.start).exists():
+        return None
+    start = workspace.load(Path(build.start))
+    before: Dict[str, str] = dict(start.get("files") or {})
+    changed = {c["path"]: c["status"] for c in files(build)}
+    app = _app_dir(build)
+    restored = []
+    for name in builder.outside(list(changed), found["package"]):
+        relative = Path(name).relative_to(workspace.APP_FOLDER)
+        here = app / relative
+        if changed[name] == "A":
+            if not busy and here.is_file():
+                here.unlink()
+            continue
+        source = builder.APP_DIR / relative
+        if not source.is_file() or workspace._hash(source) != before.get(name):
+            continue  # this service moved on since: nothing safe to put back
+        here.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, here)
+        restored.append(relative.as_posix())
+    if not restored:
+        return None
+    logger.warning(
+        "[ROLEPLAY_LAB] build %s: put back %s outside its roleplay",
+        build.id,
+        ", ".join(restored),
+    )
+    _prompt(
+        build,
+        OUTSIDE_MESSAGE.format(files=", ".join(restored)),
+        _person(build),
+    )
+    return "outside"
+
+
 def _hold_at_finish(build: Build) -> str:
     """When the agent is asked to finish: go back to the version that passed
     every case if it changed since, and hold the roleplay as it is from now
@@ -956,7 +1010,13 @@ def _time_budget(build: Build, state: Dict[str, Any]) -> Optional[str]:
     _update(build)
     _prompt(
         build,
-        text.format(minutes=int(minutes), person=_person(build), note=note),
+        text.format(
+            minutes=int(minutes),
+            person=_person(build),
+            note=note,
+            code=build.code or "",
+            concurrent=settings.ROLEPLAY_LAB_BUILD_CASE_CONCURRENT,
+        ),
         _person(build),
     )
     logger.warning(
