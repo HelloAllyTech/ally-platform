@@ -28,6 +28,7 @@ from langsmith.run_helpers import tracing_context
 from app.core.llm import openrouter_key
 from app.core.product_hub.generator import memory as mem
 from app.core.product_hub.generator.agent import build_hub_agent
+from app.core.product_hub.generator.reviewer import build_reviewer_graph
 from app.core.product_hub.generator.runtime import Embedder, HubRun, build_run
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
 from app.core.product_hub.generator.signals import (
@@ -97,6 +98,38 @@ def render_inputs(
         "This week's run. Follow your steps; the signals themselves are with the "
         "grouping subagent.\n\n" + json.dumps(body, ensure_ascii=False)
     )
+
+
+async def review_the_rest(
+    run: HubRun, state: Dict[str, Any], memory_themes: Dict[str, Dict[str, Any]]
+) -> Dict[str, Any]:
+    """Reviews every draft the agent left without a verdict (12-18: on prod it named
+    only some drafts to the reviewer, and the rest were dropped "not reviewed"). Code
+    owns the bookkeeping; the reviewer still judges each one."""
+    drafts = state.get("drafts") or {}
+    verdicts = dict(state.get("verdicts") or {})
+    missing = [k for k in drafts if k not in verdicts]
+    if not missing:
+        return state
+    graph = build_reviewer_graph(run, memory_themes)
+    try:
+        out = await graph.ainvoke(
+            {
+                "messages": [HumanMessage(content="Review " + ", ".join(missing))],
+                "drafts": drafts,
+                "themes": state.get("themes") or {},
+                "verdicts": verdicts,
+            }
+        )
+    except Exception as e:  # noqa: BLE001 - the unreviewed stay "not reviewed"
+        logger.error(
+            "product hub generator %s review of the rest failed: %s",
+            run.request.run_id,
+            type(e).__name__,
+        )
+        return state
+    verdicts.update(out.get("verdicts") or {})
+    return {**state, "verdicts": verdicts}
 
 
 async def run_generator(
@@ -185,6 +218,8 @@ async def run_generator(
                 error = f"{type(e).__name__}: {e}"[:500]
                 state = dict((await agent.aget_state(config)).values or {})
                 status = "failed"
+            if not run.stopped_for_budget:
+                state = await review_the_rest(run, state, memory_themes)
             if run.stopped_for_budget and status == "finished":
                 status = "budget_spent"
         payload, kept = assemble(run, state, note=note or error)

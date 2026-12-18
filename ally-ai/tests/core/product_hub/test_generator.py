@@ -126,6 +126,20 @@ async def test_planted_week_themes_many_to_many_and_no_single_note_drafts(usage)
 
 
 @pytest.mark.asyncio
+async def test_drafts_the_agent_left_unreviewed_are_reviewed_in_code(usage):
+    # 12-18, prod: the agent named only some drafts to the reviewer; the rest were
+    # dropped "not reviewed". Code now reviews whatever has no verdict.
+    store = InMemoryStore()
+    model = RuleModel(review_first_only=True)
+    result, gw, _ = await run_week(store, week(), model)
+    assert result["status"] == "finished", result
+    p = submitted(gw)
+    assert {d.theme_key for d in p.drafts} == {"offline", "supervise"}, p.report
+    assert not [d for d in p.report.dropped if d.reason.startswith("not reviewed")]
+    assert all(d.reviewer for d in p.drafts)
+
+
+@pytest.mark.asyncio
 async def test_no_duplicate_drop_on_cosine_when_the_decision_check_is_out(
     usage, monkeypatch
 ):
