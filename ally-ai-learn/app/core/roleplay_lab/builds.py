@@ -172,6 +172,10 @@ and do not ask {person} about them.
   feeling starts at least two kind turns below the first secret, and the
   character's words give it no orders ("MUST agree", "must mention the money"):
   the pre-check fails on either.
+- What the character hides goes only in each secret's deflection, which leaves
+  its prompt when the secret opens. Its story (persona.md) and speaking rules
+  say who it is, never "stay vague" or "steer back to tips": those stay in its
+  prompt after the secret opens, and it keeps hiding from a good listener.
 - Never loosen, invert or drop the good listener, fixer or rusher cases. Any other
   case's expectation changes only when it asks for what the brief or these design
   rules say should not happen (then say which line of the brief or which rule),

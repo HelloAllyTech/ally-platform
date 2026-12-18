@@ -36,6 +36,10 @@ _ORDERED = re.compile(
     r"mention|volunteer|tell|reveal|admit|open up)\b",
     re.I,
 )
+#: Quoted words: what someone else says (a poor counselor's line, given as an
+#: example of what makes the character pull back), not an order to it. A single
+#: quote counts only outside a word, so "don't ... it's" is not a quote.
+_QUOTED = re.compile(r"\"[^\"\n]*\"|“[^”\n]*”|‘[^’\n]*’|(?<!\w)'[^'\n]+'(?!\w)")
 #: Package files that are not the character's words.
 _NOT_WORDS = {"cases.py", "__init__.py"} | set(kit.NOT_BEHAVIOUR)
 
@@ -104,7 +108,8 @@ def order_problems(package: Path) -> List[str]:
         ):
             continue
         for line, text in _texts(path):
-            match = _SHOUTED.search(text) or _ORDERED.search(text)
+            said = _QUOTED.sub("", text)
+            match = _SHOUTED.search(said) or _ORDERED.search(said)
             if match is None:
                 continue
             found.append(

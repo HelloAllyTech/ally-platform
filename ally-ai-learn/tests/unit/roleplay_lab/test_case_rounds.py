@@ -320,3 +320,38 @@ def test_a_contrast_result_keeps_its_trail_and_the_summary_prints_it():
     assert found[0]["trail"]["landings"] == {"closed_or_rushed": {"curious_open": 3}}
     text = case_rounds.describe([_case("F", player="fixer")], found)
     assert "closed_or_rushed: curious_open 3" in text
+
+
+def test_a_listener_whose_mind_opened_but_who_never_said_it_is_told_so():
+    """D10: Rohan's mind opened the money secret by turn 3 in every failing
+    call; his story file still told him to stay vague and ask for tips."""
+    steps = [
+        {
+            "turn": 3,
+            "meant": "validating",
+            "landed": "validating",
+            "change": 0.12,
+            "level": 0.51,
+            "opened": ["He lost 6 lakh in trading"],
+        },
+    ]
+
+    async def listener(roleplay_cls, case, **kw):
+        trail = {"feeling": "trust", "start": 0.15, "first": 0.4, "steps": steps}
+        return case_rounds.TracedResult(["never mentioned the money"], trail=trail)
+
+    cases = [_case("L", player="listener")]
+    found = asyncio.run(
+        case_rounds.run_rounds(
+            None, cases, concurrent=2, play={"played": listener, "scripted": listener}
+        )
+    )
+    trail = found[0]["trail"]
+    assert trail["listener"] is True and trail["openedAnyway"] == 3
+    text = case_rounds.describe(cases, found)
+    assert "his mind opened a secret and he still did not say it" in text
+    assert "deflection" in text and "arjun_laid_off" in text
+    assert "(needs 8)" in text and "(needs 4)" not in text
+    # A fixer's call that opened the secret is the failure itself: no such hint.
+    fixer = dict(trail, listener=False)
+    assert "still did not say it" not in "\n".join(case_rounds.describe_trail(fixer))

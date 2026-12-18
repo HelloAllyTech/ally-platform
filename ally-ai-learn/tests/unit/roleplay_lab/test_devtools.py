@@ -618,6 +618,8 @@ def test_orders_in_a_characters_words_fail(tmp_path):
     (tmp_path / "prompts").mkdir()
     (tmp_path / "prompts" / "actor.md").write_text(
         "You are Rohan.\nIf they suggest a small step, YOU MUST agree.\n"
+        'If told what to do (like "you must tell your wife tonight"), you pull '
+        "back; 'you MUST stop trading' too. You don't argue, it's late.\n"
     )
     (tmp_path / "mind.py").write_text(
         '"""Rohan MUST be in a docstring, which is not his words."""\n'

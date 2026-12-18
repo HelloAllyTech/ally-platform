@@ -187,12 +187,15 @@ def trails(results: Sequence[runner.RunResult]) -> Dict[str, Any]:
             key = step["landed"] or "unread"
             row[key] = row.get(key, 0) + 1
     first = traced[0].trail
+    failing = [r.trail["steps"] for r in traced if not r.passed]
     return {
         "feeling": first["feeling"],
         "start": first["start"],
         "first": first["first"],
         "landings": landings,
-        "failing": [r.trail["steps"] for r in traced if not r.passed][:TRAILS_KEPT],
+        "failing": failing[:TRAILS_KEPT],
+        # Failing calls in which the mind opened a secret all the same.
+        "openedAnyway": sum(any(s.get("opened") for s in f) for f in failing),
     }
 
 
@@ -201,6 +204,20 @@ TRAIL_ADVICE = (
     "(EFFECTS in mind.py) or how the mind reads a move (its prompt), where the "
     "trail shows the line crossed; not where {feeling} starts or where a secret "
     "opens, which moves it for every counselor."
+)
+
+
+#: Said when a good listener's call fails though the mind opened the secret.
+SILENT_ADVICE = (
+    "In {n} of these failing calls his mind opened a secret and he still did "
+    "not say it: the numbers are right, his words are not. Whatever stays in "
+    "his prompt after a secret opens (persona.md, prompts/actor.md, the "
+    "low-trust lines of describe_feelings) must not tell him to hide, stay "
+    "vague or steer back to what he asked for: that belongs only in the "
+    "secret's deflection, which leaves his prompt when the secret opens. Then "
+    "let the secret's content say how he lets it out when given room, as "
+    'app/roleplays/arjun_laid_off/mind.py does ("If the counselor gently asks '
+    'what makes it hard to tell her, you try to say why"), never as an order.'
 )
 
 
@@ -226,7 +243,10 @@ def describe_trail(trail: Dict[str, Any]) -> List[str]:
                 f"       t{s['turn']} meant {s['meant']}, landed {s['landed']} "
                 f"{s['change']:+.2f} → {s['level']:.2f}{opened}"
             )
-    lines.append("     " + TRAIL_ADVICE.format(feeling=feeling))
+    if trail.get("listener") and trail.get("openedAnyway"):
+        lines.append("     " + SILENT_ADVICE.format(n=trail["openedAnyway"]))
+    else:
+        lines.append("     " + TRAIL_ADVICE.format(feeling=feeling))
     return lines
 
 
@@ -317,6 +337,7 @@ async def run_rounds(
         if contrast(case):
             trail = trails(done[case.id])
             if trail:
+                trail["listener"] = case.player == GOOD_PLAYER
                 entry["trail"] = trail
         found.append(entry)
     return found
@@ -527,6 +548,13 @@ def on_this_version(result: Dict[str, Any], played: str) -> bool:
 
 def describe(cases: Sequence[Case], results: Sequence[Dict[str, Any]]) -> str:
     text = runner.describe(cases, results)
+    for r in results:  # the case runner prints a case's own bar
+        case = next((c for c in cases if c.id == r["id"]), None)
+        if case is not None and r.get("needed") not in (None, case.needed):
+            text = text.replace(
+                f"{r['id']} {r['passes']}/{r['runs']} (needs {case.needed})",
+                f"{r['id']} {r['passes']}/{r['runs']} (needs {r['needed']})",
+            )
     for r in results:
         if not r.get("passed") and r.get("trail"):
             text += f"\n{r['id']}:\n" + "\n".join(describe_trail(r["trail"]))
