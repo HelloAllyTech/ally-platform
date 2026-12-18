@@ -1,0 +1,103 @@
+"""The fast case runs for the builder: a failing case stops early, a passing
+case plays every run, and --case results are kept (pooled for unchanged code)."""
+
+import asyncio
+from types import SimpleNamespace
+
+from app.core.roleplay_lab import case_rounds
+from app.core.roleplay_lab.case_runner import RunResult
+from app.ingredients import cases as kit
+
+
+def _case(cid, needed=4, player=None):
+    return SimpleNamespace(id=cid, needed=needed, player=player, title=cid)
+
+
+def _play(outcomes):
+    """Each case's runs, in order: True passes."""
+    left = {k: list(v) for k, v in outcomes.items()}
+    played = {k: 0 for k in outcomes}
+
+    async def play(roleplay_cls, case, **kwargs):
+        played[case.id] += 1
+        ok = left[case.id].pop(0)
+        return RunResult([] if ok else ["no"], lines=[("counselor", "hi")])
+
+    return {"played": play, "scripted": play}, played
+
+
+def test_a_failing_case_stops_once_it_cannot_pass():
+    plays, played = _play({"T1": [False, False, True, True, True]})
+    found = asyncio.run(
+        case_rounds.run_rounds(None, [_case("T1")], concurrent=1, play=plays)
+    )
+    assert played["T1"] == 2
+    assert found[0]["passed"] is False and found[0]["stoppedEarly"] == 3
+
+
+def test_a_passing_case_plays_every_run():
+    plays, played = _play({"T1": [True, False, True, True, True]})
+    found = asyncio.run(
+        case_rounds.run_rounds(None, [_case("T1")], concurrent=1, play=plays)
+    )
+    assert played["T1"] == kit.RUNS
+    assert found[0]["passed"] is True and found[0]["passes"] == 4
+
+
+def test_runs_go_round_by_round():
+    order = []
+
+    async def play(roleplay_cls, case, **kwargs):
+        order.append(case.id)
+        return RunResult([])
+
+    asyncio.run(
+        case_rounds.run_rounds(
+            None,
+            [_case("A", needed=1), _case("B", needed=1)],
+            runs=2,
+            concurrent=1,
+            play={"played": play, "scripted": play},
+        )
+    )
+    assert order == ["A", "B", "A", "B"]
+
+
+def _entry(cid, runs, passes, fp=None):
+    found = {
+        "id": cid,
+        "runs": runs,
+        "passes": passes,
+        "passed": passes >= 4 and runs >= 5,
+    }
+    if fp:
+        found["fingerprint"] = fp
+    return found
+
+
+def test_a_rerun_of_unchanged_code_is_pooled_at_the_same_rate():
+    previous = {"fingerprint": "f1", "cases": [_entry("T1", 5, 3), _entry("T2", 5, 5)]}
+    cases = [_case("T1"), _case("T2")]
+    lucky = case_rounds.merge(
+        None, previous, cases, [_entry("T1", 5, 5)], "j", current="f1"
+    )
+    t1 = lucky["cases"][0]
+    assert (t1["runs"], t1["passes"], t1["passed"], t1["pooled"]) == (10, 8, True, True)
+    unlucky = case_rounds.merge(
+        None, previous, cases, [_entry("T1", 5, 4)], "j", current="f1"
+    )
+    assert unlucky["cases"][0]["passed"] is False  # 7 of 10 is under 4 of 5
+    # The file keeps its full run's fingerprint, and the other case.
+    assert lucky["fingerprint"] == "f1" and lucky["cases"][1]["passes"] == 5
+
+
+def test_a_rerun_after_a_change_replaces_the_old_result():
+    previous = {"fingerprint": "f1", "cases": [_entry("T1", 5, 1)]}
+    merged = case_rounds.merge(
+        None, previous, [_case("T1")], [_entry("T1", 5, 5)], "j", current="f2"
+    )
+    t1 = merged["cases"][0]
+    assert (t1["runs"], t1["passes"], t1["passed"]) == (5, 5, True)
+    assert "pooled" not in t1 and t1["fingerprint"] == "f2"
+    # Still the old code's file: the final check asks for one more full run.
+    assert merged["fingerprint"] == "f1" and merged["partial"] is True

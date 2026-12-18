@@ -44,7 +44,7 @@ def kind_of(part: Dict[str, Any]) -> Tuple[str, List[str]]:
         command = str(given.get("command") or "")
         if "builder verify" in command:
             return "check", []
-        if "case_runner" in command:
+        if "case_runner" in command or "case_rounds" in command:
             ids = CASE.findall(command)
             return ("retest", ids) if ids else ("cases", [])
         if "precheck" in command:

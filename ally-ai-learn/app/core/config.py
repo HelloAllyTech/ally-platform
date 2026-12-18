@@ -269,6 +269,18 @@ class Settings(BaseSettings):
         "waits until one finishes (0: no limit). Their test calls share the live "
         "roleplays' model key, so production keeps this at 1",
     )
+    ROLEPLAY_LAB_BUILD_WRAP_MIN: int = Field(
+        default=40,
+        ge=0,
+        description="Minutes of an agent's own work on a build after which the "
+        "Lab asks it to finish: one full run, the final check, a report (0: never)",
+    )
+    ROLEPLAY_LAB_BUILD_MAX_MIN: int = Field(
+        default=60,
+        ge=0,
+        description="Minutes of an agent's own work after which the Lab stops it "
+        "and asks for a report of what is left (0: never)",
+    )
     ROLEPLAY_LAB_BUILD_IDLE_STOP_MIN: int = Field(
         default=20,
         ge=0,

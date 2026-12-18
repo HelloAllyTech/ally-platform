@@ -295,3 +295,64 @@ def test_the_builder_decides_the_design_questions_itself():
     assert text.index("How a Lab roleplay is designed") < text.index(
         "When a case keeps failing:"
     )
+
+
+def _worked(monkeypatch, minutes, busy=True):
+    start = 1_000_000
+    messages = [
+        {
+            "info": {
+                "role": "assistant",
+                "time": {"created": start, "completed": start + minutes * 60000},
+            }
+        },
+        # Waiting on the person is not work.
+        {"info": {"role": "user", "time": {"created": start + 10**9}}},
+    ]
+    monkeypatch.setattr(
+        builds, "_peek", lambda build: {"busy": busy, "messages": messages}
+    )
+    monkeypatch.setattr(builds, "roleplay_of", lambda build: None)
+
+
+def test_a_build_is_asked_to_finish_at_40_minutes_of_work(store, monkeypatch):
+    sent, aborted = store
+    build = _build()
+    _worked(monkeypatch, 39)
+    assert builds.look_after(build) != "wrapped"
+    _worked(monkeypatch, 41)
+    assert builds.look_after(builds.get("b1")) == "wrapped"
+    assert aborted == ["b1"] and builds.get("b1").budget == "wrapped"
+    text = sent[0][1]
+    assert "Change nothing more. Run every case once" in text and "ankita" in text
+    assert builds.lab_note(text)["kind"] == "budget"
+    # Asked once only.
+    _worked(monkeypatch, 45)
+    assert builds.look_after(builds.get("b1")) != "wrapped"
+    assert len(sent) == 1
+
+
+def test_a_build_is_stopped_at_60_minutes_of_work(store, monkeypatch):
+    sent, aborted = store
+    build = _build(budget="wrapped")
+    _worked(monkeypatch, 61)
+    assert builds.look_after(build) == "stopped"
+    assert builds.get("b1").budget == "stopped"
+    note = builds.lab_note(sent[0][1])
+    assert note["kind"] == "budget" and "61 minutes" in note["text"]
+    _worked(monkeypatch, 70)
+    assert builds.look_after(builds.get("b1")) != "stopped"
+
+
+def test_work_minutes_count_the_agents_replies_only():
+    messages = [
+        {"info": {"role": "assistant", "time": {"created": 0, "completed": 600000}}},
+        {"info": {"role": "user", "time": {"created": 600000}}},
+        {
+            "info": {
+                "role": "assistant",
+                "time": {"created": 10**9, "completed": 10**9 + 300000},
+            }
+        },
+    ]
+    assert builds.work_minutes(messages) == 15

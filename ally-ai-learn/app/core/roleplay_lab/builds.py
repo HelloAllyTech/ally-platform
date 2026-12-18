@@ -95,10 +95,23 @@ This roleplay's code is {code}, kept for this build alone. Use exactly {code} in
 its manifest and everywhere a code is asked for; never pick another, even if it
 looks free here: other builds are running in their own copies.
 
-Work quickly; they are waiting on you:
-- Run the pre-check and the cases with --concurrent {concurrent}.
-- After a full case run, re-run only the cases that failed, with --case <id> (one
-  --case per failing case), until they pass; then run the full suite once more.
+Work quickly; they are waiting on you. A build should be done in about 45 minutes:
+- Write at most 14 cases of your own (the standard checks are added on top). Cover
+  each focus skill and the contrast (the good listener, the fixer, the rusher);
+  leave out what those already show.
+- Run the pre-check with --concurrent {concurrent}, and the cases with
+  `poetry run python -m app.core.roleplay_lab.case_rounds {code} --concurrent
+  {concurrent}` (not the case runner): a case that can no longer pass stops early,
+  and a --case run saves its results.
+- Run every case once after the first draft. Then fix, and re-run only the cases
+  that failed and their opposite cases, with --case <id> (one --case per case).
+  Run every case again only when those all pass, and once more at the end if you
+  changed anything since.
+- A case that passed 3 of 5: re-run it alone, unchanged, before touching anything;
+  its runs are pooled with the last ones. Change the character only for a case
+  that passed 0 to 2 of 5, or that still fails after that re-run.
+- At about 40 minutes the Lab will ask you to finish: then run every case once,
+  do the final check, and report.
 - Never chain the pre-check or the case runs after `make lint`. Write lines of at
   most 88 characters from the start (split long strings into adjacent strings), and
   run `make fix` then `make lint` once, after the last edit and before the stamps.
@@ -212,6 +225,9 @@ class Build:
     #: Situations the agent was stopped on for going in circles, with how many
     #: times each had been re-run then.
     halted: Dict[str, int] = field(default_factory=dict)
+    #: Where the build is on its time budget: "", "wrapped" (asked to finish)
+    #: or "stopped" (stopped at the most a build may take).
+    budget: str = ""
 
 
 def enabled() -> bool:
@@ -692,6 +708,17 @@ LOOP_LIMIT = 4
 MAX_RESUMES = 2
 RESUME_WINDOW_S = 6 * 60 * 60
 
+#: Minutes of the agent's own work (not time waiting on the person) after which
+#: it is asked to finish, and after which it is stopped.
+WRAP_MESSAGE = """Time to finish: you have worked {minutes} minutes on this build. \
+Change nothing more. Run every case once, then the final check, and write \
+{person} a short report in plain words: what passes, and for each case that \
+still fails, its pass count and the one change you recommend."""
+STOP_MESSAGE = """Stop here and run nothing else: you have worked {minutes} \
+minutes on this build, the most a build may take. Write {person} a short \
+report in plain words: what passes, and for each case that still fails, its \
+pass count and the one change you recommend. Then wait."""
+
 RESUME_MESSAGE = (
     "You were interrupted by a restart. Please continue where you left off."
 )
@@ -760,6 +787,53 @@ def _halt_loop(build: Build, state: Dict[str, Any], now_ms: int) -> Optional[str
     return None
 
 
+def work_minutes(messages: List[Dict[str, Any]]) -> float:
+    """Minutes the agent itself has worked: its replies, start to finish (a
+    reply still going counts to now), not the time it waited on the person."""
+    now_ms = time.time() * 1000
+    total = 0.0
+    for message in messages or []:
+        info = message.get("info") or {}
+        if info.get("role") != "assistant":
+            continue
+        times = info.get("time") or {}
+        start = times.get("created")
+        if start is None:
+            continue
+        total += max(0.0, (times.get("completed") or now_ms) - start)
+    return total / 60000
+
+
+def _time_budget(build: Build, state: Dict[str, Any]) -> Optional[str]:
+    """Ask a working agent to finish once it has worked the wrap-up minutes,
+    and stop it at the most a build may take, so a build ends in about an
+    hour and reports what is left instead of trying again and again."""
+    wrap = settings.ROLEPLAY_LAB_BUILD_WRAP_MIN
+    most = settings.ROLEPLAY_LAB_BUILD_MAX_MIN
+    minutes = work_minutes(state["messages"])
+    if most and minutes >= most and build.budget != "stopped":
+        step, text = "stopped", STOP_MESSAGE
+    elif wrap and minutes >= wrap and not build.budget:
+        step, text = "wrapped", WRAP_MESSAGE
+    else:
+        return None
+    abort(build)
+    build.budget = step
+    _update(build)
+    _prompt(
+        build,
+        text.format(minutes=int(minutes), person=_person(build)),
+        _person(build),
+    )
+    logger.warning(
+        "[ROLEPLAY_LAB] build %s: %s after %.0f minutes of work",
+        build.id,
+        step,
+        minutes,
+    )
+    return step
+
+
 def _resume(build: Build) -> Optional[str]:
     """Start again an agent that was working when it went away (the service
     restarted under it), so a release does not leave a build stopped until
@@ -798,6 +872,9 @@ def look_after(build: Build, now_ms: Optional[int] = None) -> Optional[str]:
         _update(build)
     now_ms = now_ms or int(time.time() * 1000)
     if state["busy"]:
+        budget = _time_budget(build, state)
+        if budget:
+            return budget
         halted = _halt_loop(build, state, now_ms)
         if halted:
             return halted
@@ -882,6 +959,10 @@ HALTED = re.compile(
     r'^Stop here and run nothing else\. The situation (\S+) \("(.*?)"\) still fails '
     r"after you re-ran it (\d+) times"
 )
+BUDGET = re.compile(
+    r"^(Time to finish|Stop here and run nothing else): you have worked (\d+) "
+    r"minutes"
+)
 SENT_BACK = re.compile(
     r"^(.+?) reviewed this roleplay and sent it back:\s*(.*?)\s*Revise the roleplay",
     re.S,
@@ -897,6 +978,20 @@ def lab_note(text: str) -> Optional[Dict[str, str]]:
             "kind": "resumed",
             "text": "The builder was cut off by a restart and carried on.",
         }
+    worked = BUDGET.match(words)
+    if worked:
+        how, minutes = worked.groups()
+        if how.startswith("Time"):
+            text = (
+                f"The builder has worked {minutes} minutes, so the Lab asked it "
+                "to finish and report."
+            )
+        else:
+            text = (
+                f"The Lab stopped the builder at {minutes} minutes of work. It is "
+                "reporting what is left."
+            )
+        return {"kind": "budget", "text": text}
     halted = HALTED.match(words)
     if halted:
         case, title, times = halted.groups()
@@ -996,6 +1091,7 @@ def _conversation(build: Build) -> Dict[str, Any]:
 #: What a running shell command is doing, from words in it (the first match wins).
 RUNNING = (
     ("case_runner", "cases"),
+    ("case_rounds", "cases"),
     ("precheck", "precheck"),
     ("builder verify", "check"),
 )

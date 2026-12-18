@@ -1,0 +1,238 @@
+"""Run a roleplay's test cases the fast way, for the Build tab's builder.
+
+``python -m app.core.roleplay_lab.case_rounds LAB-009`` plays the same cases as
+:mod:`app.core.roleplay_lab.case_runner`, with the same runs, judge and
+results file, but spends fewer calls and keeps what it learns:
+
+- **Rounds, not cases.** Run 1 of every case goes first, then run 2, and so
+  on, so a case that is clearly failing is known early.
+- **A failing case stops early.** Once a case cannot reach the passes it needs
+  (two failures of five), its remaining runs are not played. A passing case
+  plays all its runs, so a pass means what it means in the case runner.
+- **``--case`` saves.** Re-running some cases writes their results into
+  ``TESTS.json``. If the roleplay is unchanged since their last result, the
+  runs are pooled (3/5, then 5/5 = 8/10) and the case passes only at the same
+  rate the case runner asks for; if it changed, the new result replaces the
+  old one. The file's fingerprint stays that of the last full run, so the
+  final check still asks for one full run of the finished roleplay.
+
+Nothing here changes how a case is played or judged (that is the case runner,
+which every roleplay's fingerprint covers); this file only decides which runs
+to play and how to keep their results.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import sys
+from typing import Any, Callable, Dict, List, Optional, Sequence, Type
+
+from app.core.logger import get_logger
+from app.core.roleplay_lab import case_runner as runner
+from app.core.roleplay_lab.contract import Roleplay
+from app.core.roleplay_lab.models import LabModel
+from app.core.roleplay_lab.practice import find_roleplay
+from app.ingredients import cases as kit
+from app.ingredients.cases import Case
+
+logger = get_logger(__name__)
+
+
+def _hopeless(case: Case, results: Sequence[runner.RunResult], runs: int) -> bool:
+    """Whether the case can no longer reach the passes it needs."""
+    failed = sum(not r.passed for r in results)
+    return failed > runs - case.needed
+
+
+async def run_rounds(
+    roleplay_cls: Type[Roleplay],
+    cases: Sequence[Case],
+    *,
+    runs: int = kit.RUNS,
+    make_model: Callable[..., Any] = LabModel,
+    judge_model: str = runner.JUDGE_MODEL,
+    concurrent: int = runner.CONCURRENT,
+    play: Optional[Dict[str, Callable[..., Any]]] = None,
+) -> List[Dict[str, Any]]:
+    """Each case's result, as the case runner writes it, with fewer runs
+    played for the cases that fail."""
+    limit = asyncio.Semaphore(concurrent)
+    done: Dict[str, List[runner.RunResult]] = {c.id: [] for c in cases}
+    skipped: Dict[str, int] = {c.id: 0 for c in cases}
+    plays = play or {"played": runner.run_played, "scripted": runner.run_scripted}
+
+    async def one(case: Case) -> None:
+        async with limit:
+            # Decided while it waited for a slot: do not play it.
+            if _hopeless(case, done[case.id], runs):
+                skipped[case.id] += 1
+                return
+            how = plays["played" if case.player else "scripted"]
+            try:
+                result = await asyncio.wait_for(
+                    how(
+                        roleplay_cls,
+                        case,
+                        make_model=make_model,
+                        judge_model=judge_model,
+                    ),
+                    runner.RUN_TIMEOUT_S,
+                )
+            except asyncio.TimeoutError:
+                logger.error("[ROLEPLAY_LAB] case %s timed out", case.id)
+                result = runner.RunResult(
+                    [f"the run timed out after {runner.RUN_TIMEOUT_S:.0f}s"]
+                )
+            except Exception as error:  # noqa: BLE001 - a broken run fails
+                logger.exception("[ROLEPLAY_LAB] case %s broke", case.id)
+                result = runner.RunResult([f"the run broke: {error!r}"[:300]])
+            done[case.id].append(result)
+
+    # Round by round: every case's first run is queued before any second run.
+    await asyncio.gather(*(one(c) for _ in range(runs) for c in cases))
+    found = []
+    for case in cases:
+        entry = runner.case_result(case, done[case.id])
+        entry["stoppedEarly"] = skipped[case.id]
+        found.append(entry)
+    return found
+
+
+def _pooled(
+    case: Case, old: Dict[str, Any], new: Dict[str, Any], *, runs: int = kit.RUNS
+) -> Dict[str, Any]:
+    """One case's old and new runs of the same code, as one result: it passes
+    only at the rate the case runner asks for (needed of runs)."""
+    total = int(old.get("runs", 0)) + int(new.get("runs", 0))
+    passes = int(old.get("passes", 0)) + int(new.get("passes", 0))
+    merged = dict(new)
+    merged["runs"] = total
+    merged["passes"] = passes
+    merged["passed"] = total >= runs and passes * runs >= case.needed * total
+    merged["pooled"] = True
+    return merged
+
+
+def merge(
+    roleplay_cls: Type[Roleplay],
+    previous: Optional[Dict[str, Any]],
+    cases: Sequence[Case],
+    fresh: Sequence[Dict[str, Any]],
+    judge_model: str,
+    *,
+    current: Optional[str] = None,
+) -> Dict[str, Any]:
+    """The results file with some cases' fresh results written in. The file
+    keeps the fingerprint of its last full run (None before one)."""
+    current = current or kit.fingerprint(roleplay_cls)
+    data = dict(previous or {})
+    if not data:
+        data = runner.results_file(roleplay_cls, [], judge_model)
+        data["fingerprint"] = None
+    by_id = {c.id: c for c in cases}
+    entries = {r.get("id"): r for r in data.get("cases") or []}
+    for result in fresh:
+        result = dict(result, fingerprint=current)
+        old = entries.get(result["id"])
+        # A result from a full run carries the file's fingerprint.
+        old_code = old and old.get("fingerprint", data.get("fingerprint"))
+        if old is not None and old_code == current and not old.get("passed"):
+            result = _pooled(by_id[result["id"]], old, result)
+        entries[result["id"]] = result
+    ids = [r.get("id") for r in data.get("cases") or []]
+    ids += [c.id for c in cases if c.id in entries and c.id not in ids]
+    data["cases"] = [entries[i] for i in ids]
+    data["partial"] = True
+    return data
+
+
+def stamp(results: Sequence[Dict[str, Any]], current: str) -> List[Dict[str, Any]]:
+    return [dict(r, fingerprint=current) for r in results]
+
+
+def describe(cases: Sequence[Case], results: Sequence[Dict[str, Any]]) -> str:
+    text = runner.describe(cases, results)
+    stopped = [r["id"] for r in results if r.get("stoppedEarly")]
+    pooled = [r["id"] for r in results if r.get("pooled")]
+    if stopped:
+        text += "\nStopped early (could no longer pass): " + ", ".join(stopped)
+    if pooled:
+        text += "\nPooled with the last runs of the same code: " + ", ".join(pooled)
+    return text
+
+
+async def _cli(args: argparse.Namespace) -> int:
+    roleplay_cls = find_roleplay(args.roleplay)
+    if roleplay_cls is None:
+        print(f"No roleplay {args.roleplay!r} in the registry.", file=sys.stderr)
+        return 2
+    cases = kit.load_cases(roleplay_cls)
+    problems = kit.case_problems(roleplay_cls, cases)
+    if problems:
+        print("Fix the cases first:", *problems, sep="\n  ", file=sys.stderr)
+        return 2
+    if args.case:
+        unknown = set(args.case) - {c.id for c in cases}
+        if unknown:
+            print(f"No case {sorted(unknown)}.", file=sys.stderr)
+            return 2
+        chosen = tuple(c for c in cases if c.id in args.case)
+    else:
+        chosen = cases
+    results = await run_rounds(
+        roleplay_cls, chosen, judge_model=args.judge_model, concurrent=args.concurrent
+    )
+    current = kit.fingerprint(roleplay_cls)
+    if args.case:
+        data = merge(
+            roleplay_cls,
+            kit.load_results(roleplay_cls),
+            cases,
+            results,
+            args.judge_model,
+            current=current,
+        )
+        shown = [r for r in data["cases"] if r.get("id") in args.case]
+        print(describe(chosen, shown))
+        print(
+            "(some cases only: their results are saved; run every case once "
+            "more before the final check)"
+        )
+    else:
+        data = runner.results_file(
+            roleplay_cls, stamp(results, current), args.judge_model
+        )
+        shown = data["cases"]
+        print(describe(chosen, shown))
+    runner.write_results(roleplay_cls, data)
+    print(f"Wrote {kit.results_path(roleplay_cls)}")
+    if not args.case:
+        left = kit.coverage_problems(roleplay_cls, cases)
+        if left:
+            print("Still missing:", *left, sep="\n  ")
+    return 0 if all(r.get("passed") for r in shown) else 1
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m app.core.roleplay_lab.case_rounds",
+        description=(
+            "Run a Lab roleplay's test cases round by round, stop a failing "
+            "case early, and save --case results into TESTS.json."
+        ),
+    )
+    parser.add_argument("roleplay", help="its code (LAB-009) or id (vikram-few-words)")
+    parser.add_argument(
+        "--case", action="append", help="run this case only (repeat); saved"
+    )
+    parser.add_argument("--judge-model", default=runner.JUDGE_MODEL)
+    parser.add_argument("--concurrent", type=int, default=runner.CONCURRENT)
+    args = parser.parse_args(argv)
+    if not 1 <= args.concurrent <= 20:
+        parser.error("concurrent must be 1 to 20")
+    return asyncio.run(_cli(args))
+
+
+if __name__ == "__main__":  # pragma: no cover - a command for the builder
+    sys.exit(main())
