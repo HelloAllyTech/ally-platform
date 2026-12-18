@@ -273,7 +273,7 @@ const Runs: React.FC = () => {
       ) : !data?.runs.length ? (
         <p className="m-0 text-sm text-typography-700">{c.noRuns}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-left text-xs text-typography-700">

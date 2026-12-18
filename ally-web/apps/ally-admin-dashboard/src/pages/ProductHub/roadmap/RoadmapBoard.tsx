@@ -297,21 +297,26 @@ export const RoadmapBoard: React.FC = () => {
           ))}
         </PhoneColumns>
       ) : (
-        <div className="overflow-x-auto px-4 pb-6 md:px-6">
+        <div className="relative overflow-x-auto px-4 pb-6 md:px-6">
           <table
             data-testid="hub-roadmap-list"
-            className="w-full min-w-[560px] border-collapse border border-solid border-border-light bg-white text-sm"
+            className="w-full border-collapse border border-solid border-border-light bg-white text-sm md:min-w-[560px]"
           >
+            {/* A phone keeps title, code and stage; the days and the leader are on the card. */}
             <thead>
               <tr className="text-left text-xs text-typography-700">
-                {[c.cols.title, c.cols.code, c.cols.stage, c.cols.days, c.cols.leader].map(h => (
-                  <th
-                    key={h}
-                    className="border-0 border-b border-solid border-border-light px-3 py-2 font-semibold"
-                  >
-                    {h}
-                  </th>
-                ))}
+                {[c.cols.title, c.cols.code, c.cols.stage, c.cols.days, c.cols.leader].map(
+                  (h, n) => (
+                    <th
+                      key={h}
+                      className={`border-0 border-b border-solid border-border-light px-3 py-2 font-semibold ${
+                        n > 2 ? "max-md:hidden" : ""
+                      }`}
+                    >
+                      {h}
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody>
@@ -347,13 +352,13 @@ export const RoadmapBoard: React.FC = () => {
                         <StageTag col={i.col} />
                       </td>
                       <td
-                        className={`px-3 py-2 ${
+                        className={`px-3 py-2 max-md:hidden ${
                           stale(i, days) ? "font-semibold text-warning-600" : "text-typography-900"
                         }`}
                       >
                         {settled(i.col) ? settledDate(i.since) : (days ?? "")}
                       </td>
-                      <td className="px-3 py-2 text-typography-900">
+                      <td className="px-3 py-2 text-typography-900 max-md:hidden">
                         {personName(i) ?? c.noLeader}
                       </td>
                     </tr>

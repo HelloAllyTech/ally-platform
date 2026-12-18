@@ -251,14 +251,14 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
             {item.overrideLanding ? c.landsAsChanged : c.reason[item.landingReason]}
           </div>
         </div>
-        <label className="flex items-center gap-2">
-          <span>{c.landsAs}</span>
+        <label className="flex min-w-0 max-w-full items-center gap-2">
+          <span className="shrink-0">{c.landsAs}</span>
           <select
             aria-label={c.landsAs}
             value={item.overrideLanding ?? ""}
             disabled={saving}
             onChange={e => save({ landsAs: (e.target.value || null) as OldRoadmapLanding | null })}
-            className="min-h-9 border border-border-medium bg-white px-3 text-base"
+            className="min-h-9 min-w-0 max-w-full border border-border-medium bg-white px-3 text-base"
           >
             <option value="">{c.landsAsAuto(c.landing[item.landing])}</option>
             {OLD_ROADMAP_LANDINGS.filter(l => l !== item.landing).map(l => (

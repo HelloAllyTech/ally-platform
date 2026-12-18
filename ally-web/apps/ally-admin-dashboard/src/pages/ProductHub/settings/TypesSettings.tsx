@@ -120,7 +120,7 @@ export const TypesSettings: React.FC<{ settings: HubSettings; readOnly: boolean 
       {types.length === 0 ? (
         <p className="m-0 border border-border-light bg-white p-5 text-base">{t.empty}</p>
       ) : (
-        <div className="overflow-x-auto border border-border-light bg-white">
+        <div className="relative overflow-x-auto border border-border-light bg-white">
           <table className="w-full border-collapse text-base" data-testid="hub-matrix">
             <thead>
               <tr className="bg-gray-200 text-left">
