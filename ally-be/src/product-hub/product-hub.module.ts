@@ -149,6 +149,10 @@ import { HubAgentSourceAccess } from './front-door/hub-agent-sources';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
 import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
+import {
+  DecisionHubKindReader,
+  HUB_KIND_READER,
+} from './front-door/hub-kind-reader';
 import { HubPrivacyFence } from './privacy/hub-privacy-fence';
 import { HubModelsService } from './hub-models';
 import { PRD_DOCUMENT_HOOK } from './prd-document/prd-document.hook';
@@ -278,6 +282,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // the agent's tools register on the shared gateway as `product_hub_agent`.
     { provide: FRONT_DOOR_STORE, useClass: FrontDoorStore },
     { provide: HUB_CLASSIFIER, useClass: LlmHubClassifier },
+    { provide: HUB_KIND_READER, useClass: DecisionHubKindReader },
     // Chunk 10l: Home files "something's broken" through the sidebar's bug-reports service.
     { provide: HUB_BUG_REPORTS, useClass: HubBugReports },
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },

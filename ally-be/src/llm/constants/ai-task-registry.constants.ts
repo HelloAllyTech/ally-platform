@@ -2604,7 +2604,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: LlmTask.PRODUCT_HUB_COMPOSER_INTENT,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      'The Product Hub toggle holder sends a message from the one box on Hub Home (typed or spoken)',
+      'A Product Hub composer message with no kind given (an idea page, or an older client); Hub Home uses product-hub-composer-kind since 12-18',
     detail:
       'The HubClassifier interface, kind composer_intent: one small structured call reads the message ' +
       'as idea, question or request with a confidence; below 0.6, or on any failure, code reads it as ' +
@@ -2617,6 +2617,26 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configuredBy:
       "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_composer_intent',
+  },
+  {
+    id: 'product-hub-composer-kind',
+    task: LlmTask.PRODUCT_HUB_COMPOSER_INTENT,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'The Product Hub toggle holder sends a message from the one box on Hub Home (typed or spoken)',
+    detail:
+      'A decision model (System One) answers one Choice question: is the message a note to keep, a ' +
+      "question for the Hub, a request for the Hub to act, or something broken, with each kind's " +
+      'probability. Code acts only when the top kind reaches 0.6; below that, or with no answer, ' +
+      'nothing is done and the person picks (Save as a note, Ask the Hub, Report a bug). A bug is ' +
+      'filed only with "Home reports bugs" on. Text passes the privacy fence first. Logged in ' +
+      'product_hub_classifier_decisions with error = auto; capped with the classifier at 300 a ' +
+      'person per IST day. Through OpenRouter at the Standard privacy level, about $0.00003 a message.',
+    kind: AiTaskKind.DECISION,
+    provider: 'openrouter',
+    defaultModel: 'jev-latest',
+    configuredBy:
+      'Code: KIND_READER_MODEL in src/product-hub/front-door/hub-kind-reader.ts (OpenRouter resolves jev-latest; the version that answered is logged)',
   },
   {
     id: 'product-hub-composer-agent',

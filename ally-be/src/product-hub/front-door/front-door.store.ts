@@ -6,7 +6,6 @@ import {
   type AgentMode,
   type AgentRunStatus,
   type ClassifierKind,
-  type ComposerLabel,
   type DecisionLabel,
   type DecisionOutcome,
   type HubAgentAction,
@@ -39,6 +38,8 @@ export interface DecisionRow {
   label: DecisionLabel;
   inputHash: string;
   outcome: DecisionOutcome | null;
+  /** The failure, `picked` (the person chose the kind) or `auto` (Home's one box read it). */
+  error?: string | null;
 }
 
 export interface AgentRunRow {
@@ -138,7 +139,7 @@ export interface FrontDoorStorePort {
     askerUserId: number;
     inputHash: string;
     label: DecisionLabel;
-    modelLabel: ComposerLabel | null;
+    modelLabel: DecisionLabel | null;
     confidence: number | null;
     model: string | null;
     error: string | null;
@@ -147,7 +148,7 @@ export interface FrontDoorStorePort {
   setOutcome(
     id: string,
     outcome: DecisionOutcome,
-    switchedTo: ComposerLabel | null,
+    switchedTo: DecisionLabel | null,
   ): Promise<boolean>;
 
   spentSince(since: Date, userId?: number): Promise<number>;
@@ -431,7 +432,7 @@ export class FrontDoorStore implements FrontDoorStorePort {
 
   async decision(id: string): Promise<DecisionRow | null> {
     const [row] = await this.db.query(
-      `SELECT "id", "kind", "askerUserId", "label", "inputHash", "outcome"
+      `SELECT "id", "kind", "askerUserId", "label", "inputHash", "outcome", "error"
          FROM "product_hub_classifier_decisions" WHERE "id" = $1`,
       [id],
     );
@@ -441,7 +442,7 @@ export class FrontDoorStore implements FrontDoorStorePort {
   async setOutcome(
     id: string,
     outcome: DecisionOutcome,
-    switchedTo: ComposerLabel | null,
+    switchedTo: DecisionLabel | null,
   ) {
     const rows = returnedRows(
       await this.db.query(
