@@ -223,6 +223,7 @@ class RuleModel(BaseChatModel):
             "title": p["theme"]["title"],
             "summary": f"{p['theme']['problem']} It matters to those who wrote in.",
             "strategyGoalId": GOALS.get(re.sub(r"-\d+$", "", key), "none"),
+            **({"typeKey": p["types"][1]["key"]} if p.get("types") else {}),
             "prd": {
                 s: f"{s}: from the notes."
                 for s in p.get("requiredSections")

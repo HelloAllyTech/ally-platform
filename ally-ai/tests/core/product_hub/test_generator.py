@@ -792,3 +792,14 @@ async def test_drafts_keep_the_prd_sections_without_criteria(usage):
     for d in out.drafts:
         assert "problem" in d.prd
         assert all(q.criterion_key is None for q in d.questions)
+
+
+@pytest.mark.asyncio
+async def test_drafts_pick_one_of_the_types_sent(usage):
+    """Piece 12: an accepted draft gets the pieces its type needs."""
+    types = [{"key": "feature", "name": "A"}, {"key": "improvement", "name": "B"}]
+    _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=CASE, types=types))
+    out = submitted(gw)
+    assert out.drafts and all(d.type_key == "improvement" for d in out.drafts)
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    assert all(d.type_key is None for d in submitted(gw).drafts)

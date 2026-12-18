@@ -33,7 +33,9 @@ SPARE_DRAFTS = 2
 
 
 def draft_schema(
-    sections: List[str], labels: Optional[Dict[str, str]] = None
+    sections: List[str],
+    labels: Optional[Dict[str, str]] = None,
+    type_keys: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     labels = labels or {}
     question_props: Dict[str, Any] = {
@@ -59,7 +61,7 @@ def draft_schema(
             "type": "string",
             "description": "The criterion this question would settle, or 'none'.",
         }
-    return {
+    schema: Dict[str, Any] = {
         "type": "object",
         "properties": {
             "title": {"type": "string"},
@@ -110,6 +112,14 @@ def draft_schema(
             "questions",
         ],
     }
+    if type_keys:
+        schema["properties"]["typeKey"] = {
+            "type": "string",
+            "enum": list(type_keys),
+            "description": "The idea type this is.",
+        }
+        schema["required"].append("typeKey")
+    return schema
 
 
 def theme_signals(state: SubagentState, key: str) -> Dict[str, Dict[str, Any]]:
@@ -238,7 +248,9 @@ def build_drafter_graph(run: HubRun):
         people = candidates(run, signals, similar)
         role = run.roles["drafter"].model_copy(
             update={
-                "answer_schema": draft_schema(sections, labels),
+                "answer_schema": draft_schema(
+                    sections, labels, [t.key for t in req.types]
+                ),
                 "schema_name": "submit_draft",
             }
         )
@@ -261,6 +273,11 @@ def build_drafter_graph(run: HubRun):
                 }
                 if case
                 else {"requiredSections": sections}
+            ),
+            **(
+                {"types": [{"key": t.key, "name": t.name} for t in req.types]}
+                if req.types
+                else {}
             ),
             "strategyGoals": [
                 {"id": g.id, "statement": g.statement} for g in req.strategy.goals
@@ -322,8 +339,10 @@ def build_drafter_graph(run: HubRun):
             for q in v.get("questions") or []
             if isinstance(q, dict) and str(q.get("text") or "").strip()
         ]
+        type_key = str(v.get("typeKey") or "")
         draft = {
             "themeKey": key,
+            **({"typeKey": type_key} if type_key in {t.key for t in req.types} else {}),
             "title": str(v.get("title") or theme["title"]).strip(),
             "summary": str(v.get("summary") or "").strip(),
             "prd": {

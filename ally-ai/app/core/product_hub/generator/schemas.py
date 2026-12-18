@@ -141,6 +141,14 @@ class CaseCriterionIn(_Camel):
     required: bool = True
 
 
+class TypeIn(_Camel):
+    """Piece 12: an idea type from Settings (Feature, Improvement, ...). The draft
+    picks one, so an accepted draft gets the pieces its type needs."""
+
+    key: str
+    name: str
+
+
 class GeneratorRunRequest(_Camel):
     run_id: str
     run_token: str
@@ -160,6 +168,7 @@ class GeneratorRunRequest(_Camel):
     #: Piece 12 (additive): when sent, the draft answers these criteria (keyed by
     #: criterion key) in place of `prd_sections`, so it matches a manual Opportunity.
     case_criteria: List[CaseCriterionIn] = Field(default_factory=list)
+    types: List[TypeIn] = Field(default_factory=list)
     # Additive (see the module docstring).
     gateway_url: Optional[str] = None
     #: Run now: look at every input again, even with nothing new since the last run.
@@ -214,6 +223,8 @@ class DraftOut(_Camel):
     theme_key: str
     title: str
     summary: str
+    #: Piece 12: the type key it picked from the request's types, when any were sent.
+    type_key: Optional[str] = None
     prd: Dict[str, str]
     signals: List[SignalOut]
     claims: List[ClaimOut]

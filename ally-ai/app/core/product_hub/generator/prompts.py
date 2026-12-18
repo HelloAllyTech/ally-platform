@@ -80,6 +80,8 @@ a person answers it in an interview;
 - claims: every factual sentence you rely on, with the refs of the signals that \
 support it, and the section (criterion key) it belongs to; never a claim without a \
 ref. An answer with no claim shows "No source yet";
+- typeKey: when you are given types, the one this is (a new capability, an \
+improvement to one, platform health or research);
 - strategy: the goal id it serves, or null and say plainly that it has none;
 - questions: what research could not settle, each with 2 to 4 proposed answers and \
 the people to ask, chosen only from the candidates you are given; with caseCriteria, \
