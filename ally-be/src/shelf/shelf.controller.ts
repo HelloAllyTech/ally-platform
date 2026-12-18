@@ -119,6 +119,7 @@ export class ShelfController {
     return {
       parts,
       updates: await this.shelf.updatesFor(chatbotId),
+      waiting: await this.adder.waiting(chatbotId),
       suggestions: await this.shelf.suggestionsOf(bot.createdBy),
     };
   }

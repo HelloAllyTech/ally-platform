@@ -6,6 +6,7 @@ import "./parts.css";
 
 import { PL1_COPY as C, fill } from "./copy";
 import { CHECKLIST_COPY } from "../../../pages/AssistantHome/copy/checklist";
+import { MESH5_COPY } from "../../../pages/AssistantHome/copy/mesh5";
 
 import type { BotWidePlace, PartMark, PartRow, PartRowId } from "./partList";
 
@@ -25,6 +26,11 @@ export interface PartListProps {
   foldable?: boolean;
   /** Preview (Try it) is offered: editors only. */
   preview?: boolean;
+  /**
+   * MESH5: "+ Add from shelf", under the parts. Left out while the shelf is off, or for someone
+   * who can't edit; `waiting` counts the parts waiting for Publish.
+   */
+  shelf?: { onOpen: () => void; waiting: number };
 }
 
 const P = CHECKLIST_COPY.pill;
@@ -63,6 +69,7 @@ export const PartList: React.FC<PartListProps> = ({
   onSelect,
   foldable = false,
   preview = true,
+  shelf,
 }) => {
   const [open, setOpen] = useState(!foldable);
   const shown = !foldable || open;
@@ -120,6 +127,27 @@ export const PartList: React.FC<PartListProps> = ({
           <ul className="ally-parts__rows" id="ally-parts-rows">
             {rows.map(r => item(r.id, rowLabel(r), r.mark, r.locked))}
           </ul>
+          {shelf && (
+            <div className="ally-parts__shelf">
+              <Button
+                variant="bare"
+                type="button"
+                className="ally-parts__row ally-parts__row--shelf"
+                data-testid="part-row-shelf"
+                onClick={() => {
+                  shelf.onOpen();
+                  if (foldable) setOpen(false);
+                }}
+              >
+                <span className="ally-parts__label">{MESH5_COPY.slot.add}</span>
+              </Button>
+              {shelf.waiting > 0 && (
+                <p className="ally-small ally-parts__waiting" data-testid="part-shelf-waiting">
+                  {fill(MESH5_COPY.slot.waiting, { n: shelf.waiting })}
+                </p>
+              )}
+            </div>
+          )}
           <ul className="ally-parts__rows ally-parts__rows--botwide">
             {item(
               "settings",

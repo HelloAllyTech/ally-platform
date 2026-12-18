@@ -1,0 +1,79 @@
+# TEXTS-MESH5: the builder's words for the shelf, the helpers and the designer
+
+Stop 3 in `chunk-mesh5.md`. Every new or changed text a builder sees. Drafts until approved.
+The web deck is `ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/copy/mesh5.ts`. Ids match it.
+The dashboard is English. Hindi and Hinglish are needed only where the bot or the Copilot says something in the person's language (the designer's refusals, §4).
+
+## 1. The shelf (web)
+
+| Id | Where | Text |
+|---|---|---|
+| S-1 | `add` | + Add from shelf |
+| S-2 | `waiting` | {n} waiting for Publish |
+| S-3 | `title` | Add from shelf |
+| S-4 | `intro` | Ready-made parts you can add and change. Nothing reaches people until you publish. |
+| S-5 | `official` | Ally official |
+| S-6 | `clinician` | Clinician reviewed |
+| S-7 | `clinicianBy` | Clinician reviewed by {name}, {date} |
+| S-8 | `yours` | Your part |
+| S-9 | `tested` | Last tested {date} |
+| S-10 | `empty` | Nothing on the shelf for this bot's languages yet. |
+| S-11 | `list` | Lists |
+| S-12 | `steps` | Sessions |
+| S-13 | `rule` | Rules |
+| S-14 | `exact_answers` | Exact answers |
+| S-15 | `helper` | Helpers |
+| S-16 | `close` | Close |
+| S-17 | `adds` | What this adds |
+| S-18 | `waitsForPublish` | It waits until you publish. Try it shows it first. |
+| S-19 | `addsNow` | It's added now. Your bot isn't live yet. |
+| S-20 | `clashes` | Already on your bot |
+| S-21 | `listClash` | You already have a list called "{name}". |
+| S-22 | `ruleClash` | You already have a rule called "{key}". |
+| S-23 | `sessionClash` | Your bot already has a session. |
+| S-24 | `answerClash` | You already answer "{question}". |
+| S-25 | `renameAs` | Add it as |
+| S-26 | `replaceSession` | Replace my session |
+| S-27 | `skipAnswer` | Skip this one |
+| S-28 | `writeAnswer` | Your answer |
+| S-29 | `writeAnswerHint` | Write it the way you'd say it to someone asking. |
+| S-30 | `add` | Add |
+| S-31 | `adding` | Adding… |
+| S-32 | `back` | Back |
+| S-33 | `added` | Added. It waits for Publish. |
+| S-34 | `addedNow` | Added. |
+| S-35 | `problem` | This can't be added yet: |
+| S-36 | `title` | Waiting for Publish |
+| S-37 | `takeBack` | Take back |
+| S-38 | `title` | Update available |
+| S-39 | `from` | Version {from} → {to} |
+| S-40 | `action` | Save this part |
+| S-41 | `done` | Saved to Your parts. Names, numbers and links were taken out. |
+| S-42 | `suggest` | Suggest to Ally |
+| S-43 | `suggested` | Sent. Ally's team will look at it; nothing changes on your bot. |
+
+## 2. The shelf (server messages a builder can see)
+
+| Id | When | Text |
+|---|---|---|
+| S-50 | A part carries a safety rule | Safety rules stay with Ally and your safety settings; a part can’t carry one. |
+| S-51 | A part's rule would send a message (hand over, tell staff) | A part can’t send messages to anyone; hand-over stays in your People settings. |
+| S-52 | An official exact answer is added with no answer written | Write each answer first. |
+| S-53 | A helper is added from the shelf panel | Helpers are added from their own card. |
+| S-54 | A rule name is already on the bot at Publish | A rule with this name is already on the bot. |
+| S-55 | Publish with the shelf turned off | Parts from the shelf can’t be published right now. |
+| S-56 | A client tries to stage a part directly | Parts are added from the shelf. |
+| S-57 | Sign-off by someone without the permission (staff) | Only a named clinician can sign off a part. |
+| S-58 | Part checks (validator), one per problem | A part needs a short name. · A list needs a name. · A list needs a column. · Two lists share a key. · A rule needs a short key. · A rule needs a "when". · Add at least one answer. · This column points at a list called "{key}" that isn't in the part or the bot. · This rule names a column "{k}" the list doesn't have. · A rule in a list part must be about one of its lists. · Ally doesn't know that list rule. · Ally doesn’t know that kind of part. · This isn’t a part Ally can read. |
+
+## 3. Helpers
+
+To come in phase 4.
+
+## 4. The designer (Copilot), in en, hi and Hinglish
+
+| Id | When | English | Hindi | Hinglish |
+|---|---|---|---|---|
+| D-1 | Asked for a helper | I can make steps, lists, rules and exact answers. Helpers come from Ally’s shelf. | (phase 5) | (phase 5) |
+
+The rest come in phase 5.

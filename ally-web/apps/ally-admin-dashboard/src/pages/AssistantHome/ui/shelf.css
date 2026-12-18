@@ -1,0 +1,79 @@
+/* MESH5: the shelf panel and its change card. Tokens only. */
+.ally-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ally-shelf section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ally-shelf__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ally-shelf__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ally-shelf .ally-shelf__part {
+  width: 100%;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-sm);
+  text-align: left;
+}
+.ally-shelf .ally-shelf__part:hover {
+  background: var(--ally-surface-2);
+}
+.ally-shelf .ally-shelf__part:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
+.ally-shelf__title {
+  font: 600 14px/1.3 var(--ally-font-ui);
+  color: var(--ally-ink);
+}
+.ally-shelf__labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 2px 0 0;
+  color: var(--ally-muted);
+}
+.ally-shelf__adds {
+  margin: 0;
+  padding-left: 18px;
+}
+.ally-shelf__clashes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-sm);
+}
+.ally-shelf__answer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ally-shelf__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}

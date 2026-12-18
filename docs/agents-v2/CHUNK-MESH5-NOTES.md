@@ -40,3 +40,10 @@ Switches, all off by default: `MESH_SHELF_ENABLED`, `MESH_HELPERS_ENABLED`, `MES
 - Default: adding a waiting part records no History line yet. The shelf will say it in builder words (TEXTS-MESH5) instead of the raw field name.
 - Clinical sign-off checks its permission inside the route (`FeatureToggleService.hasToggle`), not with the route guard. That way every staff assistant route stays reachable with Chatbots alone (the A1 walk test), and this one action needs its own permission besides.
 - `pendingParts` is staged but isn't in `EDITABLE_FIELDS`: neither the copilot nor a hand edit can reach it.
+
+## Phase 3: the shelf on the web (18 Dec)
+
+- **Builder:** "+ Add from shelf" sits in PL1's part list, under the parts. It shows only with the shelf switch on and for someone offered Preview (an editor). The panel (`pages/AssistantHome/ui/ShelfPanel.tsx`) lists parts by kind with their labels (Ally official, Clinician reviewed by name and date, Your part, Last tested), what waits for Publish (with Take back), and updates. The change card shows what a part adds and every clash, each with a choice: add under another name, replace the session, or skip an answer. An official exact answer asks for the builder's answer first. Helpers don't appear here; they get their own card in phase 4.
+- **Staff:** Assistants admin → Defaults & library gains "Shelf" (seed, sign off, take off the shelf) and "Shelf suggestions" (accept, accept needing a clinician, decline with a note). Both are listed only with the shelf switch on.
+- **Texts:** `docs/agents-v2/TEXTS-MESH5.md` (Stop 3). Web decks: `copy/mesh5.ts` (builder) and `AssistantsAdmin/copy.ts` → `shelf` (staff).
+- **Not yet:** "Save this part" and "Suggest to Ally" have routes and API hooks but no button. They'll go on the open part's header when PL1's `OpenPart` is mounted, or on each list or rule screen. Default: they wait for Stop 3's answers on the wording.

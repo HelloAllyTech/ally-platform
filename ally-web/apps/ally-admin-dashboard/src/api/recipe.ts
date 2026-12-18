@@ -70,6 +70,11 @@ export interface PlatformSwitches {
   router: boolean;
   /** MESH4: the Copilot's model and cost tools, and Undo to last published. */
   copilotModels?: boolean;
+  /** MESH5: the shelf, the four helpers, the part designer and shared model wisdom. */
+  shelf?: boolean;
+  helpers?: boolean;
+  designer?: boolean;
+  wisdom?: boolean;
 }
 
 export type RereadJobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";

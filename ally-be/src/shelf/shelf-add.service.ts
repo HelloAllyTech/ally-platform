@@ -265,6 +265,22 @@ export class ShelfAddService {
     return { status: 'waiting', title: chosen.title, useId: use?.id ?? null };
   }
 
+  /** The parts waiting for Publish, as the shelf panel lists them (index for Take back). */
+  async waiting(chatbotId: string) {
+    const ctx = await this.workingCopy.forChatbot(
+      chatbotId,
+      ChatbotMemberRole.VIEWER,
+    );
+    return (
+      workingValue(ctx.draft.draftConfig, 'pendingParts') as PendingPart[]
+    ).map((p, index) => ({
+      index,
+      title: p.part.title,
+      kind: p.part.body.kind,
+      addedAt: p.addedAt,
+    }));
+  }
+
   /** Takes a waiting part back out before Publish. */
   async removeWaiting(chatbotId: string, index: number): Promise<void> {
     const ctx = await this.workingCopy.forChatbot(

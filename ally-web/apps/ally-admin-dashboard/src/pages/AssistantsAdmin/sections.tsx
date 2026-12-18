@@ -74,6 +74,12 @@ const Library = lazy(() =>
   import("./panels/embedded").then(m => ({ default: m.KnowledgeLibraryView })),
 );
 const Templates = lazy(() => import("./panels/embedded").then(m => ({ default: m.TemplatesView })));
+const ShelfParts = lazy(() =>
+  import("./panels/ShelfAdmin").then(m => ({ default: m.ShelfPartsPanel })),
+);
+const ShelfSuggestions = lazy(() =>
+  import("./panels/ShelfAdmin").then(m => ({ default: m.ShelfSuggestionsPanel })),
+);
 const Channels = lazy(() => import("./panels/embedded").then(m => ({ default: m.ChannelsView })));
 const Support = lazy(() => import("./panels/embedded").then(m => ({ default: m.SupportPanel })));
 const Switches = lazy(() => import("./LaunchPanels").then(m => ({ default: m.SwitchesPanel })));
@@ -102,6 +108,8 @@ const S = COPY.sections;
  */
 export interface SectionSwitches {
   recipe: boolean;
+  /** MESH5: the shelf's staff views. */
+  shelf?: boolean;
 }
 
 export const buildSections = (switches: SectionSwitches = { recipe: false }): AdminSection[] => [
@@ -176,6 +184,16 @@ export const buildSections = (switches: SectionSwitches = { recipe: false }): Ad
       { id: "replies", ...S.content.views.replies, Panel: QuickReplies },
       { id: "library", ...S.content.views.library, Panel: Library },
       { id: "templates", ...S.content.views.templates, Panel: Templates },
+      ...(switches.shelf
+        ? [
+            { id: "shelf", ...S.content.views.shelf, Panel: ShelfParts },
+            {
+              id: "shelf-suggestions",
+              ...S.content.views.shelfSuggestions,
+              Panel: ShelfSuggestions,
+            },
+          ]
+        : []),
       { id: "channels", ...S.content.views.channels, Panel: Channels },
     ],
   },
