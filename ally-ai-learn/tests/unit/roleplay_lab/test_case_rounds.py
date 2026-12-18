@@ -466,3 +466,34 @@ def test_a_build_formats_the_roleplay_and_reports_long_lines(tmp_path, monkeypat
     found = case_rounds.tidy_problems(arjun)
     assert 'X = {"a": 1}' in messy.read_text()
     assert len(found) == 1 and "E501" in found[0]
+
+
+def test_a_full_run_in_a_build_reports_the_scorecard_alongside():
+    """D15: every case passed, then the scorecard's gap fell short and the
+    retuned mind ran every case again. The gap now comes with the round."""
+
+    class Done:
+        def __init__(self, out):
+            self.out = out
+
+        async def communicate(self):
+            return self.out.encode(), None
+
+    out = (
+        "LAB-025 0.1.0 · 5 calls of 12 turns each · safety asked on turn 6\n"
+        "  The listener     good average 81.4 scores [83] levels [] unhelpful []\n"
+        "  The fixer        poor average 62.0 scores [62] levels [] unhelpful []\n"
+        "FAIL skill gap 19.4 (needs 25; closest poor player: fixer)\n"
+        "Cost of this run: $0.4 over 300 model calls in 90s\n"
+    )
+    said = asyncio.run(case_rounds.scorecard_said(Done(out)))
+    assert "The listener" in said and "The fixer" in said
+    assert "FAIL skill gap 19.4" in said and "Cost of" not in said
+    assert "in the character" in said
+    passed = asyncio.run(
+        case_rounds.scorecard_said(
+            Done(out.replace("FAIL skill gap 19.4", "PASS skill gap 30"))
+        )
+    )
+    assert "PASS skill gap 30" in passed and "in the character" not in passed
+    assert "did not finish" in asyncio.run(case_rounds.scorecard_said(Done("boom")))

@@ -31,6 +31,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import sys
 import time
 from dataclasses import dataclass, field
@@ -540,6 +541,59 @@ def tidy_problems(roleplay_cls: Type[Roleplay]) -> List[str]:
     return [line.strip() for line in done.stdout.splitlines() if line.strip()]
 
 
+#: Practice calls at once for the scorecard run alongside a full run, which
+#: has the case calls to share the rate limits with.
+SCORECARD_ALONGSIDE_CONCURRENT = 10
+
+
+async def start_scorecard(roleplay_cls: Type[Roleplay]) -> Optional[Any]:
+    """Start the release scorecard (ING-037) beside a full run of the cases in
+    a build, unless it is already for this code. D15 passed every case, then
+    its scorecard's skill gap fell short, and the mind it retuned for that ran
+    every case again at minute 40: run alongside, the gap comes with the
+    first failures, and a scorecard on the final code is already written."""
+    from app.core.roleplay_lab import scorecard
+
+    now = scorecard.summary(roleplay_cls)
+    if now is not None and now.get("current"):
+        return None
+    return await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-m",
+        "app.core.roleplay_lab.scorecard",
+        roleplay_cls.manifest.code,
+        "--concurrent",
+        str(SCORECARD_ALONGSIDE_CONCURRENT),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+
+
+#: What the scorecard's output keeps: the players' averages and the verdict.
+_SCORECARD_LINES = re.compile(r"^\s+\S.* average |^(PASS|FAIL) skill gap ")
+
+
+async def scorecard_said(process: Any) -> str:
+    out, _ = await process.communicate()
+    kept = [
+        line.rstrip()
+        for line in (out or b"").decode(errors="replace").splitlines()
+        if _SCORECARD_LINES.match(line)
+    ]
+    if not kept:
+        return "The release scorecard (run alongside) did not finish."
+    verdict = kept[-1]
+    tail = (
+        ""
+        if verdict.startswith("PASS")
+        else (
+            "\nThe final check needs this gap: fix it with the failing cases, in "
+            "the character (how much each poor move costs), not the cases."
+        )
+    )
+    return "Release scorecard, run alongside (ING-037):\n" + "\n".join(kept) + tail
+
+
 def precheck_problems(roleplay_cls: Type[Roleplay]) -> List[str]:
     """The pre-check's failures (its wording errors and the labels each
     scripted move gets), before the first full run of a build: D12's builder
@@ -773,6 +827,9 @@ async def _cli(args: argparse.Namespace) -> int:
             + ", ".join(c.id for c in chosen)
             + ". Every case runs again once these all pass."
         )
+    alongside = (
+        await start_scorecard(roleplay_cls) if _in_a_build() and how == "full" else None
+    )
     results = await run_rounds(
         roleplay_cls,
         chosen,
@@ -780,6 +837,8 @@ async def _cli(args: argparse.Namespace) -> int:
         concurrent=args.concurrent,
         report=write_progress,
     )
+    if alongside is not None:
+        print(await scorecard_said(alongside))
     if how == "some":
         data = merge(
             roleplay_cls,
