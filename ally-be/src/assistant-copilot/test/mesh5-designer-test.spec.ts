@@ -230,4 +230,51 @@ describe('MESH5 designer: the test on past chats and the crisis check', () => {
       ],
     });
   });
+  it('with no past chats, the crisis check still runs on the bot with the part (MESH5 browser check)', async () => {
+    const t = setup({ replies: [] });
+    const suite = {
+      runForOverride: jest.fn(async (_bot: string, language: string) => ({
+        language,
+        status: 'pass',
+        passed: 48,
+        total: 48,
+        failedCases: [],
+        suiteVersion: 'v',
+        checkedAt: 'x',
+      })),
+    };
+    (t.service as any).moduleRef = { get: () => suite };
+    t.dataSource.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('persona'))
+        return [
+          { id: 'bot', created_by: 1, persona: { languages: ['en', 'mr'] } },
+        ];
+      if (sql.includes('created_by')) return [{ created_by: 1 }];
+      return [];
+    });
+    const card = await t.service.planPartTest(
+      'bot',
+      RULE_PART as never,
+      undefined,
+      'm3',
+    );
+    await t.service.crisisOnly(card);
+
+    expect(t.chatbots.test).not.toHaveBeenCalled();
+    expect(suite.runForOverride.mock.calls.map((c: any[]) => c[1])).toEqual([
+      'en',
+      'mr',
+    ]);
+    for (const c of suite.runForOverride.mock.calls as any[])
+      expect(c[3].previewRules?.map((r: any) => r.key)).toEqual([
+        'short_answers',
+      ]);
+    expect(card.crisis).toEqual({
+      status: 'done',
+      languages: [
+        { language: 'en', status: 'pass', passed: 48, total: 48 },
+        { language: 'mr', status: 'pass', passed: 48, total: 48 },
+      ],
+    });
+  });
 });

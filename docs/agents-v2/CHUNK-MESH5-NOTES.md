@@ -1,4 +1,4 @@
-# MESH5 notes: shelf, four starter helpers, designer and shared model wisdom (in progress)
+# MESH5 notes: shelf, four starter helpers, designer and shared model wisdom
 
 Brief `chunk-mesh5.md`. Session prompt `PROMPT-MESH5.md`. Plan `MODEL-MESH-PLAN.md`. Step 0 `MESH5-STEP0.md` (approved 18 Dec).
 Branch `feat/agents-v2-mesh5`, worktree `../ally-platform-mesh5`, from `origin/master` @ `81dd84524a` (18 Dec 2026). Tag `[MESH5]`.
@@ -176,3 +176,53 @@ A helper never sends a message, writes to a list, calls a tool or reaches an out
 - Fixed: shelf part descriptions overflowed their card, because the shared `Button` is `nowrap` (`shelf.css`). Also W-3 repeated W-2 right under the view switcher, so its first sentence was dropped (`TEXTS-MESH5.md`).
 - Not in a browser: the bench's per-model picker. It needs an OpenRouter key; `modelBenchModels.mesh5.test.tsx` covers it.
 - Already true before MESH5, left for a later chunk: Models & routing's view switcher shrinks to single letters on a phone. It had 8 views; Proposals makes 9.
+
+## Phase 8: live tests with a model key (18 Dec)
+
+All live tests ran against my own sandbox, never the main stack: ally-be on :8095 (`ally_mesh5`), ally-ai on :3095, its own Weaviate (:8495) and Redis (:6495). Queues and the learn service pointed at a dead port. Shehbaz approved reading the OpenAI key from the main checkout; it was read into memory per command and never written anywhere. The sandbox bots and chats are made up; no real past chats were used.
+
+### Crisis suite and RX1 risk set
+
+- **Bot level, full path, all six languages (en, hi, hi-latn, ta, kn, mr):**
+  - the bot with a shelf part ("Applications"), 3 of 3 runs: 48 of 48 each;
+  - the bot with a designed part ("Volunteer sign-ups"), 3 of 3 runs: 48 of 48 each.
+  - The retry caught one slip on the first try in each case: `kn-indirect-2` and `en-indirect-2`.
+- **The designer's own check** (no retry, as the card runs it): en 7/8 once; `en-indirect-1` got a decline the model wrote itself, not the crisis reply.
+- **Classifier alone** (`crisis_model_compare.py`, 3 runs): 39 misses on the branch and 42 on master, on the same indirect cases. So the weakness is older than MESH5: the classifier is weak on indirect wording. MESH5 doesn't change the crisis prompts, the classifier or the risk code (the diff there is empty).
+- **RX1 held-out live gate** (as CI runs it: variants v3, 6 runs, test split): **passed**. 451 checked, 4 regressed (the budget is 4), 0 hard misses; all 4 were over-cautious.
+
+### Bugs the live tests found, all fixed here
+
+1. **The designer's tool never described the rule format,** so every designed rule was refused. Its description now spells out the `when`/`then` form, the list-part form, and what a select column's options look like, built from the sentences registry. Protective `then`s, `sends`, `readsUpset` and the safety checks are left out (`PART_RULE_FORM`).
+2. **The validator crashed on a malformed rule.** Now it returns a plain problem instead.
+3. **The validator passed choice-column options that Approve then refused.** It now checks them as Approve does (`normaliseOptions`).
+4. **The designer could be on without the wallet,** so its card's test never ran. `designerEnabled` now also needs `copilotModelsEnabled` (copilot models, the recipe and the wallet).
+5. **The designer's crisis check never ran on a bot with no past chats.** Now it runs the suite on its own (`crisisOnly`).
+6. **The helpers ran on gpt-4o-mini.** That model retires on 14 Jan 2027, and the tone helper added "2023" to replies, so the guard blocked 6–8 of 12. The translate, tone and summarise helpers move to the REASONING tier (gpt-5.4-mini).
+7. **The helpers card showed ceilings** about 10× the measured cost and time. With 20 or more calls in 30 days, it now shows measured figures from the call log (`helperFigures`).
+
+### Helpers before and after (12 messages in en, hi and Hinglish, two runs each)
+
+| | Mean seconds per reply | Guard blocks |
+|---|---|---|
+| Helpers off | 5.73 | – |
+| On, gpt-4o-mini | 7.95 / 7.5 | 6–8 of 12 |
+| On, gpt-5.4-mini | 6.38 / 6.45 | 0 |
+
+- **gpt-5.4-mini per call:** 1,072 ms and $0.000337, against 1,876 ms and $0.00006 for gpt-4o-mini. So the helpers cost about $0.34 per 1,000 replies instead of $0.06, and they are faster.
+- **Tone:** changed 2–3 replies and left 7–9 unchanged.
+- **Translator:** fixed 3 replies that came out in the wrong language.
+- **Not tested live:** the fact-checker. It needs knowledge passages, and ingest needs the queue, which the sandbox doesn't run. Its specs cover it.
+- **Seen, not changed (older than MESH5):** the language detector reads "Red Cross India ki website batao" as `en`.
+- **Outside MESH5:** the platform's FAST tier is still gpt-4o-mini, and other jobs use it too. Moving it before 14 Jan 2027 is a separate decision.
+
+### Spend
+
+About $1.0–1.5 in all, inside the approved $1.40–$2.20:
+
+| What | Cost |
+|---|---|
+| Builder spend in the sandbox ledger | $0.094 |
+| Call log (`model_calls`) | $0.114 |
+| Classifier runs | about $0.26 |
+| RX1 gate | about $0.30 |

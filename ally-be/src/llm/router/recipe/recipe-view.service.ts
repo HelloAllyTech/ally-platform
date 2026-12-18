@@ -147,6 +147,44 @@ export interface HelpersView {
 export const helperAddsS = (id: RecipeHelper): number =>
   id === 'summarise' ? 0 : Math.round(HELPER_DEFINITIONS[id].budgetMs / 1000);
 
+/**
+ * MESH5 §2c: a helper's seconds and cost as the call log measured them, once its model has this
+ * many calls in the last 30 days; until then the card shows its time budget and the model's price,
+ * which are ceilings (the browser check found them about 10 times the measured figures).
+ */
+export const HELPER_MEASURED_MIN_CALLS = 20;
+
+export interface HelperMeasure {
+  job: string;
+  model: string;
+  calls: number;
+  ms: number;
+  micros: number;
+}
+
+/** The card's figures for one helper: measured when the log has enough, else the ceilings. */
+export function helperFigures(
+  id: RecipeHelper,
+  model: string | null,
+  measured: readonly HelperMeasure[],
+  ceilingMicros: number | null,
+): { addsS: number; costPerReplyMicros: number | null } {
+  // The card names models as OpenRouter ids ("openai/gpt-5.4-mini"); the log as served.
+  const bare = (m: string | null) => (m ?? '').split('/').pop() ?? '';
+  const m = measured.find(
+    (r) =>
+      r.job === HELPER_JOBS[id] &&
+      bare(r.model) === bare(model) &&
+      r.calls >= HELPER_MEASURED_MIN_CALLS,
+  );
+  if (!m) return { addsS: helperAddsS(id), costPerReplyMicros: ceilingMicros };
+  return {
+    // Summarising runs after the chat, outside the person's wait.
+    addsS: id === 'summarise' ? 0 : Math.max(1, Math.round(m.ms / 1000)),
+    costPerReplyMicros: Math.round(m.micros),
+  };
+}
+
 export function botParts(
   lists: ReadonlyArray<{ key: string }>,
   session: boolean,
@@ -174,6 +212,28 @@ export class RecipeViewService {
     private readonly settings: ModelRouterSettingsService,
     private readonly moduleRef: ModuleRef,
   ) {}
+
+  /** MESH5 §2c: each helper job's measured seconds and cost per call, last 30 days, by model. */
+  private async helperMeasures(): Promise<HelperMeasure[]> {
+    const rows: any[] = await this.dataSource
+      .query(
+        `SELECT job, model_served AS model, count(*)::int AS calls,
+                avg(latency_ms)::float AS ms, avg(cost_micros)::float AS micros
+           FROM model_calls
+          WHERE job = ANY($1) AND model_served IS NOT NULL
+            AND occurred_at > now() - interval '30 days'
+          GROUP BY job, model_served`,
+        [Object.values(HELPER_JOBS)],
+      )
+      .catch(() => []);
+    return rows.map((r) => ({
+      job: String(r.job),
+      model: String(r.model),
+      calls: Number(r.calls),
+      ms: Number(r.ms),
+      micros: Number(r.micros),
+    }));
+  }
 
   /** MESH5 §2e: the approved proposals still standing, newest per job (empty while off). */
   private async approvedProposals(): Promise<ApprovedProposal[]> {
@@ -320,18 +380,20 @@ export class RecipeViewService {
     }
 
     const allowed = state.allowlist ?? BUILDER_MODEL_ALLOWLIST;
+    const measured = helpersEnabled() ? await this.helperMeasures() : [];
     const helpers: HelpersView | undefined = helpersEnabled()
       ? {
           on: helpersOn,
           options: await Promise.all(
-            RECIPE_HELPERS.map(async (id) => ({
-              id,
-              addsS: helperAddsS(id),
-              costPerReplyMicros: await price(
+            RECIPE_HELPERS.map(async (id) => {
+              const model =
                 recipe.parts[`helpers:${id}`]?.model ??
-                  allyModelFor(HELPER_JOBS[id], state.table),
-              ),
-            })),
+                allyModelFor(HELPER_JOBS[id], state.table);
+              return {
+                id,
+                ...helperFigures(id, model, measured, await price(model)),
+              };
+            }),
           ),
         }
       : undefined;

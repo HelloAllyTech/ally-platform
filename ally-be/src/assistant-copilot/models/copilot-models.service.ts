@@ -673,6 +673,43 @@ export class CopilotModelsService {
     return card;
   }
 
+  /**
+   * MESH5: the crisis check on its own, when the test on past chats can't run (a new bot has no
+   * past chats; a test can be refused). A designed part is never shown as checked without it, and
+   * its card never waits on chats the bot doesn't have (MESH5 browser check).
+   */
+  startCrisisOnly(card: AiCardOf<'test' | 'compare'>): void {
+    if (!card.designed) return;
+    card.crisis = { status: 'running', languages: [] };
+    void this.crisisOnly(card);
+  }
+
+  /** The crisis-only run (awaited by tests). Ally pays, as with the full test. */
+  async crisisOnly(
+    card: AiCardOf<'test' | 'compare'>,
+  ): Promise<AiCardOf<'test' | 'compare'>> {
+    if (!card.designed) return card;
+    try {
+      const override = await this.override(card.chatbotId);
+      card.crisis = await this.designedCrisis(
+        card.chatbotId,
+        withDesignedPart(override, card.designed.part),
+      );
+    } catch (error) {
+      card.crisis = {
+        status: 'failed',
+        languages: card.crisis?.languages ?? [],
+      };
+      this.logger.warn(
+        `Copilot ${card.chatbotId}: designed part crisis check failed: ${
+          error instanceof Error ? error.name : 'error'
+        }`,
+      );
+    }
+    await this.keep(card);
+    return card;
+  }
+
   /** Start a planned test in the background; the card is kept on the row and polled. */
   start(card: AiCardOf<'test' | 'compare'>, sample: number): void {
     card.test = { ...card.test, status: 'running' };

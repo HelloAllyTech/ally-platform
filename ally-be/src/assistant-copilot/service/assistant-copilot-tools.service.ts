@@ -2371,6 +2371,13 @@ export class AssistantCopilotToolsService {
       (ctx.afterTurn ??= []).push(() =>
         models.start(card, card.test.plan.chats),
       );
+    } else if (
+      card.test.status === 'no_chats' ||
+      card.test.status === 'refused'
+    ) {
+      // No test on past chats can run: the crisis check still does (MESH5 browser check).
+      card.crisis = { status: 'running', languages: [] };
+      (ctx.afterTurn ??= []).push(() => models.startCrisisOnly(card));
     }
     return {
       ...kept,

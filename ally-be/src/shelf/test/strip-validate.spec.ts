@@ -2,7 +2,7 @@ import {
   ListConstraintKind,
   ListFieldType,
 } from '../../chatbot/enum/list.enum';
-import type { ShelfPart } from '../part-format';
+import type { ListPartBody, ShelfPart } from '../part-format';
 import { stripPart } from '../strip-part';
 import { validatePart } from '../validate-part';
 
@@ -232,5 +232,79 @@ describe('MESH5 one validator', () => {
         columns: new Map([['shifts', new Set(['title'])]]),
       }),
     ).toEqual([]);
+  });
+  it('a drafted rule in the wrong shape is sent back, never a crash (MESH5 browser check)', () => {
+    const list = (base.body as { lists: NonNullable<ListPartBody['lists']> })
+      .lists[0];
+    const flat = {
+      ...base,
+      body: {
+        kind: 'list',
+        lists: [{ ...list, rules: [] }],
+        // The plain-rule shape inside a list part: no { list, rule }.
+        rules: [
+          {
+            key: 'ask',
+            def: { when: { id: 'when.message_arrives' }, then: [] },
+          },
+        ],
+      },
+    } as unknown as ShelfPart;
+    let problems: ReturnType<typeof validatePart> = [];
+    expect(() => {
+      problems = validatePart(flat, { by: 'designer' });
+    }).not.toThrow();
+    expect(problems).toContainEqual({
+      path: 'rules[0]',
+      message:
+        'In a list part a rule is { list, rule: { key, def } }, about one of its lists.',
+    });
+
+    const empty = {
+      ...base,
+      body: { kind: 'rule', rules: [null] },
+    } as unknown as ShelfPart;
+    expect(() => validatePart(empty, { by: 'designer' })).not.toThrow();
+    expect(validatePart(empty, { by: 'designer' })).toContainEqual({
+      path: 'rules[0]',
+      message: 'A rule needs a short key and a "when".',
+    });
+  });
+  it('a choice column is checked the way Approve checks it (MESH5 browser check)', () => {
+    const list = (base.body as { lists: NonNullable<ListPartBody['lists']> })
+      .lists[0];
+    const withChoice = (options: unknown) =>
+      ({
+        ...base,
+        body: {
+          kind: 'list',
+          lists: [
+            {
+              ...list,
+              rules: [],
+              fields: [
+                ...list.fields,
+                { key: 'day', label: 'Preferred day', type: 'select', options },
+              ],
+            },
+          ],
+        },
+      }) as unknown as ShelfPart;
+    const wrong = validatePart(
+      withChoice({ weekday: 'Weekday', weekend: 'Weekend' }),
+      {
+        by: 'designer',
+      },
+    );
+    expect(wrong).toContainEqual({
+      path: `lists[0].fields[${list.fields.length}].options`,
+      message: expect.stringContaining(
+        'a select needs 1 to 100 different values',
+      ),
+    });
+    const right = validatePart(withChoice({ values: ['Weekday', 'Weekend'] }), {
+      by: 'designer',
+    });
+    expect(right.filter((p) => p.path.includes('options'))).toEqual([]);
   });
 });

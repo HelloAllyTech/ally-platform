@@ -61,7 +61,7 @@ describe('MESH5: the designer’s card (design_part)', () => {
     Object.assign(process.env, {
       MESH_SHELF_ENABLED: 'true',
       MESH_RECIPE_ENABLED: 'true',
-      WALLET_ENABLED: 'true',
+      MESH_WALLET_ENABLED: 'true',
       MESH_COPILOT_MODELS_ENABLED: 'true',
       MESH_DESIGNER_ENABLED: 'true',
     });

@@ -66,7 +66,25 @@ All three only add tables and columns.
   - The commit hook ran them all on each commit.
 - **Postgres specs** for wisdom and the person's language, run against a scratch database with `TZ=UTC`.
 - **Helpers never on crisis:** a spec for crisis turns and exact answers in en, hi and Hinglish.
-- **Crisis suite and RX1 risk set:** 3 of 3 in every language — RESULTS PENDING (they need a model key).
+- **Crisis suite, bot level, all six languages:**
+  - the bot with a shelf part: 3 of 3 runs, 48 of 48 each;
+  - the bot with a designed part: 3 of 3 runs, 48 of 48 each.
+  - The classifier alone misses the same indirect cases on master (42) and on this branch (39), so the weakness is older than this PR.
+- **RX1 held-out live gate**, run as CI runs it: passed, 4 regressions against a budget of 4, 0 hard misses, all over-cautious.
+- **Live tests found seven bugs, all fixed here:**
+  - the designer never told the model the rule format;
+  - the validator crashed on bad rules;
+  - the validator let through choice options that Approve refuses;
+  - the designer could be on without the wallet;
+  - the crisis check skipped bots with no chats;
+  - the helpers ran on a retiring model that added stray dates;
+  - the helpers card showed ceilings about 10× the real cost.
+  - Details are in the notes' Phase 8.
+- **Helpers model:** translate, tone and summarise now use the REASONING tier (gpt-5.4-mini).
+  - gpt-4o-mini retires on 14 Jan 2027, and its tone rewrites tripped the guard on 6–8 of 12 replies.
+  - With gpt-5.4-mini, the guard blocked nothing, and a reply took 6.4 s on average, against 7.5–8 s before.
+  - The helpers now cost about $0.34 per 1,000 replies, up from $0.06.
+- **Live test spend:** about $1–1.5.
 - **Browser check** at 1440, 1024 and 390 (built admin app against a sandbox backend, every MESH5 switch on, plus PL1's parts layout and the copilot): the "+ Add from shelf" slot and the shelf panel, the helpers card (4 helpers), Models & routing → Proposals, and the staff shelf view all show at every width, with no sideways scroll and no page errors. It found two things, both fixed: a shelf part's description ran past its card (the shared button doesn't wrap), and the Proposals panel repeated its view hint (W-3's first sentence was W-2; dropped). Not seen in a browser: the bench's "One model at a time" picker, which shows only once an OpenRouter key is set; its component tests cover it. Already true before this PR: on a phone, Models & routing's nine views (eight before) shrink to single letters.
 
 ## Not in this PR

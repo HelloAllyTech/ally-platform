@@ -1,8 +1,10 @@
 import {
   KEY_SLUG,
   RESERVED_FIELD_KEYS,
+  normaliseOptions,
   relationTarget,
 } from '../chatbot/lists/list-fields';
+import { ListRefusalException } from '../chatbot/lists/list-refusals';
 import { ListConstraintKind, ListFieldType } from '../chatbot/enum/list.enum';
 import { sessionScriptProblems } from '../chatbot/sessions/session-script';
 import { lintSentence } from '../chatbot/sentences/lints';
@@ -59,7 +61,9 @@ const FIELD_TYPES = new Set<string>(Object.values(ListFieldType));
 const RULE_KINDS = new Set<string>(Object.values(ListConstraintKind));
 
 /** Safety checks a template applies; a part never carries one (Step 0 §1). */
-const SAFETY_CHECKS = new Set(['check.never_diagnose']);
+export const SAFETY_CHECKS: ReadonlySet<string> = new Set([
+  'check.never_diagnose',
+]);
 
 /**
  * Whether a rule is a safety rule: it reads upset, follows with a protective step, or applies a
@@ -83,6 +87,10 @@ function ruleProblems(
   columns: ReadonlyMap<string, ReadonlySet<string>>,
 ): PartProblem[] {
   const out: PartProblem[] = [];
+  // A drafted part is the model's JSON: a missing rule is a problem to send back, never a crash.
+  if (!rule || typeof rule !== 'object') {
+    return [{ path, message: 'A rule needs a short key and a "when".' }];
+  }
   if (!KEY_SLUG.test(rule.key ?? '')) {
     out.push({ path: `${path}.key`, message: 'A rule needs a short key.' });
   }
@@ -181,6 +189,18 @@ function listProblems(
           path: `${fat}.type`,
           message: "Ally doesn't know that kind of column.",
         });
+        return;
+      }
+      // The list engine's own check on a column's options (a choice's values, a relation's
+      // target), so a part that passes here is one Approve can add (MESH5 browser check).
+      try {
+        normaliseOptions(f.key, f.label ?? f.key, f.type, f.options);
+      } catch (error) {
+        if (!(error instanceof ListRefusalException)) throw error;
+        problems.push({
+          path: `${fat}.options`,
+          message: error.refusal.message,
+        });
       }
     });
     if (!fields.size) {
@@ -208,14 +228,14 @@ function listProblems(
   lists.forEach((list, i) =>
     (list.rules ?? []).forEach((rule, j) => {
       const at = `lists[${i}].rules[${j}]`;
-      if (!RULE_KINDS.has(rule.kind)) {
+      if (!RULE_KINDS.has(rule?.kind)) {
         problems.push({
           path: at,
           message: "Ally doesn't know that list rule.",
         });
         return;
       }
-      const cfg = rule.config as {
+      const cfg = (rule.config ?? {}) as {
         field?: string;
         fields?: string[];
         where?: { field?: string };
@@ -233,9 +253,18 @@ function listProblems(
       }
     }),
   );
-  (part.body.rules ?? []).forEach(({ list, rule }, i) => {
+  (part.body.rules ?? []).forEach((entry, i) => {
     const at = `rules[${i}]`;
-    if (!ownKeys.has(list)) {
+    const { list, rule } = (entry ?? {}) as Partial<typeof entry>;
+    if (!rule) {
+      problems.push({
+        path: at,
+        message:
+          'In a list part a rule is { list, rule: { key, def } }, about one of its lists.',
+      });
+      return;
+    }
+    if (!ownKeys.has(list ?? '')) {
       problems.push({
         path: at,
         message: 'A rule in a list part must be about one of its lists.',
