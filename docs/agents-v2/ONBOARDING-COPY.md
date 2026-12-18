@@ -1190,6 +1190,12 @@ says when a save can't be made. More lines for the home's sections are added her
 - Kept until forgotten
 - This chat so far
 - Your good bot's own summary of the earlier messages, which it no longer reads word for word.
+- Note at chat end
+- Written when the chat was handed to a person.
+- Written after 30 minutes with no message.
+- They asked
+- Left to do
+- Only your team sees this note.
 - It never keeps:
 - Change this in How it works
 

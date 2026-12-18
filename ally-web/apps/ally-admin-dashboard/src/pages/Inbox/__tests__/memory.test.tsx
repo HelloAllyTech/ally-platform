@@ -323,3 +323,30 @@ describe("the copy", () => {
     expect(DECK).toContain(line),
   );
 });
+
+describe("MESH5: the summariser's note at chat end", () => {
+  it("shows the note, why it was written, and that only the team sees it", () => {
+    h.memory.current = {
+      ...(h.memory.current as object),
+      chatEndNote: {
+        summary: "Asked about fees; booked a call back.",
+        asks: ["Fees for adult therapy"],
+        openItems: ["Confirm Thursday's time"],
+        reason: "handover",
+        at: "2026-12-18T10:00:00Z",
+      },
+    };
+    panel();
+    const note = screen.getByTestId("memory-chat-end");
+    expect(within(note).getByText("Note at chat end")).toBeTruthy();
+    expect(note.textContent).toContain("Written when the chat was handed to a person.");
+    expect(note.textContent).toContain("Only your team sees this note.");
+    expect(within(note).getByText("Fees for adult therapy")).toBeTruthy();
+    expect(within(note).getByText("Confirm Thursday's time")).toBeTruthy();
+  });
+
+  it("shows nothing without a note", () => {
+    panel();
+    expect(screen.queryByTestId("memory-chat-end")).toBeNull();
+  });
+});

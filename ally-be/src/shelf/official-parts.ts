@@ -18,6 +18,7 @@ import {
 } from './part-format';
 import { stripPart } from './strip-part';
 import { isSafetyRule } from './validate-part';
+import { OFFICIAL_LIST_CASES } from './official-list-cases';
 
 /**
  * MESH5 §2a: the Ally official shelf, seeded from the built-in templates (Step 0 §2, approved
@@ -132,7 +133,10 @@ function listParts(): OfficialPart[] {
         description: `Ready-made ${lists.length > 1 ? 'lists' : 'list'} from ${fromWords(templates)}.`,
         languages: langsOf(templates),
         body: { kind: 'list', lists },
-        tests: uniqueTests(tests),
+        tests: uniqueTests([
+          ...tests,
+          ...(OFFICIAL_LIST_CASES[group[0]] ?? []),
+        ]),
       },
     };
   });

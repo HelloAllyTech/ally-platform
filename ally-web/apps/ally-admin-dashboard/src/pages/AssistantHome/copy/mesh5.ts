@@ -61,4 +61,34 @@ export const MESH5_COPY = {
     suggest: "Suggest to Ally", // S-42
     suggested: "Sent. Ally's team will look at it; nothing changes on your bot.", // S-43
   },
+  /** The helpers card in AI and cost (creator only). */
+  helpers: {
+    title: "Helpers", // H-1
+    intro:
+      "Small extra steps around each reply. They never run on a crisis reply or on your exact answers.", // H-2
+    names: {
+      fact_check: "Fact-checker", // H-3
+      translate: "Translator", // H-4
+      tone: "Tone polisher", // H-5
+      summarise: "Summariser", // H-6
+    },
+    about: {
+      fact_check:
+        "Checks each answer against your knowledge and corrects a number, fee, date, address or contact that isn't in it. It never adds facts.", // H-7
+      translate:
+        "Rewrites each reply in the person's language and script. Numbers, links and names stay exactly as they are.", // H-8
+      tone: "Adjusts each reply to your tone. Numbers, links and names stay exactly as they are.", // H-9
+      summarise:
+        "Writes a short note for your team when a chat is handed over or has been quiet for 30 minutes. People never see it.", // H-10
+    },
+    adds: "Adds up to {s} seconds to each reply", // H-11
+    after: "No wait: it runs after the chat", // H-12
+    cost: "About {cost} a reply", // H-13
+    turnOn: "Turn on", // H-14
+    turnOff: "Turn off", // H-15
+    on: "On", // H-16
+    readOnly: "Only the assistant's creator can change helpers.", // H-17
+    failed: "Couldn't change helpers. Try again.", // H-18
+    waits: "Saved. It waits for Publish.", // H-19
+  },
 } as const;

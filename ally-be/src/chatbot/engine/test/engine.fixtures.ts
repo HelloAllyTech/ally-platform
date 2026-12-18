@@ -134,6 +134,7 @@ export const makeEngine = ({
   sessions,
   riskAsks,
   outputScreen,
+  helperRunner,
   canChat = true,
 }: {
   aiService: EngineAiService;
@@ -163,6 +164,8 @@ export const makeEngine = ({
   riskAsks?: unknown;
   /** Good Bots phase 5: the output screen; without it, with its switch on, replies fail closed. */
   outputScreen?: unknown;
+  /** MESH5: the helpers that reword a reply; without it no helper runs. */
+  helperRunner?: unknown;
   /** Whether the sender is on the bot's list (the access gate). */
   canChat?: boolean;
 }): ChatbotEngineService =>
@@ -203,4 +206,5 @@ export const makeEngine = ({
     riskAsks as never,
     undefined,
     outputScreen as never,
+    helperRunner as never,
   );

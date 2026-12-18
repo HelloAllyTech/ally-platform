@@ -3010,7 +3010,7 @@ export class ChatbotEngineService {
       !ranDecision.crisis &&
       session?.mode !== 'running' &&
       this.helperRunner
-        ? await this.withHelpers(turn, ranDecision, botHelpers)
+        ? await this.withHelpers(turn, ranDecision, botHelpers, live)
         : ranDecision;
     const runDecision =
       modelWrote && screenOn
@@ -3596,8 +3596,20 @@ export class ChatbotEngineService {
     turn: ChatTurn,
     decision: ChatbotDecision,
     helpers: readonly RecipeHelper[],
+    live?: LiveReply,
   ): Promise<ChatbotDecision> {
     const body = decision.body ?? '';
+    // Decision 3: the draft is held, so the person sees a status line while it is reworded.
+    if (this.helperRunner!.holdsDraft(helpers)) {
+      try {
+        live?.onEvent({
+          event: 'status',
+          data: { code: 'rewriting', label: 'Polishing the reply' },
+        });
+      } catch {
+        // A closed stream never stops the reply.
+      }
+    }
     const { reply, runs } = await this.helperRunner!.afterDraft({
       chatbotId: turn.chatbot.id,
       helpers,

@@ -68,7 +68,37 @@ The dashboard is English. Hindi and Hinglish are needed only where the bot or th
 
 ## 3. Helpers
 
-To come in phase 4.
+The helper rows' model names in AI and cost reuse H-3 to H-6.
+
+| Id | When | Text |
+|---|---|---|
+| H-1 | Helpers card title (AI and cost) | Helpers |
+| H-2 | Card intro | Small extra steps around each reply. They never run on a crisis reply or on your exact answers. |
+| H-3 | Name | Fact-checker |
+| H-4 | Name | Translator |
+| H-5 | Name | Tone polisher |
+| H-6 | Name | Summariser |
+| H-7 | Fact-checker, what it does | Checks each answer against your knowledge and corrects a number, fee, date, address or contact that isn't in it. It never adds facts. |
+| H-8 | Translator, what it does | Rewrites each reply in the person's language and script. Numbers, links and names stay exactly as they are. |
+| H-9 | Tone polisher, what it does | Adjusts each reply to your tone. Numbers, links and names stay exactly as they are. |
+| H-10 | Summariser, what it does | Writes a short note for your team when a chat is handed over or has been quiet for 30 minutes. People never see it. |
+| H-11 | Added wait, shown before Turn on | Adds up to {s} seconds to each reply |
+| H-12 | Summariser's wait | No wait: it runs after the chat |
+| H-13 | Cost, creator only | About {cost} a reply |
+| H-14 | Button | Turn on |
+| H-15 | Button | Turn off |
+| H-16 | Marker on a helper that is on | On |
+| H-17 | Anyone but the creator | Only the assistant's creator can change helpers. |
+| H-18 | A change failed | Couldn't change helpers. Try again. |
+| H-19 | A change on a live bot | Saved. It waits for Publish. |
+| H-20 | Inbox memory panel, staff only | Note at chat end |
+| H-21 | Why it was written | Written when the chat was handed to a person. |
+| H-22 | Why it was written | Written after 30 minutes with no message. |
+| H-23 | Heading | They asked |
+| H-24 | Heading | Left to do |
+| H-25 | Under the note | Only your team sees this note. |
+| H-26 | Status line while the translator or tone polisher works (web chat, Try it) | Polishing the reply |
+| H-27 | Server: helpers changed with the switch off | Helpers aren’t available yet. |
 
 ## 4. The designer (Copilot), in en, hi and Hinglish
 

@@ -30,6 +30,13 @@ Switches, all off by default: `MESH_SHELF_ENABLED`, `MESH_HELPERS_ENABLED`, `MES
 
    Per-model bench runs were in that list as "wait"; decision 7 overrides that default.
 
+### 18 Dec 2026: Stops 2 (first half) and 3, my recommended answers taken
+
+1. **Every official list carries its own cases.** The 15 lists without template cases get three hand-written ones each (45 in all): English asks about it, Hindi adds to it, Hinglish asks for something it doesn't hold. They are in `ally-be/src/shelf/official-list-cases.ts`, with no model spend.
+2. **Official exact answers come without answer text;** the builder writes each one on the change card before Add.
+3. **The clinician split stands as listed in `MESH5-STOP2-SHELF.md`,** including "One question at a time" and "Outside hours, offer a call back" (both from the counselling template).
+4. **Stop 3: the texts in `TEXTS-MESH5.md` (S-1 to S-58) are approved as written.** Helper and designer texts are added as they are built and go to Shehbaz with the next stop.
+
 ## Phase 2: the shelf's storage, staff side and add path (18 Dec)
 
 - Tables (`1996210000000-MeshShelf`): `shelf_parts`, `shelf_part_versions`, `shelf_part_uses`, `shelf_suggestions`. Module `ally-be/src/shelf/`, a leaf beside the recipe module.
@@ -82,3 +89,12 @@ A helper never sends a message, writes to a list, calls a tool or reaches an out
   - ally-be sends `helpers: ["fact_check"]` on the agent run when the switch and the recipe both have it. It runs only on an answer turn, never on a crisis, refusal or hand-over, and within `min(5 s, time left - 1 s)`.
   - The model can only keep the reply, or correct it from the passages it was given. Code then checks the correction adds no number, link or email absent from both the reply and the sources (`adds_nothing`). Otherwise the reply stays as it was, and the outcome (skipped, unchanged, corrected, refused, failed, timeout) is logged with no text.
 - **Defaults taken:** the translator runs only when the person's language differs from the reply's (as `replyLanguageOf` reads them). The tone polisher maps warm, friendly, professional and formal to plain words, and warm is the default.
+
+### The helpers on screen
+
+- **Helpers card** (AI and cost, `sections/HelpersCard.tsx`). The recipe view gains `helpers: {on, options[{id, addsS, costPerReplyMicros}]}` only while the helpers switch is on; amounts are nulled for anyone but the creator, as the rest of the view. Turning one on or off sends the whole list through the recipe patch (`helpers`), so a live bot's change waits for Publish. The route refuses a helpers patch with the switch off (`helpers_off`). Each helper that is on gets its own model row in the same block (`helpers:<id>`).
+- **Inbox:** the memory panel shows the summariser's note (H-20 to H-25), to the bot's staff only.
+- **Status line (decision 3):** while the translator or tone polisher works, a streaming channel gets `status: rewriting` ("Polishing the reply"); draft text stays held.
+- **Tests:** `helpers-never-on-crisis.mesh5.spec.ts`: no helper on a crisis turn or an exact answer in en, hi and Hinglish, with a control that shows it does run on an ordinary answer, and the status line with no draft text.
+- **Defaults taken:** the fact-checker's added wait is shown as its 5 s budget, though it usually takes less; the summariser shows "No wait".
+

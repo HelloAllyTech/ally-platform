@@ -71,9 +71,9 @@ How "needs a clinician" was decided: every part from the mental-health, medical,
 - `care_team` (the clinic's own staff list): it names real staff, so it can't be stripped into something another bot could use.
 - Every safety rule in the templates (`readsUpset`, `never_diagnose`, hand-over and tell-staff rules). These stay per bot.
 
-## For you to decide
+## Decided 18 Dec (recommended answers taken)
 
-1. **Most lists have no tests of their own** (15 of 17). The brief wants each part to carry its before/after cases. Default: I write 3 short cases per list (asks about it, adds to it, asks for something it doesn't hold), in English, Hindi and Hinglish, before the shelf goes on. That's about 45 cases, written by hand with no model spend.
-2. **Official exact answers have no answer text.** The templates leave the answer to the owner. Default: the change card asks the builder to write each answer before Add (built that way now).
-3. **The clinician list above.** Is anything marked Clinician that shouldn't be, or the other way round? In particular, should "One question at a time" and "Outside hours, offer a call back" need a clinician? They come from the counselling template.
+1. **Done:** most lists had no tests of their own (15 of 17). The brief wants each part to carry its before/after cases. Default: I write 3 short cases per list (asks about it, adds to it, asks for something it doesn't hold), in English, Hindi and Hinglish, before the shelf goes on. That's about 45 cases, written by hand with no model spend.
+2. **Kept:** official exact answers have no answer text. The templates leave the answer to the owner. Default: the change card asks the builder to write each answer before Add (built that way now).
+3. **Kept as listed:** the clinician list above. Is anything marked Clinician that shouldn't be, or the other way round? In particular, should "One question at a time" and "Outside hours, offer a call back" need a clinician? They come from the counselling template.
 4. **Helpers' prompts with before/after results** come with phase 4, as the second half of this stop.

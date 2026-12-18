@@ -27,10 +27,15 @@ import {
   jobsForPart,
   PartAi,
   PartRef,
+  HELPER_JOBS,
   parseRecipe,
   Recipe,
+  RECIPE_HELPERS,
   RECIPE_LIMITS,
+  RecipeHelper,
 } from './recipe.types';
+import { helpersEnabled } from 'src/shelf/shelf-switch';
+import { HELPER_DEFINITIONS } from 'src/shelf/helpers/helper-definitions';
 import { SAFETY_CATALOGUE } from './safety-catalogue';
 import { allyModelFor } from './ally-model';
 import { latestRereadJob, RereadJobView } from './reread-jobs';
@@ -82,6 +87,8 @@ export interface RecipeView {
   enabled: true;
   readOnly: boolean;
   parts: PartAiView[];
+  /** MESH5: only while the helpers switch is on. */
+  helpers?: HelpersView;
   bot: { time_s: number | null; maxTimeS: number; minTimeS: number };
   /**
    * How it reads its knowledge, and its latest re-read job (MESH3-FX B): queued or running with
@@ -105,6 +112,24 @@ export interface RecipeView {
  * MESH3-FX C: the parts a bot has, in screen order: the one list the AI and cost blocks and the
  * copilot's `recipe` schema (its part ids) are both built from.
  */
+/**
+ * MESH5 §2c: the helpers card. Each helper's added wait and cost per reply, shown before it is
+ * turned on; amounts are the creator's only, as every other amount here.
+ */
+export interface HelpersView {
+  on: RecipeHelper[];
+  options: Array<{
+    id: RecipeHelper;
+    /** Seconds it may add to a reply; 0 for the summariser, which runs after the chat. */
+    addsS: number;
+    costPerReplyMicros: number | null;
+  }>;
+}
+
+/** Seconds a helper may add to a reply (its time budget); the summariser adds none. */
+export const helperAddsS = (id: RecipeHelper): number =>
+  id === 'summarise' ? 0 : Math.round(HELPER_DEFINITIONS[id].budgetMs / 1000);
+
 export function botParts(
   lists: ReadonlyArray<{ key: string }>,
   session: boolean,
@@ -229,6 +254,11 @@ export class RecipeViewService {
     )) {
       parts.push(await part(ref, screenPart, names.get(ref) ?? null));
     }
+    // MESH5: a helper that is on gets its own model row, beside the bot's instructions.
+    const helpersOn = helpersEnabled() ? (recipe.helpers ?? []) : [];
+    for (const h of helpersOn) {
+      parts.push(await part(`helpers:${h}`, 'instructions'));
+    }
     // Safety: read-only with a lock, showing the models that run (Ally's, or staff's).
     // MESH3-FX C: one row per catalogue entry, with its label; never a job id.
     for (const entry of SAFETY_CATALOGUE) {
@@ -251,10 +281,26 @@ export class RecipeViewService {
     }
 
     const allowed = state.allowlist ?? BUILDER_MODEL_ALLOWLIST;
+    const helpers: HelpersView | undefined = helpersEnabled()
+      ? {
+          on: helpersOn,
+          options: await Promise.all(
+            RECIPE_HELPERS.map(async (id) => ({
+              id,
+              addsS: helperAddsS(id),
+              costPerReplyMicros: await price(
+                recipe.parts[`helpers:${id}`]?.model ??
+                  allyModelFor(HELPER_JOBS[id], state.table),
+              ),
+            })),
+          ),
+        }
+      : undefined;
     return {
       enabled: true,
       readOnly,
       parts,
+      ...(helpers ? { helpers } : {}),
       bot: {
         time_s: recipe.bot?.time_s ?? null,
         maxTimeS: RECIPE_LIMITS.maxTimeStreamedS,
