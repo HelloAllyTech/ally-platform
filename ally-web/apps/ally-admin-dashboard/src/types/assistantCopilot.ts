@@ -141,6 +141,107 @@ export interface AssistantCopilotHeadsUp {
   left?: { reason: string } | null;
 }
 
+/** MESH4: a part's limits, as the recipe holds them. */
+export interface AiCardLimits {
+  model?: string;
+  when?: "always" | "hard" | "asked";
+  steps?: number;
+}
+
+/** MESH4: what a model costs, from the one cost function (`WalletService.costEstimate`). */
+export interface AiCardCost {
+  perReplyMicros: number | null;
+  /** Null with no price or too few replies in 30 days (then `basis.enough` is false). */
+  perMonthMicros: number | null;
+  basis: { replies: number; days: number; enough: boolean };
+  pricedOn: string;
+}
+
+export interface AiCardModelOption {
+  model: string;
+  current: boolean;
+  available: boolean;
+  /** The server's reason it can't be chosen now (`router_off`, `unpriced`, `not_routed`). */
+  reason: string | null;
+  cost: AiCardCost;
+  bench: { score: number; set: "answers"; on: string } | null;
+}
+
+export type AiCardVerdict = "changed_as_asked" | "better" | "same" | "worse";
+
+export interface AiCardTestRow {
+  /** The person's message, masked. */
+  question: string;
+  a: string | null;
+  b: string | null;
+  verdict: AiCardVerdict | null;
+}
+
+export interface AiCardTestState {
+  status: "needs_confirm" | "running" | "done" | "failed" | "refused" | "no_chats";
+  reason: string | null;
+  plan: { chats: number; costMicros: number | null; gate: "run" | "confirm" | "refuse" };
+  rows: AiCardTestRow[];
+  counts: {
+    better: number;
+    same: number;
+    worse: number;
+    changed: number;
+    notJudged: number;
+  } | null;
+  verdict: "worse" | "mixed" | "better" | "same" | "none" | null;
+  spentMicros: number | null;
+}
+
+export interface AiCardSide {
+  model: string | null;
+  limits: AiCardLimits;
+  change: { model?: string | null; steps?: number; when?: "always" | "hard" | "asked" };
+}
+
+/** MESH4: a model, cost or test card the copilot showed. Every figure comes from the server. */
+export type AiCostCard = {
+  id: string;
+  chatbotId: string;
+  messageId: string;
+  part: { ref: string; screenPart: string; label: string | null } | null;
+  at: string;
+} & (
+  | {
+      kind: "options";
+      current: { model: string | null; source: string };
+      models: AiCardModelOption[];
+      pickReason: string | null;
+    }
+  | {
+      kind: "costs";
+      periodStart: string;
+      through: string;
+      totalMicros: number;
+      byGroup: Array<{ group: string; micros: number }>;
+      byPart: Array<{ ref: string; label: string | null; micros: number }> | null;
+      biggest: { group: string; micros: number } | null;
+    }
+  | {
+      kind: "preview";
+      before: { model: string | null; limits: AiCardLimits; cost: AiCardCost };
+      after: { model: string | null; limits: AiCardLimits; cost: AiCardCost };
+    }
+  | { kind: "test" | "compare"; a: AiCardSide; b: AiCardSide; test: AiCardTestState }
+);
+
+/** `GET v1/chatbots/:id/copilot-models/parts`: the one section → part map (PL1 reads it too). */
+export interface CopilotModelParts {
+  enabled: boolean;
+  parts: Array<{
+    ref: string;
+    screenPart: string;
+    screen: string;
+    label: string | null;
+    hasModel: boolean;
+  }>;
+}
+
 /** `GET v1/chatbots/:id/mistakes`. */
 export interface AssistantMistakesView {
   mistakes: (AssistantCopilotHeadsUp & { left: { reason: string; at: string } | null })[];
@@ -159,6 +260,8 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   refusals?: AssistantCopilotNotice[];
   openScreens?: AssistantCopilotNotice[];
   headsUps?: AssistantCopilotHeadsUp[];
+  /** MESH4: model, cost and test cards. */
+  aiCards?: AiCostCard[];
   /** Check mode: excerpts the copilot read, by label; `text` null once its chat was deleted. */
   quotes?: AssistantCopilotQuote[];
   receipt?: unknown;
@@ -200,6 +303,7 @@ export interface AssistantCopilotServerMessage {
   refusals?: AssistantCopilotNotice[];
   openScreens?: AssistantCopilotNotice[];
   headsUps?: AssistantCopilotHeadsUp[];
+  aiCards?: AiCostCard[];
   quotes?: AssistantCopilotQuote[];
   changes: AssistantCopilotChange[];
   receipt: unknown;
@@ -341,6 +445,7 @@ export type AssistantCopilotStreamEvent =
   | { type: "refusal"; data: AssistantCopilotNotice }
   | { type: "open_screen"; data: AssistantCopilotNotice }
   | { type: "heads_up"; data: AssistantCopilotHeadsUp }
+  | { type: "ai_cost"; data: AiCostCard }
   | { type: "quotes"; data: { quotes: AssistantCopilotQuote[] } }
   | { type: "decision_note"; data: { id: string; text: string; reason: string | null } }
   | { type: "catch_up"; data: AssistantCopilotCatchUp }

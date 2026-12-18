@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
+import { partScreens } from '../models/part-screens';
 import {
   AssistantCopilotOrchestratorService,
   INTERVIEW_REQUEST_FIRST,
@@ -676,6 +677,41 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(sent).toContain('read_knowledge first');
     expect(sent).toContain('never by its section heading');
     expect(sent).toContain('You cannot edit or move knowledge here');
+  });
+
+  it('MESH4: names the open part in <where>, from the one section → part map', async () => {
+    const finish = () => ({
+      content: [tool('f1', 'finish_turn', { message: 'Done.' })],
+      stopReason: 'tool_use',
+    });
+    const t = setup({ passes: [finish(), finish(), finish()] });
+    let on = true;
+    (t.service as any).copilotModels = {
+      enabled: () => on,
+      parts: async () =>
+        partScreens([{ key: 'services', name: 'Services' }], false),
+    };
+    const turn = (screen: string) =>
+      frames(
+        t.service.streamTurn(
+          'bot',
+          { message: 'What would this cost?', context: { screen } },
+          5,
+        ),
+      );
+    await turn('knowledge');
+    await turn('lists:services');
+    on = false;
+    await turn('knowledge');
+    const sent = t.requests.map((r: unknown) => JSON.stringify(r)).join('\n');
+    expect(sent).toContain(
+      '<where screen=\\"knowledge\\" part=\\"knowledge\\" />',
+    );
+    expect(sent).toContain(
+      '<where screen=\\"lists:services\\" part=\\"tables:services\\" />',
+    );
+    // With the model tools off, the tag is as before.
+    expect(sent).toContain('<where screen=\\"knowledge\\" />');
   });
 
   it('with the knowledge book on, the passage hint points at the knowledge tools (K10)', async () => {

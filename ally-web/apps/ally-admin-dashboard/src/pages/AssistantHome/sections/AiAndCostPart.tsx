@@ -4,6 +4,7 @@ import {
   partPatch,
   useGetPlatformSwitchesQuery,
   useGetRecipeQuery,
+  useRollBackCopilotAiMutation,
   useStageRecipeMutation,
 } from "@api";
 import type { PartAi, PartAiView, PartWhen, RecipeView } from "@api";
@@ -12,6 +13,7 @@ import { Button, Select } from "@components/v2";
 import { moneyMicros } from "../../Credits/format";
 import { fill } from "../copy";
 import { MESH3_COPY } from "../copy/mesh3";
+import { MESH4_COPY } from "../copy/mesh4";
 
 const C = MESH3_COPY.part;
 const S = MESH3_COPY.safety;
@@ -36,6 +38,61 @@ export interface AiAndCostPartProps {
 }
 
 const STEP_CHOICES = [1, 2, 3, 4, 5, 6];
+
+const H = MESH4_COPY.header;
+
+/**
+ * MESH4 (Stop 1, answer 1): the block's header, with "Undo to last published" for its part while
+ * the server says MESH4 is on. The server checks the creator; it stages the published models and
+ * limits through the config registry, so History and Undo keep it, and publish finishes it.
+ */
+export const AiAndCostHeader: React.FC<{
+  chatbotId: string;
+  partRef: string;
+  canUndo: boolean;
+  testId: string;
+}> = ({ chatbotId, partRef, canUndo, testId }) => (
+  <div className="ally-field__label-row" data-testid={`${testId}-header`}>
+    <p className="ally-field__label">{C.title}</p>
+    {canUndo && <UndoToPublished chatbotId={chatbotId} partRef={partRef} testId={testId} />}
+  </div>
+);
+
+const UndoToPublished: React.FC<{ chatbotId: string; partRef: string; testId: string }> = ({
+  chatbotId,
+  partRef,
+  testId,
+}) => {
+  const [rollBack, { isLoading }] = useRollBackCopilotAiMutation();
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const undo = async () => {
+    setNote(null);
+    try {
+      const result = await rollBack({ chatbotId, part: partRef }).unwrap();
+      setNote({ ok: true, text: result.nothing ? H.nothing : H.undone });
+    } catch (error) {
+      const message = (error as { data?: { message?: unknown } })?.data?.message;
+      setNote({ ok: false, text: typeof message === "string" ? message : C.loadFailed });
+    }
+  };
+  return (
+    <>
+      <Button variant="ghost" onClick={undo} disabled={isLoading} data-testid={`${testId}-undo`}>
+        {H.undo}
+      </Button>
+      {note && (
+        <p
+          className={`ally-field__row-note ${note.ok ? "ally-field__hint" : "ally-error"}`}
+          role={note.ok ? "status" : "alert"}
+          data-testid={`${testId}-undo-note`}
+        >
+          {note.text}
+        </p>
+      )}
+    </>
+  );
+};
+
 const WHEN_CHOICES: PartWhen[] = ["always", "hard", "asked"];
 
 const amount = (micros: number | null | undefined) =>
@@ -83,6 +140,7 @@ export const AiAndCostPart: React.FC<AiAndCostPartProps> = ({
       data={data}
       part={part}
       partKind={partKind}
+      mesh4={Boolean(switches?.copilotModels)}
     />
   );
 };
@@ -112,7 +170,9 @@ const PartBlock: React.FC<{
   data: RecipeView;
   part: PartAiView;
   partKind: string;
-}> = ({ chatbotId, data, part, partKind }) => {
+  /** MESH4 is on: the header offers Undo to last published. */
+  mesh4: boolean;
+}> = ({ chatbotId, data, part, partKind, mesh4 }) => {
   const [editing, setEditing] = useState(false);
   const [next, setNext] = useState<PartAi>(part.setting ?? {});
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -149,7 +209,12 @@ const PartBlock: React.FC<{
 
   return (
     <div className="ally-field" data-testid={testId}>
-      <p className="ally-field__label">{C.title}</p>
+      <AiAndCostHeader
+        chatbotId={chatbotId}
+        partRef={part.ref}
+        canUndo={!data.readOnly && mesh4}
+        testId={testId}
+      />
       <p className="ally-body" data-testid={`${testId}-model`}>
         {C.model}: {modelLine}
       </p>

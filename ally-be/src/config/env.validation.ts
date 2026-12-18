@@ -170,6 +170,8 @@ export const validationSchema = Joi.object({
   // MESH2: caps, usage report, AI and costs, the builder's own key. Off by default.
   MESH_WALLET_ENABLED: Joi.string().optional().allow(''),
   MESH_RECIPE_ENABLED: Joi.string().optional().allow(''),
+  // MESH4: the Copilot's model and cost tools. Off by default; needs the two above.
+  MESH_COPILOT_MODELS_ENABLED: Joi.string().optional().allow(''),
   MODEL_ROUTER_JOBS: Joi.string().optional().allow(''),
   // Encrypts the OpenRouter key set in Assistants admin (falls back to the WhatsApp key).
   MODEL_ROUTER_CREDENTIALS_ENCRYPTION_KEY: Joi.string()

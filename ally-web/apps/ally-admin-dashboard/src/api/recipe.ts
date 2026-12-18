@@ -68,6 +68,8 @@ export interface PlatformSwitches {
   recipe: boolean;
   wallet: boolean;
   router: boolean;
+  /** MESH4: the Copilot's model and cost tools, and Undo to last published. */
+  copilotModels?: boolean;
 }
 
 export type RereadJobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";

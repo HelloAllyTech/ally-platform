@@ -5597,7 +5597,9 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'Judges one before/after pair: changed as asked, better, same or worse (unsure is worse). ' +
       'JSON mode; a failure shows the pair without a verdict. MESH3: the dress rehearsal reuses it (judgePair) ' +
       'to judge each sampled reply before and after a bot is converted to the recipe; reported, never blocking, ' +
-      'paid by Ally.',
+      "paid by Ally. MESH4: the copilot's test_on_past_chats and compare_models reuse it on up to 20 masked " +
+      'past chats of the bot (10 by default), creator only, after the card shows the estimated cost; metered ' +
+      "to the bot's credits. The replies they judge come from the bot's own jobs, run read-only.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',

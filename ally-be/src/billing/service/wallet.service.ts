@@ -42,6 +42,45 @@ export interface CapView {
   periodStart: string | null;
 }
 
+/** MESH4: "per month" is the bot's own pace over this many days. */
+export const MONTH_BASIS_DAYS = 30;
+/** MESH4: fewer replies than this in those days and a card says so instead of a monthly figure. */
+export const MONTH_BASIS_MIN_REPLIES = 20;
+
+/** The tokens one reply uses: every model call it made, summed. */
+export interface ReplyTokens {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/** With no reply on record: one call's worth, as before (the call log's figure wins when there). */
+export const DEFAULT_REPLY_TOKENS: ReplyTokens = {
+  inputTokens: 3_000,
+  outputTokens: 300,
+};
+
+/** Replies needed before a bot's own average is used (else every bot's). */
+export const REPLY_TOKENS_MIN_RUNS = 5;
+
+/** MESH4: one model's cost for one bot, from the one cost function, with its basis and date. */
+export interface CostEstimate {
+  perReplyMicros: number | null;
+  /** Null when the model has no price or the bot has too few replies to go on. */
+  perMonthMicros: number | null;
+  basis: { replies: number; days: number; enough: boolean };
+  /** yyyy-mm-dd: the price list's date. */
+  pricedOn: string;
+}
+
+/** Per reply × the bot's replies in the basis days; null with no price or too few replies. */
+export const perMonth = (
+  perReplyMicros: number | null,
+  replies: number,
+): number | null =>
+  perReplyMicros === null || replies < MONTH_BASIS_MIN_REPLIES
+    ? null
+    : Math.round(perReplyMicros * replies);
+
 export interface UsageReport {
   currency: typeof BUILDER_CURRENCY;
   from: string;
@@ -275,6 +314,7 @@ export class WalletService {
   async pricePerReplyMicros(
     openRouterModel: string,
     at = new Date(),
+    tokens: ReplyTokens = DEFAULT_REPLY_TOKENS,
   ): Promise<number | null> {
     const slash = openRouterModel.indexOf('/');
     if (slash <= 0) return null;
@@ -285,10 +325,89 @@ export class WalletService {
       model,
       at,
     );
-    return costMicros(
-      { inputTokens: 3_000, outputTokens: 300 },
-      priced?.price ?? null,
+    return costMicros(tokens, priced?.price ?? null);
+  }
+
+  /**
+   * What one reply really uses: the tokens of every model call a reply made (agent steps, crisis
+   * checks, translation, memory), averaged over this bot's replies in the last 30 days, or every
+   * bot's when this one has too few. Never a test bench call, never the Copilot or setup. Null
+   * when nothing is on record. A reply is several calls, so one call's tokens priced it ~6x low.
+   */
+  async replyTokens(
+    chatbotId: string,
+    at = new Date(),
+  ): Promise<ReplyTokens | null> {
+    const averaged = async (bot: string | null) => {
+      const [row] = await this.dataSource.query(
+        `SELECT count(*)::int AS runs, avg(i)::float AS input, avg(o)::float AS output
+           FROM (SELECT sum(input_tokens) AS i, sum(output_tokens) AS o
+                   FROM model_calls
+                  WHERE bench_run_id IS NULL AND run_id IS NOT NULL AND kind = 'completion'
+                    AND ($1::uuid IS NULL OR chatbot_id = $1::uuid)
+                    AND job NOT LIKE 'assistant-copilot%' AND job NOT LIKE 'onboarding%'
+                    AND occurred_at > $2::timestamptz - make_interval(days => $3)
+                  GROUP BY run_id) r`,
+        [bot, at.toISOString(), MONTH_BASIS_DAYS],
+      );
+      return n(row?.runs) >= REPLY_TOKENS_MIN_RUNS
+        ? {
+            inputTokens: Math.round(Number(row.input) || 0),
+            outputTokens: Math.round(Number(row.output) || 0),
+          }
+        : null;
+    };
+    try {
+      return (await averaged(chatbotId)) ?? (await averaged(null));
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * MESH4: the one cost function's answer for a bot on a model: per reply (as above) and per month
+   * at the bot's own pace, with its basis and date, so a card can say "based on N replies in the
+   * last 30 days". Pass `replies` to price several models on one count.
+   */
+  async costEstimate(
+    openRouterModel: string | null,
+    chatbotId: string,
+    options: { replies?: number; at?: Date } = {},
+  ): Promise<CostEstimate> {
+    const at = options.at ?? new Date();
+    const replies =
+      options.replies ?? (await this.repliesLastDays(chatbotId, at));
+    const tokens = openRouterModel
+      ? ((await this.replyTokens(chatbotId, at)) ?? DEFAULT_REPLY_TOKENS)
+      : DEFAULT_REPLY_TOKENS;
+    const perReply = openRouterModel
+      ? await this.pricePerReplyMicros(openRouterModel, at, tokens).catch(
+          () => null,
+        )
+      : null;
+    return {
+      perReplyMicros: perReply,
+      perMonthMicros: perMonth(perReply, replies),
+      basis: {
+        replies,
+        days: MONTH_BASIS_DAYS,
+        enough: replies >= MONTH_BASIS_MIN_REPLIES,
+      },
+      pricedOn: at.toISOString().slice(0, 10),
+    };
+  }
+
+  /** The bot's replies to people in the last 30 days (test chats are never stored here). */
+  async repliesLastDays(chatbotId: string, at = new Date()): Promise<number> {
+    const [row] = await this.dataSource.query(
+      `SELECT count(*)::int AS n
+         FROM chatbot_messages m
+         JOIN chatbot_conversations c ON c.id = m.conversation_id
+        WHERE c.chatbot_id = $1 AND m.role = 'assistant'
+          AND m."createdAt" > $2::timestamptz - make_interval(days => $3)`,
+      [chatbotId, at.toISOString(), MONTH_BASIS_DAYS],
     );
+    return n(row?.n);
   }
 
   // ── usage report ─────────────────────────────────────────────────────

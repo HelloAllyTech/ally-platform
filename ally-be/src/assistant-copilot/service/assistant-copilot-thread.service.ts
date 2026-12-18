@@ -40,6 +40,8 @@ export interface CopilotMessageView {
   openScreens: Record<string, any>[];
   /** Good Bots phase 3: Heads-up cards from the mistakes checklist. */
   headsUps: Record<string, any>[];
+  /** MESH4: model and cost cards (a test or compare is polled while it runs). */
+  aiCards: Record<string, any>[];
   /**
    * Check mode: the excerpts the copilot read, by label. `text` is null once the chat it came from
    * was deleted: the words live only in copilot_quotes, which goes with the chat.
@@ -268,6 +270,7 @@ export function messageView(row: AssistantCopilotMessage): CopilotMessageView {
     refusals: list('refusals'),
     openScreens: list('openScreens'),
     headsUps: list('headsUps'),
+    aiCards: list('aiCards'),
     quotes: list('quotes')
       .filter((q) => typeof q?.id === 'string')
       .map((q) => ({ id: String(q.id), ref: String(q.ref ?? ''), text: null })),

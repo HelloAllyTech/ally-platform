@@ -85,6 +85,8 @@ export const EDIT_TOOLS = new Set([
   'edit_passage',
   'delete_passages',
   'archive_source',
+  // MESH4: proposes the published AI and cost settings back, as a recipe card.
+  'roll_back_ai',
 ]);
 
 const GUIDE_TOOLS = new Set(['refuse', 'open_screen']);
