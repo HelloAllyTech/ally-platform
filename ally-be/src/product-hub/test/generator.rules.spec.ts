@@ -209,6 +209,75 @@ describe('Hub agent rules (chunk 13g)', () => {
       ).toMatch(/evidence bar/);
     });
 
+    it('12-18 (piece 12): with the Opportunity case sent, a draft answers its criteria and keeps its type', () => {
+      const kase = {
+        criteriaSetId: randomUUID(),
+        criteria: [
+          { key: 'for_whom', required: true },
+          { key: 'what_hurts', required: true },
+          { key: 'nice_to_have', required: false },
+        ],
+      };
+      const typeIds = new Map([['improvement', 'type-1']]);
+      const c = ctx({ case: kase, typeIds });
+      const answers = {
+        for_whom: 'Field counsellors',
+        what_hurts: 'Lost work',
+      };
+      const ok = gateDrafts(
+        [
+          draft({
+            prd: answers,
+            typeKey: 'improvement',
+            questions: [
+              {
+                text: 'Who exactly?',
+                proposedAnswers: ['A', 'B'],
+                recipients: [{ userId: 3, why: 'expertise' }],
+                criterionKey: 'for_whom',
+              },
+              {
+                text: 'Which goal?',
+                proposedAnswers: ['A', 'B'],
+                recipients: [{ userId: 3, why: 'expertise' }],
+                criterionKey: 'no_such_criterion',
+              },
+            ],
+          }),
+        ],
+        c,
+      );
+      expect(ok.dropped).toEqual([]);
+      const d = ok.accepted[0];
+      expect(d.prd).toEqual(answers);
+      expect(d.typeId).toBe('type-1');
+      expect(d.caseCriteriaSetId).toBe(kase.criteriaSetId);
+      expect(d.questions.map((q) => q.criterionKey)).toEqual([
+        'for_whom',
+        undefined,
+      ]);
+      // A required criterion left unanswered, or an old PRD section, drops the draft.
+      const out = gateDrafts(
+        [
+          draft({ themeKey: 'a', prd: { for_whom: 'X' } }),
+          draft({ themeKey: 'b', prd }),
+        ],
+        c,
+      );
+      expect(out.dropped.map((x) => x.reason)).toEqual([
+        'the draft leaves criteria unanswered: what_hurts',
+        expect.stringMatching(/unknown criterion/),
+      ]);
+      // An unknown type is kept as no type; without the case, the old sections still apply.
+      expect(
+        gateDrafts([draft({ prd: answers, typeKey: 'nope' })], c).accepted[0]
+          .typeId,
+      ).toBeNull();
+      expect(
+        gateDrafts([draft()], ctx()).accepted[0].caseCriteriaSetId,
+      ).toBeNull();
+    });
+
     it('12-18 (piece 7): with no note required, packed signals alone pass; a ref not packed is dropped', () => {
       const packed = (sourceRef: string, source: string, ref = 's1') => ({
         ref,

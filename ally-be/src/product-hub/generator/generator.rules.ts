@@ -189,6 +189,8 @@ export interface GateQuestion {
   text: string;
   proposedAnswers: string[];
   recipients: { userId: number; why: RecipientReason }[];
+  /** Piece 12: the Opportunity case criterion this question would settle. */
+  criterionKey?: string;
 }
 export interface GateDraft {
   themeKey: string;
@@ -205,6 +207,16 @@ export interface GateDraft {
     notes: string;
   };
   exploration: boolean;
+  /** Piece 12: the idea type the draft picked, when the run sent types. */
+  typeId?: string | null;
+  /** Piece 12: set when `prd` answers this Opportunity case criteria version, by key. */
+  caseCriteriaSetId?: string | null;
+}
+
+/** Piece 12: the Opportunity case a run sent, and the idea types. */
+export interface GateCase {
+  criteriaSetId: string;
+  criteria: { key: string; required: boolean }[];
 }
 
 /** What the gate checks a run's drafts against: only what this run was given or was shown. */
@@ -225,6 +237,10 @@ export interface GateContext {
   seenRefs: Set<string>;
   /** Piece 7: source refs of the signals packed into this run's inputs. */
   packedRefs?: Set<string>;
+  /** Piece 12: the Opportunity case the run sent; drafts answer it in place of PRD sections. */
+  case?: GateCase | null;
+  /** Piece 12: the idea types the run sent, key → id. */
+  typeIds?: Map<string, string>;
   open: { title: string }[];
   rejected: { title: string; sources: Set<string> }[];
 }
@@ -264,7 +280,11 @@ export function titleOverlap(a: string, b: string): number {
 }
 
 /** One draft's shape, or why it isn't one. */
-export function parseDraft(raw: unknown): GateDraft | string {
+export function parseDraft(
+  raw: unknown,
+  kase?: GateCase | null,
+  typeIds?: Map<string, string>,
+): GateDraft | string {
   if (!raw || typeof raw !== 'object') return 'not a draft';
   const d = raw as Record<string, unknown>;
   const themeKey = str(d.themeKey, L.THEME_KEY_MAX);
@@ -280,14 +300,26 @@ export function parseDraft(raw: unknown): GateDraft | string {
   if (!prdIn || typeof prdIn !== 'object' || Array.isArray(prdIn))
     return 'no PRD draft';
   const prd: Record<string, string> = {};
+  // Piece 12: with the Opportunity case sent, the draft answers its criteria by key.
+  const keys: readonly string[] = kase
+    ? kase.criteria.map((c) => c.key)
+    : PRD_ALL_SECTIONS;
   for (const [k, v] of Object.entries(prdIn as Record<string, unknown>)) {
-    if (!(PRD_ALL_SECTIONS as readonly string[]).includes(k))
-      return `unknown PRD section "${String(k).slice(0, 40)}"`;
+    if (!keys.includes(k))
+      return kase
+        ? `an answer to an unknown criterion "${String(k).slice(0, 40)}"`
+        : `unknown PRD section "${String(k).slice(0, 40)}"`;
     const text = str(v, L.PRD_SECTION_MAX);
     if (text) prd[k] = text;
   }
-  const missing = GENERATOR_PRD_SECTIONS.filter((k) => !prd[k]);
-  if (missing.length) return `the PRD draft leaves out ${missing.join(', ')}`;
+  const required: readonly string[] = kase
+    ? kase.criteria.filter((c) => c.required).map((c) => c.key)
+    : GENERATOR_PRD_SECTIONS;
+  const missing = required.filter((k) => !prd[k]);
+  if (missing.length)
+    return kase
+      ? `the draft leaves criteria unanswered: ${missing.join(', ')}`
+      : `the PRD draft leaves out ${missing.join(', ')}`;
 
   if (!Array.isArray(d.signals) || !d.signals.length) return 'no signals';
   if (d.signals.length > L.SIGNALS_MAX) return 'too many signals';
@@ -366,7 +398,16 @@ export function parseDraft(raw: unknown): GateDraft | string {
       )
     )
       return 'a question without a named person to ask';
-    questions.push({ text, proposedAnswers: answers, recipients });
+    const criterionKey =
+      kase && typeof q?.criterionKey === 'string' && prd[q.criterionKey]
+        ? q.criterionKey
+        : undefined;
+    questions.push({
+      text,
+      proposedAnswers: answers,
+      recipients,
+      ...(criterionKey ? { criterionKey } : {}),
+    });
   }
 
   const rv = (d.reviewer ?? {}) as Record<string, unknown>;
@@ -385,6 +426,9 @@ export function parseDraft(raw: unknown): GateDraft | string {
       notes: typeof rv.notes === 'string' ? rv.notes.slice(0, 600) : '',
     },
     exploration: d.exploration === true,
+    typeId:
+      typeof d.typeKey === 'string' ? (typeIds?.get(d.typeKey) ?? null) : null,
+    caseCriteriaSetId: kase?.criteriaSetId ?? null,
   };
 }
 
@@ -490,7 +534,7 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
   const exploreMax = explorationMax(ctx.settings, ctx.maxDrafts);
   let explored = 0;
   for (const raw of list) {
-    const parsed = parseDraft(raw);
+    const parsed = parseDraft(raw, ctx.case, ctx.typeIds);
     const themeKey =
       typeof (raw as { themeKey?: unknown })?.themeKey === 'string'
         ? String((raw as { themeKey: string }).themeKey).slice(

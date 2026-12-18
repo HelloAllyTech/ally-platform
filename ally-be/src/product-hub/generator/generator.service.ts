@@ -50,6 +50,7 @@ import type { HubGeneratorGatewayPort } from './generator-gateway.port';
 import { GENERATOR_WEB, type GeneratorWebPort } from './generator-web';
 import {
   GENERATOR_LIMITS as L,
+  GENERATOR_CASE_DRAFTS,
   GENERATOR_PRD_SECTIONS,
   GENERATOR_TICK,
   GENERATOR_TOOLS,
@@ -160,6 +161,9 @@ const matches = (query: string, ...fields: unknown[]): boolean => {
 export class HubGeneratorService
   implements OnModuleInit, HubGeneratorGatewayPort, GeneratedDraftDecisionPort
 {
+  /** Piece 12's switch (GENERATOR_CASE_DRAFTS); a field so a spec can turn it on. */
+  caseDrafts: boolean = GENERATOR_CASE_DRAFTS;
+
   private readonly logger = LoggerService.getInstance(HubGeneratorService.name);
   /** Grounded searches made per run, in this process. */
   private readonly webSearches = new Map<string, number>();
@@ -342,6 +346,23 @@ export class HubGeneratorService
     if ('skip' in budget) return skip(budget.skip);
 
     const packed = await this.pack(s);
+    // Piece 12: drafts answer the Opportunity case as a manual idea does, and pick a type.
+    const kase = this.caseDrafts
+      ? ((await this.store.caseShape?.()) ?? null)
+      : null;
+    const types = this.caseDrafts
+      ? ((await this.store.ideaTypes?.()) ?? [])
+      : [];
+    if (kase)
+      packed.refs.case = {
+        criteriaSetId: kase.criteriaSetId,
+        criteria: kase.criteria.map((c) => ({
+          key: c.key,
+          required: c.required,
+        })),
+      };
+    if (types.length)
+      packed.refs.typeIds = Object.fromEntries(types.map((t) => [t.key, t.id]));
     const sources = enabledSources(s);
     const toolSources = sources.filter((k) => SOURCE_TOOL[k]);
     if (!packed.notes.length && !packed.signals.length && !toolSources.length)
@@ -403,6 +424,19 @@ export class HubGeneratorService
         people: packed.people,
         strategy: { goals: packed.goals },
         prdSections: [...GENERATOR_PRD_SECTIONS],
+        ...(kase
+          ? {
+              caseCriteria: kase.criteria.map((c) => ({
+                key: c.key,
+                label: c.label,
+                check: c.check,
+                required: c.required,
+              })),
+            }
+          : {}),
+        ...(types.length
+          ? { types: types.map((t) => ({ key: t.key, name: t.name })) }
+          : {}),
         // Someone pressed Run now: look again even when nothing new came in.
         freshLook: trigger === 'manual',
         ...(await this.roleModels()),
@@ -793,6 +827,8 @@ export class HubGeneratorService
       people: new Set(refs.people ?? []),
       seenRefs: new Set(run.seenRefs ?? []),
       packedRefs: new Set(refs.signals ?? []),
+      case: refs.case ?? null,
+      typeIds: new Map(Object.entries(refs.typeIds ?? {})),
       open: refs.open ?? [],
       rejected: (refs.rejected ?? []).map((r) => ({
         title: r.title,
@@ -900,6 +936,7 @@ export class HubGeneratorService
         text: q.text,
         proposedAnswers: q.proposedAnswers,
         recipients: q.recipients,
+        ...(q.criterionKey ? { criterionKey: q.criterionKey } : {}),
         holders: holders.length ? holders : [...owners],
         status: 'asked',
         answer: null,

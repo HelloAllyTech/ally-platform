@@ -218,6 +218,13 @@ export const HUB_AGENT_BOUNDS = {
   questionDays: [1, 30],
 } as const satisfies Partial<Record<keyof HubAgentSettings, [number, number]>>;
 
+/**
+ * Piece 12 (12-18): drafts answer the Opportunity case criteria and pick an idea type, so an
+ * accepted draft becomes an idea with the same pieces as a manual one. Off until accept writes
+ * those answers as evidence and the draft page shows them: until then runs send PRD sections.
+ */
+export const GENERATOR_CASE_DRAFTS = false;
+
 /** The PRD sections every draft must fill (keys from prd-document.constants.ts). */
 export const GENERATOR_PRD_SECTIONS: readonly PrdDocSectionKey[] = [
   'summary',

@@ -56,6 +56,19 @@ export interface GenerationInputRefs {
   rejected?: { title: string; sources: string[] }[];
   /** Piece 7: the sourceRefs of the signals packed for this run (a draft may cite only these). */
   signals?: string[];
+  /** Piece 12: the Opportunity case sent to this run, and the idea types (key → id). */
+  case?: {
+    criteriaSetId: string;
+    criteria: { key: string; required: boolean }[];
+  };
+  typeIds?: Record<string, string>;
+}
+
+/** Piece 12: the Opportunity case piece's current criteria, as a run sends them. */
+export interface CaseShape {
+  pieceId: string;
+  criteriaSetId: string;
+  criteria: { key: string; label: string; check: string; required: boolean }[];
 }
 
 /** One of a generated draft's questions, with who holds it and what came back. */
@@ -64,6 +77,8 @@ export interface DraftQuestion {
   text: string;
   proposedAnswers: string[];
   recipients: { userId: number; why: RecipientReason }[];
+  /** Piece 12: the Opportunity case criterion its answer would settle. */
+  criterionKey?: string;
   /** Who it waits on now (Hub holders only, CONTEXT rule 9). */
   holders: number[];
   status: 'asked' | 'answered' | 'expired';
@@ -101,6 +116,9 @@ export interface GeneratedDraftRow {
   decidedAt: Date | null;
   opportunityId: string | null;
   code?: string | null;
+  /** Piece 12: the type it picked, and the Opportunity case version `prd` answers. */
+  typeId?: string | null;
+  caseCriteriaSetId?: string | null;
   createdAt: Date;
 }
 
@@ -137,6 +155,10 @@ export interface PackedOpportunity {
 
 export interface GeneratorStorePort {
   settingsRaw(): Promise<unknown>;
+  /** Piece 12: the first live Opportunity case piece (agent `idea`) and its current criteria. */
+  caseShape?(): Promise<CaseShape | null>;
+  /** Piece 12: Settings' idea types that are not archived. */
+  ideaTypes?(): Promise<{ id: string; key: string; name: string }[]>;
   /** Reserved and spent since `since`: a running run counts its cap, a done one what it spent. */
   spentSince(since: Date): Promise<number>;
   /** Drafts still waiting on people or the product owners. */
@@ -248,7 +270,8 @@ const RUN_SELECT = `
 const DRAFT_SELECT = `
   SELECT g."id", g."runId", g."themeKey", g."title", g."summary", g."prd", g."claims",
          g."questions", g."reviewer", g."state", g."dropReason", g."signalMix", g."exploration",
-         g."withOwnerAt", g."decidedAt", g."opportunityId", o."code", g."createdAt"
+         g."withOwnerAt", g."decidedAt", g."opportunityId", o."code", g."typeId",
+         g."caseCriteriaSetId", g."createdAt"
     FROM "product_hub_generated_drafts" g
     LEFT JOIN "product_hub_opportunities" o ON o."id" = g."opportunityId"`;
 
@@ -408,8 +431,9 @@ export class GeneratorStore implements GeneratorStorePort {
       const out = await m.query(
         `INSERT INTO "product_hub_generated_drafts"
            ("runId", "themeKey", "title", "summary", "prd", "claims", "questions", "reviewer",
-            "state", "signalMix", "exploration")
-         VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, 'asking', $9::jsonb, $10)
+            "state", "signalMix", "exploration", "typeId", "caseCriteriaSetId")
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, 'asking', $9::jsonb, $10,
+                 $11, $12)
          RETURNING "id"`,
         [
           runId,
@@ -422,6 +446,8 @@ export class GeneratorStore implements GeneratorStorePort {
           JSON.stringify(d.reviewer),
           JSON.stringify(mix),
           d.exploration,
+          d.typeId ?? null,
+          d.caseCriteriaSetId ?? null,
         ],
       );
       const draftId = returnedRows<{ id: string }>(out)[0].id;
@@ -587,6 +613,32 @@ export class GeneratorStore implements GeneratorStorePort {
       name: r.name ?? '',
       expertise: r.expertise ?? [],
     }));
+  }
+
+  async caseShape(): Promise<CaseShape | null> {
+    const [piece] = await this.db.query(
+      `SELECT p."id" AS "pieceId", s."id" AS "criteriaSetId"
+         FROM "product_hub_pieces" p
+         JOIN "product_hub_criteria_sets" s ON s."pieceId" = p."id" AND s."isCurrent"
+        WHERE p."agent" = 'idea' AND p."archivedAt" IS NULL
+        ORDER BY p."position", p."createdAt" LIMIT 1`,
+    );
+    if (!piece) return null;
+    const criteria: CaseShape['criteria'] = await this.db.query(
+      `SELECT "key", "label", "check", "required" FROM "product_hub_criteria"
+        WHERE "criteriaSetId" = $1 ORDER BY "position", "key"`,
+      [piece.criteriaSetId],
+    );
+    return criteria.length
+      ? { pieceId: piece.pieceId, criteriaSetId: piece.criteriaSetId, criteria }
+      : null;
+  }
+
+  async ideaTypes(): Promise<{ id: string; key: string; name: string }[]> {
+    return this.db.query(
+      `SELECT "id", "key", "name" FROM "product_hub_types"
+        WHERE "archivedAt" IS NULL ORDER BY "position", "key"`,
+    );
   }
 
   async names(ids: number[]): Promise<Map<number, string>> {

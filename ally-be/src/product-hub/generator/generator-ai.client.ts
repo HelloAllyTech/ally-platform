@@ -48,6 +48,15 @@ export interface GenerationRunRequest {
   people: { userId: number; name: string; expertise: string[] }[];
   strategy: { goals: { id: string; statement: string }[] };
   prdSections: string[];
+  /** Piece 12: the Opportunity case's criteria; drafts answer these in place of prdSections. */
+  caseCriteria?: {
+    key: string;
+    label: string;
+    check: string;
+    required: boolean;
+  }[];
+  /** Piece 12: Settings' idea types; a draft picks one. */
+  types?: { key: string; name: string }[];
   /** Run now: look at every input again, even with nothing new since the last run. */
   freshLook?: boolean;
   /**

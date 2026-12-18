@@ -163,12 +163,41 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       (await store.staleRuns(new Date(Date.now() + 60_000))).map((r) => r.id),
     ).toContain(run!.id);
 
+    // Piece 12: the Opportunity case and the types the run sends (whatever Settings holds).
+    const kase = await store.caseShape();
+    const types = await store.ideaTypes();
+    if (kase) {
+      expect(kase.criteria.length).toBeGreaterThan(0);
+      for (const c of kase.criteria)
+        expect(c).toEqual({
+          key: expect.any(String),
+          label: expect.any(String),
+          check: expect.any(String),
+          required: expect.any(Boolean),
+        });
+    }
+    for (const t of types)
+      expect(t).toEqual({
+        id: expect.any(String),
+        key: expect.any(String),
+        name: expect.any(String),
+      });
+
     // Drafts: one asking with its signals, one dropped with its reason, in one transaction.
     const written = await store.transaction(async (m) => {
       const out = await store.insertDrafts(
         m,
         run!.id,
-        [{ draft: draft('asks'), questions: [question(user)] }],
+        [
+          {
+            draft: {
+              ...draft('asks'),
+              typeId: types[0]?.id ?? null,
+              caseCriteriaSetId: kase?.criteriaSetId ?? null,
+            },
+            questions: [question(user)],
+          },
+        ],
         [{ themeKey: 'thin', title: null, reason: 'Below the evidence bar.' }],
       );
       expect(
@@ -186,6 +215,10 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       return out;
     });
     draftIds.push(written[0].draftId);
+    expect(await store.draft(written[0].draftId)).toMatchObject({
+      typeId: types[0]?.id ?? null,
+      caseCriteriaSetId: kase?.criteriaSetId ?? null,
+    });
     expect(
       await store.finishRun(run!.id, {
         status: 'failed',

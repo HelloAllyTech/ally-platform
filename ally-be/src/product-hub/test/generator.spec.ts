@@ -604,6 +604,54 @@ describe('Hub agent generator (chunk 13g)', () => {
     });
   });
 
+  describe('12-18 (piece 12): drafts answer the Opportunity case', () => {
+    it('with its switch on, sends the case criteria and the types, and keeps them for the gate', async () => {
+      const w = world();
+      w.service.caseDrafts = true;
+      const setId = randomUUID();
+      (w.store as any).caseShape = jest.fn(async () => ({
+        pieceId: randomUUID(),
+        criteriaSetId: setId,
+        criteria: [
+          { key: 'for_whom', label: 'L1', check: 'C1', required: true },
+          { key: 'aim', label: 'L2', check: 'C2', required: false },
+        ],
+      }));
+      (w.store as any).ideaTypes = jest.fn(async () => [
+        { id: 'type-1', key: 'improvement', name: 'Improvement' },
+      ]);
+      const run = await w.service.runNow(OWNER);
+      const body = w.posted[0];
+      expect(body.caseCriteria).toEqual([
+        { key: 'for_whom', label: 'L1', check: 'C1', required: true },
+        { key: 'aim', label: 'L2', check: 'C2', required: false },
+      ]);
+      expect(body.types).toEqual([{ key: 'improvement', name: 'Improvement' }]);
+      const row = w.store.runs.find((r) => r.id === run!.id)!;
+      expect(row.inputRefs.case).toEqual({
+        criteriaSetId: setId,
+        criteria: [
+          { key: 'for_whom', required: true },
+          { key: 'aim', required: false },
+        ],
+      });
+      expect(row.inputRefs.typeIds).toEqual({ improvement: 'type-1' });
+    });
+
+    it('switched off (today), or with no case piece in Settings, the run sends PRD sections as before', async () => {
+      const off = world();
+      (off.store as any).caseShape = jest.fn();
+      await off.service.runNow(OWNER);
+      expect((off.store as any).caseShape).not.toHaveBeenCalled();
+      expect(off.posted[0].caseCriteria).toBeUndefined();
+      const w = world();
+      w.service.caseDrafts = true;
+      await w.service.runNow(OWNER);
+      expect(w.posted[0].caseCriteria).toBeUndefined();
+      expect(w.posted[0].prdSections.length).toBeGreaterThan(0);
+    });
+  });
+
   describe('12-18 (piece 7): signals from every source', () => {
     const signal = (over: Partial<PackedSignal> = {}): PackedSignal => ({
       source: 'strategy_questions',
