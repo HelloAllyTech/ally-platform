@@ -82,8 +82,8 @@ export const IdeaPage: React.FC = () => {
     openedAsOpportunity.current = !!data.opportunity?.code;
 
   // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
-  // 12-15 (HP11, `split`): the draft PRD on the left, the chat on the right; a phone shows the chat
-  // and opens the draft over it.
+  // 12-15 (HP11, `split`): the draft PRD on the left, the chat on the right; a phone or a tablet
+  // shows the chat and opens the draft over it (side by side from lg: below it the chat is too narrow).
   const frame = (
     children: React.ReactNode,
     composer?: React.ReactNode,
@@ -96,7 +96,7 @@ export const IdeaPage: React.FC = () => {
           data-testid="idea-draft-pane"
           className={`${
             split.open ? "fixed inset-0 z-30 flex" : "hidden"
-          } min-h-0 min-w-0 flex-col overflow-y-auto bg-background-secondary md:static md:z-auto md:flex md:flex-1`}
+          } min-h-0 min-w-0 flex-col overflow-y-auto bg-background-secondary lg:static lg:z-auto lg:flex lg:flex-1`}
         >
           {split.draft}
         </div>
@@ -104,7 +104,7 @@ export const IdeaPage: React.FC = () => {
       <div
         className={`flex min-h-0 min-w-0 flex-col ${
           split
-            ? "flex-1 border-0 border-solid border-border-light md:w-[min(460px,42%)] md:flex-none md:border-l"
+            ? "flex-1 border-0 border-solid border-border-light lg:w-[min(460px,42%)] lg:flex-none lg:border-l"
             : "flex-1"
         }`}
       >
@@ -123,9 +123,9 @@ export const IdeaPage: React.FC = () => {
           </div>
         )}
       </div>
-      {/* 12-14: the Opportunity draft beside the chat; a phone shows it over the chat. */}
+      {/* 12-14: the Opportunity draft beside the chat; a phone or a tablet shows it over the chat. */}
       {side && (
-        <div className="fixed inset-0 z-30 flex md:static md:z-auto md:w-[min(520px,45%)] md:shrink-0">
+        <div className="fixed inset-0 z-30 flex lg:static lg:z-auto lg:w-[min(520px,45%)] lg:shrink-0">
           {side}
         </div>
       )}
@@ -247,9 +247,10 @@ export const IdeaPage: React.FC = () => {
       {/* The header: the full title (it wraps), one line of what it is, the progress, Details. */}
       <section
         aria-label={c.cardSoFar}
-        className="flex items-start gap-4 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6 md:pb-3 md:pt-4"
+        className="flex flex-wrap items-start gap-x-4 gap-y-2 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6 md:pb-3 md:pt-4"
       >
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {/* Basis 200px: where the buttons leave less, they go under the title, on a row of their own. */}
+        <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-1">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
             {/* From md up the page top names the idea (canvas "Revamp · act first"); a phone keeps
                 it here, where the full title wraps. */}
@@ -292,7 +293,7 @@ export const IdeaPage: React.FC = () => {
               aria-pressed={panelOpen}
               onClick={() => setPanel(!panelOpen)}
               data-testid="idea-open-draft"
-              className={`${split ? "md:hidden " : ""}flex min-h-9 shrink-0 cursor-pointer items-center gap-2 border border-solid px-3.5 text-sm ${
+              className={`${split ? "lg:hidden " : ""}flex min-h-9 shrink-0 cursor-pointer items-center gap-2 border border-solid px-3.5 text-sm ${
                 panelOpen
                   ? "border-primary-500 bg-primary-50 text-primary-600"
                   : "border-border-light bg-white text-typography-900 hover:bg-background-secondary"
@@ -464,7 +465,7 @@ export const IdeaPage: React.FC = () => {
           open: panelOpen,
           draft: (
             <div className="flex flex-col gap-3 px-4 py-4 md:px-6">
-              <div className="flex items-center justify-between md:hidden">
+              <div className="flex items-center justify-between lg:hidden">
                 <span className="text-base font-semibold">{od.draft.title}</span>
                 <button
                   type="button"

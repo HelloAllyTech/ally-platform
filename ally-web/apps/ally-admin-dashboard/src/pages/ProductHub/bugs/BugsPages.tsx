@@ -59,10 +59,10 @@ export const BugsHome: React.FC = () => {
   if (!allowed) return <NotOpen accessKnown={accessKnown} />;
   return (
     <div className="flex h-full flex-col" data-testid="hub-bugs-home">
-      <div className="flex min-h-0 flex-1 md:hidden">
+      <div className="flex min-h-0 flex-1 lg:hidden">
         <BugsList phone />
       </div>
-      <p className="m-0 hidden p-6 text-sm text-typography-700 md:block">{c.pick}</p>
+      <p className="m-0 hidden p-6 text-sm text-typography-700 lg:block">{c.pick}</p>
     </div>
   );
 };

@@ -114,10 +114,10 @@ export const UpdatesHome: React.FC = () => {
   return (
     <div className="flex h-full flex-col" data-testid="hub-updates-home">
       <UpdatesStrip />
-      <div className="flex min-h-0 flex-1 md:hidden">
+      <div className="flex min-h-0 flex-1 lg:hidden">
         <UpdatesList phone />
       </div>
-      <p className="m-0 hidden p-6 text-sm text-typography-700 md:block">{c.pick}</p>
+      <p className="m-0 hidden p-6 text-sm text-typography-700 lg:block">{c.pick}</p>
     </div>
   );
 };
@@ -266,7 +266,7 @@ export const UpdatePage: React.FC = () => {
       <UpdatesStrip />
       <Link
         to={hubPath.updates()}
-        className="mx-4 mt-3 inline-block text-sm text-primary-500 no-underline md:hidden"
+        className="mx-4 mt-3 inline-block text-sm text-primary-500 no-underline lg:hidden"
       >
         {c.back}
       </Link>

@@ -102,10 +102,10 @@ export const InterviewsHome: React.FC = () => {
   if (!allowed) return <NotOpen accessKnown={accessKnown} />;
   return (
     <div className="flex h-full flex-col" data-testid="hub-interviews-home">
-      <div className="flex min-h-0 flex-1 md:hidden">
+      <div className="flex min-h-0 flex-1 lg:hidden">
         <InterviewsList phone />
       </div>
-      <p className="m-0 hidden p-6 text-sm text-typography-700 md:block">
+      <p className="m-0 hidden p-6 text-sm text-typography-700 lg:block">
         {loaded && !notes.length ? c.pickWhenNone : c.pick}
       </p>
     </div>
@@ -229,10 +229,10 @@ export const InterviewNotePage: React.FC = () => {
   return (
     <div className="px-4 py-5 md:px-6" data-testid="hub-interview-note">
       <div className="flex items-center gap-2.5">
-        <Link to={hubPath.interviews()} className="text-sm text-primary-500 md:hidden">
+        <Link to={hubPath.interviews()} className="text-sm text-primary-500 lg:hidden">
           {c.back}
         </Link>
-        <span className="hidden text-sm text-typography-700 md:inline">
+        <span className="hidden text-sm text-typography-700 lg:inline">
           {c.noteMeta(shortDate(note.createdAt) ?? "", authorOf(note))}
         </span>
         <span className="flex-1" />
@@ -245,7 +245,7 @@ export const InterviewNotePage: React.FC = () => {
           </>
         )}
       </div>
-      <div className="mt-2 text-sm text-typography-700 md:hidden">
+      <div className="mt-2 text-sm text-typography-700 lg:hidden">
         {c.noteMeta(shortDate(note.createdAt) ?? "", authorOf(note))}
       </div>
       <h1 className="mb-1 mt-1.5 break-words text-2xl font-normal text-typography-900">
@@ -339,7 +339,7 @@ const NoteForm: React.FC<{ note: RoadmapInterviewNote | null }> = ({ note }) => 
   return (
     <form
       onSubmit={save}
-      className="flex flex-col gap-6 px-4 py-5 md:flex-row md:px-6"
+      className="flex flex-col gap-6 px-4 py-5 md:px-6 xl:flex-row"
       data-testid="hub-interview-form"
     >
       <div className="flex max-w-[760px] flex-1 flex-col gap-4">
@@ -394,7 +394,7 @@ const NoteForm: React.FC<{ note: RoadmapInterviewNote | null }> = ({ note }) => 
           </Link>
         </div>
       </div>
-      <aside className="order-first border border-solid border-border-light bg-white px-4 py-3.5 text-sm leading-relaxed text-gray-700 md:order-none md:w-[300px] md:self-start md:shrink-0">
+      <aside className="order-first border border-solid border-border-light bg-white px-4 py-3.5 text-sm leading-relaxed text-gray-700 xl:order-none xl:w-[300px] xl:shrink-0 xl:self-start">
         <div className="mb-1.5 font-semibold text-typography-900">{f.safeTitle}</div>
         {f.safeBody}
       </aside>

@@ -563,7 +563,7 @@ const HubManualReader: React.FC = () => {
       >
         <StateBanner state={manualState} />
         {/* On a phone the panel (and its search field) is in the drawer: search sits here too. */}
-        <div className="flex shrink-0 justify-end border-0 border-b border-solid border-border-light bg-white px-4 py-1.5 md:hidden">
+        <div className="flex shrink-0 justify-end border-0 border-b border-solid border-border-light bg-white px-4 py-1.5 lg:hidden">
           <Button
             kind="ghost"
             size="sm"

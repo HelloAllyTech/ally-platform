@@ -103,7 +103,7 @@ export const HubStrategyPage: React.FC = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="hub-strategy-page">
-      <div className="md:hidden">
+      <div className="lg:hidden">
         <StrategyPane phone />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">

@@ -111,7 +111,7 @@ export const StageActions: React.FC<{ o: HubOpportunity; inline?: boolean }> = (
   const buttons = (
     <>
       {canEdit && open && stage === "to_build" && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex items-center gap-2 ${inline ? "shrink-0" : "flex-wrap"}`}>
           <button
             type="button"
             disabled={busy}
@@ -175,8 +175,9 @@ export const StageActions: React.FC<{ o: HubOpportunity; inline?: boolean }> = (
       )}
     </>
   );
+  // Inline (the title row): one line that never wraps; the row around it scrolls on a phone.
   return inline ? (
-    <div className="flex flex-wrap items-center gap-2" data-testid="stage-actions">
+    <div className="flex shrink-0 items-center gap-2" data-testid="stage-actions">
       {buttons}
     </div>
   ) : (

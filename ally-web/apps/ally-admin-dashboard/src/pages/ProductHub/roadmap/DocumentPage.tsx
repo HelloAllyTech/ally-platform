@@ -47,7 +47,7 @@ export const DocumentPage: React.FC = () => {
   return (
     <div className="flex w-full flex-col" data-testid="opportunity-document">
       <div className="border-0 border-b border-solid border-border-light bg-white">
-        <div className="flex flex-col gap-2.5 px-6 pb-4 pt-3">
+        <div className="flex flex-col gap-2.5 px-4 pb-4 pt-3 sm:px-6">
           <Link
             to={hubPath.opportunity(code)}
             className="self-start text-sm text-primary-500 no-underline"
@@ -55,7 +55,8 @@ export const DocumentPage: React.FC = () => {
             {prdDocCopy.checkView.back}
           </Link>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+            {/* Basis 320px: on a phone the title takes the row and the actions go under it. */}
+            <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1">
               <span className="text-sm text-typography-700">
                 {o ? `${o.code} · ${o.title}` : code}
               </span>
@@ -76,9 +77,11 @@ export const DocumentPage: React.FC = () => {
           </div>
         </div>
       </div>
-      {isLoading && <p className="m-0 px-6 py-4 text-base text-typography-700">{c.prd.loading}</p>}
+      {isLoading && (
+        <p className="m-0 px-4 py-4 sm:px-6 text-base text-typography-700">{c.prd.loading}</p>
+      )}
       {isError && (
-        <div className="flex items-center gap-3 px-6 py-4 text-base" role="alert">
+        <div className="flex items-center gap-3 px-4 py-4 text-base sm:px-6" role="alert">
           <span>{c.prd.failed}</span>
           <button type="button" className={linkButton} onClick={() => refetch()}>
             {c.retry}
@@ -86,7 +89,7 @@ export const DocumentPage: React.FC = () => {
         </div>
       )}
       {prd && (
-        <div className="flex flex-wrap items-start gap-6 px-6 pb-8 pt-4">
+        <div className="flex flex-wrap items-start gap-6 px-4 pb-8 pt-4 sm:px-6">
           <nav
             aria-label={c.doc.onThisPage}
             className="flex max-w-[220px] flex-[1_1_180px] flex-col text-base"
@@ -109,7 +112,7 @@ export const DocumentPage: React.FC = () => {
               </a>
             ))}
           </nav>
-          <article className="flex min-w-0 max-w-[760px] flex-[999_1_560px] flex-col gap-9 border border-solid border-border-light bg-white px-10 py-8 font-serif text-lg leading-[1.7] text-gray-800">
+          <article className="flex min-w-0 max-w-[760px] flex-[999_1_560px] flex-col gap-9 border border-solid border-border-light bg-white px-5 py-6 font-serif sm:px-10 sm:py-8 text-lg leading-[1.7] text-gray-800">
             <PrdBody prd={prd} headingLevel="h2" />
           </article>
           <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
