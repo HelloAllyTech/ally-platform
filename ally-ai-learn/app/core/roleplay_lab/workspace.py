@@ -61,6 +61,8 @@ LEFT_OUT_FILES = frozenset(
         # A test run's live progress (case_rounds), never part of the roleplay.
         ".lab_case_progress.json",
         ".lab_case_progress.json.tmp",
+        # The contrast cases as locked at a build's first full run.
+        ".lab_contrast_lock.json",
     }
 )
 LEFT_OUT_SUFFIXES = (".pyc", ".pyo", ".log", ".egg-info")

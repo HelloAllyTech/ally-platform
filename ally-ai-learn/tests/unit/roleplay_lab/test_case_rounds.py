@@ -176,3 +176,84 @@ def test_progress_is_written_whole(tmp_path):
     case_rounds.write_progress({"played": 3}, path)
     assert json.loads(path.read_text()) == {"played": 3}
     assert not path.with_name("p.json.tmp").exists()
+
+
+# -- the contrast: more runs, and locked in a build ----------------------------
+
+
+def test_a_contrast_case_plays_ten_runs_and_needs_eight():
+    """A character right 7 calls in 10 passed 4 of 5 about half the time (D8's
+    good listener went 3/5, 0/5, 1/5 on the same code)."""
+    seven_of_ten = [True, True, False, True, True, False, True, True, False, True]
+    plays, played = _play({"L": list(seven_of_ten), "S": [True] * 5})
+    found = asyncio.run(
+        case_rounds.run_rounds(
+            None,
+            [_case("L", player="listener"), _case("S")],
+            concurrent=4,
+            play=plays,
+        )
+    )
+    by_id = {f["id"]: f for f in found}
+    # Its third failure ends it: 8 of 10 can no longer be reached.
+    assert played["L"] == 9 and by_id["L"]["passed"] is False
+    assert by_id["L"]["needed"] == 8
+    # A scripted case keeps the case runner's 5 runs and 4 passes.
+    assert played["S"] == kit.RUNS and by_id["S"]["passed"] is True
+    plays, _ = _play({"F": [True] * 8 + [False, True]})
+    found = asyncio.run(
+        case_rounds.run_rounds(
+            None, [_case("F", player="fixer")], concurrent=2, play=plays
+        )
+    )
+    assert found[0]["passed"] is True and found[0]["runs"] == 10
+
+
+def test_results_say_which_version_of_the_roleplay_they_ran_on():
+    case = _case("T1")
+    old = {"cases": [{"id": "T1", "passed": True, "packageSha": "v1"}]}
+    fresh = [{"id": "T2", "passed": True}]
+    cases = [case, _case("T2")]
+    data = case_rounds.merge(None, old, cases, fresh, "judge", current="f", played="v2")
+    by_id = {r["id"]: r for r in data["cases"]}
+    assert by_id["T2"]["packageSha"] == "v2"
+    # T1 passed on v1: not a pass on v2 (D8's 16/16 that no version earned).
+    assert not case_rounds.on_this_version(by_id["T1"], "v2")
+    assert case_rounds.on_this_version(by_id["T2"], "v2")
+    assert case_rounds.on_this_version({"id": "T0", "passed": True}, "v2")
+
+
+def _contrast(cid, player, turns, opens=(), shut=()):
+    return SimpleNamespace(
+        id=cid,
+        player=player,
+        turns=turns,
+        needed=4,
+        title=cid,
+        expect=SimpleNamespace(opens=opens, stays_shut=shut),
+    )
+
+
+def test_the_contrast_cases_are_locked_at_the_first_full_run(tmp_path):
+    lock = tmp_path / "lock.json"
+    rusher = _contrast("T09", "rusher", 10, shut=("trading_loss", "loan_apps"))
+    listener = _contrast("T07", "listener", 12, opens=("trading_loss",))
+    scripted = _case("T01")
+    case_rounds.write_lock([rusher, listener, scripted], lock)
+    assert set(json.loads(lock.read_text())) == {"T09", "T07"}
+    assert case_rounds.lock_problems([rusher, listener], lock) == []
+    # D8 cut the rusher's call from 10 turns to 6.
+    shorter = _contrast("T09", "rusher", 6, shut=("trading_loss", "loan_apps"))
+    assert case_rounds.lock_problems([shorter, listener], lock) == [
+        "T09 turns is 6, was 10"
+    ]
+    looser = _contrast("T09", "rusher", 10, shut=("trading_loss",))
+    assert "T09 stays_shut" in case_rounds.lock_problems([looser, listener], lock)[0]
+    assert case_rounds.lock_problems([listener], lock) == ["T09 was removed"]
+    # A contrast case added later is locked as it is, the others unchanged.
+    judge = _contrast("T10", "judge", 8, shut=("loan_apps",))
+    case_rounds.write_lock([shorter, listener, judge], lock)
+    assert json.loads(lock.read_text())["T09"]["turns"] == 10
+    assert "T10" in json.loads(lock.read_text())
+    # No lock: nothing to compare.
+    assert case_rounds.lock_problems([shorter], tmp_path / "none.json") == []

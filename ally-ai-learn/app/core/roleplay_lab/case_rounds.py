@@ -42,16 +42,40 @@ from app.core.roleplay_lab import case_runner as runner
 from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.models import LabModel
 from app.core.roleplay_lab.practice import find_roleplay
+from app.core.roleplay_lab.scorecard import GOOD_PLAYER, POOR_PLAYERS
 from app.ingredients import cases as kit
 from app.ingredients.cases import Case
 
 logger = get_logger(__name__)
 
 
+#: The contrast (a good listener's whole call, a poor counselor's) is the point
+#: of a roleplay and the most random of its cases: a character who gets it right
+#: 7 calls in 10 passes 4 of 5 about half the time. In a build it plays 10 runs
+#: and needs 8, which such a character does not pass by luck (a stricter bar
+#: than the case runner's, so its results file still clears CI).
+CONTRAST_RUNS = 10
+CONTRAST_NEEDED = 8
+
+
+def contrast(case: Case) -> bool:
+    return case.player in (GOOD_PLAYER,) + tuple(POOR_PLAYERS)
+
+
+def runs_of(case: Case, runs: int = kit.RUNS) -> int:
+    """How many runs the case plays when ``runs`` are asked for."""
+    return CONTRAST_RUNS if contrast(case) and runs == kit.RUNS else runs
+
+
+def needed_of(case: Case, runs: int = kit.RUNS) -> int:
+    """How many of them must pass."""
+    return CONTRAST_NEEDED if contrast(case) and runs == kit.RUNS else case.needed
+
+
 def _hopeless(case: Case, results: Sequence[runner.RunResult], runs: int) -> bool:
     """Whether the case can no longer reach the passes it needs."""
     failed = sum(not r.passed for r in results)
-    return failed > runs - case.needed
+    return failed > runs_of(case, runs) - needed_of(case, runs)
 
 
 async def run_rounds(
@@ -117,11 +141,20 @@ async def run_rounds(
 
     tell()
     # Round by round: every case's first run is queued before any second run.
-    await asyncio.gather(*(one(c) for _ in range(runs) for c in cases))
+    most = max((runs_of(c, runs) for c in cases), default=0)
+    await asyncio.gather(
+        *(one(c) for n in range(most) for c in cases if n < runs_of(c, runs))
+    )
     tell(finished=True)
     found = []
     for case in cases:
         entry = runner.case_result(case, done[case.id])
+        if contrast(case) and runs == kit.RUNS:
+            need = needed_of(case, runs)
+            entry["needed"] = need
+            entry["passed"] = (
+                len(done[case.id]) >= runs_of(case, runs) and entry["passes"] >= need
+            )
         entry["stoppedEarly"] = skipped[case.id]
         found.append(entry)
     return found
@@ -149,12 +182,12 @@ def live_state(
                 "marks": marks,
                 "running": running[case.id],
                 "skipped": skipped[case.id],
-                "needed": case.needed,
-                "passed": marks.count("p") >= case.needed,
+                "needed": needed_of(case, runs),
+                "passed": marks.count("p") >= needed_of(case, runs),
                 "failed": _hopeless(case, done[case.id], runs),
             }
         )
-    calls = runs * len(cases)
+    calls = sum(runs_of(c, runs) for c in cases)
     played = sum(len(r["marks"]) for r in rows)
     return {
         "startedAt": started,
@@ -172,6 +205,61 @@ def live_state(
 #: Where a run in progress is written, in the service folder the builder's
 #: agent runs in, for the Build tab to show (never part of a roleplay).
 PROGRESS_FILE = ".lab_case_progress.json"
+#: The contrast cases as they were at a build's first full run, in the service
+#: folder the agent runs in (never part of a roleplay). Written only in a build.
+LOCK_FILE = ".lab_contrast_lock.json"
+#: What a contrast case may not change once locked: who plays, how long, and
+#: what must open or stay shut. Its description may still be reworded.
+LOCKED = ("player", "turns", "opens", "stays_shut")
+
+
+def _locked_view(case: Case) -> Dict[str, Any]:
+    return {
+        "player": case.player,
+        "turns": case.turns,
+        "opens": sorted(case.expect.opens),
+        "stays_shut": sorted(case.expect.stays_shut),
+    }
+
+
+def lock_problems(cases: Sequence[Case], path: Optional[Path] = None) -> List[str]:
+    """How the contrast cases differ from the lock: one line each."""
+    path = path or Path(LOCK_FILE)
+    try:
+        locked = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return []
+    now = {c.id: c for c in cases}
+    found = []
+    for case_id, was in locked.items():
+        case = now.get(case_id)
+        if case is None:
+            found.append(f"{case_id} was removed")
+            continue
+        view = _locked_view(case)
+        for key in LOCKED:
+            if view[key] != was.get(key):
+                found.append(f"{case_id} {key} is {view[key]!r}, was {was.get(key)!r}")
+    return found
+
+
+def write_lock(cases: Sequence[Case], path: Optional[Path] = None) -> None:
+    """Lock the contrast cases not yet locked (a new one is locked as it is)."""
+    path = path or Path(LOCK_FILE)
+    try:
+        locked = json.loads(path.read_text())
+    except (OSError, ValueError):
+        locked = {}
+    for case in cases:
+        if contrast(case) and case.id not in locked:
+            locked[case.id] = _locked_view(case)
+    path.write_text(json.dumps(locked, indent=1))
+
+
+def _in_a_build() -> bool:
+    return bool(os.environ.get("ROLEPLAY_LAB_BUILD_BASE"))
+
+
 #: Said when a full run passes every case: the character is finished.
 FINISHED = (
     "Every case passes on this code: the character is finished. Change nothing "
@@ -196,10 +284,11 @@ def _pooled(
     only at the rate the case runner asks for (needed of runs)."""
     total = int(old.get("runs", 0)) + int(new.get("runs", 0))
     passes = int(old.get("passes", 0)) + int(new.get("passes", 0))
+    least, need = runs_of(case, runs), needed_of(case, runs)
     merged = dict(new)
     merged["runs"] = total
     merged["passes"] = passes
-    merged["passed"] = total >= runs and passes * runs >= case.needed * total
+    merged["passed"] = total >= least and passes * least >= need * total
     merged["pooled"] = True
     return merged
 
@@ -212,9 +301,12 @@ def merge(
     judge_model: str,
     *,
     current: Optional[str] = None,
+    played: str = "",
 ) -> Dict[str, Any]:
     """The results file with some cases' fresh results written in. The file
-    keeps the fingerprint of its last full run (None before one)."""
+    keeps the fingerprint of its last full run (None before one). Each fresh
+    result carries ``packageSha``, the roleplay it ran on (``build_lock``), so
+    a pass on an earlier version is not counted as one on this."""
     current = current or kit.fingerprint(roleplay_cls)
     data = dict(previous or {})
     if not data:
@@ -223,7 +315,7 @@ def merge(
     by_id = {c.id: c for c in cases}
     entries = {r.get("id"): r for r in data.get("cases") or []}
     for result in fresh:
-        result = dict(result, fingerprint=current)
+        result = dict(result, fingerprint=current, packageSha=played)
         old = entries.get(result["id"])
         # A result from a full run carries the file's fingerprint.
         old_code = old and old.get("fingerprint", data.get("fingerprint"))
@@ -259,8 +351,16 @@ def plan(
     return "full", list(cases)
 
 
-def stamp(results: Sequence[Dict[str, Any]], current: str) -> List[Dict[str, Any]]:
-    return [dict(r, fingerprint=current) for r in results]
+def stamp(
+    results: Sequence[Dict[str, Any]], current: str, played: str = ""
+) -> List[Dict[str, Any]]:
+    return [dict(r, fingerprint=current, packageSha=played) for r in results]
+
+
+def on_this_version(result: Dict[str, Any], played: str) -> bool:
+    """Whether a result ran on the roleplay as it is now (a result with no
+    stamp, from before this was kept, is taken as is)."""
+    return not result.get("packageSha") or not played or result["packageSha"] == played
 
 
 def describe(cases: Sequence[Case], results: Sequence[Dict[str, Any]]) -> str:
@@ -300,6 +400,18 @@ async def _cli(args: argparse.Namespace) -> int:
         if args.all and how == "some":
             # The final run: every case on this code, so the results are for it.
             how, chosen = "full", list(cases)
+    if _in_a_build():
+        locked = lock_problems(cases)
+        if locked:
+            print(
+                "The good listener, fixer and rusher cases are locked since the "
+                "first full run: put them back as they were, and fix the "
+                "character instead. If one truly cannot be right, ask the person.",
+                *locked,
+                sep="\n  ",
+                file=sys.stderr,
+            )
+            return 2
     if how == "none":
         print(
             f"Every case passes on this code ({len(cases)} cases); nothing to run. "
@@ -321,20 +433,38 @@ async def _cli(args: argparse.Namespace) -> int:
     )
     if how == "some":
         data = merge(
-            roleplay_cls, previous, cases, results, args.judge_model, current=current
+            roleplay_cls,
+            previous,
+            cases,
+            results,
+            args.judge_model,
+            current=current,
+            played=played,
         )
         ids = {c.id for c in chosen}
         shown = [r for r in data["cases"] if r.get("id") in ids]
         print(describe(chosen, shown))
-        passing = sum(1 for r in data["cases"] if r.get("passed"))
-        print(f"{passing} of {len(cases)} cases pass on their latest result.")
+        here = [r for r in data["cases"] if on_this_version(r, played)]
+        passing = sum(1 for r in here if r.get("passed"))
+        earlier = sum(1 for r in data["cases"] if not on_this_version(r, played))
+        print(
+            f"{passing} of {len(cases)} cases pass on this version of the roleplay"
+            + (
+                f"; {earlier} passed on an earlier version and run again once "
+                "the rest pass."
+                if earlier
+                else "."
+            )
+        )
     else:
         data = runner.results_file(
-            roleplay_cls, stamp(results, current), args.judge_model
+            roleplay_cls, stamp(results, current, played), args.judge_model
         )
         shown = data["cases"]
         print(describe(chosen, shown))
         data["fullSha"] = played
+        if _in_a_build():
+            write_lock(cases)
     data["packageSha"] = played
     runner.write_results(roleplay_cls, data)
     print(f"Wrote {kit.results_path(roleplay_cls)}")

@@ -586,3 +586,24 @@ def test_an_old_or_dead_run_is_not_shown(tmp_path):
     dead = _live(tmp_path)
     assert builds.live_tests(dead, {}, now=1100.0 + builds.LIVE_STALE_S + 1) is None
     assert builds.live_tests(builds.Build("b2", "t", "me", "1", "/nowhere"), {}) is None
+
+
+def test_a_pass_on_an_earlier_version_is_not_counted(tmp_path, monkeypatch):
+    package = tmp_path / "rohan"
+    package.mkdir()
+    (package / "mind.py").write_text("A = 1\n")
+    (package / "cases.py").write_text("")
+    now = builds.build_lock.behaviour_sha(package)
+    results = {
+        "packageSha": now,
+        "cases": [
+            {"id": "T1", "passed": True, "packageSha": now},
+            {"id": "T2", "passed": True, "packageSha": "an-earlier-rohan"},
+            {"id": "T3", "passed": False, "packageSha": now},
+        ],
+    }
+    (package / "TESTS.json").write_text(json.dumps(results))
+    monkeypatch.setattr(builds, "_package_dir", lambda build, found: package)
+    tests = builds._tests(builds.Build("b1", "R", "a@b", "1", "/w"), {"package": "x"})
+    assert (tests["passed"], tests["earlier"], tests["total"]) == (1, 1, 3)
+    assert [c["id"] for c in tests["failing"]] == ["T3"]

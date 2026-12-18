@@ -159,6 +159,9 @@ and do not ask {person} about them.
   character keeps back; the fixer's and the rusher's do not, in at least 4 calls of
   5. The final check needs a good listener case and at least one poor counselor
   case (the fixer, the rusher or the judge).
+- The good listener, fixer and rusher cases play 10 calls and need 8 (one right
+  7 calls in 10 is not ready), and they are locked at the first full run: who
+  plays, how many turns, and what opens or stays shut cannot change after it.
 - Never loosen, invert or drop the good listener, fixer or rusher cases. Any other
   case's expectation changes only when it asks for what the brief or these design
   rules say should not happen (then say which line of the brief or which rule),
@@ -1711,13 +1714,21 @@ def _tests(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
     # Results stamped with the roleplay they ran on (``case_rounds``) are out
     # of date once it changes; older results carry no stamp and are taken as is.
     played = data.get("packageSha")
-    changed = bool(played) and played != build_lock.behaviour_sha(package)
+    now = build_lock.behaviour_sha(package)
+    changed = bool(played) and played != now
+
+    def here(case: Dict[str, Any]) -> bool:
+        # A pass counts on the roleplay it ran on: one from before a change is
+        # "earlier", run again at the end (a result with no stamp is taken as is).
+        return not case.get("packageSha") or case.get("packageSha") == now
+
     # Once they have run, the results name every case, the standard checks
     # every roleplay gets included; before that, only its own are countable.
     return {
         "total": len(ran) or total,
         "ran": len(ran),
-        "passed": sum(1 for c in ran if c.get("passed")),
+        "passed": sum(1 for c in ran if c.get("passed") and here(c)),
+        "earlier": sum(1 for c in ran if c.get("passed") and not here(c)),
         "failing": [
             {
                 "id": c.get("id"),
