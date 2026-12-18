@@ -110,7 +110,9 @@ export const modelToolDefinitions = (
       'details masked), next to how it answers now. Nothing is sent and nothing is saved. The ' +
       'card shows what the test costs first and asks before a larger one; the side-by-side and ' +
       'a verdict counted from the results follow on the card. If they said "last week", say it ' +
-      'uses the last 30 days. ' +
+      'uses the last 30 days. The result comes later, on the card: in this turn never propose ' +
+      'or apply the change and never say how it went; end the turn and let them read the ' +
+      'verdict first. ' +
       NO_FIGURES,
     input_schema: {
       type: 'object',
@@ -121,7 +123,7 @@ export const modelToolDefinitions = (
     name: 'compare_models',
     description:
       'Put two models head to head for a part on the same past chats (last 30 days, masked). ' +
-      'Same cost rule and card as test_on_past_chats. ' +
+      'Same cost rule, card and waiting for the result as test_on_past_chats. ' +
       NO_FIGURES,
     input_schema: {
       type: 'object',

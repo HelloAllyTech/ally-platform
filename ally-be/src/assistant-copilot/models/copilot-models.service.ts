@@ -702,8 +702,14 @@ export class CopilotModelsService {
                     },
                   )
                 ).verdict;
-        } catch {
+        } catch (error) {
           verdict = null;
+          // The error's name only: a provider's message can echo the chat back.
+          this.logger.warn(
+            `Copilot ${chatbotId}: ${card.kind} reply failed: ${
+              error instanceof Error ? error.name : 'error'
+            }`,
+          );
         }
         rows.push({ question: message.text, a, b, verdict });
       }
