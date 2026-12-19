@@ -4,7 +4,7 @@ No model calls, no page edits. Goal: for every queued commit, know which pages i
 user-facing code no page covers, and show it to staff.
 
 ## Build
-- Migration `1996300000000`: `manual_pages.code_anchors`, `synced_sha`; `manual_sync_events.files`,
+- Migration `1996305000000`: `manual_pages.code_anchors`, `synced_sha`; `manual_sync_events.files`,
   `affected_pages`, `gap_files`, `impact_at`.
 - `ManualImpactService` (5-minute tick): list a commit's changed files from GitHub, map them to pages.
 - Mapping rules (`util/manual-impact.util.ts`): a page's anchors are its own `code_anchors` (folder prefix

@@ -10,6 +10,7 @@ description: Improve the Roleplay Lab's shared ingredients (ING-001 and so on, i
 **Before you change an ingredient, check you can save what you learn.** Confirm `record_lab_revision`
 is among your tools. If it is not, the key has no **Lab write**: stop and tell the user how to get
 one, and change nothing. See [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md).
+Start with `get_lab_briefing` (section 0 of that page): the Lab's ranked lessons for this task, before you design or change anything.
 
 Lab roleplays are recipes built from shared **ingredients** (`app/ingredients/`, listed with codes
 in `app/ingredients/catalog.py`; `docs/roleplay-lab.md` → Ingredients). Each roleplay pins the

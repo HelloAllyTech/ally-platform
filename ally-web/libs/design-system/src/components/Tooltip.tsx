@@ -1,0 +1,46 @@
+import type { ReactNode } from "react";
+
+import * as PopoverPrimitive from "@radix-ui/react-popover";
+import * as TooltipPrimitive from "@radix-ui/react-tooltip";
+import { HelpCircle } from "lucide-react";
+
+const FLOAT =
+  "z-50 rounded-ds-control border border-ds-line bg-ds-surface shadow-ds-float ds-type-caption text-ds-ink " +
+  "data-[state=delayed-open]:animate-in data-[state=open]:animate-in";
+
+export function TooltipProvider({ children }: { children: ReactNode }) {
+  return <TooltipPrimitive.Provider delayDuration={300}>{children}</TooltipPrimitive.Provider>;
+}
+
+/** One short line on hover or focus. Anything longer, or with a link, belongs in HelpPopover. */
+export function Tooltip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <TooltipPrimitive.Root>
+      <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+      <TooltipPrimitive.Portal>
+        <TooltipPrimitive.Content sideOffset={6} className={`${FLOAT} max-w-64 px-ds-2 py-ds-1`}>
+          {label}
+        </TooltipPrimitive.Content>
+      </TooltipPrimitive.Portal>
+    </TooltipPrimitive.Root>
+  );
+}
+
+/** A "?" button that opens richer help on click (works on touch). */
+export function HelpPopover({ label = "Help", children }: { label?: string; children: ReactNode }) {
+  return (
+    <PopoverPrimitive.Root>
+      <PopoverPrimitive.Trigger
+        aria-label={label}
+        className="inline-flex h-5 w-5 items-center justify-center rounded-ds-full text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent"
+      >
+        <HelpCircle aria-hidden className="h-4 w-4" />
+      </PopoverPrimitive.Trigger>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content sideOffset={6} className={`${FLOAT} max-w-72 p-ds-3`}>
+          {children}
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
+  );
+}

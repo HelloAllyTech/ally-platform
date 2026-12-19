@@ -9,8 +9,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * - `manual_pages.synced_sha`: the master commit the page was last brought up to (set by S3/S4).
  * - `manual_sync_events.files / affected_pages / gap_files / impact_at`: the no-model impact analysis.
  */
-export class AddManualCodeAnchorsAndImpact1996300000000 implements MigrationInterface {
-  name = 'AddManualCodeAnchorsAndImpact1996300000000';
+export class AddManualCodeAnchorsAndImpact1996305000000 implements MigrationInterface {
+  name = 'AddManualCodeAnchorsAndImpact1996305000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

@@ -151,9 +151,10 @@ the service. What keeps that safe:
   key, password, token and AWS setting with a placeholder (`workspace.safe_env`). The agent may
   not run `sudo`, `docker`, `curl`, `ssh`, `printenv` or anything naming `/proc/` or `.env`; those
   rules slow a careless agent down, but the real protection is that there is nothing to find.
-- **One build's agent works at a time** (`ROLEPLAY_LAB_MAX_WORKING_BUILDS`, default 1): its test
-  calls share the live roleplays' model key, so a message to a second build is refused with a
-  plain "another build is working" until the first goes quiet.
+- **Three builds' agents work at a time** (`ROLEPLAY_LAB_MAX_WORKING_BUILDS`, default 3): their
+  test calls share the live roleplays' model key, so a message to a fourth build is refused with a
+  plain "another build is working" until one goes quiet. Each working build runs its own test
+  calls at once, so lower `ROLEPLAY_LAB_BUILD_CASE_CONCURRENT` if the shared key is under strain.
 - **Fewer test calls at once** on a shared server: set `ROLEPLAY_LAB_BUILD_CASE_CONCURRENT=6`.
 - **Quiet agents are stopped** after `ROLEPLAY_LAB_BUILD_IDLE_STOP_MIN` minutes (default 20); one
   starts again when someone opens or writes to its build.
