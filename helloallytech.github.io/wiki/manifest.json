@@ -57,7 +57,7 @@
         "automation"
       ],
       "last_reconciled": "2026-11-18",
-      "words": 1439,
+      "words": 1455,
       "url": "https://tech.helloally.ai/#/wiki/contributing/docs-system.md",
       "skip_reason": ""
     },
@@ -105,7 +105,7 @@
         "deployment"
       ],
       "last_reconciled": "2026-11-18",
-      "words": 1189,
+      "words": 1498,
       "url": "https://tech.helloally.ai/#/wiki/contributing/release-process.md",
       "skip_reason": ""
     },
@@ -142,7 +142,7 @@
         "log"
       ],
       "last_reconciled": "",
-      "words": 15838,
+      "words": 15883,
       "url": "https://tech.helloally.ai/#/wiki/log.md",
       "skip_reason": "append-only history — read only when auditing what changed"
     },

@@ -56,7 +56,7 @@ libs/design-system/                  one library, imported by admin and helpline
 ### Phase 2: Enforcement (small, lands with the first batch)
 - One guard replaces the three: no design literal, no raw control, no import of Carbon React, `ui-shared`, `v2` or a screen-local control, anywhere in admin or helpline. The baseline can only go down; it is deleted when it reaches zero.
 - CODEOWNERS: `libs/design-system/`, `tailwind` config, `styles.css`, the guard, its baseline and the docs need the design-system owners.
-- Branch protection on `master` so CODEOWNERS and CI are enforced (today `master` has none).
+- Branch protection on `master` so CODEOWNERS and CI are enforced (done: the `master` ruleset requires a PR, code-owner review and the `docs-guard`, `concepts`, `gitleaks` and `dead-code` checks; the ally-web lint, typecheck and Vitest checks are not required yet, see the Release Process page).
 - ESLint `no-restricted-imports` and `no-restricted-syntax` for the same rules, so editors flag it before CI.
 - Done when: a deliberate violation fails CI and cannot be merged without the owners.
 
@@ -94,5 +94,5 @@ Each wave: swap screens to library components, delete the replaced old component
 ## Decisions made
 1. Owners in CODEOWNERS: the existing dev team (`@HelloAllyTech/helloallydevs`). It already approves docs, so any one developer can approve a design-system change; a smaller team is a one-line change later.
 2. Git: the design work lives on its own branch and PR, separate from the small Hub font fix.
-3. Branch protection on `master`: applied by an admin from `BRANCH-PROTECTION-NOTE.md` (requires a pull request, code-owner review, the web checks, and no admin bypass).
+3. Branch protection on `master`: applied as a repository ruleset (a pull request, code-owner review, resolved conversations, seven required checks, no bypass except the Repository admin role). The ally-web checks are not required because they don't report on PRs outside ally-web; making them required needs a job-level `changes` gate in that workflow.
 4. Wave sign-off: the product owner approves every wave's before and after screenshots, and the owner-only `DESIGN_SYSTEM_V2` toggle stays on until they promote it.
