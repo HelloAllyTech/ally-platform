@@ -100,11 +100,13 @@ Read tools (any Lab key):
 | `lab_judge_calibration` | Each judge's agreement with staff; `uncalibrated` under 30 lines |
 | `list_staff_rated_lines {judge?, judgeVersion?}` | Lines staff agree about, with the call before them |
 | `list_lab_experiments {kind?, subject?, withResults?}` | Variants (`VAR-n`) and benchmark rounds (`BENCH-n`) |
+| `get_lab_briefing {roleplay?, ingredient?, skill?, feeling?, failureKind?, text?, limit?}` | The ranked briefing pack for a task (lessons measured to hurt left out, recurring failures) and a briefing id `BRF-n`; the pack is logged |
+| `lab_lesson_impact` | Per lesson: scored builds with and without it, mean share of cases passed, verdict (`helps`, `hurts`, `no_difference`, `too_few`); correlation, not proof |
 
 Write tools need an Ally MCP key made with **Lab write** ticked (profile menu → Connect Claude
 Code); a key without it is not even offered them. Every write records the key and its owner:
 `record_lab_revision`, `record_lab_lesson`, `add_lab_evidence`, `record_lab_failure`,
-`record_lab_experiment`, `save_benchmark_brief`, `list_benchmark_briefs` (private, so behind
+`record_lab_experiment`, `record_briefing_outcome` (passed of total for a `BRF-n`), `save_benchmark_brief`, `list_benchmark_briefs` (private, so behind
 Lab write), `record_judge_verdicts` and `import_lab_wisdom`.
 
 ## Commands (from `ally-ai-learn`, with the worker's `.env`, `ALLY_MCP_URL` and `ALLY_MCP_KEY`)

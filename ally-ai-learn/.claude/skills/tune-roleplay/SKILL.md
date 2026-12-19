@@ -10,6 +10,7 @@ description: Tune Roleplay Lab roleplays (LAB-001 and so on) until every test ca
 **Before you change a roleplay, check you can save what you learn.** Confirm `record_lab_revision`
 is among your tools. If it is not, the key has no **Lab write**: stop and tell the user how to get
 one, and change nothing. See [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md). Tuning teaches the Lab a lot (which wording fools the
+Start with `get_lab_briefing` (section 0 of that page): the Lab's ranked lessons for this task, before you design or change anything.
 judge, which line the observer mislabels), and that is exactly what gets lost without it.
 
 This is the method that took the ten Lab roleplays from 116 to 158 passing cases. A roleplay's
