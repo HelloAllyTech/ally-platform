@@ -23,6 +23,7 @@ import {
   STATS_LIMITS,
 } from './roleplay-lab-stats';
 import { RoleplayLabStatsService } from './roleplay-lab-stats.service';
+import { RoleplayLabReadAuditService } from '../wisdom/service/roleplay-lab-read-audit.service';
 import type { RoleplayLabMcpCaller } from '../type/roleplay-lab.types';
 
 /** A copy of `value` without `keys`: how names and ids stay out of the MCP. */
@@ -340,6 +341,7 @@ export class RoleplayLabMcpToolsService {
     private readonly conversations: RoleplayLabConversationService,
     private readonly lab: RoleplayLabService,
     private readonly wisdom: RoleplayLabWisdomMcp,
+    private readonly readAudit: RoleplayLabReadAuditService,
   ) {}
 
   /**
@@ -563,14 +565,27 @@ export class RoleplayLabMcpToolsService {
             : [];
           const filter = refs.length ? {} : runFilter();
           if (typeof filter === 'string') return text(filter, true);
-          return text(
-            await this.conversations.read(refs.length ? { refs } : { filter }, {
+          const answer: any = await this.conversations.read(
+            refs.length ? { refs } : { filter },
+            {
               cursor:
                 typeof args?.cursor === 'string' ? args.cursor : undefined,
               withActivity: args?.withActivity === true,
               limit: positive(args?.limit),
-            }),
+            },
           );
+          // Raw play: nothing is returned without a record of who read which runs.
+          await this.readAudit.log({
+            via: 'mcp',
+            userId: key.ownerId,
+            keyId: key.id,
+            tool: name,
+            runRefs: (answer?.conversations ?? [])
+              .map((c: { ref?: string }) => c?.ref)
+              .filter(Boolean)
+              .concat(refs.length ? refs : []),
+          });
+          return text(answer);
         }
         case 'list_lab_feedback': {
           const roleplayCode = args?.code ? code(args.code) : undefined;
@@ -622,6 +637,13 @@ export class RoleplayLabMcpToolsService {
           if (!ref)
             return text('Give a run reference such as LAB-001-R12.', true);
           const run = await this.runs.detail(ref, { names: false });
+          await this.readAudit.log({
+            via: 'mcp',
+            userId: key.ownerId,
+            keyId: key.id,
+            tool: name,
+            runRefs: [run.ref],
+          });
           const result: Record<string, unknown> = {
             ...without(run, 'playedBy'),
             feedback: run.feedback.map((f) => without(f, 'by', 'runId')),

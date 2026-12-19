@@ -33,6 +33,8 @@ import { RoleplayLabWisdomMcp } from './wisdom/roleplay-lab-wisdom-mcp';
 import { RoleplayLabBenchmarkBrief } from './entity/roleplay-lab-benchmark-brief.entity';
 import { RoleplayLabEvidence } from './entity/roleplay-lab-evidence.entity';
 import { RoleplayLabExperiment } from './entity/roleplay-lab-experiment.entity';
+import { RoleplayLabReadAudit } from './entity/roleplay-lab-read-audit.entity';
+import { RoleplayLabReadAuditService } from './wisdom/service/roleplay-lab-read-audit.service';
 import { RoleplayLabBriefing } from './entity/roleplay-lab-briefing.entity';
 import { RoleplayLabFailure } from './entity/roleplay-lab-failure.entity';
 import { RoleplayLabJudgeVerdict } from './entity/roleplay-lab-judge-verdict.entity';
@@ -80,6 +82,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
       RoleplayLabEvidence,
       RoleplayLabFailure,
       RoleplayLabBriefing,
+      RoleplayLabReadAudit,
       RoleplayLabExperiment,
       RoleplayLabBenchmarkBrief,
       RoleplayLabJudgeVerdict,
@@ -112,6 +115,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
     RoleplayLabLedgerService,
     RoleplayLabWisdomImportService,
     RoleplayLabBriefingService,
+    RoleplayLabReadAuditService,
     RoleplayLabCuratorService,
     RoleplayLabWisdomMcp,
     RoleplayLabVoiceService,
