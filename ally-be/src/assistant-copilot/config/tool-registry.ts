@@ -156,6 +156,12 @@ export const TOOL_REGISTRY: Readonly<Record<string, ToolEntry>> = {
     SCREEN_UNDO,
   ),
   set_helplines: draft('Change the helplines'),
+  // MESH5 §2b: a designed part waits in the working copy; Take back removes it before Publish.
+  design_part: draft(
+    'Design a new part',
+    'History: the part added from the designer',
+    'Take it back from Waiting for Publish',
+  ),
 
   // ── the turn itself ──
   offer_try_it: turn('Offer a question to try'),

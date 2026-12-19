@@ -14,6 +14,7 @@ import { fill } from "../copy";
 import { MESH3_COPY } from "../copy/mesh3";
 import { Group } from "../fields";
 import { AiAndCostPart } from "./AiAndCostPart";
+import { HelpersCard } from "./HelpersCard";
 
 import type { SectionProps } from "./props";
 
@@ -64,6 +65,9 @@ export const AiAndCostParts: React.FC<SectionProps> = ({ bot }) => {
             {p.ref === "knowledge" && <KnowledgeReading chatbotId={bot.id} data={data} />}
           </div>
         ))}
+      {data.helpers && (
+        <HelpersCard chatbotId={bot.id} helpers={data.helpers} readOnly={data.readOnly} />
+      )}
       {hasSafety && <AiAndCostPart chatbotId={bot.id} partRef="safety" partKind="safety" locked />}
     </Group>
   );

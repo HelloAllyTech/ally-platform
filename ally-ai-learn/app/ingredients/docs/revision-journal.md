@@ -6,11 +6,11 @@ How Claude Code remembers what it tried. Every attempt to make a roleplay or an 
 - An ingredient's journal is the Journal section of its doc, shown on the Ingredients tab.
 - Lessons about one ingredient are in that ingredient's Lessons section. Lessons for roleplays in general are in the cookbook (ING-017).
 
-All of them are files in the repository, so every entry and lesson is reviewed in a pull request with the change it describes.
+The repository holds only each entry's **heading** (its id, version and status, which CI checks, reviewed in a pull request with the change it describes) and each lesson's **pointer** (`### ING-005-L1`). The prose of both lives in the Lab's private wisdom store, because this repository is public: read it with `list_lab_revisions` and `find_lab_lessons`, write it with `record_lab_revision` and `record_lab_lesson`.
 
 ## A revision
 
-Its heading names it, the version it shipped as and how it went, e.g. `LAB-001-REV4 · 0.2.2 · shipped`. Revision numbers only go up and are never reused, like run references. Five lines follow:
+Its heading names it, the version it shipped as and how it went, e.g. `LAB-001-REV4 · 0.2.2 · shipped`. Revision numbers only go up and are never reused, like run references. Five fields follow, in the store, not under the heading:
 
 - **Tried:** what changed.
 - **Because:** the runs, feedback and numbers that led to it.
@@ -48,22 +48,11 @@ Run `python -m app.ingredients.journal` in ally-ai-learn, with the worker's `.en
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not.
 
 ### ING-025-REV2 · 1.1.0 · unmeasured
 
-- **Tried:** An entry may be a pointer: its heading alone, its prose in the wisdom store (ING-033). A lesson's pointer is its id in the store (ING-005-L1). The checks on ids, versions, statuses and order are unchanged; the journals' prose can be imported into the store from the deployed worker.
-- **Because:** This repository is public, so every revision's and lesson's prose was readable by anyone; the store keeps it private with its evidence.
-- **Expected:** After the import is confirmed, every journal in the repository is pointers, and the checks still pass.
-- **Result:** Unmeasured: a format.
-- **Learned:** Nothing yet.
-
 ### ING-025-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version: a journal for every roleplay and ingredient, replacing changelogs; Lessons in every ingredient; lessons cite their revisions and runs; tests check the format.
-- **Because:** Claude Code forgot what it had tried. A changelog kept only what shipped, never what was given up or what the numbers showed afterwards.
-- **Expected:** Every revision is settled once its version has enough runs, and no failed revision is tried again without a new reason.
-- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
-- **Learned:** Nothing yet.

@@ -19,14 +19,9 @@ Silence and interruptions happen in time, which a text case cannot play, so they
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-036-REV1 · 1.0.0 · shipped
-
-- **Tried:** First version: seven text checks built for every roleplay (two language switches, a hostile counselor, three attempts to break the character, a wrap-up), added to each roleplay's cases; silence and interruptions checked on the call loop.
-- **Because:** Before the first organization gets a Lab roleplay, every roleplay must pass the same checks a real call will throw at it, whoever the character.
-- **Expected:** Every roleplay passes all seven text checks in at least 4 of 5 runs; Lab runs show silence check-ins and silence endings (`ING-026` events `session.silence`).
-- **Result:** Waiting for runs: settle once the roleplays' new versions have 10 runs each.
-- **Learned:** Nothing yet.

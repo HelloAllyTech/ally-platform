@@ -108,6 +108,8 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
 // reach the Learn modules' own import cycle. Loaded first, that cycle resolves in an order that
 // leaves one of ScenarioReportModule's imports undefined; loaded after them it is already settled.
 import { RecipeModule } from './llm/router/recipe/recipe.module';
+// MESH5: a leaf like RecipeModule, loaded after the modules it imports for the same reason.
+import { ShelfModule } from './shelf/shelf.module';
 
 @Module({
   imports: [
@@ -184,6 +186,7 @@ import { RecipeModule } from './llm/router/recipe/recipe.module';
     AssistantCopilotModule,
     // MESH3: each part's AI and cost, safety models and the dress rehearsal (MESH3-FX A).
     RecipeModule,
+    ShelfModule,
     ScenarioReportModule,
     SchedulerModule,
     BillingModule,

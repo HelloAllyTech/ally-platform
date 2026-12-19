@@ -82,6 +82,7 @@ export const ASSISTANT_COPILOT_EDIT_TOOLS = new Set([
   'fix_learned_fact',
   'set_media_when',
   'set_helplines',
+  'design_part',
   'record_decision',
   'add_passage',
   'move_passage',
@@ -211,6 +212,11 @@ export function describeAssistantCopilotAttempt(
         : 'Change when it sends an item';
     case 'set_helplines':
       return 'Set the helpline numbers';
+    // COPY: D-17 (TEXTS-MESH5)
+    case 'design_part':
+      return input.title
+        ? `Design a part: "${clipText(input.title, 60)}"`
+        : 'Design a new part';
     // COPY: needs approval (RX1 C1)
     case 'mark_answered':
       return 'Mark a question answered';

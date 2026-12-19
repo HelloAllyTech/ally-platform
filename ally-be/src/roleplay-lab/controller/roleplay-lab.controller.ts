@@ -30,10 +30,19 @@ import {
   PreviewRoleplayLabVoiceDto,
   RejectRoleplayLabReviewDto,
   SendRoleplayLabBuildMessageDto,
+  WriteRoleplayLabBriefDto,
   SetRoleplayLabVoiceDto,
   StartRoleplayLabSessionDto,
 } from '../dto/roleplay-lab.dto';
+import {
+  RoleplayLabBrief,
+  RoleplayLabBriefService,
+} from '../service/roleplay-lab-brief.service';
 import { RoleplayLabBuildService } from '../service/roleplay-lab-build.service';
+import {
+  RoleplayLabReplySuggestions,
+  RoleplayLabSuggestionsService,
+} from '../service/roleplay-lab-suggestions.service';
 import { RoleplayLabReviewService } from '../service/roleplay-lab-review.service';
 import { RoleplayLabRunService } from '../service/roleplay-lab-run.service';
 import { RoleplayLabVoiceService } from '../service/roleplay-lab-voice.service';
@@ -66,6 +75,8 @@ export class RoleplayLabController {
     private readonly voices: RoleplayLabVoiceService,
     private readonly builds: RoleplayLabBuildService,
     private readonly reviews: RoleplayLabReviewService,
+    private readonly briefs: RoleplayLabBriefService,
+    private readonly suggestions: RoleplayLabSuggestionsService,
   ) {}
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -247,6 +258,16 @@ export class RoleplayLabController {
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/brief')
+  @ApiOperation({
+    summary:
+      "Write a brief for the builder from a trainer's rough idea (nothing is built)",
+  })
+  writeBrief(@Body() dto: WriteRoleplayLabBriefDto): Promise<RoleplayLabBrief> {
+    return this.briefs.write(dto.idea);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
   @Get('builds/:id')
   @ApiOperation({
     summary: 'A build: its conversation, the files it changed and its check',
@@ -263,6 +284,18 @@ export class RoleplayLabController {
   })
   previewBuild(@Param('id') id: string): Promise<unknown> {
     return this.builds.preview(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('builds/:id/suggestions')
+  @ApiOperation({
+    summary:
+      "One-click replies to the builder's last message, while it waits for the trainer",
+  })
+  suggestReplies(
+    @Param('id') id: string,
+  ): Promise<RoleplayLabReplySuggestions> {
+    return this.suggestions.forBuild(id);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)

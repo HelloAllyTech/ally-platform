@@ -66,6 +66,11 @@ export interface BotDraft {
    * Absent until first set; the live bot's `chatbots.recipe` is the source otherwise.
    */
   recipe?: Record<string, unknown> | null;
+  /**
+   * MESH5: shelf and designed parts added to a live bot, waiting for Publish
+   * (`shelf/pending-parts.ts`). Absent until a part is added.
+   */
+  pendingParts?: import('../../shelf/pending-parts').PendingPart[];
   branding: BotPageBranding;
   access: {
     mode: BotDraftAccessMode;

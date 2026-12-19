@@ -25,7 +25,10 @@ export interface BuildTurn {
   cost: number | null;
   /** A message the Lab sent the builder (a restart, a loop stopped, a review
    * sent back), shown as a short note instead of as the person's words. */
-  lab?: { kind: "resumed" | "halted" | "sent_back"; text: string } | null;
+  lab?: {
+    kind: "resumed" | "halted" | "sent_back" | "budget" | "reopened";
+    text: string;
+  } | null;
 }
 
 export interface BuildVerify {
@@ -43,7 +46,46 @@ export interface BuildStep {
   key: "brief" | "write" | "test" | "check";
   state: BuildStepState;
   /** The test step's situations: how many, how many ran, how many passed, and which failed. */
-  detail?: { total: number; ran: number; passed: number; failing?: FailingSituation[] };
+  detail?: {
+    total: number;
+    ran: number;
+    passed: number;
+    failing?: FailingSituation[];
+    /** The test run in progress, or just finished, call by call. */
+    live?: LiveTestRun;
+  };
+}
+
+/** One case in a test run in progress. */
+export interface LiveTestCase {
+  id: string;
+  title: string | null;
+  /** Its runs so far, in order: "p" passed, "f" failed. */
+  marks: string;
+  /** Runs playing right now. */
+  running: number;
+  /** Runs not played: the case was already decided. */
+  skipped: number;
+  needed: number;
+  passed: boolean;
+  /** It can no longer pass. */
+  failed: boolean;
+}
+
+/** A test run in progress (or just finished), as the builder's runner writes it. */
+export interface LiveTestRun {
+  finished: boolean;
+  calls: number;
+  played: number;
+  skipped: number;
+  playing: number;
+  runs: number;
+  /** The round being played (1..runs); null when every case is decided. */
+  round: number | null;
+  /** About how long the run has left, in seconds; null until it can tell. */
+  etaS: number | null;
+  startedAt: number | null;
+  cases: LiveTestCase[];
 }
 
 export interface FailingSituation {
@@ -254,6 +296,21 @@ export const roleplayLabBuildsApi = baseAPI.injectEndpoints({
       query: body => ({ url: BUILDS, method: HttpMethod.POST, body }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
     }),
+    /** One-click replies to the builder's last message (`turn`), while it waits for the trainer. */
+    getRoleplayLabBuildSuggestions: builder.query<
+      { turn: string | null; replies: string[] },
+      { id: string; turn: string }
+    >({
+      query: ({ id, turn }) => ({
+        url: `${BUILDS}/${id}/suggestions`,
+        method: HttpMethod.GET,
+        params: { turn },
+      }),
+    }),
+    /** A brief for the builder, written from a trainer's rough idea; nothing is built. */
+    writeRoleplayLabBrief: builder.mutation<{ title: string; brief: string }, { idea: string }>({
+      query: body => ({ url: `${BUILDS}/brief`, method: HttpMethod.POST, body }),
+    }),
     sayToRoleplayLabBuild: builder.mutation<{ sent: boolean }, { id: string; text: string }>({
       query: ({ id, text }) => ({
         url: `${BUILDS}/${id}/messages`,
@@ -315,8 +372,10 @@ export const {
   useGetRoleplayLabBuildsQuery,
   useGetRoleplayLabBuildQuery,
   useGetRoleplayLabBuildPreviewQuery,
+  useGetRoleplayLabBuildSuggestionsQuery,
   useCreateRoleplayLabBuildMutation,
   useSayToRoleplayLabBuildMutation,
+  useWriteRoleplayLabBriefMutation,
   useAbortRoleplayLabBuildMutation,
   useVerifyRoleplayLabBuildMutation,
   useSubmitRoleplayLabBuildMutation,

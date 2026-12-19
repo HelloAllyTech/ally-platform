@@ -80,6 +80,7 @@ export const EDIT_TOOLS = new Set([
   'fix_learned_fact',
   'set_media_when',
   'set_helplines',
+  'design_part',
   'add_passage',
   'move_passage',
   'edit_passage',
@@ -130,6 +131,7 @@ export const CARD_FIELD: Readonly<Record<string, string>> = {
   fix_learned_fact: 'learnedFact',
   set_media_when: 'media',
   set_helplines: 'helplines',
+  design_part: 'shelfPart',
 };
 
 /**

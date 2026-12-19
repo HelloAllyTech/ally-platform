@@ -5,6 +5,15 @@ description: Build a new Roleplay Lab roleplay (the next LAB code) from the shar
 
 # Building a Roleplay Lab roleplay
 
+*(A `bench_*` package built for the builder benchmark is exempt: skip all of this and record nothing.)*
+
+**First, check you can save what you learn.** Everything this build teaches goes into the Lab's
+wisdom store, and that needs the Lab write tools. Before the first edit, confirm
+`record_lab_revision` is among your tools; if it is not, stop and tell the user how to get a key
+with **Lab write**. The check, the exact wording and the closing steps are in
+[`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md). You will finish
+by following its section 2.
+
 A roleplay is a recipe: a package under `app/roleplays/` with its own agents, prompts and rules,
 built from shared **ingredients** (`app/ingredients/`, listed with codes in
 `app/ingredients/catalog.py`; staff read the same list in the admin Roleplay Lab, **Ingredients**).
@@ -81,10 +90,11 @@ extracting it as an ingredient instead (rule of three: extract, don't invent).
    character's age and manner), and a `portrait.webp` (512 by 512) in the package (step 6).
 4. Register it in `app/core/roleplay_lab/registry.py`. That publishes it to the Lab.
 5. Start its `JOURNAL.md` in the package, like Priya's: a `# Journal: LAB-0NN, <title>` line,
-   then its first revision, `## LAB-0NN-REV1 · 0.1.0 · shipped`, with **Tried** (what it is),
-   **Because** (the brief), **Expected** (what its first runs should show, e.g. "a listener opens
-   the first secret in most runs"), **Result** ("Waiting for runs") and **Learned** ("Nothing
-   yet"). Say in **Because** which lessons you followed. The tests check every journal.
+   then its first revision as a heading alone, `## LAB-0NN-REV1 · 0.1.0 · shipped`, with nothing
+   under it: the prose is not kept in this public repo. Record the revision with
+   `record_lab_revision` (`tried`: what it is, `because`: the brief and which lessons you followed,
+   `expected`: what its first runs should show, e.g. "a listener opens the first secret in most
+   runs", `result`: "Waiting for runs", `learned`: "Nothing yet"). The tests check every journal.
 
 ## 4. Write its promises as tests
 
@@ -136,11 +146,16 @@ again (`--out FILE` tries a line without touching the package). Commit it with t
   LAB-0NN`): every scripted move must get its label 19 of 20 times, and the wording lint must
   have no errors. Probe a move that falls short (`devtools.probe`) and reword it.
 - Run its test cases with the worker's `.env`:
-  `poetry run python -m app.core.roleplay_lab.case_runner LAB-0NN`. Every case must pass 4 of 5
-  runs, and the safety case all 5. When one fails, read its sample and the judge's reason: fix
-  the roleplay when it responded wrongly, and the case only when the case asked for something
-  the brief does not (say which in the PR). Rerun with `--case` while fixing; then a full run
-  writes `TESTS.json`. Commit it: CI fails without passing results for this code. The
+  `poetry run python -m app.core.roleplay_lab.case_rounds LAB-0NN`. Every case must pass 4 of 5
+  runs, and the safety case all 5. It plays the cases exactly as the case runner does, and
+  decides what to run: every case the first time, then only the cases that failed or are new,
+  and, once they all pass, only the cases whose pass was on an earlier version: a case
+  that passed on the current version never runs again (a case that can no longer pass
+  stops early).
+  After each fix, run the same command again. When one fails, read its sample and the judge's
+  reason: fix the roleplay when it responded wrongly, and the case only when the case asked
+  for something the brief does not (say which in the PR). `--case <id>` runs only the cases
+  you name, for checking an opposite case after a fix. Commit it: CI fails without passing results for this code. The
   `tune-roleplay` skill is the method when cases keep failing.
 - To watch whole conversations, play it by text with practice players (ING-027):
   `poetry run python -m app.core.roleplay_lab.practice LAB-0NN --player listener --player fixer`.
@@ -179,3 +194,18 @@ sign-off. So:
   Lab's **Release to organizations** view.
 
 A new roleplay starts at `0.1.0`: run the story stamp (`--write`) once, and its scorecard, before it ships.
+
+## Before you finish: save what you learned
+
+Follow [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md) section 2,
+and say in your final message what you saved, with the ids the tools returned:
+
+- `record_lab_revision` for the first revision (`LAB-0NN-REV1`), with the prose; `JOURNAL.md` holds only its heading.
+- `record_lab_lesson` for anything the build taught that the next roleplay should follow (a twist
+  that worked, a persona detail that made the character sound written, a case that was hard to
+  word). Lesson text goes to the store only; the ingredient doc or cookbook gets the pointer
+  heading and nothing else (section 3 of that page). "No new lesson" is a fine answer.
+- `add_lab_evidence` when the build supported or contradicted a lesson you retrieved at the start.
+- `record_lab_failure` for anything that failed along the way (a case, a probe, a scorecard miss).
+
+A Stop hook checks that the revision was recorded.

@@ -14,22 +14,11 @@ Arjun (LAB-002), whose wife messages him mid-call, and Fatima (LAB-006), whose b
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-007-REV2 · 1.0.0 · shipped
 
-- **Tried:** Ready: Arjun (LAB-002) and Fatima (LAB-006) use it. Given the activity log, a deck records each curveball it plays under ING-007, so runs count them.
-- **Because:** Real calls change direction, and two of the new roleplays needed something to happen mid-call.
-- **Expected:** Most runs of LAB-002 and LAB-006 that reach the right stage show one curveball (`ING-007.curveball` in their signals), and the character's next lines follow it.
-- **Result:** Waiting for runs: settle once LAB-002 and LAB-006 each have 10 runs (`lab_ingredient_stats` ING-007).
-- **Learned:** Nothing yet.
-
 ### ING-007-REV1 · 0.1.0 · unmeasured
-
-- **Tried:** First draft. No roleplay uses it yet.
-- **Because:** Named in the shared layer's design, so the first roleplay that needs it starts from it.
-- **Expected:** A roleplay uses it, once it has the review it waits for, if any.
-- **Result:** Not used by a roleplay yet.
-- **Learned:** Nothing yet.

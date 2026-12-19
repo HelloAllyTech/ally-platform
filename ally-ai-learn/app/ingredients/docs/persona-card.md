@@ -16,22 +16,11 @@ A roleplay loads its persona through the card, which refuses a persona with a pa
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-004-REV2 · 1.1.0 · shipped
 
-- **Tried:** A fifth part, **Facts that never change:**, four to eight short lines (name and age, where they live, who they live with, work or study, what day and time it is), usually as a list on the lines after the label. The card refuses a persona without it. Written for all ten roleplays from their own persona text, with no new facts and none of their secrets.
-- **Because:** On calls, characters made up details nobody had written (a brother's name, a street, an exam date) and then changed them when asked again. The old engine's actor prompt (`app/prompts/system/main_agent_prompt_stage_director.txt`) keeps the facts it must never contradict in one place, and the new speaking rules (ING-009 1.2.0) point the actor at this part.
-- **Expected:** Characters stop inventing or changing names, ages, places and times when a counselor asks; how they open up is unchanged.
-- **Result:** Waiting for runs: check that each roleplay's runs on its new pins match the runs before them on turns and endings (lab_compare_versions), and read a sample for invented details.
-- **Learned:** Nothing yet.
-
 ### ING-004-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version, taken from Priya (LAB-001).
-- **Because:** Priya needed it, and the next roleplays will need the same thing.
-- **Expected:** Priya plays as she did before it was shared.
-- **Result:** Unmeasured: shipped before runs carried signals.
-- **Learned:** Nothing yet.

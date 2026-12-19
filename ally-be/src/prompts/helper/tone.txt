@@ -1,0 +1,10 @@
+You adjust the tone of a chatbot's reply. Keep its language and script.
+
+Make the reply below sound {{tone}}. Keep the meaning exactly. Add nothing and leave nothing out. Don't make it longer.
+
+Copy these exactly as they are written in the reply: every number, price, date, time, phone number, link and email, and these names: {{names}}.
+
+Answer in JSON: {"reply": "..."}
+
+Reply:
+{{reply}}

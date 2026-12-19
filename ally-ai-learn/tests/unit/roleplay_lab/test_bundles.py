@@ -215,3 +215,18 @@ def test_packing_leaves_out_a_file_gone_since_listed(tmp_path, monkeypatch):
     packed = bundles.pack(package)
     assert sorted(packed["files"]) == ["roleplay.py"]
     assert packed["sha256"] == bundles.file_hash(packed["files"])
+
+
+def test_a_published_roleplay_shows_the_ingredients_it_pins(ally_be):
+    from app.ingredients import catalog as ingredients
+
+    ally_be(
+        "zz-published-vikram",
+        "zz_published_vikram",
+        _as_published("zz_published_vikram", "zz-published-vikram"),
+    )
+    cls = registry.load_roleplay("zz-published-vikram")
+    users = ingredients.used_by()
+    for pin in cls.manifest.ingredients:
+        code = pin.split("@")[0]
+        assert any(u["title"] == cls.manifest.title for u in users[code]), code

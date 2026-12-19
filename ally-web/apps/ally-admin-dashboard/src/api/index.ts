@@ -26,6 +26,8 @@ export * from "./turnEndpointing";
 export * from "./validatedAgentTurns";
 export * from "./modelRouter";
 export * from "./recipe";
+export * from "./shelf";
+export * from "./wisdom";
 export * from "./recipeAdmin";
 export * from "./roleplaySessionLogs";
 export * from "./awsLogs";

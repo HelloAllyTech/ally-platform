@@ -225,6 +225,15 @@ def test_the_agent_gets_its_providers_key_and_only_that(monkeypatch):
     assert "GOOGLE_GENERATIVE_AI_API_KEY" not in builds._agent_env()
 
 
+def test_a_builds_model_calls_report_no_usage_to_core(monkeypatch):
+    """Its cloud keys are removed, so each usage send would fail after retries
+    on asyncio's shared threads and hold up every model call (a pre-check took
+    3 minutes instead of 30 seconds)."""
+    monkeypatch.setenv("LLM_USAGE_ENABLED", "true")
+    assert builds._agent_env()["LLM_USAGE_ENABLED"] == "false"
+    assert builds._check_env(None)["LLM_USAGE_ENABLED"] == "false"
+
+
 def test_a_build_keeps_the_model_it_started_with(tmp_path):
     old = builds.Build("o", "t", "me", "1", str(tmp_path))
     new = builds.Build(
@@ -326,13 +335,18 @@ def test_the_builder_is_told_how_to_fix_a_failing_case():
 def test_the_builder_is_told_to_work_quickly():
     text = builds.SYSTEM.format(person="Ankita", code="LAB-013", concurrent=12)
     assert "--concurrent 12" in text
-    # Only the failing cases again, then one full run.
-    assert "re-run only the cases that failed, with --case <id>" in text
+    # The fast runner, at most 14 own cases, and only the failing cases again.
+    assert "app.core.roleplay_lab.case_rounds LAB-013" in text
+    assert "at most 14 cases of your own" in text
+    assert "It decides what to run: every case the first\n  time" in text
+    # A 3 of 5 is luck until a re-run says otherwise.
+    assert "re-run it alone, unchanged, before touching anything" in text
+    assert "At about 40 minutes the Lab will ask you to finish" in text
     # The style check never gates the real one.
     assert "Never chain the pre-check or the case runs after `make lint`" in text
     # The default; a server may tune it (a shared one plays fewer at once).
     default = type(builds.settings).model_fields["ROLEPLAY_LAB_BUILD_CASE_CONCURRENT"]
-    assert default.default == 12
+    assert default.default == 20
 
 
 def test_the_agents_commands_may_run_as_long_as_a_case_run():

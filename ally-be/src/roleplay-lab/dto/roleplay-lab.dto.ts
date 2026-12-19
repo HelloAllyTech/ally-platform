@@ -252,6 +252,17 @@ export class CreateRoleplayLabBuildDto {
   title?: string;
 }
 
+/** POST /v1/roleplay-lab/builds/brief. */
+export class WriteRoleplayLabBriefDto {
+  @ApiProperty({
+    example: 'A teacher who cannot sleep after a student was married off',
+  })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(4000)
+  idea!: string;
+}
+
 /** POST /v1/roleplay-lab/builds/:id/messages. */
 export class SendRoleplayLabBuildMessageDto {
   @ApiProperty({ example: 'She should use a few Tamil phrases.' })

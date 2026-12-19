@@ -1,4 +1,16 @@
-import { HttpException, Injectable, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
+import { ShelfAddService } from 'src/shelf/shelf-add.service';
+import { designerEnabled } from 'src/shelf/shelf-switch';
+import { judgeDesign } from 'src/shelf/designer';
+import { botLanguages } from 'src/shelf/shelf.service';
+import { clashesOf } from 'src/shelf/pending-parts';
+import type { ShelfPart } from 'src/shelf/part-format';
+import { DESIGN_PART } from '../models/design-part.tools';
 import { AgentToolDefinition } from 'src/llm-agent/type/agent-llm.type';
 import {
   CHATBOT_ROLE_RANK,
@@ -65,6 +77,8 @@ export const ACTION_TOOLS = [
   'fix_learned_fact',
   'set_media_when',
   'set_helplines',
+  // MESH5 §2b: a part the designer drafted, added through the shelf's path on Approve.
+  'design_part',
 ] as const;
 export type ActionTool = (typeof ACTION_TOOLS)[number];
 
@@ -81,6 +95,14 @@ export interface PendingAction {
 }
 
 /** The card field each tool's cards carry (the panel and the eval scorer read it). */
+/** MESH5: a designed part's kind, in the card's words. */
+const DESIGN_KIND_WORDS: Record<string, string> = {
+  list: 'list',
+  steps: 'session',
+  rule: 'rule',
+  exact_answers: 'set of exact answers',
+};
+
 export const ACTION_FIELD: Record<ActionTool, string> = {
   set_list: 'list',
   set_test_questions: 'testQuestions',
@@ -89,6 +111,7 @@ export const ACTION_FIELD: Record<ActionTool, string> = {
   fix_learned_fact: 'learnedFact',
   set_media_when: 'media',
   set_helplines: 'helplines',
+  design_part: 'shelfPart',
 };
 
 export type ActionProposal =
@@ -104,7 +127,9 @@ export type ActionProposal =
       };
     }
   | { ok: false; refuse: RefusalReason; note: string }
-  | { ok: false; error: string; message: string };
+  | { ok: false; error: string; message: string }
+  /** MESH5: the designer's own fixed line, in the person's language (TEXTS-MESH5 D-2 to D-6). */
+  | { ok: false; refuseLine: { reason: string; line: string } };
 
 const LIST_OPS = [
   'rename',
@@ -480,6 +505,8 @@ export class AssistantCopilotActionsService {
     @Optional() private readonly home?: AssistantHomeService,
     @Optional() private readonly media?: MediaLibraryService,
     @Optional() private readonly settings?: ChatbotSettingsService,
+    // MESH5: the designer's Approve adds the part through the shelf's path.
+    @Optional() private readonly shelfAdd?: ShelfAddService,
   ) {}
 
   definitions(): AgentToolDefinition[] {
@@ -492,6 +519,9 @@ export class AssistantCopilotActionsService {
         ? [FIX_LEARNED_FACT]
         : []),
       ...(this.media ? [SET_MEDIA_WHEN] : []),
+      ...(this.shelfAdd && this.workingCopy && designerEnabled()
+        ? [DESIGN_PART]
+        : []),
       ...(this.workingCopy && this.settings ? [SET_HELPLINES] : []),
     ];
   }
@@ -506,6 +536,8 @@ export class AssistantCopilotActionsService {
     personWords?: string,
   ): Promise<ActionProposal> {
     try {
+      if (tool === 'design_part')
+        return await this.proposeDesign(input, chatbotId, userId, personWords);
       if (tool === 'set_list')
         return await this.proposeList(input, chatbotId, userId);
       if (tool === 'set_test_questions')
@@ -546,6 +578,8 @@ export class AssistantCopilotActionsService {
     userId: number,
   ): Promise<{ summary: string; staged?: boolean }> {
     const a = action.args;
+    if (action.tool === 'design_part')
+      return this.applyDesign(chatbotId, a, userId);
     if (
       action.tool === 'set_quick_replies' ||
       action.tool === 'fix_learned_fact' ||
@@ -655,6 +689,142 @@ export class AssistantCopilotActionsService {
   }
 
   // ---- set_list ----------------------------------------------------------------------------------
+
+  /**
+   * MESH5 §2b: the designer's card. Code judges the drafted part (`judgeDesign`): a forbidden ask
+   * or part gets its fixed line in the person's language; a part that breaks the schema goes back
+   * to the Copilot and is never a card. Reads only.
+   */
+  private async proposeDesign(
+    input: Record<string, any>,
+    chatbotId: string,
+    userId: number,
+    personWords?: string,
+  ): Promise<ActionProposal> {
+    if (!designerEnabled() || !this.shelfAdd || !this.workingCopy) {
+      return {
+        ok: false,
+        refuse: 'switched_off',
+        note: 'The designer is off.',
+      };
+    }
+    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR, userId);
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    // The latest of what they wrote decides the language and what was asked.
+    const request = String(personWords ?? '').slice(-600);
+    const verdict = judgeDesign(
+      {
+        kind: String(input.kind ?? ''),
+        title: String(input.title ?? ''),
+        description: input.description,
+        body: (input.body ?? {}) as Record<string, unknown>,
+      },
+      request,
+      botLanguages(ctx.chatbot),
+    );
+    if (!verdict.ok && 'refused' in verdict) {
+      return {
+        ok: false,
+        refuseLine: {
+          reason: `designer_${verdict.refused}`,
+          line: verdict.line,
+        },
+      };
+    }
+    if (!verdict.ok) {
+      return {
+        ok: false,
+        error: 'invalid_part',
+        message: `Fix the part and call again: ${verdict.problems
+          .map((p) => `${p.path ? `${p.path}: ` : ''}${p.message}`)
+          .join(' · ')}`.slice(0, 900),
+      };
+    }
+    const part = verdict.part;
+    const clashes = clashesOf(part, await this.shelfAdd.botHas(chatbotId));
+    if (clashes.length) {
+      return {
+        ok: false,
+        error: 'name_taken',
+        message:
+          'Something with that name is already on the good bot. Give the part new names (keys) ' +
+          `and call again: ${JSON.stringify(clashes).slice(0, 400)}`,
+      };
+    }
+    return {
+      ok: true,
+      card: {
+        field: ACTION_FIELD.design_part,
+        label: part.title,
+        // COPY: D-18 and D-19 (TEXTS-MESH5)
+        before: 'Not on this good bot yet',
+        after: `A new ${DESIGN_KIND_WORDS[part.body.kind] ?? 'part'}, "${part.title}"${
+          part.description ? `: ${part.description}` : ''
+        }`,
+        kind: 'change',
+        action: { tool: 'design_part', op: 'add', args: { part } },
+      },
+    };
+  }
+
+  /** Approve: the shelf's own add path; a live bot's part waits for Publish (decision 1). */
+  private async applyDesign(
+    chatbotId: string,
+    args: Record<string, unknown>,
+    userId: number,
+  ): Promise<{ summary: string; staged?: boolean }> {
+    if (!designerEnabled() || !this.shelfAdd || !this.workingCopy) {
+      throw new BadRequestException({
+        errorCode: 'switched_off',
+        message: 'The designer is off.',
+      });
+    }
+    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR, userId);
+    const ctx = await this.workingCopy.forChatbot(
+      chatbotId,
+      ChatbotMemberRole.EDITOR,
+    );
+    const part = args.part as ShelfPart;
+    // Judged again: the card may be old, and the rules may have changed since.
+    const again = judgeDesign(
+      {
+        kind: part?.body?.kind ?? '',
+        title: part?.title ?? '',
+        description: part?.description,
+        body: (part?.body ?? {}) as unknown as Record<string, unknown>,
+      },
+      '',
+      part?.languages ?? botLanguages(ctx.chatbot),
+    );
+    if (!again.ok) {
+      throw new BadRequestException({
+        errorCode: 'invalid_part',
+        message: 'This part can’t be added any more. Ask for it again.',
+      });
+    }
+    const result = await this.shelfAdd.addPart(
+      ctx,
+      again.part,
+      [],
+      {},
+      {
+        partId: null,
+        version: null,
+        userId,
+      },
+    );
+    if (result.status === 'clashes' || result.status === 'problems') {
+      throw new BadRequestException({
+        errorCode: result.status,
+        message:
+          'Something with that name is already on the good bot. Ask for the part again.',
+      });
+    }
+    return {
+      summary: `Added the part "${result.title}"`,
+      staged: result.status === 'waiting',
+    };
+  }
 
   private async proposeList(
     input: Record<string, any>,

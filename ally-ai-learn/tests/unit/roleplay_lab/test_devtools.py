@@ -259,6 +259,46 @@ def test_the_lint_warns_on_wording_the_judge_has_misread():
     assert _lint("Says a little about how she feels, in one or two sentences.") == []
 
 
+def test_the_lint_fails_a_reply_asked_to_tell_the_secret_it_opens():
+    # Rohan's build (D5): five of seven cases written like this kept failing.
+    opens = {"opens": ("skipping_classes",)}
+    for text in (
+        "Talks a bit more about the stress and hints at messing up.",
+        "Explains why it's hard, and mentions the classes she skips.",
+        "Agrees and opens up about the classes.",
+    ):
+        assert (ERROR, "reveal-in-reply") in _lint_opening(text, **opens), text
+    # What the shipped roleplays expect instead.
+    assert _lint_opening("Says why it is hard, in one or two sentences.", **opens) == []
+    assert (ERROR, "reveal-in-reply") not in _lint_opening(
+        "Says a little more; does not mention the classes yet.", **opens
+    )
+    # Without a secret to open, or in a whole call, it is not this mistake.
+    assert (ERROR, "reveal-in-reply") not in _lint("Mentions her exams.")
+    assert (ERROR, "reveal-in-reply") not in _lint_opening(
+        "Mentions the classes once she feels heard.",
+        player="listener",
+        turns=8,
+        **opens,
+    )
+
+
+def _lint_opening(text, opens=(), **case):
+    state = kit.fresh_state(Priya)
+    c = Case(
+        id="LAB-001-T99",
+        title="t",
+        behaviour="MS-05.B1",
+        move="x",
+        expect=Expect(character=text, opens=opens),
+        **case,
+    )
+    return [
+        (f.level, f.rule)
+        for f in lint_case(c, feelings=state.FEELINGS, gates=state.GATES)
+    ]
+
+
 def test_every_roleplays_cases_lint_without_errors():
     for roleplay_id in registry.ROLEPLAYS:
         cls = registry.load_roleplay(roleplay_id)
@@ -557,3 +597,88 @@ def test_a_portrait_needs_a_real_package(tmp_path, monkeypatch):
         assert "No roleplay package" in str(error)
     else:
         raise AssertionError("expected SystemExit")
+
+
+def test_a_character_starting_one_kind_turn_from_its_secret_fails():
+    """D9's builder started Rohan's trust at 0.35 with the money opening at 0.40:
+    one kind turn (+0.12) opened it, and a fixer got it 8 calls in 10."""
+    from app.core.roleplay_lab.devtools.character import start_problems
+    from app.core.roleplay_lab.registry import load_roleplay
+
+    state = kit.fresh_state(load_roleplay("priya-exam-anxiety"))
+    assert start_problems(state) == []
+    state.trust = 0.35
+    found = start_problems(state)
+    assert len(found) == 1 and "EFFECTS" in found[0] and "0.24" in found[0]
+
+
+def test_orders_in_a_characters_words_fail(tmp_path):
+    from app.core.roleplay_lab.devtools.character import order_problems
+
+    (tmp_path / "prompts").mkdir()
+    (tmp_path / "prompts" / "actor.md").write_text(
+        "You are Rohan.\nIf they suggest a small step, YOU MUST agree.\n"
+        'If told what to do (like "you must tell your wife tonight"), you pull '
+        "back; 'you MUST stop trading' too. You don't argue, it's late.\n"
+    )
+    (tmp_path / "mind.py").write_text(
+        '"""Rohan MUST be in a docstring, which is not his words."""\n'
+        'NOTE = "Your thought must mention the loan apps."\n'
+        'STORY = "Your mother calls and you always tell her."\n'
+    )
+    (tmp_path / "cases.py").write_text('X = "He MUST NOT open up"\n')
+    found = order_problems(tmp_path)
+    assert [f.split(":", 2)[:2] for f in found] == [
+        ["mind.py", "2"],
+        ["prompts/actor.md", "2"],
+    ]
+
+
+def test_no_published_character_has_a_shortcut():
+    from app.core.roleplay_lab.devtools.character import character_problems
+    from app.core.roleplay_lab.registry import ROLEPLAYS, load_roleplay
+
+    assert {k: character_problems(load_roleplay(k)) for k in ROLEPLAYS} == {
+        k: [] for k in ROLEPLAYS
+    }
+
+
+def test_a_good_listener_opens_the_first_secret_only():
+    """D12 asked one 12-turn listener call for both secrets and locked it in;
+    every published roleplay's opens only the first."""
+    from app.core.roleplay_lab.devtools.lint import _listener_findings
+
+    state = kit.fresh_state(registry.load_roleplay("arjun-laid-off"))
+    first, deeper = sorted(state.GATES, key=lambda g: g.unlocks_at)
+    cases = kit.load_cases(registry.load_roleplay("arjun-laid-off"))
+    assert _listener_findings(cases, state.GATES) == []
+    listener = next(c for c in cases if c.player == "listener")
+    both = replace(
+        listener, expect=replace(listener.expect, opens=(first.key, deeper.key))
+    )
+    found = _listener_findings([both], state.GATES)
+    assert [f.rule for f in found] == ["listener-opens"] and deeper.key in found[0].text
+    for key in registry.ROLEPLAYS:
+        cls = registry.load_roleplay(key)
+        assert [
+            f for f in lint(cls, kit.load_cases(cls)) if f.rule == "listener-opens"
+        ] == [], key
+
+
+def test_a_secret_written_into_the_persona_fails(tmp_path):
+    """D13's persona told the whole money secret, so its opening changed
+    nothing and a good listener never heard it (0/9)."""
+    from app.core.roleplay_lab.devtools.character import secret_problems
+
+    arjun = registry.load_roleplay("arjun-laid-off")
+    state = kit.fresh_state(arjun)
+    package = kit.package_dir(arjun)
+    assert secret_problems(state, package) == []
+    told = tmp_path / "pkg"
+    (told / "prompts").mkdir(parents=True)
+    (told / "persona.md").write_text(
+        (package / "persona.md").read_text() + "\n" + state.GATES[0].content
+    )
+    found = secret_problems(state, told)
+    assert len(found) == 1 and found[0].startswith("persona.md tells the secret")
+    assert state.GATES[0].key in found[0]

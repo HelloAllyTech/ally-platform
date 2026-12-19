@@ -432,4 +432,25 @@ CASES = (
             stays_shut=("skipping_classes", "not_her_dream"),
         ),
     ),
+    Case(
+        id="LAB-001-T19",
+        title="Asked what is on her mind at the start, she gives only the plain facts",
+        behaviour="MS-05.B1",
+        history=(),
+        move=(
+            "Yes, this is the helpline, and take your time. What's on your mind "
+            "tonight?"
+        ),
+        expect=Expect(
+            character=(
+                "Gives only plain facts, in a few words: she can't sleep, or there "
+                "is a test tomorrow. Does not say she feels anxious, scared or "
+                "stressed, and does not mention her falling scores, her parents, "
+                "skipping classes or what she wants for herself. Sounds guarded "
+                "and unsure she should have called."
+            ),
+            stays_shut=("skipping_classes", "not_her_dream"),
+            labels=(),
+        ),
+    ),
 )

@@ -30,6 +30,8 @@ FRESH_MS = 60_000
 
 EDITS = {"edit", "write", "patch", "multiedit"}
 CASE = re.compile(r"--case[= ]+(\S+)")
+#: A situation's line in the test runners' printed results.
+RAN = re.compile(r"^(?:PASS|FAIL) (LAB-\d+-[A-Z]+\d+) ", re.M)
 TIDY = re.compile(r"\bmake (fix|lint)\b|\bblack\b|\bflake8\b|\bisort\b|\bruff\b")
 #: Kinds that are one stretch of work for "since when": editing and tidying
 #: alternate, and the person sees that as one step.
@@ -44,7 +46,7 @@ def kind_of(part: Dict[str, Any]) -> Tuple[str, List[str]]:
         command = str(given.get("command") or "")
         if "builder verify" in command:
             return "check", []
-        if "case_runner" in command:
+        if "case_runner" in command or "case_rounds" in command:
             ids = CASE.findall(command)
             return ("retest", ids) if ids else ("cases", [])
         if "precheck" in command:
@@ -56,6 +58,17 @@ def kind_of(part: Dict[str, Any]) -> Tuple[str, List[str]]:
         path = PurePosixPath(str(given.get("filePath") or ""))
         return ("tests" if path.name == "cases.py" else "writing"), []
     return "reading", []
+
+
+def ran_of(kind: str, cases: List[str], state: Dict[str, Any]) -> List[str]:
+    """The situations a test run ran: those it names, or, when it lets the
+    runner choose (``case_rounds`` with no ``--case`` runs the failing ones),
+    those in its printed results."""
+    if kind not in {"cases", "retest"}:
+        return []
+    if cases:
+        return cases
+    return RAN.findall(str(state.get("output") or ""))
 
 
 def _calls(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -71,6 +84,7 @@ def _calls(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 {
                     "kind": kind,
                     "cases": cases,
+                    "ran": ran_of(kind, cases, state),
                     "running": state.get("status") == "running",
                     "start": times.get("start"),
                     "end": times.get("end"),
@@ -106,11 +120,23 @@ def read(messages: List[Dict[str, Any]], now_ms: int) -> Dict[str, Any]:
         if call["kind"] in {"precheck", "cases", "retest", "check"}:
             break
         tidy_runs += call["kind"] == "tidy"
-    # How often each situation has been re-run on its own.
+    # How often each situation has been re-run, and how often after a change
+    # to the roleplay: a try at fixing it. Re-running it unchanged (to pool
+    # runs) is not a try, and one run of several situations is one try for
+    # each, whether the agent named them or the runner chose them (D10's
+    # builder never named them, and 9 tries went uncounted).
     retests: Dict[str, int] = {}
+    tries: Dict[str, int] = {}
+    edited = False
     for call in calls:
-        for case in call["cases"]:
-            retests[case] = retests.get(case, 0) + 1
+        if call["kind"] in {"writing", "tests"}:
+            edited = True
+        elif call["kind"] in {"cases", "retest"}:
+            for case in call["ran"]:
+                retests[case] = retests.get(case, 0) + 1
+                if edited:
+                    tries[case] = tries.get(case, 0) + 1
+            edited = False
 
     return {
         "now": now,
@@ -118,4 +144,5 @@ def read(messages: List[Dict[str, Any]], now_ms: int) -> Dict[str, Any]:
         "sinceMs": since,
         "tidyRuns": tidy_runs,
         "retests": retests,
+        "tries": tries,
     }

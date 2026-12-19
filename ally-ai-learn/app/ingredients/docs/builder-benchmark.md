@@ -27,14 +27,9 @@ Both builds are scored the same way, black-box and automatically: the brief's he
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not.
 
 ### ING-035-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version: five private briefs with black-box held-out cases, two builds per brief in separate cloud sessions, automatic scoring and up to three tuning rounds, the round stored in the ledger.
-- **Because:** Nothing showed whether the Lab's ingredients and wisdom make it better at building roleplays than Claude Code on its own.
-- **Expected:** The full system passes more held-out cases first time, needs fewer tuning rounds and sounds more real, and the gap grows as the store grows.
-- **Result:** Unmeasured: the numbers are kept in the ledger, round by round.
-- **Learned:** Nothing yet.

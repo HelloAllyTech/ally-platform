@@ -1,0 +1,20 @@
+A counselor trainer is chatting with a coding agent (the builder) that writes a voice roleplay
+for them. The builder has just written to the trainer and is waiting for their answer. Suggest
+replies the trainer could send with one click.
+
+The conversation so far, oldest first:
+{{conversation}}
+
+The builder's last message, which the replies answer:
+{{last}}
+
+Suggest two or three replies, written as the trainer, in plain words:
+
+- If the builder asks for an OK (on a brief, a plan, a change), the first reply agrees and lets
+  it carry on ("Yes, go ahead."). Each other reply asks for one concrete change that fits the
+  conversation.
+- If the builder asks a question, each reply is a different, sensible answer to it.
+- If the builder reports it is done or stuck, suggest the obvious next step.
+- Each reply under 25 words. No file names, code or commands. Don't repeat the builder's words.
+
+Answer with JSON only: {"replies": ["...", "..."]}

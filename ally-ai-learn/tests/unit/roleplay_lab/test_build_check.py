@@ -103,7 +103,7 @@ def test_the_check_runs_with_the_default_case_tuning(monkeypatch, tmp_path):
     default, which an environment variable sets over the .env file."""
     monkeypatch.setenv("ROLEPLAY_LAB_BUILD_CASE_CONCURRENT", "6")
     monkeypatch.setattr(builds.settings, "ROLEPLAY_LAB_BUILD_CASE_CONCURRENT", 6)
-    assert builds._check_env(None)["ROLEPLAY_LAB_BUILD_CASE_CONCURRENT"] == "12"
+    assert builds._check_env(None)["ROLEPLAY_LAB_BUILD_CASE_CONCURRENT"] == "20"
     # The environment wins over a copy's .env file.
     from app.core.config import Settings
 

@@ -47,7 +47,7 @@ class PriyaExamAnxiety(CallRoleplay):
     manifest = RoleplayManifest(
         id="priya-exam-anxiety",
         code="LAB-001",
-        version="0.3.4",
+        version="0.4.0",
         title="Priya, the night before a mock test",
         summary=(
             "Priya, 19, calls a student helpline from Kota late at night. Her NEET "

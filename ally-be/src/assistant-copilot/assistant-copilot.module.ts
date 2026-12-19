@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ShelfModule } from 'src/shelf/shelf.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BotDraftModule } from 'src/bot-draft/bot-draft.module';
 import { AiModule } from 'src/ai/ai.module';
@@ -75,6 +76,8 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     KnowledgeBaseModule,
     // Good Bots phase 2: the copilot's evaluation set and the gate on its prompts.
     CopilotEvalModule,
+    // MESH5: the designer adds a part through the shelf's path (a leaf module).
+    ShelfModule,
   ],
   controllers: [
     AssistantCopilotController,

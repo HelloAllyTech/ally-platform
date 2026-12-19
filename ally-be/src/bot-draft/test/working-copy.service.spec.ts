@@ -1313,3 +1313,84 @@ describe('exact answers in the working copy', () => {
     ).rejects.toThrow('already an exact answer');
   });
 });
+
+describe('MESH5: shelf parts wait in the working copy until Publish', () => {
+  const before = process.env.MESH_SHELF_ENABLED;
+  beforeAll(() => (process.env.MESH_SHELF_ENABLED = 'true'));
+  afterAll(() => (process.env.MESH_SHELF_ENABLED = before));
+
+  const waiting = [
+    {
+      useId: 'use-1',
+      partId: 'part-1',
+      version: 1,
+      part: {
+        v: 1,
+        title: 'Answer in short steps',
+        description: '',
+        languages: [],
+        body: { kind: 'rule', rules: [] },
+        tests: [],
+      },
+      addedAt: '2026-12-18T00:00:00Z',
+    },
+  ];
+
+  it('writes them on Publish through the shelf, then nothing waits', async () => {
+    const h = harness();
+    const writer = jest.fn().mockResolvedValue(undefined);
+    h.service.registerPendingPartsWriter(writer);
+    const ctx = await h.ctx();
+    const result = await h.service.editField(
+      ctx,
+      'pendingParts',
+      waiting,
+      fieldVersion(ctx.draft.draftConfig.pendingParts),
+      BotDraftActor.SYSTEM,
+    );
+    expect(result.staged).toBe(true);
+    expect(writer).not.toHaveBeenCalled();
+
+    const applied = await h.service.apply(await h.ctx());
+    expect(applied.applied).toContain('pendingParts');
+    expect(writer).toHaveBeenCalledWith(
+      expect.objectContaining({ id: expect.anything() }),
+      waiting,
+    );
+    expect((await h.service.pending(await h.ctx())).changes).toEqual([]);
+  });
+
+  it('no client edit can stage a part', async () => {
+    const h = harness();
+    const ctx = await h.ctx();
+    await expect(
+      h.service.editField(
+        ctx,
+        'pendingParts',
+        waiting,
+        fieldVersion(ctx.draft.draftConfig.pendingParts),
+      ),
+    ).rejects.toMatchObject({ response: { errorCode: 'shelf_only' } });
+  });
+
+  it('with the shelf off nothing is ever pending', async () => {
+    const h = harness();
+    const ctx = await h.ctx();
+    await h.service.editField(
+      ctx,
+      'pendingParts',
+      waiting,
+      fieldVersion(ctx.draft.draftConfig.pendingParts),
+      BotDraftActor.SYSTEM,
+    );
+    process.env.MESH_SHELF_ENABLED = 'false';
+    try {
+      const pending = await h.service.pending(await h.ctx());
+      expect(
+        pending.changes.find((c) => c.field === 'pendingParts'),
+      ).toBeUndefined();
+    } finally {
+      process.env.MESH_SHELF_ENABLED = 'true';
+    }
+  });
+});

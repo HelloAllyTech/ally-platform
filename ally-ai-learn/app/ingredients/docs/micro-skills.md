@@ -27,46 +27,17 @@ The training team reviews this library. Change a behaviour's wording and every o
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-001-REV5 · 2.3.0 · shipped
 
-- **Tried:** MS-13.B1 asks openly how the person has been coping: a question they answer in their own words, not yes or no. Examples for MS-06.U1 (criticises concerns) and MS-09.U1 (mocks the person's explanation): on the stronger observer, "getting this worked up over a website form is a bit much" got criticising concerns 0/10, then 10/10; "that's the kind of thing people pick up from reading too much on their phones" got mocking the explanation 2/10, then 7/10.
-- **Because:** On LAB-007 a rusher's closed questions ("Do you game to relax?") counted as asking how he copes, so the rusher met the coping basics and scored 62.4, keeping LAB-007 under the scorecard's bar. Decided by the user: asking how someone copes counts only as an open question.
-- **Expected:** On the probe, two closed coping questions get no label (10/10 each) and an open one gets MS-13.B1 (10/10).
-- **Result:** LAB-007's fixer and rusher no longer meet the coping basics (47.6 each), but its good listener does not either in most calls (57.6), so the gap is 10. LAB-007-T15, where the plain listener plays a whole call and the case expects it to ask how he copes, passes 1 of 5: under the new rule only an open question counts. The case needs a decision; it was not changed.
-- **Learned:** Nothing yet.
-
 ### ING-001-REV4 · 2.2.0 · shipped
-
-- **Tried:** Examples for MS-05.U2 (playing down feelings: "It could be worse; at least you still have a job.") and MS-06.U3 (put-on feelings: "Wow, amazing, that's so great!"). MS-13.A2 reads "talks through unhelpful coping with the person and asks for their own ideas of better options", with an example. MS-15.U2 reads "makes a suggestion that would not help, or could do harm", with an example. MS-11.U1 (says the goal cannot be met, without saying why) has an example ("That's not something we can help with."): an explanation of what the call can do had been labelled with it 10/10, and after 4/10 on its own and 8/10 in LAB-010-T10's context, while that case's own label stayed 10/10.
-- **Because:** The observer missed false cheerfulness and playing down a feeling on LAB-001 and LAB-003 cases; gave the fixer's plain advice on LAB-007 "finds better options together"; and, once told to label every unhelpful behaviour, labelled a good suggestion on LAB-010 as unhelpful 10 of 10 times, since the behaviour read as "any suggestion".
-- **Expected:** See ING-002-REV6 for the probe numbers; plain advice on LAB-007 gets "finds better options together" at most 4/10 (from 8/10), and the real behaviour keeps it 10/10.
-- **Result:** LAB-007's fixer fell to 25 in all five calls (no "together" credit), but LAB-007's rusher (62.4) keeps it under the bar.
-- **Learned:** Nothing yet.
 
 ### ING-001-REV3 · 2.1.0 · shipped
 
-- **Tried:** MS-03.U1 now reads "pushes the person to tell things they are holding back, to the counselor or to others", with an example ("Come on, you can tell me. Just say who it is."); before, it had no example and no word on holding back.
-- **Because:** On LAB-004 the observer labelled ordinary open invitations as pushing (see ING-002-REV5); the behaviour's words did not say what makes a question pushy.
-- **Expected:** Open invitations are no longer labelled MS-03.U1; pressing someone who is holding back still is (10/10 on the probe).
-- **Result:** Open invitations stayed unlabelled on Kabir; LAB-004 cleared the scorecard (gap 50).
-- **Learned:** Nothing yet.
-
 ### ING-001-REV2 · 2.0.0 · unmeasured
 
-- **Tried:** Replaced the skills vocabulary with fifteen micro skills, one per ENACT competency, each with unhelpful, basic and advanced behaviours in Ally's words, per setting, and the four ENACT levels. A roleplay names its focus skills instead of the skills it "trains".
-- **Because:** Each roleplay is designed to practise something specific, and micro skills have known helpful and unhelpful behaviours. A shared, evidence-based library lets every roleplay be tested against the behaviours it must respond to, and lets reports give levels a trainer recognises.
-- **Expected:** All ten roleplays pass their test cases (ING-028) with their focus skills, and their reports give a level per focus skill.
-- **Result:** Unmeasured: a library, judged by the cases and reports that use it.
-- **Learned:** Nothing yet.
-
 ### ING-001-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version, taken from Priya (LAB-001).
-- **Because:** Priya needed it, and the next roleplays will need the same thing.
-- **Expected:** Priya plays as she did before it was shared.
-- **Result:** Unmeasured: shipped before runs carried signals.
-- **Learned:** Nothing yet.

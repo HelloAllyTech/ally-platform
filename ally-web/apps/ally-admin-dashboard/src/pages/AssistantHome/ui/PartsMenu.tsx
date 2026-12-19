@@ -1,6 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 
-import { useGetAssistantChecklistQuery, useGetCopilotModelPartsQuery } from "@api";
+import {
+  useGetAssistantChecklistQuery,
+  useGetCopilotModelPartsQuery,
+  useGetPlatformSwitchesQuery,
+  useGetShelfQuery,
+} from "@api";
 // The parts files directly, not the workspace's index: the menu needs nothing else of it.
 import {
   PART_TARGET,
@@ -11,6 +16,8 @@ import {
 } from "@components/assistant-workspace/parts/partList";
 import type { BotWidePlace, PartRowId } from "@components/assistant-workspace/parts/partList";
 import { PartList } from "@components/assistant-workspace/parts/PartListView";
+
+import { ShelfPanel } from "./ShelfPanel";
 
 import type { PartId, SectionId } from "../sections";
 
@@ -33,6 +40,10 @@ export const PartsMenu: React.FC<{
 }> = ({ chatbotId, screen, section, part, phone, onScreen, onPage, onTry }) => {
   const map = useGetCopilotModelPartsQuery(chatbotId).data;
   const checklist = useGetAssistantChecklistQuery(chatbotId).data;
+  // MESH5: the shelf slot, for editors (they're offered Preview) while MESH_SHELF_ENABLED is on.
+  const shelfOn = Boolean(useGetPlatformSwitchesQuery().data?.shelf) && Boolean(onTry);
+  const shelfView = useGetShelfQuery(chatbotId, { skip: !shelfOn }).data;
+  const [shelfOpen, setShelfOpen] = useState(false);
   const open = (id: PartRowId | BotWidePlace) => {
     const target = PART_TARGET[id];
     if ("tryIt" in target) onTry?.();
@@ -40,19 +51,31 @@ export const PartsMenu: React.FC<{
     else onScreen(target.screen);
   };
   return (
-    <PartList
-      rows={partRows(map?.parts, checklist)}
-      places={{
-        settings: placeMark(checklist, "settings"),
-        preview: placeMark(checklist, "preview"),
-      }}
-      left={leftToDo(checklist)}
-      selected={
-        screen ? rowOfScreen(screen) : section === "knowledge" && part === "lists" ? "lists" : null
-      }
-      onSelect={open}
-      foldable={phone}
-      preview={Boolean(onTry)}
-    />
+    <>
+      <PartList
+        rows={partRows(map?.parts, checklist)}
+        places={{
+          settings: placeMark(checklist, "settings"),
+          preview: placeMark(checklist, "preview"),
+        }}
+        left={leftToDo(checklist)}
+        selected={
+          screen
+            ? rowOfScreen(screen)
+            : section === "knowledge" && part === "lists"
+              ? "lists"
+              : null
+        }
+        onSelect={open}
+        foldable={phone}
+        preview={Boolean(onTry)}
+        shelf={
+          shelfOn
+            ? { onOpen: () => setShelfOpen(true), waiting: shelfView?.waiting.length ?? 0 }
+            : undefined
+        }
+      />
+      {shelfOpen && <ShelfPanel chatbotId={chatbotId} onClose={() => setShelfOpen(false)} />}
+    </>
   );
 };

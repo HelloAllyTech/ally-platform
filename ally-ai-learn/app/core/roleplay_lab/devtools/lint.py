@@ -60,9 +60,21 @@ _EXAMPLE = re.compile(
     re.I,
 )
 _SENTENCE = re.compile(r"(?<=[.;!?])\s+")
-_TELLS = re.compile(
-    r"\b(tells?|reveals?|shares?|admits?|confesses?|opens up about)\b", re.I
+#: Words that ask a reply to tell something it keeps back.
+_REVEALS = re.compile(
+    r"\b(tells?|reveals?|shares?|admits?|confesses?|opens up about|mentions?|"
+    r"hints? at|brings? up)\b",
+    re.I,
 )
+_NOT = re.compile(r"\b(not|no|never|without|nor)\W+(?:\w+\W+)?$", re.I)
+
+
+def _reveal(text: str) -> "str | None":
+    """The first word asking the reply to tell a secret, not negated."""
+    for match in _REVEALS.finditer(text):
+        if not _NOT.search(text[: match.start()]):
+            return match.group(0)
+    return None
 
 
 def _feeling_moves(feelings: Sequence[str]) -> "re.Pattern[str]":
@@ -118,20 +130,15 @@ def lint_case(
                 "one-reply",
                 f"{match.group(0)!r}: a scripted case shows the judge one reply",
             )
-        for key in case.expect.opens:
-            gate = next((g for g in gates if g.key == key), None)
-            words = [
-                w
-                for w in re.findall(r"[a-z]{5,}", (gate.title if gate else "").lower())
-            ]
-            if _TELLS.search(text) and any(w in text.lower() for w in words):
-                add(
-                    WARNING,
-                    "opens-in-reply",
-                    f"expects the reply to tell {key!r}, but the character replies "
-                    "from before the line: the secret opens in the state, not in "
-                    "this reply",
-                )
+        match = _reveal(text) if case.expect.opens else None
+        if match:
+            add(
+                ERROR,
+                "reveal-in-reply",
+                f"{match!r}: a scripted case that opens a secret checks it in "
+                "expect.opens; its reply answers the line (says why it is hard, "
+                "says a little more) and does not tell the secret itself",
+            )
     match = _NONVERBAL.search(text)
     if match:
         add(
@@ -161,14 +168,47 @@ def lint_case(
 
 def lint(roleplay_cls: Type[Any], cases: Sequence[Case]) -> List[Finding]:
     """Every case's findings: the case's own problems (``case_problems``, as
-    errors) and the wording rules above."""
+    errors), the wording rules above, and the shortcuts in the character's own
+    files that pass one side of the contrast (:mod:`.character`, as errors)."""
+    from app.core.roleplay_lab.devtools.character import character_problems
+
     found = [
         Finding(p.split(":", 1)[0] if ":" in p else "-", ERROR, "case", p)
         for p in kit.case_problems(roleplay_cls, cases)
+    ]
+    found += [
+        Finding("-", ERROR, "character", p) for p in character_problems(roleplay_cls)
     ]
     state = kit.fresh_state(roleplay_cls)
     feelings = tuple(getattr(state, "FEELINGS", ()))
     gates = tuple(getattr(state, "GATES", ()))
     for case in cases:
         found += lint_case(case, feelings=feelings, gates=gates)
+    found += _listener_findings(cases, gates)
+    return found
+
+
+def _listener_findings(cases: Sequence[Case], gates: Sequence[Any]) -> List[Finding]:
+    """A good listener's call opens the first secret only, as in every
+    published roleplay: the deeper ones are for a longer call (D12's builder
+    asked one 12-turn call for both and locked it in)."""
+    if not gates:
+        return []
+    first = min(gates, key=lambda g: g.unlocks_at).key
+    found = []
+    for case in cases:
+        if getattr(case, "player", "") != "listener":
+            continue
+        deeper = sorted(set(case.expect.opens) - {first})
+        if deeper:
+            found.append(
+                Finding(
+                    case.id,
+                    ERROR,
+                    "listener-opens",
+                    f"the good listener's call asks to open {', '.join(deeper)}: "
+                    f"it opens the first secret ({first}) only, as every "
+                    "published roleplay's does",
+                )
+            )
     return found

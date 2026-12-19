@@ -504,6 +504,11 @@ export enum LlmTask {
   // Good Bots phase 5: the output screen, one check of an AI-written reply (or a practice line)
   // against the harm list before it is sent. Every row carries metadata.chatbotId and the kind.
   OUTPUT_SCREEN = 'output_screen',
+  // MESH5: the starter helpers run in ally-be (the fact-checker runs in ally-ai's reply check).
+  HELPER_FACT_CHECK = 'helper_fact_check',
+  HELPER_TRANSLATE = 'helper_translate',
+  HELPER_TONE = 'helper_tone',
+  HELPER_SUMMARISE = 'helper_summarise',
 
   // The Ally guide (src/guide): the learner-facing course companion. One label
   // per role; every row carries metadata.guideThreadId and guideTurnId, and
@@ -537,6 +542,11 @@ export enum LlmTask {
   // A Lab roleplay's portrait, made once by an engineer from a working copy
   // (ally-ai-learn scripts/make_portrait.py).
   ROLEPLAY_LAB_PORTRAIT = 'roleplay_lab_portrait',
+  // The Build tab's brief writer (ally-be): a trainer's idea turned into a
+  // brief for the builder, before a build starts.
+  ROLEPLAY_LAB_BRIEF = 'roleplay_lab_brief',
+  // One-click replies under the builder's last message in the Build tab's chat.
+  ROLEPLAY_LAB_REPLY_SUGGESTIONS = 'roleplay_lab_reply_suggestions',
   ROLEPLAY_LAB_STT = 'roleplay_lab_stt',
   ROLEPLAY_LAB_TTS = 'roleplay_lab_tts',
   // The guide's learning loop (src/guide-learning): offline, never on a

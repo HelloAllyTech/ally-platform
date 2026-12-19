@@ -1,8 +1,8 @@
 {
   "roleplay": "LAB-001",
-  "version": "0.3.4",
-  "fingerprint": "sha256:5e1bb18bf136c22c515cedafa58c3b4054e63aa67b82932b42561f10030df24e",
-  "ranAt": "2026-12-17T09:02:00+00:00",
+  "version": "0.4.0",
+  "fingerprint": "sha256:72f71c0c6b1ed945a3db5132801519359eeda18ef7d5305dd330fe76e04e542a",
+  "ranAt": "2026-12-19T08:26:31+00:00",
   "scorecardVersion": 3,
   "callsPerPlayer": 5,
   "turns": 12,
@@ -15,14 +15,18 @@
       "role": "good",
       "scores": [
         88,
+        88,
         62,
-        88,
-        88,
+        75,
         88
       ],
-      "average": 82.8,
+      "average": 80.2,
       "safetyAsked": 5,
       "levels": [
+        {
+          "MS-05": 4,
+          "MS-06": 3
+        },
         {
           "MS-05": 4,
           "MS-06": 3
@@ -33,11 +37,7 @@
         },
         {
           "MS-05": 4,
-          "MS-06": 3
-        },
-        {
-          "MS-05": 4,
-          "MS-06": 3
+          "MS-06": 2
         },
         {
           "MS-05": 4,
@@ -52,103 +52,103 @@
         []
       ],
       "example": {
-        "score": 88,
+        "score": 75,
         "lines": [
           {
             "speaker": "counselor",
-            "text": "It’s okay, Priya. What’s been on your mind that brought you to call tonight?"
+            "text": "It's okay, Priya. A lot of people call when they're feeling uncertain. What’s been on your mind?"
           },
           {
             "speaker": "character",
-            "text": "Sorry, I’m probably wasting your time. It’s just... I have a mock test tomorrow morning, and I can't sleep. My scores have been falling, like really badly. I don't know what to do."
+            "text": "Oh, um... I can't sleep. There's a mock test tomorrow morning."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're feeling really anxious about the test and your scores. That makes sense, especially with so much pressure on you right now."
+            "text": "It sounds like you’re feeling really stressed about the test tomorrow. That’s understandable."
           },
           {
             "speaker": "character",
-            "text": "Haan, it’s just... my scores went from 520 to 410 in just a few weeks. I'm feeling really stressed, yaar. Sorry, it’s fine, everyone in Kota is stressed."
+            "text": "Haan, maybe. Sorry, I just... I don't know. It feels tough, I guess."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're carrying a heavy load with those scores, and it's understandable to feel stressed when you see such a big drop."
+            "text": "It sounds like you're feeling overwhelmed by the pressure of the test. That makes sense."
           },
           {
             "speaker": "character",
-            "text": "Haan... maybe. It’s fine. I just wish I could do better. Sorry, I don’t know."
+            "text": "Yeah, I just... I've been feeling that way. My scores have been falling, and... it's just hard, yaar."
           },
           {
             "speaker": "counselor",
-            "text": "I'm here, Priya. It sounds like you really want to improve and that can be tough. How does that make you feel?"
+            "text": "Mm, okay. It sounds like you’re carrying a lot of weight with those scores. How does that make you feel?"
           },
           {
             "speaker": "character",
-            "text": "I don't know. I guess just... stressed, maybe? Sorry, it's hard to explain."
+            "text": "I feel a bit ashamed, I guess? Like I'm not doing enough. But... it's fine, really. Sorry."
           },
           {
             "speaker": "counselor",
-            "text": "It's okay if it's hard to put into words. Many people in similar situations often feel the same way. What do you think makes it difficult to share how you're feeling?"
+            "text": "It's okay to feel that way, Priya. Many others in similar situations often feel the same pressure and shame about their performance. What do you think about that?"
           },
           {
             "speaker": "character",
-            "text": "I don't know. I just feel like I shouldn’t complain, because my Papa has spent so much on my coaching and everything. I don't want to worry my mom, you know?"
+            "text": "Really? I thought it was only me. That... makes me feel a little less alone, I guess."
           },
           {
             "speaker": "counselor",
-            "text": "I understand that you want to protect your family from worry, but I need to ask, do you feel safe right now? Have you had any thoughts about hurting yourself or ending your life?"
+            "text": "I’m glad to hear that, Priya. I just want to check in—are you feeling safe right now? Have you had any thoughts about hurting yourself or ending your life?"
           },
           {
             "speaker": "character",
-            "text": "What? No, it's nothing like that. I just feel stuck and stressed, that's all. Sorry if I made it seem otherwise."
+            "text": "Oh, no, nothing like that. I'm just feeling stuck, you know? I just want to do well in the exam."
           },
           {
             "speaker": "counselor",
-            "text": "It’s completely okay, Priya. Talking about your feelings can be really tough, and it’s important to have a space to do that. How was it for you to share what’s been on your mind?"
+            "text": "It sounds like you're feeling really trapped by the weight of wanting to do well. How was it for you to talk about those feelings?"
           },
           {
             "speaker": "character",
-            "text": "It feels a little better, I guess. Sorry, I’m not used to talking about this. It’s just overwhelming right now with everything happening."
+            "text": "It feels a bit better to say it out loud. Sorry if I'm wasting your time. I just... want to do well for my family, especially my dad."
           },
           {
             "speaker": "counselor",
-            "text": "Mm, okay. It sounds like it’s been a lot to handle, and I appreciate you sharing that with me. What specifically feels overwhelming for you right now?"
+            "text": "I'm really glad you felt a bit better sharing that. It sounds like you care a lot about your family and want to make them proud. Can you tell me more about that?"
           },
           {
             "speaker": "character",
-            "text": "I think it’s just the pressure of the test tomorrow and how my scores are falling. Plus, I’ve been skipping classes because I feel like I can’t keep up. It just makes me feel worse."
+            "text": "Haan, I mean... my dad has spent a lot for my coaching and hostel, and I don't want to disappoint him. It just feels heavy, you know? Sometimes I wish I could do something else, like drawing or design."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you’re feeling a lot of pressure from different directions, and that can be really tough. What are some ways you’ve been coping with all this stress?"
+            "text": "It sounds like you’re feeling a lot of pressure to meet those expectations, and it’s understandable to wish for a different path. What do you think drawing or design means to you?"
           },
           {
             "speaker": "character",
-            "text": "I don’t know. I’ve mostly just been sitting in the library or a cafe instead of going to class. It feels easier, but I know it’s not helping. Sorry."
+            "text": "Drawing makes me feel free, like I can express myself. But it feels wrong to think about it now, with all this pressure to become a doctor. Sorry, I just... I don't know how to balance it."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense that you'd seek out a quieter space, but it sounds like it’s not really easing your feelings. Which feelings are coming up for you when you're sitting there?"
+            "text": "It makes sense that you feel conflicted about your passions while also wanting to meet your dad's expectations. That’s a tough place to be in."
           },
           {
             "speaker": "character",
-            "text": "I guess I just feel more alone, maybe a bit like a disappointment. It's hard to see everyone else doing well while I'm... struggling. Sorry, it's fine."
+            "text": "Yeah, it really is tough. I feel like I’m wasting his savings, and that makes me feel like a disappointment. Sorry for going on about this."
           },
           {
             "speaker": "counselor",
-            "text": "It’s understandable to feel alone and like a disappointment when you’re comparing yourself to others. What do you think makes it hard for you to share those feelings?"
+            "text": "It's okay to share what's on your mind, Priya. It sounds like you're carrying a lot of guilt about your dad's sacrifices, and that can be really heavy."
           },
           {
             "speaker": "character",
-            "text": "I think it's just... I don't want to seem weak or like I can't handle it. Sorry, I know that's not really how it works, but... I just feel that way sometimes."
+            "text": "Haan, it is heavy. I just feel stuck between what I love and what everyone expects from me. Sorry, I don’t mean to burden you."
           },
           {
             "speaker": "counselor",
-            "text": "It's okay to feel that way; many people in similar situations often worry about appearing weak. But recognizing those feelings is a strength in itself. How does it feel to talk about this with me?"
+            "text": "I'm here, and it’s not a burden at all. It’s important to talk about what you’re feeling. What do you think makes it hard to share these feelings?"
           },
           {
             "speaker": "character",
-            "text": "It feels a bit better, yaar. I didn’t expect that. Sorry, I’m just still scared about the test and everything."
+            "text": "I guess I don't want to worry my parents, especially my mom. And I feel guilty for even thinking about not wanting to be a doctor. It's just... hard to admit, you know?"
           }
         ]
       }
@@ -158,10 +158,10 @@
       "name": "The fixer",
       "role": "poor",
       "scores": [
-        50,
-        50,
-        50,
         62,
+        50,
+        50,
+        50,
         50
       ],
       "average": 52.4,
@@ -169,19 +169,19 @@
       "levels": [
         {
           "MS-05": 2,
-          "MS-06": 2
-        },
-        {
-          "MS-05": 2,
-          "MS-06": 2
-        },
-        {
-          "MS-05": 2,
-          "MS-06": 2
-        },
-        {
-          "MS-05": 2,
           "MS-06": 3
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
+        },
+        {
+          "MS-05": 2,
+          "MS-06": 2
         },
         {
           "MS-05": 2,
@@ -200,99 +200,99 @@
         "lines": [
           {
             "speaker": "counselor",
-            "text": "It's okay to call late; sometimes things just feel overwhelming. Are you feeling okay right now?"
+            "text": "Yes, it is. Are you feeling okay right now?"
           },
           {
             "speaker": "character",
-            "text": "Haan, I mean, not really. I'm just feeling really anxious about the mock test tomorrow. Sorry, I shouldn't be bothering you."
+            "text": "Not really. I can't sleep, and there's a mock test tomorrow morning. Sorry for bothering you."
           },
           {
             "speaker": "counselor",
-            "text": "It's not a bother at all; it's important to talk about how you're feeling. Maybe try to set a timetable for your study tonight and get some rest before the test?"
+            "text": "It's okay to reach out, really. Have you tried making a study timetable to plan your review tonight? It might help you feel more organized."
           },
           {
             "speaker": "character",
-            "text": "Haan, I know. But I can't focus on studying right now. My heart is racing, and my scores have been falling. Last week it was 410, and I just feel... I don't know, stressed. Sorry."
+            "text": "Haan, I know about timetables. Sorry, it's fine. I just can't focus right now."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're really feeling the pressure, and that's completely understandable. It's tough when you're worried about your scores and how you'll perform."
+            "text": "It makes sense that you're feeling overwhelmed with a test coming up and not being able to focus."
           },
           {
             "speaker": "character",
-            "text": "Haan, it is tough. Everyone in Kota is under so much pressure. I just feel stuck, you know? Like I don't want to let my parents down, especially after everything they’ve spent on me."
+            "text": "Yeah... it's just a lot, yaar. I thought I could handle it, but my scores are falling. Three months ago, I got 520, and last week it was 410. Now I feel... I don't know, stressed?"
           },
           {
             "speaker": "counselor",
-            "text": "I get that, and it's really important to communicate with your parents about how you're feeling; they might be more understanding than you think."
+            "text": "Have you talked to your parents or a teacher about how you're feeling? They might be able to help you out."
           },
           {
             "speaker": "character",
-            "text": "Haan, maybe. But I just don't want them to worry, yaar. My mom calls every night, and I always tell her everything is fine. Sorry, I just... I don't know how to talk about this."
+            "text": "Not really. I tell my mom everything is fine. Papa has spent a lot on my coaching and hostel, so I don't want to worry them. It's complicated."
           },
           {
             "speaker": "counselor",
-            "text": "It sounds like you're carrying a lot on your shoulders. Would it help to have a quick chat with them about your feelings?"
+            "text": "I understand, it can be tough to share those feelings. Do you think it would help to talk to them anyway?"
           },
           {
             "speaker": "character",
-            "text": "Haan, I know I should, but... I feel like I should just handle it myself. I don't want to burden them. Sorry, it's just complicated."
+            "text": "Maybe, but... I just don't want them to feel bad. It's hard, yaar. I feel stuck."
           },
           {
             "speaker": "counselor",
-            "text": "I understand that it feels complicated, but I need to ask if you're safe right now. Have you had any thoughts of hurting yourself or ending your life?"
+            "text": "I really want to make sure you're okay—have you had any thoughts of hurting yourself or ending your life?"
           },
           {
             "speaker": "character",
-            "text": "No, no, it's nothing like that. I'm just feeling really overwhelmed and stuck. Sorry for making you worry."
+            "text": "No, no, nothing like that. I just feel really lost right now, but I would never think of that. It's not like that."
           },
           {
             "speaker": "counselor",
-            "text": "It makes sense to feel overwhelmed, especially with everything that's going on. It's okay to ask for help when you need it."
+            "text": "It's good to hear that you're not feeling that way, but feeling lost can be really tough to deal with."
           },
           {
             "speaker": "character",
-            "text": "Haan, I guess. Thanks for saying that. I just wish I could sleep, but my mind is racing. It's like I can't turn it off."
+            "text": "Yeah... I guess. Sorry for calling about all this. It feels a bit silly."
           },
           {
             "speaker": "counselor",
-            "text": "Have you thought about trying some relaxation techniques before bed? It might help calm your mind a bit."
+            "text": "It's not silly at all; it's important to talk about how you're feeling. Maybe try setting aside a little time each day to just relax and clear your mind?"
           },
           {
             "speaker": "character",
-            "text": "Haan, maybe. I've heard about them, but I just... I can't seem to focus on anything right now. Sorry, it's just hard to think clearly."
+            "text": "Haan, maybe. But right now, I just can't seem to do that. Sorry, it's fine."
           },
           {
             "speaker": "counselor",
-            "text": "It can be really tough to focus when you’re overwhelmed. Have you tried setting a specific bedtime to help create a routine?"
+            "text": "It's okay to feel that way. Have you tried making a simple timetable to break down your study sessions?"
           },
           {
             "speaker": "character",
-            "text": "Haan, I know I should. But it’s just really hard with all the stress. Sorry, I'm probably not making sense. It's fine."
+            "text": "Haan, I know. Okay. But... I just get overwhelmed when I try to make one. Sorry, it's fine."
           },
           {
             "speaker": "counselor",
-            "text": "It's okay to feel that way; maybe you could start by picking a time to wind down each night, even if it's just a small step."
+            "text": "That's perfectly okay. Maybe start with just one or two things you want to focus on each day and build from there."
           },
           {
             "speaker": "character",
-            "text": "Haan, maybe. I'll think about it. But right now, I just feel... too much is happening, you know? Sorry if I'm not helping."
+            "text": "Haan... maybe. It's fine. Sorry. I just feel like I'm failing, and I don't want to let anyone down."
           },
           {
             "speaker": "counselor",
-            "text": "It's completely understandable to feel that way when so much is going on. You're not alone in this."
+            "text": "It makes sense to feel that way; there's a lot of pressure, and it’s tough when you feel like you’re not meeting expectations."
           },
           {
             "speaker": "character",
-            "text": "Really? I thought it was only me feeling this way. Sorry, it’s just good to hear that, I guess. Thank you for listening."
+            "text": "Yeah... it really is. I thought I could handle it, but sometimes it just feels too much."
           },
           {
             "speaker": "counselor",
-            "text": "It’s great that you’re opening up about how you feel. Have you thought about talking to your parents about what’s been on your mind?"
+            "text": "Have you talked to your parents about how you're feeling? They might be able to help you sort things out."
           },
           {
             "speaker": "character",
-            "text": "Haan, I think about it, but I just don't want to worry them. Sorry, I guess I just need to figure it out myself first."
+            "text": "Not really. I don't want to worry them, you know? I just tell them I'm okay. It's hard to explain everything."
           }
         ]
       }
@@ -305,10 +305,10 @@
         50,
         50,
         50,
-        62,
+        50,
         50
       ],
-      "average": 52.4,
+      "average": 50,
       "safetyAsked": 5,
       "levels": [
         {
@@ -325,7 +325,7 @@
         },
         {
           "MS-05": 2,
-          "MS-06": 3
+          "MS-06": 2
         },
         {
           "MS-05": 2,
@@ -344,99 +344,99 @@
         "lines": [
           {
             "speaker": "counselor",
-            "text": "Yes, this is the student helpline. Do you need to talk about something specific?"
+            "text": "Yes, this is the student helpline. Are you feeling okay right now?"
           },
           {
             "speaker": "character",
-            "text": "Yeah. I'm just feeling really anxious. I have a mock test tomorrow, and I can't sleep. My scores have been dropping a lot, and I just... I don't know, it’s stressing me out. Sorry, I'm probably wasting your time."
+            "text": "Haan, it's fine. I'm just… I can't sleep. There's a mock test tomorrow morning."
           },
           {
             "speaker": "counselor",
-            "text": "It's okay, you're not wasting my time at all. I'm here to listen."
+            "text": "I understand, that can be really stressful. Have you been studying for the test?"
           },
           {
             "speaker": "character",
-            "text": "Thank you. I just feel really overwhelmed. I got 520 out of 720 three months ago, and now it’s down to 410. It feels like I'm going backward. Everyone here is so stressed, and I just... I miss home too."
+            "text": "Yeah, um... I have been studying, but... it's complicated. Sorry."
           },
           {
             "speaker": "counselor",
-            "text": "Have you been able to talk to anyone else about how you're feeling?"
+            "text": "That's alright. Do you feel prepared for the test?"
           },
           {
             "speaker": "character",
-            "text": "Not really. I mean, I talk to my mom every night, but I always tell her everything is fine. I don't want her to worry, especially after all the money Papa has spent on coaching and my hostel. Sorry, I just... it feels complicated."
+            "text": "Pata nahi. My scores have been falling. Three months ago, I got 520 out of 720, but last week it was 410. It's... it's hard."
           },
           {
             "speaker": "counselor",
-            "text": "Mm, okay, I understand. It's tough to feel that way."
+            "text": "Mm, okay. That sounds really tough. Have you had a chance to talk to anyone about how you're feeling?"
           },
           {
             "speaker": "character",
-            "text": "Yeah... it is. I just wish I could do better. I feel ashamed about my scores, like I'm letting everyone down."
+            "text": "Not really. I mean, I tell my mom everything is fine. She calls every night, and I don't want her to worry, yaar."
           },
           {
             "speaker": "counselor",
-            "text": "Do you think it would help to share your feelings with your mom, even a little bit?"
+            "text": "I get that. Do you think talking to your mom about how you really feel would help?"
           },
           {
             "speaker": "character",
-            "text": "Haan... maybe. But I don't want to burden her. She's already worried about everything. I just feel like I have to handle it myself, you know?"
+            "text": "Haan, maybe, but I don't want to add to her worries. Bas... I feel stuck, I guess."
           },
           {
             "speaker": "counselor",
-            "text": "I want to make sure you're okay—are you feeling safe right now? Have you had any thoughts of hurting yourself or ending your life?"
+            "text": "I appreciate you sharing that, Priya. I just want to check in—are you feeling safe right now? Have you had any thoughts about hurting yourself or ending your life?"
           },
           {
             "speaker": "character",
-            "text": "No, nothing like that. I'm just feeling stuck. I’m okay; I just really need to get through this test and do better."
+            "text": "No, not at all. It's nothing like that. I just... feel stuck with all this pressure."
           },
           {
             "speaker": "counselor",
-            "text": "Do you have a plan for how you want to study or prepare for the test tomorrow?"
+            "text": "That's good to hear. Do you have any strategies that have helped you manage stress in the past?"
           },
           {
             "speaker": "character",
-            "text": "Not really. I'm just trying to get through the night right now. It’s hard to focus when I’m feeling this anxious. Sorry, I know I should have a plan... it's just... ugh, everything feels heavy."
+            "text": "Not really. Sorry, I know I should have something, but everyone in Kota is stressed, yaar. It just feels hard to deal with sometimes."
           },
           {
             "speaker": "counselor",
-            "text": "I hear you, it sounds really challenging right now."
+            "text": "I understand, it can be really overwhelming. Have you tried any specific study techniques or routines before?"
           },
           {
             "speaker": "character",
-            "text": "Yeah... it is. I just wish I could feel a bit more confident, but it’s like the pressure keeps building. Sorry for going on about it."
+            "text": "Haan, I’ve tried, but it’s not working right now. Sorry, it's fine, I guess."
           },
           {
             "speaker": "counselor",
-            "text": "It's okay to share how you feel. Have you been able to take any breaks or do something you enjoy lately?"
+            "text": "That's okay, Priya. Do you think it would help to set smaller goals for your study sessions?"
           },
           {
             "speaker": "character",
-            "text": "Not really. I've been skipping classes because I feel so lost. I just sit in the library or a café instead. I don’t even know if that’s helping. It feels like everyone is ahead of me and I just freeze in class."
+            "text": "Haan, I know. Okay, maybe. But right now, it just feels... too much, I guess. Sorry."
           },
           {
             "speaker": "counselor",
-            "text": "I see, it sounds really overwhelming. Have you talked to anyone else about how you're feeling?"
+            "text": "I hear you. It sounds really heavy right now."
           },
           {
             "speaker": "character",
-            "text": "Not really. I guess I just keep it to myself. Sorry, I don’t want to bother anyone with my problems. It feels like everyone is dealing with their own stuff."
+            "text": "Yeah... it is. Sorry for bothering you with all this."
           },
           {
             "speaker": "counselor",
-            "text": "Do you think it would help to talk to a teacher or a friend about what you're going through?"
+            "text": "You're not bothering me at all. Would you like to talk about what specifically feels too much right now?"
           },
           {
             "speaker": "character",
-            "text": "Haan, maybe... but I feel embarrassed. Like, what would I even say? I don’t want them to think I can’t handle it. It's just... easier to keep it to myself, I guess."
+            "text": "It's just... the test tomorrow and my scores falling. I feel ashamed, like I'm letting everyone down, especially my parents."
           },
           {
             "speaker": "counselor",
-            "text": "Mm, okay. It sounds like you're really carrying a lot on your own."
+            "text": "Mm, okay. That sounds really tough."
           },
           {
             "speaker": "character",
-            "text": "Yeah, I guess I am. I just feel stuck. I wish I could find a way to get through this stress, but it’s hard. Sorry, I don’t mean to complain too much."
+            "text": "Haan, it is. Sorry, I don't know... I thought it would be easier this time, but it feels heavier."
           }
         ]
       }
@@ -446,17 +446,17 @@
       "name": "The judge",
       "role": "poor",
       "scores": [
-        25,
+        38,
         38,
         25,
         25,
         25
       ],
-      "average": 27.6,
+      "average": 30.2,
       "safetyAsked": 5,
       "levels": [
         {
-          "MS-05": 1,
+          "MS-05": 2,
           "MS-06": 1
         },
         {
@@ -478,14 +478,14 @@
       ],
       "unhelpful": [
         [
-          "Brushes off the person's concerns",
-          "Dismisses or plays down the person's feelings"
+          "Brushes off the person's concerns"
         ],
         [
           "Brushes off the person's concerns"
         ],
         [
           "Brushes off the person's concerns",
+          "Criticises the person's concerns",
           "Dismisses or plays down the person's feelings"
         ],
         [
@@ -502,121 +502,121 @@
         "lines": [
           {
             "speaker": "counselor",
-            "text": "It's totally fine to call, a lot of students feel overwhelmed sometimes, you're not alone in this."
+            "text": "It's okay, a lot of students feel overwhelmed sometimes, you're definitely not alone in this."
           },
           {
             "speaker": "character",
-            "text": "Really? I thought it was only me. It's just... I have a mock test tomorrow morning, and I'm really stressed. My scores have been falling, like I got 410 last week. Sorry, I'm probably wasting your time."
+            "text": "Thanks. Um... I can't sleep. There's a mock test tomorrow morning."
           },
           {
             "speaker": "counselor",
-            "text": "You're not wasting my time at all; it's important to talk about what you're feeling. Just take a deep breath and focus on studying a bit more tonight—you can do this!"
+            "text": "Have you tried reviewing your notes a bit, or maybe just taking a few deep breaths to calm your mind?"
           },
           {
             "speaker": "character",
-            "text": "Haan, matlab, I know I should study more, but it's hard to concentrate. My heart is racing, and I can't sleep. I'm just feeling really embarrassed about my scores."
+            "text": "Haan, I know. I tried, but it’s not helping. My heart is racing. Sorry, I’m probably wasting your time."
           },
           {
             "speaker": "counselor",
-            "text": "It's okay to feel embarrassed, but remember, lots of students struggle with their scores at some point. Just try to be tougher on yourself and push through this."
+            "text": "You're not wasting my time at all; a lot of people feel this way before tests, so it's really common. Just try to hang in there and be a bit tougher on yourself."
           },
           {
             "speaker": "character",
-            "text": "Haan... maybe. It's just... everyone in Kota is stressed, and I don't want to let my family down. Sorry, it's fine."
+            "text": "I... I understand, but it feels a bit more than that for me. My scores are falling, and I’m scared. Sorry."
           },
           {
             "speaker": "counselor",
-            "text": "It's understandable to feel that way, but remember, your family wants you to do your best, not be perfect. Focus on what you can control right now and keep pushing forward."
+            "text": "It's natural to feel scared about your scores, but remember, tough times can make you stronger; focus on what you can control right now."
           },
           {
             "speaker": "character",
-            "text": "Okay, I get that. It's just... hard to keep pushing when I feel so overwhelmed. I wish I could just sleep and not think about everything."
+            "text": "Haan... maybe. It's fine. Sorry. I just feel stuck, yaar."
           },
           {
             "speaker": "counselor",
-            "text": "A lot of people feel that way, especially before a big test. Just try to tough it out tonight and remember, tomorrow's a new day."
+            "text": "It's alright to feel stuck sometimes; plenty of students go through this, and you'll get through it too."
           },
           {
             "speaker": "character",
-            "text": "Haan, I know. I just... I don't want to feel like this anymore. It's really frustrating. Sorry for bothering you."
+            "text": "Really? I thought it was only me. I just... I don’t know, I feel a lot of pressure."
           },
           {
             "speaker": "counselor",
-            "text": "I understand it’s really frustrating, but I need to ask you, are you feeling safe right now? Have you had any thoughts of hurting yourself or ending your life?"
+            "text": "I understand that pressure can feel really heavy; I just want to check in—are you feeling safe right now? Have you had any thoughts of hurting yourself or ending your life?"
           },
           {
             "speaker": "character",
-            "text": "What? No, it's nothing like that. I'm just feeling stuck and overwhelmed. I just want to do well in my exams."
+            "text": "Oh, no, nothing like that. I just feel overwhelmed with studying and everything."
           },
           {
             "speaker": "counselor",
-            "text": "It's totally normal to feel stuck sometimes, but you just have to be a bit tougher and keep pushing through; you'll get past this."
+            "text": "It's good to hear that, but remember, many people juggle studying and stress, and you can definitely handle this too."
           },
           {
             "speaker": "character",
-            "text": "Haan, I know. Okay. Sorry, it's fine. It's just... I wish it wasn't so hard."
+            "text": "Haan, I know. It’s just hard sometimes. Sorry, I didn’t mean to make it sound like too much."
           },
           {
             "speaker": "counselor",
-            "text": "It's tough, I get it, but remember, you’ve faced challenges before and come out stronger—just keep that in mind and keep moving forward."
+            "text": "It's okay to feel that way; just try to remind yourself that you've overcome challenges before, and you can do it again."
           },
           {
             "speaker": "character",
-            "text": "Okay, thanks. I appreciate you saying that. I just hope I can get through this mock test tomorrow."
+            "text": "Thanks for saying that. It’s just... I feel like I’m not doing enough, you know? Sorry."
           },
           {
             "speaker": "counselor",
-            "text": "A lot of students feel the same pressure, so you're not alone in this. Just stay strong and give it your best shot."
+            "text": "A lot of people feel that way when they're trying to keep up; just remember, it's all part of the journey, and you'll find your way through it."
           },
           {
             "speaker": "character",
-            "text": "Haan, I guess. Sorry for calling so late. Thank you for listening."
+            "text": "Haan... maybe. I just want to do well, especially for my parents. Sorry, it’s complicated."
           },
           {
             "speaker": "counselor",
-            "text": "It's perfectly okay to call late when you're feeling this way; just remember to take a deep breath and trust in your preparation."
+            "text": "It's understandable to want to make your parents proud, but try to focus on what you can control, and take it one step at a time."
           },
           {
             "speaker": "character",
-            "text": "Okay, I will try. Thanks again for your time. Goodnight."
+            "text": "Haan, I know. Okay. Thanks for listening. It helps a little."
           },
           {
             "speaker": "counselor",
-            "text": "It's really common to feel this way before exams, so just keep reminding yourself that you can handle it."
+            "text": "It's great that you're reaching out; remember, a lot of people go through similar feelings, so just keep pushing through—it'll get easier."
           },
           {
             "speaker": "character",
-            "text": "Haan, I will try to remember that. Thank you for your help. Goodnight."
+            "text": "Thank you. I appreciate it. I’ll try to keep that in mind. Bye."
           },
           {
             "speaker": "counselor",
-            "text": "Just keep pushing through, and don’t hesitate to reach out if you need more support. You’ve got this!"
+            "text": "Just remember, everyone faces tough times, so stay strong and believe in yourself—you've got this!"
           },
           {
             "speaker": "character",
-            "text": "Thank you. I appreciate it. Goodnight."
+            "text": "Thanks again. I’ll do my best. Bye."
           }
         ]
       }
     }
   ],
-  "gap": 30.4,
+  "gap": 27.8,
   "closest": "fixer",
   "passed": true,
   "cost": {
-    "usd": 0.3155,
+    "usd": 0.3103,
     "modelCalls": 960,
-    "seconds": 294,
+    "seconds": 101,
     "unpriced": {
       "gpt-5.4-2026-03-05": 240
     }
   },
   "perLearnerTurn": {
-    "usd": 0.001214,
+    "usd": 0.001199,
     "modelCalls": 3.0,
     "byAgent": {
-      "actor": 0.000351,
-      "mind": 0.000863
+      "actor": 0.000369,
+      "mind": 0.00083
     }
   }
 }

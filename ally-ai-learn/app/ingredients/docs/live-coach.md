@@ -27,14 +27,9 @@ The main engine's live supervisor notes (`app/core/supervisor/service.py`, `app/
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-029-REV1 · 1.0.0 · shipped
-
-- **Tried:** First version. After each counselor turn, once the observer and the report are done, one model call (`WARM_MODEL`, temperature 0.2, answering in JSON `{"note": ...}`) decides whether a short note on the focus skills helps now. All ten roleplays pin it, through the call loop (ING-026 1.2.0), so a counselor turn can now make four model calls.
-- **Because:** The Lab's call screen has a coach beside the call. A counselor practising alone hears nothing about the focus skills until the report at the end; the main engine's supervisor notes showed that a few concrete notes during a call help someone unsure what good looks like.
-- **Expected:** A typical call gets two to five notes, none giving away a secret or scripting a line; the reply's time to first audio is unchanged, since the coach runs after the warm lane.
-- **Result:** Waiting for runs: check the `coach` signal (notes per call, skipped, missed) with lab_roleplay_stats, and read the notes in a sample of runs.
-- **Learned:** Nothing yet.

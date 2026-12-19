@@ -262,8 +262,14 @@ class TestPointers:
         ]
 
     def test_the_repos_journals_export(self):
+        # The repository is public: its journals and lessons are pointers (ids,
+        # versions, statuses), and the prose of both lives in the private wisdom
+        # store. A revision or lesson written out in full here has nothing to
+        # export but would put the Lab's wisdom in git; write it with
+        # record_lab_revision / record_lab_lesson instead
+        # (docs/roleplay-lab-save-learnings.md).
         data = wisdom_export()
-        assert data["revisions"] and all(r["fields"] for r in data["revisions"])
+        assert data == {"revisions": [], "lessons": []}
 
 
 class TestTheExportEndpoint:
@@ -484,12 +490,25 @@ class TestBenchmark:
             "ally-ai-learn/app/core/roleplay_lab/contract.py",
             "ally-ai-learn/app/core/roleplay_lab/registry.py",
             "ally-ai-learn/.claude/skills/create-roleplay/SKILL.md",
+            "ally-ai-learn/docs/roleplay-lab-save-learnings.md",
+            "scripts/hooks/lab-wisdom-stop.sh",
+            ".mcp.json",
             ".git/HEAD",
         ):
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text("x")
+        (root / ".claude").mkdir()
+        (root / ".claude/settings.json").write_text(
+            '{"hooks": {"SessionStart": [{"x": 1}], "Stop": [{"x": 2}]}}'
+        )
         (root / "README.md").write_text("Start here.\nThe Roleplay Lab uses ING-005.\n")
         benchmark.strip(root)
+        # A plain build cannot reach the store or be told to save to it.
+        assert not (root / ".mcp.json").exists()
+        assert not (root / "scripts/hooks").exists()
+        assert not (root / "ally-ai-learn/docs/roleplay-lab-save-learnings.md").exists()
+        settings = json.loads((root / ".claude/settings.json").read_text())
+        assert "Stop" not in settings["hooks"] and "SessionStart" in settings["hooks"]
         assert not (root / "ally-ai-learn/app/ingredients").exists()
         assert not (root / ".git").exists()
         assert not (root / "ally-ai-learn/app/roleplays/arjun").exists()

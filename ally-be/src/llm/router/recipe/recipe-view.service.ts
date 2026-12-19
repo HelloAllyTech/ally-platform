@@ -27,10 +27,18 @@ import {
   jobsForPart,
   PartAi,
   PartRef,
+  HELPER_JOBS,
   parseRecipe,
   Recipe,
+  RECIPE_HELPERS,
   RECIPE_LIMITS,
+  RecipeHelper,
 } from './recipe.types';
+import {
+  helpersEnabled,
+  wisdomSuggestionsEnabled,
+} from 'src/shelf/shelf-switch';
+import { HELPER_DEFINITIONS } from 'src/shelf/helpers/helper-definitions';
 import { SAFETY_CATALOGUE } from './safety-catalogue';
 import { allyModelFor } from './ally-model';
 import { latestRereadJob, RereadJobView } from './reread-jobs';
@@ -76,12 +84,28 @@ export interface PartAiView {
   /** About this much a reply when this part leads (micros), and the date of the price. */
   costPerReplyMicros: number | null;
   pricedOn: string;
+  /**
+   * MESH5 §2e: a model Ally approved for one of this part's jobs, shown when the builder chose
+   * their own model for the part (a part on Ally's default already moved with the approval).
+   * Only with model wisdom and the recipe on.
+   */
+  suggestion?: PartSuggestion | null;
+}
+
+export interface PartSuggestion {
+  model: string;
+  why: 'cheaper' | 'better';
+  /** The newest day of the evidence it rests on. */
+  testedOn: string;
+  sources: Array<'live' | 'bench'>;
 }
 
 export interface RecipeView {
   enabled: true;
   readOnly: boolean;
   parts: PartAiView[];
+  /** MESH5: only while the helpers switch is on. */
+  helpers?: HelpersView;
   bot: { time_s: number | null; maxTimeS: number; minTimeS: number };
   /**
    * How it reads its knowledge, and its latest re-read job (MESH3-FX B): queued or running with
@@ -105,6 +129,62 @@ export interface RecipeView {
  * MESH3-FX C: the parts a bot has, in screen order: the one list the AI and cost blocks and the
  * copilot's `recipe` schema (its part ids) are both built from.
  */
+/**
+ * MESH5 §2c: the helpers card. Each helper's added wait and cost per reply, shown before it is
+ * turned on; amounts are the creator's only, as every other amount here.
+ */
+export interface HelpersView {
+  on: RecipeHelper[];
+  options: Array<{
+    id: RecipeHelper;
+    /** Seconds it may add to a reply; 0 for the summariser, which runs after the chat. */
+    addsS: number;
+    costPerReplyMicros: number | null;
+  }>;
+}
+
+/** Seconds a helper may add to a reply (its time budget); the summariser adds none. */
+export const helperAddsS = (id: RecipeHelper): number =>
+  id === 'summarise' ? 0 : Math.round(HELPER_DEFINITIONS[id].budgetMs / 1000);
+
+/**
+ * MESH5 §2c: a helper's seconds and cost as the call log measured them, once its model has this
+ * many calls in the last 30 days; until then the card shows its time budget and the model's price,
+ * which are ceilings (the browser check found them about 10 times the measured figures).
+ */
+export const HELPER_MEASURED_MIN_CALLS = 20;
+
+export interface HelperMeasure {
+  job: string;
+  model: string;
+  calls: number;
+  ms: number;
+  micros: number;
+}
+
+/** The card's figures for one helper: measured when the log has enough, else the ceilings. */
+export function helperFigures(
+  id: RecipeHelper,
+  model: string | null,
+  measured: readonly HelperMeasure[],
+  ceilingMicros: number | null,
+): { addsS: number; costPerReplyMicros: number | null } {
+  // The card names models as OpenRouter ids ("openai/gpt-5.4-mini"); the log as served.
+  const bare = (m: string | null) => (m ?? '').split('/').pop() ?? '';
+  const m = measured.find(
+    (r) =>
+      r.job === HELPER_JOBS[id] &&
+      bare(r.model) === bare(model) &&
+      r.calls >= HELPER_MEASURED_MIN_CALLS,
+  );
+  if (!m) return { addsS: helperAddsS(id), costPerReplyMicros: ceilingMicros };
+  return {
+    // Summarising runs after the chat, outside the person's wait.
+    addsS: id === 'summarise' ? 0 : Math.max(1, Math.round(m.ms / 1000)),
+    costPerReplyMicros: Math.round(m.micros),
+  };
+}
+
 export function botParts(
   lists: ReadonlyArray<{ key: string }>,
   session: boolean,
@@ -132,6 +212,46 @@ export class RecipeViewService {
     private readonly settings: ModelRouterSettingsService,
     private readonly moduleRef: ModuleRef,
   ) {}
+
+  /** MESH5 §2c: each helper job's measured seconds and cost per call, last 30 days, by model. */
+  private async helperMeasures(): Promise<HelperMeasure[]> {
+    const rows: any[] = await this.dataSource
+      .query(
+        `SELECT job, model_served AS model, count(*)::int AS calls,
+                avg(latency_ms)::float AS ms, avg(cost_micros)::float AS micros
+           FROM model_calls
+          WHERE job = ANY($1) AND model_served IS NOT NULL
+            AND occurred_at > now() - interval '30 days'
+          GROUP BY job, model_served`,
+        [Object.values(HELPER_JOBS)],
+      )
+      .catch(() => []);
+    return rows.map((r) => ({
+      job: String(r.job),
+      model: String(r.model),
+      calls: Number(r.calls),
+      ms: Number(r.ms),
+      micros: Number(r.micros),
+    }));
+  }
+
+  /** MESH5 §2e: the approved proposals still standing, newest per job (empty while off). */
+  private async approvedProposals(): Promise<ApprovedProposal[]> {
+    if (!wisdomSuggestionsEnabled()) return [];
+    const rows: any[] = await this.dataSource
+      .query(
+        `SELECT DISTINCT ON (job) job, to_model, why, evidence
+           FROM model_wisdom_proposals WHERE status = 'approved'
+          ORDER BY job, updated_at DESC`,
+      )
+      .catch(() => []);
+    return rows.map((r) => ({
+      job: r.job,
+      toModel: r.to_model,
+      why: r.why,
+      evidence: Array.isArray(r.evidence) ? r.evidence : [],
+    }));
+  }
 
   private wallet(): WalletService {
     return this.moduleRef.get(WalletService, { strict: false });
@@ -196,6 +316,8 @@ export class RecipeViewService {
         (job) => allyModelFor(job, state.table),
       );
 
+    const approved = await this.approvedProposals();
+
     const part = async (
       ref: PartRef,
       screenPart: ScreenPart,
@@ -205,6 +327,7 @@ export class RecipeViewService {
       const eff = has
         ? effective(ref)
         : { model: null, source: 'ally' as const };
+      const suggestion = has ? suggestionFor(ref, eff, approved) : null;
       return {
         ref,
         screenPart,
@@ -217,6 +340,7 @@ export class RecipeViewService {
         waitsFor: has ? partWaitsFor(state) : null,
         costPerReplyMicros: has ? await price(eff.model) : null,
         pricedOn,
+        ...(suggestion ? { suggestion } : {}),
       };
     };
 
@@ -228,6 +352,11 @@ export class RecipeViewService {
       !!row.settings?.session,
     )) {
       parts.push(await part(ref, screenPart, names.get(ref) ?? null));
+    }
+    // MESH5: a helper that is on gets its own model row, beside the bot's instructions.
+    const helpersOn = helpersEnabled() ? (recipe.helpers ?? []) : [];
+    for (const h of helpersOn) {
+      parts.push(await part(`helpers:${h}`, 'instructions'));
     }
     // Safety: read-only with a lock, showing the models that run (Ally's, or staff's).
     // MESH3-FX C: one row per catalogue entry, with its label; never a job id.
@@ -251,10 +380,28 @@ export class RecipeViewService {
     }
 
     const allowed = state.allowlist ?? BUILDER_MODEL_ALLOWLIST;
+    const measured = helpersEnabled() ? await this.helperMeasures() : [];
+    const helpers: HelpersView | undefined = helpersEnabled()
+      ? {
+          on: helpersOn,
+          options: await Promise.all(
+            RECIPE_HELPERS.map(async (id) => {
+              const model =
+                recipe.parts[`helpers:${id}`]?.model ??
+                allyModelFor(HELPER_JOBS[id], state.table);
+              return {
+                id,
+                ...helperFigures(id, model, measured, await price(model)),
+              };
+            }),
+          ),
+        }
+      : undefined;
     return {
       enabled: true,
       readOnly,
       parts,
+      ...(helpers ? { helpers } : {}),
       bot: {
         time_s: recipe.bot?.time_s ?? null,
         maxTimeS: RECIPE_LIMITS.maxTimeStreamedS,
@@ -290,7 +437,7 @@ export class RecipeViewService {
     allowlist: readonly string[] = BUILDER_MODEL_ALLOWLIST,
     /** On Apply: drop what is no longer allowed instead of refusing the whole change. */
     lenient = false,
-  ): Pick<Recipe, 'parts' | 'bot'> {
+  ): Pick<Recipe, 'parts' | 'bot' | 'helpers'> {
     const parsed = parseRecipe(input);
     const parts: Record<PartRef, PartAi> = {};
     for (const [ref, setting] of Object.entries(parsed.parts)) {
@@ -316,7 +463,11 @@ export class RecipeViewService {
       }
       if (Object.keys(next).length) parts[ref] = next;
     }
-    return { parts, ...(parsed.bot ? { bot: parsed.bot } : {}) };
+    return {
+      parts,
+      ...(parsed.bot ? { bot: parsed.bot } : {}),
+      ...(parsed.helpers?.length ? { helpers: parsed.helpers } : {}),
+    };
   }
 
   /**
@@ -334,6 +485,52 @@ export class RecipeViewService {
     const out: Recipe = { ...current, v: 1, parts: next.parts };
     if (next.bot) out.bot = next.bot;
     else delete out.bot;
+    // MESH5: the helpers are the builder's, staged with the parts.
+    if (next.helpers?.length) out.helpers = next.helpers;
+    else delete out.helpers;
     return out;
   }
+}
+
+interface ApprovedProposal {
+  job: string;
+  toModel: string;
+  why: 'cheaper' | 'better';
+  evidence: Array<{ day: string; source: string }>;
+}
+
+/**
+ * MESH5 §2e: the suggestion for one part. Only when the builder chose its model (a part on Ally's
+ * default already follows the approval), the approved model differs, and it is on Ally's list.
+ */
+export function suggestionFor(
+  ref: PartRef,
+  effective: { model: string | null; source: ModelSource },
+  approved: ApprovedProposal[],
+  allowlist: readonly string[] = BUILDER_MODEL_ALLOWLIST,
+): PartSuggestion | null {
+  if (effective.source === 'ally' || !approved.length) return null;
+  const jobs = new Set(jobsForPart(ref));
+  const allowed = new Set(allowlist.map(toOpenRouterModel));
+  const current = effective.model ? toOpenRouterModel(effective.model) : null;
+  for (const p of approved) {
+    if (!jobs.has(p.job)) continue;
+    const model = toOpenRouterModel(p.toModel);
+    if (model === current || !allowed.has(model)) continue;
+    const own = p.evidence.filter(
+      (e): e is { day: string; source: 'live' | 'bench' } =>
+        e.source === 'live' || e.source === 'bench',
+    );
+    if (!own.length) continue;
+    return {
+      model,
+      why: p.why,
+      testedOn: own
+        .map((e) => e.day)
+        .sort()
+        .reverse()[0],
+      sources: [...new Set(own.map((e) => e.source))],
+    };
+  }
+  return null;
 }

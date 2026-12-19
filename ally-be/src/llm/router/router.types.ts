@@ -125,6 +125,8 @@ export interface RouteTicket {
   bench?: true;
   /** Bench only: `openrouter/auto` as the challenger. */
   benchModel?: string;
+  /** MESH5: a per-model test bench run's one model (never for crisis or safety jobs). */
+  benchOneModel?: string;
   /** Bench only: the run id, for the call log. */
   benchRun?: string;
   /**

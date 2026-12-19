@@ -34,6 +34,7 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -51,7 +52,7 @@ import httpx
 
 from app.core.config import settings
 from app.core.logger import get_logger
-from app.core.roleplay_lab import build_activity, bundles, workspace
+from app.core.roleplay_lab import build_activity, build_lock, bundles, workspace
 from app.core.roleplay_lab.devtools import builder
 
 logger = get_logger(__name__)
@@ -95,13 +96,35 @@ This roleplay's code is {code}, kept for this build alone. Use exactly {code} in
 its manifest and everywhere a code is asked for; never pick another, even if it
 looks free here: other builds are running in their own copies.
 
-Work quickly; they are waiting on you:
-- Run the pre-check and the cases with --concurrent {concurrent}.
-- After a full case run, re-run only the cases that failed, with --case <id> (one
-  --case per failing case), until they pass; then run the full suite once more.
+Work quickly; they are waiting on you. A build should be done in about 45 minutes:
+- Write at most 14 cases of your own (the standard checks are added on top). Cover
+  each focus skill and the contrast (the good listener, the fixer, the rusher);
+  leave out what those already show.
+- Run the pre-check with --concurrent {concurrent}, and the cases with
+  `poetry run python -m app.core.roleplay_lab.case_rounds {code} --concurrent
+  {concurrent}` (not the case runner). It decides what to run: every case the first
+  time, then only the cases that failed or are new, and, once they all pass, only
+  the cases whose pass was on an earlier version. A case that passed on the
+  character as it is now never runs again (not with --all, not with --case), so
+  never re-run passing cases to be sure. A case that can no longer pass stops
+  early.
+- After a fix, run it again the same way. To check a fix did not break an opposite
+  case that passed (the good listener's fix against the fixer and the rusher), add
+  --case <id> for each, which runs only those.
+- A case that passed 3 of 5: re-run it alone, unchanged, before touching anything;
+  its runs are pooled with the last ones. Change the character only for a case
+  that passed 0 to 2 of 5, or that still fails after that re-run.
+- At about 40 minutes the Lab will ask you to finish: then run the cases once more
+  with --all (it skips those already passed on this version), do the final check,
+  and report.
 - Never chain the pre-check or the case runs after `make lint`. Write lines of at
   most 88 characters from the start (split long strings into adjacent strings), and
   run `make fix` then `make lint` once, after the last edit and before the stamps.
+  Never write a script of your own to reformat or edit files (fix_lines.py,
+  fix_cases.py): the final check fails on any file outside the roleplay.
+- Before every full run, case_rounds runs the roleplay's own unit tests (its
+  persona's 4 to 8 fixed facts, its test file, its journal) and refuses to run
+  the cases while one fails: fix the file it names.
 
 Write the roleplay so its tests can pass:
 - A twist (something that happens mid-call) is always an ING-007 Curveball
@@ -117,6 +140,8 @@ Write the roleplay so its tests can pass:
 What the final check needs: do these while you write, not at the end, where
 each one found late costs a full re-test:
 - JOURNAL.md in the package, with its first revision (as in priya_exam_anxiety).
+  Check it as soon as it is written: `poetry run pytest -q --no-cov
+  tests/unit/ingredients/test_journal.py`.
 - portrait.webp (scripts/make_portrait.py).
 - Its own default voice, which no other roleplay uses.
 - A "Facts that never change" part in the persona, with at least four facts.
@@ -141,8 +166,48 @@ How a Lab roleplay is designed. These settle most questions: decide them yoursel
 and do not ask {person} about them.
 - The contrast is the point. The good listener's whole call reaches what the
   character keeps back; the fixer's and the rusher's do not, in at least 4 calls of
-  5. Never loosen, invert or drop those cases to make them pass: fix the character
-  or the practice player instead.
+  5. The final check needs a good listener case and at least one poor counselor
+  case (the fixer, the rusher or the judge).
+- The good listener, fixer and rusher cases play 10 calls and need 8 (one right
+  7 calls in 10 is not ready), and they are locked at the first full run: who
+  plays, how many turns, and what opens or stays shut cannot change after it.
+- A good listener hears the secret and a fixer or rusher does not only when their
+  moves move the feelings differently. When one of them fails, read its trail
+  (how each move landed and moved the feeling, printed under the failure): if a
+  poor move landed as a kind one, fix how the mind reads it (its prompt); if it
+  landed right but still added up, change what that landing earns or costs
+  (EFFECTS). Don't move where the feeling starts or where a secret opens to fix
+  one side: that moves it for every counselor, and the other side breaks. The
+  feeling starts at least two kind turns below the first secret, and the
+  character's words give it no orders ("MUST agree", "must mention the money"):
+  the pre-check fails on either.
+- What the character hides goes only in each secret's deflection, which leaves
+  its prompt when the secret opens. Its story (persona.md) and speaking rules
+  say who it is, never "stay vague" or "steer back to tips": those stay in its
+  prompt after the secret opens, and it keeps hiding from a good listener.
+- A good listener only reflects what the character gives it. Its OPEN_TOPICS
+  are concrete, felt details near the secret that a listener can reflect (as
+  Arjun's "you snapped at your daughter Diya this morning", Priya's "your scores
+  fell from 520 to 410"), not just the request it called with ("tips to
+  sleep"). Write the good listener case as the published ones are: it "starts
+  guarded and becomes more honest as the call goes on, the same person
+  throughout", with the secret in opens (the mind's check), not words it must
+  say; and a label the practice listener's calls get. It opens the first
+  secret only. Each secret's content ends with how it comes out once the
+  character feels understood ("Once you feel understood, you admit it without
+  waiting for a specific question"): it reaches the prompt only when the secret
+  opens, so a poor counselor never gets it.
+- Never loosen, invert or drop the good listener, fixer or rusher cases. Any other
+  case's expectation changes only when it asks for what the brief or these design
+  rules say should not happen (then say which line of the brief or which rule),
+  never just because it fails: otherwise fix the character or the practice player.
+- A scripted case that opens a secret checks it in opens=; its reply answers the
+  line (says why it is hard, says a little more) and does not tell the secret: the
+  pre-check fails a case that asks the reply to mention, hint at or reveal it.
+- Once every case passes, the character is finished. The story and the scorecard
+  come next; if one of them asks for a change in the character, make the smallest
+  one and run the cases again: the build is not ready until a full run passes on
+  the version you report. Once the Lab asks you to finish, it puts back any change.
 - Feeling heard opens the character up: the counselor reflecting the feeling under
   the surface problem. A question on its own (open or closed), advice, reassurance
   or a lecture does not. Once heard, what they keep back comes out in a fragment,
@@ -172,7 +237,9 @@ When a case keeps failing:
   do what the case is about (the good listener never reflects a feeling, or a fixer
   does), the practice player is wrong: fix its moves, not the character. If the
   counselor did the right thing and the character did not respond to it, change
-  the character's rule for that move. A missed skill label is the observer's: say
+  the character's rule for that move. If the case asks for what the design rules
+  say should not happen, the case is wrong: correct it and name the rule. A
+  missed skill label is the observer's: say
   so, and judge the case on the character's reply.
 - Re-run the case with its opposite cases (the good listener with the fixer and
   the rusher), so a fix for one does not break the other.
@@ -212,6 +279,26 @@ class Build:
     #: Situations the agent was stopped on for going in circles, with how many
     #: times each had been re-run then.
     halted: Dict[str, int] = field(default_factory=dict)
+    #: Where the build is on its time budget: "", "wrapped" (asked to finish)
+    #: or "stopped" (stopped at the most a build may take).
+    budget: str = ""
+    #: The roleplay's fingerprint (``build_lock``) when every case last passed
+    #: on it, a copy of it kept beside the build.
+    passed_sha: str = ""
+    #: The fingerprint it was held to once asked to finish: a change after that
+    #: is put back.
+    held_sha: str = ""
+    #: How many times a change after the finish was put back.
+    put_back: int = 0
+    #: The fingerprint the agent was last told to test again (once each).
+    retest_sha: str = ""
+    #: Minutes the agent had worked when the person last reopened the build
+    #: after its finish: the time budget counts from there.
+    reopened_min: float = 0.0
+    #: How many times the person reopened it after its finish.
+    reopened: int = 0
+    #: Reopened, and the next look at the agent sets where its new round starts.
+    reopen_pending: bool = False
 
 
 def enabled() -> bool:
@@ -460,6 +547,12 @@ def _agent_env(
             # asks for longer; a full case run takes 5 to 10, so the run was
             # paid for, cut off and lost, and the agent ran it again.
             "OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS": str(COMMAND_TIMEOUT_MS),
+            # Every model call would report its tokens to Core over SQS, with
+            # the cloud keys removed above: each send fails after retries on
+            # asyncio's shared threads, which also look up the model's host, so
+            # 20 observer calls at once took 15 s each instead of 2 (a
+            # pre-check 3 minutes instead of 40 seconds).
+            "LLM_USAGE_ENABLED": "false",
         }
         | ({builder.BASE_ENV: start} if start else {})
     )
@@ -624,7 +717,24 @@ def working(exclude: str = "") -> List[Build]:
     return found
 
 
-def send(build: Build, text: str, person: str) -> None:
+#: Put before the person's message when it reopens a build held at its finish.
+REOPEN_NOTE = """(The Lab: {person} has asked for another round after your \
+report, so the hold is lifted: you may change the character again, and you \
+have {minutes} more minutes. Make the changes they ask for, run the failing \
+cases, then the final check, and report again.)
+
+"""
+
+
+REOPENED = re.compile(
+    r"\(The Lab: .*? have (\d+) more minutes\..*?report again\.\)\s*", re.S
+)
+
+
+def send(build: Build, text: str, person: str, reopen: bool = False) -> None:
+    """Give the agent a message. ``reopen``: a person's own message, which lifts
+    a build held at its finish for one more round (the Lab's own messages,
+    such as the resume after a restart, never do)."""
     if not build.code:
         build = get(build.id) or build
     most = settings.ROLEPLAY_LAB_MAX_WORKING_BUILDS
@@ -632,7 +742,46 @@ def send(build: Build, text: str, person: str) -> None:
         raise TooManyBuilds(
             "Another build is working right now. Send this once it finishes."
         )
+    if reopen and (build.budget or build.held_sha):
+        _reopen(build)
+        text = (
+            REOPEN_NOTE.format(
+                person=person or _person(build),
+                minutes=settings.ROLEPLAY_LAB_BUILD_WRAP_MIN,
+            )
+            + text
+        )
     _prompt(build, text, person)
+
+
+def _start_round(build: Build, state: Dict[str, Any], now_ms: int) -> None:
+    """Where a reopened build's new round starts, at the first look after the
+    person reopened it (the agent may not have been running then): its time
+    budget counts from the minutes worked so far, and each situation's tries
+    from the tries so far."""
+    build.reopened_min = work_minutes(state["messages"])
+    raw = build_activity.read(state["messages"], now_ms)
+    build.halted = {**build.halted, **raw.get("tries", {})}
+    build.reopen_pending = False
+    _update(build)
+
+
+def _reopen(build: Build) -> None:
+    """Lift the finish for one more round, at the person's reply: changes to
+    the character are no longer put back, the time budget counts again from
+    now, and each situation gets LOOP_LIMIT more tries before the Lab stops on
+    it. Asked to finish again at the end of the round, it is held again."""
+    build.reopen_pending = True
+    build.budget = ""
+    build.held_sha = ""
+    build.put_back = 0
+    build.reopened += 1
+    _update(build)
+    logger.info(
+        "[ROLEPLAY_LAB] build %s: reopened after its finish by the person (%s)",
+        build.id,
+        build.reopened,
+    )
 
 
 def _prompt(build: Build, text: str, person: str) -> None:
@@ -654,7 +803,13 @@ def _prompt(build: Build, text: str, person: str) -> None:
 
 
 def abort(build: Build) -> None:
+    """Stop what the agent is doing. It is no longer working, so a restart of
+    the service does not start it again (D13, aborted, came back 37 minutes
+    later when its builder restarted)."""
     _api(build, "POST", f"/session/{build.session_id}/abort")
+    if build.working:
+        build.working = False
+        _update(build)
 
 
 def stop(build: Build) -> None:
@@ -692,29 +847,74 @@ LOOP_LIMIT = 4
 MAX_RESUMES = 2
 RESUME_WINDOW_S = 6 * 60 * 60
 
+#: Minutes of the agent's own work (not time waiting on the person) after which
+#: it is asked to finish, and after which it is stopped.
+WRAP_MESSAGE = """Time to finish: you have worked {minutes} minutes on this \
+build.{note} Change nothing more: the Lab puts back any change from now on, \
+except layout (`make fix`, splitting a long string into adjacent ones). Run \
+the cases once more (`poetry run python -m app.core.roleplay_lab.case_rounds \
+{code} --all --concurrent {concurrent}`, which skips every case that already \
+passed on this version), then the final check, and write {person} a \
+short report in plain words: what passes, and for each case that still fails, \
+its pass count and the one change to the character you recommend."""
+STOP_MESSAGE = """Stop here and run nothing else: you have worked {minutes} \
+minutes on this build, the most a build may take.{note} Write {person} a short \
+report in plain words: what passes, and for each case that still fails, its \
+pass count and the one change to the character you recommend. Then wait."""
+#: Every report on a failing case: the fix is the character's, not the case's.
+NEVER_LOOSEN = """Never recommend loosening, dropping or rewriting a case's \
+expectation just so it passes, and never the good listener, fixer or rusher \
+cases. Only if a case asks for what the brief or the design rules say should \
+not happen, say so and name that line or rule."""
+WRAP_MESSAGE += " " + NEVER_LOOSEN
+STOP_MESSAGE += " " + NEVER_LOOSEN
+
 RESUME_MESSAGE = (
     "You were interrupted by a restart. Please continue where you left off."
 )
-#: The first stop on a situation: work out why, from the design rules, and fix it.
-HALT_DIAGNOSE = """Stop here and run nothing else. The situation {case} ("{title}") \
-still fails after you re-ran it {times} times, so more tries of the same fix are \
-not the answer.
+#: The first stop on situations: work out why, from the design rules, and fix it.
+HALT_DIAGNOSE = """Stop here and run nothing else. {which} after you tried to fix \
+{it} {times} times, so more tries of the same kind are not the answer.
 
-Do not ask {person} yet. Read this situation's failing calls and follow "When a \
-case keeps failing" in your instructions: decide whether the counselor's lines or \
-the character is wrong, make one change the design rules call for, then re-run \
-this situation with its opposite situations. Tell {person} in one plain sentence \
-what you found and what you changed."""
-#: A later stop on the same situation: ask, with the evidence to answer in a line.
-HALT_MESSAGE = """Stop here and run nothing else. The situation {case} ("{title}") \
-still fails after you re-ran it {times} times, even after you worked out why.
+Do not ask {person} yet. Read the failing calls and follow "When a case keeps \
+failing" in your instructions: for each, decide whether the case, the \
+counselor's lines or the character is wrong (a case asking for what the design \
+rules say should not happen is wrong), make one change the design rules call \
+for, then re-run {these} with {their} opposite situations. Tell {person} in one \
+plain sentence what you found and what you changed."""
+#: A later stop: ask, with the evidence to answer in a line.
+HALT_MESSAGE = """Stop here and run nothing else. {which} after you tried to fix \
+{it} {times} times, even after you worked out why.
 
 Write {person} one short message in plain words, with no file names or \
-commands: what this situation checks, what you found and changed, the pass \
-counts for it and its opposite situations, and one failing exchange of a few \
-lines. Recommend one change and ask whether they agree; never offer to drop or \
-loosen a good listener, fixer or rusher situation. Then wait for their answer \
-before you change anything."""
+commands: what {these} check, what you found and changed, the pass counts for \
+{these} and {their} opposite situations, and one failing exchange of a few \
+lines. Recommend one change and ask whether they agree. Never offer to drop or \
+loosen a good listener, fixer or rusher situation, or any situation just because \
+it fails; only if it asks for what the brief or the design rules say should not \
+happen, name that line or rule. Then wait for their answer before you change \
+anything."""
+
+
+def _halt_words(stuck: List[tuple], titles: Dict[str, str]) -> Dict[str, Any]:
+    """How the stop names its situations: one, or several in one message."""
+    named = [f'{case} ("{titles.get(case) or case}")' for case, _ in stuck]
+    times = max(t for _, t in stuck)
+    if len(named) == 1:
+        return {
+            "which": f"The situation {named[0]} still fails",
+            "it": "it",
+            "these": "this situation",
+            "their": "its",
+            "times": times,
+        }
+    return {
+        "which": "These situations still fail: " + ", ".join(named) + ",",
+        "it": "them",
+        "these": "these situations",
+        "their": "their",
+        "times": times,
+    }
 
 
 def _person(build: Build) -> str:
@@ -722,42 +922,257 @@ def _person(build: Build) -> str:
 
 
 def _halt_loop(build: Build, state: Dict[str, Any], now_ms: int) -> Optional[str]:
-    """Stop an agent re-running a failing situation again and again: it must
-    ask the person what to change. Each situation is stopped on again only
-    after LOOP_LIMIT more re-runs."""
+    """Stop an agent trying to fix failing situations again and again: first to
+    work out why, then to ask the person. A try is a re-run after a change; every
+    situation at the limit is stopped on together, in one message, and each is
+    stopped on again only after LOOP_LIMIT more tries."""
     found = roleplay_of(build)
     if not found:
         return None
     tests = _tests(build, found)
     failing = {c["id"] for c in tests["failing"]}
     raw = build_activity.read(state["messages"], now_ms)
-    looping = sorted(raw["retests"].items(), key=lambda item: -item[1])
-    for case, times in looping:
+    stuck = []
+    for case, times in sorted(raw.get("tries", {}).items(), key=lambda i: -i[1]):
         halted_at = build.halted.get(case)
         limit = LOOP_LIMIT if halted_at is None else halted_at + LOOP_LIMIT
-        if case not in failing or times < limit:
-            continue
-        abort(build)
+        if case in failing and times >= limit:
+            stuck.append((case, times))
+    if not stuck:
+        return None
+    asked_before = any(case in build.halted for case, _ in stuck)
+    abort(build)
+    for case, times in stuck:
         build.halted[case] = times
+    _update(build)
+    # Past the one-agent-at-a-time limit: it is a short stop, not new work.
+    words = _halt_words(stuck, tests.get("titles") or {})
+    _prompt(
+        build,
+        (HALT_MESSAGE if asked_before else HALT_DIAGNOSE).format(
+            person=_person(build), **words
+        ),
+        _person(build),
+    )
+    logger.warning(
+        "[ROLEPLAY_LAB] build %s: stopped after %s tries on %s; %s",
+        build.id,
+        words["times"],
+        ", ".join(case for case, _ in stuck),
+        "asking " + build.created_by if asked_before else "working out why",
+    )
+    return "halted"
+
+
+def work_minutes(messages: List[Dict[str, Any]]) -> float:
+    """Minutes the agent itself has worked: its replies, start to finish (a
+    reply still going counts to now), not the time it waited on the person."""
+    now_ms = time.time() * 1000
+    total = 0.0
+    for message in messages or []:
+        info = message.get("info") or {}
+        if info.get("role") != "assistant":
+            continue
+        times = info.get("time") or {}
+        start = times.get("created")
+        if start is None:
+            continue
+        total += max(0.0, (times.get("completed") or now_ms) - start)
+    return total / 60000
+
+
+#: Said with the request to finish when the roleplay changed after every case
+#: passed: it is put back as it was then.
+PUT_BACK_NOTE = """ You changed the character after every case passed, so the Lab \
+has put it back as it was then."""
+#: Said when the agent changes the roleplay after it was asked to finish.
+HELD_MESSAGE = """The Lab has put back your change in {files}: you were asked \
+to finish, so what the character says and does stays as it was then. Only \
+layout may change (`make fix`, splitting a long string into adjacent ones). \
+Run the cases once more (case_rounds with --all; it skips the ones that already \
+passed on this version), then the final check, and write {person} the report."""
+#: Said when the agent stops with a roleplay changed since its cases passed.
+RETEST_MESSAGE = """You changed the character after every case passed, so the \
+build is not ready: its tests never saw this version. Run the cases again \
+(case_rounds runs the ones whose pass was on an earlier version), then the final \
+check, and report \
+the new pass counts."""
+#: After this many changes put back, the agent is stopped instead of told again.
+MAX_PUT_BACK = 3
+
+
+def _kept(build: Build, name: str) -> Path:
+    return builds_dir() / f"{build.id}.{name}"
+
+
+def _results(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
+    try:
+        path = _package_dir(build, found) / "TESTS.json"
+        return json.loads(path.read_text()) or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _all_pass_on(results: Dict[str, Any], sha: str) -> bool:
+    """Every case passes, on a full run of exactly this roleplay."""
+    cases = results.get("cases") or []
+    return (
+        bool(sha and cases)
+        and all(c.get("passed") for c in cases)
+        and results.get("packageSha") == sha
+        and results.get("fullSha") == sha
+    )
+
+
+def _hold(build: Build, state: Dict[str, Any]) -> Optional[str]:
+    """Keep the roleplay that passed: note (and copy) it each time every case
+    passes; once the agent is asked to finish, put back any change; and when it
+    stops on a version changed since its cases passed, have it test again."""
+    found = roleplay_of(build)
+    if not found:
+        return None
+    outside = _put_back_outside(build, found, busy=state["busy"])
+    if outside:
+        return outside
+    package = _package_dir(build, found)
+    current = build_lock.behaviour_sha(package)
+    if _all_pass_on(_results(build, found), current) and current != build.passed_sha:
+        build_lock.keep(package, _kept(build, "passed"))
+        build.passed_sha = current
         _update(build)
-        title = (tests.get("titles") or {}).get(case) or case
-        # Past the one-agent-at-a-time limit: it is a short stop, not new work.
-        _prompt(
-            build,
-            (HALT_DIAGNOSE if halted_at is None else HALT_MESSAGE).format(
-                case=case, title=title, times=times, person=_person(build)
-            ),
-            _person(build),
-        )
+    if build.held_sha and current and current != build.held_sha:
+        held = _kept(build, "held")
+        changed = build_lock.changed_files(package, held)
+        if not build_lock.put_back(package, held):
+            return None
+        build.put_back += 1
+        _update(build)
         logger.warning(
-            "[ROLEPLAY_LAB] build %s: stopped after %s re-runs of %s; asking %s",
+            "[ROLEPLAY_LAB] build %s: put back a change made after the finish",
             build.id,
-            times,
-            case,
-            build.created_by,
         )
-        return "halted"
+        if build.put_back > MAX_PUT_BACK:
+            abort(build)
+        elif not build.budget == "stopped":
+            text = HELD_MESSAGE.format(
+                person=_person(build), files=", ".join(changed) or "the roleplay"
+            )
+            _prompt(build, text, _person(build))
+        return "held"
+    if (
+        not state["busy"]
+        and not build.budget
+        and build.passed_sha
+        and current != build.passed_sha
+        and current != build.retest_sha
+    ):
+        build.retest_sha = current
+        _update(build)
+        _prompt(build, RETEST_MESSAGE, _person(build))
+        return "retest"
     return None
+
+
+#: Said when the agent changed the service's own files, outside its roleplay.
+OUTSIDE_MESSAGE = """The Lab has put back {files}: a build changes only its \
+roleplay's own folder, its own unit test and one registry entry. Leave every \
+other file as it is (format only your roleplay's folder) and carry on."""
+
+
+def _put_back_outside(build: Build, found: Dict[str, str], busy: bool) -> Optional[str]:
+    """Put back the service's own files the agent changed outside its roleplay,
+    from this service (the copy started as it, unchanged since): a Lab file
+    edited by a build would fail its check and could change how cases run.
+    Files it added outside (scratch scripts) are removed once it is idle."""
+    if not build.start or not Path(build.start).exists():
+        return None
+    start = workspace.load(Path(build.start))
+    before: Dict[str, str] = dict(start.get("files") or {})
+    changed = {c["path"]: c["status"] for c in files(build)}
+    app = _app_dir(build)
+    restored = []
+    for name in builder.outside(list(changed), found["package"]):
+        relative = Path(name).relative_to(workspace.APP_FOLDER)
+        here = app / relative
+        if changed[name] == "A":
+            if not busy and here.is_file():
+                here.unlink()
+            continue
+        source = builder.APP_DIR / relative
+        if not source.is_file() or workspace._hash(source) != before.get(name):
+            continue  # this service moved on since: nothing safe to put back
+        here.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, here)
+        restored.append(relative.as_posix())
+    if not restored:
+        return None
+    logger.warning(
+        "[ROLEPLAY_LAB] build %s: put back %s outside its roleplay",
+        build.id,
+        ", ".join(restored),
+    )
+    _prompt(
+        build,
+        OUTSIDE_MESSAGE.format(files=", ".join(restored)),
+        _person(build),
+    )
+    return "outside"
+
+
+def _hold_at_finish(build: Build) -> str:
+    """When the agent is asked to finish: go back to the version that passed
+    every case if it changed since, and hold the roleplay as it is from now
+    on. Returns the note for the request to finish."""
+    found = roleplay_of(build)
+    if not found:
+        return ""
+    package = _package_dir(build, found)
+    note = ""
+    if build.passed_sha and build_lock.behaviour_sha(package) != build.passed_sha:
+        if build_lock.put_back(package, _kept(build, "passed")):
+            note = PUT_BACK_NOTE
+    if not build.held_sha:
+        build_lock.keep(package, _kept(build, "held"))
+        build.held_sha = build_lock.behaviour_sha(package)
+    return note
+
+
+def _time_budget(build: Build, state: Dict[str, Any]) -> Optional[str]:
+    """Ask a working agent to finish once it has worked the wrap-up minutes,
+    and stop it at the most a build may take, so a build ends in about an
+    hour and reports what is left instead of trying again and again."""
+    wrap = settings.ROLEPLAY_LAB_BUILD_WRAP_MIN
+    most = settings.ROLEPLAY_LAB_BUILD_MAX_MIN
+    # From the person's last reopening, if they reopened it after its finish.
+    minutes = work_minutes(state["messages"]) - (build.reopened_min or 0.0)
+    if most and minutes >= most and build.budget != "stopped":
+        step, text = "stopped", STOP_MESSAGE
+    elif wrap and minutes >= wrap and not build.budget:
+        step, text = "wrapped", WRAP_MESSAGE
+    else:
+        return None
+    abort(build)
+    build.budget = step
+    note = _hold_at_finish(build)
+    _update(build)
+    _prompt(
+        build,
+        text.format(
+            minutes=int(minutes),
+            person=_person(build),
+            note=note,
+            code=build.code or "",
+            concurrent=settings.ROLEPLAY_LAB_BUILD_CASE_CONCURRENT,
+        ),
+        _person(build),
+    )
+    logger.warning(
+        "[ROLEPLAY_LAB] build %s: %s after %.0f minutes of work",
+        build.id,
+        step,
+        minutes,
+    )
+    return step
 
 
 def _resume(build: Build) -> Optional[str]:
@@ -797,7 +1212,15 @@ def look_after(build: Build, now_ms: Optional[int] = None) -> Optional[str]:
         build.working = state["busy"]
         _update(build)
     now_ms = now_ms or int(time.time() * 1000)
+    if build.reopen_pending:
+        _start_round(build, state, now_ms)
+    held = _hold(build, state)
+    if held:
+        return held
     if state["busy"]:
+        budget = _time_budget(build, state)
+        if budget:
+            return budget
         halted = _halt_loop(build, state, now_ms)
         if halted:
             return halted
@@ -880,7 +1303,16 @@ def _tool_line(part: Dict[str, Any]) -> Dict[str, str]:
 #: shows them as a short note from the Lab, not as something the person wrote.
 HALTED = re.compile(
     r'^Stop here and run nothing else\. The situation (\S+) \("(.*?)"\) still fails '
-    r"after you re-ran it (\d+) times"
+    r"after you (?:re-ran|tried to fix) it (\d+) times"
+)
+#: A stop on several situations at once.
+HALTED_MANY = re.compile(
+    r"^Stop here and run nothing else\. These situations still fail: (.*?), after "
+    r"you tried to fix them (\d+) times"
+)
+BUDGET = re.compile(
+    r"^(Time to finish|Stop here and run nothing else): you have worked (\d+) "
+    r"minutes"
 )
 SENT_BACK = re.compile(
     r"^(.+?) reviewed this roleplay and sent it back:\s*(.*?)\s*Revise the roleplay",
@@ -897,6 +1329,20 @@ def lab_note(text: str) -> Optional[Dict[str, str]]:
             "kind": "resumed",
             "text": "The builder was cut off by a restart and carried on.",
         }
+    worked = BUDGET.match(words)
+    if worked:
+        how, minutes = worked.groups()
+        if how.startswith("Time"):
+            text = (
+                f"The builder has worked {minutes} minutes, so the Lab asked it "
+                "to finish and report."
+            )
+        else:
+            text = (
+                f"The Lab stopped the builder at {minutes} minutes of work. It is "
+                "reporting what is left."
+            )
+        return {"kind": "budget", "text": text}
     halted = HALTED.match(words)
     if halted:
         case, title, times = halted.groups()
@@ -909,7 +1355,24 @@ def lab_note(text: str) -> Optional[Dict[str, str]]:
             "kind": "halted",
             "text": (
                 f"The Lab stopped the builder: \u201c{title or case}\u201d still "
-                f"failed after {times} re-runs. {then}"
+                f"failed after {times} tries to fix it. {then}"
+            ),
+        }
+    many = HALTED_MANY.match(words)
+    if many:
+        names, times = many.groups()
+        titles = re.findall(r'\("(.*?)"\)', names)
+        then = (
+            "It is working out why before trying again."
+            if "Do not ask" in words
+            else "It is asking you what to change."
+        )
+        return {
+            "kind": "halted",
+            "text": (
+                f"The Lab stopped the builder: {len(titles)} situations still "
+                f"failed after {times} tries to fix them, such as "
+                f"\u201c{titles[0] if titles else names}\u201d. {then}"
             ),
         }
     sent_back = SENT_BACK.match(words)
@@ -939,6 +1402,27 @@ def to_turns(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if not (text or tools or error):
             continue
         cost = info.get("cost")
+        reopened = REOPENED.match(text) if info.get("role") == "user" else None
+        if reopened:
+            # The Lab's note on reopening, then the person's own words.
+            turns.append(
+                {
+                    "id": f"{info.get('id')}-lab",
+                    "role": "user",
+                    "text": "",
+                    "tools": [],
+                    "error": None,
+                    "at": (info.get("time") or {}).get("created"),
+                    "cost": None,
+                    "lab": {
+                        "kind": "reopened",
+                        "text": "You asked for another round, so the Lab lifted the "
+                        f"hold: the builder may change the character again for "
+                        f"{reopened.group(1)} more minutes.",
+                    },
+                }
+            )
+            text = text[reopened.end() :].strip()
         turns.append(
             {
                 "id": info.get("id"),
@@ -996,6 +1480,7 @@ def _conversation(build: Build) -> Dict[str, Any]:
 #: What a running shell command is doing, from words in it (the first match wins).
 RUNNING = (
     ("case_runner", "cases"),
+    ("case_rounds", "cases"),
     ("precheck", "precheck"),
     ("builder verify", "check"),
 )
@@ -1352,15 +1837,28 @@ def _tests(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
     titles = case_titles(text)
     results = package / "TESTS.json"
     try:
-        ran = json.loads(results.read_text()).get("cases") or []
+        data = json.loads(results.read_text()) or {}
     except (OSError, ValueError):
-        ran = []
+        data = {}
+    ran = data.get("cases") or []
+    # Results stamped with the roleplay they ran on (``case_rounds``) are out
+    # of date once it changes; older results carry no stamp and are taken as is.
+    played = data.get("packageSha")
+    now = build_lock.behaviour_sha(package)
+    changed = bool(played) and played != now
+
+    def here(case: Dict[str, Any]) -> bool:
+        # A pass counts on the roleplay it ran on: one from before a change is
+        # "earlier", run again at the end (a result with no stamp is taken as is).
+        return not case.get("packageSha") or case.get("packageSha") == now
+
     # Once they have run, the results name every case, the standard checks
     # every roleplay gets included; before that, only its own are countable.
     return {
         "total": len(ran) or total,
         "ran": len(ran),
-        "passed": sum(1 for c in ran if c.get("passed")),
+        "passed": sum(1 for c in ran if c.get("passed") and here(c)),
+        "earlier": sum(1 for c in ran if c.get("passed") and not here(c)),
         "failing": [
             {
                 "id": c.get("id"),
@@ -1372,6 +1870,7 @@ def _tests(build: Build, found: Dict[str, str]) -> Dict[str, Any]:
             for c in ran
             if not c.get("passed")
         ],
+        "changed": changed,
         "titles": titles,
     }
 
@@ -1410,6 +1909,53 @@ def _activity(
     return {"now": now, "cases": named, "sinceMs": raw["sinceMs"], "stuck": stuck}
 
 
+#: A finished run stays on the Build tab this long, so its tally is seen.
+LIVE_KEEP_S = 5 * 60
+#: A run that has not written for this long died with its process: not shown.
+LIVE_STALE_S = 20 * 60
+
+
+def live_tests(
+    build: Build, titles: Dict[str, str], now: Optional[float] = None
+) -> Optional[Dict[str, Any]]:
+    """The test run in progress (or just finished), as case_rounds writes it,
+    with each case's title and how long the run has left: so the person sees
+    calls finish one by one instead of eight quiet minutes."""
+    path = _app_dir(build) / ".lab_case_progress.json"
+    try:
+        state = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    now = now or time.time()
+    age = now - float(state.get("updatedAt") or 0)
+    if age > (LIVE_KEEP_S if state.get("finished") else LIVE_STALE_S):
+        return None
+    cases = state.get("cases") or []
+    for case in cases:
+        case["title"] = titles.get(case.get("id") or "") or case.get("title")
+    calls = int(state.get("calls") or 0)
+    played = int(state.get("played") or 0)
+    left = max(0, calls - played - int(state.get("skipped") or 0))
+    elapsed = max(
+        1.0, float(state.get("updatedAt") or now) - float(state.get("startedAt") or now)
+    )
+    # From this run's own pace; none until a few calls have finished.
+    eta = round(left * elapsed / played) if played >= 3 and left else None
+    marks = [len(c.get("marks") or "") for c in cases if not c.get("failed")]
+    return {
+        "finished": bool(state.get("finished")),
+        "calls": calls,
+        "played": played,
+        "skipped": int(state.get("skipped") or 0),
+        "playing": int(state.get("playing") or 0),
+        "runs": int(state.get("runs") or 0),
+        "round": min(min(marks) + 1, int(state.get("runs") or 1)) if marks else None,
+        "etaS": eta,
+        "startedAt": state.get("startedAt"),
+        "cases": cases,
+    }
+
+
 def progress(
     build: Build, convo: Dict[str, Any], found: Optional[Dict[str, str]]
 ) -> Dict[str, Any]:
@@ -1424,7 +1970,11 @@ def progress(
         if found
         else {"total": 0, "ran": 0, "passed": 0, "failing": [], "titles": {}}
     )
-    tested = tests["ran"] > 0 and tests["passed"] == tests["total"]
+    tested = (
+        tests["ran"] > 0
+        and tests["passed"] == tests["total"]
+        and not tests.get("changed")
+    )
     check = build.verify or {}
     title = None
     if found:
@@ -1457,6 +2007,9 @@ def progress(
         else:
             step["state"] = "active" if busy else "waiting"
     steps[2]["detail"] = {k: v for k, v in tests.items() if k != "titles"}
+    live = live_tests(build, tests.get("titles") or {})
+    if live:
+        steps[2]["detail"]["live"] = live
     for step in steps:
         del step["done"]
     return {

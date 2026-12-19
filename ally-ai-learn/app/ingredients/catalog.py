@@ -817,9 +817,11 @@ def pin_problem(pin: str) -> Optional[str]:
 
 def used_by() -> Dict[str, List[Dict[str, Any]]]:
     """Ingredient code -> the roleplays that use it: the pinned version, and
-    why that pin cannot be used today, if it cannot (tests keep that None)."""
+    why that pin cannot be used today, if it cannot (tests keep that None).
+    Built-in roleplays and those published from the Build tab alike: without
+    the published ones, their "See ingredients" in the admin Lab came up empty."""
     users: Dict[str, List[Dict[str, Any]]] = {i.code: [] for i in INGREDIENTS}
-    for roleplay_id in registry.ROLEPLAYS:
+    for roleplay_id in list(registry.ROLEPLAYS) + registry.published_ids():
         cls = registry.load_roleplay(roleplay_id)
         if cls is None:
             continue

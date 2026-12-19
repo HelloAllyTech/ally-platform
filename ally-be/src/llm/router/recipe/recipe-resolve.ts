@@ -4,6 +4,7 @@ import {
   jobsForPart,
   PartRef,
   PartWhen,
+  HELPER_AFTER_DRAFT_S,
   RECIPE_LIMITS,
   Recipe,
 } from './recipe.types';
@@ -96,6 +97,18 @@ export function runLimits(
     out.reply_time_s = Math.min(
       channelCapS,
       Math.max(RECIPE_LIMITS.minTimeS, bot.time_s),
+    );
+  }
+  // MESH5: after-draft helpers take their seconds from the same limit, so the reply still
+  // arrives inside it (WhatsApp's window included).
+  const helperS = (recipe.helpers ?? []).reduce(
+    (sum, h) => sum + (HELPER_AFTER_DRAFT_S[h] ?? 0),
+    0,
+  );
+  if (helperS) {
+    out.reply_time_s = Math.max(
+      RECIPE_LIMITS.minTimeS,
+      (out.reply_time_s ?? channelCapS) - helperS,
     );
   }
   if (bot.steps !== undefined) out.steps = bot.steps;

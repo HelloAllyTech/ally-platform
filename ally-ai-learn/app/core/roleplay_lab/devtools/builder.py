@@ -148,15 +148,22 @@ def allowed(package: str) -> tuple:
     )
 
 
-def scope_problems(changed: Sequence[str], package: str) -> List[str]:
-    """Changed paths outside the roleplay's own files."""
+def outside(changed: Sequence[str], package: str) -> List[str]:
+    """The changed paths that are not the roleplay's own files."""
     keep = allowed(package)
     return sorted(
-        f"changed outside the roleplay: {path}"
+        path
         for path in changed
         if "__pycache__" not in path
         and not any(path == k or (k.endswith("/") and path.startswith(k)) for k in keep)
     )
+
+
+def scope_problems(changed: Sequence[str], package: str) -> List[str]:
+    """Changed paths outside the roleplay's own files."""
+    return [
+        f"changed outside the roleplay: {path}" for path in outside(changed, package)
+    ]
 
 
 def registry_problems(diff: str) -> List[str]:
@@ -187,7 +194,8 @@ def base_path(base: Optional[str] = None) -> Optional[Path]:
 
 def roleplay_checks(roleplay_cls: Type[Any]) -> List[Check]:
     """What the files say, on the current code. No model calls."""
-    from app.core.roleplay_lab import scorecard, story
+    from app.core.roleplay_lab import case_rounds, scorecard, story
+    from app.core.roleplay_lab.devtools.character import character_problems
     from app.core.roleplay_lab.devtools.ci import stale_reasons
     from app.core.roleplay_lab.stage_directions import results_problems
     from app.ingredients import cases as kit
@@ -196,6 +204,15 @@ def roleplay_checks(roleplay_cls: Type[Any]) -> List[Check]:
     return [
         Check("cases, coverage and results", *_none(kit.problems(roleplay_cls))),
         Check("results are for this code", *_none(stale_reasons(roleplay_cls))),
+        Check("the contrast", *_none(contrast_problems(kit.load_cases(roleplay_cls)))),
+        Check(
+            "the contrast cases as locked",
+            *_none(case_rounds.lock_problems(kit.load_cases(roleplay_cls))),
+        ),
+        Check(
+            "no shortcuts in the character",
+            *_none(character_problems(roleplay_cls)),
+        ),
         Check(
             "no stage directions",
             *_none(results_problems(kit.load_results(roleplay_cls))),
@@ -212,6 +229,20 @@ def roleplay_checks(roleplay_cls: Type[Any]) -> List[Check]:
             ),
         ),
     ]
+
+
+def contrast_problems(cases: Sequence[Any]) -> List[str]:
+    """A roleplay shows its contrast: a good listener's whole call, and at
+    least one poor counselor's."""
+    from app.core.roleplay_lab.scorecard import GOOD_PLAYER, POOR_PLAYERS
+
+    players = {getattr(c, "player", "") for c in cases}
+    found = []
+    if GOOD_PLAYER not in players:
+        found.append(f"no good listener case (player {GOOD_PLAYER})")
+    if not players & set(POOR_PLAYERS):
+        found.append("no poor counselor case (player fixer, rusher or judge)")
+    return found
 
 
 def _none(found: Sequence[str]) -> tuple:

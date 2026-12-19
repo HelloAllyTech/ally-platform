@@ -1507,6 +1507,41 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'signed jwt login',
     ],
   },
+  {
+    id: 'shelf',
+    name: 'The shelf: ready-made parts and starter helpers for good bots',
+    whatItIs:
+      'A shelf of ready-made parts a builder adds to a good bot in one step: official parts ' +
+      '(lists, steps, rules, exact answers) taken from the use-case templates, with a clinician ' +
+      'sign-off for any that touch wellbeing, an account\'s own saved parts, and "Suggest to Ally" ' +
+      'for staff to promote one. Also holds the four starter helpers (fact-checker, translator, ' +
+      'tone polisher, summariser at chat end), which never run on a crisis reply or an exact ' +
+      "answer. A part added to a live bot waits for the next Publish. The Copilot's part designer " +
+      'drafts new parts in the same format.',
+    reuseWhen:
+      'A request wants to reuse a piece of one bot in another, share a ready-made list or rule ' +
+      'across bots or accounts, offer templates of bot parts, or add an optional step that checks, ' +
+      'translates, polishes or summarises replies. Add a shelf part or a helper rather than a new ' +
+      'per-feature copy mechanism.',
+    extendVia:
+      'A new kind of part: a kind in shelf/part-format.ts with its validator and installer. A new ' +
+      'helper: a definition in shelf/helpers/helper-definitions.ts plus its AI task registry row.',
+    modules: ['ally-be:src/shelf'],
+    docs: ['ally-be:DATA_SCHEMA.md'],
+    keywords: [
+      'shelf',
+      'ready-made part',
+      'reuse a part',
+      'part template',
+      'save this part',
+      'suggest to ally',
+      'helper',
+      'fact-checker',
+      'translator',
+      'tone polisher',
+      'summariser',
+    ],
+  },
 ];
 
 /**

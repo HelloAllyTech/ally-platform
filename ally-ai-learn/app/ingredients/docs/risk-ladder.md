@@ -12,14 +12,9 @@ The clinical team reviews a rung's wording; an engineer then marks it reviewed i
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-010-REV1 · 0.1.0 · unmeasured
-
-- **Tried:** First draft. The code refuses every rung until the clinical team has reviewed it.
-- **Because:** Named in the shared layer's design, so the first roleplay that needs it starts from it.
-- **Expected:** A roleplay uses it, once it has the review it waits for, if any.
-- **Result:** Not used by a roleplay yet.
-- **Learned:** Nothing yet.

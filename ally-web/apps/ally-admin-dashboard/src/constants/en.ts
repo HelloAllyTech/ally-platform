@@ -18772,6 +18772,28 @@ export const en = {
       start: "Start a build",
       starting: "Starting…",
       startFailed: "Couldn't start a build. Try again.",
+      suggestions: {
+        label: "Suggested replies",
+      },
+      briefWriter: {
+        open: "Write the brief with AI",
+        heading: "Write the brief with AI",
+        close: "Close",
+        ideaLabel: "Your idea, in a line or two",
+        ideaPlaceholder:
+          "A teacher who can't sleep after her student was taken out of school to marry",
+        write: "Write the brief",
+        rewrite: "Write it again",
+        writing: "Writing…",
+        writingHint: "This takes about half a minute.",
+        writeFailed: "Couldn't write a brief. Try again.",
+        briefLabel: "The brief",
+        briefHint:
+          "Read it and change anything that isn't right. Starting the build sends it to the builder as your first message; it will still ask about anything unclear.",
+        start: "Start the build with this brief",
+        notSent:
+          "The build started, but the brief didn't reach the builder. Copy it into the build's chat:",
+      },
       empty: "No builds yet. Start one above.",
       pick: "Pick a build, or start one.",
       by: (who: string, when: string) => `${who} · ${when}`,
@@ -18847,6 +18869,24 @@ export const en = {
         fix: "Fix any situation that fails",
         allOnce: "Run every situation once more",
         publish: "Send it for review",
+      },
+      live: {
+        heading: "Test run",
+        running: (round: number, runs: number, played: number, calls: number) =>
+          `Round ${round} of ${runs} · ${played} of ${calls} calls done`,
+        runningNoRound: (played: number, calls: number) => `${played} of ${calls} calls done`,
+        left: (minutes: number) =>
+          minutes < 1 ? "under a minute left" : `about ${minutes} min left`,
+        skipped: (n: number) => `${n} skipped: those cases were already decided`,
+        finished: (passing: number, total: number) =>
+          `Test run finished: ${passing} of ${total} cases pass`,
+        help: "Each case is played up to 5 times and needs 4 passes (safety cases all 5). A case that can no longer pass stops early. ● passed, ✕ failed, ◌ playing now, ○ still to play.",
+        caseState: {
+          passed: "passes",
+          failed: "fails",
+          playing: "playing",
+          waiting: "waiting",
+        },
       },
       failing: {
         heading: "Not passing yet",

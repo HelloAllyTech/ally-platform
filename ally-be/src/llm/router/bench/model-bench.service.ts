@@ -33,9 +33,12 @@ import {
   BENCH_POLL_MS,
   BENCH_SETS,
   BENCH_STALE_MS,
-  BenchCandidate,
+  BENCH_MAX_MODELS,
+  BenchCandidateId,
   BenchSet,
   benchJobs,
+  benchSpec,
+  MODEL_CANDIDATE,
   CALLS_PER_CASE,
   PAST_COST_HEADROOM,
   DEFAULT_COST_PER_CALL,
@@ -45,12 +48,19 @@ import { FAILED_CALL_SQL } from '../model-call-sql';
 import { OPENROUTER_AUTO } from '../openrouter-model';
 import { priceModelCall } from '../../util/call-price.util';
 import { safetyEntry } from '../recipe/safety-catalogue';
+import { isWisdomJob } from '../../wisdom/wisdom-rules';
+import { wisdomEnabled } from 'src/shelf/shelf-switch';
+import { ModelRouterConfigService } from '../model-router-config.service';
+import { toOpenRouterModel } from '../openrouter-model';
 
 /** What an admin asks the bench to run. */
 export interface BenchConfig {
   chatbotId: string;
   jobs: string[];
-  candidates: BenchCandidate[];
+  /** Routes; after validation also each per-model route (`model:<id>`). */
+  candidates: BenchCandidateId[];
+  /** MESH5: models to run one by one (become `model:<id>` routes). Wisdom on only. */
+  models?: string[];
   sets: BenchSet[];
   /** Crisis languages; default every language the suite has. */
   languages?: string[];
@@ -117,7 +127,7 @@ export interface BenchCandidateResult {
 }
 
 export interface BenchJobRow {
-  candidate: BenchCandidate;
+  candidate: BenchCandidateId;
   job: string;
   calls: number;
   failed: number;
@@ -187,6 +197,11 @@ export class ModelBenchService implements OnModuleInit {
       sets: [...BENCH_SETS],
       languages: this.languages(),
       lastChatbotId: last?.chatbotId ?? null,
+      // MESH5 decision 7: per-model routes, with model wisdom on.
+      models: wisdomEnabled()
+        ? await this.service(ModelRouterConfigService).allowlist()
+        : [],
+      maxModels: BENCH_MAX_MODELS,
     };
   }
 
@@ -308,13 +323,20 @@ export class ModelBenchService implements OnModuleInit {
       const results = (run.results as { candidates: object })
         .candidates as Record<string, BenchCandidateResult>;
       for (const candidate of config.candidates) {
-        const spec = BENCH_CANDIDATES[candidate];
+        const spec = benchSpec(candidate)!;
         const bench: BenchRoute = {
           runId: results[candidate].benchRunId,
           route: spec.route,
           privacy: spec.privacy,
           model: spec.model,
-          jobs: new Set(config.jobs),
+          // A per-model route never takes a crisis, safety or grader job.
+          jobs: new Set(
+            spec.perModel
+              ? config.jobs.filter((id) =>
+                  benchJobs().some((j) => j.id === id && isWisdomJob(j)),
+                )
+              : config.jobs,
+          ),
         };
         const result = results[candidate];
         result.from = new Date().toISOString();
@@ -493,7 +515,7 @@ export class ModelBenchService implements OnModuleInit {
     candidates: Record<string, BenchCandidateResult>,
   ): Promise<BenchJobRow[]> {
     const entries = Object.entries(candidates) as Array<
-      [BenchCandidate, BenchCandidateResult]
+      [BenchCandidateId, BenchCandidateResult]
     >;
     if (!entries.length) return [];
     const ids = [...new Set(entries.map(([, r]) => r.benchRunId))];
@@ -541,7 +563,7 @@ export class ModelBenchService implements OnModuleInit {
       const costUsd = Number(r.cost_micros ?? 0) / 1_000_000;
       const calls = Number(r.calls);
       return {
-        candidate: r.candidate as BenchCandidate,
+        candidate: r.candidate as BenchCandidateId,
         job: r.job,
         calls,
         failed: Number(r.failed),
@@ -581,7 +603,7 @@ export class ModelBenchService implements OnModuleInit {
       let setCost = 0;
       let setAll = 0;
       for (const candidate of config.candidates) {
-        const route = BENCH_CANDIDATES[candidate];
+        const route = benchSpec(candidate)!;
         // RO1 E: the same per-call price the call log will record (`priceModelCall`).
         const perCall = this.perCallUsd(set, usual, route.model ?? null);
         // M12-10: a routed call that fails runs its fallback (or, for a crisis check, the
@@ -772,14 +794,42 @@ export class ModelBenchService implements OnModuleInit {
     };
     const allowed = new Set(benchJobs().map((job) => job.id));
     const jobs = [...new Set(config.jobs ?? [])];
-    const candidates = [...new Set(config.candidates ?? [])];
+    const models = [
+      ...new Set((config.models ?? []).map((m) => toOpenRouterModel(m))),
+    ];
+    const candidates = [
+      ...new Set([
+        ...(config.candidates ?? []).filter(
+          (c) => !c.startsWith(MODEL_CANDIDATE),
+        ),
+        ...models.map((m) => `${MODEL_CANDIDATE}${m}` as BenchCandidateId),
+      ]),
+    ];
     const sets = [...new Set(config.sets ?? [])];
     if (!jobs.length) bad('Choose at least one job.');
     if (!candidates.length) bad('Choose at least one route.');
+    if (models.length) {
+      if (!wisdomEnabled()) bad('Per-model runs come with model wisdom.');
+      if (models.length > BENCH_MAX_MODELS)
+        bad(`Choose at most ${BENCH_MAX_MODELS} models.`);
+      const allowed = new Set(
+        await this.service(ModelRouterConfigService).allowlist(),
+      );
+      if (models.some((m) => !allowed.has(m)))
+        bad('One of those models isn’t on the model list.');
+      if (
+        !jobs.some((id) =>
+          benchJobs().some((j) => j.id === id && isWisdomJob(j)),
+        )
+      )
+        bad(
+          'A model run needs a job it can take: crisis and safety jobs keep their own model.',
+        );
+    }
     if (!sets.length) bad('Choose at least one set.');
     if (jobs.some((job) => !allowed.has(job)))
       bad('One of those jobs can’t be benched.');
-    if (candidates.some((c) => !BENCH_CANDIDATES[c])) bad('Unknown route.');
+    if (candidates.some((c) => !benchSpec(c))) bad('Unknown route.');
     if (sets.some((s) => !BENCH_SETS.includes(s))) bad('Unknown set.');
     const supported = new Set(this.languages());
     const languages = config.languages?.length
@@ -788,7 +838,7 @@ export class ModelBenchService implements OnModuleInit {
     if (languages?.some((l) => !supported.has(l)))
       bad('The crisis suite has no messages in one of those languages.');
     if (
-      candidates.some((c) => BENCH_CANDIDATES[c].route === 'openrouter') &&
+      candidates.some((c) => benchSpec(c)?.route === 'openrouter') &&
       (await this.keys.status()).source === 'none'
     ) {
       bad(
@@ -843,7 +893,7 @@ export class ModelBenchService implements OnModuleInit {
     id: string,
     done: number,
     total: number,
-    candidate: BenchCandidate,
+    candidate: BenchCandidateId,
     set: BenchSet,
     language: string | null,
   ) {

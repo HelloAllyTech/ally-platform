@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { PartsMenu } from "../ui/PartsMenu";
 
 vi.mock("@api", () => ({
+  // MESH5: the shelf is off here; its slot has its own test.
+  useGetPlatformSwitchesQuery: () => ({ data: { recipe: true, wallet: false, router: false } }),
+  useGetShelfQuery: () => ({ data: undefined }),
   useGetCopilotModelPartsQuery: () => ({
     data: {
       enabled: false,

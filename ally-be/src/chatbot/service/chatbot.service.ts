@@ -205,6 +205,11 @@ export interface ChatbotTestOverride {
    * change) asks each question as a new chat; the notice is the same in both and buried the answer.
    */
   withoutNotice?: boolean;
+  /**
+   * MESH5: rules from shelf parts waiting for Publish, read beside the live ones so Try it and the
+   * before/after test answer as the bot will after Publish. Nothing is saved.
+   */
+  previewRules?: import('../sentences/sentence.types').Sentence[];
 }
 
 export interface ChatbotTestResult {
@@ -1260,6 +1265,9 @@ export class ChatbotService {
         channel: PREVIEW_CHANNEL,
         documentIds: server?.documentIds ?? draft.documentIds,
         ...(server?.exactAnswers ? { exactAnswers: server.exactAnswers } : {}),
+        ...(server?.previewRules?.length
+          ? { previewRules: server.previewRules }
+          : {}),
         ...(server?.skipAgeCheck ? { ageCheckPassed: true } : {}),
         conversationId,
       },

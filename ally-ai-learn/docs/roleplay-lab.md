@@ -43,6 +43,7 @@ admin tab ──POST /v1/roleplay-lab/sessions──► ally-be ──records ru
 | Activity log protocol | `app/core/roleplay_lab/activity.py` |
 | Model calls with usage per agent | `app/core/roleplay_lab/models.py` |
 | STT/TTS/turn detection kit | `app/core/roleplay_lab/speech.py` |
+| Stage-direction guard, and ElevenLabs v3/v4 audio tags (`[sighs]`, at most `AUDIO_TAG_MAX_PER_REPLY` a reply, only on a voice whose TTS client supports them; other voices lose every bracket) | `app/core/roleplay_lab/stage_directions.py`, `app/core/roleplay_lab/audio_tags.py` |
 | Speech usage and reply latency | `app/core/roleplay_lab/usage.py` |
 | Prompt files (`{{name}}` placeholders, strict) | `app/core/roleplay_lab/text.py` |
 | Catalog for ally-be: `GET /api/v1/roleplay-lab/roleplays` (`x-api-key`), with each roleplay's focus skills, test results, `brief`, `portrait` (whether it has one) and default `voice` (`{name, provider}`) | `app/core/roleplay_lab/router.py`, `registry.catalog()` |
@@ -246,13 +247,15 @@ ones taught (the revision journal ingredient, ING-025: `app/ingredients/journal.
   that only goes up (`LAB-001-REV3`, `ING-005-REV2`), whether it shipped, worked, failed or was
   given up. Its entry says what was **Tried**, **Because** of which runs and numbers, what was
   **Expected** to move, the **Result** (`lab_compare_versions`, version before against version
-  after) and what was **Learned**. Its status is `shipped` (waiting for runs), `kept`, `mixed`,
+  after) and what was **Learned**; that prose is in the private wisdom store, and the repo keeps only the heading. Its status is `shipped` (waiting for runs), `kept`, `mixed`,
   `reverted`, `abandoned` (never shipped: `not shipped`) or `unmeasured`.
 - **Journals.** A roleplay's are its `JOURNAL.md`, beside its code, newest first; an
   ingredient's are the `## Journal` section at the end of its doc, shown on the Ingredients tab.
+  Both hold headings only (id, version, status); read the prose with `list_lab_revisions`.
   A revision that was reverted or abandoned is not tried again without a new reason.
-- **Lessons.** What a settled revision teaches becomes a lesson: in the `## Lessons` section of
-  the ingredient it concerns, or in the cookbook (ING-017) once two roleplays show it. A lesson
+- **Lessons.** What a settled revision teaches becomes a lesson, written to the store
+  (`record_lab_lesson`) and pointed to from the `## Lessons` section of the ingredient it concerns,
+  or from the cookbook (ING-017) once two roleplays show it. A lesson
   says what to **Do**, **Because**, **From** (the revisions and runs it came from) and **Seen
   in**; the cookbook's also name their **Ingredients**.
 

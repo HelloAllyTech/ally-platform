@@ -141,3 +141,67 @@ def test_case_titles_are_read_from_one_string_or_several():
         "LAB-017-T01": "Real warmth takes a little heat out",
         "LAB-017-T11": "A listener hears the anger, and the secret opens",
     }
+
+
+def test_a_try_is_a_re_run_after_a_change():
+    def run(*cases):
+        command = "python -m app.core.roleplay_lab.case_rounds LAB-017 " + " ".join(
+            f"--case {c}" for c in cases
+        )
+        return {
+            "type": "tool",
+            "tool": "bash",
+            "state": {"input": {"command": command}},
+        }
+
+    edit = {"type": "tool", "tool": "edit", "state": {"input": {"filePath": "mind.py"}}}
+    parts = [
+        run("T07", "T08"),  # the first run of them: no change yet
+        edit,
+        run("T07", "T08"),  # one try for each, in one run
+        run("T07"),  # unchanged, to pool runs: not a try
+        edit,
+        edit,
+        run("T07"),
+    ]
+    raw = build_activity.read([{"parts": parts}], 0)
+    assert raw["tries"] == {"T07": 2, "T08": 1}
+    assert raw["retests"] == {"T07": 4, "T08": 2}
+
+
+def test_a_run_that_lets_the_runner_choose_counts_its_situations():
+    """D10's builder re-ran with no --case 17 times (case_rounds then runs the
+    failing ones) and the loop-stop counted none of it."""
+
+    def run(*failing, done=True):
+        state = {
+            "input": {
+                "command": "poetry run python -m app.core.roleplay_lab."
+                "case_rounds LAB-020 --concurrent 20"
+            }
+        }
+        if done:
+            state["output"] = (
+                "\n".join(
+                    f"FAIL {c} 0/10 (needs 8) A listener reaches the debt"
+                    for c in failing
+                )
+                + "\nPASS LAB-020-T03 5/5 (needs 4) Told he is weak\n2 of 3 cases pass."
+            )
+        return {"type": "tool", "tool": "bash", "state": state}
+
+    edit = {"type": "tool", "tool": "edit", "state": {"input": {"filePath": "mind.py"}}}
+    parts = [
+        run("LAB-020-T09"),
+        edit,
+        run("LAB-020-T09", "LAB-020-T01"),
+        edit,
+        run("LAB-020-T09"),
+        edit,
+        run(done=False),  # still running: nothing printed yet
+    ]
+    raw = build_activity.read([{"parts": parts}], 0)
+    assert raw["tries"]["LAB-020-T09"] == 2 and raw["tries"]["LAB-020-T01"] == 1
+    assert raw["tries"]["LAB-020-T03"] == 2  # ran (and passed) both times
+    # What the Build tab says it is re-running stays what the agent named.
+    assert all(c["cases"] == [] for c in build_activity._calls([{"parts": parts}]))

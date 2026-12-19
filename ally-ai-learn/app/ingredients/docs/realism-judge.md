@@ -22,14 +22,9 @@ Until enough lines are compared, the store reports a judge as **uncalibrated**: 
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not.
 
 ### ING-031-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version: one call judges every character line of a call (or the call up to one line), with the staff rating reasons, at temperature 0; verdicts are stored per judge version and compared with staff ratings.
-- **Because:** Variants and the builder benchmark need a realism score without a person, and the test-case judge only says whether a whole reply sounds real, with no reason a staff member would recognise.
-- **Expected:** Once 30 staff-rated lines are compared, agreement with staff well above chance (kappa over 0.4) and most not-real lines caught.
-- **Result:** Unmeasured: waiting for staff ratings to calibrate it.
-- **Learned:** Nothing yet.

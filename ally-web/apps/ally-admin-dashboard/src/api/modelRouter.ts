@@ -109,11 +109,9 @@ export interface ModelRouterKeyTest {
 
 // ── The test bench ──────────────────────────────────────────────────────────
 
-export type BenchCandidate =
-  | "direct"
-  | "openrouter-strict"
-  | "openrouter-standard"
-  | "openrouter-auto";
+export type BenchRoute = "direct" | "openrouter-strict" | "openrouter-standard" | "openrouter-auto";
+/** MESH5: a per-model route is `model:<OpenRouter id>` (model wisdom on). */
+export type BenchCandidate = BenchRoute | `model:${string}`;
 export type BenchSet = "crisis" | "answers" | "builder";
 
 export interface BenchOptions {
@@ -125,10 +123,13 @@ export interface BenchOptions {
     crisis: boolean;
     safety: boolean;
   }>;
-  candidates: Array<{ id: BenchCandidate; needsKey: boolean; privacy: string }>;
+  candidates: Array<{ id: BenchRoute; needsKey: boolean; privacy: string }>;
   sets: BenchSet[];
   languages: string[];
   lastChatbotId: string | null;
+  /** MESH5: models a run can try one by one (empty while model wisdom is off). */
+  models?: string[];
+  maxModels?: number;
 }
 
 export interface BenchConfig {
@@ -137,6 +138,8 @@ export interface BenchConfig {
   candidates: BenchCandidate[];
   sets: BenchSet[];
   languages?: string[];
+  /** MESH5: models to run one by one, on the jobs chosen that aren't crisis or safety. */
+  models?: string[];
 }
 
 export interface BenchEstimate {

@@ -12,22 +12,11 @@ Give it the next free LAB code and list it in the registry (`app/core/roleplay_l
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-018-REV2 · 1.1.0 · shipped
 
-- **Tried:** The manifest needs a `brief`: one to three sentences on who is calling and why now, shown on the Lab's join screen and the call's overview, with no secrets and no focus skills. A package may also hold `portrait.webp` (512 by 512), served at `GET /api/v1/roleplay-lab/roleplays/{id}/portrait`; the catalog says whether it has one (`portrait`), its `brief` and its default `voice`.
-- **Because:** The Lab's call screen shows who is calling before the call starts, and the summary was written for staff choosing a roleplay, not for the counselor picking up the phone.
-- **Expected:** Every roleplay has a brief and a portrait on the call screen; no roleplay plays differently.
-- **Result:** Unmeasured: it changes what the Lab shows, not how a roleplay plays.
-- **Learned:** Nothing yet.
-
 ### ING-018-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version, built with the Lab.
-- **Because:** Every roleplay gets it from the Lab.
-- **Expected:** Roleplays run on it without code of their own for it.
-- **Result:** Unmeasured: shipped before runs carried signals.
-- **Learned:** Nothing yet.

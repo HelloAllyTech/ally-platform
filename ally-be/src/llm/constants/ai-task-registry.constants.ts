@@ -787,6 +787,40 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     configuredBy: 'MODEL in ally-ai-learn scripts/make_portrait.py',
   },
   {
+    id: 'roleplay-lab-brief-writer',
+    task: LlmTask.ROLEPLAY_LAB_BRIEF,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      "A trainer asks the Roleplay Lab's Build tab to write a brief from their idea",
+    detail:
+      'One call per click of "Write the brief", before a build starts; the trainer reads and edits ' +
+      "the brief, then it becomes the build's first message. Given the micro skills (ING-001) so the " +
+      'focus skills it names are real ones. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'roleplay_lab_brief_writer',
+  },
+  {
+    id: 'roleplay-lab-reply-suggestions',
+    task: LlmTask.ROLEPLAY_LAB_REPLY_SUGGESTIONS,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The Roleplay Lab's builder writes to the trainer and waits for their answer",
+    detail:
+      'At most one call per builder message: the Build tab asks for one-click replies when the builder ' +
+      'is waiting, and ally-be keeps them per message so re-reading the build costs nothing. Reads the ' +
+      'last few turns of the chat. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'roleplay_lab_reply_suggestions',
+  },
+  {
     id: 'roleplay-lab-stt',
     task: LlmTask.ROLEPLAY_LAB_STT,
     runtime: LlmRuntime.AI_LEARN,
@@ -5828,7 +5862,72 @@ const OUTPUT_SCREEN_TASKS: AiTaskEntry[] = [
   },
 ];
 
+/** MESH5 §2c: the starter helpers that run in ally-be. Each is its own router job and model. */
+const HELPER_TASKS: AiTaskEntry[] = [
+  {
+    id: 'helper-fact-check',
+    task: LlmTask.HELPER_FACT_CHECK,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A bot with the fact-checker added has an answer that passed the reply check and holds a number, link or email',
+    detail:
+      "The last step of ally-ai's reply check (agent_check), one call per such answer: the reply and the passages and list entries the run read. It corrects a number, fee, date, address, phone, email or link to the sources' value, or removes it. Code then refuses any value in neither the draft nor the sources. A refusal, a failure, or its 5 s budget (never past the run's own time) sends the checked reply as it was. Never on a decline, a clarifying question or small talk; ally-be never uses a run on a crisis turn. Only with MESH_HELPERS_ENABLED on and the helper on the bot.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      'KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER; per prompt: the Skills Store',
+    promptOverride: 'ally_ai_helper_fact_check',
+  },
+  {
+    id: 'helper-translate',
+    task: LlmTask.HELPER_TRANSLATE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      "A bot with the translator helper added has a model-written reply ready and the person writes in a language other than the reply's",
+    detail:
+      'One call per such reply, after the fact-checker and before the tone polisher and the output screen: the reply, the target language and the names to keep. Code then checks every number, link, email and name came through and nothing was added; a mismatch, a failure or its time budget passing keeps the reply as it was (logged). Never on a crisis turn, a hand-over or any fixed text. Only with MESH_HELPERS_ENABLED (and the shelf and recipe switches) on and the helper on the bot. HelperRunnerService.afterDraft.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'helper_translate',
+  },
+  {
+    id: 'helper-tone',
+    task: LlmTask.HELPER_TONE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A bot with the tone polisher added has a model-written reply ready',
+    detail:
+      "One call per model-written reply, last of the helpers and before the output screen: the reply, the bot's tone and the names to keep. The same code check as the translator; a mismatch, a failure or its time budget passing keeps the reply as it was. Never on a crisis turn, a hand-over or any fixed text. Only with MESH_HELPERS_ENABLED on and the helper on the bot. HelperRunnerService.afterDraft.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'helper_tone',
+  },
+  {
+    id: 'helper-summarise',
+    task: LlmTask.HELPER_SUMMARISE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A chat on a bot with the summariser added is handed to a person, or has had no message for 30 minutes',
+    detail:
+      "One call per chat end (hand-over, or 30 minutes after the last message, whichever comes first), outside the person's wait: the chat's text masked for staff (names, phones, emails and ids replaced). Writes a 3-5 line note, the asks and the open items to the conversation, shown only to the bot's staff in the Inbox. Only with MESH_HELPERS_ENABLED on and the helper on the bot. HelperSummaryService.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'helper_summarise',
+  },
+];
+
 export const AI_TASK_REGISTRY: AiTaskEntry[] = [
+  ...HELPER_TASKS,
   ...AI_LEARN_TASKS,
   ...ALLY_AI_TASKS,
   ...ALLY_BE_TASKS,

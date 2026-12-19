@@ -121,6 +121,13 @@ poetry run python -m app.core.roleplay_lab.wisdom.benchmark round <scores…> --
 Each prints its model cost. Their model calls are labelled `roleplay_lab_realism` (the realism
 judge), `roleplay_lab_practice` and `roleplay_lab_judge`, all with AI task registry rows.
 
+## Saving what a session learns
+
+Claude Code writes to the store as it works: the closing steps every Lab skill follows, the check for a
+**Lab write** key, the rule that lesson text lives only in the store (the repo gets the pointer heading),
+and the Stop hook that blocks finishing when a roleplay or ingredient changed with nothing recorded are in
+[`roleplay-lab-save-learnings.md`](roleplay-lab-save-learnings.md).
+
 ## Moving the journals' prose out of the repository
 
 In this order, so nothing is lost and nothing private lands in a file:
@@ -136,5 +143,8 @@ In this order, so nothing is lost and nothing private lands in a file:
    (the heading alone; a lesson's pointer is `### ING-005-L1`). The journal checks keep working on
    pointers: every change is still a recorded, versioned revision.
 
-What was already pushed stays in git history; the store is private from here on. Until the
-follow-up, record new revisions in both places.
+What was already pushed stays in git history; the store is private from here on. **Done:** the
+import ran (161 revisions and 8 lessons, checked field by field against the repo before anything was
+removed) and the repository's journals and lessons are now pointers. From here a new revision is a
+heading in the repo and a `record_lab_revision` in the store, and `test_the_repos_journals_export`
+fails if any prose comes back.

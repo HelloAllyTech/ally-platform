@@ -54,6 +54,7 @@ const ModelKey = lazy(() =>
 const ModelBench = lazy(() =>
   import("./panels/ModelBench").then(m => ({ default: m.ModelBenchPanel })),
 );
+const Wisdom = lazy(() => import("./panels/WisdomAdmin").then(m => ({ default: m.WisdomPanel })));
 const ModelEmergency = lazy(() =>
   import("./panels/ModelsRouting").then(m => ({ default: m.ModelEmergencyPanel })),
 );
@@ -74,6 +75,12 @@ const Library = lazy(() =>
   import("./panels/embedded").then(m => ({ default: m.KnowledgeLibraryView })),
 );
 const Templates = lazy(() => import("./panels/embedded").then(m => ({ default: m.TemplatesView })));
+const ShelfParts = lazy(() =>
+  import("./panels/ShelfAdmin").then(m => ({ default: m.ShelfPartsPanel })),
+);
+const ShelfSuggestions = lazy(() =>
+  import("./panels/ShelfAdmin").then(m => ({ default: m.ShelfSuggestionsPanel })),
+);
 const Channels = lazy(() => import("./panels/embedded").then(m => ({ default: m.ChannelsView })));
 const Support = lazy(() => import("./panels/embedded").then(m => ({ default: m.SupportPanel })));
 const Switches = lazy(() => import("./LaunchPanels").then(m => ({ default: m.SwitchesPanel })));
@@ -102,6 +109,10 @@ const S = COPY.sections;
  */
 export interface SectionSwitches {
   recipe: boolean;
+  /** MESH5: the shelf's staff views. */
+  shelf?: boolean;
+  /** MESH5 §2e: Models & routing → Proposals. */
+  wisdom?: boolean;
 }
 
 export const buildSections = (switches: SectionSwitches = { recipe: false }): AdminSection[] => [
@@ -144,6 +155,7 @@ export const buildSections = (switches: SectionSwitches = { recipe: false }): Ad
       { id: "list", ...S.models.views.list, Panel: ModelList },
       { id: "key", ...S.models.views.key, Panel: ModelKey },
       { id: "bench", ...S.models.views.bench, Panel: ModelBench },
+      ...(switches.wisdom ? [{ id: "proposals", ...S.models.views.proposals, Panel: Wisdom }] : []),
       ...(switches.recipe
         ? [
             { id: "safety-models", ...S.models.views.safetyModels, Panel: SafetyModels },
@@ -176,6 +188,16 @@ export const buildSections = (switches: SectionSwitches = { recipe: false }): Ad
       { id: "replies", ...S.content.views.replies, Panel: QuickReplies },
       { id: "library", ...S.content.views.library, Panel: Library },
       { id: "templates", ...S.content.views.templates, Panel: Templates },
+      ...(switches.shelf
+        ? [
+            { id: "shelf", ...S.content.views.shelf, Panel: ShelfParts },
+            {
+              id: "shelf-suggestions",
+              ...S.content.views.shelfSuggestions,
+              Panel: ShelfSuggestions,
+            },
+          ]
+        : []),
       { id: "channels", ...S.content.views.channels, Panel: Channels },
     ],
   },

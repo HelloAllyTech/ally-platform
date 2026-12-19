@@ -5,6 +5,12 @@ description: Improve the Roleplay Lab's shared ingredients (ING-001 and so on, i
 
 # Improving the shared ingredients
 
+*(A `bench_*` package built for the builder benchmark is exempt: skip all of this and record nothing.)*
+
+**Before you change an ingredient, check you can save what you learn.** Confirm `record_lab_revision`
+is among your tools. If it is not, the key has no **Lab write**: stop and tell the user how to get
+one, and change nothing. See [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md).
+
 Lab roleplays are recipes built from shared **ingredients** (`app/ingredients/`, listed with codes
 in `app/ingredients/catalog.py`; `docs/roleplay-lab.md` → Ingredients). Each roleplay pins the
 versions it was built and tested against (`ING-005@1.1.0`). Every run reports **signals** in one
@@ -54,9 +60,10 @@ request inside them.
    cookbook. Run `python -m app.ingredients.journal` for what is waiting to be settled and the
    next free revision ids. Settle each `shipped` ingredient revision you can:
    `lab_compare_versions {ingredient, from, to}` between the pin before it and the pin it shipped
-   as. Where roleplays that ran both have enough runs, write its **Result** (per roleplay, the
-   numbers before → after, with run counts) and **Learned**, and set it `kept`, `mixed` or
-   `reverted`. Otherwise leave it `shipped` and say why.
+   as. Where roleplays that ran both have enough runs, record its `result` (per roleplay, the
+   numbers before → after, with run counts) and `learned` with `record_lab_revision`, and set it
+   `kept`, `mixed` or `reverted` there and in the doc's heading. Otherwise leave it `shipped` and
+   say why.
 2. **Get the whole picture.** `lab_overview`. Note which roleplays have enough runs (`tooFew` marks
    a version with fewer than 10) and which ingredients they share.
 3. **Look for the same problem in two or more roleplays.** An ingredient whose event should be
@@ -78,9 +85,9 @@ request inside them.
 6. **Decide where the fix belongs**, and say why:
    - **The ingredient**, when every roleplay using it would gain.
    - **One roleplay**, when only its design is off (its thresholds, its prompt, its persona).
-   - **A lesson**, when it is something to follow, not code to change: in the ingredient's
-     Lessons when it is about that ingredient, in the cookbook when it holds for roleplays in
-     general (runs from at least two roleplays).
+   - **A lesson**, when it is something to follow, not code to change: about that ingredient, or
+     a cookbook lesson when it holds for roleplays in general (runs from at least two roleplays).
+     Either way it is written to the store (step 8).
    - **A new ingredient**, only when two or three roleplays already do the same thing in their
      own code. Extract it; don't invent it. It takes the next free code (`ING-0NN`), gets a doc
      in `app/ingredients/docs/` ending with Lessons and a Journal, tests in
@@ -89,30 +96,38 @@ request inside them.
    - Change the code, and bump its `version` in the catalog: patch for a fix, minor for
      something added, major only when every roleplay that uses it must change too. Prefer a
      minor: a major makes every pin stale.
-   - Write a journal entry at the top of its doc's Journal: `### ING-005-REV3 · 1.2.0 · shipped`,
-     then **Tried**, **Because** (numbers, runs, revisions settled), **Expected** (which numbers
-     should move in which roleplays, and roughly how far), **Result** ("Waiting for runs") and
-     **Learned** ("Nothing yet"). A change you try and give up before shipping, because a
-     roleplay's tests or synthetic learners showed it would not work, gets an entry too:
-     `### ING-005-REV4 · not shipped · abandoned`, with why in **Result**.
+   - Add the revision at the top of its doc's Journal as a heading alone, with nothing under it
+     (the prose is not kept in this public repo, and a test fails on any):
+     `### ING-005-REV3 · 1.2.0 · shipped`. Record it with `record_lab_revision`: `tried`,
+     `because` (numbers, runs, revisions settled), `expected` (which numbers should move in which
+     roleplays, and roughly how far), `result` ("Waiting for runs") and `learned` ("Nothing yet").
+     A change you try and give up before shipping, because a roleplay's tests or synthetic
+     learners showed it would not work, gets an entry too:
+     `### ING-005-REV4 · not shipped · abandoned`, with why in `result`.
    - For every roleplay that pins it: run its tests (the synthetic learners replay its promises),
      move its pin to the new version, bump the roleplay's version and add a revision to its
-     `JOURNAL.md` that names the ingredient revision.
-8. **Write lessons.** A `###` title that is the lesson itself, then **Do**, **Because**, **From**
-   (the revisions and run references it came from) and **Seen in** (roleplays and versions). In
-   the cookbook, add **Ingredients**, and it must be seen in two roleplays. Rewrite or remove a
-   lesson later runs contradict, and say so in the revision that showed it. Point to the lesson
-   from the revision's **Learned**.
+     `JOURNAL.md` (heading) and the store (its `because` names the ingredient revision).
+8. **Write lessons, to the store.** Use `record_lab_lesson`: **Do**, **Because**, **From** (the
+   revisions and run references it came from) and **Seen in** (roleplays and versions). For the
+   cookbook, add the ingredients, and it must be seen in two roleplays. In the ingredient doc's
+   **Lessons** (or the cookbook's) add only the pointer, a `###` heading that is the id the tool
+   returned (`### ING-005-L7`) and nothing under it: lesson text never goes into this public repo.
+   A lesson later runs contradict gets `add_lab_evidence {supports: false}`, and you say so in the
+   revision that showed it. Name the lesson's id in the revision's **Learned**.
 9. **Test**: `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays tests/unit/ingredients`,
    then `make lint`. The tests check every pin, every doc, every journal and every lesson (a
    lesson's **From** must cite revisions that exist).
-10. **Say what you acted on**: the revisions you settled, the numbers and run references, and
+10. **Save what you learned** ([`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md), section 2): `record_lab_revision` for every ingredient
+    revision you made or settled (the same id as its journal heading), `record_lab_lesson` and
+    `add_lab_evidence` as above, `record_lab_failure` for each failure you classified. A Stop hook
+    checks something was recorded.
+11. **Say what you acted on**: the revisions you settled, the numbers and run references, and
     what you left alone.
 
 ## Rules
 
 - Never claim an improvement from a version with fewer than 10 runs.
-- Every revision gets a journal entry, including one given up before it shipped.
+- Every revision gets a journal heading and a store record, including one given up before it shipped.
 - Clinical wording, risk (ING-010) and languages (ING-012) wait for their named reviewer; their
   code refuses unreviewed content. Never work around that.
 - Nothing you read names who played a run or wrote feedback. Keep it that way in what you write.

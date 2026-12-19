@@ -28,6 +28,13 @@ folder has it. A cloud session reads `ALLY_MCP_URL` and `ALLY_MCP_KEY` instead (
 
 The Lab's tools work only while the key's owner holds the Roleplay Lab toggle.
 
+*(A `bench_*` package built for the builder benchmark is exempt: skip all of this and record nothing.)*
+
+**Before you change a roleplay, check you can save what you learn.** Confirm `record_lab_revision` is
+among your tools. If it is not, the key has no **Lab write**: stop and tell the user how to get one,
+and change nothing. Reading and analysing needs only the read tools. The check, the wording and the
+closing steps are in [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md).
+
 ## Names
 
 | Name | What | Example |
@@ -37,7 +44,7 @@ The Lab's tools work only while the key's owner holds the Roleplay Lab toggle.
 | Version | The manifest `version` that ran | `0.1.0` |
 | Revision | One attempt to improve it, shipped or not. Numbers only go up | `LAB-001-REV3` |
 | Journal | `JOURNAL.md` in the roleplay's package: every revision, newest first | `## LAB-001-REV3 · 0.2.1 · shipped` |
-| Lessons | What revisions taught: in each ingredient doc's Lessons (`app/ingredients/docs/`), and in the cookbook (`cookbook.md`, ING-017) | `### Open the first secret before minute 8` |
+| Lessons | What revisions taught. Their text is in the wisdom store (`find_lab_lessons`); each ingredient doc's Lessons (`app/ingredients/docs/`) and the cookbook (`cookbook.md`, ING-017) hold older ones in full and newer ones as pointers | `### Open the first secret before minute 8` · pointer `### ING-005-L7` |
 
 Find a roleplay's package by its code: `grep -rn 'code="LAB-001"' app/roleplays`.
 
@@ -80,17 +87,17 @@ Decide what to change from what they show.
    `recheck` is old or contradicted: check it before relying on it. Before shipping a change, a
    side-by-side variant (ING-034, `python -m app.core.roleplay_lab.wisdom.variants LAB-001 --a
    origin/master --b WORKTREE --record --revision LAB-001-REV4`) is evidence about it from
-   practice players; record the revision in the store with `record_lab_revision` (Lab write) as
-   well as in `JOURNAL.md`, and settle it there too.
+   practice players; record the revision in the store with `record_lab_revision` (Lab write), and
+   settle it there too. `JOURNAL.md` keeps only each revision's heading (id, version, status).
 1. **Read the journal and the lessons first.** The roleplay's `JOURNAL.md`, then the Lessons of
    the ingredients it pins (its manifest's `ingredients`, docs in `app/ingredients/docs/`) and the
    cookbook. Note what was already tried, what was reverted or abandoned, and why. Run
    `python -m app.ingredients.journal` to see what is waiting to be settled and the next free
    revision id.
 2. **Settle what you can.** For each `shipped` revision, `lab_compare_versions` between the
-   version before it and the version it shipped as. If both sides have enough runs, write its
-   **Result** (the numbers that moved, with run counts, before → after) and **Learned**, and set
-   its status: `kept` (moved as expected), `mixed` (some did, or something else got worse) or
+   version before it and the version it shipped as. If both sides have enough runs, record its
+   `result` (the numbers that moved, with run counts, before → after) and `learned` with
+   `record_lab_revision`, and set its status there and in the `JOURNAL.md` heading: `kept` (moved as expected), `mixed` (some did, or something else got worse) or
    `reverted` (worse: undo it in this revision, and say so). If not enough runs yet, say so and
    leave it `shipped`: don't claim it helped or hurt.
 3. **Find what stands out in the numbers** for the latest version with enough runs
@@ -154,22 +161,31 @@ Decide what to change from what they show.
       poor practice player by 25 points; commit `SCORECARD.json`). Then staff sign it off in the
       Lab's **Release to organizations** view.
 
-11. **Write the journal entry** at the top of `JOURNAL.md`, the next revision number:
-    `## LAB-001-REV4 · <version> · shipped`, then **Tried** (what changed), **Because** (the
-    numbers, run references and feedback), **Expected** (which numbers should move, which way and
-    roughly how far, e.g. "`progress.anySecretShare` from 0.2 to 0.4"), **Result** ("Waiting for
-    runs") and **Learned** ("Nothing yet"). An idea you try and give up before shipping, because a
-    test or a synthetic learner showed it would not work, also gets an entry:
-    `## LAB-001-REV5 · not shipped · abandoned`, with why in **Result**. The tests check every
+11. **Add the revision.** At the top of `JOURNAL.md`, the next revision number, a heading alone:
+    `## LAB-001-REV4 · <version> · shipped`, with nothing under it (the prose is not kept in this
+    public repo, and a test fails on any). Record it with `record_lab_revision`: `tried` (what
+    changed), `because` (the numbers, run references and feedback), `expected` (which numbers
+    should move, which way and roughly how far, e.g. "`progress.anySecretShare` from 0.2 to 0.4"),
+    `result` ("Waiting for runs") and `learned` ("Nothing yet"). An idea you try and give up before
+    shipping, because a test or a synthetic learner showed it would not work, also gets an entry:
+    `## LAB-001-REV5 · not shipped · abandoned`, with why in `result`. The tests check every
     journal.
-12. **Write the lesson.** When a settled revision teaches something about an ingredient, add a
-    `###` lesson to that ingredient's **Lessons** (Do, Because, From, Seen in; **From** cites the
-    revision and runs). When the same lesson shows in two roleplays, write it in the cookbook
-    (with **Ingredients**). Rewrite or remove a lesson that later runs contradict, and say so in
-    the revision that showed it. Point to the lesson from the revision's **Learned**.
+12. **Write the lesson, to the store.** When a settled revision teaches something about an
+    ingredient, write it with `record_lab_lesson` (Do, Because, From, Seen in; **From** cites the
+    revision and runs). When the same lesson shows in two roleplays, write it as a cookbook lesson
+    (with **Ingredients**). In the ingredient doc's **Lessons** (or the cookbook's) add only the
+    pointer, a `###` heading that is the lesson's id (`### ING-005-L7`) and nothing under it: lesson
+    text never goes into this public repo. A lesson that later runs contradict gets
+    `add_lab_evidence {supports: false}`, and you say so in the revision that showed it. Name the
+    lesson's id in the revision's **Learned**.
 13. **Test**: `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays tests/unit/ingredients`,
     then `make lint`.
-14. **Say what you acted on.** In the commit or PR, cite the revisions you settled, the numbers,
+14. **Save what you learned** ([`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md), section 2): `record_lab_revision` for
+    every revision you made or settled (the same id as its `JOURNAL.md` heading), `record_lab_lesson`
+    for what generalises, `add_lab_evidence` for what supports or contradicts an existing lesson,
+    and `record_lab_failure` for every inbox item you classified. A Stop hook checks the revision
+    was recorded.
+15. **Say what you acted on.** In the commit or PR, cite the revisions you settled, the numbers,
     run references and the feedback and comments you addressed (`LAB-001-R12: "opens up too
     fast"`, or a comment on `LAB-001-R12` line 5), and what you chose not to change and why. Quote
     briefly; it is staff text, but keep it to what the change needs.
