@@ -13,6 +13,13 @@ import { ManualProposal } from './entity/manual-proposal.entity';
 import { ManualRevision } from './entity/manual-revision.entity';
 import { ManualRun } from './entity/manual-run.entity';
 import { ManualSettings } from './entity/manual-settings.entity';
+import { ManualSyncEvent } from './entity/manual-sync-event.entity';
+import { ManualSyncState } from './entity/manual-sync-state.entity';
+import { ManualSyncAdminController } from './controller/manual-sync-admin.controller';
+import { ManualSyncController } from './controller/manual-sync.controller';
+import { ManualSyncGithubService } from './service/manual-sync-github.service';
+import { ManualSyncQueueService } from './service/manual-sync-queue.service';
+import { ManualSyncReconcileService } from './service/manual-sync-reconcile.service';
 import { ManualBudgetService } from './service/manual-budget.service';
 import { ManualChangesService } from './service/manual-changes.service';
 import { ManualGraphService } from './service/manual-graph.service';
@@ -43,6 +50,8 @@ import { ManualStateService } from './service/manual-state.service';
       ManualSettings,
       ManualRun,
       ManualConversation,
+      ManualSyncEvent,
+      ManualSyncState,
     ]),
     // RoadmapDraftService + RoadmapItemReadService, for the chat half.
     ProductRoadmapModule,
@@ -52,7 +61,12 @@ import { ManualStateService } from './service/manual-state.service';
     // the chat half can record usage through the same import).
     LlmUsageModule,
   ],
-  controllers: [ManualController, ManualAdminController],
+  controllers: [
+    ManualController,
+    ManualAdminController,
+    ManualSyncController,
+    ManualSyncAdminController,
+  ],
   providers: [
     ManualMcpToolsService,
     ManualScrubService,
@@ -65,6 +79,9 @@ import { ManualStateService } from './service/manual-state.service';
     ManualProposalService,
     ManualStateService,
     ManualImportService,
+    ManualSyncQueueService,
+    ManualSyncGithubService,
+    ManualSyncReconcileService,
   ],
   exports: [
     ManualMcpToolsService,
@@ -79,6 +96,7 @@ import { ManualStateService } from './service/manual-state.service';
     ManualStateService,
     ManualImportService,
     ManualProposalService,
+    ManualSyncQueueService,
   ],
 })
 export class ProductManualModule {}

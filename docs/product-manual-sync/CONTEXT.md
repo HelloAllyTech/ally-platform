@@ -53,7 +53,7 @@ release" badge); about $100/month.
 
 | Chunk | What | Status |
 |---|---|---|
-| S1 | Ingest endpoint, `manual_sync_events` queue, watermark, nightly reconcile. No agent. | in progress |
+| S1 | Ingest endpoint, `manual_sync_events` queue, watermark, nightly reconcile. No agent. | built, awaiting review |
 | S2 | `code_anchors`, impact mapping, Freshness panel (observe only) | |
 | S3 | Triage + diff-grounded editor in shadow mode | |
 | S4 | Auto-apply, alerts, budget split | |

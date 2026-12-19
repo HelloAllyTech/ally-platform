@@ -1,0 +1,63 @@
+import { Injectable } from '@nestjs/common';
+import axios from 'axios';
+import { AppConfigService } from 'src/config/config.service';
+import { MANUAL_SYNC_COMPARE_MAX_COMMITS } from '../constants/manual-sync.constants';
+
+export interface MasterCompare {
+  /** Commits after `base` up to `head`, oldest first (at most one page). */
+  shas: string[];
+  /** True when GitHub had more than one page: run the reconcile again to continue. */
+  truncated: boolean;
+}
+
+/** Read-only GitHub calls the sync needs. Throws on failure: a reconcile that cannot read GitHub must not advance. */
+@Injectable()
+export class ManualSyncGithubService {
+  constructor(private readonly config: AppConfigService) {}
+
+  get repoName(): string {
+    return this.config.githubMonorepo;
+  }
+
+  private get repoPath(): string {
+    return `${this.config.githubOrg}/${this.config.githubMonorepo}`;
+  }
+
+  private get headers(): Record<string, string> {
+    return {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${this.config.githubToken}`,
+      'X-GitHub-Api-Version': '2022-11-28',
+    };
+  }
+
+  get configured(): boolean {
+    return Boolean(this.config.githubToken);
+  }
+
+  async masterHead(): Promise<string> {
+    const { data } = await axios.get(
+      `https://api.github.com/repos/${this.repoPath}/commits/master`,
+      { headers: this.headers, timeout: 15_000 },
+    );
+    if (typeof data?.sha !== 'string')
+      throw new Error('master head unreadable');
+    return data.sha;
+  }
+
+  async compare(base: string, head: string): Promise<MasterCompare> {
+    const { data } = await axios.get(
+      `https://api.github.com/repos/${this.repoPath}/compare/${base}...${head}`,
+      {
+        headers: this.headers,
+        params: { per_page: MANUAL_SYNC_COMPARE_MAX_COMMITS, page: 1 },
+        timeout: 20_000,
+      },
+    );
+    const shas: string[] = (data?.commits ?? [])
+      .map((c: { sha?: string }) => c.sha)
+      .filter((s: unknown): s is string => typeof s === 'string');
+    const total = Number(data?.total_commits ?? shas.length);
+    return { shas, truncated: total > shas.length };
+  }
+}

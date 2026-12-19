@@ -43,6 +43,14 @@ export class AppConfigService {
     return this.configService.get<string>('GITHUB_TOKEN', '');
   }
 
+  /**
+   * Shared secret CI signs merge notifications with (`POST /v1/product-manual/sync/notify`, HMAC-SHA256
+   * of the body). Empty means every notification is refused; the nightly reconcile still catches merges.
+   */
+  get manualSyncSecret(): string {
+    return this.configService.get<string>('MANUAL_SYNC_SECRET', '');
+  }
+
   get githubOrg(): string {
     return this.configService.get<string>('GITHUB_ORG', 'HelloAllyTech');
   }
