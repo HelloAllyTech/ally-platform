@@ -91,8 +91,8 @@ Each wave: swap screens to library components, delete the replaced old component
 - **Scope creep**: no new features during migration; the library adds only what the component map lists.
 - **Long-running branches**: waves are small and merged to `master` behind the toggle, never held.
 
-## Decisions I need from you
-1. Who are the design-system owners for CODEOWNERS (a person or a team)?
-2. Where should this go in git: stay on the current branch and PR #672, or a new branch and PR? (Pushing to a new branch needs your permission.)
-3. May I enable branch protection on `master`, or should an admin do it?
-4. Who signs off each wave's before and after screenshots?
+## Decisions made
+1. Owners in CODEOWNERS: the existing dev team (`@HelloAllyTech/helloallydevs`). It already approves docs, so any one developer can approve a design-system change; a smaller team is a one-line change later.
+2. Git: the design work lives on its own branch and PR, separate from the small Hub font fix.
+3. Branch protection on `master`: applied by an admin from `BRANCH-PROTECTION-NOTE.md` (requires a pull request, code-owner review, the web checks, and no admin bypass).
+4. Wave sign-off: the product owner approves every wave's before and after screenshots, and the owner-only `DESIGN_SYSTEM_V2` toggle stays on until they promote it.
