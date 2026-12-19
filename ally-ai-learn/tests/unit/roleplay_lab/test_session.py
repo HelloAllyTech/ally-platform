@@ -6,6 +6,7 @@ import types
 from typing import Any, Callable, Dict, List
 
 import pytest
+from langchain_core.messages import SystemMessage
 
 from app.core.llm_usage.tasks import LLMTask
 from app.core.roleplay_lab import session as session_mod
@@ -609,3 +610,38 @@ async def test_the_session_listens_for_controls_from_the_tab():
     assert labs[0].paused is True
     labs[0].finish("done")
     await asyncio.wait_for(task, 1)
+
+
+class TagActor:
+    """What start_voice needs of an agent for audio tags."""
+
+    def messages(self, chat_ctx):
+        return [SystemMessage(content="You are Meera.")]
+
+    async def llm_node(self, chat_ctx, tools, model_settings):
+        yield "[sighs] Okay."
+
+
+async def test_a_tag_capable_voice_gets_the_guidance_and_keeps_its_tags(monkeypatch):
+    _patch_voice(
+        monkeypatch,
+        lambda voice: types.SimpleNamespace(
+            tts_instance="tts", supports_text_enhancement=lambda: True
+        ),
+    )
+    lab = LabSession(FakeCtx(), _roleplay(lambda lab: None)(), DISPATCH)
+    agent = TagActor()
+    await lab.start_voice(agent, VoiceSpec(gender="male"))
+    assert "[sighs]" in agent.messages(None)[0].content
+    assert [p async for p in agent.llm_node(None, [], None)] == ["[sighs] Okay."]
+
+
+async def test_any_other_voice_gets_no_guidance_and_loses_brackets(monkeypatch):
+    _patch_voice(monkeypatch)
+    lab = LabSession(FakeCtx(), _roleplay(lambda lab: None)(), DISPATCH)
+    agent = TagActor()
+    await lab.start_voice(agent, VoiceSpec(gender="male"))
+    assert agent.messages(None)[0].content == "You are Meera."
+    assert "".join([p async for p in agent.llm_node(None, [], None)]).strip() == (
+        "Okay."
+    )
