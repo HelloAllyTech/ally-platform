@@ -78,6 +78,13 @@ behaviour is unchanged and existing tests untouched.
 - **Email and reminders:** generic cards are included from slice 1, owner only while the Hub is Dark.
 - **Branching:** this session's `claude/` branch and a draft PR, not master.
 
+## Strategy Agent slice (owner, 2026-12-19)
+Owner answers: recommendation optional for every agent; cards for all seven Strategy formats; **one surface**: every Strategy question is answered in Decisions and nowhere else.
+- **Rule changes:** a card's recommendation is optional (with one, it needs its reason). A consequence per option is optional too, because Strategy's options often carry none; a source link is still required. A card has a `format` (pick_one, yes_no, this_vs_that, pick_several, rank, scale, allocate) and an optional "Not sure" answer.
+- **Bridge:** the Strategy owner's live questions are mirrored as cards (`source: strategy`, `externalRef` = the question id) whenever Decisions is read; a card whose question is no longer live is withdrawn. Answering a card calls `StrategyFeedService.answer` and requests the same fast and deep runs the old endpoint did. Strategy's own page stops answering for people who hold `PRODUCT_HUB` (as the Hub already replaces other Roadmap surfaces for holders); without the toggle nothing changes.
+- **Known cost:** Strategy's separate "Skip" (a topic cool-down) has no card equivalent; Later only moves the card back. A Strategy owner without `PRODUCT_HUB` gets no cards, so they keep the Strategy page.
+- Existing kinds follow in the next slice.
+
 ## Risks
 - Six answer paths to map without changing behaviour: adapters must be tested one by one.
 - Agents v2 approvals are not built in ally-be; only the endpoint ships now.

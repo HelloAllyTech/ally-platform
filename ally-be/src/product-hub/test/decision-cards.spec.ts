@@ -4,12 +4,10 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { MemoryCards } from './decision-cards.fake';
 import { DecisionCardsService } from '../decision-cards/decision-cards.service';
-import type {
-  DecisionCardRow,
-  DecisionCardStorePort,
-} from '../decision-cards/decision-cards.store';
 import {
+  answerProblem,
   cardProblem,
   visibleQueue,
   type NewDecisionCard,
@@ -36,115 +34,6 @@ const card = (over: Partial<NewDecisionCard> = {}): NewDecisionCard => ({
   ...over,
 });
 
-class MemoryCards implements DecisionCardStorePort {
-  rows: DecisionCardRow[] = [];
-  private clock = 0;
-  private tick() {
-    return new Date(Date.UTC(2026, 11, 1) + ++this.clock * 1000);
-  }
-  async insert(c: NewDecisionCard) {
-    const hit = this.rows.find(
-      (r) => r.source === c.source && r.externalRef === c.externalRef,
-    );
-    if (hit) return { row: hit, created: false };
-    const row: DecisionCardRow = {
-      id: `c${this.rows.length + 1}`,
-      source: c.source,
-      externalRef: c.externalRef,
-      recipientUserId: c.recipientUserId,
-      title: c.title,
-      context: c.context ?? '',
-      options: c.options,
-      recommendedKey: c.options.find((o) => o.recommended)!.key,
-      recommendedReason: c.recommendedReason,
-      sources: c.sources,
-      allowFreeText: c.allowFreeText ?? false,
-      priority: c.priority ?? 'normal',
-      status: 'open',
-      answer: null,
-      answeredBy: null,
-      answeredAt: null,
-      skippedAt: null,
-      resumedAt: null,
-      resumeError: null,
-      history: [],
-      createdAt: this.tick(),
-    };
-    this.rows.push(row);
-    return { row, created: true };
-  }
-  async one(id: string) {
-    return this.rows.find((r) => r.id === id) ?? null;
-  }
-  async open(userId: number) {
-    return this.rows.filter(
-      (r) => r.recipientUserId === userId && r.status === 'open',
-    );
-  }
-  async answered(userId: number, limit: number) {
-    return this.rows
-      .filter((r) => r.recipientUserId === userId && r.status === 'answered')
-      .slice(0, limit);
-  }
-  async answer(id: string, userId: number, a: DecisionCardRow['answer']) {
-    const r = this.rows.find(
-      (x) => x.id === id && x.recipientUserId === userId && x.status === 'open',
-    );
-    if (!r) return false;
-    Object.assign(r, {
-      status: 'answered',
-      answer: a,
-      answeredBy: userId,
-      answeredAt: this.tick(),
-    });
-    return true;
-  }
-  async skip(id: string, userId: number) {
-    const r = this.rows.find(
-      (x) => x.id === id && x.recipientUserId === userId && x.status === 'open',
-    );
-    if (!r) return false;
-    r.skippedAt = this.tick();
-    return true;
-  }
-  async reopen(id: string, userId: number) {
-    const r = this.rows.find(
-      (x) =>
-        x.id === id && x.recipientUserId === userId && x.status === 'answered',
-    );
-    if (!r) return false;
-    r.history.push({
-      answer: r.answer!,
-      answeredBy: r.answeredBy,
-      at: String(r.answeredAt),
-    });
-    Object.assign(r, {
-      status: 'open',
-      answer: null,
-      answeredBy: null,
-      answeredAt: null,
-      skippedAt: null,
-    });
-    return true;
-  }
-  async withdraw(source: string, externalRef: string) {
-    const r = this.rows.find(
-      (x) =>
-        x.source === source &&
-        x.externalRef === externalRef &&
-        x.status === 'open',
-    );
-    if (!r) return false;
-    r.status = 'withdrawn';
-    return true;
-  }
-  async markResumed(id: string, error: string | null) {
-    const r = this.rows.find((x) => x.id === id)!;
-    r.resumedAt = error ? null : new Date();
-    r.resumeError = error;
-  }
-}
-
 const make = (hub: number[] = [ME]) => {
   const store = new MemoryCards();
   const toggles = { hasToggle: async (id: number) => hub.includes(id) };
@@ -155,39 +44,47 @@ const make = (hub: number[] = [ME]) => {
 describe('decision card rules', () => {
   it('accepts a complete card', () => expect(cardProblem(card())).toBeNull());
 
+  it('accepts a card with no recommendation (Strategy never argues for an option)', () => {
+    const none = card({
+      recommendedReason: undefined,
+      options: [
+        { key: 'a', label: 'A' },
+        { key: 'b', label: 'B' },
+      ],
+    });
+    expect(cardProblem(none)).toBeNull();
+  });
+
   it.each([
-    [
-      'no recommended option',
-      {
-        options: [
-          { key: 'a', label: 'A', consequence: 'Does a.' },
-          { key: 'b', label: 'B', consequence: 'Does b.' },
-        ],
-      },
-    ],
     [
       'two recommended options',
       {
         options: [
-          { key: 'a', label: 'A', consequence: 'Does a.', recommended: true },
-          { key: 'b', label: 'B', consequence: 'Does b.', recommended: true },
+          { key: 'a', label: 'A', recommended: true },
+          { key: 'b', label: 'B', recommended: true },
         ],
       },
     ],
+    ['a recommendation with no reason', { recommendedReason: ' ' }],
     [
-      'a missing consequence',
+      'a reason with no recommendation',
       {
         options: [
-          { key: 'a', label: 'A', consequence: '', recommended: true },
-          { key: 'b', label: 'B', consequence: 'Does b.' },
+          { key: 'a', label: 'A' },
+          { key: 'b', label: 'B' },
         ],
       },
     ],
     [
       'one option only',
+      { options: [{ key: 'a', label: 'A', recommended: true }] },
+    ],
+    [
+      'a repeated option key',
       {
         options: [
-          { key: 'a', label: 'A', consequence: 'Does a.', recommended: true },
+          { key: 'a', label: 'A', recommended: true },
+          { key: 'a', label: 'B' },
         ],
       },
     ],
@@ -196,11 +93,109 @@ describe('decision card rules', () => {
       'an unsafe link',
       { sources: [{ label: 'x', url: 'javascript:alert(1)' }] },
     ],
-    ['no reason', { recommendedReason: ' ' }],
     ['a short title', { title: 'ab' }],
+    ['an unknown format', { format: 'poll' }],
+    ['a scale with options', { format: 'scale' }],
+    ['a recommendation on a rank card', { format: 'rank' }],
   ])('refuses %s', (_n, over) =>
-    expect(cardProblem(card(over as Partial<NewDecisionCard>))).not.toBeNull(),
+    expect(
+      cardProblem(card(over as unknown as Partial<NewDecisionCard>)),
+    ).not.toBeNull(),
   );
+
+  it('accepts a scale with no options, and refuses one with its ends the wrong way round', () => {
+    const scale = {
+      format: 'scale',
+      options: [],
+      recommendedReason: undefined,
+    } satisfies Partial<NewDecisionCard>;
+    expect(
+      cardProblem(card({ ...scale, formatConfig: { min: 1, max: 5 } })),
+    ).toBeNull();
+    expect(
+      cardProblem(card({ ...scale, formatConfig: { min: 5, max: 1 } })),
+    ).not.toBeNull();
+  });
+});
+
+describe('decision card answers', () => {
+  const opts = [
+    { key: 'a', label: 'A' },
+    { key: 'b', label: 'B' },
+    { key: 'c', label: 'C' },
+  ];
+  const base = {
+    options: opts,
+    allowFreeText: false,
+    allowNotSure: false,
+    formatConfig: null,
+  };
+
+  it('checks a single choice against the options', () => {
+    expect(
+      answerProblem({ ...base, format: 'pick_one' }, { optionKey: 'a' }),
+    ).toBeNull();
+    expect(
+      answerProblem({ ...base, format: 'pick_one' }, { optionKey: 'z' }),
+    ).not.toBeNull();
+    expect(answerProblem({ ...base, format: 'pick_one' }, {})).not.toBeNull();
+  });
+
+  it('checks pick several, with its cap', () => {
+    const c = {
+      ...base,
+      format: 'pick_several',
+      formatConfig: { maxPicks: 2 },
+    };
+    expect(answerProblem(c, { optionKeys: ['a', 'b'] })).toBeNull();
+    expect(answerProblem(c, { optionKeys: ['a', 'b', 'c'] })).not.toBeNull();
+    expect(answerProblem(c, { optionKeys: ['a', 'a'] })).not.toBeNull();
+  });
+
+  it('checks rank: every option once', () => {
+    const c = { ...base, format: 'rank' };
+    expect(answerProblem(c, { order: ['c', 'a', 'b'] })).toBeNull();
+    expect(answerProblem(c, { order: ['c', 'a'] })).not.toBeNull();
+  });
+
+  it('checks a scale value inside its ends', () => {
+    const c = {
+      ...base,
+      options: [],
+      format: 'scale',
+      formatConfig: { min: 1, max: 5 },
+    };
+    expect(answerProblem(c, { value: 5 })).toBeNull();
+    expect(answerProblem(c, { value: 6 })).not.toBeNull();
+    expect(answerProblem(c, { value: 2.5 })).not.toBeNull();
+  });
+
+  it('checks allocate: points on the options, adding up to 100', () => {
+    const c = { ...base, format: 'allocate' };
+    expect(answerProblem(c, { allocation: { a: 60, b: 40 } })).toBeNull();
+    expect(answerProblem(c, { allocation: { a: 60, b: 30 } })).not.toBeNull();
+    expect(answerProblem(c, { allocation: { z: 100 } })).not.toBeNull();
+  });
+
+  it('accepts Not sure only when the card allows it, and free text only when allowed', () => {
+    const one = { ...base, format: 'pick_one' };
+    expect(answerProblem(one, { notSure: true })).not.toBeNull();
+    expect(
+      answerProblem({ ...one, allowNotSure: true }, { notSure: true }),
+    ).toBeNull();
+    expect(answerProblem(one, { text: 'mine' })).not.toBeNull();
+    expect(
+      answerProblem({ ...one, allowFreeText: true }, { text: 'mine' }),
+    ).toBeNull();
+  });
+
+  it('keeps how sure inside 0 to 1', () => {
+    const one = { ...base, format: 'pick_one' };
+    expect(answerProblem(one, { optionKey: 'a', confidence: 0.8 })).toBeNull();
+    expect(
+      answerProblem(one, { optionKey: 'a', confidence: 2 }),
+    ).not.toBeNull();
+  });
 });
 
 describe('decision card queue', () => {

@@ -41,6 +41,7 @@ import { ProductHubNeedsYouController } from './controller/product-hub-needs-you
 import { ProductHubIdeasController } from './controller/product-hub-ideas.controller';
 import { ProductHubDecisionCardsController } from './controller/product-hub-decision-cards.controller';
 import { DecisionCardsService } from './decision-cards/decision-cards.service';
+import { StrategyDecisionBridge } from './decision-cards/strategy-decision-bridge';
 import {
   DECISION_CARD_STORE,
   DecisionCardStore,
@@ -324,6 +325,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: OWNER_DECISION_STORE, useClass: OwnerDecisionStore },
     { provide: DECISION_CARD_STORE, useClass: DecisionCardStore },
     DecisionCardsService,
+    StrategyDecisionBridge,
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },

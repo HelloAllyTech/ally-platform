@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type {
   DecisionAnswer,
+  DecisionFormatConfig,
   DecisionOption,
   DecisionSource,
   NewDecisionCard,
@@ -14,11 +15,14 @@ export interface DecisionCardRow {
   recipientUserId: number;
   title: string;
   context: string;
+  format: string;
+  formatConfig: DecisionFormatConfig | null;
   options: DecisionOption[];
-  recommendedKey: string;
-  recommendedReason: string;
+  recommendedKey: string | null;
+  recommendedReason: string | null;
   sources: DecisionSource[];
   allowFreeText: boolean;
+  allowNotSure: boolean;
   priority: string;
   status: 'open' | 'answered' | 'withdrawn';
   answer: DecisionAnswer | null;
@@ -54,8 +58,9 @@ export interface DecisionCardStorePort {
   markResumed(id: string, error: string | null): Promise<void>;
 }
 
-const COLS = `"id", "source", "externalRef", "recipientUserId", "title", "context", "options",
-  "recommendedKey", "recommendedReason", "sources", "allowFreeText", "priority", "status", "answer",
+const COLS = `"id", "source", "externalRef", "recipientUserId", "title", "context", "format",
+  "formatConfig", "options", "recommendedKey", "recommendedReason", "sources", "allowFreeText",
+  "allowNotSure", "priority", "status", "answer",
   "answeredBy", "answeredAt", "skippedAt", "resumedAt", "resumeError", "history", "createdAt"`;
 
 @Injectable()
@@ -63,12 +68,13 @@ export class DecisionCardStore implements DecisionCardStorePort {
   constructor(private readonly dataSource: DataSource) {}
 
   async insert(c: NewDecisionCard) {
-    const recommended = c.options.find((o) => o.recommended)!;
+    const recommended = c.options.find((o) => o.recommended);
     const rows: DecisionCardRow[] = await this.dataSource.query(
       `INSERT INTO "product_hub_decision_cards"
          ("source", "externalRef", "recipientUserId", "title", "context", "options", "recommendedKey",
-          "recommendedReason", "sources", "allowFreeText", "priority")
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9::jsonb, $10, $11)
+          "recommendedReason", "sources", "allowFreeText", "priority", "format", "formatConfig",
+          "allowNotSure")
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9::jsonb, $10, $11, $12, $13::jsonb, $14)
        ON CONFLICT ("source", "externalRef") DO NOTHING
        RETURNING ${COLS}`,
       [
@@ -78,11 +84,14 @@ export class DecisionCardStore implements DecisionCardStorePort {
         c.title.trim(),
         c.context ?? '',
         JSON.stringify(c.options),
-        recommended.key,
-        c.recommendedReason.trim(),
+        recommended?.key ?? null,
+        recommended ? (c.recommendedReason ?? '').trim() : null,
         JSON.stringify(c.sources),
         c.allowFreeText ?? false,
         c.priority ?? 'normal',
+        c.format ?? 'pick_one',
+        c.formatConfig ? JSON.stringify(c.formatConfig) : null,
+        c.allowNotSure ?? false,
       ],
     );
     if (rows[0]) return { row: rows[0], created: true };

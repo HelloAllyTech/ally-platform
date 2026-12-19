@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import {
@@ -33,8 +34,16 @@ export class ProductHubDecisionCardsController {
 
   @Get('next')
   @ApiOperation({ summary: 'The card to decide now, and where it stands' })
-  next(@Req() req: AuthedRequest) {
-    return this.cards.next(req.user.id);
+  next(
+    @Query('exclude') exclude: string | undefined,
+    @Req() req: AuthedRequest,
+  ) {
+    const ids = (exclude ?? '')
+      .split(',')
+      .map((x) => x.trim())
+      .filter((x) => /^[0-9a-f-]{36}$/i.test(x))
+      .slice(0, 20);
+    return this.cards.next(req.user.id, ids);
   }
 
   @Get('count')

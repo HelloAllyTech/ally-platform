@@ -43,11 +43,20 @@ export class ProductHubDecisionCard {
   @Column({ type: 'jsonb' })
   options!: unknown;
 
-  @Column({ type: 'varchar', length: 60 })
-  recommendedKey!: string;
+  @Column({ type: 'varchar', length: 20, default: 'pick_one' })
+  format!: string;
 
-  @Column({ type: 'varchar', length: 300 })
-  recommendedReason!: string;
+  @Column({ type: 'jsonb', nullable: true })
+  formatConfig?: unknown;
+
+  @Column({ type: 'varchar', length: 60, nullable: true })
+  recommendedKey?: string | null;
+
+  @Column({ type: 'varchar', length: 300, nullable: true })
+  recommendedReason?: string | null;
+
+  @Column({ type: 'boolean', default: false })
+  allowNotSure!: boolean;
 
   @Column({ type: 'jsonb' })
   sources!: unknown;

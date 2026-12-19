@@ -56,15 +56,54 @@ export class DecisionCardsService {
     DecisionCardsService.name,
   );
   private readonly resumes = new Map<string, DecisionCardResume>();
+  /** Sources whose agent acts once and cannot take an answer back: their cards can't be reopened. */
+  private readonly oneWay = new Set<string>();
+  private readonly syncs: Array<(userId: number) => Promise<void>> = [];
 
   constructor(
     @Inject(DECISION_CARD_STORE) private readonly store: DecisionCardStorePort,
     private readonly toggles: FeatureToggleService,
   ) {}
 
-  /** A source registers how its agent carries on after an answer. */
-  registerResume(source: string, handler: DecisionCardResume): void {
+  /**
+   * A source registers how its agent carries on after an answer. `reopenable: false` is for an agent
+   * that acts once and cannot take it back; its decided cards cannot be reopened.
+   */
+  registerResume(
+    source: string,
+    handler: DecisionCardResume,
+    opts: { reopenable?: boolean } = {},
+  ): void {
     this.resumes.set(source, handler);
+    if (opts.reopenable === false) this.oneWay.add(source);
+  }
+
+  /**
+   * A source that keeps its own questions registers how they become cards: called for a person
+   * before their queue is read, so Decisions is current. A failure is logged and never blocks a read.
+   */
+  registerSync(sync: (userId: number) => Promise<void>): void {
+    this.syncs.push(sync);
+  }
+
+  /** My open cards from one source (a sync uses it to withdraw what is no longer asked). */
+  async openBySource(
+    userId: number,
+    source: string,
+  ): Promise<DecisionCardRow[]> {
+    return (await this.store.open(userId)).filter((c) => c.source === source);
+  }
+
+  private async sync(userId: number): Promise<void> {
+    for (const run of this.syncs) {
+      try {
+        await run(userId);
+      } catch (e) {
+        this.logger.error(
+          `Decision card sync failed: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+    }
   }
 
   /** Posts a card. `posted: false` when the recipient has no Hub (nothing is stored). */
@@ -83,10 +122,20 @@ export class DecisionCardsService {
     return this.store.withdraw(source, externalRef);
   }
 
-  /** The card to decide now, with where it stands in the queue. */
-  async next(userId: number): Promise<DecisionCardNext> {
+  /**
+   * The card to decide now, with where it stands in the queue. `exclude` holds cards decided a
+   * moment ago whose answer is still waiting out its Undo, so the next one shows meanwhile.
+   */
+  async next(
+    userId: number,
+    exclude: string[] = [],
+  ): Promise<DecisionCardNext> {
     await this.assertHub(userId);
-    const queue = visibleQueue(await this.store.open(userId));
+    await this.sync(userId);
+    const skip = new Set(exclude);
+    const queue = visibleQueue(
+      (await this.store.open(userId)).filter((c) => !skip.has(c.id)),
+    );
     return {
       card: queue[0] ?? null,
       position: queue.length ? 1 : 0,
@@ -97,6 +146,7 @@ export class DecisionCardsService {
   /** How many cards wait on me (the cap applies). */
   async count(userId: number): Promise<{ count: number }> {
     if (!(await this.hasHub(userId))) return { count: 0 };
+    await this.sync(userId);
     return { count: visibleQueue(await this.store.open(userId)).length };
   }
 
@@ -110,9 +160,14 @@ export class DecisionCardsService {
   }
 
   /** What I decided lately, newest first, for the "Decided" history. */
-  async history(userId: number): Promise<DecisionCardRow[]> {
+  async history(
+    userId: number,
+  ): Promise<Array<DecisionCardRow & { canReopen: boolean }>> {
     await this.assertHub(userId);
-    return this.store.answered(userId, 50);
+    return (await this.store.answered(userId, 50)).map((c) => ({
+      ...c,
+      canReopen: !this.oneWay.has(c.source),
+    }));
   }
 
   async answer(
@@ -136,7 +191,11 @@ export class DecisionCardsService {
   }
 
   async reopen(userId: number, id: string): Promise<DecisionCardRow> {
-    await this.one(userId, id);
+    const card = await this.one(userId, id);
+    if (this.oneWay.has(card.source))
+      throw new ConflictException(
+        'The agent has already acted on this decision, so it cannot be reopened.',
+      );
     if (!(await this.store.reopen(id, userId)))
       throw new ConflictException('Only a decided card can be reopened.');
     return this.one(userId, id);
