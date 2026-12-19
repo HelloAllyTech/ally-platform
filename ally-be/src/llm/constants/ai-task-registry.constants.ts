@@ -804,6 +804,23 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     promptOverride: 'roleplay_lab_brief_writer',
   },
   {
+    id: 'roleplay-lab-reply-suggestions',
+    task: LlmTask.ROLEPLAY_LAB_REPLY_SUGGESTIONS,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The Roleplay Lab's builder writes to the trainer and waits for their answer",
+    detail:
+      'At most one call per builder message: the Build tab asks for one-click replies when the builder ' +
+      'is waiting, and ally-be keeps them per message so re-reading the build costs nothing. Reads the ' +
+      'last few turns of the chat. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'roleplay_lab_reply_suggestions',
+  },
+  {
     id: 'roleplay-lab-stt',
     task: LlmTask.ROLEPLAY_LAB_STT,
     runtime: LlmRuntime.AI_LEARN,

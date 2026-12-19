@@ -5,6 +5,7 @@ import {
   useAbortRoleplayLabBuildMutation,
   useCreateRoleplayLabBuildMutation,
   useGetRoleplayLabBuildQuery,
+  useGetRoleplayLabBuildSuggestionsQuery,
   useGetRoleplayLabBuildsQuery,
   useSayToRoleplayLabBuildMutation,
   useVerifyRoleplayLabBuildMutation,
@@ -422,6 +423,39 @@ const Turn: React.FC<{ turn: BuildTurn; showTools: boolean }> = ({ turn, showToo
   );
 };
 
+/**
+ * One-click replies under the builder's last message while it waits for the trainer (an OK on the
+ * brief or the plan, an answer to its question). A click sends the reply as it is.
+ */
+export const SuggestedReplies: React.FC<{
+  id: string;
+  turn: string;
+  disabled: boolean;
+  onSend: (text: string) => void;
+}> = ({ id, turn, disabled, onSend }) => {
+  const t = en.roleplayLab.build.suggestions;
+  const { data } = useGetRoleplayLabBuildSuggestionsQuery({ id, turn });
+  if (!data || data.turn !== turn || data.replies.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1.5" aria-label={t.label} role="group">
+      <span className="text-xs font-semibold text-typography-500">{t.label}</span>
+      <div className="flex flex-wrap gap-2">
+        {data.replies.map(reply => (
+          <button
+            key={reply}
+            type="button"
+            disabled={disabled}
+            onClick={() => onSend(reply)}
+            className="rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-left text-sm text-primary-800 hover:bg-primary-100 disabled:opacity-50"
+          >
+            {reply}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => void }> = ({
   id,
   onOpenReview,
@@ -490,6 +524,18 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
       </div>
     );
   }
+
+  // The builder's last message, when it is waiting for the trainer to answer it.
+  const lastTurn = data.turns[data.turns.length - 1];
+  const waitingOn =
+    !data.busy &&
+    !frozen &&
+    !data.interrupted &&
+    !unanswered(data) &&
+    lastTurn?.role === "assistant" &&
+    Boolean(lastTurn.text?.trim())
+      ? lastTurn.id
+      : null;
 
   const send = async (words?: string) => {
     const text = (words ?? draft).trim();
@@ -585,6 +631,14 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
               {t.noAnswer}
             </p>
           )
+        )}
+        {waitingOn && (
+          <SuggestedReplies
+            id={id}
+            turn={waitingOn}
+            disabled={sending}
+            onSend={reply => void send(reply)}
+          />
         )}
         <div className="flex flex-col gap-2">
           <textarea

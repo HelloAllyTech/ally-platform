@@ -293,6 +293,17 @@ export const roleplayLabBuildsApi = baseAPI.injectEndpoints({
       query: body => ({ url: BUILDS, method: HttpMethod.POST, body }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_BUILDS],
     }),
+    /** One-click replies to the builder's last message (`turn`), while it waits for the trainer. */
+    getRoleplayLabBuildSuggestions: builder.query<
+      { turn: string | null; replies: string[] },
+      { id: string; turn: string }
+    >({
+      query: ({ id, turn }) => ({
+        url: `${BUILDS}/${id}/suggestions`,
+        method: HttpMethod.GET,
+        params: { turn },
+      }),
+    }),
     /** A brief for the builder, written from a trainer's rough idea; nothing is built. */
     writeRoleplayLabBrief: builder.mutation<{ title: string; brief: string }, { idea: string }>({
       query: body => ({ url: `${BUILDS}/brief`, method: HttpMethod.POST, body }),
@@ -358,6 +369,7 @@ export const {
   useGetRoleplayLabBuildsQuery,
   useGetRoleplayLabBuildQuery,
   useGetRoleplayLabBuildPreviewQuery,
+  useGetRoleplayLabBuildSuggestionsQuery,
   useCreateRoleplayLabBuildMutation,
   useSayToRoleplayLabBuildMutation,
   useWriteRoleplayLabBriefMutation,

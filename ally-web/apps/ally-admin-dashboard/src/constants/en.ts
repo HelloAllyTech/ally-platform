@@ -18772,6 +18772,9 @@ export const en = {
       start: "Start a build",
       starting: "Starting…",
       startFailed: "Couldn't start a build. Try again.",
+      suggestions: {
+        label: "Suggested replies",
+      },
       briefWriter: {
         open: "Write the brief with AI",
         heading: "Write the brief with AI",

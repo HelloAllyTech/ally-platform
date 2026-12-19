@@ -545,6 +545,8 @@ export enum LlmTask {
   // The Build tab's brief writer (ally-be): a trainer's idea turned into a
   // brief for the builder, before a build starts.
   ROLEPLAY_LAB_BRIEF = 'roleplay_lab_brief',
+  // One-click replies under the builder's last message in the Build tab's chat.
+  ROLEPLAY_LAB_REPLY_SUGGESTIONS = 'roleplay_lab_reply_suggestions',
   ROLEPLAY_LAB_STT = 'roleplay_lab_stt',
   ROLEPLAY_LAB_TTS = 'roleplay_lab_tts',
   // The guide's learning loop (src/guide-learning): offline, never on a

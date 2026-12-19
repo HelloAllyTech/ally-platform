@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   create: vi.fn(),
   say: vi.fn(),
   writeBrief: vi.fn(),
+  suggestions: undefined as unknown,
   abort: vi.fn(),
   verify: vi.fn(),
   publish: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetRoleplayLabBuildsQuery: () => ({ ...state.list, refetch: vi.fn() }),
   useGetRoleplayLabBuildQuery: () => ({ ...state.build, refetch: vi.fn() }),
+  useGetRoleplayLabBuildSuggestionsQuery: () => ({ data: state.suggestions }),
   useGetRoleplayLabBuildPreviewQuery: (_: unknown, opts: { skip?: boolean }) => ({
     data: opts?.skip ? undefined : state.preview,
   }),
@@ -105,6 +107,28 @@ describe("BuildView", () => {
       fn.mockReset(),
     );
     state.sayState = {};
+    state.suggestions = undefined;
+  });
+
+  it("offers replies to the builder's last message, and a click sends one", async () => {
+    state.suggestions = { turn: "m2", replies: ["Yes, go ahead.", "Keep it not at risk."] };
+    state.say.mockReturnValue({ sent: true });
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByText("Suggested replies")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Yes, go ahead." }));
+    expect(state.say).toHaveBeenCalledWith({ id: "e3387d01", text: "Yes, go ahead." });
+  });
+
+  it("offers no replies while the builder works, or for an older message", () => {
+    state.suggestions = { turn: "m2", replies: ["Yes, go ahead."] };
+    state.build = { data: conversation({ busy: true }), isLoading: false, isError: false };
+    const { unmount } = render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.queryByText("Suggested replies")).toBeNull();
+    unmount();
+    state.build = { data: conversation(), isLoading: false, isError: false };
+    state.suggestions = { turn: "m1", replies: ["Yes, go ahead."] };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.queryByText("Suggested replies")).toBeNull();
   });
 
   it("writes a brief from an idea and starts the build with it as the first message", async () => {

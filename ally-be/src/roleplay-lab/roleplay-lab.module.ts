@@ -21,6 +21,7 @@ import { RoleplayLabStatsService } from './service/roleplay-lab-stats.service';
 import { RoleplayLabVoiceService } from './service/roleplay-lab-voice.service';
 import { RoleplayLabBuildService } from './service/roleplay-lab-build.service';
 import { RoleplayLabBriefService } from './service/roleplay-lab-brief.service';
+import { RoleplayLabSuggestionsService } from './service/roleplay-lab-suggestions.service';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { RoleplayLabBundleService } from './service/roleplay-lab-bundle.service';
@@ -95,6 +96,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
     RoleplayLabMcpToolsService,
     RoleplayLabBuildService,
     RoleplayLabBriefService,
+    RoleplayLabSuggestionsService,
     RoleplayLabReviewService,
     RoleplayLabBundleService,
     RoleplayLabService,

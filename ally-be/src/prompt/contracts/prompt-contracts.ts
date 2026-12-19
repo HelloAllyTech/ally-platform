@@ -3115,3 +3115,17 @@ export const ROLEPLAY_LAB_BRIEF_WRITER = definePrompt(
     output: 'structured',
   },
 );
+
+/** src/prompts/roleplay_lab/reply_suggestions.txt */
+export const ROLEPLAY_LAB_REPLY_SUGGESTIONS = definePrompt(
+  'roleplay_lab_reply_suggestions',
+  { conversation: 'optional', last: 'required' },
+  {
+    name: 'Roleplay Lab: reply suggestions',
+    description:
+      "Two or three one-click replies under the builder's last message in the Build tab's chat, while the builder waits for the trainer (an OK, an answer to its question, or the next step). JSON mode.",
+    category: 'Roleplay Lab',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
