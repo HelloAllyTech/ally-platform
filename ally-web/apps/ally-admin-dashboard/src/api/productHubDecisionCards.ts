@@ -9,11 +9,41 @@ import { baseAPI } from "./baseApi";
  */
 export type HubDecisionPriority = "blocking" | "normal" | "low";
 
+export type HubDecisionFormat =
+  | "pick_one"
+  | "yes_no"
+  | "this_vs_that"
+  | "pick_several"
+  | "rank"
+  | "scale"
+  | "allocate";
+
+export interface HubDecisionFormatConfig {
+  min?: number;
+  max?: number;
+  minLabel?: string;
+  maxLabel?: string;
+  maxPicks?: number;
+}
+
 export interface HubDecisionCardOption {
   key: string;
   label: string;
-  consequence: string;
+  /** What picking it means; not every agent says. */
+  consequence?: string;
   recommended?: boolean;
+}
+
+/** An answer, shaped by the card's format. */
+export interface HubDecisionAnswer {
+  optionKey?: string;
+  optionKeys?: string[];
+  order?: string[];
+  value?: number;
+  allocation?: Record<string, number>;
+  text?: string;
+  notSure?: boolean;
+  confidence?: number;
 }
 
 export interface HubDecisionCard {
@@ -22,16 +52,25 @@ export interface HubDecisionCard {
   source: string;
   title: string;
   context: string;
+  format: HubDecisionFormat;
+  formatConfig: HubDecisionFormatConfig | null;
   options: HubDecisionCardOption[];
-  recommendedKey: string;
-  recommendedReason: string;
+  /** Null when the agent has no view (the Strategy Agent never argues for an option). */
+  recommendedKey: string | null;
+  recommendedReason: string | null;
   sources: { label: string; url: string }[];
   allowFreeText: boolean;
+  allowNotSure: boolean;
   priority: HubDecisionPriority;
   status: "open" | "answered" | "withdrawn";
-  answer: { optionKey?: string; text?: string } | null;
+  answer: HubDecisionAnswer | null;
   answeredAt: string | null;
   createdAt: string;
+}
+
+/** A decided card, with whether it can be reopened (an agent that acted once cannot be asked again). */
+export interface HubDecidedCard extends HubDecisionCard {
+  canReopen: boolean;
 }
 
 export interface HubDecisionNext {
@@ -47,22 +86,24 @@ const P = ApiEndpoints.PRODUCT_HUB;
 
 export const productHubDecisionCardsApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
-    getHubDecisionNext: builder.query<HubDecisionNext, void>({
-      query: () => ({ url: P.DECISION_CARD_NEXT, method: HttpMethod.GET }),
+    /** `exclude`: cards decided a moment ago, still waiting out their Undo. */
+    getHubDecisionNext: builder.query<HubDecisionNext, { exclude: string[] }>({
+      query: ({ exclude }) => ({
+        url: P.DECISION_CARD_NEXT,
+        method: HttpMethod.GET,
+        params: exclude.length ? { exclude: exclude.join(",") } : undefined,
+      }),
       providesTags: all,
     }),
     getHubDecisionCount: builder.query<{ count: number }, void>({
       query: () => ({ url: P.DECISION_CARD_COUNT, method: HttpMethod.GET }),
       providesTags: all,
     }),
-    getHubDecisionHistory: builder.query<HubDecisionCard[], void>({
+    getHubDecisionHistory: builder.query<HubDecidedCard[], void>({
       query: () => ({ url: P.DECISION_CARD_HISTORY, method: HttpMethod.GET }),
       providesTags: all,
     }),
-    answerHubDecisionCard: builder.mutation<
-      HubDecisionCard,
-      { id: string; optionKey?: string; text?: string }
-    >({
+    answerHubDecisionCard: builder.mutation<HubDecisionCard, { id: string } & HubDecisionAnswer>({
       query: ({ id, ...body }) => ({
         url: P.DECISION_CARD_ACT(id, "answer"),
         method: HttpMethod.POST,

@@ -363,3 +363,12 @@ describe('DecisionCardsService', () => {
     expect((await svc.next(ME)).card).toBeNull();
   });
 });
+
+describe('Decisions count', () => {
+  it('counts the cards that wait on me', async () => {
+    const { svc } = make();
+    await svc.post(card({ externalRef: 'a' }));
+    await svc.post(card({ externalRef: 'b' }));
+    expect(await svc.count(ME)).toEqual({ count: 2 });
+  });
+});

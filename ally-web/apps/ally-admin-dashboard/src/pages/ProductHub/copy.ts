@@ -3164,6 +3164,7 @@ export const decisionStreamCopy = {
   blocking: "An agent is waiting on this",
   recommended: (why: string) => `Recommended: ${why}`,
   box: "Add a note, or answer in your own words",
+  note: "Add a note (optional)",
   sources: "What it looked at",
   confirm: "Decide",
   skip: "Later",
@@ -3179,4 +3180,26 @@ export const decisionStreamCopy = {
   historyHide: "Hide",
   reopen: "Reopen",
   yourNote: "Your note:",
+};
+
+/** The card formats beyond picking one: rank, scale, allocate, pick several, and "Not sure". */
+export const decisionFormatCopy = {
+  notSure: "Not sure",
+  notSureSent: "Noted as not sure.",
+  rankHelp: "Put them in order, best first.",
+  moveUp: (label: string) => `Move ${label} up`,
+  moveDown: (label: string) => `Move ${label} down`,
+  rankFirst: "First",
+  scaleHelp: "Choose one.",
+  allocateHelp: "Share 100 points between the options.",
+  points: (label: string) => `Points for ${label}`,
+  allocateTotal: (n: number) => `${n} of 100 points`,
+  pickSeveralHelp: (max?: number) => (max ? `Pick up to ${max}.` : "Pick any that apply."),
+  /** The history line: what was decided, in words. */
+  ranked: (order: string) => `Ranked: ${order}`,
+  scaled: (v: number) => `Scale: ${v}`,
+  allocated: (parts: string) => `Points: ${parts}`,
+  picked: (labels: string) => `Chose: ${labels}`,
+  unsure: "Not sure",
+  reopenGone: "Already acted on, so it can't be reopened.",
 };

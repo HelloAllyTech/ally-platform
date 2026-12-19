@@ -171,8 +171,8 @@ const RoadmapManualPage = lazy(() =>
 // Lazy-loaded: Roadmap → Strategy carries the question cards, the document with its history and
 // diffs, and markdown, none of which the other Roadmap pages need.
 const RoadmapStrategyPage = lazy(() =>
-  import("../pages/Roadmap/strategy/RoadmapStrategyPage").then(module => ({
-    default: module.RoadmapStrategyPage,
+  import("../pages/Roadmap/strategy/RoadmapStrategyRoute").then(module => ({
+    default: module.RoadmapStrategyRoute,
   })),
 );
 
