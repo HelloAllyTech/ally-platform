@@ -64,6 +64,16 @@ gives 0.67, not certainty. A lesson is flagged for **re-check** when it has no e
 has as much evidence against as for, or when its newest supporting evidence is older than 90 days.
 Evidence is dated by what it is (a run by its start), not by when it was written down.
 
+## The curator
+
+A daily job (03:15 UTC, one replica, no model spend) and the `run_lab_curator` tool keep the lessons
+organised on their own: it **retires** a lesson measured to hurt (`lab_lesson_impact`: scored builds given it
+passed clearly fewer cases than builds without it, 5 or more on each side) and all but the best of lessons that
+say the same words. Each retirement adds its reason as counter-evidence, written under the key `curator`.
+It retires at most a fifth of the active lessons, and at most 5, per run, hurtful first, so one bad signal
+cannot empty the store. Retired lessons drop out of briefing packs and `find_lab_lessons`; saving the lesson
+as `active` again with `record_lab_lesson` restores it.
+
 ## Failures
 
 The taxonomy: `invented_detail`, `too_polished`, `out_of_character`, `opened_too_fast`,
@@ -108,7 +118,7 @@ Read tools (any Lab key):
 Write tools need an Ally MCP key made with **Lab write** ticked (profile menu → Connect Claude
 Code); a key without it is not even offered them. Every write records the key and its owner:
 `record_lab_revision`, `record_lab_lesson`, `add_lab_evidence`, `record_lab_failure`,
-`record_lab_experiment`, `record_briefing_outcome` (passed of total for a `BRF-n`), `save_benchmark_brief`, `list_benchmark_briefs` (private, so behind
+`record_lab_experiment`, `run_lab_curator` (dry run by default), `record_briefing_outcome` (passed of total for a `BRF-n`), `save_benchmark_brief`, `list_benchmark_briefs` (private, so behind
 Lab write), `record_judge_verdicts` and `import_lab_wisdom`.
 
 ## Commands (from `ally-ai-learn`, with the worker's `.env`, `ALLY_MCP_URL` and `ALLY_MCP_KEY`)

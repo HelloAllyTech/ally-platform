@@ -37,6 +37,7 @@ const build = () => {
     impact: jest.fn().mockResolvedValue([]),
     recordOutcome: jest.fn().mockResolvedValue({ briefing: 'BRF-1' }),
   };
+  const curator = { run: jest.fn().mockResolvedValue({ actions: [] }) };
   const importer = { run: jest.fn().mockResolvedValue({ dryRun: true }) };
   const mcp = new RoleplayLabWisdomMcp(
     ratings as never,
@@ -44,8 +45,9 @@ const build = () => {
     failures as never,
     importer as never,
     briefings as never,
+    curator as never,
   );
-  return { mcp, ratings, ledger, failures, importer, briefings };
+  return { mcp, ratings, ledger, failures, importer, briefings, curator };
 };
 
 const reader = { id: 'k1', ownerId: 7, scope: 'read' as const };
@@ -63,6 +65,23 @@ describe('RoleplayLabWisdomMcp', () => {
     expect(ledger.listBriefs).not.toHaveBeenCalled();
     expect(failures.record).not.toHaveBeenCalled();
     expect(importer.run).not.toHaveBeenCalled();
+  });
+
+  it('runs the curator as a dry run unless told otherwise, for a write key only', async () => {
+    const { mcp, curator } = build();
+    await expect(
+      mcp.call('run_lab_curator', {}, reader),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await mcp.call('run_lab_curator', {}, writer);
+    expect(curator.run).toHaveBeenLastCalledWith(true, {
+      userId: 9,
+      keyId: 'k2',
+    });
+    await mcp.call('run_lab_curator', { dryRun: false }, writer);
+    expect(curator.run).toHaveBeenLastCalledWith(false, {
+      userId: 9,
+      keyId: 'k2',
+    });
   });
 
   it('serves the briefing to a read key but takes outcomes only from a write key', async () => {
