@@ -71,6 +71,9 @@ vi.mock("../bugs/useHubBugs", () => ({
 }));
 vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));
 vi.mock("../home/IdeaPage", () => ({ IdeaPage: () => <p>idea page</p> }));
+vi.mock("../needs-you/DecisionStream", () => ({
+  DecisionStream: ({ whenEmpty }: { whenEmpty: React.ReactNode }) => <>{whenEmpty}</>,
+}));
 vi.mock("../needs-you/NeedsYouPage", () => ({ NeedsYouPage: () => <p>needs page</p> }));
 vi.mock("../roadmap/RoadmapBoard", () => ({ RoadmapBoard: () => <p>roadmap page</p> }));
 vi.mock("../roadmap/OpportunityPage", () => ({ OpportunityPage: () => <p>opp page</p> }));

@@ -8,10 +8,12 @@ import { hubErrorMessage } from "@api/productHub";
 import { type HubNeedsYou, useReadHubUpdatesMutation } from "@api/productHubNeedsYou";
 
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
+import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { CandidateCards } from "./CandidateCards";
-import { DecisionsList } from "./DecisionsList";
+import { useDecisionRows } from "./decisionRows";
+import { NeedsHead } from "./NeedsHead";
 import { useReadOne } from "./needsLocal";
 import {
   MarkReadButton,
@@ -148,10 +150,23 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
       <CandidateCards />
       {/* Piece 10: what it learned, and strategy questions, for a product owner to confirm. */}
       <ProposalCards />
-      <DecisionsList data={data} hidden={isAnswered} detail={rows} />
+      <NeedsQueue data={data} hidden={isAnswered} detail={rows} inline={items} />
       <NeedsUpdates data={data} />
     </div>
   );
+};
+
+/** The first thing that waits on me, as one card (owner, 2026-12-19: no list). */
+const NeedsQueue: React.FC<{
+  data: HubNeedsYou;
+  hidden: (id: string) => boolean;
+  detail: Map<string, { title: string; meta: string; why: string | null }>;
+  inline: WaitingCard[];
+}> = ({ data, hidden, detail, inline }) => {
+  const { rows, loading, markSeen } = useDecisionRows(data, hidden, detail);
+  // The product owner's rows come first: wait for them, so the order doesn't jump.
+  if (loading) return <HubLoadingLine />;
+  return <NeedsHead rows={rows} inline={inline} markSeen={markSeen} />;
 };
 
 /** One item on its own (board 3, "Needs you · Question 1 of 3"), the next ones on the right. */

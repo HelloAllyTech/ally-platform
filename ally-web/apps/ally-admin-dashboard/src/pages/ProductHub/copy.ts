@@ -3141,3 +3141,72 @@ export const hubAgentCopy = {
     result: (written: number) => (written === 1 ? "1 draft written" : `${written} drafts written`),
   },
 };
+
+// ---------------------------------------------------------------------------------------------
+// Decisions as the one inbox: a card any agent posts, one at a time
+// (docs/product-hub/decisions-inbox-plan.md).
+// ---------------------------------------------------------------------------------------------
+
+export const decisionStreamCopy = {
+  loading: "Loading your next decision…",
+  loadFailed: "Couldn't load your decisions.",
+  retry: "Try again",
+  /** "Card 2 of 5 · Strategy Agent". */
+  position: (i: number, n: number, source: string) => `Card ${i} of ${n} · ${source}`,
+  source: {
+    strategy: "Strategy Agent",
+    pm_agent: "PM Agent",
+    bug_hunter: "Bug Hunter",
+    hub_agent: "Hub agent",
+    agents_v2: "Agents v2",
+    other: "An agent",
+  } as Record<string, string>,
+  blocking: "An agent is waiting on this",
+  recommended: (why: string) => `Recommended: ${why}`,
+  box: "Add a note, or answer in your own words",
+  note: "Add a note (optional)",
+  sources: "What it looked at",
+  confirm: "Decide",
+  skip: "Later",
+  skipped: "Moved to the back of the queue.",
+  decided: "Decided:",
+  failed: "Couldn't record your decision. Try again.",
+  skipFailed: "Couldn't move it. Try again.",
+  undoFailed: "Couldn't undo that. It may already be on its way.",
+  reopened: "Reopened. It is back in your queue.",
+  historyTitle: "Decided",
+  historyShow: (n: number) => (n === 0 ? "Decided" : `Decided (${n})`),
+  historyEmpty: "Nothing decided yet.",
+  historyHide: "Hide",
+  reopen: "Reopen",
+  yourNote: "Your note:",
+};
+
+/** The card formats beyond picking one: rank, scale, allocate, pick several, and "Not sure". */
+export const decisionFormatCopy = {
+  notSure: "Not sure",
+  notSureSent: "Noted as not sure.",
+  rankHelp: "Put them in order, best first.",
+  moveUp: (label: string) => `Move ${label} up`,
+  moveDown: (label: string) => `Move ${label} down`,
+  rankFirst: "First",
+  scaleHelp: "Choose one.",
+  allocateHelp: "Share 100 points between the options.",
+  points: (label: string) => `Points for ${label}`,
+  allocateTotal: (n: number) => `${n} of 100 points`,
+  pickSeveralHelp: (max?: number) => (max ? `Pick up to ${max}.` : "Pick any that apply."),
+  /** The history line: what was decided, in words. */
+  ranked: (order: string) => `Ranked: ${order}`,
+  scaled: (v: number) => `Scale: ${v}`,
+  allocated: (parts: string) => `Points: ${parts}`,
+  picked: (labels: string) => `Chose: ${labels}`,
+  unsure: "Not sure",
+  reopenGone: "Already acted on, so it can't be reopened.",
+};
+
+/** Decisions shows what waits on me one at a time, whichever kind it is (owner, 2026-12-19). */
+export const needsHeadCopy = {
+  /** "Card 1 of 4 · Edit to review". */
+  position: (n: number, kind: string) => `Card 1 of ${n} · ${kind}`,
+  later: "Later",
+};
