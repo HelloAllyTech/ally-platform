@@ -22,30 +22,13 @@ The manifest's budgets are enforced: reply time (95 in 100 replies start within 
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-037-REV3 · 1.2.0 · shipped
 
-- **Tried:** Scorecard version 3: five calls per player instead of three. The bar, the turns, the poor players and the scoring are unchanged. Results carry `scorecardVersion` 3, so version 2's three-call numbers are never compared with them as like for like.
-- **Because:** With three calls, a single odd call moved a player's average by up to 25 points: two measurements of LAB-001 on code that differed only in one coping behaviour's wording gave gaps of 33.3 and 8.3, and LAB-010 37.3 and 12.0.
-- **Expected:** Gaps move less between measurements of the same code; a roleplay's pass or fail on the bar is the same on a second measurement more often.
-- **Result:** Version 3 results for all ten: LAB-001 27.6, 002 47.2, 003 35.0, 004 15.0, 005 37.0, 006 19.8, 007 13.0, 008 60, 009 60, 010 24.4 (6 of 10 clear the bar), on the observer of ING-002-REV6; one measurement each. On the stronger observer (ING-002-REV7): LAB-001 22.4, 002 59.6, 003 32.6, 004 20.0, 005 32.4, 006 40.2, 007 10.0, 008 65, 009 60, 010 7.4, again 6 of 10. The poor players are lower; the good listener is now held back by basics the stricter observer does not see it do, not by false unhelpful labels.
-- **Learned:** Nothing yet.
-
 ### ING-037-REV2 · 1.1.0 · shipped
 
-- **Tried:** Scorecard version 2: the good listener knows the roleplay's focus skills (a `SkillPlan`, ING-027 1.4.0) and works through every basic behaviour, then the advanced ones, each when the caller gives an opening. Every result is stamped with its scorecard version (`scorecardVersion`), and one of another version is never current, so the release gate asks for a new run.
-- **Because:** With version 1's listener, told the behaviours to do "when it fits", the gap measured how often a reflect-and-ask style happened to show a skill's basics, not whether the roleplay tells a good counselor at its skills from poor ones. Once the skill observer stopped putting false unhelpful labels on turns (ING-002-REV5), the listener and the poor players met at level 2 in six roleplays.
-- **Expected:** The listener reaches level 3 or 4 where the roleplay responds to the skills; a gap under 25 then points at the roleplay or the observer.
-- **Result:** Nine of ten roleplays clear the bar on version 2 (LAB-007 at 21). Gaps move a lot between three-call measurements: LAB-001 measured 33.3 and then 8.3, LAB-010 37.3 and then 12.0, on code that changed only the coping wording.
-- **Learned:** Nothing yet.
-
 ### ING-037-REV1 · 1.0.0 · shipped
-
-- **Tried:** First version: the skill-gap scorecard, the story stamp, staff sign-off per story version and enforced budgets, all shown as one scorecard and all blocking ally-be's release gate.
-- **Because:** Before the first organization gets a Lab roleplay, passing test cases is not enough: it must tell a good counselor from poor ones, a person must have read its story, and it must stay within its budgets.
-- **Expected:** Roleplays that fail the gap are tuned until they pass; no roleplay reaches counselors without a sign-off.
-- **Result:** Waiting for the first sign-offs and calls.
-- **Learned:** Nothing yet.

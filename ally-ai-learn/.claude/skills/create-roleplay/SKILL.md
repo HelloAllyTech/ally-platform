@@ -88,10 +88,11 @@ extracting it as an ingredient instead (rule of three: extract, don't invent).
    character's age and manner), and a `portrait.webp` (512 by 512) in the package (step 6).
 4. Register it in `app/core/roleplay_lab/registry.py`. That publishes it to the Lab.
 5. Start its `JOURNAL.md` in the package, like Priya's: a `# Journal: LAB-0NN, <title>` line,
-   then its first revision, `## LAB-0NN-REV1 · 0.1.0 · shipped`, with **Tried** (what it is),
-   **Because** (the brief), **Expected** (what its first runs should show, e.g. "a listener opens
-   the first secret in most runs"), **Result** ("Waiting for runs") and **Learned** ("Nothing
-   yet"). Say in **Because** which lessons you followed. The tests check every journal.
+   then its first revision as a heading alone, `## LAB-0NN-REV1 · 0.1.0 · shipped`, with nothing
+   under it: the prose is not kept in this public repo. Record the revision with
+   `record_lab_revision` (`tried`: what it is, `because`: the brief and which lessons you followed,
+   `expected`: what its first runs should show, e.g. "a listener opens the first secret in most
+   runs", `result`: "Waiting for runs", `learned`: "Nothing yet"). The tests check every journal.
 
 ## 4. Write its promises as tests
 
@@ -195,7 +196,7 @@ A new roleplay starts at `0.1.0`: run the story stamp (`--write`) once, and its 
 Follow [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md) section 2,
 and say in your final message what you saved, with the ids the tools returned:
 
-- `record_lab_revision` for the first revision (`LAB-0NN-REV1`), the same entry as in `JOURNAL.md`.
+- `record_lab_revision` for the first revision (`LAB-0NN-REV1`), with the prose; `JOURNAL.md` holds only its heading.
 - `record_lab_lesson` for anything the build taught that the next roleplay should follow (a twist
   that worked, a persona detail that made the character sound written, a case that was hard to
   word). Lesson text goes to the store only; the ingredient doc or cookbook gets the pointer

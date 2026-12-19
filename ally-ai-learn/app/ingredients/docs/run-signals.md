@@ -31,30 +31,13 @@ A version with fewer than 10 runs is marked as too few to compare. The stats rea
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-023-REV3 · 1.2.0 · shipped
 
-- **Tried:** A `coach` signal from the live coach (ING-029): notes given, and turns it skipped (its limits, hidden or paused), kept quiet on, or missed (a failed call).
-- **Because:** So a run shows how much the coach spoke, and versions of the coach can be compared.
-- **Expected:** Every new run's log carries it.
-- **Result:** Waiting for runs: check that new runs carry it (lab_roleplay_stats).
-- **Learned:** Nothing yet.
-
 ### ING-023-REV2 · 1.1.0 · unmeasured
 
-- **Tried:** lab_compare_versions: two versions of a roleplay, or two pins of an ingredient inside each roleplay that ran both, side by side, with the change in every number.
-- **Because:** A revision is settled by comparing the version before it with the version after it (the revision journal, ING-025).
-- **Expected:** Journal entries are settled on numbers, not impressions.
-- **Result:** Unmeasured: it changes what Claude Code can read, not how a roleplay plays.
-- **Learned:** Nothing yet.
-
 ### ING-023-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version: signals version 1, summed per version, roleplay and ingredient.
-- **Because:** One run is an anecdote; numbers across many runs show what a roleplay and an ingredient do.
-- **Expected:** Every new run carries signals, and lab_roleplay_stats shows them per version.
-- **Result:** Unmeasured: it is the measure itself. Whether runs carry it is settled by the revisions that report it (ING-021-REV2, ING-005-REV2, ING-002-REV2) and by LAB-001-REV3.
-- **Learned:** Nothing yet.

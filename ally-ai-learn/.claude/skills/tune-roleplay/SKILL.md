@@ -111,11 +111,11 @@ sign-off. So:
   Lab's **Release to organizations** view.
 
 Every change is a revision in the package's `JOURNAL.md` (the revision journal, ING-025), with
-its version bumped in the manifest: **Tried** (what changed), **Because** (the failures, with
-their real pass counts), **Expected** (which cases should pass, at what count), **Result** (from
-the run's real numbers, e.g. "T03 5/5, 18 of 18 pass", never estimated) and **Learned**. A
-revision that did not work stays in the journal, marked so. Record every revision, shipped or
-not, with `record_lab_revision`. A lesson that holds beyond one roleplay is written with
+its version bumped in the manifest. The journal holds the heading alone; the prose goes to the
+store with `record_lab_revision`: `tried` (what changed), `because` (the failures, with their
+real pass counts), `expected` (which cases should pass, at what count), `result` (from the run's
+real numbers, e.g. "T03 5/5, 18 of 18 pass", never estimated) and `learned`. A revision that did
+not work stays in the journal, marked so. Record every revision, shipped or not. A lesson that holds beyond one roleplay is written with
 `record_lab_lesson` (never as text in this public repo); the Lessons of the ingredient doc it is
 about (`app/ingredients/docs/`) get only its pointer heading, `### ING-005-L7`.
 
@@ -133,7 +133,7 @@ that only shows after turn 8 is worth a journal note and, if it repeats, a revis
 
 Before you finish, follow [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md) section 2:
 
-- `record_lab_revision` for every revision (the same id as its `JOURNAL.md` entry), including the
+- `record_lab_revision` for every revision (the same id as its `JOURNAL.md` heading), including the
   ones that did not work, with the real pass counts as the evidence.
 - `record_lab_failure` for each case that failed and why (`observer_mislabel`, `wrong_reaction`,
   `leaked_secret`, …), so a kind that repeats across roleplays can propose a shared case (ING-032).
