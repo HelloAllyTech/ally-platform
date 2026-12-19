@@ -1,6 +1,6 @@
 /**
  * Run signals: cleaned when a run's log arrives, and summed across runs
- * (ING-023; ally-ai-learn/docs/roleplay-lab.md → Learning from runs).
+ * (ING-023; the private repo's roleplay-lab/docs/roleplay-lab.md → Learning from runs).
  *
  * Every Lab run reports a few numbers in one shape, whatever the roleplay:
  * turns, reply times against its budget, how far the character got

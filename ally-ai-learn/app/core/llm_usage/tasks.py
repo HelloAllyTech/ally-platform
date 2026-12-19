@@ -88,7 +88,8 @@ class LLMTask(str, Enum):
     GUIDE_VOICE_STT = "guide_voice_stt"
     GUIDE_VOICE_TTS = "guide_voice_tts"
 
-    # ---- Roleplay Lab (app/core/roleplay_lab, roleplays in app/roleplays):
+    # ---- Roleplay Lab (app/core/roleplay_lab, roleplays in app/roleplays, both
+    # in the private Lab repository and laid in at build time; app/core/lab_hook.py):
     # code-authored roleplays played from the admin Roleplay Lab tab. Each
     # roleplay has its own cast, so labels are by lane, not by agent; every row
     # carries metadata.roleplayId, and model rows metadata.agent. Recorded

@@ -55,7 +55,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
  * The admin Roleplay Lab: play code-authored roleplays, keep each run's log and
  * the staff's feedback and transcript comments, sum each run's signals, and serve them to Claude
  * Code through an MCP; relay each roleplay's portrait, and keep the voice staff chose for it
- * (docs: ally-ai-learn/docs/roleplay-lab.md).
+ * (docs: the private repo's roleplay-lab/docs/roleplay-lab.md).
  */
 @Module({
   imports: [
@@ -75,7 +75,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
       RoleplayLabSignoff,
       RoleplayLabFeedback,
       RoleplayLabComment,
-      // The private wisdom store (ally-ai-learn/docs/roleplay-lab-wisdom.md).
+      // The private wisdom store (the private repo's roleplay-lab/docs/roleplay-lab-wisdom.md).
       RoleplayLabLineRating,
       RoleplayLabTurnLabel,
       RoleplayLabLedgerEntry,
