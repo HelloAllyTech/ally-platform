@@ -179,17 +179,12 @@ describe("NeedsYouPage", () => {
       item({ id: "q2", question: { ...item().question, text: "Second one?" } }),
     ]);
     renderPage();
-    const rows = screen.getAllByTestId("hub-decision-row");
-    expect(rows).toHaveLength(2);
-    expect(rows[1].textContent).toContain("Second one?");
-    expect(rows[0].textContent).toMatch(/Passed to you by Asha Rao/);
-    expect(rows[0].getAttribute("data-kind")).toBe("question");
-    expect(within(rows[0]).getByRole("link", { name: "Answer" }).getAttribute("href")).toBe(
-      "/product-hub/needs-you?q=q1",
-    );
-    expect(screen.getByText("2 things wait on you")).toBeTruthy();
-    // No cards in the list: each opens on its own.
-    expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
+    // One card at a time (owner, 2026-12-19): the first, with where you are in the queue.
+    const head = screen.getByTestId("needs-head");
+    expect(head.textContent).toContain("Card 1 of 2 · Question for you");
+    expect(head.textContent).toMatch(/Asha Rao passed you a question/);
+    expect(head.textContent).not.toContain("Second one?");
+    expect(screen.queryByTestId("hub-decision-row")).toBeNull();
   });
 
   it("shows a question on its own, with why you and what the owner will see", () => {
@@ -272,8 +267,8 @@ describe("NeedsYouPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.queryByTestId("decision-answered")).toBeNull();
-    // Back in the list, where it waits again.
-    expect(screen.getByTestId("hub-decision-row").textContent).toMatch(/How long do notes take/);
+    // Back as the card in front, where it waits again.
+    expect(screen.getByTestId("needs-head").textContent).toMatch(/How long do notes take/);
     unmount();
     expect(api.answer.fn).not.toHaveBeenCalled();
   });
@@ -382,8 +377,8 @@ describe("NeedsYouPage", () => {
     };
     renderPage();
     expect(screen.queryByTestId("product-hub-all-clear")).toBeNull();
-    expect(screen.getByText("1 thing waits on you")).toBeTruthy();
-    expect(screen.getByTestId("hub-decision-row").textContent).toContain("Who leads OPP-9995?");
+    expect(screen.getByTestId("needs-head").textContent).toContain("Card 1 of 1");
+    expect(screen.getByTestId("needs-head").textContent).toContain("Who leads OPP-9995?");
   });
 
   it("shows a made choice's old update as news, not as a decision", () => {
@@ -439,16 +434,11 @@ describe("NeedsYouPage", () => {
     };
     renderPage();
     const all = screen.getByTestId("needs-overview");
-    expect(screen.getByText("3 things wait on you")).toBeTruthy();
-    const titles = screen
-      .getAllByTestId("hub-decision-row")
-      .map(r => r.querySelector('[data-testid="hub-decision-title"]')?.textContent);
-    expect(titles).toEqual([
-      "How long do notes take after a session today?",
-      "How long do notes take after a session today?",
-      "Who leads OPP-0150?",
-    ]);
-    expect(all.textContent).toMatch(/Shubham sent back the question you passed them/);
+    // Oldest first: the head is the oldest question; the rest wait behind it.
+    const head = screen.getByTestId("needs-head");
+    expect(head.textContent).toContain("Card 1 of 3");
+    expect(head.textContent).toContain("How long do notes take after a session today?");
+    expect(all.textContent).not.toMatch(/Shubham sent back the question/);
     // 12-14: nothing new, no Updates box.
     expect(screen.queryByTestId("needs-updates")).toBeNull();
   });
@@ -468,7 +458,7 @@ describe("NeedsYouPage", () => {
       ],
     };
     renderPage();
-    expect(screen.getAllByTestId("hub-decision-row")).toHaveLength(1);
+    expect(screen.getByTestId("needs-head").textContent).toContain("Card 1 of 1");
     const updates = screen.getAllByTestId("needs-overview-update").map(u => u.textContent);
     expect(updates).toEqual(["You lead OPP-0001 now."]);
   });

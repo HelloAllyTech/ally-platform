@@ -786,6 +786,45 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       );
     });
 
+    it('lists decision cards agents posted in the daily email, and emails when only they wait', async () => {
+      const cards = {
+        waiting: jest.fn(async (u: number) =>
+          u === ME
+            ? [
+                {
+                  title: 'Ship the new onboarding?',
+                  createdAt: new Date('2026-12-07T05:00:00Z'),
+                },
+              ]
+            : [],
+        ),
+      };
+      const job = new NeedsYouRemindersService(
+        store,
+        {
+          send: async (m: { to: string; subject: string; body: string }) => {
+            sent.push(m);
+            return true;
+          },
+          needsYouUrl: () => 'https://admin.example/product-hub/needs-you',
+        },
+        {
+          listEnabledHolderIds: jest.fn(async () => holders),
+          hasToggle: jest.fn(async (u: number) => holders.includes(u)),
+        } as never,
+        undefined,
+        undefined,
+        cards as never,
+      );
+      await job.tick(new Date('2026-12-08T04:00:00Z'));
+      const mine = sent.filter((m) => m.to === 'p7@example.test');
+      expect(mine).toHaveLength(1);
+      expect(mine[0].subject).toBe(
+        '1 decision is waiting on you in the Product Hub',
+      );
+      expect(mine[0].body).toContain('"Ship the new onboarding?"');
+    });
+
     it('carries each Opportunity update once, in the one daily email (chunk 08)', async () => {
       // ME has no card waiting, only an update: "your idea is an Opportunity".
       await store.notify({

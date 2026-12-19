@@ -51,7 +51,7 @@ Closed, notices) run in one transaction, so a failure rolls the claim back.
   again as round 2. The owner's page shows the earlier feedback.
 - Closing an idea while it waits withdraws its round (`CaptureService.close` → `withdraw`).
 
-**Decisions** (`needs-you/DecisionsList.tsx`) replaces Needs you's list. It is one list,
+**Decisions** (`needs-you/decisionRows.tsx`) replaces Needs you's list. It is one list,
 oldest-first, with a kind label per row: product owner decision, assigned to you, question, decision,
 edit to review, reply, ready to send again, stuck, bug. A `?kind=` filter narrows it. It renders
 inside `NeedsOverview`, so answering a question in place still folds to "Answered · Undo" and the
@@ -97,7 +97,7 @@ These are the shapes the generator design ("Data and hand-off contracts") asks o
   `opportunity-generator.ts` (assign), `piece-state.service.ts`, `capture.service.ts`/`capture.store.ts`,
   `needs-you.service.ts`, `prd-document/*`, the settings entity/service/DTO, and `DATA_SCHEMA.md`.
 - ally-web admin: `api/productHubOwnerDecisions.ts`, `home/OwnerDecision.tsx`,
-  `needs-you/DecisionsList.tsx`, `needs-you/OwnerDecisionPage.tsx`, `settings/PeopleSettings.tsx`
+  `needs-you/decisionRows.tsx`, `needs-you/OwnerDecisionPage.tsx`, `settings/PeopleSettings.tsx`
   (Product owners row), `ownerDecisionCopy` in `copy.ts`, `hubPath.ownerDecision`, the route in
   `ProductHub.tsx`, and small edits in `IdeaInterview.tsx`, `IdeaPage.tsx`, `HubTabs.tsx`,
   `HubHeader.tsx`, `NeedsOverview.tsx`, `NeedsYouPage.tsx`, `NeedsWork.tsx`, `HomeNeeds.tsx`,
