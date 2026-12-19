@@ -27,7 +27,7 @@ import { RoleplayLabReleaseService } from './service/roleplay-lab-release.servic
  * Releasing Roleplay Lab roleplays to organizations and counselors: staff send
  * them to organizations and pick groups (admin console), counselors play them
  * from Learn → Simulations, and each call is scored from its skills report and
- * kept as a Lab run (docs: ally-ai-learn/docs/roleplay-lab.md → Released to
+ * kept as a Lab run (docs: the private repo's roleplay-lab/docs/roleplay-lab.md → Released to
  * counselors).
  */
 @Module({

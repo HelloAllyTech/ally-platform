@@ -49,3 +49,10 @@ export { Combobox, type ComboboxOption, type ComboboxProps } from "./components/
 export { CommandPalette, type CommandItem } from "./components/Command";
 export { Upload, type UploadProps } from "./components/Upload";
 export { FilterBar, PageHeader, StatTile } from "./components/Dashboard";
+export { ChatMessage, ChatThread, type ChatMessageProps } from "./components/Chat";
+export { Callout, CodeBlock, Prose } from "./components/RichText";
+export { CallRoom, LiveBadge } from "./components/CallRoom";
+export { BarChart, type ChartDatum } from "./components/Chart";
+export { DateField, type DateFieldProps } from "./components/DateField";
+export { Badge, Streak } from "./components/Gamification";
+export { MediaCard } from "./components/MediaCard";
