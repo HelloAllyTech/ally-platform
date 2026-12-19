@@ -1,0 +1,23 @@
+{
+  "name": "design-system",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/design-system/src",
+  "projectType": "library",
+  "tags": [],
+  "targets": {
+    "test": {
+      "executor": "nx:run-script",
+      "options": { "script": "test:run" },
+      "parallelism": true
+    },
+    "tokens": {
+      "executor": "nx:run-script",
+      "options": { "script": "tokens:build" }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"],
+      "options": { "lintFilePatterns": ["libs/design-system/**/*.{ts,tsx,js,jsx}"] }
+    }
+  }
+}

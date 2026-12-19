@@ -34,6 +34,7 @@ The Lab's tools work only while the key's owner holds the Roleplay Lab toggle.
 among your tools. If it is not, the key has no **Lab write**: stop and tell the user how to get one,
 and change nothing. Reading and analysing needs only the read tools. The check, the wording and the
 closing steps are in [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md).
+Start with `get_lab_briefing` (section 0 of that page): the Lab's ranked lessons for this task, before you design or change anything.
 
 ## Names
 

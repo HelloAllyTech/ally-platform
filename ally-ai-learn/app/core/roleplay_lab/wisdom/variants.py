@@ -52,7 +52,11 @@ CONCURRENT = 4
 
 
 async def measure_run(
-    run: Any, judge_model: Callable[..., Any], *, about: str
+    run: Any,
+    judge_model: Callable[..., Any],
+    *,
+    about: str,
+    second_model: Any = None,
 ) -> Dict[str, Any]:
     """The numbers of one practice run: secrets from its signals, realism
     from the judge."""
@@ -69,7 +73,24 @@ async def measure_run(
         )
         for line in (run.log or {}).get("transcript") or []
     ]
-    verdicts = await realism.judge_lines(judge_model, lines, about=about)
+    contested = 0
+    if second_model is not None:
+        # Two judges must agree: a line they split on is contested and in no score.
+        agreed = await realism.judge_lines_agreed(
+            judge_model, second_model, lines, about=about
+        )
+        contested = sum(v.contested for v in agreed or [])
+        verdicts = (
+            None
+            if agreed is None
+            else [
+                realism.LineVerdict(v.index, bool(v.real), v.reason, v.first.why)
+                for v in agreed
+                if not v.contested
+            ]
+        )
+    else:
+        verdicts = await realism.judge_lines(judge_model, lines, about=about)
     reasons: Dict[str, int] = {}
     for v in verdicts or []:
         if not v.real:
@@ -85,6 +106,7 @@ async def measure_run(
         "characterLines": len(verdicts or []),
         "realLines": sum(v.real for v in verdicts or []),
         "judged": verdicts is not None,
+        "contested": contested,
         "notReal": reasons,
     }
 
@@ -124,7 +146,17 @@ async def play_side(
                 language_code="en-IN",
                 task=LLMTask.ROLEPLAY_LAB_REALISM,
             )
-            return await measure_run(run, judge, about=about)
+            second = make_model(
+                room=f"variant-{manifest.id}-{key}-{n}-second",
+                roleplay_id=manifest.id,
+                agent="realism",
+                hot=False,
+                temperature=0.0,
+                model=realism.SECOND_MODEL,
+                language_code="en-IN",
+                task=LLMTask.ROLEPLAY_LAB_REALISM,
+            )
+            return await measure_run(run, judge, about=about, second_model=second)
 
     measured = await asyncio.gather(*(one(k, n) for k in players for n in range(runs)))
     cases = None
@@ -207,6 +239,7 @@ def totals(side: Dict[str, Any]) -> Dict[str, Any]:
         "runs": len(runs),
         "lines": sum(r["characterLines"] for r in runs),
         "realLines": sum(r["realLines"] for r in runs),
+        "contestedLines": sum(r.get("contested", 0) for r in runs),
         "anySecret": sum(1 for r in runs if r["secretsOpened"] > 0),
         "allSecrets": sum(
             1

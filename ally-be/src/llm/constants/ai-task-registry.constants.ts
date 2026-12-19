@@ -763,12 +763,12 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
       'whether a real caller would say it and, if not, why, in the reasons staff use (app/ingredients/realism.py, prompt ' +
       "app/ingredients/prompts/realism_judge.md). Run from an engineer's machine or a Claude Code session, never on a voice " +
       "path. Its verdicts on staff-rated lines go to ally-be's Lab wisdom store to calibrate it. " +
-      'Asks for temperature 0 where the model takes one.',
+      'Asks for temperature 0 where the model takes one. In variants and benchmark rounds a second, different model reads the same prompt too (SECOND_MODEL), and a line the two judges split on is contested and counted in no score.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',
     configuredBy:
-      "MODEL (app/ingredients/realism.py), or the calibrate command's --model flag",
+      "MODEL and SECOND_MODEL (app/ingredients/realism.py), or the calibrate command's --model flag",
   },
   {
     id: 'roleplay-lab-portrait',

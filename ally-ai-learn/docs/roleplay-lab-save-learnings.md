@@ -12,6 +12,15 @@ follow this page. A Stop hook (`scripts/hooks/lab-wisdom-stop.sh`) checks it.
 `builder-benchmark` skill, is never released, and must leave nothing in the store. For one, skip
 this whole page: no write-key check, no records, and the Stop hook ignores it.
 
+## 0. Start with the briefing
+
+Before you design or change anything, call `get_lab_briefing` (any Lab key; give the roleplay code,
+ingredients, skills, feelings, failure kinds and key words from the brief). It returns a short ranked
+pack of the lessons that best match your task, with their confidence, re-check flags and measured
+impact, and a briefing id (`BRF-n`). Read the pack and apply it, citing lesson ids where you do. Lessons
+measured to hurt are already left out. Keep the id: you pass it to `record_briefing_outcome` at the end
+(section 2). A benchmark build reads its briefing too (that is the Lab) but records no outcome.
+
 ## 1. Before you change anything: check you can write
 
 The store's write tools exist only for a key made with **Lab write** ticked. A key without it is
@@ -36,6 +45,7 @@ Do these in order, then say in your final message what you saved, with the ids t
 
 | What happened | Save it with | Notes |
 |---|---|---|
+| The build was scored (cases passed of cases total, failures included) | `record_briefing_outcome` | With the `BRF-n` from section 0, `passed` and `total` counted honestly. This is how each lesson in the pack is measured; never round up |
 | You made any change, shipped, tried or given up | `record_lab_revision` | One per revision, with the same id as its `JOURNAL.md` heading (`LAB-002-REV7`, `ING-005-REV3`). Give `tried`, `because`, `expected`, `result`, `learned` and the evidence you used. An abandoned revision is recorded too |
 | You settled an earlier revision with `lab_compare_versions` | `record_lab_revision` (update its Result and Learned) | Numbers from the tool's output, never estimated |
 | The change taught you something to follow next time | `record_lab_lesson` | See "Lessons" below |
