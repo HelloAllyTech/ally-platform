@@ -6,7 +6,8 @@ export type ManualAuthorKind =
   | 'chat_agent'
   | 'proposal'
   | 'human'
-  | 'revert';
+  | 'revert'
+  | 'sync_agent';
 
 /** A pointer to where a claim came from, e.g. { kind: 'code', repo: 'ally-be', path: 'src/…' }. */
 export interface ManualSourceRef {

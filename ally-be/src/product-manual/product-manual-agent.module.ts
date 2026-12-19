@@ -18,6 +18,7 @@ import { ManualChatToolsService } from './service/manual-chat-tools.service';
 import { ManualChatService } from './service/manual-chat.service';
 import { ManualCodeFreshnessService } from './service/manual-code-freshness.service';
 import { ManualConversationService } from './service/manual-conversation.service';
+import { ManualSyncEditorService } from './service/manual-sync-editor.service';
 import { ManualRunService } from './service/manual-run.service';
 import { ManualSchedulerRegistrationService } from './service/manual-scheduler-registration.service';
 import { ManualWeeklyAgentService } from './service/manual-weekly-agent.service';
@@ -59,6 +60,7 @@ import { ManualWeeklyAgentService } from './service/manual-weekly-agent.service'
     ManualCodeFreshnessService,
     ManualWeeklyAgentService,
     ManualSchedulerRegistrationService,
+    ManualSyncEditorService,
   ],
   exports: [ManualWeeklyAgentService],
 })
