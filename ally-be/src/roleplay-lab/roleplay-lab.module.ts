@@ -43,6 +43,7 @@ import { RoleplayLabReview } from './entity/roleplay-lab-review.entity';
 import { RoleplayLabReviewService } from './service/roleplay-lab-review.service';
 import { RoleplayLabSignoff } from 'src/roleplay-lab-release/entity/roleplay-lab-signoff.entity';
 import { RoleplayLabFailureService } from './wisdom/service/roleplay-lab-failure.service';
+import { RoleplayLabCuratorService } from './wisdom/service/roleplay-lab-curator.service';
 import { RoleplayLabBriefingService } from './wisdom/service/roleplay-lab-briefing.service';
 import { RoleplayLabLedgerService } from './wisdom/service/roleplay-lab-ledger.service';
 import { RoleplayLabRatingsService } from './wisdom/service/roleplay-lab-ratings.service';
@@ -111,6 +112,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
     RoleplayLabLedgerService,
     RoleplayLabWisdomImportService,
     RoleplayLabBriefingService,
+    RoleplayLabCuratorService,
     RoleplayLabWisdomMcp,
     RoleplayLabVoiceService,
   ],

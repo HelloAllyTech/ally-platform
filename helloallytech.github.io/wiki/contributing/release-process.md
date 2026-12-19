@@ -36,14 +36,50 @@ Each per-app guide carries only what differs for that service.
 - CI green **for the app you are releasing**.
 - Code review complete.
 
-**Nothing enforces "CI green" for you.** `master` in `ally-platform` has no branch
-protection: no required checks, no required review, and CI is path-filtered per app
-(`test-ally-<app>.yml`), so a PR that touched another app never ran yours. Before
-releasing, look at the latest `master` run of the release's own test workflow; the release
-workflow re-runs the tests, but finding out there wastes a version.
+**"CI green" is only partly enforced.** The `master` ruleset (see
+[Protection of `master`](#master-protection)) requires seven checks, but the per-app test
+jobs are not among them: CI is path-filtered per app (`test-ally-<app>.yml`), so a PR that
+touched another app never ran yours. Before releasing, look at the latest `master` run of the
+release's own test workflow; the release workflow re-runs the tests, but finding out there
+wastes a version.
 
-`docs-guard` is advisory by design: it shows red but enforces a documentation policy, not
-correctness (see [Documentation System](docs-system.md)).
+`docs-guard` is advisory by design in the sense that it enforces a documentation policy,
+not correctness (see [Documentation System](docs-system.md)); it is nevertheless a required
+check, so a red one blocks the merge.
+
+<a id="master-protection"></a>
+### Protection of `master`
+
+A repository ruleset, "master: tests, types and lint must pass", applies to `master` (the
+old classic branch-protection rule was deleted). It requires:
+
+- a pull request with **1 approval**, review from **Code Owners**, stale approvals dismissed
+  on new commits, and every conversation resolved;
+- the checks `dead-code`, `dead-code-be`, `dead-code-web`, `docs-guard`, `docs-paths`,
+  `concepts` and `gitleaks`;
+- no deletion and no force push.
+
+The one bypass is the **Repository admin** role, always allowed. Rulesets can only name
+roles, teams and apps, not individual users, so this role is how automation that pushes
+straight to `master` gets through.
+
+Things to know:
+
+- **ally-web lint, typecheck and Vitest are not required.** Those workflows are filtered by
+  path at the workflow level, so on a PR outside ally-web they never report, and a required
+  check that never reports leaves the PR at "Expected" forever. Making them required needs a
+  job-level `changes` gate (the way the `dead-code` jobs report "skipped", which counts as
+  passing) so they always report.
+- **Pushing to `master` from a workflow** is rejected for the default `GITHUB_TOKEN`: the
+  `github-actions` app isn't on the bypass list, and a brand-new commit can't already have
+  passed the required checks. Two workflows push as the account behind the `RELEASE_BOT_PAT`
+  secret, which must hold the bypass role: `scheduled-mobile-release.yml` (version bump) and
+  the `i18n-sync` job of `deploy-ally-helpline-dashboard-cdn.yml` (auto-translated locale
+  files). Workflows that only push tags or their own branches are unaffected.
+- **Automation that opens PRs** (for example the wiki health sweep) now needs a human
+  approval before its PRs merge; a bot cannot approve its own PR.
+- **You cannot approve your own PR.** A code-owner PR needs someone else from the owning
+  team, or an admin bypass for an emergency.
 
 ## 2. Pick a version
 
