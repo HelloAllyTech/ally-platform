@@ -39,6 +39,7 @@ import {
 } from './draft-notes/draft-notes.store';
 import { ProductHubNeedsYouController } from './controller/product-hub-needs-you.controller';
 import { ProductHubIdeasController } from './controller/product-hub-ideas.controller';
+import { ProductHubAgentDecisionCardsController } from './controller/product-hub-agent-decision-cards.controller';
 import { ProductHubDecisionCardsController } from './controller/product-hub-decision-cards.controller';
 import { DecisionCardsService } from './decision-cards/decision-cards.service';
 import { StrategyDecisionBridge } from './decision-cards/strategy-decision-bridge';
@@ -227,6 +228,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubIdeasController,
     ProductHubOwnerDecisionsController,
     ProductHubDecisionCardsController,
+    ProductHubAgentDecisionCardsController,
     ProductHubPiecesController,
     ProductHubInterviewController,
     ProductHubDraftNotesController,

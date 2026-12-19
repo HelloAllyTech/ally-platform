@@ -117,6 +117,16 @@ export class DecisionCardsService {
     return { posted: true, id: row.id, created };
   }
 
+  /** What an agent reads to learn the answer to a card it posted (`status`, `answer`). */
+  async forAgent(
+    source: string,
+    externalRef: string,
+  ): Promise<DecisionCardRow> {
+    const card = await this.store.byRef(source, externalRef);
+    if (!card) throw new NotFoundException(NOT_FOUND);
+    return card;
+  }
+
   /** An agent takes back a card that no longer matters. */
   withdraw(source: string, externalRef: string): Promise<boolean> {
     return this.store.withdraw(source, externalRef);
@@ -141,6 +151,13 @@ export class DecisionCardsService {
       position: queue.length ? 1 : 0,
       total: queue.length,
     };
+  }
+
+  /** The cards waiting on a person, in the order they will see them (for the daily email). */
+  async waiting(userId: number): Promise<DecisionCardRow[]> {
+    if (!(await this.hasHub(userId))) return [];
+    await this.sync(userId);
+    return visibleQueue(await this.store.open(userId));
   }
 
   /** How many cards wait on me (the cap applies). */

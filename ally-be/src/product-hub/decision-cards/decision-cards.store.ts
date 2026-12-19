@@ -47,6 +47,7 @@ export interface DecisionCardStorePort {
     c: NewDecisionCard,
   ): Promise<{ row: DecisionCardRow; created: boolean }>;
   one(id: string): Promise<DecisionCardRow | null>;
+  byRef(source: string, externalRef: string): Promise<DecisionCardRow | null>;
   open(userId: number): Promise<DecisionCardRow[]>;
   answered(userId: number, limit: number): Promise<DecisionCardRow[]>;
   /** First answer wins: true only when this call moved the card from open to answered. */
@@ -100,6 +101,14 @@ export class DecisionCardStore implements DecisionCardStorePort {
       [c.source, c.externalRef],
     );
     return { row: existing as DecisionCardRow, created: false };
+  }
+
+  async byRef(source: string, externalRef: string) {
+    const [row] = await this.dataSource.query(
+      `SELECT ${COLS} FROM "product_hub_decision_cards" WHERE "source" = $1 AND "externalRef" = $2`,
+      [source, externalRef],
+    );
+    return (row as DecisionCardRow) ?? null;
   }
 
   async one(id: string) {

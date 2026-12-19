@@ -101,3 +101,17 @@ first (`DecisionStream`); when none waits the existing queue shows. Known gap: t
 `ProposalCards` still show as sections above the head card.
 Tests changed on purpose: `needsYou.test.tsx` (5), `betDecisions.test.tsx` (1) and `hubAgent.test.tsx`
 (rows read through a probe of the hook) — they asserted the list.
+
+## Agent endpoint and email (owner, 2026-12-19)
+
+- `POST /v1/internal/agent/decision-cards` (platform `x-api-key`, `ApiAuthGuard`): body is a card plus
+  `recipientUserId`; `source` defaults to `agents_v2` and may be `pm_agent`, `bug_hunter`, `hub_agent`
+  or `other` (never `strategy`: its bridge owns those). Safe to repeat. `GET …/:source/:externalRef`
+  returns `{ id, status, answer, answeredAt }` for the agent to poll; `DELETE` takes a card back.
+  The ally-ai side that calls it is outside this repo.
+- The daily Product Hub email lists waiting cards (priority then oldest) and goes out on a day only
+  cards wait. No separate reminder was built for cards: the daily email is their reminder.
+- Hub agent (owner decisions, draft questions, generated drafts) and Bug Hunter (bugs) already reach
+  Decisions through the existing kinds, shown one at a time; PM Agent has nothing waiting on the owner
+  beyond what it files as signals, so it needs no card until it asks a question (it can post through
+  the endpoint or `DecisionCardsService.post`).

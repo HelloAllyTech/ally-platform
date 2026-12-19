@@ -67,3 +67,64 @@ export class ProductHubDecisionAnswerDto {
   @Max(1)
   confidence?: number;
 }
+
+/** What a machine (Agents v2, any agent) sends to post a card; the service checks every rule. */
+export class AgentDecisionCardDto {
+  @ApiPropertyOptional({
+    description:
+      'agents_v2 (default), pm_agent, bug_hunter, hub_agent or other',
+  })
+  @IsOptional()
+  @IsString()
+  source?: string;
+
+  @ApiPropertyOptional({
+    description: 'Your own id for this card; posting it twice is safe',
+  })
+  @IsString()
+  @MaxLength(DECISION_CARD_LIMITS.externalRef.max)
+  externalRef!: string;
+
+  @ApiPropertyOptional({
+    description: 'The user id of the product owner who decides',
+  })
+  @IsNumber()
+  recipientUserId!: number;
+
+  @IsString()
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  context?: string;
+
+  @IsOptional()
+  @IsString()
+  format?: string;
+
+  @IsOptional()
+  @IsObject()
+  formatConfig?: Record<string, unknown>;
+
+  @IsArray()
+  options!: Array<Record<string, unknown>>;
+
+  @IsOptional()
+  @IsString()
+  recommendedReason?: string;
+
+  @IsArray()
+  sources!: Array<Record<string, unknown>>;
+
+  @IsOptional()
+  @IsBoolean()
+  allowFreeText?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  allowNotSure?: boolean;
+
+  @IsOptional()
+  @IsString()
+  priority?: string;
+}

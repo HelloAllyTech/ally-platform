@@ -45,6 +45,13 @@ export class MemoryCards implements DecisionCardStorePort {
     this.rows.push(row);
     return { row, created: true };
   }
+  async byRef(source: string, externalRef: string) {
+    return (
+      this.rows.find(
+        (r) => r.source === source && r.externalRef === externalRef,
+      ) ?? null
+    );
+  }
   async one(id: string) {
     return this.rows.find((r) => r.id === id) ?? null;
   }
