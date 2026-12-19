@@ -126,8 +126,9 @@ from anyone's laptop. It is how to work from a phone with your computer off.
 - **MCP servers** come from this root `.mcp.json`: one, `ally-cloud`, which needs only `ALLY_MCP_URL` and
   `ALLY_MCP_KEY` from the cloud environment's variables. One key (admin → profile menu → Connect Claude
   Code) carries the Context Library, Product Manual, Roleplay Lab and Blog tools.
-- **GitHub:** commit to the session's own branch and open a PR; never push to `master`, which only requires
-  the `dead-code` checks today. `gh pr …` and `gh issue …` get 403 through the cloud proxy; use the REST API
+- **GitHub:** commit to the session's own branch and open a PR; never push to `master`, which is protected by a
+  ruleset (a PR, 1 approval, code-owner review, resolved conversations, seven required checks; see
+  [Release Process](helloallytech.github.io/wiki/contributing/release-process.md#master-protection)). `gh pr …` and `gh issue …` get 403 through the cloud proxy; use the REST API
   (`gh api repos/HelloAllyTech/ally-platform/pulls …`) instead.
 - Setting up a cloud environment: [`scripts/cloud/README.md`](scripts/cloud/README.md).
 
