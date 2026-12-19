@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
+import { NotificationModule } from 'src/notification/notification.module';
 import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
 import { ManualAdminController } from './controller/manual-admin.controller';
 import { ManualController } from './controller/manual.controller';
@@ -18,6 +19,8 @@ import { ManualSyncDraft } from './entity/manual-sync-draft.entity';
 import { ManualSyncState } from './entity/manual-sync-state.entity';
 import { ManualSyncAdminController } from './controller/manual-sync-admin.controller';
 import { ManualSyncController } from './controller/manual-sync.controller';
+import { ManualSyncAlertService } from './service/manual-sync-alert.service';
+import { ManualSyncApplyService } from './service/manual-sync-apply.service';
 import { ManualSyncGithubService } from './service/manual-sync-github.service';
 import { ManualFreshnessService } from './service/manual-freshness.service';
 import { ManualImpactService } from './service/manual-impact.service';
@@ -64,6 +67,8 @@ import { ManualStateService } from './service/manual-state.service';
     // llm_usage, the source of the budget's spend figure (read by raw SQL; the module is here so
     // the chat half can record usage through the same import).
     LlmUsageModule,
+    // SlackService, for the "sync is behind" message.
+    NotificationModule,
   ],
   controllers: [
     ManualController,
@@ -88,6 +93,8 @@ import { ManualStateService } from './service/manual-state.service';
     ManualSyncReconcileService,
     ManualImpactService,
     ManualFreshnessService,
+    ManualSyncApplyService,
+    ManualSyncAlertService,
   ],
   exports: [
     ManualMcpToolsService,
@@ -104,6 +111,7 @@ import { ManualStateService } from './service/manual-state.service';
     ManualProposalService,
     ManualSyncQueueService,
     ManualSyncGithubService,
+    ManualSyncApplyService,
   ],
 })
 export class ProductManualModule {}

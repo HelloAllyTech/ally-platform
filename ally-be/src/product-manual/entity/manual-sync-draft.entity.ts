@@ -44,6 +44,14 @@ export class ManualSyncDraft {
   @Column({ type: 'varchar', length: 10, default: 'shadow' })
   status!: ManualSyncDraftStatus;
 
+  /** The revision an applied draft became. */
+  @Column({ name: 'applied_revision_id', type: 'uuid', nullable: true })
+  appliedRevisionId?: string | null;
+
+  /** Why a draft was rejected (the passage changed, a guard refused it, or staff said no). */
+  @Column({ type: 'text', nullable: true })
+  note?: string | null;
+
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
   createdAt!: Date;
 }

@@ -45,7 +45,7 @@ export class ManualFreshnessService {
     private readonly drafts: Repository<ManualSyncDraft>,
   ) {}
 
-  async setSyncMode(mode: 'off' | 'shadow'): Promise<void> {
+  async setSyncMode(mode: 'off' | 'shadow' | 'live'): Promise<void> {
     await this.settings.update({ id: 1 }, { syncMode: mode });
   }
 

@@ -15,6 +15,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { MANUAL_SYNC_ALERT_AFTER_HOURS } from '../constants/manual-sync.constants';
+import { ManualSyncApplyService } from '../service/manual-sync-apply.service';
 import {
   FreshnessView,
   ManualFreshnessService,
@@ -32,6 +33,7 @@ export class ManualSyncAdminController {
   constructor(
     private readonly queue: ManualSyncQueueService,
     private readonly freshness: ManualFreshnessService,
+    private readonly apply: ManualSyncApplyService,
   ) {}
 
   @Get('freshness')
@@ -48,13 +50,17 @@ export class ManualSyncAdminController {
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
   @ApiOperation({
     summary:
-      "Set the sync mode: 'off' or 'shadow' (records the edits it would make, applies none)",
+      "Set the sync mode: 'off', 'shadow' (records edits, applies none) or 'live' (applies them)",
   })
   async setMode(
     @Body() body: { mode?: unknown },
-  ): Promise<{ mode: 'off' | 'shadow' }> {
-    if (body?.mode !== 'off' && body?.mode !== 'shadow') {
-      throw new BadRequestException("mode must be 'off' or 'shadow'");
+  ): Promise<{ mode: 'off' | 'shadow' | 'live' }> {
+    if (
+      body?.mode !== 'off' &&
+      body?.mode !== 'shadow' &&
+      body?.mode !== 'live'
+    ) {
+      throw new BadRequestException("mode must be 'off', 'shadow' or 'live'");
     }
     await this.freshness.setSyncMode(body.mode);
     return { mode: body.mode };
@@ -67,6 +73,34 @@ export class ManualSyncAdminController {
   })
   drafts() {
     return this.freshness.recentDrafts();
+  }
+
+  @Post('drafts/:id/apply')
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
+  @ApiOperation({
+    summary:
+      'Apply one reviewed shadow draft now (a sync_agent revision, one revert away)',
+  })
+  async applyDraft(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ revisionId: string | null }> {
+    const outcome = await this.apply.apply(id);
+    if (!outcome.ok) throw new BadRequestException(outcome.reason);
+    return { revisionId: outcome.revisionId };
+  }
+
+  @Post('drafts/:id/reject')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
+  @ApiOperation({ summary: 'Reject a shadow draft' })
+  async rejectDraft(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { note?: unknown },
+  ): Promise<void> {
+    const note = typeof body?.note === 'string' ? body.note : '';
+    if (!(await this.apply.reject(id, note))) {
+      throw new NotFoundException('No shadow draft with that id');
+    }
   }
 
   @Put('anchors/:slug')

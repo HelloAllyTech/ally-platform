@@ -271,6 +271,7 @@ describe('ManualSyncEditorService.processEvent', () => {
   ) {
     const queue = { complete: jest.fn(), fail: jest.fn(), requeue: jest.fn() };
     const savedDrafts: unknown[] = [];
+    const apply = jest.fn().mockResolvedValue({ ok: true, revisionId: 'r1' });
     let n = 0;
     const core = {
       run: jest.fn(
@@ -307,12 +308,14 @@ describe('ManualSyncEditorService.processEvent', () => {
       { update: jest.fn() } as never,
       {
         create: (x: unknown) => x,
-        save: async (x: unknown[]) => {
+        save: async (x: Array<Record<string, unknown>>) => {
           savedDrafts.push(...x);
+          return x.map((d, i) => ({ ...d, id: `d${i}` }));
         },
       } as never,
+      { apply } as never,
     );
-    return { svc, queue, core, savedDrafts };
+    return { svc, queue, core, savedDrafts, apply };
   }
 
   it('skips a commit triage calls not user-visible, without running the editor', async () => {
@@ -380,5 +383,49 @@ describe('ManualSyncEditorService.processEvent', () => {
       svc.processEvent(event, new ManualRunLedger(5), target, target),
     ).resolves.toBe('failed');
     expect(queue.fail).toHaveBeenCalledWith('e1', 'boom');
+  });
+
+  it('shadow mode applies nothing; live mode applies each saved draft', async () => {
+    const run = () => [
+      {
+        result: {
+          status: 'done',
+          text: '{"user_visible": true, "reason": "label"}',
+        },
+      },
+      {
+        result: { status: 'done', text: '' },
+        calls: [
+          [
+            'propose_replace',
+            {
+              slug: PAGE.slug,
+              old_text: 'Press Start to begin.',
+              new_text: 'Press Begin a roleplay to begin.',
+              reason: 'renamed',
+              evidence: ['+  label="Begin a roleplay"'],
+            },
+          ] as [string, Record<string, unknown>],
+        ],
+      },
+    ];
+    const shadow = make(run());
+    await shadow.svc.processEvent(
+      event,
+      new ManualRunLedger(5),
+      target,
+      target,
+      'shadow',
+    );
+    expect(shadow.apply).not.toHaveBeenCalled();
+    const live = make(run());
+    await live.svc.processEvent(
+      event,
+      new ManualRunLedger(5),
+      target,
+      target,
+      'live',
+    );
+    expect(live.apply).toHaveBeenCalledWith('d0');
   });
 });

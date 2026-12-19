@@ -27,6 +27,7 @@ import { ManualBudgetService } from './manual-budget.service';
 import { ManualRunLedger } from './manual-run-ledger';
 import { ManualScrubService } from './manual-scrub.service';
 import { ManualSyncGithubService } from './manual-sync-github.service';
+import { ManualSyncApplyService } from './manual-sync-apply.service';
 import { ManualSyncQueueService } from './manual-sync-queue.service';
 import {
   EDITOR_TOOL_DEFINITIONS,
@@ -89,6 +90,7 @@ export class ManualSyncEditorService implements OnModuleInit {
     private readonly events: Repository<ManualSyncEvent>,
     @InjectRepository(ManualSyncDraft)
     private readonly drafts: Repository<ManualSyncDraft>,
+    private readonly apply: ManualSyncApplyService,
   ) {}
 
   onModuleInit(): void {
@@ -115,7 +117,7 @@ export class ManualSyncEditorService implements OnModuleInit {
     this.running = true;
     try {
       await this.queue.releaseStuck();
-      const snapshot = await this.budget.snapshot();
+      const snapshot = await this.budget.syncSnapshot();
       if (snapshot.exhausted) return 0;
       const cap = Math.min(
         this.budget.runCapUsd(snapshot),
@@ -139,6 +141,7 @@ export class ManualSyncEditorService implements OnModuleInit {
           ledger,
           triageTarget,
           editorTarget,
+          row.syncMode === 'live' ? 'live' : 'shadow',
         );
         if (outcome === 'finished') finished += 1;
         if (outcome === 'budget') break;
@@ -154,6 +157,7 @@ export class ManualSyncEditorService implements OnModuleInit {
     ledger: ManualRunLedger,
     triageTarget: ManualTarget,
     editorTarget: ManualTarget,
+    mode: 'shadow' | 'live' = 'shadow',
   ): Promise<'finished' | 'budget' | 'failed'> {
     try {
       const { title, files } = await this.github.commitDiff(event.sha);
@@ -254,7 +258,7 @@ export class ManualSyncEditorService implements OnModuleInit {
       );
       // Whatever the model managed to record before a stop is kept: a draft is checked when it is made.
       if (tools.drafts.length) {
-        await this.drafts.save(
+        const saved = await this.drafts.save(
           tools.drafts.map((d) =>
             this.drafts.create({
               eventId: event.id,
@@ -267,6 +271,11 @@ export class ManualSyncEditorService implements OnModuleInit {
             }),
           ),
         );
+        // Live: each draft becomes a revision now (re-checked against the page as it is). A refusal is
+        // recorded on the draft and never forced in; the commit is still done.
+        if (mode === 'live') {
+          for (const draft of saved) await this.apply.apply(draft.id);
+        }
       }
       const editorStop = await this.stopFor(
         event,
