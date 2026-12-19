@@ -83,4 +83,26 @@ export class ManualSyncGithubService {
     }
     return [...out];
   }
+
+  /** The commit's first message line and each changed file's patch (GitHub omits patches of huge or binary files). */
+  async commitDiff(
+    sha: string,
+  ): Promise<{ title: string; files: Array<{ path: string; patch: string }> }> {
+    const { data } = await axios.get(
+      `https://api.github.com/repos/${this.repoPath}/commits/${sha}`,
+      { headers: this.headers, params: { per_page: 100 }, timeout: 30_000 },
+    );
+    const title = String(data?.commit?.message ?? '')
+      .split('\n')[0]
+      .slice(0, 300);
+    const files = (data?.files ?? [])
+      .filter(
+        (f: { filename?: string; patch?: string }) => f.filename && f.patch,
+      )
+      .map((f: { filename: string; patch: string }) => ({
+        path: f.filename,
+        patch: f.patch,
+      }));
+    return { title, files };
+  }
 }

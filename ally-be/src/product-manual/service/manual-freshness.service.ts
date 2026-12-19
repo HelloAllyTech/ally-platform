@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { ManualPage } from '../entity/manual-page.entity';
+import { ManualSettings } from '../entity/manual-settings.entity';
+import { ManualSyncDraft } from '../entity/manual-sync-draft.entity';
 import { ManualSyncEvent } from '../entity/manual-sync-event.entity';
 import { isValidSlug } from '../util/manual-slug.util';
 
@@ -37,7 +39,49 @@ export class ManualFreshnessService {
     private readonly events: Repository<ManualSyncEvent>,
     @InjectRepository(ManualPage)
     private readonly pages: Repository<ManualPage>,
+    @InjectRepository(ManualSettings)
+    private readonly settings: Repository<ManualSettings>,
+    @InjectRepository(ManualSyncDraft)
+    private readonly drafts: Repository<ManualSyncDraft>,
   ) {}
+
+  async setSyncMode(mode: 'off' | 'shadow'): Promise<void> {
+    await this.settings.update({ id: 1 }, { syncMode: mode });
+  }
+
+  /** The newest shadow drafts with the commit each came from: what staff review before S4 goes live. */
+  async recentDrafts(limit = 50): Promise<
+    Array<{
+      id: string;
+      sha: string;
+      pageSlug: string;
+      kind: string;
+      op: unknown;
+      reason: string;
+      evidence: string[];
+      status: string;
+      at: string;
+    }>
+  > {
+    const rows = await this.drafts
+      .createQueryBuilder('d')
+      .innerJoin(ManualSyncEvent, 'e', 'e.id = d.event_id')
+      .select([
+        'd.id AS id',
+        'e.sha AS sha',
+        'd.page_slug AS "pageSlug"',
+        'd.kind AS kind',
+        'd.op AS op',
+        'd.reason AS reason',
+        'd.evidence AS evidence',
+        'd.status AS status',
+        'd.created_at AS at',
+      ])
+      .orderBy('d.created_at', 'DESC')
+      .limit(Math.min(limit, 100))
+      .getRawMany();
+    return rows.map((r) => ({ ...r, at: new Date(r.at).toISOString() }));
+  }
 
   async view(): Promise<FreshnessView> {
     const behind: Array<{

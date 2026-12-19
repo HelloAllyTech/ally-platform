@@ -149,6 +149,8 @@ describe('ManualFreshnessService.setAnchors', () => {
     const svc = new ManualFreshnessService(
       {} as never,
       { createQueryBuilder: () => qb } as never,
+      {} as never,
+      {} as never,
     );
     await expect(
       svc.setAnchors('roleplay', ['/a/b', 'a/b', ' c ', '../x', '']),

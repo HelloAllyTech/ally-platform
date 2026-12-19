@@ -3216,6 +3216,42 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-5.4-mini',
     configuredBy: 'LLM_REASONING_MODEL',
   },
+  {
+    id: 'product-manual-sync-triage',
+    task: LlmTask.PRODUCT_MANUAL_SYNC_TRIAGE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A commit reaches master and its queued sync event is picked up (every 5 minutes), while the manual ' +
+      'agent is on and its sync mode is not off',
+    detail:
+      'One call per commit, no tools, 400 output tokens: reads the commit title and a shortened diff and ' +
+      'answers whether a person using Ally would see or be able to do something different. Refactors, ' +
+      'tests, CI, docs and dependency bumps stop here. It reserves its worst case inside the tick’s cap ' +
+      'first; shares the manual’s one monthly budget.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+  },
+  {
+    id: 'product-manual-sync-editor',
+    task: LlmTask.PRODUCT_MANUAL_SYNC_EDITOR,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'Triage said a commit changes what a person sees or can do (same tick, same switches as triage)',
+    detail:
+      'A tool loop of at most 6 passes of 6,000 output tokens per commit. It gets the diff and the pages ' +
+      'whose code anchors the commit touched, and may read manual pages and propose an exact-text ' +
+      'replace, an insert after a quoted line, or a new page, each backed by diff lines that code ' +
+      'checks are really in the diff. In shadow mode proposals are stored as drafts and no page changes. ' +
+      'Every pass reserves its worst case inside the tick’s cap first.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+  },
   // Strategy Agent (src/strategy-agent, docs/strategy-agent/spec.md). Every call is labelled
   // `strategy_agent` in llm_usage and counted in the agent's own monthly budget (Settings in its tab).
   {

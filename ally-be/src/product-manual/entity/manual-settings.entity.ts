@@ -34,6 +34,10 @@ export class ManualSettings {
   monthlyBudgetUsd!: string;
 
   /** ISO date (IST) the scheduled run last claimed, so a week runs once. */
+  /** Merge-driven sync (docs/product-manual-sync): 'off' or 'shadow' (records edits, applies none). */
+  @Column({ name: 'sync_mode', type: 'varchar', length: 8, default: 'off' })
+  syncMode!: 'off' | 'shadow';
+
   @Column({ name: 'last_run_date', type: 'date', nullable: true })
   lastRunDate?: string | null;
 

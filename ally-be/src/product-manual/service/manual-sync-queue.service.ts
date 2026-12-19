@@ -57,6 +57,7 @@ export class ManualSyncQueueService {
         WHERE id = (
           SELECT id FROM manual_sync_events
            WHERE status = 'queued' AND next_attempt_at <= now()
+             AND impact_at IS NOT NULL
            ORDER BY created_at
            LIMIT 1
            FOR UPDATE SKIP LOCKED)
@@ -95,6 +96,16 @@ export class ManualSyncQueueService {
       ),
     });
     return exhausted ? 'failed' : 'queued';
+  }
+
+  /** Give a claimed event back without counting the try (the budget ran out, not the event's fault). */
+  async requeue(id: string): Promise<void> {
+    await this.events.query(
+      `UPDATE manual_sync_events
+          SET status = 'queued', claimed_at = NULL, attempts = GREATEST(attempts - 1, 0)
+        WHERE id = $1 AND status = 'processing'`,
+      [id],
+    );
   }
 
   /** Put back events whose worker died mid-run. Returns how many. */

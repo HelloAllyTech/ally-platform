@@ -14,6 +14,7 @@ import { ManualRevision } from './entity/manual-revision.entity';
 import { ManualRun } from './entity/manual-run.entity';
 import { ManualSettings } from './entity/manual-settings.entity';
 import { ManualSyncEvent } from './entity/manual-sync-event.entity';
+import { ManualSyncDraft } from './entity/manual-sync-draft.entity';
 import { ManualSyncState } from './entity/manual-sync-state.entity';
 import { ManualSyncAdminController } from './controller/manual-sync-admin.controller';
 import { ManualSyncController } from './controller/manual-sync.controller';
@@ -54,6 +55,7 @@ import { ManualStateService } from './service/manual-state.service';
       ManualConversation,
       ManualSyncEvent,
       ManualSyncState,
+      ManualSyncDraft,
     ]),
     // RoadmapDraftService + RoadmapItemReadService, for the chat half.
     ProductRoadmapModule,
@@ -101,6 +103,7 @@ import { ManualStateService } from './service/manual-state.service';
     ManualImportService,
     ManualProposalService,
     ManualSyncQueueService,
+    ManualSyncGithubService,
   ],
 })
 export class ProductManualModule {}

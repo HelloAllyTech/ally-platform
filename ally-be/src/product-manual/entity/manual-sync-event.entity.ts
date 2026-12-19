@@ -74,6 +74,13 @@ export class ManualSyncEvent {
   @Column({ name: 'impact_at', type: 'timestamptz', nullable: true })
   impactAt?: Date | null;
 
+  /** Triage verdict: `{ userVisible, reason }`. */
+  @Column({ type: 'jsonb', nullable: true })
+  triage?: { userVisible: boolean; reason: string } | null;
+
+  @Column({ name: 'triaged_at', type: 'timestamptz', nullable: true })
+  triagedAt?: Date | null;
+
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
   createdAt!: Date;
 

@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  BadRequestException,
   HttpStatus,
   NotFoundException,
   Param,
@@ -41,6 +42,31 @@ export class ManualSyncAdminController {
   })
   freshnessView(): Promise<FreshnessView> {
     return this.freshness.view();
+  }
+
+  @Put('mode')
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
+  @ApiOperation({
+    summary:
+      "Set the sync mode: 'off' or 'shadow' (records the edits it would make, applies none)",
+  })
+  async setMode(
+    @Body() body: { mode?: unknown },
+  ): Promise<{ mode: 'off' | 'shadow' }> {
+    if (body?.mode !== 'off' && body?.mode !== 'shadow') {
+      throw new BadRequestException("mode must be 'off' or 'shadow'");
+    }
+    await this.freshness.setSyncMode(body.mode);
+    return { mode: body.mode };
+  }
+
+  @Get('drafts')
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
+  @ApiOperation({
+    summary: 'Recent shadow drafts: the edits the sync agent would make',
+  })
+  drafts() {
+    return this.freshness.recentDrafts();
   }
 
   @Put('anchors/:slug')
