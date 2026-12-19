@@ -38,6 +38,7 @@ const build = () => {
     recordOutcome: jest.fn().mockResolvedValue({ briefing: 'BRF-1' }),
   };
   const curator = { run: jest.fn().mockResolvedValue({ actions: [] }) };
+  const playDigest = { digest: jest.fn().mockResolvedValue({ roleplays: [] }) };
   const readAudit = { recent: jest.fn().mockResolvedValue([]) };
   const importer = { run: jest.fn().mockResolvedValue({ dryRun: true }) };
   const mcp = new RoleplayLabWisdomMcp(
@@ -48,6 +49,7 @@ const build = () => {
     briefings as never,
     curator as never,
     readAudit as never,
+    playDigest as never,
   );
   return {
     mcp,
@@ -58,6 +60,7 @@ const build = () => {
     briefings,
     curator,
     readAudit,
+    playDigest,
   };
 };
 
@@ -92,6 +95,19 @@ describe('RoleplayLabWisdomMcp', () => {
     expect(curator.run).toHaveBeenLastCalledWith(false, {
       userId: 9,
       keyId: 'k2',
+    });
+  });
+
+  it('serves the play digest to a read key', async () => {
+    const { mcp, playDigest } = build();
+    await mcp.call(
+      'lab_play_digest',
+      { code: 'lab-001', sinceDays: 7 },
+      reader,
+    );
+    expect(playDigest.digest).toHaveBeenCalledWith({
+      code: 'LAB-001',
+      sinceDays: 7,
     });
   });
 

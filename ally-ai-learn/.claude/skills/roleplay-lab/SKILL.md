@@ -107,7 +107,8 @@ Decide what to change from what they show.
    (`progress.landedShare`); a behaviour counselors almost never show; replies over budget; an
    ingredient event that should be rare, such as `ING-006.fallback` or `ING-005.missed`; a
    focus skill whose levels look wrong for what counselors did.
-4. **Read the feedback and comments.** `list_lab_feedback` for the code. Group them: what several
+4. **Start from real play.** `lab_play_digest` shows, with no conversation text, which roleplays' counselor runs end early or collect the most recorded failures; open those first. Every read of a conversation is recorded in the audit (`lab_read_audit`), so read what you need, not everything.
+   Then **read the feedback and comments.** `list_lab_feedback` for the code. Group them: what several
    people say matters more than one remark. Comments are the most precise signal: they name the
    exact words that worked or didn't, and whether the character or the player said them. Note
    which version each piece was about: feedback on an old version may already be fixed.

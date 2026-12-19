@@ -121,6 +121,7 @@ Read tools (any Lab key):
 | `list_staff_rated_lines {judge?, judgeVersion?}` | Lines staff agree about, with the call before them |
 | `list_lab_experiments {kind?, subject?, withResults?}` | Variants (`VAR-n`) and benchmark rounds (`BENCH-n`) |
 | `get_lab_briefing {roleplay?, ingredient?, skill?, feeling?, failureKind?, text?, limit?}` | The ranked briefing pack for a task (lessons measured to hurt left out, recurring failures) and a briefing id `BRF-n`; the pack is logged |
+| `lab_play_digest {code?, sinceDays?}` | Where real play is going wrong, per roleplay, with no conversation text: counselor and staff runs, share of counselor runs that ended, end reasons, failure kinds, worst first. Read it first, then open the worst roleplay's runs (audited) |
 | `lab_lesson_impact` | Per lesson: scored builds with and without it, mean share of cases passed, verdict (`helps`, `hurts`, `no_difference`, `too_few`); correlation, not proof |
 
 Write tools need an Ally MCP key made with **Lab write** ticked (profile menu → Connect Claude
