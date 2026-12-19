@@ -271,6 +271,11 @@ def guard_speech(
         return without_stage_directions(value, note, audio_tag_cap)
 
     def _cleaned(text: str) -> str:
+        if audio_tag_cap is None:
+            removed = find_stage_directions(text)
+            if removed:
+                note(removed)
+            return strip_stage_directions(text)
         cleaner = StageDirectionFilter(keep_brackets=audio_tag_cap is not None)
         limiter = _tag_limiter(audio_tag_cap)
         spoken = limiter.feed(cleaner.feed(text)) + limiter.feed(cleaner.flush())
