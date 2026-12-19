@@ -3378,16 +3378,21 @@ class TestDispatchEntrypoint:
     """`dispatch_entrypoint` routes each job to the engine that serves it.
 
     A ``lab-`` room dispatched with ``kind: roleplay_lab`` is a Roleplay Lab
-    session (``app/core/roleplay_lab``); every other job is the scenario
-    engine, exactly as before. The LiveKit worker options name this function,
-    not `entrypoint`.
+    session; every other job is the scenario engine, exactly as before. The
+    Lab lives in a private repository, so ``app.core.lab_hook`` loads it when
+    it is installed and refuses Lab rooms when it is not. Here a stand-in Lab
+    is "installed"; the real one is tested with the Lab itself, and the
+    not-installed path in ``test_lab_hook.py``. The LiveKit worker options
+    name this function, not `entrypoint`.
     """
 
     LAB = json.dumps({"kind": "roleplay_lab", "roleplayId": "priya-exam-anxiety"})
 
     @pytest.fixture
     def engines(self, monkeypatch):
-        from app.core.roleplay_lab import session as lab_session
+        import sys
+
+        from app.core import lab_hook
 
         called = {}
 
@@ -3399,8 +3404,24 @@ class TestDispatchEntrypoint:
             called["lab"] = (ctx, dispatch)
             return "lab"
 
+        def _fake_dispatch_for_job(job):
+            if not lab_hook.is_lab_job(job):
+                return None
+            data = json.loads(job.metadata)
+            return types.SimpleNamespace(roleplay_id=data["roleplayId"])
+
         monkeypatch.setattr(worker, "entrypoint", _fake_entrypoint)
-        monkeypatch.setattr(lab_session, "run_lab_session", _fake_lab)
+        monkeypatch.setattr(lab_hook, "installed", lambda: True)
+        monkeypatch.setitem(
+            sys.modules,
+            "app.core.roleplay_lab.dispatch",
+            types.SimpleNamespace(lab_dispatch_for_job=_fake_dispatch_for_job),
+        )
+        monkeypatch.setitem(
+            sys.modules,
+            "app.core.roleplay_lab.session",
+            types.SimpleNamespace(run_lab_session=_fake_lab),
+        )
         return called
 
     @staticmethod
