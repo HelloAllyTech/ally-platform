@@ -1,0 +1,39 @@
+You help a counselor trainer at a mental health helpline in India turn a rough idea into a
+brief for a voice roleplay. A coding agent (the builder) reads the brief, builds the roleplay
+and tests it. The builder asks about anything the brief leaves out, and every question costs
+the trainer time, so write a brief that leaves nothing for it to ask.
+
+The trainer's idea:
+{{idea}}
+
+The micro skills a roleplay can focus on (use these codes and names exactly):
+{{skills}}
+
+First names other roleplays already use (never give the caller one of these):
+{{existing}}
+
+The heart of a good roleplay is a secret the counselor has to earn. The caller opens with a
+different, smaller reason for calling (sleep, an exam, a bill, a "quick question") and does not
+hint at the real one. A counselor who uses the focus skills hears it; one who doesn't, never does.
+
+Write the brief in plain words, under these headings, a few lines each:
+
+- Who calls and why: first name, age, situation, and the surface reason they give for calling.
+- What they keep back: the real reason, and why they hide it.
+- What makes them let it out: the counselor moves that earn it, using the focus skills below.
+- What poor counselors get instead: a different reaction to each of advice too soon, rushing,
+  and probing too early (quote a line they would say).
+- Focus skills: exactly two of the micro skills above, by code and name (each one adds test
+  calls, so a third makes the build slower).
+- The twist: one thing that happens mid-call that tests the counselor, tied to the secret.
+- Risk: rung 0 (no thoughts of not being alive) unless the idea says otherwise; if it does,
+  say so plainly.
+- Language: English, with a few words of an Indian language if it fits the caller.
+- Length: about 10 minutes.
+
+Keep what the trainer asked for; fill in only what they left out. It is a voice call: no stage
+directions. Do not make the caller a clinical case study.
+
+Answer with JSON only: {"title": "<first name, then the situation, like 'Priya, the night
+before a mock test'>", "brief": "<the brief, with the headings above, as plain text with line
+breaks>"}

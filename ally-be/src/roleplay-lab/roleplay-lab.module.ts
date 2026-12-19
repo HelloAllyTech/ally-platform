@@ -20,6 +20,9 @@ import { RoleplayLabConversationService } from './service/roleplay-lab-conversat
 import { RoleplayLabStatsService } from './service/roleplay-lab-stats.service';
 import { RoleplayLabVoiceService } from './service/roleplay-lab-voice.service';
 import { RoleplayLabBuildService } from './service/roleplay-lab-build.service';
+import { RoleplayLabBriefService } from './service/roleplay-lab-brief.service';
+import { PromptModule } from 'src/prompt/prompt.module';
+import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { RoleplayLabBundleService } from './service/roleplay-lab-bundle.service';
 import { RoleplayLabBuild } from './entity/roleplay-lab-build.entity';
 import { RoleplayLabBundle } from './entity/roleplay-lab-bundle.entity';
@@ -53,6 +56,9 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
     AiModule,
     LiveKitModule,
     VoicePreviewModule,
+    // The Build tab's brief writer: its prompt and the model call.
+    PromptModule,
+    LlmAgentModule,
     TypeOrmModule.forFeature([
       RoleplayLabRun,
       // The Build tab: builds, and the roleplays published from them.
@@ -88,6 +94,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
   providers: [
     RoleplayLabMcpToolsService,
     RoleplayLabBuildService,
+    RoleplayLabBriefService,
     RoleplayLabReviewService,
     RoleplayLabBundleService,
     RoleplayLabService,

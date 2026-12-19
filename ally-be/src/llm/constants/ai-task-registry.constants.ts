@@ -787,6 +787,23 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     configuredBy: 'MODEL in ally-ai-learn scripts/make_portrait.py',
   },
   {
+    id: 'roleplay-lab-brief-writer',
+    task: LlmTask.ROLEPLAY_LAB_BRIEF,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      "A trainer asks the Roleplay Lab's Build tab to write a brief from their idea",
+    detail:
+      'One call per click of "Write the brief", before a build starts; the trainer reads and edits ' +
+      "the brief, then it becomes the build's first message. Given the micro skills (ING-001) so the " +
+      'focus skills it names are real ones. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'roleplay_lab_brief_writer',
+  },
+  {
     id: 'roleplay-lab-stt',
     task: LlmTask.ROLEPLAY_LAB_STT,
     runtime: LlmRuntime.AI_LEARN,

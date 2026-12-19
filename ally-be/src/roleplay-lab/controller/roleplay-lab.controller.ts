@@ -30,9 +30,14 @@ import {
   PreviewRoleplayLabVoiceDto,
   RejectRoleplayLabReviewDto,
   SendRoleplayLabBuildMessageDto,
+  WriteRoleplayLabBriefDto,
   SetRoleplayLabVoiceDto,
   StartRoleplayLabSessionDto,
 } from '../dto/roleplay-lab.dto';
+import {
+  RoleplayLabBrief,
+  RoleplayLabBriefService,
+} from '../service/roleplay-lab-brief.service';
 import { RoleplayLabBuildService } from '../service/roleplay-lab-build.service';
 import { RoleplayLabReviewService } from '../service/roleplay-lab-review.service';
 import { RoleplayLabRunService } from '../service/roleplay-lab-run.service';
@@ -66,6 +71,7 @@ export class RoleplayLabController {
     private readonly voices: RoleplayLabVoiceService,
     private readonly builds: RoleplayLabBuildService,
     private readonly reviews: RoleplayLabReviewService,
+    private readonly briefs: RoleplayLabBriefService,
   ) {}
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -244,6 +250,16 @@ export class RoleplayLabController {
     @CurrentUser() user: TokenUser,
   ): Promise<unknown> {
     return this.builds.create(user, dto.title);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/brief')
+  @ApiOperation({
+    summary:
+      "Write a brief for the builder from a trainer's rough idea (nothing is built)",
+  })
+  writeBrief(@Body() dto: WriteRoleplayLabBriefDto): Promise<RoleplayLabBrief> {
+    return this.briefs.write(dto.idea);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)

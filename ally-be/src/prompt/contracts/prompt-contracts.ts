@@ -3101,3 +3101,17 @@ export const HELPER_SUMMARISE = definePrompt(
     output: 'structured',
   },
 );
+
+/** src/prompts/roleplay_lab/brief_writer.txt */
+export const ROLEPLAY_LAB_BRIEF_WRITER = definePrompt(
+  'roleplay_lab_brief_writer',
+  { idea: 'required', skills: 'optional', existing: 'optional' },
+  {
+    name: 'Roleplay Lab: brief writer',
+    description:
+      "Turns a trainer's rough idea into a full brief for the Roleplay Lab's builder (who calls and why, what they keep back, what earns it, what poor counselors get, focus skills, twist, risk), shown in the Build tab before a build starts. JSON mode.",
+    category: 'Roleplay Lab',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);

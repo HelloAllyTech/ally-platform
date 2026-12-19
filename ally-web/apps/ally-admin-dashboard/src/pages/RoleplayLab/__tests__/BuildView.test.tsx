@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   build: { data: undefined as unknown, isLoading: false, isError: false },
   create: vi.fn(),
   say: vi.fn(),
+  writeBrief: vi.fn(),
   abort: vi.fn(),
   verify: vi.fn(),
   publish: vi.fn(),
@@ -34,6 +35,10 @@ vi.mock("@api", async importOriginal => ({
     { isLoading: false, ...state.sayState },
   ],
   useAbortRoleplayLabBuildMutation: () => [state.abort],
+  useWriteRoleplayLabBriefMutation: () => [
+    unwrapping(state.writeBrief),
+    { isLoading: false, isError: false },
+  ],
   useVerifyRoleplayLabBuildMutation: () => [state.verify, { isLoading: false }],
   useSubmitRoleplayLabBuildMutation: () => [
     state.publish,
@@ -96,8 +101,50 @@ describe("BuildView", () => {
   beforeEach(() => {
     state.list = { data: { builds: [summary] }, isLoading: false, error: undefined };
     state.build = { data: conversation(), isLoading: false, isError: false };
-    [state.create, state.say, state.abort, state.verify].forEach(fn => fn.mockReset());
+    [state.create, state.say, state.abort, state.verify, state.writeBrief].forEach(fn =>
+      fn.mockReset(),
+    );
     state.sayState = {};
+  });
+
+  it("writes a brief from an idea and starts the build with it as the first message", async () => {
+    state.writeBrief.mockReturnValue({
+      title: "Anjali, who can't sleep",
+      brief: "Who calls: Anjali",
+    });
+    state.create.mockReturnValue({ id: "b9" });
+    state.say.mockReturnValue({ sent: true });
+    const onOpen = vi.fn();
+    render(<BuildView open={null} onOpen={onOpen} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Write the brief with AI" }));
+    await userEvent.type(screen.getByLabelText("Your idea, in a line or two"), "A teacher");
+    await userEvent.click(screen.getByRole("button", { name: "Write the brief" }));
+    expect(state.writeBrief).toHaveBeenCalledWith({ idea: "A teacher" });
+
+    const brief = screen.getByLabelText("The brief");
+    await userEvent.type(brief, ". Tamil.");
+    await userEvent.click(screen.getByRole("button", { name: "Start the build with this brief" }));
+    expect(state.create).toHaveBeenCalledWith({ title: "Anjali, who can't sleep" });
+    expect(state.say).toHaveBeenCalledWith({ id: "b9", text: "Who calls: Anjali. Tamil." });
+    expect(onOpen).toHaveBeenCalledWith("b9");
+  });
+
+  it("keeps the brief on screen when the build starts but the brief doesn't reach it", async () => {
+    state.writeBrief.mockReturnValue({ title: "T", brief: "The whole brief" });
+    state.create.mockReturnValue({ id: "b9" });
+    state.say.mockImplementation(() => {
+      throw new Error("down");
+    });
+    const onOpen = vi.fn();
+    render(<BuildView open={null} onOpen={onOpen} />);
+    await userEvent.click(screen.getByRole("button", { name: "Write the brief with AI" }));
+    await userEvent.type(screen.getByLabelText("Your idea, in a line or two"), "An idea");
+    await userEvent.click(screen.getByRole("button", { name: "Write the brief" }));
+    await userEvent.click(screen.getByRole("button", { name: "Start the build with this brief" }));
+    expect(onOpen).toHaveBeenCalledWith("b9");
+    expect(screen.getByText(/didn't reach the builder/)).toBeTruthy();
+    expect(screen.getAllByText("The whole brief").length).toBeGreaterThan(0);
   });
 
   it("says so when the builder is switched off", () => {

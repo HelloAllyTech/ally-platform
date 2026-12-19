@@ -18772,6 +18772,25 @@ export const en = {
       start: "Start a build",
       starting: "Starting…",
       startFailed: "Couldn't start a build. Try again.",
+      briefWriter: {
+        open: "Write the brief with AI",
+        heading: "Write the brief with AI",
+        close: "Close",
+        ideaLabel: "Your idea, in a line or two",
+        ideaPlaceholder:
+          "A teacher who can't sleep after her student was taken out of school to marry",
+        write: "Write the brief",
+        rewrite: "Write it again",
+        writing: "Writing…",
+        writingHint: "This takes about half a minute.",
+        writeFailed: "Couldn't write a brief. Try again.",
+        briefLabel: "The brief",
+        briefHint:
+          "Read it and change anything that isn't right. Starting the build sends it to the builder as your first message; it will still ask about anything unclear.",
+        start: "Start the build with this brief",
+        notSent:
+          "The build started, but the brief didn't reach the builder. Copy it into the build's chat:",
+      },
       empty: "No builds yet. Start one above.",
       pick: "Pick a build, or start one.",
       by: (who: string, when: string) => `${who} · ${when}`,
