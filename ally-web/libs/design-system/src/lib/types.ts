@@ -6,7 +6,7 @@ export type DivProps = NoStyle<HTMLAttributes<HTMLDivElement>>;
 
 /** Runtime twin of NoStyle: drops `className`/`style` even if an untyped caller passes them. */
 export const stripStyle = <T extends object>(props: T): Omit<T, "className" | "style"> => {
-  const rest: Record<string, unknown> = { ...props };
+  const rest = { ...props } as Record<string, unknown>;
   delete rest.className;
   delete rest.style;
   return rest as Omit<T, "className" | "style">;
