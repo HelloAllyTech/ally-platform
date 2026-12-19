@@ -115,3 +115,13 @@ Tests changed on purpose: `needsYou.test.tsx` (5), `betDecisions.test.tsx` (1) a
   Decisions through the existing kinds, shown one at a time; PM Agent has nothing waiting on the owner
   beyond what it files as signals, so it needs no card until it asks a question (it can post through
   the endpoint or `DecisionCardsService.post`).
+
+## PM Agent (owner, 2026-12-19)
+
+Owner chose: both the PM Agent's questions and its ideas (accept or reject) show in Decisions.
+`PmDecisionBridge` (`decision-cards/pm-decision-bridge.ts`) mirrors every open PM Agent card for the
+first product owner who holds the Hub and passes the PM Agent's review check, and withdraws cards no
+longer open. Answers go through `PmAgentCardService` (`answer`, `accept`, `reject`). Gaps: "Give
+feedback" (revised card) stays on the PM Agent page; a recommendation written before cards were filed
+to the roadmap has nothing to file and is not mirrored; only the first product owner receives the
+cards (a card has one recipient); a PM card answered on the PM Agent page is withdrawn at the next read.

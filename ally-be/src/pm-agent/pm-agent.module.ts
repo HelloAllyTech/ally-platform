@@ -203,6 +203,8 @@ import { PmAgentPortHandOffService } from './shadow/pm-agent-port-handoff.servic
     PmAgentBudgetService,
     PmAgentSettingsService,
     PmAgentCardService,
+    // The Product Hub's Decisions asks who may review before it shows a card (PmDecisionBridge).
+    PmAgentAccessService,
   ],
 })
 export class PmAgentModule {}
