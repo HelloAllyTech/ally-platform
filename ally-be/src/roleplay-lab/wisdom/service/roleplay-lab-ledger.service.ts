@@ -429,6 +429,34 @@ export class RoleplayLabLedgerService {
     };
   }
 
+  /** Every active lesson, for the curator: ref, the Do line, confidence and age. */
+  async activeLessons() {
+    const rows = await this.entries.find({
+      where: { kind: 'lesson' },
+      take: WISDOM_LIMITS.SCAN_MAX,
+    });
+    return rows
+      .filter((r) => r.status !== 'retired')
+      .map((r) => ({
+        ref: r.ref,
+        doLine: r.fields?.Do ?? '',
+        confidence: r.confidence ?? 0,
+        updatedAt: new Date(r.updatedAt),
+      }));
+  }
+
+  /** Retire a lesson and record why, as counter-evidence, under the writer. */
+  async retireLesson(ref: string, reason: string, writer: WisdomWriter) {
+    const entry = await this.entries.findOneBy({ ref });
+    if (!entry || entry.kind !== 'lesson' || entry.status === 'retired') return;
+    await this.entries.update(entry.id, { status: 'retired' });
+    await this.addEvidence(
+      ref,
+      [{ kind: 'note', ref: 'curator', summary: reason, supports: false }],
+      writer,
+    );
+  }
+
   /** A roleplay's or ingredient's revisions, newest first: its journal. */
   async revisions(target: string, status?: string) {
     const rows = await this.entries.find({

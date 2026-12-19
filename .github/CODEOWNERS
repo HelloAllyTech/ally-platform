@@ -31,6 +31,7 @@
 # The one design system: the library, the tokens, the guard and its baseline, and the rules.
 # Any change needs the owners; see ally-web/apps/ally-admin-dashboard/src/design-system/README.md.
 /ally-web/apps/ally-admin-dashboard/src/design-system/       @HelloAllyTech/helloallydevs
+/ally-web/apps/ally-helpline-dashboard/src/design-system/       @HelloAllyTech/helloallydevs
 /ally-web/apps/ally-admin-dashboard/tailwind.config.js       @HelloAllyTech/helloallydevs
 /ally-web/apps/ally-admin-dashboard/dark-mode.tailwind.js    @HelloAllyTech/helloallydevs
 /ally-web/apps/ally-admin-dashboard/src/styles.css           @HelloAllyTech/helloallydevs

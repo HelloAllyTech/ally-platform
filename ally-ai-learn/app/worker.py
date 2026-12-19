@@ -17,6 +17,7 @@ from livekit.agents import (
 )
 from livekit.plugins import noise_cancellation, silero
 
+from app.core import lab_hook
 from app.core.agent.factory import (
     cleanup_background_tasks,
     configure_llm_client,
@@ -71,7 +72,6 @@ from app.core.queue.utils import (
     send_session_paused_message,
     send_session_resumed_message,
 )
-from app.core.roleplay_lab.dispatch import lab_dispatch_for_job
 from app.core.scenario.base import Scenario
 from app.core.scoring.score_keeper import ScoreKeeper
 from app.core.session_clock import SessionClock
@@ -4830,20 +4830,17 @@ async def dispatch_entrypoint(ctx: agents.JobContext):
     """Entrypoint for every job: routes it to the engine that serves it.
 
     * A ``lab-`` room dispatched with ``kind: roleplay_lab`` is a Roleplay Lab
-      session (``app/core/roleplay_lab``): a code-authored roleplay played from
-      the admin Roleplay Lab tab, with its own agents and no scenario.
+      session: a code-authored roleplay played from the admin Roleplay Lab tab,
+      with its own agents and no scenario. The Lab lives in a private
+      repository and is laid into the image at build time; ``lab_hook`` loads
+      it when it is installed and refuses Lab rooms when it is not.
     * Everything else is the scenario engine, exactly as before.
 
     The Lab check reads only the job's own payload and room name (no network,
     no parse unless the payload names the kind), so it costs the scenario
     path nothing measurable.
     """
-    lab_dispatch = lab_dispatch_for_job(ctx.job)
-    if lab_dispatch is not None:
-        from app.core.roleplay_lab.session import run_lab_session
-
-        return await run_lab_session(ctx, lab_dispatch)
-    return await entrypoint(ctx)
+    return await lab_hook.route_job(ctx, entrypoint)
 
 
 def prewarm(proc: JobProcess):

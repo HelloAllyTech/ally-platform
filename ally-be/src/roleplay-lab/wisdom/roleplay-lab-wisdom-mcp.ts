@@ -2,6 +2,8 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import type { RoleplayLabMcpCaller } from '../type/roleplay-lab.types';
 import { WisdomWriter } from './service/lab-run-lookup';
 import { RoleplayLabBriefingService } from './service/roleplay-lab-briefing.service';
+import { RoleplayLabCuratorService } from './service/roleplay-lab-curator.service';
+import { RoleplayLabReadAuditService } from './service/roleplay-lab-read-audit.service';
 import { RoleplayLabFailureService } from './service/roleplay-lab-failure.service';
 import { RoleplayLabLedgerService } from './service/roleplay-lab-ledger.service';
 import { RoleplayLabRatingsService } from './service/roleplay-lab-ratings.service';
@@ -265,6 +267,28 @@ export const WISDOM_READ_TOOLS = [
 /** Write tools of the wisdom store: a key with Lab write only. */
 export const WISDOM_WRITE_TOOLS = [
   {
+    name: 'lab_read_audit',
+    description:
+      'Who read raw play (the saved conversations of runs), newest first: when, by which key owner ' +
+      'or staff user, with which tool, and which runs. Every read through read_lab_run, ' +
+      'read_lab_conversations and the admin run view is recorded before it is returned.' +
+      WRITE_NOTE,
+    inputSchema: { type: 'object', properties: { limit: { type: 'number' } } },
+  },
+  {
+    name: 'run_lab_curator',
+    description:
+      'Run the lesson curator now (it also runs daily on its own): retires lessons measured to ' +
+      'hurt and exact duplicates, a few at a time, each with its reason as counter-evidence. ' +
+      'dryRun (default true) only shows what it would do. A retirement is undone by saving the ' +
+      'lesson as active again.' +
+      WRITE_NOTE,
+    inputSchema: {
+      type: 'object',
+      properties: { dryRun: { type: 'boolean' } },
+    },
+  },
+  {
     name: 'record_briefing_outcome',
     description:
       'Record how a build that used a briefing pack scored: the briefing id (BRF-n) from ' +
@@ -515,6 +539,8 @@ export class RoleplayLabWisdomMcp {
     private readonly failures: RoleplayLabFailureService,
     private readonly importer: RoleplayLabWisdomImportService,
     private readonly briefings: RoleplayLabBriefingService,
+    private readonly curator: RoleplayLabCuratorService,
+    private readonly readAudit: RoleplayLabReadAuditService,
   ) {}
 
   handles(name: string): boolean {
@@ -540,6 +566,10 @@ export class RoleplayLabWisdomMcp {
       text: s(a.text),
     };
     switch (name) {
+      case 'lab_read_audit':
+        return { reads: await this.readAudit.recent(n(a.limit)) };
+      case 'run_lab_curator':
+        return this.curator.run(a.dryRun !== false, writer);
       case 'get_lab_briefing':
         return this.briefings.assemble(
           {

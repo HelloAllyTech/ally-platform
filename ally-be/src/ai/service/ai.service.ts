@@ -2222,7 +2222,7 @@ export class AiService {
   /**
    * The Roleplay Lab's revision journals and lessons as the deployed worker
    * reads them from its files: what the one-time wisdom import copies into
-   * ally-be's private store (ally-ai-learn/docs/roleplay-lab-wisdom.md).
+   * ally-be's private store (the private repo's roleplay-lab/docs/roleplay-lab-wisdom.md).
    */
   async exportRoleplayLabWisdom(): Promise<RoleplayLabWisdomExport> {
     return this.makeRequest<RoleplayLabWisdomExport, undefined>(
