@@ -13,7 +13,11 @@ model:
 * ``*…*`` (one or more asterisks each side, up to 80 characters between, one
   line): always. A spoken reply has no use for asterisks, and an emphasised
   word (``*really*``) is no loss when the sentence around it stays.
-* ``[…]`` (up to 80 characters, one line): always.
+* ``[…]`` (up to 80 characters, one line): always, except on a call whose
+  voice reads ElevenLabs audio tags (``keep_audio_tags``, see
+  ``app/core/roleplay_lab/audio_tags.py``): there a ``[sighs]`` is a sound
+  the voice makes, not a word it reads, so brackets are kept and capped
+  per reply instead.
 * ``(…)`` only when what is inside reads as an action: up to 60 characters
   and 6 words, starting with a lowercase letter, made only of lowercase
   letters, spaces, hyphens, apostrophes and commas, so no capital, digit or
@@ -75,6 +79,8 @@ _PARTIAL = {
 }
 _ACTION = re.compile(r"[a-z][a-z' ,-]*")
 _OPENERS = re.compile(r"[*\[(]")
+#: The same, when ``[audio tags]`` are kept.
+_OPENERS_KEEPING_TAGS = re.compile(r"[*(]")
 #: Punctuation that sticks to the word before it.
 _TRAILING_MARKS = ",.;:!?…"
 #: Punctuation that cannot start a reply.
@@ -96,9 +102,13 @@ class StageDirectionFilter:
     :meth:`feed` each piece and speak what it returns; :meth:`flush` at the
     end. What it removed is in :attr:`removed`. Where a direction was taken
     out, the text around it is tidied: no doubled space, no space before a
-    comma or full stop, and no comma at the start of the reply."""
+    comma or full stop, and no comma at the start of the reply.
 
-    def __init__(self) -> None:
+    ``keep_brackets`` leaves ``[…]`` alone (they are ElevenLabs audio tags,
+    capped elsewhere); ``*…*`` and ``(…)`` actions are still taken out."""
+
+    def __init__(self, keep_brackets: bool = False) -> None:
+        self._openers = _OPENERS_KEEPING_TAGS if keep_brackets else _OPENERS
         self.removed: List[str] = []
         self._buf = ""
         self._space = ""  # whitespace waiting for the next word
@@ -117,7 +127,7 @@ class StageDirectionFilter:
     def _drain(self, *, final: bool) -> str:
         out: List[str] = []
         while self._buf:
-            found = _OPENERS.search(self._buf)
+            found = self._openers.search(self._buf)
             if found is None:
                 self._emit(self._buf, out)
                 self._buf = ""
@@ -188,21 +198,26 @@ async def _aclose(stream: Any) -> None:
 
 
 async def without_stage_directions(
-    stream: Any, on_removed: Optional[Callable[[List[str]], None]] = None
+    stream: Any,
+    on_removed: Optional[Callable[[List[str]], None]] = None,
+    audio_tag_cap: Optional[int] = None,
 ) -> AsyncIterator[Any]:
     """``stream`` (an async iterable of text pieces) without stage
     directions. Anything that is not text passes through untouched.
-    ``on_removed`` hears what was taken out, once, after the last piece."""
-    cleaner = StageDirectionFilter()
+    ``on_removed`` hears what was taken out, once, after the last piece.
+    ``audio_tag_cap`` (not None) keeps ``[audio tags]`` and drops those past
+    that many in the reply."""
+    cleaner = StageDirectionFilter(keep_brackets=audio_tag_cap is not None)
+    limiter = _tag_limiter(audio_tag_cap)
     try:
         async for piece in stream:
             if isinstance(piece, str):
-                text = cleaner.feed(piece)
+                text = limiter.feed(cleaner.feed(piece))
                 if text:
                     yield text
             else:
                 yield piece
-        rest = cleaner.flush()
+        rest = limiter.feed(cleaner.flush()) + limiter.flush()
         if rest:
             yield rest
     finally:
@@ -214,11 +229,23 @@ async def without_stage_directions(
                 logger.debug("[ROLEPLAY_LAB] noting a stage direction failed")
 
 
-def guard_speech(agent: Any, log: Any = None) -> None:
+def _tag_limiter(cap: Optional[int]) -> Any:
+    """The per-reply cap on ``[audio tags]`` (the same one the live
+    simulations use); a pass-through when tags are not kept."""
+    from app.core.livekit.reply_shaping import AudioTagLimiter
+
+    return AudioTagLimiter(cap)
+
+
+def guard_speech(
+    agent: Any, log: Any = None, audio_tag_cap: Optional[int] = None
+) -> None:
     """Make ``agent``'s replies (its ``llm_node``) free of stage directions,
     for a voice call. ``log`` (an activity log) records each reply that had
-    one, as ``actor.stage_direction`` under ING-009. Safe to call twice; an
-    agent with no ``llm_node`` is left alone."""
+    one, as ``actor.stage_direction`` under ING-009. ``audio_tag_cap`` (set
+    when the voice reads ElevenLabs audio tags) keeps ``[tags]``, at most
+    that many a reply. Safe to call twice; an agent with no ``llm_node`` is
+    left alone."""
     original = getattr(agent, "llm_node", None)
     if original is None or getattr(original, "strips_stage_directions", False):
         return
@@ -239,13 +266,17 @@ def guard_speech(agent: Any, log: Any = None) -> None:
         value = await result
         if isinstance(value, str):
             return _cleaned(value)
-        return without_stage_directions(value, note) if value is not None else None
+        if value is None:
+            return None
+        return without_stage_directions(value, note, audio_tag_cap)
 
     def _cleaned(text: str) -> str:
-        removed = find_stage_directions(text)
-        if removed:
-            note(removed)
-        return strip_stage_directions(text)
+        cleaner = StageDirectionFilter(keep_brackets=audio_tag_cap is not None)
+        limiter = _tag_limiter(audio_tag_cap)
+        spoken = limiter.feed(cleaner.feed(text)) + limiter.feed(cleaner.flush())
+        if cleaner.removed:
+            note(cleaner.removed)
+        return spoken + limiter.flush()
 
     def llm_node(chat_ctx: Any, tools: Any, model_settings: Any) -> Any:
         result = original(chat_ctx, tools, model_settings)
@@ -255,7 +286,7 @@ def guard_speech(agent: Any, log: Any = None) -> None:
             return _settled(result)
         if result is None:
             return None
-        return without_stage_directions(result, note)
+        return without_stage_directions(result, note, audio_tag_cap)
 
     llm_node.strips_stage_directions = True  # type: ignore[attr-defined]
     agent.llm_node = llm_node

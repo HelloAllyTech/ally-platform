@@ -41,6 +41,11 @@ from app.core.livekit.audio_filters import (
 )
 from app.core.logger import get_logger
 from app.core.roleplay_lab.activity import ACTIVITY_TOPIC, ActivityLog
+from app.core.roleplay_lab.audio_tags import (
+    audio_tag_cap,
+    audio_tag_guidance,
+    enable_audio_tags,
+)
 from app.core.roleplay_lab.contract import Roleplay
 from app.core.roleplay_lab.dispatch import LabDispatch
 from app.core.roleplay_lab.models import LabModel
@@ -259,7 +264,12 @@ class LabSession:
 
         # Never speak a stage direction ("*sighs*", "[pause]"): TTS reads it
         # aloud. Plain regex on the stream, no model call.
-        guard_speech(agent, self.log)
+        # A voice that reads ElevenLabs audio tags ([sighs], [whispers]) keeps
+        # them, a few a reply, and the character is told how to use them.
+        tag_cap = audio_tag_cap(tts_client)
+        if tag_cap is not None and not enable_audio_tags(agent, audio_tag_guidance()):
+            tag_cap = None
+        guard_speech(agent, self.log, tag_cap)
         await session.start(
             agent=agent, room=self.ctx.room, room_options=self._room_options()
         )
