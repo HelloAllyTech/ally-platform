@@ -5,6 +5,13 @@ description: Build a new Roleplay Lab roleplay (the next LAB code) from the shar
 
 # Building a Roleplay Lab roleplay
 
+**First, check you can save what you learn.** Everything this build teaches goes into the Lab's
+wisdom store, and that needs the Lab write tools. Before the first edit, confirm
+`record_lab_revision` is among your tools; if it is not, stop and tell the user how to get a key
+with **Lab write**. The check, the exact wording and the closing steps are in
+[`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md). You will finish
+by following its section 2.
+
 A roleplay is a recipe: a package under `app/roleplays/` with its own agents, prompts and rules,
 built from shared **ingredients** (`app/ingredients/`, listed with codes in
 `app/ingredients/catalog.py`; staff read the same list in the admin Roleplay Lab, **Ingredients**).
@@ -182,3 +189,18 @@ sign-off. So:
   Lab's **Release to organizations** view.
 
 A new roleplay starts at `0.1.0`: run the story stamp (`--write`) once, and its scorecard, before it ships.
+
+## Before you finish: save what you learned
+
+Follow [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md) section 2,
+and say in your final message what you saved, with the ids the tools returned:
+
+- `record_lab_revision` for the first revision (`LAB-0NN-REV1`), the same entry as in `JOURNAL.md`.
+- `record_lab_lesson` for anything the build taught that the next roleplay should follow (a twist
+  that worked, a persona detail that made the character sound written, a case that was hard to
+  word). Lesson text goes to the store only; the ingredient doc or cookbook gets the pointer
+  heading and nothing else (section 3 of that page). "No new lesson" is a fine answer.
+- `add_lab_evidence` when the build supported or contradicted a lesson you retrieved at the start.
+- `record_lab_failure` for anything that failed along the way (a case, a probe, a scorecard miss).
+
+A Stop hook checks that the revision was recorded.

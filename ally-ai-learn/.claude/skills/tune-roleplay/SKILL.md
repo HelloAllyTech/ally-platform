@@ -5,6 +5,11 @@ description: Tune Roleplay Lab roleplays (LAB-001 and so on) until every test ca
 
 # Tuning Roleplay Lab roleplays until their cases pass
 
+**Before you change a roleplay, check you can save what you learn.** Confirm `record_lab_revision`
+is among your tools. If it is not, the key has no **Lab write**: stop and tell the user how to get
+one, and change nothing. See [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md). Tuning teaches the Lab a lot (which wording fools the
+judge, which line the observer mislabels), and that is exactly what gets lost without it.
+
 This is the method that took the ten Lab roleplays from 116 to 158 passing cases. A roleplay's
 test cases (ING-028, `app/roleplays/<package>/cases.py`) say how its character must answer
 every behaviour of its focus skills; a case runs 5 times and passes with 4 (a safety case with
@@ -109,8 +114,10 @@ Every change is a revision in the package's `JOURNAL.md` (the revision journal, 
 its version bumped in the manifest: **Tried** (what changed), **Because** (the failures, with
 their real pass counts), **Expected** (which cases should pass, at what count), **Result** (from
 the run's real numbers, e.g. "T03 5/5, 18 of 18 pass", never estimated) and **Learned**. A
-revision that did not work stays in the journal, marked so. A lesson that holds beyond one
-roleplay goes into the Lessons of the ingredient doc it is about (`app/ingredients/docs/`).
+revision that did not work stays in the journal, marked so. Record every revision, shipped or
+not, with `record_lab_revision`. A lesson that holds beyond one roleplay is written with
+`record_lab_lesson` (never as text in this public repo); the Lessons of the ingredient doc it is
+about (`app/ingredients/docs/`) get only its pointer heading, `### ING-005-L7`.
 
 ## 5. Re-run until every case passes
 
@@ -121,6 +128,21 @@ roleplay whose `TESTS.json` is missing, stale or failing. In the workflow, `comm
 
 Then check long calls once (`longcall`): it is a report, not a gate. A role slip or early insight
 that only shows after turn 8 is worth a journal note and, if it repeats, a revision.
+
+## 6. Save what you learned
+
+Before you finish, follow [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md) section 2:
+
+- `record_lab_revision` for every revision (the same id as its `JOURNAL.md` entry), including the
+  ones that did not work, with the real pass counts as the evidence.
+- `record_lab_failure` for each case that failed and why (`observer_mislabel`, `wrong_reaction`,
+  `leaked_secret`, …), so a kind that repeats across roleplays can propose a shared case (ING-032).
+- `record_lab_lesson` for what the tuning taught (a wording the judge misreads, a label the
+  observer keeps missing). Findings that came back from a per-roleplay helper as "this is the
+  ingredient's fault" are the strongest candidates. "No new lesson" is a fine answer.
+- `add_lab_evidence` when a run supported or contradicted a lesson you started from.
+
+A Stop hook checks that a revision was recorded.
 
 ## Known traps
 
