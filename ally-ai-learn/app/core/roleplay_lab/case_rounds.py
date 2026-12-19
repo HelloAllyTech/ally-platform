@@ -10,9 +10,10 @@ results file, but spends fewer calls and keeps what it learns:
   (two failures of five), its remaining runs are not played. A passing case
   plays all its runs, so a pass means what it means in the case runner.
 - **It decides what to run.** Without ``--case`` it runs every case the first
-  time, then only the cases that failed or have no result, and every case once
-  more when they all pass on code changed since the last full run (the final
-  confirmation); with nothing left, it runs nothing.
+  time, then only the cases that failed or have no result, and, when they all
+  pass, once more only the cases whose pass was on earlier code (the final
+  confirmation). **A case that passed on this exact code never runs again**,
+  not even with ``--all``; with nothing left, it runs nothing.
 - **``--case`` saves.** Re-running some cases writes their results into
   ``TESTS.json``. If the roleplay is unchanged since their last result, the
   runs are pooled (3/5, then 5/5 = 8/10) and the case passes only at the same
@@ -701,10 +702,14 @@ def plan(
     """What a run without --case plays, decided here rather than by the
     builder (which re-ran every case after each fix, 8 minutes a time):
 
-    - "full": no results yet, or every case passes on its latest result but
-      the code changed since the last full run (the final confirmation);
+    - "full": no results yet: every case;
     - "some": only the cases that failed or have no result yet;
+    - "confirm": every case passes on its latest result, so once more only the
+      cases whose pass was on earlier code (the final confirmation);
     - "none": every case passes on this code; nothing to run.
+
+    A case that passed on this exact code is never played again: its result
+    already is one for the code as it stands.
     """
     if not previous or not previous.get("cases"):
         return "full", list(cases)
@@ -712,10 +717,37 @@ def plan(
     need = [c for c in cases if not (latest.get(c.id) or {}).get("passed")]
     if need:
         return "some", need
-    if previous.get("fingerprint") == current:
-        # Passing re-runs of the very code of the last full run: nothing new.
+    stale = [c for c in cases if not passed_on(latest.get(c.id), previous, current)]
+    if not stale:
         return "none", []
-    return "full", list(cases)
+    return "confirm", stale
+
+
+def passed_on(
+    result: Optional[Dict[str, Any]], previous: Dict[str, Any], current: str
+) -> bool:
+    """Whether ``result`` is a pass on the code ``current`` (a result from a
+    full run carries the file's fingerprint)."""
+    if not result or not result.get("passed"):
+        return False
+    return result.get("fingerprint", previous.get("fingerprint")) == current
+
+
+def to_confirm(
+    cases: Sequence[Case], previous: Optional[Dict[str, Any]], current: str
+) -> List[Case]:
+    """What ``--all`` plays: every case without a pass on this code."""
+    if not previous or not previous.get("cases"):
+        return list(cases)
+    latest = {r.get("id"): r for r in previous.get("cases") or []}
+    return [c for c in cases if not passed_on(latest.get(c.id), previous, current)]
+
+
+def confirmed(data: Dict[str, Any], cases: Sequence[Case], current: str) -> bool:
+    """Whether every case has a pass on the code ``current``: the results then
+    stand for it as a full run's would."""
+    latest = {r.get("id"): r for r in data.get("cases") or []}
+    return all(passed_on(latest.get(c.id), data, current) for c in cases)
 
 
 def stamp(
@@ -784,12 +816,24 @@ async def _cli(args: argparse.Namespace) -> int:
             print(f"No case {sorted(unknown)}.", file=sys.stderr)
             return 2
         how, chosen = "some", [c for c in cases if c.id in args.case]
+        latest = {r.get("id"): r for r in (previous or {}).get("cases") or []}
+        again = [c.id for c in chosen if passed_on(latest.get(c.id), previous, current)]
+        if again:
+            print(
+                "Not run again, they already passed on this code: "
+                + ", ".join(again)
+                + ". Change the character first if one of them is wrong."
+            )
+            chosen = [c for c in chosen if c.id not in again]
+            if not chosen:
+                return 0
     else:
         how, chosen = plan(cases, previous, current)
         if args.all and how == "some":
-            # The final run: every case on this code, so the results are for it.
-            how, chosen = "full", list(cases)
-    if _in_a_build() and how == "full":
+            # The final run: every case without a pass on this code; a case
+            # that already passed on it is not played again.
+            how, chosen = "confirm", to_confirm(cases, previous, current)
+    if _in_a_build() and how in ("full", "confirm"):
         broken = structure_problems(roleplay_cls)
         if not broken and not (previous or {}).get("fingerprint"):
             broken = precheck_problems(roleplay_cls)
@@ -821,6 +865,17 @@ async def _cli(args: argparse.Namespace) -> int:
             "Go on to the final check."
         )
         return 0
+    if how == "confirm":
+        skipped = len(cases) - len(chosen)
+        print(
+            f"Running the {len(chosen)} cases without a pass on this code: "
+            + ", ".join(c.id for c in chosen)
+            + (
+                f". The {skipped} that already passed on it are not run again."
+                if skipped
+                else "."
+            )
+        )
     if how == "some" and not args.case:
         print(
             f"Running only the {len(chosen)} cases that failed or have no result: "
@@ -828,7 +883,9 @@ async def _cli(args: argparse.Namespace) -> int:
             + ". Every case runs again once these all pass."
         )
     alongside = (
-        await start_scorecard(roleplay_cls) if _in_a_build() and how == "full" else None
+        await start_scorecard(roleplay_cls)
+        if _in_a_build() and how in ("full", "confirm")
+        else None
     )
     results = await run_rounds(
         roleplay_cls,
@@ -839,7 +896,7 @@ async def _cli(args: argparse.Namespace) -> int:
     )
     if alongside is not None:
         print(await scorecard_said(alongside))
-    if how == "some":
+    if how in ("some", "confirm"):
         data = merge(
             roleplay_cls,
             previous,
@@ -852,6 +909,15 @@ async def _cli(args: argparse.Namespace) -> int:
         ids = {c.id for c in chosen}
         shown = [r for r in data["cases"] if r.get("id") in ids]
         print(describe(chosen, shown))
+        if confirmed(data, cases, current):
+            # Every case has a pass on this very code: the file stands for it.
+            data.update(
+                runner.results_file(roleplay_cls, data["cases"], args.judge_model),
+                fingerprint=current,
+                fullSha=played,
+            )
+            data.pop("partial", None)
+            how = "confirmed"
         here = [r for r in data["cases"] if on_this_version(r, played)]
         passing = sum(1 for r in here if r.get("passed"))
         earlier = sum(1 for r in data["cases"] if not on_this_version(r, played))
@@ -876,7 +942,7 @@ async def _cli(args: argparse.Namespace) -> int:
     data["packageSha"] = played
     runner.write_results(roleplay_cls, data)
     print(f"Wrote {kit.results_path(roleplay_cls)}")
-    if how == "full":
+    if how in ("full", "confirmed"):
         left = kit.coverage_problems(roleplay_cls, cases)
         if left:
             print("Still missing:", *left, sep="\n  ")
@@ -890,8 +956,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         prog="python -m app.core.roleplay_lab.case_rounds",
         description=(
             "Run what a Lab roleplay's test cases need: every case the first "
-            "time, then only the cases that failed or are new, and every case "
-            "once more when they all pass. Results are saved in TESTS.json."
+            "time, then only the cases that failed or are new, and, when they "
+            "all pass, the cases whose pass was on earlier code. A case that "
+            "passed on this code never runs again. Results are saved in "
+            "TESTS.json."
         ),
     )
     parser.add_argument("roleplay", help="its code (LAB-009) or id (vikram-few-words)")
@@ -901,7 +969,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument(
         "--all",
         action="store_true",
-        help="run every case (unless all already pass on this code): the final run",
+        help="the final run: every case without a pass on this code",
     )
     parser.add_argument("--judge-model", default=runner.JUDGE_MODEL)
     parser.add_argument("--concurrent", type=int, default=runner.CONCURRENT)

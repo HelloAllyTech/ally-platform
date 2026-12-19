@@ -103,16 +103,20 @@ Work quickly; they are waiting on you. A build should be done in about 45 minute
 - Run the pre-check with --concurrent {concurrent}, and the cases with
   `poetry run python -m app.core.roleplay_lab.case_rounds {code} --concurrent
   {concurrent}` (not the case runner). It decides what to run: every case the first
-  time, then only the cases that failed or are new, and every case once more when
-  they all pass. A case that can no longer pass stops early.
+  time, then only the cases that failed or are new, and, once they all pass, only
+  the cases whose pass was on an earlier version. A case that passed on the
+  character as it is now never runs again (not with --all, not with --case), so
+  never re-run passing cases to be sure. A case that can no longer pass stops
+  early.
 - After a fix, run it again the same way. To check a fix did not break an opposite
   case that passed (the good listener's fix against the fixer and the rusher), add
   --case <id> for each, which runs only those.
 - A case that passed 3 of 5: re-run it alone, unchanged, before touching anything;
   its runs are pooled with the last ones. Change the character only for a case
   that passed 0 to 2 of 5, or that still fails after that re-run.
-- At about 40 minutes the Lab will ask you to finish: then run every case once,
-  do the final check, and report.
+- At about 40 minutes the Lab will ask you to finish: then run the cases once more
+  with --all (it skips those already passed on this version), do the final check,
+  and report.
 - Never chain the pre-check or the case runs after `make lint`. Write lines of at
   most 88 characters from the start (split long strings into adjacent strings), and
   run `make fix` then `make lint` once, after the last edit and before the stamps.
@@ -848,8 +852,9 @@ RESUME_WINDOW_S = 6 * 60 * 60
 WRAP_MESSAGE = """Time to finish: you have worked {minutes} minutes on this \
 build.{note} Change nothing more: the Lab puts back any change from now on, \
 except layout (`make fix`, splitting a long string into adjacent ones). Run \
-every case once (`poetry run python -m app.core.roleplay_lab.case_rounds {code} \
---all --concurrent {concurrent}`), then the final check, and write {person} a \
+the cases once more (`poetry run python -m app.core.roleplay_lab.case_rounds \
+{code} --all --concurrent {concurrent}`, which skips every case that already \
+passed on this version), then the final check, and write {person} a \
 short report in plain words: what passes, and for each case that still fails, \
 its pass count and the one change to the character you recommend."""
 STOP_MESSAGE = """Stop here and run nothing else: you have worked {minutes} \
@@ -984,12 +989,13 @@ has put it back as it was then."""
 HELD_MESSAGE = """The Lab has put back your change in {files}: you were asked \
 to finish, so what the character says and does stays as it was then. Only \
 layout may change (`make fix`, splitting a long string into adjacent ones). \
-Run every case once (case_rounds with --all), then the final check, and write \
-{person} the report."""
+Run the cases once more (case_rounds with --all; it skips the ones that already \
+passed on this version), then the final check, and write {person} the report."""
 #: Said when the agent stops with a roleplay changed since its cases passed.
 RETEST_MESSAGE = """You changed the character after every case passed, so the \
 build is not ready: its tests never saw this version. Run the cases again \
-(case_rounds runs every case once more), then the final check, and report \
+(case_rounds runs the ones whose pass was on an earlier version), then the final \
+check, and report \
 the new pass counts."""
 #: After this many changes put back, the agent is stopped instead of told again.
 MAX_PUT_BACK = 3
