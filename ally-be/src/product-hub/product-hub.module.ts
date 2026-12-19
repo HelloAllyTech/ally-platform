@@ -7,6 +7,7 @@ import { BuilderModule } from 'src/builder/builder.module';
 import { LlmModule } from 'src/llm/llm.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
+import { PmAgentModule } from 'src/pm-agent/pm-agent.module';
 import { StrategyAgentModule } from 'src/strategy-agent/strategy-agent.module';
 import { RoadmapIdeaTranscriptionService } from 'src/product-roadmap/service/roadmap-idea-transcription.service';
 import { CaptureDictationService } from './capture/capture-dictation.service';
@@ -42,6 +43,7 @@ import { ProductHubIdeasController } from './controller/product-hub-ideas.contro
 import { ProductHubAgentDecisionCardsController } from './controller/product-hub-agent-decision-cards.controller';
 import { ProductHubDecisionCardsController } from './controller/product-hub-decision-cards.controller';
 import { DecisionCardsService } from './decision-cards/decision-cards.service';
+import { PmDecisionBridge } from './decision-cards/pm-decision-bridge';
 import { StrategyDecisionBridge } from './decision-cards/strategy-decision-bridge';
 import {
   DECISION_CARD_STORE,
@@ -213,6 +215,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     AwsModule,
     // Chunk 09: Strategy fit reads the Strategy Agent's model and files conflicts on its feed.
     StrategyAgentModule,
+    PmAgentModule,
     // Chunk 10r: the Context Library's retrieval, for the researcher's context_library_search.
     ContextLibraryModule,
     // Chunk 10o: the interview researcher reads the admin Analytics page's aggregates.
@@ -328,6 +331,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: DECISION_CARD_STORE, useClass: DecisionCardStore },
     DecisionCardsService,
     StrategyDecisionBridge,
+    PmDecisionBridge,
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },
