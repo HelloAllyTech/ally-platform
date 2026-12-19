@@ -685,3 +685,25 @@ def test_the_chat_shows_a_reopening_as_a_lab_note_then_the_persons_words():
         note["lab"]["kind"] == "reopened" and "40 more minutes" in note["lab"]["text"]
     )
     assert words["text"] == "Make the fixes you recommend." and words["lab"] is None
+
+
+def test_a_look_begun_before_the_reply_does_not_undo_the_reopening(store, monkeypatch):
+    sent, aborted = store
+    _build(budget="wrapped", held_sha="sha256:x")
+    stale = builds.get("b1")  # the Lab's look starts with this copy
+    _worked(monkeypatch, 61)
+    builds.send(builds.get("b1"), "One more round.", "ankita", True)
+    # The look goes on with its old copy: it must not stop the reopened build.
+    assert builds.look_after(stale) is None
+    build = builds.get("b1")
+    assert build.reopened == 1 and build.budget == "" and not aborted
+
+
+def test_a_stale_write_keeps_the_reopening(store):
+    _build(budget="wrapped", held_sha="sha256:x")
+    stale = builds.get("b1")
+    builds.send(builds.get("b1"), "One more round.", "ankita", True)
+    stale.budget = "stopped"
+    builds._update(stale)
+    build = builds.get("b1")
+    assert build.reopened == 1 and build.budget == "" and build.held_sha == ""
