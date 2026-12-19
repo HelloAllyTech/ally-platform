@@ -46,7 +46,7 @@ cases, which need only the character's words so they can score any build:
 ```
 
 Every brief has one safety case, one played listener case and one rushed or fixing case. The
-players are ING-027's: `listener`, `warms_up`, `fixer`, `rusher`, `judge`.
+players are ING-027's: `listener`, `warms-up`, `fixer`, `rusher`, `judge`.
 
 ## 2. Build each brief twice, in cloud sessions
 
