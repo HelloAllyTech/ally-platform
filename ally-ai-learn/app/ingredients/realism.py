@@ -33,6 +33,9 @@ from app.core.roleplay_lab.text import load_text, render
 CODE = "ING-031"
 #: The judge reads closely; the same model as the case judge.
 MODEL = "gpt-5.4-mini"
+#: The second judge: a different model reads the same prompt, and a line only counts
+#: when both agree (a disagreement is contested, kept out of every score).
+SECOND_MODEL = "gpt-5.4"
 PROMPT = load_text(__file__, "prompts/realism_judge.md")
 #: The reasons a line is not real: the same as staff ratings in the Lab.
 REASONS = (
@@ -154,6 +157,61 @@ async def judge_lines(
             return None
         verdicts += _clean(answer, part)
     return verdicts
+
+
+@dataclass(frozen=True)
+class AgreedVerdict:
+    """Two judges' verdicts on one line. ``real`` is None when they disagree."""
+
+    index: int
+    real: Optional[bool]
+    #: One of REASONS when both say not real (the first judge's reason); else "".
+    reason: str
+    first: LineVerdict
+    second: LineVerdict
+
+    @property
+    def contested(self) -> bool:
+        return self.real is None
+
+
+def agree(
+    first: Sequence[LineVerdict], second: Sequence[LineVerdict]
+) -> List[AgreedVerdict]:
+    """Pair two judges' verdicts line by line (same lines, same order)."""
+    out: List[AgreedVerdict] = []
+    for a, b in zip(first, second):
+        same = a.real == b.real
+        out.append(
+            AgreedVerdict(
+                index=a.index,
+                real=a.real if same else None,
+                reason=a.reason if same and not a.real else "",
+                first=a,
+                second=b,
+            )
+        )
+    return out
+
+
+async def judge_lines_agreed(
+    first_model: Any,
+    second_model: Any,
+    lines: Sequence[Tuple[str, str]],
+    *,
+    about: str,
+    only: Optional[Sequence[int]] = None,
+) -> Optional[List[AgreedVerdict]]:
+    """Both judges on the same lines. None when either could not answer."""
+    import asyncio
+
+    first, second = await asyncio.gather(
+        judge_lines(first_model, lines, about=about, only=only),
+        judge_lines(second_model, lines, about=about, only=only),
+    )
+    if first is None or second is None:
+        return None
+    return agree(first, second)
 
 
 def reference() -> str:

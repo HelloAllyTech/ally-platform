@@ -34,6 +34,8 @@ wisdom commands (app/core/roleplay_lab/wisdom/) ── same MCP over HTTP (clien
 | Side-by-side variants | Two versions of a roleplay or an ingredient played by AI practice players only, compared with a plain statement of whether the difference is real | `wisdom/variants.py` (ING-034); `roleplay_lab_experiments` |
 | Builder benchmark | Private held-out briefs built twice (full system, plain Claude Code) in cloud sessions and scored automatically; the trend over rounds is the moat's measure | `wisdom/benchmark.py`, the `builder-benchmark` skill (ING-035); `roleplay_lab_benchmark_briefs`, `roleplay_lab_experiments` |
 
+Variants and benchmark rounds run **two judges** (`MODEL` and a different `SECOND_MODEL`, same prompt): a line counts only when both agree, and a line they split on is **contested**: reported as a count, in no score and no lesson.
+
 Plus the **realism judge** (ING-031): a model call that rates a character line real or not real
 with a reason, calibrated against staff ratings, which lets variants and the benchmark run with no
 human. Until enough staff-rated lines are compared it is reported as **uncalibrated**.
