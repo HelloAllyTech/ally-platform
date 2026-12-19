@@ -263,11 +263,12 @@ class Settings(BaseSettings):
         "--concurrent; its own default is 6)",
     )
     ROLEPLAY_LAB_MAX_WORKING_BUILDS: int = Field(
-        default=1,
+        default=3,
         ge=0,
         description="Builds whose agent may work at once; a message to another "
         "waits until one finishes (0: no limit). Their test calls share the live "
-        "roleplays' model key, so production keeps this at 1",
+        "roleplays' model key, so each extra build adds load on it (default 3, "
+        "raised from 1 so a batch of roleplays builds in parallel)",
     )
     ROLEPLAY_LAB_BUILD_WRAP_MIN: int = Field(
         default=40,

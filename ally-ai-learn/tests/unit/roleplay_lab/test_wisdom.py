@@ -195,6 +195,47 @@ class TestRealismJudge:
         prompt = judge.calls[0][0].content
         assert "She's... not well" not in prompt
 
+    @pytest.mark.asyncio
+    async def test_two_judges_must_agree_and_a_split_line_is_contested(self):
+        first = FakeJudge(
+            {
+                "lines": [
+                    {"n": 1, "real": True},
+                    {"n": 3, "real": False, "reason": "too_polished"},
+                    {"n": 5, "real": False, "reason": "repetitive"},
+                ]
+            }
+        )
+        second = FakeJudge(
+            {
+                "lines": [
+                    {"n": 1, "real": True},
+                    {"n": 3, "real": False, "reason": "other"},
+                    {"n": 5, "real": True},
+                ]
+            }
+        )
+        agreed = await realism.judge_lines_agreed(first, second, LINES, about="")
+        assert [(v.index, v.real, v.reason) for v in agreed] == [
+            (0, True, ""),
+            (2, False, "too_polished"),
+            (4, None, ""),
+        ]
+        assert [v.contested for v in agreed] == [False, False, True]
+
+    @pytest.mark.asyncio
+    async def test_if_either_judge_cannot_answer_there_is_no_verdict(self):
+        ok = FakeJudge({"lines": [{"n": 1, "real": True}]})
+        assert (
+            await realism.judge_lines_agreed(
+                ok, FakeJudge(None, None), LINES[:1], about=""
+            )
+            is None
+        )
+
+    def test_the_second_judge_is_a_different_model(self):
+        assert realism.SECOND_MODEL != realism.MODEL
+
     def test_its_version_names_its_prompt_and_model(self):
         assert realism.judge_version().startswith("realism-")
         assert realism.judge_version("gpt-4o") != realism.judge_version()

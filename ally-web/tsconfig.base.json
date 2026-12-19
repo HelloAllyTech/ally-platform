@@ -19,6 +19,8 @@
     "customConditions": ["development"],
     "baseUrl": ".",
     "paths": {
+      "@ally-ui-mono/design-system": ["./libs/design-system/src"],
+      "@ally-ui-mono/design-system/*": ["./libs/design-system/src/*"],
       "@ally-ui-mono/ui-shared": ["./libs/ui-shared/src"],
       "@ally-ui-mono/ui-shared/*": ["./libs/ui-shared/src/*"],
       "@analytics/*": ["./libs/ui-shared/src/lib/analytics/*"]

@@ -12,6 +12,7 @@ wisdom store, and that needs the Lab write tools. Before the first edit, confirm
 `record_lab_revision` is among your tools; if it is not, stop and tell the user how to get a key
 with **Lab write**. The check, the exact wording and the closing steps are in
 [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md). You will finish
+Start with `get_lab_briefing` (section 0 of that page): the Lab's ranked lessons for this task, before you design or change anything.
 by following its section 2.
 
 A roleplay is a recipe: a package under `app/roleplays/` with its own agents, prompts and rules,

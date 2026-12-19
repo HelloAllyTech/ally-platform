@@ -1,6 +1,8 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import type { RoleplayLabMcpCaller } from '../type/roleplay-lab.types';
 import { WisdomWriter } from './service/lab-run-lookup';
+import { RoleplayLabBriefingService } from './service/roleplay-lab-briefing.service';
+import { RoleplayLabCuratorService } from './service/roleplay-lab-curator.service';
 import { RoleplayLabFailureService } from './service/roleplay-lab-failure.service';
 import { RoleplayLabLedgerService } from './service/roleplay-lab-ledger.service';
 import { RoleplayLabRatingsService } from './service/roleplay-lab-ratings.service';
@@ -69,6 +71,32 @@ const WRITE_NOTE =
 
 /** Read tools of the wisdom store. */
 export const WISDOM_READ_TOOLS = [
+  {
+    name: 'get_lab_briefing',
+    description:
+      'START HERE before building or changing a roleplay. Returns a short ranked briefing pack: the ' +
+      'lessons that best match what you are about to do (lessons measured to hurt are left out), ' +
+      'with confidence, re-check flags and how each measured, plus the failure kinds that recur. ' +
+      'Give what you know: roleplay code, ingredients, skills, feelings, failure kind, words from ' +
+      'the brief. It returns a briefing id (BRF-n): keep it and pass it to record_briefing_outcome ' +
+      'when the build is scored.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...TAG_ARGS,
+        subject: { type: 'string' },
+        limit: { type: 'number' },
+      },
+    },
+  },
+  {
+    name: 'lab_lesson_impact',
+    description:
+      'For each lesson ever put in a briefing: how many scored builds had it, the mean share of ' +
+      'cases passed with and without it, and a verdict (helps, hurts, no_difference, too_few). ' +
+      'Correlation, not proof: builds differ in difficulty.',
+    inputSchema: { type: 'object', properties: {} },
+  },
   {
     name: 'find_lab_lessons',
     description:
@@ -237,6 +265,37 @@ export const WISDOM_READ_TOOLS = [
 
 /** Write tools of the wisdom store: a key with Lab write only. */
 export const WISDOM_WRITE_TOOLS = [
+  {
+    name: 'run_lab_curator',
+    description:
+      'Run the lesson curator now (it also runs daily on its own): retires lessons measured to ' +
+      'hurt and exact duplicates, a few at a time, each with its reason as counter-evidence. ' +
+      'dryRun (default true) only shows what it would do. A retirement is undone by saving the ' +
+      'lesson as active again.' +
+      WRITE_NOTE,
+    inputSchema: {
+      type: 'object',
+      properties: { dryRun: { type: 'boolean' } },
+    },
+  },
+  {
+    name: 'record_briefing_outcome',
+    description:
+      'Record how a build that used a briefing pack scored: the briefing id (BRF-n) from ' +
+      'get_lab_briefing, the cases passed and the cases total (hidden or full case set, counted ' +
+      'honestly, failures included). This is how lessons are measured.' +
+      WRITE_NOTE,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        briefing: { type: 'string' },
+        passed: { type: 'number' },
+        total: { type: 'number' },
+        note: { type: 'string' },
+      },
+      required: ['briefing', 'passed', 'total'],
+    },
+  },
   {
     name: 'record_lab_revision',
     description:
@@ -469,6 +528,8 @@ export class RoleplayLabWisdomMcp {
     private readonly ledger: RoleplayLabLedgerService,
     private readonly failures: RoleplayLabFailureService,
     private readonly importer: RoleplayLabWisdomImportService,
+    private readonly briefings: RoleplayLabBriefingService,
+    private readonly curator: RoleplayLabCuratorService,
   ) {}
 
   handles(name: string): boolean {
@@ -494,6 +555,31 @@ export class RoleplayLabWisdomMcp {
       text: s(a.text),
     };
     switch (name) {
+      case 'run_lab_curator':
+        return this.curator.run(a.dryRun !== false, writer);
+      case 'get_lab_briefing':
+        return this.briefings.assemble(
+          {
+            roleplay: upper(a.roleplay),
+            ingredient: upper(a.ingredient),
+            skill: upper(a.skill),
+            feeling: s(a.feeling, 40)?.toLowerCase(),
+            failureKind: s(a.failureKind, 32),
+            text: s(a.text),
+            subject: s(a.subject, 40),
+            limit: n(a.limit),
+          },
+          writer,
+        );
+      case 'lab_lesson_impact':
+        return { lessons: await this.briefings.impact() };
+      case 'record_briefing_outcome':
+        return this.briefings.recordOutcome({
+          briefing: String(a.briefing ?? ''),
+          passed: Number(a.passed),
+          total: Number(a.total),
+          note: s(a.note, 500),
+        });
       case 'find_lab_lessons':
         return this.ledger.find({
           kind: a.kind === 'revision' ? 'revision' : 'lesson',

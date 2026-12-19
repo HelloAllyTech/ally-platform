@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button, NumberInput } from "@ally-ui-mono/ui-shared";
+import { Button, TextInput } from "@ally-ui-mono/ui-shared";
 import type { HubDecisionAnswer, HubDecisionCard } from "@api/productHubDecisionCards";
 
 import { decisionFormatCopy as c } from "../copy";
@@ -195,20 +195,23 @@ const Allocate: React.FC<{
         {card.options.map(o => (
           <li key={o.key} className={rowClass}>
             <span className="min-w-0 flex-1 break-words text-typography-900">{o.label}</span>
-            <NumberInput
-              id={`decision-points-${o.key}`}
-              label={c.points(o.label)}
-              hideLabel
-              size="sm"
-              min={0}
-              max={100}
-              allowEmpty
-              value={state.allocation[o.key] ?? ""}
-              onChange={(_e: unknown, { value }: { value: number | string }) => {
-                const n = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
-                onChange({ ...state, allocation: { ...state.allocation, [o.key]: n } });
-              }}
-            />
+            <div className="w-24">
+              <TextInput
+                id={`decision-allocate-${card.id}-${o.key}`}
+                type="number"
+                size="sm"
+                min={0}
+                max={100}
+                inputMode="numeric"
+                labelText={c.points(o.label)}
+                hideLabel
+                value={state.allocation[o.key] ?? ""}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                  const n = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+                  onChange({ ...state, allocation: { ...state.allocation, [o.key]: n } });
+                }}
+              />
+            </div>
           </li>
         ))}
       </ul>
