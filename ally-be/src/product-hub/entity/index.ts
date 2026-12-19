@@ -28,6 +28,7 @@ import { ProductHubOpportunity } from './product-hub-opportunity.entity';
 import { ProductHubOpportunityEvent } from './product-hub-opportunity-event.entity';
 import { ProductHubStrategyConflict } from './product-hub-strategy-conflict.entity';
 import { ProductHubBetDecision } from './product-hub-bet-decision.entity';
+import { ProductHubDecisionCard } from './product-hub-decision-card.entity';
 import { ProductHubOldRoadmapImport } from './product-hub-old-roadmap-import.entity';
 import { ProductHubOldRoadmapRefresh } from './product-hub-old-roadmap-refresh.entity';
 import { ProductHubPrdVersion } from './product-hub-prd-version.entity';
@@ -39,6 +40,7 @@ import { ProductHubDraftSignal } from './product-hub-draft-signal.entity';
 import { ProductHubAgentProposal } from './product-hub-agent-proposal.entity';
 
 export {
+  ProductHubDecisionCard,
   ProductHubGenerationRun,
   ProductHubGeneratedDraft,
   ProductHubDraftSignal,
@@ -120,4 +122,5 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubGeneratedDraft,
   ProductHubDraftSignal,
   ProductHubAgentProposal,
+  ProductHubDecisionCard,
 ];

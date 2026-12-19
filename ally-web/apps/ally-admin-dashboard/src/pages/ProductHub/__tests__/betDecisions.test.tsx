@@ -105,8 +105,10 @@ describe("Outside the strategy bets", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.queryByTestId("decision-answered")).toBeNull();
-    // Back in the list, where it waits again.
-    expect(screen.getByTestId("hub-decision-row").textContent).toMatch(/Accept outside the bets\?/);
+    // Back as the card in front, where it waits again.
+    expect(screen.getByTestId("needs-head").textContent).toMatch(
+      /Accept it as worth doing outside the bets/,
+    );
     unmount();
     expect(api.decide).not.toHaveBeenCalled();
   });

@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { ContentSwitcher, SkeletonText, Switch } from "@ally-ui-mono/ui-shared";
 import { useGetStrategyAgentStateQuery } from "@api";
+import { StrategyQuestionsMoved } from "@pages/ProductHub/strategy/QuestionsMoved";
 
 import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
 import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";
@@ -31,7 +32,10 @@ export const viewsFor = (isOwner: boolean): StrategyPageView[] =>
  * target organisations (chunk 12) and changes the settings. The view sits in `?view=`. Live updates come over the `/strategy-agent` socket, and the
  * owner's state is also polled every 30 s.
  */
-export const RoadmapStrategyPage: React.FC = () => {
+export const RoadmapStrategyPage: React.FC<{
+  /** A Product Hub holder answers Strategy's questions in Decisions only (owner, 2026-12-19). */
+  questionsInDecisions?: boolean;
+}> = ({ questionsInDecisions = false }) => {
   const phone = useRoadmapBreakpoint() === "phone";
   const { isOwner, isLoading: accessLoading } = useStrategyAccess();
   const [params, setParams] = useSearchParams();
@@ -63,6 +67,9 @@ export const RoadmapStrategyPage: React.FC = () => {
         <SkeletonText paragraph lineCount={6} />
       </div>
     );
+  } else if (view === "questions" && questionsInDecisions) {
+    // Owner, 2026-12-19: the questions are answered in Decisions only.
+    body = <StrategyQuestionsMoved />;
   } else if (view === "questions") {
     body = (
       <QuestionsView
@@ -113,5 +120,3 @@ export const RoadmapStrategyPage: React.FC = () => {
     </div>
   );
 };
-
-export default RoadmapStrategyPage;

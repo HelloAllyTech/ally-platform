@@ -39,6 +39,14 @@ import {
 } from './draft-notes/draft-notes.store';
 import { ProductHubNeedsYouController } from './controller/product-hub-needs-you.controller';
 import { ProductHubIdeasController } from './controller/product-hub-ideas.controller';
+import { ProductHubAgentDecisionCardsController } from './controller/product-hub-agent-decision-cards.controller';
+import { ProductHubDecisionCardsController } from './controller/product-hub-decision-cards.controller';
+import { DecisionCardsService } from './decision-cards/decision-cards.service';
+import { StrategyDecisionBridge } from './decision-cards/strategy-decision-bridge';
+import {
+  DECISION_CARD_STORE,
+  DecisionCardStore,
+} from './decision-cards/decision-cards.store';
 import { ProductHubOwnerDecisionsController } from './controller/product-hub-owner-decisions.controller';
 import { OwnerDecisionsService } from './owner-decisions/owner-decisions.service';
 import {
@@ -219,6 +227,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubOldRoadmapController,
     ProductHubIdeasController,
     ProductHubOwnerDecisionsController,
+    ProductHubDecisionCardsController,
+    ProductHubAgentDecisionCardsController,
     ProductHubPiecesController,
     ProductHubInterviewController,
     ProductHubDraftNotesController,
@@ -315,6 +325,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: PRD_WRITER, useClass: GeminiPrdWriter },
     PrdDocumentService,
     { provide: OWNER_DECISION_STORE, useClass: OwnerDecisionStore },
+    { provide: DECISION_CARD_STORE, useClass: DecisionCardStore },
+    DecisionCardsService,
+    StrategyDecisionBridge,
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },
@@ -348,6 +361,10 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     HubAgentLearningService,
     { provide: GENERATED_DRAFT_DECISIONS, useExisting: HubGeneratorService },
   ],
-  exports: [ProductHubSettingsService, ProductHubAccessService],
+  exports: [
+    ProductHubSettingsService,
+    ProductHubAccessService,
+    DecisionCardsService,
+  ],
 })
 export class ProductHubModule {}

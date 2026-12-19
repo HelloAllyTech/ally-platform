@@ -140,9 +140,14 @@ describe("Strategy's views in the panel", () => {
 });
 
 describe("the Strategy page in the Hub", () => {
-  it("opens the owner on Questions, as the old page does, and listens for live updates", () => {
+  it("opens the owner on Questions, which now only points to Decisions, and listens for live updates", () => {
+    // Owner, 2026-12-19: Strategy's questions are answered in Decisions and nowhere else.
     at(`${ROUTES.PRODUCT_HUB}/strategy`, <HubStrategyPage />);
-    expect(screen.getByTestId("view-questions")).toBeTruthy();
+    expect(screen.queryByTestId("view-questions")).toBeNull();
+    expect(screen.getByTestId("strategy-questions-moved")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Decisions" }).getAttribute("href")).toBe(
+      `${ROUTES.PRODUCT_HUB}/needs-you`,
+    );
     expect(screen.getByRole("heading", { level: 2, name: "Questions" })).toBeTruthy();
     expect(s.socket).toContain(true);
   });

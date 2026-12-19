@@ -1,22 +1,21 @@
 import React from "react";
 
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetRoadmapProductGoalsQuery, useGetStrategyAgentStateQuery } from "@api";
 import { ROUTES } from "@constants";
 import { ProductGoalsManager } from "@pages/Roadmap/settings/ProductGoalsManager";
 import { StrategyRankingManager } from "@pages/Roadmap/settings/StrategyRankingManager";
-import { QuestionsView } from "@pages/Roadmap/strategy/components/QuestionsView";
 import { SettingsView } from "@pages/Roadmap/strategy/components/SettingsView";
 import { StrategyView } from "@pages/Roadmap/strategy/components/StrategyView";
 import { TargetsView } from "@pages/Roadmap/strategy/components/targets/TargetsView";
 
-import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
-import { hubPath } from "../hubRoutes";
 import { HUB_STRATEGY_POLL_MS, useHubStrategy, useStrategyView } from "./access";
 import { strategyHubCopy as c } from "./copy";
+import { StrategyQuestionsMoved } from "./QuestionsMoved";
 import { StrategyPane } from "./StrategyPane";
+import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
 
 /** Strategy › Goals (board HubStrategyGoals): product goals and strategy goals, from the old Settings. */
 export const HubStrategyGoals: React.FC = () => {
@@ -55,7 +54,6 @@ export const HubStrategyGoals: React.FC = () => {
  * owner's state is polled every 30 s, as on the old page. The old page itself is unchanged.
  */
 export const HubStrategyPage: React.FC = () => {
-  const navigate = useNavigate();
   const { see, known, isOwner, views } = useHubStrategy();
   const view = useStrategyView(views);
   const stateQuery = useGetStrategyAgentStateQuery(undefined, {
@@ -88,14 +86,8 @@ export const HubStrategyPage: React.FC = () => {
   const state = isOwner ? stateQuery.data : undefined;
   let body: React.ReactNode;
   if (view === "questions") {
-    body = (
-      <QuestionsView
-        state={state}
-        isLoading={stateQuery.isLoading}
-        isError={stateQuery.isError}
-        onOpenSettings={() => navigate(hubPath.strategy("settings"))}
-      />
-    );
+    // Owner, 2026-12-19: Strategy's questions are answered in Decisions, and nowhere else.
+    body = <StrategyQuestionsMoved />;
   } else if (view === "targets") body = <TargetsView />;
   else if (view === "goals") body = <HubStrategyGoals />;
   else if (view === "settings") body = <SettingsView state={state} />;

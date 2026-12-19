@@ -25,7 +25,7 @@ vi.mock("@api/productHub", () => ({
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
-const { DecisionsList } = await import("../needs-you/DecisionsList");
+const { useDecisionRows } = await import("../needs-you/decisionRows");
 const { GeneratedDraftPage } = await import("../needs-you/GeneratedDraftPage");
 const { HubAgentSettings, HubAgentRunPage } = await import("../settings/HubAgentSettings");
 
@@ -120,6 +120,23 @@ beforeEach(() => {
   ownerApi.detail.current = undefined;
 });
 
+// Decisions shows one card at a time now; this lists every row the hook builds so the kinds,
+// titles and links can still be checked together.
+const RowsProbe = () => {
+  const { rows } = useDecisionRows(empty as never);
+  return (
+    <ul>
+      {rows.map(r => (
+        <li key={r.id} data-testid="hub-decision-row" data-kind={r.kind}>
+          <span>{r.title}</span>
+          <span>{r.meta}</span>
+          <a href={r.to}>{r.action}</a>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 describe("Hub agent (chunk 13g)", () => {
   it("Decisions lists a question on a generated draft and a generated draft, each opening the draft", () => {
     generatorApi.questions.current = [
@@ -152,17 +169,15 @@ describe("Hub agent (chunk 13g)", () => {
     };
     render(
       <MemoryRouter>
-        <DecisionsList data={empty as never} />
+        <RowsProbe />
       </MemoryRouter>,
     );
     const rows = screen.getAllByTestId("hub-decision-row");
     const byKind = Object.fromEntries(rows.map(r => [r.dataset.kind, r]));
-    expect(within(byKind.generated).getByText("Generated draft")).toBeTruthy();
     expect(within(byKind.generated).getByText(/From the Hub agent/)).toBeTruthy();
     expect(
       within(byKind.generated).getByRole("link", { name: "Decide" }).getAttribute("href"),
     ).toBe("/product-hub/needs-you/drafts/d2");
-    expect(within(byKind.draftQuestion).getByText("Question on a generated draft")).toBeTruthy();
     expect(
       within(byKind.draftQuestion).getByRole("link", { name: "Answer" }).getAttribute("href"),
     ).toBe("/product-hub/needs-you/drafts/d1");
