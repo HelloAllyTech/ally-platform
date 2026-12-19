@@ -353,6 +353,19 @@ def _save(builds: Dict[str, Build]) -> None:
     _store().write_text(json.dumps([asdict(b) for b in builds.values()], indent=2))
 
 
+#: What a person's reply after the finish changes (``_reopen``): a copy read
+#: before that reply must not put any of it back.
+REOPEN_FIELDS = (
+    "reopened",
+    "reopen_pending",
+    "reopened_min",
+    "budget",
+    "held_sha",
+    "put_back",
+    "halted",
+)
+
+
 def _update(build: Build) -> None:
     with _locked():
         builds = _load()
@@ -360,6 +373,10 @@ def _update(build: Build) -> None:
         old = builds.get(build.id)
         if build.code is None and old is not None:
             build.code = old.code
+        if old is not None and old.reopened > build.reopened:
+            # Read before the person reopened the build: keep the reopening.
+            for name in REOPEN_FIELDS:
+                setattr(build, name, getattr(old, name))
         builds[build.id] = build
         _save(builds)
 
@@ -1202,6 +1219,9 @@ def look_after(build: Build, now_ms: Optional[int] = None) -> Optional[str]:
     service's restart cut off, and stop an agent once it has been quiet long
     enough. Says what it did."""
     state = _peek(build)
+    # Reading the agent takes a while: act on the build as it is now, not as
+    # it was (a person's reply may have reopened it meanwhile).
+    build = _load().get(build.id) or build
     if state is None:
         return _resume(build)
     if not state["busy"] and build.working and interrupted(state["messages"]):

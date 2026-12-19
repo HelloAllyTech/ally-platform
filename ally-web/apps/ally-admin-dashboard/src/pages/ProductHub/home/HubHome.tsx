@@ -558,7 +558,7 @@ export const HubHome: React.FC = () => {
       >
         <div className="shrink-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            {/* Board K: the greeting is a title, so Serif (body text stays Plex Sans). */}
+            {/* Board K: the greeting is a title, set in Serif. */}
             <h1 className="m-0 font-serif text-xl font-normal text-typography-900 md:text-2xl">
               {c.greeting(name)}
             </h1>
