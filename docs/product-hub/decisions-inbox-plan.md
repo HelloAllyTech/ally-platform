@@ -89,3 +89,15 @@ Owner answers: recommendation optional for every agent; cards for all seven Stra
 - Six answer paths to map without changing behaviour: adapters must be tested one by one.
 - Agents v2 approvals are not built in ally-be; only the endpoint ships now.
 - Removing the list is a visible change for the owner only (Dark toggle), but breaks `hubTabs`/`needs-you` tests that assert the list; these are updated deliberately and noted.
+
+## Existing kinds slice (owner, 2026-12-19)
+
+Decisions no longer shows a list. `needs-you/decisionRows.tsx` (`useDecisionRows`) builds the same rows
+the old `DecisionsList` did; `needs-you/NeedsHead.tsx` shows the first as one card ("Card 1 of N"):
+questions, outside-the-bets decisions and leader choices are answered in place, every other kind shows
+what it is with an Open link. Later sends a card to the back (local to the page). Generic cards come
+first (`DecisionStream`); when none waits the existing queue shows. Known gap: the count in
+"Card 1 of N" counts generic cards and the existing queue separately; `CandidateCards` and
+`ProposalCards` still show as sections above the head card.
+Tests changed on purpose: `needsYou.test.tsx` (5), `betDecisions.test.tsx` (1) and `hubAgent.test.tsx`
+(rows read through a probe of the hook) — they asserted the list.

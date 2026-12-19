@@ -3203,3 +3203,10 @@ export const decisionFormatCopy = {
   unsure: "Not sure",
   reopenGone: "Already acted on, so it can't be reopened.",
 };
+
+/** Decisions shows what waits on me one at a time, whichever kind it is (owner, 2026-12-19). */
+export const needsHeadCopy = {
+  /** "Card 1 of 4 · Edit to review". */
+  position: (n: number, kind: string) => `Card 1 of ${n} · ${kind}`,
+  later: "Later",
+};

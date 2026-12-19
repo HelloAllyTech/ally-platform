@@ -1,7 +1,3 @@
-import React from "react";
-
-import { Link, useSearchParams } from "react-router-dom";
-
 import { useGetHubDraftQuestionsQuery } from "@api/productHubGenerator";
 import type { HubNeedsYou } from "@api/productHubNeedsYou";
 import {
@@ -12,18 +8,18 @@ import {
 import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
 import { hubAgentCopy, ownerDecisionCopy, shortDate } from "../copy";
 import { homeNeeds, type HomeNeedKind } from "../home/HomeNeeds";
-import { HubLoadingLine, hubWatch } from "../hubLive";
+import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 
 const d = ownerDecisionCopy.decisions;
 
 /** Chunk 13g: `draftQuestion` and `generated` are the Hub agent's drafts. */
-type Kind = "owner" | "assigned" | "draftQuestion" | "generated" | HomeNeedKind;
+export type DecisionKind = "owner" | "assigned" | "draftQuestion" | "generated" | HomeNeedKind;
 
-interface Row {
+export interface DecisionRow {
   id: string;
-  kind: Kind;
+  kind: DecisionKind;
   title: string;
   meta: string;
   at: string | null;
@@ -35,7 +31,7 @@ interface Row {
   seenId?: string;
 }
 
-const TONE: Record<Kind, string> = {
+export const TONE: Record<DecisionKind, string> = {
   owner: "bg-primary-50 text-primary-600",
   assigned: "bg-success-50 text-success-600",
   question: "bg-warning-50 text-warning-600",
@@ -49,7 +45,7 @@ const TONE: Record<Kind, string> = {
   generated: "bg-primary-50 text-primary-600",
 };
 
-const ACTION: Record<Kind, string> = {
+export const ACTION: Record<DecisionKind, string> = {
   owner: d.actions.decide,
   assigned: d.actions.open,
   question: d.actions.answer,
@@ -72,34 +68,29 @@ const oldestFirst = <T extends { at: string | null }>(list: T[]): T[] =>
     })
     .map(x => x.n);
 
-/** The `?kind=` filter. */
-export const DECISIONS_KIND_PARAM = "kind";
-
 /**
- * 12-15 (plan.md HP11): Decisions, which replaces Needs you's overview. One list of everything that
- * waits on me, each row naming its kind (canvas "Decisions"): product owner decisions first, then
- * work assigned to me, then what Needs you always listed (questions, decisions, edits to review,
- * replies and mentions, ready to send again, stuck) and bugs waiting on a verdict. A kind filter
- * narrows it. Each row opens where the work is done.
+ * 12-15 (plan.md HP11) and 12-19: everything that waits on me, as rows, oldest first within its
+ * kind: product owner decisions first, then work assigned to me, then what Needs you always listed
+ * (questions, decisions, edits to review, replies and mentions, ready to send again, stuck) and
+ * bugs waiting on a verdict. Decisions shows them one at a time (`NeedsHead`), never as a list.
  */
-export const DecisionsList: React.FC<{
-  data: HubNeedsYou;
+export const useDecisionRows = (
+  data: HubNeedsYou,
   /** Rows answered in place a moment ago (their Undo still open). */
-  hidden?: (id: string) => boolean;
+  hidden?: (id: string) => boolean,
   /** Needs you's own line for a question or decision: where it is from, and why me. */
-  detail?: Map<string, { title: string; meta: string; why: string | null }>;
-}> = ({ data, hidden, detail }) => {
+  detail?: Map<string, { title: string; meta: string; why: string | null }>,
+): { rows: DecisionRow[]; loading: boolean; markSeen: (id: string) => void } => {
   const { userId: me } = useHubSignedIn();
   const myQuery = useGetHubMyDecisionsQuery(null, hubWatch(true, 60_000));
   const mine = myQuery.data;
   const draftQuestions = useGetHubDraftQuestionsQuery(undefined, hubWatch(true, 60_000)).data;
   const bugsAllowed = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
-  const [params, setParams] = useSearchParams();
   const [seen] = useSeenHubOwnerDecisionMutation();
-  const rows: Row[] = [
+  const rows: DecisionRow[] = [
     ...(mine?.owner ?? []).map(
-      (r): Row =>
+      (r): DecisionRow =>
         r.origin === "agent" && r.generatedDraftId
           ? {
               id: `owner:${r.id}`,
@@ -125,7 +116,7 @@ export const DecisionsList: React.FC<{
     ),
     // Chunk 13g: questions on drafts the Hub agent wrote, waiting on me.
     ...(draftQuestions ?? []).map(
-      (q): Row => ({
+      (q): DecisionRow => ({
         id: `draft-question:${q.questionId}`,
         kind: "draftQuestion",
         title: q.text,
@@ -136,7 +127,7 @@ export const DecisionsList: React.FC<{
       }),
     ),
     ...(mine?.assigned ?? []).map(
-      (r): Row => ({
+      (r): DecisionRow => ({
         id: `assigned:${r.id}`,
         kind: "assigned",
         title: [r.code, r.title].filter(Boolean).join(" · "),
@@ -153,7 +144,7 @@ export const DecisionsList: React.FC<{
     ),
     // What Needs you listed keeps its order: oldest first, as Needs you sorted it.
     ...oldestFirst(homeNeeds(data, bugsAllowed ? bugsWaiting : 0, me)).map(
-      (n): Row => ({
+      (n): DecisionRow => ({
         id: n.id,
         kind: n.kind,
         title: n.kind === "ready" ? n.meta : (detail?.get(n.id)?.title ?? n.title),
@@ -166,88 +157,5 @@ export const DecisionsList: React.FC<{
     ),
   ];
   const listed = hidden ? rows.filter(r => !hidden(r.id)) : rows;
-  const kinds = [...new Set(listed.map(r => r.kind))];
-  const picked = params.get(DECISIONS_KIND_PARAM);
-  const shown = picked ? listed.filter(r => r.kind === picked) : listed;
-  // The product owner's rows come first: wait for them, so the count and the order don't jump.
-  if (myQuery.isLoading) return <HubLoadingLine />;
-  return (
-    <section className="flex w-full flex-col gap-3" data-testid="hub-decisions">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5">
-          <h2 className="m-0 font-serif text-xl font-normal text-typography-900">
-            {listed.length ? d.title(listed.length) : d.none}
-          </h2>
-          {listed.length > 0 && <p className="m-0 text-sm text-typography-700">{d.sub}</p>}
-        </div>
-        {kinds.length > 1 && (
-          <label className="flex items-center gap-2 text-sm text-typography-700">
-            {d.show}
-            <select
-              data-testid="hub-decisions-kind"
-              value={picked ?? ""}
-              onChange={e =>
-                setParams(
-                  p => {
-                    const next = new URLSearchParams(p);
-                    if (e.target.value) next.set(DECISIONS_KIND_PARAM, e.target.value);
-                    else next.delete(DECISIONS_KIND_PARAM);
-                    return next;
-                  },
-                  { replace: true },
-                )
-              }
-              className="min-h-9 border border-solid border-border-light bg-white px-2 text-sm text-typography-900"
-            >
-              <option value="">{d.all}</option>
-              {kinds.map(k => (
-                <option key={k} value={k}>
-                  {d.kinds[k]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-      {shown.length > 0 && (
-        <ul className="m-0 flex list-none flex-col border border-solid border-border-light bg-white p-0">
-          {shown.map(r => (
-            <li
-              key={r.id}
-              data-testid="hub-decision-row"
-              data-kind={r.kind}
-              className="flex items-center gap-3 border-0 border-b border-solid border-border-light px-4 py-3 last:border-b-0"
-            >
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className={`self-start px-2 py-0.5 text-xs font-medium ${TONE[r.kind]}`}>
-                  {d.kinds[r.kind]}
-                </span>
-                <span
-                  data-testid="hub-decision-title"
-                  className="text-sm font-semibold text-typography-900 md:truncate max-md:line-clamp-2"
-                  title={r.title}
-                >
-                  {r.title}
-                </span>
-                {r.meta && (
-                  <span className="truncate text-xs text-typography-700" title={r.meta}>
-                    {r.meta}
-                  </span>
-                )}
-                {r.why && <span className="text-xs text-warning-600">{r.why}</span>}
-              </div>
-              <Link
-                to={r.to}
-                onClick={r.seenId ? () => void seen(r.seenId!) : undefined}
-                className="flex min-h-9 shrink-0 items-center border border-solid border-primary-500 px-3.5 text-sm text-primary-500 no-underline hover:bg-primary-50"
-              >
-                {r.action}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      {listed.length > 0 && <p className="m-0 text-xs text-typography-700">{d.footer}</p>}
-    </section>
-  );
+  return { rows: listed, loading: myQuery.isLoading, markSeen: id => void seen(id) };
 };
