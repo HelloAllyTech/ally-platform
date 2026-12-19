@@ -143,5 +143,8 @@ In this order, so nothing is lost and nothing private lands in a file:
    (the heading alone; a lesson's pointer is `### ING-005-L1`). The journal checks keep working on
    pointers: every change is still a recorded, versioned revision.
 
-What was already pushed stays in git history; the store is private from here on. Until the
-follow-up, record new revisions in both places.
+What was already pushed stays in git history; the store is private from here on. **Done:** the
+import ran (161 revisions and 8 lessons, checked field by field against the repo before anything was
+removed) and the repository's journals and lessons are now pointers. From here a new revision is a
+heading in the repo and a `record_lab_revision` in the store, and `test_the_repos_journals_export`
+fails if any prose comes back.

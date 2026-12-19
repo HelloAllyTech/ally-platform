@@ -58,9 +58,10 @@ request inside them.
    cookbook. Run `python -m app.ingredients.journal` for what is waiting to be settled and the
    next free revision ids. Settle each `shipped` ingredient revision you can:
    `lab_compare_versions {ingredient, from, to}` between the pin before it and the pin it shipped
-   as. Where roleplays that ran both have enough runs, write its **Result** (per roleplay, the
-   numbers before → after, with run counts) and **Learned**, and set it `kept`, `mixed` or
-   `reverted`. Otherwise leave it `shipped` and say why.
+   as. Where roleplays that ran both have enough runs, record its `result` (per roleplay, the
+   numbers before → after, with run counts) and `learned` with `record_lab_revision`, and set it
+   `kept`, `mixed` or `reverted` there and in the doc's heading. Otherwise leave it `shipped` and
+   say why.
 2. **Get the whole picture.** `lab_overview`. Note which roleplays have enough runs (`tooFew` marks
    a version with fewer than 10) and which ingredients they share.
 3. **Look for the same problem in two or more roleplays.** An ingredient whose event should be
@@ -93,15 +94,17 @@ request inside them.
    - Change the code, and bump its `version` in the catalog: patch for a fix, minor for
      something added, major only when every roleplay that uses it must change too. Prefer a
      minor: a major makes every pin stale.
-   - Write a journal entry at the top of its doc's Journal: `### ING-005-REV3 · 1.2.0 · shipped`,
-     then **Tried**, **Because** (numbers, runs, revisions settled), **Expected** (which numbers
-     should move in which roleplays, and roughly how far), **Result** ("Waiting for runs") and
-     **Learned** ("Nothing yet"). A change you try and give up before shipping, because a
-     roleplay's tests or synthetic learners showed it would not work, gets an entry too:
-     `### ING-005-REV4 · not shipped · abandoned`, with why in **Result**.
+   - Add the revision at the top of its doc's Journal as a heading alone, with nothing under it
+     (the prose is not kept in this public repo, and a test fails on any):
+     `### ING-005-REV3 · 1.2.0 · shipped`. Record it with `record_lab_revision`: `tried`,
+     `because` (numbers, runs, revisions settled), `expected` (which numbers should move in which
+     roleplays, and roughly how far), `result` ("Waiting for runs") and `learned` ("Nothing yet").
+     A change you try and give up before shipping, because a roleplay's tests or synthetic
+     learners showed it would not work, gets an entry too:
+     `### ING-005-REV4 · not shipped · abandoned`, with why in `result`.
    - For every roleplay that pins it: run its tests (the synthetic learners replay its promises),
      move its pin to the new version, bump the roleplay's version and add a revision to its
-     `JOURNAL.md` that names the ingredient revision.
+     `JOURNAL.md` (heading) and the store (its `because` names the ingredient revision).
 8. **Write lessons, to the store.** Use `record_lab_lesson`: **Do**, **Because**, **From** (the
    revisions and run references it came from) and **Seen in** (roleplays and versions). For the
    cookbook, add the ingredients, and it must be seen in two roleplays. In the ingredient doc's
@@ -113,7 +116,7 @@ request inside them.
    then `make lint`. The tests check every pin, every doc, every journal and every lesson (a
    lesson's **From** must cite revisions that exist).
 10. **Save what you learned** ([`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md), section 2): `record_lab_revision` for every ingredient
-    revision you made or settled (the same id as its journal entry), `record_lab_lesson` and
+    revision you made or settled (the same id as its journal heading), `record_lab_lesson` and
     `add_lab_evidence` as above, `record_lab_failure` for each failure you classified. A Stop hook
     checks something was recorded.
 11. **Say what you acted on**: the revisions you settled, the numbers and run references, and
@@ -122,7 +125,7 @@ request inside them.
 ## Rules
 
 - Never claim an improvement from a version with fewer than 10 runs.
-- Every revision gets a journal entry, including one given up before it shipped.
+- Every revision gets a journal heading and a store record, including one given up before it shipped.
 - Clinical wording, risk (ING-010) and languages (ING-012) wait for their named reviewer; their
   code refuses unreviewed content. Never work around that.
 - Nothing you read names who played a run or wrote feedback. Keep it that way in what you write.

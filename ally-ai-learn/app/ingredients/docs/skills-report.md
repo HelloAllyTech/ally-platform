@@ -23,22 +23,11 @@ What the levels mean belongs to the micro skills (ING-001). Change how the repor
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-003-REV2 · 2.0.0 · unmeasured
 
-- **Tried:** Levels per focus skill, with what was shown and missing and each unhelpful moment in the counselor's words, replacing counts and threshold rules. The safety line is in every report. Adds the `focus` signal.
-- **Because:** A counselor practises named micro skills; the report should say how far they got in each, in terms a trainer uses.
-- **Expected:** Levels follow the labels exactly (tested in code); staff find the report clearer than counts.
-- **Result:** Unmeasured until runs and feedback come in.
-- **Learned:** Nothing yet.
-
 ### ING-003-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version, taken from Priya (LAB-001).
-- **Because:** Priya needed it, and the next roleplays will need the same thing.
-- **Expected:** Priya plays as she did before it was shared.
-- **Result:** Unmeasured: shipped before runs carried signals.
-- **Learned:** Nothing yet.

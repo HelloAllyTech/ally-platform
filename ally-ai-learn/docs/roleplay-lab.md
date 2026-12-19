@@ -246,13 +246,15 @@ ones taught (the revision journal ingredient, ING-025: `app/ingredients/journal.
   that only goes up (`LAB-001-REV3`, `ING-005-REV2`), whether it shipped, worked, failed or was
   given up. Its entry says what was **Tried**, **Because** of which runs and numbers, what was
   **Expected** to move, the **Result** (`lab_compare_versions`, version before against version
-  after) and what was **Learned**. Its status is `shipped` (waiting for runs), `kept`, `mixed`,
+  after) and what was **Learned**; that prose is in the private wisdom store, and the repo keeps only the heading. Its status is `shipped` (waiting for runs), `kept`, `mixed`,
   `reverted`, `abandoned` (never shipped: `not shipped`) or `unmeasured`.
 - **Journals.** A roleplay's are its `JOURNAL.md`, beside its code, newest first; an
   ingredient's are the `## Journal` section at the end of its doc, shown on the Ingredients tab.
+  Both hold headings only (id, version, status); read the prose with `list_lab_revisions`.
   A revision that was reverted or abandoned is not tried again without a new reason.
-- **Lessons.** What a settled revision teaches becomes a lesson: in the `## Lessons` section of
-  the ingredient it concerns, or in the cookbook (ING-017) once two roleplays show it. A lesson
+- **Lessons.** What a settled revision teaches becomes a lesson, written to the store
+  (`record_lab_lesson`) and pointed to from the `## Lessons` section of the ingredient it concerns,
+  or from the cookbook (ING-017) once two roleplays show it. A lesson
   says what to **Do**, **Because**, **From** (the revisions and runs it came from) and **Seen
   in**; the cookbook's also name their **Ingredients**.
 

@@ -262,8 +262,14 @@ class TestPointers:
         ]
 
     def test_the_repos_journals_export(self):
+        # The repository is public: its journals and lessons are pointers (ids,
+        # versions, statuses), and the prose of both lives in the private wisdom
+        # store. A revision or lesson written out in full here has nothing to
+        # export but would put the Lab's wisdom in git; write it with
+        # record_lab_revision / record_lab_lesson instead
+        # (docs/roleplay-lab-save-learnings.md).
         data = wisdom_export()
-        assert data["revisions"] and all(r["fields"] for r in data["revisions"])
+        assert data == {"revisions": [], "lessons": []}
 
 
 class TestTheExportEndpoint:

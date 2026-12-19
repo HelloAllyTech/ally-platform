@@ -16,22 +16,11 @@ An ingredient's Lessons use the same lines, without Ingredients, and one rolepla
 
 None yet. The first lessons come once revisions have been settled in two roleplays.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-017-REV2 · 0.2.0 · unmeasured
 
-- **Tried:** A lesson now cites where it came from (**From:** revisions and runs) and says why (**Because:**), replacing Evidence. Lessons about one ingredient move to that ingredient's Lessons.
-- **Because:** So every lesson can be traced to the revisions that taught it, and the wisdom sits in the ingredient it is about.
-- **Expected:** Each lesson cites a revision or a run that exists, and the tests check it.
-- **Result:** Unmeasured: a format, judged by the lessons written in it.
-- **Learned:** Nothing yet.
-
 ### ING-017-REV1 · 0.1.0 · unmeasured
-
-- **Tried:** The lesson format. No lessons yet.
-- **Because:** A place for patterns seen across roleplays, so each new roleplay starts from them.
-- **Expected:** The create-roleplay skill reads it before building.
-- **Result:** Unmeasured: a format, judged by the lessons written in it.
-- **Learned:** Nothing yet.

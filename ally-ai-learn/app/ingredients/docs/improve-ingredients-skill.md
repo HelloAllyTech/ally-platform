@@ -24,38 +24,15 @@ The steps Claude Code follows to improve the shared layer from every roleplay's 
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
 
 ### ING-024-REV4 · 1.3.0 · unmeasured
 
-- **Tried:** The skill starts from the store's failure summary and shared-case proposals (ING-032), lessons flagged for re-check, and the observer's agreement with the staff gold set, and writes lessons and counter-evidence there.
-- **Because:** Lessons had no confidence and nothing flagged an old or contradicted one; recurring failures across roleplays were found by hand.
-- **Expected:** Recurring failures become shared cases, and stale lessons are re-checked or retired.
-- **Result:** Unmeasured: a way of working, judged by the revisions it produces.
-- **Learned:** Nothing yet.
-
 ### ING-024-REV3 · 1.2.0 · unmeasured
-
-- **Tried:** Reads the test cases of every roleplay (their results files) for the same failure in several roleplays, and reruns the cases of every roleplay that pins an ingredient it changes.
-- **Because:** Test cases (ING-028) now say what every roleplay must do, and their results are stamped with the ingredients' code: a shared change must be proved against every roleplay that uses it.
-- **Expected:** No ingredient change ships with a roleplay's cases stale or failing.
-- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
-- **Learned:** Nothing yet.
 
 ### ING-024-REV2 · 1.1.0 · unmeasured
 
-- **Tried:** Starts from the journals: settles ingredient revisions with lab_compare_versions (inside each roleplay that ran both pins), reads whole conversations from several roleplays, records every revision in the ingredient's journal, shipped or not, and writes lessons into the ingredient's Lessons or the cookbook.
-- **Because:** So the shared layer keeps what each attempt taught, and no attempt that failed is tried again without a new reason.
-- **Expected:** Every ingredient change starts from its journal and ends with an entry.
-- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
-- **Learned:** Nothing yet.
-
 ### ING-024-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version: compare an ingredient across the roleplays that pin it, fix a shared problem in the ingredient, write cookbook lessons.
-- **Because:** A problem seen in several roleplays is the ingredient's, and is fixed once.
-- **Expected:** Fixes land in ingredients, not copied into roleplays.
-- **Result:** Unmeasured: a way of working, judged by the revisions it produces, not by run numbers.
-- **Learned:** Nothing yet.

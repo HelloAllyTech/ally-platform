@@ -18,14 +18,9 @@ Each side is measured the same way: the share of character lines the realism jud
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not.
 
 ### ING-034-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version: two git refs in separate worktrees, the same practice calls on each, realism, secrets and cases compared with a significance test and a plain verdict, recorded as a revision's evidence.
-- **Because:** A revision could only be judged after people played it, and ten runs a version is often too few to tell a real change from chance.
-- **Expected:** Revisions arrive with a variant result as evidence, and fewer revisions are reverted after shipping.
-- **Result:** Unmeasured: no variant has been run yet.
-- **Learned:** Nothing yet.

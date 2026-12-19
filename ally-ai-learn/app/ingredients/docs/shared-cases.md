@@ -22,14 +22,9 @@ A plain test fails while a roleplay's shared cases are missing, stale or failing
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not.
 
 ### ING-032-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version: failure records in one taxonomy, a proposal when a kind recurs across roleplays sharing an ingredient, and shared cases as code with their own results file and check. No shared case is written yet.
-- **Because:** The same failure showing in several roleplays was fixed one roleplay at a time, and nothing stopped it coming back in the next roleplay built on the same ingredient.
-- **Expected:** The first proposals come once staff ratings and failure records collect; each accepted one becomes a shared case that every pinning roleplay passes.
-- **Result:** Unmeasured: no failures recorded yet.
-- **Learned:** Nothing yet.

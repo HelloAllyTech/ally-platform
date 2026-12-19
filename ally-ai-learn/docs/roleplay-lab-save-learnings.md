@@ -32,7 +32,7 @@ Do these in order, then say in your final message what you saved, with the ids t
 
 | What happened | Save it with | Notes |
 |---|---|---|
-| You made any change, shipped, tried or given up | `record_lab_revision` | One per revision, with the same id as its `JOURNAL.md` entry (`LAB-002-REV7`, `ING-005-REV3`). Include Tried, Because, Expected, and the evidence you used. An abandoned revision is recorded too |
+| You made any change, shipped, tried or given up | `record_lab_revision` | One per revision, with the same id as its `JOURNAL.md` heading (`LAB-002-REV7`, `ING-005-REV3`). Give `tried`, `because`, `expected`, `result`, `learned` and the evidence you used. An abandoned revision is recorded too |
 | You settled an earlier revision with `lab_compare_versions` | `record_lab_revision` (update its Result and Learned) | Numbers from the tool's output, never estimated |
 | The change taught you something to follow next time | `record_lab_lesson` | See "Lessons" below |
 | A run, a case or a variant showed something went wrong | `record_lab_failure` | Use the shared taxonomy (`invented_detail`, `too_polished`, …). Classify every item in `lab_failure_inbox` you acted on |
@@ -59,9 +59,11 @@ what the Lab knows that nobody else does (`CLAUDE.md`: never write lessons' pros
 
 4. In the revision's **Learned**, name the lesson id.
 
-Lessons already written out in the docs stay as they are until the follow-up described in
-`roleplay-lab-wisdom.md` ("Moving the journals' prose out of the repository"). Revisions keep being
-recorded in both places until then (the journal entry and `record_lab_revision`).
+The same goes for revisions: the repo's journal holds each revision's heading alone (id, version
+and status, which CI checks), and all its prose is in the store. Settling a revision changes the
+status in the heading and calls `record_lab_revision` again with the `result` and `learned`. The
+repo's journals and lessons were moved into the store in this way, and a test fails if any prose
+comes back into them.
 
 ## 4. The Stop hook
 

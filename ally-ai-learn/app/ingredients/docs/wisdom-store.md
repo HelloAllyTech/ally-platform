@@ -26,14 +26,9 @@ The journals and Lessons in this repository keep the ids, versions and statuses 
 
 None yet.
 
+
 ## Journal
 
 Every revision tried, newest first, shipped or not.
 
 ### ING-033-REV1 · 1.0.0 · unmeasured
-
-- **Tried:** First version: ratings and turn labels in the run review, golden lines, the gold set, the evidence ledger with confidence and re-check, failure records and their inbox, experiments and briefs, judge calibration; read and write tools on the Lab's MCP, writes recorded under the key's owner.
-- **Because:** The repository is public, so every journal, lesson and persona in it was readable by anyone, and nothing measured whether what the Lab learns makes it better than plain Claude Code.
-- **Expected:** Builders retrieve lessons, golden lines and failures for their situation, and the builder benchmark's trend shows the system pulling ahead as the store grows.
-- **Result:** Unmeasured: the store is new and empty until staff rate runs and the import runs.
-- **Learned:** Nothing yet.
