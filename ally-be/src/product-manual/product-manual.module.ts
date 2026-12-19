@@ -18,6 +18,8 @@ import { ManualSyncState } from './entity/manual-sync-state.entity';
 import { ManualSyncAdminController } from './controller/manual-sync-admin.controller';
 import { ManualSyncController } from './controller/manual-sync.controller';
 import { ManualSyncGithubService } from './service/manual-sync-github.service';
+import { ManualFreshnessService } from './service/manual-freshness.service';
+import { ManualImpactService } from './service/manual-impact.service';
 import { ManualSyncQueueService } from './service/manual-sync-queue.service';
 import { ManualSyncReconcileService } from './service/manual-sync-reconcile.service';
 import { ManualBudgetService } from './service/manual-budget.service';
@@ -82,6 +84,8 @@ import { ManualStateService } from './service/manual-state.service';
     ManualSyncQueueService,
     ManualSyncGithubService,
     ManualSyncReconcileService,
+    ManualImpactService,
+    ManualFreshnessService,
   ],
   exports: [
     ManualMcpToolsService,

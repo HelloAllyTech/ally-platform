@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -7,11 +8,16 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { MANUAL_SYNC_ALERT_AFTER_HOURS } from '../constants/manual-sync.constants';
+import {
+  FreshnessView,
+  ManualFreshnessService,
+} from '../service/manual-freshness.service';
 import {
   ManualSyncQueueService,
   ManualSyncStats,
@@ -22,7 +28,35 @@ import {
 @ApiBearerAuth()
 @Controller({ path: 'product-manual/admin/sync', version: '1' })
 export class ManualSyncAdminController {
-  constructor(private readonly queue: ManualSyncQueueService) {}
+  constructor(
+    private readonly queue: ManualSyncQueueService,
+    private readonly freshness: ManualFreshnessService,
+  ) {}
+
+  @Get('freshness')
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
+  @ApiOperation({
+    summary:
+      'Pages with unprocessed code changes under them, and uncovered user-facing code',
+  })
+  freshnessView(): Promise<FreshnessView> {
+    return this.freshness.view();
+  }
+
+  @Put('anchors/:slug')
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)
+  @ApiOperation({
+    summary: 'Set the code paths a page describes (metadata, no revision)',
+  })
+  async setAnchors(
+    @Param('slug') slug: string,
+    @Body() body: { anchors?: unknown },
+  ): Promise<{ anchors: string[] }> {
+    const list = Array.isArray(body?.anchors)
+      ? body.anchors.filter((a): a is string => typeof a === 'string')
+      : [];
+    return { anchors: await this.freshness.setAnchors(slug, list) };
+  }
 
   @Get()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)

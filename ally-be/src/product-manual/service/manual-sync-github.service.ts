@@ -60,4 +60,27 @@ export class ManualSyncGithubService {
     const total = Number(data?.total_commits ?? shas.length);
     return { shas, truncated: total > shas.length };
   }
+
+  /** Paths a commit changed (renames count under both names). GitHub lists up to 300 files per commit. */
+  async commitFiles(sha: string): Promise<string[]> {
+    const out = new Set<string>();
+    for (let page = 1; page <= 3; page += 1) {
+      const { data } = await axios.get(
+        `https://api.github.com/repos/${this.repoPath}/commits/${sha}`,
+        {
+          headers: this.headers,
+          params: { per_page: 100, page },
+          timeout: 20_000,
+        },
+      );
+      const files: Array<{ filename?: string; previous_filename?: string }> =
+        data?.files ?? [];
+      for (const f of files) {
+        if (f.filename) out.add(f.filename);
+        if (f.previous_filename) out.add(f.previous_filename);
+      }
+      if (files.length < 100) break;
+    }
+    return [...out];
+  }
 }

@@ -48,6 +48,32 @@ export class ManualSyncEvent {
   @Column({ name: 'claimed_at', type: 'timestamptz', nullable: true })
   claimedAt?: Date | null;
 
+  /** Paths the commit changed (repo paths are public). Set by the impact analysis. */
+  @Column({ type: 'jsonb', nullable: true })
+  files?: string[] | null;
+
+  /** Slugs of pages whose anchors the commit touched. */
+  @Column({
+    name: 'affected_pages',
+    type: 'text',
+    array: true,
+    default: () => "'{}'",
+  })
+  affectedPages!: string[];
+
+  /** User-facing files no page covers: the manual may need a new page. */
+  @Column({
+    name: 'gap_files',
+    type: 'text',
+    array: true,
+    default: () => "'{}'",
+  })
+  gapFiles!: string[];
+
+  /** When the no-model impact analysis ran. Null = not analysed yet. */
+  @Column({ name: 'impact_at', type: 'timestamptz', nullable: true })
+  impactAt?: Date | null;
+
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
   createdAt!: Date;
 
